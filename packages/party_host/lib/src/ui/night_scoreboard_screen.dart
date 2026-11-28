@@ -9,6 +9,7 @@ import 'package:game_assets/asset_manifest.dart';
 import 'package:test_game/test_game.dart' show roboNumberFor, roboPlayerId;
 import 'package:toy_look/toy_look.dart';
 
+import '../night/city_stop_provider.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
@@ -20,6 +21,7 @@ import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/arena_text.dart';
 import '../text/night_text.dart';
+import 'city_stop_panel.dart';
 import 'game_screen.dart';
 import 'games_screen.dart';
 import 'host_button.dart';
@@ -126,6 +128,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
   Widget build(BuildContext context) {
     final night = ref.watch(partyNightProvider);
     final over = night?.isOver ?? false;
+    final isStopping = ref.watch(cityStopProvider) != null;
     ref.listen(partyNightProvider, (_, next) {
       if (next?.isOver ?? false) _celebrate();
     });
@@ -145,6 +148,8 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
             // picker is back.
             child: night == null
                 ? const SizedBox.shrink()
+                : isStopping
+                ? const CityStopPanel()
                 : Column(
                     children: [
                       Expanded(

@@ -45,6 +45,15 @@ class CityNightNotifier extends Notifier<CityNight?> {
     unawaited(_saveOnHost().save(night));
   }
 
+  /// Saves the night after a change made to it in place (a stop's builds) and tells whoever watches it. Does nothing
+  /// when no night runs.
+  void commit() {
+    final night = state;
+    if (night == null) return;
+    unawaited(_saveOnHost().save(night));
+    ref.notifyListeners();
+  }
+
   /// Ends the City Rush night, clearing the saved one: the party night's end does this.
   void clear() {
     state = null;

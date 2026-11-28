@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import 'city_night_provider.dart';
+import 'city_stop_provider.dart';
 import 'night_director.dart';
 import 'night_flow_controller.dart';
 import 'night_pick_provider.dart';
@@ -32,6 +34,9 @@ final nightFlowControllerProvider = Provider<NightFlowController?>((ref) {
       ? NightFlowController.resumed(rounds: length.rounds, playedRounds: played, pacing: pacing, schedule: schedule)
       : NightFlowController(rounds: length.rounds, pacing: pacing, schedule: schedule);
   controller.reasonFor = reasonFor;
+  // Only a City Rush night has a stop: a Quick night keeps its synchronous move from the scoreboard to the next card.
+  Future<void> stop(int round, bool lastRound) => ref.read(cityStopProvider.notifier).run(round, lastRound, controller);
+  ref.listen(cityNightProvider, (_, night) => controller.stopHook = night == null ? null : stop, fireImmediately: true);
   ref.onDispose(controller.dispose);
   // The roster is read, not watched: a phone joining or leaving must not build the night again.
   controller.rosterChanged(ref.read(gamePlayersProvider));
