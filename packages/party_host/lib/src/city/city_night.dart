@@ -20,7 +20,8 @@ final class CityNight {
     required this._startPlayers,
   }) : board = _boardOf(rules),
        _playerIds = playerIds,
-       _bolts = {for (final id in playerIds) id: 0};
+       _bolts = {for (final id in playerIds) id: 0},
+       _built = {for (final id in playerIds) id: 0};
 
   /// Starts a night for [playerIds], in slot order. Every player starts on their own start
   /// road at tile 0 with no Bolts. Throws [ArgumentError] when there are no players, more
@@ -56,6 +57,9 @@ final class CityNight {
 
   final Map<String, int> _bolts;
 
+  /// How many tiles each player has built on their road, from 0 to [CityRules.roadLength].
+  final Map<String, int> _built;
+
   final ChampionDecider _decider;
 
   /// The player count the rules were priced for at the start. A late join does not change it, so a
@@ -72,6 +76,60 @@ final class CityNight {
 
   /// The token of [playerId], or null when the night has no such player.
   Token? tokenOf(String playerId) => _tokens[playerId];
+
+  /// The ids of the players in the night, in slot order, a late joiner last.
+  List<String> get playerIds => List.unmodifiable(_playerIds);
+
+  /// The tiles [playerId] has built on their road, zero for a player not in the night.
+  int tilesBuilt(String playerId) => _built[playerId] ?? 0;
+
+  /// The tiles of [playerId]'s road still to build, the Plaza included: the road length less
+  /// [tilesBuilt]. A player not in the night has the whole road left.
+  int tilesLeft(String playerId) => rules.roadLength - tilesBuilt(playerId);
+
+  /// Whether a gate stands on the next tile [playerId] would build: a closed gate on their road
+  /// at the index of the next unbuilt tile. While it is so, [build] throws.
+  bool nextTileGated(String playerId) {
+    final gate = board.gate;
+    final token = _tokens[playerId];
+    if (gate == null || board.gateOpen || token == null) return false;
+    return gate.roadId == token.roadId && gate.tileIndex == tilesBuilt(playerId);
+  }
+
+  /// Builds [count] tiles for [playerId], spending [count] times the tile cost and moving the token
+  /// onto the last built tile. A player who is absent, or not in the night, does not build; an
+  /// absent player is not charged. Throws [ArgumentError] when [count] is below 1 or above the
+  /// build cap, or more than [tilesLeft]; [StateError] when the player holds too few Bolts or the
+  /// next tile is gated. A throw changes nothing.
+  void build(String playerId, int count) {
+    final token = _tokens[playerId];
+    if (token == null) {
+      throw ArgumentError.value(playerId, 'playerId', 'the night has no token for this player');
+    }
+    if (token.absent) return;
+    if (count < 1 || count > rules.buildCap) {
+      throw ArgumentError.value(count, 'count', 'a build is 1 to ${rules.buildCap} tiles');
+    }
+    if (count > tilesLeft(playerId)) {
+      throw ArgumentError.value(count, 'count', 'only ${tilesLeft(playerId)} tiles are left to build');
+    }
+    if (nextTileGated(playerId)) {
+      throw StateError('$playerId\'s next tile is gated, so it cannot be built until the gate opens');
+    }
+    spend(playerId, tileBuildCost(count, tileCost: rules.tileCost));
+    final built = tilesBuilt(playerId) + count;
+    _built[playerId] = built;
+    moveToken(playerId, built - 1);
+  }
+
+  /// Adds the save bonus to [playerId]'s Bolts, for a save or an auto-save (an absent player's
+  /// save). Throws [ArgumentError] when the night has no token for [playerId].
+  void saveBolts(String playerId) {
+    if (!_tokens.containsKey(playerId)) {
+      throw ArgumentError.value(playerId, 'playerId', 'the night has no token for this player');
+    }
+    _bolts[playerId] = bolts(playerId) + rules.saveBonus;
+  }
 
   /// The tiles of the road [playerId]'s token walks. Throws [ArgumentError] when the night
   /// has no token for [playerId].
@@ -183,9 +241,11 @@ final class CityNight {
     final present = _tokens.values.where((token) => !token.absent).toList();
     final judged = present.isEmpty ? _tokens.values.toList() : present;
     final slowest = lateJoinTilePosition([for (final token in judged) token.tilePosition]);
+    final fewestBuilt = [for (final token in judged) tilesBuilt(token.playerId)].reduce((a, b) => a < b ? a : b);
     _tokens[playerId] = Token(playerId: playerId, roadId: freeRoads.first, tilePosition: slowest);
     _playerIds.add(playerId);
     _bolts[playerId] = 0;
+    _built[playerId] = fewestBuilt;
     return freeRoads.first;
   }
 
@@ -209,8 +269,8 @@ final class CityNight {
   ]);
 
   /// The night as JSON, for [tryFromJson] to read back: the games played, the kids flag, the player
-  /// count it started with, the player ids in slot order, each token, each player's Bolts, and the
-  /// gate when one is placed.
+  /// count it started with, the player ids in slot order, each token, each player's Bolts, each
+  /// player's built tile count, and the gate when one is placed.
   Map<String, Object?> toJson() => {
     'gamesPlayed': _gamesPlayed,
     'kids': rules.kidsPreset,
@@ -218,6 +278,7 @@ final class CityNight {
     'owners': List<String>.of(_playerIds),
     'tokens': [for (final token in _tokens.values) tokenJson(token)],
     'bolts': Map<String, int>.of(_bolts),
+    'built': Map<String, int>.of(_built),
     'gate': gateJson(board),
   };
 
@@ -242,9 +303,12 @@ final class CityNight {
     final starts = _allStarts(rules);
     final tokens = tokensFromJson(json['tokens'], owners, rules, starts);
     final bolts = boltsFromJson(json['bolts'], owners);
+    final built = builtFromJson(json['built'], owners, rules);
     final gateEntry = json['gate'];
     final gate = gateEntry == null ? null : gateFromJson(gateEntry, rules, starts);
-    if (gamesPlayed < 0 || gamesPlayed > rules.nightGames || tokens == null || bolts == null) return null;
+    if (gamesPlayed < 0 || gamesPlayed > rules.nightGames || tokens == null || bolts == null || built == null) {
+      return null;
+    }
     if (gateEntry != null && gate == null) return null;
     final night = CityNight._(
       rules: rules,
@@ -255,6 +319,7 @@ final class CityNight {
     );
     night._gamesPlayed = gamesPlayed;
     night._bolts.addAll(bolts);
+    night._built.addAll(built);
     // A gate saved on the Plaza is dropped alone: a gate is never on the Plaza, and that is no
     // reason to reject the whole save.
     if (gate != null && gate.gate.tileIndex != rules.roadLength - 1) {

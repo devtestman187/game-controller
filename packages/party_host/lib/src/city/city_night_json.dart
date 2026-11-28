@@ -88,3 +88,18 @@ List<String>? stringList(Object? json) {
   }
   return strings;
 }
+
+/// The built tile counts [json] holds: one count, from 0 to [CityRules.roadLength], for each of
+/// [owners] and no one else. A save written before tiles were built has no such entry, so a null
+/// [json] reads as no tile built for anyone. Null when the entry is not a map of that shape.
+Map<String, int>? builtFromJson(Object? json, List<String> owners, CityRules rules) {
+  if (json == null) return {for (final playerId in owners) playerId: 0};
+  if (json is! Map<String, Object?> || json.length != owners.length) return null;
+  final built = <String, int>{};
+  for (final playerId in owners) {
+    final count = json[playerId];
+    if (count is! int || count < 0 || count > rules.roadLength) return null;
+    built[playerId] = count;
+  }
+  return built;
+}
