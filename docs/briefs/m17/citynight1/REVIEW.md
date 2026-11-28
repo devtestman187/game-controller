@@ -83,3 +83,6 @@ citynight1 run review: done (one fix batch; 0 must, 6 should, 6 could) — open:
 ## Delete
 
 - none
+
+## Driver addendum (fix rounds)
+Round 1 (this file): 0 must; the 6 should were fixed in f1, f2, f3, f4 or sent to docs/code-health.md (see REVIEW-VERDICTS.md). Rounds 2 and 3 are the wave 4 and wave 5 review reports: the two musts of wave 4 were one invalid (line 40 is 119 columns) and one fixed in f5 (tryFromJson startPlayers range); nothing is open.

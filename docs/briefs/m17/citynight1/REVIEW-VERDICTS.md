@@ -41,3 +41,8 @@
 - city_night.dart:233 startPlayers vs owners (could) - f5
 - f3 tests not run on the old code - minor (the runner's tests-first covers one new file per job; f3 added no new file); accepted
 - test placement, duplicate assertion, code-health line 451 stale - minor, code-health
+
+# Round 3 (wave 5 review of f5): 0 must, 2 should, 2 could
+- test names and f5-report wording (reason of the guard), 9-player test name - minor, code-health
+- f5-report has no part A self-check - minor, code-health (every fix report)
+- city_night.dart:40 121 columns - invalid: awk finds no line over 120 in city/*.dart, night_settings.dart, night_setup_screen.dart
