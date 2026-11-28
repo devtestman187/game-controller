@@ -42,3 +42,4 @@ RESULT: STOPPED: checks failed twice on the combined tree after p2
 2026-11-28 12:35:22 tests-first ok: packages/party_host/test/city/art/city_static_cache_ratio_test.dart fails on the old code
 2026-11-28 12:35:23 hand-fixed p2: tests-first proof and worker review done (marked in done.txt)
 2026-11-28 12:35:23 skip p2 (already done)
+2026-11-28 12:38:15 reviewed wave2: 11 finding(s)
