@@ -5,6 +5,7 @@ library;
 import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../../ui/host_frame.dart';
 import '../board.dart';
 import '../rules.dart';
 import 'city_layout.dart';
@@ -12,12 +13,14 @@ import 'city_overlay_painter.dart';
 import 'city_painter.dart';
 import 'city_scene.dart';
 
-/// The smallest a token's disc may be, in dp: a thumb-sized mark that stays readable on a phone
-/// where eight players crowd the board.
+/// The smallest a token's disc may be, in real dp (device logical px): a thumb-sized mark that stays
+/// readable on a phone where eight players crowd the board. The view converts it to frame px with the
+/// frame scale; outside a HostFrame the scale is 1.
 const cityMinTokenDiameterDp = 24.0;
 
-/// The smallest tile, in dp, that still has room for Bolts chips. Below it the chips are dropped
-/// so a phone is not cluttered; the number badges stay. 20 puts 8 players on a 360x640 phone
+/// The smallest tile, in real dp (device logical px), that still has room for Bolts chips. Below it the
+/// chips are dropped so a phone is not cluttered; the number badges stay. The view converts the tile to
+/// dp with the frame scale; outside a HostFrame the scale is 1. 20 puts 8 players on a 360x640 phone
 /// (tile 17.4 dp) below it and every TV size above it.
 const cityChipMinTileSize = 20.0;
 
@@ -66,6 +69,8 @@ class _CityMapViewState extends State<CityMapView> {
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final snapshot = widget.snapshot;
+    // Device dp per frame px; the layout and the painter work in frame px, the thresholds are in dp.
+    final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
@@ -75,7 +80,7 @@ class _CityMapViewState extends State<CityMapView> {
         }
         final size = constraints.biggest;
         final layout = _layoutFor(size, snapshot);
-        final shown = layout.tileSize < cityChipMinTileSize ? _withoutChips(snapshot) : snapshot;
+        final shown = layout.tileSize * scale < cityChipMinTileSize ? _withoutChips(snapshot) : snapshot;
         return SizedBox.fromSize(
           size: size,
           child: Stack(
@@ -90,7 +95,7 @@ class _CityMapViewState extends State<CityMapView> {
                     layout: layout,
                     scene: CityScene.from(shown, layout),
                     look: look,
-                    minTokenDiameter: cityMinTokenDiameterDp,
+                    minTokenDiameter: cityMinTokenDiameterDp / scale,
                   ),
                 ),
               ),
