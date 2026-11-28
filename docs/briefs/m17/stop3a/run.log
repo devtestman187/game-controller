@@ -68,3 +68,33 @@ RESULT: STOPPED: stop file
 2026-11-28 16:15:22 STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
 2026-11-28 16:18:09 reviewed wave2: 16 finding(s)
 RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-28 16:20:36 RUN_MAX_MIN=113 min (computed backstop of the jobs still to do)
+2026-11-28 16:20:36 start at 073b1699 on m17
+2026-11-28 16:20:36 worker: claude
+2026-11-28 16:20:37 proc-sweep: ORPHAN 59740 flutter_tester 55287s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 16:20:37 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 16:20:43 phase: preflight
+2026-11-28 16:20:49 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 16:21:05 phase: worker (preflight took 22s)
+2026-11-28 16:21:05 skip k1 (already done)
+2026-11-28 16:21:06 skip pz (already done)
+2026-11-28 16:21:06 skip w2b (already done)
+2026-11-28 16:21:22 phase: worker (worker took 16s)
+2026-11-28 16:21:22 skip w2i (already done)
+2026-11-28 16:21:22 skip w2c (already done)
+2026-11-28 16:21:23 skip w2d (already done)
+2026-11-28 16:21:38 phase: worker (worker took 17s)
+2026-11-28 16:21:39 start w2a
+2026-11-28 16:22:05 start w2e
+2026-11-28 16:26:05 w2a finished: result 0 (32 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 40/644944/39335/16296
+2026-11-28 16:26:36 w2e finished: result 0 (32 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 32/542134/36531/13919
+2026-11-28 16:26:37 phase: tests-first (worker took 299s)
+2026-11-28 16:27:44 tests-first ok: packages/party_host/test/city/stop_controller_test.dart fails on the old code
+2026-11-28 16:27:53 tests-first ok: packages/party_host/test/night_stop_pause_test.dart fails on the old code
+2026-11-28 16:28:54 phase: check (tests-first took 137s)
+2026-11-28 16:29:05 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 16:32:31 phase: apply (check took 217s)
+2026-11-28 16:32:33 committed w2a: 460eaad9 stop3a: StopController, one build-stop round for everyone
+2026-11-28 16:32:33 finding: w2e's report has no Summary block in its first 40 lines
+2026-11-28 16:32:35 committed w2e: 7c2ec718 Run a stop between a scoreboard and the next card, pausable
+2026-11-28 16:32:35 phase: review (apply took 4s)
