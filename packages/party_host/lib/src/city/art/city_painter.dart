@@ -32,7 +32,7 @@ const cityTileRadiusShare = 0.2;
 const cityPlazaScale = 1.25;
 
 /// The longest side the cached map image may have, in physical px. An RGBA image of 4096x2304 is about
-/// 38 MB, which bounds the memory a 4K TV or a DPR-3 tablet can ask for; 1920x1080 at ratio 1 or 2 is far
+/// 38 MB, which bounds the memory a 4K TV or a DPR-3 tablet can ask for; 1920x1080 at ratio 1 (1920) or 2 (3840) stays
 /// under it, so only the biggest screens are scaled down.
 const cityMaxImageSidePx = 4096.0;
 
@@ -79,6 +79,8 @@ final class CityPainter extends CustomPainter {
     final image = cache.imageFor(layout.size, pixelRatio: pixelRatio);
     if (image != null) {
       final source = Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
+      // Medium quality: the image is drawn at a different scale when the cap or a fractional frame
+      // scale makes it not match the paint size, and nearest-neighbour would show stair-steps.
       canvas.drawImageRect(image, source, Offset.zero & layout.size, Paint()..filterQuality = FilterQuality.medium);
       return;
     }
@@ -158,7 +160,7 @@ final class CityPainter extends CustomPainter {
 /// Renders the board's static layer once per size into a [ui.Image] and keeps it.
 ///
 /// The image comes from a [ui.PictureRecorder]; the [ui.Picture] is disposed as soon as it is
-/// rendered, never kept. A new size builds a new image and drops the old one.
+/// rendered, never kept. A new size or pixel ratio builds a new image and drops the old one.
 class CityStaticCache extends ChangeNotifier {
   /// A cache that reports a failed build to [log], when given.
   CityStaticCache({LogSink? log}) : _log = log ?? ((_) {});

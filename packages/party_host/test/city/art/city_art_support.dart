@@ -42,6 +42,7 @@ Board boardFor(int players) {
 Board standardBoard() => boardFor(standardDistricts);
 
 /// Runs [trigger] and waits until [cache] has built its image at [size]; returns at once when it is already there.
+/// [pixelRatio] is the ratio the view builds at (frame scale x device ratio); 1.0 for a bare cache.
 /// Fails the test, naming the wait, when the build does not finish within [untilBuiltTimeout].
 Future<void> untilBuilt(
   WidgetTester tester,
