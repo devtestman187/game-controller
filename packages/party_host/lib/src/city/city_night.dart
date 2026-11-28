@@ -5,6 +5,7 @@
 library;
 
 import 'board.dart';
+import 'city_night_json.dart';
 import 'rules.dart';
 import 'stubs.dart';
 
@@ -13,11 +14,12 @@ import 'stubs.dart';
 final class CityNight {
   CityNight._({
     required this.rules,
-    required this.board,
     required List<String> playerIds,
     required this._tokens,
     required this._decider,
-  }) : _playerIds = playerIds,
+    required this._startPlayers,
+  }) : board = _boardOf(rules),
+       _playerIds = playerIds,
        _bolts = {for (final id in playerIds) id: 0};
 
   /// Starts a night for [playerIds], in slot order. Every player starts on their own start
@@ -33,12 +35,12 @@ final class CityNight {
     final starts = assignStarts(distinctIds);
     return CityNight._(
       rules: rules,
-      board: _boardOf(rules),
       playerIds: List.of(distinctIds),
       tokens: {
         for (final entry in starts.entries) entry.key: Token(playerId: entry.key, roadId: entry.value, tilePosition: 0),
       },
       decider: decider,
+      startPlayers: playerIds.length,
     );
   }
 
@@ -55,6 +57,10 @@ final class CityNight {
   final Map<String, int> _bolts;
 
   final ChampionDecider _decider;
+
+  /// The player count the rules were priced for at the start. A late join does not change it, so a
+  /// restored night keeps the price its players were quoted.
+  final int _startPlayers;
 
   int _gamesPlayed = 0;
 
@@ -112,9 +118,12 @@ final class CityNight {
     return Map.unmodifiable(awards);
   }
 
-  /// Takes [bolts] from [playerId]. Throws [ArgumentError] when [bolts] is negative and
-  /// [StateError] when the player holds fewer than [bolts].
+  /// Takes [bolts] from [playerId]. Throws [ArgumentError] when the night has no token for
+  /// [playerId] or [bolts] is negative, and [StateError] when the player holds fewer than [bolts].
   void spend(String playerId, int bolts) {
+    if (!_tokens.containsKey(playerId)) {
+      throw ArgumentError.value(playerId, 'playerId', 'the night has no token for this player');
+    }
     if (bolts < 0) {
       throw ArgumentError.value(bolts, 'bolts', 'a spend cannot be negative');
     }
@@ -199,15 +208,17 @@ final class CityNight {
       CityChampionEntry(playerId: token.playerId, plazaDistance: _tilesToPlaza(token), bolts: bolts(token.playerId)),
   ]);
 
-  /// The night as JSON, for [tryFromJson] to read back: the games played, the kids flag, the
-  /// player ids in slot order, each token, each player's Bolts, and the gate when one is placed.
+  /// The night as JSON, for [tryFromJson] to read back: the games played, the kids flag, the player
+  /// count it started with, the player ids in slot order, each token, each player's Bolts, and the
+  /// gate when one is placed.
   Map<String, Object?> toJson() => {
     'gamesPlayed': _gamesPlayed,
     'kids': rules.kidsPreset,
+    'startPlayers': _startPlayers,
     'owners': List<String>.of(_playerIds),
-    'tokens': [for (final token in _tokens.values) _tokenJson(token)],
+    'tokens': [for (final token in _tokens.values) tokenJson(token)],
     'bolts': Map<String, int>.of(_bolts),
-    'gate': _gateJson(board),
+    'gate': gateJson(board),
   };
 
   /// The night [json] holds, as [toJson] wrote it, with [decider] naming its champions. Returns null
@@ -217,23 +228,28 @@ final class CityNight {
     if (json is! Map<String, Object?>) return null;
     final gamesPlayed = json['gamesPlayed'];
     final kids = json['kids'];
-    final owners = _stringList(json['owners']);
-    if (gamesPlayed is! int || kids is! bool || owners == null || !json.containsKey('gate')) return null;
+    final startPlayers = json['startPlayers'];
+    final owners = stringList(json['owners']);
+    if (gamesPlayed is! int || kids is! bool || startPlayers is! int || owners == null) {
+      return null;
+    }
+    if (!json.containsKey('gate')) return null;
     if (owners.isEmpty || owners.length > CityRules.standard.corners.length * 2) return null;
     if (owners.toSet().length != owners.length) return null;
-    final rules = forNight(players: owners.length, kids: kids);
-    final tokens = _tokensFromJson(json['tokens'], owners, rules);
-    final bolts = _boltsFromJson(json['bolts'], owners);
-    final gateJson = json['gate'];
-    final gate = gateJson == null ? null : _gateFromJson(gateJson, rules);
+    final rules = forNight(players: startPlayers, kids: kids);
+    final starts = _allStarts(rules);
+    final tokens = tokensFromJson(json['tokens'], owners, rules, starts);
+    final bolts = boltsFromJson(json['bolts'], owners);
+    final gateEntry = json['gate'];
+    final gate = gateEntry == null ? null : gateFromJson(gateEntry, rules, starts);
     if (gamesPlayed < 0 || gamesPlayed > rules.nightGames || tokens == null || bolts == null) return null;
-    if (gateJson != null && gate == null) return null;
+    if (gateEntry != null && gate == null) return null;
     final night = CityNight._(
       rules: rules,
-      board: _boardOf(rules),
       playerIds: owners,
       tokens: tokens,
       decider: decider,
+      startPlayers: startPlayers,
     );
     night._gamesPlayed = gamesPlayed;
     night._bolts.addAll(bolts);
@@ -281,87 +297,3 @@ Board _boardOf(CityRules rules) => Board(
     for (final corner in rules.corners) _startRoad('$corner${rules.laneSuffix}', rules, laneOf: corner),
   ],
 );
-
-/// [token] as JSON: its player, road, tile and whether it is absent.
-Map<String, Object?> _tokenJson(Token token) => {
-  'playerId': token.playerId,
-  'roadId': token.roadId,
-  'tilePosition': token.tilePosition,
-  'absent': token.absent,
-};
-
-/// The gate on [board] as JSON, with its open flag, or null while no gate is placed.
-Map<String, Object?>? _gateJson(Board board) {
-  final gate = board.gate;
-  if (gate == null) return null;
-  return {'roadId': gate.roadId, 'tileIndex': gate.tileIndex, 'kind': gate.kind.name, 'open': board.gateOpen};
-}
-
-/// The tokens [json] holds, one for each of [owners] and on a start road of [rules], or null when
-/// any is missing, of the wrong kind, off its road, on a road another token holds, or off the tiles.
-Map<String, Token>? _tokensFromJson(Object? json, List<String> owners, CityRules rules) {
-  if (json is! List<Object?>) return null;
-  final starts = _allStarts(rules);
-  final tokens = <String, Token>{};
-  final roads = <String>{};
-  for (final item in json) {
-    if (item is! Map<String, Object?>) return null;
-    final playerId = item['playerId'];
-    final roadId = item['roadId'];
-    final tilePosition = item['tilePosition'];
-    final absent = item['absent'];
-    if (playerId is! String || roadId is! String || tilePosition is! int || absent is! bool) return null;
-    if (!owners.contains(playerId) || tokens.containsKey(playerId)) return null;
-    if (!starts.contains(roadId) || !roads.add(roadId)) return null;
-    if (tilePosition < 0 || tilePosition >= rules.roadLength) return null;
-    tokens[playerId] = Token(playerId: playerId, roadId: roadId, tilePosition: tilePosition, absent: absent);
-  }
-  return tokens.length == owners.length ? tokens : null;
-}
-
-/// The Bolts [json] holds: one count, of zero or more, for each of [owners] and no one else. Null
-/// when it is not a map of that shape.
-Map<String, int>? _boltsFromJson(Object? json, List<String> owners) {
-  if (json is! Map<String, Object?> || json.length != owners.length) return null;
-  final bolts = <String, int>{};
-  for (final playerId in owners) {
-    final held = json[playerId];
-    if (held is! int || held < 0) return null;
-    bolts[playerId] = held;
-  }
-  return bolts;
-}
-
-/// The gate [json] holds, with its open flag, or null when any part of it is missing, of the wrong
-/// kind, unknown, or off the board of [rules].
-({Gate gate, bool open})? _gateFromJson(Object? json, CityRules rules) {
-  if (json is! Map<String, Object?>) return null;
-  final roadId = json['roadId'];
-  final tileIndex = json['tileIndex'];
-  final kindName = json['kind'];
-  final open = json['open'];
-  if (roadId is! String || tileIndex is! int || kindName is! String || open is! bool) return null;
-  final kind = _gateKindNamed(kindName);
-  if (kind == null || !_allStarts(rules).contains(roadId)) return null;
-  if (tileIndex < 0 || tileIndex >= rules.roadLength) return null;
-  return (gate: Gate(roadId: roadId, tileIndex: tileIndex, kind: kind), open: open);
-}
-
-/// The kind of gate named [name], or null when no kind has that name.
-GateKind? _gateKindNamed(String name) {
-  for (final kind in GateKind.values) {
-    if (kind.name == name) return kind;
-  }
-  return null;
-}
-
-/// The strings in [json], or null when it is not a list of strings.
-List<String>? _stringList(Object? json) {
-  if (json is! List<Object?>) return null;
-  final strings = <String>[];
-  for (final item in json) {
-    if (item is! String) return null;
-    strings.add(item);
-  }
-  return strings;
-}

@@ -197,6 +197,14 @@ void main() {
 
       expect(() => night.spend('p1', -1), throwsArgumentError);
     });
+
+    test('spending for a player with no token throws ArgumentError and adds no Bolts entry', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.spend('ghost', 0), throwsArgumentError);
+      expect(night.toJson()['bolts'], {'p1': 0, 'p2': 0});
+      expect(CityNight.tryFromJson(jsonDecode(jsonEncode(night.toJson()))), isNotNull);
+    });
   });
 
   group('moveToken', () {
@@ -316,6 +324,29 @@ void main() {
       final json = CityNight.start(playerIds: _players(2)).toJson()..remove('gamesPlayed');
 
       expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a night with no start player count gives null', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..remove('startPlayers');
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a night whose start player count is not a whole number gives null', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..['startPlayers'] = '2';
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a late join keeps the tile price of the start, so the restored night prices as the live one', () {
+      final night = CityNight.start(playerIds: _players(4));
+      night.lateJoin('p5');
+
+      final restored = CityNight.tryFromJson(jsonDecode(jsonEncode(night.toJson())));
+
+      expect(night.rules.tileCost, 3);
+      expect(restored?.rules.tileCost, 3);
+      expect(restored?.rules.tileCost, night.rules.tileCost);
     });
 
     test('a token on a road that is not a start gives null', () {
