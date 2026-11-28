@@ -19,3 +19,6 @@
 2026-11-28 10:33:09 committed g3x: eaec7f56 Add a City Rush night type to the night setup
 2026-11-28 10:33:11 committed g3w: 76257fb9 citynight1: per-night team Bolts, places 5-8, and the CityNight state
 2026-11-28 10:33:11 phase: review (apply took 4s)
+2026-11-28 10:33:12 STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-28 10:36:44 reviewed wave1: 10 finding(s)
+RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
