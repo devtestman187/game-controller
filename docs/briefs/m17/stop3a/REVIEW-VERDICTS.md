@@ -36,3 +36,14 @@
 - grace/close/all-absent tests are compile-only fail-first - minor, behaviour pinned as new coverage (code-health)
 - testWidgets fake clock instead of fake_async (not a dependency), `?night.tokenOf` lint form, StopRounds in the controller file - accepted.
 - cancel() before start(), test name/precision, bare constants, delayed(zero), w2g report Summary - minor (code-health)
+## Wave 5 / end of run (wave5-review-report.md, REVIEW.md: 5 must, 6 should, 3 could)
+- night_scoreboard_screen.dart:181 footer and press path open a game over a stop - must - f1
+- city_stop_provider.dart:110 ending the night during a stop does not end the stop - must - f1
+- city_stop_provider.dart:92 unused lastRound - must - f1
+- night_flow_provider.dart:38 and city_stop_provider.dart:89 lines over 120 - must - f1
+- (fifth must is the same long-line pair) - f1
+- should: default rounds provider untested, dispose untested, ScoreRow comes back, screen test uses own controller, class doc, w2m self-check - f1 (tests) / report note
+- could: late final, _settle delayed(zero), reveal fields not cleared - f1 takes the late and reveal fields; _settle minor (code-health)
+- Decision: stop hook set only while a City night runs - accepted (Quick night unaffected).
+- Decision: OldPhoneChoices starts in onRound before round.start (StopController calls onRound first) - accepted as built; unverified on a real old phone: reported to main.
+- Decision: footer during a stop - hidden (f1).

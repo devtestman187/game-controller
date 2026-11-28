@@ -14,3 +14,4 @@
 - 16:50 wave 3 done (w2a 460eaad9, w2e 7c2ec718) + reviews; run-review: 4 must. Wave 4 = w2f w2g w2h (fixes), wave 5 = w2m (mount) w2j (flow fix). Open for main: team rounds inferred from missing place stat; real puzzle sends no place at all.
 - 17:00 wave 4 done (w2f 8985c1ce, w2g 72278c9e, w2h 78be7252), reviewed, no fix jobs (verdicts). next: wave 5 w2m w2j
 - 17:20 wave 5: w2j 56b08d88 w2m 7116f4b0 hand-committed after review.sh func-length FAIL (class: gate; 3-line restructure). next: restart runner for the run review, then full check, REPORT
+- 17:35 wave 5 reviewed: fix job f1 (footer, end-night cancels stop, lastRound, long lines + tests). next: run f1, then REVIEW wrap, full check, REPORT
