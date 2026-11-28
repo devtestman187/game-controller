@@ -95,10 +95,21 @@ void main() {
 
   test('pause is illegal outside a round and when already paused', () {
     expect(NightFlow.start(3).apply(const NightPaused(0)), isNull);
-    expect(_scoreboardOfRound1Of3().apply(const NightPaused(1)), isNull);
+    expect(_scoreboardOfRound1Of3().apply(const NightResumed(1)), isNull, reason: 'a scoreboard resume needs a pause');
     final paused = step(_roundOfRound1Of3(), const NightPaused(1));
     expect(paused.apply(const NightPaused(1)), isNull, reason: 'a second pause is illegal');
     expect(_roundOfRound1Of3().apply(const NightResumed(1)), isNull, reason: 'resume needs a pause');
+  });
+
+  test('a pause at the scoreboard is legal, needs the same round, and the next card resets it', () {
+    final paused = step(_scoreboardOfRound1Of3(), const NightPaused(1));
+    expect([paused.stage, paused.round, paused.paused], [NightStage.scoreboard, 1, true]);
+    expect(_scoreboardOfRound1Of3().apply(const NightPaused(2)), isNull, reason: 'another round is illegal');
+    expect(paused.apply(const NightPaused(1)), isNull, reason: 'a second pause is illegal');
+    final resumed = step(paused, const NightResumed(1));
+    expect([resumed.stage, resumed.paused], [NightStage.scoreboard, false]);
+    final moved = step(paused, const NightHowTo(2));
+    expect([moved.stage, moved.paused], [NightStage.howTo, false]);
   });
 
   test('a round can end while paused, and the round-end stage is not paused', () {

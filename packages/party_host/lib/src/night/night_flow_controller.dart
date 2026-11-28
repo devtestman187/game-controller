@@ -124,6 +124,16 @@ final class NightFlowController {
   /// Joins and leaves that came during a round, emitted right after the round's end.
   final List<NightEvent> _queued = [];
 
+  /// A stop between a game's scoreboard and the next card, run after the scoreboard's wait with the round and whether it
+  /// was the last; the night stays at the scoreboard until the future completes. Null: no stop.
+  Future<void> Function(int round, bool lastRound)? stopHook;
+
+  /// The round whose stop is running (null when none), and the one whose stop ended paused: it moves on at [resume].
+  int? _stopRound, _heldRound;
+
+  /// Whether a stop is running now.
+  bool get isStopActive => _stopRound != null;
+
   /// Where the night is now.
   NightFlow get flow => _flow;
 
@@ -146,7 +156,7 @@ final class NightFlowController {
   /// The host starts the next round now: from the start card or a scoreboard through its how-to card, from a how-to
   /// card straight to the round. It never calls [hooks]; in any other stage it does nothing.
   void startNow() {
-    if (_disposed) return;
+    if (_disposed || _stopRound != null || _heldRound != null) return;
     if (_events.isEmpty) begin();
     switch (_flow.stage) {
       case NightStage.setup || NightStage.scoreboard when !_flow.isLastRound:
@@ -187,8 +197,9 @@ final class NightFlowController {
   bool get isPaused => _flow.paused;
 
   /// Pauses the round in play: emits NightPaused, then pauses every pausable. False, and nothing happens, when the flow
-  /// does not accept a pause now (a how-to card, a scoreboard, or a round already paused).
+  /// does not accept a pause now (a how-to card, a scoreboard with no stop running, or a round already paused).
   bool pause() {
+    if (_flow.stage == NightStage.scoreboard && !isStopActive) return false;
     if (!_apply(NightPaused(_flow.round))) return false;
     for (final pausable in List.of(_pausables)) {
       pausable.pause();
@@ -196,10 +207,16 @@ final class NightFlowController {
     return true;
   }
 
-  /// Carries the paused round on: emits NightResumed, then resumes every pausable. False when the round is not paused.
+  /// Carries the paused round on: emits NightResumed, then resumes every pausable; a stop that ended during the pause
+  /// then lets the night move on. False when the round is not paused.
   bool resume() {
     if (!_apply(NightResumed(_flow.round))) return false;
     _resumePausables();
+    final held = _heldRound;
+    if (held != null) {
+      _heldRound = null;
+      _afterStop(held);
+    }
     return true;
   }
 
@@ -307,13 +324,38 @@ final class NightFlowController {
   }
 
   /// After a scoreboard: the next how-to card, or for the last round the ceremony and then the end.
-  void _armScoreboard(int round) {
+  void _armScoreboard(int round) => _after(pacing.scoreboard, () => _stop(round));
+
+  /// Runs [stopHook] when set and goes on when it completes; a hook that throws ends the stop too, as the stop is a
+  /// boundary the night must not hang on.
+  void _stop(int round) {
+    final hook = stopHook;
+    if (hook == null) {
+      _afterStop(round);
+      return;
+    }
+    _stopRound = round;
+    final done = Future<void>.sync(() => hook(round, round == _flow.rounds));
+    unawaited(done.then((_) => _stopEnded(round), onError: (Object _) => _stopEnded(round)));
+  }
+
+  /// The stop of [round] is over: the night moves on, or when paused waits for [resume].
+  void _stopEnded(int round) {
+    if (_disposed || _stopRound != round) return;
+    _stopRound = null;
+    if (_flow.paused) {
+      _heldRound = round;
+      return;
+    }
+    _afterStop(round);
+  }
+
+  /// The next how-to card, or for the last round the ceremony and then the end.
+  void _afterStop(int round) {
     if (round < _flow.rounds) {
-      _after(pacing.scoreboard, () => _howTo(round + 1));
+      _howTo(round + 1);
     } else {
-      _after(pacing.scoreboard, () {
-        if (_apply(const NightCeremony())) _after(pacing.ceremony, () => _apply(const NightEnded()));
-      });
+      if (_apply(const NightCeremony())) _after(pacing.ceremony, () => _apply(const NightEnded()));
     }
   }
 

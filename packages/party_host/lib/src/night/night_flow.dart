@@ -285,10 +285,8 @@ final class NightFlow {
       NightEnded() => stage == NightStage.ceremony ? _move(NightStage.ended) : null,
       NightRoundSkipped(round: final r) => _inHowToOrRound && r == round ? this : null,
       NightRoundRerolled(round: final r) => _inHowToOrRound && r == round ? this : null,
-      NightPaused(round: final r) =>
-        stage == NightStage.round && !paused && r == round ? _move(NightStage.round, paused: true) : null,
-      NightResumed(round: final r) =>
-        stage == NightStage.round && paused && r == round ? _move(NightStage.round) : null,
+      NightPaused(round: final r) => _canPause && !paused && r == round ? _move(stage, paused: true) : null,
+      NightResumed(round: final r) => _canPause && paused && r == round ? _move(stage) : null,
       NightPlayerJoined(round: final r) => _between && r == round ? this : null,
       NightPlayerLeft(round: final r) => _between && r == round ? this : null,
     };
@@ -300,6 +298,9 @@ final class NightFlow {
 
   /// The event's round and last-round flag match this flow's round.
   bool _matches(int eventRound, bool lastRound) => eventRound == round && lastRound == isLastRound;
+
+  /// A pause fits the round in play and the scoreboard, where a stop between games may run (the controller decides).
+  bool get _canPause => stage == NightStage.round || stage == NightStage.scoreboard;
 
   bool get _inHowToOrRound => stage == NightStage.howTo || stage == NightStage.round;
 
