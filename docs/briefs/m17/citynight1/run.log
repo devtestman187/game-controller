@@ -86,3 +86,4 @@ RESULT: STOPPED: brief gate: brief-check failed: FAIL changes f1: CityNight.star
 2026-11-28 11:02:48 finding: f2's report has no Summary block in its first 40 lines
 2026-11-28 11:02:49 committed f2: 921ffea0 city_night_save: load takes a ChampionDecider; pin restore rejects
 2026-11-28 11:02:49 phase: review (apply took 3s)
+2026-11-28 11:05:43 reviewed wave3: 7 finding(s)
