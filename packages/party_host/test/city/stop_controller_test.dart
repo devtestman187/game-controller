@@ -1,0 +1,296 @@
+import 'dart:async';
+
+import 'package:connection/connection.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/board.dart';
+import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/city/stop_cards.dart';
+import 'package:party_host/src/city/stop_controller.dart';
+
+const _seats = ['a', 'b', 'c', 'd'];
+
+/// The grace a test round uses instead of [stopGrace], in ms; short so a default shows within the test.
+const _shortGraceMs = 50;
+
+/// The most time a test waits for a state, so a stuck test fails.
+const _waitLimit = Duration(seconds: 5);
+
+/// The gap between two polls.
+const _pollStep = Duration(milliseconds: 10);
+
+/// The fake-clock reading a test pauses at, in ms.
+const _pauseAtMs = 4000;
+
+/// How long a test stays paused, in ms.
+const _pausedForMs = 10000;
+
+final class _Clock {
+  int ms = 1000;
+}
+
+final class _Rig {
+  _Rig(this.server, this.night, this.clock, this.controller);
+
+  final HostServer server;
+  final CityNight night;
+  final _Clock clock;
+  final StopController controller;
+
+  List<String> presentIds = [];
+  ChoiceRoundSetup? setup;
+  ChoiceTiming? timing;
+  int graceMs = 0;
+}
+
+Future<void> _until(bool Function() test) async {
+  final watch = Stopwatch()..start();
+  while (!test()) {
+    if (watch.elapsed > _waitLimit) throw TimeoutException('condition not met after $_waitLimit');
+    await Future<void>.delayed(_pollStep);
+  }
+}
+
+/// A started host with no phones, a night of [_seats] and a stop controller; [absent] seats are set away.
+Future<_Rig> _rig({Set<String> absent = const {}, int? graceMs}) async {
+  final link = InProcessListener();
+  final server = HostServer(hostId: 'host-1', hostName: 'Test TV', appVersion: 'test', listeners: [link]);
+  await server.start();
+  final night = CityNight.start(playerIds: _seats);
+  for (final id in absent) {
+    night.setAbsent(id, true);
+  }
+  final clock = _Clock();
+  late final _Rig rig;
+  final controller = StopController(
+    night: night,
+    seatIds: _seats,
+    nowMs: () => clock.ms,
+    roundFor: (present, setup, timing) {
+      rig.presentIds = present;
+      rig.setup = setup;
+      rig.timing = timing;
+      return ChoiceRound(
+        server: server,
+        players: present,
+        setup: setup,
+        timing: graceMs == null
+            ? timing
+            : ChoiceTiming(
+                duration: timing.duration,
+                grace: Duration(milliseconds: graceMs),
+                nowMs: timing.nowMs,
+              ),
+      );
+    },
+  );
+  rig = _Rig(server, night, clock, controller);
+  addTearDown(() async {
+    controller.cancel();
+    await server.dispose();
+  });
+  return rig;
+}
+
+/// Gives [id] [saves] saves, so the player holds that many save bonuses in Bolts.
+void _fund(CityNight night, String id, int saves) {
+  for (var i = 0; i < saves; i++) {
+    night.saveBolts(id);
+  }
+}
+
+/// Picks and locks [cardId] x [count] for [id], then closes the round.
+Future<List<StopReveal>> _closeWith(_Rig rig, Map<String, (String, int)> picks) {
+  for (final entry in picks.entries) {
+    rig.controller.round!.pick(entry.key, pickId: entry.value.$1, count: entry.value.$2, locked: true);
+  }
+  rig.controller.round!.close();
+  return rig.controller.result;
+}
+
+void main() {
+  test('three present and one absent: the round holds only the present, the absent one saves at once', () async {
+    final rig = await _rig(absent: {'d'});
+    rig.controller.start();
+
+    expect(rig.presentIds, ['a', 'b', 'c']);
+    expect(rig.controller.round!.players, ['a', 'b', 'c']);
+    expect(rig.night.bolts('d'), rig.night.rules.saveBonus);
+    expect(rig.night.bolts('a'), 0);
+    expect(rig.setup!.defaultId, stopSaveId);
+    expect(rig.timing!.duration, stopDuration);
+    expect(rig.timing!.grace, stopGrace);
+  });
+
+  test('each player gets the cards of stopCards for their own Bolts, cap, tiles left and gate', () async {
+    final rig = await _rig();
+    _fund(rig.night, 'b', 3);
+    rig.controller.start();
+    final rules = rig.night.rules;
+
+    for (final id in _seats) {
+      expect(
+        rig.setup!.cardsFor(id).map((c) => (c.id, c.enabled, c.maxCount)).toList(),
+        stopCards(
+          bolts: rig.night.bolts(id),
+          tileCost: rules.tileCost,
+          buildCap: rules.buildCap,
+          tilesLeft: rig.night.tilesLeft(id),
+          nextTileGated: false,
+        ).map((c) => (c.id, c.enabled, c.maxCount)).toList(),
+      );
+    }
+    final b = rig.setup!.cardsFor('b').first;
+    expect(b.enabled, isTrue);
+    expect(b.maxCount, (rig.night.bolts('b') ~/ rules.tileCost).clamp(1, rules.buildCap));
+    expect(rig.setup!.cardsFor('a').first.enabled, isFalse);
+  });
+
+  test('Build 2 locked pays 2 tiles of Bolts, adds 2 built tiles and moves the token', () async {
+    final rig = await _rig();
+    _fund(rig.night, 'a', 3);
+    final cost = rig.night.rules.tileCost;
+    final before = rig.night.bolts('a');
+    rig.controller.start();
+
+    final reveals = await _closeWith(rig, {'a': (stopBuildId, 2)});
+
+    expect(rig.night.bolts('a'), before - 2 * cost);
+    expect(rig.night.tilesBuilt('a'), 2);
+    expect(rig.night.tokenOf('a')!.tilePosition, 1);
+    expect(reveals.first, const StopReveal(playerId: 'a', builds: 2, saved: false, byDefault: false));
+  });
+
+  test('a new pick before the end changes the outcome, and so does an unlock', () async {
+    final rig = await _rig();
+    _fund(rig.night, 'a', 3);
+    rig.controller.start();
+    final round = rig.controller.round!;
+
+    round.pick('a', pickId: stopBuildId, count: 2, locked: true);
+    expect(rig.controller.lockedIds, {'a'});
+    round.pick('a', pickId: stopBuildId);
+    expect(rig.controller.lockedIds, isEmpty);
+    round.pick('a', pickId: stopSaveId, locked: true);
+    round.close();
+    final reveals = await rig.controller.result;
+
+    expect(reveals.first, const StopReveal(playerId: 'a', builds: 0, saved: true, byDefault: false));
+    expect(rig.night.tilesBuilt('a'), 0);
+  });
+
+  test('a player who picks nothing gets Save by default', () async {
+    final rig = await _rig();
+    rig.controller.start();
+    final bolts = rig.night.bolts('a');
+
+    rig.controller.round!.close();
+    final reveals = await rig.controller.result;
+
+    expect(reveals[0], const StopReveal(playerId: 'a', builds: 0, saved: true, byDefault: true));
+    expect(rig.night.bolts('a'), bolts + rig.night.rules.saveBonus);
+  });
+
+  test('a phone away longer than the grace gets the default and is locked', () async {
+    final rig = await _rig(graceMs: _shortGraceMs);
+    rig.controller.start();
+
+    await _until(() => rig.controller.lockedIds.containsAll(_seats));
+    rig.controller.round!.close();
+    final reveals = await rig.controller.result;
+
+    expect(reveals.every((r) => r.saved && r.byDefault), isTrue);
+  });
+
+  test('Build on a gated next tile is Open gate: the reveal says so and the night does not change', () async {
+    final rig = await _rig();
+    _fund(rig.night, 'a', 3);
+    final road = rig.night.tokenOf('a')!.roadId;
+    rig.night.board.placeGate(Gate(roadId: road, tileIndex: 0, kind: GateKind.brokenBridge));
+    final bolts = rig.night.bolts('a');
+    rig.controller.start();
+
+    final reveals = await _closeWith(rig, {'a': (stopBuildId, 1)});
+
+    expect(reveals.first, const StopReveal(playerId: 'a', builds: 0, saved: false, byDefault: false, openedGate: true));
+    expect(rig.night.bolts('a'), bolts);
+    expect(rig.night.tilesBuilt('a'), 0);
+    expect(rig.night.board.gateOpen, isFalse);
+  });
+
+  test('a Build the player can no longer afford falls back to Save', () async {
+    final rig = await _rig();
+    _fund(rig.night, 'a', 3);
+    rig.controller.start();
+    rig.controller.round!.pick('a', pickId: stopBuildId, count: 2, locked: true);
+    rig.night.spend('a', rig.night.bolts('a'));
+
+    rig.controller.round!.close();
+    final reveals = await rig.controller.result;
+
+    expect(reveals.first, const StopReveal(playerId: 'a', builds: 0, saved: true, byDefault: false));
+    expect(rig.night.bolts('a'), rig.night.rules.saveBonus);
+  });
+
+  test('results come once at the close, in seat order, one reveal per seat, absent ones saved', () async {
+    final rig = await _rig(absent: {'b'});
+    _fund(rig.night, 'c', 3);
+    rig.controller.start();
+    var calls = 0;
+    unawaited(rig.controller.result.then((_) => calls++));
+
+    expect(rig.night.bolts('a'), 0);
+    final reveals = await _closeWith(rig, {'c': (stopBuildId, 1)});
+    rig.controller.round!.close();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(reveals.map((r) => r.playerId), _seats);
+    expect(reveals[1], const StopReveal(playerId: 'b', builds: 0, saved: true, byDefault: true));
+    expect(reveals[2].builds, 1);
+    expect(rig.night.bolts('b'), rig.night.rules.saveBonus);
+    expect(rig.night.bolts('a'), rig.night.rules.saveBonus);
+    expect(calls, 1);
+    expect(rig.controller.isRunning, isFalse);
+  });
+
+  test('the stop lasts stopDuration on the injected clock and secondsLeft never goes below 0', () async {
+    final rig = await _rig();
+    rig.controller.start();
+
+    expect(rig.controller.secondsLeft, stopDuration.inSeconds);
+    rig.clock.ms += 12000;
+    expect(rig.controller.secondsLeft, stopDuration.inSeconds - 12);
+    rig.clock.ms += stopDuration.inMilliseconds;
+    expect(rig.controller.secondsLeft, 0);
+  });
+
+  test('cancel closes without applying and without a result', () async {
+    final rig = await _rig();
+    _fund(rig.night, 'a', 3);
+    final bolts = rig.night.bolts('a');
+    rig.controller.start();
+    rig.controller.round!.pick('a', pickId: stopBuildId, count: 2, locked: true);
+
+    rig.controller.cancel();
+
+    expect(rig.controller.isRunning, isFalse);
+    expect(rig.night.bolts('a'), bolts);
+    expect(rig.night.tilesBuilt('a'), 0);
+  });
+
+  test('pause and resume move the end time by the time paused', () async {
+    final rig = await _rig();
+    rig.controller.start();
+    rig.clock.ms += _pauseAtMs;
+
+    rig.controller.pause();
+    rig.clock.ms += _pausedForMs;
+    expect(rig.controller.round!.isPaused, isTrue);
+    expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000);
+    rig.controller.resume();
+
+    expect(rig.controller.round!.isPaused, isFalse);
+    expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000);
+    rig.clock.ms += 1000;
+    expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000 - 1);
+  });
+}

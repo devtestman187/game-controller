@@ -1,0 +1,207 @@
+/// One build stop (M17 stop3a): a single choice round where every present player picks Build or Save at once, and
+/// the picks are applied to the [CityNight] when the round closes. It holds no screen and no night flow; the
+/// night wiring attaches the pause and the old-phone fallback through `onRound`.
+library;
+
+import 'dart:async';
+
+import 'package:connection/connection.dart';
+import 'package:protocol/protocol.dart';
+
+import '../text/shop_text.dart';
+import 'city_night.dart';
+import 'rules.dart';
+import 'stop_cards.dart';
+
+/// How long a build stop lasts, from start (owner Q-J: 30 s or less).
+const stopDuration = Duration(seconds: 30);
+
+/// How long a phone may be away at a stop before it gets the default, Save.
+const stopGrace = Duration(seconds: 8);
+
+/// One build stop. Build one, call [start], and await [result] for what each seat did.
+final class StopController {
+  /// Creates a stop for [seatIds] on [night]. [roundFor] builds the choice round for the present players, so the
+  /// night wiring picks the server; [onRound] is called with the round before it starts, to attach the pause
+  /// and the old-phone fallback. [nowMs] is the clock the time left is counted on. [roundNumber] is the round
+  /// number a phone's pick must name.
+  StopController({
+    required this.night,
+    required this.seatIds,
+    required this.roundFor,
+    required this.nowMs,
+    this.onRound,
+    this.roundNumber = 1,
+  });
+
+  /// The night the stop's results are applied to.
+  final CityNight night;
+
+  /// Every seat of the stop, in slot order; results are applied and revealed in this order.
+  final List<String> seatIds;
+
+  /// Builds the choice round for the players present at the stop.
+  final ChoiceRound Function(List<String> presentIds, ChoiceRoundSetup setup, ChoiceTiming timing) roundFor;
+
+  /// The clock, in ms.
+  final int Function() nowMs;
+
+  /// Called with the round just before it starts.
+  final void Function(ChoiceRound round)? onRound;
+
+  /// The round number the phones' picks name.
+  final int roundNumber;
+
+  final _done = Completer<List<StopReveal>>();
+  final _changes = StreamController<void>.broadcast();
+  final _absentIds = <String>[];
+  ChoiceRound? _round;
+  StreamSubscription<void>? _roundSub;
+  int _endsAtMs = 0;
+  int? _pausedAtMs;
+  bool _isRunning = false;
+
+  /// What each seat did, in seat order, once the round has closed and its results are applied. Never completes
+  /// when the stop is cancelled.
+  Future<List<StopReveal>> get result => _done.future;
+
+  /// The choice round, or null before [start] or when nobody was present.
+  ChoiceRound? get round => _round;
+
+  /// The players whose pick is locked in, or set by the default.
+  Set<String> get lockedIds => _round?.lockedIds ?? const {};
+
+  /// Fires after every pick and at the close.
+  Stream<void> get changes => _changes.stream;
+
+  /// Whether the stop has started and not yet ended.
+  bool get isRunning => _isRunning;
+
+  /// The whole seconds left, counted on the clock and never below 0. Frozen while the round is paused.
+  int get secondsLeft {
+    if (!_isRunning) return 0;
+    final at = _round?.isPaused == true ? (_pausedAtMs ??= nowMs()) : nowMs();
+    final leftMs = _endsAtMs - at;
+    return leftMs <= 0 ? 0 : (leftMs + Duration.millisecondsPerSecond - 1) ~/ Duration.millisecondsPerSecond;
+  }
+
+  /// Auto-saves the absent seats at once and starts the round for the present ones. Does nothing once started.
+  void start() {
+    if (_isRunning || _done.isCompleted || _round != null) return;
+    _isRunning = true;
+    _endsAtMs = nowMs() + stopDuration.inMilliseconds;
+    for (final id in seatIds) {
+      if (night.isAbsent(id)) {
+        _absentIds.add(id);
+        night.saveBolts(id);
+      }
+    }
+    final present = [
+      for (final id in seatIds)
+        if (!_absentIds.contains(id)) id,
+    ];
+    if (present.isEmpty) {
+      _finish(const {});
+      return;
+    }
+    final round = roundFor(present, _setup(), ChoiceTiming(duration: stopDuration, grace: stopGrace, nowMs: nowMs));
+    _round = round;
+    _roundSub = round.changes.listen(_onRoundChange);
+    onRound?.call(round);
+    round.start();
+  }
+
+  /// Freezes the round and the clock; the end time moves by the pause. Does nothing unless the round is running.
+  void pause() {
+    final round = _round;
+    if (round == null || !_isRunning || round.isPaused) return;
+    _pausedAtMs = nowMs();
+    round.pause();
+  }
+
+  /// Ends a pause: the end time moves by the time paused.
+  void resume() {
+    final round = _round;
+    final pausedAt = _pausedAtMs;
+    if (round == null || !round.isPaused) return;
+    _endsAtMs += nowMs() - (pausedAt ?? nowMs());
+    _pausedAtMs = null;
+    round.resume();
+  }
+
+  /// Ends the stop without applying any pick. The absent seats keep the auto-save they already got.
+  void cancel() {
+    if (!_isRunning) return;
+    _isRunning = false;
+    unawaited(_roundSub?.cancel());
+    _roundSub = null;
+    unawaited(_round?.dispose());
+    unawaited(_changes.close());
+  }
+
+  ChoiceRoundSetup _setup() => ChoiceRoundSetup(
+    round: roundNumber,
+    title: ShopText.title,
+    currency: ShopText.currency,
+    defaultId: stopSaveId,
+    cardsFor: _cardsFor,
+  );
+
+  List<ChoiceCard> _cardsFor(String playerId) => stopCards(
+    bolts: night.bolts(playerId),
+    tileCost: night.rules.tileCost,
+    buildCap: night.rules.buildCap,
+    tilesLeft: night.tilesLeft(playerId),
+    nextTileGated: night.nextTileGated(playerId),
+  );
+
+  void _onRoundChange(void _) {
+    final round = _round;
+    if (round == null || !_isRunning) return;
+    if (round.isClosed) {
+      _finish(round.outcomes);
+    } else if (!_changes.isClosed) {
+      _changes.add(null);
+    }
+  }
+
+  /// Applies [outcomes] once, in seat order, and completes [result].
+  void _finish(Map<String, ChoiceOutcome> outcomes) {
+    if (_done.isCompleted) return;
+    _isRunning = false;
+    final reveals = [
+      for (final id in seatIds)
+        if (_absentIds.contains(id))
+          StopReveal(playerId: id, builds: 0, saved: true, byDefault: true)
+        else
+          _apply(id, outcomes[id]),
+    ];
+    unawaited(_roundSub?.cancel());
+    _roundSub = null;
+    if (!_changes.isClosed) _changes.add(null);
+    _done.complete(reveals);
+  }
+
+  /// Applies one present player's outcome to the night and returns what it was.
+  StopReveal _apply(String id, ChoiceOutcome? outcome) {
+    final byDefault = outcome?.byDefault ?? true;
+    final isBuild = outcome?.cardId == stopBuildId && !night.isAbsent(id);
+    if (isBuild) {
+      final count = outcome?.count ?? 1;
+      final cost = night.rules.tileCost;
+      if (night.nextTileGated(id)) {
+        if (night.bolts(id) >= cost) {
+          return StopReveal(playerId: id, builds: 0, saved: false, byDefault: byDefault, openedGate: true);
+        }
+      } else if (count >= 1 &&
+          count <= night.rules.buildCap &&
+          count <= night.tilesLeft(id) &&
+          night.bolts(id) >= tileBuildCost(count, tileCost: cost)) {
+        night.build(id, count);
+        return StopReveal(playerId: id, builds: count, saved: false, byDefault: byDefault);
+      }
+    }
+    night.saveBolts(id);
+    return StopReveal(playerId: id, builds: 0, saved: true, byDefault: byDefault);
+  }
+}
