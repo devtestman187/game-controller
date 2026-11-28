@@ -108,8 +108,8 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       if (!_disposed) state = CityStopState(controller: controller, revision: ++revision);
     });
     final nightEnded = _nightEnded = Completer<void>();
-    final nightSub = ref.listen(partyNightProvider, (_, night) {
-      if ((night == null || night.isEndedEarly) && !nightEnded.isCompleted) nightEnded.complete();
+    final nightSub = ref.listen(partyNightProvider, (_, next) {
+      if ((next == null || next.isEndedEarly) && !nightEnded.isCompleted) nightEnded.complete();
     });
     flowController.addPausable(pausable);
     controller.start();
