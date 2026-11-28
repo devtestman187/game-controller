@@ -21,12 +21,22 @@ const _frames = <({Size frame, double scale})>[
   (frame: Size(960, 540), scale: 2.0),
 ];
 
+/// A frame drawn small enough that the 22 dp body text would be under the floor without the view's 12 dp minimum.
+const _tinyFrame = (frame: Size(1200, 540), scale: 0.4);
+
 /// The smallest text, in real dp, the view may show.
 const _minTextDp = 12.0;
 
 const _eightSeats = 8;
 
-/// The Bolts a Build costs in the standard rules, used to compute the reveal's "= 6 Bolts".
+/// A seat list long enough to scroll in the narrow frame, where its last row is below the fold.
+const _longSeats = 12;
+
+/// How far one drag moves the seat list, in logical px, while the test looks for its last row.
+const _scrollStepPx = 40.0;
+
+/// The number of Builds each build-seat makes in the reveal (seats 0, 3, 6 ...); with the standard rules
+/// each Build costs 3 Bolts, so it reads "Build 2 = 6 Bolts".
 const _buildCount = 2;
 
 CitySnapshot _snapshot() {
@@ -117,9 +127,9 @@ void main() {
     });
   });
 
-  testWidgets('every text is at least 12 real dp tall', (tester) async {
+  testWidgets('every text is at least 12 real dp tall, even in a frame scaled down to 0.4', (tester) async {
     await forEachLook(tester, (look) async {
-      for (final f in _frames) {
+      for (final f in [..._frames, _tinyFrame]) {
         await _pump(tester, look, f, reveal: _reveals(_eightSeats));
         final texts = find.descendant(of: find.byType(CityStopView), matching: find.byType(Text));
         expect(texts, findsWidgets);
@@ -145,7 +155,7 @@ void main() {
     });
   });
 
-  testWidgets('a narrow body puts the seats under the map and a long list scrolls', (tester) async {
+  testWidgets('a narrow body puts the timer and seats under the map', (tester) async {
     await forEachLook(tester, (look) async {
       const narrow = (frame: Size(480, 540), scale: 1.0);
       await _pump(tester, look, narrow);
@@ -153,6 +163,25 @@ void main() {
       final timer = tester.getRect(find.byKey(const Key('stopTimer')));
       expect(timer.top, greaterThanOrEqualTo(map.bottom), reason: '$look');
       expect(tester.takeException(), isNull, reason: '$look');
+    });
+  });
+
+  testWidgets('a seat list longer than the view scrolls until its last row is reachable', (tester) async {
+    await forEachLook(tester, (look) async {
+      const narrow = (frame: Size(480, 540), scale: 1.0);
+      await _pump(tester, look, narrow, seats: _longSeats);
+      final list = find.descendant(of: find.byType(CityStopView), matching: find.byType(SingleChildScrollView));
+      final last = find.byKey(const Key('stopSeat-p${_longSeats - 1}'));
+      final viewport = tester.getRect(list);
+      expect(tester.getRect(last).bottom, greaterThan(viewport.bottom), reason: '$look: last row starts hidden');
+      await tester.scrollUntilVisible(
+        last,
+        _scrollStepPx,
+        scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
+      );
+      await tester.pump();
+      expect(tester.getRect(last).bottom, lessThanOrEqualTo(viewport.bottom), reason: '$look: last row reachable');
+      expect(tester.takeException(), isNull, reason: '$look: no overflow');
     });
   });
 }
