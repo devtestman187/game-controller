@@ -58,3 +58,31 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-28 10:53:11 removed the last stop's STOP.md
 2026-11-28 10:53:16 STOPPED: brief gate: brief-check failed: FAIL changes f1: CityNight.start is used in packages/party_host/lib/src/city/night_adapter.dart, which no job of wave 3 or earlier allows
 RESULT: STOPPED: brief gate: brief-check failed: FAIL changes f1: CityNight.start is used in packages/party_host/lib/src/city/night_adapter.dart, which no job of wave 3 or earlier allows
+2026-11-28 10:53:26 RUN_MAX_MIN=63 min (computed backstop of the jobs still to do)
+2026-11-28 10:53:26 start at f88b5c55 on m17
+2026-11-28 10:53:26 worker: claude
+2026-11-28 10:53:27 proc-sweep: ORPHAN 59740 flutter_tester 35657s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 10:53:27 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 10:53:27 removed the last stop's STOP.md
+2026-11-28 10:53:32 phase: preflight
+2026-11-28 10:53:38 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 10:53:54 phase: worker (preflight took 22s)
+2026-11-28 10:53:54 skip g3w (already done)
+2026-11-28 10:53:55 skip g3x (already done)
+2026-11-28 10:54:10 phase: worker (worker took 16s)
+2026-11-28 10:54:11 skip k5b (already done)
+2026-11-28 10:54:11 skip g3y (already done)
+2026-11-28 10:54:26 phase: worker (worker took 16s)
+2026-11-28 10:54:27 start f1
+2026-11-28 10:54:53 start f2
+2026-11-28 10:57:26 f1 finished: result 0 (17 turns, 2 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 20/290059/29276/10244
+2026-11-28 10:58:03 f2 finished: result 0 (15 turns, 2 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 26/319582/26525/12381
+2026-11-28 10:58:03 phase: tests-first (worker took 217s)
+2026-11-28 10:59:12 tests-first: packages/party_host/test/city/city_night_restore_test.dart passes on the old code, exempt by its brief
+2026-11-28 10:59:25 phase: check (tests-first took 82s)
+2026-11-28 10:59:32 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 11:02:46 phase: apply (check took 201s)
+2026-11-28 11:02:48 committed f1: 3f7e92c3 citynight: count a game only once it is placed; check team winners
+2026-11-28 11:02:48 finding: f2's report has no Summary block in its first 40 lines
+2026-11-28 11:02:49 committed f2: 921ffea0 city_night_save: load takes a ChampionDecider; pin restore rejects
+2026-11-28 11:02:49 phase: review (apply took 3s)
