@@ -21,3 +21,15 @@
 - city_night.dart:39 line over 120 - trivial: format in check
 - g3y-report.md:33 and k5b-report.md:27 wording - invalid, workers' reports, no code
 - Decisions: gate on the Plaza tile, setAbsent throw, Future<void> save/clear, StateError for Quick night - accepted, noted for stop3a.
+
+# Run review verdicts (round 1): 0 must, 6 should, 6 could
+- city_night.dart:125 spend ghost - real - f3
+- city_night.dart:178 late-join price vs restore - real - f3 (restore keeps the start-count price; whether a late joiner should change the price band is an owner question)
+- night_settings.dart:46 const ctor lets cityRush with three - real - f4
+- city_night_save.dart:11 doc - trivial - f4
+- restore test group name / doc (could) - f4
+- city_night.dart:39 over 120 - f3
+- tests-first checks one file per job - minor, tooling code-health
+- night_setup_screen.dart:83 _nightTypeRow helper - minor, code-health
+- codec move, distanceTiles naming, duplicated helpers, code-health line wording, f2 report Summary - minor, code-health
+- Open questions 1-12: 2, 3, 4 owner questions (below); 5-8, 10-12 accepted as noted.
