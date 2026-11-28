@@ -1,0 +1,4 @@
+# stop3a: wave 1 small contracts; wave 2 build model, TV view, provider; wave 3 controller and flow hook
+k1 pz w2b
+w2i w2c w2d
+w2a w2e
