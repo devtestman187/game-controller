@@ -18,3 +18,14 @@
 - stop_view_test.dart:148 scroll test name/assert mismatch - must (test) - w2h
 - city_night_provider.dart:38 team round inferred from no `place` stat - OWNER/MAIN QUESTION: real puzzle (match.dart:317) sends no `place` stat at all; a solo-format puzzle round would pay as a team loss. Kept as built; reported, not changed.
 - could items (doc wording, tileBuildCost reuse, unawaited saves, report count, tryFromJson doc, missing guard/dropIfUnplayed tests, start order) - minor, code-health.
+## Wave 3 / run review (wave3-review-report.md, REVIEW.md)
+- stop_controller.dart:181 _changes never closed - must - w2g
+- stop_controller.dart:28 six constructor params - must - w2g
+- stop_controller_test.dart:193 real timers - must - w2g
+- night_flow_controller.dart:339 hook error not logged - must - w2j
+- stop_controller.dart:83 secondsLeft lazy pause - should - w2g (and w2m registers an adapter so the night pause calls StopController.pause)
+- night_captions.dart:20 caption - should - w2j
+- stopDuration test, all-seats-absent test - should - w2g
+- night_stop_pause_test time-left assert, report self-check/Summary, count in w2a report - minor (code-health / reports)
+- night_flow_test name - w2j; graceMs unused - w2g; file size 374 lines - w2j moves code if needed
+- stopHook public field: accepted as briefed (decision confirmed by driver)
