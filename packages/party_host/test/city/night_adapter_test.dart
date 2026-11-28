@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/src/city/night_adapter.dart';
+import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stubs.dart';
+import 'package:party_host/src/night/night_settings.dart';
 
 void main() {
   // Ann was placed 2nd and Ben 1st; Cy and Dee have no place stat at all.
@@ -98,6 +100,36 @@ void main() {
       final decider = NightChampionDecider();
 
       expect(decider.decideChampions(const []), isEmpty);
+    });
+  });
+
+  group('cityNightFor', () {
+    test('a Kids City Rush night plays with no Roadworks offer and no gate offer', () {
+      final night = cityNightFor(NightSettings.kids.copyWith(cityRush: true), ['ann', 'ben']);
+
+      expect(night.rules.kidsPreset, isTrue);
+      expect(roadworksOffered(place: 4, lowestPlace: 4, rules: night.rules), isFalse);
+      expect(gateOffered(game: 3, gatesPlaced: 0, rules: night.rules), isFalse);
+    });
+
+    test('a City Rush night offers Roadworks to the last place and the gate in game 3', () {
+      final night = cityNightFor(const NightSettings(cityRush: true), ['ann', 'ben']);
+
+      expect(night.rules.kidsPreset, isFalse);
+      expect(roadworksOffered(place: 4, lowestPlace: 4, rules: night.rules), isTrue);
+      expect(gateOffered(game: 3, gatesPlaced: 0, rules: night.rules), isTrue);
+    });
+
+    test('a Quick night is not City Rush, so it throws instead of starting a night', () {
+      expect(() => cityNightFor(const NightSettings(), ['ann', 'ben']), throwsStateError);
+    });
+
+    test('names the champion with the real chain: the player nearest the Plaza, not every player', () {
+      final night = cityNightFor(const NightSettings(cityRush: true), ['ann', 'ben']);
+      // Ann starts on tile 0 and moves to tile 1, one tile nearer the Plaza than Ben, who stays on tile 0.
+      night.moveToken('ann', 1);
+
+      expect(night.champions(), {'ann'});
     });
   });
 

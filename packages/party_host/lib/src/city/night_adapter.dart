@@ -3,13 +3,15 @@
 /// out without changing their own code.
 ///
 /// This is the only City file that imports the night's code (`night/`, for the
-/// champion chain) and `game_kit` (for the round result). The rest of the City
-/// code imports neither, so it stays testable on its own.
+/// champion chain and the night's settings) and `game_kit` (for the round result).
+/// The rest of the City code imports neither, so it stays testable on its own.
 library;
 
 import 'package:game_kit/game_kit.dart' show RoundResult;
 
 import '../night/champion.dart';
+import '../night/night_settings.dart';
+import 'city_night.dart';
 import 'stubs.dart';
 
 /// Places the players of one round from the placing the round recorded: each
@@ -67,4 +69,14 @@ final class NightChampionDecider implements ChampionDecider {
         ChampionEntry(id: entry.playerId, points: 0, plazaDistance: entry.plazaDistance, bolts: entry.bolts),
     ]);
   }
+}
+
+/// Starts the City Rush night for [playerIds] from the host's [settings]: a Kids night when
+/// [NightSettings.isKids], with the real champion chain. Throws [StateError] when the settings
+/// are not City Rush, since a Quick night plays no City Rush night.
+CityNight cityNightFor(NightSettings settings, List<String> playerIds) {
+  if (!settings.cityRush) {
+    throw StateError('only a City Rush night starts a City night; these settings are not City Rush');
+  }
+  return CityNight.start(playerIds: playerIds, kids: settings.isKids, decider: NightChampionDecider());
 }
