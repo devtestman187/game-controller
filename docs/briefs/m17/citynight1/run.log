@@ -100,3 +100,29 @@ METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=28 in=22 out=390
 METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=30 in=38 out=30839 cache=836396 min=2.5 wall=- result=0
 2026-11-28 11:11:09 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/citynight1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 6 jobs, 17 min
+2026-11-28 11:12:01 RUN_MAX_MIN=63 min (computed backstop of the jobs still to do)
+2026-11-28 11:12:01 start at 3e80a036 on m17
+2026-11-28 11:12:01 worker: claude
+2026-11-28 11:12:02 proc-sweep: ORPHAN 59740 flutter_tester 36772s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 11:12:02 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 11:12:08 phase: preflight
+2026-11-28 11:12:15 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 11:12:30 phase: worker (preflight took 22s)
+2026-11-28 11:12:30 skip g3w (already done)
+2026-11-28 11:12:31 skip g3x (already done)
+2026-11-28 11:12:46 phase: worker (worker took 16s)
+2026-11-28 11:12:47 skip k5b (already done)
+2026-11-28 11:12:47 skip g3y (already done)
+2026-11-28 11:13:03 phase: worker (worker took 17s)
+2026-11-28 11:13:03 skip f1 (already done)
+2026-11-28 11:13:04 skip f2 (already done)
+2026-11-28 11:13:19 phase: worker (worker took 16s)
+2026-11-28 11:13:20 start f3
+2026-11-28 11:13:45 start f4
+2026-11-28 11:16:41 f3 finished: result 0 (19 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 18/264223/34725/14052
+2026-11-28 11:17:38 f4 finished: result 0 (19 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 22/259762/20152/7242
+2026-11-28 11:17:39 phase: tests-first (worker took 260s)
+2026-11-28 11:17:45 phase: check (tests-first took 6s)
+2026-11-28 11:17:55 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 11:21:20 STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (383 lines) ; nothing of this wave is committed
+RESULT: STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (383 lines) ; nothing of this wave is committed
