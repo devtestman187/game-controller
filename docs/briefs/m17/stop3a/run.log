@@ -98,3 +98,4 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-28 16:32:33 finding: w2e's report has no Summary block in its first 40 lines
 2026-11-28 16:32:35 committed w2e: 7c2ec718 Run a stop between a scoreboard and the next card, pausable
 2026-11-28 16:32:35 phase: review (apply took 4s)
+2026-11-28 16:35:39 reviewed wave3: 20 finding(s)
