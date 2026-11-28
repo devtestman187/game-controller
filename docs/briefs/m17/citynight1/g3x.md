@@ -1,0 +1,15 @@
+job: citynight1 g3x — "City Rush" option in the night setup (5 games), Quick night kept; Kids keeps its setting
+stop: no game logic, no CityNight wiring, no new setup screen; the option is only a stored setting plus its row.
+read: docs/briefs/templates/COMMON.md · packages/party_host/lib/src/night/night_settings.dart:34-185 · packages/party_host/lib/src/ui/night_setup_screen.dart:40-125 · packages/party_host/lib/src/text/night_setup_text.dart:1-40 · packages/party_host/lib/src/night/night_setup_options.dart:1-35 · tests: packages/party_host/test/night_settings_test.dart · night_setup_screen_test.dart · night_setup_options_test.dart · Owner: "City Rush nights: 5 games only; Quick night keeps 3 or 5." Kids nights keep their preset (no gate, no Roadworks come from the rules, not from here).
+changes: NightSettings.cityRush · NightSettings.copyWith(cityRush:) · NightSettings.isKids · NightSetupText.nightType · NightSetupText.cityRushNight · NightSetupText.quickNight · NightSetupText.cityRushHelp · setupNightType-
+model: haiku
+turns: 60
+expected-min: 30
+do:
+1 night_settings.dart: new `final bool cityRush` (default false, const ctor param), in copyWith, toJson ('cityRush'), tryFromJson (missing key = false, a non-bool = null), == and hashCode. `isKids` must ignore it: `copyWith(picker: kids.picker, cityRush: kids.cityRush) == kids`, so a kids night can be City Rush. `copyWith(cityRush: true)` also sets `length: NightLength.five`, and while cityRush is true `copyWith(length: three)` keeps five (City Rush is 5 games only).
+2 night_setup_screen.dart (+ night_setup_options.dart, night_setup_widgets.dart if needed): new first row "Night type" with two chips, keys `setupNightType-quick` ("Quick night") and `setupNightType-cityRush` ("City Rush"; help line NightSetupText.cityRushHelp: "Five games. Bolts build your road to the Plaza."). While City Rush is on the 3 rounds chip is disabled (onPressed null) and 5 rounds is selected. Texts in night_setup_text.dart. Reuse NightSetupChip/NightSetupRow (48 dp targets).
+3 Tests: extend the three test files: cityRush json round trip and default false from json without the key; isKids still true for kids with cityRush; cityRush forces five; the chips select and persist; menu and TV looks (`toyTvProvider.overrideWithValue(true)`, helper packages/party_host/test/support/all_looks.dart). touch-target: existing chips are reused; add one assertion that the new chips are at least 48 dp in the existing touch-target test.
+4 Before finishing run `flutter analyze` on the files you changed and fix every info, warning and error on them.
+allow: packages/party_host/lib/src/night/night_settings.dart · packages/party_host/lib/src/night/night_setup_options.dart · packages/party_host/lib/src/ui/night_setup_screen.dart · packages/party_host/lib/src/ui/night_setup_widgets.dart · packages/party_host/lib/src/text/night_setup_text.dart · packages/party_host/test/night_settings_test.dart · packages/party_host/test/night_setup_screen_test.dart · packages/party_host/test/night_setup_options_test.dart
+check: format analyze
+report: docs/briefs/m17/citynight1/g3x-report.md

@@ -1,0 +1,1 @@
+Coming: City Rush, a night where the Bolts you win build your road to the Plaza. The night setup has a new "Night type" row (Quick night or City Rush, five games). City Rush is not playable yet, so choosing it changes nothing for now (in progress). Shape Race team games will pay winners 3 Bolts and losers 1, doubled in the last game (in progress).
