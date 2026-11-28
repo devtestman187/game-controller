@@ -80,13 +80,16 @@ final class CityNight {
   /// Plays one game: each player earns the Bolts for their place, or, when [teamWinners] is
   /// given, the team Bolts (winners in [teamWinners], losers the rest). Returns each player's
   /// Bolts earned this game. Throws [StateError] once the night's [CityRules.nightGames] games
-  /// are played, and when [placing] leaves out a player.
+  /// are played, when [placing] leaves out a player, and when [teamWinners] names someone who is
+  /// not in the night (an [ArgumentError]). A throw leaves the game count and the Bolts as they were.
   Map<String, int> applyRound(RoundPlacing placing, {Set<String>? teamWinners}) {
     if (_gamesPlayed >= rules.nightGames) {
       throw StateError('a night has ${rules.nightGames} games, and all of them are played');
     }
-    _gamesPlayed++;
-    final isLastGame = _gamesPlayed == rules.nightGames;
+    if (teamWinners != null && !teamWinners.every(_playerIds.contains)) {
+      throw ArgumentError.value(teamWinners, 'teamWinners', 'every winner must be a player of the night');
+    }
+    final isLastGame = _gamesPlayed + 1 == rules.nightGames;
     final awards = <String, int>{};
     if (teamWinners == null) {
       final places = placing.placeRound(_playerIds);
@@ -102,6 +105,7 @@ final class CityNight {
         awards[id] = teamPlacementBolts(won: teamWinners.contains(id), isLastGame: isLastGame, rules: rules);
       }
     }
+    _gamesPlayed++;
     for (final entry in awards.entries) {
       _bolts[entry.key] = bolts(entry.key) + entry.value;
     }
@@ -262,14 +266,21 @@ List<String> _allStarts(CityRules rules) => [
 ];
 
 /// The district for the start road [start]: [CityRules.roadLength] tiles, the last one the Plaza.
-/// Tile ids are prefixed by [start], so no two roads share one.
-District _startRoad(String start, CityRules rules) => District(
+/// Tile ids are prefixed by [start], so no two roads share one. A lane passes its corner as [laneOf].
+District _startRoad(String start, CityRules rules, {String? laneOf}) => District(
   id: start,
+  laneOf: laneOf,
   road: [for (var index = 1; index < rules.roadLength; index++) Tile('$start/t$index'), Plaza('$start/plaza')],
 );
 
-/// The board of a night on [rules]: one road for each start, with no gate placed.
-Board _boardOf(CityRules rules) => Board(districts: [for (final start in _allStarts(rules)) _startRoad(start, rules)]);
+/// The board of a night on [rules]: one road for each start, with no gate placed. The corner
+/// roads come first, then each lane beside its corner, in slot order.
+Board _boardOf(CityRules rules) => Board(
+  districts: [
+    for (final corner in rules.corners) _startRoad(corner, rules),
+    for (final corner in rules.corners) _startRoad('$corner${rules.laneSuffix}', rules, laneOf: corner),
+  ],
+);
 
 /// [token] as JSON: its player, road, tile and whether it is absent.
 Map<String, Object?> _tokenJson(Token token) => {

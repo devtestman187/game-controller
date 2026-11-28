@@ -27,6 +27,12 @@ final class _RecordingDecider implements ChampionDecider {
   }
 }
 
+/// Places only the first player it is given, so a night of two or more leaves someone out.
+final class _LeavingOutPlacing implements RoundPlacing {
+  @override
+  Map<String, int> placeRound(List<String> playerIds) => {playerIds.first: 1};
+}
+
 void main() {
   const rules = CityRules.standard;
   final corners = rules.corners;
@@ -59,6 +65,29 @@ void main() {
       expect(night.gamesPlayed, rules.nightGames);
       expect(() => night.applyRound(const StubRoundPlacing()), throwsStateError);
       expect(night.gamesPlayed, rules.nightGames);
+    });
+
+    test('a placing that leaves out a player throws StateError and the game is not counted', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.applyRound(_LeavingOutPlacing()), throwsStateError);
+      expect(night.gamesPlayed, 0);
+      expect(night.bolts('p1'), 0);
+
+      final awards = night.applyRound(const StubRoundPlacing());
+
+      expect(night.gamesPlayed, 1);
+      expect(awards, {'p1': 5, 'p2': 3});
+      expect(night.bolts('p1'), 5);
+    });
+
+    test('team winners who are not in the night throw ArgumentError and the game is not counted', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.applyRound(const StubRoundPlacing(), teamWinners: {'p1', 'ghost'}), throwsArgumentError);
+      expect(night.gamesPlayed, 0);
+      expect(night.bolts('p1'), 0);
+      expect(night.bolts('p2'), 0);
     });
   });
 
@@ -104,6 +133,17 @@ void main() {
       for (final district in night.board.districts) {
         expect(district.road.length, rules.roadLength);
         expect(district.road.last, isA<Plaza>());
+      }
+    });
+
+    test('each lane road has its corner as laneOf, and each corner road has none', () {
+      final night = CityNight.start(playerIds: _players(8));
+
+      for (final corner in corners) {
+        final cornerRoad = night.board.districts.firstWhere((district) => district.id == corner);
+        final laneRoad = night.board.districts.firstWhere((district) => district.id == '$corner$lane');
+        expect(cornerRoad.laneOf, isNull);
+        expect(laneRoad.laneOf, corner);
       }
     });
 
