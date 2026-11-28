@@ -65,3 +65,6 @@ RESULT: STOPPED: stop file
 2026-11-28 16:15:19 committed w2c: 7345ec39 stop3a: CityStopView, the TV stop screen body
 2026-11-28 16:15:21 committed w2d: 4388124b Start the City Rush night with the party night
 2026-11-28 16:15:21 phase: review (apply took 5s)
+2026-11-28 16:15:22 STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-28 16:18:09 reviewed wave2: 16 finding(s)
+RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
