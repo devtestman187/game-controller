@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/city_night.dart';
@@ -219,6 +221,152 @@ void main() {
       final night = CityNight.start(playerIds: _players(2));
 
       expect(night.champions(), {'p1', 'p2'});
+    });
+  });
+
+  group('toJson and tryFromJson', () {
+    test('a night with Bolts, moved and absent tokens and an open gate reads back as it was', () {
+      final night = CityNight.start(playerIds: _players(3));
+      night.applyRound(const StubRoundPlacing());
+      night.moveToken('p2', 3);
+      night.setAbsent('p3', true);
+      night.board.placeGate(const Gate(roadId: 'candy-harbour', tileIndex: 2, kind: GateKind.potholeField));
+      night.board.openGate();
+
+      final restored = CityNight.tryFromJson(jsonDecode(jsonEncode(night.toJson())));
+
+      expect(restored, isNotNull);
+      expect(restored!.gamesPlayed, 1);
+      expect([restored.bolts('p1'), restored.bolts('p2'), restored.bolts('p3')], [5, 3, 2]);
+      expect(restored.tokenOf('p2')?.tilePosition, 3);
+      expect(restored.tokenOf('p2')?.roadId, corners[1]);
+      expect(restored.isAbsent('p3'), isTrue);
+      expect(restored.isAbsent('p1'), isFalse);
+      expect(restored.board.gate?.roadId, 'candy-harbour');
+      expect(restored.board.gate?.tileIndex, 2);
+      expect(restored.board.gate?.kind, GateKind.potholeField);
+      expect(restored.board.gateOpen, isTrue);
+      expect(restored.rules.kidsPreset, isFalse);
+    });
+
+    test('a kids night keeps its kids preset through the round trip', () {
+      final night = CityNight.start(playerIds: _players(2), kids: true);
+
+      final restored = CityNight.tryFromJson(jsonDecode(jsonEncode(night.toJson())));
+
+      expect(restored?.rules.kidsPreset, isTrue);
+    });
+
+    test('a night with no gate placed reads back with no gate', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      final restored = CityNight.tryFromJson(night.toJson());
+
+      expect(restored?.board.gate, isNull);
+      expect(restored?.board.gateOpen, isFalse);
+    });
+
+    test('anything that is not a night gives null', () {
+      expect(CityNight.tryFromJson(null), isNull);
+      expect(CityNight.tryFromJson('not a night'), isNull);
+      expect(CityNight.tryFromJson(const <String, Object?>{}), isNull);
+    });
+
+    test('a night missing one field gives null', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..remove('gamesPlayed');
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a token on a road that is not a start gives null', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson();
+      final tokens = [
+        for (final token in json['tokens']! as List<Object?>)
+          {...token! as Map<String, Object?>, 'roadId': 'nowhere-street'},
+      ];
+
+      expect(CityNight.tryFromJson(json..['tokens'] = tokens), isNull);
+    });
+
+    test('Bolts for a player who is not in the night give null', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..['bolts'] = {'p1': 0, 'ghost': 4};
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+  });
+
+  group('late join', () {
+    test('a late player starts on the slowest present position, with no Bolts, on a free road', () {
+      final night = CityNight.start(playerIds: _players(2));
+      night.moveToken('p1', 3);
+      night.moveToken('p2', 4);
+
+      final road = night.lateJoin('p3');
+
+      expect(road, corners[2]);
+      expect(night.tokenOf('p3')?.roadId, corners[2]);
+      expect(night.tokenOf('p3')?.tilePosition, 3);
+      expect(night.bolts('p3'), 0);
+    });
+
+    test('an absent player is left out of the slowest position', () {
+      final night = CityNight.start(playerIds: _players(2));
+      night.moveToken('p1', 3);
+      night.moveToken('p2', 4);
+      night.setAbsent('p1', true);
+
+      night.lateJoin('p3');
+
+      expect(night.tokenOf('p3')?.tilePosition, 4);
+    });
+
+    test('with every player absent the late player starts at the slowest of all tokens', () {
+      final night = CityNight.start(playerIds: _players(2));
+      night.moveToken('p1', 3);
+      night.moveToken('p2', 4);
+      night.setAbsent('p1', true);
+      night.setAbsent('p2', true);
+
+      night.lateJoin('p3');
+
+      expect(night.tokenOf('p3')?.tilePosition, 3);
+    });
+
+    test('a ninth player throws StateError, as every start road is owned', () {
+      final night = CityNight.start(playerIds: _players(8));
+
+      expect(() => night.lateJoin('p9'), throwsStateError);
+      expect(night.tokenOf('p9'), isNull);
+    });
+
+    test('a player already in the night throws StateError', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.lateJoin('p1'), throwsStateError);
+    });
+  });
+
+  group('absent tokens', () {
+    test('an absent token holds through moveToken, and moves again once back', () {
+      final night = CityNight.start(playerIds: _players(2));
+      night.setAbsent('p1', true);
+
+      night.moveToken('p1', 3);
+
+      expect(night.tokenOf('p1')?.tilePosition, 0);
+      expect(night.isAbsent('p1'), isTrue);
+
+      night.setAbsent('p1', false);
+      night.moveToken('p1', 3);
+
+      expect(night.tokenOf('p1')?.tilePosition, 3);
+      expect(night.isAbsent('p1'), isFalse);
+    });
+
+    test('setAbsent throws ArgumentError for a player with no token', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.setAbsent('ghost', true), throwsArgumentError);
     });
   });
 }
