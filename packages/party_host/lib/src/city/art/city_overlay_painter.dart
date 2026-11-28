@@ -29,8 +29,8 @@ final class CityOverlayPainter extends CustomPainter {
   /// The colours, outline width and shader to draw in.
   final ToyLook look;
 
-  /// The smallest a token's disc may be, in logical pixels, so a small screen keeps tokens a
-  /// thumb can see; 0 leaves the size to the tile.
+  /// The smallest a token's disc may be, in frame px (the view divides its dp floor by the frame
+  /// scale), so a small screen keeps tokens a thumb can see; 0 leaves the size to the tile.
   final double minTokenDiameter;
 
   /// The radius of a token's disc: its share of a tile, but never under half [minTokenDiameter].

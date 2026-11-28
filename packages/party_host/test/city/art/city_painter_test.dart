@@ -169,15 +169,15 @@ void main() {
       expect(cache.imageFor(_phonePortrait), isNotNull);
     });
 
-    testWidgets('a cached frame is one drawImage and no static draws', (tester) async {
+    testWidgets('a cached frame is one drawImageRect and no static draws', (tester) async {
       final cache = CityStaticCache();
       addTearDown(cache.dispose);
       final painter = _painter(_phoneLandscape, cache);
       await _untilBuilt(tester, cache, () => painter.paint(_CountingCanvas(), _phoneLandscape));
       final canvas = _CountingCanvas();
       painter.paint(canvas, _phoneLandscape);
-      expect(canvas.count('drawImage'), 1);
-      expect(canvas.calls.keys.toList(), ['Symbol("drawImage")']);
+      expect(canvas.count('drawImageRect'), 1);
+      expect(canvas.calls.keys.toList(), ['Symbol("drawImageRect")']);
     });
 
     testWidgets('the first frame of a size draws the layer directly, with the Canvas fallback', (tester) async {
@@ -187,7 +187,7 @@ void main() {
       final canvas = _CountingCanvas();
       final painter = _painter(_phonePortrait, cache);
       await _untilBuilt(tester, cache, () => painter.paint(canvas, _phonePortrait));
-      expect(canvas.count('drawImage'), 0);
+      expect(canvas.count('drawImageRect'), 0);
       expect(canvas.count('drawPath'), greaterThan(0));
     });
   });

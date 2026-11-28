@@ -21,7 +21,7 @@ import 'city_art_support.dart';
 /// at 74 too, so 74 is the larger; this is about 25% above it.
 const overlayDrawCallBudget = 93;
 
-/// A frame of a built CityPainter is one drawImage and nothing else.
+/// A frame of a built CityPainter is one drawImageRect and nothing else.
 const _cachedFrameCalls = 1;
 
 /// A canvas that counts every call it is asked for, by method name.
@@ -206,14 +206,14 @@ void main() {
   });
 
   group('frame budget', () {
-    testWidgets('a cached CityPainter frame at 1920x1080 is one drawImage and nothing else', (tester) async {
+    testWidgets('a cached CityPainter frame at 1920x1080 is one drawImageRect and nothing else', (tester) async {
       final cache = CityStaticCache();
       addTearDown(cache.dispose);
       final painter = _cityPainter(standardBoard(), cache);
       await untilBuilt(tester, cache, tvSize, () => painter.paint(_CountingCanvas(), tvSize));
       final canvas = _CountingCanvas();
       painter.paint(canvas, tvSize);
-      expect(canvas.calls.keys.toList(), ['Symbol("drawImage")']);
+      expect(canvas.calls.keys.toList(), ['Symbol("drawImageRect")']);
       expect(canvas.total, _cachedFrameCalls);
     });
 

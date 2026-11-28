@@ -71,6 +71,8 @@ class _CityMapViewState extends State<CityMapView> {
     final snapshot = widget.snapshot;
     // Device dp per frame px; the layout and the painter work in frame px, the thresholds are in dp.
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
+    // The frame's MediaQuery says 1.0, so the real device ratio comes from the view itself.
+    final pixelRatio = scale * View.of(context).devicePixelRatio;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
@@ -87,7 +89,13 @@ class _CityMapViewState extends State<CityMapView> {
             fit: StackFit.expand,
             children: [
               CustomPaint(
-                painter: CityPainter(layout: layout, board: snapshot.board, look: look, cache: _cache),
+                painter: CityPainter(
+                  layout: layout,
+                  board: snapshot.board,
+                  look: look,
+                  cache: _cache,
+                  pixelRatio: pixelRatio,
+                ),
               ),
               RepaintBoundary(
                 child: CustomPaint(

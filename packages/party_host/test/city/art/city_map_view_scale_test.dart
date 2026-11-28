@@ -73,7 +73,7 @@ Future<void> _pump(WidgetTester tester, HostLook look, Size frame, double? scale
     size: frame,
   );
   // The view requested its static image while it was pumped; this only waits for that build.
-  await untilBuilt(tester, _board(tester).cache, frame, () {});
+  await untilBuilt(tester, _board(tester).cache, frame, () {}, pixelRatio: scale ?? 1.0);
   await tester.pump();
 }
 

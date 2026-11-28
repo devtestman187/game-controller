@@ -43,8 +43,14 @@ Board standardBoard() => boardFor(standardDistricts);
 
 /// Runs [trigger] and waits until [cache] has built its image at [size]; returns at once when it is already there.
 /// Fails the test, naming the wait, when the build does not finish within [untilBuiltTimeout].
-Future<void> untilBuilt(WidgetTester tester, CityStaticCache cache, Size size, void Function() trigger) async {
-  if (cache.imageFor(size) != null) return;
+Future<void> untilBuilt(
+  WidgetTester tester,
+  CityStaticCache cache,
+  Size size,
+  void Function() trigger, {
+  double pixelRatio = 1.0,
+}) async {
+  if (cache.imageFor(size, pixelRatio: pixelRatio) != null) return;
   final done = Completer<void>();
   void onBuilt() {
     if (!done.isCompleted) done.complete();
