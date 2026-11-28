@@ -1,0 +1,12 @@
+# Wave 1 verdicts (g3x, g3w): 0 must, 8 should, 1 could
+- city_night.dart:88 game count rises before a throw - real, minor behaviour fault - fix job f1
+- city_night.dart:181 lanes lack laneOf (painter reads it) - real - fix job f1
+- city_night.dart:102 unknown team winner ignored - real - fix job f1
+- city_night.dart:129 untested `|| token.absent` branch - invalid here: g3y adds setAbsent with its test (wave 2)
+- city_night_test.dart:178 misnamed absent test - minor, code-health (g3y adds the real absent test)
+- city_night_test.dart:187 distance tie-break not decisive - minor, code-health
+- rules_test.dart:126 places 5-8 pins today's values - minor, accepted (it is the only pin of the provisional constant)
+- night_setup_screen.dart:105 _rows 51 lines - minor, code-health
+- city_night.dart:39 line over 120 - trivial: dart format in check
+- city_night_test.dart:100 duplicated start order - minor, code-health
+- Decisions: isKids formula and forNight receiver - accepted. cityRush noun name - accepted (brief named it). Kids chip turns City Rush off, Quick night after City Rush keeps five rounds - owner question.
