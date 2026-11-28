@@ -223,7 +223,8 @@ final class CityNight {
 
   /// The night [json] holds, as [toJson] wrote it, with [decider] naming its champions. Returns null
   /// when any part of it is missing, of the wrong kind, or does not fit the board: a token off its
-  /// start road, Bolts for someone who is not a player, or a gate off the board.
+  /// start road, Bolts for someone who is not a player, a start count outside 1 to the owners, or a
+  /// gate off the board.
   static CityNight? tryFromJson(Object? json, {ChampionDecider decider = const StubChampionDecider()}) {
     if (json is! Map<String, Object?>) return null;
     final gamesPlayed = json['gamesPlayed'];
@@ -236,6 +237,7 @@ final class CityNight {
     if (!json.containsKey('gate')) return null;
     if (owners.isEmpty || owners.length > CityRules.standard.corners.length * 2) return null;
     if (owners.toSet().length != owners.length) return null;
+    if (startPlayers < 1 || startPlayers > owners.length) return null;
     final rules = forNight(players: startPlayers, kids: kids);
     final starts = _allStarts(rules);
     final tokens = tokensFromJson(json['tokens'], owners, rules, starts);

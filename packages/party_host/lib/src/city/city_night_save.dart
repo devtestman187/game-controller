@@ -8,8 +8,8 @@ import 'stubs.dart';
 
 /// The City Rush night's save on this host's prefs. The caller saves the night after each change;
 /// nothing here saves by itself. A host that restarts resumes the saved night, and a finished
-/// night's save is cleared when it is loaded, or by clear(). Kept apart from the party night's save, which it does not share a
-/// key with.
+/// night's save is cleared when it is loaded, or by clear(). Kept apart from the party night's
+/// save, which it does not share a key with.
 final class CityNightSave {
   /// Creates the save over [_prefs].
   const CityNightSave(this._prefs);

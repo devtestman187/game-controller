@@ -364,6 +364,34 @@ void main() {
 
       expect(CityNight.tryFromJson(json), isNull);
     });
+
+    test('a start player count of 0 gives null, not a thrown ArgumentError', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..['startPlayers'] = 0;
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a start player count of 9 gives null, as a night holds at most 8 players', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..['startPlayers'] = 9;
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a start player count above the owners gives null, so the night never prices below its owners', () {
+      final json = CityNight.start(playerIds: _players(2)).toJson()..['startPlayers'] = 8;
+
+      expect(CityNight.tryFromJson(json), isNull);
+    });
+
+    test('a late-join night whose start count is below its owners still restores', () {
+      final night = CityNight.start(playerIds: _players(4));
+      night.lateJoin('p5');
+
+      final restored = CityNight.tryFromJson(jsonDecode(jsonEncode(night.toJson())));
+
+      expect(restored, isNotNull);
+      expect(restored?.tokenOf('p5'), isNotNull);
+    });
   });
 
   group('late join', () {
