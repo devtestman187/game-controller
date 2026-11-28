@@ -6,14 +6,14 @@ import 'package:party_host/src/city/rules.dart';
 /// The JSON of a night just started for two players, which restores as it is.
 Map<String, Object?> _startedJson() => CityNight.start(playerIds: const ['p1', 'p2']).toJson();
 
-/// The token maps of [json], which a test edits in place.
+/// The token list of [json]; a test edits its maps in place.
 List<Object?> _tokensIn(Map<String, Object?> json) => json['tokens'] as List<Object?>;
 
 /// The token map at [index] of [json]'s tokens.
 Map<String, Object?> _tokenAt(Map<String, Object?> json, int index) => _tokensIn(json)[index] as Map<String, Object?>;
 
 void main() {
-  group('CityNight.tryFromJson rejects a night that does not fit its board', () {
+  group('CityNight.tryFromJson restores a night that fits its board and rejects one that does not', () {
     test('a started night restores from its own JSON', () {
       expect(CityNight.tryFromJson(_startedJson()), isNotNull);
     });

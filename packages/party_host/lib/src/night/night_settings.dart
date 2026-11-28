@@ -44,7 +44,8 @@ final class NightSettings {
     this.timerScale = _timerScaleMin,
     this.picker = NightPicker.director,
     this.cityRush = false,
-  }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0');
+  }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0'),
+       assert(!cityRush || length == NightLength.five, 'a City Rush night is 5 games');
 
   /// The Kids preset: a short night of easy games, the cat calm, and timers at 1.5 so younger players have time.
   static const kids = NightSettings(

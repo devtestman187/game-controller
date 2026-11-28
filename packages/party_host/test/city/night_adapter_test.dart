@@ -113,7 +113,7 @@ void main() {
     });
 
     test('a City Rush night offers Roadworks to the last place and the gate in game 3', () {
-      final night = cityNightFor(const NightSettings(cityRush: true), ['ann', 'ben']);
+      final night = cityNightFor(const NightSettings().copyWith(cityRush: true), ['ann', 'ben']);
 
       expect(night.rules.kidsPreset, isFalse);
       expect(roadworksOffered(place: 4, lowestPlace: 4, rules: night.rules), isTrue);
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('names the champion with the real chain: the player nearest the Plaza, not every player', () {
-      final night = cityNightFor(const NightSettings(cityRush: true), ['ann', 'ben']);
+      final night = cityNightFor(const NightSettings().copyWith(cityRush: true), ['ann', 'ben']);
       // Ann starts on tile 0 and moves to tile 1, one tile nearer the Plaza than Ben, who stays on tile 0.
       night.moveToken('ann', 1);
 

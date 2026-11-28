@@ -129,6 +129,11 @@ void main() {
       expect(NightSettings.kids.copyWith(length: NightLength.five).isKids, isFalse);
     });
 
+    test('a City Rush night built with three rounds throws, since City Rush is five games only', () {
+      final lengthsAsked = [NightLength.three];
+      expect(() => NightSettings(length: lengthsAsked.first, cityRush: true), throwsA(isA<AssertionError>()));
+    });
+
     test('garbage, a wrong type, an unknown name, min above max and a timer out of range give null', () {
       final bad = <Object?>[
         null,
