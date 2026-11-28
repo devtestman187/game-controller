@@ -10,3 +10,14 @@
 - city_night.dart:39 line over 120 - trivial: dart format in check
 - city_night_test.dart:100 duplicated start order - minor, code-health
 - Decisions: isKids formula and forNight receiver - accepted. cityRush noun name - accepted (brief named it). Kids chip turns City Rush off, Quick night after City Rush keeps five rounds - owner question.
+
+# Wave 2 verdicts (k5b, g3y): 0 must, 7 should, 2 could
+- city_night_save.dart:26 load without decider (stub champions after restore) - real - fix job f2
+- city_night_save.dart:8 doc says saves after each change - trivial - fixed in f2
+- city_night.dart:304/224/332 reject paths untested - real - fix job f2
+- city_night_test.dart:227 new tests in an existing file - minor, code-health (brief named it)
+- city_night.dart:274 codec in the model, 356 lines (under the 380 gate) - minor, code-health (split file in the stop3a batch)
+- city_night_save.dart:47 no LogSink on corrupt save - minor, code-health (same as NightSave's boundary)
+- city_night.dart:39 line over 120 - trivial: format in check
+- g3y-report.md:33 and k5b-report.md:27 wording - invalid, workers' reports, no code
+- Decisions: gate on the Plaza tile, setAbsent throw, Future<void> save/clear, StateError for Quick night - accepted, noted for stop3a.

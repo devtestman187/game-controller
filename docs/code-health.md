@@ -447,3 +447,5 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - tooling1 (Nov 28): tools/verify-batch.sh musts negation: a curly apostrophe (don’t fixed) still closes a must; bare cant/dont/wasnt/arent/doesnt/hasnt have no test line; the new musts cases sit in the existing verify-batch-test.sh, not a new file; f1-report/f2-report lack the part A self-check.
 
 - citynight1 (Nov 28): city_night_test.dart "absent player" test moves an unknown id (g3y adds the real absent test; rename); no test where the distance tie-break decides (p3 one tile further, fewer Bolts); the expected start order repeats city_night.dart _allStarts (expose it from rules.dart); night_setup_screen.dart _rows is 51 lines (move the picker row into _pickerRow).
+
+- citynight1 (Nov 28): city_night.dart is 356 lines with the JSON codec (_tokenJson to _stringList) in it: move it to city_night_json.dart when stop3a next edits the file; city_night_test.dart holds g3y tests (148 lines): split by topic; CityNightSave swallows a FormatException without LogSink (same boundary as NightSave); a restored gate may stand on the Plaza tile (board.dart placeGate accepts it).
