@@ -16,3 +16,14 @@
 2026-11-28 12:14:49 phase: apply (check took 203s)
 2026-11-28 12:14:50 committed p1: 9f308d03 city map: chip and token floors in real dp via the frame scale
 2026-11-28 12:14:51 phase: review (apply took 2s)
+2026-11-28 12:15:07 phase: worker (review took 16s)
+2026-11-28 12:15:08 start p2
+2026-11-28 12:23:42 p2 finished: result 0 (40 turns, 8 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 42/815197/58159/20357
+2026-11-28 12:23:43 phase: tests-first (worker took 516s)
+2026-11-28 12:24:57 tests-first ok: packages/party_host/test/city/art/city_static_cache_ratio_test.dart fails on the old code
+2026-11-28 12:25:22 phase: check (tests-first took 99s)
+2026-11-28 12:25:28 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 12:28:44 checks failed; fetching packages and trying once more
+2026-11-28 12:31:00 STOPPED: checks failed twice on the combined tree after p2
+2026-11-28 12:31:02 reviewed wave1: 7 finding(s)
+RESULT: STOPPED: checks failed twice on the combined tree after p2
