@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/city_night_save.dart';
+import 'package:party_host/src/city/city_snapshot.dart';
 import 'package:party_host/src/city/night_adapter.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
@@ -160,6 +161,55 @@ void main() {
       final night = restarted.read(cityNightProvider)!;
       expect(night.gamesPlayed, 1);
       expect(night.bolts('p1'), 5);
+    });
+
+    test('a Quick night clears a City night saved before it, and a round after it changes nothing', () async {
+      final prefs = FakePrefs();
+      await CityNightSave(prefs).save(cityNightFor(_cityRush, ['p1', 'p2', 'p3']));
+      final (:container, :roster) = _cityContainer(prefs: prefs, settings: const NightSettings());
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      expect(container.read(cityNightProvider), isNotNull);
+      container.read(partyNightProvider.notifier).start(length: NightLength.three, awards: threeAwards);
+      await pumpEventQueue();
+      expect(container.read(cityNightProvider), isNull);
+      expect(CityNightSave(prefs).load(), isNull);
+      container.read(partyNightProvider.notifier).recordRound(_placedRound({'p1': 1, 'p2': 2, 'p3': 3}));
+      await pumpEventQueue();
+      expect(container.read(cityNightProvider), isNull);
+      expect(CityNightSave(prefs).load(), isNull);
+    });
+
+    test('a team round won by a player who joined after the night started pays only the night\'s players', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([
+        nightPlayer('p1', 1, 'Mia'),
+        nightPlayer('p2', 2, 'Sam'),
+        nightPlayer('p3', 3, 'Ali'),
+        nightPlayer('p4', 4, 'Noa'),
+      ]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      roster.put([
+        nightPlayer('p1', 1, 'Mia'),
+        nightPlayer('p2', 2, 'Sam'),
+        nightPlayer('p3', 3, 'Ali'),
+        nightPlayer('p4', 4, 'Noa'),
+        nightPlayer('p5', 5, 'Eve'),
+      ]);
+      night.recordRound(_teamRound({'p1', 'p5'}));
+      final city = container.read(cityNightProvider)!;
+      expect(city.playerIds, ['p1', 'p2', 'p3', 'p4']);
+      // p1 won with the night's players, so 3 Bolts; the other three lost and get 1 each. p5 has no place here.
+      expect([for (final id in city.playerIds) city.bolts(id)], [3, 1, 1, 1]);
+    });
+
+    test('the City snapshot of a night has one token per player, in the night\'s player order', () {
+      final night = cityNightFor(_cityRush, ['p1', 'p2', 'p3']);
+      final snapshot = citySnapshot(night);
+      expect([for (final token in snapshot.tokens) token.playerId], ['p1', 'p2', 'p3']);
+      expect(
+        [for (final token in snapshot.tokens) token.roadId],
+        [for (final id in night.playerIds) night.tokenOf(id)!.roadId],
+      );
     });
   });
 }

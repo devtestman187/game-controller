@@ -9,7 +9,7 @@ import 'city_night.dart';
 /// token per player, and the Bolts each holds unless [showBolts] is false (the chips are then not
 /// shown). [hasRoadworks] says whether a roadworks cone stands this frame.
 CitySnapshot citySnapshot(CityNight night, {bool showBolts = true, bool hasRoadworks = false}) {
-  final tokens = [for (final playerId in night.playerIds) night.tokenOf(playerId)!];
+  final tokens = [for (final playerId in night.playerIds) ?night.tokenOf(playerId)];
   return CitySnapshot(
     board: night.board,
     rules: night.rules,

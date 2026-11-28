@@ -79,8 +79,11 @@ class PartyNight extends Notifier<NightState?> {
     final players = ref.read(gamePlayersProvider);
     _set(NightState.start(length: length, awards: awards, players: players));
     final settings = ref.read(nightSettingsProvider);
+    // A Quick night clears any City night saved before it, so that night cannot take this night's rounds.
     if (settings.cityRush) {
       ref.read(cityNightProvider.notifier).start(settings, [for (final player in players) player.id]);
+    } else {
+      ref.read(cityNightProvider.notifier).clear();
     }
   }
 
