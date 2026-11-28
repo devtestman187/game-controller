@@ -33,3 +33,11 @@
 - night_setup_screen.dart:83 _nightTypeRow helper - minor, code-health
 - codec move, distanceTiles naming, duplicated helpers, code-health line wording, f2 report Summary - minor, code-health
 - Open questions 1-12: 2, 3, 4 owner questions (below); 5-8, 10-12 accepted as noted.
+
+# Round 2 (wave 4 review of f3 f4): 2 must, 2 should, 3 could
+- city_night.dart:40 over 120 columns (must) - invalid: line 40 is 119 columns after f3 (awk checked); the 127-column line is city_night_save.dart:11
+- city_night.dart:239 forNight throws for startPlayers 0 or 9 (must) - real, fix job f5 (fixed in f5)
+- city_night_save.dart:11 over 120 - real - f5
+- city_night.dart:233 startPlayers vs owners (could) - f5
+- f3 tests not run on the old code - minor (the runner's tests-first covers one new file per job; f3 added no new file); accepted
+- test placement, duplicate assertion, code-health line 451 stale - minor, code-health
