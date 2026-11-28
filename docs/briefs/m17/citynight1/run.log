@@ -87,3 +87,16 @@ RESULT: STOPPED: brief gate: brief-check failed: FAIL changes f1: CityNight.star
 2026-11-28 11:02:49 committed f2: 921ffea0 city_night_save: load takes a ChampionDecider; pin restore rejects
 2026-11-28 11:02:49 phase: review (apply took 3s)
 2026-11-28 11:05:43 reviewed wave3: 7 finding(s)
+2026-11-28 11:05:43 start the run's review
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=17 in=20 out=10244 cache=319335 min=2.3 wall=3.0 result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=15 in=26 out=12381 cache=346107 min=2.5 wall=3.2 result=0
+METRICS g3w worker=claude model=claude-haiku-5-5 turns=33 in=46 out=37543 cache=1317424 min=5.6 wall=6.2 result=0
+METRICS g3x worker=claude model=claude-haiku-5-5 turns=33 in=40 out=30828 cache=891543 min=3.9 wall=4.7 result=0
+METRICS g3y worker=claude model=claude-haiku-5-5 turns=30 in=34 out=36782 cache=839067 min=4.3 wall=4.8 result=0
+METRICS k5b worker=claude model=claude-haiku-5-5 turns=24 in=38 out=14063 cache=601239 min=2.9 wall=3.5 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=61 in=48 out=65036 cache=2062406 min=5.0 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=34 in=38 out=40925 cache=1086070 min=3.2 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=28 in=22 out=39025 cache=705553 min=3.0 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=30 in=38 out=30839 cache=836396 min=2.5 wall=- result=0
+2026-11-28 11:11:09 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/citynight1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 6 jobs, 17 min
