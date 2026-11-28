@@ -29,3 +29,10 @@
 - night_stop_pause_test time-left assert, report self-check/Summary, count in w2a report - minor (code-health / reports)
 - night_flow_test name - w2j; graceMs unused - w2g; file size 374 lines - w2j moves code if needed
 - stopHook public field: accepted as briefed (decision confirmed by driver)
+## Wave 4 (wave4-review-report.md: 2 must, 2 should, 6 could)
+- city_night_provider_test.dart:182 team round of a late joiner passes on old code - invalid as a must: accepted by name as a regression guard (the brief pinned behaviour already correct; the filter had no test before w2f). closed
+- city_night_provider_test.dart:205 snapshot token test passes on old code - invalid as a must: accepted as a regression guard for the bang removal. closed
+- stop_controller.dart:80 secondsLeft only frozen by pause() - should - handled by w2m (the night's pause calls StopController.pause through an adapter; nothing pauses the round directly); robustness note in code-health
+- grace/close/all-absent tests are compile-only fail-first - minor, behaviour pinned as new coverage (code-health)
+- testWidgets fake clock instead of fake_async (not a dependency), `?night.tokenOf` lint form, StopRounds in the controller file - accepted.
+- cancel() before start(), test name/precision, bare constants, delayed(zero), w2g report Summary - minor (code-health)
