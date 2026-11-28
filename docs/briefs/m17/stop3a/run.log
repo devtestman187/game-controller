@@ -1,0 +1,25 @@
+2026-11-28 15:34:54 RUN_MAX_MIN=332 min (computed backstop of the jobs still to do)
+2026-11-28 15:34:54 start at aed9d06e on m17
+2026-11-28 15:34:54 worker: claude
+2026-11-28 15:34:56 proc-sweep: ORPHAN 59740 flutter_tester 52546s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 15:34:56 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 15:34:56 run-base aed9d06e423dbe95c354694d22b36fbcc3b5e67d
+2026-11-28 15:35:28 phase: preflight
+2026-11-28 15:35:39 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 15:35:54 phase: worker (preflight took 26s)
+2026-11-28 15:35:54 start k1
+2026-11-28 15:36:20 start pz
+2026-11-28 15:40:45 start w2b
+2026-11-28 15:40:47 k1 finished: result 0 (21 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 22/385592/36603/8826
+2026-11-28 15:41:03 pz finished: result 0 (33 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 54/823677/30599/15553
+2026-11-28 15:44:00 w2b finished: result 0 (10 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 20/206137/18760/11512
+2026-11-28 15:44:00 phase: tests-first (worker took 486s)
+2026-11-28 15:45:09 tests-first ok: packages/party_host/test/city/stop_cards_test.dart fails on the old code
+2026-11-28 15:45:30 phase: check (tests-first took 90s)
+2026-11-28 15:45:48 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 15:49:11 phase: apply (check took 221s)
+2026-11-28 15:49:11 finding: k1's report has no Summary block in its first 40 lines
+2026-11-28 15:49:12 committed k1: 3a64b5a9 Kids chip keeps the chosen night type
+2026-11-28 15:49:14 committed pz: 05100e18 Never a gate on the Plaza tile: refuse it, skip it, drop it on restore
+2026-11-28 15:49:16 committed w2b: c13c4316 stop3a w2b: phone shop cards for a stop
+2026-11-28 15:49:16 phase: review (apply took 5s)
