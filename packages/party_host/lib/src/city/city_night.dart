@@ -255,7 +255,9 @@ final class CityNight {
     );
     night._gamesPlayed = gamesPlayed;
     night._bolts.addAll(bolts);
-    if (gate != null) {
+    // A gate saved on the Plaza is dropped alone: a gate is never on the Plaza, and that is no
+    // reason to reject the whole save.
+    if (gate != null && gate.gate.tileIndex != rules.roadLength - 1) {
       night.board.placeGate(gate.gate);
       if (gate.open) night.board.openGate();
     }

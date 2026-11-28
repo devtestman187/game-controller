@@ -171,12 +171,14 @@ void main() {
       expect(board.gate?.kind, GateKind.potholeField);
     });
 
-    test('placeGate accepts the Plaza tile, the last tile of the road', () {
+    test('placeGate throws ArgumentError on the Plaza tile, the last tile of the road, and places nothing', () {
       final board = _northBoard();
 
-      board.placeGate(const Gate(roadId: 'north', tileIndex: 2, kind: GateKind.brokenBridge));
-
-      expect(board.gate?.tileIndex, 2);
+      expect(
+        () => board.placeGate(const Gate(roadId: 'north', tileIndex: 2, kind: GateKind.brokenBridge)),
+        throwsArgumentError,
+      );
+      expect(board.gate, isNull);
     });
 
     test('a second placeGate in the same night throws StateError, and the first gate stays', () {

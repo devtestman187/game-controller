@@ -80,8 +80,9 @@ final class Board {
   /// player is open for all of them. It stays open for the night.
   bool get gateOpen => _gateOpen;
 
-  /// Places the night's gate. Throws [ArgumentError] when the road is not on the board
-  /// or the tile index is not a tile of that road, and [StateError] when a gate is
+  /// Places the night's gate. Throws [ArgumentError] when the road is not on the board,
+  /// when the tile index is not a tile of that road, or when it is the Plaza, the last tile
+  /// of the road: a gate is never on the Plaza. Throws [StateError] when a gate is
   /// already placed: one gate per night.
   void placeGate(Gate gate) {
     final road = _roadOf(gate.roadId);
@@ -90,6 +91,9 @@ final class Board {
     }
     if (gate.tileIndex < 0 || gate.tileIndex >= road.length) {
       throw ArgumentError.value(gate.tileIndex, 'gate', 'a gate must stand on a tile of its road');
+    }
+    if (gate.tileIndex == road.length - 1) {
+      throw ArgumentError.value(gate.tileIndex, 'gate', 'a gate is never on the Plaza, the last tile of its road');
     }
     if (_gate != null) {
       throw StateError('a night has one gate, and one is already placed');

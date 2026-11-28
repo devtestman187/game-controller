@@ -45,7 +45,7 @@ void main() {
       expect(CityNight.tryFromJson(json), isNull);
     });
 
-    test('a gate on the last tile of its road restores', () {
+    test('a gate on the Plaza tile, the last tile of its road, is dropped and the rest restores', () {
       final json = _startedJson();
       final roadLength = forNight(players: 2).roadLength;
       json['gate'] = {
@@ -55,7 +55,12 @@ void main() {
         'open': false,
       };
 
-      expect(CityNight.tryFromJson(json), isNotNull);
+      final restored = CityNight.tryFromJson(json);
+
+      expect(restored, isNotNull);
+      expect(restored!.board.gate, isNull);
+      expect(restored.toJson()['tokens'], json['tokens']);
+      expect(restored.bolts('p1'), (json['bolts'] as Map<String, Object?>)['p1']);
     });
   });
 }

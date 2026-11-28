@@ -263,12 +263,22 @@ void main() {
         roads: [
           (playerId: 'b', tilesBuilt: 2),
           (playerId: 'a', tilesBuilt: 1),
-          (playerId: 'c', tilesBuilt: rules.roadLength - 1),
+          (playerId: 'c', tilesBuilt: rules.roadLength - 2),
         ],
         rules: rules,
       );
 
       expect(targets, ['b', 'c']);
+    });
+
+    test('a rival whose next unbuilt tile is the Plaza is not a gate target', () {
+      final targets = gateTargets(
+        winnerId: 'a',
+        roads: [(playerId: 'b', tilesBuilt: rules.roadLength - 1), (playerId: 'c', tilesBuilt: rules.roadLength - 2)],
+        rules: rules,
+      );
+
+      expect(targets, ['c']);
     });
 
     test('a road with every tile built is not a gate target', () {
@@ -277,7 +287,7 @@ void main() {
         roads: [
           (playerId: 'a', tilesBuilt: 1),
           (playerId: 'b', tilesBuilt: rules.roadLength),
-          (playerId: 'c', tilesBuilt: rules.roadLength - 1),
+          (playerId: 'c', tilesBuilt: rules.roadLength - 2),
         ],
         rules: rules,
       );

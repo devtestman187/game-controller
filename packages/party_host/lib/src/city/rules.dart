@@ -224,10 +224,11 @@ bool gateOffered({required int game, required int gatesPlaced, required CityRule
     game == rules.gateGame && gatesPlaced == 0 && !rules.kidsPreset;
 
 /// The rivals the gate winner may pick, in the order [roads] gives them. The winner is never
-/// one of them, and a road with every tile built ([CityRules.roadLength]) is not one either.
+/// one of them. A road whose next unbuilt tile is the Plaza, the last tile, is not one either:
+/// a gate is never on the Plaza, and a road with every tile built is not one either.
 List<String> gateTargets({required String winnerId, required List<GateRoad> roads, required CityRules rules}) => [
   for (final road in roads)
-    if (road.playerId != winnerId && road.tilesBuilt < rules.roadLength) road.playerId,
+    if (road.playerId != winnerId && road.tilesBuilt < rules.roadLength - 1) road.playerId,
 ];
 
 /// The Bolts opening a gate costs: one tile's Bolts, at [CityRules.tileCost].
