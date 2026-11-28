@@ -47,3 +47,9 @@
 - Decision: stop hook set only while a City night runs - accepted (Quick night unaffected).
 - Decision: OldPhoneChoices starts in onRound before round.start (StopController calls onRound first) - accepted as built; unverified on a real old phone: reported to main.
 - Decision: footer during a stop - hidden (f1).
+## Wave 6 (f1 review: 3 must, 5 should, 2 could)
+- f1-report self-check/Summary missing - must (process) - closed: report note only; tests-first is proved by run.log, not reports
+- f1 tests "not seen failing first" - closed: run.log 17:27 tests-first phase ran (f1 changed behaviour: footer and night end)
+- test "not a server host gives no rounds" passes on old code - closed, accepted as a pin of existing behaviour
+- ref.listen line over 120 columns, shadowed `night` - trivial, fixed by hand (commit after ea21d254)
+- reveal-hold night-end test, save-count assertion, `bool _` hook parameter (needs night_flow_controller.dart), all-looks footer test, review.sh note - minor, code-health
