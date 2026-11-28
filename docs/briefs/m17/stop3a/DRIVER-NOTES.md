@@ -9,3 +9,4 @@
 - open: host-phone own player + gate are stop3b/gate3a; cityhost1 REVIEW says full check not run after p2 hand-fix: full check at batch end covers it.
 - calls so far: driver ~45, waiters 1 (6 wait-run calls), haiku pack 1
 - 16:05 wave 1 reviewed by hand (REVIEW-VERDICTS.md), no findings; STOP.md removed (untracked); orphan flutter_tester 59740 is not mine, left. next: restart runner for wave 2, then thumb-wait
+- 16:00 main corrections applied (from main): w2e tests for stop ending while paused / resume during stop; w2d team payouts (winners 3 / losers 1, x2 last game; team = result without place stats; no wire change). Wave 2 started once and stopped at preflight (STOP). next: commit briefs, restart
