@@ -1,0 +1,224 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/board.dart';
+import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/city/rules.dart';
+import 'package:party_host/src/city/stubs.dart';
+
+/// The ids of [count] players, `p1` first: the slot order a night starts them in.
+List<String> _players(int count) => [for (var slot = 1; slot <= count; slot++) 'p$slot'];
+
+/// Plays [games] solo rounds of the stub placing, so the stub's `p1` is always first.
+void _playSoloGames(CityNight night, int games) {
+  for (var game = 0; game < games; game++) {
+    night.applyRound(const StubRoundPlacing());
+  }
+}
+
+/// Records the entries it is asked about and names the first entry the champion.
+final class _RecordingDecider implements ChampionDecider {
+  List<CityChampionEntry> seen = const [];
+
+  @override
+  Set<String> decideChampions(List<CityChampionEntry> entries) {
+    seen = entries;
+    return {entries.first.playerId};
+  }
+}
+
+void main() {
+  const rules = CityRules.standard;
+  final corners = rules.corners;
+  final lane = rules.laneSuffix;
+
+  group('solo round Bolts', () {
+    test('places 1-4 earn 5, 3, 2 and 1 Bolts, and places 5-8 earn 1 Bolt each', () {
+      final night = CityNight.start(playerIds: _players(8));
+
+      final awards = night.applyRound(const StubRoundPlacing());
+
+      expect(awards, {'p1': 5, 'p2': 3, 'p3': 2, 'p4': 1, 'p5': 1, 'p6': 1, 'p7': 1, 'p8': 1});
+      expect(night.bolts('p1'), 5);
+      expect(night.bolts('p8'), 1);
+    });
+
+    test('in the last game every solo place is doubled, places 5-8 included', () {
+      final night = CityNight.start(playerIds: _players(8));
+      _playSoloGames(night, rules.nightGames - 1);
+
+      final awards = night.applyRound(const StubRoundPlacing());
+
+      expect(awards, {'p1': 10, 'p2': 6, 'p3': 4, 'p4': 2, 'p5': 2, 'p6': 2, 'p7': 2, 'p8': 2});
+    });
+
+    test('applyRound counts the games played and throws StateError after nightGames rounds', () {
+      final night = CityNight.start(playerIds: _players(2));
+      _playSoloGames(night, rules.nightGames);
+
+      expect(night.gamesPlayed, rules.nightGames);
+      expect(() => night.applyRound(const StubRoundPlacing()), throwsStateError);
+      expect(night.gamesPlayed, rules.nightGames);
+    });
+  });
+
+  group('team round Bolts', () {
+    test('each team winner earns 3 Bolts and each loser 1 Bolt', () {
+      final night = CityNight.start(playerIds: _players(4));
+
+      final awards = night.applyRound(const StubRoundPlacing(), teamWinners: {'p1', 'p2'});
+
+      expect(awards, {'p1': 3, 'p2': 3, 'p3': 1, 'p4': 1});
+    });
+
+    test('in the last game team Bolts are doubled: 6 for a winner, 2 for a loser', () {
+      final night = CityNight.start(playerIds: _players(4));
+      _playSoloGames(night, rules.nightGames - 1);
+
+      final awards = night.applyRound(const StubRoundPlacing(), teamWinners: {'p1', 'p2'});
+
+      expect(awards, {'p1': 6, 'p2': 6, 'p3': 2, 'p4': 2});
+    });
+  });
+
+  group('kids night', () {
+    test('a kids night has the kids preset on its rules', () {
+      final night = CityNight.start(playerIds: _players(2), kids: true);
+
+      expect(night.rules.kidsPreset, isTrue);
+    });
+
+    test('a night that is not a kids night has no kids preset', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(night.rules.kidsPreset, isFalse);
+    });
+  });
+
+  group('start', () {
+    test('builds one road for each of the eight starts, each ending at a Plaza', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      final starts = [...corners, for (final corner in corners) '$corner$lane'];
+      expect(night.board.districts.map((district) => district.id).toList(), starts);
+      for (final district in night.board.districts) {
+        expect(district.road.length, rules.roadLength);
+        expect(district.road.last, isA<Plaza>());
+      }
+    });
+
+    test('each player starts on its own start road at tile 0, in slot order', () {
+      final night = CityNight.start(playerIds: _players(8));
+
+      expect(night.tokenOf('p1')?.roadId, corners[0]);
+      expect(night.tokenOf('p4')?.roadId, corners[3]);
+      expect(night.tokenOf('p5')?.roadId, '${corners[0]}$lane');
+      expect(night.tokenOf('p8')?.roadId, '${corners[3]}$lane');
+      expect(night.tokenOf('p5')?.tilePosition, 0);
+      expect(night.roadOf('p5').length, rules.roadLength);
+    });
+
+    test('every player starts with no Bolts', () {
+      final night = CityNight.start(playerIds: _players(3));
+
+      expect(night.bolts('p1'), 0);
+      expect(night.bolts('p3'), 0);
+    });
+
+    test('rejects a night with no players', () {
+      expect(() => CityNight.start(playerIds: const []), throwsArgumentError);
+    });
+
+    test('rejects a player id listed twice', () {
+      expect(() => CityNight.start(playerIds: const ['p1', 'p1']), throwsArgumentError);
+    });
+  });
+
+  group('spend', () {
+    test('a player may spend every Bolt they hold', () {
+      final night = CityNight.start(playerIds: _players(2));
+      night.applyRound(const StubRoundPlacing());
+
+      night.spend('p1', 5);
+
+      expect(night.bolts('p1'), 0);
+    });
+
+    test('spending more Bolts than a player holds throws StateError and leaves the Bolts', () {
+      final night = CityNight.start(playerIds: _players(2));
+      night.applyRound(const StubRoundPlacing());
+
+      expect(() => night.spend('p2', 4), throwsStateError);
+      expect(night.bolts('p2'), 3);
+    });
+
+    test('spending a negative amount throws ArgumentError', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.spend('p1', -1), throwsArgumentError);
+    });
+  });
+
+  group('moveToken', () {
+    test('a token moves to a tile on its own road', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      night.moveToken('p1', 3);
+
+      expect(night.tokenOf('p1')?.tilePosition, 3);
+      expect(night.tokenOf('p1')?.roadId, corners[0]);
+    });
+
+    test('a token may not move past the Plaza or before the first tile', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(() => night.moveToken('p1', rules.roadLength), throwsRangeError);
+      expect(() => night.moveToken('p1', -1), throwsRangeError);
+      expect(night.tokenOf('p1')?.tilePosition, 0);
+    });
+
+    test('moving an absent player\'s token does nothing and does not throw', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      night.moveToken('ghost', 3);
+
+      expect(night.tokenOf('ghost'), isNull);
+    });
+  });
+
+  group('finalRanking', () {
+    test('the Plaza ranks first, then the greater distance, then the more Bolts left', () {
+      final night = CityNight.start(playerIds: _players(3));
+      night.applyRound(const StubRoundPlacing());
+      night.moveToken('p1', rules.roadLength - 1);
+      night.moveToken('p2', 3);
+      night.moveToken('p3', 3);
+
+      final ranking = night.finalRanking();
+
+      expect(ranking, [(playerId: 'p1', place: 1), (playerId: 'p2', place: 2), (playerId: 'p3', place: 3)]);
+    });
+  });
+
+  group('champions', () {
+    test('the decider gets each player\'s plaza distance and Bolts, and its set is the champions', () {
+      final decider = _RecordingDecider();
+      final night = CityNight.start(playerIds: _players(2), decider: decider);
+      night.applyRound(const StubRoundPlacing());
+      night.moveToken('p1', rules.roadLength - 1);
+      night.moveToken('p2', 3);
+
+      final champions = night.champions();
+
+      expect(champions, {'p1'});
+      expect(decider.seen.map((entry) => (entry.playerId, entry.plazaDistance, entry.bolts)).toList(), [
+        ('p1', 0, 5),
+        ('p2', 2, 3),
+      ]);
+    });
+
+    test('the default decider makes every player a champion', () {
+      final night = CityNight.start(playerIds: _players(2));
+
+      expect(night.champions(), {'p1', 'p2'});
+    });
+  });
+}

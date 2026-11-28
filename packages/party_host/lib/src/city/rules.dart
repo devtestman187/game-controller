@@ -12,6 +12,18 @@ typedef FinalPlace = ({String playerId, int place});
 /// One player's road as the gate pick sees it: the road's owner and how many of its tiles are built.
 typedef GateRoad = ({String playerId, int tilesBuilt});
 
+/// The Bolts a team winner earns per game in a Shape Race team round. Provisional: the owner
+/// confirms it (Owner 8A); the last game doubles it.
+const int teamWinnerBolts = 3;
+
+/// The Bolts a team loser earns per game in a Shape Race team round. Provisional: the owner
+/// confirms it (Owner 8A); the last game doubles it.
+const int teamLoserBolts = 1;
+
+/// The Bolts a player earns for finishing 5th to 8th in a solo round. Provisional: the owner
+/// sets it; the last game doubles it.
+const int placesFiveToEightBolts = 1;
+
 /// All the City Rush tunables. [standard] is the one game every night plays.
 final class CityRules {
   /// Creates a set of rules. Each field is documented where it is declared.
@@ -40,8 +52,17 @@ final class CityRules {
     tileCostSmallNight: 3,
     tileCostLargeNight: 2,
     largeNightFrom: 5,
-    // Placeholder for places 5-8 (1 Bolt each): owner-pending.
-    placementBolts: [5, 3, 2, 1, 1, 1, 1, 1],
+    // Places 5-8 earn placesFiveToEightBolts each: provisional, owner-pending.
+    placementBolts: [
+      5,
+      3,
+      2,
+      1,
+      placesFiveToEightBolts,
+      placesFiveToEightBolts,
+      placesFiveToEightBolts,
+      placesFiveToEightBolts,
+    ],
     lastGameMultiplier: 2,
     saveBonus: 2,
     buildCap: 3,
@@ -108,7 +129,8 @@ final class CityRules {
   /// [tileCostLargeNight], otherwise [tileCostSmallNight]. It works on any copy, because the
   /// price is taken from the two night prices, never from the copy's own [tileCost].
   /// Throws [ArgumentError] when [players] is below 1 or above two per corner.
-  CityRules forPlayers(int players) {
+  /// [kids] sets [kidsPreset] for the copy; left out, the copy keeps this one's flag.
+  CityRules forPlayers(int players, {bool? kids}) {
     final maxPlayers = corners.length * 2;
     if (players < 1 || players > maxPlayers) {
       throw ArgumentError.value(players, 'players', 'a night has 1 to $maxPlayers players');
@@ -128,10 +150,15 @@ final class CityRules {
       gatePickSeconds: gatePickSeconds,
       corners: corners,
       laneSuffix: laneSuffix,
-      kidsPreset: kidsPreset,
+      kidsPreset: kids ?? kidsPreset,
     );
   }
 }
+
+/// The rules for a night of [players] players, and whether it is a kids night. The
+/// player count sets the tile price (see [CityRules.forPlayers]). Throws [ArgumentError]
+/// when [players] is out of range.
+CityRules forNight({required int players, bool kids = false}) => CityRules.standard.forPlayers(players, kids: kids);
 
 /// The Bolts a player earns for finishing in [place] of a round, where 1 is first.
 /// The last game multiplies them by [CityRules.lastGameMultiplier]. Throws
@@ -144,6 +171,13 @@ int placementBolts(int place, {required bool isLastGame, required CityRules rule
     return 0;
   }
   final bolts = rules.placementBolts[place - 1];
+  return isLastGame ? bolts * rules.lastGameMultiplier : bolts;
+}
+
+/// The Bolts a player earns for one game of a team round: [teamWinnerBolts] when their team
+/// [won], otherwise [teamLoserBolts]. The last game multiplies them by [CityRules.lastGameMultiplier].
+int teamPlacementBolts({required bool won, required bool isLastGame, required CityRules rules}) {
+  final bolts = won ? teamWinnerBolts : teamLoserBolts;
   return isLastGame ? bolts * rules.lastGameMultiplier : bolts;
 }
 

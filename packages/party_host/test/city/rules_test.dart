@@ -123,6 +123,60 @@ void main() {
     });
   });
 
+  group('places 5-8', () {
+    test('each of places 5-8 earns 1 Bolt in a normal game and 2 in the last game', () {
+      for (var place = 5; place <= 8; place++) {
+        expect(placementBolts(place, isLastGame: false, rules: rules), 1, reason: 'place $place');
+        expect(placementBolts(place, isLastGame: true, rules: rules), 2, reason: 'place $place');
+      }
+    });
+  });
+
+  group('teamPlacementBolts', () {
+    test('a team winner earns 3 Bolts and a team loser 1 Bolt in a normal game', () {
+      expect(teamPlacementBolts(won: true, isLastGame: false, rules: rules), 3);
+      expect(teamPlacementBolts(won: false, isLastGame: false, rules: rules), 1);
+    });
+
+    test('in the last game a team winner earns 6 Bolts and a team loser 2 Bolts', () {
+      expect(teamPlacementBolts(won: true, isLastGame: true, rules: rules), 6);
+      expect(teamPlacementBolts(won: false, isLastGame: true, rules: rules), 2);
+    });
+  });
+
+  group('forNight', () {
+    test('a 2-player night is priced at the small-night tile cost', () {
+      expect(forNight(players: 2).tileCost, 3);
+    });
+
+    test('a 5-player night is priced at the large-night tile cost', () {
+      expect(forNight(players: 5).tileCost, 2);
+    });
+
+    test('a night is not a kids night unless asked', () {
+      expect(forNight(players: 4).kidsPreset, isFalse);
+    });
+
+    test('a kids night keeps the kids preset and the player count pricing', () {
+      final kids = forNight(players: 8, kids: true);
+
+      expect(kids.kidsPreset, isTrue);
+      expect(kids.tileCost, 2);
+    });
+
+    test('rejects a night of 0 players', () {
+      expect(() => forNight(players: 0), throwsArgumentError);
+    });
+  });
+
+  group('forPlayers kids option', () {
+    test('kids: true sets the kids preset, and omitting it keeps the copy\'s own flag', () {
+      expect(rules.forPlayers(4, kids: true).kidsPreset, isTrue);
+      expect(kidsNight.forPlayers(4).kidsPreset, isTrue);
+      expect(rules.forPlayers(4).kidsPreset, isFalse);
+    });
+  });
+
   group('greedy build', () {
     test('buys the most tiles it can afford when that is under buildCap', () {
       final bolts = rules.tileCost * (rules.buildCap - 1) + (rules.tileCost - 1);
