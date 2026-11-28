@@ -252,6 +252,7 @@ class NightSettingsNotifier extends Notifier<NightSettings> {
     unawaited(NightSettingsStore(ref.read(prefsProvider)).save(settings));
   }
 
-  /// Sets the Kids preset and saves it.
-  void useKids() => update(NightSettings.kids);
+  /// Sets the Kids preset and saves it. The night type stays as it is: a City Rush night stays City Rush (five games,
+  /// as a Kids night), and a Quick night stays Quick.
+  void useKids() => update(NightSettings.kids.copyWith(cityRush: state.cityRush));
 }

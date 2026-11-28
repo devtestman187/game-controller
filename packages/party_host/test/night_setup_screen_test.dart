@@ -306,6 +306,30 @@ void main() {
     expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupKids'))).isSelected, isTrue);
   });
 
+  testWidgets('City Rush then Kids: the night stays City Rush and the Kids chip reads chosen', (tester) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    await tester.tap(find.byKey(const Key('setupNightType-cityRush')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setupKids')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).cityRush, isTrue, reason: 'Kids keeps the City Rush night type');
+    expect(_settings(tester).length, NightLength.five);
+    expect(_settings(tester).isKids, isTrue);
+    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupKids'))).isSelected, isTrue);
+    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupNightType-cityRush'))).isSelected, isTrue);
+    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupNightType-quick'))).isSelected, isFalse);
+  });
+
+  testWidgets('Quick then Kids: the night is Kids with three rounds and is not City Rush', (tester) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    await tester.tap(find.byKey(const Key('setupKids')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).cityRush, isFalse);
+    expect(_settings(tester).length, NightLength.three);
+    expect(_settings(tester).isKids, isTrue);
+    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupNightType-quick'))).isSelected, isTrue);
+  });
+
   testWidgets('Done leaves the screen', (tester) async {
     await pumpHostLook(tester, HostLook.menu, screen: const StubHome(), framed: true);
     Navigator.of(tester.element(find.byType(StubHome)))

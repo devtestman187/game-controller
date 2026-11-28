@@ -182,6 +182,32 @@ void main() {
       expect(_containerOver(prefs).read(nightSettingsProvider), NightSettings.kids);
     });
 
+    test('useKids keeps City Rush on: a Kids City Rush night is five games and still Kids', () async {
+      final prefs = await _emptyPrefs();
+      final container = _containerOver(prefs);
+      container.read(nightSettingsProvider.notifier).update(const NightSettings().copyWith(cityRush: true));
+      container.read(nightSettingsProvider.notifier).useKids();
+      final settings = container.read(nightSettingsProvider);
+      expect(settings.cityRush, isTrue, reason: 'the Kids tap keeps the City Rush night type');
+      expect(settings.length, NightLength.five);
+      expect(settings.isKids, isTrue);
+      await pumpEventQueue();
+
+      final saved = _containerOver(prefs).read(nightSettingsProvider);
+      expect(saved.cityRush, isTrue, reason: 'the saved night is still City Rush');
+      expect(saved.isKids, isTrue);
+    });
+
+    test('useKids on a Quick night stays Quick: three rounds, not City Rush, and Kids', () async {
+      final prefs = await _emptyPrefs();
+      final container = _containerOver(prefs);
+      container.read(nightSettingsProvider.notifier).useKids();
+      final settings = container.read(nightSettingsProvider);
+      expect(settings.cityRush, isFalse);
+      expect(settings.length, NightLength.three);
+      expect(settings.isKids, isTrue);
+    });
+
     test('a saved host picker stays host: only a night with no saved picker takes the director default', () async {
       SharedPreferences.setMockInitialValues({
         _key: jsonEncode({..._validJson(), 'picker': NightPicker.host.name}),
