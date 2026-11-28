@@ -19,20 +19,26 @@ const stopDuration = Duration(seconds: 30);
 /// How long a phone may be away at a stop before it gets the default, Save.
 const stopGrace = Duration(seconds: 8);
 
+/// What a stop needs from the night wiring to run its choice round.
+final class StopRounds {
+  /// Creates the round wiring: [roundFor] builds the round, [nowMs] is the clock, [onRound] sees the round first.
+  const StopRounds({required this.roundFor, required this.nowMs, this.onRound});
+
+  /// Builds the choice round for the players present at the stop, so the night wiring picks the server.
+  final ChoiceRound Function(List<String> presentIds, ChoiceRoundSetup setup, ChoiceTiming timing) roundFor;
+
+  /// The clock, in ms, the time left is counted on.
+  final int Function() nowMs;
+
+  /// Called with the round just before it starts, to attach the pause and the old-phone fallback.
+  final void Function(ChoiceRound round)? onRound;
+}
+
 /// One build stop. Build one, call [start], and await [result] for what each seat did.
 final class StopController {
-  /// Creates a stop for [seatIds] on [night]. [roundFor] builds the choice round for the present players, so the
-  /// night wiring picks the server; [onRound] is called with the round before it starts, to attach the pause
-  /// and the old-phone fallback. [nowMs] is the clock the time left is counted on. [roundNumber] is the round
-  /// number a phone's pick must name.
-  StopController({
-    required this.night,
-    required this.seatIds,
-    required this.roundFor,
-    required this.nowMs,
-    this.onRound,
-    this.roundNumber = 1,
-  });
+  /// Creates a stop for [seatIds] on [night], run through [rounds]. [roundNumber] is the round number a phone's
+  /// pick must name.
+  StopController({required this.night, required this.seatIds, required this.rounds, this.roundNumber = 1});
 
   /// The night the stop's results are applied to.
   final CityNight night;
@@ -40,14 +46,8 @@ final class StopController {
   /// Every seat of the stop, in slot order; results are applied and revealed in this order.
   final List<String> seatIds;
 
-  /// Builds the choice round for the players present at the stop.
-  final ChoiceRound Function(List<String> presentIds, ChoiceRoundSetup setup, ChoiceTiming timing) roundFor;
-
-  /// The clock, in ms.
-  final int Function() nowMs;
-
-  /// Called with the round just before it starts.
-  final void Function(ChoiceRound round)? onRound;
+  /// How the choice round is built and timed.
+  final StopRounds rounds;
 
   /// The round number the phones' picks name.
   final int roundNumber;
@@ -71,7 +71,7 @@ final class StopController {
   /// The players whose pick is locked in, or set by the default.
   Set<String> get lockedIds => _round?.lockedIds ?? const {};
 
-  /// Fires after every pick and at the close.
+  /// Fires after every pick and at the close; done once the stop has finished or been cancelled.
   Stream<void> get changes => _changes.stream;
 
   /// Whether the stop has started and not yet ended.
@@ -80,7 +80,7 @@ final class StopController {
   /// The whole seconds left, counted on the clock and never below 0. Frozen while the round is paused.
   int get secondsLeft {
     if (!_isRunning) return 0;
-    final at = _round?.isPaused == true ? (_pausedAtMs ??= nowMs()) : nowMs();
+    final at = _pausedAtMs ?? rounds.nowMs();
     final leftMs = _endsAtMs - at;
     return leftMs <= 0 ? 0 : (leftMs + Duration.millisecondsPerSecond - 1) ~/ Duration.millisecondsPerSecond;
   }
@@ -89,7 +89,7 @@ final class StopController {
   void start() {
     if (_isRunning || _done.isCompleted || _round != null) return;
     _isRunning = true;
-    _endsAtMs = nowMs() + stopDuration.inMilliseconds;
+    _endsAtMs = rounds.nowMs() + stopDuration.inMilliseconds;
     for (final id in seatIds) {
       if (night.isAbsent(id)) {
         _absentIds.add(id);
@@ -104,10 +104,11 @@ final class StopController {
       _finish(const {});
       return;
     }
-    final round = roundFor(present, _setup(), ChoiceTiming(duration: stopDuration, grace: stopGrace, nowMs: nowMs));
+    final timing = ChoiceTiming(duration: stopDuration, grace: stopGrace, nowMs: rounds.nowMs);
+    final round = rounds.roundFor(present, _setup(), timing);
     _round = round;
     _roundSub = round.changes.listen(_onRoundChange);
-    onRound?.call(round);
+    rounds.onRound?.call(round);
     round.start();
   }
 
@@ -115,7 +116,7 @@ final class StopController {
   void pause() {
     final round = _round;
     if (round == null || !_isRunning || round.isPaused) return;
-    _pausedAtMs = nowMs();
+    _pausedAtMs = rounds.nowMs();
     round.pause();
   }
 
@@ -124,19 +125,21 @@ final class StopController {
     final round = _round;
     final pausedAt = _pausedAtMs;
     if (round == null || !round.isPaused) return;
-    _endsAtMs += nowMs() - (pausedAt ?? nowMs());
+    _endsAtMs += rounds.nowMs() - (pausedAt ?? rounds.nowMs());
     _pausedAtMs = null;
     round.resume();
   }
 
-  /// Ends the stop without applying any pick. The absent seats keep the auto-save they already got.
+  /// Ends the stop without applying any pick and closes [changes], whatever the state. The absent seats keep the
+  /// auto-save they already got.
   void cancel() {
-    if (!_isRunning) return;
-    _isRunning = false;
-    unawaited(_roundSub?.cancel());
-    _roundSub = null;
-    unawaited(_round?.dispose());
-    unawaited(_changes.close());
+    if (_isRunning) {
+      _isRunning = false;
+      unawaited(_roundSub?.cancel());
+      _roundSub = null;
+      unawaited(_round?.dispose());
+    }
+    if (!_changes.isClosed) unawaited(_changes.close());
   }
 
   ChoiceRoundSetup _setup() => ChoiceRoundSetup(
@@ -178,7 +181,10 @@ final class StopController {
     ];
     unawaited(_roundSub?.cancel());
     _roundSub = null;
-    if (!_changes.isClosed) _changes.add(null);
+    if (!_changes.isClosed) {
+      _changes.add(null);
+      unawaited(_changes.close());
+    }
     _done.complete(reveals);
   }
 

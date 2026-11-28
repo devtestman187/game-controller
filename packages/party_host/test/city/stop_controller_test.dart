@@ -9,14 +9,8 @@ import 'package:party_host/src/city/stop_controller.dart';
 
 const _seats = ['a', 'b', 'c', 'd'];
 
-/// The grace a test round uses instead of [stopGrace], in ms; short so a default shows within the test.
-const _shortGraceMs = 50;
-
-/// The most time a test waits for a state, so a stuck test fails.
-const _waitLimit = Duration(seconds: 5);
-
-/// The gap between two polls.
-const _pollStep = Duration(milliseconds: 10);
+/// How far past a deadline a fake-clock test steps, in ms, so a timer due at the deadline has fired.
+const _pastDeadlineMs = 1;
 
 /// The fake-clock reading a test pauses at, in ms.
 const _pauseAtMs = 4000;
@@ -39,19 +33,17 @@ final class _Rig {
   List<String> presentIds = [];
   ChoiceRoundSetup? setup;
   ChoiceTiming? timing;
-  int graceMs = 0;
 }
 
-Future<void> _until(bool Function() test) async {
-  final watch = Stopwatch()..start();
-  while (!test()) {
-    if (watch.elapsed > _waitLimit) throw TimeoutException('condition not met after $_waitLimit');
-    await Future<void>.delayed(_pollStep);
-  }
+/// Moves the fake timers and the injected clock on by [ms] together.
+Future<void> _advance(WidgetTester tester, _Clock clock, int ms) async {
+  clock.ms += ms;
+  await tester.pump(Duration(milliseconds: ms));
+  await tester.pump();
 }
 
 /// A started host with no phones, a night of [_seats] and a stop controller; [absent] seats are set away.
-Future<_Rig> _rig({Set<String> absent = const {}, int? graceMs}) async {
+Future<_Rig> _rig({Set<String> absent = const {}}) async {
   final link = InProcessListener();
   final server = HostServer(hostId: 'host-1', hostName: 'Test TV', appVersion: 'test', listeners: [link]);
   await server.start();
@@ -64,24 +56,15 @@ Future<_Rig> _rig({Set<String> absent = const {}, int? graceMs}) async {
   final controller = StopController(
     night: night,
     seatIds: _seats,
-    nowMs: () => clock.ms,
-    roundFor: (present, setup, timing) {
-      rig.presentIds = present;
-      rig.setup = setup;
-      rig.timing = timing;
-      return ChoiceRound(
-        server: server,
-        players: present,
-        setup: setup,
-        timing: graceMs == null
-            ? timing
-            : ChoiceTiming(
-                duration: timing.duration,
-                grace: Duration(milliseconds: graceMs),
-                nowMs: timing.nowMs,
-              ),
-      );
-    },
+    rounds: StopRounds(
+      nowMs: () => clock.ms,
+      roundFor: (present, setup, timing) {
+        rig.presentIds = present;
+        rig.setup = setup;
+        rig.timing = timing;
+        return ChoiceRound(server: server, players: present, setup: setup, timing: timing);
+      },
+    ),
   );
   rig = _Rig(server, night, clock, controller);
   addTearDown(() async {
@@ -190,15 +173,74 @@ void main() {
     expect(rig.night.bolts('a'), bolts + rig.night.rules.saveBonus);
   });
 
-  test('a phone away longer than the grace gets the default and is locked', () async {
-    final rig = await _rig(graceMs: _shortGraceMs);
+  testWidgets('a phone away longer than the grace gets the default and is locked, on a fake clock', (tester) async {
+    final rig = (await tester.runAsync(_rig))!;
     rig.controller.start();
 
-    await _until(() => rig.controller.lockedIds.containsAll(_seats));
-    rig.controller.round!.close();
+    await _advance(tester, rig.clock, stopGrace.inMilliseconds - _pastDeadlineMs);
+    expect(rig.controller.lockedIds, isEmpty);
+    await _advance(tester, rig.clock, 2 * _pastDeadlineMs);
+
+    expect(rig.controller.lockedIds, _seats.toSet());
+    rig.controller.cancel();
+  });
+
+  testWidgets('the round closes at stopDuration on a fake clock and every seat gets the default', (tester) async {
+    final rig = (await tester.runAsync(_rig))!;
+    rig.controller.start();
+
+    await _advance(tester, rig.clock, stopDuration.inMilliseconds - _pastDeadlineMs);
+    expect(rig.controller.isRunning, isTrue);
+    await _advance(tester, rig.clock, 2 * _pastDeadlineMs);
+    final reveals = (await tester.runAsync(() => rig.controller.result))!;
+
+    expect(rig.controller.isRunning, isFalse);
+    expect(reveals.map((r) => r.playerId), _seats);
+    expect(reveals.every((r) => r.saved && r.byDefault), isTrue);
+  });
+
+  test('every seat absent: one default reveal per seat and no round is built', () async {
+    final rig = await _rig(absent: _seats.toSet());
+    rig.controller.start();
     final reveals = await rig.controller.result;
 
-    expect(reveals.every((r) => r.saved && r.byDefault), isTrue);
+    expect(reveals, [for (final id in _seats) StopReveal(playerId: id, builds: 0, saved: true, byDefault: true)]);
+    expect(rig.setup, isNull);
+    expect(rig.controller.round, isNull);
+    expect(rig.controller.isRunning, isFalse);
+  });
+
+  test('changes is done after a normal finish', () async {
+    final rig = await _rig();
+    var isDone = false;
+    rig.controller.changes.listen((_) {}, onDone: () => isDone = true);
+    rig.controller.start();
+
+    rig.controller.round!.close();
+    await rig.controller.result;
+    await Future<void>.delayed(Duration.zero);
+
+    expect(isDone, isTrue);
+  });
+
+  test('changes is done after cancel, also when the stop already finished', () async {
+    final rig = await _rig();
+    var doneCount = 0;
+    rig.controller.changes.listen((_) {}, onDone: () => doneCount++);
+    rig.controller.start();
+    rig.controller.cancel();
+    await Future<void>.delayed(Duration.zero);
+    expect(doneCount, 1);
+
+    final finished = await _rig();
+    var isFinishedDone = false;
+    finished.controller.start();
+    finished.controller.round!.close();
+    await finished.controller.result;
+    finished.controller.changes.listen((_) {}, onDone: () => isFinishedDone = true);
+    finished.controller.cancel();
+    await Future<void>.delayed(Duration.zero);
+    expect(isFinishedDone, isTrue);
   });
 
   test('Build on a gated next tile is Open gate: the reveal says so and the night does not change', () async {
@@ -292,5 +334,17 @@ void main() {
     expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000);
     rig.clock.ms += 1000;
     expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000 - 1);
+  });
+
+  test('pause then resume with no read between leaves secondsLeft where it was', () async {
+    final rig = await _rig();
+    rig.controller.start();
+    rig.clock.ms += _pauseAtMs;
+
+    rig.controller.pause();
+    rig.clock.ms += _pausedForMs;
+    rig.controller.resume();
+
+    expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000);
   });
 }
