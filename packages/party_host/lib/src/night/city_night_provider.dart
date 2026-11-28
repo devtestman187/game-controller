@@ -1,0 +1,55 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_kit/game_kit.dart' show RoundResult;
+
+import '../city/city_night.dart';
+import '../city/city_night_save.dart';
+import '../city/night_adapter.dart';
+import '../prefs.dart';
+import 'night_settings.dart';
+
+/// The City Rush night running on this host, or null when none runs (a Quick night, or no night).
+///
+/// The party night drives it: its start starts this night for a City Rush setting, each round it records
+/// is played here too, and its end clears it. The night is saved after each change, and a host that restarts
+/// resumes it. Nothing here reads the party night, so the two providers cannot depend on each other in a loop.
+final cityNightProvider = NotifierProvider<CityNightNotifier, CityNight?>(CityNightNotifier.new);
+
+/// Holds the City Rush night and saves each change to the host's prefs.
+class CityNightNotifier extends Notifier<CityNight?> {
+  @override
+  CityNight? build() => _saveOnHost().load(decider: NightChampionDecider());
+
+  /// Starts a City Rush night for [playerIds] under [settings], and saves it. Throws [StateError] when
+  /// [settings] are not City Rush (see cityNightFor).
+  void start(NightSettings settings, List<String> playerIds) {
+    final night = cityNightFor(settings, playerIds);
+    state = night;
+    unawaited(_saveOnHost().save(night));
+  }
+
+  /// Plays a round in the night and saves it. A round in which no player carries a `place` stat is a team
+  /// round: its winners earn the team Bolts, and the losers the rest. A round with no game left, or with no
+  /// night running, changes nothing.
+  void recordRound(RoundResult result) {
+    final night = state;
+    if (night == null || night.gamesPlayed >= night.rules.nightGames) return;
+    final isTeamRound = !result.stats.values.any((stats) => stats.containsKey('place'));
+    // A winner who joined after the night started has no place in it, so only the night's own players count.
+    final teamWinners = {
+      for (final id in result.winners)
+        if (night.playerIds.contains(id)) id,
+    };
+    night.applyRound(RoundResultPlacing(result), teamWinners: isTeamRound ? teamWinners : null);
+    unawaited(_saveOnHost().save(night));
+  }
+
+  /// Ends the City Rush night, clearing the saved one: the party night's end does this.
+  void clear() {
+    state = null;
+    unawaited(_saveOnHost().clear());
+  }
+
+  CityNightSave _saveOnHost() => CityNightSave(ref.read(prefsProvider));
+}

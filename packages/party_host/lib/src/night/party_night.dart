@@ -4,8 +4,10 @@ import 'package:metrics/metrics.dart' show RoundTag;
 import 'package:puzzle_game/puzzle_game.dart' show Chaos, PuzzleSettings;
 
 import '../providers.dart';
+import 'city_night_provider.dart';
 import 'night_awards.dart';
 import 'night_save.dart';
+import 'night_settings.dart';
 import 'night_state.dart';
 
 /// What a night's round scores at (design section 2 N3): the game multiplies
@@ -74,7 +76,12 @@ class PartyNight extends Notifier<NightState?> {
   /// running is left as it is.
   void start({required NightLength length, required List<NightAward> awards}) {
     if (state != null) return;
-    _set(NightState.start(length: length, awards: awards, players: ref.read(gamePlayersProvider)));
+    final players = ref.read(gamePlayersProvider);
+    _set(NightState.start(length: length, awards: awards, players: players));
+    final settings = ref.read(nightSettingsProvider);
+    if (settings.cityRush) {
+      ref.read(cityNightProvider.notifier).start(settings, [for (final player in players) player.id]);
+    }
   }
 
   /// Records a round played (N1, N5): its points, already scaled by the game
@@ -86,6 +93,7 @@ class PartyNight extends Notifier<NightState?> {
     if (night == null || night.isOver) return;
     final recorded = night.remember(ref.read(gamePlayersProvider)).record(result);
     _set(recorded.isOver ? recorded.withAwards() : recorded);
+    ref.read(cityNightProvider.notifier).recordRound(result);
   }
 
   /// Ends the night on the round just played (B-021), before its last one: it
@@ -98,6 +106,7 @@ class PartyNight extends Notifier<NightState?> {
     if (night == null || night.isOver) return;
     final recorded = night.remember(ref.read(gamePlayersProvider)).record(result).endedEarly();
     _set(recorded.withAwards());
+    ref.read(cityNightProvider.notifier).recordRound(result);
   }
 
   /// Notes the Arena map a round started on (party-night §7b): the night's
@@ -126,6 +135,7 @@ class PartyNight extends Notifier<NightState?> {
     final save = ref.read(nightSaveProvider);
     if (night == null) {
       save.clear();
+      ref.read(cityNightProvider.notifier).clear();
     } else {
       save.save(night);
     }
