@@ -1,6 +1,6 @@
 # cityhost1 p2 report: map image at frame scale x device ratio
 
-STATUS: stopped. The code and the new tests are done, but 5 tests in files outside `allow:` fail on it.
+STATUS: done after a hand-fix (HAND-FIX p2 in run.log): the code and tests pass. The driver edited city_frame_test.dart (drawImageRect), city_art_support.dart (untilBuilt takes pixelRatio), city_map_view_scale_test.dart (waits at its scale) and the doc in city_overlay_painter.dart, all outside allow: (class: brief).
 
 ## Files changed
 - `city_painter.dart`: `cityMaxImageSidePx` (4096), `CityPainter.pixelRatio`, `CityStaticCache.effectiveRatio`, and `imageFor`/`request`/`build` take `pixelRatio`. The static layer is drawn under `canvas.scale(ratio)`. The cached image is drawn back with `drawImageRect`. `shouldRepaint` includes the ratio.
@@ -35,7 +35,12 @@ and the effective ratio. The painter draws the image back with
 drawImageRect.
 
 ## Status row
-cityhost1 p2: map image built at scale x DPR with a 4096 px cap, with new tests. Open: city_frame_test, city_map_view_scale_test and city_art_support need updating (drawImageRect, ratio-aware untilBuilt).
+cityhost1 p2: map image built at scale x DPR with a 4096 px cap, with new tests; the three pinned test files were updated by the driver.
 
 ## Delete
 - none
+
+## Self-check (review-rules A)
+- A1 TV host: 960x540 at scale 2.0, DPR 1: image 1920x1080 (city_static_cache_ratio_test "TV frame"). Phone host, joined phone, "Play on this phone", "Show on this device", older peer: not affected, CityMapView is not mounted in any screen yet.
+- The pixel ratio uses View.of(context).devicePixelRatio; the test harness sets the view DPR to 1 (host_harness.dart:84), so tests without a DPR line run at 1.
+- FilterQuality.medium on the draw-back: decision, reason in a comment at city_painter.dart.

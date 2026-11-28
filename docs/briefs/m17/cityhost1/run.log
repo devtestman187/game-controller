@@ -51,3 +51,4 @@ METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=15 in=16 out=193
 METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=30 in=38 out=29827 cache=934910 min=2.5 wall=- result=0
 2026-11-28 12:41:42 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/cityhost1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 2 jobs, 8 min
+2026-11-28 12:46:36 full check: All checks passed (248s, 8 cached) on tip after hand-fix
