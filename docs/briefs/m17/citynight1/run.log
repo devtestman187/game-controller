@@ -197,3 +197,8 @@ RESULT: STOPPED: brief gate: brief-check failed: FAIL changes f5: CityNight.tryF
 2026-11-28 11:43:29 phase: apply (check took 206s)
 2026-11-28 11:43:31 committed f5: 07a43074 citynight1: tryFromJson checks startPlayers; wrap save doc
 2026-11-28 11:43:31 phase: review (apply took 2s)
+2026-11-28 11:45:21 reviewed wave5: 5 finding(s)
+METRICS f5 worker=claude model=claude-haiku-5-5 turns=15 in=20 out=7002 cache=220080 min=1.8 wall=2.5 result=0
+METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=22 in=28 out=17772 cache=509229 min=1.5 wall=- result=0
+2026-11-28 11:45:28 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/citynight1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 9 jobs, 9 min
