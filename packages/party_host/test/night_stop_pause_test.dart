@@ -66,7 +66,7 @@ const _pacing = NightPacing();
 /// The fake-clock night: [stops] collects one completer per stop the hook was asked for, with its round and last flag.
 final class _Night {
   _Night({int rounds = 2, bool withHook = true}) {
-    controller = NightFlowController(rounds: rounds, schedule: clock.schedule, onEvent: events.add);
+    controller = NightFlowController(rounds: rounds, schedule: clock.schedule, onEvent: events.add, log: logs.add);
     if (withHook) {
       controller.stopHook = (round, last) {
         final done = Completer<void>();
@@ -79,6 +79,7 @@ final class _Night {
 
   final _Clock clock = _Clock();
   final List<NightEvent> events = [];
+  final List<String> logs = [];
   final List<(int, bool, Completer<void>)> stops = [];
   late final NightFlowController controller;
 
@@ -190,12 +191,29 @@ void main() {
     expect([n.controller.flow.stage, n.controller.isStopActive], [NightStage.howTo, false]);
   });
 
-  test('a hook that throws at once ends the stop and the night moves on', () async {
+  test('a hook that throws ends the stop, moves on and logs one line with the tag and the error', () async {
+    final n = _Night()..toScoreboardEnd();
+    n.stops.single.$3.completeError(StateError('boom'));
+    await _flush();
+    expect(n.logs, hasLength(1));
+    expect(n.logs.single, allOf(startsWith('night stop'), contains('boom')));
+    expect(n.controller.flow.stage, NightStage.howTo);
+  });
+
+  test('a hook that completes normally logs nothing', () async {
+    final n = _Night()..toScoreboardEnd();
+    n.stops.single.$3.complete();
+    await _flush();
+    expect(n.logs, isEmpty);
+  });
+
+  test('a hook that throws at once ends the stop, moves on and logs the error', () async {
     final n = _Night(withHook: false);
     n.controller.stopHook = (round, last) => throw StateError('boom');
     n.toScoreboardEnd();
     await _flush();
     expect(n.controller.flow.stage, NightStage.howTo);
+    expect(n.logs.single, contains('boom'));
   });
 
   test('startNow and next during a stop do nothing', () {

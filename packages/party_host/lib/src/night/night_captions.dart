@@ -4,8 +4,11 @@ import 'package:party_host/src/night/night_flow.dart';
 /// The plain caption for [event], built from its facts only (round numbers, the last-round flag, avatar ids and reason
 /// phrases), never a nickname.
 ///
+/// [stage] is where the flow was when [event] came: a pause at a scoreboard reads for the scoreboard, as no round is in
+/// play then; without it a pause reads for its round.
+///
 /// Stub: Thumby (P4) replaces this; the event type does not change.
-String captionFor(NightEvent event) => switch (event) {
+String captionFor(NightEvent event, {NightStage? stage}) => switch (event) {
   NightSetup(rounds: final n) => 'Tonight: $n ${n == 1 ? 'round' : 'rounds'}',
   NightHowTo(round: final r, reason: final why) =>
     why == null ? 'How to play round $r' : 'How to play round $r: ${_howToPhrase(why)}',
@@ -17,7 +20,8 @@ String captionFor(NightEvent event) => switch (event) {
   NightEnded() => 'The night is over',
   NightRoundSkipped(round: final r, reason: final why) => 'Round $r skipped: ${_reasonPhrase(why)}',
   NightRoundRerolled(round: final r, reason: final why) => 'Round $r rerolled: ${_reasonPhrase(why)}',
-  NightPaused(round: final r) => 'Round $r paused',
+  NightPaused(round: final r) =>
+    stage == NightStage.scoreboard ? 'Scoreboard after round $r paused' : 'Round $r paused',
   NightResumed(round: final r) => 'Round $r resumed',
   NightPlayerJoined(avatarId: final id, round: final r) => 'Avatar $id joined ${_whenPhrase(r)}',
   NightPlayerLeft(avatarId: final id, round: final r, reason: final why) =>

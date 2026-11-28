@@ -88,6 +88,12 @@ void main() {
     }
   });
 
+  test('a pause at the scoreboard names the scoreboard and a pause in a round reads as before', () {
+    expect(captionFor(const NightPaused(2), stage: NightStage.scoreboard), 'Scoreboard after round 2 paused');
+    expect(captionFor(const NightPaused(2), stage: NightStage.round), 'Round 2 paused');
+    expect(captionFor(const NightPaused(2)), 'Round 2 paused');
+  });
+
   test('a caption holds the avatar id and no other personal field', () {
     expect(captionFor(const NightPlayerJoined('a1', 2)), 'Avatar a1 joined at round 2');
     expect(captionFor(const NightPlayerLeft('a7', 2, NightReason.timeUp)), 'Avatar a7 left at round 2: time ran out');

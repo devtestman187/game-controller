@@ -6,6 +6,8 @@ import 'package:connection/connection.dart';
 import 'night_director.dart';
 import 'night_flow.dart';
 
+part 'night_flow_stop.dart';
+
 /// Starts a timer that calls [fire] after [after]; a test hands in a fake clock instead of real time.
 typedef NightSchedule = Timer Function(Duration after, void Function() fire);
 
@@ -76,11 +78,18 @@ final class NightPacing {
 /// Moves a night from card to card on its own and logs every [NightEvent] it emits (plan n1f). The host starts and ends
 /// each round: [hooks] starts it after the how-to card, and [roundEnded] says it is over.
 final class NightFlowController {
-  /// A night of [rounds] rounds, not begun yet. [onEvent] hears each accepted event.
-  NightFlowController({required int rounds, this.pacing = const NightPacing(), NightSchedule? schedule, this.onEvent})
-    : assert(pacing.isPlayable, 'the pacing keeps how-to cards and gaps in range'),
-      _schedule = schedule ?? _realTimer,
-      _flow = NightFlow.start(rounds);
+  /// A night of [rounds] rounds, not begun yet. [onEvent] hears each accepted event; [log] gets short lines about a
+  /// stop that failed.
+  NightFlowController({
+    required int rounds,
+    this.pacing = const NightPacing(),
+    NightSchedule? schedule,
+    this.onEvent,
+    LogSink? log,
+  }) : assert(pacing.isPlayable, 'the pacing keeps how-to cards and gaps in range'),
+       _schedule = schedule ?? _realTimer,
+       _log = log ?? ((_) {}),
+       _flow = NightFlow.start(rounds);
 
   /// A night resumed after [playedRounds] rounds (1 up to [rounds] - 1): replays them without telling [onEvent], ends
   /// at the last played round's scoreboard and arms the step after it.
@@ -90,9 +99,11 @@ final class NightFlowController {
     this.pacing = const NightPacing(),
     NightSchedule? schedule,
     this.onEvent,
+    LogSink? log,
   }) : assert(playedRounds >= 1 && playedRounds < rounds, 'a resumed night has played 1 to rounds - 1 rounds'),
        assert(pacing.isPlayable, 'the pacing keeps how-to cards and gaps in range'),
        _schedule = schedule ?? _realTimer,
+       _log = log ?? ((_) {}),
        _flow = NightFlow.start(rounds) {
     _apply(NightSetup(rounds), notify: false);
     for (var round = 1; round <= playedRounds; round++) {
@@ -107,6 +118,7 @@ final class NightFlowController {
   /// How long each card stays.
   final NightPacing pacing;
   final NightSchedule _schedule;
+  final LogSink _log;
 
   /// Hears each accepted event, except the replayed ones of a resumed night.
   final void Function(NightEvent)? onEvent;
@@ -325,39 +337,6 @@ final class NightFlowController {
 
   /// After a scoreboard: the next how-to card, or for the last round the ceremony and then the end.
   void _armScoreboard(int round) => _after(pacing.scoreboard, () => _stop(round));
-
-  /// Runs [stopHook] when set and goes on when it completes; a hook that throws ends the stop too, as the stop is a
-  /// boundary the night must not hang on.
-  void _stop(int round) {
-    final hook = stopHook;
-    if (hook == null) {
-      _afterStop(round);
-      return;
-    }
-    _stopRound = round;
-    final done = Future<void>.sync(() => hook(round, round == _flow.rounds));
-    unawaited(done.then((_) => _stopEnded(round), onError: (Object _) => _stopEnded(round)));
-  }
-
-  /// The stop of [round] is over: the night moves on, or when paused waits for [resume].
-  void _stopEnded(int round) {
-    if (_disposed || _stopRound != round) return;
-    _stopRound = null;
-    if (_flow.paused) {
-      _heldRound = round;
-      return;
-    }
-    _afterStop(round);
-  }
-
-  /// The next how-to card, or for the last round the ceremony and then the end.
-  void _afterStop(int round) {
-    if (round < _flow.rounds) {
-      _howTo(round + 1);
-    } else {
-      if (_apply(const NightCeremony())) _after(pacing.ceremony, () => _apply(const NightEnded()));
-    }
-  }
 
   /// Waits [pause], then runs [step]; the one timer that waits is replaced.
   void _after(Duration pause, void Function() step) {

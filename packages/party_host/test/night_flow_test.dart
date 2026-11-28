@@ -93,7 +93,7 @@ void main() {
     expect([flow.stage, flow.round], [NightStage.howTo, 2]);
   });
 
-  test('pause is illegal outside a round and when already paused', () {
+  test('a pause is illegal at the start and twice, and a resume needs a pause, at a scoreboard and in a round', () {
     expect(NightFlow.start(3).apply(const NightPaused(0)), isNull);
     expect(_scoreboardOfRound1Of3().apply(const NightResumed(1)), isNull, reason: 'a scoreboard resume needs a pause');
     final paused = step(_roundOfRound1Of3(), const NightPaused(1));
