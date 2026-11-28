@@ -168,3 +168,32 @@ RESULT: DONE: 8 jobs, 13 min
 2026-11-28 11:35:48 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
 2026-11-28 11:35:51 STOPPED: brief gate: brief-check failed: FAIL changes f5: CityNight.tryFromJson is used in packages/party_host/test/city/city_night_restore_test.dart, which no job of wave 5 or earlier allows
 RESULT: STOPPED: brief gate: brief-check failed: FAIL changes f5: CityNight.tryFromJson is used in packages/party_host/test/city/city_night_restore_test.dart, which no job of wave 5 or earlier allows
+2026-11-28 11:35:58 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-28 11:35:58 start at 7b534b1b on m17
+2026-11-28 11:35:58 worker: claude
+2026-11-28 11:35:59 proc-sweep: ORPHAN 59740 flutter_tester 38209s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 11:35:59 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 11:35:59 removed the last stop's STOP.md
+2026-11-28 11:36:02 phase: preflight
+2026-11-28 11:36:09 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 11:36:24 phase: worker (preflight took 22s)
+2026-11-28 11:36:25 skip g3w (already done)
+2026-11-28 11:36:25 skip g3x (already done)
+2026-11-28 11:36:40 phase: worker (worker took 16s)
+2026-11-28 11:36:41 skip k5b (already done)
+2026-11-28 11:36:41 skip g3y (already done)
+2026-11-28 11:36:57 phase: worker (worker took 17s)
+2026-11-28 11:36:57 skip f1 (already done)
+2026-11-28 11:36:58 skip f2 (already done)
+2026-11-28 11:37:13 phase: worker (worker took 16s)
+2026-11-28 11:37:13 skip f3 (already done)
+2026-11-28 11:37:14 skip f4 (already done)
+2026-11-28 11:37:29 phase: worker (worker took 16s)
+2026-11-28 11:37:30 start f5
+2026-11-28 11:40:00 f5 finished: result 0 (15 turns, 2 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 20/204776/15304/7002
+2026-11-28 11:40:00 phase: tests-first (worker took 151s)
+2026-11-28 11:40:03 phase: check (tests-first took 3s)
+2026-11-28 11:40:10 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 11:43:29 phase: apply (check took 206s)
+2026-11-28 11:43:31 committed f5: 07a43074 citynight1: tryFromJson checks startPlayers; wrap save doc
+2026-11-28 11:43:31 phase: review (apply took 2s)
