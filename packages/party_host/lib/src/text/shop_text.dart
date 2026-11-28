@@ -12,6 +12,10 @@ abstract final class ShopText {
   static const save = 'Save +2';
   static const roadworks = 'Roadworks';
 
+  // The Build card when the next tile is gated: one Build pays the gate, no tile is laid (M17 stop3a).
+  static const openGate = 'Open gate';
+  static const openGateDetail = 'One Build, no tile';
+
   // The line shown instead of a round when no phone has joined.
   static const needsPhones = 'Join with phones to try the shop';
 
