@@ -185,3 +185,31 @@ RESULT: STOPPED: PAUSED after wave 4 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-28 17:13:58 STOPPED: tools/review.sh found a FAIL after w2j w2m (see .dart_tool/run-jobs/docs_briefs_m17_stop3a/run-review.log); nothing of this wave is committed
 RESULT: STOPPED: tools/review.sh found a FAIL after w2j w2m (see .dart_tool/run-jobs/docs_briefs_m17_stop3a/run-review.log); nothing of this wave is committed
 2026-11-28 17:15:01 HAND-FIX w2m: city_stop_provider.dart cityStopRoundsProvider body moved to _stopRoundsOf (review.sh func >60 lines misread the closure end); 3 lines changed (hand edit in place, not apply-job: the runner had left the job's files uncommitted in this tree), tests+analyze+review.sh green
+2026-11-28 17:15:02 RUN_MAX_MIN=20 min (computed backstop of the jobs still to do)
+2026-11-28 17:15:02 start at fc9d8c9d on m17
+2026-11-28 17:15:02 worker: claude
+2026-11-28 17:15:03 proc-sweep: ORPHAN 59740 flutter_tester 58553s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 17:15:03 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 17:15:05 phase: preflight
+2026-11-28 17:15:11 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 17:15:27 phase: worker (preflight took 21s)
+2026-11-28 17:15:27 skip k1 (already done)
+2026-11-28 17:15:28 skip pz (already done)
+2026-11-28 17:15:28 skip w2b (already done)
+2026-11-28 17:15:43 phase: worker (worker took 17s)
+2026-11-28 17:15:44 skip w2i (already done)
+2026-11-28 17:15:44 skip w2c (already done)
+2026-11-28 17:15:45 skip w2d (already done)
+2026-11-28 17:16:00 phase: worker (worker took 17s)
+2026-11-28 17:16:01 skip w2a (already done)
+2026-11-28 17:16:01 skip w2e (already done)
+2026-11-28 17:16:17 phase: worker (worker took 16s)
+2026-11-28 17:16:17 skip w2f (already done)
+2026-11-28 17:16:17 skip w2g (already done)
+2026-11-28 17:16:18 skip w2h (already done)
+2026-11-28 17:16:33 phase: worker (worker took 17s)
+2026-11-28 17:16:34 WARN: w2m was committed by hand (7116f4b0); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-11-28 17:17:48 tests-first ok: packages/party_host/test/city/city_stop_mount_test.dart fails on the old code
+2026-11-28 17:17:50 hand-fixed w2m: tests-first proof and worker review done (marked in done.txt)
+2026-11-28 17:17:50 skip w2m (already done)
+2026-11-28 17:17:50 skip w2j (already done)
