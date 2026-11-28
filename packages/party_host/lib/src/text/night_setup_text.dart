@@ -9,6 +9,7 @@ abstract final class NightSetupText {
   static const title = 'Set up your night';
 
   // The rows' labels.
+  static const nightType = 'Night type';
   static const howLong = 'How long';
   static const games = 'Games';
   static const easiest = 'Easiest';
@@ -18,6 +19,8 @@ abstract final class NightSetupText {
   // The chips' names.
   static const threeRounds = '3 rounds';
   static const fiveRounds = '5 rounds';
+  static const quickNight = 'Quick night';
+  static const cityRushNight = 'City Rush';
   static const shapeRace = 'Shape Race';
   static const bumperRound = 'Bumper Round';
   static const arenaRace = 'Arena Race';
@@ -37,6 +40,9 @@ abstract final class NightSetupText {
   static const pickerVoteHelp = 'Phones vote on the next game for 5 seconds. A tie or no vote picks one by luck.';
   static const pickerRotating = 'Rotating';
   static const pickerVote = 'Vote';
+
+  /// The line under the night type row while City Rush is on.
+  static const cityRushHelp = 'Five games. Bolts build your road to the Plaza.';
 
   // The buttons.
   static const done = 'Done';

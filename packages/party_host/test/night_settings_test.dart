@@ -81,6 +81,54 @@ void main() {
       expect(kids.copyWith(timerScale: 1.0).isKids, isFalse);
     });
 
+    test('City Rush is off by default, and a save from before City Rush reads as off', () {
+      expect(const NightSettings().cityRush, isFalse);
+      final older = _validJson()..remove('cityRush');
+      final back = NightSettings.tryFromJson(older);
+      expect(back, isNotNull, reason: 'a save with no cityRush key still loads');
+      expect(back!.cityRush, isFalse);
+      expect(back, const NightSettings());
+    });
+
+    test('City Rush survives a JSON round trip and is saved as cityRush true', () {
+      final cityRush = const NightSettings().copyWith(cityRush: true);
+      expect(cityRush.toJson()['cityRush'], isTrue);
+      final back = NightSettings.tryFromJson(jsonDecode(jsonEncode(cityRush.toJson())));
+      expect(back, cityRush);
+      expect(back!.cityRush, isTrue);
+      expect(
+        back,
+        isNot(const NightSettings(length: NightLength.five)),
+        reason: 'City Rush is not a plain five rounds',
+      );
+    });
+
+    test('a cityRush that is not a bool gives null, and a City Rush save with three rounds reads as five', () {
+      expect(NightSettings.tryFromJson({..._validJson(), 'cityRush': 'yes'}), isNull);
+      expect(NightSettings.tryFromJson({..._validJson(), 'cityRush': 1}), isNull);
+      final saved = NightSettings.tryFromJson({..._validJson(), 'cityRush': true, 'length': 'three'});
+      expect(saved!.length, NightLength.five, reason: 'City Rush is five games only');
+    });
+
+    test('City Rush forces five rounds, and a length asked for while it is on keeps five', () {
+      const quick = NightSettings();
+      expect(quick.copyWith(cityRush: true).length, NightLength.five);
+      expect(quick.copyWith(cityRush: true).copyWith(length: NightLength.three).length, NightLength.five);
+      expect(
+        quick.copyWith(cityRush: true).copyWith(cityRush: false, length: NightLength.three).length,
+        NightLength.three,
+      );
+      expect(quick.copyWith(length: NightLength.five).copyWith(cityRush: false).length, NightLength.five);
+    });
+
+    test('a Kids night can be City Rush and still reads as Kids; a Kids night with five rounds does not', () {
+      final kidsCityRush = NightSettings.kids.copyWith(cityRush: true);
+      expect(kidsCityRush.length, NightLength.five);
+      expect(kidsCityRush.isKids, isTrue);
+      expect(kidsCityRush.copyWith(cityRush: false).isKids, isFalse, reason: 'five rounds is not the Kids length');
+      expect(NightSettings.kids.copyWith(length: NightLength.five).isKids, isFalse);
+    });
+
     test('garbage, a wrong type, an unknown name, min above max and a timer out of range give null', () {
       final bad = <Object?>[
         null,

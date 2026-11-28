@@ -35,6 +35,7 @@ const _tallScreen = Size(960, 4000);
 
 /// The text the setup shows outside its chips: the five row labels, the picker's help line and the cat note.
 final _labelTexts = [
+  NightSetupText.nightType,
   NightSetupText.howLong,
   NightSetupText.games,
   NightSetupText.easiest,
@@ -53,6 +54,8 @@ Finder _list() => find.descendant(of: find.byKey(const Key('nightSetupList')), m
 /// Every chip's key, one per option the screen offers.
 List<Key> _chipKeys() => [
   const Key('setupKids'),
+  const Key('setupNightType-quick'),
+  const Key('setupNightType-cityRush'),
   for (final length in NightSetupOptions.offeredLengths) Key('setupLength-${length.name}'),
   for (final game in NightSetupOptions.offeredGames) Key('setupGame-${game.name}'),
   for (final level in Level.values) Key('setupEasiest-${level.name}'),
@@ -243,6 +246,64 @@ void main() {
     await tester.tap(find.byKey(const Key('setupLength-five')), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(_settings(tester), before, reason: 'a tap on a disabled chip changes nothing');
+  });
+
+  testWidgets('the night type chips select, City Rush forces five rounds and locks three rounds, and both are saved', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    final prefs = appContainer(tester).read(prefsProvider);
+    final quick = tester.widget<NightSetupChip>(find.byKey(const Key('setupNightType-quick')));
+    expect(quick.isSelected, isTrue, reason: 'a Quick night is the default');
+
+    await tester.tap(find.byKey(const Key('setupNightType-cityRush')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).cityRush, isTrue);
+    expect(_settings(tester).length, NightLength.five, reason: 'City Rush is five games');
+    expect(prefs.getString(_prefsKey), contains('"cityRush":true'), reason: 'City Rush is saved');
+    expect(find.text(NightSetupText.cityRushHelp), findsOneWidget, reason: 'the City Rush line shows');
+    final three = tester.widget<NightSetupChip>(find.byKey(const Key('setupLength-three')));
+    expect(three.onPressed, isNull, reason: '3 rounds is off while City Rush is on');
+    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupLength-five'))).isSelected, isTrue);
+
+    await tester.tap(find.byKey(const Key('setupLength-three')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(_settings(tester).length, NightLength.five, reason: 'a tap on 3 rounds changes nothing');
+
+    await tester.tap(find.byKey(const Key('setupNightType-quick')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).cityRush, isFalse);
+    expect(prefs.getString(_prefsKey), contains('"cityRush":false'), reason: 'the Quick night is saved');
+    expect(find.text(NightSetupText.cityRushHelp), findsNothing, reason: 'the City Rush line is gone');
+    final threeAgain = tester.widget<NightSetupChip>(find.byKey(const Key('setupLength-three')));
+    expect(threeAgain.onPressed, isNotNull, reason: '3 rounds is on again');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final phone in _phones.entries) {
+    for (final look in HostLook.values) {
+      testWidgets('at ${phone.key}/${look.name} City Rush is reached by scrolling and locks three rounds', (
+        tester,
+      ) async {
+        await _pumpSetup(tester, look, phone.value);
+        await tester.tap(await _reach(tester, const Key('setupNightType-cityRush')));
+        await tester.pumpAndSettle();
+        expect(_settings(tester).cityRush, isTrue, reason: 'City Rush is on at ${phone.key}/${look.name}');
+        final three = await _reach(tester, const Key('setupLength-three'));
+        expect(tester.widget<NightSetupChip>(three).onPressed, isNull, reason: '3 rounds is off');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a Kids night can be City Rush, and the Kids chip still reads chosen', (tester) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    await tester.tap(find.byKey(const Key('setupKids')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setupNightType-cityRush')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).isKids, isTrue, reason: 'a City Rush Kids night is still Kids');
+    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupKids'))).isSelected, isTrue);
   });
 
   testWidgets('Done leaves the screen', (tester) async {

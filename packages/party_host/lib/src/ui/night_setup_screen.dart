@@ -79,7 +79,29 @@ class NightSetupScreen extends ConsumerWidget {
     );
   }
 
-  /// The five settings rows: how long, games, easiest, hardest and who picks.
+  /// The night type row: a Quick night, or City Rush, which is five games only.
+  Widget _nightTypeRow(NightSettings settings, VoidCallback? Function(NightSettings Function()) edit) {
+    return NightSetupRow(
+      label: NightSetupText.nightType,
+      help: settings.cityRush ? NightSetupText.cityRushHelp : null,
+      children: [
+        NightSetupChip(
+          key: const Key('setupNightType-quick'),
+          label: NightSetupText.quickNight,
+          isSelected: !settings.cityRush,
+          onPressed: edit(() => settings.copyWith(cityRush: false)),
+        ),
+        NightSetupChip(
+          key: const Key('setupNightType-cityRush'),
+          label: NightSetupText.cityRushNight,
+          isSelected: settings.cityRush,
+          onPressed: edit(() => settings.copyWith(cityRush: true)),
+        ),
+      ],
+    );
+  }
+
+  /// The six settings rows: night type, how long, games, easiest, hardest and who picks.
   List<Widget> _rows(
     NightSettings settings,
     VoidCallback? Function(NightSettings Function()) edit,
@@ -87,6 +109,7 @@ class NightSetupScreen extends ConsumerWidget {
   ) {
     final gamesOn = NightSetupOptions.gamesOn(settings);
     return [
+      _nightTypeRow(settings, edit),
       NightSetupRow(
         label: NightSetupText.howLong,
         children: [
@@ -95,7 +118,10 @@ class NightSetupScreen extends ConsumerWidget {
               key: Key('setupLength-${length.name}'),
               label: length == NightLength.three ? NightSetupText.threeRounds : NightSetupText.fiveRounds,
               isSelected: settings.length == length,
-              onPressed: edit(() => settings.copyWith(length: length)),
+              // City Rush is five games only, so the three rounds chip is off while it is on.
+              onPressed: settings.cityRush && length == NightLength.three
+                  ? null
+                  : edit(() => settings.copyWith(length: length)),
             ),
         ],
       ),

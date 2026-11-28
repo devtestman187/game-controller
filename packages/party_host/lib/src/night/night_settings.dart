@@ -43,6 +43,7 @@ final class NightSettings {
     this.cat = CatPreset.lively,
     this.timerScale = _timerScaleMin,
     this.picker = NightPicker.director,
+    this.cityRush = false,
   }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0');
 
   /// The Kids preset: a short night of easy games, the cat calm, and timers at 1.5 so younger players have time.
@@ -77,10 +78,16 @@ final class NightSettings {
   /// How each game is picked.
   final NightPicker picker;
 
-  /// Whether these settings are the Kids preset; who picks does not count (older saved Kids nights picked by host).
-  bool get isKids => copyWith(picker: kids.picker) == kids;
+  /// Whether the night is City Rush: five games only, and the Bolts build a road to the Plaza. A Quick night (the
+  /// default) keeps its three or five rounds.
+  final bool cityRush;
 
-  /// These settings with the named fields changed.
+  /// Whether these settings are the Kids preset. Who picks does not count (older saved Kids nights picked by host),
+  /// and City Rush does not either: a Kids night can be City Rush, which forces five rounds, so the length is set to
+  /// the Kids length before the comparison.
+  bool get isKids => copyWith(picker: kids.picker, cityRush: false, length: cityRush ? kids.length : length) == kids;
+
+  /// These settings with the named fields changed. While City Rush is on the length is five, whatever length is asked.
   NightSettings copyWith({
     NightLength? length,
     Set<String>? pool,
@@ -90,13 +97,15 @@ final class NightSettings {
     CatPreset? cat,
     double? timerScale,
     NightPicker? picker,
+    bool? cityRush,
   }) {
     // A const constructor cannot compare the levels by index, so the order is checked here.
     final min = difficultyMin ?? this.difficultyMin;
     final max = difficultyMax ?? this.difficultyMax;
     assert(min.index <= max.index, 'the easiest level is not above the hardest');
+    final nextCityRush = cityRush ?? this.cityRush;
     return NightSettings(
-      length: length ?? this.length,
+      length: nextCityRush ? NightLength.five : (length ?? this.length),
       pool: pool ?? this.pool,
       difficultyMin: min,
       difficultyMax: max,
@@ -104,6 +113,7 @@ final class NightSettings {
       cat: cat ?? this.cat,
       timerScale: timerScale ?? this.timerScale,
       picker: picker ?? this.picker,
+      cityRush: nextCityRush,
     );
   }
 
@@ -117,10 +127,12 @@ final class NightSettings {
     'cat': cat.name,
     'timerScale': timerScale,
     'picker': picker.name,
+    'cityRush': cityRush,
   };
 
   /// The settings saved as [json], or null when it is not a whole, valid set: a missing or wrong-typed field, an
-  /// unknown enum name, a minimum level above the maximum, or a timer out of range. Never throws.
+  /// unknown enum name, a minimum level above the maximum, or a timer out of range. A save from before City Rush has
+  /// no `cityRush` key, which reads as off; a `cityRush` that is not a bool is broken. Never throws.
   static NightSettings? tryFromJson(Object? json) {
     if (json is! Map<String, Object?>) return null;
     final length = _enumNamed(NightLength.values, json['length']);
@@ -131,14 +143,15 @@ final class NightSettings {
     final picker = _enumNamed(NightPicker.values, json['picker']);
     final rawPool = json['pool'];
     final timerScale = json['timerScale'];
+    final cityRush = json.containsKey('cityRush') ? json['cityRush'] : false;
     if (length == null || difficultyMin == null || difficultyMax == null || chaos == null) return null;
     if (cat == null || picker == null || rawPool is! List<Object?> || timerScale is! num) return null;
-    if (rawPool.any((id) => id is! String)) return null;
+    if (cityRush is! bool || rawPool.any((id) => id is! String)) return null;
     // Written so that NaN, which compares false to everything, is also out of range.
     if (!(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax)) return null;
     if (difficultyMin.index > difficultyMax.index) return null;
     return NightSettings(
-      length: length,
+      length: cityRush ? NightLength.five : length,
       pool: rawPool.whereType<String>().toSet(),
       difficultyMin: difficultyMin,
       difficultyMax: difficultyMax,
@@ -146,6 +159,7 @@ final class NightSettings {
       cat: cat,
       timerScale: timerScale.toDouble(),
       picker: picker,
+      cityRush: cityRush,
     );
   }
 
@@ -167,7 +181,8 @@ final class NightSettings {
       chaos == other.chaos &&
       cat == other.cat &&
       timerScale == other.timerScale &&
-      picker == other.picker;
+      picker == other.picker &&
+      cityRush == other.cityRush;
 
   /// The pool compared as a set: the same ids in any order are the same pool.
   static bool _samePool(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
@@ -183,6 +198,7 @@ final class NightSettings {
     cat,
     timerScale,
     picker,
+    cityRush,
   );
 }
 
