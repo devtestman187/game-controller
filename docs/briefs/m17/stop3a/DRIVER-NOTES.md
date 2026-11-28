@@ -10,3 +10,4 @@
 - calls so far: driver ~45, waiters 1 (6 wait-run calls), haiku pack 1
 - 16:05 wave 1 reviewed by hand (REVIEW-VERDICTS.md), no findings; STOP.md removed (untracked); orphan flutter_tester 59740 is not mine, left. next: restart runner for wave 2, then thumb-wait
 - 16:00 main corrections applied (from main): w2e tests for stop ending while paused / resume during stop; w2d team payouts (winners 3 / losers 1, x2 last game; team = result without place stats; no wire change). Wave 2 started once and stopped at preflight (STOP). next: commit briefs, restart
+- 16:25 wave 2 done (w2i bed52457, w2c 7345ec39, w2d 4388124b), reviewed, verdicts in REVIEW-VERDICTS.md: fixes w2f (stale save, filter test, snapshot !) and w2h (stop_view_test 12dp + scroll) go in wave 4 with w2m, written after wave 3. next: restart for wave 3

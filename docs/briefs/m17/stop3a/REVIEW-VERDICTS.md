@@ -10,3 +10,11 @@
 - k1 report lacks self-check/Summary; pz ran raw flutter test - minor, process only.
 - restored! in city_night_restore_test - trivial, test-only, code-health.
 - five could items (stop_cards tests, StopReveal own file) - minor, code-health.
+## Wave 2 (wave2-review-report.md: 0 must, 6 should, 7 could)
+- party_night.dart:96 Quick night applies a round to a stale City save - must (real, small) - fix job w2f
+- city_night_provider.dart:40 team-winner filter untested - must (test) - w2f
+- city_snapshot.dart:12 `tokenOf(id)!` - must (guideline) - w2f
+- stop_view_test.dart:120 12 dp floor not exercised - must (test) - w2h
+- stop_view_test.dart:148 scroll test name/assert mismatch - must (test) - w2h
+- city_night_provider.dart:38 team round inferred from no `place` stat - OWNER/MAIN QUESTION: real puzzle (match.dart:317) sends no `place` stat at all; a solo-format puzzle round would pay as a team loss. Kept as built; reported, not changed.
+- could items (doc wording, tileBuildCost reuse, unawaited saves, report count, tryFromJson doc, missing guard/dropIfUnplayed tests, start order) - minor, code-health.
