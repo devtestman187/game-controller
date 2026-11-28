@@ -49,6 +49,8 @@ part 'night_scoreboard_widgets.dart';
 /// [ScoreRow] per player in the body, and the way on in the 84 px footer —
 /// [NightFooterButtons] between rounds, "Back to games" on the final scores.
 ///
+/// While a City Rush stop runs, it replaces the body and the footer, so no round can start from here.
+///
 /// It is opened by the results' Next, which records the round first. Back here
 /// asks "End the party night?" before anything is thrown away (design section
 /// 4), so a stray B on a phone cannot end a night by mistake.
@@ -160,7 +162,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
                   ),
           ),
         ),
-        footer: night == null
+        footer: night == null || isStopping
             ? const []
             : over
             ? [_backToGames()]

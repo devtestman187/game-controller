@@ -184,7 +184,7 @@ void main() {
     expect(rig.container.read(cityNightProvider), isNull);
     expect(controller.stopHook, isNull);
 
-    await rig.stop.run(1, false, controller);
+    await rig.stop.run(1, controller);
 
     expect(rig.container.read(cityStopProvider), isNull);
     expect(rig.roundsBuilt, 0);
@@ -198,7 +198,7 @@ void main() {
     }
     final controller = rig.container.read(nightFlowControllerProvider)!;
 
-    await rig.stop.run(1, false, controller);
+    await rig.stop.run(1, controller);
 
     expect(rig.container.read(cityStopProvider), isNull);
     expect(rig.roundsBuilt, 0);
@@ -224,6 +224,133 @@ void main() {
     rig.clock.ms += _afterResumeMs;
     final expectedLeft = stopDuration.inSeconds - (_beforePauseMs + _afterResumeMs) ~/ 1000;
     expect(stop.secondsLeft, expectedLeft);
+  });
+
+  test('ending the party night during a stop cancels it: run completes, idle, nothing saved or built again', () async {
+    final rig = await _rig();
+    final controller = rig.container.read(nightFlowControllerProvider)!;
+    var isRoundClosed = false;
+    final done = rig.stop.run(1, controller);
+    await _settle();
+    expect(rig.container.read(cityStopProvider), isNotNull);
+    unawaited(rig.round!.changes.drain<void>().then((_) => isRoundClosed = true));
+
+    rig.container.read(partyNightProvider.notifier).end();
+    await done;
+    await _settle();
+
+    expect(rig.container.read(cityStopProvider), isNull);
+    expect(rig.container.read(cityNightProvider), isNull);
+    expect(CityNightSave(rig.prefs).load(decider: NightChampionDecider()), isNull);
+    expect(isRoundClosed, isTrue);
+    expect(rig.scheduler.asked, isEmpty);
+    expect(rig.roundsBuilt, 1);
+  });
+
+  test('disposing the container during a stop cancels the controller and run completes', () async {
+    final rig = await _rig();
+    final controller = rig.container.read(nightFlowControllerProvider)!;
+    final done = rig.stop.run(1, controller);
+    await _settle();
+    var isRoundClosed = false;
+    unawaited(rig.round!.changes.drain<void>().then((_) => isRoundClosed = true));
+
+    rig.container.dispose();
+    await done;
+    await _settle();
+
+    expect(isRoundClosed, isTrue);
+  });
+
+  group('the default stop rounds', () {
+    ProviderContainer rounds({required GameHost host, required List<GamePlayer> players}) {
+      final container = ProviderContainer(
+        overrides: [gameHostProvider.overrideWithValue(host), gamePlayersProvider.overrideWith(TestRoster.new)],
+      );
+      addTearDown(container.dispose);
+      (container.read(gamePlayersProvider.notifier) as TestRoster).put(players);
+      return container;
+    }
+
+    test('a host that is not a server host gives no rounds', () {
+      final container = rounds(host: MemoryGameHost(), players: [nightPlayer('p1', 1)]);
+      expect(container.read(cityStopRoundsProvider), isNull);
+    });
+
+    test('a roster of only local or simulated players gives no rounds', () async {
+      final server = HostServer(
+        hostId: 'host-1',
+        hostName: 'Test TV',
+        appVersion: 'test',
+        listeners: [InProcessListener()],
+      );
+      await server.start();
+      addTearDown(server.dispose);
+      final host = ServerGameHost(server);
+      addTearDown(host.dispose);
+      final container = rounds(
+        host: host,
+        players: [
+          const GamePlayer(id: 'l1', number: 1, local: true),
+          const GamePlayer(id: 's1', number: 2, simulated: true),
+        ],
+      );
+      expect(container.read(cityStopRoundsProvider), isNull);
+    });
+  });
+
+  group('the scoreboard screen footer', () {
+    testWidgets('hides the footer and the score rows during a stop and brings them back after it', (tester) async {
+      final scheduler = _Scheduler();
+      final clock = _Clock();
+      final server = HostServer(
+        hostId: 'host-1',
+        hostName: 'Test TV',
+        appVersion: 'test',
+        listeners: [InProcessListener()],
+      );
+      await tester.runAsync(server.start);
+      addTearDown(() => tester.runAsync(server.dispose));
+      ChoiceRound? round;
+      await pumpHost(
+        tester,
+        screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
+        overrides: [
+          nightScheduleProvider.overrideWithValue(scheduler.schedule),
+          cityStopRoundsProvider.overrideWithValue(
+            StopRounds(
+              nowMs: () => clock.ms,
+              roundFor: (present, setup, timing) =>
+                  round = ChoiceRound(server: server, players: present, setup: setup, timing: timing),
+            ),
+          ),
+        ],
+      );
+      final container = appContainer(tester);
+      container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+      container.read(cityNightProvider.notifier).start(_cityRush, _seats);
+      await tester.pumpAndSettle();
+      expect(find.byType(ScoreRow), findsWidgets);
+      expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
+
+      final flow = container.read(nightFlowControllerProvider)!;
+      _toStop(flow);
+      await tester.pump();
+      expect(find.byType(CityStopView), findsOneWidget);
+      expect(find.byType(ScoreRow), findsNothing);
+      expect(find.byKey(const Key('nightShapeRace')), findsNothing);
+      expect(find.byKey(const Key('nightBumper')), findsNothing);
+      expect(find.byKey(const Key('nightBackToGames')), findsNothing);
+
+      round!.close();
+      await tester.pump();
+      await tester.pump();
+      scheduler.fires.last();
+      await tester.pumpAndSettle();
+      expect(find.byType(CityStopView), findsNothing);
+      expect(find.byType(ScoreRow), findsWidgets);
+      expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
+    });
   });
 
   group('the scoreboard screen', () {
@@ -264,7 +391,7 @@ void main() {
 
         final flow = NightFlowController(rounds: _nightRounds);
         addTearDown(flow.dispose);
-        final done = container.read(cityStopProvider.notifier).run(1, false, flow);
+        final done = container.read(cityStopProvider.notifier).run(1, flow);
         await tester.pump();
         expect(find.byType(CityStopView), findsOneWidget);
         expect(tester.takeException(), isNull);

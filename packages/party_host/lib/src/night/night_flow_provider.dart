@@ -35,7 +35,7 @@ final nightFlowControllerProvider = Provider<NightFlowController?>((ref) {
       : NightFlowController(rounds: length.rounds, pacing: pacing, schedule: schedule);
   controller.reasonFor = reasonFor;
   // Only a City Rush night has a stop: a Quick night keeps its synchronous move from the scoreboard to the next card.
-  Future<void> stop(int round, bool lastRound) => ref.read(cityStopProvider.notifier).run(round, lastRound, controller);
+  Future<void> stop(int round, bool _) => ref.read(cityStopProvider.notifier).run(round, controller);
   ref.listen(cityNightProvider, (_, night) => controller.stopHook = night == null ? null : stop, fireImmediately: true);
   ref.onDispose(controller.dispose);
   // The roster is read, not watched: a phone joining or leaving must not build the night again.

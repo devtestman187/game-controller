@@ -9,6 +9,7 @@ import '../providers.dart';
 import 'city_night_provider.dart';
 import 'night_flow_controller.dart';
 import 'night_flow_provider.dart';
+import 'party_night.dart';
 
 /// How long the reveal of every pick stays on the TV before the night moves on, in seconds: long enough to read
 /// each row, short enough that the night does not stall.
@@ -54,11 +55,11 @@ StopRounds? _stopRoundsOf(Ref ref) {
     ),
     onRound: (round) {
       final oldPhones = OldPhoneChoices(round: round, host: host, input: host.server.messages)..start();
-      late final StreamSubscription<void> sub;
+      StreamSubscription<void>? sub;
       sub = round.changes.listen((_) {
         if (!round.isClosed) return;
         unawaited(oldPhones.dispose());
-        unawaited(sub.cancel());
+        unawaited(sub?.cancel());
       });
     },
   );
@@ -73,6 +74,7 @@ class CityStopNotifier extends Notifier<CityStopState?> {
   StopController? _controller;
   Timer? _revealTimer;
   Completer<void>? _revealDone;
+  Completer<void>? _nightEnded;
 
   @override
   CityStopState? build() {
@@ -80,16 +82,18 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       _disposed = true;
       _controller?.cancel();
       _revealTimer?.cancel();
-      final done = _revealDone;
-      if (done != null && !done.isCompleted) done.complete();
+      for (final waiting in [_revealDone, _nightEnded]) {
+        if (waiting != null && !waiting.isCompleted) waiting.complete();
+      }
     });
     return null;
   }
 
-  /// Runs the stop for [round] and completes when it is over: the picks are built on the night, the night is saved, and
-  /// the reveal has been shown. Returns at once when no City Rush night runs, no phone can pick, or every seat is
-  /// away. The night's pause pauses the stop through [flowController].
-  Future<void> run(int round, bool lastRound, NightFlowController flowController) async {
+  /// Runs the stop for [round] and completes when it is over: the picks are built on the night, the night is saved,
+  /// and the reveal has been shown. Returns at once when no City Rush night runs, no phone can pick, or every seat
+  /// is away. The night's pause pauses the stop through [flowController]; the party night ending cancels the stop and
+  /// returns without building or saving anything.
+  Future<void> run(int round, NightFlowController flowController) async {
     final night = ref.read(cityNightProvider);
     final rounds = ref.read(cityStopRoundsProvider);
     if (state != null || night == null || rounds == null) return;
@@ -103,20 +107,30 @@ class CityStopNotifier extends Notifier<CityStopState?> {
     final sub = controller.changes.listen((_) {
       if (!_disposed) state = CityStopState(controller: controller, revision: ++revision);
     });
+    final nightEnded = _nightEnded = Completer<void>();
+    final nightSub = ref.listen(partyNightProvider, (_, night) {
+      if ((night == null || night.isEndedEarly) && !nightEnded.isCompleted) nightEnded.complete();
+    });
     flowController.addPausable(pausable);
     controller.start();
     if (flowController.isPaused) controller.pause();
     try {
-      final reveal = await controller.result;
-      if (_disposed) return;
+      final Future<List<StopReveal>?> ended = nightEnded.future.then((_) => null);
+      final reveal = await Future.any([controller.result, ended]);
+      if (_disposed || reveal == null) return;
       ref.read(cityNightProvider.notifier).commit();
       state = CityStopState(controller: controller, revision: ++revision, reveal: reveal);
-      await _holdReveal();
+      await Future.any([_holdReveal(), nightEnded.future]);
     } finally {
       flowController.removePausable(pausable);
       unawaited(sub.cancel());
+      nightSub.close();
       controller.cancel();
       _controller = null;
+      _nightEnded = null;
+      _revealTimer?.cancel();
+      _revealTimer = null;
+      _revealDone = null;
       if (!_disposed) state = null;
     }
   }
