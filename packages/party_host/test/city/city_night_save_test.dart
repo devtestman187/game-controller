@@ -11,9 +11,28 @@ const _key = 'party_city_night_v1';
 /// The ids of [count] players, `p1` first: the slot order a night starts them in.
 List<String> _players(int count) => [for (var slot = 1; slot <= count; slot++) 'p$slot'];
 
+/// A [ChampionDecider] that names the same single champion whatever the entries are.
+final class _FixedDecider implements ChampionDecider {
+  const _FixedDecider(this._champion);
+
+  final String _champion;
+
+  @override
+  Set<String> decideChampions(List<CityChampionEntry> entries) => {_champion};
+}
+
 void main() {
   group('CityNightSave', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('the decider given to load names the champions of the loaded night', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await CityNightSave(prefs).save(CityNight.start(playerIds: _players(2)));
+
+      final loaded = CityNightSave(prefs).load(decider: const _FixedDecider('p2'));
+
+      expect(loaded!.champions(), {'p2'});
+    });
 
     test('a saved night loads back with its Bolts', () async {
       final prefs = await SharedPreferences.getInstance();

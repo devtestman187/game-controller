@@ -4,10 +4,12 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'city_night.dart';
+import 'stubs.dart';
 
-/// The City Rush night's save on this host's prefs. The night is saved after each change, so a host
-/// that restarts resumes it, and the save is cleared when the night ends. Kept apart from the party
-/// night's save, which it does not share a key with.
+/// The City Rush night's save on this host's prefs. The caller saves the night after each change;
+/// nothing here saves by itself. A host that restarts resumes the saved night, and the save is
+/// cleared when the night ends. Kept apart from the party night's save, which it does not share a
+/// key with.
 final class CityNightSave {
   /// Creates the save over [_prefs].
   const CityNightSave(this._prefs);
@@ -19,11 +21,11 @@ final class CityNightSave {
 
   /// The saved night, or null when none is saved. A save that is corrupt, or a night already over,
   /// is cleared and the night starts fresh: nothing is reported, since a host has no use for a
-  /// broken save.
-  CityNight? load() {
+  /// broken save. The loaded night names its champions with [decider].
+  CityNight? load({ChampionDecider decider = const StubChampionDecider()}) {
     final raw = _prefs.getString(_key);
     if (raw == null) return null;
-    final night = CityNight.tryFromJson(_decode(raw));
+    final night = CityNight.tryFromJson(_decode(raw), decider: decider);
     if (night != null && night.gamesPlayed < night.rules.nightGames) return night;
     unawaited(_prefs.remove(_key));
     return null;
