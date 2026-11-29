@@ -146,3 +146,36 @@ METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=40 in=50 out=423
 METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=31 in=36 out=40774 cache=1004690 min=3.2 wall=- result=0
 2026-11-28 19:43:12 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/stop3b/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 12 jobs, 22 min
+2026-11-28 19:44:57 RUN_MAX_MIN=63 min (computed backstop of the jobs still to do)
+2026-11-28 19:44:58 start at eea031c5 on m17
+2026-11-28 19:44:58 worker: claude
+2026-11-28 19:44:58 proc-sweep: ORPHAN 59740 flutter_tester 67548s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 19:44:59 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 19:45:05 phase: preflight
+2026-11-28 19:45:11 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 19:45:27 phase: worker (preflight took 22s)
+2026-11-28 19:45:27 skip t1a (already done)
+2026-11-28 19:45:28 skip w2h (already done)
+2026-11-28 19:45:28 skip w2g1 (already done)
+2026-11-28 19:45:43 phase: worker (worker took 16s)
+2026-11-28 19:45:44 skip t1b (already done)
+2026-11-28 19:45:44 skip w2g2 (already done)
+2026-11-28 19:45:45 skip rw0 (already done)
+2026-11-28 19:46:00 phase: worker (worker took 17s)
+2026-11-28 19:46:00 skip rw1 (already done)
+2026-11-28 19:46:01 skip w2g3 (already done)
+2026-11-28 19:46:01 skip f1 (already done)
+2026-11-28 19:46:17 phase: worker (worker took 17s)
+2026-11-28 19:46:17 skip rw2 (already done)
+2026-11-28 19:46:17 skip f2 (already done)
+2026-11-28 19:46:18 skip f3 (already done)
+2026-11-28 19:46:33 phase: worker (worker took 16s)
+2026-11-28 19:46:34 start f4
+2026-11-28 19:47:00 start f5
+2026-11-28 19:50:26 f4 finished: result 0 (28 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 46/639596/30922/14400
+2026-11-28 19:50:53 f5 finished: result 0 (30 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 34/489531/31725/10632
+2026-11-28 19:50:53 phase: tests-first (worker took 260s)
+2026-11-28 19:50:58 phase: check (tests-first took 5s)
+2026-11-28 19:51:08 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 19:54:53 STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (395 lines) ; nothing of this wave is committed
+RESULT: STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (395 lines) ; nothing of this wave is committed
