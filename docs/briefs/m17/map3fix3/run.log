@@ -91,3 +91,7 @@ RESULT: STOPPED: the base does not compile: FAIL  format      (exit 65, 3s)  log
 2026-11-29 15:19:36 finding: gate1's report has no Summary block in its first 40 lines
 2026-11-29 15:19:38 committed gate1: d2fe3abb map3fix3 gate1: on-tile bridge art and tail-free anchored pill
 2026-11-29 15:19:38 phase: review (apply took 2s)
+2026-11-29 15:19:39 STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-29 15:19:55 RUN_MAX_MIN=125 min (computed backstop of the jobs still to do)
+2026-11-29 15:22:55 reviewed wave3: 15 finding(s)
+RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
