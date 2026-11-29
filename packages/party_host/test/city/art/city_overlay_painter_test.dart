@@ -370,11 +370,10 @@ void main() {
           final pixels = await _renderAt(tester, painter, frame.size);
 
           expect(pill.contains(head), isTrue, reason: 'the token stands under the pill: $head in $pill');
-        });
-      }
+          final pixel = pixels.at(head.dx.round(), head.dy.round());
           expect(colourGap(pixel, argb(cityPlayerColour(0))), lessThanOrEqualTo(_colourTolerance));
         });
-
+      }
       test('the pill stays inside the stage', () {
         final stage = CityStage.fit(frame.size);
         final stageRect = stage.origin & ui.Size(cityStageWidth * stage.unit, cityStageHeight * stage.unit);
