@@ -144,7 +144,8 @@ void main() {
   });
 
   testWidgets('no pick before the time is up places no gate and the build round still starts', (tester) async {
-    final rig = (await tester.runAsync(_rig))!;
+    final rig = await tester.runAsync(_rig);
+    if (rig == null) fail('no rig');
     rig.controller.start();
     await _advance(tester, rig.clock, gatePickDuration.inMilliseconds - _pastDeadlineMs);
     expect(rig.built.length, 1);

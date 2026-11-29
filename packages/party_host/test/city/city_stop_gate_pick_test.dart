@@ -27,7 +27,8 @@ const _nightRounds = 5;
 final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
 
 /// A device the stop is drawn on and the frame its HostFrame lays out for it (owner, Nov 28): the landscape phone,
-/// the tablet and the TV. The device is the frame times the scale, so the real HostFrame gives the frame and scale back.
+/// the tablet and the TV. The device is the frame times the scale, so the real HostFrame gives the frame and the
+/// scale back.
 typedef _Frame = ({Size device, Size frame, double scale});
 
 const _frames = <_Frame>[

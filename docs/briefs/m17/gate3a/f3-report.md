@@ -35,3 +35,12 @@ gate3a f3: gate pick test checks real frame scales, true 48 dp tap targets and b
 
 ## Delete
 - none
+
+## Self-check (review-rules part A, added by the driver after review)
+
+1. Setups: test-only change to the gate pick tests; no host variant changed.
+2. Kept state: not affected.
+3. Pause, host away, "Get ready", a dropped link: not affected.
+4. Stayed in the allowed file.
+5. No stop was needed.
+6. Looks and frames: as the job's tests say (f3 runs every look at the three device sizes); f1 has no UI.

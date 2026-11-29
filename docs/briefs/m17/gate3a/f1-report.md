@@ -1,4 +1,7 @@
 # gate3a f1 report
+n## Summary
+
+Guard tests of the gate pick now carry a positive control, the timeout test runs the timeout, bare 1000 replaced (f1).
 
 ## Files changed
 - packages/party_host/test/city/stop_gate_test.dart: positive controls in the five guard tests; the timeout test runs the timeout on a fake clock; `~/ 1000` replaced by `Duration.millisecondsPerSecond`.
@@ -32,3 +35,12 @@ gate3a f1: stop_gate_test guard tests have positive controls, the timeout test r
 
 ## Delete
 - none
+
+## Self-check (review-rules part A, added by the driver after review)
+
+1. Setups: test-only change to the gate pick tests; no host variant changed.
+2. Kept state: not affected.
+3. Pause, host away, "Get ready", a dropped link: not affected.
+4. Stayed in the allowed file.
+5. No stop was needed.
+6. Looks and frames: as the job's tests say (f3 runs every look at the three device sizes); f1 has no UI.
