@@ -96,3 +96,5 @@ RESULT: STOPPED: a touched lib file is over 380 lines and must be split: package
 2026-11-28 23:42:20 phase: apply (check took 239s)
 2026-11-28 23:42:21 committed p6: 04bdbe90 Systest: a whole City Rush night on the phone-host frame, with a restart
 2026-11-28 23:42:22 phase: review (apply took 1s)
+2026-11-28 23:42:23 reviewed wave6: 7 finding(s)
+2026-11-28 23:44:24 reviewed wave7: 10 finding(s)
