@@ -70,7 +70,7 @@ Calls: driver about 25 this session (about 75 over the batch), thumb-wait 3 this
 5. [x] Plaza 3x3 with fountain and star; 4 house blocks, 1 lamp each (lamp test fixed in f2).
 6. [x] Built cream with stud, unbuilt dashed tray (tiles tests; PNGs).
 7. [x] Gate one bridge on tile 0-4, closed/open, marker >= 12 px, never over a token head on the gate tile or the one before it (g3 tests, gate PNGs). Plaza-name overlap: the lift is 115 units and below the tile when gx+gy > 12 (DEVIATION, see below).
-8. [~] Tokens one per seat in the seat colour with the character's accessory; head >= 20 px physical (24 dp floor); a token with 5 built stands in the Plaza. A number badge is not drawn: the characters differ by accessory (owner to confirm).
+8. [~] Tokens one per seat in the seat colour with the character's accessory; head >= 20 px physical (24 dp floor); a token with 5 built stands in the Plaza. A number badge is drawn for seats 7 and 8 only (corrected in map3fix: seats 1-8 now all carry one).
 9. [~] Names: TV and tablet show 4 districts + Plaza + gate; phone shows only the Plaza (m1, tested at 1200x540@0.667) and the gate. Overlap with HUD and tokens is not asserted for names (city_marks exposes no rect); in the 8p PNG the Plaza pill sits over tokens standing in the Plaza (note for owner).
 10. [deferred] HUD: two pieces do not exist and two are plain text in ui/city_stop_view.dart:174-176 and :215; not touched. l1 only proves that the road, Plaza and house diamonds keep the four HUD rooms empty (cityHudRooms, city_layout.dart).
 11. [x] Colours from the spec table (CityPalette), seat colours by the seat-to-road table.

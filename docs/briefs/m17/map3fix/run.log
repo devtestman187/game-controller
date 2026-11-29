@@ -152,3 +152,6 @@ METRICS f8 worker=claude model=claude-sonnet-5-5 turns=44 in=60 out=14360 cache=
 METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=18 in=20 out=12977 cache=305991 min=1.1 wall=- result=0
 2026-11-29 13:21:52 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/map3fix/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 5 jobs, 11 min
+2026-11-29 13:23:04 HAND-FIX f8: ~20 lines changed (Plaza tile probe outside pill), replaced ladder level 2 a6f8aab4
+2026-11-29 13:23:53 HAND-FIX f4: 2 lines changed (badge text uses ToyType font, same as f1), replaced ladder level 1
+2026-11-29 13:45:44 full check: All checks passed (426s, 0 cached) tools/check.sh --no-cache on tip 0e1cbe1a
