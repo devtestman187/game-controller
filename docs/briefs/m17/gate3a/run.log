@@ -37,3 +37,13 @@
 2026-11-28 23:00:55 phase: apply (check took 227s)
 2026-11-28 23:00:56 committed g3p3: aefee23a gate3a g3p3: acceptance test for the gate pick on the host phone
 2026-11-28 23:00:57 phase: review (apply took 1s)
+2026-11-28 23:00:58 reviewed wave2: 6 finding(s)
+2026-11-28 23:01:18 phase: worker (review took 22s)
+2026-11-28 23:01:19 start g3t
+2026-11-28 23:04:51 g3t finished: result 0 (15 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 28/345991/25899/14086
+2026-11-28 23:04:52 phase: tests-first (worker took 214s)
+2026-11-28 23:04:58 phase: check (tests-first took 6s)
+2026-11-28 23:05:05 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 23:08:55 phase: apply (check took 237s)
+2026-11-28 23:08:56 committed g3t: 783fc58e gate: show the 6 furthest-ahead rivals in the gate pick
+2026-11-28 23:08:56 phase: review (apply took 1s)
