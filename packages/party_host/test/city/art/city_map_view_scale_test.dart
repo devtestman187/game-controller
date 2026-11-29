@@ -38,9 +38,6 @@ const _eightPlayers = 8;
 /// The tile a token stands on: past the start, short of the Plaza.
 const _tokenTile = 2;
 
-/// The number badges on the tokens: two of the eight players carry one on the standard board.
-const _badgesShown = 2;
-
 CitySnapshot _snapshotFor(int players) {
   final board = boardFor(players);
   final ids = [for (var i = 0; i < players; i++) 'p$i'];
@@ -106,48 +103,15 @@ void main() {
     });
   });
 
-  group('CityMapView chips are dropped under 20 dp a tile', () {
-    testWidgets('chips are dropped exactly when a tile is under 20 dp, and the number badges stay', (tester) async {
+  group('CityMapView Bolts strip is shown at every scale', () {
+    testWidgets('the strip has a card for each of 8 players in every frame and look', (tester) async {
       await forEachLook(tester, (look) async {
         for (final place in _frames) {
-          final scale = _scaleFor(place.scale);
           await _pump(tester, look, place.frame, place.scale, _snapshotFor(_eightPlayers));
-          final overlay = _overlay(tester);
-          final tileDp = overlay.layout.tileSize * scale;
-          final dropped = tileDp < cityChipMinTileSize;
-          final where = '${place.frame} at $scale dp per px: tile $tileDp dp, ${look.name}';
+          final where = '${place.frame} at ${_scaleFor(place.scale)} dp per px, ${look.name}';
 
-          expect(overlay.scene.chips, dropped ? isEmpty : hasLength(_eightPlayers), reason: where);
-          expect(overlay.scene.tokens.where((t) => t.badgeNumber != null), hasLength(_badgesShown), reason: where);
+          expect(_overlay(tester).scene.strip, hasLength(_eightPlayers), reason: where);
         }
-      });
-    });
-
-    testWidgets('the same 960x540 map box shows chips at scale 2.0 and hides them at 0.667', (tester) async {
-      await forEachLook(tester, (look) async {
-        await _pump(tester, look, _tvFrame, _tvScale, _snapshotFor(_eightPlayers));
-        final atTv = _overlay(tester);
-        // The box's tile is 26.1 frame px: 52.2 dp at 2.0 (shown) and 17.4 dp at 0.667 (hidden).
-        expect(atTv.layout.tileSize * _tvScale, greaterThanOrEqualTo(cityChipMinTileSize), reason: look.name);
-        expect(atTv.scene.chips, hasLength(_eightPlayers), reason: look.name);
-
-        await _pump(tester, look, _tvFrame, _landscapePhoneScale, _snapshotFor(_eightPlayers));
-        final atPhone = _overlay(tester);
-        expect(atPhone.layout.tileSize, atTv.layout.tileSize, reason: 'the scale does not change the layout');
-        expect(atPhone.layout.tileSize * _landscapePhoneScale, lessThan(cityChipMinTileSize), reason: look.name);
-        expect(atPhone.scene.chips, isEmpty, reason: look.name);
-      });
-    });
-
-    testWidgets('8 players on the 1200x540 landscape phone hide chips: the tile is 19.3 dp', (tester) async {
-      await forEachLook(tester, (look) async {
-        await _pump(tester, look, _landscapePhone, _landscapePhoneScale, _snapshotFor(_eightPlayers));
-        final overlay = _overlay(tester);
-
-        // The tile is 28.9 frame px (the 0.9 fit of the 45.4 px nearest road gap over root 2), so 19.3 dp at 0.667.
-        expect(overlay.layout.tileSize * _landscapePhoneScale, lessThan(cityChipMinTileSize), reason: look.name);
-        expect(overlay.scene.chips, isEmpty, reason: look.name);
-        expect(overlay.scene.tokens.where((t) => t.badgeNumber != null), hasLength(_badgesShown), reason: look.name);
       });
     });
   });

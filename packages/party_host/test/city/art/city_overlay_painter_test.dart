@@ -1,75 +1,112 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_gate.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
-import 'package:party_host/src/city/art/city_tokens.dart';
+import 'package:party_host/src/city/art/city_tiles.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../../support/all_looks.dart';
+import '../../support/pixels.dart';
+import 'city_art_support.dart';
 
-const _tvSize = Size(1920, 1080);
-const _phonePortrait = Size(360, 640);
+/// The screen the overlay is drawn on: a quarter of the TV room, so the stage is 0.5 px per design unit and a
+/// tile's diamond is 60 px wide and 30 px tall.
+const _renderWidth = 960;
+const _renderHeight = 540;
+const _renderSize = ui.Size(960, 540);
+
+/// How far below a tile's centre a probe sits, in px: inside the top diamond and clear of the stud, the centre
+/// line and the tray's dashed inset, and under the Centre Plaza's name pill, which covers the tiles above it.
+const _probeBelowPx = 8.0;
+
+/// How far a channel may stray from its colour and still count as that colour: the look's shader shades a body.
+const _colourTolerance = 24;
+
+/// The four corner roads, five tiles each, are what four players leave on the board.
+const _tilesPerRoad = 5;
 const _fourPlayers = 4;
 const _eightPlayers = 8;
+const _twoPlayers = 2;
+const _gateTile = 3;
+const _cornerRoadTiles = 20;
+const _allRoadTiles = 40;
+const _districtNames = 4;
 
-/// A board for [players] players: the corners in order, then the lanes beside them, each road
-/// [CityRules.roadLength] tiles long and ending at its Plaza.
-Board _boardFor(int players) {
-  final rules = CityRules.standard;
-  final starts = [
-    for (final corner in rules.corners) (id: corner, laneOf: null),
-    for (final corner in rules.corners) (id: '$corner${rules.laneSuffix}', laneOf: corner),
-  ];
-  return Board(
-    districts: [
-      for (final start in starts.take(players))
-        District(
-          id: start.id,
-          laneOf: start.laneOf,
-          road: [for (var i = 0; i < rules.roadLength - 1; i++) Tile('${start.id}/t$i'), Plaza('${start.id}/plaza')],
-        ),
-    ],
+ToyLook _lookOf(HostLook look) => ToyLook.build(palette: ToyPalette.sunny, tv: look == HostLook.tv);
+
+/// The roads and gate [players] players make on the standard board, with no token, strip or cone, so a probe on
+/// a tile reads the tile and not a character standing near it.
+CityScene _tilesFor(int players, {Map<String, int> built = const {}, Gate? gate}) {
+  final scene = _sceneFor(players, built: built, gate: gate);
+  return CityScene(roads: scene.roads, tokens: const [], gate: scene.gate, hasRoadworksCone: false, strip: const []);
+}
+
+/// The scene [players] players make on the standard board, each on their own road's Plaza tile.
+CityScene _sceneFor(int players, {Map<String, int> built = const {}, Bolts? bolts, Gate? gate}) {
+  final board = boardFor(players);
+  if (gate != null) board.placeGate(gate);
+  return CityScene.from(
+    CitySnapshot(
+      board: board,
+      rules: CityRules.standard,
+      tilesBuilt: built,
+      tokens: [
+        for (var i = 0; i < players; i++)
+          Token(playerId: 'p$i', roadId: board.districts[i].id, tilePosition: cityPlazaTileIndex),
+      ],
+      bolts: bolts,
+      hasRoadworks: false,
+    ),
   );
 }
 
-CityLayout _layoutOf(Size size, int players) =>
-    CityLayout.compute(size: size, board: _boardFor(players), rules: CityRules.standard);
-
-/// The toy look of [look]: the menu's, or the TV's, which is the same palette with the TV flag on.
-ToyLook _lookOf(HostLook look) => ToyLook.build(palette: ToyPalette.sunny, tv: look == HostLook.tv);
-
-CityRoadScene _road(String roadId, {int built = 0, bool complete = false}) => CityRoadScene(
-  roadId: roadId,
-  seat: citySeatOf(roadId),
-  roadLength: CityRules.standard.roadLength,
-  builtTiles: built,
-  isComplete: complete,
-  isSeated: true,
+CityOverlayPainter _painterOf(CityScene scene, HostLook look, {bool phone = false}) => CityOverlayPainter(
+  layout: CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard),
+  scene: scene,
+  look: _lookOf(look),
+  phone: phone,
 );
 
-/// A scene built by hand, so each layer is painted on its own.
-CityScene _scene({
-  List<CityRoadScene> roads = const [],
-  List<CityTokenScene> tokens = const [],
-  CityGateScene? gate,
-  bool cone = false,
-  List<CityChipScene> chips = const [],
-}) => CityScene(roads: roads, tokens: tokens, gate: gate, hasRoadworksCone: cone, chips: chips, strip: const []);
+/// Draws [scene] on a backdrop-filled screen of [_renderSize] and reads back its pixels.
+Future<Pixels> _render(WidgetTester tester, CityScene scene, HostLook look, {bool phone = false}) async {
+  final bytes = await tester.runAsync(() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder, ui.Offset.zero & _renderSize);
+    canvas.drawRect(ui.Offset.zero & _renderSize, ui.Paint()..color = CityPalette.backdrop);
+    _painterOf(scene, look, phone: phone).paint(canvas, _renderSize);
+    final image = await recorder.endRecording().toImage(_renderWidth, _renderHeight);
+    return (await image.toByteData())!.buffer.asUint8List();
+  });
+  return Pixels(bytes!, _renderWidth);
+}
 
-CityTokenScene _token(Offset centre, {int slot = 0, bool absent = false, int? badge}) =>
-    CityTokenScene(playerId: 'p$slot', slot: slot, seat: slot, centre: centre, absent: absent, badgeNumber: badge);
+/// The pixel [_probeBelowPx] below the centre of tile [index] of [roadId], 0xRRGGBB.
+int _tileProbe(Pixels pixels, String roadId, int index) {
+  final centre = CityStage.fit(_renderSize).centreOf(cityRoadCells[roadId]![index]);
+  return pixels.at(centre.dx.round(), (centre.dy + _probeBelowPx).round());
+}
 
-/// A canvas that only counts what it is asked to draw, by method name, and keeps the paint of
-/// each rounded rectangle, so a test can read a slab's colour.
+bool _isColour(int pixel, Color colour) => colourGap(pixel, argb(colour)) <= _colourTolerance;
+
+/// How many of the first five tiles of the roads in [roadIds] show [colour] at their probe. The Centre Plaza's
+/// name pill hides the last tile of some roads, so a count over all eight roads is made by [_roadTileCalls].
+int _tilesShowing(Pixels pixels, Iterable<String> roadIds, Color colour) => [
+  for (final id in roadIds)
+    for (var i = 0; i < _tilesPerRoad; i++)
+      if (_isColour(_tileProbe(pixels, id, i), colour)) 1,
+].length;
+
+/// A canvas that only counts what it is asked to draw, by method name.
 class _CountingCanvas implements Canvas {
   final calls = <String, int>{};
-  final roundRectPaints = <Paint>[];
 
   /// The turn of the canvas is read from this; an identity matrix means "not turned".
   @override
@@ -79,183 +116,162 @@ class _CountingCanvas implements Canvas {
   dynamic noSuchMethod(Invocation invocation) {
     final name = invocation.memberName.toString();
     calls[name] = (calls[name] ?? 0) + 1;
-    if (invocation.memberName == #drawRRect) roundRectPaints.add(invocation.positionalArguments[1] as Paint);
     return null;
   }
 
   int count(String name) => calls['Symbol("$name")'] ?? 0;
+
+  /// Every call made so far, of any method.
+  int get total => calls.values.fold(0, (sum, count) => sum + count);
 }
 
-/// Paints [scene] at [size] in [look] on a counting canvas for [players] players and returns the canvas.
-_CountingCanvas _paint(CityScene scene, Size size, {required HostLook look, int players = _fourPlayers}) {
+/// The canvas calls one unbuilt tile makes.
+int _unbuiltTileCalls(HostLook look) {
   final canvas = _CountingCanvas();
-  CityOverlayPainter(layout: _layoutOf(size, players), scene: scene, look: _lookOf(look)).paint(canvas, size);
-  return canvas;
+  paintCityTile(canvas, CityStage.fit(_renderSize), (gx: 2, gy: 2), _lookOf(look), built: false);
+  return canvas.total;
+}
+
+/// The canvas calls [scene] makes beyond an empty scene's: its road tiles, whatever the names cover.
+int _roadTileCalls(CityScene scene, HostLook look) {
+  final empty = _CountingCanvas();
+  _painterOf(_emptyScene, look, phone: true).paint(empty, _renderSize);
+  final canvas = _CountingCanvas();
+  _painterOf(scene, look, phone: true).paint(canvas, _renderSize);
+  return canvas.total - empty.total;
+}
+
+const _emptyScene = CityScene(roads: [], tokens: [], gate: null, hasRoadworksCone: false, strip: []);
+
+/// How many text paragraphs [scene] paints, which is how many names, labels and Bolts numbers there are.
+int _paragraphs(CityScene scene, HostLook look, {required bool phone}) {
+  final canvas = _CountingCanvas();
+  _painterOf(scene, look, phone: phone).paint(canvas, _renderSize);
+  return canvas.count('drawParagraph');
 }
 
 void main() {
-  for (final size in [_tvSize, _phonePortrait]) {
-    for (final look in HostLook.values) {
-      group('CityOverlayPainter at $size, ${look.name} look', () {
-        _CountingCanvas paint(CityScene scene, {int players = _fourPlayers}) =>
-            _paint(scene, size, look: look, players: players);
+  for (final look in HostLook.values) {
+    group('CityOverlayPainter in the ${look.name} look at $_renderSize', () {
+      testWidgets('4 players draw 20 dark road tiles, none built, and no lane', (tester) async {
+        final pixels = await _render(tester, _tilesFor(_fourPlayers), look, phone: true);
 
-        test('an empty scene paints nothing', () {
-          final canvas = paint(_scene());
-
-          expect(canvas.count('drawPath'), 0);
-          expect(canvas.count('drawRRect'), 0);
-          expect(canvas.count('drawParagraph'), 0);
-        });
-
-        test('each built tile is one side face and one top: 3 built tiles draw 3 faces and 9 paths', () {
-          final canvas = paint(_scene(roads: [_road('cog-hill', built: 3)]));
-
-          expect(canvas.count('drawRRect'), 3);
-          expect(canvas.count('drawPath'), 9);
-        });
-
-        test('a built tile is painted in the star colour, not the paper colour of an unbuilt road', () {
-          final toyLook = _lookOf(look);
-          final side = paint(_scene(roads: [_road('cog-hill', built: 1)])).roundRectPaints.single;
-
-          // A Paint keeps 8 bits a channel, so the colours are compared as ARGB ints.
-          expect(side.color.toARGB32(), toyShadeOf(toyLook.colors.star).toARGB32());
-          expect(side.color.toARGB32(), isNot(toyShadeOf(toyLook.colors.paper).toARGB32()));
-        });
-
-        test('the Plaza is never drawn as built: all 6 built tiles draw 5 faces and 15 paths', () {
-          final canvas = paint(_scene(roads: [_road('cog-hill', built: 6)]));
-
-          expect(canvas.count('drawRRect'), 5);
-          expect(canvas.count('drawPath'), 15);
-        });
-
-        test('a complete road adds exactly one stroke, 16 paths against 15 for the same built tiles', () {
-          final open = paint(_scene(roads: [_road('cog-hill', built: 5)]));
-          final complete = paint(_scene(roads: [_road('cog-hill', built: 5, complete: true)]));
-
-          expect(open.count('drawPath'), 15);
-          expect(complete.count('drawPath'), 16);
-          expect(complete.count('drawRRect'), 5);
-        });
-
-        test('a gate is one disc of three paths, shut or open', () {
-          final layout = _layoutOf(size, _fourPlayers);
-          final gate = CityGateScene(
-            centre: layout.tileCenter('cog-hill', 3),
-            isOpen: false,
-            roadId: 'cog-hill',
-            tileIndex: 3,
-          );
-          final canvas = paint(_scene(gate: gate));
-          final open = paint(
-            _scene(
-              gate: CityGateScene(centre: gate.centre, isOpen: true, roadId: 'cog-hill', tileIndex: 3),
-            ),
-          );
-
-          expect(canvas.count('drawPath'), 3);
-          expect(open.count('drawPath'), 3);
-        });
-
-        test('the roadworks cone is one triangle of three paths', () {
-          final canvas = paint(_scene(cone: true));
-
-          expect(canvas.count('drawPath'), 3);
-        });
-
-        test('a token is one disc, and a badged token adds its number as a label', () {
-          final layout = _layoutOf(size, _fourPlayers);
-          final plain = paint(_scene(tokens: [_token(layout.tileCenter('cog-hill', 1))]));
-          final badged = paint(_scene(tokens: [_token(layout.tileCenter('cog-hill', 1), slot: 6, badge: 7)]));
-
-          expect(plain.count('drawPath'), 3);
-          expect(plain.count('drawParagraph'), 0);
-          expect(badged.count('drawPath'), 3);
-          expect(badged.count('drawParagraph'), 1);
-        });
-
-        test('with eight players, the seventh and eighth tokens carry badges: 8 discs, 2 labels', () {
-          final layout = _layoutOf(size, _eightPlayers);
-          final tokens = [
-            for (var slot = 0; slot < _eightPlayers; slot++)
-              _token(
-                layout.tileCenter(_boardFor(_eightPlayers).districts[slot].id, 0),
-                slot: slot,
-                badge: slot < cityColouredSlots ? null : slot + 1,
-              ),
-          ];
-          final canvas = paint(_scene(tokens: tokens), players: _eightPlayers);
-
-          expect(canvas.count('drawPath'), 24);
-          expect(canvas.count('drawParagraph'), 2);
-        });
-
-        test('a Bolts chip is one rounded slab of three paths with its count as a label', () {
-          final layout = _layoutOf(size, _fourPlayers);
-          final chips = [
-            CityChipScene(playerId: 'p1', bolts: 3, centre: layout.plazaCenter),
-            CityChipScene(playerId: 'p2', bolts: 0, centre: layout.plazaCenter),
-          ];
-          final canvas = paint(_scene(chips: chips));
-
-          expect(canvas.count('drawPath'), 6);
-          expect(canvas.count('drawParagraph'), 2);
-        });
-
-        test('a late joiner on the lateJoinTilePosition tile draws like any other token', () {
-          final layout = _layoutOf(size, _fourPlayers);
-          final joiner = lateJoinTilePosition([3, 1, 4]);
-          final canvas = paint(_scene(tokens: [_token(layout.tileCenter('pepper-park', joiner))]));
-
-          expect(joiner, 1);
-          expect(canvas.count('drawPath'), 3);
-          expect(canvas.count('drawParagraph'), 0);
-        });
+        expect(_roadTileCalls(_tilesFor(_fourPlayers), look), _cornerRoadTiles * _unbuiltTileCalls(look));
+        expect(_tilesShowing(pixels, CityRules.standard.corners, CityPalette.cream), 0);
+        final lanes = [for (final corner in CityRules.standard.corners) '$corner${CityRules.standard.laneSuffix}'];
+        expect(_tilesShowing(pixels, lanes, CityPalette.tray), 0, reason: 'no lane is drawn for seats 5 to 8');
       });
-    }
+
+      testWidgets('8 players draw 40 road tiles: the 4 corner roads and their 4 lanes', (tester) async {
+        final pixels = await _render(tester, _tilesFor(_eightPlayers), look, phone: true);
+
+        expect(_roadTileCalls(_tilesFor(_eightPlayers), look), _allRoadTiles * _unbuiltTileCalls(look));
+        expect(_tilesShowing(pixels, ['cog-hill-lane', 'lantern-ridge-lane'], CityPalette.tray), 2 * _tilesPerRoad);
+      });
+
+      testWidgets('2 players still draw all 4 corner roads, dark and unbuilt', (tester) async {
+        final pixels = await _render(tester, _tilesFor(_twoPlayers), look, phone: true);
+
+        expect(_roadTileCalls(_tilesFor(_twoPlayers), look), _cornerRoadTiles * _unbuiltTileCalls(look));
+        expect(_tilesShowing(pixels, ['pepper-park', 'lantern-ridge'], CityPalette.tray), 2 * _tilesPerRoad);
+      });
+
+      testWidgets('a road with no token stays dark even when the game counts built tiles on it', (tester) async {
+        final scene = _tilesFor(_twoPlayers, built: const {'pepper-park': 3});
+        final pixels = await _render(tester, scene, look, phone: true);
+
+        expect(_tilesShowing(pixels, ['pepper-park'], CityPalette.tray), _tilesPerRoad);
+      });
+
+      testWidgets('built tiles are cream with the owner\'s stud, unbuilt tiles are dark', (tester) async {
+        final scene = _tilesFor(_fourPlayers, built: const {'pepper-park': 2});
+        final pixels = await _render(tester, scene, look, phone: true);
+        final seat = citySeatOf('pepper-park');
+        final centre = CityStage.fit(_renderSize).centreOf(cityRoadCells['pepper-park']![0]);
+
+        expect(_isColour(_tileProbe(pixels, 'pepper-park', 0), CityPalette.cream), isTrue);
+        expect(_isColour(_tileProbe(pixels, 'pepper-park', 1), CityPalette.cream), isTrue);
+        expect(_isColour(_tileProbe(pixels, 'pepper-park', 2), CityPalette.tray), isTrue);
+        expect(_tilesShowing(pixels, ['pepper-park'], CityPalette.cream), 2);
+        final stud = pixels.at(centre.dx.round(), centre.dy.round());
+        expect(
+          colourGap(stud, argb(cityPlayerColour(seat))),
+          lessThanOrEqualTo(_colourTolerance),
+          reason: 'stud at tile 0',
+        );
+      });
+
+      testWidgets('the Plaza is never drawn as built: 6 built draws exactly 5 built tiles', (tester) async {
+        final scene = _tilesFor(_fourPlayers, built: const {'cog-hill': 6});
+        final pixels = await _render(tester, scene, look, phone: true);
+
+        expect(_tilesShowing(pixels, ['cog-hill'], CityPalette.cream), _tilesPerRoad);
+        expect(_isColour(_tileProbe(pixels, 'cog-hill', cityPlazaTileIndex), CityPalette.cream), isFalse);
+      });
+
+      testWidgets('a token\'s head is its seat colour, whatever order the players joined in', (tester) async {
+        final stage = CityStage.fit(_renderSize);
+        const seat1 = CityTokenScene(playerId: 'z', seat: 1, roadId: 'candy-harbour', tilePosition: 0, absent: false);
+        const seat2 = CityTokenScene(playerId: 'a', seat: 2, roadId: 'pepper-park', tilePosition: 0, absent: false);
+        const scene = CityScene(roads: [], tokens: [seat2, seat1], gate: null, hasRoadworksCone: false, strip: []);
+        final pixels = await _render(tester, scene, look, phone: true);
+        final headRadius = _painterOf(scene, look).tokenRadius;
+
+        int head(CityTokenScene token) {
+          final foot = stage.centreOf(cityRoadCells[token.roadId]![token.tilePosition]);
+          final centre = foot.translate(0, -headRadius * 0.9);
+          return pixels.at(centre.dx.round(), centre.dy.round());
+        }
+
+        expect(colourGap(head(seat2), argb(cityPlayerColour(2))), lessThanOrEqualTo(_colourTolerance));
+        expect(colourGap(head(seat1), argb(cityPlayerColour(1))), lessThanOrEqualTo(_colourTolerance));
+        expect(colourGap(argb(cityPlayerColour(2)), argb(cityPlayerColour(1))), greaterThan(_colourTolerance));
+      });
+
+      testWidgets('a gate paints its bridge on its tile and its marker, shut or open', (tester) async {
+        final stage = CityStage.fit(_renderSize);
+        const gate = Gate(roadId: 'cog-hill', tileIndex: _gateTile, kind: GateKind.brokenBridge);
+        final without = await _render(tester, _tilesFor(_fourPlayers), look, phone: true);
+        final shut = await _render(tester, _tilesFor(_fourPlayers, gate: gate), look, phone: true);
+        final marker = cityGateMarkerRect(
+          stage,
+          roadId: 'cog-hill',
+          tileIndex: _gateTile,
+          open: false,
+          phone: true,
+          pixelRatio: 1,
+        );
+
+        expect(_tileProbe(shut, 'cog-hill', _gateTile), isNot(_tileProbe(without, 'cog-hill', _gateTile)));
+        final inside = ui.Offset(marker.left + marker.height / 2, marker.center.dy);
+        expect(shut.at(inside.dx.round(), inside.dy.round()), isNot(without.at(inside.dx.round(), inside.dy.round())));
+      });
+
+      test('phone:false shows the 4 district names and the Centre Plaza, phone:true only the Plaza', () {
+        final scene = _sceneFor(_fourPlayers);
+
+        expect(_paragraphs(scene, look, phone: true), 1);
+        expect(_paragraphs(scene, look, phone: false), 1 + _districtNames);
+      });
+
+      test('the Bolts strip adds its numbers to the names when Bolts are shown', () {
+        final without = _paragraphs(_sceneFor(_fourPlayers), look, phone: true);
+        final strip = _paragraphs(_sceneFor(_fourPlayers, bolts: const Bolts({'p0': 3})), look, phone: true);
+
+        expect(strip, greaterThan(without));
+      });
+    });
   }
 
-  group('cityTokenColour', () {
-    for (final look in HostLook.values) {
-      group('in the ${look.name} look', () {
-        test('the first six players get six different colours', () {
-          final toyLook = _lookOf(look);
-          final colours = {
-            for (var slot = 0; slot < cityColouredSlots; slot++) cityTokenColour(toyLook, slot, absent: false),
-          };
-
-          expect(colours, hasLength(cityColouredSlots));
-        });
-
-        test('an absent player is dimmed toward the board colour, a present one keeps its colour', () {
-          final toyLook = _lookOf(look);
-          for (final slot in [0, cityColouredSlots]) {
-            final present = cityTokenColour(toyLook, slot, absent: false);
-            final absent = cityTokenColour(toyLook, slot, absent: true);
-
-            expect(absent, isNot(present), reason: 'slot $slot');
-            expect(absent, Color.lerp(present, toyLook.colors.board, cityAbsentMix));
-          }
-        });
-
-        test('from the seventh player on, a token takes the tray colour', () {
-          final toyLook = _lookOf(look);
-
-          expect(cityTokenColour(toyLook, cityColouredSlots, absent: false), toyLook.colors.tray);
-        });
-      });
-    }
-  });
-
-  test('shouldRepaint is false for the same scene, layout and look, and true for a new scene', () {
-    final layout = _layoutOf(_tvSize, _fourPlayers);
+  test('shouldRepaint is false for the same inputs, and true for a new scene, phone or pixel ratio', () {
+    final layout = CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard);
     final look = _lookOf(HostLook.menu);
-    final scene = _scene(cone: true);
+    final scene = _sceneFor(_fourPlayers);
     final same = CityOverlayPainter(layout: layout, scene: scene, look: look);
 
     expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look)), isFalse);
-    expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: _scene(), look: look)), isTrue);
+    expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: _sceneFor(_twoPlayers), look: look)), isTrue);
+    expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look, phone: true)), isTrue);
+    expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look, pixelRatio: 2)), isTrue);
   });
 }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
-import 'package:party_host/src/city/art/city_tokens.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 
@@ -102,32 +102,27 @@ void main() {
         expect(overlay.tokenRadius, greaterThanOrEqualTo(cityMinTokenDiameterDp / 2), reason: look.name);
         expect(
           overlay.tokenRadius,
-          greaterThan(overlay.layout.tileSize * cityTokenRadiusShare),
+          greaterThan(cityTokenHeadUnits * CityStage.fit(phonePortrait).unit),
           reason: 'the floor is what lifts it',
         );
       });
     });
 
-    testWidgets('chips are dropped on 360x640 with 8 players but badge numbers stay', (tester) async {
+    testWidgets('the Bolts strip shows on 360x640 with 8 players', (tester) async {
       await forEachLook(tester, (look) async {
         await _pump(tester, look, phonePortrait, _snapshotFor(_eightPlayers));
-        final overlay = _overlay(tester);
 
-        expect(overlay.layout.tileSize, lessThan(cityChipMinTileSize), reason: look.name);
-        expect(overlay.scene.chips, isEmpty, reason: look.name);
-        expect(overlay.scene.tokens.where((t) => t.badgeNumber != null), hasLength(2), reason: look.name);
+        expect(_overlay(tester).scene.strip, hasLength(_eightPlayers), reason: look.name);
       });
     });
   });
 
   group('CityMapView on a TV', () {
-    testWidgets('chips are shown on 1920x1080 with 8 players', (tester) async {
+    testWidgets('the Bolts strip shows on 1920x1080 with 8 players', (tester) async {
       await forEachLook(tester, (look) async {
         await _pump(tester, look, tvSize, _snapshotFor(_eightPlayers));
-        final overlay = _overlay(tester);
 
-        expect(overlay.layout.tileSize, greaterThanOrEqualTo(cityChipMinTileSize), reason: look.name);
-        expect(overlay.scene.chips, hasLength(_eightPlayers), reason: look.name);
+        expect(_overlay(tester).scene.strip, hasLength(_eightPlayers), reason: look.name);
       });
     });
   });

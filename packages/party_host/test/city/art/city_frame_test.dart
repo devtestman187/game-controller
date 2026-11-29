@@ -16,10 +16,10 @@ import 'package:toy_look/toy_look.dart';
 import '../../support/all_looks.dart';
 import 'city_art_support.dart';
 
-/// The most canvas calls one overlay frame may make: eight tokens on the standard board at 1920x1080,
-/// in each look. Measured by the counting canvas: the menu look made 74 calls, and the TV look passed
-/// at 74 too, so 74 is the larger; this is about 25% above it.
-const overlayDrawCallBudget = 93;
+/// The most canvas calls one overlay frame may make: eight characters, 40 road tiles, the names and the Bolts
+/// strip on the standard board at 1920x1080, in each look. Measured by the counting canvas: the menu look made
+/// 2008 calls and the TV look 1988, so 2008 is the larger; this is about 25% above it.
+const overlayDrawCallBudget = 2510;
 
 /// A frame of a built CityPainter is one drawImageRect and nothing else.
 const _cachedFrameCalls = 1;
@@ -80,8 +80,14 @@ int _overlayCalls(HostLook look) {
     for (final district in board.districts) Token(playerId: 'p${district.id}', roadId: district.id, tilePosition: 0),
   ];
   final scene = CityScene.from(
-    CitySnapshot(board: board, rules: rules, tilesBuilt: const {}, tokens: tokens, bolts: null, hasRoadworks: false),
-    layout,
+    CitySnapshot(
+      board: board,
+      rules: rules,
+      tilesBuilt: const {},
+      tokens: tokens,
+      bolts: const Bolts({}),
+      hasRoadworks: false,
+    ),
   );
   final canvas = _CountingCanvas();
   CityOverlayPainter(layout: layout, scene: scene, look: _lookOf(look)).paint(canvas, tvSize);
