@@ -269,17 +269,36 @@ void main() {
         final pixels = await _render(tester, scene, look, phone: true);
 
         expect(_tilesShowing(pixels, ['cog-hill'], CityPalette.cream), _tilesClearOfPill(['cog-hill']));
-        final fiveBuilt = await _render(
+        // Every road's Plaza tile, 6 built against 5 built. The name pill hides some of them, so only the
+        // tiles whose probe lies outside the pill are compared, and there must be some.
+        final cornerRoads = CityRules.standard.corners;
+        final six = await _render(
           tester,
-          _tilesFor(_fourPlayers, built: const {'cog-hill': 5}),
+          _tilesFor(_fourPlayers, built: {for (final id in cornerRoads) id: 6}),
           look,
           phone: true,
         );
-        expect(
-          _tileProbe(pixels, 'cog-hill', cityPlazaTileIndex),
-          _tileProbe(fiveBuilt, 'cog-hill', cityPlazaTileIndex),
-          reason: 'the Plaza tile looks the same with 6 built as with 5',
+        final five = await _render(
+          tester,
+          _tilesFor(_fourPlayers, built: {for (final id in cornerRoads) id: 5}),
+          look,
+          phone: true,
         );
+        final stage = CityStage.fit(_renderSize);
+        final pill = cityNamePillRects(stage, phone: true, pixelRatio: 1).first.inflate(1);
+        final visible = [
+          for (final id in cornerRoads)
+            if (!pill.contains(stage.centreOf(cityRoadCells[id]![cityPlazaTileIndex]).translate(0, _probeBelowPx))) id,
+        ];
+
+        expect(visible, isNotEmpty, reason: 'at least one Plaza tile is clear of the name pill');
+        for (final id in visible) {
+          expect(
+            _tileProbe(six, id, cityPlazaTileIndex),
+            _tileProbe(five, id, cityPlazaTileIndex),
+            reason: '$id: the Plaza tile looks the same with 6 built as with 5',
+          );
+        }
       });
 
       testWidgets('a token\'s head is its seat colour, whatever order the players joined in', (tester) async {
