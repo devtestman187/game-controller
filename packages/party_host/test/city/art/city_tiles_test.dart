@@ -30,6 +30,17 @@ const _probeAboveCentrePx = 8.0;
 /// star sits on top of it.
 const _starAboveFountainPx = 18.0;
 
+/// How far above a tile's top corner a probe sits, in pixels: clear of the diamond, which ends at the corner.
+const _probeAboveTopCornerPx = 8.0;
+
+/// The side face probe sits 2 pixels below the bottom corner and 2 pixels left of it: inside the left face,
+/// whose depth is 8.4 design units, 4.2 pixels at 0.5 pixels per unit, and clear of the face's outline.
+const _faceDepthInsetPx = 2.0;
+const _faceEdgeInsetPx = 2.0;
+
+/// The left face is the top darkened toward black by this share, as the slab paints it.
+const _leftFaceDarkenShare = 0.30;
+
 /// A pixel is light when it is brighter than this luminance, and dark when it is darker than
 /// [_darkLuminance]: the cream reads light, the tray reads dark.
 const _lightLuminance = 0.5;
@@ -115,5 +126,28 @@ void main() {
     final star = pixels.at(centre.dx.round(), (centre.dy - _starAboveFountainPx).round());
     expect(colourGap(star, argb(CityPalette.gold)), lessThanOrEqualTo(_colourTolerance));
     expect(colourGap(star, argb(CityPalette.cream)), greaterThan(_colourTolerance));
+  });
+
+  testWidgets('the slab side face hangs below the top diamond bottom corner', (tester) async {
+    final pixels = await _render(tester, (canvas) {
+      paintCityTile(canvas, _stage, _testCell, _look, built: true);
+    });
+    final bottom = _stage.diamond(_testCell)[2];
+    final probe = bottom + const ui.Offset(-_faceEdgeInsetPx, _faceDepthInsetPx);
+    final face = cityDarken(CityPalette.cream, _leftFaceDarkenShare);
+    expect(
+      colourGap(pixels.at(probe.dx.round(), probe.dy.round()), argb(face)),
+      lessThanOrEqualTo(_colourTolerance),
+      reason: 'probe at $probe',
+    );
+  });
+
+  testWidgets('the slab casts nothing above the top diamond top corner', (tester) async {
+    final pixels = await _render(tester, (canvas) {
+      paintCityTile(canvas, _stage, _testCell, _look, built: true);
+    });
+    final top = _stage.diamond(_testCell)[0];
+    final probe = top - const ui.Offset(0, _probeAboveTopCornerPx);
+    expect(pixels.at(probe.dx.round(), probe.dy.round()), argb(CityPalette.backdrop));
   });
 }

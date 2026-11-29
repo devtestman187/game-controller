@@ -136,7 +136,7 @@ void _body(Canvas canvas, ToyLook look, Path path, Color colour, ToyShapeStyle s
 void _paintSlab(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, Color top) {
   final style = _style(stage, look);
   final upper = stage.diamond(cell);
-  final lower = stage.diamond(cell, _slabDepthShare);
+  final lower = stage.diamond(cell, -_slabDepthShare);
   _paintFace(canvas, [upper[3], upper[2], lower[2], lower[3]], cityDarken(top, _leftFaceDarken), style);
   _paintFace(canvas, [upper[2], upper[1], lower[1], lower[2]], cityDarken(top, _rightFaceDarken), style);
   _body(canvas, look, _polygon(upper), top, style);

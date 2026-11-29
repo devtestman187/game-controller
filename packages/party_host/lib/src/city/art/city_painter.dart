@@ -130,7 +130,7 @@ final class CityPainter extends CustomPainter {
   void _paintBoard(Canvas canvas, CityStage stage) {
     final depthTiles = _boardDepthUnits / cityTileUnits;
     final upper = _boardCorners(stage, 0);
-    final lower = _boardCorners(stage, depthTiles);
+    final lower = _boardCorners(stage, -depthTiles);
     final ink = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _boardOutlineUnits * stage.unit
@@ -161,7 +161,8 @@ final class CityPainter extends CustomPainter {
     canvas.drawPath(Path()..addPolygon(upper, true), ink);
   }
 
-  /// The board's four corners [heightTiles] up, from the top corner clockwise: top, right, bottom, left.
+  /// The board's four corners raised [heightTiles] (negative lowers them), from the top corner clockwise:
+  /// top, right, bottom, left.
   List<Offset> _boardCorners(CityStage stage, double heightTiles) {
     final last = cityGridSide.toDouble();
     return [

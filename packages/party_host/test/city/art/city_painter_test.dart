@@ -32,6 +32,18 @@ const _backHouseHeightTiles = 0.3;
 /// How far below the Plaza fountain's centre the pool is probed, in design units: below the pillar, which
 /// stands on the centre, and inside the pool's 33-unit height.
 const _poolProbeUnits = 10.0;
+
+/// The board side face probe sits 2 pixels below the bottom vertex and 2 pixels left of it: inside the left
+/// face, whose 8.4-unit depth is 4.2 pixels at this size, and clear of the face's outline.
+const _faceDepthInsetPx = 2.0;
+const _faceEdgeInsetPx = 2.0;
+
+/// The left and right faces are the board darkened toward black by these shares, as the painter draws them.
+const _leftFaceDarkenShare = 0.30;
+const _rightFaceDarkenShare = 0.46;
+
+/// How far above the board's top vertex the probe sits, in pixels.
+const _aboveVertexPx = 8.0;
 const _phonePortrait = Size(360, 640);
 const _phoneLandscape = Size(640, 360);
 const _otherRoadLength = 4;
@@ -349,6 +361,31 @@ void main() {
       final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
       expect(pixels.at(100, 500), argb(CityPalette.backdrop));
       expect(pixels.at(860, 500), argb(CityPalette.backdrop));
+    });
+
+    testWidgets('the board side face hangs below the bottom vertex', (tester) async {
+      final stage = CityStage.fit(_boardSize);
+      final bottom = stage.project(cityGridSide.toDouble(), cityGridSide.toDouble());
+      final probe = bottom + const Offset(-_faceEdgeInsetPx, _faceDepthInsetPx);
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      final face = cityDarken(CityPalette.board, _leftFaceDarkenShare);
+      expect(
+        colourGap(pixels.at(probe.dx.round(), probe.dy.round()), argb(face)),
+        lessThanOrEqualTo(_colourTolerance),
+        reason: 'probe at $probe',
+      );
+    });
+
+    testWidgets('above the board top vertex is not a side face', (tester) async {
+      final stage = CityStage.fit(_boardSize);
+      final top = stage.project(0, 0);
+      final probe = top - const Offset(0, _aboveVertexPx);
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      final probed = pixels.at(probe.dx.round(), probe.dy.round());
+      // The glow reaches this high, so the probe is not the backdrop; it must only avoid the slab's faces.
+      for (final share in [_leftFaceDarkenShare, _rightFaceDarkenShare]) {
+        expect(colourGap(probed, argb(cityDarken(CityPalette.board, share))), greaterThan(_colourTolerance));
+      }
     });
   });
 }
