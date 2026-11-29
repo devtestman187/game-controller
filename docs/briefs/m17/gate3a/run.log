@@ -47,3 +47,14 @@
 2026-11-28 23:08:55 phase: apply (check took 237s)
 2026-11-28 23:08:56 committed g3t: 783fc58e gate: show the 6 furthest-ahead rivals in the gate pick
 2026-11-28 23:08:56 phase: review (apply took 1s)
+2026-11-28 23:08:58 reviewed wave3: 9 finding(s)
+2026-11-28 23:09:18 phase: worker (review took 22s)
+2026-11-28 23:09:19 start co
+2026-11-28 23:13:34 co finished: result 0 (32 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 46/843466/44138/20126
+2026-11-28 23:13:34 phase: tests-first (worker took 256s)
+2026-11-28 23:14:49 tests-first ok: packages/party_host/test/puzzle_coop_results_test.dart fails on the old code
+2026-11-28 23:15:02 phase: check (tests-first took 88s)
+2026-11-28 23:15:10 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 23:18:50 STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/text/host_text.dart:1 (382 lines) ; nothing of this wave is committed
+2026-11-28 23:18:51 reviewed wave4: 7 finding(s)
+RESULT: STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/text/host_text.dart:1 (382 lines) ; nothing of this wave is committed
