@@ -1,0 +1,167 @@
+/// The City Rush board as a 13x13 grid of tiles, the tables that place the roads, districts and
+/// Plaza on it, and the 2:1 isometric projection that draws it on a screen (M17 map3 g1).
+///
+/// Pure geometry on dart:ui: no widgets and no drawing. Nothing imports this file yet; the map
+/// painters move onto it in later jobs.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect, Size;
+
+import '../rules.dart';
+
+/// One tile of the board: column [gx] and row [gy], both 0 to [cityGridSide] - 1.
+typedef CityCell = ({int gx, int gy});
+
+/// Tiles along each side of the board.
+const cityGridSide = 13;
+
+/// Width of the design stage in units. The board is laid out on this and scaled to the screen.
+const cityStageWidth = 1920.0;
+
+/// Height of the design stage in units.
+const cityStageHeight = 1080.0;
+
+/// Width of one tile's diamond top in units. The diamond is 2:1, so it is half as tall.
+const cityTileUnits = 120.0;
+
+/// The vertical centre of the board in design units. The apex sits [cityBoardCentreY] less half
+/// the board's height above it, so the bottom vertex ends above the Bolts strip.
+const cityBoardCentreY = 520.0;
+
+/// Horizontal centre of the stage in design units, where the apex of tile (0, 0) sits.
+const _stageCentreX = cityStageWidth / 2;
+
+/// Horizontal step of one tile in design units: half a tile's width, per tile of x or y.
+const _isoStepX = cityTileUnits / 2;
+
+/// Vertical step of one tile in design units: half a tile's height, per tile of x or y.
+const _isoStepY = cityTileUnits / 4;
+
+/// Divides the board's tile span into the rise from its centre to its apex: 13 tiles of
+/// [cityTileUnits] over 4 gives 390 units, the 2:1 diamond's half-height for the whole board.
+const _boardRiseDivisor = 4.0;
+
+/// First and last tile index of the Centre Plaza along each axis (a 3x3 block).
+const _plazaFirst = 5;
+const _plazaLast = 7;
+
+/// Where the rule's road of each corner runs: five outside tiles, then the Plaza tile it ends on.
+/// Each lane runs beside its corner's road and enters the Plaza on a side-middle tile.
+const cityRoadCells = <String, List<CityCell>>{
+  'cog-hill': [(gx: 3, gy: 2), (gx: 3, gy: 3), (gx: 4, gy: 3), (gx: 4, gy: 4), (gx: 4, gy: 5), (gx: 5, gy: 5)],
+  'candy-harbour': [(gx: 9, gy: 2), (gx: 9, gy: 3), (gx: 8, gy: 3), (gx: 8, gy: 4), (gx: 8, gy: 5), (gx: 7, gy: 5)],
+  'pepper-park': [(gx: 9, gy: 10), (gx: 9, gy: 9), (gx: 8, gy: 9), (gx: 8, gy: 8), (gx: 8, gy: 7), (gx: 7, gy: 7)],
+  'lantern-ridge': [(gx: 3, gy: 10), (gx: 3, gy: 9), (gx: 4, gy: 9), (gx: 4, gy: 8), (gx: 4, gy: 7), (gx: 5, gy: 7)],
+  'cog-hill-lane': [(gx: 4, gy: 2), (gx: 5, gy: 2), (gx: 5, gy: 3), (gx: 5, gy: 4), (gx: 6, gy: 4), (gx: 6, gy: 5)],
+  'candy-harbour-lane': [
+    (gx: 10, gy: 4),
+    (gx: 9, gy: 4),
+    (gx: 9, gy: 5),
+    (gx: 9, gy: 6),
+    (gx: 8, gy: 6),
+    (gx: 7, gy: 6),
+  ],
+  'pepper-park-lane': [
+    (gx: 8, gy: 10),
+    (gx: 7, gy: 10),
+    (gx: 7, gy: 9),
+    (gx: 7, gy: 8),
+    (gx: 6, gy: 8),
+    (gx: 6, gy: 7),
+  ],
+  'lantern-ridge-lane': [
+    (gx: 2, gy: 8),
+    (gx: 3, gy: 8),
+    (gx: 3, gy: 7),
+    (gx: 3, gy: 6),
+    (gx: 4, gy: 6),
+    (gx: 5, gy: 6),
+  ],
+};
+
+/// The top-left tile of each corner's 2x2 district of houses and trees.
+const cityDistrictBlocks = <String, CityCell>{
+  'cog-hill': (gx: 0, gy: 0),
+  'candy-harbour': (gx: 11, gy: 0),
+  'pepper-park': (gx: 11, gy: 11),
+  'lantern-ridge': (gx: 0, gy: 11),
+};
+
+/// Every road id in seat order: the four corners, then their four lanes.
+final cityRoadIds = <String>[
+  ...CityRules.standard.corners,
+  for (final corner in CityRules.standard.corners) '$corner${CityRules.standard.laneSuffix}',
+];
+
+/// The seat (0 to 7) that owns [roadId], in [cityRoadIds] order.
+///
+/// Throws an [ArgumentError] when [roadId] names no road on the board.
+int citySeatOf(String roadId) {
+  final seat = cityRoadIds.indexOf(roadId);
+  if (seat < 0) {
+    throw ArgumentError.value(roadId, 'roadId', 'is not a city road');
+  }
+  return seat;
+}
+
+/// Whether [cell] lies in the 3x3 Centre Plaza.
+bool isCityPlazaCell(CityCell cell) {
+  bool inPlaza(int index) => index >= _plazaFirst && index <= _plazaLast;
+  return inPlaza(cell.gx) && inPlaza(cell.gy);
+}
+
+/// The design stage scaled and centred on a screen of [size]: its scale, where its top left
+/// corner lands, and the projection from tile coordinates to screen positions.
+final class CityStage {
+  const CityStage._({required this.size, required this.unit, required this.origin});
+
+  /// Fits the design stage into [size], keeping its 16:9 shape and centring it. The spare bands
+  /// are left for the backdrop.
+  factory CityStage.fit(Size size) {
+    final unit = math.min(size.width / cityStageWidth, size.height / cityStageHeight);
+    final origin = Offset((size.width - cityStageWidth * unit) / 2, (size.height - cityStageHeight * unit) / 2);
+    return CityStage._(size: size, unit: unit, origin: origin);
+  }
+
+  /// The screen size this stage was fitted to.
+  final Size size;
+
+  /// Screen pixels per design unit: the stage's scale.
+  final double unit;
+
+  /// Where the stage's top left corner lands on the screen.
+  final Offset origin;
+
+  /// The stage's rectangle on the screen.
+  Rect get rect => Rect.fromLTWH(origin.dx, origin.dy, cityStageWidth * unit, cityStageHeight * unit);
+
+  /// The width of one tile's diamond on the screen.
+  double get tileWidth => cityTileUnits * unit;
+
+  /// Screen position of the point at tile coordinates [gx], [gy], raised [height] tiles.
+  ///
+  /// The apex of tile (0, 0) sits at the stage's centre x, and [gx] runs down and to the right.
+  Offset project(double gx, double gy, [double height = 0]) {
+    final boardTop = cityBoardCentreY - cityGridSide * cityTileUnits / _boardRiseDivisor;
+    final x = _stageCentreX + (gx - gy) * _isoStepX;
+    final y = boardTop + (gx + gy) * _isoStepY - height * cityTileUnits;
+    return origin + Offset(x, y) * unit;
+  }
+
+  /// Screen position of the centre of [cell].
+  Offset centreOf(CityCell cell) => project(cell.gx + 0.5, cell.gy + 0.5);
+
+  /// The four corners of [cell]'s diamond on the screen, from the top corner clockwise: top,
+  /// right, bottom, left. [height] raises the whole diamond, in tiles.
+  List<Offset> diamond(CityCell cell, [double height = 0]) {
+    final gx = cell.gx.toDouble();
+    final gy = cell.gy.toDouble();
+    return [
+      project(gx, gy, height),
+      project(gx + 1, gy, height),
+      project(gx + 1, gy + 1, height),
+      project(gx, gy + 1, height),
+    ];
+  }
+}
