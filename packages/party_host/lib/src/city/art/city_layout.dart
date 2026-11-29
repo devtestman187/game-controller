@@ -1,139 +1,106 @@
-/// Where the City Rush board sits on a screen: pure geometry, no drawing (M17 map2a).
+/// Where the City Rush board sits on a screen: pure geometry, no drawing (M17 map3 l1).
 ///
-/// Every district is a straight road that runs from the Centre Plaza out to the edge, like the
-/// spokes of a wheel. A corner road takes every second spoke and the lane beside it the spoke
-/// after it, so the four corners sit on the diagonals and their lanes on the four axes.
+/// The board stands on the isometric stage of `city_grid.dart`: every road tile is a cell of the
+/// 13x13 grid, projected onto the screen. The four HUD rooms (title pill, timer dial, legend and
+/// locked-in pill) are kept empty of road, Plaza and house tiles.
 library;
 
-import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect, Size;
 
 import '../board.dart';
 import '../rules.dart';
+import 'city_grid.dart';
 
-/// How far the outermost tile centres sit from the screen edge, as a share of the screen's
-/// shorter side: room for the tile's half width, its shadow and its district padding.
-const cityInsetShare = 0.08;
+/// Half the side of the timer dial's square room in stage units: the dial's radius.
+const _timerDialRadiusUnits = 90.0;
 
-/// How much of the tightest gap between two tile centres a tile fills, so two tiles never touch
-/// and the road's lane shows between them.
-const cityTileFitShare = 0.9;
+/// The centre of the timer dial in stage units.
+const _timerDialCentre = Offset(1782, 126);
 
-/// How far a district's rect reaches beyond its tiles, as a share of the tile size.
-const cityDistrictPadShare = 0.25;
+/// The rooms the HUD takes in stage units (see the map spec, section a): title pill, timer dial,
+/// legend card and locked-in pill. No road, Plaza or house tile may reach into them.
+final cityHudRooms = <Rect>[
+  const Rect.fromLTWH(48, 36, 640, 82),
+  Rect.fromCenter(center: _timerDialCentre, width: _timerDialRadiusUnits * 2, height: _timerDialRadiusUnits * 2),
+  const Rect.fromLTWH(48, 780, 360, 150),
+  const Rect.fromLTWH(1440, 830, 420, 64),
+];
+
+/// [room] (stage units) on the screen of [stage].
+Rect cityScreenRect(CityStage stage, Rect room) =>
+    Rect.fromPoints(stage.origin + room.topLeft * stage.unit, stage.origin + room.bottomRight * stage.unit);
 
 /// The geometry of one board on one screen size. Build it with [CityLayout.compute]; it is
 /// immutable, so a painter can keep it and compare it by identity.
 final class CityLayout {
-  CityLayout._(
-    this._centres,
-    this._districtRects, {
-    required this.size,
-    required this.tileSize,
-    required this.plazaCenter,
-  });
+  CityLayout._(this.size, this.stage, this._blockOf);
 
-  /// Lays [board] out inside [size]. A district takes its spoke from its place in
-  /// [CityRules.corners]: corner `i` the spoke `2i`, the lane beside it spoke `2i + 1`.
+  /// Lays [board] out inside [size] on the isometric stage. Each road's tiles come from
+  /// [cityRoadCells]; each district's house block from [cityDistrictBlocks].
   ///
   /// Throws [ArgumentError] when a district is neither a corner nor a lane of [rules], or when
   /// a road isn't [CityRules.roadLength] tiles long.
   factory CityLayout.compute({required Size size, required Board board, required CityRules rules}) {
-    final inset = math.min(size.width, size.height) * cityInsetShare;
-    final centre = size.center(Offset.zero);
-    final reach = Offset(size.width / 2 - inset, size.height / 2 - inset);
-    if (rules.roadLength < 2) {
-      throw ArgumentError.value(rules.roadLength, 'rules', 'a road needs a tile and the Plaza');
-    }
-    final steps = rules.roadLength - 1;
-    final spokeStepRad = math.pi / rules.corners.length;
-    final firstSpokeRad = -math.pi / 2 - spokeStepRad;
-    final centres = <String, List<Offset>>{};
+    final blockOf = <String, CityCell>{};
     for (final district in board.districts) {
       if (district.road.length != rules.roadLength) {
         throw ArgumentError.value(district.id, 'board', 'a road must be ${rules.roadLength} tiles long');
       }
-      final angleRad = firstSpokeRad + _spokeOf(district, rules) * spokeStepRad;
-      final spoke = Offset(math.cos(angleRad) * reach.dx, math.sin(angleRad) * reach.dy);
-      centres[district.id] = [for (var i = 0; i <= steps; i++) centre + spoke * ((steps - i) / steps)];
+      final corner = district.laneOf ?? district.id;
+      final block = cityDistrictBlocks[corner];
+      if (block == null || !cityRoadCells.containsKey(district.id)) {
+        throw ArgumentError.value(district.id, 'board', 'a district must be a corner or a lane beside one');
+      }
+      blockOf[district.id] = block;
     }
-    final tileSize = _tileSizeFor(centres.values.toList(), inset);
-    return CityLayout._(
-      centres,
-      {for (final entry in centres.entries) entry.key: _boundsOf(entry.value, steps, tileSize)},
-      size: size,
-      tileSize: tileSize,
-      plazaCenter: centre,
-    );
+    return CityLayout._(size, CityStage.fit(size), blockOf);
   }
 
   /// The screen size this layout was made for.
   final Size size;
 
-  /// The side of one square tile.
-  final double tileSize;
+  /// The isometric stage fitted to [size].
+  final CityStage stage;
 
-  /// The middle of the Centre Plaza: the last tile of every road.
-  final Offset plazaCenter;
+  final Map<String, CityCell> _blockOf;
 
-  final Map<String, List<Offset>> _centres;
+  /// The width of one tile's diamond on the screen.
+  double get tileSize => stage.tileWidth;
 
-  final Map<String, Rect> _districtRects;
+  /// The middle of the Centre Plaza.
+  Offset get plazaCenter => stage.centreOf((gx: 6, gy: 6));
 
   /// The middle of tile [index] on road [roadId], 0 being the outer start and the last index
-  /// ([CityRules.roadLength] - 1) the Centre Plaza, which every road shares.
+  /// ([CityRules.roadLength] - 1) the road's own Plaza tile.
   ///
   /// Throws [ArgumentError] for an unknown road and [RangeError] for an index off the road.
-  Offset tileCenter(String roadId, int index) {
-    final road = _centres[roadId];
+  Offset tileCenter(String roadId, int index) => stage.centreOf(_cellOf(roadId, index));
+
+  /// The box around the diamond of tile [index] on road [roadId].
+  Rect tileRect(String roadId, int index) => _boundsOf([_cellOf(roadId, index)]);
+
+  /// The box around a district's 2x2 block of house tiles; a lane takes its corner's block.
+  /// Throws [ArgumentError] for an unknown district.
+  Rect districtRect(String districtId) {
+    final first = _blockOf[districtId];
+    if (first == null) throw ArgumentError.value(districtId, 'districtId', 'no such district on this board');
+    return _boundsOf([
+      for (var dx = 0; dx < 2; dx++)
+        for (var dy = 0; dy < 2; dy++) (gx: first.gx + dx, gy: first.gy + dy),
+    ]);
+  }
+
+  CityCell _cellOf(String roadId, int index) {
+    final road = cityRoadCells[roadId];
     if (road == null) throw ArgumentError.value(roadId, 'roadId', 'no such road on this board');
     RangeError.checkValidIndex(index, road);
     return road[index];
   }
 
-  /// The square [tileSize] wide around [tileCenter].
-  Rect tileRect(String roadId, int index) =>
-      Rect.fromCenter(center: tileCenter(roadId, index), width: tileSize, height: tileSize);
-
-  /// The box around a district's road tiles, padded by [cityDistrictPadShare] of a tile.
-  /// Throws [ArgumentError] for an unknown district.
-  Rect districtRect(String districtId) {
-    final rect = _districtRects[districtId];
-    if (rect == null) throw ArgumentError.value(districtId, 'districtId', 'no such district on this board');
-    return rect;
+  Rect _boundsOf(List<CityCell> cells) {
+    final corners = [for (final cell in cells) ...stage.diamond(cell)];
+    return corners.skip(1).fold(Rect.fromPoints(corners.first, corners.first), (bounds, corner) {
+      return bounds.expandToInclude(Rect.fromPoints(corner, corner));
+    });
   }
-}
-
-int _spokeOf(District district, CityRules rules) {
-  final laneOf = district.laneOf;
-  final corner = rules.corners.indexOf(laneOf ?? district.id);
-  if (corner < 0) {
-    throw ArgumentError.value(district.id, 'board', 'a district must be a corner or a lane beside one');
-  }
-  return laneOf == null ? corner * 2 : corner * 2 + 1;
-}
-
-/// The biggest tile that fits: no two road tiles closer than a tile's diagonal allows, and a
-/// tile plus its district padding inside the [inset] left at the screen's edge.
-double _tileSizeFor(List<List<Offset>> roads, double inset) {
-  final points = <Offset>[for (final road in roads) ...road.take(road.length - 1)];
-  var tightest = double.infinity;
-  for (var a = 0; a < points.length; a++) {
-    for (var b = a + 1; b < points.length; b++) {
-      tightest = math.min(tightest, (points[a] - points[b]).distance);
-    }
-    if (roads.isNotEmpty) tightest = math.min(tightest, (points[a] - roads.first.last).distance);
-  }
-  final fitsApart = tightest * cityTileFitShare / math.sqrt2;
-  final fitsInset = inset / (1 / 2 + cityDistrictPadShare);
-  return math.min(fitsApart, fitsInset);
-}
-
-Rect _boundsOf(List<Offset> road, int steps, double tileSize) {
-  final points = steps == 0 ? road : road.take(steps).toList();
-  var bounds = Rect.fromPoints(points.first, points.first);
-  for (final point in points) {
-    bounds = bounds.expandToInclude(Rect.fromPoints(point, point));
-  }
-  return bounds.inflate(tileSize * (1 / 2 + cityDistrictPadShare));
 }

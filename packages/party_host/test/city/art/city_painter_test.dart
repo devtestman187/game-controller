@@ -130,48 +130,66 @@ Future<void> _untilBuilt(WidgetTester tester, CityStaticCache cache, void Functi
   cache.removeListener(onBuilt);
 }
 
+/// Whether the diamond ([top, right, bottom, left] corners) and [room] overlap: the room's point nearest the
+/// diamond's centre lies inside the diamond, which is where |dx| / halfWidth + |dy| / halfHeight < 1.
+bool _diamondTouches(List<Offset> diamond, Rect room) {
+  final centre = (diamond[0] + diamond[2]) / 2;
+  final halfWidth = (diamond[1].dx - diamond[3].dx) / 2;
+  final halfHeight = (diamond[2].dy - diamond[0].dy) / 2;
+  final nearest = Offset(centre.dx.clamp(room.left, room.right), centre.dy.clamp(room.top, room.bottom));
+  return (nearest.dx - centre.dx).abs() / halfWidth + (nearest.dy - centre.dy).abs() / halfHeight < 1;
+}
+
 void main() {
   group('CityLayout', () {
     for (final size in [_tvSize, _phonePortrait, _phoneLandscape]) {
+      final rules = CityRules.standard;
+      final screen = Offset.zero & size;
+      final stage = CityStage.fit(size);
       for (var players = 2; players <= 8; players++) {
-        test('$players players at $size: tiles inside the screen, none overlapping, centres distinct', () {
-          final rules = CityRules.standard;
+        test('$players players at $size: tile rects inside the screen, centres on the stage', () {
           final board = _boardFor(players, rules);
           final layout = CityLayout.compute(size: size, board: board, rules: rules);
-          final rects = <Rect>[];
-          final centres = <Offset>[];
           for (final district in board.districts) {
-            for (var i = 0; i < rules.roadLength - 1; i++) {
-              final rect = layout.tileRect(district.id, i);
-              expect(
-                Offset.zero & size,
-                predicate<Rect>((screen) => screen.contains(rect.topLeft) && screen.contains(rect.bottomRight)),
-              );
-              rects.add(rect);
-              centres.add(layout.tileCenter(district.id, i));
+            for (var i = 0; i < rules.roadLength; i++) {
+              expect(screen.expandToInclude(layout.tileRect(district.id, i)), screen);
+              expect(layout.tileCenter(district.id, i), stage.centreOf(cityRoadCells[district.id]![i]));
             }
-            expect(layout.tileCenter(district.id, rules.roadLength - 1), layout.plazaCenter);
-            final box = layout.districtRect(district.id);
-            expect(box.left >= 0 && box.top >= 0 && box.right <= size.width && box.bottom <= size.height, isTrue);
+            expect(screen.expandToInclude(layout.districtRect(district.id)), screen);
           }
-          for (var a = 0; a < rects.length; a++) {
-            for (var b = a + 1; b < rects.length; b++) {
-              expect(rects[a].overlaps(rects[b]), isFalse, reason: 'tiles $a and $b overlap');
-            }
-          }
-          expect(centres.toSet().length, centres.length);
-          expect(centres, isNot(contains(layout.plazaCenter)));
         });
       }
+
+      test('at $size: the Plaza centre is the stage centre of tile (6, 6) and a tile is the stage tile width', () {
+        final layout = CityLayout.compute(size: size, board: _boardFor(8, rules), rules: rules);
+        expect(layout.plazaCenter, stage.centreOf((gx: 6, gy: 6)));
+        expect(layout.tileSize, stage.tileWidth);
+      });
+
+      test('at $size: no road, Plaza or house tile reaches into a HUD room', () {
+        final rooms = [for (final room in cityHudRooms) cityScreenRect(stage, room)];
+        final cells = <CityCell>{
+          for (final road in cityRoadCells.values) ...road,
+          for (final block in cityDistrictBlocks.values)
+            for (var dx = 0; dx < 2; dx++)
+              for (var dy = 0; dy < 2; dy++) (gx: block.gx + dx, gy: block.gy + dy),
+        };
+        for (final cell in cells) {
+          final diamond = stage.diamond(cell);
+          for (final room in rooms) {
+            expect(_diamondTouches(diamond, room), isFalse, reason: '$cell reaches into $room');
+          }
+        }
+      });
     }
 
-    test('road length follows the rules, never a literal 6', () {
-      final rules = _rulesWithRoadLength(_otherRoadLength);
-      final board = _boardFor(4, rules);
-      final layout = CityLayout.compute(size: _tvSize, board: board, rules: rules);
-      final id = board.districts.first.id;
-      expect(layout.tileCenter(id, _otherRoadLength - 1), layout.plazaCenter);
-      expect(() => layout.tileCenter(id, _otherRoadLength), throwsRangeError);
+    test('a lane takes its corner house block; an unknown road or district and a bad index are refused', () {
+      final rules = CityRules.standard;
+      final layout = CityLayout.compute(size: _tvSize, board: _boardFor(8, rules), rules: rules);
+      expect(layout.districtRect('cog-hill-lane'), layout.districtRect('cog-hill'));
+      expect(() => layout.districtRect('nowhere'), throwsArgumentError);
+      expect(() => layout.tileCenter('nowhere', 0), throwsArgumentError);
+      expect(() => layout.tileCenter('cog-hill', rules.roadLength), throwsRangeError);
     });
 
     test('a road that is not roadLength tiles long is refused', () {
