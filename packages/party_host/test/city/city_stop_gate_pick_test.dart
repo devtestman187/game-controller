@@ -1,0 +1,224 @@
+import 'dart:async';
+
+import 'package:connection/connection.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/party_host.dart';
+import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/city/gate_round.dart';
+import 'package:party_host/src/city/stop_cards.dart';
+import 'package:party_host/src/city/stop_controller.dart';
+import 'package:party_host/src/city/stubs.dart';
+import 'package:party_host/src/night/city_night_provider.dart';
+import 'package:party_host/src/night/city_stop_provider.dart';
+import 'package:party_host/src/night/night_flow_controller.dart';
+import 'package:party_host/src/night/night_flow_provider.dart';
+import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/text/shop_text.dart';
+import 'package:party_host/src/ui/local_shop_card.dart';
+
+import '../support/host_harness.dart';
+import '../support/night_harness.dart';
+
+/// The fake clock's start, in ms.
+const _startMs = 1000;
+const _seats = ['p1', 'p2', 'p3'];
+const _nightRounds = 5;
+final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
+
+/// The frames the stop is drawn in (owner, Nov 28): the landscape phone, the tablet and the TV.
+const _frames = <Size>[Size(1200, 540), Size(960, 600), Size(960, 540)];
+
+/// The smallest tap target, in real dp, and how far a measure may fall under it for the rounding of the scale.
+const _minTapDp = 48.0;
+const _toleranceDp = 0.05;
+
+/// How far past the pick's end the fake time goes, so its end timer has fired.
+const _pastEnd = Duration(seconds: 1);
+
+final class _Clock {
+  int ms = _startMs;
+}
+
+/// A scheduler the test fires by hand, so no test waits in real time.
+final class _Scheduler {
+  final List<void Function()> fires = [];
+
+  Timer schedule(Duration after, void Function() fire) {
+    fires.add(fire);
+    return _NoTimer();
+  }
+}
+
+final class _NoTimer implements Timer {
+  @override
+  void cancel() {}
+
+  @override
+  bool get isActive => false;
+
+  @override
+  int get tick => 0;
+}
+
+/// A mounted gate game night: [p1] won the last round outright and is the host phone's local player unless
+/// [remoteWinner], when [p2] is the local player and no phone but [p2] lists the choices capability.
+final class _Rig {
+  _Rig(this.night, this.rounds, this.scheduler, this.clock, this.done);
+
+  final CityNight night;
+  final List<ChoiceRound> rounds;
+  final _Scheduler scheduler;
+  final _Clock clock;
+  final Future<void> done;
+
+  /// Closes the build round, fires the reveal's wait and settles, so no timer or future is left over.
+  Future<void> finish(WidgetTester tester) async {
+    rounds.last.close();
+    await tester.pump();
+    await tester.pump();
+    scheduler.fires.last();
+    await done;
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<_Rig> _mount(WidgetTester tester, {required Size frame, bool remoteWinner = false}) async {
+  final scheduler = _Scheduler();
+  final clock = _Clock();
+  final server = HostServer(
+    hostId: 'host-1',
+    hostName: 'Test TV',
+    appVersion: 'test',
+    listeners: [InProcessListener()],
+  );
+  await tester.runAsync(server.start);
+  addTearDown(() => tester.runAsync(server.dispose));
+  final localId = remoteWinner ? 'p2' : 'p1';
+  final rounds = <ChoiceRound>[];
+  await pumpHost(
+    tester,
+    size: frame,
+    screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
+    overrides: [
+      gamePlayersProvider.overrideWith(TestRoster.new),
+      nightScheduleProvider.overrideWithValue(scheduler.schedule),
+      cityStopRoundsProvider.overrideWithValue(
+        StopRounds(
+          nowMs: () => clock.ms,
+          listsChoices: (id) => id == localId || (!remoteWinner && id != 'p1'),
+          roundFor: (present, setup, timing) {
+            final round = ChoiceRound(
+              server: server,
+              players: present,
+              localPlayers: {localId},
+              setup: setup,
+              timing: timing,
+            );
+            rounds.add(round);
+            return round;
+          },
+        ),
+      ),
+    ],
+  );
+  final container = appContainer(tester);
+  (container.read(gamePlayersProvider.notifier) as TestRoster).put([
+    GamePlayer(id: 'p1', number: 1, nickname: 'Mia', local: !remoteWinner),
+    GamePlayer(id: 'p2', number: 2, nickname: 'Sam', local: remoteWinner),
+    nightPlayer('p3', 3, 'Kim'),
+  ]);
+  container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+  container.read(cityNightProvider.notifier).start(_cityRush, _seats);
+  await tester.pumpAndSettle();
+  final night = container.read(cityNightProvider)!;
+  night.applyRound(const StubRoundPlacing());
+  final flow = NightFlowController(rounds: _nightRounds);
+  addTearDown(flow.dispose);
+  final done = container.read(cityStopProvider.notifier).run(night.rules.gateGame, flow);
+  await tester.pump();
+  return _Rig(night, rounds, scheduler, clock, done);
+}
+
+/// The ids of the cards the local panel shows, in the order they are drawn.
+List<String> _cardIds(WidgetTester tester) => [
+  for (final card in tester.widgetList<LocalShopCard>(find.byType(LocalShopCard))) card.card.id,
+];
+
+Future<void> _passPick(WidgetTester tester, _Rig rig) async {
+  rig.clock.ms += (gatePickDuration + _pastEnd).inMilliseconds;
+  await tester.pump(gatePickDuration + _pastEnd);
+  await tester.pump();
+}
+
+void main() {
+  group('the gate pick on the host phone', () {
+    for (final frame in _frames) {
+      testWidgets('the host-phone winner picks a rival on the local panel at $frame, then sees Build and Save', (
+        tester,
+      ) async {
+        final rig = await _mount(tester, frame: frame);
+        expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
+        expect(_cardIds(tester), [
+          '${gateCardPrefix}p2',
+          '${gateCardPrefix}p3',
+        ], reason: 'one card per rival, in order');
+        final scale = HostFrameInfo.of(tester.element(find.byKey(const Key('stopLocalPanel')))).scale;
+        for (final id in _cardIds(tester)) {
+          final rect = tester.getRect(find.byKey(Key('localShopCard-$id')));
+          expect(rect.height * scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: '$id $rect at $scale');
+        }
+        expect(tester.takeException(), isNull, reason: 'no overflow in the pick');
+
+        await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('localShopLock')));
+        await tester.pump();
+        expect(rig.night.board.gate, isNull, reason: 'the gate is placed when the pick ends, not before');
+        await _passPick(tester, rig);
+
+        final gate = rig.night.board.gate;
+        final expected = gateOn(rig.night, 'p3');
+        expect(gate, isNotNull, reason: 'the gate is on the rival picked');
+        expect(gate!.roadId, expected.roadId);
+        expect(gate.tileIndex, expected.tileIndex);
+        expect(gate.kind, expected.kind);
+        expect(rig.rounds, hasLength(2), reason: 'the build round follows the pick');
+        expect(_cardIds(tester), [stopBuildId, stopSaveId]);
+        expect(tester.takeException(), isNull, reason: 'no overflow in the build panel');
+        await rig.finish(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a winner on a phone without the choices capability gets no pick round and nobody is gated', (
+      tester,
+    ) async {
+      final rig = await _mount(tester, frame: _frames.first, remoteWinner: true);
+
+      expect(rig.rounds, hasLength(1), reason: 'no pick round, only the build round');
+      expect(rig.rounds.single.setup.title, ShopText.title);
+      expect(rig.night.board.gate, isNull);
+      expect(find.byKey(const Key('localShopCard-$stopBuildId')), findsOneWidget);
+      expect(find.byKey(const Key('localShopCard-$stopSaveId')), findsOneWidget);
+      expect(_cardIds(tester).any((id) => id.startsWith(gateCardPrefix)), isFalse);
+      await rig.finish(tester);
+      expect(rig.night.board.gate, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with nobody picking, the ten seconds run out and no gate is placed', (tester) async {
+      final rig = await _mount(tester, frame: _frames.first);
+      expect(find.byKey(const Key('localShopCard-${gateCardPrefix}p2')), findsOneWidget);
+
+      await _passPick(tester, rig);
+
+      expect(gatePickDuration, const Duration(seconds: 10));
+      expect(rig.night.board.gate, isNull);
+      expect(rig.rounds, hasLength(2), reason: 'the build round follows the unanswered pick');
+      expect(_cardIds(tester), [stopBuildId, stopSaveId]);
+      await rig.finish(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
