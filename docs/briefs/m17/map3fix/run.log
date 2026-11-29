@@ -30,3 +30,16 @@ RESULT: STOPPED: checks failed twice on the combined tree after f4 f1
 2026-11-29 12:04:06 WARN: f4 was committed by hand (0a7f8a90); a plain restart would skip its tests-first proof and worker review, so both run now
 2026-11-29 12:04:06 hand-fixed f4: tests-first proof and worker review done (marked in done.txt)
 2026-11-29 12:04:06 skip f4 (already done)
+2026-11-29 12:04:28 phase: worker (worker took 23s)
+2026-11-29 12:04:28 start f2
+2026-11-29 12:06:10 start f3
+2026-11-29 12:08:08 f3 finished: result 0 (21 turns, 1 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 32/504202/35575/8968
+2026-11-29 12:09:00 f2 finished: result 0 (28 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 34/681043/49433/24399
+2026-11-29 12:09:01 phase: tests-first (worker took 273s)
+2026-11-29 12:10:09 tests-first: packages/party_host/test/city/art/city_token_tile_test.dart passes on the old code, exempt by its brief
+2026-11-29 12:10:21 phase: check (tests-first took 80s)
+2026-11-29 12:10:30 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 12:14:15 phase: apply (check took 234s)
+2026-11-29 12:14:17 committed f3: 543add58 none (no change)
+2026-11-29 12:14:18 committed f2: 8cf24b86 map3fix f2: stand render tokens on the last built tile
+2026-11-29 12:14:19 phase: review (apply took 4s)
