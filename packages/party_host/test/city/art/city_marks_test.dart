@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_character.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_marks.dart';
+import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -67,6 +69,39 @@ const _centreColumn = 480;
 /// How far the leftmost and rightmost card columns may stray from [_centreColumn] and still count as
 /// centred, in screen pixels.
 const _centreToleranceColumns = 2;
+
+/// The tablet frame's screen and device pixel ratio.
+const _tabletSize = ui.Size(960, 600);
+const _tabletPixelRatio = 1.333;
+
+/// How high a token's head center stands above its tile's center, and how far its ring reaches from the head
+/// center, in stage units: city_character.dart's head raise and ring share of the head radius.
+const _headRaiseUnits = cityTokenHeadUnits * cityHeadRaiseShare;
+const _ringUnits = cityTokenHeadUnits * cityRingRadiusShare;
+
+/// The road tiles whose token reaches the Plaza pill on the TV and tablet frames, where the pill keeps its place
+/// just above the fountain by design (it covers the head of a token on the Plaza end of a road). Measured, and
+/// reported for a later job: the phone host is the only frame that must be clear.
+const _tvClashes = [
+  'cog-hill 4',
+  'cog-hill 5',
+  'cog-hill-lane 3',
+  'cog-hill-lane 4',
+  'cog-hill-lane 5',
+  'lantern-ridge-lane 4',
+  'lantern-ridge-lane 5',
+];
+const _tabletClashes = [
+  'cog-hill 4',
+  'cog-hill 5',
+  'candy-harbour 5',
+  'lantern-ridge 5',
+  'cog-hill-lane 3',
+  'cog-hill-lane 4',
+  'cog-hill-lane 5',
+  'lantern-ridge-lane 4',
+  'lantern-ridge-lane 5',
+];
 
 final _stage = CityStage.fit(_renderSize);
 final _backdropPx = argb(CityPalette.backdrop);
@@ -178,7 +213,7 @@ void main() {
       );
 
       const size = _renderSize;
-      expect(_countNear(pixels, _at(960, 426), _plazaPx, size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(580, 890), _plazaPx, size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(1230, 60), _districtPx('cog-hill'), size), 0);
       expect(_countNear(pixels, _at(1721, 381), _districtPx('candy-harbour'), size), 0);
       expect(_countNear(pixels, _at(199, 381), _districtPx('lantern-ridge'), size), 0);
@@ -195,7 +230,7 @@ void main() {
           (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
         );
 
-        final plaza = _atOn(stage, 960, 426);
+        final plaza = _atOn(stage, 580, 890);
         expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
         expect(_countNear(pixels, _atOn(stage, 1230, 60), _districtPx('cog-hill'), _phoneSize), 0);
         // The 12 px rule is the font; the ink rows measured are its cap height, 0.7 of the font.
@@ -247,6 +282,32 @@ void main() {
     });
   }
 
+  test('the phone frame: no road tile puts a token head or ring on the Plaza name pill', () {
+    expect(_clashes(_phoneSize, _phonePixelRatio, phone: true), isEmpty);
+  });
+
+  test('the TV frame: the Plaza name pill clashes with these road tiles only', () {
+    expect(_clashes(_renderSize, _pixelRatio, phone: false), _tvClashes);
+  });
+
+  test('the tablet frame: the Plaza name pill clashes with these road tiles only', () {
+    expect(_clashes(_tabletSize, _tabletPixelRatio, phone: false), _tabletClashes);
+  });
+
+  test('cityPlazaPillRect is the rectangle cityNamePillRects lists first, on every frame', () {
+    for (final (size, ratio, phone) in [
+      (_phoneSize, _phonePixelRatio, true),
+      (_renderSize, _pixelRatio, false),
+      (_tabletSize, _tabletPixelRatio, false),
+    ]) {
+      final stage = CityStage.fit(size);
+      expect(
+        cityPlazaPillRect(stage, phone: phone, pixelRatio: ratio),
+        cityNamePillRects(stage, phone: phone, pixelRatio: ratio).first,
+      );
+    }
+  });
+
   test('the strip takes at most 8 cards: a ninth is an assertion failure', () {
     final recorder = ui.PictureRecorder();
     expect(
@@ -261,6 +322,29 @@ void main() {
       throwsA(isA<AssertionError>()),
     );
   });
+}
+
+/// The road tiles ("road-id tile") whose token's head circle or ring reaches the Plaza name pill on a screen of
+/// [size] at [pixelRatio]: every one of the six cells of all eight roads, a token's head [_headRaiseUnits] above
+/// its tile's center.
+List<String> _clashes(ui.Size size, double pixelRatio, {required bool phone}) {
+  final stage = CityStage.fit(size);
+  final pill = cityPlazaPillRect(stage, phone: phone, pixelRatio: pixelRatio);
+  final reach = _ringUnits * stage.unit;
+  return [
+    for (final road in cityRoadCells.entries)
+      for (var tile = 0; tile < road.value.length; tile++)
+        if (_distanceToRect(stage.centreOf(road.value[tile]) - ui.Offset(0, _headRaiseUnits * stage.unit), pill) <
+            reach)
+          '${road.key} $tile',
+  ];
+}
+
+/// How far [point] is from [rect], 0 inside it.
+double _distanceToRect(ui.Offset point, ui.Rect rect) {
+  final dx = math.max(math.max(rect.left - point.dx, point.dx - rect.right), 0);
+  final dy = math.max(math.max(rect.top - point.dy, point.dy - rect.bottom), 0);
+  return math.sqrt(dx * dx + dy * dy);
 }
 
 /// The screen font size of a name set in [units] design units on [stage] at [pixelRatio]: its design size,

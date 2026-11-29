@@ -357,20 +357,22 @@ void main() {
   }
 
   for (final frame in _frames) {
-    group('the Centre Plaza pill on the ${frame.name} frame', () {
-      testWidgets('a token standing under the pill is painted over it', (tester) async {
-        final stage = CityStage.fit(frame.size);
-        final scene = _sceneFor(1);
-        final pill = cityNamePillRects(stage, phone: frame.phone, pixelRatio: frame.pixelRatio).first;
-        final painter = _painterAt(scene, frame);
-        final foot = stage.centreOf(cityRoadCells['cog-hill']![cityPlazaTileIndex]);
-        final head = foot.translate(0, painter.tokenRadius * (_probeBelowHeadCentreShare - _headCentreShare));
-        final pixels = await _renderAt(tester, painter, frame.size);
+    group('the Center Plaza pill on the ${frame.name} frame', () {
+      // The phone pill sits clear of every token (map3fix3 plaza1), so only the TV and tablet pills sit under a token.
+      if (!frame.phone)
+        testWidgets('a token standing under the pill is painted over it', (tester) async {
+          final stage = CityStage.fit(frame.size);
+          final scene = _sceneFor(1);
+          final pill = cityNamePillRects(stage, phone: frame.phone, pixelRatio: frame.pixelRatio).first;
+          final painter = _painterAt(scene, frame);
+          final foot = stage.centreOf(cityRoadCells['cog-hill']![cityPlazaTileIndex]);
+          final head = foot.translate(0, painter.tokenRadius * (_probeBelowHeadCentreShare - _headCentreShare));
+          final pixels = await _renderAt(tester, painter, frame.size);
 
-        expect(pill.contains(head), isTrue, reason: 'the token stands under the pill: $head in $pill');
-        final pixel = pixels.at(head.dx.round(), head.dy.round());
-        expect(colourGap(pixel, argb(cityPlayerColour(0))), lessThanOrEqualTo(_colourTolerance));
-      });
+          expect(pill.contains(head), isTrue, reason: 'the token stands under the pill: $head in $pill');
+          final pixel = pixels.at(head.dx.round(), head.dy.round());
+          expect(colourGap(pixel, argb(cityPlayerColour(0))), lessThanOrEqualTo(_colourTolerance));
+        });
 
       test('the pill stays inside the stage', () {
         final stage = CityStage.fit(frame.size);

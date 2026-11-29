@@ -19,7 +19,7 @@ import 'city_scene.dart';
 /// The district names' font size in stage units on every frame: 26 units, the TV and tablet base.
 const _districtUnits = 26.0;
 
-/// The "Centre Plaza" name's font size in stage units: 15.5 on the TV and tablet, so the pill is smaller than a
+/// The "Center Plaza" name's font size in stage units: 15.5 on the TV and tablet, so the pill is smaller than a
 /// district's and about 200 units wide in the test font; 36 on the phone host, where the district names are
 /// dropped and the Plaza name is the only one left.
 const _plazaUnits = 15.5;
@@ -52,6 +52,12 @@ const _stickerDropUnits = 4.0;
 /// The Plaza name's center on the stage: its pill's bottom (y 442) sits just above the fountain's star top, y 448, and
 /// the pill still covers the head of a token standing on the Plaza end of a road.
 const _plazaCenter = Offset(960, 426);
+
+/// The Plaza name's center on the phone host's stage. Every road's tokens cross the middle of the board, so no spot
+/// near the fountain is out of reach of a token's head and ring: the pill sits on the free ground left of the
+/// board's bottom corner instead, its bottom (y 921 in the test font) just above the Bolts strip (y 930), clear of the
+/// bottom tile's diamond and of every road tile's token.
+const _plazaPhoneCenter = Offset(580, 890);
 
 /// The district names and their centers on the stage, one per corner. Cog Hill's center sits right of its lamp
 /// (x 960), so the lamp's pole and disc stand beside its pill rather than behind it.
@@ -120,8 +126,8 @@ typedef _CardSlot = ({Rect rect, double numberUnits});
 /// The name pills on the map, the Plaza's first, as they are drawn: on [phone] only the Plaza's.
 List<_Pill> _namePills(CityStage stage, {required bool phone, required double pixelRatio}) => [
   _Pill(
-    text: 'Centre Plaza',
-    center: _plazaCenter,
+    text: 'Center Plaza',
+    center: phone ? _plazaPhoneCenter : _plazaCenter,
     fontUnits: _fontUnits(stage, phone ? _plazaPhoneUnits : _plazaUnits, _minNamePx, pixelRatio),
     fill: CityPalette.paper,
   ),
@@ -141,8 +147,13 @@ List<Rect> cityNamePillRects(CityStage stage, {required bool phone, required dou
   for (final pill in _namePills(stage, phone: phone, pixelRatio: pixelRatio)) _pillRect(stage, pill),
 ];
 
+/// Where the Plaza name's pill is on the screen: the rectangle [paintCityNames] draws, for [phone] or not.
+Rect cityPlazaPillRect(CityStage stage, {required bool phone, required double pixelRatio}) =>
+    cityNamePillRects(stage, phone: phone, pixelRatio: pixelRatio).first;
+
 /// Draws the map's names: a district pill for each corner, in its color plus 30 percent white, and
-/// the "Centre Plaza" pill just above the fountain. On [phone] only the Plaza pill is drawn.
+/// the "Center Plaza" pill just above the fountain, or on [phone] clear of every token. On [phone] only the Plaza
+/// pill is drawn.
 ///
 /// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
 /// pixel ratio.
