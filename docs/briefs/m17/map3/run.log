@@ -273,3 +273,40 @@ METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=45 in=54 out=411
 METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=14 in=16 out=16840 cache=254078 min=1.4 wall=- result=0
 2026-11-29 09:20:42 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/map3/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 15 jobs, 14 min
+2026-11-29 09:21:19 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-29 09:21:19 start at 17bc0491 on m17
+2026-11-29 09:21:19 worker: claude
+2026-11-29 09:21:20 proc-sweep: ORPHAN 59740 flutter_tester 116530s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 09:21:20 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 09:21:25 phase: preflight
+2026-11-29 09:21:31 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 09:21:47 phase: worker (preflight took 22s)
+2026-11-29 09:21:47 skip g1 (already done)
+2026-11-29 09:21:48 skip t1 (already done)
+2026-11-29 09:21:48 skip c1 (already done)
+2026-11-29 09:22:03 phase: worker (worker took 16s)
+2026-11-29 09:22:04 skip p1 (already done)
+2026-11-29 09:22:04 skip p2 (already done)
+2026-11-29 09:22:05 skip b1 (already done)
+2026-11-29 09:22:20 phase: worker (worker took 17s)
+2026-11-29 09:22:20 skip s1 (already done)
+2026-11-29 09:22:21 skip g2 (already done)
+2026-11-29 09:22:36 phase: worker (worker took 16s)
+2026-11-29 09:22:37 skip f1 (already done)
+2026-11-29 09:22:37 skip f2 (already done)
+2026-11-29 09:22:37 skip o1 (already done)
+2026-11-29 09:22:53 phase: worker (worker took 17s)
+2026-11-29 09:22:53 skip m1 (already done)
+2026-11-29 09:22:54 skip g3 (already done)
+2026-11-29 09:22:54 skip l1 (already done)
+2026-11-29 09:23:09 phase: worker (worker took 16s)
+2026-11-29 09:23:10 skip r1 (already done)
+2026-11-29 09:23:25 phase: worker (worker took 16s)
+2026-11-29 09:23:26 start f3
+2026-11-29 09:26:11 f3 finished: result 0 (13 turns, 2 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 20/215642/16652/3688
+2026-11-29 09:26:12 phase: tests-first (worker took 166s)
+2026-11-29 09:26:13 phase: check (tests-first took 2s)
+2026-11-29 09:26:17 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 09:30:01 phase: apply (check took 228s)
+2026-11-29 09:30:03 committed f3: cd25d29a map3 f3: drop the dead gate vertical clamp, test HUD overlap
+2026-11-29 09:30:03 phase: review (apply took 2s)
