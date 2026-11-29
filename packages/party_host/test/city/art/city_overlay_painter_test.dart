@@ -253,8 +253,9 @@ void main() {
       test('phone:false shows the 4 district names and the Centre Plaza, phone:true only the Plaza', () {
         final scene = _sceneFor(_fourPlayers);
 
-        expect(_paragraphs(scene, look, phone: true), 1);
-        expect(_paragraphs(scene, look, phone: false), 1 + _districtNames);
+        final badges = scene.tokens.length; // each token paints a seat number badge, not a name
+        expect(_paragraphs(scene, look, phone: true), 1 + badges);
+        expect(_paragraphs(scene, look, phone: false), 1 + badges + _districtNames);
       });
 
       test('the Bolts strip adds its numbers to the names when Bolts are shown', () {

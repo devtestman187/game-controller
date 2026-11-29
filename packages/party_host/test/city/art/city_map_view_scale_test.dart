@@ -94,7 +94,8 @@ int _names(WidgetTester tester) {
   final canvas = _ParagraphCounter();
   final overlay = _overlay(tester);
   overlay.paint(canvas, overlay.layout.size);
-  return canvas.paragraphs;
+  // Every token paints its seat number on a badge, a paragraph that is not a name.
+  return canvas.paragraphs - overlay.scene.tokens.length;
 }
 
 /// A canvas that only counts the paragraphs it is asked to draw.

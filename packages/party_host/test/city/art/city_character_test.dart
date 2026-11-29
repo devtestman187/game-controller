@@ -123,6 +123,17 @@ void main() {
     expect(_colourGap(absent, expected), lessThan(colourTolerance));
   });
 
+  testWidgets('every seat 0 to 7 paints a number badge disc at the badge centre, where the shadow alone is faint', (
+    tester,
+  ) async {
+    final badgeCentre = headCentre + const Offset(headRadius, headRadius) * cityBadgeOffsetShare;
+    for (var seat = 0; seat < 8; seat++) {
+      final bytes = await _renderCharacter(tester, seat: seat);
+      final pixel = _pixelAt(bytes, badgeCentre.dx.round(), badgeCentre.dy.round());
+      expect(pixel.a, greaterThan(0.5), reason: 'seat $seat draws an opaque badge at (124, 147), not the 40% shadow');
+    }
+  });
+
   test('seats 6 and 7 repeat the colours of seats 0 and 1', () {
     expect(cityPlayerColour(6), cityPlayerColour(0));
     expect(cityPlayerColour(7), cityPlayerColour(1));

@@ -52,7 +52,7 @@ CityRing cityRingFor(int seat) {
 
 /// Paints the player's own character on the tile centre [foot]: a shadow, the seat's ring from seat 6, a
 /// toy head in the player's colour with three bands of shading and an ink outline, the seat's accessory,
-/// and from seat 6 a number badge. [headRadius] is in canvas units. An [absent] player's body is mixed toward
+/// and the seat's number badge. [headRadius] is in canvas units. An [absent] player's body is mixed toward
 /// the board colour.
 void paintCityCharacter(
   Canvas canvas, {
@@ -70,7 +70,7 @@ void paintCityCharacter(
   _paintHead(canvas, headCentre, headRadius, body, look);
   final accessory = ToyAccessory.values[seat % ToyAccessory.values.length];
   paintAccessory(canvas, accessory, headCentre, headRadius, body, look);
-  if (seat >= PlayerCharacter.lastSlot) _paintBadge(canvas, headCentre, headRadius, seat, look);
+  _paintBadge(canvas, headCentre, headRadius, seat, look);
 }
 
 void _paintShadow(Canvas canvas, Offset foot, double headRadius) {
@@ -130,8 +130,8 @@ void _paintHead(Canvas canvas, Offset centre, double headRadius, Color colour, T
   );
 }
 
-/// The seat number on a small paper disc at the head's bottom-right, so players 7 and 8 can be told apart
-/// by number as well as by the ring.
+/// The seat number (seat + 1) on a small paper disc at the head's bottom-right, on every seat, so each player
+/// can be read by number as well as by colour.
 void _paintBadge(Canvas canvas, Offset headCentre, double headRadius, int seat, ToyLook look) {
   final centre = headCentre + Offset(headRadius, headRadius) * cityBadgeOffsetShare;
   final radius = headRadius * cityBadgeRadiusShare;
