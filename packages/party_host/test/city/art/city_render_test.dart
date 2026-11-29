@@ -89,14 +89,26 @@ CitySnapshot _gateSnapshot(_GateShot shot) {
   return _snapshot(board, tokens);
 }
 
+/// The snapshot of [tokens] on [board]. Each road's built count is one past its highest token, so the token
+/// stands on the last built tile, as CityNight.build leaves it (the token on built - 1).
 CitySnapshot _snapshot(Board board, List<Token> tokens) => CitySnapshot(
   board: board,
   rules: CityRules.standard,
-  tilesBuilt: {for (final token in tokens) token.roadId: token.tilePosition},
+  tilesBuilt: _builtCountsOf(tokens),
   tokens: tokens,
   bolts: Bolts({for (final token in tokens) token.playerId: _boltsHeld}),
   hasRoadworks: false,
 );
+
+/// Each road's built count: one more than the highest tile a token on that road stands on.
+Map<String, int> _builtCountsOf(List<Token> tokens) {
+  final built = <String, int>{};
+  for (final token in tokens) {
+    final tilesOnRoad = token.tilePosition + 1;
+    if (tilesOnRoad > (built[token.roadId] ?? 0)) built[token.roadId] = tilesOnRoad;
+  }
+  return built;
+}
 
 /// Draws [snapshot] in the full view under the TV look on [frame] and returns the PNG of the screen.
 Future<Uint8List> _renderPng(WidgetTester tester, _Frame frame, CitySnapshot snapshot) async {
