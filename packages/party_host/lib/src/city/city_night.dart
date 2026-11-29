@@ -1,7 +1,6 @@
-/// One City Rush night as data: the rules it plays by, its board of one road per start,
-/// each player's token and Bolts, and the games played so far. The night's flow (screens, gate
-/// game, stops) is not here; this class holds the state and applies `rules.dart` to it.
-/// It imports only the City files, so it stays testable alone.
+/// One City Rush night as data: the rules it plays by, its board of one road per start, each player's
+/// token and Bolts, and the games played so far. The night's flow (screens, gate game, stops) is not
+/// here; this class holds the state and applies `rules.dart` to it, importing only the City files.
 library;
 
 import 'board.dart';
@@ -22,9 +21,8 @@ final class CityNight {
        _bolts = {for (final id in playerIds) id: 0},
        _built = {for (final id in playerIds) id: 0};
 
-  /// Starts a night for [playerIds], in slot order. Every player starts on their own start
-  /// road at tile 0 with no Bolts. Throws [ArgumentError] when there are no players, more
-  /// players than starts, or a player id listed twice.
+  /// Starts a night for [playerIds], in slot order, each on their own start road at tile 0 with no Bolts.
+  /// Throws [ArgumentError] when there are no players, more players than starts, or a duplicate id.
   factory CityNight.start({
     required List<String> playerIds,
     bool kids = false,
@@ -49,19 +47,16 @@ final class CityNight {
 
   /// The board: one road for each start, with no gate placed.
   final Board board;
-
   final List<String> _playerIds;
   final Map<String, Token> _tokens;
   final Map<String, int> _bolts;
 
   /// How many tiles each player has built on their road, from 0 to [CityRules.roadLength].
   final Map<String, int> _built;
-
   final ChampionDecider _decider;
 
   /// The player count the rules were priced for at the start; a late join does not change it.
   final int _startPlayers;
-
   int _gamesPlayed = 0;
   Map<String, int> _lastPlaces = const {};
 
@@ -87,8 +82,7 @@ final class CityNight {
   /// The tiles of [playerId]'s road still to build, the Plaza included: road length less [tilesBuilt].
   int tilesLeft(String playerId) => rules.roadLength - tilesBuilt(playerId);
 
-  /// Whether a gate stands on the next tile [playerId] would build: a closed gate on their road
-  /// at the index of the next unbuilt tile. While it is so, [build] throws.
+  /// Whether a closed gate stands on the next tile [playerId] would build; while it does, [build] throws.
   bool nextTileGated(String playerId) {
     final gate = board.gate;
     final token = _tokens[playerId];
@@ -96,11 +90,9 @@ final class CityNight {
     return gate.roadId == token.roadId && gate.tileIndex == tilesBuilt(playerId);
   }
 
-  /// Builds [count] tiles for [playerId], spending [count] times the tile cost and moving the token
-  /// onto the last built tile. A player who is absent, or not in the night, does not build; an
-  /// absent player is not charged. Throws [ArgumentError] when [count] is below 1 or above the
-  /// build cap, or more than [tilesLeft]; [StateError] when the player holds too few Bolts or the
-  /// next tile is gated. A throw changes nothing.
+  /// Builds [count] tiles for [playerId], spending [count] times the tile cost and moving the token onto the last
+  /// built tile; an absent player does not build or pay. Throws [ArgumentError] when [count] is below 1, above the
+  /// build cap or more than [tilesLeft]; [StateError] when Bolts are short or the next tile is gated; no change.
   void build(String playerId, int count) {
     final token = _tokens[playerId];
     if (token == null) {
@@ -131,9 +123,8 @@ final class CityNight {
     return roadworksOffered(place: place, lowestPlace: lowestPlace, rules: rules, nextTileGated: nextTileGated(id));
   }
 
-  /// Lays the next tile of [playerId]'s road for nothing, the road crew's build (M17 stop3b): [build] for one
-  /// tile with no Bolts spent. An absent player does not build. Throws [StateError] when the road is complete
-  /// or the next tile is gated; a throw changes nothing.
+  /// The road crew's free build (M17 stop3b): [build] one tile of [playerId]'s road with no Bolts. An absent player
+  /// does not build. Throws [StateError] when the road is complete or the next tile is gated.
   void crewBuild(String playerId) {
     final token = _tokens[playerId];
     if (token == null) {
@@ -168,10 +159,9 @@ final class CityNight {
     return _roadOfToken(token);
   }
 
-  /// Plays one game and returns each player's Bolts for it. A [teamDraw] pays everyone [teamDrawBolts] and
-  /// ignores [teamWinners]; else [teamWinners] (when given) earns the team Bolts, and [placing] the place Bolts.
-  /// Throws [StateError] when the games are played or [placing] leaves out a player; [ArgumentError] when a
-  /// [teamWinners] id is not in the night. A throw changes nothing.
+  /// Plays one game and returns each player's Bolts for it. A [teamDraw] pays everyone [teamDrawBolts] and ignores
+  /// [teamWinners]; else [teamWinners] (when given) earns the team Bolts, and [placing] the place Bolts. Throws
+  /// [StateError] when the games are played or [placing] omits a player; [ArgumentError] for a non-player winner.
   Map<String, int> applyRound(RoundPlacing placing, {Set<String>? teamWinners, bool teamDraw = false}) {
     if (_gamesPlayed >= rules.nightGames) {
       throw StateError('a night has ${rules.nightGames} games, and all of them are played');
@@ -223,14 +213,11 @@ final class CityNight {
     _bolts[playerId] = held - bolts;
   }
 
-  /// Moves [playerId]'s token to [tilePosition] on its own road. A player with no token, or
-  /// whose token is absent, does not move. Throws [RangeError] when [tilePosition] is not a
-  /// tile of the road.
+  /// Moves [playerId]'s token to [tilePosition] on its own road; a missing or absent token does not move.
+  /// Throws [RangeError] when [tilePosition] is not a tile of the road.
   void moveToken(String playerId, int tilePosition) {
     final token = _tokens[playerId];
-    if (token == null || token.absent) {
-      return;
-    }
+    if (token == null || token.absent) return;
     final lastIndex = _roadOfToken(token).length - 1;
     if (tilePosition < 0 || tilePosition > lastIndex) {
       throw RangeError.range(tilePosition, 0, lastIndex, 'tilePosition');
@@ -238,7 +225,7 @@ final class CityNight {
     _tokens[playerId] = Token(playerId: playerId, roadId: token.roadId, tilePosition: tilePosition);
   }
 
-  /// Sets [playerId]'s token away ([absent] true) or back; an absent token holds still. Throws [ArgumentError] for a non-player.
+  /// Sets [playerId]'s token away ([absent] true) or back; an away token holds still. Throws [ArgumentError] if none.
   void setAbsent(String playerId, bool absent) {
     final token = _tokens[playerId];
     if (token == null) {
@@ -255,10 +242,9 @@ final class CityNight {
   /// Whether [playerId] is away. False for a player with no token.
   bool isAbsent(String playerId) => _tokens[playerId]?.absent ?? false;
 
-  /// Adds [playerId] mid-night on the first start road no player owns, with no Bolts. The token
-  /// starts at the slowest present player's tile ([lateJoinTilePosition]), or at the slowest of all
-  /// tokens when nobody is present. Returns the road's id. Throws [StateError] when the id is
-  /// already in the night or every start road is owned.
+  /// Adds [playerId] mid-night on the first start road no player owns, with no Bolts. The token starts at the
+  /// slowest present player's tile ([lateJoinTilePosition]), or the slowest of all when nobody is present.
+  /// Returns the road's id. Throws [StateError] when the id is already in the night or every road is owned.
   String lateJoin(String playerId) {
     if (_tokens.containsKey(playerId)) {
       throw StateError('$playerId is already in the night');
@@ -309,19 +295,16 @@ final class CityNight {
     'gate': gateJson(board),
   };
 
-  /// The night [json] holds, as [toJson] wrote it, with [decider] naming its champions. Returns null
-  /// when any part of it is missing, of the wrong kind, or does not fit the board: a token off its
-  /// start road, Bolts for someone who is not a player, a start count outside 1 to the owners, or a
-  /// gate off the board.
+  /// The night [json] holds, as [toJson] wrote it, with [decider] naming its champions. Returns null when any
+  /// part is missing, of the wrong kind, or does not fit the board: a token off its start road, Bolts for a
+  /// non-player, a start count outside 1 to the owners, or a gate off the board.
   static CityNight? tryFromJson(Object? json, {ChampionDecider decider = const StubChampionDecider()}) {
     if (json is! Map<String, Object?>) return null;
     final gamesPlayed = json['gamesPlayed'];
     final kids = json['kids'];
     final startPlayers = json['startPlayers'];
     final owners = stringList(json['owners']);
-    if (gamesPlayed is! int || kids is! bool || startPlayers is! int || owners == null) {
-      return null;
-    }
+    if (gamesPlayed is! int || kids is! bool || startPlayers is! int || owners == null) return null;
     if (!json.containsKey('gate')) return null;
     if (owners.isEmpty || owners.length > CityRules.standard.corners.length * 2) return null;
     if (owners.toSet().length != owners.length) return null;
@@ -376,16 +359,14 @@ List<String> _allStarts(CityRules rules) => [
   for (final corner in rules.corners) '$corner${rules.laneSuffix}',
 ];
 
-/// The district for the start road [start]: [CityRules.roadLength] tiles, the last the Plaza, ids prefixed by
-/// [start]. A lane passes its corner as [laneOf].
+/// The district for [start]: [CityRules.roadLength] tiles under [start], the last the Plaza; [laneOf] is its corner.
 District _startRoad(String start, CityRules rules, {String? laneOf}) => District(
   id: start,
   laneOf: laneOf,
   road: [for (var index = 1; index < rules.roadLength; index++) Tile('$start/t$index'), Plaza('$start/plaza')],
 );
 
-/// The board of a night on [rules]: one road for each start, with no gate placed. The corner
-/// roads come first, then each lane beside its corner, in slot order.
+/// The board of a night on [rules]: one road per start, corners first, then each lane, with no gate placed.
 Board _boardOf(CityRules rules) => Board(
   districts: [
     for (final corner in rules.corners) _startRoad(corner, rules),

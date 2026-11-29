@@ -352,9 +352,19 @@ void main() {
           expect(r.right, lessThanOrEqualTo(body.right), reason: why);
           expect(r.overlaps(panel), isFalse, reason: '$why: no paint in the side column');
         }
-        for (final text in tester.widgetList<Text>(
-          find.descendant(of: find.byKey(const Key('stopRoadCrewBanner')), matching: find.byType(Text)),
-        )) {
+        final seatTexts = find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              switch (w.key) {
+                ValueKey<String>(value: final v) => v.startsWith('stopSeat-'),
+                _ => false,
+              },
+        );
+        final bannerTexts = find.descendant(
+          of: find.byKey(const Key('stopRoadCrewBanner')),
+          matching: find.byType(Text),
+        );
+        for (final text in [...tester.widgetList<Text>(bannerTexts), ...tester.widgetList<Text>(seatTexts)]) {
           expect((text.style?.fontSize ?? 0) * f.scale, greaterThanOrEqualTo(_minTextDp), reason: '$why ${text.data}');
         }
       }

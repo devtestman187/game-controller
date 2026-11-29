@@ -289,8 +289,10 @@ final class NightState {
   /// The players whose round to count as won: the result's winners, or — a
   /// board played alone has no winning side of its own, so its round has none
   /// — the side that played it, whose lines say `done` (M14 f1, r5 finding 3).
-  /// A race with no winner keeps the result's empty set: nobody's round.
-  static Set<String> _winnersOf(RoundResult result) => result.winners.isNotEmpty
+  /// A co-op round is a team result, so a time-up (no winners, lines `done`)
+  /// counts nobody (M17 stop3b f4). A race with no winner keeps the result's
+  /// empty set: nobody's round.
+  static Set<String> _winnersOf(RoundResult result) => result.winners.isNotEmpty || result.isTeam
       ? result.winners
       : {
           for (final MapEntry(:key, :value) in result.lines.entries)

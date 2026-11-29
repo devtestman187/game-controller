@@ -1,5 +1,6 @@
 import 'package:connection/connection.dart' show GamePlayer;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/game_kit.dart' show RoundLine, RoundOutcome, RoundResult;
 import 'package:party_host/party_host.dart';
 import 'package:puzzle_game/puzzle_game.dart' show Chaos;
 
@@ -86,5 +87,34 @@ void main() {
     final left = [nightPlayer('p1', 1), nightPlayer('p2', 2)];
     expect(night.championsAmong(left), {'p3'});
     expect(night.championsAmong(left), placeOne(night, left));
+  });
+
+  // M17 stop3b f4 (wave 3 review): a co-op round that times out has no winners
+  // and every line says `done`, so the board-alone fallback must not give it to
+  // the side; a solved co-op round has winners and counts for each of them.
+  test('a co-op round timed out gives nobody a round won, and a solved one gives each player one', () {
+    final players = [nightPlayer('p1', 1), nightPlayer('p2', 2)];
+    final start = NightState.start(length: NightLength.three, awards: threeAwards, players: players);
+    final timedOut = RoundResult(
+      game: 'puzzle',
+      isTeam: true,
+      points: {'p1': 0, 'p2': 0},
+      lines: {
+        'p1': const RoundLine(outcome: RoundOutcome.done, timeS: 90),
+        'p2': const RoundLine(outcome: RoundOutcome.done, timeS: 90),
+      },
+    );
+    expect(start.record(timedOut).roundsWon, <String, int>{}, reason: 'a time-up has no winning side');
+    final solved = RoundResult(
+      game: 'puzzle',
+      isTeam: true,
+      winners: {'p1', 'p2'},
+      points: {'p1': 2, 'p2': 2},
+      lines: {
+        'p1': const RoundLine(outcome: RoundOutcome.win, timeS: 40),
+        'p2': const RoundLine(outcome: RoundOutcome.win, timeS: 40),
+      },
+    );
+    expect(start.record(solved).roundsWon, {'p1': 1, 'p2': 1}, reason: 'the solved round is each player\'s round won');
   });
 }
