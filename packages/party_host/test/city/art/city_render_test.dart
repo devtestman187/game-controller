@@ -8,13 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
-import 'package:party_host/src/city/board.dart';
-import 'package:party_host/src/city/rules.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../../support/all_looks.dart';
 import '../../support/toy_fonts.dart';
 import 'city_art_support.dart';
+import 'city_render_fixture.dart';
 
 /// The environment variable that names the folder the PNGs go to, and the folder used without it.
 const _renderDirVariable = 'MAP3_RENDER_DIR';
@@ -31,30 +30,6 @@ const _frames = <_Frame>[
 ];
 
 const _playerCounts = [2, 4, 6, 8];
-const _gatePlayers = 4;
-
-/// How many different tiles the players' tokens spread over, so the roads show different built lengths.
-const _tileSpread = 4;
-
-/// The Bolts each player holds in the renders.
-const _boltsHeld = 3;
-
-/// One gate shot: the road and tile the gate stands on. Upper is a tile with gx + gy <= 12, lower one
-/// with gx + gy > 12, and edge an outer tile 0 of a corner road, close to the stage's bottom edge.
-typedef _GateShot = ({String name, String roadId, int tileIndex});
-
-const _gateShots = <_GateShot>[
-  (name: 'upper', roadId: 'cog-hill', tileIndex: 2),
-  (name: 'lower', roadId: 'pepper-park', tileIndex: 2),
-  (name: 'edge', roadId: 'pepper-park', tileIndex: 0),
-];
-
-/// The centre-line gate shot: the gate on tile 3 of Cog Hill (4,4), a token on its tile 1 (3,3) and one on
-/// tile 0 of its lane (4,2). Each token stands on the last built tile of its road (built - 1).
-const _centreGateRoadId = 'cog-hill';
-const _centreGateTile = 3;
-const _centreGateTokenTile = 1;
-const _centreGateLaneId = 'cog-hill-lane';
 
 final _boundaryKey = GlobalKey();
 
@@ -68,64 +43,6 @@ Directory? _renderDir() {
     // The folder is a convenience for the owner; without it the test still renders and checks.
     return null;
   }
-}
-
-/// A board of [players] districts, tokens spread over different tiles, with every road built to its token.
-CitySnapshot _snapshotFor(int players) {
-  final board = boardFor(players);
-  final tokens = [
-    for (var i = 0; i < players; i++)
-      Token(playerId: 'p$i', roadId: board.districts[i].id, tilePosition: 1 + i % _tileSpread),
-  ];
-  return _snapshot(board, tokens);
-}
-
-/// The 4-player board with the gate on [shot]: one token on the gate's tile and one on the tile before it.
-CitySnapshot _gateSnapshot(_GateShot shot) {
-  final board = boardFor(_gatePlayers)
-    ..placeGate(Gate(roadId: shot.roadId, tileIndex: shot.tileIndex, kind: GateKind.brokenBridge));
-  final others = [
-    for (final district in board.districts)
-      if (district.id != shot.roadId) district.id,
-  ];
-  final tokens = [
-    Token(playerId: 'p0', roadId: shot.roadId, tilePosition: shot.tileIndex),
-    for (var i = 0; i < others.length; i++) Token(playerId: 'p${i + 1}', roadId: others[i], tilePosition: 1),
-    if (shot.tileIndex > 0) Token(playerId: 'p$_gatePlayers', roadId: shot.roadId, tilePosition: shot.tileIndex - 1),
-  ];
-  return _snapshot(board, tokens);
-}
-
-/// The 4-player board with the gate on the centre line (4,4) and tokens on (3,3) and on the lane tile (4,2).
-CitySnapshot _centreGateSnapshot() {
-  final board = boardFor(_gatePlayers)
-    ..placeGate(const Gate(roadId: _centreGateRoadId, tileIndex: _centreGateTile, kind: GateKind.brokenBridge));
-  final tokens = [
-    const Token(playerId: 'p0', roadId: _centreGateRoadId, tilePosition: _centreGateTokenTile),
-    const Token(playerId: 'p1', roadId: _centreGateLaneId, tilePosition: 0),
-  ];
-  return _snapshot(board, tokens);
-}
-
-/// The snapshot of [tokens] on [board]. Each road's built count is one past its highest token, so the token
-/// stands on the last built tile, as CityNight.build leaves it (the token on built - 1).
-CitySnapshot _snapshot(Board board, List<Token> tokens) => CitySnapshot(
-  board: board,
-  rules: CityRules.standard,
-  tilesBuilt: _builtCountsOf(tokens),
-  tokens: tokens,
-  bolts: Bolts({for (final token in tokens) token.playerId: _boltsHeld}),
-  hasRoadworks: false,
-);
-
-/// Each road's built count: one more than the highest tile a token on that road stands on.
-Map<String, int> _builtCountsOf(List<Token> tokens) {
-  final built = <String, int>{};
-  for (final token in tokens) {
-    final tilesOnRoad = token.tilePosition + 1;
-    if (tilesOnRoad > (built[token.roadId] ?? 0)) built[token.roadId] = tilesOnRoad;
-  }
-  return built;
 }
 
 /// Draws [snapshot] in the full view under the TV look on [frame] and returns the PNG of the screen.
@@ -205,7 +122,7 @@ void main() {
     group('the map renders on the ${frame.name} frame', () {
       testWidgets('2, 4, 6 and 8 players decode to a PNG that is not blank', (tester) async {
         for (final players in _playerCounts) {
-          final png = await _renderPng(tester, frame, _snapshotFor(players));
+          final png = await _renderPng(tester, frame, snapshotFor(players));
           await _writeAndCheck(tester, directory, '${frame.name}-${players}p.png', png);
         }
       });
@@ -213,8 +130,8 @@ void main() {
       testWidgets('the gate shots with a pill and a token on the gate tile decode to a PNG that is not blank', (
         tester,
       ) async {
-        for (final shot in _gateShots) {
-          final png = await _renderPng(tester, frame, _gateSnapshot(shot));
+        for (final shot in gateShots) {
+          final png = await _renderPng(tester, frame, gateSnapshot(shot));
           await _writeAndCheck(tester, directory, 'gate-${shot.name}-${frame.name}.png', png);
         }
       });
@@ -222,7 +139,7 @@ void main() {
       testWidgets('the centre-line gate at (4,4) with tokens on (3,3) and the lane tile (4,2) decodes to a PNG', (
         tester,
       ) async {
-        final png = await _renderPng(tester, frame, _centreGateSnapshot());
+        final png = await _renderPng(tester, frame, centreGateSnapshot());
         await _writeAndCheck(tester, directory, 'gate-centre-${frame.name}.png', png);
       });
     });
