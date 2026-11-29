@@ -1,0 +1,15 @@
+job: gate3a co — a co-op puzzle round (format team) says "Board solved!" or "Time's up!" on the results card and in the host log
+stop: no change to payouts (co-op pays 3 each when solved, 1 each on time-up, the last game doubles; city_night_provider.dart stays as is); the stored RoundResult.draw value stays unchanged (stats read it: session_recorder.dart:175, metrics/report_rounds.dart:194, view_result.dart:13); no change to the Bumper arena screens (arena_results.dart, game_screen.dart: they never see a team round, only puzzle_game sets isTeam); no phone text change.
+read: docs/briefs/templates/COMMON.md · packages/party_host/lib/src/ui/puzzle_screen_widgets.dart:1-30 (_resultsHead, _endTime) · packages/party_host/lib/src/ui/puzzle_screen.dart:225-232 (the log line uses _resultsHead) · packages/party_host/lib/src/text/host_text.dart:126-133 · packages/puzzle_game/lib/src/match.dart:25-40,285-330 (MatchFormat, coOpWon, RoundResult) · packages/party_host/test/puzzle_results_test.dart:60-110,220-262 · packages/party_host/test/round_log_test.dart · owner decision (Nov 28): "a co-op puzzle round (format team, everyone on one board) shows 'Board solved!' or 'Time's up' on the results screen. The log line says solved or timed out, not draw. The test asserts no crowns on a timeout."
+changes: HostText.boardSolved (new, 'Board solved!') · _resultsHead for MatchFormat.team · the host log line for a co-op round
+model: haiku
+turns: 50
+expected-min: 30
+tests-first: exempt new strings; the new tests are written and run first
+do:
+1 Tests first: extend puzzle_results_test.dart (or NEW packages/party_host/test/puzzle_coop_results_test.dart, copy its rig) and round_log_test.dart. A MatchFormat.team round with every piece locked shows HostText.boardSolved in the results headline (the headline key the existing tests use) and the host log has 'Round ended: Board solved!' plus the time suffix; a team round that runs out of time shows HostText.timeUp (existing "Time's up!") and the log says that, never 'Draw!' and never 'Done!'; on the timed-out card no crown widget is shown (find.byType(NightCrown) and any key starting arenaCrown find nothing); a solo round still says 'Done!'. Run them first.
+2 host_text.dart: add `static const boardSolved = 'Board solved!';`. puzzle_screen_widgets.dart _resultsHead: when result.format == MatchFormat.team use boardSolved (colour good) when the one side finished, else timeUp (colour caution); solo stays done. Nothing else changes; the log line already uses _resultsHead.
+3 Run dart analyze on the changed files and fix every info, warning and error. Then write the report.
+allow: packages/party_host/lib/src/ui/puzzle_screen_widgets.dart · packages/party_host/lib/src/text/host_text.dart · packages/party_host/test/puzzle_results_test.dart · packages/party_host/test/puzzle_coop_results_test.dart · packages/party_host/test/round_log_test.dart · packages/party_host/test/host_text_test.dart
+check: format analyze
+report: docs/briefs/m17/gate3a/co-report.md

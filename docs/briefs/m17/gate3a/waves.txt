@@ -1,0 +1,8 @@
+# gate3a: one job per wave (all touch the stop, the night or its save): gate helpers, stop wiring, panel acceptance, 6-card cap, co-op headline, Roadworks save, whole-night systest
+g3p1
+g3p2
+g3p3
+g3t
+co
+rw
+p6
