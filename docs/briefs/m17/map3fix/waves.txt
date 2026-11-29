@@ -1,0 +1,4 @@
+# map3fix waves
+f1 f4
+f2 f3
+f5 f6
