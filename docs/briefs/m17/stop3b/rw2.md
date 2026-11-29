@@ -11,6 +11,6 @@ do:
 1 Tests first (extend stop_view_test.dart): in every look and each of the three frames: a reveal with one roadCrew entry shows the banner (key stopRoadCrewBanner, text ShopText.roadCrewBanner(name)) and that seat's row reads ShopText.roadworks (with the by-default suffix rules unchanged); two roadCrew entries show one banner line per name or one joined line, no overflow; no roadCrew entry, or no reveal yet, shows no banner; the banner and the seat list both stay inside the body width (no paint in the Thumby side column) and every text is at least 12 real dp. Run them first.
 2 city_stop_view.dart (split into city_stop_seats.dart if it would pass 380 lines): add the banner under the timer once the reveal is shown, and the `_status` case for StopReveal(roadCrew: true) before the builds case. Take the names from the seats list.
 3 Run dart analyze on the changed files and fix every info, warning and error. Then write the report.
-allow: packages/party_host/lib/src/ui/city_stop_view.dart · packages/party_host/lib/src/ui/city_stop_seats.dart · packages/party_host/lib/src/ui/city_stop_panel.dart · packages/party_host/test/city/stop_view_test.dart
+allow: packages/party_host/lib/src/ui/city_stop_view.dart · packages/party_host/lib/src/ui/city_stop_seats.dart · packages/party_host/lib/src/ui/city_stop_panel.dart · packages/party_host/test/city/stop_view_test.dart · packages/party_host/test/city/city_stop_local_shop_test.dart · packages/party_host/test/city/city_stop_mount_test.dart
 check: format analyze
 report: docs/briefs/m17/stop3b/rw2-report.md

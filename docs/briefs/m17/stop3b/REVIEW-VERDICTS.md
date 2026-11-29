@@ -18,3 +18,4 @@ Wave 2 (t1b, w2g2, rw0), wave2-review-report.md:
 - could: city_night.dart is 378 lines (limit 400) - minor - docs/code-health.md (split before next City Rush change)
 - Decision confirmed: solo drawn round ranks by points and pays solo Bolts (owner Q1); dropped city-level "no draw" test covered by provider test; lock button tappable with nothing picked left for w2g3 wiring; panel body height 420 to be confirmed by w2g3 mount test.
 - HOLD (main, Nov 28): co-op payout for format team stays isTeam: format.split (match.dart:324); open owner question in REPORT.
+- Owner Q3 A (via main, Nov 28): co-op puzzle (format team) pays like a team win/loss (3 solved, 1 time-up, doubled last game) - job f3 (wave 4). HOLD lifted.
