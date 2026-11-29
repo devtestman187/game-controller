@@ -77,7 +77,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Widget? _localPanel(StopController controller, Map<String, GamePlayer> players) {
     final round = controller.round;
     if (round == null || round.isClosed) return null;
-    final id = round.players.where((p) => round.localPlayers.contains(p) && players[p]?.local == true).firstOrNull;
+    final id = round.players.where((p) => round.localPlayers.contains(p) && _isOnHostScreen(players[p])).firstOrNull;
     if (id == null) return null;
     if (!identical(_pickRound, round)) {
       _pickRound = round;
@@ -98,6 +98,9 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       onChange: () => _store(round, id, pickId: _pickId, count: _pickCount, locked: false),
     );
   }
+
+  /// A TV host's keyboard player and the host phone's own player both sit at the host screen, so both get the shop.
+  static bool _isOnHostScreen(GamePlayer? p) => p != null && (p.local || p.ownPlayer);
 
   void _store(ChoiceRound round, String id, {required String? pickId, required int count, required bool locked}) {
     if (round.isClosed) return;

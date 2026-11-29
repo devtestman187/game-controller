@@ -46,7 +46,7 @@ StopRounds? _stopRoundsOf(Ref ref) {
   };
   final localIds = {
     for (final p in players)
-      if (p.local && !p.simulated) p.id,
+      if ((p.local || p.ownPlayer) && !p.simulated) p.id,
   };
   if (host is! ServerGameHost || realIds.isEmpty) return null;
   final names = {for (final p in players) p.id: NightText.playerName(p.nickname, p.number)};
