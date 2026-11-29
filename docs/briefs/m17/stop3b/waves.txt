@@ -2,4 +2,4 @@
 t1a w2h w2g1
 t1b w2g2 rw0
 rw1 w2g3 f1
-rw2
+rw2 f2

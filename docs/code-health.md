@@ -460,3 +460,8 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - stop3a wave 4 (minor): StopController.secondsLeft should derive the pause from round.isPaused, and cancel() before start() should be terminal; stop_controller_test: name 12000/1000, use pumpEventQueue, grace/close/all-absent tests were never shown to fail on old behaviour; stop_view_test: precondition should assert the last row's top is beyond the viewport bottom, rename the 12 dp case to say font size.
 - stop3a end (minor): stopHook type still takes (round, lastRound) and the provider ignores lastRound: change the type to (int round) in night_flow_controller.dart when next edited; city_stop_mount_test: no test ends the night during the reveal hold, the save assertion cannot fail (count commits through a fake), the footer test runs at one look (use all_looks.dart); CityStopNotifier.run is 41 lines; _settle uses delayed(zero); OldPhoneChoices starts before round.start (check on an old phone).
 - stop3b wave 1 (minor): puzzle_screen.dart comments reflowed to stay at the 380-line gate, split the file next time it is edited; choice_round_local_test uses real 600 ms delays (use fake time); t1a tests were added to existing test files so the runner tests-first proof did not cover them
+
+## stop3b wave 2 minors (Nov 28)
+- city_night.dart:152 doc: teamWinners ArgumentError does not apply under teamDraw; city_night.dart is 378 lines, split before the next City Rush change.
+- stop_controller.dart:42 and stop_cards.dart stopRoadworksId docs say listsChoices decides offers in present tense; reword once rw1 wires it.
+- local_shop_panel_test.dart _pump has 7 parameters; stop_controller_test.dart:352 noRound has unused parameters.
