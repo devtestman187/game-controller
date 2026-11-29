@@ -14,13 +14,10 @@ import 'package:flutter/rendering.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../board.dart';
+import 'city_grid.dart';
 import 'city_layout.dart';
-
-/// How wide a district's backing strip is, in tiles: wide enough to show a rim around the road.
-const cityDistrictWidthTiles = 1.5;
-
-/// How wide a road's lane is, in tiles: narrower than a tile, so it reads as a path between them.
-const cityLaneWidthTiles = 0.4;
+import 'city_props.dart';
+import 'city_tiles.dart';
 
 /// How deep a tile's side face is, as a share of the tile: what makes the flat map read as 2.5D.
 const cityTileDepthShare = 0.12;
@@ -28,8 +25,19 @@ const cityTileDepthShare = 0.12;
 /// How round a tile's corners are, as a share of the tile.
 const cityTileRadiusShare = 0.2;
 
-/// How much bigger the Centre Plaza is than a road tile, so it stands out as where every road ends.
-const cityPlazaScale = 1.25;
+/// How far the backdrop's glow reaches, as a share of the stage's half diagonal: it fades out there, as a
+/// CSS radial gradient does at 62% of its farthest corner.
+const _glowRadiusShare = 0.62;
+
+/// How deep the board's slab is in design units: the 8.4 units that make the flat board read as a slab.
+const _boardDepthUnits = 8.4;
+
+/// The ink outline of the board's slab, in design units.
+const _boardOutlineUnits = 1.4;
+
+/// How much darker the board's left and right faces are than its top, as a share toward black.
+const _leftFaceDarkenShare = 0.30;
+const _rightFaceDarkenShare = 0.46;
 
 /// The longest side the cached map image may have, in physical px. An RGBA image of 4096x2304 is about
 /// 38 MB, which bounds the memory a 4K TV or a DPR-3 tablet can ask for; 1920x1080 at ratio 1 (1920) or 2 (3840) stays
@@ -92,60 +100,82 @@ final class CityPainter extends CustomPainter {
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
-    final style = ToyShapeStyle(ink: look.colors.ink, outlineWidth: look.sizes.outlineWidth);
-    for (final district in board.districts) {
-      _paintDistrict(canvas, district, style);
+    final stage = CityStage.fit(layout.size);
+    _paintBackdrop(canvas, stage);
+    _paintBoard(canvas, stage);
+    final districts = cityDistrictBlocks.entries.toList()
+      ..sort((a, b) => (a.value.gx + a.value.gy).compareTo(b.value.gx + b.value.gy));
+    for (final district in districts) {
+      paintCityDistrict(canvas, stage, district.key, look);
     }
-    for (final district in board.districts) {
-      _paintRoad(canvas, district, style);
+    for (final cell in cityTreeCells()) {
+      paintCityTree(canvas, stage, cell, look);
     }
-    final side = layout.tileSize * cityPlazaScale;
-    _paintTile(
-      canvas,
-      Rect.fromCenter(center: layout.plazaCenter, width: side, height: side),
-      look.colors.caution,
-      style,
-    );
+    paintCityPlaza(canvas, stage, look);
   }
 
-  void _paintDistrict(Canvas canvas, District district, ToyShapeStyle style) {
-    final path = Path()
-      ..moveTo(layout.tileCenter(district.id, 0).dx, layout.tileCenter(district.id, 0).dy)
-      ..lineTo(layout.plazaCenter.dx, layout.plazaCenter.dy);
-    final backing = Paint()
+  /// Fills the whole [canvas] with the backdrop, then the glow over the stage only, so the spare bands stay
+  /// backdrop: a radial gradient from the glow at the stage's centre to the backdrop at [_glowRadiusShare].
+  void _paintBackdrop(Canvas canvas, CityStage stage) {
+    canvas.drawRect(Offset.zero & layout.size, Paint()..color = CityPalette.backdrop);
+    final rect = stage.rect;
+    final halfDiagonal = math.sqrt(rect.width * rect.width + rect.height * rect.height) / 2;
+    final radius = halfDiagonal * _glowRadiusShare;
+    final glow = ui.Gradient.radial(rect.center, radius, [CityPalette.backdropGlow, CityPalette.backdrop]);
+    canvas.drawRect(rect, Paint()..shader = glow);
+  }
+
+  /// Draws the board's slab: the two side faces hanging from its bottom edges, then the top as a checker of
+  /// board and tray tiles by the parity of gx + gy, outlined in ink.
+  void _paintBoard(Canvas canvas, CityStage stage) {
+    final depthTiles = _boardDepthUnits / cityTileUnits;
+    final upper = _boardCorners(stage, 0);
+    final lower = _boardCorners(stage, depthTiles);
+    final ink = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = layout.tileSize * cityDistrictWidthTiles + style.outlineWidth * 2
-      ..color = style.ink;
-    canvas.drawPath(path, backing);
-    canvas.drawPath(
-      path,
-      backing
-        ..strokeWidth = layout.tileSize * cityDistrictWidthTiles
-        ..color = look.colors.board,
+      ..strokeWidth = _boardOutlineUnits * stage.unit
+      ..strokeJoin = StrokeJoin.round
+      ..color = look.colors.ink;
+    _fillOutlined(
+      canvas,
+      Path()..addPolygon([upper[3], upper[2], lower[2], lower[3]], true),
+      cityDarken(CityPalette.board, _leftFaceDarkenShare),
+      ink,
     );
-    canvas.drawPath(
-      path,
-      backing
-        ..strokeWidth = layout.tileSize * cityLaneWidthTiles
-        ..color = look.colors.tray,
+    _fillOutlined(
+      canvas,
+      Path()..addPolygon([upper[2], upper[1], lower[1], lower[2]], true),
+      cityDarken(CityPalette.board, _rightFaceDarkenShare),
+      ink,
     );
-  }
-
-  void _paintRoad(Canvas canvas, District district, ToyShapeStyle style) {
-    final isCorner = district.laneOf == null;
-    for (var i = 0; i < district.road.length - 1; i++) {
-      final colour = i == 0 ? (isCorner ? look.colors.good : look.colors.focus) : look.colors.paper;
-      _paintTile(canvas, layout.tileRect(district.id, i), colour, style);
+    final boardTiles = Path();
+    final trayTiles = Path();
+    for (var gx = 0; gx < cityGridSide; gx++) {
+      for (var gy = 0; gy < cityGridSide; gy++) {
+        final tiles = (gx + gy).isEven ? boardTiles : trayTiles;
+        tiles.addPolygon(stage.diamond((gx: gx, gy: gy)), true);
+      }
     }
+    canvas.drawPath(boardTiles, Paint()..color = CityPalette.board);
+    canvas.drawPath(trayTiles, Paint()..color = CityPalette.tray);
+    canvas.drawPath(Path()..addPolygon(upper, true), ink);
   }
 
-  void _paintTile(Canvas canvas, Rect top, Color colour, ToyShapeStyle style) {
-    final radius = Radius.circular(top.width * cityTileRadiusShare);
-    final depth = Offset(0, top.width * cityTileDepthShare);
-    final side = RRect.fromRectAndRadius(top.shift(depth), radius);
-    canvas.drawRRect(side, Paint()..color = toyShadeOf(colour));
-    toyShape(canvas, Path()..addRRect(RRect.fromRectAndRadius(top, radius)), colour, style, shade: look.shade);
+  /// The board's four corners [heightTiles] up, from the top corner clockwise: top, right, bottom, left.
+  List<Offset> _boardCorners(CityStage stage, double heightTiles) {
+    final last = cityGridSide.toDouble();
+    return [
+      stage.project(0, 0, heightTiles),
+      stage.project(last, 0, heightTiles),
+      stage.project(last, last, heightTiles),
+      stage.project(0, last, heightTiles),
+    ];
+  }
+
+  /// Fills [path] with [colour] and then outlines it with [outline].
+  void _fillOutlined(Canvas canvas, Path path, Color colour, Paint outline) {
+    canvas.drawPath(path, Paint()..color = colour);
+    canvas.drawPath(path, outline);
   }
 
   @override

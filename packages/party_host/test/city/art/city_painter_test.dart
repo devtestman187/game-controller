@@ -1,17 +1,37 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
+import 'package:party_host/src/city/art/city_props.dart';
+import 'package:party_host/src/city/art/city_tiles.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../../support/all_looks.dart';
+import '../../support/pixels.dart';
 
 const _tvSize = Size(1920, 1080);
+const _boardSize = Size(960, 540);
+
+/// How far a probed colour may differ from the palette colour per channel: the fills are flat, so the
+/// margin only absorbs the engine's rounding of the colour blend.
+const _colourTolerance = 2;
+
+/// The share the Cog Hill back house's roof is lightened toward white, as the painter lightens its roofs.
+const _roofLightenShare = 0.45;
+
+/// The Cog Hill back house is 0.5 tile widths tall at 0.6 scale, so its roof sits 0.3 tiles up.
+const _backHouseHeightTiles = 0.3;
+
+/// How far below the Plaza fountain's centre the pool is probed, in design units: below the pillar, which
+/// stands on the centre, and inside the pool's 33-unit height.
+const _poolProbeUnits = 10.0;
 const _phonePortrait = Size(360, 640);
 const _phoneLandscape = Size(640, 360);
 const _otherRoadLength = 4;
@@ -285,4 +305,61 @@ void main() {
       });
     }
   });
+
+  group('CityPainter static board', () {
+    testWidgets('the stage corner is the backdrop', (tester) async {
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      expect(pixels.at(4, 4), argb(CityPalette.backdrop));
+    });
+
+    testWidgets('a board cell centre is a checker colour, not the backdrop', (tester) async {
+      const cell = (gx: 6, gy: 0);
+      expect(cityTreeCells(), isNot(contains(cell)), reason: 'a tree on the probe would hide the tile');
+      final centre = CityStage.fit(_boardSize).centreOf(cell);
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      final probe = pixels.at(centre.dx.round(), centre.dy.round());
+      final nearBoard = colourGap(probe, argb(CityPalette.board)) <= _colourTolerance;
+      final nearTray = colourGap(probe, argb(CityPalette.tray)) <= _colourTolerance;
+      expect(nearBoard || nearTray, isTrue, reason: 'probe was ${probe.toRadixString(16)}');
+    });
+
+    testWidgets('the Cog Hill back house roof is its district colour lightened', (tester) async {
+      final stage = CityStage.fit(_boardSize);
+      // Off the roof centre: the district's lamp pole stands on the board's top corner and crosses the centre.
+      final roof = stage.project(0.75, 0.25, _backHouseHeightTiles);
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      final roofColour = cityLighten(CityPalette.districtColour('cog-hill'), _roofLightenShare);
+      final probe = pixels.at(roof.dx.round(), roof.dy.round());
+      expect(
+        colourGap(probe, argb(roofColour)),
+        lessThanOrEqualTo(_colourTolerance),
+        reason: 'probe was ${probe.toRadixString(16)} at $roof',
+      );
+    });
+
+    testWidgets('the Plaza fountain pool is sky blue, not the board', (tester) async {
+      final stage = CityStage.fit(_boardSize);
+      final pool = stage.centreOf(cityPlazaFountainCell) + Offset(0, _poolProbeUnits * stage.unit);
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      expect(pixels.at(pool.dx.round(), pool.dy.round()), argb(CityPalette.sky));
+    });
+
+    testWidgets('below the board bottom vertex, outside the diamond, is the backdrop', (tester) async {
+      // Below 0.84 of the height (454 px at 540) and outside the glow, which ends 341 px from the centre.
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      expect(pixels.at(100, 500), argb(CityPalette.backdrop));
+      expect(pixels.at(860, 500), argb(CityPalette.backdrop));
+    });
+  });
+}
+
+/// The static layer of [painter] drawn once onto an image of [size], read back as pixels.
+Future<Pixels> _staticPixels(WidgetTester tester, CityPainter painter, Size size) async {
+  final recorder = ui.PictureRecorder();
+  painter.paintStatic(ui.Canvas(recorder));
+  final picture = recorder.endRecording();
+  final image = (await tester.runAsync(() => picture.toImage(size.width.round(), size.height.round())))!;
+  final data = (await tester.runAsync(() => image.toByteData()))!;
+  picture.dispose();
+  return Pixels(data.buffer.asUint8List(), image.width);
 }
