@@ -26,3 +26,4 @@
 - calls: driver this session ~50, waiters 2 (thumb-wait x2).
 - 08:44 w5 briefs m1 g3 l1 written (g3 Sonnet: vertical clamp from coordinator, wave-6 gate shots: upper+lower gate each with token and phone pill, one near stage edge; list in REPORT); starting runner
 - 09:00 w5: m1 2cfcaf7d g3 36ce1aae done; l1 result 4 (stray txt files, class gate) applied by apply-job 25324a1a; restart for r1 (w6)
+- 09:46 closed: check passed, REPORT written
