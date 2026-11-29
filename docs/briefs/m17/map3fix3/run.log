@@ -211,3 +211,4 @@ RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-29 16:25:20 finding: head1's report has no Summary block in its first 40 lines
 2026-11-29 16:25:21 committed head1: 5fd9df14 head1: un-skip gate head test, extend it, add tile-0 gate renders
 2026-11-29 16:25:22 phase: review (apply took 2s)
+2026-11-29 16:27:39 reviewed wave6: 5 finding(s)
