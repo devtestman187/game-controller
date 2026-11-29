@@ -18,10 +18,10 @@ const _renderRatio = 2.0;
 const _roadId = 'cog-hill';
 const _tileIndex = 2;
 
-/// How far around the tile's centre the closed and open bridges are compared, in physical pixels.
+/// How far around the tile's center the closed and open bridges are compared, in physical pixels.
 const _probeHalfPx = 20;
 
-/// The token head a player stands on a tile: its centre raised 27 units above the tile centre, its radius
+/// The token head a player stands on a tile: its center raised 27 units above the tile center, its radius
 /// 30 and its ring 37 units: the sign's points must stay further than the ring from the head's center.
 const _tokenRaiseUnits = 27.0;
 const _tokenRingUnits = 37.0;
@@ -54,6 +54,27 @@ const _standardUnits = 30.0;
 
 /// How far above the pill's bottom edge the no-tail probe looks, in stage units: past the sticker shadow.
 const _tailProbeUnits = 12.0;
+
+/// The sign probes in stage units: inside the red triangle (left of and above the pole's top, clear of the "!"),
+/// and the "!" bar's center above the pole's top (glyph lift 9 plus the bar's lift of 0.2 of the 11 radius).
+const _signProbeSideUnits = 9.0;
+const _signProbeLiftUnits = 3.0;
+const _barCenterLiftUnits = 9.0 + 0.2 * 11.0;
+
+/// The hanging plank, mirroring city_gate_art.dart: the plank it hangs from, the planks across the span, the
+/// gap, the plank's u range, and its free end's drop and reach shares.
+const _hangPlank = 1;
+const _planks = 6;
+const _plankGap = 0.06;
+const _plankU0 = 0.2;
+const _plankU1 = 0.8;
+const _hangDrop = 0.4;
+const _hangReach = 0.8;
+
+/// How far inside the free end's bottom edge the plank probe sits, and the least the free end may drop,
+/// in stage units.
+const _plankProbeInsetUnits = 4.0;
+const _minDropUnits = 6.0;
 
 /// One screen the gate marker must clear: its size, its pixel ratio and whether it is the phone host.
 typedef _Frame = ({ui.Size size, double ratio, bool phone});
@@ -107,17 +128,17 @@ void main() {
       tester,
       (canvas) => paintCityGate(canvas, _stage, _look, roadId: _roadId, tileIndex: _tileIndex, open: true),
     );
-    final centre = _stage.centreOf(cell) * _renderRatio;
+    final center = _stage.centreOf(cell) * _renderRatio;
     var differing = 0;
-    for (var y = centre.dy.round() - _probeHalfPx; y <= centre.dy.round() + _probeHalfPx; y++) {
-      for (var x = centre.dx.round() - _probeHalfPx; x <= centre.dx.round() + _probeHalfPx; x++) {
+    for (var y = center.dy.round() - _probeHalfPx; y <= center.dy.round() + _probeHalfPx; y++) {
+      for (var x = center.dx.round() - _probeHalfPx; x <= center.dx.round() + _probeHalfPx; x++) {
         if (closed.at(x, y) != open.at(x, y)) differing++;
       }
     }
     expect(differing, greaterThan(0));
   });
 
-  testWidgets('the gate marker paints at the centre of its pill, closed and open', (tester) async {
+  testWidgets('the gate marker paints at the center of its pill, closed and open', (tester) async {
     for (final open in [false, true]) {
       final rect = cityGateMarkerRect(
         _stage,
@@ -140,8 +161,8 @@ void main() {
           pixelRatio: _renderRatio,
         ),
       );
-      final centre = rect.center * _renderRatio;
-      expect(pixels.at(centre.dx.round(), centre.dy.round()), isNot(argb(CityPalette.backdrop)));
+      final center = rect.center * _renderRatio;
+      expect(pixels.at(center.dx.round(), center.dy.round()), isNot(argb(CityPalette.backdrop)));
     }
   });
 
@@ -171,12 +192,12 @@ void main() {
       final tile = _stage.centreOf(cityRoadCells[_roadId]![_tileIndex]) * _renderRatio;
       final belowPill = ui.Offset(rect.center.dx, rect.bottom + _tailProbeUnits * _stage.unit) * _renderRatio;
       final backdrop = argb(CityPalette.backdrop);
-      expect(pixels.at(tile.dx.round(), tile.dy.round()), backdrop, reason: 'open $open: tile centre');
+      expect(pixels.at(tile.dx.round(), tile.dy.round()), backdrop, reason: 'open $open: tile center');
       expect(pixels.at(belowPill.dx.round(), belowPill.dy.round()), backdrop, reason: 'open $open: below the pill');
     }
   });
 
-  testWidgets('the pill rect is the tile centre plus the table anchor, and its size is cityGatePillSize', (
+  testWidgets('the pill rect is the tile center plus the table anchor, and its size is cityGatePillSize', (
     tester,
   ) async {
     for (final frame in _frames) {
@@ -358,6 +379,33 @@ void main() {
       throwsRangeError,
     );
     expect(() => cityGateSignPoints(_stage, roadId: _roadId, tileIndex: -1), throwsRangeError);
+  });
+
+  testWidgets('the closed gate paints a red sign triangle, a paper "!" bar and a hanging woodDark plank', (
+    tester,
+  ) async {
+    final pixels = await _render(
+      tester,
+      (canvas) => paintCityGate(canvas, _stage, _look, roadId: _roadId, tileIndex: _tileIndex, open: false),
+    );
+    final unit = _stage.unit;
+    final points = cityGateSignPoints(_stage, roadId: _roadId, tileIndex: _tileIndex);
+    final top = (points[2] + points[3]) / 2;
+    final sign = top - const ui.Offset(_signProbeSideUnits, _signProbeLiftUnits) * unit;
+    final bar = top - const ui.Offset(0, _barCenterLiftUnits) * unit;
+    final diamond = _stage.diamond(cityRoadCells[_roadId]![_tileIndex]);
+    final edgeU = diamond[1] - diamond[0];
+    final edgeV = diamond[3] - diamond[0];
+    final (v0, v1) = (_hangPlank / _planks + _plankGap, (_hangPlank + 1) / _planks - _plankGap);
+    final freeMiddle = diamond[0] + edgeU * 0.5 + edgeV * v1 + edgeV * ((v1 - v0) * _hangReach);
+    final drop = edgeU.distance * (_plankU1 - _plankU0) * _hangDrop;
+    final plank = freeMiddle + ui.Offset(0, drop - _plankProbeInsetUnits * unit);
+
+    int pixelAt(ui.Offset p) => pixels.at((p.dx * _renderRatio).round(), (p.dy * _renderRatio).round());
+    expect(colourGap(pixelAt(sign), argb(CityPalette.bad)), lessThanOrEqualTo(_fillTolerance), reason: 'sign');
+    expect(colourGap(pixelAt(bar), argb(CityPalette.paper)), lessThanOrEqualTo(_fillTolerance), reason: '"!" bar');
+    expect(colourGap(pixelAt(plank), argb(CityPalette.woodDark)), lessThanOrEqualTo(_fillTolerance), reason: 'plank');
+    expect(drop, greaterThanOrEqualTo(_minDropUnits * unit), reason: 'the free end drops at least 6 units');
   });
 
   testWidgets('the closed marker pill is filled gateClosedFill and the open one gateOpenFill', (tester) async {

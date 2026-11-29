@@ -15,7 +15,8 @@ const _plankU1 = 0.8;
 const _plankGapShare = 0.06;
 
 /// The closed bridge's hanging plank: it hangs from the edge of the last plank before the gap, its free end
-/// dropping [_hangDropShare] of a plank's length and reaching [_hangReachShare] of it into the gap.
+/// dropping [_hangDropShare] of the plank's length (its extent across the span) below the deck and reaching
+/// [_hangReachShare] of a plank's width along the span into the gap.
 const _hangingFromPlank = 1;
 const _hangDropShare = 0.4;
 const _hangReachShare = 0.8;
@@ -52,9 +53,16 @@ Offset _poleBase(CityStage stage, Offset center) => center + _poleOffsetUnits * 
 /// triangle's corners and the pole's four corners, on the screen.
 List<Offset> cityGateSignPoints(CityStage stage, {required String roadId, required int tileIndex}) {
   final base = _poleBase(stage, stage.centreOf(_gateCell(roadId, tileIndex)));
+  final (corners, top) = _poleCorners(stage, base);
+  return [...corners, ..._signTriangle(stage, top)];
+}
+
+/// The pole's four corners on the screen from [base]: bottom left, bottom right, top right, top left. Also
+/// returns the pole's top, so the sign points and the drawn pole cannot differ.
+(List<Offset>, Offset) _poleCorners(CityStage stage, Offset base) {
   final top = base - Offset(0, _poleUnits * stage.unit);
   final half = Offset(_poleThickUnits * stage.unit / 2, 0);
-  return [base - half, base + half, top + half, top - half, ..._signTriangle(stage, top)];
+  return ([base - half, base + half, top + half, top - half], top);
 }
 
 /// The sign's triangle on the pole whose top is [top]: bottom left, bottom right and the apex.
@@ -110,8 +118,9 @@ void _paintHangingPlank(Canvas canvas, CityStage stage, ToyLook look, List<Offse
   final (v0, v1) = _plankSpan(_hangingFromPlank);
   final left = _onDiamond(diamond, _plankU0, v1);
   final right = _onDiamond(diamond, _plankU1, v1);
-  final length = _onDiamond(diamond, _plankU0, v1) - _onDiamond(diamond, _plankU0, v0);
-  final free = length * _hangReachShare + Offset(0, length.distance * _hangDropShare);
+  final width = _onDiamond(diamond, _plankU0, v1) - _onDiamond(diamond, _plankU0, v0);
+  final length = right - left;
+  final free = width * _hangReachShare + Offset(0, length.distance * _hangDropShare);
   toyShape(
     canvas,
     _polygon([left, right, right + free, left + free]),
@@ -159,9 +168,7 @@ void _paintPennant(Canvas canvas, CityStage stage, ToyLook look, Offset base) {
 
 /// Draws a pole from [base] up [_poleUnits] and returns its top.
 Offset _paintPole(Canvas canvas, CityStage stage, ToyLook look, Offset base) {
-  final top = base - Offset(0, _poleUnits * stage.unit);
-  final half = Offset(_poleThickUnits * stage.unit / 2, 0);
-  final pole = [base - half, base + half, top + half, top - half];
+  final (pole, top) = _poleCorners(stage, base);
   toyShape(canvas, _polygon(pole), CityPalette.woodDark, _inkStyle(stage, look), shade: look.shade);
   return top;
 }
