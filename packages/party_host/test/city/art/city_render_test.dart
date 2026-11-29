@@ -137,6 +137,15 @@ void main() {
         },
       );
 
+      testWidgets('the gate on tile 0 of a corner road and of a lane, token on tile 0, decodes to a PNG', (
+        tester,
+      ) async {
+        for (final shot in gateTile0Shots) {
+          final png = await _renderPng(tester, frame, gateSnapshot(shot));
+          await _writeAndCheck(tester, directory, 'gate-${shot.name}-${frame.name}.png', png);
+        }
+      });
+
       testWidgets(
         'the centre-line gate at (4,4) with the token on (4,3) and the lane token on (4,2) decodes to a PNG',
         (tester) async {

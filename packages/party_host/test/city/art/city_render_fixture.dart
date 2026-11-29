@@ -26,6 +26,13 @@ const gateShots = <GateShot>[
   (name: 'edge', roadId: 'pepper-park', tileIndex: 0),
 ];
 
+/// The gate-on-tile-0 shots, as real play leaves them: the closed gate on the start tile of a corner road and of a
+/// lane, the road's token standing on tile 0 and nothing built ([gateStateFor]).
+const gateTile0Shots = <GateShot>[
+  (name: 'tile0', roadId: 'cog-hill', tileIndex: 0),
+  (name: 'tile0-lane', roadId: 'lantern-ridge-lane', tileIndex: 0),
+];
+
 /// The centre-line gate shot: the gate on tile 3 of Cog Hill (4,4), the road's token on tile 2 (4,3), the tile
 /// before it, and the token of the lane beside it on its tile 0 (4,2).
 const centreGateRoadId = 'cog-hill';
