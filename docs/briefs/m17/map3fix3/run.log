@@ -68,3 +68,26 @@ RESULT: STOPPED: the base does not compile: FAIL  analyze     (exit 1, 9s)  log:
 2026-11-29 15:05:14 preflight ok: the worker ran flutter --version and tools/check.sh --list
 2026-11-29 15:05:24 STOPPED: the base does not compile: FAIL  format      (exit 65, 3s)  log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261129-150514/format.log (log .dart_tool/run-jobs/docs_briefs_m17_map3fix3/run-base-check.log); no job of wave 1 was started
 RESULT: STOPPED: the base does not compile: FAIL  format      (exit 65, 3s)  log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261129-150514/format.log (log .dart_tool/run-jobs/docs_briefs_m17_map3fix3/run-base-check.log); no job of wave 1 was started
+2026-11-29 15:05:59 RUN_MAX_MIN=188 min (computed backstop of the jobs still to do)
+2026-11-29 15:05:59 start at 301799aa on m17
+2026-11-29 15:05:59 worker: claude
+2026-11-29 15:06:00 proc-sweep: ORPHAN 59740 flutter_tester 137210s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 15:06:00 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 15:06:11 phase: preflight
+2026-11-29 15:06:19 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 15:06:40 phase: worker (preflight took 29s)
+2026-11-29 15:06:41 skip scale1 (already done)
+2026-11-29 15:07:01 phase: worker (worker took 21s)
+2026-11-29 15:07:02 skip plaza1 (already done)
+2026-11-29 15:07:02 skip badge1 (already done)
+2026-11-29 15:07:18 phase: worker (worker took 17s)
+2026-11-29 15:07:18 start gate1
+2026-11-29 15:12:46 gate1 finished: result 0 (23 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 32/661921/53188/26410
+2026-11-29 15:12:46 phase: tests-first (worker took 328s)
+2026-11-29 15:13:16 phase: check (tests-first took 30s)
+2026-11-29 15:13:24 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 15:17:02 checks failed; fetching packages and trying once more
+2026-11-29 15:19:36 phase: apply (check took 380s)
+2026-11-29 15:19:36 finding: gate1's report has no Summary block in its first 40 lines
+2026-11-29 15:19:38 committed gate1: d2fe3abb map3fix3 gate1: on-tile bridge art and tail-free anchored pill
+2026-11-29 15:19:38 phase: review (apply took 2s)
