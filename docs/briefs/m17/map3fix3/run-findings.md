@@ -3,3 +3,4 @@
 - f1's report has no Summary block in its first 40 lines
 - anchors1's report has no Summary block in its first 40 lines
 - anchors2's report has no Summary block in its first 40 lines
+- head1's report has no Summary block in its first 40 lines
