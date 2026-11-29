@@ -41,8 +41,9 @@ const _slitHalfWidth = 0.08;
 const _slitBottomShare = 0.35;
 const _slitTopShare = 0.65;
 
-/// The lamp's pole height in tiles, its pole width, disc and centre radii, in design units.
-const _lampHeightTiles = 0.9;
+/// The lamp's pole height in tiles, its pole width, disc and centre radii, in design units. The pole is half a
+/// tile, so the disc clears the district name pills on the TV and tablet; a taller pole runs into them.
+const _lampHeightTiles = 0.5;
 const _lampPoleUnits = 6.0;
 const _lampDiscUnits = 14.0;
 const _lampCentreUnits = 6.0;

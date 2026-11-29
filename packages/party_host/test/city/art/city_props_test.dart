@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
+import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_props.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -22,8 +24,24 @@ final _look = ToyLook.build(palette: ToyPalette.sunny, tv: true);
 /// A district is a block this many tiles square, as city_props.dart lays it out.
 const _districtTiles = 2.0;
 
-/// The lamp's top, in tiles above its outer corner, as city_props.dart draws it.
-const _lampHeightTiles = 0.9;
+/// The lamp's top, in tiles above its outer corner, and its pole width and disc radius in design units, as
+/// city_props.dart draws them.
+const _lampHeightTiles = 0.5;
+const _lampPoleUnits = 6.0;
+const _lampDiscUnits = 14.0;
+
+/// How many points along the pole are checked against each name pill.
+const _poleSamples = 10;
+
+/// The frames the name pills are checked on: the TV and the tablet, each with its device pixel ratio.
+const _pillFrames = [
+  (name: 'TV', size: ui.Size(960, 540), pixelRatio: 2.0),
+  (name: 'tablet', size: ui.Size(960, 600), pixelRatio: 1.333),
+];
+
+/// The point on [rect] nearest to [point]; [point] itself when it lies inside the rectangle.
+ui.Offset _nearestOnRect(ui.Offset point, ui.Rect rect) =>
+    ui.Offset(math.min(math.max(point.dx, rect.left), rect.right), math.min(math.max(point.dy, rect.top), rect.bottom));
 
 /// Whether [cell] lies in the 2x2 district block whose top-left tile is [corner].
 bool _inBlock(CityCell cell, CityCell corner) =>
@@ -95,8 +113,9 @@ void main() {
         final pixels = await _render(tester, (canvas, s) => paintCityDistrict(canvas, s, corner, _look));
         final stage = CityStage.fit(_roomSize);
         final block = cityDistrictBlocks[corner]!;
-        // The front house's roof, a little off its middle: it is drawn last, so nothing covers it.
-        final roof = stage.project(block.gx + 1.6, block.gy + 1.5, 0.3);
+        // The front house's roof, a little off its middle and clear of the lamp at the outer corner: it is drawn
+        // last, so nothing covers it.
+        final roof = stage.project(block.gx + 1.3, block.gy + 1.8, 0.3);
         final pixel = pixels.at(roof.dx.round(), roof.dy.round());
         final expected = argb(cityLighten(CityPalette.districtColour(corner), 0.45));
         expect(colourGap(pixel, expected), lessThanOrEqualTo(_colourTolerance), reason: corner);
@@ -118,6 +137,41 @@ void main() {
         final pixel = pixels.at(top.dx.round(), top.dy.round());
         expect(colourGap(pixel, argb(CityPalette.gold)), lessThanOrEqualTo(_colourTolerance), reason: corner);
       }
+    });
+  });
+
+  group('district lamps and name pills', () {
+    for (final frame in _pillFrames) {
+      test('keeps every district lamp clear of every name pill on the ${frame.name}', () {
+        final stage = CityStage.fit(frame.size);
+        final pills = cityNamePillRects(stage, phone: false, pixelRatio: frame.pixelRatio);
+        expect(pills, hasLength(5), reason: 'the Plaza and the four districts');
+        for (final corner in cityDistrictBlocks.keys) {
+          final block = cityDistrictBlocks[corner]!;
+          final outerGx = block.gx == 0 ? 0.0 : block.gx + _districtTiles;
+          final outerGy = block.gy == 0 ? 0.0 : block.gy + _districtTiles;
+          final base = stage.project(outerGx, outerGy);
+          final top = stage.project(outerGx, outerGy, _lampHeightTiles);
+          final discRadius = _lampDiscUnits * stage.unit;
+          final poleHalfWidth = _lampPoleUnits * stage.unit / 2;
+          final disc = ui.Rect.fromCircle(center: top, radius: discRadius);
+          expect(stage.rect.contains(disc.topLeft) && stage.rect.contains(disc.bottomRight), isTrue, reason: corner);
+          for (final pill in pills) {
+            for (var step = 0; step <= _poleSamples; step++) {
+              final point = base + (top - base) * (step / _poleSamples);
+              final gap = (point - _nearestOnRect(point, pill)).distance;
+              expect(gap, greaterThan(poleHalfWidth), reason: '$corner pole on the ${frame.name}');
+            }
+            final discGap = (top - _nearestOnRect(top, pill)).distance;
+            expect(discGap, greaterThan(discRadius), reason: '$corner disc on the ${frame.name}');
+          }
+        }
+      });
+    }
+
+    test('draws no district pill on the phone frame, only the Plaza', () {
+      final stage = CityStage.fit(_roomSize);
+      expect(cityNamePillRects(stage, phone: true, pixelRatio: 2.0), hasLength(1));
     });
   });
 

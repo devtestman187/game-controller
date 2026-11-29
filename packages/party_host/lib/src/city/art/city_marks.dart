@@ -52,9 +52,10 @@ const _stickerDropUnits = 4.0;
 /// The Plaza name's centre on the stage: its pill's bottom sits just above the fountain's star top, y 468.
 const _plazaCentre = Offset(960, 452);
 
-/// The district names and their centres on the stage, one per corner.
+/// The district names and their centres on the stage, one per corner. Cog Hill's centre sits right of its lamp
+/// (x 960), so the lamp's pole and disc stand beside its pill rather than behind it.
 const _districts = [
-  (cornerId: 'cog-hill', label: 'Cog Hill', centre: Offset(960, 66)),
+  (cornerId: 'cog-hill', label: 'Cog Hill', centre: Offset(1120, 66)),
   (cornerId: 'candy-harbour', label: 'Candy Harbour', centre: Offset(1665, 410)),
   (cornerId: 'lantern-ridge', label: 'Lantern Ridge', centre: Offset(255, 410)),
   (cornerId: 'pepper-park', label: 'Pepper Park', centre: Offset(1235, 880)),
