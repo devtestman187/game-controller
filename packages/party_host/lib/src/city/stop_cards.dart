@@ -18,17 +18,25 @@ const stopRoadworksId = 'roadworks';
 /// Bolts or the [tilesLeft] run short. With the next tile gated, Build reads "Open gate" and is one pick: it
 /// pays the gate with one Build's Bolts and lays no tile. A Build the player cannot pay for, or that has no
 /// tile to lay, is greyed out and sent with a [ChoiceCard.maxCount] of 1 (the wire needs at least 1).
+///
+/// With [roadworks] (M17 stop3b) a third card, free Roadworks, is added: the road crew builds the next tile and it
+/// replaces one Build. The caller decides who is offered it.
 List<ChoiceCard> stopCards({
   required int bolts,
   required int tileCost,
   required int buildCap,
   required int tilesLeft,
   required bool nextTileGated,
+  bool roadworks = false,
 }) {
   final build = nextTileGated
       ? _openGateBuild(bolts: bolts, tileCost: tileCost)
       : _tileBuild(bolts: bolts, tileCost: tileCost, buildCap: buildCap, tilesLeft: tilesLeft);
-  return [build, const ChoiceCard(id: stopSaveId, title: ShopText.save)];
+  return [
+    build,
+    const ChoiceCard(id: stopSaveId, title: ShopText.save),
+    if (roadworks) const ChoiceCard(id: stopRoadworksId, title: ShopText.roadworks, detail: ShopText.roadworksDetail),
+  ];
 }
 
 /// The Build card for a free next tile: as many Builds as the Bolts, the cap and the tiles left allow.

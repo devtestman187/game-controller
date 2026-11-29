@@ -164,6 +164,7 @@ final class StopController {
     buildCap: night.rules.buildCap,
     tilesLeft: night.tilesLeft(playerId),
     nextTileGated: night.nextTileGated(playerId),
+    roadworks: rounds.listsChoices(playerId) && night.roadworksFor(playerId),
   );
 
   void _onRoundChange(void _) {
@@ -199,7 +200,12 @@ final class StopController {
   /// Applies one present player's outcome to the night and returns what it was.
   StopReveal _apply(String id, ChoiceOutcome? outcome) {
     final byDefault = outcome?.byDefault ?? true;
-    final isBuild = outcome?.cardId == stopBuildId && !night.isAbsent(id);
+    final isAway = night.isAbsent(id);
+    if (outcome?.cardId == stopRoadworksId && !isAway && night.roadworksFor(id)) {
+      night.crewBuild(id);
+      return StopReveal(playerId: id, builds: 1, saved: false, byDefault: byDefault, roadCrew: true);
+    }
+    final isBuild = outcome?.cardId == stopBuildId && !isAway;
     if (isBuild) {
       final count = outcome?.count ?? 1;
       final cost = night.rules.tileCost;

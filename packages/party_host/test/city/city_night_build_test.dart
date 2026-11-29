@@ -201,4 +201,110 @@ void main() {
       expect(snapshot.bolts, isNull);
     });
   });
+
+  group('roadworks and the road crew', () {
+    CityNight fourPlayers({bool kids = false}) => CityNight.start(playerIds: const ['a', 'b', 'c', 'd'], kids: kids);
+
+    test('crewBuild lays the next tile for no Bolts and moves the token onto it', () {
+      final night = fourPlayers();
+
+      night.crewBuild('a');
+      night.crewBuild('a');
+
+      expect(night.bolts('a'), 0);
+      expect(night.tilesBuilt('a'), 2);
+      expect(night.tokenOf('a')!.tilePosition, 1);
+    });
+
+    test('crewBuild throws StateError on a gated next tile and changes nothing', () {
+      final night = fourPlayers();
+      night.board.placeGate(Gate(roadId: night.tokenOf('a')!.roadId, tileIndex: 0, kind: GateKind.brokenBridge));
+
+      expect(() => night.crewBuild('a'), throwsStateError);
+      expect(night.tilesBuilt('a'), 0);
+      expect(night.tokenOf('a')!.tilePosition, 0);
+    });
+
+    test('crewBuild throws StateError on a complete road and changes nothing', () {
+      final night = fourPlayers();
+      for (var tile = 0; tile < rules.roadLength; tile++) {
+        night.crewBuild('a');
+      }
+
+      expect(() => night.crewBuild('a'), throwsStateError);
+      expect(night.tilesBuilt('a'), rules.roadLength);
+    });
+
+    test('roadworksFor is true for the one last place, the place the round gave last', () {
+      final night = fourPlayers();
+      night.applyRound(const StubRoundPlacing());
+
+      expect(night.lastPlaces, {'a': 1, 'b': 2, 'c': 3, 'd': 4});
+      expect(night.roadworksFor('d'), isTrue);
+      expect(night.roadworksFor('c'), isFalse);
+      expect(night.roadworksFor('a'), isFalse);
+    });
+
+    test('roadworksFor is true for every player tied for last', () {
+      final night = fourPlayers();
+      night.applyRound(const StubRoundPlacing(), teamWinners: {'a', 'b'});
+
+      expect(night.lastPlaces, {'a': 1, 'b': 1, 'c': 2, 'd': 2});
+      expect(night.roadworksFor('c'), isTrue);
+      expect(night.roadworksFor('d'), isTrue);
+      expect(night.roadworksFor('a'), isFalse);
+    });
+
+    test('roadworksFor is false for everyone when everyone is tied first', () {
+      final night = fourPlayers();
+      night.applyRound(const StubRoundPlacing(), teamDraw: true);
+
+      expect(night.lastPlaces, {'a': 1, 'b': 1, 'c': 1, 'd': 1});
+      for (final id in night.playerIds) {
+        expect(night.roadworksFor(id), isFalse, reason: id);
+      }
+    });
+
+    test('roadworksFor is false with no round applied, so lastPlaces is empty', () {
+      final night = fourPlayers();
+
+      expect(night.lastPlaces, isEmpty);
+      expect(night.roadworksFor('d'), isFalse);
+    });
+
+    test('roadworksFor is false while the last place\'s next tile is gated', () {
+      final night = fourPlayers();
+      night.applyRound(const StubRoundPlacing());
+      night.board.placeGate(Gate(roadId: night.tokenOf('d')!.roadId, tileIndex: 0, kind: GateKind.brokenBridge));
+
+      expect(night.roadworksFor('d'), isFalse);
+    });
+
+    test('roadworksFor is false once the last place\'s road is complete', () {
+      final night = fourPlayers();
+      night.applyRound(const StubRoundPlacing());
+      for (var tile = 0; tile < rules.roadLength; tile++) {
+        night.crewBuild('d');
+      }
+
+      expect(night.tilesLeft('d'), 0);
+      expect(night.roadworksFor('d'), isFalse);
+    });
+
+    test('roadworksFor is false for an absent last place', () {
+      final night = fourPlayers();
+      night.applyRound(const StubRoundPlacing());
+      night.setAbsent('d', true);
+
+      expect(night.roadworksFor('d'), isFalse);
+    });
+
+    test('roadworksFor is false for the last place of a Kids night', () {
+      final night = fourPlayers(kids: true);
+      night.applyRound(const StubRoundPlacing());
+
+      expect(night.lastPlaces['d'], 4);
+      expect(night.roadworksFor('d'), isFalse);
+    });
+  });
 }

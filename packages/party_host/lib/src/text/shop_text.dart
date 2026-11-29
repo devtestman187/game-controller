@@ -16,6 +16,10 @@ abstract final class ShopText {
   static const openGate = 'Open gate';
   static const openGateDetail = 'One Build, no tile';
 
+  // The Roadworks card's detail, and the banner when the road crew builds a player's next tile (M17 stop3b).
+  static const roadworksDetail = 'Road crew builds your next tile, free';
+  static String roadCrewBanner(String name) => 'Road crew! $name built a tile';
+
   // The host phone's own shop panel (M17 stop3b).
   static const yourShop = 'Your shop';
   static const lockIn = 'Lock in';

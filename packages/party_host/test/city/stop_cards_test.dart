@@ -130,6 +130,31 @@ void main() {
     });
   });
 
+  group('stopCards with the Roadworks card', () {
+    test('offered: Roadworks is the third card, free and enabled, with the roadworks detail', () {
+      final cards = stopCards(
+        bolts: 6,
+        tileCost: _tileCost,
+        buildCap: _buildCap,
+        tilesLeft: 5,
+        nextTileGated: false,
+        roadworks: true,
+      );
+      expect(cards, hasLength(3));
+      final roadworks = cards[2];
+      expect(roadworks.id, stopRoadworksId);
+      expect(roadworks.title, ShopText.roadworks);
+      expect(roadworks.detail, ShopText.roadworksDetail);
+      expect(roadworks.cost, isNull);
+      expect(roadworks.enabled, isTrue);
+    });
+
+    test('not offered by default: the stop lists only Build and Save', () {
+      final cards = stopCards(bolts: 6, tileCost: _tileCost, buildCap: _buildCap, tilesLeft: 5, nextTileGated: false);
+      expect(cards.map((c) => c.id).toList(), [stopBuildId, stopSaveId]);
+    });
+  });
+
   test('the Roadworks card id is roadworks', () {
     expect(stopRoadworksId, 'roadworks');
   });

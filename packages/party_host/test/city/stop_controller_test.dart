@@ -6,6 +6,7 @@ import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_controller.dart';
+import 'package:party_host/src/city/stubs.dart';
 
 const _seats = ['a', 'b', 'c', 'd'];
 
@@ -42,8 +43,12 @@ Future<void> _advance(WidgetTester tester, _Clock clock, int ms) async {
   await tester.pump();
 }
 
-/// A started host with no phones, a night of [_seats] and a stop controller; [absent] seats are set away.
-Future<_Rig> _rig({Set<String> absent = const {}}) async {
+/// Every seat's phone lists the choices capability; the default for [_rig].
+bool _seesAll(String _) => true;
+
+/// A started host with no phones, a night of [_seats] and a stop controller; [absent] seats are set away, and
+/// [listsChoices] says which seats' phones list the choices capability.
+Future<_Rig> _rig({Set<String> absent = const {}, bool Function(String) listsChoices = _seesAll}) async {
   final link = InProcessListener();
   final server = HostServer(hostId: 'host-1', hostName: 'Test TV', appVersion: 'test', listeners: [link]);
   await server.start();
@@ -64,6 +69,7 @@ Future<_Rig> _rig({Set<String> absent = const {}}) async {
         rig.timing = timing;
         return ChoiceRound(server: server, players: present, setup: setup, timing: timing);
       },
+      listsChoices: listsChoices,
     ),
   );
   rig = _Rig(server, night, clock, controller);
@@ -346,6 +352,59 @@ void main() {
     rig.controller.resume();
 
     expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000);
+  });
+
+  group('Roadworks at a stop', () {
+    test('the last place is offered Roadworks as the third card, and the others are not', () async {
+      final rig = await _rig();
+      rig.night.applyRound(const StubRoundPlacing());
+      rig.controller.start();
+
+      expect(rig.setup!.cardsFor('d').map((c) => c.id).toList(), [stopBuildId, stopSaveId, stopRoadworksId]);
+      expect(rig.setup!.cardsFor('a').map((c) => c.id).toList(), [stopBuildId, stopSaveId]);
+    });
+
+    test('a seat whose phone does not list the choices is not offered Roadworks', () async {
+      final rig = await _rig(listsChoices: (id) => id != 'd');
+      rig.night.applyRound(const StubRoundPlacing());
+      rig.controller.start();
+
+      expect(rig.setup!.cardsFor('d').map((c) => c.id).toList(), [stopBuildId, stopSaveId]);
+    });
+
+    test(
+      'picking Roadworks builds the next tile for no Bolts, gives no Save bonus and reveals the road crew',
+      () async {
+        final rig = await _rig();
+        rig.night.applyRound(const StubRoundPlacing());
+        final bolts = rig.night.bolts('d');
+        rig.controller.start();
+
+        final reveals = await _closeWith(rig, {'d': (stopRoadworksId, 1)});
+
+        expect(reveals[3], const StopReveal(playerId: 'd', builds: 1, saved: false, byDefault: false, roadCrew: true));
+        expect(rig.night.bolts('d'), bolts);
+        expect(rig.night.tilesBuilt('d'), 1);
+      },
+    );
+
+    test('a Roadworks pick the player is no longer offered at the close falls back to Save', () async {
+      final rig = await _rig();
+      rig.night.applyRound(const StubRoundPlacing());
+      final bolts = rig.night.bolts('d');
+      rig.controller.start();
+      rig.controller.round!.pick('d', pickId: stopRoadworksId, locked: true);
+      rig.night.board.placeGate(
+        Gate(roadId: rig.night.tokenOf('d')!.roadId, tileIndex: 0, kind: GateKind.brokenBridge),
+      );
+
+      rig.controller.round!.close();
+      final reveals = await rig.controller.result;
+
+      expect(reveals[3], const StopReveal(playerId: 'd', builds: 0, saved: true, byDefault: false));
+      expect(rig.night.bolts('d'), bolts + rig.night.rules.saveBonus);
+      expect(rig.night.tilesBuilt('d'), 0);
+    });
   });
 
   group('StopRounds.listsChoices', () {
