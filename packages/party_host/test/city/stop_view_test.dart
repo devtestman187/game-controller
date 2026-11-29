@@ -276,4 +276,108 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$look: no overflow');
     });
   });
+
+  testWidgets('one road crew reveal shows one banner line and a Roadworks row, other rows unchanged', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final f in _frames) {
+        await _pump(tester, look, f, reveal: _crewReveals(['p1']));
+        final why = '$look $f';
+        expect(find.byKey(const Key('stopRoadCrewBanner')), findsOneWidget, reason: why);
+        expect(_bannerLines(tester), [ShopText.roadCrewBanner('Name1')], reason: why);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('stopSeat-p1'))).data,
+          ShopText.row('Name1', ShopText.roadworks),
+          reason: why,
+        );
+        expect(tester.widget<Text>(find.byKey(const Key('stopSeat-p2'))).data, 'Name2: Save +2', reason: why);
+        expect(tester.takeException(), isNull, reason: '$why: no overflow');
+      }
+    });
+  });
+
+  testWidgets('a road crew reveal chosen by default keeps the by-default suffix on the Roadworks row', (tester) async {
+    await forEachLook(tester, (look) async {
+      await _pump(
+        tester,
+        look,
+        _frames.first,
+        reveal: [const StopReveal(playerId: 'p0', builds: 1, saved: false, byDefault: true, roadCrew: true)],
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('stopSeat-p0'))).data,
+        ShopText.row('Name0', ShopText.roadworks + ShopText.byDefault),
+        reason: '$look',
+      );
+    });
+  });
+
+  testWidgets('two road crew reveals show one banner line per name with no overflow', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final f in _frames) {
+        await _pump(tester, look, f, reveal: _crewReveals(['p1', 'p4']));
+        final why = '$look $f';
+        expect(_bannerLines(tester), [ShopText.roadCrewBanner('Name1'), ShopText.roadCrewBanner('Name4')], reason: why);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('stopSeat-p4'))).data,
+          ShopText.row('Name4', ShopText.roadworks),
+          reason: why,
+        );
+        expect(tester.takeException(), isNull, reason: '$why: no overflow');
+      }
+    });
+  });
+
+  testWidgets('no road crew reveal and no reveal at all show no banner', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final f in _frames) {
+        await _pump(tester, look, f, reveal: _reveals(_eightSeats));
+        expect(find.byKey(const Key('stopRoadCrewBanner')), findsNothing, reason: '$look $f: reveal without crew');
+        await _pump(tester, look, f);
+        expect(find.byKey(const Key('stopRoadCrewBanner')), findsNothing, reason: '$look $f: no reveal');
+      }
+    });
+  });
+
+  testWidgets('the banner and seats stay inside the body, texts are at least 12 real dp', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final f in [..._frames, _tinyFrame]) {
+        await _pump(tester, look, f, reveal: _crewReveals(['p1', 'p4']), withPanel: true);
+        final body = tester.getRect(find.byKey(const Key('hostFrameBody')));
+        final panel = tester.getRect(find.byKey(const Key('stopLocalPanel')));
+        final banner = tester.getRect(find.byKey(const Key('stopRoadCrewBanner')));
+        final seat = tester.getRect(find.byKey(const Key('stopSeat-p1')));
+        final why = '$look $f';
+        for (final r in [banner, seat]) {
+          expect(r.left, greaterThanOrEqualTo(body.left), reason: why);
+          expect(r.right, lessThanOrEqualTo(body.right), reason: why);
+          expect(r.overlaps(panel), isFalse, reason: '$why: no paint in the side column');
+        }
+        for (final text in tester.widgetList<Text>(
+          find.descendant(of: find.byKey(const Key('stopRoadCrewBanner')), matching: find.byType(Text)),
+        )) {
+          expect((text.style?.fontSize ?? 0) * f.scale, greaterThanOrEqualTo(_minTextDp), reason: '$why ${text.data}');
+        }
+      }
+    });
+  });
 }
+
+/// A reveal where the road crew built the next tile of each player in [ids]; the others save.
+List<StopReveal> _crewReveals(List<String> ids) => [
+  for (var i = 0; i < _eightSeats; i++)
+    StopReveal(
+      playerId: 'p$i',
+      builds: ids.contains('p$i') ? 1 : 0,
+      saved: !ids.contains('p$i'),
+      byDefault: false,
+      roadCrew: ids.contains('p$i'),
+    ),
+];
+
+/// The lines the road crew banner shows, top to bottom.
+List<String> _bannerLines(WidgetTester tester) => [
+  for (final t in tester.widgetList<Text>(
+    find.descendant(of: find.byKey(const Key('stopRoadCrewBanner')), matching: find.byType(Text)),
+  ))
+    t.data!,
+];

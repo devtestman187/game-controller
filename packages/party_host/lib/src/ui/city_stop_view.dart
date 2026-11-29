@@ -154,6 +154,14 @@ class _SeatColumn extends StatelessWidget {
     TextStyle style(TextStyle base) =>
         base.copyWith(color: colors.onBackground, fontSize: math.max(base.fontSize ?? 0, _minTextDp / scale));
     final reveals = reveal;
+    final crewIds = {
+      for (final r in reveals ?? const <StopReveal>[])
+        if (r.roadCrew) r.playerId,
+    };
+    final crewNames = [
+      for (final seat in seats)
+        if (crewIds.contains(seat.id)) seat.name,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -168,6 +176,17 @@ class _SeatColumn extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (crewNames.isNotEmpty) ...[
+                  Column(
+                    key: const Key('stopRoadCrewBanner'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final name in crewNames)
+                        Text(ShopText.roadCrewBanner(name), style: style(ToyType.frame.body)),
+                    ],
+                  ),
+                  const SizedBox(height: ToySizes.space8),
+                ],
                 for (final seat in seats)
                   Padding(
                     padding: const EdgeInsets.only(bottom: ToySizes.space8),
@@ -191,6 +210,7 @@ class _SeatColumn extends StatelessWidget {
     final mine = reveals.where((r) => r.playerId == seat.id).firstOrNull;
     if (mine == null) return ShopText.nothing;
     final what = switch (mine) {
+      StopReveal(roadCrew: true) => ShopText.roadworks,
       StopReveal(openedGate: true) => ShopText.openGate,
       StopReveal(saved: true) => ShopText.save,
       StopReveal(builds: > 0) => ShopText.counted(
