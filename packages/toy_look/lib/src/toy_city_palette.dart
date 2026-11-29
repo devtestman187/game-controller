@@ -35,6 +35,10 @@ abstract final class CityPalette {
   static const wood = Color(0xFFE0A458);
   static const woodDark = Color(0xFFC98A3E);
 
+  /// The gate marker's pill fills: a soft red for a closed bridge, a soft green for an open one.
+  static const gateClosedFill = Color(0xFFFFD9DE);
+  static const gateOpenFill = Color(0xFFD5F5E3);
+
   static const _districtColours = <String, Color>{
     'cog': Color(0xFFFF8A1F),
     'candy': Color(0xFFFF5C8A),
