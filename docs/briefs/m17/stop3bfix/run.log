@@ -1,0 +1,21 @@
+2026-11-28 20:55:44 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-28 20:55:44 start at 151e9f28 on m17
+2026-11-28 20:55:44 worker: claude
+2026-11-28 20:55:45 proc-sweep: ORPHAN 59740 flutter_tester 71795s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 20:55:45 proc-sweep: ORPHAN 82436 bash 2s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-28 20:55:45 proc-sweep: proc-sweep: 2 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 20:55:46 run-base 151e9f2858bb32d6e333a97b81d1b4c633c0e35f
+2026-11-28 20:55:49 phase: preflight
+2026-11-28 20:55:56 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 20:56:17 phase: worker (preflight took 28s)
+2026-11-28 20:56:17 start t1
+2026-11-28 21:01:12 t1 finished: result 0 (36 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 40/583202/40900/9755
+2026-11-28 21:01:12 phase: tests-first (worker took 295s)
+2026-11-28 21:02:28 tests-first ok: packages/party_host/test/city/stop_view_thumby_test.dart fails on the old code
+2026-11-28 21:02:42 phase: check (tests-first took 90s)
+2026-11-28 21:02:48 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 21:06:11 phase: apply (check took 209s)
+2026-11-28 21:06:12 finding: t1's report has no Summary block in its first 40 lines
+2026-11-28 21:06:13 committed t1: 41fe6f22 stop3bfix t1: keep the host phone shop out of Thumby's side space
+2026-11-28 21:06:13 phase: review (apply took 2s)
+2026-11-28 21:06:13 wave review skipped: wave 1 is the whole run, the run review covers it
