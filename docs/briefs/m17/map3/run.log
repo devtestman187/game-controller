@@ -115,3 +115,25 @@ HAND-FIX g2: apply-job.sh applied 4 files: docs/briefs/m17/map3/g2-report.md, pa
 HAND-FIX-EVENT g2: 156 lines changed, replaced ladder level ?
 2026-11-29 08:03:44 reviewed wave3: 8 finding(s)
 RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): g2 (their logs: docs/briefs/m17/map3/flash-<job>.log)
+2026-11-29 08:05:51 RUN_MAX_MIN=125 min (computed backstop of the jobs still to do)
+2026-11-29 08:05:51 start at c32e0e2a on m17
+2026-11-29 08:05:51 worker: claude
+2026-11-29 08:05:52 proc-sweep: ORPHAN 59740 flutter_tester 112002s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 08:05:52 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 08:06:04 phase: preflight
+2026-11-29 08:06:11 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 08:06:26 phase: worker (preflight took 22s)
+2026-11-29 08:06:27 skip g1 (already done)
+2026-11-29 08:06:27 skip t1 (already done)
+2026-11-29 08:06:28 skip c1 (already done)
+2026-11-29 08:06:43 phase: worker (worker took 17s)
+2026-11-29 08:06:43 skip p1 (already done)
+2026-11-29 08:06:44 skip p2 (already done)
+2026-11-29 08:06:44 skip b1 (already done)
+2026-11-29 08:07:00 phase: worker (worker took 17s)
+2026-11-29 08:07:00 skip s1 (already done)
+2026-11-29 08:07:00 WARN: g2 was committed by hand (8f160846); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-11-29 08:08:08 tests-first ok: packages/party_host/test/city/art/city_gate_test.dart fails on the old code
+2026-11-29 08:08:10 hand-fixed g2: tests-first proof and worker review done (marked in done.txt)
+2026-11-29 08:08:10 skip g2 (already done)
+2026-11-29 08:08:10 wave 3 review: wave3-review-report.md does not cover g2, so its review is wave3-g2
