@@ -146,20 +146,49 @@ void main() {
   });
 
   group('projection', () {
-    test('the stage at 1920x1080 puts tile corner (0, 0) at (960, 130) and (13, 13) at (960, 910)', () {
+    test('the stage at 1920x1080 puts tile corner (0, 0) at (960, 79.125) and (13, 13) at (960, 920.875)', () {
       final stage = CityStage.fit(const Size(1920, 1080));
       expect(stage.unit, 1.0);
       expect(stage.origin, Offset.zero);
-      expect(stage.project(0, 0), const Offset(960, 130));
-      expect(stage.project(13, 13), const Offset(960, 910));
+      expect(stage.project(0, 0), const Offset(960, 79.125));
+      expect(stage.project(13, 13), const Offset(960, 920.875));
+      expect(stage.project(13, 0), const Offset(960 + 841.75, 500));
+      expect(stage.project(0, 13), const Offset(960 - 841.75, 500));
     });
 
-    test('the TV frame at 960x540 scales the stage to half and puts the apex at (480, 65)', () {
+    test('the board outline misses the title, timer, legend and locked-in rooms and the Bolts strip', () {
+      final stage = CityStage.fit(const Size(1920, 1080));
+      expect(stage.project(0, 0).dy, greaterThanOrEqualTo(70));
+      expect(stage.project(13, 13).dy, lessThanOrEqualTo(922));
+      // The top district's lamp disc (half a tile up, 14 units across) stays on the stage.
+      expect(stage.project(0, 0, 0.5).dy - 14, greaterThanOrEqualTo(0));
+      // The board is a diamond, so its box would cover the corners' rooms: test points along its four edges.
+      final corners = [stage.project(0, 0), stage.project(13, 0), stage.project(13, 13), stage.project(0, 13)];
+      final rooms = [
+        const Rect.fromLTWH(48, 36, 640, 82),
+        const Rect.fromLTWH(48, 780, 360, 150),
+        const Rect.fromLTWH(1440, 830, 420, 64),
+        Rect.fromCircle(center: const Offset(1782, 126), radius: 90),
+        const Rect.fromLTWH(0, 930, 1920, 150),
+      ];
+      for (var i = 0; i < corners.length; i++) {
+        final a = corners[i];
+        final b = corners[(i + 1) % corners.length];
+        for (var step = 0; step <= 100; step++) {
+          final point = a + (b - a) * (step / 100);
+          for (final room in rooms) {
+            expect(room.contains(point), isFalse, reason: 'edge point $point inside $room');
+          }
+        }
+      }
+    });
+
+    test('the TV frame at 960x540 scales the stage to half and puts the apex at (480, 39.5625)', () {
       final stage = CityStage.fit(const Size(960, 540));
       expect(stage.unit, 0.5);
       expect(stage.origin, Offset.zero);
-      expect(stage.project(0, 0), const Offset(480, 65));
-      expect(stage.tileWidth, 60.0);
+      expect(stage.project(0, 0), const Offset(480, 39.5625));
+      expect(stage.tileWidth, 64.75);
     });
 
     test('the tablet frame at 960x600 centres the stage, so its origin sits 30 units down', () {
@@ -177,14 +206,14 @@ void main() {
 
     test('a tile centre sits half a tile in from its corner, and a raised diamond moves up by its height', () {
       final stage = CityStage.fit(const Size(1920, 1080));
-      expect(stage.centreOf((gx: 0, gy: 0)), const Offset(960, 130 + 30));
+      expect(stage.centreOf((gx: 0, gy: 0)), const Offset(960, 111.5));
       expect(stage.diamond((gx: 0, gy: 0)), [
-        const Offset(960, 130),
-        const Offset(1020, 160),
-        const Offset(960, 190),
-        const Offset(900, 160),
+        const Offset(960, 79.125),
+        const Offset(1024.75, 111.5),
+        const Offset(960, 143.875),
+        const Offset(895.25, 111.5),
       ]);
-      expect(stage.diamond((gx: 0, gy: 0), 1).first, const Offset(960, 10));
+      expect(stage.diamond((gx: 0, gy: 0), 1).first, const Offset(960, 79.125 - 129.5));
     });
   });
 }

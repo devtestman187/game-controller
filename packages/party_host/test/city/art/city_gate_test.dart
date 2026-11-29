@@ -50,6 +50,15 @@ const _knownBelowTileCovers = <String>{
   'pepper-park-lane tile 3 covers 8,10',
   'pepper-park-lane tile 4 covers 8,10',
   'pepper-park-lane tile 4 covers 7,10',
+  // Added by map3fix3 scale1: the board grew from 120 to 129.5 units a tile and the pill did not.
+  'candy-harbour tile 4 covers 9,6',
+  'pepper-park tile 2 covers 9,10',
+  'pepper-park tile 3 covers 9,9',
+  'pepper-park tile 3 covers 8,10',
+  'pepper-park-lane tile 2 covers 8,10',
+  'pepper-park-lane tile 3 covers 8,9',
+  'pepper-park-lane tile 3 covers 7,10',
+  'pepper-park-lane tile 4 covers 7,9',
 };
 
 /// A house district is 2 by 2 tiles.

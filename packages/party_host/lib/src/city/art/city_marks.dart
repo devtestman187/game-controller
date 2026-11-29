@@ -25,7 +25,7 @@ const _districtUnits = 26.0;
 const _plazaUnits = 15.5;
 const _plazaPhoneUnits = 36.0;
 
-/// How far a district's pill is mixed toward white: its colour plus 30 per cent white.
+/// How far a district's pill is mixed toward white: its color plus 30 percent white.
 const _districtLightenShare = 0.3;
 
 /// The least a name's text may be on screen, in physical pixels, however small the stage is drawn.
@@ -49,23 +49,24 @@ const _minOutlinePx = 1.0;
 /// How far a pill or card's sticker shadow falls below it, in stage units.
 const _stickerDropUnits = 4.0;
 
-/// The Plaza name's centre on the stage: its pill's bottom sits just above the fountain's star top, y 468.
-const _plazaCentre = Offset(960, 452);
+/// The Plaza name's center on the stage: its pill's bottom (y 442) sits just above the fountain's star top, y 448, and
+/// the pill still covers the head of a token standing on the Plaza end of a road.
+const _plazaCenter = Offset(960, 426);
 
-/// The district names and their centres on the stage, one per corner. Cog Hill's centre sits right of its lamp
+/// The district names and their centers on the stage, one per corner. Cog Hill's center sits right of its lamp
 /// (x 960), so the lamp's pole and disc stand beside its pill rather than behind it.
 const _districts = [
-  (cornerId: 'cog-hill', label: 'Cog Hill', centre: Offset(1120, 66)),
-  (cornerId: 'candy-harbour', label: 'Candy Harbour', centre: Offset(1665, 410)),
-  (cornerId: 'lantern-ridge', label: 'Lantern Ridge', centre: Offset(255, 410)),
-  (cornerId: 'pepper-park', label: 'Pepper Park', centre: Offset(1235, 880)),
+  (cornerId: 'cog-hill', label: 'Cog Hill', center: Offset(1230, 60)),
+  (cornerId: 'candy-harbour', label: 'Candy Harbour', center: Offset(1721, 381)),
+  (cornerId: 'lantern-ridge', label: 'Lantern Ridge', center: Offset(199, 381)),
+  (cornerId: 'pepper-park', label: 'Pepper Park', center: Offset(1257, 889)),
 ];
 
 /// The Bolts strip's top and height on the stage: y 930 to 1040.
 const _stripTopUnits = 930.0;
 const _stripHeightUnits = 110.0;
 
-/// Each card's width, and the gap between cards, in stage units. Up to eight cards are centred.
+/// Each card's width, and the gap between cards, in stage units. Up to eight cards are centered.
 const _cardWidthUnits = 214.0;
 const _cardGapUnits = 16.0;
 
@@ -79,7 +80,7 @@ const _headShareOfWidth = 0.19;
 const _headRadiusUnits = 32.0;
 const _footDropUnits = 14.0;
 
-/// The gold Bolt's size in stage units, how far its centre sits from the card's left edge, and the
+/// The gold Bolt's size in stage units, how far its center sits from the card's left edge, and the
 /// space the Bolts number keeps from the card's right edge.
 const _boltUnits = 36.0;
 const _boltOffsetUnits = 96.0;
@@ -95,16 +96,16 @@ const _boltShape = [
   Offset(0.02, -0.1),
 ];
 
-/// One name on the map: its [text], its [centre] in stage units, its font size in stage units and
-/// the colour of its pill.
+/// One name on the map: its [text], its [center] in stage units, its font size in stage units and
+/// the color of its pill.
 final class _Pill {
-  const _Pill({required this.text, required this.centre, required this.fontUnits, required this.fill});
+  const _Pill({required this.text, required this.center, required this.fontUnits, required this.fill});
 
   /// The name the pill shows.
   final String text;
 
-  /// The pill's centre on the stage, in stage units.
-  final Offset centre;
+  /// The pill's center on the stage, in stage units.
+  final Offset center;
 
   /// The font size in stage units.
   final double fontUnits;
@@ -120,7 +121,7 @@ typedef _CardSlot = ({Rect rect, double numberUnits});
 List<_Pill> _namePills(CityStage stage, {required bool phone, required double pixelRatio}) => [
   _Pill(
     text: 'Centre Plaza',
-    centre: _plazaCentre,
+    center: _plazaCenter,
     fontUnits: _fontUnits(stage, phone ? _plazaPhoneUnits : _plazaUnits, _minNamePx, pixelRatio),
     fill: CityPalette.paper,
   ),
@@ -128,7 +129,7 @@ List<_Pill> _namePills(CityStage stage, {required bool phone, required double pi
     for (final district in _districts)
       _Pill(
         text: district.label,
-        centre: district.centre,
+        center: district.center,
         fontUnits: _fontUnits(stage, _districtUnits, _minNamePx, pixelRatio),
         fill: cityLighten(CityPalette.districtColour(district.cornerId), _districtLightenShare),
       ),
@@ -140,7 +141,7 @@ List<Rect> cityNamePillRects(CityStage stage, {required bool phone, required dou
   for (final pill in _namePills(stage, phone: phone, pixelRatio: pixelRatio)) _pillRect(stage, pill),
 ];
 
-/// Draws the map's names: a district pill for each corner, in its colour plus 30 per cent white, and
+/// Draws the map's names: a district pill for each corner, in its color plus 30 percent white, and
 /// the "Centre Plaza" pill just above the fountain. On [phone] only the Plaza pill is drawn.
 ///
 /// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
@@ -151,7 +152,7 @@ void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool
   }
 }
 
-/// Draws the Bolts strip: one card per entry of [cards], in the order given, centred on the stage's
+/// Draws the Bolts strip: one card per entry of [cards], in the order given, centered on the stage's
 /// middle. Nothing is drawn for an empty list. On [phone] the Bolts numbers are larger.
 ///
 /// Font sizes never fall below [_minBoltsPx] physical pixels, so [pixelRatio] is the screen's device
@@ -209,7 +210,7 @@ Rect _pillRect(CityStage stage, _Pill pill, {TextPainter? label}) {
   final padX = pill.fontUnits * _pillPadXShare * stage.unit;
   final padY = pill.fontUnits * _pillPadYShare * stage.unit;
   final rect = Rect.fromCenter(
-    center: _stagePoint(stage, pill.centre),
+    center: _stagePoint(stage, pill.center),
     width: text.width + 2 * padX,
     height: text.height + 2 * padY,
   );
@@ -217,7 +218,7 @@ Rect _pillRect(CityStage stage, _Pill pill, {TextPainter? label}) {
   return rect;
 }
 
-/// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centred on it.
+/// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centered on it.
 void _paintPill(Canvas canvas, CityStage stage, ToyLook look, _Pill pill) {
   final label = _label(pill.text, pill.fontUnits * stage.unit, look.colors.ink);
   final rect = _pillRect(stage, pill, label: label);
@@ -254,9 +255,9 @@ void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card
   number.dispose();
 }
 
-/// Draws the gold Bolt centred on [centre] (screen pixels), with the look's outline.
-void _paintBolt(Canvas canvas, CityStage stage, ToyLook look, Offset centre) {
+/// Draws the gold Bolt centered on [center] (screen pixels), with the look's outline.
+void _paintBolt(Canvas canvas, CityStage stage, ToyLook look, Offset center) {
   final side = _boltUnits * stage.unit;
-  final bolt = Path()..addPolygon([for (final point in _boltShape) centre + point * side], true);
+  final bolt = Path()..addPolygon([for (final point in _boltShape) center + point * side], true);
   toyShape(canvas, bolt, CityPalette.gold, _outlineStyle(stage, look), shade: look.shade);
 }

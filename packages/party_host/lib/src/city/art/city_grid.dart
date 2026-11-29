@@ -23,14 +23,15 @@ const cityStageWidth = 1920.0;
 const cityStageHeight = 1080.0;
 
 /// Width of one tile's diamond top in units. The diamond is 2:1, so it is half as tall.
-const cityTileUnits = 120.0;
+const cityTileUnits = 129.5;
 
-/// The vertical centre of the board in design units. The apex sits [cityBoardCentreY] less half
-/// the board's height above it, so the bottom vertex ends above the Bolts strip.
-const cityBoardCentreY = 520.0;
+/// The vertical center of the board in design units. The top vertex sits at 500 - 420.875 = 79.125, low enough that
+/// the top district's lamp disc (half a tile up and 14 units across) stays on the stage; the bottom vertex sits at
+/// 920.875, just above the Bolts strip (y 930); the side vertices sit at x 118.25 and 1801.75.
+const cityBoardCentreY = 500.0;
 
-/// Horizontal centre of the stage in design units, where the apex of tile (0, 0) sits.
-const _stageCentreX = cityStageWidth / 2;
+/// Horizontal center of the stage in design units, where the apex of tile (0, 0) sits.
+const _stageCenterX = cityStageWidth / 2;
 
 /// Horizontal step of one tile in design units: half a tile's width, per tile of x or y.
 const _isoStepX = cityTileUnits / 2;
@@ -38,8 +39,8 @@ const _isoStepX = cityTileUnits / 2;
 /// Vertical step of one tile in design units: half a tile's height, per tile of x or y.
 const _isoStepY = cityTileUnits / 4;
 
-/// Divides the board's tile span into the rise from its centre to its apex: 13 tiles of
-/// [cityTileUnits] over 4 gives 390 units, the 2:1 diamond's half-height for the whole board.
+/// Divides the board's tile span into the rise from its center to its apex: 13 tiles of
+/// [cityTileUnits] over 4 gives 420.875 units, the 2:1 diamond's half-height for the whole board.
 const _boardRiseDivisor = 4.0;
 
 /// First and last tile index of the Centre Plaza along each axis (a 3x3 block).
@@ -111,12 +112,12 @@ bool isCityPlazaCell(CityCell cell) {
   return inPlaza(cell.gx) && inPlaza(cell.gy);
 }
 
-/// The design stage scaled and centred on a screen of [size]: its scale, where its top left
+/// The design stage scaled and centered on a screen of [size]: its scale, where its top left
 /// corner lands, and the projection from tile coordinates to screen positions.
 final class CityStage {
   const CityStage._({required this.size, required this.unit, required this.origin});
 
-  /// Fits the design stage into [size], keeping its 16:9 shape and centring it. The spare bands
+  /// Fits the design stage into [size], keeping its 16:9 shape and centering it. The spare bands
   /// are left for the backdrop.
   factory CityStage.fit(Size size) {
     final unit = math.min(size.width / cityStageWidth, size.height / cityStageHeight);
@@ -141,15 +142,15 @@ final class CityStage {
 
   /// Screen position of the point at tile coordinates [gx], [gy], raised [height] tiles.
   ///
-  /// The apex of tile (0, 0) sits at the stage's centre x, and [gx] runs down and to the right.
+  /// The apex of tile (0, 0) sits at the stage's center x, and [gx] runs down and to the right.
   Offset project(double gx, double gy, [double height = 0]) {
     final boardTop = cityBoardCentreY - cityGridSide * cityTileUnits / _boardRiseDivisor;
-    final x = _stageCentreX + (gx - gy) * _isoStepX;
+    final x = _stageCenterX + (gx - gy) * _isoStepX;
     final y = boardTop + (gx + gy) * _isoStepY - height * cityTileUnits;
     return origin + Offset(x, y) * unit;
   }
 
-  /// Screen position of the centre of [cell].
+  /// Screen position of the center of [cell].
   Offset centreOf(CityCell cell) => project(cell.gx + 0.5, cell.gy + 0.5);
 
   /// The four corners of [cell]'s diamond on the screen, from the top corner clockwise: top,

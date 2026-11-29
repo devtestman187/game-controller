@@ -187,7 +187,7 @@ const _probeBelowHeadCentreShare = 0.3;
 const _maxPlazaPillUnits = 210.0;
 
 /// The fountain's star top on the stage, in stage units, and how far above it the pill's bottom may end.
-const _fountainTopUnits = 468.0;
+const _fountainTopUnits = 448.0;
 const _maxPillGapUnits = 60.0;
 
 CityOverlayPainter _painterAt(CityScene scene, _Frame frame) => CityOverlayPainter(
