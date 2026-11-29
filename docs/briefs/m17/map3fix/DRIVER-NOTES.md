@@ -1,0 +1,1 @@
+- 12:20 wave1 check failed (name-count tests vs f4 badge paragraphs, class brief); hand-fixed 6 test lines, committed f1 f4. next: restart for wave 2

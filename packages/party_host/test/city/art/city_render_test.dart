@@ -49,6 +49,13 @@ const _gateShots = <_GateShot>[
   (name: 'edge', roadId: 'pepper-park', tileIndex: 0),
 ];
 
+/// The centre-line gate shot: the gate on tile 3 of Cog Hill (4,4), a token on its tile 1 (3,3) and one on
+/// tile 0 of its lane (4,2). Each token stands on the last built tile of its road (built - 1).
+const _centreGateRoadId = 'cog-hill';
+const _centreGateTile = 3;
+const _centreGateTokenTile = 1;
+const _centreGateLaneId = 'cog-hill-lane';
+
 final _boundaryKey = GlobalKey();
 
 /// The folder the PNGs are written to, made when missing, or null when it cannot be made.
@@ -85,6 +92,17 @@ CitySnapshot _gateSnapshot(_GateShot shot) {
     Token(playerId: 'p0', roadId: shot.roadId, tilePosition: shot.tileIndex),
     for (var i = 0; i < others.length; i++) Token(playerId: 'p${i + 1}', roadId: others[i], tilePosition: 1),
     if (shot.tileIndex > 0) Token(playerId: 'p$_gatePlayers', roadId: shot.roadId, tilePosition: shot.tileIndex - 1),
+  ];
+  return _snapshot(board, tokens);
+}
+
+/// The 4-player board with the gate on the centre line (4,4) and tokens on (3,3) and on the lane tile (4,2).
+CitySnapshot _centreGateSnapshot() {
+  final board = boardFor(_gatePlayers)
+    ..placeGate(const Gate(roadId: _centreGateRoadId, tileIndex: _centreGateTile, kind: GateKind.brokenBridge));
+  final tokens = [
+    const Token(playerId: 'p0', roadId: _centreGateRoadId, tilePosition: _centreGateTokenTile),
+    const Token(playerId: 'p1', roadId: _centreGateLaneId, tilePosition: 0),
   ];
   return _snapshot(board, tokens);
 }
@@ -199,6 +217,13 @@ void main() {
           final png = await _renderPng(tester, frame, _gateSnapshot(shot));
           await _writeAndCheck(tester, directory, 'gate-${shot.name}-${frame.name}.png', png);
         }
+      });
+
+      testWidgets('the centre-line gate at (4,4) with tokens on (3,3) and the lane tile (4,2) decodes to a PNG', (
+        tester,
+      ) async {
+        final png = await _renderPng(tester, frame, _centreGateSnapshot());
+        await _writeAndCheck(tester, directory, 'gate-centre-${frame.name}.png', png);
       });
     });
   }
