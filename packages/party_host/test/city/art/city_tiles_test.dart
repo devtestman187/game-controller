@@ -22,9 +22,9 @@ final _plazaCells = [
     for (var gy = 5; gy <= 7; gy++) (gx: gx, gy: gy),
 ];
 
-/// How far above a tile's centre a probe sits: 8 pixels, inside the top diamond and clear of the
-/// stud and the centre line.
-const _probeAboveCentrePx = 8.0;
+/// How far above a tile's centre a probe sits: 4 pixels (8 design units at 0.5 pixels per unit), inside
+/// the top diamond, which is only 15 pixels from centre to corner, and clear of the stud and the centre line.
+const _probeAboveCentrePx = 4.0;
 
 /// The fountain's pillar is 36 design units tall, which is 18 pixels at 0.5 pixels per unit: the
 /// star sits on top of it.

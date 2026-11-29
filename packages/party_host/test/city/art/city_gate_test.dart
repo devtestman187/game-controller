@@ -30,6 +30,38 @@ const _plazaNameCentreUnits = ui.Offset(960, 572);
 const _plazaNameSizeUnits = ui.Size(280, 44);
 const _stripTopUnits = 930.0;
 
+/// How far past the stage's edge a pill may land and still count as inside: rounding only, in logical pixels.
+const _edgeSlackPx = 0.001;
+
+/// The marker's sticker shadow drop in stage units, and the last diagonal (gx + gy) of the upper half:
+/// past it the marker hangs below its tile. Both mirror city_gate.dart.
+const _stickerDropUnits = 4.0;
+const _upperHalfLastDiagonal = 12;
+
+/// The road and house tiles a below-tile pill reaches into on some frame, found by the test and left
+/// visible here: a pill that lands on a new tile, or leaves one of these, fails the test.
+const _knownBelowTileCovers = <String>{
+  'pepper-park tile 0 covers 11,12',
+  'pepper-park tile 1 covers 11,11',
+  'pepper-park tile 1 covers 11,12',
+  'pepper-park tile 1 covers 12,11',
+  'pepper-park tile 3 covers 9,10',
+  'pepper-park-lane tile 3 covers 9,10',
+  'pepper-park-lane tile 3 covers 8,10',
+  'pepper-park-lane tile 4 covers 8,10',
+  'pepper-park-lane tile 4 covers 7,10',
+};
+
+/// A house district is 2 by 2 tiles.
+const _districtSide = 2;
+
+/// Where the fill probe sits, as a share of the pill's height from its left end: inside the rounded cap,
+/// before the icon, which starts at 0.4.
+const _probeFromLeftShare = 0.2;
+
+/// How far a channel may stray from the fill colour: the look's shader shades the body.
+const _fillTolerance = 24;
+
 /// The least height a gate marker may be on screen, in physical pixels.
 const _minPhysicalHeightPx = 12.0;
 
@@ -70,7 +102,8 @@ bool _circleHits(ui.Rect rect, ui.Offset centre, double radius) {
 }
 
 /// The token heads a gate marker must clear: the head on the gate's own tile and the one on the
-/// road's previous tile (a token stands on the last built tile, the gate on the next unbuilt one).
+/// road's previous tile (a token stands on the last built tile, the gate on the next unbuilt one, so
+/// only the previous tile can carry a token).
 List<({ui.Offset centre, double radius})> _tokenHeads(CityStage stage, String roadId, int tileIndex) => [
   for (final index in [tileIndex, if (tileIndex > 0) tileIndex - 1])
     (
@@ -175,4 +208,163 @@ void main() {
       }
     },
   );
+
+  testWidgets('the gate marker pill and its sticker shadow stay inside the stage on every road tile and frame', (
+    tester,
+  ) async {
+    for (final frame in _frames) {
+      final stage = CityStage.fit(frame.size);
+      final bounds = stage.rect.inflate(_edgeSlackPx);
+      for (final roadId in cityRoadCells.keys) {
+        for (var tileIndex = 0; tileIndex <= cityGateLastTile; tileIndex++) {
+          for (final open in [false, true]) {
+            final rect = cityGateMarkerRect(
+              stage,
+              roadId: roadId,
+              tileIndex: tileIndex,
+              open: open,
+              phone: frame.phone,
+              pixelRatio: frame.ratio,
+            );
+            final where = '$roadId tile $tileIndex open $open at ${frame.size} ratio ${frame.ratio}';
+            expect(rect.top, greaterThanOrEqualTo(bounds.top), reason: 'the pill leaves the stage on top at $where');
+            expect(
+              rect.bottom + _stickerDropUnits * stage.unit,
+              lessThanOrEqualTo(bounds.bottom),
+              reason: 'the pill shadow leaves the stage at the bottom at $where',
+            );
+            expect(rect.left, greaterThanOrEqualTo(bounds.left), reason: 'left at $where');
+            expect(rect.right, lessThanOrEqualTo(bounds.right), reason: 'right at $where');
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('a below-tile gate marker pill covers only the tiles listed as known', (tester) async {
+    final covered = <String>{};
+    for (final frame in _frames) {
+      final stage = CityStage.fit(frame.size);
+      for (final roadId in cityRoadCells.keys) {
+        for (var tileIndex = 0; tileIndex <= cityGateLastTile; tileIndex++) {
+          final cell = cityRoadCells[roadId]![tileIndex];
+          if (cell.gx + cell.gy <= _upperHalfLastDiagonal) continue;
+          for (final open in [false, true]) {
+            final rect = cityGateMarkerRect(
+              stage,
+              roadId: roadId,
+              tileIndex: tileIndex,
+              open: open,
+              phone: frame.phone,
+              pixelRatio: frame.ratio,
+            );
+            final hit = [
+              for (final other in [..._otherRoadCells(cell), ..._houseCells])
+                if (_rectHitsDiamond(rect, stage.diamond(other))) other,
+            ];
+            for (final other in hit) {
+              covered.add('$roadId tile $tileIndex covers ${other.gx},${other.gy}');
+            }
+          }
+        }
+      }
+    }
+    expect(covered, _knownBelowTileCovers);
+  });
+
+  testWidgets('the gate marker pill sits half its width outward of the tile unless a stage edge moved it', (
+    tester,
+  ) async {
+    for (final frame in _frames) {
+      final stage = CityStage.fit(frame.size);
+      for (final roadId in cityRoadCells.keys) {
+        for (var tileIndex = 0; tileIndex <= cityGateLastTile; tileIndex++) {
+          final cell = cityRoadCells[roadId]![tileIndex];
+          final side = (cell.gx - cell.gy).sign;
+          if (side == 0) continue;
+          for (final open in [false, true]) {
+            final rect = cityGateMarkerRect(
+              stage,
+              roadId: roadId,
+              tileIndex: tileIndex,
+              open: open,
+              phone: frame.phone,
+              pixelRatio: frame.ratio,
+            );
+            final onEdge =
+                (rect.left - stage.rect.left).abs() < _edgeSlackPx ||
+                (rect.right - stage.rect.right).abs() < _edgeSlackPx;
+            final where = '$roadId tile $tileIndex open $open at ${frame.size} ratio ${frame.ratio}';
+            final offset = rect.center.dx - stage.centreOf(cell).dx;
+            if (onEdge) {
+              expect(offset * side, greaterThan(0), reason: 'not outward at $where');
+            } else {
+              expect(offset, closeTo(side * rect.width / 2, _edgeSlackPx), reason: 'not half its width at $where');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('the closed marker pill is filled gateClosedFill and the open one gateOpenFill', (tester) async {
+    for (final open in [false, true]) {
+      final rect = cityGateMarkerRect(
+        _stage,
+        roadId: _roadId,
+        tileIndex: _tileIndex,
+        open: open,
+        phone: false,
+        pixelRatio: _renderRatio,
+      );
+      final pixels = await _render(
+        tester,
+        (canvas) => paintCityGateMarker(
+          canvas,
+          _stage,
+          _look,
+          roadId: _roadId,
+          tileIndex: _tileIndex,
+          open: open,
+          phone: false,
+          pixelRatio: _renderRatio,
+        ),
+      );
+      final probe = ui.Offset(rect.left + rect.height * _probeFromLeftShare, rect.center.dy) * _renderRatio;
+      final expected = argb(open ? CityPalette.gateOpenFill : CityPalette.gateClosedFill);
+      final got = pixels.at(probe.dx.round(), probe.dy.round());
+      expect(
+        colourGap(got, expected),
+        lessThanOrEqualTo(_fillTolerance),
+        reason: 'open $open: got ${got.toRadixString(16)}, want ${expected.toRadixString(16)}',
+      );
+    }
+  });
+}
+
+/// Every road tile but [own], the gate's own tile.
+Iterable<CityCell> _otherRoadCells(CityCell own) => [
+  for (final entry in cityRoadCells.entries)
+    for (final cell in entry.value)
+      if (cell != own) cell,
+];
+
+/// The tiles of the four 2x2 house districts.
+final _houseCells = [
+  for (final block in cityDistrictBlocks.values)
+    for (var dx = 0; dx < _districtSide; dx++)
+      for (var dy = 0; dy < _districtSide; dy++) (gx: block.gx + dx, gy: block.gy + dy),
+];
+
+/// Whether [rect] reaches into [diamond] (top, right, bottom, left corners): the rect's point nearest the
+/// diamond's centre decides, as the diamond is the set where the scaled distances sum to under 1.
+bool _rectHitsDiamond(ui.Rect rect, List<ui.Offset> diamond) {
+  final centre = ui.Offset((diamond[1].dx + diamond[3].dx) / 2, (diamond[0].dy + diamond[2].dy) / 2);
+  final nearest = ui.Offset(
+    math.min(math.max(centre.dx, rect.left), rect.right),
+    math.min(math.max(centre.dy, rect.top), rect.bottom),
+  );
+  final halfWidth = (diamond[1].dx - diamond[3].dx) / 2;
+  final halfHeight = (diamond[2].dy - diamond[0].dy) / 2;
+  return (nearest.dx - centre.dx).abs() / halfWidth + (nearest.dy - centre.dy).abs() / halfHeight < 1;
 }

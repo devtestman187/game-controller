@@ -185,25 +185,29 @@ void main() {
       expect(_countNear(pixels, _at(1235, 880), _districtPx('pepper-park'), size), 0);
     });
 
-    testWidgets('${look.name}: the phone frame at 1200 by 540 shows only the Plaza name, 12 px or more', (
+    testWidgets(
+      '${look.name}: the phone frame at 1200 by 540 shows only the Plaza name, 12 px of font (8.4 px of cap height) or more',
+      (tester) async {
+        final stage = CityStage.fit(_phoneSize);
+        final pixels = await _render(
+          tester,
+          _phoneSize,
+          (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
+        );
+
+        final plaza = _atOn(stage, 960, 572);
+        expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
+        expect(_countNear(pixels, _atOn(stage, 960, 66), _districtPx('cog-hill'), _phoneSize), 0);
+        // The 12 px rule is the font; the ink rows measured are its cap height, 0.7 of the font.
+        final plazaFont = _fontPx(stage, 36, _phonePixelRatio);
+        final inkPx = _inkRows(pixels, plaza, plazaFont, argb(toyLook.colors.ink));
+        expect(inkPx * _phonePixelRatio, greaterThanOrEqualTo(_minNamePx * _capHeightShare));
+      },
+    );
+
+    testWidgets('${look.name}: a name on the small floor stage is 12 px of font (8.4 px of cap height) or more', (
       tester,
     ) async {
-      final stage = CityStage.fit(_phoneSize);
-      final pixels = await _render(
-        tester,
-        _phoneSize,
-        (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
-      );
-
-      final plaza = _atOn(stage, 960, 572);
-      expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
-      expect(_countNear(pixels, _atOn(stage, 960, 66), _districtPx('cog-hill'), _phoneSize), 0);
-      final plazaFont = _fontPx(stage, 36, _phonePixelRatio);
-      final inkPx = _inkRows(pixels, plaza, plazaFont, argb(toyLook.colors.ink));
-      expect(inkPx * _phonePixelRatio, greaterThanOrEqualTo(_minNamePx * _capHeightShare));
-    });
-
-    testWidgets('${look.name}: a name on the small floor stage is 12 px or more', (tester) async {
       final stage = CityStage.fit(_smallSize);
       final pixels = await _render(
         tester,
@@ -212,6 +216,7 @@ void main() {
       );
 
       final centre = _atOn(stage, 960, 66);
+      // The 12 px rule is the font; the ink rows measured are its cap height, 0.7 of the font.
       final nameFont = _fontPx(stage, 26, _smallPixelRatio);
       final inkPx = _inkRows(pixels, centre, nameFont, argb(toyLook.colors.ink));
       expect(inkPx * _smallPixelRatio, greaterThanOrEqualTo(_minNamePx * _capHeightShare));

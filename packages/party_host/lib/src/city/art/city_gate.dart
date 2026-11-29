@@ -113,7 +113,7 @@ void paintCityGate(
 ///
 /// The pill is [_markerUnits] high (42 on the phone host) and no smaller than 12 physical pixels of
 /// text at [pixelRatio]. It sits above the tile, pushed outward from the board's centre line by half its
-/// width.
+/// width, and is kept inside the stage, its sticker shadow too.
 Rect cityGateMarkerRect(
   CityStage stage, {
   required String roadId,
@@ -127,7 +127,8 @@ Rect cityGateMarkerRect(
 }
 
 /// Draws the gate marker for [tileIndex] of [roadId]: its tail to the tile, its sticker shadow, the
-/// pill with its icon and text. The pill never covers a token, see [cityGateMarkerRect].
+/// pill with its icon and text. The tail reaches the tile; the pill sits clear of the tokens on the
+/// tile and on the one before it, see [cityGateMarkerRect].
 void paintCityGateMarker(
   Canvas canvas,
   CityStage stage,
@@ -203,9 +204,12 @@ Rect _markerRect(CityStage stage, CityCell cell, _GateMarker marker) {
   final lift = _isBelow(cell) ? _liftUnits : -_liftUnits;
   final centre = stage.centreOf(cell) + Offset(side * marker.widthPx / 2, lift * stage.unit);
   final rect = Rect.fromCenter(center: centre, width: marker.widthPx, height: marker.heightPx);
-  // Kept inside the stage: on the narrow phone stage a far tile's pill would poke out by a pixel or two.
-  final shift = math.max(stage.rect.left - rect.left, 0.0) + math.min(stage.rect.right - rect.right, 0.0);
-  return rect.shift(Offset(shift, 0));
+  // Kept inside the stage: on the narrow phone stage a far tile's pill would poke out by a pixel or two,
+  // and on an edge row it could poke out above or below, its sticker shadow included.
+  final shiftX = math.max(stage.rect.left - rect.left, 0.0) + math.min(stage.rect.right - rect.right, 0.0);
+  final bottom = rect.bottom + _stickerDropUnits * stage.unit;
+  final shiftY = math.max(stage.rect.top - rect.top, 0.0) + math.min(stage.rect.bottom - bottom, 0.0);
+  return rect.shift(Offset(shiftX, shiftY));
 }
 
 /// Draws the bridge's planks across the tile. A closed bridge leaves out [_missingPlanks].
@@ -295,17 +299,27 @@ const _barHeightShare = 0.9;
 const _dotDropShare = 0.55;
 const _dotShare = 0.18;
 
+/// The tick on a disc as shares of the disc's radius: its start (left, a little below the centre), its
+/// elbow (lower, left of the centre) and its tip (right, above the centre), and its stroke width.
+const _tickStartX = -0.5;
+const _tickStartY = 0.05;
+const _tickElbowX = -0.1;
+const _tickElbowY = 0.45;
+const _tickTipX = 0.5;
+const _tickTipY = -0.4;
+const _tickStrokeShare = 0.25;
+
 /// Draws a tick in paper on a green dot of [radius] centred on [centre].
 void _tick(Canvas canvas, Offset centre, double radius) {
   final path = Path()
-    ..moveTo(centre.dx - radius * 0.5, centre.dy + radius * 0.05)
-    ..lineTo(centre.dx - radius * 0.1, centre.dy + radius * 0.45)
-    ..lineTo(centre.dx + radius * 0.5, centre.dy - radius * 0.4);
+    ..moveTo(centre.dx + radius * _tickStartX, centre.dy + radius * _tickStartY)
+    ..lineTo(centre.dx + radius * _tickElbowX, centre.dy + radius * _tickElbowY)
+    ..lineTo(centre.dx + radius * _tickTipX, centre.dy + radius * _tickTipY);
   canvas.drawPath(
     path,
     Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = radius * 0.25
+      ..strokeWidth = radius * _tickStrokeShare
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = CityPalette.paper,
