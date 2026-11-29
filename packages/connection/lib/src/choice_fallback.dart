@@ -112,7 +112,7 @@ final class OldPhoneChoices {
   void _syncPhones(HostSnapshot snapshot) {
     if (_finished || round.isClosed) return;
     for (final id in round.players) {
-      if (_phones.containsKey(id) || !_isOldPhone(snapshot, id)) continue;
+      if (round.localPlayers.contains(id) || _phones.containsKey(id) || !_isOldPhone(snapshot, id)) continue;
       _setUp(id);
     }
     final connected = {for (final c in snapshot.connected) c.controllerId};

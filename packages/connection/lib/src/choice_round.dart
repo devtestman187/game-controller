@@ -18,13 +18,24 @@ part 'choice_round_state.dart';
 /// [pick] (the old-phone fallback).
 final class ChoiceRound {
   /// Builds a round for [players]; nothing is sent or timed until [start].
-  ChoiceRound({required this.server, required this.players, required this.setup, required this.timing});
+  ChoiceRound({
+    required this.server,
+    required this.players,
+    required this.setup,
+    required this.timing,
+    this.localPlayers = const {},
+  });
 
   /// The host the round sends through and listens to for picks and connections.
   final HostServer server;
 
   /// The IDs of the players who take part.
   final List<String> players;
+
+  /// The players who sit on the host phone itself: they are never sent to a server, never timed as
+  /// away and never defaulted by the grace timer. Their picks come in through [pick]. A subset of
+  /// [players].
+  final Set<String> localPlayers;
 
   /// What the round shows and settles with: the title, the cards, the default and the currency.
   final ChoiceRoundSetup setup;
@@ -84,7 +95,7 @@ final class ChoiceRound {
     _serverSub = server.changes.listen(_onServerChange);
     _endTimer = Timer(timing.duration, close);
     final live = _connectedPlayers(server.snapshot);
-    for (final id in players) {
+    for (final id in _remotePlayers) {
       if (live.contains(id)) {
         _connected.add(id);
         _sendState(id);
@@ -122,7 +133,7 @@ final class ChoiceRound {
     _pausedLeftMs = null;
     _endsAtMs = timing.nowMs() + left;
     _endTimer = Timer(Duration(milliseconds: left), close);
-    for (final id in players) {
+    for (final id in _remotePlayers) {
       if (!_connected.contains(id) && _picks[id]?.byDefault != true && !_pickedWhilePaused.contains(id)) {
         _startAwayTimer(id);
       }
@@ -169,6 +180,7 @@ final class ChoiceRound {
     final outcomes = {for (final id in players) id: _outcomeFor(id)};
     _outcomes = outcomes;
     for (final entry in outcomes.entries) {
+      if (localPlayers.contains(entry.key)) continue;
       final o = entry.value;
       server.send(
         entry.key,
@@ -213,8 +225,11 @@ final class ChoiceRound {
 
   int _timeLeftMs() => (_endsAtMs - timing.nowMs()).clamp(0, timing.duration.inMilliseconds);
 
+  /// The players who are phones, in [players] order: every player but the local ones.
+  Iterable<String> get _remotePlayers => players.where((id) => !localPlayers.contains(id));
+
   void _sendToConnected() {
-    for (final id in players) {
+    for (final id in _remotePlayers) {
       if (_connected.contains(id)) _sendState(id);
     }
   }
@@ -237,7 +252,7 @@ final class ChoiceRound {
   void _onServerChange(HostSnapshot snapshot) {
     if (_isDisposed) return;
     final live = _connectedPlayers(snapshot);
-    for (final id in players) {
+    for (final id in _remotePlayers) {
       final isLive = live.contains(id);
       if (isLive && _connected.add(id)) {
         _awayTimers.remove(id)?.cancel();
