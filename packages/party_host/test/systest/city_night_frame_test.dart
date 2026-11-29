@@ -124,7 +124,10 @@ final class _Rig {
   /// the vote it was offered.
   Future<void> pickCard(String id, int round, String cardId) async {
     final controllerRound = container.read(cityStopProvider)!.controller.round!;
-    if (id == localId) {
+    // The rig's phones sit on the in-process link, so the host counts them as own players of the host screen: they are
+    // offered no choice by message and pick on the panel like the local player.
+    final onHostScreen = container.read(gamePlayersProvider).any((p) => p.id == id && (p.local || p.ownPlayer));
+    if (onHostScreen) {
       controllerRound.pick(id, pickId: cardId, locked: true);
       return;
     }
