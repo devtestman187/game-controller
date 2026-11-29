@@ -145,7 +145,7 @@ void main() {
   });
 
   group('teamDrawBolts', () {
-    test('a drawn team round pays every player 2 Bolts a game, the last game included', () {
+    test('teamDrawBolts is 2 Bolts', () {
       expect(teamDrawBolts, 2);
     });
   });

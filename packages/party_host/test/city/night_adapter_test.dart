@@ -66,7 +66,8 @@ void main() {
     test('a player with no points entry counts as 0 points when the round has no places', () {
       final placing = RoundResultPlacing(RoundResult(game: 'puzzle', points: {'ann': 5}));
 
-      expect(placing.placeRound(['ann', 'ben']), {'ann': 1, 'ben': 2});
+      // Ben is listed first, so a rule that ranks in listed order would put him 1st; at 0 points he is 2nd.
+      expect(placing.placeRound(['ben', 'ann']), {'ben': 2, 'ann': 1});
     });
 
     test('ignores a place stat for a player who is not listed', () {

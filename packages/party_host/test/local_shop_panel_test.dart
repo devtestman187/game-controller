@@ -24,8 +24,8 @@ const _panelHeightPx = 420.0;
 /// The most cards a stop offers (maxCards).
 const _maxCards = 6;
 
-/// How far under a real-dp floor a measured size may fall, for the rounding of the scale.
-const _toleranceDp = 0.05;
+/// How far under a real-dp floor a measured size may fall: float rounding only, never a real dp.
+const _toleranceDp = 1e-6;
 
 const _minTapDp = 48.0;
 const _minTextDp = 12.0;
@@ -81,6 +81,11 @@ Future<_Calls> _pump(
   return calls;
 }
 
+/// Whether the card with [id] announces itself as selected: one of its Semantics widgets sets `selected`.
+bool _announcedSelected(WidgetTester tester, String id) => tester
+    .widgetList<Semantics>(find.descendant(of: find.byKey(Key('localShopCard-$id')), matching: find.byType(Semantics)))
+    .any((semantics) => semantics.properties.selected == true);
+
 Future<void> _each(WidgetTester tester, Future<void> Function(HostLook look, ({Size frame, double scale}) f) body) =>
     forEachLook(tester, (look) async {
       for (final f in _frames) {
@@ -135,7 +140,23 @@ void main() {
       bool picked(String id) => tester.widget<LocalShopCard>(find.byKey(Key('localShopCard-$id'))).picked;
       expect(picked('build'), isTrue, reason: '$look $f');
       expect(picked('save'), isFalse);
+      expect(_announcedSelected(tester, 'build'), isTrue, reason: '$look $f announces the pick');
+      expect(_announcedSelected(tester, 'save'), isFalse, reason: '$look $f');
+      expect(_announcedSelected(tester, 'road'), isFalse, reason: '$look $f');
       expect(find.text(ShopText.counted('Build', 2, 6, ShopText.currency)), findsOneWidget);
+    });
+  });
+
+  testWidgets('a disabled card is greyed to 0.45 opacity in every look and frame; an enabled card is not', (
+    tester,
+  ) async {
+    await _each(tester, (look, f) async {
+      await _pump(tester, look, f);
+      final road = find.descendant(of: find.byKey(const Key('localShopCard-road')), matching: find.byType(Opacity));
+      expect(road, findsOneWidget, reason: '$look $f');
+      expect(tester.widget<Opacity>(road).opacity, 0.45, reason: '$look $f');
+      final save = find.descendant(of: find.byKey(const Key('localShopCard-save')), matching: find.byType(Opacity));
+      expect(save, findsNothing, reason: '$look $f');
     });
   });
 
