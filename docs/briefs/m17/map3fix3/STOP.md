@@ -1,7 +1,7 @@
-STOP 2026-11-29 15:02:55 docs/briefs/m17/map3fix3
-cause: checks failed twice on the combined tree after badge1 plaza1
-class: check-failed
-repair: run tools/check.sh <suite> for the failing name above, fix the one cause, append "HAND-FIX <job>: ..." to run.log and restart (docs/flash-digest.md "Repair a stop").
+STOP 2026-11-29 15:04:28 docs/briefs/m17/map3fix3
+cause: the base does not compile: FAIL analyze (exit 1, 9s) log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261129-150413/analyze.log (log .dart_tool/run-jobs/docs_briefs_m17_map3fix3/run-base-check.log); no job of wave 1 was started
+class: other
+repair: read the cause and the lines below, fix the one cause, append "HAND-FIX <job>: ..." to run.log, then restart (docs/flash-digest.md "Repair a stop").
 failing tests and errors (run-check.log):
   FAIL  host        (exit 1, 126s)  log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261129-150031/host.log
         15:01:02.497 [host] Best times: FormatException: Unexpected character (at character 1)
@@ -14,15 +14,6 @@ failing tests and errors (run-check.log):
 files outside allow (flash log):
   none found
 run.log (last 20 lines):
-  RESULT: STOPPED: brief gate: brief-check failed: FAIL changes gate1: cityGateMarkerRect is used in packages/party_host/test/city/art/city_gate_head_test.dart, which only head1 of wave 5 allows, after wave 3
-  2026-11-29 14:49:16 RUN_MAX_MIN=275 min (computed backstop of the jobs still to do)
-  2026-11-29 14:49:17 start at 69e67393 on m17
-  2026-11-29 14:49:17 worker: claude
-  2026-11-29 14:49:17 proc-sweep: ORPHAN 59740 flutter_tester 136207s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
-  2026-11-29 14:49:18 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
-  2026-11-29 14:49:30 phase: preflight
-  2026-11-29 14:49:37 preflight ok: the worker ran flutter --version and tools/check.sh --list
-  2026-11-29 14:49:52 phase: worker (preflight took 22s)
   2026-11-29 14:49:52 skip scale1 (already done)
   2026-11-29 14:50:08 phase: worker (worker took 16s)
   2026-11-29 14:50:08 start plaza1
@@ -34,3 +25,12 @@ run.log (last 20 lines):
   2026-11-29 14:56:45 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
   2026-11-29 15:00:28 checks failed; fetching packages and trying once more
   2026-11-29 15:02:54 STOPPED: checks failed twice on the combined tree after badge1 plaza1
+  RESULT: STOPPED: checks failed twice on the combined tree after badge1 plaza1
+  2026-11-29 15:03:56 RUN_MAX_MIN=188 min (computed backstop of the jobs still to do)
+  2026-11-29 15:03:56 start at 292f1329 on m17
+  2026-11-29 15:03:56 worker: claude
+  2026-11-29 15:03:57 proc-sweep: ORPHAN 59740 flutter_tester 137087s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+  2026-11-29 15:03:57 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+  2026-11-29 15:04:06 phase: preflight
+  2026-11-29 15:04:13 preflight ok: the worker ran flutter --version and tools/check.sh --list
+  2026-11-29 15:04:28 STOPPED: the base does not compile: FAIL  analyze     (exit 1, 9s)  log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261129-150413/analyze.log (log .dart_tool/run-jobs/docs_briefs_m17_map3fix3/run-base-check.log); no job of wave 1 was started
