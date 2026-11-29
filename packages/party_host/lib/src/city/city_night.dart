@@ -64,7 +64,7 @@ final class CityNight {
   int get gamesPlayed => _gamesPlayed;
 
   /// Each player's place in the last round applied: the round's places, a team winner 1 and a loser 2, and
-  /// everyone 1 in a drawn team round. Empty until a round is applied, and after a restore; not saved.
+  /// everyone 1 in a drawn team round. Empty until a round is applied; kept in the save (see [toJson]).
   Map<String, int> get lastPlaces => Map.unmodifiable(_lastPlaces);
 
   /// The Bolts [playerId] holds, zero for a player not in the night.
@@ -283,7 +283,7 @@ final class CityNight {
   ]);
 
   /// The night as JSON, for [tryFromJson]: games played, kids flag, start player count, player ids in
-  /// slot order, each token, each player's Bolts and built tiles, and the gate when one is placed.
+  /// slot order, each token, each player's Bolts, built tiles and last-round place, and the gate when one is placed.
   Map<String, Object?> toJson() => {
     'gamesPlayed': _gamesPlayed,
     'kids': rules.kidsPreset,
@@ -292,12 +292,14 @@ final class CityNight {
     'tokens': [for (final token in _tokens.values) tokenJson(token)],
     'bolts': Map<String, int>.of(_bolts),
     'built': Map<String, int>.of(_built),
+    'lastPlaces': Map<String, int>.of(_lastPlaces),
     'gate': gateJson(board),
   };
 
   /// The night [json] holds, as [toJson] wrote it, with [decider] naming its champions. Returns null when any
   /// part is missing, of the wrong kind, or does not fit the board: a token off its start road, Bolts for a
-  /// non-player, a start count outside 1 to the owners, or a gate off the board.
+  /// non-player, a start count outside 1 to the owners, or a gate off the board. Last-round places that are
+  /// missing or bad are left out, and do not refuse the save.
   static CityNight? tryFromJson(Object? json, {ChampionDecider decider = const StubChampionDecider()}) {
     if (json is! Map<String, Object?>) return null;
     final gamesPlayed = json['gamesPlayed'];
@@ -330,6 +332,7 @@ final class CityNight {
     night._gamesPlayed = gamesPlayed;
     night._bolts.addAll(bolts);
     night._built.addAll(built);
+    night._lastPlaces = lastPlacesFromJson(json['lastPlaces'], owners);
     // A gate saved on the Plaza is dropped alone: a gate is never on the Plaza, and that does not reject the save.
     if (gate != null && gate.gate.tileIndex != rules.roadLength - 1) {
       night.board.placeGate(gate.gate);

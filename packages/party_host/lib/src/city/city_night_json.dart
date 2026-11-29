@@ -103,3 +103,16 @@ Map<String, int>? builtFromJson(Object? json, List<String> owners, CityRules rul
   }
   return built;
 }
+
+/// The last-round places [json] holds, kept only where the id is one of [owners] and the place is a whole number of 1
+/// or more; any other entry is left out. Anything that is not a map, such as a save from before places were kept,
+/// gives no places, so a save never fails to load over them.
+Map<String, int> lastPlacesFromJson(Object? json, List<String> owners) {
+  if (json is! Map<String, Object?>) return {};
+  final places = <String, int>{};
+  for (final entry in json.entries) {
+    final place = entry.value;
+    if (owners.contains(entry.key) && place is int && place >= 1) places[entry.key] = place;
+  }
+  return places;
+}

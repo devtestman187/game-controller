@@ -263,7 +263,7 @@ void main() {
       expect(container.read(cityNightProvider)!.lastPlaces, {'p1': 1, 'p2': 1, 'p3': 1});
     });
 
-    test('a restored City night holds no lastPlaces', () {
+    test('a restored City night keeps the lastPlaces of its last round', () {
       final prefs = FakePrefs();
       final (:container, :roster) = _cityContainer(prefs: prefs, settings: _cityRush);
       roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
@@ -272,7 +272,7 @@ void main() {
 
       final restarted = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
       addTearDown(restarted.dispose);
-      expect(restarted.read(cityNightProvider)!.lastPlaces, isEmpty);
+      expect(restarted.read(cityNightProvider)!.lastPlaces, {'p1': 1, 'p2': 2, 'p3': 3});
     });
 
     test('a drawn team round pays everyone 2 Bolts', () {

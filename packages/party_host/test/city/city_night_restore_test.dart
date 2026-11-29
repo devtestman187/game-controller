@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/rules.dart';
+import 'package:party_host/src/city/stubs.dart';
 
 /// The JSON of a night just started for two players, which restores as it is.
 Map<String, Object?> _startedJson() => CityNight.start(playerIds: const ['p1', 'p2']).toJson();
@@ -11,6 +12,13 @@ List<Object?> _tokensIn(Map<String, Object?> json) => json['tokens'] as List<Obj
 
 /// The token map at [index] of [json]'s tokens.
 Map<String, Object?> _tokenAt(Map<String, Object?> json, int index) => _tokensIn(json)[index] as Map<String, Object?>;
+
+/// The JSON of a night just started for two players, with its `lastPlaces` entry set to [lastPlaces] as given.
+Map<String, Object?> _jsonWithPlaces(Object? lastPlaces) {
+  final json = CityNight.start(playerIds: const ['p1', 'p2']).toJson();
+  json['lastPlaces'] = lastPlaces;
+  return json;
+}
 
 void main() {
   group('CityNight.tryFromJson restores a night that fits its board and rejects one that does not', () {
@@ -61,6 +69,48 @@ void main() {
       expect(restored!.board.gate, isNull);
       expect(restored.toJson()['tokens'], json['tokens']);
       expect(restored.bolts('p1'), (json['bolts'] as Map<String, Object?>)['p1']);
+    });
+  });
+
+  group('CityNight keeps its last-round places through a save', () {
+    test('the places of the last round are saved and restore as they were', () {
+      final night = CityNight.start(playerIds: const ['p1', 'p2'])..applyRound(const StubRoundPlacing());
+
+      expect(night.toJson()['lastPlaces'], {'p1': 1, 'p2': 2});
+      final restored = CityNight.tryFromJson(night.toJson());
+
+      expect(restored, isNotNull);
+      expect(restored!.lastPlaces, {'p1': 1, 'p2': 2});
+      for (final id in night.playerIds) {
+        expect(restored.roadworksFor(id), night.roadworksFor(id), reason: id);
+      }
+    });
+
+    test('a save without lastPlaces still loads, with no places', () {
+      final night = CityNight.start(playerIds: const ['p1', 'p2'])..applyRound(const StubRoundPlacing());
+      final json = night.toJson()..remove('lastPlaces');
+
+      final restored = CityNight.tryFromJson(json);
+
+      expect(restored, isNotNull);
+      expect(restored!.lastPlaces, isEmpty);
+    });
+
+    test('a list of last places loads with none and does not reject the save', () {
+      final restored = CityNight.tryFromJson(_jsonWithPlaces(['p1', 'p2']));
+
+      expect(restored, isNotNull);
+      expect(restored!.lastPlaces, isEmpty);
+    });
+
+    test('a bad place is left out alone: a non-int, an id that is not a player, a place of 0', () {
+      final withBadValue = CityNight.tryFromJson(_jsonWithPlaces({'p1': 'first', 'p2': 2, 'ghost': 1}));
+      final withZero = CityNight.tryFromJson(_jsonWithPlaces({'p1': 0, 'p2': 2}));
+
+      expect(withBadValue, isNotNull);
+      expect(withBadValue!.lastPlaces, {'p2': 2});
+      expect(withZero, isNotNull);
+      expect(withZero!.lastPlaces, {'p2': 2});
     });
   });
 }
