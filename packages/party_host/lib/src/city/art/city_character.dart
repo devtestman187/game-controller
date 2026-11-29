@@ -1,6 +1,6 @@
 import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap;
 
-import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan, TextStyle;
+import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
 import 'package:protocol/protocol.dart' show PlayerCharacter;
 import 'package:toy_look/toy_look.dart';
 
@@ -141,7 +141,7 @@ void _paintBadge(Canvas canvas, Offset headCentre, double headRadius, int seat, 
   final number = TextPainter(
     text: TextSpan(
       text: '${seat + 1}',
-      style: TextStyle(color: look.colors.ink, fontSize: radius, fontWeight: FontWeight.w700),
+      style: ToyType.frame.body.copyWith(color: look.colors.ink, fontSize: radius, fontWeight: FontWeight.w700),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
