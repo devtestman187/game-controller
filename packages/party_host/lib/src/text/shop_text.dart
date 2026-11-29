@@ -16,6 +16,9 @@ abstract final class ShopText {
   static const openGate = 'Open gate';
   static const openGateDetail = 'One Build, no tile';
 
+  // The title of the gate winner's pick of a rival to gate (M17 gate3a).
+  static const gatePickTitle = 'Gate a rival';
+
   // The Roadworks card's detail, and the banner when the road crew builds a player's next tile (M17 stop3b).
   static const roadworksDetail = 'Road crew builds your next tile, free';
   static String roadCrewBanner(String name) => 'Road crew! $name built a tile';

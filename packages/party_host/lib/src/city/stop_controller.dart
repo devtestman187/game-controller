@@ -10,6 +10,7 @@ import 'package:protocol/protocol.dart';
 
 import '../text/shop_text.dart';
 import 'city_night.dart';
+import 'gate_round.dart';
 import 'rules.dart';
 import 'stop_cards.dart';
 
@@ -22,11 +23,20 @@ const stopGrace = Duration(seconds: 8);
 /// Answers whether a seat may see the choices capability's cards; every seat may by default.
 bool _allListChoices(String _) => true;
 
+/// Names a player by their id, for a night wiring that has no better name.
+String _idAsName(String id) => id;
+
 /// What a stop needs from the night wiring to run its choice round.
 final class StopRounds {
   /// Creates the round wiring: [roundFor] builds the round, [nowMs] is the clock, [onRound] sees the round first,
   /// and [listsChoices] says which seats may be offered the choice cards.
-  const StopRounds({required this.roundFor, required this.nowMs, this.onRound, this.listsChoices = _allListChoices});
+  const StopRounds({
+    required this.roundFor,
+    required this.nowMs,
+    this.onRound,
+    this.listsChoices = _allListChoices,
+    this.nameOf = _idAsName,
+  });
 
   /// Builds the choice round for the players present at the stop, so the night wiring picks the server.
   final ChoiceRound Function(List<String> presentIds, ChoiceRoundSetup setup, ChoiceTiming timing) roundFor;
@@ -40,6 +50,9 @@ final class StopRounds {
   /// Whether the player's phone lists the choices capability or is the host phone itself; an old app is false and
   /// is offered no Roadworks.
   final bool Function(String playerId) listsChoices;
+
+  /// The name a gate card shows for a rival's player id; the id itself by default.
+  final String Function(String id) nameOf;
 }
 
 /// One build stop. Build one, call [start], and await [result] for what each seat did.
@@ -68,6 +81,8 @@ final class StopController {
   int _endsAtMs = 0;
   int? _pausedAtMs;
   bool _isRunning = false;
+  bool _isPicking = false;
+  List<String> _present = const [];
 
   /// What each seat did, in seat order, once the round has closed and its results are applied. Never completes
   /// when the stop is cancelled.
@@ -112,12 +127,61 @@ final class StopController {
       _finish(const {});
       return;
     }
+    _present = present;
+    final winner = gateWinnerOf(night);
+    final isGatePick =
+        gatePickDue(night, roundNumber) &&
+        winner != null &&
+        present.contains(winner) &&
+        rounds.listsChoices(winner) &&
+        gateRivals(night, winner).isNotEmpty;
+    if (isGatePick) {
+      _startGatePick(winner);
+    } else {
+      _startBuildRound();
+    }
+  }
+
+  /// Starts the pick round where only the gate [winner] chooses a rival, for [gatePickDuration].
+  void _startGatePick(String winner) {
+    _isPicking = true;
+    _endsAtMs = rounds.nowMs() + gatePickDuration.inMilliseconds;
+    final setup = ChoiceRoundSetup(
+      round: roundNumber,
+      title: ShopText.gatePickTitle,
+      cardsFor: (id) => gateCards(night, id, nameOf: rounds.nameOf),
+    );
+    final timing = ChoiceTiming(duration: gatePickDuration, grace: stopGrace, nowMs: rounds.nowMs);
+    _begin(rounds.roundFor([winner], setup, timing));
+  }
+
+  /// Starts the Build and Save round for every present seat, for [stopDuration] from now.
+  void _startBuildRound() {
+    _endsAtMs = rounds.nowMs() + stopDuration.inMilliseconds;
     final timing = ChoiceTiming(duration: stopDuration, grace: stopGrace, nowMs: rounds.nowMs);
-    final round = rounds.roundFor(present, _setup(), timing);
+    _begin(rounds.roundFor(_present, _setup(), timing));
+  }
+
+  void _begin(ChoiceRound round) {
     _round = round;
     _roundSub = round.changes.listen(_onRoundChange);
     rounds.onRound?.call(round);
     round.start();
+  }
+
+  /// Places the gate the winner picked, if any, closes the pick round and starts the build round.
+  void _endGatePick(ChoiceRound pick) {
+    _isPicking = false;
+    final winner = pick.players.single;
+    final outcome = pick.outcomes[winner];
+    final target = outcome == null || outcome.byDefault ? null : gateTargetOfCard(outcome.cardId);
+    if (target != null && gateRivals(night, winner).contains(target)) {
+      night.board.placeGate(gateOn(night, target));
+    }
+    unawaited(_roundSub?.cancel());
+    _roundSub = null;
+    unawaited(pick.dispose());
+    _startBuildRound();
   }
 
   /// Freezes the round and the clock; the end time moves by the pause. Does nothing unless the round is running.
@@ -171,7 +235,11 @@ final class StopController {
     final round = _round;
     if (round == null || !_isRunning) return;
     if (round.isClosed) {
-      _finish(round.outcomes);
+      if (_isPicking) {
+        _endGatePick(round);
+      } else {
+        _finish(round.outcomes);
+      }
     } else if (!_changes.isClosed) {
       _changes.add(null);
     }
@@ -211,6 +279,8 @@ final class StopController {
       final cost = night.rules.tileCost;
       if (night.nextTileGated(id)) {
         if (night.bolts(id) >= cost) {
+          night.spend(id, cost);
+          night.board.openGate();
           return StopReveal(playerId: id, builds: 0, saved: false, byDefault: byDefault, openedGate: true);
         }
       } else if (count >= 1 &&

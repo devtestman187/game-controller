@@ -249,21 +249,27 @@ void main() {
     expect(isFinishedDone, isTrue);
   });
 
-  test('Build on a gated next tile is Open gate: the reveal says so and the night does not change', () async {
-    final rig = await _rig();
-    _fund(rig.night, 'a', 3);
-    final road = rig.night.tokenOf('a')!.roadId;
-    rig.night.board.placeGate(Gate(roadId: road, tileIndex: 0, kind: GateKind.brokenBridge));
-    final bolts = rig.night.bolts('a');
-    rig.controller.start();
+  test(
+    'Build on a gated next tile is Open gate: one tile of Bolts is spent, the gate opens, no tile is laid',
+    () async {
+      final rig = await _rig();
+      _fund(rig.night, 'a', 3);
+      final road = rig.night.tokenOf('a')!.roadId;
+      rig.night.board.placeGate(Gate(roadId: road, tileIndex: 0, kind: GateKind.brokenBridge));
+      final bolts = rig.night.bolts('a');
+      rig.controller.start();
 
-    final reveals = await _closeWith(rig, {'a': (stopBuildId, 1)});
+      final reveals = await _closeWith(rig, {'a': (stopBuildId, 1)});
 
-    expect(reveals.first, const StopReveal(playerId: 'a', builds: 0, saved: false, byDefault: false, openedGate: true));
-    expect(rig.night.bolts('a'), bolts);
-    expect(rig.night.tilesBuilt('a'), 0);
-    expect(rig.night.board.gateOpen, isFalse);
-  });
+      expect(
+        reveals.first,
+        const StopReveal(playerId: 'a', builds: 0, saved: false, byDefault: false, openedGate: true),
+      );
+      expect(rig.night.bolts('a'), bolts - rig.night.rules.tileCost);
+      expect(rig.night.tilesBuilt('a'), 0);
+      expect(rig.night.board.gateOpen, isTrue);
+    },
+  );
 
   test('a Build the player can no longer afford falls back to Save', () async {
     final rig = await _rig();

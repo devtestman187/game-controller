@@ -7,6 +7,7 @@ import 'package:protocol/protocol.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
 import '../providers.dart';
+import '../text/night_text.dart';
 import 'city_night_provider.dart';
 import 'night_flow_controller.dart';
 import 'night_flow_provider.dart';
@@ -48,8 +49,10 @@ StopRounds? _stopRoundsOf(Ref ref) {
       if (p.local && !p.simulated) p.id,
   };
   if (host is! ServerGameHost || realIds.isEmpty) return null;
+  final names = {for (final p in players) p.id: NightText.playerName(p.nickname, p.number)};
   return StopRounds(
     nowMs: () => host.nowMs,
+    nameOf: (id) => names[id] ?? id,
     listsChoices: (id) =>
         localIds.contains(id) ||
         host.server.snapshot.controllers.any((c) => c.controllerId == id && c.supports(Capability.choices)),
