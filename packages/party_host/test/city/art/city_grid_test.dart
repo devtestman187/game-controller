@@ -157,6 +157,8 @@ void main() {
     });
 
     test('the board outline misses the title, timer, legend and locked-in rooms and the Bolts strip', () {
+      // The board grew from 120 units a tile: the old board passed the room checks too, so pin the growth.
+      expect(cityTileUnits, greaterThan(120.0));
       final stage = CityStage.fit(const Size(1920, 1080));
       expect(stage.project(0, 0).dy, greaterThanOrEqualTo(70));
       expect(stage.project(13, 13).dy, lessThanOrEqualTo(922));
@@ -191,20 +193,20 @@ void main() {
       expect(stage.tileWidth, 64.75);
     });
 
-    test('the tablet frame at 960x600 centres the stage, so its origin sits 30 units down', () {
+    test('the tablet frame at 960x600 centers the stage, so its origin sits 30 units down', () {
       final stage = CityStage.fit(const Size(960, 600));
       expect(stage.unit, 0.5);
       expect(stage.origin, const Offset(0, 30));
       expect(stage.rect, const Rect.fromLTWH(0, 30, 960, 540));
     });
 
-    test('the phone host frame at 1200x540 centres the stage, so its origin sits 120 units across', () {
+    test('the phone host frame at 1200x540 centers the stage, so its origin sits 120 units across', () {
       final stage = CityStage.fit(const Size(1200, 540));
       expect(stage.unit, 0.5);
       expect(stage.origin, const Offset(120, 0));
     });
 
-    test('a tile centre sits half a tile in from its corner, and a raised diamond moves up by its height', () {
+    test('a tile center sits half a tile in from its corner, and a raised diamond moves up by its height', () {
       final stage = CityStage.fit(const Size(1920, 1080));
       expect(stage.centreOf((gx: 0, gy: 0)), const Offset(960, 111.5));
       expect(stage.diamond((gx: 0, gy: 0)), [
