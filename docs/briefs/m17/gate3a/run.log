@@ -16,3 +16,13 @@
 2026-11-28 22:40:30 phase: apply (check took 212s)
 2026-11-28 22:40:31 committed g3p1: c4434f23 gate3a g3p1: pure gate-pick helpers in city/gate_round.dart
 2026-11-28 22:40:32 phase: review (apply took 1s)
+2026-11-28 22:40:53 phase: worker (review took 22s)
+2026-11-28 22:40:54 start g3p2
+2026-11-28 22:45:13 g3p2 finished: result 0 (43 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 34/630292/57214/16798
+2026-11-28 22:45:14 phase: tests-first (worker took 261s)
+2026-11-28 22:46:23 tests-first ok: packages/party_host/test/city/stop_gate_test.dart fails on the old code
+2026-11-28 22:46:50 phase: check (tests-first took 96s)
+2026-11-28 22:47:01 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 22:50:36 phase: apply (check took 226s)
+2026-11-28 22:50:37 committed g3p2: 798a39f6 gate3a g3p2: gate pick round and opening a gate costs Bolts
+2026-11-28 22:50:37 phase: review (apply took 1s)
