@@ -17,7 +17,7 @@ import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/local_shop_card.dart';
 
-import '../support/host_harness.dart';
+import '../support/all_looks.dart';
 import '../support/night_harness.dart';
 
 /// The fake clock's start, in ms.
@@ -26,12 +26,25 @@ const _seats = ['p1', 'p2', 'p3'];
 const _nightRounds = 5;
 final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
 
-/// The frames the stop is drawn in (owner, Nov 28): the landscape phone, the tablet and the TV.
-const _frames = <Size>[Size(1200, 540), Size(960, 600), Size(960, 540)];
+/// A device the stop is drawn on and the frame its HostFrame lays out for it (owner, Nov 28): the landscape phone,
+/// the tablet and the TV. The device is the frame times the scale, so the real HostFrame gives the frame and scale back.
+typedef _Frame = ({Size device, Size frame, double scale});
+
+const _frames = <_Frame>[
+  (device: Size(800, 360), frame: Size(1200, 540), scale: 0.667),
+  (device: Size(1280, 800), frame: Size(960, 600), scale: 1.333),
+  (device: Size(1920, 1080), frame: Size(960, 540), scale: 2.0),
+];
+
+/// How far the scale the frame reports may differ from the table's, which is rounded to three places.
+const _scaleToleranceFactor = 0.001;
 
 /// The smallest tap target, in real dp, and how far a measure may fall under it for the rounding of the scale.
 const _minTapDp = 48.0;
 const _toleranceDp = 0.05;
+
+/// The side of a card too small to tap, in px, which the tap-target check must refuse.
+const _tooSmallCardPx = 24.0;
 
 /// How far past the pick's end the fake time goes, so its end timer has fired.
 const _pastEnd = Duration(seconds: 1);
@@ -83,7 +96,7 @@ final class _Rig {
   }
 }
 
-Future<_Rig> _mount(WidgetTester tester, {required Size frame, bool remoteWinner = false}) async {
+Future<_Rig> _mount(WidgetTester tester, HostLook look, {required Size device, bool remoteWinner = false}) async {
   final scheduler = _Scheduler();
   final clock = _Clock();
   final server = HostServer(
@@ -96,9 +109,10 @@ Future<_Rig> _mount(WidgetTester tester, {required Size frame, bool remoteWinner
   addTearDown(() => tester.runAsync(server.dispose));
   final localId = remoteWinner ? 'p2' : 'p1';
   final rounds = <ChoiceRound>[];
-  await pumpHost(
+  await pumpHostLook(
     tester,
-    size: frame,
+    look,
+    size: device,
     screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
     overrides: [
       gamePlayersProvider.overrideWith(TestRoster.new),
@@ -151,50 +165,67 @@ Future<void> _passPick(WidgetTester tester, _Rig rig) async {
   await tester.pump();
 }
 
+/// Whether a card drawn as [rect] is a tap target; the device pixel ratio is 1, so the rect is already in real dp.
+bool _isTapTarget(Rect rect) => rect.height >= _minTapDp - _toleranceDp && rect.width >= _minTapDp - _toleranceDp;
+
 void main() {
+  test('a card of $_tooSmallCardPx px is not a tap target and one of $_minTapDp dp is', () {
+    expect(_isTapTarget(const Rect.fromLTWH(0, 0, _tooSmallCardPx, _tooSmallCardPx)), isFalse);
+    expect(_isTapTarget(const Rect.fromLTWH(0, 0, _minTapDp, _tooSmallCardPx)), isFalse);
+    expect(_isTapTarget(const Rect.fromLTWH(0, 0, _tooSmallCardPx, _minTapDp)), isFalse);
+    expect(_isTapTarget(const Rect.fromLTWH(0, 0, _minTapDp, _minTapDp)), isTrue);
+  });
+
   group('the gate pick on the host phone', () {
-    for (final frame in _frames) {
-      testWidgets('the host-phone winner picks a rival on the local panel at $frame, then sees Build and Save', (
-        tester,
-      ) async {
-        final rig = await _mount(tester, frame: frame);
-        expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
-        expect(_cardIds(tester), [
-          '${gateCardPrefix}p2',
-          '${gateCardPrefix}p3',
-        ], reason: 'one card per rival, in order');
-        final scale = HostFrameInfo.of(tester.element(find.byKey(const Key('stopLocalPanel')))).scale;
-        for (final id in _cardIds(tester)) {
-          final rect = tester.getRect(find.byKey(Key('localShopCard-$id')));
-          expect(rect.height * scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: '$id $rect at $scale');
-        }
-        expect(tester.takeException(), isNull, reason: 'no overflow in the pick');
+    for (final f in _frames) {
+      testWidgets(
+        'the host-phone winner picks a rival on the local panel in the ${f.frame} frame at ${f.scale}, then sees '
+        'Build and Save, in every look',
+        (tester) async {
+          await forEachLook(tester, (look) async {
+            final rig = await _mount(tester, look, device: f.device);
+            expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
+            final info = HostFrameInfo.of(tester.element(find.byKey(const Key('stopLocalPanel'))));
+            expect(info.scale, closeTo(f.scale, _scaleToleranceFactor), reason: '$look frame scale');
+            expect(info.frame.width, closeTo(f.frame.width, 1), reason: '$look frame width');
+            expect(info.frame.height, closeTo(f.frame.height, 1), reason: '$look frame height');
+            expect(_cardIds(tester), [
+              '${gateCardPrefix}p2',
+              '${gateCardPrefix}p3',
+            ], reason: 'one card per rival, in order');
+            for (final id in _cardIds(tester)) {
+              final rect = tester.getRect(find.byKey(Key('localShopCard-$id')));
+              expect(_isTapTarget(rect), isTrue, reason: '$look $id $rect at ${f.scale}');
+            }
+            expect(tester.takeException(), isNull, reason: '$look no overflow in the pick');
 
-        await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
-        await tester.pump();
-        await tester.tap(find.byKey(const Key('localShopLock')));
-        await tester.pump();
-        expect(rig.night.board.gate, isNull, reason: 'the gate is placed when the pick ends, not before');
-        await _passPick(tester, rig);
+            await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
+            await tester.pump();
+            await tester.tap(find.byKey(const Key('localShopLock')));
+            await tester.pump();
+            expect(rig.night.board.gate, isNull, reason: 'the gate is placed when the pick ends, not before');
+            await _passPick(tester, rig);
 
-        final gate = rig.night.board.gate;
-        final expected = gateOn(rig.night, 'p3');
-        expect(gate, isNotNull, reason: 'the gate is on the rival picked');
-        expect(gate!.roadId, expected.roadId);
-        expect(gate.tileIndex, expected.tileIndex);
-        expect(gate.kind, expected.kind);
-        expect(rig.rounds, hasLength(2), reason: 'the build round follows the pick');
-        expect(_cardIds(tester), [stopBuildId, stopSaveId]);
-        expect(tester.takeException(), isNull, reason: 'no overflow in the build panel');
-        await rig.finish(tester);
-        expect(tester.takeException(), isNull);
-      });
+            final gate = rig.night.board.gate;
+            final expected = gateOn(rig.night, 'p3');
+            expect(gate, isNotNull, reason: 'the gate is on the rival picked');
+            expect(gate!.roadId, expected.roadId);
+            expect(gate.tileIndex, expected.tileIndex);
+            expect(gate.kind, expected.kind);
+            expect(rig.rounds, hasLength(2), reason: 'the build round follows the pick');
+            expect(_cardIds(tester), [stopBuildId, stopSaveId]);
+            expect(tester.takeException(), isNull, reason: '$look no overflow in the build panel');
+            await rig.finish(tester);
+            expect(tester.takeException(), isNull);
+          });
+        },
+      );
     }
 
     testWidgets('a winner on a phone without the choices capability gets no pick round and nobody is gated', (
       tester,
     ) async {
-      final rig = await _mount(tester, frame: _frames.first, remoteWinner: true);
+      final rig = await _mount(tester, HostLook.menu, device: _frames.first.device, remoteWinner: true);
 
       expect(rig.rounds, hasLength(1), reason: 'no pick round, only the build round');
       expect(rig.rounds.single.setup.title, ShopText.title);
@@ -208,7 +239,7 @@ void main() {
     });
 
     testWidgets('with nobody picking, the ten seconds run out and no gate is placed', (tester) async {
-      final rig = await _mount(tester, frame: _frames.first);
+      final rig = await _mount(tester, HostLook.menu, device: _frames.first.device);
       expect(find.byKey(const Key('localShopCard-${gateCardPrefix}p2')), findsOneWidget);
 
       await _passPick(tester, rig);
