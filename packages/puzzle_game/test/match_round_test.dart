@@ -97,16 +97,33 @@ void main() {
     expect(twoVsTwo.result!.round.isTeam, isTrue);
   });
 
-  test('a solo match and a one-board team match are not team rounds', () {
+  test('a solo match is not a team round', () {
     final solo = begin(twoSquares(), const {'p1': PuzzleSide.left});
     place(solo, solo.gameOf(PuzzleSide.left), 'p1', 0);
     place(solo, solo.gameOf(PuzzleSide.left), 'p1', 1);
     expect(solo.result!.round.isTeam, isFalse);
+  });
 
-    final oneBoardTeam = begin(twoSquares(), const {'p1': PuzzleSide.left, 'p2': PuzzleSide.left});
-    place(oneBoardTeam, oneBoardTeam.gameOf(PuzzleSide.left), 'p1', 0);
-    place(oneBoardTeam, oneBoardTeam.gameOf(PuzzleSide.left), 'p1', 1);
-    expect(oneBoardTeam.result!.round.isTeam, isFalse);
+  test('a co-op round on one board, solved: a team round whose winners are all the players, no draw', () {
+    final coOp = begin(twoSquares(), const {'p1': PuzzleSide.left, 'p2': PuzzleSide.left});
+    place(coOp, coOp.gameOf(PuzzleSide.left), 'p1', 0);
+    place(coOp, coOp.gameOf(PuzzleSide.left), 'p1', 1);
+    final round = coOp.result!.round;
+    expect(round.isTeam, isTrue);
+    expect(round.winners, {'p1', 'p2'});
+    expect(round.draw, isFalse);
+  });
+
+  test('a co-op round on one board that ran out of time: a team round with no winners, no draw', () {
+    final coOp = begin(twoSquares(), const {
+      'p1': PuzzleSide.left,
+      'p2': PuzzleSide.left,
+    }, settings: const PuzzleSettings(timeLimitS: 1));
+    drive(coOp, const {'p1': none, 'p2': none}, frames: 20);
+    final round = coOp.result!.round;
+    expect(round.isTeam, isTrue);
+    expect(round.winners, isEmpty);
+    expect(round.draw, isFalse);
   });
 
   test('a result is a value: the night may keep it after the match moves on', () {

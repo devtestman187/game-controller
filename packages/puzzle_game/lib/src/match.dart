@@ -283,8 +283,10 @@ class PuzzleMatch {
   /// The round as the night reads it (M14 a1, N1): each player's side's points
   /// credited to them, their counters for the awards, and their line: a race's
   /// win, loss or draw with the pieces they placed, or `done` with the time on
-  /// one board. Nobody wins a board played alone, so it has no winners.
+  /// one board. A board played alone has no winners; a co-op board (format team) has all its players winning when
+  /// it is solved, and none at time-up.
   RoundResult _roundResult(PuzzleSide? winner) {
+    final coOpWon = format == MatchFormat.team && sides.every((s) => s.game.result?.finished == true);
     RoundLine lineFor(MatchSide s) {
       final result = s.game.result!;
       if (!format.split) return RoundLine(outcome: RoundOutcome.done, timeS: result.timeS ?? s.game.elapsedS);
@@ -318,10 +320,10 @@ class PuzzleMatch {
       game: 'puzzle',
       winners: {
         for (final p in players)
-          if (winner != null && p.side.side == winner) p.id,
+          if (format == MatchFormat.team ? coOpWon : winner != null && p.side.side == winner) p.id,
       },
       draw: format.split && winner == null,
-      isTeam: format.split,
+      isTeam: format != MatchFormat.solo,
       points: {for (final p in players) p.id: p.side.game.points},
       stats: {for (final p in players) p.id: statsOf(p.side.game, p.id)},
       lines: {for (final p in players) p.id: lineFor(p.side)},

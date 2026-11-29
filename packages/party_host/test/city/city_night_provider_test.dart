@@ -142,6 +142,49 @@ void main() {
       expect([for (final id in city.playerIds) city.bolts(id)], [6, 6, 6, 6]);
     });
 
+    test('a co-op round on one board, solved, pays each player 3 Bolts', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_teamRound({'p1', 'p2', 'p3'}));
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [3, 3, 3]);
+    });
+
+    test('a co-op round on one board that ran out of time pays each player 1 Bolt, not 2 or 0', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_teamRound(const {}));
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [1, 1, 1]);
+    });
+
+    test('in the last game a co-op win adds 6 Bolts each and a time-up adds 2 each', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      for (var game = 0; game < 4; game++) {
+        night.recordRound(_teamRound(const {}));
+      }
+      final beforeWin = container.read(cityNightProvider)!;
+      expect([for (final id in beforeWin.playerIds) beforeWin.bolts(id)], [4, 4, 4]);
+      night.recordRound(_teamRound({'p1', 'p2', 'p3'}));
+      final afterWin = container.read(cityNightProvider)!;
+      expect([for (final id in afterWin.playerIds) afterWin.bolts(id)], [10, 10, 10]);
+
+      final coOpTimeUp = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      coOpTimeUp.roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final timeUpNight = coOpTimeUp.container.read(partyNightProvider.notifier)
+        ..start(length: NightLength.five, awards: threeAwards);
+      for (var game = 0; game < 4; game++) {
+        timeUpNight.recordRound(_teamRound(const {}));
+      }
+      timeUpNight.recordRound(_teamRound(const {}));
+      final lastTimeUp = coOpTimeUp.container.read(cityNightProvider)!;
+      expect([for (final id in lastTimeUp.playerIds) lastTimeUp.bolts(id)], [6, 6, 6]);
+    });
+
     test('a solo round with no places ranks by points and pays 5, 3, 2 and 1', () {
       final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
       roster.put([
