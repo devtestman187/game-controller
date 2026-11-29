@@ -216,3 +216,9 @@ RESULT: DONE: 11 jobs, 35 min
 2026-11-29 09:00:02 finding: m1's report has no Summary block in its first 40 lines
 2026-11-29 09:00:03 committed m1: 2cfcaf7d map3 m1: CityPaintSpec and phone-host flag from the map view
 2026-11-29 09:00:04 phase: review (apply took 4s)
+2026-11-29 09:00:05 STOPPED: jobs that failed or passed their limit (parked, not committed): l1 (their logs: docs/briefs/m17/map3/flash-<job>.log)
+HAND-FIX l1: apply-job.sh applied 3 files: docs/briefs/m17/map3/l1-report.md, packages/party_host/lib/src/city/art/city_layout.dart, packages/party_host/test/city/art/city_painter_test.dart
+HAND-FIX-EVENT l1: 321 lines changed, replaced ladder level ?
+2026-11-29 09:00:43 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-29 09:03:41 reviewed wave5: 11 finding(s)
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): l1 (their logs: docs/briefs/m17/map3/flash-<job>.log)
