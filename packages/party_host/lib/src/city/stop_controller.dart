@@ -19,10 +19,14 @@ const stopDuration = Duration(seconds: 30);
 /// How long a phone may be away at a stop before it gets the default, Save.
 const stopGrace = Duration(seconds: 8);
 
+/// Answers whether a seat may see the choices capability's cards; every seat may by default.
+bool _allListChoices(String _) => true;
+
 /// What a stop needs from the night wiring to run its choice round.
 final class StopRounds {
-  /// Creates the round wiring: [roundFor] builds the round, [nowMs] is the clock, [onRound] sees the round first.
-  const StopRounds({required this.roundFor, required this.nowMs, this.onRound});
+  /// Creates the round wiring: [roundFor] builds the round, [nowMs] is the clock, [onRound] sees the round first,
+  /// and [listsChoices] says which seats may be offered the choice cards.
+  const StopRounds({required this.roundFor, required this.nowMs, this.onRound, this.listsChoices = _allListChoices});
 
   /// Builds the choice round for the players present at the stop, so the night wiring picks the server.
   final ChoiceRound Function(List<String> presentIds, ChoiceRoundSetup setup, ChoiceTiming timing) roundFor;
@@ -32,6 +36,10 @@ final class StopRounds {
 
   /// Called with the round just before it starts, to attach the pause and the old-phone fallback.
   final void Function(ChoiceRound round)? onRound;
+
+  /// Whether the player's phone lists the choices capability or is the host phone itself; an old app is false and
+  /// is offered no Roadworks.
+  final bool Function(String playerId) listsChoices;
 }
 
 /// One build stop. Build one, call [start], and await [result] for what each seat did.

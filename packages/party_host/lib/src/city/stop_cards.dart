@@ -8,6 +8,10 @@ const stopBuildId = 'build';
 /// The id of the Save card at a stop; a pick names it.
 const stopSaveId = 'save';
 
+/// The id of the Roadworks card at a stop (M17 stop3b); a pick names it. Only phones that list the choices
+/// capability are offered it, so an old app never sees it.
+const stopRoadworksId = 'roadworks';
+
 /// The cards a player is offered at one stop (M17 stop3a): a Build and a Save.
 ///
 /// With the next tile free, Build costs [tileCost] and may be taken up to [buildCap] times, fewer when the
@@ -52,7 +56,7 @@ ChoiceCard _openGateBuild({required int bolts, required int tileCost}) => Choice
 
 /// What one player did at a stop, as the reveal shows it: their [builds], whether they [saved], and whether the
 /// host picked for them [byDefault] (they did not choose in time). A reveal that [openedGate] has no builds, and
-/// one that saved has none either.
+/// one that saved has none either. A [roadCrew] reveal is one where the road crew built the player's next tile.
 final class StopReveal {
   const StopReveal({
     required this.playerId,
@@ -60,6 +64,7 @@ final class StopReveal {
     required this.saved,
     required this.byDefault,
     this.openedGate = false,
+    this.roadCrew = false,
   });
 
   /// The player this reveal is for.
@@ -77,6 +82,9 @@ final class StopReveal {
   /// Whether the player paid to open a gate instead of building a tile.
   final bool openedGate;
 
+  /// Whether the road crew built the player's next tile, the Roadworks card's effect.
+  final bool roadCrew;
+
   @override
   bool operator ==(Object other) =>
       other is StopReveal &&
@@ -84,8 +92,9 @@ final class StopReveal {
       other.builds == builds &&
       other.saved == saved &&
       other.byDefault == byDefault &&
-      other.openedGate == openedGate;
+      other.openedGate == openedGate &&
+      other.roadCrew == roadCrew;
 
   @override
-  int get hashCode => Object.hash(playerId, builds, saved, byDefault, openedGate);
+  int get hashCode => Object.hash(playerId, builds, saved, byDefault, openedGate, roadCrew);
 }

@@ -347,4 +347,22 @@ void main() {
 
     expect(rig.controller.secondsLeft, stopDuration.inSeconds - _pauseAtMs ~/ 1000);
   });
+
+  group('StopRounds.listsChoices', () {
+    ChoiceRound noRound(List<String> present, ChoiceRoundSetup setup, ChoiceTiming timing) =>
+        throw UnimplementedError('no round is built in this test');
+
+    test('built without listsChoices, every id is answered true', () {
+      final rounds = StopRounds(nowMs: () => 0, roundFor: noRound);
+      expect(rounds.listsChoices('a'), isTrue);
+      expect(rounds.listsChoices('zz'), isTrue);
+      expect(rounds.listsChoices(''), isTrue);
+    });
+
+    test('built with a rule, each id is answered as the rule gives it', () {
+      final rounds = StopRounds(nowMs: () => 0, roundFor: noRound, listsChoices: (id) => id == 'a');
+      expect(rounds.listsChoices('a'), isTrue);
+      expect(rounds.listsChoices('b'), isFalse);
+    });
+  });
 }

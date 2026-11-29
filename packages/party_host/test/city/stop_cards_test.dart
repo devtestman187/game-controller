@@ -109,5 +109,28 @@ void main() {
       const built = StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false);
       expect(saved, isNot(built));
     });
+
+    test('roadCrew defaults to false', () {
+      const reveal = StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false);
+      expect(reveal.roadCrew, isFalse);
+    });
+
+    test('a reveal with the road crew is not equal to one without it', () {
+      const plain = StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false);
+      const crew = StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false, roadCrew: true);
+      expect(crew, isNot(plain));
+      expect(crew.hashCode, isNot(plain.hashCode));
+    });
+
+    test('two reveals that both have the road crew are equal and hash alike', () {
+      const a = StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false, roadCrew: true);
+      const b = StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false, roadCrew: true);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    });
+  });
+
+  test('the Roadworks card id is roadworks', () {
+    expect(stopRoadworksId, 'roadworks');
   });
 }
