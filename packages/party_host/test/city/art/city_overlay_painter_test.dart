@@ -359,7 +359,7 @@ void main() {
   for (final frame in _frames) {
     group('the Center Plaza pill on the ${frame.name} frame', () {
       // The phone pill sits clear of every token (map3fix3 plaza1), so only the TV and tablet pills sit under a token.
-      if (!frame.phone)
+      if (!frame.phone) {
         testWidgets('a token standing under the pill is painted over it', (tester) async {
           final stage = CityStage.fit(frame.size);
           final scene = _sceneFor(1);
@@ -370,7 +370,8 @@ void main() {
           final pixels = await _renderAt(tester, painter, frame.size);
 
           expect(pill.contains(head), isTrue, reason: 'the token stands under the pill: $head in $pill');
-          final pixel = pixels.at(head.dx.round(), head.dy.round());
+        });
+      }
           expect(colourGap(pixel, argb(cityPlayerColour(0))), lessThanOrEqualTo(_colourTolerance));
         });
 
