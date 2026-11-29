@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
@@ -25,6 +26,9 @@ const _probeHalfPx = 20;
 /// 30 and its ring 37 units: the sign's points must stay further than the ring from the head's center.
 const _tokenRaiseUnits = 27.0;
 const _tokenRingUnits = 37.0;
+
+/// The ring of a token head (30 x 1.24, rounded up) the sign must stay outside, in stage units.
+const _signRingUnits = 37.2;
 
 /// The marker's sticker shadow drop in stage units. Mirrors city_gate.dart.
 const _stickerDropUnits = 4.0;
@@ -318,6 +322,41 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('the sign stays clear of the head of the road\'s own token, gate tiles 0-4 of every road, all frames', (
+    tester,
+  ) async {
+    for (final frame in _frames) {
+      final stage = CityStage.fit(frame.size);
+      for (final roadId in cityRoadCells.keys) {
+        for (var tileIndex = 0; tileIndex <= cityGateLastTile; tileIndex++) {
+          final own = cityRoadCells[roadId]![math.max(0, tileIndex - 1)];
+          final head = stage.centreOf(own) - ui.Offset(0, _tokenRaiseUnits * stage.unit);
+          for (final point in cityGateSignPoints(stage, roadId: roadId, tileIndex: tileIndex)) {
+            expect(
+              (point - head).distance,
+              greaterThan(_signRingUnits * stage.unit),
+              reason: '$roadId tile $tileIndex sign point $point at ${frame.size}',
+            );
+          }
+        }
+      }
+    }
+  });
+
+  test('the sign side is away from the previous tile: right on tile 0, else opposite the previous tile', () {
+    final stage = CityStage.fit(const ui.Size(cityStageWidth, cityStageHeight));
+    for (final roadId in cityRoadCells.keys) {
+      expect(cityGateSignSide(roadId, 0), 1, reason: '$roadId tile 0 keeps the right');
+      for (var tileIndex = 1; tileIndex <= cityGateLastTile; tileIndex++) {
+        final road = cityRoadCells[roadId]!;
+        final previousDx = stage.centreOf(road[tileIndex - 1]).dx - stage.centreOf(road[tileIndex]).dx;
+        expect(cityGateSignSide(roadId, tileIndex), previousDx > 0 ? -1 : 1, reason: '$roadId tile $tileIndex');
+      }
+    }
+    expect(() => cityGateSignSide('nowhere', 1), throwsArgumentError);
+    expect(() => cityGateSignSide(_roadId, cityGateLastTile + 1), throwsRangeError);
   });
 
   testWidgets('the pill clears the head of a token standing on its own tile on every road tile and frame', (

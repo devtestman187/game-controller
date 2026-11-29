@@ -42,9 +42,15 @@ const _stripLimit = 925.0;
 /// How far a roof rises above its district block's tiles, in stage units.
 const _roofRiseUnits = 70.0;
 
-/// The gate's pole and sign, as the box they fill: offsets from the tile center, in stage units; mirrors
-/// city_gate_art.dart (pole base (44, 6), 56 high, sign 28 wide and 24 high).
-const _gateArtBox = ui.Rect.fromLTRB(30, -74, 58, 6);
+/// The gate's pole, sign and pennant, as the box they fill on the right side: offsets from the tile center, in
+/// stage units; mirrors city_gate_art.dart (pole base (44, 6), 56 high, sign 28 wide and 24 high, pennant 22
+/// wide, so the box runs 30 to 66 across).
+const _gateArtBox = ui.Rect.fromLTRB(30, -74, 66, 6);
+
+/// The gate's pole and sign box on [side] (1 right, -1 left) of the tile center.
+ui.Rect _gateArtBoxOn(int side) => side == 1
+    ? _gateArtBox
+    : ui.Rect.fromLTRB(-_gateArtBox.right, _gateArtBox.top, -_gateArtBox.left, _gateArtBox.bottom);
 
 /// The HUD rooms of the spec (a), widest frame variant: title pill, timer dial, legend card, locked-in pill.
 const _hudRooms = <ui.Rect>[
@@ -62,7 +68,7 @@ const _flagUnits = 300.0;
 
 /// Where the generator writes the table and its listing, relative to the package root the test runs in.
 const _tablePath = 'lib/src/city/art/city_gate_anchors.dart';
-const _listingPath = '../../docs/briefs/m17/map3fix3/anchors1-report.md';
+const _listingPath = '../../docs/briefs/m17/map3fix3/anchors2-listing.md';
 
 const _defineWrite = String.fromEnvironment('GATE_ANCHORS_WRITE');
 
@@ -127,16 +133,28 @@ List<ui.Offset> _hull(List<ui.Offset> points) {
   return [...half(sorted), ...half(sorted.reversed)];
 }
 
-/// The roof zone of the district block whose top-left tile is [block]: its 2x2 diamond and the same lifted
-/// [_roofRiseUnits], as one convex hull.
-List<ui.Offset> _roofZone(CityCell block) {
+/// The roof zone of the district block whose top-left tile is [block] on [stage]: its 2x2 diamond and the same
+/// lifted [_roofRiseUnits], as one convex hull.
+List<ui.Offset> _roofZone(CityStage stage, CityCell block) {
   final corners = [
-    _stage.project(block.gx.toDouble(), block.gy.toDouble()),
-    _stage.project(block.gx + 2.0, block.gy.toDouble()),
-    _stage.project(block.gx + 2.0, block.gy + 2.0),
-    _stage.project(block.gx.toDouble(), block.gy + 2.0),
+    stage.project(block.gx.toDouble(), block.gy.toDouble()),
+    stage.project(block.gx + 2.0, block.gy.toDouble()),
+    stage.project(block.gx + 2.0, block.gy + 2.0),
+    stage.project(block.gx.toDouble(), block.gy + 2.0),
   ];
-  return _hull([...corners, for (final c in corners) c - const ui.Offset(0, _roofRiseUnits)]);
+  return _hull([...corners, for (final c in corners) c - ui.Offset(0, _roofRiseUnits * stage.unit)]);
+}
+
+/// The badge disc's bounds relative to its head's center, in stage units, on [frame]: the badge grows on a
+/// small screen to stay readable, so its size depends on the frame.
+ui.Rect _badgeRelative(_Frame frame) {
+  final unit = CityStage.fit(frame.size).unit;
+  final rect = cityBadgeRect(
+    headCentre: ui.Offset.zero,
+    headRadius: cityTokenHeadUnits * unit,
+    pixelRatio: frame.ratio,
+  );
+  return ui.Rect.fromLTRB(rect.left / unit, rect.top / unit, rect.right / unit, rect.bottom / unit);
 }
 
 /// The pill's size in stage units on [frame].
@@ -152,16 +170,19 @@ final class _Obstacles {
         // city_gate_test.dart also wants the gate tile's own head clear, so that tile counts as well.
         if (own && i != math.max(0, tile - 1) && i != tile) continue;
         final foot = _stage.centreOf(entry.value[i]);
-        heads.add(foot.translate(0, -cityTokenHeadUnits * cityHeadRaiseShare));
+        final head = foot.translate(0, -cityTokenHeadUnits * cityHeadRaiseShare);
+        heads.add(head);
+        // The phone frame's badge is the largest, but every frame's badge is kept clear.
+        rects.addAll([for (final frame in frames) _badgeRelative(frame).shift(head)]);
       }
     }
     final cell = cityRoadCells[roadId]![tile];
     polygons
       ..add(_stage.diamond(cell))
-      ..addAll(cityDistrictBlocks.values.map(_roofZone));
+      ..addAll(cityDistrictBlocks.values.map((block) => _roofZone(_stage, block)));
     final center = _stage.centreOf(cell);
     rects
-      ..add(_gateArtBox.shift(center))
+      ..add(_gateArtBoxOn(cityGateSignSide(roadId, tile)).shift(center))
       ..addAll(_hudRooms);
     for (final frame in frames) {
       final ratio = _pixelsPerUnit(frame);
@@ -303,19 +324,104 @@ String _listing() {
   return '${lines.map((l) => l.$2).join('\n')}\n\nFarthest five:\n${sorted.take(5).map((l) => l.$2).join('\n')}\n';
 }
 
+/// Writes the table and its listing from the search.
+void _writeTableAndListing() {
+  File(_tablePath).writeAsStringSync(_tableSource());
+  File(_listingPath).writeAsStringSync('# anchors2 listing (generated)\n\n${_listing()}');
+}
+
+/// A rect given in stage units, on [stage]'s screen.
+ui.Rect _onStage(CityStage stage, ui.Rect units) => ui.Rect.fromLTRB(
+  stage.origin.dx + units.left * stage.unit,
+  stage.origin.dy + units.top * stage.unit,
+  stage.origin.dx + units.right * stage.unit,
+  stage.origin.dy + units.bottom * stage.unit,
+);
+
+/// What the committed table's pills clash with on [frame], as `<road> tile <n> open <bool> <what>` lines: the head
+/// test's rules replayed on the real frame stage through the production pill rect, not through the search.
+List<String> _clashesOn(_Frame frame) {
+  final stage = CityStage.fit(frame.size);
+  final unit = stage.unit;
+  final roofs = [for (final block in cityDistrictBlocks.values) _roofZone(stage, block)];
+  final fixed = <ui.Rect>[
+    for (final room in _hudRooms) _onStage(stage, room),
+    cityPlazaPillRect(stage, phone: frame.phone, pixelRatio: frame.ratio),
+    if (!frame.phone) ...cityNamePillRects(stage, phone: false, pixelRatio: frame.ratio).skip(1),
+  ];
+  final clashes = <String>[];
+  for (final roadId in cityRoadIds) {
+    for (var tile = 0; tile < _tiles; tile++) {
+      final side = cityGateSignSide(roadId, tile);
+      final gateCentre = stage.centreOf(cityRoadCells[roadId]![tile]);
+      final signZone = _hull(cityGateSignPoints(stage, roadId: roadId, tileIndex: tile));
+      for (final open in [false, true]) {
+        final pill = cityGateMarkerRect(
+          stage,
+          roadId: roadId,
+          tileIndex: tile,
+          open: open,
+          phone: frame.phone,
+          pixelRatio: frame.ratio,
+        );
+        final shown = ui.Rect.fromLTRB(pill.left, pill.top, pill.right, pill.bottom + _stickerDropUnits * unit);
+        final where = '${frame.size} $roadId tile $tile open $open';
+        void clash(bool hit, String what) {
+          if (hit) clashes.add('$where $what');
+        }
+
+        for (final entry in cityRoadCells.entries) {
+          for (var i = 0; i < _tokenTiles; i++) {
+            if (entry.key == roadId && i != math.max(0, tile - 1) && i != tile) continue;
+            final head = stage.centreOf(entry.value[i]).translate(0, -cityTokenHeadUnits * cityHeadRaiseShare * unit);
+            clash(_circleHitsRect(shown, head, _ringUnits * unit), 'head ${entry.key} $i');
+            final badge = cityBadgeRect(
+              headCentre: head,
+              headRadius: cityTokenHeadUnits * unit,
+              pixelRatio: frame.ratio,
+            );
+            clash(_rectsOverlap(shown, badge), 'badge ${entry.key} $i');
+          }
+        }
+        for (final roof in roofs) {
+          clash(_rectHitsPolygon(shown, roof), 'roof');
+        }
+        clash(_rectHitsPolygon(shown, stage.diamond(cityRoadCells[roadId]![tile])), 'gate diamond');
+        clash(_rectHitsPolygon(shown, signZone), 'sign');
+        final box = _gateArtBoxOn(side);
+        final boxOnScreen = ui.Rect.fromLTRB(box.left * unit, box.top * unit, box.right * unit, box.bottom * unit);
+        clash(_rectsOverlap(shown, boxOnScreen.shift(gateCentre)), 'pole box');
+        for (final other in fixed) {
+          clash(_rectsOverlap(shown, other), 'name pill or HUD room');
+        }
+        final bounds = _onStage(stage, const ui.Rect.fromLTRB(_stageLeft, _stageTop, _stageRight, _stripLimit));
+        clash(
+          shown.left < bounds.left ||
+              shown.top < bounds.top ||
+              shown.right > bounds.right ||
+              shown.bottom > bounds.bottom,
+          'outside the stage',
+        );
+      }
+    }
+  }
+  return clashes;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   // The env var, or --dart-define=GATE_ANCHORS_WRITE=1 where the shell cannot set one.
-  final write = Platform.environment['GATE_ANCHORS_WRITE'] == '1' || _defineWrite == '1';
+  if (Platform.environment['GATE_ANCHORS_WRITE'] == '1' || _defineWrite == '1') {
+    _writeTableAndListing();
+    return;
+  }
 
-  test('GATE_ANCHORS_WRITE=1 regenerates the anchor table and its listing', () {
-    if (!write) return;
-    File(_tablePath).writeAsStringSync(_tableSource());
-    File(_listingPath).writeAsStringSync('# anchors1 listing (generated)\n\n${_listing()}');
+  test('the committed table clashes with no head, badge, roof, sign, pill or HUD room on all 3 frames', () {
+    final clashes = [for (final frame in _allFrames) ..._clashesOn(frame)];
+    expect(clashes, isEmpty);
   });
 
   test('every committed anchor is the search result for all 8 roads x tiles 0-4 x both columns', () {
-    if (write) return;
     final failures = <String>[];
     for (final roadId in cityRoadIds) {
       for (var tile = 0; tile < _tiles; tile++) {

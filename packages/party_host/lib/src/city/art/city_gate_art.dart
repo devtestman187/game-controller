@@ -28,7 +28,8 @@ const _railThickUnits = 3.0;
 const _postThickUnits = 4.0;
 
 /// The pole that holds the closed sign or the open pennant: its base is [_poleOffsetUnits] from the tile's
-/// center, to keep the sign clear of a token standing on the tile. Height and thickness in stage units.
+/// center (its x is mirrored by [cityGateSignSide]), to keep the sign clear of a token standing on the tile.
+/// Height and thickness in stage units.
 const _poleOffsetUnits = Offset(44.0, 6.0);
 const _poleUnits = 56.0;
 const _poleThickUnits = 4.0;
@@ -46,13 +47,36 @@ const _signGlyphLiftUnits = 9.0;
 const _flagWidthUnits = 22.0;
 const _flagHeightUnits = 14.0;
 
-/// The pole's base on the stage for the tile centered at [center].
-Offset _poleBase(CityStage stage, Offset center) => center + _poleOffsetUnits * stage.unit;
+/// The side of tile [tileIndex] of [roadId] the pole, sign and pennant stand on: 1 (right) or -1 (left), away
+/// from the road's own token, which stands on tile max(0, tile - 1). Tile 0 keeps the right; else the side
+/// opposite to where the previous tile lies on the screen.
+int cityGateSignSide(String roadId, int tileIndex) {
+  final cell = _gateCell(roadId, tileIndex);
+  if (tileIndex == 0) return 1;
+  final stage = CityStage.fit(const Size(cityStageWidth, cityStageHeight));
+  final previous = stage.centreOf(cityRoadCells[roadId]![tileIndex - 1]) - stage.centreOf(cell);
+  return previous.dx > 0 ? -1 : 1;
+}
+
+/// The side of gate tile [cell]: the road tiles 0 to 4 of the 8 roads share no cell, so the cell names its road.
+int _signSideOn(CityCell cell) {
+  for (final road in cityRoadCells.entries) {
+    for (var tile = 0; tile <= cityGateLastTile; tile++) {
+      if (road.value[tile] == cell) return cityGateSignSide(road.key, tile);
+    }
+  }
+  throw ArgumentError.value(cell, 'cell', 'is not a gate tile');
+}
+
+/// The pole's base on the stage for the tile centered at [center], on [side] of it.
+Offset _poleBase(CityStage stage, Offset center, int side) =>
+    center + Offset(_poleOffsetUnits.dx * side, _poleOffsetUnits.dy) * stage.unit;
 
 /// The points of the closed sign that must stay clear of a token on the tile of [tileIndex] of [roadId]: the
 /// triangle's corners and the pole's four corners, on the screen.
 List<Offset> cityGateSignPoints(CityStage stage, {required String roadId, required int tileIndex}) {
-  final base = _poleBase(stage, stage.centreOf(_gateCell(roadId, tileIndex)));
+  final side = cityGateSignSide(roadId, tileIndex);
+  final base = _poleBase(stage, stage.centreOf(_gateCell(roadId, tileIndex)), side);
   final (corners, top) = _poleCorners(stage, base);
   return [...corners, ..._signTriangle(stage, top)];
 }
@@ -75,14 +99,15 @@ List<Offset> _signTriangle(CityStage stage, Offset top) => [
 /// Draws the bridge on [cell]: its water and planks, then the rails and pennant or the sign.
 void _paintBridge(Canvas canvas, CityStage stage, ToyLook look, CityCell cell, {required bool open}) {
   final diamond = stage.diamond(cell);
+  final side = _signSideOn(cell);
   if (!open) {
     toyShape(canvas, _polygon(diamond), CityPalette.water, _inkStyle(stage, look), shade: look.shade);
   }
   _paintPlanks(canvas, stage, look, diamond, open: open);
-  final base = _poleBase(stage, stage.centreOf(cell));
+  final base = _poleBase(stage, stage.centreOf(cell), side);
   if (open) {
     _paintRails(canvas, stage, look, diamond);
-    _paintPennant(canvas, stage, look, base);
+    _paintPennant(canvas, stage, look, base, side);
   } else {
     _paintHangingPlank(canvas, stage, look, diamond);
     _paintSign(canvas, stage, look, base);
@@ -155,12 +180,12 @@ void _paintSign(Canvas canvas, CityStage stage, ToyLook look, Offset base) {
   _exclamation(canvas, top - Offset(0, _signGlyphLiftUnits * stage.unit), _signGlyphRadiusUnits * stage.unit);
 }
 
-/// Draws the open bridge's pennant: a green flag on a pole from [base].
-void _paintPennant(Canvas canvas, CityStage stage, ToyLook look, Offset base) {
+/// Draws the open bridge's pennant: a green flag on a pole from [base], flying toward [side].
+void _paintPennant(Canvas canvas, CityStage stage, ToyLook look, Offset base, int side) {
   final top = _paintPole(canvas, stage, look, base);
   final flag = [
     top,
-    top + Offset(_flagWidthUnits * stage.unit, _flagHeightUnits * stage.unit / 2),
+    top + Offset(side * _flagWidthUnits * stage.unit, _flagHeightUnits * stage.unit / 2),
     top + Offset(0, _flagHeightUnits * stage.unit),
   ];
   toyShape(canvas, _polygon(flag), CityPalette.good, _inkStyle(stage, look), shade: look.shade);

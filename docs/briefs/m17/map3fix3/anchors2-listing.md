@@ -1,0 +1,49 @@
+# anchors2 listing (generated)
+
+- cog-hill 0: standard Offset(-340.0, 30.0) (341), phone Offset(-340.0, 30.0) (341) FLAG
+- cog-hill 1: standard Offset(-350.0, 0.0) (350), phone Offset(-350.0, 0.0) (350) FLAG
+- cog-hill 2: standard Offset(280.0, -130.0) (309), phone Offset(280.0, -130.0) (309) FLAG
+- cog-hill 3: standard Offset(-190.0, -130.0) (230), phone Offset(-190.0, -130.0) (230)
+- cog-hill 4: standard Offset(-120.0, -130.0) (177), phone Offset(-120.0, -130.0) (177)
+- candy-harbour 0: standard Offset(70.0, -150.0) (166), phone Offset(70.0, -150.0) (166)
+- candy-harbour 1: standard Offset(0.0, 150.0) (150), phone Offset(0.0, 150.0) (150)
+- candy-harbour 2: standard Offset(0.0, 180.0) (180), phone Offset(0.0, 180.0) (180)
+- candy-harbour 3: standard Offset(70.0, 150.0) (166), phone Offset(70.0, 150.0) (166)
+- candy-harbour 4: standard Offset(130.0, 120.0) (177), phone Offset(130.0, 120.0) (177)
+- pepper-park 0: standard Offset(-350.0, 10.0) (350), phone Offset(-350.0, 10.0) (350) FLAG
+- pepper-park 1: standard Offset(350.0, 0.0) (350), phone Offset(350.0, 0.0) (350) FLAG
+- pepper-park 2: standard Offset(-320.0, 80.0) (330), phone Offset(-320.0, 80.0) (330) FLAG
+- pepper-park 3: standard Offset(280.0, 60.0) (286), phone Offset(280.0, 60.0) (286)
+- pepper-park 4: standard Offset(130.0, 80.0) (153), phone Offset(130.0, 80.0) (153)
+- lantern-ridge 0: standard Offset(-60.0, 70.0) (92), phone Offset(-60.0, 70.0) (92)
+- lantern-ridge 1: standard Offset(-120.0, 100.0) (156), phone Offset(-120.0, 100.0) (156)
+- lantern-ridge 2: standard Offset(-190.0, 70.0) (202), phone Offset(-190.0, 70.0) (202)
+- lantern-ridge 3: standard Offset(-60.0, -200.0) (209), phone Offset(-60.0, -200.0) (209)
+- lantern-ridge 4: standard Offset(-120.0, -170.0) (208), phone Offset(-120.0, -170.0) (208)
+- cog-hill-lane 0: standard Offset(250.0, -110.0) (273), phone Offset(250.0, -110.0) (273)
+- cog-hill-lane 1: standard Offset(190.0, -130.0) (230), phone Offset(190.0, -130.0) (230)
+- cog-hill-lane 2: standard Offset(260.0, -130.0) (291), phone Offset(260.0, -130.0) (291)
+- cog-hill-lane 3: standard Offset(330.0, -130.0) (355), phone Offset(330.0, -130.0) (355) FLAG
+- cog-hill-lane 4: standard Offset(260.0, -110.0) (282), phone Offset(260.0, -110.0) (282)
+- candy-harbour-lane 0: standard Offset(0.0, 70.0) (70), phone Offset(0.0, 70.0) (70)
+- candy-harbour-lane 1: standard Offset(70.0, 80.0) (106), phone Offset(70.0, 80.0) (106)
+- candy-harbour-lane 2: standard Offset(70.0, 80.0) (106), phone Offset(70.0, 80.0) (106)
+- candy-harbour-lane 3: standard Offset(130.0, 70.0) (148), phone Offset(130.0, 70.0) (148)
+- candy-harbour-lane 4: standard Offset(200.0, 80.0) (215), phone Offset(200.0, 80.0) (215)
+- pepper-park-lane 0: standard Offset(-250.0, -100.0) (269), phone Offset(-250.0, -100.0) (269)
+- pepper-park-lane 1: standard Offset(-190.0, 80.0) (206), phone Offset(-190.0, 80.0) (206)
+- pepper-park-lane 2: standard Offset(-250.0, 80.0) (262), phone Offset(-250.0, 80.0) (262)
+- pepper-park-lane 3: standard Offset(-320.0, 80.0) (330), phone Offset(-320.0, 80.0) (330) FLAG
+- pepper-park-lane 4: standard Offset(-250.0, 70.0) (260), phone Offset(-250.0, 70.0) (260)
+- lantern-ridge-lane 0: standard Offset(0.0, -110.0) (110), phone Offset(0.0, -110.0) (110)
+- lantern-ridge-lane 1: standard Offset(-50.0, -150.0) (158), phone Offset(-50.0, -150.0) (158)
+- lantern-ridge-lane 2: standard Offset(-60.0, -130.0) (143), phone Offset(-60.0, -130.0) (143)
+- lantern-ridge-lane 3: standard Offset(-120.0, -110.0) (163), phone Offset(-120.0, -110.0) (163)
+- lantern-ridge-lane 4: standard Offset(-190.0, -130.0) (230), phone Offset(-190.0, -130.0) (230)
+
+Farthest five:
+- cog-hill-lane 3: standard Offset(330.0, -130.0) (355), phone Offset(330.0, -130.0) (355) FLAG
+- pepper-park 0: standard Offset(-350.0, 10.0) (350), phone Offset(-350.0, 10.0) (350) FLAG
+- cog-hill 1: standard Offset(-350.0, 0.0) (350), phone Offset(-350.0, 0.0) (350) FLAG
+- pepper-park 1: standard Offset(350.0, 0.0) (350), phone Offset(350.0, 0.0) (350) FLAG
+- cog-hill 0: standard Offset(-340.0, 30.0) (341), phone Offset(-340.0, 30.0) (341) FLAG
