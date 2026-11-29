@@ -41,11 +41,11 @@ const _slitHalfWidth = 0.08;
 const _slitBottomShare = 0.35;
 const _slitTopShare = 0.65;
 
-/// The lamp's pole height in tiles, its pole width, disc and centre radii, in design units. The pole is half a
-/// tile, so the disc clears the district name pills on the TV and tablet; a taller pole runs into them.
-const _lampHeightTiles = 0.5;
-const _lampPoleUnits = 6.0;
-const _lampDiscUnits = 14.0;
+/// The lamp's geometry: the pole height in tiles, the pole width and the disc radius in design units. The pole
+/// is half a tile, so the disc clears the district name pills on the TV and tablet; a taller pole runs into them.
+const cityLampSpec = (heightTiles: 0.5, poleUnits: 6.0, discUnits: 14.0);
+
+/// The gold centre of the lamp's disc, in design units.
 const _lampCentreUnits = 6.0;
 
 /// The width of every outline on the props, in design units (the ink line of the map).
@@ -160,13 +160,13 @@ void _paintLamp(Canvas canvas, CityStage stage, CityCell block, ToyLook look, Pa
   final cornerGx = block.gx == 0 ? 0.0 : block.gx + _blockTiles.toDouble();
   final cornerGy = block.gy == 0 ? 0.0 : block.gy + _blockTiles.toDouble();
   final base = stage.project(cornerGx, cornerGy);
-  final top = stage.project(cornerGx, cornerGy, _lampHeightTiles);
+  final top = stage.project(cornerGx, cornerGy, cityLampSpec.heightTiles);
   final pole = Paint()
     ..color = look.colors.ink
-    ..strokeWidth = _lampPoleUnits * stage.unit
+    ..strokeWidth = cityLampSpec.poleUnits * stage.unit
     ..strokeCap = StrokeCap.round;
   canvas.drawLine(base, top, pole);
-  final disc = Path()..addOval(Rect.fromCircle(center: top, radius: _lampDiscUnits * stage.unit));
+  final disc = Path()..addOval(Rect.fromCircle(center: top, radius: cityLampSpec.discUnits * stage.unit));
   _fillOutlined(canvas, disc, CityPalette.paper, outline);
   canvas.drawCircle(top, _lampCentreUnits * stage.unit, Paint()..color = CityPalette.gold);
 }

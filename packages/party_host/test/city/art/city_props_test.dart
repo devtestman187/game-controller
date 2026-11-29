@@ -24,12 +24,6 @@ final _look = ToyLook.build(palette: ToyPalette.sunny, tv: true);
 /// A district is a block this many tiles square, as city_props.dart lays it out.
 const _districtTiles = 2.0;
 
-/// The lamp's top, in tiles above its outer corner, and its pole width and disc radius in design units, as
-/// city_props.dart draws them.
-const _lampHeightTiles = 0.5;
-const _lampPoleUnits = 6.0;
-const _lampDiscUnits = 14.0;
-
 /// How many points along the pole are checked against each name pill.
 const _poleSamples = 10;
 
@@ -133,7 +127,7 @@ void main() {
         // its pole, away from the window slits, which are on the house walls.
         final outerGx = block.gx == 0 ? 0.0 : block.gx + _districtTiles;
         final outerGy = block.gy == 0 ? 0.0 : block.gy + _districtTiles;
-        final top = stage.project(outerGx, outerGy, _lampHeightTiles);
+        final top = stage.project(outerGx, outerGy, cityLampSpec.heightTiles);
         final pixel = pixels.at(top.dx.round(), top.dy.round());
         expect(colourGap(pixel, argb(CityPalette.gold)), lessThanOrEqualTo(_colourTolerance), reason: corner);
       }
@@ -151,9 +145,9 @@ void main() {
           final outerGx = block.gx == 0 ? 0.0 : block.gx + _districtTiles;
           final outerGy = block.gy == 0 ? 0.0 : block.gy + _districtTiles;
           final base = stage.project(outerGx, outerGy);
-          final top = stage.project(outerGx, outerGy, _lampHeightTiles);
-          final discRadius = _lampDiscUnits * stage.unit;
-          final poleHalfWidth = _lampPoleUnits * stage.unit / 2;
+          final top = stage.project(outerGx, outerGy, cityLampSpec.heightTiles);
+          final discRadius = cityLampSpec.discUnits * stage.unit;
+          final poleHalfWidth = cityLampSpec.poleUnits * stage.unit / 2;
           final disc = ui.Rect.fromCircle(center: top, radius: discRadius);
           expect(stage.rect.contains(disc.topLeft) && stage.rect.contains(disc.bottomRight), isTrue, reason: corner);
           for (final pill in pills) {
