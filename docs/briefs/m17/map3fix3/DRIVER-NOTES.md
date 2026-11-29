@@ -1,2 +1,3 @@
 - 14:45 W1 scale1 done fd639b13 (99 turns, cap 60, accepted). next: W2
 - 15:15 W2 stop: plaza1/badge1 done, class brief (overlay_painter_test missing from allow), fixed by hand, committed 4a4dd198cc82c29f506bb70a560d20e134efdf7e 7c5bcd4ca9cba766fb39772ebfcc87c05553ddbc. Phone Plaza pill now at (580,890) far from fountain: owner question.
+- 15:45 W3 gate1, W4 anchors1+f1 committed d2fe3abb d3716f1d d3a09554; anchors far (up to 345 units) = owner flag. next: W4 review verdict then head1

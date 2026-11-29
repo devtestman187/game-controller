@@ -16,3 +16,6 @@ wave3 review: 6 head test models the tail - should - head1
 wave3 review: 7 centre spelling in gate test - should - f1
 wave3 review: 8 report lacks computed values - minor - code-health
 wave3 review: 9-15 could items (public test hook, constants copies, probes) - minor - code-health
+f1/anchors1 report no Summary - trivial - accepted
+wave4 review: part A self-check missing (anchors1, f1) - invalid - painter art/test generator, no kept state
+wave4 review: no-op generator test, generator overwrites report, drop check on mirror constants, split branch untested - minor - code-health (deferred in REPORT)
