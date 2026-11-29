@@ -18,6 +18,7 @@ import '../look_providers.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_settings.dart';
 import '../night/party_night.dart';
+import '../night/puzzle_night_pause.dart';
 import '../night/round_results.dart';
 import '../players_away.dart';
 import '../providers.dart';
@@ -88,14 +89,15 @@ class PuzzleScreen extends ConsumerStatefulWidget {
 class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   late final LocalPlayerSource _keyboard;
 
-  /// Where the round's moments go (m12 bug 1107e): the Diagnostics screen
-  /// reads them back.
+  /// Where the round's moments go (m12 bug 1107e): the Diagnostics screen reads them back.
   late final LogSink _log;
 
-  /// The host's music (M13 design section 8): this round reports its clock and
-  /// its end, so the music speeds up with the clock and fades out on the
-  /// results. Made here, not lazily: dispose() can't read providers any more.
+  /// The host's music (M13 design section 8): this round reports its clock and its end, so the music speeds up with
+  /// the clock and fades out on the results. Made here, not lazily: dispose() can't read providers any more.
   late final HostMusic _music;
+
+  /// The night's pause: while it holds, the board and the present fuse stand still.
+  late final PuzzleNightPause _nightPause;
   final _againFocus = FocusNode(debugLabel: 'rematch');
   final _present = PresentTracker();
 
@@ -103,18 +105,16 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   /// and the match's trays start from it (S8).
   final _random = Random();
 
-  /// The world this round plays in, fixed when the round starts (m12 §0.4):
-  /// the phones' when this host shares its view, because the phones draw the
-  /// game; the screen's otherwise. A change of [HostService.shareView] waits
-  /// for the next round (a rematch builds a new screen).
+  /// The world this round plays in, fixed when the round starts (m12 §0.4): the phones' when this host shares its
+  /// view, because the phones draw the game; the screen's otherwise. A change of [HostService.shareView] waits for the
+  /// next round (a rematch builds a new screen).
   late final LayoutTarget _target;
 
   /// How this round runs (m12 §3): its frame rate, read when the round starts
   /// so a change of the setting waits for the next one.
   late final HostingSettings _hosting;
 
-  /// The play view, whose last snapshot the results show as photos (design
-  /// 3a): the picture as it was finished, or as it stood.
+  /// The play view, whose last snapshot the results show as photos (design 3a): as finished, or as it stood.
   final _play = GlobalKey<PuzzlePlayViewState>();
 
   MatchResult? _result;
@@ -133,9 +133,8 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   Puzzle? _puzzle;
   bool _handedOver = false;
 
-  /// The run of rounds this one belongs to (B-011): carried from the results'
-  /// Next puzzle, or started here by a hand-picked puzzle. A night's rounds
-  /// keep their own card (design section 4), so no series runs through them.
+  /// The run of rounds this one belongs to (B-011): carried from the results' Next puzzle, or started here by a
+  /// hand-picked puzzle. A night's rounds keep their own card (design section 4), so none runs through them.
   PuzzleSeries? _series;
 
   @override
@@ -144,13 +143,13 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     _log = ref.read(logProvider).sink('host');
     _target = ref.read(hostServiceProvider).shareView ? LayoutTarget.phones : LayoutTarget.screen;
     _hosting = ref.read(hostingSettingsProvider);
-    // Made here, not lazily: dispose() can't read providers any more.
     _keyboard =
         widget.keyboard ??
         ref.read(localPlayerSourceProvider)(ref.read(gameHostProvider), onJoined: () => setState(() {}));
     final format = MatchFormat.of(widget.teams);
     _log('Round started: $puzzleGameName, ${format.label}, ${_playersLine(widget.teams.length)}');
     _music = ref.read(lobbyMusicProvider)..roundScreenOpened(this);
+    _nightPause = PuzzleNightPause(ref.read(nightFlowControllerProvider))..addListener(() => setState(() {}));
     _series = ref.read(partyNightProvider) == null ? widget.series ?? _startedSeries() : null;
     unawaited(_pickedPuzzle().then(_showPuzzle));
   }
@@ -180,6 +179,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     if (!_handedOver) _keyboard.dispose();
     _againFocus.dispose();
     _present.dispose();
+    _nightPause.dispose();
     super.dispose();
   }
 
@@ -335,7 +335,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
                           hudRects: pad.hudRects,
                           pxPerMm: pad.pxPerMm,
                           match: widget.match,
-                          paused: paused,
+                          paused: paused || _nightPause.isPaused,
                           abandon: ref.read(hostAbandonProvider),
                           settings: _roundSettings,
                           // The host's tags (M14): a night's round number,
@@ -351,7 +351,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
                     ),
                   ),
                   Positioned.fill(
-                    child: PresentConfetti(tracker: _present, paused: paused),
+                    child: PresentConfetti(tracker: _present, paused: paused || _nightPause.isPaused),
                   ),
                   if (_cardShown && result != null)
                     // The results cover the board (it stays mounted: the results' photos are its last frame) and are
