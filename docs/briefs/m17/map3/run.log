@@ -137,3 +137,20 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-29 08:08:10 hand-fixed g2: tests-first proof and worker review done (marked in done.txt)
 2026-11-29 08:08:10 skip g2 (already done)
 2026-11-29 08:08:10 wave 3 review: wave3-review-report.md does not cover g2, so its review is wave3-g2
+2026-11-29 08:08:32 phase: worker (worker took 92s)
+2026-11-29 08:08:33 start f1
+2026-11-29 08:12:23 start f2
+2026-11-29 08:13:40 start o1
+2026-11-29 08:13:41 f1 finished: result 0 (27 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 38/629836/40210/22185
+2026-11-29 08:18:00 f2 finished: result 0 (38 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 68/1673847/69483/38093
+2026-11-29 08:25:23 o1 finished: result 0 (146 turns, 11 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 134/6736540/166078/66651
+2026-11-29 08:26:32 WARN: job o1 used 146 turns, over its cap of 80 (its own checks passed; accepted)
+2026-11-29 08:26:33 phase: tests-first (worker took 1081s)
+2026-11-29 08:27:26 phase: check (tests-first took 53s)
+2026-11-29 08:27:48 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 08:31:55 phase: apply (check took 269s)
+2026-11-29 08:31:57 committed f1: 1a1a5eae Fix slab side faces hanging below the top in the city art
+2026-11-29 08:31:58 committed f2: 36dc49aa map3 f2: name the tree row shift, assert 8 strip cards, test lamp and both looks
+2026-11-29 08:31:59 finding: o1's report has no Summary block in its first 40 lines
+2026-11-29 08:32:00 committed o1: b5d79488 map3 o1: iso overlay with tiles, characters, names and Bolts strip
+2026-11-29 08:32:00 phase: review (apply took 5s)
