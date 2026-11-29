@@ -67,7 +67,7 @@ final class CityLayout {
   /// The width of one tile's diamond on the screen.
   double get tileSize => stage.tileWidth;
 
-  /// The middle of the Centre Plaza.
+  /// The middle of the Center Plaza.
   Offset get plazaCenter => stage.centreOf((gx: 6, gy: 6));
 
   /// The middle of tile [index] on road [roadId], 0 being the outer start and the last index

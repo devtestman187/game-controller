@@ -1,4 +1,4 @@
-/// The City Rush board's tiles and its Centre Plaza, drawn on a [CityStage] (M17 map3 p1).
+/// The City Rush board's tiles and its Center Plaza, drawn on a [CityStage] (M17 map3 p1).
 ///
 /// A tile is a slab: its top diamond and two side faces below it. A built tile is cream with a
 /// dashed centre line and an optional stud in its owner's colour; an unbuilt tile sits in the tray
@@ -14,7 +14,7 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 
-/// The middle tile of the Centre Plaza, where the fountain stands.
+/// The middle tile of the Center Plaza, where the fountain stands.
 const cityPlazaFountainCell = (gx: 6, gy: 6);
 
 /// The slab's depth in tile heights: 0.07 of a tile's width, which is 8.4 units on the stage.
@@ -66,7 +66,7 @@ void paintCityTile(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, 
   }
 }
 
-/// Draws the Centre Plaza: the nine tiles of the 3x3 block as plain cream tiles, back to front by
+/// Draws the Center Plaza: the nine tiles of the 3x3 block as plain cream tiles, back to front by
 /// gx + gy so each slab sits over the ones behind it, then the fountain on the middle tile.
 void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look) {
   for (var sum = 0; sum <= 2 * (cityGridSide - 1); sum++) {

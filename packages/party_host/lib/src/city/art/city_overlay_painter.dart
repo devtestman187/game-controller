@@ -17,7 +17,7 @@ import 'city_paint_spec.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
 
-/// How many tiles of a road are drawn as road tiles: the five before the Centre Plaza, which the static
+/// How many tiles of a road are drawn as road tiles: the five before the Center Plaza, which the static
 /// layer draws.
 const cityRoadTileCount = 5;
 
@@ -36,7 +36,7 @@ const cityTokenHeadUnits = 30.0;
 /// Paints one frame of the board's moving layer over the static map: [scene] on the stage that fits [layout].
 final class CityOverlayPainter extends CustomPainter {
   /// Paints [scene] on the stage that fits [layout]'s size, in [look]'s colours and shape, as [paint] says
-  /// (on the phone-host frame only the Centre Plaza name shows).
+  /// (on the phone-host frame only the Center Plaza name shows).
   CityOverlayPainter({
     required this.layout,
     required this.scene,

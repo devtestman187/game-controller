@@ -26,7 +26,7 @@ const cityStageHeight = 1080.0;
 const cityTileUnits = 129.5;
 
 /// The vertical center of the board in design units. The top vertex sits at 500 - 420.875 = 79.125, low enough that
-/// the top district's lamp disc (half a tile up and 14 units across) stays on the stage; the bottom vertex sits at
+/// the top district's lamp disc (half a tile up and 14 units in radius) stays on the stage; the bottom vertex sits at
 /// 920.875, just above the Bolts strip (y 930); the side vertices sit at x 118.25 and 1801.75.
 const cityBoardCentreY = 500.0;
 
@@ -43,7 +43,7 @@ const _isoStepY = cityTileUnits / 4;
 /// [cityTileUnits] over 4 gives 420.875 units, the 2:1 diamond's half-height for the whole board.
 const _boardRiseDivisor = 4.0;
 
-/// First and last tile index of the Centre Plaza along each axis (a 3x3 block).
+/// First and last tile index of the Center Plaza along each axis (a 3x3 block).
 const _plazaFirst = 5;
 const _plazaLast = 7;
 
@@ -106,7 +106,7 @@ int citySeatOf(String roadId) {
   return seat;
 }
 
-/// Whether [cell] lies in the 3x3 Centre Plaza.
+/// Whether [cell] lies in the 3x3 Center Plaza.
 bool isCityPlazaCell(CityCell cell) {
   bool inPlaza(int index) => index >= _plazaFirst && index <= _plazaLast;
   return inPlaza(cell.gx) && inPlaza(cell.gy);

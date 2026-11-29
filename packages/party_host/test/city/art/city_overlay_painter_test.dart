@@ -26,7 +26,7 @@ const _renderHeight = 540;
 const _renderSize = ui.Size(960, 540);
 
 /// How far below a tile's centre a probe sits, in px: inside the top diamond and clear of the stud, the centre
-/// line and the tray's dashed inset, and under the Centre Plaza's name pill, which covers the tiles above it.
+/// line and the tray's dashed inset, and under the Center Plaza's name pill, which covers the tiles above it.
 const _probeBelowPx = 8.0;
 
 /// How far a channel may stray from its colour and still count as that colour: the look's shader shades a body.
@@ -98,7 +98,7 @@ int _tileProbe(Pixels pixels, String roadId, int index) {
 
 bool _isColour(int pixel, Color colour) => colourGap(pixel, argb(colour)) <= _colourTolerance;
 
-/// How many of the first five tiles of the roads in [roadIds] show [colour] at their probe. The Centre Plaza's
+/// How many of the first five tiles of the roads in [roadIds] show [colour] at their probe. The Center Plaza's
 /// name pill hides the last tile of some roads, so a count over all eight roads is made by [_roadTileCalls].
 int _tilesShowing(Pixels pixels, Iterable<String> roadIds, Color colour) => [
   for (final id in roadIds)
@@ -339,7 +339,7 @@ void main() {
         expect(shut.at(inside.dx.round(), inside.dy.round()), isNot(without.at(inside.dx.round(), inside.dy.round())));
       });
 
-      test('phone:false shows the 4 district names and the Centre Plaza, phone:true only the Plaza', () {
+      test('phone:false shows the 4 district names and the Center Plaza, phone:true only the Plaza', () {
         final scene = _sceneFor(_fourPlayers);
 
         final badges = scene.tokens.length; // each token paints a seat number badge, not a name

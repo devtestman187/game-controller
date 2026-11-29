@@ -1,5 +1,5 @@
 /// The City Rush board drawn in the toy look (M17 map2a): the backdrop and its glow, the slab, the
-/// districts, the trees and the Centre Plaza, as a 2.5D sticker map. The board never changes during a night, so the
+/// districts, the trees and the Center Plaza, as a 2.5D sticker map. The board never changes during a night, so the
 /// whole layer is drawn once per size into an image ([CityStaticCache]) and later frames only
 /// copy that image.
 library;

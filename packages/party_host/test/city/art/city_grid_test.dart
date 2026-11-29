@@ -162,7 +162,7 @@ void main() {
       final stage = CityStage.fit(const Size(1920, 1080));
       expect(stage.project(0, 0).dy, greaterThanOrEqualTo(70));
       expect(stage.project(13, 13).dy, lessThanOrEqualTo(922));
-      // The top district's lamp disc (half a tile up, 14 units across) stays on the stage.
+      // The top district's lamp disc (half a tile up, 14 units in radius) stays on the stage.
       expect(stage.project(0, 0, 0.5).dy - 14, greaterThanOrEqualTo(0));
       // The board is a diamond, so its box would cover the corners' rooms: test points along its four edges.
       final corners = [stage.project(0, 0), stage.project(13, 0), stage.project(13, 13), stage.project(0, 13)];
