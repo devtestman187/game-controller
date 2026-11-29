@@ -123,6 +123,68 @@ void main() {
     });
   });
 
+  group('the gate rivals with a long night', () {
+    /// Builds [tiles] tiles for [id], funding each tile first, so the player's road reads [tiles] built.
+    void buildTiles(CityNight night, String id, int tiles) {
+      for (var tile = 0; tile < tiles; tile++) {
+        while (night.bolts(id) < night.rules.tileCost) {
+          night.saveBolts(id);
+        }
+        night.build(id, 1);
+      }
+    }
+
+    /// Eight players, p1 the winner. Rivals p2 to p8 have built 2, 4, 3, 2, 4, 2 and 2 tiles; p8 is the one
+    /// the cut drops, as p7 and p8 tie at 2 tiles and the lower seat is kept.
+    CityNight eightPlayerNight({int p2Tiles = 2}) {
+      final night = CityNight.start(playerIds: const ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']);
+      const tilesByRival = {'p3': 4, 'p4': 3, 'p5': 2, 'p6': 4, 'p7': 2, 'p8': 2};
+      buildTiles(night, 'p2', p2Tiles);
+      for (final entry in tilesByRival.entries) {
+        buildTiles(night, entry.key, entry.value);
+      }
+      return night;
+    }
+
+    test('show the 6 furthest ahead when seven rivals can gate, furthest first', () {
+      final night = eightPlayerNight();
+
+      expect(gateRivals(night, 'p1'), ['p3', 'p6', 'p4', 'p2', 'p5', 'p7']);
+    });
+
+    test('keep the lower seat of a tie at the cut and drop the higher one', () {
+      final night = eightPlayerNight();
+
+      expect(gateRivals(night, 'p1'), contains('p7'));
+      expect(gateRivals(night, 'p1'), isNot(contains('p8')));
+    });
+
+    test('never give a card to a rival whose next tile is the Plaza, however far ahead', () {
+      final night = eightPlayerNight(p2Tiles: rules.roadLength - 1);
+
+      expect(gateRivals(night, 'p1'), ['p3', 'p6', 'p4', 'p5', 'p7', 'p8']);
+    });
+
+    test('list every eligible rival, furthest first, when six or fewer can gate', () {
+      final night = CityNight.start(playerIds: const ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+      buildTiles(night, 'p2', 1);
+      buildTiles(night, 'p3', 3);
+      buildTiles(night, 'p5', 3);
+      buildTiles(night, 'p6', 2);
+
+      expect(gateRivals(night, 'p1'), ['p3', 'p5', 'p6', 'p2', 'p4']);
+    });
+
+    test('make no more gate cards than the protocol allows on one choice round', () {
+      final night = eightPlayerNight();
+
+      final cards = gateCards(night, 'p1');
+
+      expect(cards.length, 6);
+      expect(cards.length, lessThanOrEqualTo(ChoicesMessage.maxCards));
+    });
+  });
+
   group('the gate cards', () {
     test('make one card per rival, with the gate prefix and the name', () {
       final night = CityNight.start(playerIds: const ['p1', 'p2', 'p3']);

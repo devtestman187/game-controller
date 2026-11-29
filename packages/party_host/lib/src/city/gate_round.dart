@@ -29,12 +29,23 @@ String? gateWinnerOf(CityNight night) {
 bool gatePickDue(CityNight night, int round) =>
     gateOffered(game: round, gatesPlaced: night.board.gate == null ? 0 : 1, rules: night.rules);
 
-/// The rivals [winnerId] may gate, in slot order: every other player whose road can take a gate. See [gateTargets].
-List<String> gateRivals(CityNight night, String winnerId) => gateTargets(
-  winnerId: winnerId,
-  roads: [for (final id in night.playerIds) (playerId: id, tilesBuilt: night.tilesBuilt(id))],
-  rules: night.rules,
-);
+/// The rivals [winnerId] may gate: furthest ahead first, ties in slot order, at most [ChoicesMessage.maxCards].
+/// A choice round has no room for more, so with seven rivals the six furthest ahead are shown and a tie at the
+/// cut keeps the lower seat. Candidates come from [gateTargets]; the sort is explicit on seat because Dart's sort
+/// is not stable.
+List<String> gateRivals(CityNight night, String winnerId) {
+  final targets = gateTargets(
+    winnerId: winnerId,
+    roads: [for (final id in night.playerIds) (playerId: id, tilesBuilt: night.tilesBuilt(id))],
+    rules: night.rules,
+  );
+  final furthestFirst = [...targets]
+    ..sort((a, b) {
+      final byTiles = night.tilesBuilt(b).compareTo(night.tilesBuilt(a));
+      return byTiles != 0 ? byTiles : night.playerIds.indexOf(a).compareTo(night.playerIds.indexOf(b));
+    });
+  return furthestFirst.take(ChoicesMessage.maxCards).toList();
+}
 
 /// One card per rival from [gateRivals], id `gate:` plus the rival's player id. Its title is [nameOf] of the
 /// id, the id itself when [nameOf] is not given.
