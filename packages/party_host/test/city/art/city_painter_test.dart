@@ -166,6 +166,15 @@ void main() {
         expect(layout.tileSize, stage.tileWidth);
       });
 
+      test('at $size: the HUD overlap check reports a room on the Plaza tile and none far from it', () {
+        final plaza = stage.diamond((gx: 6, gy: 6));
+        final centre = stage.centreOf((gx: 6, gy: 6));
+        final onTile = Rect.fromCenter(center: centre, width: stage.tileWidth, height: stage.tileWidth);
+        final farAway = onTile.shift(Offset(0, 4 * stage.tileWidth));
+        expect(_diamondTouches(plaza, onTile), isTrue);
+        expect(_diamondTouches(plaza, farAway), isFalse);
+      });
+
       test('at $size: no road, Plaza or house tile reaches into a HUD room', () {
         final rooms = [for (final room in cityHudRooms) cityScreenRect(stage, room)];
         final cells = <CityCell>{

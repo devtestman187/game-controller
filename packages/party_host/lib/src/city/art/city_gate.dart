@@ -204,12 +204,10 @@ Rect _markerRect(CityStage stage, CityCell cell, _GateMarker marker) {
   final lift = _isBelow(cell) ? _liftUnits : -_liftUnits;
   final centre = stage.centreOf(cell) + Offset(side * marker.widthPx / 2, lift * stage.unit);
   final rect = Rect.fromCenter(center: centre, width: marker.widthPx, height: marker.heightPx);
-  // Kept inside the stage: on the narrow phone stage a far tile's pill would poke out by a pixel or two,
-  // and on an edge row it could poke out above or below, its sticker shadow included.
+  // Kept inside the stage sideways: on the narrow phone stage a far tile's pill would poke out by a pixel or
+  // two. Vertically no tile on any road or frame leaves the stage, so there is no vertical shift.
   final shiftX = math.max(stage.rect.left - rect.left, 0.0) + math.min(stage.rect.right - rect.right, 0.0);
-  final bottom = rect.bottom + _stickerDropUnits * stage.unit;
-  final shiftY = math.max(stage.rect.top - rect.top, 0.0) + math.min(stage.rect.bottom - bottom, 0.0);
-  return rect.shift(Offset(shiftX, shiftY));
+  return rect.shift(Offset(shiftX, 0));
 }
 
 /// Draws the bridge's planks across the tile. A closed bridge leaves out [_missingPlanks].
