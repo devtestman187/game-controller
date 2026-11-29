@@ -1,3 +1,6 @@
+## Summary
+Host phone shop panel now stays left of the Thumby side rect (frame.width - extraW .. frame.width) in a side frame; new real-HostFrame test fails on the base and passes. Measured: side rect x 960-1200 at 1200x540; base panel x 900-1200.
+
 # stop3bfix t1 report
 
 ## Files

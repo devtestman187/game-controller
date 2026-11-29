@@ -160,7 +160,8 @@ enum ThumbySpot {
 /// sections 3 and 5).
 ///
 /// M16 ships it empty: until M17 draws him the stage keeps the whole frame, so
-/// no screen moves when he arrives. It reads [HostFrameInfo], so the spot it
+/// no screen moves when he arrives (the city stop view alone keeps out of the
+/// side column while the host phone shows its shop panel, stop3bfix t1). It reads [HostFrameInfo], so the spot it
 /// will draw in is the frame's, and the screens that place it already rebuild
 /// when the frame changes shape.
 class ThumbySlot extends StatelessWidget {

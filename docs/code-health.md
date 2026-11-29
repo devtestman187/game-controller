@@ -470,3 +470,5 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - Co-op (one board) results screens: arena_results.dart:253 crowns every player on a solved board, _winnerOf (:160) gives no headline, game_screen.dart:252 logs "draw"; needs an owner look.
 - city_night.dart is 394 lines: move the build/crew/Roadworks tile methods to a part or extension file before the next addition.
 - Tests to add: Thumby side column empty when extraW >= 120 (stop_view_test.dart:179), PuzzleScreen pop calls detach (puzzle_night_pause_test.dart:130), local shop grey with a pickedId, name the banner no-banner test a guard; match.dart:323 name `isWinner`.
+
+- stop3bfix t1 (Nov 28): stop_view_thumby_test.dart has an unreachable strip arm, checks seat p0 only, and its inFrame ignores the frame origin; its helpers copy stop_view_test.dart's (share them). Owner question: reserve the side space in CityStopView even with no local panel?
