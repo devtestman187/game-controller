@@ -1,0 +1,1 @@
+- 14:45 W1 scale1 done fd639b13 (99 turns, cap 60, accepted). next: W2
