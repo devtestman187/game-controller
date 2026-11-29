@@ -81,6 +81,7 @@ final class RoundResult {
     required this.game,
     Set<String> winners = const {},
     this.draw = false,
+    this.isTeam = false,
     Map<String, int> points = const {},
     Map<String, Map<String, int>> stats = const {},
     Map<String, RoundLine> lines = const {},
@@ -102,6 +103,11 @@ final class RoundResult {
   /// coins).
   final bool draw;
 
+  /// Whether the round is a team round: the players play as two sides and the
+  /// winners' side wins together. False for a solo round, ranked by place or
+  /// points.
+  final bool isTeam;
+
   /// Each player's points this round, already scaled for the night (N3).
   final Map<String, int> points;
 
@@ -117,6 +123,7 @@ final class RoundResult {
       other is RoundResult &&
       other.game == game &&
       other.draw == draw &&
+      other.isTeam == isTeam &&
       setEquals(other.winners, winners) &&
       mapEquals(other.points, points) &&
       _sameStats(other.stats, stats) &&
@@ -126,6 +133,7 @@ final class RoundResult {
   int get hashCode => Object.hash(
     game,
     draw,
+    isTeam,
     Object.hashAllUnordered(winners),
     Object.hashAllUnordered(points.entries.map((e) => Object.hash(e.key, e.value))),
     _statsHash(stats),

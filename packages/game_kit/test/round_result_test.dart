@@ -105,4 +105,17 @@ void main() {
     expect(() => RoundLine(outcome: RoundOutcome.win, count: 3), throwsAssertionError);
     expect(() => RoundLine(outcome: RoundOutcome.win, countOf: RoundCount.pieces), throwsAssertionError);
   });
+
+  test('a solo round is the default: isTeam is false unless the round says it is a team round', () {
+    expect(RoundResult(game: 'puzzle').isTeam, isFalse);
+    expect(RoundResult(game: 'puzzle', isTeam: true).isTeam, isTrue);
+  });
+
+  test('two results equal except in isTeam are not equal, and their hashCodes differ', () {
+    final solo = RoundResult(game: 'puzzle', winners: {'p1'});
+    final team = RoundResult(game: 'puzzle', winners: {'p1'}, isTeam: true);
+    expect(team, isNot(equals(solo)));
+    expect(team.hashCode, isNot(solo.hashCode));
+    expect(team, equals(RoundResult(game: 'puzzle', winners: {'p1'}, isTeam: true)));
+  });
 }

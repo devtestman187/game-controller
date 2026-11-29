@@ -80,6 +80,35 @@ void main() {
     expect(round.points, {'p1': 0});
   });
 
+  test('a 1v1 and a 2v2 are team rounds only as far as they split the screen', () {
+    final oneVsOne = begin(twoSquares(), const {'p1': PuzzleSide.left, 'p2': PuzzleSide.right});
+    place(oneVsOne, oneVsOne.gameOf(PuzzleSide.left), 'p1', 0);
+    place(oneVsOne, oneVsOne.gameOf(PuzzleSide.left), 'p1', 1);
+    expect(oneVsOne.result!.round.isTeam, isTrue);
+
+    final twoVsTwo = begin(twoSquares(), const {
+      'p1': PuzzleSide.left,
+      'p2': PuzzleSide.left,
+      'p3': PuzzleSide.right,
+      'p4': PuzzleSide.right,
+    });
+    place(twoVsTwo, twoVsTwo.gameOf(PuzzleSide.left), 'p1', 0);
+    place(twoVsTwo, twoVsTwo.gameOf(PuzzleSide.left), 'p1', 1);
+    expect(twoVsTwo.result!.round.isTeam, isTrue);
+  });
+
+  test('a solo match and a one-board team match are not team rounds', () {
+    final solo = begin(twoSquares(), const {'p1': PuzzleSide.left});
+    place(solo, solo.gameOf(PuzzleSide.left), 'p1', 0);
+    place(solo, solo.gameOf(PuzzleSide.left), 'p1', 1);
+    expect(solo.result!.round.isTeam, isFalse);
+
+    final oneBoardTeam = begin(twoSquares(), const {'p1': PuzzleSide.left, 'p2': PuzzleSide.left});
+    place(oneBoardTeam, oneBoardTeam.gameOf(PuzzleSide.left), 'p1', 0);
+    place(oneBoardTeam, oneBoardTeam.gameOf(PuzzleSide.left), 'p1', 1);
+    expect(oneBoardTeam.result!.round.isTeam, isFalse);
+  });
+
   test('a result is a value: the night may keep it after the match moves on', () {
     final m = begin(twoSquares(), const {'p1': PuzzleSide.left});
     place(m, m.gameOf(PuzzleSide.left), 'p1', 0);

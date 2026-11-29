@@ -321,6 +321,7 @@ class PuzzleMatch {
           if (winner != null && p.side.side == winner) p.id,
       },
       draw: format.split && winner == null,
+      isTeam: format.split,
       points: {for (final p in players) p.id: p.side.game.points},
       stats: {for (final p in players) p.id: statsOf(p.side.game, p.id)},
       lines: {for (final p in players) p.id: lineFor(p.side)},
