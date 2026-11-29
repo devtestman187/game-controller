@@ -3,13 +3,14 @@ part of 'puzzle_screen.dart';
 /// The results' headline and its colour (M13 3b): who won a race, or how a
 /// one-board game went. A winning side's header takes its own colour, a draw
 /// takes the focus yellow, and a one-board game is good or a caution by whether
-/// it finished. The host log says the same words (m12 bug 1107e).
+/// it finished: a co-op board (format team) says `Board solved!` when it did.
+/// The host log says the same words (m12 bug 1107e).
 ({String title, Color colour}) _resultsHead(ToyLook look, MatchResult result) {
   final colors = look.colors;
   if (!result.format.split) {
-    return result.sides.values.single.finished
-        ? (title: HostText.done, colour: colors.good)
-        : (title: HostText.timeUp, colour: colors.caution);
+    if (!result.sides.values.single.finished) return (title: HostText.timeUp, colour: colors.caution);
+    final title = result.format == MatchFormat.team ? HostText.boardSolved : HostText.done;
+    return (title: title, colour: colors.good);
   }
   return switch (result.winner) {
     PuzzleSide.left => (title: HostText.leftWins, colour: colors.player(1)),

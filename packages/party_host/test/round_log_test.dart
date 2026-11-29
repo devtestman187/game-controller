@@ -1,5 +1,6 @@
+import 'dart:math';
+
 import 'package:connection/connection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
@@ -31,7 +32,57 @@ Future<void> openSoloRound(WidgetTester tester, FakeHostService fake) async {
   expect(find.byType(PuzzleScreen), findsOneWidget);
 }
 
+/// Pushes a co-op board (format team: P1 and P2 on the left) over the host, with
+/// the log the test reads back, as the results tests push a solo round.
+Future<(PuzzleMatch, LogBuffer)> openCoOpLogged(WidgetTester tester) async {
+  final log = LogBuffer();
+  final match = PuzzleMatch(
+    housePuzzle(),
+    teams: const {'p1': PuzzleSide.left, 'p2': PuzzleSide.left},
+    random: Random(1),
+  );
+  await pumpHost(tester, screen: const StubHome(), overrides: [logProvider.overrideWithValue(log)]);
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .push(
+        MaterialPageRoute<void>(
+          builder: (_) => PuzzleScreen(
+            choice: const PuzzleChoice(level: Level.easy),
+            teams: const {'p1': PuzzleSide.left, 'p2': PuzzleSide.left},
+            match: match,
+          ),
+        ),
+      );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  return (match, log);
+}
+
 void main() {
+  testWidgets('a co-op board solved goes in the host log as Board solved!, with the time, never Draw!', (tester) async {
+    final (match, log) = await openCoOpLogged(tester);
+    lockEveryPiece(tester);
+    await endRound(tester);
+
+    final time = match.result!.sides[PuzzleSide.left]!.timeS!.toStringAsFixed(1);
+    expect(logLines(log), contains('Round ended: Board solved! ($time s)'));
+    expect(logLines(log).where((line) => line.startsWith('Round ended: Draw!')), isEmpty);
+  });
+
+  testWidgets('a co-op board that runs out of time goes in the host log as Time\'s up!, never Draw! or Done!', (
+    tester,
+  ) async {
+    final (match, log) = await openCoOpLogged(tester);
+    while (match.gameOf(PuzzleSide.left).timeLeftS > 0) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await endRound(tester);
+
+    expect(logLines(log), contains('Round ended: Time\'s up!'));
+    expect(logLines(log).where((line) => line.startsWith('Round ended: Draw!')), isEmpty);
+    expect(logLines(log).where((line) => line.startsWith('Round ended: Done!')), isEmpty);
+  });
+
   testWidgets('a round starting and ending goes in the host log', (tester) async {
     final (fake, log) = await pumpLogged(tester);
     await openSoloRound(tester, fake);

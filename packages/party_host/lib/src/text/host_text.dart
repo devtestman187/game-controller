@@ -116,8 +116,7 @@ abstract final class HostText {
   /// "P2 is away" and "Player 2 is away", design section 7).
   static String playerAway(int number) => 'Player $number is away';
 
-  /// How long a dropped phone's slot is held: "The game goes on if they're back
-  /// in 24 s".
+  /// How long a dropped phone's slot is held: "The game goes on if they're back in 24 s".
   static String awayCountdown(int seconds) => 'The game goes on if they\'re back in $seconds s';
 
   // The "Get ready" beat.
@@ -129,6 +128,7 @@ abstract final class HostText {
   static const draw = 'Draw!';
   static const done = 'Done!';
   static const timeUp = 'Time\'s up!';
+  static const boardSolved = 'Board solved!';
   static const left = 'Left';
   static const right = 'Right';
   static const changeTeams = 'Change teams';

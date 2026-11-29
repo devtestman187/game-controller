@@ -7,6 +7,11 @@ import 'package:puzzle_game/puzzle_game.dart';
 /// of a value, one spelling for each, so a screen that says one thing two ways
 /// fails here.
 void main() {
+  test('a co-op board solved and a board out of time are each named one way', () {
+    expect(HostText.boardSolved, 'Board solved!');
+    expect(HostText.timeUp, 'Time\'s up!');
+  });
+
   test('a player who is away is named one way, wherever it is said', () {
     expect(HostText.playerAway(2), 'Player 2 is away');
     expect(HostText.playerAway(3), 'Player 3 is away');
