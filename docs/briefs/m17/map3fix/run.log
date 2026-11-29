@@ -17,3 +17,4 @@
 2026-11-29 11:59:23 checks failed; fetching packages and trying once more
 2026-11-29 12:01:54 STOPPED: checks failed twice on the combined tree after f4 f1
 RESULT: STOPPED: checks failed twice on the combined tree after f4 f1
+2026-11-29 12:03:25 HAND-FIX f4: 6 lines changed (name-count tests subtract badge paragraphs), replaced ladder level 1; class: brief
