@@ -109,3 +109,9 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-29 08:00:39 phase: apply (check took 251s)
 2026-11-29 08:00:41 committed s1: 67b876b9 map3 s1: static layer draws the 13x13 iso board with districts and Plaza
 2026-11-29 08:00:41 phase: review (apply took 2s)
+2026-11-29 08:00:42 reviewed wave2-b1: 11 finding(s)
+2026-11-29 08:00:42 STOPPED: jobs that failed or passed their limit (parked, not committed): g2 (their logs: docs/briefs/m17/map3/flash-<job>.log)
+HAND-FIX g2: apply-job.sh applied 4 files: docs/briefs/m17/map3/g2-report.md, packages/party_host/lib/src/city/art/city_gate.dart, packages/party_host/test/city/art/city_gate_test.dart, packages/toy_look/lib/src/toy_city_palette.dart
+HAND-FIX-EVENT g2: 156 lines changed, replaced ladder level ?
+2026-11-29 08:03:44 reviewed wave3: 8 finding(s)
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): g2 (their logs: docs/briefs/m17/map3/flash-<job>.log)
