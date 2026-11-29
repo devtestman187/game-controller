@@ -46,6 +46,10 @@ abstract final class NightText {
   static const finalScores = 'Final scores';
   static const backToGames = 'Back to games';
 
+  /// The scoreboard's footer when the night picks the next game: what comes next and why (no reason: just the game).
+  static String nextGame(String game, String? why) => why == null ? 'Next: $game' : 'Next: $game, $why';
+  static const startNow = 'Start now';
+
   /// What a round added to a player's total: "+7".
   static String roundPoints(int points) => '+$points';
 

@@ -10,6 +10,7 @@ import 'package:test_game/test_game.dart' show roboNumberFor, roboPlayerId;
 import 'package:toy_look/toy_look.dart';
 
 import '../night/city_stop_provider.dart';
+import '../night/night_captions.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
@@ -20,6 +21,7 @@ import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/arena_text.dart';
+import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
 import 'city_stop_panel.dart';
 import 'game_screen.dart';
@@ -29,6 +31,7 @@ import 'host_frame_screen.dart';
 import 'leave_round.dart';
 import 'lobby_music.dart';
 import 'night_footer_buttons.dart';
+import 'night_next_footer.dart';
 import 'night_pick_open.dart';
 import 'night_vote_strip.dart';
 import 'night_widgets.dart';
@@ -166,9 +169,43 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
             ? const []
             : over
             ? [_backToGames()]
-            : [_nextRound()],
+            : _nextFooter(night.round + 1),
       ),
     );
+  }
+
+  /// The footer between rounds: the night picks the next game (director, shuffle, playlist or vote): its name, why,
+  /// and "Start now"; otherwise the host picks with the two game buttons.
+  List<Widget> _nextFooter(int next) {
+    final picker = ref.watch(nightSettingsProvider.select((s) => s.picker));
+    final isPicked = picker != NightPicker.host && picker != NightPicker.rotating;
+    if (!isPicked) return [_nextRound()];
+    final pick = ref.watch(nightPickProvider);
+    if (picker != NightPicker.vote && pick?.round != next) {
+      // The pick for a round stays the same once made, so making it now is what the how-to card would show.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(nightPickProvider.notifier).pickFor(next);
+      });
+    }
+    final shown = pick?.round == next ? pick : null;
+    final why = shown?.reason;
+    return [
+      if (shown != null)
+        NightNextText(
+          text: NightText.nextGame(
+            NightSetupText.gameName(shown.variant.game),
+            why == null ? null : directorReasonPhrase(why),
+          ),
+        ),
+      NightStartNowButton(onPressed: () => _startPicked(next)),
+    ];
+  }
+
+  /// "Start now": the controller starts the round, then the picked game opens as the auto-start would open it.
+  void _startPicked(int next) {
+    ref.read(nightFlowControllerProvider)?.startNow();
+    final pick = ref.read(nightPickProvider.notifier).pickFor(next);
+    if (pick != null) unawaited(openNightPick(context, ref, pick) ?? Future<void>.value());
   }
 
   /// The night's way on between rounds (design section 4): the same pair the

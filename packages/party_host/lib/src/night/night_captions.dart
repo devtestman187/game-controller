@@ -35,6 +35,9 @@ String _lastSuffix(bool lastRound) => lastRound ? ' (last round)' : '';
 String _whenPhrase(int round) => round == 0 ? 'before round 1' : 'at round $round';
 
 /// Why the round is the game it is, in plain words, for the how-to card. Exhaustive: a new rule needs its phrase here.
+/// The director's reason in plain words, for the how-to card and the scoreboard's "Next:" line.
+String directorReasonPhrase(DirectorReason reason) => _howToPhrase(reason);
+
 String _howToPhrase(DirectorReason reason) => switch (reason) {
   DirectorReason.opening => 'an easy start',
   DirectorReason.steady => 'the same level again',
