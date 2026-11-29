@@ -126,3 +126,23 @@ RESULT: STOPPED: tools/review.sh found a FAIL after rw1 w2g3 f1 (see .dart_tool/
 2026-11-28 19:35:54 committed f3: 0d3a698c Team round on one board: a co-op win or loss
 2026-11-28 19:35:54 phase: review (apply took 5s)
 2026-11-28 19:39:30 reviewed wave4: 8 finding(s)
+2026-11-28 19:39:31 start the run's review
+2026-11-28 19:43:05 finding: the run's review wrote no REVIEW.md (see docs/briefs/m17/stop3b/flash-run-review.log); a partial stub was written
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=18 in=22 out=10864 cache=272250 min=3.3 wall=4.0 result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=18 in=24 out=10961 cache=320642 min=2.6 wall=3.8 result=0
+METRICS f3 worker=claude model=claude-haiku-5-5 turns=19 in=34 out=15246 cache=533453 min=3.6 wall=4.4 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=36 in=70 out=36506 cache=2228234 min=3.1 wall=- result=1
+METRICS rw0 worker=claude model=claude-haiku-5-5 turns=16 in=24 out=9056 cache=291130 min=2.4 wall=3.1 result=0
+METRICS rw1 worker=claude model=claude-haiku-5-5 turns=37 in=44 out=37828 cache=1489391 min=5.3 wall=6.4 result=0
+METRICS rw2 worker=claude model=claude-sonnet-5-5 turns=3 in=8 out=1402 cache=127220 min=0.2 wall=5.2 result=0
+METRICS t1a worker=claude model=claude-haiku-5-5 turns=17 in=22 out=8445 cache=287706 min=1.9 wall=2.9 result=0
+METRICS t1b worker=claude model=claude-haiku-5-5 turns=36 in=48 out=39111 cache=1362159 min=6.8 wall=7.5 result=0
+METRICS w2g1 worker=claude model=claude-haiku-5-5 turns=22 in=28 out=19977 cache=588087 min=3.0 wall=3.6 result=0
+METRICS w2g2 worker=claude model=claude-sonnet-5-5 turns=21 in=32 out=13320 cache=457764 min=3.8 wall=4.9 result=0
+METRICS w2g3 worker=claude model=claude-sonnet-5-5 turns=55 in=50 out=27574 cache=1517676 min=5.5 wall=6.2 result=0
+METRICS w2h worker=claude model=claude-sonnet-5-5 turns=78 in=92 out=22612 cache=2431821 min=7.0 wall=7.6 result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=40 in=46 out=33653 cache=1252753 min=2.8 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=40 in=50 out=42315 cache=1588779 min=3.4 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=31 in=36 out=40774 cache=1004690 min=3.2 wall=- result=0
+2026-11-28 19:43:12 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/stop3b/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 12 jobs, 22 min

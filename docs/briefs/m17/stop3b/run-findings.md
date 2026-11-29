@@ -1,1 +1,2 @@
 - w2h's report has no Summary block in its first 40 lines
+- the run's review wrote no REVIEW.md (see docs/briefs/m17/stop3b/flash-run-review.log); a partial stub was written
