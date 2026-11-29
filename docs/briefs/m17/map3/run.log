@@ -44,3 +44,31 @@ RESULT: STOPPED: tools/review.sh found a FAIL after g1 t1 (see .dart_tool/run-jo
 2026-11-29 07:13:12 RUN_MAX_MIN=94 min (computed backstop of the jobs still to do)
 2026-11-29 07:15:11 reviewed wave1: 8 finding(s)
 RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-29 07:18:34 RUN_MAX_MIN=94 min (computed backstop of the jobs still to do)
+2026-11-29 07:18:34 start at 9ebc30a3 on m17
+2026-11-29 07:18:34 worker: claude
+2026-11-29 07:18:35 proc-sweep: ORPHAN 59740 flutter_tester 109165s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 07:18:35 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 07:18:42 phase: preflight
+2026-11-29 07:18:49 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 07:19:05 phase: worker (preflight took 23s)
+2026-11-29 07:19:05 skip g1 (already done)
+2026-11-29 07:19:06 skip t1 (already done)
+2026-11-29 07:19:06 skip c1 (already done)
+2026-11-29 07:19:27 phase: worker (worker took 22s)
+2026-11-29 07:19:28 start p1
+2026-11-29 07:19:54 start p2
+2026-11-29 07:25:32 start b1
+2026-11-29 07:25:33 p1 finished: result 0 (26 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 42/904016/60824/41255
+2026-11-29 07:25:39 p2 finished: result 0 (27 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 34/732376/66415/43729
+2026-11-29 07:33:46 b1 finished: result 4 (50 turns, 8 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 72/2291021/86838/57480
+2026-11-29 07:33:46 job b1 parked (result 4); its siblings continue
+2026-11-29 07:33:47 phase: tests-first (worker took 860s)
+2026-11-29 07:34:55 tests-first ok: packages/party_host/test/city/art/city_props_test.dart fails on the old code
+2026-11-29 07:35:04 tests-first ok: packages/party_host/test/city/art/city_tiles_test.dart fails on the old code
+2026-11-29 07:35:47 phase: check (tests-first took 120s)
+2026-11-29 07:35:53 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 07:39:33 phase: apply (check took 226s)
+2026-11-29 07:39:35 committed p1: 33ce67b0 map3 p1: iso road tile and 3x3 Centre Plaza (new, unwired)
+2026-11-29 07:39:36 committed p2: 37563558 city art: corner district props and seeded trees (map3 p2)
+2026-11-29 07:39:37 phase: review (apply took 4s)
