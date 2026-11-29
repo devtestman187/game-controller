@@ -89,3 +89,39 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-28 19:14:23 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
 2026-11-28 19:17:53 STOPPED: tools/review.sh found a FAIL after rw1 w2g3 f1 (see .dart_tool/run-jobs/docs_briefs_m17_stop3b/run-review.log); nothing of this wave is committed
 RESULT: STOPPED: tools/review.sh found a FAIL after rw1 w2g3 f1 (see .dart_tool/run-jobs/docs_briefs_m17_stop3b/run-review.log); nothing of this wave is committed
+2026-11-28 19:20:52 RUN_MAX_MIN=113 min (computed backstop of the jobs still to do)
+2026-11-28 19:20:53 start at 847afc1b on m17
+2026-11-28 19:20:53 worker: claude
+2026-11-28 19:20:54 proc-sweep: ORPHAN 59740 flutter_tester 66104s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-28 19:20:54 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-28 19:20:54 removed the last stop's STOP.md
+2026-11-28 19:21:07 phase: preflight
+2026-11-28 19:21:15 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-28 19:21:36 phase: worker (preflight took 29s)
+2026-11-28 19:21:37 skip t1a (already done)
+2026-11-28 19:21:37 skip w2h (already done)
+2026-11-28 19:21:38 skip w2g1 (already done)
+2026-11-28 19:21:58 phase: worker (worker took 22s)
+2026-11-28 19:21:59 skip t1b (already done)
+2026-11-28 19:22:00 skip w2g2 (already done)
+2026-11-28 19:22:00 skip rw0 (already done)
+2026-11-28 19:22:21 phase: worker (worker took 23s)
+2026-11-28 19:22:21 skip rw1 (already done)
+2026-11-28 19:22:22 skip w2g3 (already done)
+2026-11-28 19:22:23 skip f1 (already done)
+2026-11-28 19:22:43 phase: worker (worker took 22s)
+2026-11-28 19:22:44 start rw2
+2026-11-28 19:23:10 start f2
+2026-11-28 19:26:55 start f3
+2026-11-28 19:26:56 f2 finished: result 0 (18 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 24/296720/23922/10961
+2026-11-28 19:27:54 rw2 finished: result 0 (3 turns, 0 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 8/125541/1679/1402
+2026-11-28 19:27:55 WARN: rw2 logged 3 turns, 0 min but ran 5 min wall: a resumed session's usage row covers its last resume only, its real turns are unknown
+2026-11-28 19:31:17 f3 finished: result 0 (19 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 34/502445/31008/15246
+2026-11-28 19:31:18 phase: tests-first (worker took 515s)
+2026-11-28 19:31:34 phase: check (tests-first took 16s)
+2026-11-28 19:31:47 combined check: skips protocol connection metrics kit look arena tools (no job's change reaches them)
+2026-11-28 19:35:49 phase: apply (check took 255s)
+2026-11-28 19:35:51 committed f2: 814761cd Pin wave 2 review findings in shop and night tests
+2026-11-28 19:35:52 committed rw2: cd79f0ec Stop view: Road crew banner and Roadworks reveal row
+2026-11-28 19:35:54 committed f3: 0d3a698c Team round on one board: a co-op win or loss
+2026-11-28 19:35:54 phase: review (apply took 5s)
