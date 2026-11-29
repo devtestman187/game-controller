@@ -1,0 +1,17 @@
+job: map3fix3 anchors1 — choose the fixed pill anchor of every (road, tile) by search and commit the table
+stop: no art change; only the table, its search test and the render fixture if needed
+read: docs/briefs/templates/COMMON.md · docs/briefs/m17/map3fix3/MUSTHAVES.md (owner 1A: fixed anchor from a table; clear of every token head at TV 960x540@2.0, tablet 960x600@1.333, phone host 1200x540@0.667; not on roofs or the Plaza name; no jump between frames) · packages/party_host/lib/src/city/art/city_gate_anchors.dart · city_gate.dart:cityGatePillSize · city_marks.dart:cityPlazaPillRect and the district name pills · packages/party_host/test/city/art/city_gate_head_test.dart:50-110 (head geometry helpers) · city_character.dart:cityTokenHeadUnits,cityHeadRaiseShare · city_grid.dart:cityRoadCells,cityDistrictBlocks · spec rooms: E:/AI/m17-scoping/city-map-spec.md:16-20
+changes: cityGateAnchor table values · gate_anchor_search_test.dart (new)
+turns: 80
+model: sonnet
+expected-min: 50
+tests-first: exempt the search test is written first, it fails against the placeholder table by design
+do:
+1 New test gate_anchor_search_test.dart with a pure function `searchAnchor(roadId, tile, phone)` working in stage units on CityStage.fit(Size(1920,1080)) (unit 1) with the pill size from cityGatePillSize at each frame's physical px per unit (TV 1.0, tablet 0.667, phone 0.333; pass pixelRatio = that value, unit 1). Candidates: centers on a 10-unit grid within 600 units of the tile center. A candidate is legal when its rect (plus the 4-unit sticker drop, plus 6 units margin) at EVERY frame size (closed and open text; the larger rect wins) is inside the stage 10..1910 x 10..1070 and above y 925, and misses: (a) token heads (circle r 30 at tile center minus 27 units, plus ring 37) at every cell 0-5 of every road, except on the gate's own road where only tile max(0,tile-1) holds a token; (b) the gate tile's own diamond, pole and sign; (c) the Plaza pill rect (cityPlazaPillRect, all three frames) and on TV/tablet the four district name pills; (d) roofs: each district block's two-by-two diamonds expanded 70 units upward; (e) the HUD rooms in the spec (title, timer dial, legend, locked-in) and the Bolts strip. Choose the legal candidate nearest the tile center (ties: smaller y, then smaller x). Prefer one anchor for all frames (the standard column = the phone column); give the phone its own column only when the single anchor lies more than 260 units from the tile and the phone-only anchor is nearer.
+2 The test asserts the committed table equals searchAnchor for all 8 roads x tiles 0-4 x 2 columns, and writes the table source to city_gate_anchors.dart when env GATE_ANCHORS_WRITE=1 (dart:io File), so the table is regenerated, never hand-edited. Run it once with the env set to write the table, then without.
+3 Report: per entry the anchor and its distance from the tile; the farthest five; any entry with no legal candidate (then widen the radius to 900 and say so). A pill very far from its tile is a design flag: list entries over 300 units.
+4 US spelling in comments and private names of files you touch. dart analyze on changed files.
+allow: packages/party_host/lib/src/city/art/city_gate_anchors.dart · packages/party_host/test/city/art/gate_anchor_search_test.dart · docs/briefs/m17/map3fix3/anchors1-report.md
+check: format analyze
+rules: docs/briefs/m17/map3fix3/MUSTHAVES.md
+report: docs/briefs/m17/map3fix3/anchors1-report.md

@@ -1,0 +1,10 @@
+# W1: board scale (grid, stage-unit positions)
+scale1
+# W2: phone Plaza pill + Center spelling, phone badges (disjoint files)
+plaza1 badge1
+# W3: gate art + sticker pill with an anchor-table API (placeholder table), tail and lift removed
+gate1
+# W4: anchor search and the real table
+anchors1
+# W5: head test un-skip and extend, tile-0 gate render, re-render all PNGs
+head1
