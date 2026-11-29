@@ -151,3 +151,30 @@ RESULT: STOPPED: PAUSED after wave 4 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-29 15:53:00 job head1 parked (result 4); its siblings continue
 2026-11-29 15:53:01 STOPPED: jobs that failed or passed their limit (parked, not committed): head1 (their logs: docs/briefs/m17/map3fix3/flash-<job>.log)
 RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): head1 (their logs: docs/briefs/m17/map3fix3/flash-<job>.log)
+2026-11-29 15:54:32 RUN_MAX_MIN=125 min (computed backstop of the jobs still to do)
+2026-11-29 15:54:32 start at 22cf528a on m17
+2026-11-29 15:54:32 worker: claude
+2026-11-29 15:54:33 proc-sweep: ORPHAN 59740 flutter_tester 140123s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 15:54:33 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 15:54:40 phase: preflight
+2026-11-29 15:54:46 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 15:55:01 phase: worker (preflight took 21s)
+2026-11-29 15:55:02 skip scale1 (already done)
+2026-11-29 15:55:17 phase: worker (worker took 16s)
+2026-11-29 15:55:18 skip plaza1 (already done)
+2026-11-29 15:55:18 skip badge1 (already done)
+2026-11-29 15:55:34 phase: worker (worker took 17s)
+2026-11-29 15:55:34 skip gate1 (already done)
+2026-11-29 15:55:49 phase: worker (worker took 15s)
+2026-11-29 15:55:50 skip anchors1 (already done)
+2026-11-29 15:55:50 skip f1 (already done)
+2026-11-29 15:56:06 phase: worker (worker took 17s)
+2026-11-29 15:56:06 start anchors2
+2026-11-29 16:01:39 anchors2 finished: result 0 (60 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 58/1602307/73986/27840
+2026-11-29 16:01:40 phase: tests-first (worker took 334s)
+2026-11-29 16:01:56 phase: check (tests-first took 16s)
+2026-11-29 16:02:01 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 16:05:47 phase: apply (check took 231s)
+2026-11-29 16:05:47 finding: anchors2's report has no Summary block in its first 40 lines
+2026-11-29 16:05:49 committed anchors2: 62c6641f map3fix3 anchors2: sign side and head-rule search
+2026-11-29 16:05:49 phase: review (apply took 2s)
