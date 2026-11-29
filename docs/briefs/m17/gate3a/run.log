@@ -98,3 +98,20 @@ RESULT: STOPPED: a touched lib file is over 380 lines and must be split: package
 2026-11-28 23:42:22 phase: review (apply took 1s)
 2026-11-28 23:42:23 reviewed wave6: 7 finding(s)
 2026-11-28 23:44:24 reviewed wave7: 10 finding(s)
+2026-11-28 23:44:25 start the run's review
+METRICS co worker=claude model=claude-haiku-5-5 turns=32 in=46 out=20126 cache=887604 min=3.5 wall=4.2 result=0
+METRICS g3p1 worker=claude model=claude-haiku-5-5 turns=14 in=24 out=16937 cache=362520 min=2.6 wall=3.4 result=0
+METRICS g3p2 worker=claude model=claude-sonnet-5-5 turns=43 in=34 out=16798 cache=687506 min=3.7 wall=4.3 result=0
+METRICS g3p3 worker=claude model=claude-sonnet-5-5 turns=39 in=44 out=13352 cache=935231 min=3.9 wall=4.5 result=0
+METRICS g3t worker=claude model=claude-haiku-5-5 turns=15 in=28 out=14086 cache=371890 min=2.9 wall=3.5 result=0
+METRICS p6 worker=claude model=claude-sonnet-5-5 turns=64 in=74 out=29759 cache=2841797 min=6.0 wall=6.7 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=52 in=60 out=68283 cache=2472825 min=5.3 wall=- result=0
+METRICS rw worker=claude model=claude-haiku-5-5 turns=28 in=36 out=18171 cache=894348 min=3.6 wall=4.2 result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=12 in=12 out=10291 cache=146190 min=0.8 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=30 in=30 out=23870 cache=668160 min=1.9 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=18 in=24 out=27697 cache=473763 min=2.2 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=31 in=28 out=24968 cache=598918 min=2.0 wall=- result=0
+METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=24 in=24 out=18966 cache=460760 min=1.6 wall=- result=0
+METRICS wave7-review worker=claude model=claude-haiku-5-5 turns=21 in=26 out=20358 cache=508547 min=1.7 wall=- result=0
+2026-11-28 23:50:17 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/gate3a/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 7 jobs, 30 min
