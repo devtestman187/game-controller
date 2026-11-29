@@ -1,5 +1,6 @@
-/// One build stop (M17 stop3a): a single choice round where every present player picks Build or Save at once, and
-/// the picks are applied to the [CityNight] when the round closes. It holds no screen and no night flow; the
+/// One build stop (M17 stop3a): a choice round where every present player picks Build or Save at once, and the
+/// picks are applied to the [CityNight] when the round closes. At the gate game the sole winner picks a rival first,
+/// in a 10 s round of their own (M17 gate3a); the build round follows. It holds no screen and no night flow; the
 /// night wiring attaches the pause and the old-phone fallback through `onRound`.
 library;
 
@@ -29,7 +30,7 @@ String _idAsName(String id) => id;
 /// What a stop needs from the night wiring to run its choice round.
 final class StopRounds {
   /// Creates the round wiring: [roundFor] builds the round, [nowMs] is the clock, [onRound] sees the round first,
-  /// and [listsChoices] says which seats may be offered the choice cards.
+  /// [listsChoices] says which seats may be offered the choice cards, and [nameOf] names a gate card's rival.
   const StopRounds({
     required this.roundFor,
     required this.nowMs,

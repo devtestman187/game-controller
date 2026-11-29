@@ -6,3 +6,5 @@ g3t
 co
 rw
 p6
+f1 f2
+f3

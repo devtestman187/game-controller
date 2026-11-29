@@ -24,9 +24,9 @@ Not tested, found by reading `nightFlowControllerProvider`: a restart after the 
 
 ## Self-check (R part A)
 
-1. Setups: a joined phone (2 phones), the host phone's local player (the gate pick), and a TV or PC host (the same server host, not separate) are covered. "Show on this device" and a peer one build older are not (A, B).
+1. Setups: a joined phone (2 phones) and the host phone's local player (the gate pick) are covered. A TV host, "Show on this device" and a peer one build older are not covered.
 2. Kept state: starts at start and recordRound; the stop's builds are saved at commit; a restart mid-stop resumes it (B).
-3. Pause menu, host away, "Get ready", a dropped link: not covered. The results and leaving are covered by the final isOver in A.
+3. Pause menu, host away, "Get ready", a dropped link and leaving the results: not covered (the final isOver is the night ending, not leaving).
 4. Stayed in the allowed files.
 5. No stop was needed.
 6. Menu look and TV look run in A, with no fixed pixel heights. The frame is 1200x540 at 0.667 only; the other frames are covered by stop_view_test.

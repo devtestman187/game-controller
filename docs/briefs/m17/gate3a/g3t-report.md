@@ -67,3 +67,12 @@ Gate pick: 7 rivals show the 6 furthest ahead, ties to lower seat (done, mine.sh
 ## Delete
 
 - none
+
+## Self-check (review-rules part A, added by the driver after review)
+
+1. Setups: the pure gate_round.dart list and cards; no screen or host variant changed.
+2. Kept state: not affected (the gate itself is saved by the existing night save).
+3. Pause, host away, "Get ready", a dropped link: not affected.
+4. Stayed in the allowed files.
+5. No stop was needed.
+6. Looks and frames: not affected (no UI change); the pick panel is tested in city_stop_gate_pick_test.dart.

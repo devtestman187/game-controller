@@ -1,0 +1,22 @@
+# gate3a verdicts (driver)
+- frame test restart does not close the first host (city_night_frame_test.dart:278) - must - f2
+- city_night_frame_test.dart:79 121 columns - must - f2
+- stop_gate_test guard tests pass on old code (:146-178) - must - f1
+- g3p3 tests-first exemption (city_stop_gate_pick_test.dart:157) - invalid - exempt confirmed: g3p3 is the acceptance test of g3p2 behaviour built one wave earlier; stated in g3p3 brief
+- g3t-report self-check missing - trivial - fixed by hand
+- Roadworks place survives a restart after use (city_night.dart:128) - owner question - clearing one place would change lowestPlace for the rest, not a safe fix; asked with the re-run-stop question
+- restart after stop commit re-runs the stop (city_stop_provider.dart:134) - owner question (no stop saving, per the brief)
+- restart after the last round skips its stop (night_flow_provider.dart:28) - owner question
+- no-pick test does not run the timeout (stop_gate_test.dart:136) - should - f1
+- stop_controller.dart library/StopRounds docs - trivial - fixed by hand
+- city_stop_gate_pick_test frame scale, tap rect, all looks (:30, :169, :156) - should - f3
+- city_stop_gate_pick_test _Scheduler unused param, _mount length - minor - code-health
+- city_night_frame_test.dart:113 self-checked stop totals, :253 champion text, bare numbers, long test bodies - minor - code-health
+- dir! (city_night_frame_test.dart:263) - should - f2
+- p6-report self-check wording (TV host, leaving) - trivial - fixed by hand
+- gatePickDuration duplicates rules.gatePickSeconds (gate_round.dart:85) - minor - code-health
+- gateOn ArgumentError untested; refused pick of a capped rival untested; gate_round_test name :107 - minor - code-health
+- co job has no per-job review - trivial - driver read the 9-line lib diff, no defect
+- bare 1000 stop_gate_test - could - f1
+- other could items (docs, shared fakes, helpers, restore-place bound) - minor - code-health
+- host_text.dart at 380 lines - minor - code-health
