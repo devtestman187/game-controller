@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:connection/connection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_pick_provider.dart';
@@ -226,12 +227,14 @@ final class Systest {
 }
 
 /// A host on the in-process link (or, with [webSocket], on localhost) with a night's providers over it, prefs
-/// [prefs] and the picker [picker]. Every timer runs on the test's fake clock.
+/// [prefs] and the picker [picker]. Every timer runs on the test's fake clock. [overrides] come after the system
+/// test's own, for a test that mounts a screen or fires the night's schedule by hand.
 Future<Systest> openSystest(
   WidgetTester tester, {
   NightPicker picker = NightPicker.vote,
   FakePrefs? prefs,
   bool webSocket = false,
+  List<Override> overrides = const [],
 }) async {
   // The test binding answers every HTTP request itself; the phones need the real socket.
   if (webSocket) HttpOverrides.global = null;
@@ -256,6 +259,7 @@ Future<Systest> openSystest(
       gamePlayersProvider.overrideWith(() => _HostRoster(host)),
       arenaMapLibraryProvider.overrideWith((ref) => testMaps()),
       nightRandomProvider.overrideWithValue(Random(systestSeed)),
+      ...overrides,
     ],
   );
   container.read(nightSettingsProvider.notifier).update(NightSettings(picker: picker));
