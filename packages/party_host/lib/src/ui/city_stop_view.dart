@@ -91,40 +91,46 @@ class CityStopView extends StatelessWidget {
     );
     final panel = localPanel;
     final slot = panel == null ? null : SizedBox(key: const Key('stopLocalPanel'), width: _localPanelPx, child: panel);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < _narrowBodyPx;
-        if (slot == null) {
-          return isNarrow
-              ? _mapOver(map, column)
-              : Row(
-                  children: [
-                    Expanded(child: map),
-                    const SizedBox(width: ToySizes.space16),
-                    SizedBox(width: _seatColumnPx, child: column),
-                  ],
-                );
-        }
-        if (isNarrow) {
-          final seatsAndShop = Row(
+    final info = HostFrameInfo.maybeOf(context);
+    // Thumby's side column is the frame's spare width: the body keeps out of it so the shop panel never lies there.
+    final thumbyPad = slot != null && info != null && info.thumbySpot == ThumbySpot.side ? info.extraW : 0.0;
+    return Padding(
+      padding: EdgeInsets.only(right: thumbyPad),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isNarrow = constraints.maxWidth < _narrowBodyPx;
+          if (slot == null) {
+            return isNarrow
+                ? _mapOver(map, column)
+                : Row(
+                    children: [
+                      Expanded(child: map),
+                      const SizedBox(width: ToySizes.space16),
+                      SizedBox(width: _seatColumnPx, child: column),
+                    ],
+                  );
+          }
+          if (isNarrow) {
+            final seatsAndShop = Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: column),
+                const SizedBox(width: ToySizes.space8),
+                slot,
+              ],
+            );
+            return _mapOver(map, seatsAndShop);
+          }
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: column),
-              const SizedBox(width: ToySizes.space8),
+              Expanded(child: _mapOver(map, column)),
+              const SizedBox(width: ToySizes.space16),
               slot,
             ],
           );
-          return _mapOver(map, seatsAndShop);
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: _mapOver(map, column)),
-            const SizedBox(width: ToySizes.space16),
-            slot,
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 
