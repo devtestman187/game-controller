@@ -127,21 +127,23 @@ void main() {
         }
       });
 
-      testWidgets('the gate shots with a pill and a token on the gate tile decode to a PNG that is not blank', (
-        tester,
-      ) async {
-        for (final shot in gateShots) {
-          final png = await _renderPng(tester, frame, gateSnapshot(shot));
-          await _writeAndCheck(tester, directory, 'gate-${shot.name}-${frame.name}.png', png);
-        }
-      });
+      testWidgets(
+        'the gate shots, with the gate road token one tile before the gate, decode to a PNG that is not blank',
+        (tester) async {
+          for (final shot in gateShots) {
+            final png = await _renderPng(tester, frame, gateSnapshot(shot));
+            await _writeAndCheck(tester, directory, 'gate-${shot.name}-${frame.name}.png', png);
+          }
+        },
+      );
 
-      testWidgets('the centre-line gate at (4,4) with tokens on (3,3) and the lane tile (4,2) decodes to a PNG', (
-        tester,
-      ) async {
-        final png = await _renderPng(tester, frame, centreGateSnapshot());
-        await _writeAndCheck(tester, directory, 'gate-centre-${frame.name}.png', png);
-      });
+      testWidgets(
+        'the centre-line gate at (4,4) with the token on (4,3) and the lane token on (4,2) decodes to a PNG',
+        (tester) async {
+          final png = await _renderPng(tester, frame, centreGateSnapshot());
+          await _writeAndCheck(tester, directory, 'gate-centre-${frame.name}.png', png);
+        },
+      );
     });
   }
 }

@@ -175,7 +175,10 @@ void main() {
           }
 
           expect(colourGap(headAt(built - 1), seatColour), lessThanOrEqualTo(_colourTolerance), reason: '$roadId last');
-          expect(colourGap(headAt(built), seatColour), greaterThan(_colourTolerance), reason: '$roadId next');
+          // A road with nothing built still has its token on the start tile 0, so there is no other tile to compare.
+          if (built > 0) {
+            expect(colourGap(headAt(built), seatColour), greaterThan(_colourTolerance), reason: '$roadId next');
+          }
         }
       });
     }
