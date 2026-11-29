@@ -17,6 +17,7 @@ export 'src/toy_badge.dart';
 export 'src/toy_button.dart';
 export 'src/toy_card.dart';
 export 'src/toy_character.dart';
+export 'src/toy_city_palette.dart';
 export 'src/toy_colors.dart';
 export 'src/toy_dash.dart';
 export 'src/toy_focus_ring.dart';
