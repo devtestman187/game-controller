@@ -1,0 +1,2 @@
+City Rush night: pick Build or Save on your phone after each game. The TV shows a tilted map with roads into a Centre Plaza, your own character standing on your last built tile, a number on every character, shorter street lamps and a Bolts strip; the broken-bridge gate has a clear marker (please check it near the middle roads). On a phone host only the Plaza name shows (please check). Winners of team games get 3 Bolts, losers 1. Last place gets Roadworks. Tip: run the host full-screen on iPad.
+STATUS: test-only batch map3fix2, code tip 41270d41, nothing in the app changed.

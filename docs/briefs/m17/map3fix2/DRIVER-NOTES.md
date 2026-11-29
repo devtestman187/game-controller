@@ -1,0 +1,1 @@
+- 13:52 map3fix2 inline: fixtures, head test (skipped, 69 fail), PNGs, check passed. next: none
