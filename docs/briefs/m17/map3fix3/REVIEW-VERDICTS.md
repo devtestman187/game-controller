@@ -19,3 +19,9 @@ wave3 review: 9-15 could items (public test hook, constants copies, probes) - mi
 f1/anchors1 report no Summary - trivial - accepted
 wave4 review: part A self-check missing (anchors1, f1) - invalid - painter art/test generator, no kept state
 wave4 review: no-op generator test, generator overwrites report, drop check on mirror constants, split branch untested - minor - code-health (deferred in REPORT)
+wave5 review: 1 tests-first not proved in report - invalid - runner phase tests-first passed (run.log 16:01:40-16:01:56); proof is run.log
+wave5 review: 2 over-300 count 7 vs 8 (cog-hill 2 at 309) - trivial - REPORT.md lists 8
+wave5 review: 3 hanging plank ignores side - minor - code-health, REPORT open item (visual, owner judges from PNGs)
+wave5 review: 4 replay shares search helpers; 5 pill font; 6 side test mirrors rule - minor - code-health (deferred)
+wave5 review: 7 colourGap/"colour" in touched test - minor - code-health, British identifier list in REPORT
+wave5 review: could items - minor - code-health
