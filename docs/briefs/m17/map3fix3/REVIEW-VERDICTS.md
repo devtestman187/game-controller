@@ -25,3 +25,9 @@ wave5 review: 3 hanging plank ignores side - minor - code-health, REPORT open it
 wave5 review: 4 replay shares search helpers; 5 pill font; 6 side test mirrors rule - minor - code-health (deferred)
 wave5 review: 7 colourGap/"colour" in touched test - minor - code-health, British identifier list in REPORT
 wave5 review: could items - minor - code-health
+run review: S1 lamp radius wording, S2 _plazaName, S3 Centre Plaza spelling - trivial - fixed by hand fe65f64a
+run review: S4 roadId into _paintBridge (delete _signSideOn) - minor - code-health
+run review: S5 city_gate_test.dart 483 lines (limit 500) - minor - code-health
+run review: S6 menu look for gate size tests (A6) - minor - code-health, REPORT open item
+run review: S7 head1 PNG list - trivial - list in REPORT.md (30 PNGs checked, sizes 118 KB-573 KB)
+run review: could items - minor - code-health
