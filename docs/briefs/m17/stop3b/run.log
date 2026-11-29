@@ -125,3 +125,4 @@ RESULT: STOPPED: tools/review.sh found a FAIL after rw1 w2g3 f1 (see .dart_tool/
 2026-11-28 19:35:52 committed rw2: cd79f0ec Stop view: Road crew banner and Roadworks reveal row
 2026-11-28 19:35:54 committed f3: 0d3a698c Team round on one board: a co-op win or loss
 2026-11-28 19:35:54 phase: review (apply took 5s)
+2026-11-28 19:39:30 reviewed wave4: 8 finding(s)
