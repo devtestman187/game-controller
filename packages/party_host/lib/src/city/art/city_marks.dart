@@ -9,7 +9,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Canvas, Color, Offset, Paint, Path, Radius, RRect, Rect;
 
-import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan, TextStyle;
+import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_character.dart';
@@ -197,7 +197,7 @@ ToyShapeStyle _outlineStyle(CityStage stage, ToyLook look) => ToyShapeStyle(
 TextPainter _label(String text, double fontPx, Color ink) => TextPainter(
   text: TextSpan(
     text: text,
-    style: TextStyle(color: ink, fontSize: fontPx, fontWeight: FontWeight.w700),
+    style: ToyType.frame.body.copyWith(color: ink, fontSize: fontPx, fontWeight: FontWeight.w700),
   ),
   textDirection: TextDirection.ltr,
 )..layout();

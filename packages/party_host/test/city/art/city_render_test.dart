@@ -10,8 +10,10 @@ import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
+import 'package:toy_look/toy_look.dart';
 
 import '../../support/all_looks.dart';
+import '../../support/toy_fonts.dart';
 import 'city_art_support.dart';
 
 /// The environment variable that names the folder the PNGs go to, and the folder used without it.
@@ -147,8 +149,27 @@ Future<void> _writeAndCheck(WidgetTester tester, Directory? directory, String na
   });
 }
 
+/// The label the map's painters draw for the middle of the board, and the size the width case sets it at.
+const _plazaName = 'Centre Plaza';
+const _plazaFontPx = 20.0;
+
 void main() {
   final directory = _renderDir();
+
+  setUpAll(loadLookFonts);
+
+  testWidgets('a painter label is laid out in the app font, not the test engine box font', (tester) async {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: _plazaName,
+        style: ToyType.frame.body.copyWith(fontSize: _plazaFontPx, fontWeight: FontWeight.w700),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final boxWidth = _plazaName.length * _plazaFontPx;
+    expect(painter.width, isNot(closeTo(boxWidth, 1)), reason: 'width ${painter.width}, box font $boxWidth');
+    painter.dispose();
+  });
 
   for (final frame in _frames) {
     group('the map renders on the ${frame.name} frame', () {

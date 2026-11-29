@@ -11,7 +11,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Radius, Rect, RRect, StrokeCap, StrokeJoin;
 
-import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan, TextStyle;
+import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
@@ -342,7 +342,7 @@ Path _polygon(List<Offset> points) {
 TextPainter _label(String text, double fontPx, Color colour) => TextPainter(
   text: TextSpan(
     text: text,
-    style: TextStyle(color: colour, fontSize: fontPx, fontWeight: FontWeight.w700),
+    style: ToyType.frame.body.copyWith(color: colour, fontSize: fontPx, fontWeight: FontWeight.w700),
   ),
   textDirection: TextDirection.ltr,
 )..layout();
