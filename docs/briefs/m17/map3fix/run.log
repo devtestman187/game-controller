@@ -106,3 +106,21 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-29 13:03:40 phase: review (apply took 2s)
 2026-11-29 13:03:40 wave 2 review: wave2-review-report.md does not cover f6b, so its review is wave2-f6b
 2026-11-29 13:05:25 reviewed wave2-f6b: 2 finding(s)
+2026-11-29 13:05:26 start the run's review
+METRICS f1 worker=claude model=claude-sonnet-5-5 turns=41 in=50 out=9930 cache=685949 min=4.1 wall=4.8 result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=28 in=34 out=24399 cache=730476 min=3.9 wall=4.5 result=0
+METRICS f3 worker=claude model=claude-sonnet-5-5 turns=21 in=32 out=8968 cache=539777 min=1.2 wall=2.0 result=0
+METRICS f3b worker=claude model=claude-sonnet-5-5 turns=55 in=60 out=24851 cache=1508925 min=6.5 wall=7.5 result=0
+METRICS f4 worker=claude model=claude-haiku-5-5 turns=20 in=34 out=11966 cache=442510 min=3.0 wall=3.8 result=0
+METRICS f5 worker=claude model=claude-sonnet-5-5 turns=32 in=36 out=13527 cache=717276 min=4.1 wall=4.8 result=0
+METRICS f5b worker=claude model=claude-sonnet-5-5 turns=70 in=84 out=36677 cache=2426141 min=9.4 wall=10.0 result=4
+METRICS f6 worker=claude model=claude-haiku-5-5 turns=16 in=24 out=12257 cache=358473 min=1.1 wall=1.9 result=0
+METRICS f6b worker=claude model=claude-haiku-5-5 turns=32 in=44 out=25882 cache=1055554 min=5.5 wall=6.1 result=0
+METRICS f7 worker=claude model=claude-sonnet-5-5 turns=37 in=42 out=18112 cache=738923 min=4.6 wall=5.2 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=49 in=40 out=46319 cache=1221894 min=3.7 wall=- result=0
+METRICS wave1-f3b-review worker=claude model=claude-haiku-5-5 turns=30 in=42 out=35828 cache=1129132 min=2.9 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=15 in=20 out=14509 cache=277837 min=1.2 wall=- result=0
+METRICS wave2-f6b-review worker=claude model=claude-haiku-5-5 turns=17 in=20 out=16792 cache=333829 min=1.4 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=26 in=24 out=21668 cache=462824 min=1.7 wall=- result=0
+2026-11-29 13:09:37 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/map3fix/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 4 jobs, 16 min
