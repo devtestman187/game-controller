@@ -80,3 +80,4 @@ RESULT: STOPPED: checks failed twice on the combined tree after f6 f5
 2026-11-29 12:46:32 committed f7: dfc3da97 map3fix f7: share render fixture, make token-tile tests able to fail
 2026-11-29 12:46:32 phase: review (apply took 4s)
 2026-11-29 12:46:32 wave 1 review: wave1-review-report.md does not cover f3b f7, so its review is wave1-f3b
+2026-11-29 12:46:33 STOPPED: jobs that failed or passed their limit (parked, not committed): f5b (their logs: docs/briefs/m17/map3fix/flash-<job>.log)

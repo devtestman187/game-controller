@@ -1,1 +1,2 @@
 - 12:20 wave1 check failed (name-count tests vs f4 badge paragraphs, class brief); hand-fixed 6 test lines, committed f1 f4. next: restart for wave 2
+- 12:55 f5b parked (class capability/design: placement search, 3 tiles uncleared, 480-line gate file); dropped, diff saved f5b-parked.diff, owner question. f3b f7 committed. next: run f6b

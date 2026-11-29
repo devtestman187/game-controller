@@ -1,0 +1,288 @@
+diff --git a/docs/briefs/m17/map3fix/run.log b/docs/briefs/m17/map3fix/run.log
+index af4b9f20..acf88397 100644
+--- a/docs/briefs/m17/map3fix/run.log
++++ b/docs/briefs/m17/map3fix/run.log
+@@ -56,3 +56,13 @@ RESULT: STOPPED: checks failed twice on the combined tree after f4 f1
+ 2026-11-29 12:26:25 STOPPED: checks failed twice on the combined tree after f6 f5
+ 2026-11-29 12:26:27 reviewed wave2: 7 finding(s)
+ RESULT: STOPPED: checks failed twice on the combined tree after f6 f5
++2026-11-29 12:28:37 RUN_MAX_MIN=150 min (computed backstop of the jobs still to do)
++2026-11-29 12:28:37 start at 6556d292 on m17
++2026-11-29 12:28:37 worker: claude
++2026-11-29 12:28:38 proc-sweep: ORPHAN 59740 flutter_tester 127768s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
++2026-11-29 12:28:38 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
++2026-11-29 12:28:48 phase: preflight
++2026-11-29 12:28:55 preflight ok: the worker ran flutter --version and tools/check.sh --list
++2026-11-29 12:29:10 phase: worker (preflight took 22s)
++2026-11-29 12:29:10 start f3b
++2026-11-29 12:29:36 start f5b
+diff --git a/packages/party_host/lib/src/city/art/city_gate.dart b/packages/party_host/lib/src/city/art/city_gate.dart
+index e22f9a71..6eb8a9a3 100644
+--- a/packages/party_host/lib/src/city/art/city_gate.dart
++++ b/packages/party_host/lib/src/city/art/city_gate.dart
+@@ -49,6 +49,15 @@ const _tailShare = 0.5;
+ /// above the gate's centre, and the phone pill is 45 units tall, so only about 115 clears both.
+ const _liftUnits = 115.0;
+ 
++/// A token's head as the board painter draws it: its centre this far above the tile's centre, and its radius.
++const _headRaiseUnits = 27.0;
++const _headRadiusUnits = 30.0;
++
++/// The search for a place clear of the heads moves the pill in steps of this many units, at most this many
++/// steps in all (lift and push together): 240 units reaches the stage's far edge from any tile.
++const _searchStepUnits = 4.0;
++const _searchSteps = 100;
++
+ /// How far the pill's sticker shadow falls below it, in stage units.
+ const _stickerDropUnits = 4.0;
+ 
+@@ -122,8 +131,22 @@ Rect cityGateMarkerRect(
+   required bool phone,
+   required double pixelRatio,
+ }) {
+-  final cell = _gateCell(roadId, tileIndex);
+-  return _markerRect(stage, cell, _markerFor(stage, open: open, phone: phone, pixelRatio: pixelRatio));
++  final marker = _markerFor(stage, open: open, phone: phone, pixelRatio: pixelRatio);
++  return _place(stage, roadId, tileIndex, marker).rect;
++}
++
++/// The three corners of the gate marker's tail for [tileIndex] of [roadId] on the screen: two on the
++/// pill's edge, then the tip on the tile's centre.
++List<Offset> cityGateMarkerTail(
++  CityStage stage, {
++  required String roadId,
++  required int tileIndex,
++  required bool open,
++  required bool phone,
++  required double pixelRatio,
++}) {
++  final marker = _markerFor(stage, open: open, phone: phone, pixelRatio: pixelRatio);
++  return _place(stage, roadId, tileIndex, marker).tail;
+ }
+ 
+ /// Draws the gate marker for [tileIndex] of [roadId]: its tail to the tile, its sticker shadow, the
+@@ -139,15 +162,11 @@ void paintCityGateMarker(
+   required bool phone,
+   required double pixelRatio,
+ }) {
+-  final cell = _gateCell(roadId, tileIndex);
+   final marker = _markerFor(stage, open: open, phone: phone, pixelRatio: pixelRatio);
+-  final rect = _markerRect(stage, cell, marker);
+-  final tip = stage.centreOf(cell);
++  final placement = _place(stage, roadId, tileIndex, marker);
++  final rect = placement.rect;
+   final style = _inkStyle(stage, look);
+-  final tailHalf = marker.heightPx * _tailShare / 2;
+-  final edge = _isBelow(cell) ? rect.top : rect.bottom;
+-  final tail = [Offset(rect.center.dx - tailHalf, edge), Offset(rect.center.dx + tailHalf, edge), tip];
+-  toyShape(canvas, _polygon(tail), marker.fill, style, shade: look.shade);
++  toyShape(canvas, _polygon(placement.tail), marker.fill, style, shade: look.shade);
+ 
+   final body = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
+   canvas.drawRRect(body.shift(Offset(0, _stickerDropUnits * stage.unit)), Paint()..color = CityPalette.shadow);
+@@ -197,17 +216,93 @@ _GateMarker _markerFor(CityStage stage, {required bool open, required bool phone
+   );
+ }
+ 
+-/// The pill's rectangle: centred [_liftUnits] above the tile, and pushed outward by half its width
+-/// when the tile lies off the board's centre line. The centre line runs where gx equals gy.
+-Rect _markerRect(CityStage stage, CityCell cell, _GateMarker marker) {
+-  final side = (cell.gx - cell.gy).sign;
+-  final lift = _isBelow(cell) ? _liftUnits : -_liftUnits;
+-  final centre = stage.centreOf(cell) + Offset(side * marker.widthPx / 2, lift * stage.unit);
+-  final rect = Rect.fromCenter(center: centre, width: marker.widthPx, height: marker.heightPx);
+-  // Kept inside the stage sideways: on the narrow phone stage a far tile's pill would poke out by a pixel or
+-  // two. Vertically no tile on any road or frame leaves the stage, so there is no vertical shift.
+-  final shiftX = math.max(stage.rect.left - rect.left, 0.0) + math.min(stage.rect.right - rect.right, 0.0);
+-  return rect.shift(Offset(shiftX, 0));
++/// The pill's rectangle and tail corners on one frame.
++typedef _Placement = ({Rect rect, List<Offset> tail});
++
++/// Where the marker goes: first the spec's place, [_liftUnits] above the tile (below it past the upper half)
++/// and pushed outward by half the pill's width; when its pill or tail would cover a token head, the nearest
++/// place that does not. The search tries every mix of extra lift and sideways push, cheapest first, then the
++/// same on the tile's other side. The tail slants from the pill to the tile, so a push sideways lets it run
++/// between heads. The centre line (gx equals gy) is pushed to the right.
++_Placement _place(CityStage stage, String roadId, int tileIndex, _GateMarker marker) {
++  final cell = _gateCell(roadId, tileIndex);
++  final heads = _headsToClear(stage, roadId, tileIndex);
++  final outward = (cell.gx - cell.gy).sign == 0 ? 1.0 : (cell.gx - cell.gy).sign;
++  final home = _isBelow(cell) ? 1.0 : -1.0;
++  _Placement? first;
++  for (final direction in [home, -home]) {
++    for (var cost = 0; cost <= _searchSteps; cost++) {
++      for (var lift = 0; lift <= cost; lift++) {
++        final push = cost - lift;
++        for (final sign in push == 0 ? const [1.0] : const [1.0, -1.0]) {
++          final centre =
++              stage.centreOf(cell) +
++              Offset(
++                outward * (marker.widthPx / 2 + sign * push * _searchStepUnits * stage.unit),
++                direction * (_liftUnits + lift * _searchStepUnits) * stage.unit,
++              );
++          final placement = _placementAt(stage, cell, marker, centre, below: direction > 0);
++          first ??= placement;
++          if (_inStage(stage, placement.rect) && !heads.any((head) => _headHit(placement, head))) return placement;
++        }
++      }
++    }
++  }
++  return first!;
++}
++
++/// The pill centred on [centre], kept inside the stage sideways, and its tail from the edge nearest the tile.
++_Placement _placementAt(CityStage stage, CityCell cell, _GateMarker marker, Offset centre, {required bool below}) {
++  final raw = Rect.fromCenter(center: centre, width: marker.widthPx, height: marker.heightPx);
++  final shiftX = math.max(stage.rect.left - raw.left, 0.0) + math.min(stage.rect.right - raw.right, 0.0);
++  final rect = raw.shift(Offset(shiftX, 0));
++  final tailHalf = marker.heightPx * _tailShare / 2;
++  final edge = below ? rect.top : rect.bottom;
++  final tail = [Offset(rect.center.dx - tailHalf, edge), Offset(rect.center.dx + tailHalf, edge), stage.centreOf(cell)];
++  return (rect: rect, tail: tail);
++}
++
++/// Whether the pill and its sticker shadow lie inside the stage vertically ([_placementAt] keeps it in sideways).
++bool _inStage(CityStage stage, Rect rect) =>
++    rect.top >= stage.rect.top && rect.bottom + _stickerDropUnits * stage.unit <= stage.rect.bottom;
++
++/// A token head on the screen: its centre and radius.
++typedef _Head = ({Offset centre, double radius});
++
++/// Every token head that can occur when [roadId] has its gate on [tileIndex]: any tile of every other road and
++/// lane, and the tiles of this road before the gate (a token stands on its last built tile).
++List<_Head> _headsToClear(CityStage stage, String roadId, int tileIndex) => [
++  for (final road in cityRoadCells.entries)
++    for (var index = 0; index < road.value.length; index++)
++      if (road.key != roadId || index < tileIndex)
++        (
++          centre: stage.centreOf(road.value[index]) - Offset(0, _headRaiseUnits * stage.unit),
++          radius: _headRadiusUnits * stage.unit,
++        ),
++];
++
++/// Whether [head] lies under the pill or the tail of [placement].
++bool _headHit(_Placement placement, _Head head) {
++  final rect = placement.rect;
++  final nearest = Offset(
++    math.min(math.max(head.centre.dx, rect.left), rect.right),
++    math.min(math.max(head.centre.dy, rect.top), rect.bottom),
++  );
++  if ((nearest - head.centre).distance < head.radius) return true;
++  final tail = placement.tail;
++  final crosses = [
++    for (var i = 0; i < tail.length; i++)
++      (tail[(i + 1) % 3].dx - tail[i].dx) * (head.centre.dy - tail[i].dy) -
++          (tail[(i + 1) % 3].dy - tail[i].dy) * (head.centre.dx - tail[i].dx),
++  ];
++  if (crosses.every((c) => c >= 0) || crosses.every((c) => c <= 0)) return true;
++  for (var i = 0; i < tail.length; i++) {
++    final from = tail[i];
++    final edge = tail[(i + 1) % 3] - from;
++    final along = ((head.centre - from).dx * edge.dx + (head.centre - from).dy * edge.dy) / edge.distanceSquared;
++    if ((head.centre - (from + edge * along.clamp(0.0, 1.0))).distance < head.radius) return true;
++  }
++  return false;
+ }
+ 
+ /// Draws the bridge's planks across the tile. A closed bridge leaves out [_missingPlanks].
+diff --git a/packages/party_host/test/city/art/city_gate_test.dart b/packages/party_host/test/city/art/city_gate_test.dart
+index 3dbc1ad6..6abc3548 100644
+--- a/packages/party_host/test/city/art/city_gate_test.dart
++++ b/packages/party_host/test/city/art/city_gate_test.dart
+@@ -101,17 +101,37 @@ bool _circleHits(ui.Rect rect, ui.Offset centre, double radius) {
+   return (nearest - centre).distance < radius;
+ }
+ 
+-/// The token heads a gate marker must clear: the head on the gate's own tile and the one on the
+-/// road's previous tile (a token stands on the last built tile, the gate on the next unbuilt one, so
+-/// only the previous tile can carry a token).
+-List<({ui.Offset centre, double radius})> _tokenHeads(CityStage stage, String roadId, int tileIndex) => [
+-  for (final index in [tileIndex, if (tileIndex > 0) tileIndex - 1])
+-    (
+-      centre: stage.centreOf(cityRoadCells[roadId]![index]) - ui.Offset(0, _tokenRaiseUnits * stage.unit),
+-      radius: _tokenRadiusUnits * stage.unit,
+-    ),
++/// The tiles a road has: tiles 0 to 4 outside and the Plaza tile 5, where a token can stand.
++const _roadTiles = 6;
++
++/// The token heads a gate marker must clear, every head that can occur: any tile of every other road
++/// and lane, and the tiles of the gate's own road before the gate (a token stands on its last built
++/// tile, so none is on the gate's tile or past it).
++List<({ui.Offset centre, double radius, String name})> _tokenHeads(CityStage stage, String roadId, int tileIndex) => [
++  for (final entry in cityRoadCells.entries)
++    for (var index = 0; index < _roadTiles; index++)
++      if (entry.key != roadId || index < tileIndex)
++        (
++          centre: stage.centreOf(entry.value[index]) - ui.Offset(0, _tokenRaiseUnits * stage.unit),
++          radius: _tokenRadiusUnits * stage.unit,
++          name: '${entry.key} tile $index',
++        ),
+ ];
+ 
++/// Whether a circle of [radius] around [centre] reaches into the triangle [tri].
++bool _circleHitsTriangle(List<ui.Offset> tri, ui.Offset centre, double radius) {
++  double cross(ui.Offset a, ui.Offset b) => (b.dx - a.dx) * (centre.dy - a.dy) - (b.dy - a.dy) * (centre.dx - a.dx);
++  final signs = [for (var i = 0; i < 3; i++) cross(tri[i], tri[(i + 1) % 3])];
++  if (signs.every((s) => s >= 0) || signs.every((s) => s <= 0)) return true;
++  for (var i = 0; i < 3; i++) {
++    final a = tri[i];
++    final ab = tri[(i + 1) % 3] - a;
++    final along = ((centre - a).dx * ab.dx + (centre - a).dy * ab.dy) / ab.distanceSquared;
++    if ((centre - (a + ab * along.clamp(0.0, 1.0))).distance < radius) return true;
++  }
++  return false;
++}
++
+ void main() {
+   testWidgets('a closed bridge and an open one paint different pixels on the tile', (tester) async {
+     final cell = cityRoadCells[_roadId]![_tileIndex];
+@@ -162,8 +182,9 @@ void main() {
+   });
+ 
+   testWidgets(
+-    'the gate marker clears the token heads of its tile and the previous tile, and the Plaza name, on every road tile and frame',
++    'the gate pill and tail clear every token head that can occur, the Bolts strip and the Plaza name, on every road tile and frame',
+     (tester) async {
++      final covers = <String>[];
+       for (final frame in _frames) {
+         final stage = CityStage.fit(frame.size);
+         final plazaName = ui.Rect.fromCenter(
+@@ -183,12 +204,25 @@ void main() {
+                 pixelRatio: frame.ratio,
+               );
+               final where = '$roadId tile $tileIndex open $open at ${frame.size} ratio ${frame.ratio}';
+-              final hit = _tokenHeads(
++              final tail = cityGateMarkerTail(
+                 stage,
+-                roadId,
+-                tileIndex,
+-              ).where((head) => _circleHits(rect, head.centre, head.radius));
+-              expect(hit, isEmpty, reason: 'a token head is covered at $where');
++                roadId: roadId,
++                tileIndex: tileIndex,
++                open: open,
++                phone: frame.phone,
++                pixelRatio: frame.ratio,
++              );
++              final heads = _tokenHeads(stage, roadId, tileIndex);
++              final pillHit = [
++                for (final h in heads)
++                  if (_circleHits(rect, h.centre, h.radius)) h.name,
++              ];
++              if (pillHit.isNotEmpty) covers.add('pill at $where covers $pillHit');
++              final tailHit = [
++                for (final h in heads)
++                  if (_circleHitsTriangle(tail, h.centre, h.radius)) h.name,
++              ];
++              if (tailHit.isNotEmpty) covers.add('tail at $where covers $tailHit');
+               expect(
+                 rect.bottom,
+                 lessThan(_stripTopUnits * stage.unit + stage.origin.dy),
+@@ -206,6 +240,7 @@ void main() {
+           }
+         }
+       }
++      expect(covers, isEmpty, reason: 'token heads are covered');
+     },
+   );
+ 
