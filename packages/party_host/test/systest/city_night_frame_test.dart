@@ -261,8 +261,9 @@ void main() {
     tester,
   ) async {
     final dir = await tester.runAsync(() => Directory.systemTemp.createTemp('thumb_city_frame_'));
-    addTearDown(() => dir!.deleteSync(recursive: true));
-    final first = await _openRig(tester, HostLook.menu, prefs: DiskPrefs(dir!));
+    if (dir == null) fail('no temp directory');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final first = await _openRig(tester, HostLook.menu, prefs: DiskPrefs(dir));
     final [l, a, b] = first.seats;
     await first.play(_solo({l: 3, a: 2, b: 1}));
     first.pay({l: first.placeBolts(1, 1), a: first.placeBolts(2, 1), b: first.placeBolts(3, 1)});
@@ -275,9 +276,10 @@ void main() {
     final builtBefore = {for (final id in first.seats) id: first.night.tilesBuilt(id)};
     expect(before, first.expected, reason: 'the pre-restart Bolts match the hand count');
 
-    // The host restarts: a new server, container and prefs on the same directory.
+    // The host restarts: the first host is closed (its server, host, phones and container are let go, so its
+    // timers stop) before a new server, container and prefs open on the same directory.
     await tester.pumpWidget(const SizedBox.shrink());
-    first.container.dispose();
+    await first.t.close();
     final second = await _openRig(tester, HostLook.menu, prefs: DiskPrefs(dir), isNewNight: false);
     final night = second.night;
     expect(night.gamesPlayed, 2, reason: 'the night loads from the save');
