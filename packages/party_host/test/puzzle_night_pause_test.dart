@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
+import 'package:party_host/src/night/puzzle_night_pause.dart';
 import 'package:puzzle_game/puzzle_game.dart';
 
 import 'support/host_harness.dart';
@@ -13,6 +14,9 @@ const _teams = {'p1': PuzzleSide.left, 'p2': PuzzleSide.right};
 
 /// One frame of the round: a session never plays more than GameSession.maxCatchUpS (0.1 s) of one frame.
 const _step = Duration(milliseconds: 100);
+
+/// Frames played after a resume: the board time drops by exactly these frames, never by the paused ones too.
+const _resumedFrames = 3;
 
 /// The host's puzzle settings with the present on: the screen hands them to the round, whatever the match held.
 final class _PresentSettings extends PuzzleSettingsNotifier {
@@ -103,8 +107,12 @@ void main() {
     final fuseMs = match.present!.fuseMs;
     expect(controller.resume(), isTrue);
     await tester.pump();
-    await _pumpSteps(tester, 3);
-    expect(_timeLeftS(match), lessThan(timeLeftS), reason: 'the board time runs again after the resume');
+    await _pumpSteps(tester, _resumedFrames);
+    expect(
+      _timeLeftS(match),
+      closeTo(timeLeftS - _resumedFrames * _step.inMilliseconds / Duration.millisecondsPerSecond, 1e-9),
+      reason: 'the board time runs again after the resume, by the frames played and not the paused ones',
+    );
     expect(_timeLeftS(match), greaterThan(0), reason: 'it carried on from where it stood, not from the start');
     expect(match.present!.fuseMs, lessThan(fuseMs), reason: 'the present fuse runs again after the resume');
   });
@@ -122,15 +130,11 @@ void main() {
     expect(_timeLeftS(match), lessThan(timeLeftS), reason: 'the resume starts the round');
   });
 
-  testWidgets('leaving the screen takes it out of the night: later pauses reach no disposed state', (tester) async {
+  test('detach takes the pause out of the night: a later pause does not reach it', () {
     final controller = _nightInRound();
-    await _openRound(tester, controller);
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(PuzzleScreen), findsNothing);
+    final pause = PuzzleNightPause(controller);
+    pause.detach();
     expect(controller.pause(), isTrue);
-    expect(controller.resume(), isTrue);
-    expect(tester.takeException(), isNull);
+    expect(pause.isPaused, isFalse, reason: 'a detached pause is not paused by the night');
   });
 }

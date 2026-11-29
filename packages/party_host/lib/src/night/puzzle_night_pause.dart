@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import 'night_flow_controller.dart';
 
-/// Joins a puzzle round to the night's pause: the screen reads [isPaused] to stand the board and the present fuse still.
+/// Joins a puzzle round to the night's pause: the screen reads [isPaused] to stand the board and the present fuse
+/// still.
 final class PuzzleNightPause extends ChangeNotifier implements NightPausable {
   /// Adds itself to [controller] (null: a night with none); a night already paused starts this paused.
   PuzzleNightPause(this.controller) {
