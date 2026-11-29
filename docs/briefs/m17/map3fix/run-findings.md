@@ -1,1 +1,2 @@
 - f7's report has no Summary block in its first 40 lines
+- f8's report has no Summary block in its first 40 lines
