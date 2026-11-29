@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_character.dart';
+import 'package:party_host/src/city/art/city_grid.dart';
+import 'package:party_host/src/city/art/city_overlay_painter.dart' show cityTokenHeadUnits;
 import 'package:toy_look/toy_look.dart';
 
 /// The square the character is drawn in: wide enough for its accessories above the head.
@@ -31,6 +33,13 @@ const colourTolerance = 1e-4;
 
 /// The number of bytes per pixel in raw RGBA.
 const rgbaBytes = 4;
+
+/// The three frames (logical size, pixel ratio): phone host, tablet, TV.
+final _frames = [
+  (name: 'phone host', size: const Size(1200, 540), ratio: 0.667),
+  (name: 'tablet', size: const Size(960, 600), ratio: 1.333),
+  (name: 'TV', size: const Size(960, 540), ratio: 2.0),
+];
 
 final testLook = ToyLook.build(palette: ToyPalette.sunny, tv: false);
 
@@ -131,6 +140,39 @@ void main() {
       final bytes = await _renderCharacter(tester, seat: seat);
       final pixel = _pixelAt(bytes, badgeCentre.dx.round(), badgeCentre.dy.round());
       expect(pixel.a, greaterThan(0.5), reason: 'seat $seat draws an opaque badge at (124, 147), not the 40% shadow');
+    }
+  });
+
+  test('the badge digit is at least 12 physical px on the 3 frames, for seats 1 to 8', () {
+    for (final frame in _frames) {
+      final head = cityTokenHeadUnits * CityStage.fit(frame.size).unit;
+      final font = cityBadgeFontPx(headRadius: head, pixelRatio: frame.ratio);
+      for (var seat = 1; seat <= 8; seat++) {
+        expect(font * frame.ratio, greaterThanOrEqualTo(12 - 1e-9), reason: '${frame.name} seat $seat');
+      }
+    }
+  });
+
+  test('the phone-host badge digit is 12 / 0.667 = 17.99 logical px and its disc is centered where it was, 0.8 head radii out', () {
+    final unit = CityStage.fit(_frames[0].size).unit;
+    final head = cityTokenHeadUnits * unit;
+    expect(cityBadgeFontPx(headRadius: head, pixelRatio: _frames[0].ratio), closeTo(12 / 0.667, 1e-9));
+    final grown = cityBadgeRect(headCentre: Offset.zero, headRadius: head, pixelRatio: _frames[0].ratio);
+    final before = cityBadgeRect(headCentre: Offset.zero, headRadius: head);
+    expect(grown.center, before.center);
+    expect(before.center, Offset(head, head) * cityBadgeOffsetShare);
+    expect(grown.width / 2, closeTo(12 / 0.667 * cityBadgeGrownRadiusShare, 1e-9));
+    expect(grown.width, greaterThan(before.width));
+  });
+
+  test('the TV and tablet badge is unchanged when its digit already passes 12 physical px', () {
+    const head = 60.0;
+    for (final ratio in [1.0, 1.333, 2.0]) {
+      expect(cityBadgeFontPx(headRadius: head, pixelRatio: ratio), head * cityBadgeRadiusShare);
+      expect(
+        cityBadgeRect(headCentre: Offset.zero, headRadius: head, pixelRatio: ratio),
+        cityBadgeRect(headCentre: Offset.zero, headRadius: head),
+      );
     }
   });
 

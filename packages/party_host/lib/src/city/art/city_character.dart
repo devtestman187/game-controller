@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap;
 
 import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
@@ -34,6 +35,33 @@ const cityDotGapShare = 2.0;
 const cityBadgeOffsetShare = 0.8;
 const cityBadgeRadiusShare = 0.4;
 
+/// The smallest the badge digit may be on the physical screen, in pixels: below this a phone-host digit
+/// cannot be read from the couch.
+const cityBadgeMinFontPhysicalPx = 12.0;
+
+/// When the digit is grown to its physical minimum, the disc's radius is this share of the font size: the
+/// digit is about 0.6 em wide and 0.73 em tall, so it still fits, and the disc covers less of the face than a
+/// radius equal to the font size would.
+const cityBadgeGrownRadiusShare = 0.6;
+
+/// The badge digit's font size in canvas units for a head of [headRadius]: its share of the head, but at
+/// least [cityBadgeMinFontPhysicalPx] physical pixels when [pixelRatio] (physical per logical pixel) is known.
+/// Without a [pixelRatio] the share alone applies.
+double cityBadgeFontPx({required double headRadius, double? pixelRatio}) {
+  final share = headRadius * cityBadgeRadiusShare;
+  if (pixelRatio == null) return share;
+  return math.max(share, cityBadgeMinFontPhysicalPx / pixelRatio);
+}
+
+/// The badge disc's bounds for a head centered on [headCentre]: at the head's bottom-right, with a radius of
+/// its share of the head, or [cityBadgeGrownRadiusShare] of a grown digit when that is larger.
+Rect cityBadgeRect({required Offset headCentre, required double headRadius, double? pixelRatio}) {
+  final center = headCentre + Offset(headRadius, headRadius) * cityBadgeOffsetShare;
+  final font = cityBadgeFontPx(headRadius: headRadius, pixelRatio: pixelRatio);
+  final radius = math.max(headRadius * cityBadgeRadiusShare, font * cityBadgeGrownRadiusShare);
+  return Rect.fromCircle(center: center, radius: radius);
+}
+
 /// A character absent from the round is drawn with its body colour mixed this far toward the board colour
 /// (the spec's 60%).
 const cityAbsentMixShare = 0.6;
@@ -53,7 +81,7 @@ CityRing cityRingFor(int seat) {
 /// Paints the player's own character on the tile centre [foot]: a shadow, the seat's ring from seat 6, a
 /// toy head in the player's colour with three bands of shading and an ink outline, the seat's accessory,
 /// and the seat's number badge. [headRadius] is in canvas units. An [absent] player's body is mixed toward
-/// the board colour.
+/// the board colour. With a [pixelRatio] the badge digit is kept at least 12 physical pixels.
 void paintCityCharacter(
   Canvas canvas, {
   required Offset foot,
@@ -61,6 +89,7 @@ void paintCityCharacter(
   required int seat,
   required ToyLook look,
   bool absent = false,
+  double? pixelRatio,
 }) {
   final headCentre = foot.translate(0, -headRadius * cityHeadRaiseShare);
   final own = cityPlayerColour(seat);
@@ -70,7 +99,7 @@ void paintCityCharacter(
   _paintHead(canvas, headCentre, headRadius, body, look);
   final accessory = ToyAccessory.values[seat % ToyAccessory.values.length];
   paintAccessory(canvas, accessory, headCentre, headRadius, body, look);
-  _paintBadge(canvas, headCentre, headRadius, seat, look);
+  _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
 }
 
 void _paintShadow(Canvas canvas, Offset foot, double headRadius) {
@@ -132,16 +161,20 @@ void _paintHead(Canvas canvas, Offset centre, double headRadius, Color colour, T
 
 /// The seat number (seat + 1) on a small paper disc at the head's bottom-right, on every seat, so each player
 /// can be read by number as well as by colour.
-void _paintBadge(Canvas canvas, Offset headCentre, double headRadius, int seat, ToyLook look) {
-  final centre = headCentre + Offset(headRadius, headRadius) * cityBadgeOffsetShare;
-  final radius = headRadius * cityBadgeRadiusShare;
-  final disc = Path()..addOval(Rect.fromCircle(center: centre, radius: radius));
+void _paintBadge(Canvas canvas, Offset headCentre, double headRadius, int seat, ToyLook look, double? pixelRatio) {
+  final bounds = cityBadgeRect(headCentre: headCentre, headRadius: headRadius, pixelRatio: pixelRatio);
+  final centre = bounds.center;
+  final disc = Path()..addOval(bounds);
   final style = ToyShapeStyle(ink: look.colors.ink, outlineWidth: look.sizes.outlineWidth);
   toyShape(canvas, disc, look.colors.paper, style, shade: look.shade);
   final number = TextPainter(
     text: TextSpan(
       text: '${seat + 1}',
-      style: ToyType.frame.body.copyWith(color: look.colors.ink, fontSize: radius, fontWeight: FontWeight.w700),
+      style: ToyType.frame.body.copyWith(
+        color: look.colors.ink,
+        fontSize: cityBadgeFontPx(headRadius: headRadius, pixelRatio: pixelRatio),
+        fontWeight: FontWeight.w700,
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();

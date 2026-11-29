@@ -131,6 +131,7 @@ final class CityOverlayPainter extends CustomPainter {
         seat: entry.token.seat,
         look: look,
         absent: entry.token.absent,
+        pixelRatio: spec.pixelRatio,
       );
     }
   }
