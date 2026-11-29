@@ -21,8 +21,18 @@ const _pausedForMs = 5000;
 /// How long into the pick a test pauses, in ms.
 const _pauseAtMs = 3000;
 
+/// How far past a deadline a test moves the clock, in ms.
+const _pastDeadlineMs = 1;
+
 final class _Clock {
   int ms = _startMs;
+}
+
+/// Moves the fake timers and the injected clock on by [ms] together.
+Future<void> _advance(WidgetTester tester, _Clock clock, int ms) async {
+  clock.ms += ms;
+  await tester.pump(Duration(milliseconds: ms));
+  await tester.pump();
 }
 
 /// One round the rig built: who was in it and how it was set up and timed.
@@ -133,17 +143,26 @@ void main() {
     expect(rig.built.last.round.cardsFor('b').firstWhere((c) => c.id == stopBuildId).title, ShopText.build);
   });
 
-  test('no pick before the time is up places no gate and the build round still starts', () async {
-    final rig = await _rig();
+  testWidgets('no pick before the time is up places no gate and the build round still starts', (tester) async {
+    final rig = (await tester.runAsync(_rig))!;
     rig.controller.start();
-    await _pickAndClose(rig, null);
+    await _advance(tester, rig.clock, gatePickDuration.inMilliseconds - _pastDeadlineMs);
+    expect(rig.built.length, 1);
+    await _advance(tester, rig.clock, 2 * _pastDeadlineMs);
 
     expect(rig.night.board.gate, isNull);
     expect(rig.built.length, 2);
+    expect(rig.built.last.setup.title, ShopText.title);
     expect(rig.built.last.presentIds, _seats);
+    rig.controller.cancel();
+    await tester.pump();
   });
 
   test('a winner on an old app gets no pick round and no gate, the build round starts at once', () async {
+    final control = await _rig();
+    control.controller.start();
+    expect(control.built.first.setup.title, ShopText.gatePickTitle);
+
     final rig = await _rig(listsChoices: (id) => id != 'a');
     rig.controller.start();
 
@@ -154,6 +173,10 @@ void main() {
   });
 
   test('no pick round in another round than the gate game', () async {
+    final control = await _rig();
+    control.controller.start();
+    expect(control.built.first.setup.title, ShopText.gatePickTitle);
+
     final rig = await _rig(roundNumber: 2);
     rig.controller.start();
 
@@ -161,6 +184,10 @@ void main() {
   });
 
   test('no pick round when a gate is already placed', () async {
+    final control = await _rig();
+    control.controller.start();
+    expect(control.built.first.setup.title, ShopText.gatePickTitle);
+
     final rig = await _rig();
     rig.night.board.placeGate(Gate(roadId: rig.night.tokenOf('b')!.roadId, tileIndex: 1, kind: GateKind.brokenBridge));
     rig.controller.start();
@@ -169,13 +196,21 @@ void main() {
   });
 
   test('no pick round on a kids night', () async {
-    final rig = await _rig(kids: true, roundNumber: 3);
+    final control = await _rig();
+    control.controller.start();
+    expect(control.built.first.setup.title, ShopText.gatePickTitle);
+
+    final rig = await _rig(kids: true, roundNumber: control.night.rules.gateGame);
     rig.controller.start();
 
     expect(rig.built.single.setup.title, ShopText.title);
   });
 
   test('no pick round when two players share place 1', () async {
+    final control = await _rig();
+    control.controller.start();
+    expect(control.built.first.setup.title, ShopText.gatePickTitle);
+
     final rig = await _rig(placed: false);
     rig.night.applyRound(const StubRoundPlacing(), teamWinners: {'a', 'b'});
     rig.controller.start();
@@ -191,11 +226,11 @@ void main() {
     rig.controller.pause();
     rig.clock.ms += _pausedForMs;
     expect(rig.controller.round!.isPaused, isTrue);
-    expect(rig.controller.secondsLeft, gatePickDuration.inSeconds - _pauseAtMs ~/ 1000);
+    expect(rig.controller.secondsLeft, gatePickDuration.inSeconds - _pauseAtMs ~/ Duration.millisecondsPerSecond);
     rig.controller.resume();
 
     expect(rig.controller.round!.isPaused, isFalse);
-    expect(rig.controller.secondsLeft, gatePickDuration.inSeconds - _pauseAtMs ~/ 1000);
+    expect(rig.controller.secondsLeft, gatePickDuration.inSeconds - _pauseAtMs ~/ Duration.millisecondsPerSecond);
   });
 
   test('cancel during the pick closes cleanly: no gate, no second round, no result', () async {
