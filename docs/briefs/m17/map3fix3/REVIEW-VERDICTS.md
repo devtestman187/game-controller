@@ -6,3 +6,13 @@ wave1 review: 4 lamp comment "across" - trivial - fixed by hand
 wave1 review: 5 part A self-check - invalid - painter art, no kept state or pause interplay
 wave1 review: 6 British words in comments/private names of touched tests - minor - code-health, mop-up at the end (public names like centreOf stay, listed in REPORT)
 wave1 review: 7 outline test one more size - minor - code-health
+gate1 report no Summary - trivial - accepted
+wave3 review: 1 deleted previous-tile and Plaza checks - must - closed by head1 (strict test covers both, with the real table)
+wave3 review: 2 part A self-check - invalid - painter art, no kept state
+wave3 review: 3 sign points copy of the pole - should - f1
+wave3 review: 4 hanging plank a sliver - should - f1
+wave3 review: 5 no probe for sign or plank - should - f1
+wave3 review: 6 head test models the tail - should - head1
+wave3 review: 7 centre spelling in gate test - should - f1
+wave3 review: 8 report lacks computed values - minor - code-health
+wave3 review: 9-15 could items (public test hook, constants copies, probes) - minor - code-health
