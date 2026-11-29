@@ -56,3 +56,7 @@ RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-28 18:53:42 committed t1b: 1df7bc4d City Rush: rank solo rounds by points, pay drawn team rounds 2
 2026-11-28 18:53:44 committed rw0: 291f5721 Add Roadworks contracts: id, StopReveal.roadCrew, listsChoices
 2026-11-28 18:53:44 phase: review (apply took 5s)
+2026-11-28 18:53:45 STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-28 18:54:42 RUN_MAX_MIN=188 min (computed backstop of the jobs still to do)
+2026-11-28 18:57:31 reviewed wave2: 10 finding(s)
+RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
