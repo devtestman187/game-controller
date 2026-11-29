@@ -1,0 +1,196 @@
+/// The City Rush board's tiles and its Centre Plaza, drawn on a [CityStage] (M17 map3 p1).
+///
+/// A tile is a slab: its top diamond and two side faces below it. A built tile is cream with a
+/// dashed centre line and an optional stud in its owner's colour; an unbuilt tile sits in the tray
+/// with a dashed inset diamond. The Plaza is nine cream tiles with a fountain on the middle one.
+///
+/// Nothing imports this file yet; the board painter moves onto it in a later job.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeJoin;
+
+import 'package:toy_look/toy_look.dart';
+
+import 'city_grid.dart';
+
+/// The middle tile of the Centre Plaza, where the fountain stands.
+const cityPlazaFountainCell = (gx: 6, gy: 6);
+
+/// The slab's depth in tile heights: 0.07 of a tile's width, which is 8.4 units on the stage.
+const _slabDepthShare = 0.07;
+
+/// How much darker the slab's left and right faces are than its top, as a share toward black.
+const _leftFaceDarken = 0.30;
+const _rightFaceDarken = 0.46;
+
+/// The ink outline in design units, and the least it may be in screen pixels so it stays visible.
+const _outlineUnits = 1.4;
+const _minOutlinePx = 1.0;
+
+/// The stud's size in design units: an ellipse 20 wide and 10 tall.
+const _studWidthUnits = 20.0;
+const _studHeightUnits = 10.0;
+
+/// How far the tray's inset diamond sits in from the tile, as a share of the tile's width along
+/// each axis. Its corners scale about the tile's centre by 1 minus twice this share.
+const _trayInsetShare = 0.09;
+
+/// The fountain's pieces in design units: a tan ring, a sky pool inside it, a paper pillar
+/// standing on the pool, and a gold four-point star on top of the pillar.
+const _ringWidthUnits = 84.0;
+const _ringHeightUnits = 42.0;
+const _poolWidthUnits = 66.0;
+const _poolHeightUnits = 33.0;
+const _pillarWidthUnits = 12.0;
+const _pillarHeightUnits = 36.0;
+const _starOuterUnits = 16.0;
+
+/// The star's inner corners sit at this share of its outer radius, and it has four points.
+const _starInnerShare = 0.4;
+const _starPoints = 4;
+
+/// Draws one tile of the board at [cell]: its slab, then its top. A built tile is cream with a
+/// dashed tan centre line along the gx direction and, when [stud] is given, a stud of that colour at
+/// its centre. An unbuilt tile is in the tray with a dashed lavender inset diamond and no stud.
+void paintCityTile(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, {required bool built, Color? stud}) {
+  if (!built) {
+    _paintSlab(canvas, stage, cell, look, CityPalette.tray);
+    _paintTrayInset(canvas, stage, cell, look);
+    return;
+  }
+  _paintSlab(canvas, stage, cell, look, CityPalette.cream);
+  _paintCentreLine(canvas, stage, cell, look);
+  if (stud != null) {
+    _paintStud(canvas, stage, cell, look, stud);
+  }
+}
+
+/// Draws the Centre Plaza: the nine tiles of the 3x3 block as plain cream tiles, back to front by
+/// gx + gy so each slab sits over the ones behind it, then the fountain on the middle tile.
+void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look) {
+  for (var sum = 0; sum <= 2 * (cityGridSide - 1); sum++) {
+    for (var gx = 0; gx < cityGridSide; gx++) {
+      final gy = sum - gx;
+      if (gy < 0 || gy >= cityGridSide) continue;
+      final cell = (gx: gx, gy: gy);
+      if (isCityPlazaCell(cell)) {
+        _paintSlab(canvas, stage, cell, look, CityPalette.cream);
+      }
+    }
+  }
+  _paintFountain(canvas, stage, look);
+}
+
+/// The ink outline of a tile or a fountain piece, in screen pixels at the stage's scale.
+ToyShapeStyle _style(CityStage stage, ToyLook look) =>
+    ToyShapeStyle(ink: look.colors.ink, outlineWidth: math.max(_outlineUnits * stage.unit, _minOutlinePx));
+
+/// A stroke paint for outlines and dashes: [colour] at [width] screen pixels, round at the joins.
+Paint _stroke(Color colour, double width) => Paint()
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = width
+  ..strokeJoin = StrokeJoin.round
+  ..color = colour;
+
+/// A closed path through [points], in order.
+Path _polygon(List<Offset> points) {
+  final path = Path()..moveTo(points.first.dx, points.first.dy);
+  for (final point in points.skip(1)) {
+    path.lineTo(point.dx, point.dy);
+  }
+  return path..close();
+}
+
+/// An ellipse of [widthUnits] by [heightUnits] design units centred on [centre].
+Path _ellipse(CityStage stage, Offset centre, double widthUnits, double heightUnits) {
+  final rect = Rect.fromCenter(center: centre, width: widthUnits * stage.unit, height: heightUnits * stage.unit);
+  return Path()..addOval(rect);
+}
+
+/// A four-point star centred on [centre], with its outer points [outer] screen pixels out.
+Path _star(Offset centre, double outer) {
+  final path = Path();
+  for (var i = 0; i < _starPoints * 2; i++) {
+    final radius = i.isEven ? outer : outer * _starInnerShare;
+    final angle = i * math.pi / _starPoints - math.pi / 2;
+    final point = centre + Offset(math.cos(angle), math.sin(angle)) * radius;
+    if (i == 0) {
+      path.moveTo(point.dx, point.dy);
+    } else {
+      path.lineTo(point.dx, point.dy);
+    }
+  }
+  return path..close();
+}
+
+/// Draws a body [path] in [colour] with the look's shader, its shadow and its ink outline.
+void _body(Canvas canvas, ToyLook look, Path path, Color colour, ToyShapeStyle style) {
+  toyShape(canvas, path, colour, style, shade: look.shade);
+}
+
+/// Draws a tile's slab: its two side faces below the top diamond, then the top in [top].
+///
+/// The diamond's corners run clockwise from the top: top, right, bottom, left. The faces hang from
+/// the bottom-left and bottom-right edges, the two the viewer sees.
+void _paintSlab(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, Color top) {
+  final style = _style(stage, look);
+  final upper = stage.diamond(cell);
+  final lower = stage.diamond(cell, _slabDepthShare);
+  _paintFace(canvas, [upper[3], upper[2], lower[2], lower[3]], cityDarken(top, _leftFaceDarken), style);
+  _paintFace(canvas, [upper[2], upper[1], lower[1], lower[2]], cityDarken(top, _rightFaceDarken), style);
+  _body(canvas, look, _polygon(upper), top, style);
+}
+
+/// Fills one side face of a slab in [colour] and outlines it in the style's ink.
+void _paintFace(Canvas canvas, List<Offset> points, Color colour, ToyShapeStyle style) {
+  final path = _polygon(points);
+  canvas.drawPath(path, Paint()..color = colour);
+  canvas.drawPath(path, _stroke(style.ink, style.outlineWidth));
+}
+
+/// Draws the dashed tan line along the gx direction through a built tile's centre.
+void _paintCentreLine(Canvas canvas, CityStage stage, CityCell cell, ToyLook look) {
+  final start = stage.project(cell.gx.toDouble(), cell.gy + 0.5);
+  final end = stage.project(cell.gx + 1.0, cell.gy + 0.5);
+  final line = Path()
+    ..moveTo(start.dx, start.dy)
+    ..lineTo(end.dx, end.dy);
+  paintDashedEdge(canvas, line, _stroke(CityPalette.tan, _style(stage, look).outlineWidth));
+}
+
+/// Draws the dashed lavender inset diamond on an unbuilt tile.
+void _paintTrayInset(Canvas canvas, CityStage stage, CityCell cell, ToyLook look) {
+  final centre = stage.centreOf(cell);
+  final scale = 1 - 2 * _trayInsetShare;
+  final corners = [for (final corner in stage.diamond(cell)) centre + (corner - centre) * scale];
+  paintDashedEdge(canvas, _polygon(corners), _stroke(CityPalette.lavender, _style(stage, look).outlineWidth));
+}
+
+/// Draws a stud of [colour] on a built tile's centre.
+void _paintStud(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, Color colour) {
+  final centre = stage.centreOf(cell);
+  final rect = Rect.fromCenter(
+    center: centre,
+    width: _studWidthUnits * stage.unit,
+    height: _studHeightUnits * stage.unit,
+  );
+  _body(canvas, look, Path()..addOval(rect), colour, _style(stage, look));
+}
+
+/// Draws the Plaza fountain on [cityPlazaFountainCell], back to front: ring, pool, pillar, star.
+void _paintFountain(Canvas canvas, CityStage stage, ToyLook look) {
+  final centre = stage.centreOf(cityPlazaFountainCell);
+  final style = _style(stage, look);
+  final pillarTop = centre - Offset(0, _pillarHeightUnits * stage.unit);
+  final pillar = Rect.fromLTRB(
+    centre.dx - _pillarWidthUnits * stage.unit / 2,
+    pillarTop.dy,
+    centre.dx + _pillarWidthUnits * stage.unit / 2,
+    centre.dy,
+  );
+  _body(canvas, look, _ellipse(stage, centre, _ringWidthUnits, _ringHeightUnits), CityPalette.tan, style);
+  _body(canvas, look, _ellipse(stage, centre, _poolWidthUnits, _poolHeightUnits), CityPalette.sky, style);
+  _body(canvas, look, Path()..addRect(pillar), CityPalette.paper, style);
+  _body(canvas, look, _star(pillarTop, _starOuterUnits * stage.unit), CityPalette.gold, style);
+}
