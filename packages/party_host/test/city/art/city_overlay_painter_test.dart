@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_gate.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
+import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_paint_spec.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
@@ -105,6 +106,19 @@ int _tilesShowing(Pixels pixels, Iterable<String> roadIds, Color colour) => [
       if (_isColour(_tileProbe(pixels, id, i), colour)) 1,
 ].length;
 
+/// How many of the first five tiles of the roads in [roadIds] have their probe clear of the Plaza's name pill,
+/// which now sits over the tiles beside the fountain.
+int _tilesClearOfPill(Iterable<String> roadIds) {
+  final stage = CityStage.fit(_renderSize);
+  final rect = cityNamePillRects(stage, phone: true, pixelRatio: 1).first;
+  final pill = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
+  return [
+    for (final id in roadIds)
+      for (var i = 0; i < _tilesPerRoad; i++)
+        if (!pill.contains(stage.centreOf(cityRoadCells[id]![i]).translate(0, _probeBelowPx))) 1,
+  ].length;
+}
+
 /// A canvas that only counts what it is asked to draw, by method name.
 class _CountingCanvas implements Canvas {
   final calls = <String, int>{};
@@ -151,6 +165,51 @@ int _paragraphs(CityScene scene, HostLook look, {required bool phone}) {
   return canvas.count('drawParagraph');
 }
 
+/// A screen the overlay is drawn on: its [name], size in screen pixels, device pixel ratio and whether it is the
+/// phone host's frame.
+typedef _Frame = ({String name, ui.Size size, double pixelRatio, bool phone});
+
+const _tvFrame = (name: 'TV', size: ui.Size(960, 540), pixelRatio: 2.0, phone: false);
+const _frames = [
+  _tvFrame,
+  (name: 'tablet', size: ui.Size(960, 600), pixelRatio: 1.333, phone: false),
+  (name: 'phone host', size: ui.Size(1200, 540), pixelRatio: 0.667, phone: true),
+];
+
+/// Where a token's head centre is above its foot, as a share of the head radius (as the head test above).
+const _headCentreShare = 0.9;
+
+/// How far below the head's centre the pill probe sits, as a share of the head radius: the head's centre is
+/// 6 units above the pill's top, so the probe sits inside both the head's plain body colour and the pill.
+const _probeBelowHeadCentreShare = 0.3;
+
+/// The widest the Plaza pill may be on the TV, in stage units: about 200 wanted, a little leeway for the font.
+const _maxPlazaPillUnits = 210.0;
+
+/// The fountain's star top on the stage, in stage units, and how far above it the pill's bottom may end.
+const _fountainTopUnits = 468.0;
+const _maxPillGapUnits = 60.0;
+
+CityOverlayPainter _painterAt(CityScene scene, _Frame frame) => CityOverlayPainter(
+  layout: CityLayout.compute(size: frame.size, board: standardBoard(), rules: CityRules.standard),
+  scene: scene,
+  look: _lookOf(HostLook.tv),
+  paint: CityPaintSpec(phone: frame.phone, pixelRatio: frame.pixelRatio),
+);
+
+/// Draws [painter] on a backdrop-filled screen of [size] and reads back its pixels.
+Future<Pixels> _renderAt(WidgetTester tester, CityOverlayPainter painter, ui.Size size) async {
+  final bytes = await tester.runAsync(() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder, ui.Offset.zero & size);
+    canvas.drawRect(ui.Offset.zero & size, ui.Paint()..color = CityPalette.backdrop);
+    painter.paint(canvas, size);
+    final image = await recorder.endRecording().toImage(size.width.round(), size.height.round());
+    return (await image.toByteData())!.buffer.asUint8List();
+  });
+  return Pixels(bytes!, size.width.round());
+}
+
 void main() {
   for (final look in HostLook.values) {
     group('CityOverlayPainter in the ${look.name} look at $_renderSize', () {
@@ -169,7 +228,8 @@ void main() {
         final pixels = await _render(tester, _tilesFor(_eightPlayers), look, phone: true);
 
         expect(_roadTileCalls(_tilesFor(_eightPlayers), look), _allRoadTiles * _unbuiltTileCalls(look));
-        expect(_tilesShowing(pixels, ['cog-hill-lane', 'lantern-ridge-lane'], CityPalette.tray), 2 * _tilesPerRoad);
+        const lanes = ['cog-hill-lane', 'lantern-ridge-lane'];
+        expect(_tilesShowing(pixels, lanes, CityPalette.tray), _tilesClearOfPill(lanes));
       });
 
       testWidgets('2 players still draw all 4 corner roads, dark and unbuilt', (tester) async {
@@ -208,8 +268,18 @@ void main() {
         final scene = _tilesFor(_fourPlayers, built: const {'cog-hill': 6});
         final pixels = await _render(tester, scene, look, phone: true);
 
-        expect(_tilesShowing(pixels, ['cog-hill'], CityPalette.cream), _tilesPerRoad);
-        expect(_isColour(_tileProbe(pixels, 'cog-hill', cityPlazaTileIndex), CityPalette.cream), isFalse);
+        expect(_tilesShowing(pixels, ['cog-hill'], CityPalette.cream), _tilesClearOfPill(['cog-hill']));
+        final fiveBuilt = await _render(
+          tester,
+          _tilesFor(_fourPlayers, built: const {'cog-hill': 5}),
+          look,
+          phone: true,
+        );
+        expect(
+          _tileProbe(pixels, 'cog-hill', cityPlazaTileIndex),
+          _tileProbe(fiveBuilt, 'cog-hill', cityPlazaTileIndex),
+          reason: 'the Plaza tile looks the same with 6 built as with 5',
+        );
       });
 
       testWidgets('a token\'s head is its seat colour, whatever order the players joined in', (tester) async {
@@ -266,6 +336,45 @@ void main() {
       });
     });
   }
+
+  for (final frame in _frames) {
+    group('the Centre Plaza pill on the ${frame.name} frame', () {
+      testWidgets('a token standing under the pill is painted over it', (tester) async {
+        final stage = CityStage.fit(frame.size);
+        final scene = _sceneFor(1);
+        final pill = cityNamePillRects(stage, phone: frame.phone, pixelRatio: frame.pixelRatio).first;
+        final painter = _painterAt(scene, frame);
+        final foot = stage.centreOf(cityRoadCells['cog-hill']![cityPlazaTileIndex]);
+        final head = foot.translate(0, painter.tokenRadius * (_probeBelowHeadCentreShare - _headCentreShare));
+        final pixels = await _renderAt(tester, painter, frame.size);
+
+        expect(pill.contains(head), isTrue, reason: 'the token stands under the pill: $head in $pill');
+        final pixel = pixels.at(head.dx.round(), head.dy.round());
+        expect(colourGap(pixel, argb(cityPlayerColour(0))), lessThanOrEqualTo(_colourTolerance));
+      });
+
+      test('the pill stays inside the stage', () {
+        final stage = CityStage.fit(frame.size);
+        final stageRect = stage.origin & ui.Size(cityStageWidth * stage.unit, cityStageHeight * stage.unit);
+        final pills = cityNamePillRects(stage, phone: frame.phone, pixelRatio: frame.pixelRatio);
+
+        expect(pills, hasLength(frame.phone ? 1 : 1 + _districtNames));
+        for (final pill in pills) {
+          expect(stageRect.contains(pill.topLeft) && stageRect.contains(pill.bottomRight), isTrue, reason: '$pill');
+        }
+      });
+    });
+  }
+
+  test('the Plaza pill is at most about 210 units wide on the TV and ends within 60 units above the fountain top', () {
+    final stage = CityStage.fit(_tvFrame.size);
+    final pill = cityNamePillRects(stage, phone: false, pixelRatio: _tvFrame.pixelRatio).first;
+    final bottomUnits = (pill.bottom - stage.origin.dy) / stage.unit;
+
+    expect(pill.width / stage.unit, lessThanOrEqualTo(_maxPlazaPillUnits));
+    expect(bottomUnits, lessThanOrEqualTo(_fountainTopUnits));
+    expect(bottomUnits, greaterThanOrEqualTo(_fountainTopUnits - _maxPillGapUnits));
+  });
 
   test('shouldRepaint is false for the same inputs, and true for a new scene or another paint spec', () {
     final layout = CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard);

@@ -19,9 +19,10 @@ import 'city_scene.dart';
 /// The district names' font size in stage units on every frame: 26 units, the TV and tablet base.
 const _districtUnits = 26.0;
 
-/// The "Centre Plaza" name's font size in stage units: 24 on the TV and tablet, 36 on the phone host,
-/// where the district names are dropped and the Plaza name is the only one left.
-const _plazaUnits = 24.0;
+/// The "Centre Plaza" name's font size in stage units: 15.5 on the TV and tablet, so the pill is smaller than a
+/// district's and about 200 units wide in the test font; 36 on the phone host, where the district names are
+/// dropped and the Plaza name is the only one left.
+const _plazaUnits = 15.5;
 const _plazaPhoneUnits = 36.0;
 
 /// How far a district's pill is mixed toward white: its colour plus 30 per cent white.
@@ -48,8 +49,8 @@ const _minOutlinePx = 1.0;
 /// How far a pill or card's sticker shadow falls below it, in stage units.
 const _stickerDropUnits = 4.0;
 
-/// The Plaza name's centre on the stage, below the fountain.
-const _plazaCentre = Offset(960, 572);
+/// The Plaza name's centre on the stage: its pill's bottom sits just above the fountain's star top, y 468.
+const _plazaCentre = Offset(960, 452);
 
 /// The district names and their centres on the stage, one per corner.
 const _districts = [
@@ -114,39 +115,38 @@ final class _Pill {
 /// Where one card of the Bolts strip sits, in stage units, and the font size of its Bolts number.
 typedef _CardSlot = ({Rect rect, double numberUnits});
 
-/// Draws the map's names: a district pill for each corner, in its colour plus 30 per cent white, and
-/// the "Centre Plaza" pill on the fountain. On [phone] only the Plaza pill is drawn.
-///
-/// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
-/// pixel ratio.
-void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool phone, required double pixelRatio}) {
-  final plazaUnits = phone ? _plazaPhoneUnits : _plazaUnits;
-  _paintPill(
-    canvas,
-    stage,
-    look,
-    _Pill(
-      text: 'Centre Plaza',
-      centre: _plazaCentre,
-      fontUnits: _fontUnits(stage, plazaUnits, _minNamePx, pixelRatio),
-      fill: CityPalette.paper,
-    ),
-  );
-  if (phone) {
-    return;
-  }
-  for (final district in _districts) {
-    _paintPill(
-      canvas,
-      stage,
-      look,
+/// The name pills on the map, the Plaza's first, as they are drawn: on [phone] only the Plaza's.
+List<_Pill> _namePills(CityStage stage, {required bool phone, required double pixelRatio}) => [
+  _Pill(
+    text: 'Centre Plaza',
+    centre: _plazaCentre,
+    fontUnits: _fontUnits(stage, phone ? _plazaPhoneUnits : _plazaUnits, _minNamePx, pixelRatio),
+    fill: CityPalette.paper,
+  ),
+  if (!phone)
+    for (final district in _districts)
       _Pill(
         text: district.label,
         centre: district.centre,
         fontUnits: _fontUnits(stage, _districtUnits, _minNamePx, pixelRatio),
         fill: cityLighten(CityPalette.districtColour(district.cornerId), _districtLightenShare),
       ),
-    );
+];
+
+/// Where each name pill is on the screen, the Plaza's first: the single source [paintCityNames] draws from.
+/// On [phone] only the Plaza's pill is returned. [pixelRatio] is the screen's device pixel ratio.
+List<Rect> cityNamePillRects(CityStage stage, {required bool phone, required double pixelRatio}) => [
+  for (final pill in _namePills(stage, phone: phone, pixelRatio: pixelRatio)) _pillRect(stage, pill),
+];
+
+/// Draws the map's names: a district pill for each corner, in its colour plus 30 per cent white, and
+/// the "Centre Plaza" pill just above the fountain. On [phone] only the Plaza pill is drawn.
+///
+/// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
+/// pixel ratio.
+void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool phone, required double pixelRatio}) {
+  for (final pill in _namePills(stage, phone: phone, pixelRatio: pixelRatio)) {
+    _paintPill(canvas, stage, look, pill);
   }
 }
 
@@ -202,16 +202,24 @@ TextPainter _label(String text, double fontPx, Color ink) => TextPainter(
   textDirection: TextDirection.ltr,
 )..layout();
 
-/// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centred on it.
-void _paintPill(Canvas canvas, CityStage stage, ToyLook look, _Pill pill) {
-  final label = _label(pill.text, pill.fontUnits * stage.unit, look.colors.ink);
+/// The screen rectangle of [pill]: its text, measured in [label] when the caller already has it, plus its padding.
+Rect _pillRect(CityStage stage, _Pill pill, {TextPainter? label}) {
+  final text = label ?? _label(pill.text, pill.fontUnits * stage.unit, CityPalette.shadow);
   final padX = pill.fontUnits * _pillPadXShare * stage.unit;
   final padY = pill.fontUnits * _pillPadYShare * stage.unit;
   final rect = Rect.fromCenter(
     center: _stagePoint(stage, pill.centre),
-    width: label.width + 2 * padX,
-    height: label.height + 2 * padY,
+    width: text.width + 2 * padX,
+    height: text.height + 2 * padY,
   );
+  if (label == null) text.dispose();
+  return rect;
+}
+
+/// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centred on it.
+void _paintPill(Canvas canvas, CityStage stage, ToyLook look, _Pill pill) {
+  final label = _label(pill.text, pill.fontUnits * stage.unit, look.colors.ink);
+  final rect = _pillRect(stage, pill, label: label);
   _paintBody(canvas, stage, look, RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)), pill.fill);
   label.paint(canvas, rect.center - Offset(label.width / 2, label.height / 2));
   label.dispose();

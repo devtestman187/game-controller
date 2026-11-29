@@ -167,7 +167,7 @@ void main() {
       expect(_countNear(pixels, _at(1665, 410), _districtPx('candy-harbour'), size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(255, 410), _districtPx('lantern-ridge'), size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(1235, 880), _districtPx('pepper-park'), size), greaterThan(_minPillPixels));
-      expect(_countNear(pixels, _at(960, 572), _plazaPx, size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(960, 452), _plazaPx, size), greaterThan(_minPillPixels));
     });
 
     testWidgets('${look.name}: the phone frame shows only the Plaza name', (tester) async {
@@ -178,7 +178,7 @@ void main() {
       );
 
       const size = _renderSize;
-      expect(_countNear(pixels, _at(960, 572), _plazaPx, size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(960, 452), _plazaPx, size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(960, 66), _districtPx('cog-hill'), size), 0);
       expect(_countNear(pixels, _at(1665, 410), _districtPx('candy-harbour'), size), 0);
       expect(_countNear(pixels, _at(255, 410), _districtPx('lantern-ridge'), size), 0);
@@ -195,7 +195,7 @@ void main() {
           (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
         );
 
-        final plaza = _atOn(stage, 960, 572);
+        final plaza = _atOn(stage, 960, 452);
         expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
         expect(_countNear(pixels, _atOn(stage, 960, 66), _districtPx('cog-hill'), _phoneSize), 0);
         // The 12 px rule is the font; the ink rows measured are its cap height, 0.7 of the font.

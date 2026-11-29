@@ -71,8 +71,8 @@ final class CityOverlayPainter extends CustomPainter {
       paintCityGate(canvas, stage, look, roadId: gate.roadId, tileIndex: gate.tileIndex, open: gate.isOpen);
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
-    _paintTokens(canvas, stage);
     paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
+    _paintTokens(canvas, stage);
     paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio);
     if (gate != null) {
       paintCityGateMarker(
