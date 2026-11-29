@@ -149,3 +149,13 @@ RESULT: DONE: 7 jobs, 30 min
 2026-11-29 00:01:36 finding: f1's report has no Summary block in its first 40 lines
 2026-11-29 00:01:38 committed f1: 6618b25d stop_gate_test: guard tests get controls, timeout test times out
 2026-11-29 00:01:38 phase: review (apply took 3s)
+2026-11-29 00:02:00 phase: worker (review took 22s)
+2026-11-29 00:02:00 start f3
+2026-11-29 00:05:34 f3 finished: result 0 (22 turns, 3 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 24/296609/23560/9939
+2026-11-29 00:05:34 phase: tests-first (worker took 214s)
+2026-11-29 00:05:41 phase: check (tests-first took 7s)
+2026-11-29 00:05:44 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 00:09:17 phase: apply (check took 216s)
+2026-11-29 00:09:17 finding: f3's report has no Summary block in its first 40 lines
+2026-11-29 00:09:19 committed f3: cf84c17a gate3a f3: gate pick test uses real frame scales and both looks
+2026-11-29 00:09:19 phase: review (apply took 2s)
