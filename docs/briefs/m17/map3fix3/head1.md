@@ -12,7 +12,7 @@ do:
 3 Fixture: gate on tile 0 as real play leaves it (token on tile 0, nothing built). Render tests: gate-tile0-tv / -tablet / -phone PNGs (closed gate on tile 0 of a corner road and a lane), added to city_render_test.dart; the render test regenerates ALL PNGs into E:/AI/m17-scoping/map3-renders (24 old names plus the new ones); run it and list the files with sizes.
 4 If a check fails because of lib, do NOT fix lib: report the exact failing cases (frame, road, tile) in the report and keep the test strict (mark the report `FAIL` in its first line).
 5 US spelling in comments and private names of files you touch. dart analyze on changed files.
-allow: packages/party_host/test/city/art/city_gate_head_test.dart · packages/party_host/test/city/art/city_render_test.dart · packages/party_host/test/city/art/city_render_fixture.dart · docs/briefs/m17/map3fix3/head1-report.md
+allow: packages/party_host/test/city/art/city_gate_head_test.dart · packages/party_host/test/city/art/city_render_test.dart · packages/party_host/test/city/art/city_render_fixture.dart · packages/party_host/test/city/art/city_token_tile_test.dart · docs/briefs/m17/map3fix3/head1-report.md
 check: format analyze
 rules: docs/briefs/m17/map3fix3/MUSTHAVES.md
 report: docs/briefs/m17/map3fix3/head1-report.md

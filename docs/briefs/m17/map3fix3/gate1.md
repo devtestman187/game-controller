@@ -1,7 +1,7 @@
 job: map3fix3 gate1 — gate art on the tile (planks, hanging plank, pole with red triangle "!") and a tail-free sticker pill read from an anchor table
 stop: no anchor search yet (anchors1 does it): the table here holds one placeholder anchor; no head test change; keep cityGateMarkerRect / paintCityGateMarker / paintCityGate signatures so callers do not change
 read: docs/briefs/templates/COMMON.md · docs/briefs/m17/map3fix3/MUSTHAVES.md (owner 1A 2A quoted: follow it word for word) · packages/party_host/lib/src/city/art/city_gate.dart (all 355 lines) · packages/party_host/test/city/art/city_gate_test.dart · packages/party_host/lib/src/city/art/city_character.dart:cityTokenHeadUnits,cityHeadRaiseShare · E:/AI/m17-scoping/map3fix-sidebyside.md (last review) · mockup deck claude.ai/artifact/Qesc8AcF6qow8qK9MuP3e1 panels 1 and 4 (read with the Artifact tool action read if reachable; else follow MUSTHAVES)
-changes: cityGateAnchor (new) · cityGatePillSize (new) · cityGateMarkerRect · paintCityGateMarker · _tailShare · _liftUnits · _upperHalfLastDiagonal · _paintSign (now a red triangle on a pole) · _missingPlanks · Bridge closed text · fill 0xFFFFD9DE
+changes: cityGateAnchor (new) · cityGatePillSize (new) · _liftUnits · _upperHalfLastDiagonal · _paintSign (now a red triangle on a pole) · _missingPlanks · Bridge closed text · fill 0xFFFFD9DE
 turns: 80
 model: sonnet
 expected-min: 50
