@@ -43,3 +43,16 @@ RESULT: STOPPED: checks failed twice on the combined tree after f4 f1
 2026-11-29 12:14:17 committed f3: 543add58 none (no change)
 2026-11-29 12:14:18 committed f2: 8cf24b86 map3fix f2: stand render tokens on the last built tile
 2026-11-29 12:14:19 phase: review (apply took 4s)
+2026-11-29 12:14:20 reviewed wave1: 5 finding(s)
+2026-11-29 12:14:41 phase: worker (review took 22s)
+2026-11-29 12:14:41 start f5
+2026-11-29 12:16:54 start f6
+2026-11-29 12:18:51 f6 finished: result 0 (16 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 24/319308/39165/12257
+2026-11-29 12:19:28 f5 finished: result 0 (32 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 36/675041/42235/13527
+2026-11-29 12:19:28 phase: tests-first (worker took 287s)
+2026-11-29 12:19:35 phase: check (tests-first took 7s)
+2026-11-29 12:19:44 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 12:23:47 checks failed; fetching packages and trying once more
+2026-11-29 12:26:25 STOPPED: checks failed twice on the combined tree after f6 f5
+2026-11-29 12:26:27 reviewed wave2: 7 finding(s)
+RESULT: STOPPED: checks failed twice on the combined tree after f6 f5
