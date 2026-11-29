@@ -16,6 +16,11 @@ abstract final class ShopText {
   static const openGate = 'Open gate';
   static const openGateDetail = 'One Build, no tile';
 
+  // The host phone's own shop panel (M17 stop3b).
+  static const yourShop = 'Your shop';
+  static const lockIn = 'Lock in';
+  static const change = 'Change';
+
   // The line shown instead of a round when no phone has joined.
   static const needsPhones = 'Join with phones to try the shop';
 
