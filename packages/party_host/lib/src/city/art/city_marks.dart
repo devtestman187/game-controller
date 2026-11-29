@@ -1,0 +1,249 @@
+/// The City Rush map's name pills and its Bolts strip, drawn on a [CityStage] (M17 map3 b1).
+///
+/// A name is a paper or district pill with its text in ink. The Bolts strip is a row of paper pills,
+/// one per player, each with the player's character, a gold Bolt and the Bolts number.
+///
+/// Nothing imports this file yet; the map painters pick it up in a later job.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show Canvas, Color, Offset, Paint, Path, Radius, RRect, Rect;
+
+import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan, TextStyle;
+import 'package:toy_look/toy_look.dart';
+
+import 'city_character.dart';
+import 'city_grid.dart';
+import 'city_scene.dart';
+
+/// The district names' font size in stage units on every frame: 26 units, the TV and tablet base.
+const _districtUnits = 26.0;
+
+/// The "Centre Plaza" name's font size in stage units: 24 on the TV and tablet, 36 on the phone host,
+/// where the district names are dropped and the Plaza name is the only one left.
+const _plazaUnits = 24.0;
+const _plazaPhoneUnits = 36.0;
+
+/// How far a district's pill is mixed toward white: its colour plus 30 per cent white.
+const _districtLightenShare = 0.3;
+
+/// The least a name's text may be on screen, in physical pixels, however small the stage is drawn.
+const _minNamePx = 12.0;
+
+/// The least a Bolts number may be on screen, in physical pixels.
+const _minBoltsPx = 14.0;
+
+/// The Bolts numbers' font size in stage units: 40 on the TV and tablet, 46 on the phone host.
+const _boltsUnits = 40.0;
+const _boltsPhoneUnits = 46.0;
+
+/// The pill's padding beside and above or below its text, as shares of the font size.
+const _pillPadXShare = 0.7;
+const _pillPadYShare = 0.35;
+
+/// The ink outline in stage units, and the least it may be in screen pixels so it stays visible.
+const _outlineUnits = 2.0;
+const _minOutlinePx = 1.0;
+
+/// How far a pill or card's sticker shadow falls below it, in stage units.
+const _stickerDropUnits = 4.0;
+
+/// The Plaza name's centre on the stage, below the fountain.
+const _plazaCentre = Offset(960, 572);
+
+/// The district names and their centres on the stage, one per corner.
+const _districts = [
+  (cornerId: 'cog-hill', label: 'Cog Hill', centre: Offset(960, 66)),
+  (cornerId: 'candy-harbour', label: 'Candy Harbour', centre: Offset(1665, 410)),
+  (cornerId: 'lantern-ridge', label: 'Lantern Ridge', centre: Offset(255, 410)),
+  (cornerId: 'pepper-park', label: 'Pepper Park', centre: Offset(1235, 880)),
+];
+
+/// The Bolts strip's top and height on the stage: y 930 to 1040.
+const _stripTopUnits = 930.0;
+const _stripHeightUnits = 110.0;
+
+/// Each card's width, and the gap between cards, in stage units. Up to eight cards are centred.
+const _cardWidthUnits = 214.0;
+const _cardGapUnits = 16.0;
+
+/// The character's head sits at this share of the card's width from its left edge.
+const _headShareOfWidth = 0.19;
+
+/// The character's head radius in stage units, and how far its foot sits above the card's bottom.
+const _headRadiusUnits = 32.0;
+const _footDropUnits = 14.0;
+
+/// The gold Bolt's size in stage units, how far its centre sits from the card's left edge, and the
+/// space the Bolts number keeps from the card's right edge.
+const _boltUnits = 36.0;
+const _boltOffsetUnits = 96.0;
+const _cardPadUnits = 16.0;
+
+/// The Bolt, as points in a box from -0.5 to 0.5 on each axis: a zig-zag bolt pointing down.
+const _boltShape = [
+  Offset(0.15, -0.5),
+  Offset(-0.3, 0.1),
+  Offset(-0.02, 0.1),
+  Offset(-0.15, 0.5),
+  Offset(0.3, -0.1),
+  Offset(0.02, -0.1),
+];
+
+/// One name on the map: its [text], its [centre] in stage units, its font size in stage units and
+/// the colour of its pill.
+final class _Pill {
+  const _Pill({required this.text, required this.centre, required this.fontUnits, required this.fill});
+
+  /// The name the pill shows.
+  final String text;
+
+  /// The pill's centre on the stage, in stage units.
+  final Offset centre;
+
+  /// The font size in stage units.
+  final double fontUnits;
+
+  /// The pill's fill.
+  final Color fill;
+}
+
+/// Where one card of the Bolts strip sits, in stage units, and the font size of its Bolts number.
+typedef _CardSlot = ({Rect rect, double numberUnits});
+
+/// Draws the map's names: a district pill for each corner, in its colour plus 30 per cent white, and
+/// the "Centre Plaza" pill on the fountain. On [phone] only the Plaza pill is drawn.
+///
+/// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
+/// pixel ratio.
+void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool phone, required double pixelRatio}) {
+  final plazaUnits = phone ? _plazaPhoneUnits : _plazaUnits;
+  _paintPill(
+    canvas,
+    stage,
+    look,
+    _Pill(
+      text: 'Centre Plaza',
+      centre: _plazaCentre,
+      fontUnits: _fontUnits(stage, plazaUnits, _minNamePx, pixelRatio),
+      fill: CityPalette.paper,
+    ),
+  );
+  if (phone) {
+    return;
+  }
+  for (final district in _districts) {
+    _paintPill(
+      canvas,
+      stage,
+      look,
+      _Pill(
+        text: district.label,
+        centre: district.centre,
+        fontUnits: _fontUnits(stage, _districtUnits, _minNamePx, pixelRatio),
+        fill: cityLighten(CityPalette.districtColour(district.cornerId), _districtLightenShare),
+      ),
+    );
+  }
+}
+
+/// Draws the Bolts strip: one card per entry of [cards], in the order given, centred on the stage's
+/// middle. Nothing is drawn for an empty list. On [phone] the Bolts numbers are larger.
+///
+/// Font sizes never fall below [_minBoltsPx] physical pixels, so [pixelRatio] is the screen's device
+/// pixel ratio.
+void paintCityStrip(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look,
+  List<CityStripCard> cards, {
+  required bool phone,
+  required double pixelRatio,
+}) {
+  if (cards.isEmpty) {
+    return;
+  }
+  final numberUnits = _fontUnits(stage, phone ? _boltsPhoneUnits : _boltsUnits, _minBoltsPx, pixelRatio);
+  final spanUnits = cards.length * _cardWidthUnits + (cards.length - 1) * _cardGapUnits;
+  final firstLeft = cityStageWidth / 2 - spanUnits / 2;
+  for (var i = 0; i < cards.length; i++) {
+    final left = firstLeft + i * (_cardWidthUnits + _cardGapUnits);
+    final rect = Rect.fromLTWH(left, _stripTopUnits, _cardWidthUnits, _stripHeightUnits);
+    _paintCard(canvas, stage, look, cards[i], (rect: rect, numberUnits: numberUnits));
+  }
+}
+
+/// A font size in stage units: [baseUnits], or more when [baseUnits] would draw under [minPx] physical
+/// pixels at this stage's scale and [pixelRatio].
+double _fontUnits(CityStage stage, double baseUnits, double minPx, double pixelRatio) =>
+    math.max(baseUnits, minPx / (stage.unit * pixelRatio));
+
+/// The screen position of [point] given in stage units.
+Offset _stagePoint(CityStage stage, Offset point) => stage.origin + point * stage.unit;
+
+/// The outline and shadow style of the map's pills, cards and Bolt. The sticker shadow is drawn by
+/// [_paintBody], so the look's own shadow is switched off here.
+ToyShapeStyle _outlineStyle(CityStage stage, ToyLook look) => ToyShapeStyle(
+  ink: look.colors.ink,
+  outlineWidth: math.max(_outlineUnits * stage.unit, _minOutlinePx),
+  shadowAlpha: 0,
+);
+
+/// A text run in ink at [fontPx] screen pixels. The caller disposes it.
+TextPainter _label(String text, double fontPx, Color ink) => TextPainter(
+  text: TextSpan(
+    text: text,
+    style: TextStyle(color: ink, fontSize: fontPx, fontWeight: FontWeight.w700),
+  ),
+  textDirection: TextDirection.ltr,
+)..layout();
+
+/// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centred on it.
+void _paintPill(Canvas canvas, CityStage stage, ToyLook look, _Pill pill) {
+  final label = _label(pill.text, pill.fontUnits * stage.unit, look.colors.ink);
+  final padX = pill.fontUnits * _pillPadXShare * stage.unit;
+  final padY = pill.fontUnits * _pillPadYShare * stage.unit;
+  final rect = Rect.fromCenter(
+    center: _stagePoint(stage, pill.centre),
+    width: label.width + 2 * padX,
+    height: label.height + 2 * padY,
+  );
+  _paintBody(canvas, stage, look, RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)), pill.fill);
+  label.paint(canvas, rect.center - Offset(label.width / 2, label.height / 2));
+  label.dispose();
+}
+
+/// Draws a pill-shaped [body] in [fill]: its sticker shadow first, then the shape with its outline.
+void _paintBody(Canvas canvas, CityStage stage, ToyLook look, RRect body, Color fill) {
+  canvas.drawRRect(body.shift(Offset(0, _stickerDropUnits * stage.unit)), Paint()..color = CityPalette.shadow);
+  toyShape(canvas, Path()..addRRect(body), fill, _outlineStyle(stage, look), shade: look.shade);
+}
+
+/// Draws one card: its paper pill, the player's character, a gold Bolt and the Bolts number,
+/// right-aligned at the card's right edge.
+void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card, _CardSlot slot) {
+  final rect = slot.rect;
+  final box = Rect.fromPoints(_stagePoint(stage, rect.topLeft), _stagePoint(stage, rect.bottomRight));
+  _paintBody(canvas, stage, look, RRect.fromRectAndRadius(box, Radius.circular(box.height / 2)), CityPalette.paper);
+  final headX = rect.left + rect.width * _headShareOfWidth;
+  paintCityCharacter(
+    canvas,
+    foot: _stagePoint(stage, Offset(headX, rect.bottom - _footDropUnits)),
+    headRadius: _headRadiusUnits * stage.unit,
+    seat: card.seat,
+    look: look,
+    absent: card.absent,
+  );
+  _paintBolt(canvas, stage, look, _stagePoint(stage, Offset(rect.left + _boltOffsetUnits, rect.center.dy)));
+  final number = _label('${card.bolts}', slot.numberUnits * stage.unit, look.colors.ink);
+  final right = _stagePoint(stage, Offset(rect.right - _cardPadUnits, rect.center.dy));
+  number.paint(canvas, right - Offset(number.width, number.height / 2));
+  number.dispose();
+}
+
+/// Draws the gold Bolt centred on [centre] (screen pixels), with the look's outline.
+void _paintBolt(Canvas canvas, CityStage stage, ToyLook look, Offset centre) {
+  final side = _boltUnits * stage.unit;
+  final bolt = Path()..addPolygon([for (final point in _boltShape) centre + point * side], true);
+  toyShape(canvas, bolt, CityPalette.gold, _outlineStyle(stage, look), shade: look.shade);
+}
