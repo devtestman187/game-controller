@@ -1,5 +1,5 @@
 # stop3b: wave 1 team flag, puzzle pause, local-player round; wave 2 payouts, local shop panel, Roadworks contracts; wave 3 Roadworks card, local wiring; wave 4 banner
 t1a w2h w2g1
 t1b w2g2 rw0
-rw1 w2g3
+rw1 w2g3 f1
 rw2
