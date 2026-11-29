@@ -1,2 +1,4 @@
 - 22:31 briefs committed 632fdea6; runner start epoch 1795926677. 7 serial waves g3p1 g3p2 g3p3 g3t co rw p6. next: wait
 - 23:19 wave4 co STOPPED on host_text.dart 382 lines (class: gate/brief: allow line count); hand-trimmed 2 comment lines (fixed by hand, not via apply-job), committed f71fe07a, done.txt. next: restart
+- 23:51 run DONE 7 jobs; REVIEW verdicted, fix round 1 f1 f2 f3 queued. next: restart
+- 00:28 closed: check green, STATUS names 26b11c42. next: hand back
