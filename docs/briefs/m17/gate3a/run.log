@@ -86,3 +86,13 @@ RESULT: STOPPED: a touched lib file is over 380 lines and must be split: package
 2026-11-28 23:29:31 phase: apply (check took 227s)
 2026-11-28 23:29:33 committed rw: cfc858d8 City night: save the last-round places in toJson and tryFromJson
 2026-11-28 23:29:33 phase: review (apply took 2s)
+2026-11-28 23:29:55 phase: worker (review took 22s)
+2026-11-28 23:29:56 start p6
+2026-11-28 23:36:37 p6 finished: result 0 (64 turns, 6 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 74/2736720/105077/29759
+2026-11-28 23:36:37 phase: tests-first (worker took 402s)
+2026-11-28 23:37:52 tests-first ok: packages/party_host/test/systest/city_night_frame_test.dart fails on the old code
+2026-11-28 23:38:21 phase: check (tests-first took 104s)
+2026-11-28 23:38:24 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-28 23:42:20 phase: apply (check took 239s)
+2026-11-28 23:42:21 committed p6: 04bdbe90 Systest: a whole City Rush night on the phone-host frame, with a restart
+2026-11-28 23:42:22 phase: review (apply took 1s)
