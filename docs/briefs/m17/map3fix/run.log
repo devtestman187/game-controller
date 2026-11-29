@@ -105,3 +105,4 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-29 13:03:39 committed f6b: 81e42e4c map3fix f6b: keep district lamps clear of the name pills
 2026-11-29 13:03:40 phase: review (apply took 2s)
 2026-11-29 13:03:40 wave 2 review: wave2-review-report.md does not cover f6b, so its review is wave2-f6b
+2026-11-29 13:05:25 reviewed wave2-f6b: 2 finding(s)
