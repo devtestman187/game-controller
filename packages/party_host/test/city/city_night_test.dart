@@ -110,6 +110,33 @@ void main() {
     });
   });
 
+  group('team draw and no-winner team Bolts', () {
+    test('a drawn team round pays every player 2 Bolts', () {
+      final night = CityNight.start(playerIds: _players(4));
+
+      final awards = night.applyRound(const StubRoundPlacing(), teamDraw: true);
+
+      expect(awards, {'p1': 2, 'p2': 2, 'p3': 2, 'p4': 2});
+    });
+
+    test('in the last game a drawn team round pays every player 4 Bolts', () {
+      final night = CityNight.start(playerIds: _players(4));
+      _playSoloGames(night, rules.nightGames - 1);
+
+      final awards = night.applyRound(const StubRoundPlacing(), teamDraw: true);
+
+      expect(awards, {'p1': 4, 'p2': 4, 'p3': 4, 'p4': 4});
+    });
+
+    test('a drawn team round ignores the named winners', () {
+      final night = CityNight.start(playerIds: _players(4));
+
+      final awards = night.applyRound(const StubRoundPlacing(), teamWinners: {'p1'}, teamDraw: true);
+
+      expect(awards, {'p1': 2, 'p2': 2, 'p3': 2, 'p4': 2});
+    });
+  });
+
   group('kids night', () {
     test('a kids night has the kids preset on its rules', () {
       final night = CityNight.start(playerIds: _players(2), kids: true);

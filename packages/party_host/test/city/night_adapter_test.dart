@@ -44,10 +44,29 @@ void main() {
       expect(gapped.placeRound(['cy', 'ann', 'ben']), {'cy': 4, 'ann': 3, 'ben': 1});
     });
 
-    test('places every listed player 1, 2, 3 in order when the round has no places at all', () {
-      final placing = RoundResultPlacing(RoundResult(game: 'arena'));
+    test('ties every listed player at 1 when the round has no places and no points', () {
+      final placing = RoundResultPlacing(RoundResult(game: 'puzzle'));
 
-      expect(placing.placeRound(['ann', 'ben', 'cy']), {'ann': 1, 'ben': 2, 'cy': 3});
+      expect(placing.placeRound(['ann', 'ben', 'cy']), {'ann': 1, 'ben': 1, 'cy': 1});
+    });
+
+    test('ranks a round with no places by points, the most points first', () {
+      final placing = RoundResultPlacing(RoundResult(game: 'puzzle', points: {'ann': 10, 'ben': 30, 'cy': 20}));
+
+      expect(placing.placeRound(['ann', 'ben', 'cy']), {'ann': 3, 'ben': 1, 'cy': 2});
+    });
+
+    test('ties share the higher place when the round has no places, and the next place is skipped', () {
+      final placing = RoundResultPlacing(RoundResult(game: 'puzzle', points: {'ann': 10, 'ben': 30, 'cy': 10}));
+
+      // Ann and Cy both have 10, so both are 2nd and nobody is 3rd.
+      expect(placing.placeRound(['ann', 'ben', 'cy']), {'ann': 2, 'ben': 1, 'cy': 2});
+    });
+
+    test('a player with no points entry counts as 0 points when the round has no places', () {
+      final placing = RoundResultPlacing(RoundResult(game: 'puzzle', points: {'ann': 5}));
+
+      expect(placing.placeRound(['ann', 'ben']), {'ann': 1, 'ben': 2});
     });
 
     test('ignores a place stat for a player who is not listed', () {

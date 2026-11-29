@@ -29,19 +29,23 @@ class CityNightNotifier extends Notifier<CityNight?> {
     unawaited(_saveOnHost().save(night));
   }
 
-  /// Plays a round in the night and saves it. A round in which no player carries a `place` stat is a team
-  /// round: its winners earn the team Bolts, and the losers the rest. A round with no game left, or with no
-  /// night running, changes nothing.
+  /// Plays a round in the night and saves it. A team round (`result.isTeam`) pays its winners the team Bolts
+  /// and the rest the loser Bolts, or everyone the draw Bolts when the round is drawn. A round with no game
+  /// left, or with no night running, changes nothing.
   void recordRound(RoundResult result) {
     final night = state;
     if (night == null || night.gamesPlayed >= night.rules.nightGames) return;
-    final isTeamRound = !result.stats.values.any((stats) => stats.containsKey('place'));
+    final isTeamRound = result.isTeam;
     // A winner who joined after the night started has no place in it, so only the night's own players count.
     final teamWinners = {
       for (final id in result.winners)
         if (night.playerIds.contains(id)) id,
     };
-    night.applyRound(RoundResultPlacing(result), teamWinners: isTeamRound ? teamWinners : null);
+    night.applyRound(
+      RoundResultPlacing(result),
+      teamWinners: isTeamRound ? teamWinners : null,
+      teamDraw: isTeamRound && result.draw,
+    );
     unawaited(_saveOnHost().save(night));
   }
 

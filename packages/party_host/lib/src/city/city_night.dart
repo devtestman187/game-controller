@@ -67,9 +67,14 @@ final class CityNight {
   final int _startPlayers;
 
   int _gamesPlayed = 0;
+  Map<String, int> _lastPlaces = const {};
 
   /// How many games of the night have been played so far.
   int get gamesPlayed => _gamesPlayed;
+
+  /// Each player's place in the last round applied: the round's places, a team winner 1 and a loser 2, and
+  /// everyone 1 in a drawn team round. Empty until a round is applied, and after a restore; not saved.
+  Map<String, int> get lastPlaces => Map.unmodifiable(_lastPlaces);
 
   /// The Bolts [playerId] holds, zero for a player not in the night.
   int bolts(String playerId) => _bolts[playerId] ?? 0;
@@ -141,38 +146,43 @@ final class CityNight {
     return _roadOfToken(token);
   }
 
-  /// Plays one game: each player earns the Bolts for their place, or, when [teamWinners] is
-  /// given, the team Bolts (winners in [teamWinners], losers the rest). Returns each player's
-  /// Bolts earned this game. Throws [StateError] once the night's [CityRules.nightGames] games
-  /// are played, when [placing] leaves out a player, and when [teamWinners] names someone who is
-  /// not in the night (an [ArgumentError]). A throw leaves the game count and the Bolts as they were.
-  Map<String, int> applyRound(RoundPlacing placing, {Set<String>? teamWinners}) {
+  /// Plays one game and returns each player's Bolts for it. A [teamDraw] pays everyone [teamDrawBolts] and
+  /// ignores [teamWinners]; else [teamWinners] (when given) earns the team Bolts, and [placing] the place Bolts.
+  /// Throws [StateError] when the games are played or [placing] leaves out a player; [ArgumentError] when a
+  /// [teamWinners] id is not in the night. A throw changes nothing.
+  Map<String, int> applyRound(RoundPlacing placing, {Set<String>? teamWinners, bool teamDraw = false}) {
     if (_gamesPlayed >= rules.nightGames) {
       throw StateError('a night has ${rules.nightGames} games, and all of them are played');
     }
-    if (teamWinners != null && !teamWinners.every(_playerIds.contains)) {
+    if (!teamDraw && teamWinners != null && !teamWinners.every(_playerIds.contains)) {
       throw ArgumentError.value(teamWinners, 'teamWinners', 'every winner must be a player of the night');
     }
     final isLastGame = _gamesPlayed + 1 == rules.nightGames;
     final awards = <String, int>{};
-    if (teamWinners == null) {
-      final places = placing.placeRound(_playerIds);
+    final places = <String, int>{};
+    if (teamDraw) {
       for (final id in _playerIds) {
-        final place = places[id];
-        if (place == null) {
-          throw StateError('the placing left out player $id');
-        }
-        awards[id] = placementBolts(place, isLastGame: isLastGame, rules: rules);
+        awards[id] = teamDrawBolts * (isLastGame ? rules.lastGameMultiplier : 1);
+        places[id] = 1;
       }
-    } else {
+    } else if (teamWinners != null) {
       for (final id in _playerIds) {
         awards[id] = teamPlacementBolts(won: teamWinners.contains(id), isLastGame: isLastGame, rules: rules);
+        places[id] = teamWinners.contains(id) ? 1 : 2;
+      }
+    } else {
+      final placed = placing.placeRound(_playerIds);
+      for (final id in _playerIds) {
+        final place = placed[id] ?? (throw StateError('the placing left out player $id'));
+        awards[id] = placementBolts(place, isLastGame: isLastGame, rules: rules);
+        places[id] = place;
       }
     }
     _gamesPlayed++;
     for (final entry in awards.entries) {
       _bolts[entry.key] = bolts(entry.key) + entry.value;
     }
+    _lastPlaces = places;
     return Map.unmodifiable(awards);
   }
 

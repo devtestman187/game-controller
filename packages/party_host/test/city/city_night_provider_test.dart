@@ -49,8 +49,12 @@ RoundResult _placedRound(Map<String, int> places) => roundResult(
   },
 );
 
-/// A team round's result: [winners] won and no player carries a `place` stat.
-RoundResult _teamRound(Set<String> winners) => roundResult(points: const {}, winners: winners);
+/// A team round's result: [winners] won, or the round was a [draw]; no player carries a `place` stat.
+RoundResult _teamRound(Set<String> winners, {bool draw = false}) =>
+    RoundResult(game: 'puzzle', winners: winners, draw: draw, isTeam: true);
+
+/// A solo round's result with each of [points] as the points of its player, and no `place` stat.
+RoundResult _pointsRound(Map<String, int> points) => RoundResult(game: 'puzzle', points: points);
 
 void main() {
   group('the City Rush night follows the party night', () {
@@ -136,6 +140,105 @@ void main() {
       final city = container.read(cityNightProvider)!;
       // Four games at 1 Bolt, then the last game doubled to 2: 4 + 2 = 6 each.
       expect([for (final id in city.playerIds) city.bolts(id)], [6, 6, 6, 6]);
+    });
+
+    test('a solo round with no places ranks by points and pays 5, 3, 2 and 1', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([
+        nightPlayer('p1', 1, 'Mia'),
+        nightPlayer('p2', 2, 'Sam'),
+        nightPlayer('p3', 3, 'Ali'),
+        nightPlayer('p4', 4, 'Noa'),
+      ]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_pointsRound({'p1': 30, 'p2': 20, 'p3': 10, 'p4': 5}));
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [5, 3, 2, 1]);
+    });
+
+    test('a solo bumper round ranks by points, not by the order players are listed in', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([
+        nightPlayer('p1', 1, 'Mia'),
+        nightPlayer('p2', 2, 'Sam'),
+        nightPlayer('p3', 3, 'Ali'),
+        nightPlayer('p4', 4, 'Noa'),
+      ]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_pointsRound({'p1': 25, 'p2': 5, 'p3': 40, 'p4': 15}));
+      final city = container.read(cityNightProvider)!;
+      // p3 has the most points, so 1st (5); p1 2nd (3); p4 3rd (2); p2 4th (1).
+      expect([for (final id in city.playerIds) city.bolts(id)], [3, 1, 5, 2]);
+    });
+
+    test('a solo round where two players tie for first pays both 5 and the next player 2', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_pointsRound({'p1': 9, 'p2': 9, 'p3': 4}));
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [5, 5, 2]);
+    });
+
+    test('a solo round where everyone ties pays everyone 5', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_pointsRound(const {}));
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [5, 5, 5]);
+    });
+
+    test('a solo round with some places keeps the old rule: placed first, then the rest in listed order', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      // Only p2 has a place, so p2 is 1st (5); p1 is 2nd (3) and p3 3rd (2), though p1 has the most points.
+      night.recordRound(
+        RoundResult(
+          game: 'puzzle',
+          points: {'p1': 50},
+          stats: {
+            'p2': {'place': 1},
+          },
+        ),
+      );
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [3, 5, 2]);
+    });
+
+    test('lastPlaces holds the places of the last round: solo places, a team winner 1 and a loser 2, a draw 1', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      expect(container.read(cityNightProvider)!.lastPlaces, isEmpty);
+      night.recordRound(_placedRound({'p1': 1, 'p2': 2, 'p3': 3}));
+      expect(container.read(cityNightProvider)!.lastPlaces, {'p1': 1, 'p2': 2, 'p3': 3});
+      night.recordRound(_teamRound({'p2'}));
+      expect(container.read(cityNightProvider)!.lastPlaces, {'p1': 2, 'p2': 1, 'p3': 2});
+      night.recordRound(_teamRound(const {}, draw: true));
+      expect(container.read(cityNightProvider)!.lastPlaces, {'p1': 1, 'p2': 1, 'p3': 1});
+    });
+
+    test('a restored City night holds no lastPlaces', () {
+      final prefs = FakePrefs();
+      final (:container, :roster) = _cityContainer(prefs: prefs, settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+      container.read(partyNightProvider.notifier).recordRound(_placedRound({'p1': 1, 'p2': 2, 'p3': 3}));
+
+      final restarted = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+      addTearDown(restarted.dispose);
+      expect(restarted.read(cityNightProvider)!.lastPlaces, isEmpty);
+    });
+
+    test('a drawn team round pays everyone 2 Bolts', () {
+      final (:container, :roster) = _cityContainer(prefs: FakePrefs(), settings: _cityRush);
+      roster.put([nightPlayer('p1', 1, 'Mia'), nightPlayer('p2', 2, 'Sam'), nightPlayer('p3', 3, 'Ali')]);
+      final night = container.read(partyNightProvider.notifier)..start(length: NightLength.five, awards: threeAwards);
+      night.recordRound(_teamRound(const {}, draw: true));
+      final city = container.read(cityNightProvider)!;
+      expect([for (final id in city.playerIds) city.bolts(id)], [2, 2, 2]);
     });
 
     test('ending the party night clears the saved City night', () {

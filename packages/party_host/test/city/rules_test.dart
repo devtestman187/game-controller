@@ -144,6 +144,12 @@ void main() {
     });
   });
 
+  group('teamDrawBolts', () {
+    test('a drawn team round pays every player 2 Bolts a game, the last game included', () {
+      expect(teamDrawBolts, 2);
+    });
+  });
+
   group('forNight', () {
     test('a 2-player night is priced at the small-night tile cost', () {
       expect(forNight(players: 2).tileCost, 3);

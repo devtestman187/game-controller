@@ -22,9 +22,11 @@ final class RoundResultPlacing implements RoundPlacing {
 
   final RoundResult _result;
 
-  /// Returns one placing per id in [playerIds]. A player with no `place` stat
-  /// is placed after the placed players, in the order listed. Throws
-  /// [ArgumentError] when a player id is listed more than once.
+  /// Returns one placing per id in [playerIds]. When no listed player has a `place`
+  /// stat, the round is ranked by points instead: a player's place is 1 plus the
+  /// number of listed players with more points, so ties share the higher place.
+  /// Otherwise a player with no `place` stat is placed after the placed players, in
+  /// the order listed. Throws [ArgumentError] when a player id is listed more than once.
   @override
   Map<String, int> placeRound(List<String> playerIds) {
     if (playerIds.toSet().length != playerIds.length) {
@@ -34,6 +36,9 @@ final class RoundResultPlacing implements RoundPlacing {
       for (final id in playerIds)
         if (_result.stats[id]?['place'] case final int place) id: place,
     };
+    if (recorded.isEmpty) {
+      return {for (final id in playerIds) id: 1 + playerIds.where((other) => _pointsOf(other) > _pointsOf(id)).length};
+    }
     var lastPlace = recorded.values.fold(0, (best, place) => place > best ? place : best);
     final places = <String, int>{};
     for (final id in playerIds) {
@@ -47,6 +52,9 @@ final class RoundResultPlacing implements RoundPlacing {
     }
     return places;
   }
+
+  /// The points [id] scored this round, zero when the round has no entry for them.
+  int _pointsOf(String id) => _result.points[id] ?? 0;
 }
 
 /// Picks the night's champion set with the real champion chain. The default

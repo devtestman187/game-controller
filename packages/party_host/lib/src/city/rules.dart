@@ -20,6 +20,10 @@ const int teamWinnerBolts = 3;
 /// confirms it (Owner 8A); the last game doubles it.
 const int teamLoserBolts = 1;
 
+/// The Bolts every player earns for a drawn team round. Provisional: every player of a drawn team round
+/// earns it; the last game doubles it.
+const int teamDrawBolts = 2;
+
 /// The Bolts a player earns for finishing 5th to 8th in a solo round. Provisional: the owner
 /// sets it; the last game doubles it.
 const int placesFiveToEightBolts = 1;
