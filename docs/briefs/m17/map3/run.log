@@ -154,3 +154,5 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-29 08:31:59 finding: o1's report has no Summary block in its first 40 lines
 2026-11-29 08:32:00 committed o1: b5d79488 map3 o1: iso overlay with tiles, characters, names and Bolts strip
 2026-11-29 08:32:00 phase: review (apply took 5s)
+2026-11-29 08:32:02 reviewed wave3-g2: 14 finding(s)
+2026-11-29 08:35:40 reviewed wave4: 14 finding(s)
