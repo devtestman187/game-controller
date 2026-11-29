@@ -465,3 +465,8 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - city_night.dart:152 doc: teamWinners ArgumentError does not apply under teamDraw; city_night.dart is 378 lines, split before the next City Rush change.
 - stop_controller.dart:42 and stop_cards.dart stopRoadworksId docs say listsChoices decides offers in present tense; reword once rw1 wires it.
 - local_shop_panel_test.dart _pump has 7 parameters; stop_controller_test.dart:352 noRound has unused parameters.
+
+## stop3b wave 3-4 minors (Nov 28)
+- Co-op (one board) results screens: arena_results.dart:253 crowns every player on a solved board, _winnerOf (:160) gives no headline, game_screen.dart:252 logs "draw"; needs an owner look.
+- city_night.dart is 394 lines: move the build/crew/Roadworks tile methods to a part or extension file before the next addition.
+- Tests to add: Thumby side column empty when extraW >= 120 (stop_view_test.dart:179), PuzzleScreen pop calls detach (puzzle_night_pause_test.dart:130), local shop grey with a pickedId, name the banner no-banner test a guard; match.dart:323 name `isWinner`.

@@ -19,3 +19,13 @@ Wave 2 (t1b, w2g2, rw0), wave2-review-report.md:
 - Decision confirmed: solo drawn round ranks by points and pays solo Bolts (owner Q1); dropped city-level "no draw" test covered by provider test; lock button tappable with nothing picked left for w2g3 wiring; panel body height 420 to be confirmed by w2g3 mount test.
 - HOLD (main, Nov 28): co-op payout for format team stays isTeam: format.split (match.dart:324); open owner question in REPORT.
 - Owner Q3 A (via main, Nov 28): co-op puzzle (format team) pays like a team win/loss (3 solved, 1 time-up, doubled last game) - job f3 (wave 4). HOLD lifted.
+Wave 3 (rw1, w2g3, f1; reviewed by a Sonnet helper, no runner review) and wave 4 (wave4-review-report.md):
+- must: co-op time-up counted as round won for all (night_state.dart:293 fallback) - must - f4 (fixed by f4)
+- must: stop_view_test.dart:319 over 120 cols - must - f4 (fixed by f4)
+- must: f2 mutation check not run - must - f5 (fixed by f5)
+- must: co-op provider tests pass on old code (city_night_provider_test.dart:145) - invalid as a must: payout path predates f3, the match tests (match_round_test.dart:107,117) fail on old code and pin the change; party_host cannot build a PuzzleMatch; kept as payout guards - minor
+- should: city_night.dart:241 doc 129 cols - must-lite - f4 (fixed by f4); stop seats 12 dp loop - f4
+- should: city_night.dart 394 lines, split before next change - minor - docs/code-health.md
+- should: results screens for co-op (arena_results crowns every player on a solved board, no headline winner, game_screen log says draw) - minor - docs/code-health.md, owner may want a co-op results look
+- could: ThumbySpot side-column assertion, PuzzleScreen detach widget test, w2g3-report last line stale, isWinner naming, banner guard test name, _pump grey with pickedId - minor - docs/code-health.md
+- Decision: roadCrew case above openedGate/saved accepted (stop_cards says those have no builds)
