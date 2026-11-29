@@ -15,6 +15,9 @@ const _narrowBodyPx = 640.0;
 /// The seat column's width beside the map, in frame px: room for "Name: Build 2 = 6 Bolts (by default)".
 const _seatColumnPx = 360.0;
 
+/// The local shop panel's width, in frame px: room for a card's title, detail and cost.
+const _localPanelPx = 300.0;
+
 /// The share of a narrow body the map takes, as a flex weight; the seats take [_narrowSeatsFlex].
 const _narrowMapFlex = 3;
 
@@ -49,7 +52,14 @@ class StopSeat {
 class CityStopView extends StatelessWidget {
   /// Creates the view of [snapshot] with [secondsLeft] on the timer, one row per [seats] and, once the stop
   /// is over, every player's choice in [reveal].
-  const CityStopView({super.key, required this.snapshot, required this.secondsLeft, required this.seats, this.reveal});
+  const CityStopView({
+    super.key,
+    required this.snapshot,
+    required this.secondsLeft,
+    required this.seats,
+    this.reveal,
+    this.localPanel,
+  });
 
   /// The city to draw.
   final CitySnapshot snapshot;
@@ -63,6 +73,10 @@ class CityStopView extends StatelessWidget {
   /// What each player did, or null while the stop is still open.
   final List<StopReveal>? reveal;
 
+  /// The host phone's own shop, drawn 300 frame px wide in the right column (key `stopLocalPanel`), or null when no
+  /// player sits on the host phone. The map, the timer and the seats then stand in the left column.
+  final Widget? localPanel;
+
   @override
   Widget build(BuildContext context) {
     final map = KeyedSubtree(
@@ -75,27 +89,53 @@ class CityStopView extends StatelessWidget {
       reveal: reveal,
       tileCost: snapshot.rules.tileCost,
     );
+    final panel = localPanel;
+    final slot = panel == null ? null : SizedBox(key: const Key('stopLocalPanel'), width: _localPanelPx, child: panel);
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < _narrowBodyPx) {
-          return Column(
+        final isNarrow = constraints.maxWidth < _narrowBodyPx;
+        if (slot == null) {
+          return isNarrow
+              ? _mapOver(map, column)
+              : Row(
+                  children: [
+                    Expanded(child: map),
+                    const SizedBox(width: ToySizes.space16),
+                    SizedBox(width: _seatColumnPx, child: column),
+                  ],
+                );
+        }
+        if (isNarrow) {
+          final seatsAndShop = Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: _narrowMapFlex, child: map),
-              const SizedBox(height: ToySizes.space8),
-              Expanded(flex: _narrowSeatsFlex, child: column),
+              Expanded(child: column),
+              const SizedBox(width: ToySizes.space8),
+              slot,
             ],
           );
+          return _mapOver(map, seatsAndShop);
         }
         return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: map),
+            Expanded(child: _mapOver(map, column)),
             const SizedBox(width: ToySizes.space16),
-            SizedBox(width: _seatColumnPx, child: column),
+            slot,
           ],
         );
       },
     );
   }
+
+  /// The map with [below] under it, in the map's and the seats' shares of the height.
+  Widget _mapOver(Widget map, Widget below) => Column(
+    children: [
+      Expanded(flex: _narrowMapFlex, child: map),
+      const SizedBox(height: ToySizes.space8),
+      Expanded(flex: _narrowSeatsFlex, child: below),
+    ],
+  );
 }
 
 /// The timer over one row per seat; the rows scroll.

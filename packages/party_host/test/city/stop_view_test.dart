@@ -9,6 +9,8 @@ import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/city_stop_view.dart';
 import 'package:party_host/src/ui/host_frame.dart';
 import 'package:party_host/src/ui/host_frame_screen.dart';
+import 'package:party_host/src/ui/local_shop_panel.dart';
+import 'package:protocol/protocol.dart';
 
 import '../support/all_looks.dart';
 import 'art/city_art_support.dart';
@@ -28,6 +30,16 @@ const _tinyFrame = (frame: Size(1200, 540), scale: 0.4);
 const _minTextDp = 12.0;
 
 const _eightSeats = 8;
+
+/// The most cards a stop offers (maxCards).
+const _maxCards = 6;
+
+/// The least width the map gets beside the panel at the 960 px frames, in frame px.
+const _minMapWidthPx = 400.0;
+
+/// The smallest tap target, in real dp, and how far a measure may fall under it for the rounding of the scale.
+const _minTapDp = 48.0;
+const _toleranceDp = 0.05;
 
 /// A seat list long enough to scroll in the narrow frame, where its last row is below the fold.
 const _longSeats = 12;
@@ -69,12 +81,28 @@ List<StopReveal> _reveals(int count) => [
     ),
 ];
 
+/// The host phone's shop with the stop's full set of cards (maxCards), nothing picked.
+Widget _shop() => LocalShopPanel(
+  cards: [
+    const ChoiceCard(id: 'build', title: 'Build', detail: 'One tile', cost: 3, maxCount: 3),
+    const ChoiceCard(id: 'save', title: 'Save +2', detail: 'Keep Bolts'),
+    for (var i = 2; i < _maxCards; i++) ChoiceCard(id: 'extra$i', title: 'Extra $i', cost: 1),
+  ],
+  pickedId: null,
+  pickedCount: 1,
+  locked: false,
+  onPick: (_, _) {},
+  onLock: () {},
+  onChange: () {},
+);
+
 Future<void> _pump(
   WidgetTester tester,
   HostLook look,
   ({Size frame, double scale}) f, {
   int seats = _eightSeats,
   List<StopReveal>? reveal,
+  bool withPanel = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -85,7 +113,13 @@ Future<void> _pump(
       size: f.frame,
       child: HostFrameScreen(
         title: 'Stop',
-        body: CityStopView(snapshot: _snapshot(), secondsLeft: 12, seats: _seats(seats), reveal: reveal),
+        body: CityStopView(
+          snapshot: _snapshot(),
+          secondsLeft: 12,
+          seats: _seats(seats),
+          reveal: reveal,
+          localPanel: withPanel ? _shop() : null,
+        ),
       ),
     ),
   );
@@ -163,6 +197,64 @@ void main() {
       final timer = tester.getRect(find.byKey(const Key('stopTimer')));
       expect(timer.top, greaterThanOrEqualTo(map.bottom), reason: '$look');
       expect(tester.takeException(), isNull, reason: '$look');
+    });
+  });
+
+  testWidgets('with a local panel the map, panel and seats do not overlap and stay inside the body', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final f in _frames) {
+        await _pump(tester, look, f, withPanel: true);
+        final body = tester.getRect(find.byKey(const Key('hostFrameBody')));
+        final map = tester.getRect(find.byKey(const Key('stopMap')));
+        final panel = tester.getRect(find.byKey(const Key('stopLocalPanel')));
+        final timer = tester.getRect(find.byKey(const Key('stopTimer')));
+        final seat = tester.getRect(find.byKey(const Key('stopSeat-p0')));
+        final why = '$look $f';
+        expect(map.overlaps(panel), isFalse, reason: '$why: map vs panel');
+        expect(map.overlaps(timer), isFalse, reason: '$why: map vs timer');
+        expect(map.overlaps(seat), isFalse, reason: '$why: map vs seats');
+        expect(panel.overlaps(timer), isFalse, reason: '$why: panel vs timer');
+        expect(panel.overlaps(seat), isFalse, reason: '$why: panel vs seats');
+        expect(timer.top, greaterThanOrEqualTo(map.bottom), reason: '$why: the timer stands under the map');
+        for (final r in [map, panel, timer, seat]) {
+          expect(r.left, greaterThanOrEqualTo(body.left), reason: why);
+          expect(r.right, lessThanOrEqualTo(body.right), reason: why);
+        }
+        if (f.frame.width == 960) {
+          expect(map.width, greaterThanOrEqualTo(_minMapWidthPx), reason: '$why: map width $map');
+        }
+        expect(tester.takeException(), isNull, reason: '$why: no overflow');
+      }
+    });
+  });
+
+  testWidgets('with a local panel the lock in button is at least 48 real dp tall', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final f in _frames) {
+        await _pump(tester, look, f, withPanel: true);
+        final lock = tester.getRect(find.byKey(const Key('localShopLock')));
+        expect(lock.height * f.scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: '$look $f $lock');
+      }
+    });
+  });
+
+  testWidgets('with a local panel a narrow body puts the panel under the map beside the seats', (tester) async {
+    await forEachLook(tester, (look) async {
+      const narrow = (frame: Size(480, 540), scale: 1.0);
+      await _pump(tester, look, narrow, withPanel: true);
+      final map = tester.getRect(find.byKey(const Key('stopMap')));
+      final panel = tester.getRect(find.byKey(const Key('stopLocalPanel')));
+      final timer = tester.getRect(find.byKey(const Key('stopTimer')));
+      expect(panel.top, greaterThanOrEqualTo(map.bottom), reason: '$look');
+      expect(panel.overlaps(timer), isFalse, reason: '$look');
+      expect(tester.takeException(), isNull, reason: '$look');
+    });
+  });
+
+  testWidgets('without a local panel there is no stopLocalPanel', (tester) async {
+    await forEachLook(tester, (look) async {
+      await _pump(tester, look, _frames.first);
+      expect(find.byKey(const Key('stopLocalPanel')), findsNothing, reason: '$look');
     });
   });
 

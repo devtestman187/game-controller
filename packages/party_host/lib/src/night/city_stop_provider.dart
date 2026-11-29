@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connection/connection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:protocol/protocol.dart';
 
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
@@ -32,24 +33,33 @@ final class CityStopState {
 }
 
 /// What a stop needs to run its choice round on the phones: null when the host is not a server host or no real
-/// player (not the local one, not a simulated one) is there. A test overrides it with a fake.
+/// player (a phone or the host phone's own player, not a simulated one) is there. A test overrides it with a fake.
 final cityStopRoundsProvider = Provider<StopRounds?>(_stopRoundsOf);
 
 StopRounds? _stopRoundsOf(Ref ref) {
   final host = ref.watch(gameHostProvider);
+  final players = ref.watch(gamePlayersProvider);
   final realIds = {
-    for (final p in ref.watch(gamePlayersProvider))
-      if (!p.local && !p.simulated) p.id,
+    for (final p in players)
+      if (!p.simulated) p.id,
+  };
+  final localIds = {
+    for (final p in players)
+      if (p.local && !p.simulated) p.id,
   };
   if (host is! ServerGameHost || realIds.isEmpty) return null;
   return StopRounds(
     nowMs: () => host.nowMs,
+    listsChoices: (id) =>
+        localIds.contains(id) ||
+        host.server.snapshot.controllers.any((c) => c.controllerId == id && c.supports(Capability.choices)),
     roundFor: (presentIds, setup, timing) => ChoiceRound(
       server: host.server,
       players: [
         for (final id in presentIds)
           if (realIds.contains(id)) id,
       ],
+      localPlayers: localIds,
       setup: setup,
       timing: timing,
     ),

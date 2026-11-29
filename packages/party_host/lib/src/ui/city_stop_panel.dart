@@ -1,14 +1,17 @@
 import 'dart:async';
 
+import 'package:connection/connection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../city/city_snapshot.dart';
+import '../city/stop_controller.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
 import 'city_stop_view.dart';
+import 'local_shop_panel.dart';
 
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
 const _countdownTick = Duration(seconds: 1);
@@ -25,6 +28,12 @@ class CityStopPanel extends ConsumerStatefulWidget {
 
 class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Timer? _ticker;
+
+  // The local player's pick, kept here because the round does not expose a held pick; it belongs to [_pickRound].
+  ChoiceRound? _pickRound;
+  String? _pickId;
+  int _pickCount = 1;
+  bool _isPickLocked = false;
 
   @override
   void initState() {
@@ -60,6 +69,43 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
           ),
       ],
       reveal: stop.reveal,
+      localPanel: _localPanel(stop.controller, players),
     );
+  }
+
+  /// The host phone's own shop while the round is open, or null when no local player sits at this stop.
+  Widget? _localPanel(StopController controller, Map<String, GamePlayer> players) {
+    final round = controller.round;
+    if (round == null || round.isClosed) return null;
+    final id = round.players.where((p) => round.localPlayers.contains(p) && players[p]?.local == true).firstOrNull;
+    if (id == null) return null;
+    if (!identical(_pickRound, round)) {
+      _pickRound = round;
+      _pickId = null;
+      _pickCount = 1;
+      _isPickLocked = false;
+    }
+    return LocalShopPanel(
+      cards: round.cardsFor(id),
+      pickedId: _pickId,
+      pickedCount: _pickCount,
+      locked: _isPickLocked,
+      onPick: (cardId, count) => _store(round, id, pickId: cardId, count: count, locked: false),
+      onLock: () {
+        final held = _pickId;
+        if (held != null) _store(round, id, pickId: held, count: _pickCount, locked: true);
+      },
+      onChange: () => _store(round, id, pickId: _pickId, count: _pickCount, locked: false),
+    );
+  }
+
+  void _store(ChoiceRound round, String id, {required String? pickId, required int count, required bool locked}) {
+    if (round.isClosed) return;
+    round.pick(id, pickId: pickId, count: count, locked: locked);
+    setState(() {
+      _pickId = pickId;
+      _pickCount = count;
+      _isPickLocked = locked;
+    });
   }
 }

@@ -15,6 +15,7 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/city_stop_view.dart';
+import 'package:protocol/protocol.dart';
 
 import '../support/fake_prefs.dart';
 import '../support/host_harness.dart';
@@ -277,7 +278,7 @@ void main() {
       expect(container.read(cityStopRoundsProvider), isNull);
     });
 
-    test('a roster of only local or simulated players gives no rounds', () async {
+    Future<ServerGameHost> serverHost() async {
       final server = HostServer(
         hostId: 'host-1',
         hostName: 'Test TV',
@@ -288,68 +289,105 @@ void main() {
       addTearDown(server.dispose);
       final host = ServerGameHost(server);
       addTearDown(host.dispose);
+      return host;
+    }
+
+    ChoiceRound buildRound(StopRounds rounds, List<String> ids) => rounds.roundFor(
+      ids,
+      ChoiceRoundSetup(
+        round: 1,
+        title: 'Stop',
+        cardsFor: (_) => const [ChoiceCard(id: 'save', title: 'Save')],
+      ),
+      ChoiceTiming(duration: stopDuration, grace: stopGrace, nowMs: () => _startMs),
+    );
+
+    test('a roster of only simulated players gives no rounds', () async {
       final container = rounds(
-        host: host,
-        players: [
-          const GamePlayer(id: 'l1', number: 1, local: true),
-          const GamePlayer(id: 's1', number: 2, simulated: true),
-        ],
+        host: await serverHost(),
+        players: [const GamePlayer(id: 's1', number: 2, simulated: true)],
       );
       expect(container.read(cityStopRoundsProvider), isNull);
     });
-  });
 
-  group('the scoreboard screen footer', () {
-    testWidgets('hides the footer and the score rows during a stop and brings them back after it', (tester) async {
-      final scheduler = _Scheduler();
-      final clock = _Clock();
+    test('a host with only the local player runs the stop: its round seats the local player as local', () async {
+      final container = rounds(
+        host: await serverHost(),
+        players: [const GamePlayer(id: 'l1', number: 1, local: true)],
+      );
+      final stopRounds = container.read(cityStopRoundsProvider);
+      expect(stopRounds, isNotNull);
+      final round = buildRound(stopRounds!, ['l1']);
+      addTearDown(round.dispose);
+      expect(round.players, ['l1']);
+      expect(round.localPlayers, {'l1'});
+      expect(stopRounds.listsChoices('l1'), isTrue);
+    });
+
+    test('a simulated player is no seat of the round, a phone is and is not local', () async {
+      final container = rounds(
+        host: await serverHost(),
+        players: [
+          const GamePlayer(id: 'l1', number: 1, local: true),
+          const GamePlayer(id: 's1', number: 2, simulated: true),
+          nightPlayer('p1', 3),
+        ],
+      );
+      final round = buildRound(container.read(cityStopRoundsProvider)!, ['l1', 's1', 'p1']);
+      addTearDown(round.dispose);
+      expect(round.players, ['l1', 'p1']);
+      expect(round.localPlayers, {'l1'});
+    });
+
+    test('listsChoices: true for the local player and a capable phone, false for an old phone', () async {
+      final link = InProcessListener();
       final server = HostServer(
         hostId: 'host-1',
         hostName: 'Test TV',
         appVersion: 'test',
-        listeners: [InProcessListener()],
+        listeners: [link],
+        capabilities: const [Capability.choices],
       );
-      await tester.runAsync(server.start);
-      addTearDown(() => tester.runAsync(server.dispose));
-      ChoiceRound? round;
-      await pumpHost(
-        tester,
-        screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
-        overrides: [
-          nightScheduleProvider.overrideWithValue(scheduler.schedule),
-          cityStopRoundsProvider.overrideWithValue(
-            StopRounds(
-              nowMs: () => clock.ms,
-              roundFor: (present, setup, timing) =>
-                  round = ChoiceRound(server: server, players: present, setup: setup, timing: timing),
-            ),
+      await server.start();
+      addTearDown(server.dispose);
+      final host = ServerGameHost(server);
+      addTearDown(host.dispose);
+      for (final (id, caps) in [
+        ('new1', const [Capability.choices]),
+        ('old1', const <String>[]),
+      ]) {
+        final client = ControllerClient(
+          identity: ControllerIdentity(
+            controllerId: id,
+            name: id,
+            platform: 'android',
+            appVersion: 'test',
+            capabilities: caps,
           ),
+          connector: InProcessConnector(link),
+          retryDelays: const [Duration(minutes: 5)],
+        );
+        addTearDown(client.dispose);
+        client.connect(
+          HostAddress.local(hostId: server.hostId, name: 'Test TV'),
+          code: server.pairingCode,
+        );
+        await client.changes.firstWhere((s) => s.isConnected).timeout(const Duration(seconds: 5));
+      }
+      final container = rounds(
+        host: host,
+        players: [
+          const GamePlayer(id: 'l1', number: 1, local: true),
+          nightPlayer('new1', 2),
+          nightPlayer('old1', 3),
         ],
       );
-      final container = appContainer(tester);
-      container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
-      container.read(cityNightProvider.notifier).start(_cityRush, _seats);
-      await tester.pumpAndSettle();
-      expect(find.byType(ScoreRow), findsWidgets);
-      expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
+      final stopRounds = container.read(cityStopRoundsProvider)!;
 
-      final flow = container.read(nightFlowControllerProvider)!;
-      _toStop(flow);
-      await tester.pump();
-      expect(find.byType(CityStopView), findsOneWidget);
-      expect(find.byType(ScoreRow), findsNothing);
-      expect(find.byKey(const Key('nightShapeRace')), findsNothing);
-      expect(find.byKey(const Key('nightBumper')), findsNothing);
-      expect(find.byKey(const Key('nightBackToGames')), findsNothing);
-
-      round!.close();
-      await tester.pump();
-      await tester.pump();
-      scheduler.fires.last();
-      await tester.pumpAndSettle();
-      expect(find.byType(CityStopView), findsNothing);
-      expect(find.byType(ScoreRow), findsWidgets);
-      expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
+      expect(stopRounds.listsChoices('l1'), isTrue, reason: 'the local player');
+      expect(stopRounds.listsChoices('new1'), isTrue, reason: 'a phone with the choices capability');
+      expect(stopRounds.listsChoices('old1'), isFalse, reason: 'an old phone: no Roadworks');
+      expect(stopRounds.listsChoices('nobody'), isFalse, reason: 'an unknown id');
     });
   });
 
