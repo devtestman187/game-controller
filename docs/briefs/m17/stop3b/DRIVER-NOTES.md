@@ -15,3 +15,5 @@
 - calls so far: driver ~30, waiters 3 (7, 2, 7 wait-run calls)
 - 19:00 wave2 review verdicted (f2 added to wave 4), co-op payout HOLD from main (open owner question in REPORT). restarting for wave 3
 - 19:20 wave3 review.sh size FAILs (city_night 408, mount test 582) fixed by Sonnet helper (comment trim, test split into city_stop_local_shop_test.dart); wave 3 hand-committed 95eeaf1c777b14cb5e8f7e96fbf38a0524c7cc56 df5af09bc2163cce81a44a8c5238152cef6fe827 415bbc471d7694ffca1f411cda11b12d552bc540, done.txt updated. class: brief (size gate not in brief). Q3A co-op payout job f3 to add to wave 4
+- 19:44 wave4 done (f2 rw2 f3), run review stub; wave 3 reviewed by helper; f4 f5 added as wave 5; restart
+- 19:56 wave 5 f4 f5 hand-committed (city_night.dart 395>375 gate trim by helper; class brief), starting wrap

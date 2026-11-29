@@ -179,3 +179,4 @@ RESULT: DONE: 12 jobs, 22 min
 2026-11-28 19:51:08 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
 2026-11-28 19:54:53 STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (395 lines) ; nothing of this wave is committed
 RESULT: STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (395 lines) ; nothing of this wave is committed
+full check: All checks passed (298s, 5 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261128-195640 2026-11-28 cf5a1740
