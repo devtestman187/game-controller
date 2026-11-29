@@ -1,2 +1,3 @@
 - 06:44 briefs w1 (g1 t1 c1) w2 (p1 p2 b1) committed 326527cc; plan w3 s1 o1 g2(gate art), w4 l1 m1 (layout wrapper, map view, remove chips), w5 r1 renders. Start runner
 - 07:02 w1 STOPPED review: hex colours banned outside toy_look -> moved palette to packages/toy_look/lib/src/toy_city_palette.dart (class CityPalette, + shadow), exported (scope deviation, report it); c1 parked: class brief (overlay_painter_test constructs scene classes) -> allow widened. next: restart
+- 07:13 w1 done (g1 92054a32 t1 ec6e5104 c1 a932a6cc); wave1 review report not produced (note). restart for w2
