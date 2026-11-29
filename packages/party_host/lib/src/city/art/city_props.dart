@@ -67,6 +67,10 @@ const _lcgIncrement = 12345;
 const _lcgMask = 0x7fffffff;
 const _lcgHighBitShift = 8;
 
+/// The row reads the bits 16 up, above the column's 8: the two come from different bits of the same state,
+/// so a row is not a copy of its column.
+const _lcgRowShift = 16;
+
 /// The open 5x5 centre the trees keep off, on tile indices [_centreFirst] to [_centreLast].
 const _centreFirst = 4;
 const _centreLast = 8;
@@ -245,7 +249,7 @@ List<CityCell> cityTreeCells() {
   final cells = <CityCell>[];
   while (cells.length < _treeCount) {
     state = (state * _lcgMultiplier + _lcgIncrement) & _lcgMask;
-    final cell = (gx: (state >> _lcgHighBitShift) % cityGridSide, gy: (state >> 16) % cityGridSide);
+    final cell = (gx: (state >> _lcgHighBitShift) % cityGridSide, gy: (state >> _lcgRowShift) % cityGridSide);
     final inCentre =
         cell.gx >= _centreFirst && cell.gx <= _centreLast && cell.gy >= _centreFirst && cell.gy <= _centreLast;
     if (taken.contains(cell) || inCentre || cells.contains(cell)) continue;

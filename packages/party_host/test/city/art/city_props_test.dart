@@ -19,6 +19,12 @@ const _colourTolerance = 2;
 /// The look the props are drawn in.
 final _look = ToyLook.build(palette: ToyPalette.sunny, tv: true);
 
+/// A district is a block this many tiles square, as city_props.dart lays it out.
+const _districtTiles = 2.0;
+
+/// The lamp's top, in tiles above its outer corner, as city_props.dart draws it.
+const _lampHeightTiles = 0.9;
+
 /// Whether [cell] lies in the 2x2 district block whose top-left tile is [corner].
 bool _inBlock(CityCell cell, CityCell corner) =>
     cell.gx >= corner.gx && cell.gx <= corner.gx + 1 && cell.gy >= corner.gy && cell.gy <= corner.gy + 1;
@@ -38,30 +44,6 @@ Future<Pixels> _render(WidgetTester tester, void Function(ui.Canvas canvas, City
   });
   if (bytes == null) fail('the props drew no pixels');
   return Pixels(bytes.buffer.asUint8List(), _width);
-}
-
-/// The pixel index [value] rounds down to, kept within 0 to [last], so a box that runs off the screen is cut short.
-int _clampToRoom(double value, int last) => value.floor().clamp(0, last).toInt();
-
-/// How many pixels in the box around [block] are gold: the lamp's centre, or a window slit, one tile beyond
-/// the block's corners on every side.
-int _goldAround(Pixels pixels, CityStage stage, CityCell block) {
-  final corners = [
-    for (final dx in [0.0, 2.0])
-      for (final dy in [0.0, 2.0]) stage.project(block.gx + dx, block.gy + dy),
-  ];
-  final margin = stage.tileWidth;
-  final left = corners.map((p) => p.dx).reduce((a, b) => a < b ? a : b) - margin;
-  final right = corners.map((p) => p.dx).reduce((a, b) => a > b ? a : b) + margin;
-  final top = corners.map((p) => p.dy).reduce((a, b) => a < b ? a : b) - margin;
-  final bottom = corners.map((p) => p.dy).reduce((a, b) => a > b ? a : b) + margin;
-  var count = 0;
-  for (var y = _clampToRoom(top, _height - 1); y <= _clampToRoom(bottom, _height - 1); y++) {
-    for (var x = _clampToRoom(left, _width - 1); x <= _clampToRoom(right, _width - 1); x++) {
-      if (colourGap(pixels.at(x, y), argb(CityPalette.gold)) <= _colourTolerance) count++;
-    }
-  }
-  return count;
 }
 
 void main() {
@@ -123,11 +105,18 @@ void main() {
       expect(tops, hasLength(4));
     });
 
-    testWidgets('draws a gold lamp near every district', (tester) async {
+    testWidgets('draws the gold lamp centre on the outer corner of every district', (tester) async {
       final stage = CityStage.fit(_roomSize);
       for (final corner in cityDistrictBlocks.keys) {
         final pixels = await _render(tester, (canvas, s) => paintCityDistrict(canvas, s, corner, _look));
-        expect(_goldAround(pixels, stage, cityDistrictBlocks[corner]!), greaterThan(0), reason: corner);
+        final block = cityDistrictBlocks[corner]!;
+        // The outer corner is the block's corner on the board's edge. The lamp's gold centre sits on the top of
+        // its pole, away from the window slits, which are on the house walls.
+        final outerGx = block.gx == 0 ? 0.0 : block.gx + _districtTiles;
+        final outerGy = block.gy == 0 ? 0.0 : block.gy + _districtTiles;
+        final top = stage.project(outerGx, outerGy, _lampHeightTiles);
+        final pixel = pixels.at(top.dx.round(), top.dy.round());
+        expect(colourGap(pixel, argb(CityPalette.gold)), lessThanOrEqualTo(_colourTolerance), reason: corner);
       }
     });
   });

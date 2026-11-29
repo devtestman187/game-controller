@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,16 +7,37 @@ import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../../support/all_looks.dart';
 import '../../support/pixels.dart';
 
 /// The screen the marks are drawn on: a quarter of the TV room, so the stage is 0.5 screen pixels per
 /// design unit and the whole stage fills the screen.
 const _renderWidth = 960;
-const _renderHeight = 540;
 const _renderSize = ui.Size(960, 540);
 
 /// The device pixel ratio the marks are drawn at: the TV frame, where a design unit is one physical pixel.
 const _pixelRatio = 2.0;
+
+/// The phone frame's screen in the phone-frame case, and its device pixel ratio: 0.667 physical pixels
+/// per screen pixel.
+const _phoneSize = ui.Size(1200, 540);
+const _phonePixelRatio = 0.667;
+
+/// The smallest stage in the floor case, and its device pixel ratio: one physical pixel per screen pixel.
+const _smallSize = ui.Size(480, 270);
+const _smallPixelRatio = 1.0;
+
+/// The font floor the name pills keep, in physical pixels, as city_marks.dart's _minNamePx.
+const _minNamePx = 12;
+
+/// The share of a font's size that a bold capital's ink fills: the ink rows of a name are measured
+/// against this share of [_minNamePx], since a name's font is never below the floor.
+const _capHeightShare = 0.7;
+
+/// The part of a name's pill the ink rows are read from: its text's middle, inside the pill's outline,
+/// as shares of the font size, horizontally and vertically.
+const _textHalfWidthShare = 3.5;
+const _textHalfHeightShare = 0.8;
 
 /// How far either side of a name pill's centre the search for its fill reaches, in screen pixels: wide
 /// enough for any one pill, and clear of every other.
@@ -46,42 +68,70 @@ const _centreColumn = 480;
 /// centred, in screen pixels.
 const _centreToleranceColumns = 2;
 
-final _look = ToyLook.build(palette: ToyPalette.sunny, tv: true);
 final _stage = CityStage.fit(_renderSize);
 final _backdropPx = argb(CityPalette.backdrop);
 final _plazaPx = argb(CityPalette.paper);
 
-/// Draws [paint] on a backdrop-filled screen of [_renderSize] and reads back its pixels.
-Future<Pixels> _render(WidgetTester tester, void Function(ui.Canvas canvas) paint) async {
+/// The look a [HostLook] draws the marks in: the TV's, or the menu's with the TV flag off.
+ToyLook _toyLookFor(HostLook look) => ToyLook.build(palette: ToyPalette.sunny, tv: look == HostLook.tv);
+
+/// Draws [paint] on a backdrop-filled screen of [size] and reads back its pixels.
+Future<Pixels> _render(WidgetTester tester, ui.Size size, void Function(ui.Canvas canvas) paint) async {
+  final width = size.width.round();
+  final height = size.height.round();
   final bytes = await tester.runAsync(() async {
     final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder, ui.Offset.zero & _renderSize);
-    canvas.drawRect(ui.Offset.zero & _renderSize, ui.Paint()..color = CityPalette.backdrop);
+    final canvas = ui.Canvas(recorder, ui.Offset.zero & size);
+    canvas.drawRect(ui.Offset.zero & size, ui.Paint()..color = CityPalette.backdrop);
     paint(canvas);
-    final image = await recorder.endRecording().toImage(_renderWidth, _renderHeight);
+    final image = await recorder.endRecording().toImage(width, height);
     return (await image.toByteData())!.buffer.asUint8List();
   });
-  return Pixels(bytes!, _renderWidth);
+  return Pixels(bytes!, width);
 }
 
 /// The screen position of the stage point ([x], [y]) in design units.
 ui.Offset _at(double x, double y) => _stage.origin + ui.Offset(x, y) * _stage.unit;
 
+/// The screen position of the stage point ([x], [y]) on [stage].
+ui.Offset _atOn(CityStage stage, double x, double y) => stage.origin + ui.Offset(x, y) * stage.unit;
+
 /// The fill of the district at [cornerId] on its pill: its colour plus 30 per cent white.
 int _districtPx(String cornerId) => argb(cityLighten(CityPalette.districtColour(cornerId), 0.3));
 
-/// How many pixels in the box around [centre] are [colour] within [_colourTolerance].
-int _countNear(Pixels pixels, ui.Offset centre, int colour) {
+/// How many pixels in the box around [centre] are [colour] within [_colourTolerance], on a screen of
+/// [size].
+int _countNear(Pixels pixels, ui.Offset centre, int colour, ui.Size size) {
   var count = 0;
   for (var y = (centre.dy - _boxHalfPx).round(); y < (centre.dy + _boxHalfPx).round(); y++) {
     for (var x = (centre.dx - _boxHalfPx).round(); x < (centre.dx + _boxHalfPx).round(); x++) {
-      final onScreen = x >= 0 && y >= 0 && x < _renderWidth && y < _renderHeight;
+      final onScreen = x >= 0 && y >= 0 && x < size.width && y < size.height;
       if (onScreen && colourGap(pixels.at(x, y), colour) <= _colourTolerance) {
         count++;
       }
     }
   }
   return count;
+}
+
+/// The height in screen pixels of the name text at [centre], set in [fontPx]: the rows from the first to
+/// the last that hold an ink pixel in the middle of the pill, inside its outline.
+int _inkRows(Pixels pixels, ui.Offset centre, double fontPx, int ink) {
+  final left = (centre.dx - fontPx * _textHalfWidthShare).round();
+  final right = (centre.dx + fontPx * _textHalfWidthShare).round();
+  final top = (centre.dy - fontPx * _textHalfHeightShare).round();
+  final bottom = (centre.dy + fontPx * _textHalfHeightShare).round();
+  var first = -1;
+  var last = -1;
+  for (var y = top; y <= bottom; y++) {
+    final inked = [for (var x = left; x <= right; x++) pixels.at(x, y)]
+        .any((px) => colourGap(px, ink) <= _colourTolerance);
+    if (inked) {
+      if (first < 0) first = y;
+      last = y;
+    }
+  }
+  return first < 0 ? 0 : last - first + 1;
 }
 
 /// The screen columns that hold any pixel between stage rows [topUnits] and [bottomUnits] that is not
@@ -102,51 +152,113 @@ List<CityStripCard> _cards(int count) => [
 ];
 
 void main() {
-  testWidgets('the TV frame shows the four district names and the Plaza name', (tester) async {
-    final pixels = await _render(
-      tester,
-      (canvas) => paintCityNames(canvas, _stage, _look, phone: false, pixelRatio: _pixelRatio),
-    );
+  for (final look in HostLook.values) {
+    final toyLook = _toyLookFor(look);
 
-    expect(_countNear(pixels, _at(960, 66), _districtPx('cog-hill')), greaterThan(_minPillPixels));
-    expect(_countNear(pixels, _at(1665, 410), _districtPx('candy-harbour')), greaterThan(_minPillPixels));
-    expect(_countNear(pixels, _at(255, 410), _districtPx('lantern-ridge')), greaterThan(_minPillPixels));
-    expect(_countNear(pixels, _at(1235, 880), _districtPx('pepper-park')), greaterThan(_minPillPixels));
-    expect(_countNear(pixels, _at(960, 572), _plazaPx), greaterThan(_minPillPixels));
-  });
-
-  testWidgets('the phone frame shows only the Plaza name', (tester) async {
-    final pixels = await _render(
-      tester,
-      (canvas) => paintCityNames(canvas, _stage, _look, phone: true, pixelRatio: _pixelRatio),
-    );
-
-    expect(_countNear(pixels, _at(960, 572), _plazaPx), greaterThan(_minPillPixels));
-    expect(_countNear(pixels, _at(960, 66), _districtPx('cog-hill')), 0);
-    expect(_countNear(pixels, _at(1665, 410), _districtPx('candy-harbour')), 0);
-    expect(_countNear(pixels, _at(255, 410), _districtPx('lantern-ridge')), 0);
-    expect(_countNear(pixels, _at(1235, 880), _districtPx('pepper-park')), 0);
-  });
-
-  for (final count in [4, 8]) {
-    testWidgets('$count cards are centred on the stage', (tester) async {
+    testWidgets('${look.name}: the TV frame shows the four district names and the Plaza name', (tester) async {
       final pixels = await _render(
         tester,
-        (canvas) => paintCityStrip(canvas, _stage, _look, _cards(count), phone: false, pixelRatio: _pixelRatio),
+        _renderSize,
+        (canvas) => paintCityNames(canvas, _stage, toyLook, phone: false, pixelRatio: _pixelRatio),
       );
 
-      final columns = _inkColumns(pixels, _edgeRowTopUnits, _edgeRowBottomUnits);
-      final centre = (columns.first + columns.last + 1) / 2;
-      expect(centre, closeTo(_centreColumn, _centreToleranceColumns));
+      const size = _renderSize;
+      expect(_countNear(pixels, _at(960, 66), _districtPx('cog-hill'), size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(1665, 410), _districtPx('candy-harbour'), size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(255, 410), _districtPx('lantern-ridge'), size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(1235, 880), _districtPx('pepper-park'), size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(960, 572), _plazaPx, size), greaterThan(_minPillPixels));
+    });
+
+    testWidgets('${look.name}: the phone frame shows only the Plaza name', (tester) async {
+      final pixels = await _render(
+        tester,
+        _renderSize,
+        (canvas) => paintCityNames(canvas, _stage, toyLook, phone: true, pixelRatio: _pixelRatio),
+      );
+
+      const size = _renderSize;
+      expect(_countNear(pixels, _at(960, 572), _plazaPx, size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(960, 66), _districtPx('cog-hill'), size), 0);
+      expect(_countNear(pixels, _at(1665, 410), _districtPx('candy-harbour'), size), 0);
+      expect(_countNear(pixels, _at(255, 410), _districtPx('lantern-ridge'), size), 0);
+      expect(_countNear(pixels, _at(1235, 880), _districtPx('pepper-park'), size), 0);
+    });
+
+    testWidgets('${look.name}: the phone frame at 1200 by 540 shows only the Plaza name, 12 px or more', (
+      tester,
+    ) async {
+      final stage = CityStage.fit(_phoneSize);
+      final pixels = await _render(
+        tester,
+        _phoneSize,
+        (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
+      );
+
+      final plaza = _atOn(stage, 960, 572);
+      expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _atOn(stage, 960, 66), _districtPx('cog-hill'), _phoneSize), 0);
+      final plazaFont = _fontPx(stage, 36, _phonePixelRatio);
+      final inkPx = _inkRows(pixels, plaza, plazaFont, argb(toyLook.colors.ink));
+      expect(inkPx * _phonePixelRatio, greaterThanOrEqualTo(_minNamePx * _capHeightShare));
+    });
+
+    testWidgets('${look.name}: a name on the small floor stage is 12 px or more', (tester) async {
+      final stage = CityStage.fit(_smallSize);
+      final pixels = await _render(
+        tester,
+        _smallSize,
+        (canvas) => paintCityNames(canvas, stage, toyLook, phone: false, pixelRatio: _smallPixelRatio),
+      );
+
+      final centre = _atOn(stage, 960, 66);
+      final nameFont = _fontPx(stage, 26, _smallPixelRatio);
+      final inkPx = _inkRows(pixels, centre, nameFont, argb(toyLook.colors.ink));
+      expect(inkPx * _smallPixelRatio, greaterThanOrEqualTo(_minNamePx * _capHeightShare));
+    });
+
+    for (final count in [4, 8]) {
+      testWidgets('${look.name}: $count cards are centred on the stage', (tester) async {
+        final pixels = await _render(
+          tester,
+          _renderSize,
+          (canvas) => paintCityStrip(canvas, _stage, toyLook, _cards(count), phone: false, pixelRatio: _pixelRatio),
+        );
+
+        final columns = _inkColumns(pixels, _edgeRowTopUnits, _edgeRowBottomUnits);
+        final centre = (columns.first + columns.last + 1) / 2;
+        expect(centre, closeTo(_centreColumn, _centreToleranceColumns));
+      });
+    }
+
+    testWidgets('${look.name}: an empty strip draws nothing in its band', (tester) async {
+      final pixels = await _render(
+        tester,
+        _renderSize,
+        (canvas) => paintCityStrip(canvas, _stage, toyLook, const [], phone: false, pixelRatio: _pixelRatio),
+      );
+
+      expect(_inkColumns(pixels, _bandTopUnits, _bandBottomUnits), isEmpty);
     });
   }
 
-  testWidgets('an empty strip draws nothing in its band', (tester) async {
-    final pixels = await _render(
-      tester,
-      (canvas) => paintCityStrip(canvas, _stage, _look, const [], phone: false, pixelRatio: _pixelRatio),
+  test('the strip takes at most 8 cards: a ninth is an assertion failure', () {
+    final recorder = ui.PictureRecorder();
+    expect(
+      () => paintCityStrip(
+        ui.Canvas(recorder),
+        _stage,
+        _toyLookFor(HostLook.tv),
+        _cards(9),
+        phone: false,
+        pixelRatio: _pixelRatio,
+      ),
+      throwsA(isA<AssertionError>()),
     );
-
-    expect(_inkColumns(pixels, _bandTopUnits, _bandBottomUnits), isEmpty);
   });
 }
+
+/// The screen font size of a name set in [units] design units on [stage] at [pixelRatio]: its design size,
+/// or the floor when that would draw under [_minNamePx] physical pixels.
+double _fontPx(CityStage stage, double units, double pixelRatio) =>
+    math.max(units * stage.unit, _minNamePx / pixelRatio);

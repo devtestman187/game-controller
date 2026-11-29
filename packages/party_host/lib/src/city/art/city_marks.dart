@@ -67,6 +67,9 @@ const _stripHeightUnits = 110.0;
 const _cardWidthUnits = 214.0;
 const _cardGapUnits = 16.0;
 
+/// The most cards the strip fits in its band across the stage: eight cards of 214 units and their gaps.
+const _maxStripCards = 8;
+
 /// The character's head sits at this share of the card's width from its left edge.
 const _headShareOfWidth = 0.19;
 
@@ -160,6 +163,7 @@ void paintCityStrip(
   required bool phone,
   required double pixelRatio,
 }) {
+  assert(cards.length <= _maxStripCards, 'the strip fits at most $_maxStripCards cards, got ${cards.length}');
   if (cards.isEmpty) {
     return;
   }
