@@ -76,3 +76,5 @@ RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 HAND-FIX b1: apply-job.sh applied 3 files: docs/briefs/m17/map3/b1-report.md, packages/party_host/lib/src/city/art/city_marks.dart, packages/party_host/test/city/art/city_marks_test.dart
 HAND-FIX-EVENT b1: 0 lines changed, replaced ladder level ?
 HAND-FIX-EVENT b1: 0 lines changed, class gate (worker left .b1-mine.tmp outside allow; result 4)
+2026-11-29 07:42:38 reviewed wave2: 11 finding(s)
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): b1 (their logs: docs/briefs/m17/map3/flash-<job>.log)
