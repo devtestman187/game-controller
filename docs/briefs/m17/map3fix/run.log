@@ -147,3 +147,8 @@ RESULT: DONE: 4 jobs, 16 min
 2026-11-29 13:20:15 finding: f8's report has no Summary block in its first 40 lines
 2026-11-29 13:20:17 committed f8: 3a211373 f8: share the lamp geometry between painter and test
 2026-11-29 13:20:17 phase: review (apply took 2s)
+2026-11-29 13:21:45 reviewed wave3: 4 finding(s)
+METRICS f8 worker=claude model=claude-sonnet-5-5 turns=44 in=60 out=14360 cache=1067460 min=4.8 wall=5.4 result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=18 in=20 out=12977 cache=305991 min=1.1 wall=- result=0
+2026-11-29 13:21:52 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/map3fix/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 5 jobs, 11 min
