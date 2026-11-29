@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
@@ -34,11 +36,13 @@ const _frames = <({Size frame, double? scale})>[
 ];
 
 const _eightPlayers = 8;
+const _fourPlayers = 4;
+const _districtNames = 4;
 
 /// The tile a token stands on: past the start, short of the Plaza.
 const _tokenTile = 2;
 
-CitySnapshot _snapshotFor(int players) {
+CitySnapshot _snapshotFor(int players, {bool withBolts = true}) {
   final board = boardFor(players);
   final ids = [for (var i = 0; i < players; i++) 'p$i'];
   return CitySnapshot(
@@ -49,7 +53,7 @@ CitySnapshot _snapshotFor(int players) {
       for (var i = 0; i < players; i++)
         Token(playerId: ids[i], roadId: board.districts[i].id, tilePosition: _tokenTile),
     ],
-    bolts: Bolts({for (final id in ids) id: 3}),
+    bolts: withBolts ? Bolts({for (final id in ids) id: 3}) : null,
     hasRoadworks: false,
   );
 }
@@ -85,6 +89,28 @@ CityOverlayPainter _overlay(WidgetTester tester) => _paintOf<CityOverlayPainter>
 
 CityPainter _board(WidgetTester tester) => _paintOf<CityPainter>(tester);
 
+/// How many name paragraphs the overlay draws for a scene with no strip: the Plaza's, and the districts'.
+int _names(WidgetTester tester) {
+  final canvas = _ParagraphCounter();
+  final overlay = _overlay(tester);
+  overlay.paint(canvas, overlay.layout.size);
+  return canvas.paragraphs;
+}
+
+/// A canvas that only counts the paragraphs it is asked to draw.
+class _ParagraphCounter implements Canvas {
+  int paragraphs = 0;
+
+  @override
+  Float64List getTransform() => Matrix4.identity().storage;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #drawParagraph) paragraphs++;
+    return null;
+  }
+}
+
 void main() {
   group('CityMapView token floor is in real dp', () {
     testWidgets('8 players keep tokens at least 24 dp wide in every frame and look', (tester) async {
@@ -99,6 +125,23 @@ void main() {
           expect(_board(tester).layout.size, place.frame, reason: 'the layout is for the frame it got');
           expect(overlay.tokenRadius, greaterThanOrEqualTo(cityMinTokenDiameterDp / scale / 2), reason: where);
         }
+      });
+    });
+  });
+
+  group('CityMapView tells the overlay whether it is the phone host', () {
+    testWidgets('1200x540 at 0.667 shows only the Plaza name, 960x540 at 2.0 shows all four district names', (
+      tester,
+    ) async {
+      await forEachLook(tester, (look) async {
+        final snapshot = _snapshotFor(_fourPlayers, withBolts: false);
+        await _pump(tester, look, _landscapePhone, _landscapePhoneScale, snapshot);
+        expect(_overlay(tester).spec.phone, isTrue, reason: 'phone host, ${look.name}');
+        expect(_names(tester), 1, reason: 'only the Plaza name on the phone, ${look.name}');
+
+        await _pump(tester, look, _tvFrame, _tvScale, snapshot);
+        expect(_overlay(tester).spec.phone, isFalse, reason: 'TV host, ${look.name}');
+        expect(_names(tester), 1 + _districtNames, reason: 'Plaza and four districts on the TV, ${look.name}');
       });
     });
   });

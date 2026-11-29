@@ -13,6 +13,7 @@ import 'city_gate.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_marks.dart';
+import 'city_paint_spec.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
 
@@ -34,17 +35,14 @@ const cityTokenHeadUnits = 30.0;
 
 /// Paints one frame of the board's moving layer over the static map: [scene] on the stage that fits [layout].
 final class CityOverlayPainter extends CustomPainter {
-  /// Paints [scene] on the stage that fits [layout]'s size, in [look]'s colours and shape. [phone] is true on
-  /// the phone-host frame, where only the Centre Plaza name shows; [pixelRatio] is the screen's device pixel
-  /// ratio, which keeps text readable.
+  /// Paints [scene] on the stage that fits [layout]'s size, in [look]'s colours and shape, as [paint] says
+  /// (on the phone-host frame only the Centre Plaza name shows).
   CityOverlayPainter({
     required this.layout,
     required this.scene,
     required this.look,
-    this.minTokenDiameter = 0,
-    this.phone = false,
-    this.pixelRatio = 1.0,
-  });
+    CityPaintSpec paint = const CityPaintSpec(),
+  }) : spec = paint;
 
   /// The size the stage is fitted to.
   final CityLayout layout;
@@ -55,20 +53,14 @@ final class CityOverlayPainter extends CustomPainter {
   /// The colours, outline width and shader to draw in.
   final ToyLook look;
 
-  /// The smallest a token's head may be across, in frame px (the view divides its dp floor by the frame
-  /// scale), so a small screen keeps tokens a thumb can see; 0 leaves the size to the stage.
-  final double minTokenDiameter;
+  /// How this screen is drawn on. Named `paint` in the constructor; the field has another name because
+  /// [paint] is the painting method.
+  final CityPaintSpec spec;
 
-  /// Whether this is the phone-host frame, which shows fewer names and bigger marks.
-  final bool phone;
-
-  /// The screen's device pixel ratio.
-  final double pixelRatio;
-
-  /// The radius of a token's head: its share of the stage, but never under half [minTokenDiameter].
+  /// The radius of a token's head: its share of the stage, but never under half the spec's minimum diameter.
   double get tokenRadius => _headRadiusOn(CityStage.fit(layout.size));
 
-  double _headRadiusOn(CityStage stage) => math.max(cityTokenHeadUnits * stage.unit, minTokenDiameter / 2);
+  double _headRadiusOn(CityStage stage) => math.max(cityTokenHeadUnits * stage.unit, spec.minTokenDiameter / 2);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -80,8 +72,8 @@ final class CityOverlayPainter extends CustomPainter {
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
     _paintTokens(canvas, stage);
-    paintCityNames(canvas, stage, look, phone: phone, pixelRatio: pixelRatio);
-    paintCityStrip(canvas, stage, look, scene.strip, phone: phone, pixelRatio: pixelRatio);
+    paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
+    paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio);
     if (gate != null) {
       paintCityGateMarker(
         canvas,
@@ -90,8 +82,8 @@ final class CityOverlayPainter extends CustomPainter {
         roadId: gate.roadId,
         tileIndex: gate.tileIndex,
         open: gate.isOpen,
-        phone: phone,
-        pixelRatio: pixelRatio,
+        phone: spec.phone,
+        pixelRatio: spec.pixelRatio,
       );
     }
   }
@@ -169,7 +161,5 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.layout != layout ||
       oldDelegate.scene != scene ||
       oldDelegate.look != look ||
-      oldDelegate.minTokenDiameter != minTokenDiameter ||
-      oldDelegate.phone != phone ||
-      oldDelegate.pixelRatio != pixelRatio;
+      oldDelegate.spec != spec;
 }

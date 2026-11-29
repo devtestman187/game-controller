@@ -7,6 +7,7 @@ import 'package:party_host/src/city/art/city_gate.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
+import 'package:party_host/src/city/art/city_paint_spec.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/art/city_tiles.dart';
 import 'package:party_host/src/city/board.dart';
@@ -72,7 +73,7 @@ CityOverlayPainter _painterOf(CityScene scene, HostLook look, {bool phone = fals
   layout: CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard),
   scene: scene,
   look: _lookOf(look),
-  phone: phone,
+  paint: CityPaintSpec(phone: phone),
 );
 
 /// Draws [scene] on a backdrop-filled screen of [_renderSize] and reads back its pixels.
@@ -162,7 +163,9 @@ void main() {
         expect(_tilesShowing(pixels, lanes, CityPalette.tray), 0, reason: 'no lane is drawn for seats 5 to 8');
       });
 
-      testWidgets('8 players draw 40 road tiles: the 4 corner roads and their 4 lanes', (tester) async {
+      testWidgets('8 players draw 40 road tiles, and the Cog Hill and Lantern Ridge lanes show the tray colour', (
+        tester,
+      ) async {
         final pixels = await _render(tester, _tilesFor(_eightPlayers), look, phone: true);
 
         expect(_roadTileCalls(_tilesFor(_eightPlayers), look), _allRoadTiles * _unbuiltTileCalls(look));
@@ -263,7 +266,7 @@ void main() {
     });
   }
 
-  test('shouldRepaint is false for the same inputs, and true for a new scene, phone or pixel ratio', () {
+  test('shouldRepaint is false for the same inputs, and true for a new scene or another paint spec', () {
     final layout = CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard);
     final look = _lookOf(HostLook.menu);
     final scene = _sceneFor(_fourPlayers);
@@ -271,7 +274,15 @@ void main() {
 
     expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look)), isFalse);
     expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: _sceneFor(_twoPlayers), look: look)), isTrue);
-    expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look, phone: true)), isTrue);
-    expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look, pixelRatio: 2)), isTrue);
+    for (final other in const [
+      CityPaintSpec(phone: true),
+      CityPaintSpec(pixelRatio: 2),
+      CityPaintSpec(minTokenDiameter: 10),
+    ]) {
+      expect(same.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look, paint: other)), isTrue);
+    }
+    const spec = CityPaintSpec(phone: true, pixelRatio: 2);
+    final withSpec = CityOverlayPainter(layout: layout, scene: scene, look: look, paint: spec);
+    expect(withSpec.shouldRepaint(CityOverlayPainter(layout: layout, scene: scene, look: look, paint: spec)), isFalse);
   });
 }

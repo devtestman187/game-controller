@@ -8,8 +8,10 @@ import 'package:toy_look/toy_look.dart';
 import '../../ui/host_frame.dart';
 import '../board.dart';
 import '../rules.dart';
+import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_overlay_painter.dart';
+import 'city_paint_spec.dart';
 import 'city_painter.dart';
 import 'city_scene.dart';
 
@@ -18,7 +20,15 @@ import 'city_scene.dart';
 /// the frame scale; outside a HostFrame the scale is 1.
 const cityMinTokenDiameterDp = 24.0;
 
-/// Draws [snapshot] on the room it is given: the board, road tiles, characters and the Bolts strip. The parent must give it a bounded width and height.
+/// How wide one tile is in stage units: what the stage's unit scales to a tile's width on screen.
+const cityTileDesignUnits = 120.0;
+
+/// A tile narrower than this, in physical px, means the phone host: the TV is 120 px wide, a tablet 80 and
+/// a phone 40, and only the phone has no room for the four district names.
+const cityPhoneTileMaxPx = 60.0;
+
+/// Draws [snapshot] on the room it is given: the board, road tiles, characters and the Bolts strip. The
+/// parent must give it a bounded width and height.
 class CityMapView extends StatefulWidget {
   /// Creates a view of [snapshot].
   const CityMapView({required this.snapshot, super.key});
@@ -95,8 +105,11 @@ class _CityMapViewState extends State<CityMapView> {
                     layout: layout,
                     scene: CityScene.from(snapshot),
                     look: look,
-                    minTokenDiameter: cityMinTokenDiameterDp / scale,
-                    pixelRatio: pixelRatio,
+                    paint: CityPaintSpec(
+                      minTokenDiameter: cityMinTokenDiameterDp / scale,
+                      phone: cityTileDesignUnits * CityStage.fit(size).unit * pixelRatio < cityPhoneTileMaxPx,
+                      pixelRatio: pixelRatio,
+                    ),
                   ),
                 ),
               ),

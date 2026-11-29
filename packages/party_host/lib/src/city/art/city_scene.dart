@@ -220,7 +220,8 @@ CityGateScene? _gateOf(Board board) {
 }
 
 /// One card per player with a token: their Bolts and the seat of their road. Most Bolts first; a tie
-/// goes to the lower player id, so the order does not depend on the seats. Empty when [CitySnapshot.bolts] is null, so no strip is shown.
+/// goes to the lower player id, so the order does not depend on the seats. Empty when [CitySnapshot.bolts]
+/// is null, so no strip is shown.
 List<CityStripCard> _stripOf(CitySnapshot snapshot) {
   final bolts = snapshot.bolts;
   if (bolts == null) return const [];

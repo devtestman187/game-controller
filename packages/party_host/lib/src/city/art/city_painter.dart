@@ -1,5 +1,5 @@
-/// The City Rush board drawn in the toy look (M17 map2a): districts, start tiles, road lanes and
-/// the Centre Plaza, as a 2.5D sticker map. The board never changes during a night, so the
+/// The City Rush board drawn in the toy look (M17 map2a): the backdrop and its glow, the slab, the
+/// districts, the trees and the Centre Plaza, as a 2.5D sticker map. The board never changes during a night, so the
 /// whole layer is drawn once per size into an image ([CityStaticCache]) and later frames only
 /// copy that image.
 library;
@@ -18,12 +18,6 @@ import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_props.dart';
 import 'city_tiles.dart';
-
-/// How deep a tile's side face is, as a share of the tile: what makes the flat map read as 2.5D.
-const cityTileDepthShare = 0.12;
-
-/// How round a tile's corners are, as a share of the tile.
-const cityTileRadiusShare = 0.2;
 
 /// How far the backdrop's glow reaches, as a share of the stage's half diagonal: it fades out there, as a
 /// CSS radial gradient does at 62% of its farthest corner.
@@ -66,7 +60,8 @@ final class CityPainter extends CustomPainter {
   /// Where everything sits.
   final CityLayout layout;
 
-  /// The districts to draw.
+  /// The board this layer is for: the districts come from the fixed block table, so it only decides when a
+  /// changed board repaints.
   final Board board;
 
   /// The colours, outline width and shader to draw in; no shader means the Canvas fallback.
