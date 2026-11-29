@@ -251,3 +251,14 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-29 09:07:52 hand-fixed l1: tests-first proof and worker review done (marked in done.txt)
 2026-11-29 09:07:53 skip l1 (already done)
 2026-11-29 09:07:53 wave 5 review: wave5-review-report.md does not cover l1, so its review is wave5-l1
+2026-11-29 09:08:15 phase: worker (worker took 25s)
+2026-11-29 09:08:16 start r1
+2026-11-29 09:13:13 r1 finished: result 0 (33 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 46/877067/40703/12458
+2026-11-29 09:13:14 phase: tests-first (worker took 299s)
+2026-11-29 09:14:34 tests-first: packages/party_host/test/city/art/city_render_test.dart passes on the old code, exempt by its brief
+2026-11-29 09:14:50 phase: check (tests-first took 96s)
+2026-11-29 09:14:53 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 09:18:36 phase: apply (check took 226s)
+2026-11-29 09:18:36 finding: r1's report has no Summary block in its first 40 lines
+2026-11-29 09:18:45 committed r1: bbd8a341 map3 r1: render the finished map to PNGs for review
+2026-11-29 09:18:45 phase: review (apply took 9s)

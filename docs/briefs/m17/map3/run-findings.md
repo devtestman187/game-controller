@@ -1,3 +1,4 @@
 - o1's report has no Summary block in its first 40 lines
 - g3's report has no Summary block in its first 40 lines
 - m1's report has no Summary block in its first 40 lines
+- r1's report has no Summary block in its first 40 lines
