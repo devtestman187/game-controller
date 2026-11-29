@@ -222,3 +222,32 @@ HAND-FIX-EVENT l1: 321 lines changed, replaced ladder level ?
 2026-11-29 09:00:43 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
 2026-11-29 09:03:41 reviewed wave5: 11 finding(s)
 RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): l1 (their logs: docs/briefs/m17/map3/flash-<job>.log)
+2026-11-29 09:06:00 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-29 09:06:00 start at 608b15c5 on m17
+2026-11-29 09:06:00 worker: claude
+2026-11-29 09:06:01 proc-sweep: ORPHAN 59740 flutter_tester 115611s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 09:06:01 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 09:06:04 phase: preflight
+2026-11-29 09:06:11 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 09:06:26 phase: worker (preflight took 22s)
+2026-11-29 09:06:27 skip g1 (already done)
+2026-11-29 09:06:27 skip t1 (already done)
+2026-11-29 09:06:28 skip c1 (already done)
+2026-11-29 09:06:43 phase: worker (worker took 17s)
+2026-11-29 09:06:44 skip p1 (already done)
+2026-11-29 09:06:45 skip p2 (already done)
+2026-11-29 09:06:45 skip b1 (already done)
+2026-11-29 09:07:06 phase: worker (worker took 22s)
+2026-11-29 09:07:06 skip s1 (already done)
+2026-11-29 09:07:07 skip g2 (already done)
+2026-11-29 09:07:27 phase: worker (worker took 22s)
+2026-11-29 09:07:28 skip f1 (already done)
+2026-11-29 09:07:28 skip f2 (already done)
+2026-11-29 09:07:29 skip o1 (already done)
+2026-11-29 09:07:50 phase: worker (worker took 23s)
+2026-11-29 09:07:50 skip m1 (already done)
+2026-11-29 09:07:51 skip g3 (already done)
+2026-11-29 09:07:52 WARN: l1 was committed by hand (25324a1a); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-11-29 09:07:52 hand-fixed l1: tests-first proof and worker review done (marked in done.txt)
+2026-11-29 09:07:53 skip l1 (already done)
+2026-11-29 09:07:53 wave 5 review: wave5-review-report.md does not cover l1, so its review is wave5-l1
