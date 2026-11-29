@@ -10,3 +10,5 @@
 - open: wave-1 verdicts in REVIEW-VERDICTS.md (six-param constructors waived, strip tie-break by playerId to do in o1/m1, o1 must colour tokens by seat); scope deviation toy_look palette; wave 2 review pending.
 - API before (for REPORT): CityMapView({required CitySnapshot snapshot}); CitySnapshot{board,rules,tilesBuilt,tokens,bolts,hasRoadworks}; CityScene.from(snapshot, layout); CityLayout.compute(size,board,rules) + tileCenter/tileRect/districtRect/plazaCenter/tileSize/size; consts cityMinTokenDiameterDp, cityChipMinTileSize, cityChip*.
 - calls so far: driver ~45, waiters 5 (thumb-wait x4, thumb-haiku x1).
+- 07:43 w3 briefs s1 g2 committed; plan: w4 o1 (overlay+scene+names/strip wiring, phone/pixelRatio fields) + l1 (layout, keep HUD rooms empty); w5 m1; w6 r1; runner started
+- 08:03 w3: s1 67b876b9 committed; g2 hand-applied 8f160846 (class: gate stray file + brief: spec marker 75 units cannot clear heads -> lift 115, marker below tile in lower half, clamp in stage; test checks own+previous tile heads; DEVIATION to report). next: review verdicts wave2/wave2-b1, write w4 o1 l1
