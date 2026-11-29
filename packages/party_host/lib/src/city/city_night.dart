@@ -60,6 +60,15 @@ final class CityNight {
   int _gamesPlayed = 0;
   Map<String, int> _lastPlaces = const {};
 
+  /// The game number whose stop is committed (its builds are applied and saved); 0 when none is.
+  int _stopDone = 0;
+
+  /// Whether the stop after game [round] is committed, so a restart must not run it again.
+  bool stopCommitted(int round) => _stopDone == round;
+
+  /// Records that the stop after game [round] is committed; the caller saves the night.
+  void markStopDone(int round) => _stopDone = round;
+
   /// How many games of the night have been played so far.
   int get gamesPlayed => _gamesPlayed;
 
@@ -293,6 +302,7 @@ final class CityNight {
     'bolts': Map<String, int>.of(_bolts),
     'built': Map<String, int>.of(_built),
     'lastPlaces': Map<String, int>.of(_lastPlaces),
+    'stopDone': _stopDone,
     'gate': gateJson(board),
   };
 
@@ -333,6 +343,8 @@ final class CityNight {
     night._bolts.addAll(bolts);
     night._built.addAll(built);
     night._lastPlaces = lastPlacesFromJson(json['lastPlaces'], owners);
+    final stopDone = json['stopDone'];
+    if (stopDone is int && stopDone >= 0 && stopDone <= rules.nightGames) night._stopDone = stopDone;
     // A gate saved on the Plaza is dropped alone: a gate is never on the Plaza, and that does not reject the save.
     if (gate != null && gate.gate.tileIndex != rules.roadLength - 1) {
       night.board.placeGate(gate.gate);

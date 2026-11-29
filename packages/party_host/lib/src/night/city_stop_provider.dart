@@ -110,6 +110,8 @@ class CityStopNotifier extends Notifier<CityStopState?> {
     final night = ref.read(cityNightProvider);
     final rounds = ref.read(cityStopRoundsProvider);
     if (state != null || night == null || rounds == null) return;
+    // A stop committed before a restart is not run again: the night goes on as if it had just ended.
+    if (night.stopCommitted(round)) return;
     final seatIds = night.playerIds;
     if (seatIds.every(night.isAbsent)) return;
     final controller = StopController(night: night, seatIds: seatIds, rounds: rounds, roundNumber: round);
@@ -131,7 +133,7 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       final Future<List<StopReveal>?> ended = nightEnded.future.then((_) => null);
       final reveal = await Future.any([controller.result, ended]);
       if (_disposed || reveal == null) return;
-      ref.read(cityNightProvider.notifier).commit();
+      ref.read(cityNightProvider.notifier).commitStop(round);
       state = CityStopState(controller: controller, revision: ++revision, reveal: reveal);
       await Future.any([_holdReveal(), nightEnded.future]);
     } finally {

@@ -58,6 +58,12 @@ class CityNightNotifier extends Notifier<CityNight?> {
     ref.notifyListeners();
   }
 
+  /// Records that the stop after game [round] is committed, then saves the night: a restart does not run it again.
+  void commitStop(int round) {
+    state?.markStopDone(round);
+    commit();
+  }
+
   /// Ends the City Rush night, clearing the saved one: the party night's end does this.
   void clear() {
     state = null;

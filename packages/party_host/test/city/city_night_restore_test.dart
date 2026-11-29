@@ -113,4 +113,23 @@ void main() {
       expect(withZero!.lastPlaces, {'p2': 2});
     });
   });
+
+  group('CityNight keeps which game stop is committed', () {
+    test('the committed stop is saved and restores', () {
+      final night = CityNight.start(playerIds: const ['p1', 'p2'])..markStopDone(2);
+
+      expect(night.toJson()['stopDone'], 2);
+      final restored = CityNight.tryFromJson(night.toJson())!;
+      expect(restored.stopCommitted(2), isTrue);
+      expect(restored.stopCommitted(3), isFalse);
+    });
+
+    test('a save from before the field restores with no stop committed', () {
+      final json = _startedJson()..remove('stopDone');
+
+      final restored = CityNight.tryFromJson(json);
+      expect(restored, isNotNull);
+      expect([for (var round = 1; round <= 5; round++) restored!.stopCommitted(round)].where((c) => c), isEmpty);
+    });
+  });
 }

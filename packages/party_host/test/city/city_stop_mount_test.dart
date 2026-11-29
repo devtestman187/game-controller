@@ -11,6 +11,7 @@ import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_controller.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
+import 'package:party_host/src/night/night_flow.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
@@ -98,14 +99,18 @@ final class _Rig {
   }
 }
 
-Future<_Rig> _rig({NightSettings settings = const NightSettings(length: NightLength.five, cityRush: true)}) async {
+Future<_Rig> _rig({
+  NightSettings settings = const NightSettings(length: NightLength.five, cityRush: true),
+  FakePrefs? savedPrefs,
+  bool resume = false,
+}) async {
   final link = InProcessListener();
   final server = HostServer(hostId: 'host-1', hostName: 'Test TV', appVersion: 'test', listeners: [link]);
   await server.start();
   addTearDown(server.dispose);
   final clock = _Clock();
   final scheduler = _Scheduler();
-  final prefs = FakePrefs();
+  final prefs = savedPrefs ?? FakePrefs();
   late final _Rig rig;
   final rounds = StopRounds(
     nowMs: () => clock.ms,
@@ -128,7 +133,7 @@ Future<_Rig> _rig({NightSettings settings = const NightSettings(length: NightLen
     nightPlayer('p1', 1, 'Mia'),
     nightPlayer('p2', 2, 'Sam'),
   ]);
-  container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+  if (!resume) container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
   rig = _Rig(container, server, clock, scheduler, prefs);
   return rig;
 }
@@ -445,5 +450,88 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('a restart after a committed stop does not run that stop again', () {
+    /// Plays game 1 (p1 last), runs its stop until [pick] is applied and the reveal is shown, then restarts the app
+    /// inside the reveal hold: a new container on the same saved prefs. Returns the rig before and after.
+    Future<(_Rig, _Rig)> restartInHold(String pick) async {
+      final before = await _rig();
+      final flow = before.container.read(nightFlowControllerProvider)!;
+      before.container
+          .read(partyNightProvider.notifier)
+          .recordRound(
+            roundResult(
+              points: const {},
+              stats: {
+                'p1': {'place': 2},
+                'p2': {'place': 1},
+              },
+            ),
+          );
+      before.fund('p1');
+      _toStop(flow);
+      await _settle();
+      before.round!.pick('p1', pickId: pick, locked: true);
+      await _settle();
+      before.round!.close();
+      await _settle();
+      expect(before.container.read(cityStopProvider)!.reveal, isNotNull);
+      final after = await _rig(savedPrefs: before.prefs, resume: true);
+      return (before, after);
+    }
+
+    test('the stop is not run again, the builds and Bolts count once and the next game starts', () async {
+      final (before, after) = await restartInHold(stopBuildId);
+      final built = before.container.read(cityNightProvider)!.tilesBuilt('p1');
+      final bolts = before.container.read(cityNightProvider)!.bolts('p1');
+      expect(built, greaterThan(0));
+
+      final night = after.container.read(cityNightProvider)!;
+      expect(night.stopCommitted(1), isTrue);
+      final controller = after.container.read(nightFlowControllerProvider)!;
+      expect(controller.flow.stage, NightStage.scoreboard);
+      after.scheduler.fires.last();
+      await _settle();
+
+      expect(after.roundsBuilt, 0);
+      expect(after.container.read(cityStopProvider), isNull);
+      expect(night.tilesBuilt('p1'), built);
+      expect(night.bolts('p1'), bolts);
+      expect(controller.isStopActive, isFalse);
+      expect((controller.flow.stage, controller.flow.round), (NightStage.howTo, 2));
+    });
+
+    test('a used Roadworks offer does not come back', () async {
+      final (before, after) = await restartInHold(stopRoadworksId);
+      final built = before.container.read(cityNightProvider)!.tilesBuilt('p1');
+      expect(before.container.read(cityStopProvider)!.reveal!.any((r) => r.roadCrew), isTrue);
+
+      final night = after.container.read(cityNightProvider)!;
+      expect(night.tilesBuilt('p1'), built);
+      final controller = after.container.read(nightFlowControllerProvider)!;
+      after.scheduler.fires.last();
+      await _settle();
+
+      expect(after.roundsBuilt, 0);
+      expect(night.tilesBuilt('p1'), built);
+      expect(controller.flow.stage, NightStage.howTo);
+    });
+
+    test('a committed stop of the last game goes on to the ceremony', () async {
+      final rig = await _rig();
+      rig.container.read(cityNightProvider)!.markStopDone(_nightRounds);
+      final flow = NightFlowController(rounds: _nightRounds);
+      addTearDown(flow.dispose);
+      flow.stopHook = (round, _) => round == _nightRounds ? rig.stop.run(round, flow) : Future<void>.value();
+      for (var round = 1; round <= _nightRounds; round++) {
+        _toStop(flow);
+        await _settle();
+      }
+
+      expect(rig.roundsBuilt, 0);
+      expect(flow.isStopActive, isFalse);
+      expect(flow.flow.stage, NightStage.ceremony);
+    });
   });
 }
