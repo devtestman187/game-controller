@@ -16,3 +16,14 @@ JOB        WORKER MODEL             TURNS IN   OUT  CACHE MINUTES WALL RESULT
 run-review claude claude-haiku-5-5     17 24 24162 420016     2.0    - 0 (subtype=success, terminal_reason=completed)
 t1         claude claude-sonnet-5-5    36 40  9755 624102     4.2  4.9 0 (subtype=success, terminal_reason=completed)
 ```
+
+## Driver notes
+- Findings: real 0 (must 0), should 6 verdicted minor/trivial (REVIEW-VERDICTS.md), trivial fixed by hand: ThumbySlot doc, t1 report Summary. Rest in docs/code-health.md. Model: Sonnet (new layout test file), ladder 1, 36 turns, 4 min. No failures, no hand-fix events.
+- Rect derived from HostFrameInfo: x from frame.width - extraW to frame.width. Only 1200x540 is side; 960x600 is corner (extraH 60 under 120). Strip/corner: no rect defined, tested for side only.
+- Full check after the last code commit: All checks passed, tools suite PASS (436s), --no-cache.
+- Fixed, unverified (please check on devices): stop3bfix t1, host phone shop panel on a wide phone.
+- Owner question: reserve the side space in CityStopView even with no local panel?
+- proc-sweep: ORPHAN 59740 flutter_tester 75861s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+- Orphaned flutter_tester pid 59740 (not mine) left for the owner.
+- no background command of mine is still running
