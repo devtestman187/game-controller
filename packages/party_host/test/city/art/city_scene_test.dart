@@ -7,7 +7,9 @@ import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 
 const _tvSize = Size(1920, 1080);
+const _twoPlayers = 2;
 const _fourPlayers = 4;
+const _fivePlayers = 5;
 const _eightPlayers = 8;
 
 /// A board for [players] players: the corners in order, then the lanes beside them, each road
@@ -183,6 +185,135 @@ void main() {
 
       expect(scene.tokens, hasLength(1));
       expect(scene.chips, isEmpty);
+    });
+
+    test('two players still give the four corner roads, unseated for the two with no token', () {
+      final scene = _sceneOf(
+        _boardFor(_twoPlayers),
+        tokens: const [
+          Token(playerId: 'p1', roadId: 'cog-hill', tilePosition: 0),
+          Token(playerId: 'p2', roadId: 'candy-harbour', tilePosition: 0),
+        ],
+      );
+
+      expect([for (final road in scene.roads) road.roadId], CityRules.standard.corners);
+      expect([for (final road in scene.roads) road.isSeated], [true, true, false, false]);
+    });
+
+    test('five players give exactly one lane road, the one beside the first corner', () {
+      final board = _boardFor(_fivePlayers);
+      final tokens = [
+        for (final district in board.districts)
+          Token(playerId: 'p${district.id}', roadId: district.id, tilePosition: 0),
+      ];
+      final scene = _sceneOf(board, tokens: tokens);
+      final lanes = scene.roads.where((road) => road.roadId.endsWith(CityRules.standard.laneSuffix)).toList();
+
+      expect(scene.roads, hasLength(_fourPlayers + 1));
+      expect(lanes, hasLength(1));
+      expect(lanes.single.roadId, 'cog-hill-lane');
+      expect(lanes.single.seat, 4);
+      expect(lanes.single.isSeated, isTrue);
+    });
+
+    test('a lane road appears only when a token joins it, so a late joiner lights up a dark road', () {
+      final board = _boardFor(_fivePlayers);
+      final corners = [
+        for (final corner in CityRules.standard.corners) Token(playerId: 'p$corner', roadId: corner, tilePosition: 0),
+      ];
+      final before = _sceneOf(board, tokens: corners);
+      final after = _sceneOf(
+        board,
+        tokens: [
+          ...corners,
+          const Token(playerId: 'late', roadId: 'cog-hill-lane', tilePosition: 0),
+        ],
+      );
+
+      expect(before.roads, hasLength(_fourPlayers));
+      expect(after.roads, hasLength(_fourPlayers + 1));
+      expect(after.roads.last.roadId, 'cog-hill-lane');
+      expect(after.roads.last.isSeated, isTrue);
+      expect(after.roads.last.builtTiles, 0);
+    });
+
+    test('seats run 0 to 7 over the corners, then their lanes, and each token carries its road\'s seat', () {
+      final board = _boardFor(_eightPlayers);
+      final tokens = [
+        for (final district in board.districts)
+          Token(playerId: 'p${district.id}', roadId: district.id, tilePosition: 0),
+      ];
+      final scene = _sceneOf(board, tokens: tokens);
+
+      expect(
+        [for (final road in scene.roads) road.roadId],
+        [
+          'cog-hill',
+          'candy-harbour',
+          'pepper-park',
+          'lantern-ridge',
+          'cog-hill-lane',
+          'candy-harbour-lane',
+          'pepper-park-lane',
+          'lantern-ridge-lane',
+        ],
+      );
+      expect([for (final road in scene.roads) road.seat], [0, 1, 2, 3, 4, 5, 6, 7]);
+      expect([for (final token in scene.tokens) token.seat], [0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    test('a badge shows the seat plus one for seats 6 and 7 only, whatever order the tokens came in', () {
+      final scene = _sceneOf(
+        _boardFor(_eightPlayers),
+        tokens: const [
+          Token(playerId: 'p1', roadId: 'pepper-park-lane', tilePosition: 0),
+          Token(playerId: 'p2', roadId: 'cog-hill', tilePosition: 0),
+          Token(playerId: 'p3', roadId: 'lantern-ridge-lane', tilePosition: 0),
+          Token(playerId: 'p4', roadId: 'cog-hill-lane', tilePosition: 0),
+        ],
+      );
+
+      expect([for (final token in scene.tokens) token.seat], [6, 0, 7, 4]);
+      expect([for (final token in scene.tokens) token.badgeNumber], [7, null, 8, null]);
+    });
+
+    test('the Bolts strip has a card per player with a token, most Bolts first and ties by seat', () {
+      final scene = _sceneOf(
+        _boardFor(_fourPlayers),
+        tokens: const [
+          Token(playerId: 'p1', roadId: 'cog-hill', tilePosition: 0),
+          Token(playerId: 'p2', roadId: 'candy-harbour', tilePosition: 0),
+          Token(playerId: 'p3', roadId: 'pepper-park', tilePosition: 0),
+          Token(playerId: 'p4', roadId: 'lantern-ridge', tilePosition: 0, absent: true),
+        ],
+        bolts: const Bolts({'p1': 2, 'p2': 5, 'p3': 2, 'p4': 0, 'ghost': 9}),
+      );
+
+      expect([for (final card in scene.strip) card.playerId], ['p2', 'p1', 'p3', 'p4']);
+      expect([for (final card in scene.strip) card.bolts], [5, 2, 2, 0]);
+      expect([for (final card in scene.strip) card.seat], [1, 0, 2, 3]);
+      expect([for (final card in scene.strip) card.absent], [false, false, false, true]);
+    });
+
+    test('the Bolts strip is empty while the Bolts are not shown', () {
+      final scene = _sceneOf(
+        _boardFor(_fourPlayers),
+        tokens: const [Token(playerId: 'p1', roadId: 'cog-hill', tilePosition: 0)],
+      );
+
+      expect(scene.strip, isEmpty);
+    });
+
+    test('the gate names its road and tile, a lane included', () {
+      final board = _boardFor(_fivePlayers);
+      final layout = _layoutOf(board);
+      board.placeGate(const Gate(roadId: 'cog-hill-lane', tileIndex: 4, kind: GateKind.brokenBridge));
+
+      final gate = _sceneOf(board).gate!;
+
+      expect(gate.roadId, 'cog-hill-lane');
+      expect(gate.tileIndex, 4);
+      expect(gate.centre, layout.tileCenter('cog-hill-lane', 4));
     });
   });
 }

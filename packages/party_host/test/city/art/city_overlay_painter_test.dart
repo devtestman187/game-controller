@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
@@ -43,8 +44,14 @@ CityLayout _layoutOf(Size size, int players) =>
 /// The toy look of [look]: the menu's, or the TV's, which is the same palette with the TV flag on.
 ToyLook _lookOf(HostLook look) => ToyLook.build(palette: ToyPalette.sunny, tv: look == HostLook.tv);
 
-CityRoadScene _road(String roadId, {int built = 0, bool complete = false}) =>
-    CityRoadScene(roadId: roadId, roadLength: CityRules.standard.roadLength, builtTiles: built, isComplete: complete);
+CityRoadScene _road(String roadId, {int built = 0, bool complete = false}) => CityRoadScene(
+  roadId: roadId,
+  seat: citySeatOf(roadId),
+  roadLength: CityRules.standard.roadLength,
+  builtTiles: built,
+  isComplete: complete,
+  isSeated: true,
+);
 
 /// A scene built by hand, so each layer is painted on its own.
 CityScene _scene({
@@ -53,10 +60,10 @@ CityScene _scene({
   CityGateScene? gate,
   bool cone = false,
   List<CityChipScene> chips = const [],
-}) => CityScene(roads: roads, tokens: tokens, gate: gate, hasRoadworksCone: cone, chips: chips);
+}) => CityScene(roads: roads, tokens: tokens, gate: gate, hasRoadworksCone: cone, chips: chips, strip: const []);
 
 CityTokenScene _token(Offset centre, {int slot = 0, bool absent = false, int? badge}) =>
-    CityTokenScene(playerId: 'p$slot', slot: slot, centre: centre, absent: absent, badgeNumber: badge);
+    CityTokenScene(playerId: 'p$slot', slot: slot, seat: slot, centre: centre, absent: absent, badgeNumber: badge);
 
 /// A canvas that only counts what it is asked to draw, by method name, and keeps the paint of
 /// each rounded rectangle, so a test can read a slab's colour.
@@ -135,9 +142,18 @@ void main() {
 
         test('a gate is one disc of three paths, shut or open', () {
           final layout = _layoutOf(size, _fourPlayers);
-          final gate = CityGateScene(centre: layout.tileCenter('cog-hill', 3), isOpen: false);
+          final gate = CityGateScene(
+            centre: layout.tileCenter('cog-hill', 3),
+            isOpen: false,
+            roadId: 'cog-hill',
+            tileIndex: 3,
+          );
           final canvas = paint(_scene(gate: gate));
-          final open = paint(_scene(gate: CityGateScene(centre: gate.centre, isOpen: true)));
+          final open = paint(
+            _scene(
+              gate: CityGateScene(centre: gate.centre, isOpen: true, roadId: 'cog-hill', tileIndex: 3),
+            ),
+          );
 
           expect(canvas.count('drawPath'), 3);
           expect(open.count('drawPath'), 3);
