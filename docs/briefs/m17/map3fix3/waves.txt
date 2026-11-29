@@ -6,5 +6,7 @@ plaza1 badge1
 gate1
 # W4: anchor search and the real table, gate art review fixes
 anchors1 f1
-# W5: head test un-skip and extend, tile-0 gate render, re-render all PNGs
+# W5: pole side + search agreeing with the strict head test
+anchors2
+# W6: head test un-skip and extend, tile-0 gate render, re-render all PNGs
 head1
