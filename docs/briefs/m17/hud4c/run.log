@@ -78,3 +78,16 @@ RESULT: DONE: 2 jobs, 10 min
 2026-11-30 05:13:11 WARN: m was committed by hand (d0ceadd4); a plain restart would skip its tests-first proof and worker review, so both run now
 2026-11-30 05:13:12 hand-fixed m: tests-first proof and worker review done (marked in done.txt)
 2026-11-30 05:13:12 skip m (already done)
+2026-11-30 05:13:33 phase: worker (worker took 100s)
+2026-11-30 05:13:34 start f1
+2026-11-30 05:16:13 start f2
+2026-11-30 05:17:01 f1 finished: result 0 (17 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 22/383843/38001/18196
+2026-11-30 05:22:08 f2 finished: result 0 (29 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 40/816680/57547/37372
+2026-11-30 05:22:09 phase: tests-first (worker took 516s)
+2026-11-30 05:23:26 tests-first: packages/party_host/test/city/city_hud_dial_test.dart passes on the old code, exempt by its brief
+2026-11-30 05:23:49 phase: check (tests-first took 100s)
+2026-11-30 05:23:59 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 05:28:01 phase: apply (check took 252s)
+2026-11-30 05:28:03 committed f1: 1691e9df hud4c f1: CityHud takes one CityHudInfo; pill test checks clearance
+2026-11-30 05:28:04 committed f2: d8b37e02 hud4c: move CityHudTile to its own file, test the dial ring
+2026-11-30 05:28:05 phase: review (apply took 3s)
