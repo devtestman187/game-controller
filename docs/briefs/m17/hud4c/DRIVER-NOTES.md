@@ -22,3 +22,4 @@
 - must-haves status: title pill, dial, legend, locked-in pill built and mounted over the stop map (CityStopView/CityHud), checklist 10 enforced by tests (city_hud_mount_test, city_hud_real_font_test with Fredoka). Deviations: phone legend 420 not 470 (owner call); "Time is up" caption dropped (reveal shows dial 0); locked pill hidden in reveal. Gate lift untouched.
 - open owner questions: phone legend 420 vs 470 (or move the phone Plaza name pill / anchors); inset 0.18 for the legend dashed diamond.
 - calls so far: driver ~75, waiters 8 (thumb-wait 7 + thumb-haiku 2)
+- 06:58 f5 committed 6f4a234f (legend 380 phone, top 784 h146); wave6 review small fixes: SPEC numbers updated by hand; next re-render done, re-run side-by-side, check.sh, REPORT
