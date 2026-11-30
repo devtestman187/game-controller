@@ -52,3 +52,9 @@
 - 8 should map Timers vs nightScheduleProvider on pause - minor, same as wave 1 pause item - docs/code-health.md
 - 11 could shadow naming - kept
 - switch-back to static map untested - f6
+
+# Wave 6 verdicts (wave6-review-report.md)
+- 1 should panel doc over 120 columns, 2 should test name - trivial, fixed by hand (HAND-FIX, class gate)
+- 3 could cache clear unobservable - accepted, exempt stated in brief
+- 4 could ctor doc omits nameOf/colorOf - kept; field docs cover them
+- 5 could 11 ctor params - minor, already in docs/code-health.md (wave 5)

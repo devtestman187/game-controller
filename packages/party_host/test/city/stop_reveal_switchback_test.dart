@@ -76,46 +76,47 @@ List<int> _drawnTiles(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('when the reveal is set back to null the stop map is the static map again, and no timer is left', (
-    tester,
-  ) async {
-    await forEachLook(tester, (look) async {
-      final stage = ValueNotifier(_Stage.hidden);
-      addTearDown(stage.dispose);
-      await pumpHostLook(
-        tester,
-        look,
-        screen: ValueListenableBuilder<_Stage>(
-          valueListenable: stage,
-          builder: (context, now, _) => switch (now) {
-            _Stage.hidden => const SizedBox.shrink(),
-            _Stage.revealing => _view(revealing: true),
-            _Stage.ended => _view(revealing: false),
-          },
-        ),
-      );
+  testWidgets(
+    'when the reveal is set back to null the stop map is the static map again (teardown fails on a pending timer)',
+    (tester) async {
+      await forEachLook(tester, (look) async {
+        final stage = ValueNotifier(_Stage.hidden);
+        addTearDown(stage.dispose);
+        await pumpHostLook(
+          tester,
+          look,
+          screen: ValueListenableBuilder<_Stage>(
+            valueListenable: stage,
+            builder: (context, now, _) => switch (now) {
+              _Stage.hidden => const SizedBox.shrink(),
+              _Stage.revealing => _view(revealing: true),
+              _Stage.ended => _view(revealing: false),
+            },
+          ),
+        );
 
-      stage.value = _Stage.revealing;
-      await tester.pump();
-      expect(
-        find.descendant(of: find.byKey(const Key('stopMap')), matching: find.byType(StopRevealMap)),
-        findsOne,
-        reason: '$look: the reveal plays on the map',
-      );
-      expect(_drawnTiles(tester), [1, 1], reason: '$look: the board before the stop shows first');
+        stage.value = _Stage.revealing;
+        await tester.pump();
+        expect(
+          find.descendant(of: find.byKey(const Key('stopMap')), matching: find.byType(StopRevealMap)),
+          findsOne,
+          reason: '$look: the reveal plays on the map',
+        );
+        expect(_drawnTiles(tester), [1, 1], reason: '$look: the board before the stop shows first');
 
-      await tester.pump(const Duration(milliseconds: revealStartMs));
-      expect(_drawnTiles(tester), [2, 1], reason: '$look: p0 builds first');
+        await tester.pump(const Duration(milliseconds: revealStartMs));
+        expect(_drawnTiles(tester), [2, 1], reason: '$look: p0 builds first');
 
-      stage.value = _Stage.ended;
-      await tester.pump();
-      expect(find.byType(StopRevealMap), findsNothing, reason: '$look: the reveal map is gone');
-      expect(
-        find.descendant(of: find.byKey(const Key('stopMap')), matching: find.byType(CityMapView)),
-        findsOne,
-        reason: '$look: the static map is back',
-      );
-      expect(_drawnTiles(tester), [2, 2], reason: '$look: the board after the stop');
-    });
-  });
+        stage.value = _Stage.ended;
+        await tester.pump();
+        expect(find.byType(StopRevealMap), findsNothing, reason: '$look: the reveal map is gone');
+        expect(
+          find.descendant(of: find.byKey(const Key('stopMap')), matching: find.byType(CityMapView)),
+          findsOne,
+          reason: '$look: the static map is back',
+        );
+        expect(_drawnTiles(tester), [2, 2], reason: '$look: the board after the stop');
+      });
+    },
+  );
 }

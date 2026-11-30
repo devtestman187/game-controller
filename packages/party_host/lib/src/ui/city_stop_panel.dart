@@ -88,8 +88,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     );
   }
 
-  /// The reveal's steps, worked out once per reveal so a repaint does not restart the map's timers; null while the stop
-  /// is open or the boards are missing.
+  /// The reveal's steps, worked out once per reveal so a repaint does not restart the map's timers; null while
+  /// the stop is open or the boards are missing.
   List<RevealStep>? _stepsOf(CityStopState stop) {
     final reveal = stop.reveal;
     final before = stop.before;

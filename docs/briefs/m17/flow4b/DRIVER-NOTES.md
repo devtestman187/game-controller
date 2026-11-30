@@ -17,3 +17,4 @@
 - open owner-visible notes: s4 stopped partly (banner now in-flow in the left column above the map: a layout choice, flag in REPORT as decision made); f3 seat rows compact; road strip is a flat strip not iso (SPEC S3 decision). No owner question yet.
 - calls so far: driver ~75 tool calls; waiters: ~8 thumb-wait agents (7-11 wait-run.sh calls each), 1 thumb-haiku context pack, 1 idle-wait haiku, 1 haiku refactor agent.
 - 00:05 driver2: wave3 verdicts written, f5 added as W4 (s6 W5, s7 W6); start W4
+- 00:20 driver3: wave5 verdicts, f6 W6, s7 W7; started
