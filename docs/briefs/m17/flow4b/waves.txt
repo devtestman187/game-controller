@@ -1,7 +1,7 @@
 # W1: pure steps + provider, Escape under beat, phone shop (disjoint files)
 s1 s2 s3
-# W2: banner/seat layout in the view, reveal map widget (new file)
-s4 s5
+# W2: review fix f1, banner/seat layout in the view, reveal map widget (new file)
+s4 s5 f1
 # W3: wire reveal into the view
 s6
 # W4: acceptance renders
