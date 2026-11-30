@@ -1,0 +1,4 @@
+# W1: dot color and banner nits, away test, chip constant and report sections (disjoint files)
+g1 g2 g3
+# W2: render of the banner against the countdown (after the mutation proof by the driver)
+g4
