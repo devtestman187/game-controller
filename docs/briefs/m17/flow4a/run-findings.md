@@ -1,0 +1,2 @@
+- e1b's report has no Summary block in its first 40 lines
+- e1a's report has no Summary block in its first 40 lines
