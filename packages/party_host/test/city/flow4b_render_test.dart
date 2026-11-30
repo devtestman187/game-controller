@@ -308,36 +308,37 @@ Future<void> _shopFrame(
 }
 
 void main() {
-  testWidgets('renders the flow4b acceptance frames and fails on a banner overlap or a seat out of view', (
-    tester,
-  ) async {
-    final directory = _renderDir();
-    await tester.runAsync(loadLookFonts);
-    _lines.clear();
-    _notes.clear();
-    for (final frame in _frames) {
-      _lines.add(await _stopFrame(tester, directory, frame, _fullSeats, 'stop-gate-${frame.name}'));
-      _lines.add(await _stopFrame(tester, directory, frame, _fewSeats, 'stop-4-${frame.name}'));
+  testWidgets(
+    'renders the flow4b acceptance frames and fails on an exception, a banner overlap, a seat out of view, a wrong pill or a missing reason',
+    (tester) async {
+      final directory = _renderDir();
+      await tester.runAsync(loadLookFonts);
+      _lines.clear();
+      _notes.clear();
+      for (final frame in _frames) {
+        _lines.add(await _stopFrame(tester, directory, frame, _fullSeats, 'stop-gate-${frame.name}'));
+        _lines.add(await _stopFrame(tester, directory, frame, _fewSeats, 'stop-4-${frame.name}'));
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _mountReveal(tester, frame.device);
-      await tester.pump(const Duration(milliseconds: revealStartMs));
-      expect(find.byKey(const Key('stopOvertake')), findsOneWidget, reason: '${frame.name} overtake callout');
-      _expectDotColor(tester, '${frame.name} pill dot');
-      await _save(tester, directory, 'reveal-${frame.name}');
-      await tester.pump(const Duration(milliseconds: revealCapMs));
-      await _save(tester, directory, 'reveal-final-${frame.name}');
-      expect(find.byKey(const Key('stopOvertake')), findsNothing, reason: '${frame.name} pill after the reveal');
-    }
-    for (final frame in [..._frames, _shopPhone]) {
-      final stem = frame == _shopPhone ? 'shop-${frame.name}' : 'shop-${frame.name}-host';
-      await _shopFrame(tester, directory, frame, stem, isPoor: false);
-      await _shopFrame(tester, directory, frame, '$stem-poor', isPoor: true);
-    }
-    final raised = tester.takeException();
-    if (raised != null) _notes.add('end exception=${raised.toString().split('\n').first}');
-    await _writeOverlap(tester, directory);
-    expect(raised, isNull, reason: 'exception at the end of the test');
-    expect(_lines, hasLength(_frames.length * 2));
-  });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _mountReveal(tester, frame.device);
+        await tester.pump(const Duration(milliseconds: revealStartMs));
+        expect(find.byKey(const Key('stopOvertake')), findsOneWidget, reason: '${frame.name} overtake callout');
+        _expectDotColor(tester, '${frame.name} pill dot');
+        await _save(tester, directory, 'reveal-${frame.name}');
+        await tester.pump(const Duration(milliseconds: revealCapMs));
+        await _save(tester, directory, 'reveal-final-${frame.name}');
+        expect(find.byKey(const Key('stopOvertake')), findsNothing, reason: '${frame.name} pill after the reveal');
+      }
+      for (final frame in [..._frames, _shopPhone]) {
+        final stem = frame == _shopPhone ? 'shop-${frame.name}' : 'shop-${frame.name}-host';
+        await _shopFrame(tester, directory, frame, stem, isPoor: false);
+        await _shopFrame(tester, directory, frame, '$stem-poor', isPoor: true);
+      }
+      final raised = tester.takeException();
+      if (raised != null) _notes.add('end exception=${raised.toString().split('\n').first}');
+      await _writeOverlap(tester, directory);
+      expect(raised, isNull, reason: 'exception at the end of the test');
+      expect(_lines, hasLength(_frames.length * 2));
+    },
+  );
 }

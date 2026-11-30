@@ -32,7 +32,7 @@ const _seats = ['p1', 'p2'];
 const _nightRounds = 5;
 
 /// The reveal hold on the night's schedule, in ms, for one tile by p1 (a tie at 0 passes nobody): 400 + 600 + 2000
-/// (start, one step, settle), which is the 3 s cap, not a floor.
+/// (start, one step, settle), which meets the 3 s floor exactly.
 const _revealHoldMs = 3000;
 
 final class _Clock {

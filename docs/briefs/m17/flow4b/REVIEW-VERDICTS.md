@@ -66,3 +66,16 @@
 - should render rig: per-frame look, mid-way pump past first step, warnIfMissed tap so greyed Build + reason is shown (side-by-side M7 FAIL), write overlap lines before expect - f7
 - should onDone unused param - minor, code-health
 - could rest - code-health; mount test comment "not a floor" still wrong (city_stop_mount_test.dart:34) - trivial by hand
+
+# Run review and wave 8 verdicts (driver 4)
+- run must 1 render test passes on overflow - fixed 27ad7282 (f7: the test fails on any exception after writing the PNG and overlap.txt)
+- run must 2 saveBolts gives 2 Bolts, no greyed Build - fixed 27ad7282 (f7: poor frames with Bolts under the tile cost, reason asserted)
+- run should 3 56 px overflow: owner found by a trace: toy_card.dart:129 under `_ScoreCard` (night_scoreboard_widgets.dart:122), the night scoreboard card behind the 8-seat stop, 8 rows taller than the 392 px body; NOT the shop panel - fixed 600dbcc0 (f8: scrolls at 7 or 8 rows; 4 and 6 rows keep no Scrollable)
+- side-by-side M6 shop cards clipped / M7 greyed Build and 640x360 frame - fixed cfc704a5 (f10 compact cards, cells-only strip; hand-committed after the brief's panel size was wrong: 300 x 393 frame px, not 200 x 260) and 27ad7282 (f7 frames); re-render side-by-side PASS
+- side-by-side M2 pill dot / pill in the final frame - fixed 27ad7282 (f7 dot color from the look) and 39c11d85 (f9 pill clears)
+- wave 8 should 1 test name lists only some rules - trivial, fixed by hand at wrap-up
+- wave 8 should 2 blank check before overlap.txt write - minor - docs/code-health.md
+- wave 8 should 3 rig pumps the TV look only for shop and reveal - minor - docs/code-health.md
+- wave 8 could 4-6, decisions (colorOf by list index, passer hard-coded p1, `-host` file stems, top-level `_lines`, E:/ default dir) - accepted, docs/code-health.md
+- run should onDone unused, rest could - docs/code-health.md (already listed for the run review)
+- mount test comment "not a floor" - trivial, fixed by hand at wrap-up
