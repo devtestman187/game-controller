@@ -27,3 +27,4 @@
 - calls so far: driver3 ~25, waiters: 3 thumb-wait/haiku (about 22 wait calls), 1 Sonnet side-by-side reviewer.
 - driver4: overflow owner = _ScoreCard ToyCard (night_scoreboard_widgets.dart:~105, scoreboard behind the 8-seat stop, h<=392), NOT the shop. Shop cards clipped = card area too short (test font wide). Briefs f8 (scoreboard scrollBody) f9 (pill ended) f10 (shop compact fit) W8; f7 rig W9. committed 5f1babbf
 - 01:35 driver4: W8 check failed (frame test no Scrollable; f10 stopped on design). Reverted f8/f9 tree, briefs f8 (rows>6) f10 (compact decision) revised, restart
+- 02:05 driver4: f8 f9 f10 hand-committed (600dbcc0 39c11d85 cfc704a5) after 2 runner stops (frame test; f10 brief dims wrong); W9 f7 next. Plan: f7 also loads real fonts (loadLookFonts) so renders have text
