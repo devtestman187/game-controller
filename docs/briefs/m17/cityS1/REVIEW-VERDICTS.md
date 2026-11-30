@@ -15,3 +15,14 @@
 - s4next-report.md no part-A self-check - must - f1 (report-only)
 - WS vote/pick loss (the BUG skips) - harness, not app: proven by a real-time test (picks arrive in 2 ms) and by 3 settle alternations making 3 votes count - f1
 - other findings (9 should, 8 could) - minor - code-health unless f1 touches them
+
+# cityS1 wave 3 verdicts (review of f1)
+- tv_host_night_test.dart:95 TV test un-skipped without a shown cause - must - answered: driver runs the systest folder 3 times at the end (flake runs); the settle cause is proven for votes and picks, an intermittent failure there turns the skip back to UNPROVEN
+- systest_support.dart:135 dartdoc claim of three - must - fixed by hand (doc now gives the measured numbers)
+- systest_support.dart:126 five rounds widen real time - should - minor, code-health (clock limit unchanged; real time only)
+- _socketRounds=5 tuned, cause unknown - should - minor, REPORT.md open item
+- phone_host_night_test.dart:32 limit gone - should - minor; the run passes in 10 s of clock
+- systestWidgets(skip:) unused - should - minor, kept as the brief asked
+- no base-run failure record - should - minor; the BUG skips are the base failures (s1phone/s2tv/s4next reports)
+- next_start_vote_test.dart:72 test 2 order - could - minor, listed as an owner question
+- s4next-report.md:52 item 4 wording - could - trivial, left
