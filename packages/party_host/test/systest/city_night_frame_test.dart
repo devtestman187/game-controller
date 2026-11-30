@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/gate_round.dart' show gateCardPrefix;
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stop_cards.dart';
+import 'package:party_host/src/city/stop_reveal_steps.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
@@ -33,8 +35,8 @@ const _nightRounds = 5;
 const _gateRound = 3;
 const _teamRound = 2;
 
-/// How long the reveal waits on the night's schedule, in seconds (the hold of the stop).
-const _revealHoldS = 3;
+/// The least the reveal waits on the night's schedule, in ms (the hold of a stop with no tiles to show).
+const _revealHoldMinMs = 3000;
 
 /// A scheduler the test fires by hand, so no test waits in real time.
 final class _Scheduler {
@@ -114,7 +116,12 @@ final class _Rig {
       final spent = reveal.openedGate ? cost : reveal.builds * cost;
       pay({reveal.playerId: reveal.saved ? night.rules.saveBonus : -spent});
     }
-    expect(scheduler.asked.last, const Duration(seconds: _revealHoldS));
+    final shown = container.read(cityStopProvider)!;
+    final before = shown.before;
+    final after = shown.after;
+    if (before == null || after == null) fail('a shown reveal carries the boards before and after the stop');
+    final steps = revealSteps(before: before, after: after, reveal: reveals);
+    expect(scheduler.asked.last, Duration(milliseconds: max(_revealHoldMinMs, revealHoldFor(steps))));
     scheduler.fires.last();
     await t.until(() => container.read(cityStopProvider) == null);
     return reveals;

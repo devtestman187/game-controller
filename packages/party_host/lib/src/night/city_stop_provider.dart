@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:connection/connection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protocol/protocol.dart';
 
+import '../city/art/city_scene.dart';
+import '../city/city_snapshot.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
+import '../city/stop_reveal_steps.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
 import 'city_night_provider.dart';
@@ -13,15 +17,16 @@ import 'night_flow_controller.dart';
 import 'night_flow_provider.dart';
 import 'party_night.dart';
 
-/// How long the reveal of every pick stays on the TV before the night moves on, in seconds: long enough to read
-/// each row, short enough that the night does not stall.
-const _revealHoldS = 3;
+/// The least the reveal of every pick stays on the TV, in ms: long enough to read each row, short enough that the
+/// night does not stall. A reveal with tiles holds longer, by [revealHoldFor].
+const _revealHoldMinMs = 3000;
 
 /// The stop the TV shows now: the controller, a revision that moves with each change, and the reveal once the round
 /// has closed.
 final class CityStopState {
-  /// Groups the running [controller] at [revision]; [reveal] is null while the stop is open.
-  const CityStopState({required this.controller, required this.revision, this.reveal});
+  /// Groups the running [controller] at [revision]; [reveal] is null while the stop is open. [before] and [after]
+  /// are the board before the stop's picks were built and the board after them, set only with a [reveal].
+  const CityStopState({required this.controller, required this.revision, this.reveal, this.before, this.after});
 
   /// The stop that runs.
   final StopController controller;
@@ -31,6 +36,12 @@ final class CityStopState {
 
   /// What each seat did, or null while the stop is open.
   final List<StopReveal>? reveal;
+
+  /// The board before the stop's picks were built, or null while the stop is open.
+  final CitySnapshot? before;
+
+  /// The board after the stop, or null while the stop is open.
+  final CitySnapshot? after;
 }
 
 /// What a stop needs to run its choice round on the phones: null when the host is not a server host or no real
@@ -118,6 +129,8 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       if (round >= night.rules.nightGames) ref.read(cityNightProvider.notifier).commitStop(round);
       return;
     }
+    // Taken before any pick is built: the stop applies its builds on the night as the round closes.
+    final before = citySnapshot(night);
     final controller = StopController(night: night, seatIds: seatIds, rounds: rounds, roundNumber: round);
     _controller = controller;
     final pausable = _StopPausable(controller);
@@ -138,8 +151,10 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       final reveal = await Future.any([controller.result, ended]);
       if (_disposed || reveal == null) return;
       ref.read(cityNightProvider.notifier).commitStop(round);
-      state = CityStopState(controller: controller, revision: ++revision, reveal: reveal);
-      await Future.any([_holdReveal(), nightEnded.future]);
+      final after = citySnapshot(night);
+      final holdMs = _revealHoldMsOf(before: before, after: after, reveal: reveal);
+      state = CityStopState(controller: controller, revision: ++revision, reveal: reveal, before: before, after: after);
+      await Future.any([_holdReveal(holdMs), nightEnded.future]);
     } finally {
       flowController.removePausable(pausable);
       unawaited(sub.cancel());
@@ -154,13 +169,19 @@ class CityStopNotifier extends Notifier<CityStopState?> {
     }
   }
 
-  /// Waits [_revealHoldS] on the night's schedule, or until this is disposed.
-  Future<void> _holdReveal() {
+  /// How long the reveal of [reveal] holds, in ms: its tile steps from [revealHoldFor], never under [_revealHoldMinMs].
+  int _revealHoldMsOf({required CitySnapshot before, required CitySnapshot after, required List<StopReveal> reveal}) {
+    final steps = revealSteps(before: before, after: after, reveal: reveal);
+    return max(_revealHoldMinMs, revealHoldFor(steps));
+  }
+
+  /// Waits [holdMs] on the night's schedule, or until this is disposed.
+  Future<void> _holdReveal(int holdMs) {
     final done = Completer<void>();
     _revealDone = done;
-    const after = Duration(seconds: _revealHoldS);
+    final wait = Duration(milliseconds: holdMs);
     final schedule = ref.read(nightScheduleProvider);
-    _revealTimer = schedule == null ? Timer(after, done.complete) : schedule(after, done.complete);
+    _revealTimer = schedule == null ? Timer(wait, done.complete) : schedule(wait, done.complete);
     return done.future;
   }
 }

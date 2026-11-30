@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:connection/connection.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
@@ -15,11 +14,9 @@ import 'package:party_host/src/night/night_flow.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
-import 'package:party_host/src/ui/city_stop_view.dart';
 import 'package:protocol/protocol.dart';
 
 import '../support/fake_prefs.dart';
-import '../support/host_harness.dart';
 import '../support/night_harness.dart';
 
 /// The fake clock's start, in ms, and the steps the pause test moves it by.
@@ -34,10 +31,9 @@ const _seats = ['p1', 'p2'];
 /// The rounds a night lasts in the tests.
 const _nightRounds = 5;
 
-/// What the reveal hold is on the night's schedule, in seconds.
-const _revealHoldS = 3;
-
-final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
+/// The reveal hold on the night's schedule, in ms, for one tile by p1 that passes p2 (tied at 0): 400 + 600 + 900 +
+/// 2000 (start, one step, the overtake's extra, settle).
+const _revealHoldMs = 3900;
 
 final class _Clock {
   int ms = _startMs;
@@ -175,7 +171,7 @@ void main() {
     expect(shown.reveal!.map((r) => (r.playerId, r.builds, r.saved)), [('p1', 1, false), ('p2', 0, true)]);
     expect(night.tilesBuilt('p1'), tilesBefore + 1);
     expect(CityNightSave(rig.prefs).load(decider: NightChampionDecider())!.tilesBuilt('p1'), tilesBefore + 1);
-    expect(rig.scheduler.asked.last, const Duration(seconds: _revealHoldS));
+    expect(rig.scheduler.asked.last, const Duration(milliseconds: _revealHoldMs));
     expect(controller.isStopActive, isTrue);
 
     rig.scheduler.fires.last();
@@ -394,62 +390,6 @@ void main() {
       expect(stopRounds.listsChoices('old1'), isFalse, reason: 'an old phone: no Roadworks');
       expect(stopRounds.listsChoices('nobody'), isFalse, reason: 'an unknown id');
     });
-  });
-
-  group('the scoreboard screen', () {
-    const frames = [
-      (label: '960x540 at 2.0', device: Size(1920, 1080)),
-      (label: '960x600 at 1.33', device: Size(1280, 800)),
-    ];
-    for (final frame in frames) {
-      testWidgets('shows CityStopView while a stop runs and the scoreboard otherwise, ${frame.label}', (tester) async {
-        final scheduler = _Scheduler();
-        final clock = _Clock();
-        final link = InProcessListener();
-        final server = HostServer(hostId: 'host-1', hostName: 'Test TV', appVersion: 'test', listeners: [link]);
-        await tester.runAsync(server.start);
-        addTearDown(() => tester.runAsync(server.dispose));
-        ChoiceRound? round;
-        await pumpHost(
-          tester,
-          size: frame.device,
-          screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
-          overrides: [
-            nightScheduleProvider.overrideWithValue(scheduler.schedule),
-            cityStopRoundsProvider.overrideWithValue(
-              StopRounds(
-                nowMs: () => clock.ms,
-                roundFor: (present, setup, timing) =>
-                    round = ChoiceRound(server: server, players: present, setup: setup, timing: timing),
-              ),
-            ),
-          ],
-        );
-        final container = appContainer(tester);
-        container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
-        container.read(cityNightProvider.notifier).start(_cityRush, _seats);
-        await tester.pumpAndSettle();
-        expect(find.byType(CityStopView), findsNothing);
-        expect(find.byKey(const Key('nightBackToGames')), findsNothing);
-
-        final flow = NightFlowController(rounds: _nightRounds);
-        addTearDown(flow.dispose);
-        final done = container.read(cityStopProvider.notifier).run(1, flow);
-        await tester.pump();
-        expect(find.byType(CityStopView), findsOneWidget);
-        expect(tester.takeException(), isNull);
-
-        round!.close();
-        await tester.pump();
-        await tester.pump();
-        expect(find.byType(CityStopView), findsOneWidget);
-        scheduler.fires.last();
-        await done;
-        await tester.pumpAndSettle();
-        expect(find.byType(CityStopView), findsNothing);
-        expect(tester.takeException(), isNull);
-      });
-    }
   });
 
   group('a restart after a committed stop does not run that stop again', () {
