@@ -511,3 +511,6 @@ METRICS wave8-review worker=claude model=claude-haiku-5-5 turns=14 in=18 out=144
 2026-11-30 02:06:07 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/flow4b/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 13 jobs, 15 min
 full check: All checks passed (877s, 0 cached) --no-cache 2026-11-30 de1c2449
+2026-11-30 02:39:18 fixround: start worker review of f8-f10 (range bab5ff72..cfc704a5; f7 27ad7282 and de1c2449 already reviewed/verdicted)
+2026-11-30 02:51:34 fixround: review done (must 3, should 4, could 5); start f11 (compact header truncation)
+2026-11-30 03:14:33 fixround: f11 bfe140b9, docs b9897033; full check: All checks passed (839s, 0 cached) --no-cache

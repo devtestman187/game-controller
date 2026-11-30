@@ -106,3 +106,15 @@ All checks passed (877s, 0 cached) --no-cache, on tip de1c2449 (run.log `full ch
 ### proc-sweep (since batch start)
 ORPHAN 59740 flutter_tester (old, from before this batch, left alone as instructed); no other process of mine listed.
 no background command of mine is still running
+
+## Fix round (owner 3A, overnight)
+
+f8 (600dbcc0, night scoreboard scrolls at 7+ rows), f9 (39c11d85, overtake pill clears) and f10 (cfc704a5, compact shop panel and cards) were hand-committed after combined-check stops, without a worker review, until this round.
+
+- Range reviewed: bab5ff72..cfc704a5 (parent of 600dbcc0 to f10): exactly the three code commits 600dbcc0, 39c11d85, cfc704a5. Commits after f10: 10dcbea5 (docs), 27ad7282 (f7, test-only, reviewed by the wave 8 review), 3ecfc74a, 19fb2913, 911c7f96 (runner docs), de1c2449 (test name and comment fixes, no lib code), 09d860ef (docs). No later lib commit exists. Review: fixround/review.md (worker Haiku, run via tools/flash.sh; logged in run.log; brief fixround/review-brief.md).
+- Review result: must 3, should 4, could 5.
+- Auto-fixes: (1) REVIEW.md lines 18-19 (render test takeException, saveBolts 2 Bolts) marked "fixed 27ad7282". (2) must 1, compact header cut "You have 7 ..." and "Gate a ri...": fixed bfe140b9 (f11, party_host UI and test only; the fit test reads painted paragraphs and failed first). (3) must 2, stale f10-report: rewritten, fixed b9897033. (4) must 3, f10 fit test unproven on old code: ran the committed test on the lib of cfc704a5^ (fails: Roadworks bottom 442 vs area bottom 321), recorded in f10-report.md, b9897033. f8 and f9 tests remain proved by reasoning only (8-row card overflowed 56 px; old pill had no clear).
+- Should (logged, not fixed): fit test has no picked or short-of-Bolts card; compact strip (pills dropped) has no test; _header returns a widget (now one Wrap) where guideline 3 wants a named widget; LocalShopCompactScope is a second public type in local_shop_card.dart.
+- Could (logged): test nits (174-column doc line, six parameters on _pumpScoreboard, 8-player tests at one size, new tests in existing files, loose f8-report line). Decisions to confirm for the owner: compact threshold now 400 px of panel height; compact second line uses frameSmall; compact strip drops both pills.
+- Stop reasons: none (no must needed a gameplay, scoring, wire or shared-file change; maxCards stays 6).
+- Check: bash tools/check.sh --no-cache on b9897033: All checks passed (839s, 0 cached).

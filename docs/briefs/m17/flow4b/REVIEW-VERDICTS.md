@@ -79,3 +79,10 @@
 - wave 8 could 4-6, decisions (colorOf by list index, passer hard-coded p1, `-host` file stems, top-level `_lines`, E:/ default dir) - accepted, docs/code-health.md
 - run should onDone unused, rest could - docs/code-health.md (already listed for the run review)
 - mount test comment "not a floor" - trivial, fixed by hand at wrap-up
+
+# Fix round review of f8, f9, f10 (owner 3A, overnight; fixround/review.md)
+- must 1 compact header cut the balance and title - real, party_host UI only - fixed bfe140b9 (f11)
+- must 2 f10-report stale (says fit test red) - fixed b9897033 (report rewritten)
+- must 3 f10 fit test unproven on old code - fixed b9897033 (ran it on the lib of cfc704a5^: fails; f8 and f9 are reasoned only: the 8-row card overflowed 56 px, the old pill had no clear)
+- should 4 fit test lacks a picked card and a short-of-Bolts card; strip compact case untested; _header returns a widget (now a single Wrap, small); LocalShopCompactScope second public type in local_shop_card.dart - logged in REPORT.md, not fixed
+- could 5 test-file nits (long doc line, six params, one size at 8 players, new tests in existing files, loose f8-report line) - logged in REPORT.md, not fixed
