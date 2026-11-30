@@ -1,0 +1,3 @@
+- start epoch 1796003502
+- wave1 done, mutation proof ok (2 fail without commitStop, 3 pass restored); f1 added; restart 1796004505
+- driver hand-fix on gate_banner_dot_test, city_stop_banner_render_test, gate_banner.dart comment (about 15 lines, trivial); tests green
