@@ -134,7 +134,7 @@ final class Systest {
 
   /// How many times a socket settle alternates between the real event loop and the fake zone. Measured: with
   /// three, a vote test lost a phone's vote (1 of 2 counted); five passed twice. The cause of the extra rounds is
-  /// a frame sent by a phone reach the host, one does not.
+  /// not found (f1-report.md); a scratch test with three phones and no other traffic needed three.
   static const _socketRounds = 5;
 
   /// The clock step of one settle, used by [settle] by default and by [until] each time round.
