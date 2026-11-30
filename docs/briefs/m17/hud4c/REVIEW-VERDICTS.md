@@ -36,3 +36,8 @@ Owner questions of REVIEW.md: 1 and 2 answered by the renders (provisional 672);
 - must: all three real-font tests skipped - must - f4 (the clashes are fixed: caption dropped, phone Plaza pill moved above the legend; skips removed)
 - must: r-report and f3-report lack the six self-check lines - minor - noted in REPORT.md (no behavior; reports are worker text)
 - Clashes found by f3 (Fredoka): phone Plaza pill 131 px wide meets the legend card by 9.7 px; two gate markers meet the Time is up caption. Decision (4A, provisional): drop the caption (the reveal rows already say it), move the pill to (296,736).
+
+# Wave 5 review (f4, committed a77b4972)
+- must: pill still (672,890), f4-report says moved - invalid as a code finding - the hand-fix (run.log HAND-FIX f4) reverted the move on purpose; f4-report.md is stale (worker text); REPORT.md states the final facts
+- must: phone legend 420 not 470 - owner question (SPEC "Provisional picks", DEVIATION) - kept; listed in REPORT.md and the hand-back
+- must: f4-report lacks self-check lines - minor - noted
