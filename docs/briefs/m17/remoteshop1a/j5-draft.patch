@@ -1,0 +1,667 @@
+diff --git a/packages/party_host/lib/src/city/city_night.dart b/packages/party_host/lib/src/city/city_night.dart
+index 1299b184..009ab9b7 100644
+--- a/packages/party_host/lib/src/city/city_night.dart
++++ b/packages/party_host/lib/src/city/city_night.dart
+@@ -3,6 +3,7 @@
+ /// here; this class holds the state and applies `rules.dart` to it, importing only the City files.
+ library;
+ 
++import '../night/champion.dart' show ChampionResult;
+ import 'board.dart';
+ import 'city_night_json.dart';
+ import 'rules.dart';
+@@ -286,7 +287,10 @@ final class CityNight {
+   ]);
+ 
+   /// The champions of the night, as the [ChampionDecider] names them from tiles to the Plaza and Bolts.
+-  Set<String> champions() => _decider.decideChampions([
++  Set<String> champions() => championResult().ids;
++
++  /// The champions of the night and the chain step that decided them, from the [ChampionDecider].
++  ChampionResult championResult() => _decider.decide([
+     for (final token in _tokens.values)
+       CityChampionEntry(playerId: token.playerId, plazaDistance: _tilesToPlaza(token), bolts: bolts(token.playerId)),
+   ]);
+diff --git a/packages/party_host/lib/src/city/night_adapter.dart b/packages/party_host/lib/src/city/night_adapter.dart
+index 759ac7bb..9f77de3f 100644
+--- a/packages/party_host/lib/src/city/night_adapter.dart
++++ b/packages/party_host/lib/src/city/night_adapter.dart
+@@ -71,8 +71,12 @@ final class NightChampionDecider implements ChampionDecider {
+   /// none. Points are 0 for every entry, since the City Rush steps never read
+   /// them.
+   @override
+-  Set<String> decideChampions(List<CityChampionEntry> entries) {
+-    return _chain.champions([
++  Set<String> decideChampions(List<CityChampionEntry> entries) => decide(entries).ids;
++
++  /// The champions and the chain step that decided them; the same entries as [decideChampions].
++  @override
++  ChampionResult decide(List<CityChampionEntry> entries) {
++    return _chain.decide([
+       for (final entry in entries)
+         ChampionEntry(id: entry.playerId, points: 0, plazaDistance: entry.plazaDistance, bolts: entry.bolts),
+     ]);
+diff --git a/packages/party_host/lib/src/city/stubs.dart b/packages/party_host/lib/src/city/stubs.dart
+index 73de4877..798187ec 100644
+--- a/packages/party_host/lib/src/city/stubs.dart
++++ b/packages/party_host/lib/src/city/stubs.dart
+@@ -1,9 +1,11 @@
+ /// Stand-ins behind the two decisions the City Rush rules will make: how each
+ /// player places in a round, and who takes the night's champion. The stubs
+ /// return canned answers so the screens and the night flow can be built before
+-/// the real rules exist. Nothing here reads the night's own champion code.
++/// the real rules exist. Only the champion result type comes from the night's champion code.
+ library;
+ 
++import '../night/champion.dart' show ChampionResult, ChampionStep;
++
+ /// Places every player in one round. The result is each player's placing, the
+ /// same shape as the points map in a round result: keyed by player id, with 1
+ /// for the best place.
+@@ -57,6 +59,9 @@ final class CityChampionEntry {
+ abstract interface class ChampionDecider {
+   /// Returns the ids of the champions among [entries]; empty when there are none.
+   Set<String> decideChampions(List<CityChampionEntry> entries);
++
++  /// Returns the champions among [entries] and the step that decided them.
++  ChampionResult decide(List<CityChampionEntry> entries);
+ }
+ 
+ /// The canned [ChampionDecider]: every entry shares the win, whatever its
+@@ -69,4 +74,8 @@ final class StubChampionDecider implements ChampionDecider {
+   Set<String> decideChampions(List<CityChampionEntry> entries) {
+     return {for (final entry in entries) entry.playerId};
+   }
++
++  @override
++  ChampionResult decide(List<CityChampionEntry> entries) =>
++      ChampionResult(ids: decideChampions(entries), decidedBy: ChampionStep.shared);
+ }
+diff --git a/packages/party_host/lib/src/night/champion.dart b/packages/party_host/lib/src/night/champion.dart
+index 1012355e..72259cf5 100644
+--- a/packages/party_host/lib/src/night/champion.dart
++++ b/packages/party_host/lib/src/night/champion.dart
+@@ -48,6 +48,18 @@ final class ChampionEntry {
+   final int? lastGamePlace;
+ }
+ 
++/// Who won a night and which step of the chain decided it.
++final class ChampionResult {
++  /// A result: the champion [ids] and the [decidedBy] step.
++  const ChampionResult({required this.ids, required this.decidedBy});
++
++  /// The champion ids: one, or several when the win is shared.
++  final Set<String> ids;
++
++  /// The step at which the field became one entry, or [ChampionStep.shared] when several stayed level.
++  final ChampionStep decidedBy;
++}
++
+ /// The ordered tie-break steps that decide a night's champion. Each step keeps
+ /// only the entries best on it, and the chain stops as soon as one entry is
+ /// left. The steps end in [ChampionStep.shared], so a chain that is still level
+@@ -83,13 +95,27 @@ final class ChampionChain {
+   /// The champion ids: one id when a single entry is best through every step,
+   /// several when the chain ends level on [ChampionStep.shared]. Empty input
+   /// gives an empty set.
+-  Set<String> champions(Iterable<ChampionEntry> entries) {
++  Set<String> champions(Iterable<ChampionEntry> entries) => decide(entries).ids;
++
++  /// The champion ids and the step that decided them: the step at which the field became one entry (the first step
++  /// when there was only one entry), or [ChampionStep.shared] when several are still level at the end. Empty input
++  /// gives no ids, decided by [ChampionStep.shared].
++  ChampionResult decide(Iterable<ChampionEntry> entries) {
+     var left = entries.toList();
+-    for (final step in steps) {
+-      if (left.length <= 1 || step == ChampionStep.shared) break;
+-      left = _bestOn(left, step);
++    if (left.isEmpty) return const ChampionResult(ids: {}, decidedBy: ChampionStep.shared);
++    var decidedBy = steps.first;
++    if (left.length > 1) {
++      decidedBy = ChampionStep.shared;
++      for (final step in steps) {
++        if (step == ChampionStep.shared) break;
++        left = _bestOn(left, step);
++        if (left.length == 1) {
++          decidedBy = step;
++          break;
++        }
++      }
+     }
+-    return {for (final entry in left) entry.id};
++    return ChampionResult(ids: {for (final entry in left) entry.id}, decidedBy: decidedBy);
+   }
+ 
+   /// The entries best on [step]. When every entry is null on it, nobody is
+diff --git a/packages/party_host/lib/src/night/night_final.dart b/packages/party_host/lib/src/night/night_final.dart
+index c7388548..a21f1401 100644
+--- a/packages/party_host/lib/src/night/night_final.dart
++++ b/packages/party_host/lib/src/night/night_final.dart
+@@ -2,6 +2,8 @@ import 'package:connection/connection.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../city/city_night.dart';
++import '../text/night_text.dart';
++import 'champion.dart';
+ import 'city_night_provider.dart';
+ import 'night_state.dart';
+ import 'party_night.dart';
+@@ -22,3 +24,15 @@ final nightFinalProvider = Provider<bool>((ref) {
+ /// shared; on a Quick night the most points among [players].
+ Set<String> finalChampions(NightState night, CityNight? city, List<GamePlayer> players) =>
+     city != null ? city.champions() : night.championsAmong(players);
++
++/// Why the City Rush champions won, for the line under their names; null on a Quick night ([city] null). It reads the
++/// champion chain's own result, so it can never disagree with [finalChampions]. Null too before the night is over.
++String? finalChampionReason(NightState night, CityNight? city) {
++  if (city == null || !night.isOver) return null;
++  return switch (city.championResult().decidedBy) {
++    ChampionStep.plazaDistance => NightText.crownPlaza,
++    ChampionStep.bolts => NightText.crownPlazaBolts,
++    ChampionStep.shared => NightText.crownPlazaShared,
++    ChampionStep.points || ChampionStep.lastGamePlace => null,
++  };
++}
+diff --git a/packages/party_host/lib/src/text/night_text.dart b/packages/party_host/lib/src/text/night_text.dart
+index 7f5010a0..6e21982a 100644
+--- a/packages/party_host/lib/src/text/night_text.dart
++++ b/packages/party_host/lib/src/text/night_text.dart
+@@ -52,6 +52,15 @@ abstract final class NightText {
+   static const finalScores = 'Final scores';
+   static const backToGames = 'Back to games';
+ 
++  /// Under a City Rush champion's name: the Plaza distance alone decided it.
++  static const crownPlaza = 'Closest to the Plaza';
++
++  /// Under a City Rush champion's name: a tie on distance was broken by Bolts.
++  static const crownPlazaBolts = 'Closest to the Plaza, most Bolts';
++
++  /// Under each City Rush champion's name when distance and Bolts were both level.
++  static const crownPlazaShared = 'Closest to the Plaza, shared';
++
+   /// The scoreboard's footer when the night picks the next game: what comes next and why (no reason: just the game).
+   static String nextGame(String game, String? why) => why == null ? 'Next: $game' : 'Next: $game, $why';
+   static const startNow = 'Start now';
+diff --git a/packages/party_host/lib/src/ui/night_scoreboard_screen.dart b/packages/party_host/lib/src/ui/night_scoreboard_screen.dart
+index f1288017..7c43c361 100644
+--- a/packages/party_host/lib/src/ui/night_scoreboard_screen.dart
++++ b/packages/party_host/lib/src/ui/night_scoreboard_screen.dart
+@@ -141,6 +141,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
+     final champions = night == null || !isFinal
+         ? const <String>{}
+         : finalChampions(night, ref.watch(cityNightProvider), ref.watch(gamePlayersProvider));
++    final reason = night == null || !isFinal ? null : finalChampionReason(night, ref.watch(cityNightProvider));
+     final isStopping = ref.watch(cityStopProvider) != null;
+     ref.listen(nightFinalProvider, (_, isFinal) {
+       if (isFinal) _celebrate();
+@@ -158,7 +159,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
+           },
+           // A night that is ending draws nothing for the frame before the
+           // picker is back.
+-          child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal),
++          child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal, reason: reason),
+         ),
+       ),
+       // A City Rush night over but not final (its last stop still to run) has no footer: Back to games would skip the stop.
+@@ -189,7 +190,13 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
+   }
+ 
+   /// What the frame's body shows: nothing for a night that is ending, the stop panel while a stop runs, else the scores.
+-  Widget _stage(NightState? night, {required bool isStopping, required Set<String> champions, required bool isFinal}) {
++  Widget _stage(
++    NightState? night, {
++    required bool isStopping,
++    required Set<String> champions,
++    required bool isFinal,
++    required String? reason,
++  }) {
+     if (night == null) return const SizedBox.shrink();
+     if (isStopping) return const CityStopPanel();
+     return Column(
+@@ -200,6 +207,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
+             players: ref.watch(gamePlayersProvider),
+             champions: champions,
+             isFinal: isFinal,
++            championReason: reason,
+           ),
+         ),
+         const NightVoteStrip(),
+diff --git a/packages/party_host/lib/src/ui/night_scoreboard_widgets.dart b/packages/party_host/lib/src/ui/night_scoreboard_widgets.dart
+index c6fa7c85..b0a22c56 100644
+--- a/packages/party_host/lib/src/ui/night_scoreboard_widgets.dart
++++ b/packages/party_host/lib/src/ui/night_scoreboard_widgets.dart
+@@ -52,10 +52,19 @@ class _ScoreChip extends StatelessWidget {
+ /// The scoreboard's body (DESIGN section 4): the card over the sky, and the
+ /// confetti round the final scores (frame 7).
+ class _Scoreboard extends StatelessWidget {
+-  const _Scoreboard({required this.night, required this.players, required this.champions, required this.isFinal});
++  const _Scoreboard({
++    required this.night,
++    required this.players,
++    required this.champions,
++    required this.isFinal,
++    this.championReason,
++  });
+ 
+   final NightState night;
+ 
++  /// The line under each crowned name saying why it won, or null for none.
++  final String? championReason;
++
+   /// The roster now, for the rows: a player's badge and nickname, and whether
+   /// they are here.
+   final List<GamePlayer> players;
+@@ -79,7 +88,13 @@ class _Scoreboard extends StatelessWidget {
+           alignment: Alignment.topCenter,
+           child: SizedBox(
+             width: constraints.maxWidth,
+-            child: _ScoreCard(night: night, players: players, champions: champions, isFinal: isFinal),
++            child: _ScoreCard(
++              night: night,
++              players: players,
++              champions: champions,
++              isFinal: isFinal,
++              championReason: championReason,
++            ),
+           ),
+         ),
+       ),
+@@ -99,9 +114,18 @@ const _rowsThatFitCard = 6;
+ /// their room and nothing has to scroll. With seven or eight rows the card
+ /// scrolls its body rather than overflow the 392 px body (flow4b f8).
+ class _ScoreCard extends StatelessWidget {
+-  const _ScoreCard({required this.night, required this.players, required this.champions, required this.isFinal});
++  const _ScoreCard({
++    required this.night,
++    required this.players,
++    required this.champions,
++    required this.isFinal,
++    this.championReason,
++  });
+ 
+   final NightState night;
++
++  /// The line under each crowned name saying why it won, or null for none.
++  final String? championReason;
+   final List<GamePlayer> players;
+ 
+   /// The crown and the winner's mark go to these ids (finalChampions): the night's rule, empty before the scores are
+@@ -162,6 +186,7 @@ class _ScoreCard extends StatelessWidget {
+       isRobo: robo,
+       isWinner: over && champion,
+       medal: over ? _medalOf(row.place) : null,
++      subtitle: over && champion ? championReason : null,
+     );
+   }
+ 
+@@ -181,5 +206,6 @@ class _ScoreCard extends StatelessWidget {
+     rank: Key('nightPlace-${row.id}'),
+     total: Key('nightTotal-${row.id}'),
+     roundPoints: Key('nightRoundPoints-${row.id}'),
++    subtitle: Key('nightCrownReason-${row.id}'),
+   );
+ }
+diff --git a/packages/party_host/lib/src/ui/score_row.dart b/packages/party_host/lib/src/ui/score_row.dart
+index e3986b3c..660cc1fd 100644
+--- a/packages/party_host/lib/src/ui/score_row.dart
++++ b/packages/party_host/lib/src/ui/score_row.dart
+@@ -88,8 +88,12 @@ class ScoreRowKeys {
+     required this.rank,
+     required this.total,
+     this.roundPoints,
++    this.subtitle,
+   });
+ 
++  /// The small line under the name, for a row that has one.
++  final Key? subtitle;
++
+   /// The row itself, an [Opacity]: its box is the row's height, and its
+   /// opacity says whether the player is away.
+   final Key row;
+@@ -141,8 +145,12 @@ class ScoreRowData {
+     this.isRobo = false,
+     this.isWinner = false,
+     this.medal,
++    this.subtitle,
+   });
+ 
++  /// A small line under the name (why the row won), on one line and ellipsized, or null for none.
++  final String? subtitle;
++
+   /// Where the player stands, 1 for the leader.
+   final int rank;
+ 
+@@ -296,14 +304,37 @@ class ScoreRow extends StatelessWidget {
+   /// The name in its column, with [tag] beside it: the tag stays whole while
+   /// the name ellipsises, so a marked row always says what marks it.
+   Widget _name(ToyColors colors, TextStyle style) {
+-    final name = Text(row.name, key: keys?.name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
++    final name = Text(
++      row.name,
++      key: keys?.name,
++      style: row.subtitle == null ? style : style.copyWith(height: 1),
++      maxLines: 1,
++      overflow: TextOverflow.ellipsis,
++    );
+     final tag = this.tag;
+-    if (tag == null) return name;
+-    return Row(
++    final named = tag == null
++        ? name
++        : Row(
++            children: [
++              Flexible(child: name),
++              const SizedBox(width: ToySizes.space8),
++              ToyPill(label: tag, fill: colors.tray),
++            ],
++          );
++    final subtitle = row.subtitle;
++    if (subtitle == null) return named;
++    return Column(
++      mainAxisAlignment: MainAxisAlignment.center,
++      crossAxisAlignment: CrossAxisAlignment.start,
+       children: [
+-        Flexible(child: name),
+-        const SizedBox(width: ToySizes.space8),
+-        ToyPill(label: tag, fill: colors.tray),
++        named,
++        Text(
++          subtitle,
++          key: keys?.subtitle,
++          style: ToyType.frameSmall.copyWith(color: colors.inkSoft, height: 1),
++          maxLines: 1,
++          overflow: TextOverflow.ellipsis,
++        ),
+       ],
+     );
+   }
+diff --git a/packages/party_host/test/champion_test.dart b/packages/party_host/test/champion_test.dart
+index 89ebc652..37fa5627 100644
+--- a/packages/party_host/test/champion_test.dart
++++ b/packages/party_host/test/champion_test.dart
+@@ -110,4 +110,53 @@ void main() {
+     expect(place1, {'p1', 'p2'}, reason: 'the scoreboard shares first between the two tied players');
+     expect(ChampionChain.quickNight.champions(entries), place1);
+   });
++
++  group('decide names the step that decided', () {
++    test('city rush: one winner by distance is decided by plazaDistance', () {
++      final result = ChampionChain.cityRush.decide(const [
++        ChampionEntry(id: 'a', points: 0, plazaDistance: 10, bolts: 9),
++        ChampionEntry(id: 'b', points: 0, plazaDistance: 4, bolts: 0),
++      ]);
++      expect(result.ids, {'b'});
++      expect(result.decidedBy, ChampionStep.plazaDistance);
++    });
++
++    test('city rush: a tie on distance broken by Bolts is decided by bolts', () {
++      final result = ChampionChain.cityRush.decide(const [
++        ChampionEntry(id: 'a', points: 0, plazaDistance: 4, bolts: 1),
++        ChampionEntry(id: 'b', points: 0, plazaDistance: 4, bolts: 3),
++        ChampionEntry(id: 'c', points: 0, plazaDistance: 7, bolts: 9),
++      ]);
++      expect(result.ids, {'b'});
++      expect(result.decidedBy, ChampionStep.bolts);
++    });
++
++    test('city rush: level on distance and Bolts is shared, with several ids', () {
++      final result = ChampionChain.cityRush.decide(const [
++        ChampionEntry(id: 'a', points: 0, plazaDistance: 4, bolts: 2),
++        ChampionEntry(id: 'b', points: 0, plazaDistance: 4, bolts: 2),
++      ]);
++      expect(result.ids, {'a', 'b'});
++      expect(result.decidedBy, ChampionStep.shared);
++    });
++
++    test('city rush: a lone entry is decided by the first step', () {
++      final result = ChampionChain.cityRush.decide(const [ChampionEntry(id: 'a', points: 0, plazaDistance: 4)]);
++      expect(result.ids, {'a'});
++      expect(result.decidedBy, ChampionStep.plazaDistance);
++    });
++
++    test('quick night: the ids are the same as champions(), decided by points or shared', () {
++      final one = [quick('a', 5), quick('b', 3)];
++      final tied = [quick('a', 5), quick('b', 5)];
++      expect(ChampionChain.quickNight.decide(one).ids, ChampionChain.quickNight.champions(one));
++      expect(ChampionChain.quickNight.decide(one).decidedBy, ChampionStep.points);
++      expect(ChampionChain.quickNight.decide(tied).ids, {'a', 'b'});
++      expect(ChampionChain.quickNight.decide(tied).decidedBy, ChampionStep.shared);
++    });
++
++    test('no entries give no ids', () {
++      expect(ChampionChain.cityRush.decide(const []).ids, isEmpty);
++    });
++  });
+ }
+diff --git a/packages/party_host/test/city/city_night_save_test.dart b/packages/party_host/test/city/city_night_save_test.dart
+index 63e082da..9e5f7eed 100644
+--- a/packages/party_host/test/city/city_night_save_test.dart
++++ b/packages/party_host/test/city/city_night_save_test.dart
+@@ -3,6 +3,7 @@ import 'package:party_host/src/city/city_night.dart';
+ import 'package:party_host/src/city/city_night_save.dart';
+ import 'package:party_host/src/city/rules.dart';
+ import 'package:party_host/src/city/stubs.dart';
++import 'package:party_host/src/night/champion.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
+ /// The prefs key the City Rush night is saved under.
+@@ -19,6 +20,10 @@ final class _FixedDecider implements ChampionDecider {
+ 
+   @override
+   Set<String> decideChampions(List<CityChampionEntry> entries) => {_champion};
++
++  @override
++  ChampionResult decide(List<CityChampionEntry> entries) =>
++      ChampionResult(ids: decideChampions(entries), decidedBy: ChampionStep.plazaDistance);
+ }
+ 
+ void main() {
+diff --git a/packages/party_host/test/city/city_night_test.dart b/packages/party_host/test/city/city_night_test.dart
+index 38f7d7db..c213cad2 100644
+--- a/packages/party_host/test/city/city_night_test.dart
++++ b/packages/party_host/test/city/city_night_test.dart
+@@ -5,6 +5,7 @@ import 'package:party_host/src/city/board.dart';
+ import 'package:party_host/src/city/city_night.dart';
+ import 'package:party_host/src/city/rules.dart';
+ import 'package:party_host/src/city/stubs.dart';
++import 'package:party_host/src/night/champion.dart';
+ 
+ /// The ids of [count] players, `p1` first: the slot order a night starts them in.
+ List<String> _players(int count) => [for (var slot = 1; slot <= count; slot++) 'p$slot'];
+@@ -19,11 +20,12 @@ void _playSoloGames(CityNight night, int games) {
+ /// Records the entries it is asked about and names the first entry the champion.
+ final class _RecordingDecider implements ChampionDecider {
+   List<CityChampionEntry> seen = const [];
+-
+   @override
+-  Set<String> decideChampions(List<CityChampionEntry> entries) {
++  Set<String> decideChampions(List<CityChampionEntry> entries) => decide(entries).ids;
++  @override
++  ChampionResult decide(List<CityChampionEntry> entries) {
+     seen = entries;
+-    return {entries.first.playerId};
++    return ChampionResult(ids: {entries.first.playerId}, decidedBy: ChampionStep.plazaDistance);
+   }
+ }
+ 
+diff --git a/packages/party_host/test/night_final_test.dart b/packages/party_host/test/night_final_test.dart
+index 1df4640a..8f4c4795 100644
+--- a/packages/party_host/test/night_final_test.dart
++++ b/packages/party_host/test/night_final_test.dart
+@@ -24,6 +24,9 @@ const _points = {'p1': 9, 'p2': 5, 'p3': 2};
+ /// The tiles short of the Plaza the closest player stands, and each step behind them.
+ const _tilesBehindPlaza = 1;
+ 
++/// The hosts the final scores are checked on: the TV, a tablet and a phone host.
++const _devices = {'TV 960x540': Size(960, 540), 'tablet 960x600': Size(960, 600), 'phone 640x360': Size(640, 360)};
++
+ final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
+ 
+ final class _FixedSettings extends NightSettingsNotifier {
+@@ -127,15 +130,66 @@ void main() {
+     });
+   });
+ 
++  group('finalChampionReason', () {
++    /// A finished City Rush night with the tokens put [behind] tiles short of the Plaza.
++    ProviderContainer cityNight(Map<String, int> behind, {bool equalBolts = false}) {
++      final container = _startedNight(_cityRush);
++      _play(container, _rounds);
++      final city = container.read(cityNightProvider)!;
++      if (equalBolts) {
++        for (final id in _ids) {
++          city.spend(id, city.bolts(id) - city.bolts('p3'));
++        }
++      }
++      _placeTokens(container, behind);
++      return container;
++    }
++
++    String? reasonOf(ProviderContainer container) =>
++        finalChampionReason(container.read(partyNightProvider)!, container.read(cityNightProvider));
++
++    test('a Quick night has no reason', () {
++      final container = _startedNight(const NightSettings());
++      _play(container, NightLength.three.rounds);
++      expect(reasonOf(container), isNull);
++    });
++
++    test('one winner by distance says "Closest to the Plaza"', () {
++      final container = cityNight({'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
++      expect(reasonOf(container), NightText.crownPlaza);
++      expect(NightText.crownPlaza, 'Closest to the Plaza');
++    });
++
++    test('a tie on distance broken by Bolts says "Closest to the Plaza, most Bolts"', () {
++      final container = cityNight({'p1': _tilesBehindPlaza, 'p2': _tilesBehindPlaza, 'p3': _tilesBehindPlaza});
++      expect(reasonOf(container), NightText.crownPlazaBolts);
++      expect(NightText.crownPlazaBolts, 'Closest to the Plaza, most Bolts');
++    });
++
++    test('level on distance and Bolts says "Closest to the Plaza, shared"', () {
++      final container = cityNight({
++        'p1': _tilesBehindPlaza,
++        'p2': _tilesBehindPlaza,
++        'p3': _tilesBehindPlaza,
++      }, equalBolts: true);
++      expect(reasonOf(container), NightText.crownPlazaShared);
++      expect(NightText.crownPlazaShared, 'Closest to the Plaza, shared');
++    });
++  });
++
+   for (final look in HostLook.values) {
+     group('the scoreboard of a City Rush night, $look', () {
+-      Future<ProviderContainer> pumpNight(WidgetTester tester) async {
+-        final fake = await pumpHostLook(tester, look, screen: const NightScoreboardScreen());
++      Future<ProviderContainer> pumpNight(
++        WidgetTester tester, {
++        Size size = const Size(960, 540),
++        Map<String, String> names = const {},
++      }) async {
++        final fake = await pumpHostLook(tester, look, screen: const NightScoreboardScreen(), size: size);
+         fake.removeController('p1');
+         fake.removeController('p2');
+         var state = fake.state;
+         for (var i = 0; i < _ids.length; i++) {
+-          state = withController(state, phoneInfo(_ids[i], i + 1));
++          state = withController(state, phoneInfo(_ids[i], i + 1, name: names[_ids[i]]));
+         }
+         fake.state = state;
+         fake.emit();
+@@ -188,6 +242,76 @@ void main() {
+         container.read(cityNightProvider.notifier).commitStop(_rounds);
+         await tester.pumpAndSettle();
+         expect(crowned(tester), {'p1', 'p2', 'p3'});
++        for (final id in _ids) {
++          expect(tester.widget<Text>(find.byKey(Key('nightCrownReason-$id'))).data, NightText.crownPlazaShared);
++        }
++      });
++
++      Finder reason(String id) => find.byKey(Key('nightCrownReason-$id'));
++
++      for (final MapEntry(key: device, value: size) in _devices.entries) {
++        testWidgets('on $device the Bolts winner shows the reason and no row changes height', (tester) async {
++          final container = await pumpNight(tester, size: size);
++          _placeTokens(container, {'p1': _tilesBehindPlaza, 'p2': _tilesBehindPlaza, 'p3': _tilesBehindPlaza});
++          container.read(cityNightProvider.notifier).commitStop(_rounds);
++          await tester.pumpAndSettle();
++          expect(tester.widget<Text>(reason('p1')).data, NightText.crownPlazaBolts);
++          expect(tester.getSize(find.byKey(const Key('nightRow-p1'))).height, scoreWinnerRowHeightPx);
++          expect(tester.getSize(find.byKey(const Key('nightRow-p2'))).height, scoreRowHeightPx);
++          expect(tester.getSize(find.byKey(const Key('nightRow-p3'))).height, scoreRowHeightPx);
++          expect(tester.takeException(), isNull, reason: 'no overflow at $device');
++        });
++      }
++
++      testWidgets('a distance win shows "Closest to the Plaza" under the winner alone, below its name', (tester) async {
++        final container = await pumpNight(tester);
++        _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
++        container.read(cityNightProvider.notifier).commitStop(_rounds);
++        await tester.pumpAndSettle();
++        expect(reason('p2'), findsOneWidget);
++        expect(tester.widget<Text>(reason('p2')).data, 'Closest to the Plaza');
++        expect(reason('p1'), findsNothing, reason: 'a row that is not crowned has no reason');
++        expect(reason('p3'), findsNothing);
++        expect(
++          tester.getTopLeft(reason('p2')).dy,
++          greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const Key('nightName-p2'))).dy),
++          reason: 'the reason sits under the name',
++        );
++        expect(tester.getSize(find.byKey(const Key('nightRow-p1'))).height, scoreRowHeightPx, reason: 'other rows');
++      });
++
++      testWidgets('with the last stop pending no row shows a reason', (tester) async {
++        await pumpNight(tester);
++        for (final id in _ids) {
++          expect(reason(id), findsNothing);
++        }
++      });
++
++      testWidgets('long name truncation at 640x360 on the phone host: one line, ellipsized, no overflow', (
++        tester,
++      ) async {
++        final container = await pumpNight(
++          tester,
++          size: _devices['phone 640x360']!,
++          names: const {'p2': 'Bartholomew the Magnificent of Nightshade'},
++        );
++        _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
++        container.read(cityNightProvider.notifier).commitStop(_rounds);
++        await tester.pumpAndSettle();
++        final name = tester.widget<Text>(find.byKey(const Key('nightName-p2')));
++        expect(name.maxLines, 1);
++        expect(name.overflow, TextOverflow.ellipsis);
++        final subtitle = tester.widget<Text>(reason('p2'));
++        expect(subtitle.maxLines, 1);
++        expect(subtitle.overflow, TextOverflow.ellipsis);
++        final row = tester.getRect(find.byKey(const Key('nightRow-p2')));
++        expect(row.height, scoreWinnerRowHeightPx);
++        expect(
++          tester.getRect(reason('p2')).bottom,
++          lessThanOrEqualTo(row.bottom),
++          reason: 'the reason stays in the row',
++        );
++        expect(tester.takeException(), isNull);
+       });
+     });
+   }
+diff --git a/packages/party_host/test/night_scoreboard_champions_test.dart b/packages/party_host/test/night_scoreboard_champions_test.dart
+index d5db2303..dbafdb01 100644
+--- a/packages/party_host/test/night_scoreboard_champions_test.dart
++++ b/packages/party_host/test/night_scoreboard_champions_test.dart
+@@ -109,6 +109,15 @@ void main() {
+     expect(_crownedIds(tester, _playerIds), champions, reason: 'both tied players wear the crown');
+   });
+ 
++  testWidgets('a Quick night shows no crown reason under any crowned name', (tester) async {
++    await _pumpFinalScores(tester, points: _tiedPoints, winners: {'p1', 'p2'});
++
++    expect(_crownedIds(tester, _playerIds), {'p1', 'p2'});
++    for (final id in _playerIds) {
++      expect(find.byKey(Key('nightCrownReason-$id')), findsNothing, reason: 'no reason for $id on a Quick night');
++    }
++  });
++
+   testWidgets(
+     'a leaver who finished top keeps the crown while championsAmong names them, as their row keeps its place',
+     (tester) async {

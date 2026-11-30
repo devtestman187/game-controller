@@ -131,3 +131,4 @@ RESULT: STOPPED: tools/review.sh found a FAIL after j2 j4 j5 (see .dart_tool/run
 2026-11-30 17:27:39 combined check: skips protocol metrics look tools (no job's change reaches them)
 2026-11-30 17:33:09 STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (394 lines) packages/party_host/lib/src/ui/score_row.dart:1 (400 lines) ; nothing of this wave is committed
 RESULT: STOPPED: a touched lib file is over 380 lines and must be split: packages/party_host/lib/src/city/city_night.dart:1 (394 lines) packages/party_host/lib/src/ui/score_row.dart:1 (400 lines) ; nothing of this wave is committed
+2026-11-30 17:35:02 j5 moved to wave 4 after j5a (size split); draft patch saved by hand: j5-draft.patch (not applied)
