@@ -28,6 +28,7 @@ State of each item (update state, commit and batch folder as work lands):
 | Item | State | Commit | Batch folder |
 |---|---|---|---|
 | S1 systest gap batch | done Nov 27: 12 tests in packages/party_host/test/systest/, verify PASS | 3cbc2002 (tests), 4950ad13 (docs) | docs/briefs/m17/systest |
+| cityS1 City Rush system play tests | done Nov 30: 7 scenarios over a real WebSocket, see docs/briefs/m17/cityS1/REPORT.md; party feel checklist in 2b (hand, owner) | see REPORT.md | docs/briefs/m17/cityS1 |
 | S2 layout matrix tests | not started | - | - |
 | S3 device checklist file | done | f4077333 | - (docs/test/device-checklist.md) |
 | Emulator probe (roadmap 2) | done: WHPX works; AVDs m7_android12 and m8_pixel_tablet boot headless in ~32-37 s; 10.0.2.2 reachable. Gotcha: run `adb shell wm size reset` and `adb shell wm density reset` first (a leftover 75% override was found) | 865b74c2 | - (docs/test/emulator-probe-2026-11-27.md) |
@@ -98,6 +99,21 @@ Facts the plan relies on (checked in code):
 | Kids preset / settings reset | Partly | Logic and widget tests; persisted settings on a real device are manual |
 | Old app vs new app pairing | Manual-only | Protocol version equal, so only a real m16.3 phone with an m17 TV (and the reverse) shows it. Blocked today: no m16.3 APK is kept (section 7 item 10) |
 | Overlapping or clipped text on other screen sizes | Partly | A few fit tests; no matrix (S2, L1) |
+
+## 2b. Party feel (hand checklist, City Rush)
+
+The system tests (docs/briefs/m17/cityS1) prove the rules and the wire. They cannot say whether the night feels like a party. Play one real night (TV, 2-4 phones) and tick each line. A "no" is a walkthrough flag: reported, not auto-fixed (owner 4A).
+
+- [ ] Start to first game: from the start card to the first game takes under 20 s with no dead screen.
+- [ ] Every phone always shows something to do or a clear "wait" line; nobody stares at a blank phone for more than 5 s.
+- [ ] A vote or a stop pick is acknowledged on the phone at once (tap feedback) and on the TV when the round ends.
+- [ ] The stop reveal is readable from the sofa: who built, who saved, whose token moved; no one has to ask.
+- [ ] The gate winner knows what the gate does and the rival knows why they got the offer.
+- [ ] A phone that locks its screen or drops and returns rejoins without the host touching anything, and its player is not lost.
+- [ ] The crown and the last standings make the winner obvious; the losers still get a laugh, not a shrug.
+- [ ] "Play again" starts a fresh night with no leftover Bolts, tokens or crown.
+- [ ] Nothing in the night makes one player wait while others do all the work for longer than one game.
+- [ ] The whole night length feels right for the chosen length (3 or 5 games); note how long it took.
 
 ## 3. Short-term improvements
 

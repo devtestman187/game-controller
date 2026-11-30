@@ -136,3 +136,4 @@ METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=20 in=20 out=218
 METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=21 in=22 out=17965 cache=393226 min=1.4 wall=- result=0
 2026-11-30 10:50:56 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/cityS1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 8 jobs, 30 min
+full check: All checks passed (898s, 0 cached), tools/check.sh --no-cache on tip e8d4d644 (driver 2, Nov 30 11:17)
