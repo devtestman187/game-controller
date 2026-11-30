@@ -60,6 +60,16 @@ abstract final class ShopText {
   static const nothing = 'Nothing';
   static const byDefault = ' (by default)';
 
+  /// The build stop's title: "Build stop · game 2 of 5".
+  static String stopTitle(int game, int games) => 'Build stop · game $game of $games';
+
+  /// The HUD legend's two rows: a tile the stop's players built, and one not built yet.
+  static const legendBuilt = 'Built road';
+  static const legendUnbuilt = 'Not built yet';
+
+  /// The locked-in count: "5 of 8 locked in".
+  static String lockedCount(int locked, int seats) => '$locked of $seats locked in';
+
   /// The countdown: "12 s left".
   static String secondsLeft(int seconds) => '$seconds s left';
 
