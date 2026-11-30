@@ -110,3 +110,5 @@ RESULT: STOPPED: checks failed twice on the combined tree after j2 j4 j5
 2026-11-30 17:23:31 combined check: skips protocol metrics look tools (no job's change reaches them)
 2026-11-30 17:24:13 STOPPED: tools/review.sh found a FAIL after j2 j4 j5 (see .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a/run-review.log); nothing of this wave is committed
 RESULT: STOPPED: tools/review.sh found a FAIL after j2 j4 j5 (see .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a/run-review.log); nothing of this wave is committed
+2026-11-30 17:25:22 HAND-FIX j5: size gates, score_row.dart 401->400 (comment line), city_night_test.dart 503->500 (compact decider), 8 lines changed
+2026-11-30 17:25:22 HAND-FIX-EVENT j5: 8 lines changed, class gate (size limit)
