@@ -294,12 +294,19 @@ void main() {
     expect(_clashes(_tabletSize, _tabletPixelRatio, phone: false), _tabletClashes);
   });
 
-  test('the phone frame: the Plaza name pill is centered at x 672 units, right of the legend card (x 518)', () {
+  test('the phone frame: the Plaza name pill is centered at x 672 units, its left edge clears x 526 units', () {
+    // Half the pill's width with Fredoka, in stage units. The test font (Ahem) draws a box per letter, far wider
+    // than Fredoka, so the width is taken from Fredoka here, not measured, and the pill's real width is not checked.
+    const fredokaHalfWidthUnits = 144.0;
+    // The least x the pill's left edge may take, in stage units (m.md step 1).
+    const clearanceUnits = 526.0;
     final stage = CityStage.fit(_phoneSize);
     final pill = cityPlazaPillRect(stage, phone: true, pixelRatio: _phonePixelRatio);
-    // The test font (Ahem) draws a box per letter, far wider than Fredoka, so the center is pinned, not the left edge;
-    // the real-font clearance is read off the hud4c renders.
     expect(pill.center.dx, closeTo(_atOn(stage, 672, 0).dx, 0.5));
+    expect(
+      pill.center.dx - fredokaHalfWidthUnits * stage.unit,
+      greaterThanOrEqualTo(_atOn(stage, clearanceUnits, 0).dx),
+    );
   });
 
   test('cityPlazaPillRect is the rectangle cityNamePillRects lists first, on every frame', () {

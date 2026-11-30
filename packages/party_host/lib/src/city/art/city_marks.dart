@@ -54,8 +54,10 @@ const _stickerDropUnits = 4.0;
 const _plazaCenter = Offset(960, 426);
 
 /// The Plaza name's center on the phone host's stage. Every road's tokens cross the middle of the board, so no spot
-/// near the fountain is out of reach of a token's head and ring: the pill sits right of the legend card (which ends
-/// at x 518) and left of the board's bottom corner, its bottom just above the Bolts strip (y 930).
+/// near the fountain is out of reach of a token's head and ring. Measured: with Fredoka the pill is about 288 units
+/// wide, so its left edge is about 528, just right of the legend card (which ends at x 518); in the Ahem test font
+/// it is 482 units wide. Clearance on the real font is read off the hud4c renders. The pill's bottom sits just
+/// above the Bolts strip (y 930).
 const _plazaPhoneCenter = Offset(672, 890);
 
 /// The district names and their centers on the stage, one per corner. Cog Hill's center sits right of its lamp

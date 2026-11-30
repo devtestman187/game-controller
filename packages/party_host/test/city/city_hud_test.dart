@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/city_hud.dart';
+import 'package:party_host/src/ui/city_hud_info.dart';
 import 'package:party_host/src/ui/host_frame.dart';
 
 import '../support/all_looks.dart';
@@ -75,13 +76,15 @@ Future<void> _pump(
     child: SizedBox.fromSize(
       size: f.frame,
       child: CityHud(
-        secondsLeft: _secondsLeft,
-        totalSeconds: _totalSeconds,
-        game: _game,
-        games: _games,
-        locked: _locked,
-        seats: _eightSeats,
-        isReveal: isReveal,
+        info: CityHudInfo(
+          secondsLeft: _secondsLeft,
+          totalSeconds: _totalSeconds,
+          game: _game,
+          games: _games,
+          locked: _locked,
+          seats: _eightSeats,
+          isReveal: isReveal,
+        ),
       ),
     ),
   );

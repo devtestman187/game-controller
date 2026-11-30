@@ -7,6 +7,7 @@ import '../city/art/city_grid.dart';
 import '../city/art/city_map_view.dart';
 import '../text/shop_text.dart';
 import 'city_hud_dial.dart';
+import 'city_hud_info.dart';
 import 'host_frame.dart';
 
 /// The HUD's rooms on the screen, from [cityHudRects]: the title pill, the timer dial's square, the legend
@@ -109,39 +110,11 @@ CityHudRects cityHudRects({required CityStage stage, required bool phone, requir
 /// card and the locked-in pill, each in its own room of the 1920x1080 stage so none meets a board tile. It
 /// fills its parent, which must give it a bounded size, and takes no touches.
 class CityHud extends StatelessWidget {
-  /// Creates the HUD. The dial's ring shows [secondsLeft] of [totalSeconds]; [game] of [games] is the title;
-  /// [locked] of [seats] is the locked-in pill; [isReveal] shows "0" and "Time is up" and hides the pill.
-  const CityHud({
-    super.key,
-    required this.secondsLeft,
-    required this.totalSeconds,
-    required this.game,
-    required this.games,
-    required this.locked,
-    required this.seats,
-    required this.isReveal,
-  });
+  /// Creates the HUD from [info].
+  const CityHud({super.key, required this.info});
 
-  /// The seconds left of the pick.
-  final int secondsLeft;
-
-  /// The seconds the pick lasts in all, the ring's full circle.
-  final int totalSeconds;
-
-  /// The stop's game number in the night, from 1.
-  final int game;
-
-  /// The games in the night.
-  final int games;
-
-  /// The seats that have locked in.
-  final int locked;
-
-  /// The seats in the party.
-  final int seats;
-
-  /// Whether the pick is over and the stop's results show.
-  final bool isReveal;
+  /// What the HUD shows: the clock, the title, the locked-in count and whether the pick is over.
+  final CityHudInfo info;
 
   @override
   Widget build(BuildContext context) {
@@ -153,14 +126,25 @@ class CityHud extends StatelessWidget {
         builder: (context, constraints) {
           final stage = CityStage.fit(constraints.biggest);
           final phone = cityTileDesignUnits * stage.unit * pixelRatio < cityPhoneTileMaxPx;
-          return _pieces(stage, phone, pixelRatio);
+          return _HudPieces(stage: stage, phone: phone, pixelRatio: pixelRatio, info: info);
         },
       ),
     );
   }
+}
 
-  /// The four pieces on [stage], placed by [cityHudRects].
-  Widget _pieces(CityStage stage, bool phone, double pixelRatio) {
+/// The four pieces of the HUD on [stage], each placed by [cityHudRects]: the title, the dial, the locked-in pill
+/// or the "Time is up" caption, and the legend card.
+class _HudPieces extends StatelessWidget {
+  const _HudPieces({required this.stage, required this.phone, required this.pixelRatio, required this.info});
+
+  final CityStage stage;
+  final bool phone;
+  final double pixelRatio;
+  final CityHudInfo info;
+
+  @override
+  Widget build(BuildContext context) {
     final rects = cityHudRects(stage: stage, phone: phone, pixelRatio: pixelRatio);
     double units(double base, double minPx) => _fontUnits(stage, base, minPx, pixelRatio) * stage.unit;
     final digitsPx = units(phone ? _digitsUnitsPhone : _digitsUnits, _minDigitsPx);
@@ -171,21 +155,21 @@ class CityHud extends StatelessWidget {
           child: _Pill(
             textKey: const Key('cityHudTitle'),
             stage: stage,
-            text: ShopText.stopTitle(game, games),
+            text: ShopText.stopTitle(info.game, info.games),
             fontPx: units(_titleUnits, _minTextPx),
           ),
         ),
         Positioned.fromRect(
           rect: rects.dial,
           child: CityHudDial(
-            fraction: isReveal || totalSeconds <= 0 ? 0 : secondsLeft / totalSeconds,
-            digits: isReveal ? '0' : '$secondsLeft',
+            fraction: info.isReveal || info.totalSeconds <= 0 ? 0 : info.secondsLeft / info.totalSeconds,
+            digits: info.isReveal ? '0' : '${info.secondsLeft}',
             digitsPx: digitsPx,
             unit: stage.unit,
             digitsKey: const Key('stopTimer'),
           ),
         ),
-        if (isReveal)
+        if (info.isReveal)
           Positioned.fromRect(
             rect: rects.timeUp,
             child: _Pill(
@@ -201,7 +185,7 @@ class CityHud extends StatelessWidget {
             child: _Pill(
               textKey: const Key('cityHudLocked'),
               stage: stage,
-              text: ShopText.lockedCount(locked, seats),
+              text: ShopText.lockedCount(info.locked, info.seats),
               fontPx: units(phone ? _lockedUnitsPhone : _lockedUnits, _minTextPx),
             ),
           ),
