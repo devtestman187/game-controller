@@ -79,3 +79,14 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-30 03:50:17 committed testevent: 94164daf Add a manual-run test event to each Sentry project
 2026-11-30 03:50:19 committed docs: 53fc6582 docs(release): describe the Sentry debug symbols setup
 2026-11-30 03:50:19 phase: review (apply took 4s)
+2026-11-30 03:50:20 reviewed wave2: 8 finding(s)
+2026-11-30 03:50:21 reviewed wave3: 3 finding(s)
+2026-11-30 03:50:41 phase: worker (review took 22s)
+2026-11-30 03:50:42 start test
+2026-11-30 03:52:27 test finished: result 0 (16 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 28/463294/33508/16292
+2026-11-30 03:52:28 phase: tests-first (worker took 107s)
+2026-11-30 03:52:28 phase: check (tests-first took 0s)
+2026-11-30 03:52:30 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-11-30 04:00:07 phase: apply (check took 459s)
+2026-11-30 04:00:08 committed test: acf910d2 test: pin the Sentry symbol guards in symbols-guard-test.sh
+2026-11-30 04:00:09 phase: review (apply took 2s)
