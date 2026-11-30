@@ -21,6 +21,10 @@ import 'local_shop_panel.dart';
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
 const _countdownTick = Duration(seconds: 1);
 
+/// The left column's width, in frame px, under which the banner's why line is cut to one row so the banner stays
+/// short beside the countdown and the map.
+const _wideLeftColumnPx = 900.0;
+
 /// The stop on the TV (M17 stop3a): [CityStopView] fed from [cityStopProvider], the night's city and the roster.
 /// Shows nothing while no stop or no night runs.
 class CityStopPanel extends ConsumerStatefulWidget {
@@ -63,21 +67,15 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final players = {for (final p in ref.watch(gamePlayersProvider)) p.id: p};
     final locked = stop.controller.lockedIds;
     String nameOf(String id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: CityStopView(
-            snapshot: citySnapshot(night),
-            secondsLeft: stop.controller.secondsLeft,
-            seats: [
-              for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
-            ],
-            reveal: stop.reveal,
-            localPanel: _localPanel(stop.controller, players),
-          ),
-        ),
-        ?_banner(stop.controller, players, nameOf),
+    return CityStopView(
+      snapshot: citySnapshot(night),
+      secondsLeft: stop.controller.secondsLeft,
+      seats: [
+        for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
       ],
+      reveal: stop.reveal,
+      localPanel: _localPanel(stop.controller, players),
+      banner: _banner(stop.controller, players, nameOf),
     );
   }
 
@@ -85,24 +83,23 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
     final picker = controller.gatePicker;
     final target = controller.gateTarget;
-    final Widget banner;
+    final Widget Function(int? maxWhyLines) banner;
     if (picker != null) {
-      banner = GateBanner(
+      banner = (maxWhyLines) => GateBanner(
         key: const Key('gateBanner'),
         headline: ShopText.gatePickBanner(nameOf(picker)),
         why: ShopText.gateWhy(nameOf(picker), controller.roundNumber),
         dotColor: _pickerColor(players[picker], ToyLookScope.of(context).colors),
+        maxWhyLines: maxWhyLines,
       );
     } else if (target != null) {
-      banner = GateBanner(key: const Key('gateBanner'), headline: ShopText.gatePlaced(nameOf(target)));
+      banner = (_) => GateBanner(key: const Key('gateBanner'), headline: ShopText.gatePlaced(nameOf(target)));
     } else {
       return null;
     }
-    return Positioned(
-      top: ToySizes.space8,
-      left: ToySizes.space8,
-      right: ToySizes.space8,
-      child: Align(alignment: Alignment.topCenter, child: banner),
+    // The left column's width is what the banner gets, so the why line is cut to one row where that is narrow.
+    return LayoutBuilder(
+      builder: (context, constraints) => banner(constraints.maxWidth < _wideLeftColumnPx ? 1 : null),
     );
   }
 

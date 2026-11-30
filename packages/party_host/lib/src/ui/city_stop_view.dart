@@ -59,6 +59,7 @@ class CityStopView extends StatelessWidget {
     required this.seats,
     this.reveal,
     this.localPanel,
+    this.banner,
   });
 
   /// The city to draw.
@@ -76,6 +77,10 @@ class CityStopView extends StatelessWidget {
   /// The host phone's own shop, drawn 300 frame px wide in the right column (key `stopLocalPanel`), or null when no
   /// player sits on the host phone. The map, the timer and the seats then stand in the left column.
   final Widget? localPanel;
+
+  /// A banner stood in the left column above the map, in the layout rather than over it, so its right edge never
+  /// passes the left column and it hides no map tile; null for none.
+  final Widget? banner;
 
   @override
   Widget build(BuildContext context) {
@@ -97,40 +102,58 @@ class CityStopView extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(right: thumbyPad),
       child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < _narrowBodyPx;
-          if (slot == null) {
-            return isNarrow
-                ? _mapOver(map, column)
-                : Row(
-                    children: [
-                      Expanded(child: map),
-                      const SizedBox(width: ToySizes.space16),
-                      SizedBox(width: _seatColumnPx, child: column),
-                    ],
-                  );
-          }
-          if (isNarrow) {
-            final seatsAndShop = Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: column),
-                const SizedBox(width: ToySizes.space8),
-                slot,
-              ],
-            );
-            return _mapOver(map, seatsAndShop);
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _mapOver(map, column)),
-              const SizedBox(width: ToySizes.space16),
-              slot,
-            ],
-          );
-        },
+        builder: (context, constraints) => _layout(constraints.maxWidth < _narrowBodyPx, map, column, slot),
       ),
+    );
+  }
+
+  /// The map and seats side by side, or stacked when [isNarrow]; the shop [slot] goes on the right when there is one.
+  Widget _layout(bool isNarrow, Widget map, Widget column, Widget? slot) {
+    if (slot == null) {
+      if (isNarrow) return _leftOf(_mapOver(map, column));
+      return Row(
+        children: [
+          Expanded(child: _leftOf(map)),
+          const SizedBox(width: ToySizes.space16),
+          SizedBox(width: _seatColumnPx, child: column),
+        ],
+      );
+    }
+    if (isNarrow) {
+      final seatsAndShop = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: column),
+          const SizedBox(width: ToySizes.space8),
+          slot,
+        ],
+      );
+      return _leftOf(_mapOver(map, seatsAndShop));
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _leftOf(_mapOver(map, column))),
+        const SizedBox(width: ToySizes.space16),
+        slot,
+      ],
+    );
+  }
+
+  /// [child] with the banner, if any, stood above it in the left column.
+  Widget _leftOf(Widget child) {
+    final head = banner;
+    // The banner stands above whatever the left column holds; the map gives up the height it takes.
+    if (head == null) return child;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: ToySizes.space8),
+          child: head,
+        ),
+        Expanded(child: child),
+      ],
     );
   }
 
@@ -160,14 +183,8 @@ class _SeatColumn extends StatelessWidget {
     TextStyle style(TextStyle base) =>
         base.copyWith(color: colors.onBackground, fontSize: math.max(base.fontSize ?? 0, _minTextDp / scale));
     final reveals = reveal;
-    final crewIds = {
-      for (final r in reveals ?? const <StopReveal>[])
-        if (r.roadCrew) r.playerId,
-    };
-    final crewNames = [
-      for (final seat in seats)
-        if (crewIds.contains(seat.id)) seat.name,
-    ];
+    final bodyStyle = style(ToyType.frame.body);
+    final crewNames = _crewNames(reveals);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -178,36 +195,110 @@ class _SeatColumn extends StatelessWidget {
         ),
         const SizedBox(height: ToySizes.space8),
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (crewNames.isNotEmpty) ...[
-                  Column(
-                    key: const Key('stopRoadCrewBanner'),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final name in crewNames)
-                        Text(ShopText.roadCrewBanner(name), style: style(ToyType.frame.body)),
-                    ],
-                  ),
-                  const SizedBox(height: ToySizes.space8),
-                ],
-                for (final seat in seats)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: ToySizes.space8),
-                    child: Text(
-                      ShopText.row(seat.name, _status(seat, reveals)),
-                      key: Key('stopSeat-${seat.id}'),
-                      style: style(ToyType.frame.body),
-                    ),
-                  ),
-              ],
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => _seatList(context, constraints, bodyStyle, crewNames),
           ),
         ),
       ],
     );
+  }
+
+  /// The names of the seats whose player went road crew in the reveal.
+  List<String> _crewNames(List<StopReveal>? reveals) {
+    final crewIds = {
+      for (final r in reveals ?? const <StopReveal>[])
+        if (r.roadCrew) r.playerId,
+    };
+    return [
+      for (final seat in seats)
+        if (crewIds.contains(seat.id)) seat.name,
+    ];
+  }
+
+  /// The road crew banner over the scrolling rows, which sit in one column or, when one would not fit, two.
+  Widget _seatList(BuildContext context, BoxConstraints constraints, TextStyle bodyStyle, List<String> crewNames) {
+    final reveals = reveal;
+    final crew = [for (final name in crewNames) ShopText.roadCrewBanner(name)];
+    final rows = [for (final seat in seats) ShopText.row(seat.name, _status(seat, reveals))];
+    final crewHeightPx = crew.isEmpty
+        ? 0.0
+        : _heightPx(context, crew, bodyStyle, constraints.maxWidth, gapPx: 0) + ToySizes.space8;
+    final half = (rows.length + 1) ~/ 2;
+    // Two columns of rows only when one column would not fit and two are shorter, since half-width rows
+    // may wrap; the list still scrolls past that.
+    final oneColumnPx = _heightPx(context, rows, bodyStyle, constraints.maxWidth);
+    final halfWidthPx = (constraints.maxWidth - ToySizes.space8) / 2;
+    final twoColumnsPx = math.max(
+      _heightPx(context, rows.sublist(0, half), bodyStyle, halfWidthPx),
+      _heightPx(context, rows.sublist(half), bodyStyle, halfWidthPx),
+    );
+    final isTwoColumns = oneColumnPx + crewHeightPx > constraints.maxHeight && twoColumnsPx < oneColumnPx;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (crew.isNotEmpty) ...[_crewBanner(crew, bodyStyle), const SizedBox(height: ToySizes.space8)],
+          if (isTwoColumns)
+            _twoColumns(rows, half, bodyStyle)
+          else
+            for (var i = 0; i < rows.length; i++) _seatRow(i, rows[i], bodyStyle),
+        ],
+      ),
+    );
+  }
+
+  /// The road crew lines, in one block keyed `stopRoadCrewBanner`.
+  Widget _crewBanner(List<String> crew, TextStyle bodyStyle) => Column(
+    key: const Key('stopRoadCrewBanner'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final line in crew) Text(line, style: bodyStyle)],
+  );
+
+  /// The rows split into two columns at [half]: the first [half] rows left, the rest right.
+  Widget _twoColumns(List<String> rows, int half, TextStyle bodyStyle) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (var i = 0; i < half; i++) _seatRow(i, rows[i], bodyStyle)],
+        ),
+      ),
+      const SizedBox(width: ToySizes.space8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (var i = half; i < rows.length; i++) _seatRow(i, rows[i], bodyStyle)],
+        ),
+      ),
+    ],
+  );
+
+  /// The row of seat [i], showing [row], keyed `stopSeat-<id>`.
+  Widget _seatRow(int i, String row, TextStyle bodyStyle) => Padding(
+    padding: const EdgeInsets.only(bottom: ToySizes.space8),
+    child: Text(row, key: Key('stopSeat-${seats[i].id}'), style: bodyStyle),
+  );
+
+  /// The height, in frame px, of [lines] stacked at [widthPx] wide in [style], [gapPx] between them.
+  double _heightPx(
+    BuildContext context,
+    List<String> lines,
+    TextStyle style,
+    double widthPx, {
+    double gapPx = ToySizes.space8,
+  }) {
+    var total = 0.0;
+    for (final line in lines) {
+      final painter = TextPainter(
+        text: TextSpan(text: line, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: widthPx);
+      total += painter.height + gapPx;
+      painter.dispose();
+    }
+    return total;
   }
 
   /// What a row says after the name: the player's choice once revealed, else whether they locked in.

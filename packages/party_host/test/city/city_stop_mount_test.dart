@@ -31,9 +31,9 @@ const _seats = ['p1', 'p2'];
 /// The rounds a night lasts in the tests.
 const _nightRounds = 5;
 
-/// The reveal hold on the night's schedule, in ms, for one tile by p1 that passes p2 (tied at 0): 400 + 600 + 900 +
-/// 2000 (start, one step, the overtake's extra, settle).
-const _revealHoldMs = 3900;
+/// The reveal hold on the night's schedule, in ms, for one tile by p1 (a tie at 0 passes nobody): 400 + 600 + 2000
+/// (start, one step, settle), which is the 3 s floor.
+const _revealHoldMs = 3000;
 
 final class _Clock {
   int ms = _startMs;

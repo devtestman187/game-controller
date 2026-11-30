@@ -14,7 +14,13 @@ double _fontSizePx(TextStyle style) {
 /// someone is picking, the picker's color dot. It holds no state; the caller says what to show.
 class GateBanner extends StatelessWidget {
   /// Creates the banner. [dotColor] is the picker's player color, or null once the gate is placed.
-  const GateBanner({super.key, required this.headline, this.why, this.dotColor});
+  const GateBanner({super.key, required this.headline, this.why, this.dotColor, this.maxWhyLines});
+
+  /// The most rows the headline wraps to; the banner stays two rows of headline at most.
+  static const maxHeadlineLines = 2;
+
+  /// The most rows the [why] line shows before it ends in an ellipsis, or null for no limit.
+  final int? maxWhyLines;
 
   /// The line shown large: who picks, or where the gate went.
   final String headline;
@@ -60,9 +66,14 @@ class GateBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(headline, style: headlineStyle),
+                    Text(headline, style: headlineStyle, maxLines: maxHeadlineLines, overflow: TextOverflow.ellipsis),
                     if (reason != null)
-                      Text(reason, style: localShopStyle(context, ToyType.frame.body, colors.inkSoft)),
+                      Text(
+                        reason,
+                        style: localShopStyle(context, ToyType.frame.body, colors.inkSoft),
+                        maxLines: maxWhyLines,
+                        overflow: maxWhyLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
+                      ),
                   ],
                 ),
               ),

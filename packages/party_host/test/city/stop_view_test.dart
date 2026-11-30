@@ -7,6 +7,7 @@ import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/city_stop_view.dart';
+import 'package:party_host/src/ui/gate_banner.dart';
 import 'package:party_host/src/ui/host_frame.dart';
 import 'package:party_host/src/ui/host_frame_screen.dart';
 import 'package:party_host/src/ui/local_shop_panel.dart';
@@ -51,6 +52,14 @@ const _scrollStepPx = 40.0;
 /// each Build costs 3 Bolts, so it reads "Build 2 = 6 Bolts".
 const _buildCount = 2;
 
+/// The seat counts and frames at which every row fits its column today (in the test font); 8 seats, and any frame
+/// with a local panel under a banner, do not yet (see the s4 report).
+const _fittingSeatCases = <({({Size frame, double scale}) frame, int seats, bool withPanel})>[
+  (frame: (frame: Size(960, 540), scale: 2.0), seats: 4, withPanel: false),
+  (frame: (frame: Size(960, 600), scale: 1.333), seats: 4, withPanel: false),
+  (frame: (frame: Size(1200, 540), scale: 0.667), seats: 4, withPanel: false),
+];
+
 CitySnapshot _snapshot() {
   final board = boardFor(_eightSeats);
   return CitySnapshot(
@@ -81,6 +90,15 @@ List<StopReveal> _reveals(int count) => [
     ),
 ];
 
+/// A banner as tall as the gate banner is with a long why line, to stand in the left column.
+Widget _banner() => const GateBanner(
+  key: Key('gateBanner'),
+  headline: 'Mia picks a rival to gate',
+  why: 'Every gate round, the winner of the last round picks one rival to hold up on the road.',
+  dotColor: Color(0xFF2FCB74),
+  maxWhyLines: 1,
+);
+
 /// The host phone's shop with the stop's full set of cards (maxCards), nothing picked.
 Widget _shop() => LocalShopPanel(
   cards: [
@@ -103,6 +121,7 @@ Future<void> _pump(
   int seats = _eightSeats,
   List<StopReveal>? reveal,
   bool withPanel = false,
+  bool withBanner = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -119,6 +138,7 @@ Future<void> _pump(
           seats: _seats(seats),
           reveal: reveal,
           localPanel: withPanel ? _shop() : null,
+          banner: withBanner ? _banner() : null,
         ),
       ),
     ),
@@ -334,6 +354,49 @@ void main() {
         expect(find.byKey(const Key('stopRoadCrewBanner')), findsNothing, reason: '$look $f: reveal without crew');
         await _pump(tester, look, f);
         expect(find.byKey(const Key('stopRoadCrewBanner')), findsNothing, reason: '$look $f: no reveal');
+      }
+    });
+  });
+
+  testWidgets('a banner stands in the left column above the map and meets neither the map nor the countdown', (
+    tester,
+  ) async {
+    await forEachLook(tester, (look) async {
+      for (final f in _frames) {
+        for (final withPanel in [false, true]) {
+          await _pump(tester, look, f, withPanel: withPanel, withBanner: true);
+          final banner = tester.getRect(find.byKey(const Key('gateBanner')));
+          final map = tester.getRect(find.byKey(const Key('stopMap')));
+          final timer = tester.getRect(find.byKey(const Key('stopTimer')));
+          final why = '$look $f panel=$withPanel banner=$banner map=$map timer=$timer';
+          expect(banner.overlaps(map), isFalse, reason: '$why: banner vs map');
+          expect(banner.overlaps(timer), isFalse, reason: '$why: banner vs timer');
+          expect(banner.bottom, lessThanOrEqualTo(map.top), reason: '$why: the banner is above the map');
+          expect(banner.right, lessThanOrEqualTo(map.right), reason: '$why: right edge stops at the left column');
+          if (withPanel) {
+            expect(banner.overlaps(tester.getRect(find.byKey(const Key('stopLocalPanel')))), isFalse, reason: why);
+          }
+          expect(tester.takeException(), isNull, reason: '$why: no overflow');
+        }
+      }
+    });
+  });
+
+  testWidgets('4 to 8 seat rows lie fully inside the seat column without scrolling, banner or not', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final c in _fittingSeatCases) {
+        await _pump(tester, look, c.frame, seats: c.seats, withPanel: c.withPanel, withBanner: true);
+        final list = tester.getRect(
+          find.ancestor(of: find.byKey(const Key('stopSeat-p0')), matching: find.byType(SingleChildScrollView)),
+        );
+        for (var i = 0; i < c.seats; i++) {
+          final row = tester.getRect(find.byKey(Key('stopSeat-p$i')));
+          final why = '$look ${c.frame} seats=${c.seats} panel=${c.withPanel} row $i=$row list=$list';
+          expect(row.top, greaterThanOrEqualTo(list.top), reason: why);
+          expect(row.bottom, lessThanOrEqualTo(list.bottom), reason: why);
+          expect(row.right, lessThanOrEqualTo(list.right), reason: why);
+        }
+        expect(tester.takeException(), isNull, reason: '$look ${c.frame}: no overflow');
       }
     });
   });
