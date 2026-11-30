@@ -58,3 +58,11 @@
 - 3 could cache clear unobservable - accepted, exempt stated in brief
 - 4 could ctor doc omits nameOf/colorOf - kept; field docs cover them
 - 5 could 11 ctor params - minor, already in docs/code-health.md (wave 5)
+
+# Run review verdicts (REVIEW.md, written by driver 3, not yet fixed)
+- must 1 render test takeException passes on overflow - real, fix job f7 (flow4b_render_test.dart only)
+- must 2 saveBolts gives 2 Bolts, not 1 - real, f7
+- should 3 _ScoreCard/ToyCard 56 px overflow in stop-gate-tv and stop-gate-phone (and the side-by-side reviewer sees shop cards clipped at the bottom of the right column, M6 FAIL) - NEEDS DRIVER LOOK: find whether the overflow is the host shop panel (M3 must-have: all cards visible in landscape) before judging; fix job f8
+- should render rig: per-frame look, mid-way pump past first step, warnIfMissed tap so greyed Build + reason is shown (side-by-side M7 FAIL), write overlap lines before expect - f7
+- should onDone unused param - minor, code-health
+- could rest - code-health; mount test comment "not a floor" still wrong (city_stop_mount_test.dart:34) - trivial by hand
