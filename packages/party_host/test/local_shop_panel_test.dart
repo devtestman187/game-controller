@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/host_frame.dart';
@@ -70,6 +71,7 @@ Future<_Calls> _pump(
   int? bolts,
   int? tilesLeft,
   Widget? road,
+  String title = ShopText.yourShop,
   double panelHeightPx = _panelHeightPx,
   double panelWidthPx = _panelWidthPx,
 }) async {
@@ -85,6 +87,7 @@ Future<_Calls> _pump(
         width: panelWidthPx,
         height: panelHeightPx,
         child: LocalShopPanel(
+          title: title,
           bolts: bolts,
           tilesLeft: tilesLeft,
           road: road,
@@ -108,6 +111,41 @@ Future<_Calls> _pump(
 bool _announcedSelected(WidgetTester tester, String id) => tester
     .widgetList<Semantics>(find.descendant(of: find.byKey(Key('localShopCard-$id')), matching: find.byType(Semantics)))
     .any((semantics) => semantics.properties.selected == true);
+
+/// The most a text box may miss the size its own words need and still count as whole: float rounding only.
+const _wholeTextTolerancePx = 0.5;
+
+/// Fails when the [Text] that [finder] finds paints less than all its words: either its box is narrower than the
+/// words are on one line and the last character has no box (an ellipsis took it), or the box is shorter than those
+/// words need at its width (a line was dropped). Wrapping onto a second line passes; reading `Text.data` cannot
+/// see either cut.
+void _expectWholeText(WidgetTester tester, Finder finder, String where) {
+  final paragraph = tester.renderObject<RenderParagraph>(finder);
+  final words = paragraph.text.toPlainText();
+  final oneLinePx = paragraph.getMaxIntrinsicWidth(double.infinity);
+  if (words.isEmpty || paragraph.size.width >= oneLinePx - _wholeTextTolerancePx) return;
+  final whole = TextPainter(
+    text: paragraph.text,
+    textDirection: paragraph.textDirection,
+    textScaler: paragraph.textScaler,
+    textAlign: paragraph.textAlign,
+  )..layout(maxWidth: paragraph.size.width);
+  final neededHeightPx = whole.height;
+  whole.dispose();
+  final lastBox = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: words.length - 1, extentOffset: words.length),
+  );
+  expect(
+    lastBox,
+    isNotEmpty,
+    reason: '$where: "$words" ends in an ellipsis: ${paragraph.size.width} px of the $oneLinePx px it needs',
+  );
+  expect(
+    paragraph.size.height,
+    greaterThanOrEqualTo(neededHeightPx - _wholeTextTolerancePx),
+    reason: '$where: "$words" is cut: ${paragraph.size.height} px tall of the $neededHeightPx px it needs',
+  );
+}
 
 Future<void> _each(WidgetTester tester, Future<void> Function(HostLook look, ({Size frame, double scale}) f) body) =>
     forEachLook(tester, (look) async {
@@ -310,7 +348,7 @@ void main() {
     });
   });
 
-  testWidgets('on a landscape phone all three cards end above the lock button with no scrolling, in every look', (
+  testWidgets('on a landscape phone all three cards end above the lock button with no scrolling and no cut text', (
     tester,
   ) async {
     // The real fonts: the test font wraps every letter, which no device does.
@@ -320,46 +358,62 @@ void main() {
       ChoiceCard(id: 'save', title: 'Save', detail: 'Keep Bolts'),
       ChoiceCard(id: 'road', title: 'Roadworks', enabled: false),
     ];
+    final balance = find.byKey(const Key('localShopBalance'));
+
+    // The gate pick's heading is the title the panel takes besides the build round's (M17 gate3a), and both fit.
     await forEachLook(tester, (look) async {
-      for (var fi = 0; fi < _phoneFrames.length; fi++) {
-        final f = _phoneFrames[fi];
-        await _pump(
-          tester,
-          look,
-          f,
-          cards: cards,
-          bolts: 1,
-          tilesLeft: 3,
-          road: const LocalRoadStrip(
-            builtTiles: 2,
-            roadLength: 6,
-            tokenIndex: 0,
-            plannedTiles: 1,
-            ownerColor: Colors.red,
-            tokenColor: Colors.red,
-          ),
-          panelHeightPx: _phonePanelSizes[fi].height,
-          panelWidthPx: _phonePanelSizes[fi].width,
-        );
-        final areaBottom = tester.getTopLeft(find.byKey(const Key('localShopLock'))).dy;
-        for (final card in cards) {
-          final rect = tester.getRect(find.byKey(Key('localShopCard-${card.id}')));
-          final where = '$look $f ${card.id} $rect area bottom $areaBottom';
-          expect(rect.bottom, lessThanOrEqualTo(areaBottom), reason: where);
-          expect(rect.height * f.scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: where);
-        }
-        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
-        expect(scroll.position.maxScrollExtent, 0, reason: '$look $f needs no scrolling');
-        expect(find.byKey(const Key('localShopReason')), findsOneWidget, reason: '$look $f greyed card says why');
-        for (final text in tester.widgetList<Text>(find.byType(Text))) {
-          final fontSize = text.style?.fontSize ?? 0;
-          expect(
-            fontSize * f.scale,
-            greaterThanOrEqualTo(_minTextDp - _toleranceDp),
-            reason: '$look $f "${text.data}"',
+      for (final title in [ShopText.yourShop, ShopText.gatePickTitle]) {
+        for (var fi = 0; fi < _phoneFrames.length; fi++) {
+          final f = _phoneFrames[fi];
+          await _pump(
+            tester,
+            look,
+            f,
+            cards: cards,
+            bolts: 7,
+            tilesLeft: 3,
+            title: title,
+            road: const LocalRoadStrip(
+              builtTiles: 2,
+              roadLength: 6,
+              tokenIndex: 0,
+              plannedTiles: 1,
+              ownerColor: Colors.red,
+              tokenColor: Colors.red,
+            ),
+            panelHeightPx: _phonePanelSizes[fi].height,
+            panelWidthPx: _phonePanelSizes[fi].width,
           );
+          final heading = find.text(title);
+          final areaBottom = tester.getTopLeft(find.byKey(const Key('localShopLock'))).dy;
+          for (final card in cards) {
+            final rect = tester.getRect(find.byKey(Key('localShopCard-${card.id}')));
+            final where = '$look $f "$title" ${card.id} $rect area bottom $areaBottom';
+            expect(rect.bottom, lessThanOrEqualTo(areaBottom), reason: where);
+            expect(rect.height * f.scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: where);
+          }
+          final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+          expect(scroll.position.maxScrollExtent, 0, reason: '$look $f "$title" needs no scrolling');
+          expect(
+            find.byKey(const Key('localShopReason')),
+            findsOneWidget,
+            reason: '$look $f "$title" greyed card says why',
+          );
+          // The header keeps the whole balance and the whole title, wrapping rather than ending in an ellipsis.
+          _expectWholeText(tester, heading, '$look $f "$title" title');
+          _expectWholeText(tester, balance, '$look $f "$title" balance');
+          expect(tester.widget<Text>(heading).overflow, isNot(TextOverflow.ellipsis), reason: '$look $f "$title"');
+          expect(tester.widget<Text>(balance).overflow, isNot(TextOverflow.ellipsis), reason: '$look $f "$title"');
+          for (final text in tester.widgetList<Text>(find.byType(Text))) {
+            final fontSize = text.style?.fontSize ?? 0;
+            expect(
+              fontSize * f.scale,
+              greaterThanOrEqualTo(_minTextDp - _toleranceDp),
+              reason: '$look $f "${text.data}"',
+            );
+          }
+          expect(tester.takeException(), isNull, reason: '$look $f "$title"');
         }
-        expect(tester.takeException(), isNull, reason: '$look $f');
       }
     });
   });

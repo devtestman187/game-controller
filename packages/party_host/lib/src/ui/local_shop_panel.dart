@@ -125,29 +125,17 @@ class LocalShopPanel extends StatelessWidget {
     ],
   );
 
-  Widget _header(BuildContext context, {required bool isCompact}) {
+  /// The title and the balance: a Wrap, not a row, so in a compact panel's 300 px width the balance moves under the
+  /// title instead of both ending in an ellipsis (flow4b f11). Both keep their whole words at every panel height.
+  Widget _header(BuildContext context) {
     final look = ToyLookScope.of(context);
     final held = bolts;
-    final heading = Text(
-      title,
-      overflow: isCompact ? TextOverflow.ellipsis : null,
-      style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground),
-    );
-    if (isCompact) {
-      return Row(
-        children: [
-          Flexible(child: heading),
-          if (held != null) ...[const SizedBox(width: ToySizes.space8), Flexible(child: _BalanceLine(bolts: held))],
-        ],
-      );
-    }
-    // A wrap, not a row: the balance moves under the title when the two do not fit side by side.
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: ToySizes.space8,
       children: [
-        heading,
+        Text(title, style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground)),
         if (held != null) _BalanceLine(bolts: held),
       ],
     );
@@ -169,7 +157,7 @@ class LocalShopPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _header(context, isCompact: isCompact),
+              _header(context),
               const SizedBox(height: ToySizes.space8),
               if (strip != null) ...[strip, const SizedBox(height: ToySizes.space8)],
               Expanded(child: SingleChildScrollView(child: isCompact ? _twoColumns() : _oneColumn())),
@@ -201,7 +189,6 @@ class _BalanceLine extends StatelessWidget {
     return Text(
       ShopText.youHaveBolts(bolts),
       key: const Key('localShopBalance'),
-      overflow: TextOverflow.ellipsis,
       style: localShopStyle(context, ToyType.frame.body, look.colors.onBackground),
     );
   }
