@@ -153,3 +153,6 @@ RESULT: STOPPED: a touched lib file is over 380 lines and must be split: package
 2026-11-30 17:42:26 committed j2: 8ea40dc1 remoteshop1a j2: a default Save is final; stop grace 30 s
 2026-11-30 17:42:28 committed j4: 4b5742b2 Stale-round test; iOS Sentry upload fails the build
 2026-11-30 17:42:29 phase: review (apply took 3s)
+2026-11-30 17:42:29 STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 17:45:29 reviewed wave2: 3 finding(s)
+RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
