@@ -91,3 +91,15 @@ RESULT: DONE: 2 jobs, 10 min
 2026-11-30 05:28:03 committed f1: 1691e9df hud4c f1: CityHud takes one CityHudInfo; pill test checks clearance
 2026-11-30 05:28:04 committed f2: d8b37e02 hud4c: move CityHudTile to its own file, test the dial ring
 2026-11-30 05:28:05 phase: review (apply took 3s)
+2026-11-30 05:28:06 reviewed wave1: 12 finding(s)
+2026-11-30 05:28:27 phase: worker (review took 22s)
+2026-11-30 05:28:27 start b
+2026-11-30 05:37:43 b finished: result 0 (68 turns, 9 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 66/2275872/92139/27012
+2026-11-30 05:37:44 phase: tests-first (worker took 558s)
+2026-11-30 05:38:59 tests-first ok: packages/party_host/test/city/city_hud_mount_test.dart fails on the old code
+2026-11-30 05:39:28 phase: check (tests-first took 104s)
+2026-11-30 05:39:46 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 05:43:47 phase: apply (check took 258s)
+2026-11-30 05:43:47 finding: b's report has no Summary block in its first 40 lines
+2026-11-30 05:43:48 committed b: 339af0fb hud4c b: mount CityHud over the stop map, drop the plain timer
+2026-11-30 05:43:49 phase: review (apply took 2s)
