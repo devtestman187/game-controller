@@ -8,3 +8,5 @@ b
 f3 r
 # W5: the two clashes the real fonts found
 f4
+# W6: the banner-frame legend clash found by the side-by-side
+f5
