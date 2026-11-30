@@ -25,6 +25,7 @@ import 'package:party_host/src/ui/stop_reveal_map.dart';
 
 import '../support/all_looks.dart';
 import '../support/night_harness.dart';
+import '../support/toy_fonts.dart';
 import 'art/city_art_support.dart';
 
 /// The environment variable that names the folder the PNGs and the overlap lines go to, and the folder used without it.
@@ -48,8 +49,8 @@ const _frames = <_Frame>[
   (name: 'phone', device: Size(800, 360)), // 1200x540 @0.667
 ];
 
-/// The landscape host phone the shop is also drawn on, 640x360 @1.0.
-const _shopPhone = (name: 'phone-landscape', device: Size(640, 360));
+/// The landscape host phone the shop is also drawn on, 640x360 @1.0, and its file name stem.
+const _shopPhone = (name: 'phone-640', device: Size(640, 360));
 
 final _boundaryKey = GlobalKey();
 
@@ -92,7 +93,15 @@ Future<void> _pump(WidgetTester tester, Size device, Widget screen, {List<Overri
     );
 
 /// Mounts the host-phone stop on [device] with [seatCount] seats and the pick for [game] open; returns the end.
-Future<Future<void> Function()> _mountStop(WidgetTester tester, Size device, int seatCount, int game) async {
+///
+/// With [isPoor] p1 holds no Bolts (none saved, all spent), so the Build card is greyed.
+Future<Future<void> Function()> _mountStop(
+  WidgetTester tester,
+  Size device,
+  int seatCount,
+  int game, {
+  bool isPoor = false,
+}) async {
   final server = HostServer(
     hostId: 'host-1',
     hostName: 'Test TV',
@@ -129,7 +138,8 @@ Future<Future<void> Function()> _mountStop(WidgetTester tester, Size device, int
   await tester.pumpAndSettle();
   final night = container.read(cityNightProvider)!;
   night.applyRound(const StubRoundPlacing());
-  if (game == 1) night.saveBolts('p1');
+  if (game == 1 && !isPoor) night.saveBolts('p1');
+  if (isPoor) night.spend('p1', night.bolts('p1'));
   final flow = NightFlowController(rounds: _nightRounds);
   addTearDown(flow.dispose);
   final stop = container.read(cityStopProvider.notifier).run(game == 1 ? 1 : night.rules.gateGame, flow);
@@ -182,7 +192,7 @@ Future<void> _mountReveal(WidgetTester tester, Size device) async {
               steps: _steps,
               before: _before,
               nameOf: (id) => _names[id]!,
-              colorOf: (id) => id == 'p1' ? Colors.red : Colors.blue,
+              colorOf: (id) => ToyLookScope.of(context).colors.player(_names.keys.toList().indexOf(id) + 1),
             )
           : const SizedBox.shrink(),
     ),
@@ -201,11 +211,21 @@ Future<Uint8List> _png(WidgetTester tester) async {
   return bytes!;
 }
 
-/// The layout errors the frames raised, one line each: the tool measures and reports them, the owner judges.
+/// The layout errors the frames raised, one line each, for overlap.txt.
 final _notes = <String>[];
 
+/// The banner and timer line of each stop frame, for overlap.txt.
+final _lines = <String>[];
+
+/// Writes overlap.txt: the stop frames' lines and the notes.
+Future<void> _writeOverlap(WidgetTester tester, Directory? directory) async {
+  if (directory == null) return;
+  final text = [..._lines, ..._notes].join('\n');
+  await tester.runAsync(() => File('${directory.path}/overlap.txt').writeAsString('$text\n'));
+}
+
 /// Writes the screen to `<name>.png` (when [directory] exists) and checks it is not blank; a layout error raised
-/// meanwhile (such as an overflow) is noted in [_notes] under [name] rather than failing the render.
+/// meanwhile (such as an overflow) is noted in [_notes] and written out with the PNG, then fails the test.
 Future<void> _save(WidgetTester tester, Directory? directory, String name) async {
   await tester.pump();
   final raised = tester.takeException();
@@ -218,6 +238,8 @@ Future<void> _save(WidgetTester tester, Directory? directory, String name) async
     final rgba = (await image.toByteData())!.buffer.asUint32List();
     expect(rgba.toSet().length, greaterThan(1), reason: '$name is blank');
   });
+  await _writeOverlap(tester, directory);
+  expect(raised, isNull, reason: name);
 }
 
 /// Draws the stop with the gate pick open on [frame] and checks the banner against the timer, the left column
@@ -241,41 +263,81 @@ Future<String> _stopFrame(WidgetTester tester, Directory? directory, _Frame fram
   return '$file banner=$banner timer=$timer overlap=$isOverlap';
 }
 
+/// Checks the overtake pill's dot is the passer's (p1's) color in the look, not a color no token has.
+void _expectDotColor(WidgetTester tester, String reason) {
+  final pill = find.byKey(const Key('stopOvertake'));
+  final expected = ToyLookScope.of(tester.element(pill)).colors.player(1);
+  final dot = find.descendant(
+    of: pill,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is DecoratedBox && (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+    ),
+  );
+  expect(dot, findsOneWidget, reason: reason);
+  expect((tester.widget<DecoratedBox>(dot).decoration as BoxDecoration).color, expected, reason: reason);
+}
+
+/// Draws the shop on [frame] and saves it as [file]: Build picked when affordable, or greyed with its reason when
+/// [isPoor] (p1 holds no Bolts).
+Future<void> _shopFrame(
+  WidgetTester tester,
+  Directory? directory,
+  _Frame frame,
+  String file, {
+  required bool isPoor,
+}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  final finish = await _mountStop(tester, frame.device, 2, 1, isPoor: isPoor);
+  final build = find.byKey(const Key('localShopCard-$stopBuildId'));
+  expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget, reason: '$file shop panel');
+  expect(build, findsOneWidget, reason: '$file Build card');
+  if (isPoor) {
+    final night = appContainer(tester).read(cityNightProvider)!;
+    expect(night.bolts('p1'), lessThan(night.rules.tileCost), reason: '$file p1 Bolts');
+    expect(
+      find.descendant(of: build, matching: find.byKey(const Key('localShopReason'))),
+      findsOneWidget,
+      reason: '$file Build reason',
+    );
+  } else {
+    await tester.tap(build, warnIfMissed: false);
+    await tester.pump();
+  }
+  await _save(tester, directory, file);
+  await finish();
+}
+
 void main() {
   testWidgets('renders the flow4b acceptance frames and fails on a banner overlap or a seat out of view', (
     tester,
   ) async {
     final directory = _renderDir();
-    final lines = <String>[];
+    await tester.runAsync(loadLookFonts);
+    _lines.clear();
     _notes.clear();
     for (final frame in _frames) {
-      lines.add(await _stopFrame(tester, directory, frame, _fullSeats, 'stop-gate-${frame.name}'));
-      lines.add(await _stopFrame(tester, directory, frame, _fewSeats, 'stop-4-${frame.name}'));
+      _lines.add(await _stopFrame(tester, directory, frame, _fullSeats, 'stop-gate-${frame.name}'));
+      _lines.add(await _stopFrame(tester, directory, frame, _fewSeats, 'stop-4-${frame.name}'));
 
       await tester.pumpWidget(const SizedBox.shrink());
       await _mountReveal(tester, frame.device);
       await tester.pump(const Duration(milliseconds: revealStartMs));
       expect(find.byKey(const Key('stopOvertake')), findsOneWidget, reason: '${frame.name} overtake callout');
+      _expectDotColor(tester, '${frame.name} pill dot');
       await _save(tester, directory, 'reveal-${frame.name}');
       await tester.pump(const Duration(milliseconds: revealCapMs));
       await _save(tester, directory, 'reveal-final-${frame.name}');
+      expect(find.byKey(const Key('stopOvertake')), findsNothing, reason: '${frame.name} pill after the reveal');
     }
     for (final frame in [..._frames, _shopPhone]) {
-      await tester.pumpWidget(const SizedBox.shrink());
-      final finish = await _mountStop(tester, frame.device, 2, 1);
-      expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget, reason: '${frame.name} shop panel');
-      expect(find.byKey(const Key('localShopCard-$stopBuildId')), findsOneWidget, reason: '${frame.name} Build card');
-      await tester.tap(find.byKey(const Key('localShopCard-$stopBuildId')), warnIfMissed: false);
-      await tester.pump();
-      await _save(tester, directory, frame == _shopPhone ? 'shop-phone' : 'shop-${frame.name}-host');
-      await finish();
+      final stem = frame == _shopPhone ? 'shop-${frame.name}' : 'shop-${frame.name}-host';
+      await _shopFrame(tester, directory, frame, stem, isPoor: false);
+      await _shopFrame(tester, directory, frame, '$stem-poor', isPoor: true);
     }
     final raised = tester.takeException();
     if (raised != null) _notes.add('end exception=${raised.toString().split('\n').first}');
-    if (directory != null) {
-      final text = [...lines, ..._notes].join('\n');
-      await tester.runAsync(() => File('${directory.path}/overlap.txt').writeAsString('$text\n'));
-    }
-    expect(lines, hasLength(_frames.length * 2));
+    await _writeOverlap(tester, directory);
+    expect(raised, isNull, reason: 'exception at the end of the test');
+    expect(_lines, hasLength(_frames.length * 2));
   });
 }
