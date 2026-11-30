@@ -1,1 +1,3 @@
 - 08:31 briefs written (rig, s1phone, s2tv, s4next, s5gate, s6end, s7drop), brief-check ok. next: dry-run, commit, start runner
+- 08:43 wave1 rig done (1fcdaf69), paused; restarting to run its review + wave 2. 3 tests pass.
+- 08:49 wave1 review verdicted: 0 must. restart for wave 2.
