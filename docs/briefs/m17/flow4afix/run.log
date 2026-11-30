@@ -25,3 +25,29 @@
 2026-11-29 20:05:26 STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
 2026-11-29 20:08:04 reviewed wave1: 10 finding(s)
 RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-29 20:08:26 RUN_MAX_MIN=75 min (computed backstop of the jobs still to do)
+2026-11-29 20:08:26 start at 885ea818 on m17
+2026-11-29 20:08:26 worker: claude
+2026-11-29 20:08:27 proc-sweep: ORPHAN 59740 flutter_tester 155357s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 20:08:27 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 20:08:27 removed the last stop's STOP.md
+2026-11-29 20:08:31 phase: preflight
+2026-11-29 20:08:38 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 20:08:53 phase: worker (preflight took 22s)
+2026-11-29 20:08:54 skip g1 (already done)
+2026-11-29 20:08:54 skip g2 (already done)
+2026-11-29 20:08:54 skip g3 (already done)
+2026-11-29 20:09:10 phase: worker (worker took 17s)
+2026-11-29 20:09:10 start f1
+2026-11-29 20:09:36 start g4
+2026-11-29 20:14:14 g4 finished: result 0 (27 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 38/536934/25596/10521
+2026-11-29 20:32:54 f1 finished: result 0 (62 turns, 23 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 60/1117843/48820/19678
+2026-11-29 20:33:29 WARN: job f1 used 62 turns, over its cap of 50 (its own checks passed; accepted)
+2026-11-29 20:33:29 phase: tests-first (worker took 1459s)
+2026-11-29 20:34:46 tests-first: packages/party_host/test/city/city_stop_banner_render_test.dart passes on the old code, exempt by its brief
+2026-11-29 20:35:09 phase: check (tests-first took 100s)
+2026-11-29 20:35:19 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 20:39:30 phase: apply (check took 261s)
+2026-11-29 20:39:32 committed g4: 329de289 flow4afix g4: render the stop gate banner and measure it against the timer
+2026-11-29 20:39:34 committed f1: 2b1d045e flow4afix f1: dot test proofs, dotSizePx, test nits
+2026-11-29 20:39:34 phase: review (apply took 4s)
