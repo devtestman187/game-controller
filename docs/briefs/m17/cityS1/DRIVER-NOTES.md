@@ -1,0 +1,1 @@
+- 08:31 briefs written (rig, s1phone, s2tv, s4next, s5gate, s6end, s7drop), brief-check ok. next: dry-run, commit, start runner

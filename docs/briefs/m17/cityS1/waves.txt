@@ -1,0 +1,6 @@
+# W1: the shared rig and scenario 3 (contract first)
+rig
+# W2: scenarios 1, 2, 4 (new test files, rig read-only)
+s1phone s2tv s4next
+# W3: scenarios 5, 6, 7
+s5gate s6end s7drop
