@@ -1,7 +1,7 @@
-job: symbols1 windows — Windows TV: split debug info and symbol upload
+job: symbols1 windows â€” Windows TV: split debug info and symbol upload
 stop: do not edit .github/ or codemagic.yaml by hand (the runner applies the patch), ios-fallback.yml, any app code.
-read: docs/briefs/templates/COMMON.md · docs/briefs/m17/symbols1/SPEC.md · docs/briefs/m17/symbols1/ci-windows.patch
-changes: Install sentry-cli (Windows) · --split-debug-info=build/symbols/windows · Upload the TV debug symbols to Sentry (Windows)
+read: docs/briefs/templates/COMMON.md Â· docs/briefs/m17/symbols1/SPEC.md Â· docs/briefs/m17/symbols1/ci-windows.patch
+changes: Install sentry-cli (Windows) Â· --split-debug-info=build/symbols/windows Â· Upload the TV debug symbols to Sentry (Windows)
 ci-patch: docs/briefs/m17/symbols1/ci-windows.patch
 turns: 20
 expected-min: 8

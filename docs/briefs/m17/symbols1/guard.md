@@ -1,7 +1,7 @@
-job: symbols1 guard — no Google Play upload on a manual (workflow_dispatch) run
+job: symbols1 guard â€” no Google Play upload on a manual (workflow_dispatch) run
 stop: do not edit .github/ or codemagic.yaml by hand (the runner applies the patch), ios-fallback.yml, any app code.
-read: docs/briefs/templates/COMMON.md · docs/briefs/m17/symbols1/SPEC.md · docs/briefs/m17/symbols1/ci-guard.patch
-changes: Upload the phone app to Google Play if · Upload the TV app to Google Play if
+read: docs/briefs/templates/COMMON.md Â· docs/briefs/m17/symbols1/SPEC.md Â· docs/briefs/m17/symbols1/ci-guard.patch
+changes: Upload the phone app to Google Play if Â· Upload the TV app to Google Play if
 ci-patch: docs/briefs/m17/symbols1/ci-guard.patch
 turns: 20
 expected-min: 8

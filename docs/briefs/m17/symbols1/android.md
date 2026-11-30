@@ -1,7 +1,7 @@
-job: symbols1 android — Android phone and TV: split debug info, sentry-cli install, symbol uploads
+job: symbols1 android â€” Android phone and TV: split debug info, sentry-cli install, symbol uploads
 stop: do not edit .github/ or codemagic.yaml by hand (the runner applies the patch), ios-fallback.yml, any app code.
-read: docs/briefs/templates/COMMON.md · docs/briefs/m17/symbols1/SPEC.md · docs/briefs/m17/symbols1/ci-android.patch
-changes: SENTRY_CLI_VERSION · Install sentry-cli · --split-debug-info=build/symbols/android · Upload the phone debug symbols to Sentry · Upload the TV debug symbols to Sentry
+read: docs/briefs/templates/COMMON.md Â· docs/briefs/m17/symbols1/SPEC.md Â· docs/briefs/m17/symbols1/ci-android.patch
+changes: SENTRY_CLI_VERSION Â· Install sentry-cli Â· --split-debug-info=build/symbols/android Â· Upload the phone debug symbols to Sentry Â· Upload the TV debug symbols to Sentry
 ci-patch: docs/briefs/m17/symbols1/ci-android.patch
 turns: 20
 expected-min: 8

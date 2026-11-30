@@ -1,7 +1,7 @@
-job: symbols1 testevent — one test event per Sentry project on a manual run
+job: symbols1 testevent â€” one test event per Sentry project on a manual run
 stop: do not edit .github/ or codemagic.yaml by hand (the runner applies the patch), ios-fallback.yml, any app code.
-read: docs/briefs/templates/COMMON.md · docs/briefs/m17/symbols1/SPEC.md · docs/briefs/m17/symbols1/ci-testevent.patch
-changes: Send a test event to each Sentry project (manual run only) · symbols-test-run_id release and dist
+read: docs/briefs/templates/COMMON.md Â· docs/briefs/m17/symbols1/SPEC.md Â· docs/briefs/m17/symbols1/ci-testevent.patch
+changes: Send a test event to each Sentry project (manual run only) Â· symbols-test-run_id release and dist
 ci-patch: docs/briefs/m17/symbols1/ci-testevent.patch
 turns: 20
 expected-min: 8
