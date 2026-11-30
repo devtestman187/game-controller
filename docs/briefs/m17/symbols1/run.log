@@ -66,3 +66,16 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-30 03:46:55 phase: apply (check took 19s)
 2026-11-30 03:46:57 committed windows: e8ad919b Document Windows TV symbol upload plan (CI patch summary)
 2026-11-30 03:46:57 phase: review (apply took 2s)
+2026-11-30 03:47:18 phase: worker (review took 21s)
+2026-11-30 03:47:25 start testevent
+2026-11-30 03:48:41 start docs
+2026-11-30 03:48:42 testevent finished: result 0 (6 turns, 0 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 12/94450/8687/3540
+2026-11-30 03:49:55 docs finished: result 0 (13 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 24/285822/21779/8133
+2026-11-30 03:49:55 phase: tests-first (worker took 157s)
+2026-11-30 03:49:56 phase: check (tests-first took 1s)
+2026-11-30 03:49:58 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-11-30 03:50:15 ci-patch applied for testevent: docs/briefs/m17/symbols1/ci-testevent.patch (.github/workflows/release.yml )
+2026-11-30 03:50:15 phase: apply (check took 19s)
+2026-11-30 03:50:17 committed testevent: 94164daf Add a manual-run test event to each Sentry project
+2026-11-30 03:50:19 committed docs: 53fc6582 docs(release): describe the Sentry debug symbols setup
+2026-11-30 03:50:19 phase: review (apply took 4s)
