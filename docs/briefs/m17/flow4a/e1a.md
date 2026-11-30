@@ -1,0 +1,19 @@
+job: flow4a e1a — City Rush night is final only after the last stop; crown the Plaza champion
+stop: do not touch night_save, party_night, night_flow_*, or the recordRound/endNow guards (e1b does the restart); no ceremony screen
+read: docs/briefs/templates/COMMON.md · docs/briefs/m17/flow4a/MUSTHAVES.md (items 1, 5) · packages/party_host/lib/src/ui/night_scoreboard_screen.dart:70-150 · packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:15-110 · packages/party_host/lib/src/night/city_stop_provider.dart:100-140 · packages/party_host/lib/src/night/champion.dart:55-95 · packages/party_host/test/systest/city_night_frame_test.dart:200-260 · night_scoreboard_card_test, night_scoreboard_champions_test, night_scoreboard_frame_test
+changes: nightFinalProvider · finalChampions · NightScoreboardScreen final flag · _ScoreCard final flag
+model: sonnet
+turns: 80
+expected-min: 45
+tests-first: exempt new provider and crown rule; write night_final_test.dart first
+do:
+1 isOver readers (decision: NightState.isOver stays "all rounds played", so recording and routing readers keep working): unchanged are night_save:32 (e1b), night_state:216,225, party_night:96,98,109, game_screen:272, puzzle_pick:230, night_reveal_screen:65,111,121, night_scoreboard_screen:93 (vote). Only the scoreboard's "final" uses change: night_scoreboard_screen:79 and 135-138 (celebrate), night_scoreboard_widgets:40 (label), 65 (confetti), 95-99 (crown, row text).
+2 New lib/src/night/night_final.dart: `nightFinalProvider` (Provider<bool>): false when no night or !isOver; true when isOver and (no City Rush night, or night.isEndedEarly, or cityNight.stopCommitted(night.rounds)); it watches partyNightProvider and cityNightProvider. `Set<String> finalChampions(NightState night, CityNight? city, List<GamePlayer> players)`: city != null ? city.champions() (closest to the Plaza, then Bolts, then shared) : night.championsAmong(players) (the Quick rule, unchanged).
+3 The scoreboard screen and widgets read nightFinalProvider for celebrate (initState and listen), the "Final scores" label (else the round label), confetti, crown and the row's final text. Crown set = finalChampions. Before final: no crown, no confetti, no celebration sound.
+4 city_stop_provider run(): when the stop for the LAST game cannot run (rounds == null or every seat absent) call commitStop(round) before returning, so the night still becomes final; the state != null and stopCommitted guards stay.
+5 Tests: night_final_test.dart (Quick: final at isOver; City Rush: false at the game 5 result, true after commitStop(5), true when ended early; fails if the City check is removed). Widget test in both looks (HostLook.menu, tv): a City night that is over with the stop pending shows no nightCrown-* and no nightConfetti; after commit the crown is on the closest-to-Plaza player even when another has more points; Bolts tie-break; shared crown. Extend the whole-night City Rush test in systest/city_night_frame_test.dart: after finishStop(5) the crown goes to the closest-to-Plaza player.
+6 Before finishing run `dart analyze` on your changed files and fix all infos.
+allow: packages/party_host/lib/src/night/night_final.dart · packages/party_host/lib/src/ui/night_scoreboard_screen.dart · packages/party_host/lib/src/ui/night_scoreboard_widgets.dart · packages/party_host/lib/src/night/city_stop_provider.dart · packages/party_host/test/night_final_test.dart · packages/party_host/test/night_scoreboard_card_test.dart · packages/party_host/test/night_scoreboard_champions_test.dart · packages/party_host/test/night_scoreboard_frame_test.dart · packages/party_host/test/systest/city_night_frame_test.dart · packages/party_host/test/city/city_stop_mount_test.dart · docs/briefs/m17/flow4a/e1a-report.md
+check: format analyze
+rules: docs/briefs/m17/flow4a/MUSTHAVES.md
+report: docs/briefs/m17/flow4a/e1a-report.md

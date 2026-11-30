@@ -1,0 +1,4 @@
+# W1: ending (final flag + crown), restart after game 5, start card (disjoint files)
+e1a e1b e2
+# W2: last-round beat (controller + scoreboard screen), gate announcement (stop panel)
+e3 e4

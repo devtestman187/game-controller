@@ -1,0 +1,11 @@
+# flow4a must-haves (owner-approved; copied word for word from the driver's task and the walkthrough)
+
+Owner: "Go for all fable's recommendations" (1A 2A 3A 4A 5A 6B). Goal: "The city rush mode should feel a true party game." Use American English in all text and comments.
+
+1. ENDING (1A): "For City Rush, the night must end only AFTER the last stop is committed. The crown goes to the City Rush champion: closest to the Plaza, then Bolts, then shared (champion.dart:76)." Walkthrough: "hold the "Final scores" screen, the crown and the celebration sound until the last stop has finished, and crown the Plaza champion." Non-City Rush nights behave exactly as today. Known issue: "a restart after game 5 skips the last stop".
+2. START CARD: "the how-to/start card for City Rush has no 3/5 game-count choice; the night length is fixed for City Rush." Walkthrough: "the start card should read "City Rush: 5 games" ... hide the 3-rounds chip for City Rush."
+3. LAST ROUND BEAT: "a full-screen "Last round: double points" beat before game 5 on the TV/host, timed into the existing auto-start flow (8s scoreboard, 6s how-to)." Walkthrough: "Never leave the old buttons up when the director picks."
+4. GATE ANNOUNCEMENT: "when the gate happens (game 3, one per night, never on kids nights), the TV and phones announce who picks the gate and why, and the picker's phone shows the right title, not "Your shop"." Walkthrough: "a one-line banner "Keys picks who gets the gate!" with the winner's token ... and a banner "Gate on Mia's road". For the rival, a line on their phone: "A gate blocks your next tile.""
+5. No protocol, wire or snapshot change: MatchSnapshot.version stays 2, maxCards 6. New saved fields optional when read. Do not touch packages/party_host/lib/src/city/art or the HUD pieces of ui/city_stop_view.dart.
+
+Mockup (claude.ai/artifact/Qesc8AcF6qow8qK9MuP3e1) vs walkthrough: the mockup draws the final ceremony ("Night 1 results", "Closest to the Centre Plaza wins", podium) but NO start card, NO last-round beat frame, NO gate announcement or picker title (only gate pills "Bridge open/closed" and an "x2" tag under pip 5). Texts for items 2-4 therefore follow the walkthrough; the ceremony screen is not built in this batch.
