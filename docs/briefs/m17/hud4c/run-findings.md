@@ -2,3 +2,4 @@
 - r's report has no Summary block in its first 40 lines
 - f3's report has no Summary block in its first 40 lines
 - f4's report has no Summary block in its first 40 lines
+- f5's report has no Summary block in its first 40 lines

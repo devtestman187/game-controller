@@ -243,3 +243,33 @@ RESULT: DONE: 8 jobs, 7 min
 2026-11-30 06:40:09 checks failed; fetching packages and trying once more
 2026-11-30 06:42:57 STOPPED: checks failed twice on the combined tree after f5
 RESULT: STOPPED: checks failed twice on the combined tree after f5
+2026-11-30 06:43:20 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-30 06:43:20 start at 801f05a7 on m17
+2026-11-30 06:43:21 worker: claude
+2026-11-30 06:43:22 proc-sweep: ORPHAN 59740 flutter_tester 193452s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 06:43:22 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 06:43:26 phase: preflight
+2026-11-30 06:43:33 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 06:43:48 phase: worker (preflight took 22s)
+2026-11-30 06:43:49 skip a (already done)
+2026-11-30 06:43:49 skip m (already done)
+2026-11-30 06:44:05 phase: worker (worker took 16s)
+2026-11-30 06:44:05 skip f1 (already done)
+2026-11-30 06:44:05 skip f2 (already done)
+2026-11-30 06:44:21 phase: worker (worker took 17s)
+2026-11-30 06:44:21 skip b (already done)
+2026-11-30 06:44:37 phase: worker (worker took 16s)
+2026-11-30 06:44:37 skip f3 (already done)
+2026-11-30 06:44:38 skip r (already done)
+2026-11-30 06:44:53 phase: worker (worker took 16s)
+2026-11-30 06:44:53 skip f4 (already done)
+2026-11-30 06:45:09 phase: worker (worker took 16s)
+2026-11-30 06:45:10 start f5
+2026-11-30 06:49:02 f5 finished: result 0 (30 turns, 3 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 34/442427/24662/8537
+2026-11-30 06:49:03 phase: tests-first (worker took 234s)
+2026-11-30 06:49:08 phase: check (tests-first took 5s)
+2026-11-30 06:49:16 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 06:53:39 phase: apply (check took 271s)
+2026-11-30 06:53:39 finding: f5's report has no Summary block in its first 40 lines
+2026-11-30 06:53:41 committed f5: 6f4a234f hud4c f5: narrow phone legend to clear the Plaza pill
+2026-11-30 06:53:41 phase: review (apply took 2s)
