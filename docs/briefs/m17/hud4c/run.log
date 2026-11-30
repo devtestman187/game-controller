@@ -63,3 +63,18 @@ METRICS m worker=claude model=claude-haiku-5-5 turns=19 in=30 out=12923 cache=43
 METRICS run-review worker=claude model=claude-haiku-5-5 turns=29 in=38 out=44118 cache=967804 min=3.5 wall=- result=0
 2026-11-30 05:08:57 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/hud4c/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 2 jobs, 10 min
+2026-11-30 05:11:18 RUN_MAX_MIN=119 min (computed backstop of the jobs still to do)
+2026-11-30 05:11:18 start at 8708350b on m17
+2026-11-30 05:11:18 worker: claude
+2026-11-30 05:11:19 proc-sweep: ORPHAN 59740 flutter_tester 187929s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 05:11:19 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 05:11:31 phase: preflight
+2026-11-30 05:11:37 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 05:11:53 phase: worker (preflight took 22s)
+2026-11-30 05:11:53 WARN: a was committed by hand (04110ecc); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-11-30 05:13:09 tests-first ok: packages/party_host/test/city/city_hud_test.dart fails on the old code
+2026-11-30 05:13:10 hand-fixed a: tests-first proof and worker review done (marked in done.txt)
+2026-11-30 05:13:11 skip a (already done)
+2026-11-30 05:13:11 WARN: m was committed by hand (d0ceadd4); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-11-30 05:13:12 hand-fixed m: tests-first proof and worker review done (marked in done.txt)
+2026-11-30 05:13:12 skip m (already done)
