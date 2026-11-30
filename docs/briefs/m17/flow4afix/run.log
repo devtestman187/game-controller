@@ -52,3 +52,14 @@ RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-29 20:39:34 committed f1: 2b1d045e flow4afix f1: dot test proofs, dotSizePx, test nits
 2026-11-29 20:39:34 phase: review (apply took 4s)
 2026-11-29 20:42:05 reviewed wave2: 12 finding(s)
+2026-11-29 20:42:06 start the run's review
+METRICS f1 worker=claude model=claude-sonnet-5-5 turns=62 in=60 out=19678 cache=1166663 min=23.0 wall=23.7 result=0
+METRICS g1 worker=claude model=claude-sonnet-5-5 turns=53 in=60 out=15261 cache=1238033 min=4.7 wall=5.3 result=0
+METRICS g2 worker=claude model=claude-haiku-5-5 turns=13 in=22 out=7704 cache=245062 min=2.9 wall=4.0 result=0
+METRICS g3 worker=claude model=claude-haiku-5-5 turns=22 in=26 out=13644 cache=322258 min=2.5 wall=3.1 result=0
+METRICS g4 worker=claude model=claude-sonnet-5-5 turns=27 in=38 out=10521 cache=562530 min=4.0 wall=4.6 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=37 in=44 out=34266 cache=989618 min=2.8 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=21 in=22 out=27242 cache=440596 min=2.2 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=29 in=26 out=26594 cache=577675 min=2.2 wall=- result=0
+2026-11-29 20:45:23 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/flow4afix/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 5 jobs, 36 min
