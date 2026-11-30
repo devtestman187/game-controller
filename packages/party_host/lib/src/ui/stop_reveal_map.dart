@@ -1,0 +1,150 @@
+/// The TV's stop reveal as a widget (M17 flow4b): the map before the stop, then each built tile in turn, with a
+/// callout pill when a tile takes the lead over a rival.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:toy_look/toy_look.dart';
+
+import '../city/art/city_map_view.dart';
+import '../city/art/city_scene.dart';
+import '../city/stop_reveal_steps.dart';
+import '../text/shop_text.dart';
+import 'local_shop_card.dart';
+
+/// Plays [steps] on the city map: [before] first, the first step's frame after [revealStartMs], then each next frame
+/// when the step before it has held [revealStepMs] (plus [revealOvertakeExtraMs] for an overtake). It uses Timers, so a
+/// test drives it with pumps, and it cancels them when it leaves the tree.
+class StopRevealMap extends StatefulWidget {
+  /// Creates the reveal. [nameOf] and [colorOf] turn a player id into the name and color the callout shows.
+  /// [onDone] is called once, when the last step has held its time (at once for an empty [steps]).
+  const StopRevealMap({
+    super.key = const Key('stopRevealMap'),
+    required this.steps,
+    required this.before,
+    required this.nameOf,
+    required this.colorOf,
+    this.onDone,
+  });
+
+  /// The tiles to reveal, in order.
+  final List<RevealStep> steps;
+
+  /// The board before the stop, shown until the first step.
+  final CitySnapshot before;
+
+  /// The display name of a player id.
+  final String Function(String id) nameOf;
+
+  /// The color of a player id.
+  final Color Function(String id) colorOf;
+
+  /// Called when the reveal is over, or null for no call.
+  final VoidCallback? onDone;
+
+  @override
+  State<StopRevealMap> createState() => _StopRevealMapState();
+}
+
+class _StopRevealMapState extends State<StopRevealMap> {
+  Timer? _timer;
+
+  /// The step on the map, or -1 while the board before the stop is shown.
+  int _index = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.steps.isEmpty) {
+      // The parent is still building, so it hears about the end after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onDone?.call();
+      });
+    } else {
+      _timer = Timer(const Duration(milliseconds: revealStartMs), _advance);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Shows the next step and waits out its hold; after the last step's hold the reveal is done.
+  void _advance() {
+    final steps = widget.steps;
+    if (_index == steps.length - 1) {
+      widget.onDone?.call();
+      return;
+    }
+    setState(() => _index++);
+    final holdMs = revealStepMs + (steps[_index].passedId == null ? 0 : revealOvertakeExtraMs);
+    _timer = Timer(Duration(milliseconds: holdMs), _advance);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final step = _index < 0 ? null : widget.steps[_index];
+    final passedId = step?.passedId;
+    return Stack(
+      children: [
+        Positioned.fill(child: CityMapView(snapshot: step?.frame ?? widget.before)),
+        if (step != null && passedId != null)
+          Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(top: ToySizes.space16),
+              child: _OvertakeCallout(
+                text: ShopText.passes(widget.nameOf(step.playerId), widget.nameOf(passedId)),
+                dotColor: widget.colorOf(step.playerId),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The pill that says who passes whom: the passer's color dot and the line, on paper with an ink outline.
+class _OvertakeCallout extends StatelessWidget {
+  const _OvertakeCallout({required this.text, required this.dotColor});
+
+  final String text;
+  final Color dotColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ToyLookScope.of(context);
+    final colors = look.colors;
+    final style = localShopStyle(context, ToyType.frame.button, colors.ink);
+    // The dot is as wide as the text is high, so it scales and floors with the text beside it.
+    final dotSizePx = style.fontSize ?? 0;
+    return Semantics(
+      container: true,
+      child: DecoratedBox(
+        key: const Key('stopOvertake'),
+        decoration: BoxDecoration(
+          color: colors.paper,
+          border: Border.all(color: colors.ink, width: look.sizes.outlineWidth),
+          borderRadius: BorderRadius.circular(ToySizes.cardCorner),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(ToySizes.space8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                child: SizedBox(width: dotSizePx, height: dotSizePx),
+              ),
+              const SizedBox(width: ToySizes.space8),
+              Flexible(child: Text(text, style: style)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

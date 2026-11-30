@@ -28,6 +28,9 @@ abstract final class ShopText {
   static const roadworksDetail = 'Road crew builds your next tile, free';
   static String roadCrewBanner(String name) => 'Road crew! $name built a tile';
 
+  // The callout on the TV map when a built tile takes the lead over a rival (M17 flow4b).
+  static String passes(String name, String rival) => '$name passes $rival!';
+
   // The host phone's own shop panel (M17 stop3b).
   static const yourShop = 'Your shop';
   static const lockIn = 'Lock in';
