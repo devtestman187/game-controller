@@ -1,8 +1,9 @@
 # Codemagic: iOS builds of Thumb Party (the phone and tablet app).
 #
 # Workflows:
-#   ios-check-main   push to main   } analyze + test + unsigned build, no artifact,
-#   ios-check-pr     PRs into main  } only when controller_app/, packages/protocol/ or packages/connection/ change
+#   ios-check-main   manual start only (owner, Nov 26): analyze + test + unsigned build, no artifact
+#   ios-check-pr     PRs into main: the same checks, only when controller_app/, packages/protocol/ or
+#                    packages/connection/ change (the only workflow with a changeset filter)
 #   ios-testflight   any tag (e.g. m8), and manual start: signed App Store build, uploaded to
 #                    TestFlight (PRD v2 M8). Replaces the unsigned .ipa for iLoader.
 #
@@ -173,11 +174,8 @@ workflows:
             --build-name="$VERSION" \
             "${DEFINES[@]}" \
             --export-options-plist=/Users/builder/export_options.plist
-      # UNPROVEN: no real iOS build has run this step yet, so it may not fail the build
-      # (ignore_failure). Flip to fail-loud after one build shows "upload ok" in Sentry
-      # (docs/release.md, Debug symbols). The token comes only from the `sentry` group.
-      - name: Upload debug symbols to Sentry (UNPROVEN)
-        ignore_failure: true
+      # A failed upload fails the build (remoteshop1a). The token comes only from the `sentry` group.
+      - name: Upload debug symbols to Sentry
         script: |
           set -euo pipefail
           cd "$CM_BUILD_DIR/controller_app"

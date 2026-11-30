@@ -73,6 +73,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  systestWidgets('a stale pick leaves the offered round pick as it was, unlocked, and a silent phone unpicked', (
+    tester,
+  ) async {
+    final rig = await _openAtStop(tester);
+    final [_, p1, p2] = rig.seats;
+    final phone = rig.t.phones.firstWhere((p) => p.id == p1);
+    final other = rig.t.phones.firstWhere((p) => p.id == p2);
+    await rig.t.until(() => phone.offers.isNotEmpty && other.offers.isNotEmpty);
+    final round = phone.offers.last.round;
+    phone.vote(phone.offers.last.cards.indexWhere((c) => c.id == stopBuildId), locked: false);
+    await rig.t.elapse(const Duration(seconds: 1));
+    expect(_locked(rig), isEmpty, reason: 'an unlocked pick locks no one');
+
+    phone.client.sendChoicePick(ChoicePickMessage(round: round + _staleRoundGap, pick: stopSaveId, locked: true));
+    other.client.sendChoicePick(ChoicePickMessage(round: round + _staleRoundGap, pick: stopBuildId, locked: true));
+    await rig.t.elapse(const Duration(seconds: 1));
+    expect(_locked(rig), isEmpty, reason: 'a stale pick locks no one, the phone with a pick or without one');
+
+    final outcomes = rig.container.read(cityStopProvider)!.controller.round!.close();
+    await rig.t.until(() => rig.container.read(cityStopProvider)?.reveal != null);
+    expect(outcomes[p1]!.cardId, stopBuildId, reason: 'the unlocked pick made before the stale one stays');
+    expect(outcomes[p1]!.byDefault, isFalse, reason: 'phone-1 picked, the host did not pick for it');
+    expect(outcomes[p2]!.byDefault, isTrue, reason: 'phone-2 made no pick for the round, the host picked for it');
+    expect(tester.takeException(), isNull);
+  });
+
   systestWidgets('an unlocked pick then a locked one counts once', (tester) async {
     final rig = await _openAtStop(tester);
     final [_, p1, _] = rig.seats;
