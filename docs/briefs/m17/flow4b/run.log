@@ -323,3 +323,43 @@ RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 00:27:22 STOPPED: PAUSED after wave 6 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
 2026-11-30 00:29:00 reviewed wave6: 5 finding(s)
 RESULT: STOPPED: PAUSED after wave 6 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+HAND-FIX f6: rewrap doc, rename test (6 lines changed), class gate
+2026-11-30 00:38:23 RUN_MAX_MIN=50 min (computed backstop of the jobs still to do)
+2026-11-30 00:38:23 start at 23599509 on m17
+2026-11-30 00:38:23 worker: claude
+2026-11-30 00:38:24 proc-sweep: ORPHAN 59740 flutter_tester 171554s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 00:38:24 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 00:38:24 removed the last stop's STOP.md
+2026-11-30 00:38:27 phase: preflight
+2026-11-30 00:38:35 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 00:38:55 phase: worker (preflight took 28s)
+2026-11-30 00:38:56 skip s1 (already done)
+2026-11-30 00:38:56 skip s2 (already done)
+2026-11-30 00:38:57 skip s3 (already done)
+2026-11-30 00:39:12 phase: worker (worker took 17s)
+2026-11-30 00:39:13 skip s4 (already done)
+2026-11-30 00:39:13 skip s5 (already done)
+2026-11-30 00:39:13 skip f1 (already done)
+2026-11-30 00:39:29 phase: worker (worker took 17s)
+2026-11-30 00:39:29 skip f3 (already done)
+2026-11-30 00:39:30 skip f4 (already done)
+2026-11-30 00:39:45 phase: worker (worker took 16s)
+2026-11-30 00:39:46 skip f5 (already done)
+2026-11-30 00:40:01 phase: worker (worker took 16s)
+2026-11-30 00:40:01 skip s6 (already done)
+2026-11-30 00:40:17 phase: worker (worker took 16s)
+2026-11-30 00:40:17 WARN: f6 was committed by hand (197cd958); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-11-30 00:41:34 tests-first: packages/party_host/test/city/stop_reveal_switchback_test.dart passes on the old code, exempt by its brief
+2026-11-30 00:41:36 hand-fixed f6: tests-first proof and worker review done (marked in done.txt)
+2026-11-30 00:41:36 skip f6 (already done)
+2026-11-30 00:41:36 wave 6 review skipped: the committed wave6-review-report.md already covers f6
+2026-11-30 00:41:51 phase: worker (worker took 94s)
+2026-11-30 00:41:52 start s7
+2026-11-30 00:47:19 s7 finished: result 0 (51 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 64/1302643/46400/17294
+2026-11-30 00:47:19 phase: tests-first (worker took 328s)
+2026-11-30 00:48:38 tests-first: packages/party_host/test/city/flow4b_render_test.dart passes on the old code, exempt by its brief
+2026-11-30 00:49:04 phase: check (tests-first took 105s)
+2026-11-30 00:49:07 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 00:53:00 phase: apply (check took 236s)
+2026-11-30 00:53:02 committed s7: 92c1f506 flow4b: render tool for stop, reveal and shop frames
+2026-11-30 00:53:02 phase: review (apply took 2s)
