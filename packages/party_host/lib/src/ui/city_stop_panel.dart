@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:connection/connection.dart';
 import 'package:flutter/widgets.dart';
@@ -130,6 +131,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     return LocalShopPanel(
       title: controller.isGatePick ? ShopText.gatePickTitle : ShopText.yourShop,
       bolts: night?.bolts(id),
+      tilesLeft: night == null ? null : math.max(0, night.rules.roadLength - 1 - night.tilesBuilt(id)),
       road: night == null
           ? null
           : LocalRoadStrip(

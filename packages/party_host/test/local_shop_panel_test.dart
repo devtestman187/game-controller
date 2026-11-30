@@ -14,6 +14,7 @@ const _frames = <({Size frame, double scale})>[
   (frame: Size(1200, 540), scale: 0.667),
   (frame: Size(960, 600), scale: 1.333),
   (frame: Size(960, 540), scale: 2.0),
+  (frame: Size(960, 540), scale: 0.667),
 ];
 
 /// The width a panel gets beside the map, in frame px.
@@ -58,6 +59,7 @@ Future<_Calls> _pump(
   int pickedCount = 1,
   bool locked = false,
   int? bolts,
+  int? tilesLeft,
   Widget? road,
   double panelHeightPx = _panelHeightPx,
 }) async {
@@ -74,6 +76,7 @@ Future<_Calls> _pump(
         height: panelHeightPx,
         child: LocalShopPanel(
           bolts: bolts,
+          tilesLeft: tilesLeft,
           road: road,
           cards: cards ?? _cards(3),
           pickedId: pickedId,
@@ -208,6 +211,26 @@ void main() {
       expect(find.text('You have 3 Bolts'), findsOneWidget, reason: '$look $f');
       await _pump(tester, look, f);
       expect(find.byKey(const Key('localShopBalance')), findsNothing, reason: '$look $f');
+    });
+  });
+
+  testWidgets('a greyed Build with no tile left reads Road is finished, even with Bolts short', (tester) async {
+    const build = ChoiceCard(id: 'build', title: 'Build', cost: 3, enabled: false);
+    const save = ChoiceCard(id: 'save', title: 'Save +2');
+    await _each(tester, (look, f) async {
+      await _pump(tester, look, f, cards: [build, save], bolts: 1, tilesLeft: 0);
+      expect(find.text(ShopText.roadFinished), findsOneWidget, reason: '$look $f');
+      expect(find.text('Need 3 Bolts, you have 1'), findsNothing, reason: '$look $f');
+    });
+  });
+
+  testWidgets('a greyed Build with tiles left and Bolts short reads Need 3 Bolts, you have 1', (tester) async {
+    const build = ChoiceCard(id: 'build', title: 'Build', cost: 3, enabled: false);
+    const save = ChoiceCard(id: 'save', title: 'Save +2');
+    await _each(tester, (look, f) async {
+      await _pump(tester, look, f, cards: [build, save], bolts: 1, tilesLeft: 3);
+      expect(find.text('Need 3 Bolts, you have 1'), findsOneWidget, reason: '$look $f');
+      expect(find.text(ShopText.roadFinished), findsNothing, reason: '$look $f');
     });
   });
 

@@ -27,11 +27,16 @@ class LocalShopPanel extends StatelessWidget {
     required this.onLock,
     required this.onChange,
     this.bolts,
+    this.tilesLeft,
     this.road,
   });
 
   /// The Bolts the player holds, shown as a balance line over the cards; null shows no line.
   final int? bolts;
+
+  /// The tiles the player has left to build; at 0 a greyed card says the road is finished before it names Bolts.
+  /// Null when the caller does not know, and then the Bolts reason is used as before.
+  final int? tilesLeft;
 
   /// The road strip shown above the cards (key `localRoadStrip` on the strip itself); null shows none.
   final Widget? road;
@@ -66,11 +71,12 @@ class LocalShopPanel extends StatelessWidget {
     onPick(card.id, next);
   }
 
-  /// Why [card] is greyed: the Bolts it lacks when it has a cost and the balance is short, else the road is finished.
+  /// Why [card] is greyed: the road is finished when no tile is left; else the Bolts it lacks when it has a cost and
+  /// the balance is short; else the road is finished.
   String _reasonFor(ChoiceCard card) {
     final cost = card.cost;
     final held = bolts;
-    if (cost != null && held != null && held < cost) return ShopText.needBolts(cost, held);
+    if (tilesLeft != 0 && cost != null && held != null && held < cost) return ShopText.needBolts(cost, held);
     return ShopText.roadFinished;
   }
 
