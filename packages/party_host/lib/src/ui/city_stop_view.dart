@@ -7,6 +7,8 @@ import '../city/art/city_map_view.dart';
 import '../city/art/city_scene.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_reveal_steps.dart';
+import 'city_hud.dart';
+import 'city_hud_info.dart';
 import 'host_frame.dart';
 import 'stop_reveal_map.dart';
 import 'stop_seat_column.dart';
@@ -46,7 +48,8 @@ class StopSeat {
   final bool locked;
 }
 
-/// The TV's stop screen body (M17 stop3a): the city map, the timer and who has locked in. Once the stop is over the
+/// The TV's stop screen body (M17 stop3a): the city map with its HUD (title, timer dial, legend, locked-in count)
+/// and who has locked in. Once the stop is over the
 /// map plays the reveal tile by tile when [before] and [revealSteps] are set, else it shows the static map. Mounted
 /// inside the host frame's body; it takes the room it is given.
 ///
@@ -70,6 +73,9 @@ class CityStopView extends StatelessWidget {
     this.colorOf,
     this.localPanel,
     this.banner,
+    this.game = 1,
+    this.games = 5,
+    this.totalSeconds = 30,
   });
 
   /// The city to draw.
@@ -105,6 +111,15 @@ class CityStopView extends StatelessWidget {
   /// passes the left column and it hides no map tile; null for none.
   final Widget? banner;
 
+  /// The stop's game number in the night, from 1, for the HUD's title.
+  final int game;
+
+  /// The games in the night, for the HUD's title.
+  final int games;
+
+  /// The seconds the pick lasts in all, the dial ring's full circle.
+  final int totalSeconds;
+
   @override
   Widget build(BuildContext context) {
     final start = before;
@@ -112,18 +127,29 @@ class CityStopView extends StatelessWidget {
     final names = nameOf;
     final colors = colorOf;
     final isRevealing = reveal != null && start != null && steps != null && names != null && colors != null;
+    final hud = CityHudInfo(
+      secondsLeft: secondsLeft,
+      totalSeconds: totalSeconds,
+      game: game,
+      games: games,
+      locked: seats.where((s) => s.locked).length,
+      seats: seats.length,
+      isReveal: reveal != null,
+    );
     final map = KeyedSubtree(
       key: const Key('stopMap'),
-      child: isRevealing
-          ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors)
-          : CityMapView(snapshot: snapshot),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: isRevealing
+                ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors)
+                : CityMapView(snapshot: snapshot),
+          ),
+          Positioned.fill(child: CityHud(info: hud)),
+        ],
+      ),
     );
-    final column = StopSeatColumn(
-      secondsLeft: secondsLeft,
-      seats: seats,
-      reveal: reveal,
-      tileCost: snapshot.rules.tileCost,
-    );
+    final column = StopSeatColumn(seats: seats, reveal: reveal, tileCost: snapshot.rules.tileCost);
     final panel = localPanel;
     final slot = panel == null ? null : SizedBox(key: const Key('stopLocalPanel'), width: _localPanelPx, child: panel);
     final info = HostFrameInfo.maybeOf(context);

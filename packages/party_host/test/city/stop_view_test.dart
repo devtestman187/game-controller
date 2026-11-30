@@ -150,7 +150,7 @@ void main() {
         await _pump(tester, look, f, seats: _fewestSeats);
         expect(find.byType(CityMapView), findsOneWidget, reason: '$look $f');
         expect(find.byKey(const Key('stopMap')), findsOneWidget);
-        expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, ShopText.secondsLeft(12));
+        expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, '12');
         for (var i = 0; i < _fewestSeats; i++) {
           final text = tester.widget<Text>(find.byKey(Key('stopSeat-p$i'))).data;
           final state = i.isEven ? ShopText.lockedIn : ShopText.choosing;
@@ -165,7 +165,7 @@ void main() {
     await forEachLook(tester, (look) async {
       for (final f in _frames) {
         await _pump(tester, look, f, seats: _fewestSeats, reveal: _reveals(_fewestSeats));
-        expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, ShopText.timeUp);
+        expect(tester.widget<Text>(find.byKey(const Key('stopTimeUp'))).data, ShopText.timeUp);
         String row(int i) => tester.widget<Text>(find.byKey(Key('stopSeat-p$i'))).data!;
         // 2 Builds at 3 Bolts each: "Build 2 = 6 Bolts", seat 0 chosen by default.
         expect(row(0), 'Name0: Build 2 = 6 Bolts (by default)', reason: '$look $f');
@@ -219,13 +219,18 @@ void main() {
     });
   });
 
-  testWidgets('a narrow body puts the timer and seats under the map', (tester) async {
+  testWidgets('a narrow body puts the seats under the map and the dial in it', (tester) async {
     await forEachLook(tester, (look) async {
       const narrow = (frame: Size(480, 540), scale: 1.0);
       await _pump(tester, look, narrow);
       final map = tester.getRect(find.byKey(const Key('stopMap')));
       final timer = tester.getRect(find.byKey(const Key('stopTimer')));
-      expect(timer.top, greaterThanOrEqualTo(map.bottom), reason: '$look');
+      expect(map.contains(timer.center), isTrue, reason: '$look');
+      expect(
+        tester.getRect(find.byKey(const Key('stopSeat-p0'))).top,
+        greaterThanOrEqualTo(map.bottom),
+        reason: '$look',
+      );
       expect(tester.takeException(), isNull, reason: '$look');
     });
   });
@@ -241,11 +246,10 @@ void main() {
         final seat = tester.getRect(find.byKey(const Key('stopSeat-p0')));
         final why = '$look $f';
         expect(map.overlaps(panel), isFalse, reason: '$why: map vs panel');
-        expect(map.overlaps(timer), isFalse, reason: '$why: map vs timer');
+        expect(map.contains(timer.center), isTrue, reason: '$why: the dial stands in the map');
         expect(map.overlaps(seat), isFalse, reason: '$why: map vs seats');
         expect(panel.overlaps(timer), isFalse, reason: '$why: panel vs timer');
         expect(panel.overlaps(seat), isFalse, reason: '$why: panel vs seats');
-        expect(timer.top, greaterThanOrEqualTo(map.bottom), reason: '$why: the timer stands under the map');
         for (final r in [map, panel, timer, seat]) {
           expect(r.left, greaterThanOrEqualTo(body.left), reason: why);
           expect(r.right, lessThanOrEqualTo(body.right), reason: why);

@@ -37,23 +37,14 @@ class _Stack {
   final int? maxLines;
 }
 
-/// The timer over one row per seat; the rows scroll only when even the shortest layout does not fit.
+/// One row per seat; the rows scroll only when even the shortest layout does not fit.
 ///
 /// The rows read in full ("Ann: Build 2 = 6 Bolts (by default)") while they fit the height given; else each is
 /// one compact line ("Ann: Build 2*"), and in two columns when that is shorter.
 class StopSeatColumn extends StatelessWidget {
-  /// Creates the column: [secondsLeft] on the timer, one row per [seats] and, once the stop is over, each
-  /// player's choice in [reveal]; [tileCost] prices a Build.
-  const StopSeatColumn({
-    super.key,
-    required this.secondsLeft,
-    required this.seats,
-    required this.reveal,
-    required this.tileCost,
-  });
-
-  /// The seconds left to choose.
-  final int secondsLeft;
+  /// Creates the column: one row per [seats] and, once the stop is over, each player's choice in [reveal];
+  /// [tileCost] prices a Build.
+  const StopSeatColumn({super.key, required this.seats, required this.reveal, required this.tileCost});
 
   /// The players, one row each, keyed `stopSeat-<id>`.
   final List<StopSeat> seats;
@@ -66,10 +57,7 @@ class StopSeatColumn extends StatelessWidget {
 
   /// The height, in frame px, the column needs at [widthPx] wide: its full-text layout if that stays within
   /// [maxPx], else the first compact one that does, else the shortest there is.
-  double heightPx(BuildContext context, double widthPx, double maxPx) {
-    final timerPx = _timerPx(context, widthPx);
-    return timerPx + ToySizes.space8 + _plan(context, widthPx, maxPx - timerPx - ToySizes.space8).listPx;
-  }
+  double heightPx(BuildContext context, double widthPx, double maxPx) => _plan(context, widthPx, maxPx).listPx;
 
   TextStyle _style(BuildContext context, TextStyle base) {
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
@@ -77,20 +65,9 @@ class StopSeatColumn extends StatelessWidget {
     return base.copyWith(color: color, fontSize: math.max(base.fontSize ?? 0, _minTextDp / scale));
   }
 
-  String get _timerText => reveal == null ? ShopText.secondsLeft(secondsLeft) : ShopText.timeUp;
-
-  double _timerPx(BuildContext context, double widthPx) =>
-      _textPx(context, _timerText, _style(context, ToyType.frame.button), widthPx, maxLines: 1);
-
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(_timerText, key: const Key('stopTimer'), style: _style(context, ToyType.frame.button), maxLines: 1),
-      const SizedBox(height: ToySizes.space8),
-      Expanded(child: LayoutBuilder(builder: (context, constraints) => _seatList(context, constraints))),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, constraints) => _seatList(context, constraints));
 
   /// The names of the seats whose player went road crew in the reveal.
   List<String> _crewNames() {

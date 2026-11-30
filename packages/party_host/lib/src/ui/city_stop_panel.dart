@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/city_snapshot.dart';
+import '../city/gate_round.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
 import '../city/stop_reveal_steps.dart';
@@ -75,6 +76,9 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     return CityStopView(
       snapshot: citySnapshot(night),
       secondsLeft: stop.controller.secondsLeft,
+      game: stop.controller.roundNumber,
+      games: night.rules.nightGames,
+      totalSeconds: (stop.controller.isGatePick ? gatePickDuration : stopDuration).inSeconds,
       seats: [
         for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
       ],
