@@ -6,3 +6,5 @@ f1 f2
 b
 # W4: real-font clearance test and the acceptance render rig (new test files)
 f3 r
+# W5: the two clashes the real fonts found
+f4

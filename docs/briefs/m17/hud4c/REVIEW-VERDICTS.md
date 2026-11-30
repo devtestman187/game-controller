@@ -31,3 +31,8 @@ Owner questions of REVIEW.md: 1 and 2 answered by the renders (provisional 672);
 - w3 should: CityStopView dartdoc says the timer reads "Time is up" - trivial - code-health
 - w3 should: long _gateMarkers line - trivial - dart format at the end
 - w3 should: b-report has no Summary - minor - noted
+
+# Wave 4 review (f3 r)
+- must: all three real-font tests skipped - must - f4 (the clashes are fixed: caption dropped, phone Plaza pill moved above the legend; skips removed)
+- must: r-report and f3-report lack the six self-check lines - minor - noted in REPORT.md (no behavior; reports are worker text)
+- Clashes found by f3 (Fredoka): phone Plaza pill 131 px wide meets the legend card by 9.7 px; two gate markers meet the Time is up caption. Decision (4A, provisional): drop the caption (the reveal rows already say it), move the pill to (296,736).

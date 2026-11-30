@@ -1,3 +1,5 @@
 - 04:34 briefs committed. next: start runner W1 (a m)
 - 04:50 W1 stopped: m test used Ahem width; hand-fixed test (class brief). restarting
 - 04:58 review FAIL city_hud build 63 lines: hand-split. restart (class gate/capability small)
+- 05:11 W1 committed (a 04110ecc, m d0ceadd4); run review verdicted; f1 f2 b briefs committed 8708350b. starting runner W2-W3
+- 05:48 W2 f1 f2, W3 b committed (339af0fb). W4 f3 r briefs committed; starting runner
