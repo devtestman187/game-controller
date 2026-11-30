@@ -21,3 +21,35 @@
 2026-11-30 08:43:42 RUN_MAX_MIN=263 min (computed backstop of the jobs still to do)
 2026-11-30 08:45:52 reviewed wave1: 9 finding(s)
 RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 08:49:07 RUN_MAX_MIN=263 min (computed backstop of the jobs still to do)
+2026-11-30 08:49:07 start at 5173d04f on m17
+2026-11-30 08:49:07 worker: claude
+2026-11-30 08:49:08 proc-sweep: ORPHAN 59740 flutter_tester 200998s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 08:49:08 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 08:49:08 removed the last stop's STOP.md
+2026-11-30 08:49:19 phase: preflight
+2026-11-30 08:49:25 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 08:49:41 phase: worker (preflight took 22s)
+2026-11-30 08:49:41 skip rig (already done)
+2026-11-30 08:49:57 phase: worker (worker took 16s)
+2026-11-30 08:49:58 start s1phone
+2026-11-30 08:50:23 start s2tv
+2026-11-30 09:12:08 start s4next
+2026-11-30 09:12:09 s2tv finished: result 0 (98 turns, 21 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 138/4548729/100237/46100
+2026-11-30 09:12:38 WARN: job s2tv used 98 turns, over its cap of 80 (its own checks passed; accepted)
+2026-11-30 09:17:13 s1phone finished: result 0 (101 turns, 26 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 138/3843215/85000/43069
+2026-11-30 09:17:34 WARN: job s1phone used 101 turns, over its cap of 80 (its own checks passed; accepted)
+2026-11-30 09:29:17 s4next finished: result 0 (104 turns, 16 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 132/4096911/90795/39264
+2026-11-30 09:29:39 WARN: job s4next used 104 turns, over its cap of 80 (its own checks passed; accepted)
+2026-11-30 09:29:39 phase: tests-first (worker took 2382s)
+2026-11-30 09:30:56 tests-first: packages/party_host/test/systest/next_start_vote_test.dart passes on the old code, exempt by its brief
+2026-11-30 09:31:02 tests-first: packages/party_host/test/systest/phone_host_night_test.dart passes on the old code, exempt by its brief
+2026-11-30 09:31:08 tests-first: packages/party_host/test/systest/tv_host_night_test.dart passes on the old code, exempt by its brief
+2026-11-30 09:31:43 phase: check (tests-first took 124s)
+2026-11-30 09:31:48 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 09:35:52 phase: apply (check took 249s)
+2026-11-30 09:35:54 committed s2tv: 94c84073 cityS1: TV host whole-night system test (skipped, BUG)
+2026-11-30 09:35:56 committed s1phone: 4142c17a cityS1: phone host whole-night system test (skipped on a BUG)
+2026-11-30 09:35:56 finding: s4next's report has no Summary block in its first 40 lines
+2026-11-30 09:35:57 committed s4next: 96c4b233 Test: Next and Start now with the vote over the wire (3 skipped on BUG)
+2026-11-30 09:35:57 phase: review (apply took 5s)

@@ -1,1 +1,2 @@
 - rig's report has no Summary block in its first 40 lines
+- s4next's report has no Summary block in its first 40 lines
