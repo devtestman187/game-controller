@@ -9,3 +9,11 @@ Result: the existing tests already catch this mutation. The cityS1 note that s3 
 ## j1 (real output, tip bb33156b + hand-fix; run by the driver, files restored with git checkout)
 1. night_start_screen.dart:137 `await followRoute(route)` -> `await route`: night_start_replace_test.dart `+13 -1`, only (d) "B-032: Escape in round 1 before a record drops the night" fails (`Expected: null  Actual: <Instance of 'NightState'>`). The (a) tests still pass: a RouteHandoff result is not null, so the start card keeps the night. This is not the mutation the spec names; it shows (d) is sensitive to the follow loop.
 2. join_screen.dart:308 `RouteHandoff.replace(context, ...)` -> plain `Navigator.of(context).pushReplacement(...)` (the handoff reverted, the spec's mutation): `+9 -5`, FAILED: (a) join -> Start x4 (menu/tv, City Rush on/off) with `Expected: not null  Actual: <null>  the replaced route did not drop the night` (the message text is the test's wording; it means the night was dropped), and (f) "a pop at round > 0 keeps the night". CAUGHT.
+
+## j2 (tip 4b5742b2, real output)
+choice_round.dart `_storePick`: the 4-line block `if (_picks[playerId]?.byDefault == true) { resend; return false; }` removed (a default pick can be replaced). packages/connection/test/choice_round_test.dart: `+36 -6`, FAILED (CAUGHT):
+- inProcess a player away for the grace time gets the default, which no later pick can change
+- inProcess a returning phone whose default is locked is sent that default again for each ignored pick
+- inProcess a shop round: a player away past the grace is locked on Save +2, and a pick cannot change it
+- webSocket a player away for the grace time gets the default, which no later pick can change (and the matching webSocket cases, 6 failures in all)
+party_host stop_drop_rejoin_test + stop_controller_test passed unchanged under this mutation (the connection tests are the guard). File restored with git checkout.

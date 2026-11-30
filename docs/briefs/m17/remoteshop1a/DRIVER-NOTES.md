@@ -5,3 +5,4 @@
 - 17:25 w2 check failed again: tools case10 (runner ignores RUN_CHECK_SKIP, applies ci-patch after check). Fix: guard edit moved out of j4 into j4b (wave 4, after the patch landed in w2); guard diff reverted by hand in the tree (saved /tmp/guard-case10.diff). j4 class: brief.
 - 17:25 w2 review.sh size FAIL score_row/city_night_test: hand-fixed; restart (j5 class: gate)
 - 17:35 w2 size gate again (city_night 394, score_row 400; 380 limit; city_night was 390 at base). j5 parked: draft saved as j5-draft.patch, files reverted by hand; new job j5a (haiku split into part files) in W3, j5 in W4. j5 class: gate. wave 2 = j2 j4 only
+- 17:45 w2 committed (j2 8ea40dc1, j4 4b5742b2); j2 mutation caught; verdicts written; starting w3 (j3 j6 j5a)
