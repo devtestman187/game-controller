@@ -103,3 +103,13 @@ RESULT: DONE: 2 jobs, 10 min
 2026-11-30 05:43:47 finding: b's report has no Summary block in its first 40 lines
 2026-11-30 05:43:48 committed b: 339af0fb hud4c b: mount CityHud over the stop map, drop the plain timer
 2026-11-30 05:43:49 phase: review (apply took 2s)
+2026-11-30 05:43:50 reviewed wave2: 6 finding(s)
+2026-11-30 05:47:20 reviewed wave3: 12 finding(s)
+METRICS b worker=claude model=claude-sonnet-5-5 turns=68 in=66 out=27012 cache=2368011 min=8.7 wall=9.3 result=0
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=17 in=22 out=18196 cache=421844 min=2.7 wall=3.5 result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=29 in=40 out=37372 cache=874227 min=5.3 wall=5.9 result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=25 in=22 out=27396 cache=437003 min=2.1 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=33 in=34 out=32038 cache=835344 min=2.5 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=32 in=34 out=39550 cache=888266 min=3.1 wall=- result=0
+2026-11-30 05:47:24 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/hud4c/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 5 jobs, 36 min
