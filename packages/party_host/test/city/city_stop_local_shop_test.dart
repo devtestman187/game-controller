@@ -139,6 +139,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('with only the Plaza left to build, a short Build reads Need Bolts, not Road is finished', (
+      tester,
+    ) async {
+      final scheduler = _Scheduler();
+      final server = HostServer(
+        hostId: 'host-1',
+        hostName: 'Test TV',
+        appVersion: 'test',
+        listeners: [InProcessListener()],
+      );
+      await tester.runAsync(server.start);
+      addTearDown(() => tester.runAsync(server.dispose));
+      ChoiceRound? round;
+      await pumpHost(
+        tester,
+        screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
+        overrides: [
+          gamePlayersProvider.overrideWith(TestRoster.new),
+          nightScheduleProvider.overrideWithValue(scheduler.schedule),
+          cityStopRoundsProvider.overrideWithValue(
+            StopRounds(
+              nowMs: () => _startMs,
+              roundFor: (present, setup, timing) => round = ChoiceRound(
+                server: server,
+                players: present,
+                localPlayers: const {'p1'},
+                setup: setup,
+                timing: timing,
+              ),
+            ),
+          ),
+        ],
+      );
+      final container = appContainer(tester);
+      (container.read(gamePlayersProvider.notifier) as TestRoster).put([
+        const GamePlayer(id: 'p1', number: 1, nickname: 'Mia', local: true),
+        nightPlayer('p2', 2, 'Sam'),
+      ]);
+      container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+      container.read(cityNightProvider.notifier).start(_cityRush, _seats);
+      await tester.pumpAndSettle();
+      final night = container.read(cityNightProvider)!;
+      final tileCost = night.rules.tileCost;
+      // All but the Plaza: a road of roadLength tiles, the Plaza included, less one tile is built here.
+      final builtTiles = night.rules.roadLength - 1;
+      while (night.bolts('p1') < builtTiles * tileCost) {
+        night.saveBolts('p1');
+      }
+      night
+        ..build('p1', night.rules.buildCap)
+        ..build('p1', builtTiles - night.rules.buildCap);
+      expect(night.tilesLeft('p1'), 1, reason: 'the Plaza is the one tile left to build');
+      expect(night.bolts('p1'), lessThan(tileCost), reason: 'Bolts are short of a Build');
+
+      final flow = NightFlowController(rounds: _nightRounds);
+      addTearDown(flow.dispose);
+      final done = container.read(cityStopProvider.notifier).run(1, flow);
+      await tester.pump();
+      expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
+      expect(find.text(ShopText.needBolts(tileCost, night.bolts('p1'))), findsOneWidget, reason: 'the Build says why');
+      expect(find.text(ShopText.roadFinished), findsNothing, reason: 'the Plaza is still a tile to build');
+
+      round!.close();
+      await tester.pump();
+      await tester.pump();
+      scheduler.fires.last();
+      await done;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('the scoreboard screen footer', () {

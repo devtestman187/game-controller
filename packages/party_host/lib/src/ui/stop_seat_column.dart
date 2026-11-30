@@ -29,6 +29,14 @@ class _Plan {
   final double listPx;
 }
 
+/// How [_stackPx] spaces and cuts its lines: [gapPx] between them, and at most [maxLines] each, null for no cap.
+class _Stack {
+  const _Stack({this.gapPx = ToySizes.space8, this.maxLines});
+
+  final double gapPx;
+  final int? maxLines;
+}
+
 /// The timer over one row per seat; the rows scroll only when even the shortest layout does not fit.
 ///
 /// The rows read in full ("Ann: Build 2 = 6 Bolts (by default)") while they fit the height given; else each is
@@ -78,7 +86,7 @@ class StopSeatColumn extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(_timerText, key: const Key('stopTimer'), style: _style(context, ToyType.frame.button)),
+      Text(_timerText, key: const Key('stopTimer'), style: _style(context, ToyType.frame.button), maxLines: 1),
       const SizedBox(height: ToySizes.space8),
       Expanded(child: LayoutBuilder(builder: (context, constraints) => _seatList(context, constraints))),
     ],
@@ -105,7 +113,9 @@ class StopSeatColumn extends StatelessWidget {
   _Plan _plan(BuildContext context, double widthPx, double maxListPx) {
     final style = _style(context, ToyType.frame.body);
     final crew = [for (final name in _crewNames()) ShopText.roadCrewBanner(name)];
-    final crewPx = crew.isEmpty ? 0.0 : _stackPx(context, crew, style, widthPx, gapPx: 0) + ToySizes.space8;
+    final crewPx = crew.isEmpty
+        ? 0.0
+        : _stackPx(context, crew, style, widthPx, const _Stack(gapPx: 0)) + ToySizes.space8;
     final plans = <_Plan>[];
     for (final isCompact in [false, true]) {
       final rows = _rows(isCompact: isCompact);
@@ -120,8 +130,10 @@ class StopSeatColumn extends StatelessWidget {
             part,
             style,
             columnPx,
-            gapPx: _rowGapPx(isCompact: isCompact),
-            maxLines: isCompact ? 1 : null,
+            _Stack(
+              gapPx: _rowGapPx(isCompact: isCompact),
+              maxLines: isCompact ? 1 : null,
+            ),
           );
           tallestPx = math.max(tallestPx, partPx);
         }
@@ -196,18 +208,11 @@ class StopSeatColumn extends StatelessWidget {
     ),
   );
 
-  /// The height, in frame px, of [lines] stacked at [widthPx] wide in [style], [gapPx] between them.
-  double _stackPx(
-    BuildContext context,
-    List<String> lines,
-    TextStyle style,
-    double widthPx, {
-    double gapPx = ToySizes.space8,
-    int? maxLines,
-  }) {
-    var total = gapPx * (lines.length - 1);
+  /// The height, in frame px, of [lines] stacked at [widthPx] wide in [style], spaced and cut as [stack] says.
+  double _stackPx(BuildContext context, List<String> lines, TextStyle style, double widthPx, _Stack stack) {
+    var total = stack.gapPx * (lines.length - 1);
     for (final line in lines) {
-      total += _textPx(context, line, style, widthPx, maxLines: maxLines);
+      total += _textPx(context, line, style, widthPx, maxLines: stack.maxLines);
     }
     return total;
   }

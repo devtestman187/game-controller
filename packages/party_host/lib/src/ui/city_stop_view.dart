@@ -48,7 +48,7 @@ class StopSeat {
 /// revealed at once. Mounted inside the host frame's body; it takes the room it is given.
 ///
 /// The seat column stands right of the map, or under it in a narrow body or beside a shop panel; under the map it
-/// takes the height its rows measure, and the map keeps at least a third of the body. While [reveal] is null a row
+/// takes the height its rows measure, and the map keeps at least 35% of the body. While [reveal] is null a row
 /// reads "locked in" or "choosing..."; with it, each row reads that player's choice and the timer reads "Time is
 /// up".
 class CityStopView extends StatelessWidget {

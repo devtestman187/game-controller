@@ -234,16 +234,22 @@ void main() {
     }
 
     for (final f in _frames) {
-      testWidgets('the banner is cut to one why row, as the left column is under 900 px, in the ${f.frame} frame', (
-        tester,
-      ) async {
-        final rig = await _mount(tester, HostLook.menu, device: f.device);
-        final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
-        final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
-        expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: 'the map is the left column wide');
-        expect(banner.maxWhyLines, 1, reason: 'left column ${leftColumnPx.round()} frame px wide');
-        await _passPick(tester, rig);
-        await rig.finish(tester);
+      testWidgets('the banner headline and why line are each one row, as the left column is under 900 px, in the '
+          '${f.frame} frame at ${f.scale}, in every look', (tester) async {
+        await forEachLook(tester, (look) async {
+          final rig = await _mount(tester, look, device: f.device);
+          final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
+          final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
+          expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');
+          expect(banner.maxWhyLines, 1, reason: '$look left column ${leftColumnPx.round()} frame px wide');
+          final headline = tester
+              .widgetList<Text>(find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(Text)))
+              .first;
+          expect(headline.data, banner.headline, reason: '$look the first text in the banner is the headline');
+          expect(headline.maxLines, 1, reason: '$look the headline is one row, as the why line is');
+          await _passPick(tester, rig);
+          await rig.finish(tester);
+        });
       });
     }
 

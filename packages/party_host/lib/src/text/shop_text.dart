@@ -65,16 +65,25 @@ abstract final class ShopText {
 
   // The compact seat status, when the full row does not fit the seat column (M17 flow4b f3): no cost, a trailing
   // mark for a default.
+  /// The compact seat word once the player has locked in: "ready".
   static const compactReady = 'ready';
+
+  /// The compact seat word while the player is still choosing: "choosing".
   static const compactChoosing = 'choosing';
+
+  /// The compact seat word for a Save: "Save".
   static const compactSave = 'Save';
+
+  /// The compact seat word for a gate pick: "Gate".
   static const compactGate = 'Gate';
+
+  /// The mark after a compact row whose choice was a default: "*".
   static const compactByDefault = '*';
 
   /// The compact Build status: "Build 2".
   static String compactBuild(int count) => '$build $count';
 
-  /// One player's row:"Ann: Build 2 = 6 Bolts".
+  /// One player's row: "Ann: Build 2 = 6 Bolts".
   static String row(String name, String what) => '$name: $what';
 
   /// What a stacked card came to: "Build 2 = 6 Bolts".
