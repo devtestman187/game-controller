@@ -1,0 +1,2 @@
+- 18:42 wave1 done (e1a e1b e2 committed), footer hand-fix; restarting wave 2. next: wait
+- 19:24 wrap done. next: hand back

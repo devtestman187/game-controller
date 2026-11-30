@@ -77,3 +77,4 @@ HAND-FIX-EVENT e3: 37 lines changed, replaced ladder level 1
 2026-11-29 19:09:35 tests-first ok: packages/party_host/test/last_round_beat_test.dart fails on the old code
 2026-11-29 19:09:36 STOPPED: tests-first: packages/party_host/test/city/city_stop_no_stop_test.dart pass on the old code (write them to fail first, or add 'tests-first: exempt <reason>' to the brief for a pure refactor); nothing of this wave is committed
 RESULT: STOPPED: tests-first: packages/party_host/test/city/city_stop_no_stop_test.dart pass on the old code (write them to fail first, or add 'tests-first: exempt <reason>' to the brief for a pure refactor); nothing of this wave is committed
+2026-11-29 19:24:03 full check: All checks passed (837s, 0 cached) on 939220e3
