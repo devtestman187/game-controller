@@ -1,0 +1,3 @@
+- 04:34 briefs committed. next: start runner W1 (a m)
+- 04:50 W1 stopped: m test used Ahem width; hand-fixed test (class brief). restarting
+- 04:58 review FAIL city_hud build 63 lines: hand-split. restart (class gate/capability small)

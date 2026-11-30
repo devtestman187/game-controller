@@ -1,2 +1,6 @@
 # W1: the HUD widget and the phone Plaza pill move (disjoint files)
 a m
+# W2: run-review fixes (disjoint files)
+f1 f2
+# W3: mount the HUD (needs the CityHudInfo contract of f1)
+b
