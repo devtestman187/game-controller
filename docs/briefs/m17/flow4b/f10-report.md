@@ -1,6 +1,6 @@
 # f10 report: all shop cards visible at once on a landscape phone
 
-STATUS: stopped at brief step 3. The new fit test still fails after (a)-(c). Nothing goes beyond those three.
+STATUS: done (corrected in the fix round). The first worker run stopped at brief step 3 with the fit test red at a 200 x 260 panel; cfc704a5 was then hand-committed with the measured 300 x 393 frame px panel and real fonts, and its committed fit test passes (15 tests in local_shop_panel_test.dart).
 
 ## Summary
 
@@ -16,7 +16,7 @@ Done, as the brief's decision 2 (all layout choices are provisional, owner rule 
   compact before (card area under 260) and 452 was not, so 400 keeps both as they were.
 - `_shortPanelHeightPx` in local_shop_panel_test.dart went 460 -> 280, so that test still reaches compact mode.
 
-## Measured failure (new test, 3 cards in a 200 x 260 panel, scale 1.0)
+## Measured failure of the first run (3 cards in a 200 x 260 panel, test font; superseded: the committed test mounts 300 x 393 with the real fonts and passes)
 
 Test: "on a landscape phone all three cards end above the lock button with no scrolling, in every look".
 First failure, `HostLook.menu`, frame 640x360: the `road` (greyed Roadworks) card is `Rect.fromLTRB(0, 206, 96, 420)`;
@@ -25,9 +25,7 @@ tall, so "Roadworks" and "Road is finished" wrap to a few letters a line in a 96
 210 px more than the area has. The same cause holds at 800x360 (the panel is 200 wide in both).
 Other tests all pass; gate-pick tests pass after the threshold change.
 
-Test-first: I wrote the code before the test, so I did not run the new test against the old code. The old code laid
-the same panel out in one column with the old full cards, and the evidence in the brief (card 68 px under the panel)
-says it fails there too.
+Test-first: the code was written before the test. The fix round proved it afterwards: the committed fit test run against the lib files of the parent of cfc704a5 fails (menu look, 960x540: Roadworks card bottom 442 against card area bottom 321), so it fails on the old code.
 
 ## Questions
 
@@ -38,16 +36,16 @@ says it fails there too.
 
 ## Commit message
 
-flow4b f10: compact shop panel layout (unfinished, fit test red)
+flow4b f10: compact shop panel layout
 
 Compact panel (under 400 frame px high): cards show title plus one line
 in body size, road strip keeps only its cells, title and balance share a
-row. The compact test is now decided by the panel height. The new
-landscape-phone fit test still fails; see the report for the numbers.
+row. The compact test is now decided by the panel height. The
+landscape-phone fit test (300 x 393 panel, real fonts) passes.
 
 ## Status row
 
-f10 stopped: compact card, strip and header done; 3 cards still do not fit a 200 x 260 panel (Roadworks card 214 px high); needs a width or one-column decision.
+f10 done (corrected): compact card, strip and header; fit test passes at 300 x 393 and fails on the old code; the compact header cut the balance and title until fix round f11.
 
 ## Delete
 
