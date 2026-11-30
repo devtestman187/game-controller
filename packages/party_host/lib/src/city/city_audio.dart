@@ -114,6 +114,7 @@ class CityAudio {
   bool _near = false;
   bool _speaking = false;
   bool _loaded = false;
+  bool _loading = false;
   bool _disposed = false;
 
   /// What is wanted (`theme`, `build` or null) and what plays, with its voices.
@@ -124,11 +125,14 @@ class CityAudio {
 
   /// Loads the music; anything wanted before it finished starts now. Never throws.
   Future<void> load() async {
+    if (_loading) return;
+    _loading = true;
     try {
       _loaded = await backend.load([...cityStemNames, cityBuildName]);
     } catch (_) {
       _loaded = false;
     }
+    _loading = false;
     _reconcile();
   }
 
@@ -143,12 +147,14 @@ class CityAudio {
   /// The theme, three stems in step: for the stop's reveal and the map between stops.
   void startTheme() {
     _wanted = 'theme';
+    _retryLoad();
     _reconcile();
   }
 
   /// The 15 s build loop: for a stop while its picks are open.
   void startBuild() {
     _wanted = 'build';
+    _retryLoad();
     _reconcile();
   }
 
@@ -202,6 +208,11 @@ class CityAudio {
     _disposed = true;
     _wanted = null;
     _stopVoices(Duration.zero);
+  }
+
+  /// The engine may have started after the first [load]: asking for music tries again until the files are in.
+  void _retryLoad() {
+    if (!_loaded && !_loading && !_disposed) unawaited(load());
   }
 
   void _reconcile() {

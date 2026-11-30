@@ -51,6 +51,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   // The stop's music and sounds, and whether the first state was handed to them.
   CityAudio? _audio;
   bool _audioStarted = false;
+  List<StopReveal>? _heardReveal;
 
   // The reveal the cached steps were made for, and those steps.
   List<StopReveal>? _stepsReveal;
@@ -76,12 +77,11 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Widget build(BuildContext context) {
     final CityAudio audio = ref.watch(cityAudioProvider);
     _audio = audio;
-    ref.listen(cityStopProvider, (prev, next) => _sound(audio, prev, next));
+    ref.listen(cityStopProvider, (_, next) => _sound(audio, next));
     if (!_audioStarted) {
       _audioStarted = true;
-      final first = ref.read(cityStopProvider);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _sound(audio, null, first);
+        if (mounted) _sound(audio, ref.read(cityStopProvider));
       });
     }
     final stop = ref.watch(cityStopProvider);
@@ -112,17 +112,21 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
 
   /// Hands the stop's state to the music: the build loop while the picks are open, the theme (its lead swelling near
   /// the Plaza) and the reveal's sounds once they are shown, silence when the stop is over.
-  void _sound(CityAudio audio, CityStopState? prev, CityStopState? next) {
+  void _sound(CityAudio audio, CityStopState? next) {
     if (next == null) return audio.stop(fade: const Duration(milliseconds: 300));
     final reveal = next.reveal;
     if (reveal == null) {
+      _heardReveal = null;
       audio.setNearPlaza(false);
       return audio.startBuild();
     }
-    audio.startTheme();
     final after = next.after;
     audio.setNearPlaza(after != null && cityNearPlaza(after));
-    if (!identical(prev?.reveal, reveal)) audio.onEvents(cityRevealEvents(reveal));
+    audio.startTheme();
+    if (!identical(_heardReveal, reveal)) {
+      _heardReveal = reveal;
+      audio.onEvents(cityRevealEvents(reveal));
+    }
   }
 
   /// The reveal's steps, worked out once per reveal so a repaint does not restart the map's timers; null while

@@ -50,6 +50,16 @@ void main() {
     early.dispose();
   });
 
+  test('a load that failed (the engine was not up yet) is tried again when music is asked for', () async {
+    final late = CityAudio(backend: backend..loadOk = false, sounds: sounds);
+    await late.load();
+    backend.loadOk = true;
+    late.startTheme();
+    await Future<void>.delayed(Duration.zero);
+    expect(backend.starts, hasLength(1));
+    late.dispose();
+  });
+
   test('the build loop is one voice, and switching stops the other music', () {
     audio.startBuild();
     expect(backend.starts.single.map((t) => t.name), ['city_build']);

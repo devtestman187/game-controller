@@ -10,6 +10,9 @@ import 'package:game_assets/asset_manifest.dart';
 import 'city_audio.dart';
 
 /// The app's audio engine, for the City Rush music. Every call is a no-op while the engine is not running.
+/// A level change is a very short fade: a fade still running (the lead's swell) would otherwise win over a plain set.
+const _setFade = Duration(milliseconds: 20);
+
 class SoLoudCityBackend implements CityAudioBackend {
   SoLoudCityBackend();
 
@@ -30,9 +33,17 @@ class SoLoudCityBackend implements CityAudioBackend {
 
   @override
   List<int> startSynced(List<({String name, double volume})> tracks) {
-    final handles = [
-      for (final t in tracks) _soloud.play(_sources[t.name]!, looping: true, volume: t.volume, paused: true),
-    ];
+    final handles = <SoundHandle>[];
+    try {
+      for (final t in tracks) {
+        handles.add(_soloud.play(_sources[t.name]!, looping: true, volume: t.volume, paused: true));
+      }
+    } catch (_) {
+      for (final h in handles) {
+        unawaited(_soloud.stop(h));
+      }
+      rethrow;
+    }
     if (handles.length > 1) {
       final group = _soloud.createVoiceGroup();
       _soloud.addVoicesToGroup(group, handles);
@@ -53,7 +64,7 @@ class SoLoudCityBackend implements CityAudioBackend {
   }
 
   @override
-  void setVolume(int voice, double volume) => _handle(voice).let((h) => _soloud.setVolume(h, volume));
+  void setVolume(int voice, double volume) => _handle(voice).let((h) => _soloud.fadeVolume(h, volume, _setFade));
 
   @override
   void fadeVolume(int voice, double to, Duration time) => _handle(voice).let((h) => _soloud.fadeVolume(h, to, time));
