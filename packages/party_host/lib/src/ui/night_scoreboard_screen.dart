@@ -30,6 +30,7 @@ import 'game_screen.dart';
 import 'games_screen.dart';
 import 'host_button.dart';
 import 'host_frame_screen.dart';
+import 'last_round_beat.dart';
 import 'leave_round.dart';
 import 'lobby_music.dart';
 import 'night_footer_buttons.dart';
@@ -143,7 +144,8 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
     ref.listen(nightFinalProvider, (_, isFinal) {
       if (isFinal) _celebrate();
     });
-    return CallbackShortcuts(
+    final beat = ref.watch(cityNightProvider) != null && !isStopping ? ref.watch(nightFlowControllerProvider) : null;
+    final frame = CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightText.partyNight,
@@ -157,23 +159,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
             },
             // A night that is ending draws nothing for the frame before the
             // picker is back.
-            child: night == null
-                ? const SizedBox.shrink()
-                : isStopping
-                ? const CityStopPanel()
-                : Column(
-                    children: [
-                      Expanded(
-                        child: _Scoreboard(
-                          night: night,
-                          players: ref.watch(gamePlayersProvider),
-                          champions: champions,
-                          isFinal: isFinal,
-                        ),
-                      ),
-                      const NightVoteStrip(),
-                    ],
-                  ),
+            child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal),
           ),
         ),
         // A City Rush night over but not final (its last stop still to run) has no footer: Back to games would skip the stop.
@@ -184,7 +170,40 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
             : _nextFooter(night.round + 1),
       ),
     );
+    return beat == null ? frame : _withBeat(frame, beat);
   }
+
+  /// What the frame's body shows: nothing for a night that is ending, the stop panel while a stop runs, else the scores.
+  Widget _stage(NightState? night, {required bool isStopping, required Set<String> champions, required bool isFinal}) {
+    if (night == null) return const SizedBox.shrink();
+    if (isStopping) return const CityStopPanel();
+    return Column(
+      children: [
+        Expanded(
+          child: _Scoreboard(
+            night: night,
+            players: ref.watch(gamePlayersProvider),
+            champions: champions,
+            isFinal: isFinal,
+          ),
+        ),
+        const NightVoteStrip(),
+      ],
+    );
+  }
+
+  /// The beat covers the whole frame while the last how-to card waits, so no old button works under it.
+  Widget _withBeat(Widget frame, NightFlowController beat) => Stack(
+    children: [
+      Positioned.fill(child: frame),
+      Positioned.fill(
+        child: ValueListenableBuilder<int?>(
+          valueListenable: beat.lastRoundBeat,
+          builder: (_, round, _) => round == null ? const SizedBox.shrink() : LastRoundBeat(rounds: round),
+        ),
+      ),
+    ],
+  );
 
   /// The footer between rounds: the night picks the next game (director, shuffle, playlist or vote): its name, why,
   /// and "Start now"; otherwise the host picks with the two game buttons.

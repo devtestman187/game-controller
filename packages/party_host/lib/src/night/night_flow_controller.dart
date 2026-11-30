@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:connection/connection.dart';
+import 'package:flutter/foundation.dart';
 
 import 'night_director.dart';
 import 'night_flow.dart';
@@ -147,6 +148,10 @@ final class NightFlowController {
   /// Whether a stop is running now.
   bool get isStopActive => _stopRound != null;
 
+  /// The last round's number while the flow waits at that round's how-to card (the full-screen "double points" beat on
+  /// the host), else null. It follows every accepted event, replayed ones included; [startNow] ends it.
+  final ValueNotifier<int?> lastRoundBeat = ValueNotifier<int?>(null);
+
   /// Where the night is now.
   NightFlow get flow => _flow;
 
@@ -274,6 +279,7 @@ final class NightFlowController {
     _pausables.clear();
     _queued.clear();
     _clearWait();
+    lastRoundBeat.dispose();
   }
 
   bool _apply(NightEvent event, {bool notify = true}) {
@@ -281,6 +287,7 @@ final class NightFlowController {
     if (_disposed || moved == null) return false;
     _flow = moved;
     _events.add(event);
+    lastRoundBeat.value = _flow.stage == NightStage.howTo && _flow.isLastRound ? _flow.round : null;
     if (notify) onEvent?.call(event);
     return true;
   }

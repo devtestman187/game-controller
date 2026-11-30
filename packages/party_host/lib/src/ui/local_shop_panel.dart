@@ -14,6 +14,7 @@ class LocalShopPanel extends StatelessWidget {
   /// Creates the panel for [cards], with [pickedId] picked [pickedCount] times and [locked] once locked in.
   const LocalShopPanel({
     super.key,
+    this.title = ShopText.yourShop,
     required this.cards,
     required this.pickedId,
     required this.pickedCount,
@@ -22,6 +23,9 @@ class LocalShopPanel extends StatelessWidget {
     required this.onLock,
     required this.onChange,
   });
+
+  /// The heading: "Your shop" for the build round, "Gate a rival" for the gate pick.
+  final String title;
 
   /// The cards on offer; each shows as `localShopCard-<id>`.
   final List<ChoiceCard> cards;
@@ -60,7 +64,7 @@ class LocalShopPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(ShopText.yourShop, style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground)),
+        Text(title, style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground)),
         const SizedBox(height: ToySizes.space8),
         Expanded(
           child: SingleChildScrollView(

@@ -8,8 +8,8 @@ import 'stubs.dart';
 
 /// The City Rush night's save on this host's prefs. The caller saves the night after each change;
 /// nothing here saves by itself. A host that restarts resumes the saved night, and a finished
-/// night's save is cleared by clear() when the night ends (a night with all its games played is kept, for its last stop). Kept apart from the party night's
-/// save, which it does not share a key with.
+/// night's save is cleared by clear() when the night ends (a night with all its games played is
+/// kept, for its last stop). Kept apart from the party night's save, which it does not share a key with.
 final class CityNightSave {
   /// Creates the save over [_prefs].
   const CityNightSave(this._prefs);
@@ -20,8 +20,9 @@ final class CityNightSave {
   final SharedPreferences _prefs;
 
   /// The saved night, or null when none is saved. A save that is corrupt is cleared and the night
-  /// starts fresh: nothing is reported, since a host has no use for a broken save. A night with every game played is
-  /// kept, so a restart after the last game still runs the last stop. The loaded night names its champions with [decider].
+  /// starts fresh: nothing is reported, since a host has no use for a broken save. A night with every
+  /// game played is kept, so a restart after the last game still runs the last stop. The loaded night
+  /// names its champions with [decider].
   CityNight? load({ChampionDecider decider = const StubChampionDecider()}) {
     final raw = _prefs.getString(_key);
     if (raw == null) return null;

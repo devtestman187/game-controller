@@ -84,6 +84,8 @@ final class StopController {
   bool _isRunning = false;
   bool _isPicking = false;
   List<String> _present = const [];
+  String? _gatePicker;
+  String? _gateTarget;
 
   /// What each seat did, in seat order, once the round has closed and its results are applied. Never completes
   /// when the stop is cancelled.
@@ -100,6 +102,15 @@ final class StopController {
 
   /// Whether the stop has started and not yet ended.
   bool get isRunning => _isRunning;
+
+  /// Whether the gate pick round is open: the winner is choosing a rival and the build round has not begun.
+  bool get isGatePick => _isPicking;
+
+  /// The id of the gate winner while the pick round is open, else null.
+  String? get gatePicker => _isPicking ? _gatePicker : null;
+
+  /// The id of the rival the gate was placed on, else null: before the pick ends, and when no pick was made.
+  String? get gateTarget => _gateTarget;
 
   /// The whole seconds left, counted on the clock and never below 0. Frozen while the round is paused.
   int get secondsLeft {
@@ -146,6 +157,7 @@ final class StopController {
   /// Starts the pick round where only the gate [winner] chooses a rival, for [gatePickDuration].
   void _startGatePick(String winner) {
     _isPicking = true;
+    _gatePicker = winner;
     _endsAtMs = rounds.nowMs() + gatePickDuration.inMilliseconds;
     final setup = ChoiceRoundSetup(
       round: roundNumber,
@@ -178,6 +190,7 @@ final class StopController {
     final target = outcome == null || outcome.byDefault ? null : gateTargetOfCard(outcome.cardId);
     if (target != null && gateRivals(night, winner).contains(target)) {
       night.board.placeGate(gateOn(night, target));
+      _gateTarget = target;
     }
     unawaited(_roundSub?.cancel());
     _roundSub = null;

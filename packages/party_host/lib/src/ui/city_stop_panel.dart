@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connection/connection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toy_look/toy_look.dart';
 
 import '../city/city_snapshot.dart';
 import '../city/stop_controller.dart';
@@ -10,7 +11,9 @@ import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
+import '../text/shop_text.dart';
 import 'city_stop_view.dart';
+import 'gate_banner.dart';
 import 'local_shop_panel.dart';
 
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
@@ -57,19 +60,47 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     if (stop == null || night == null) return const SizedBox.shrink();
     final players = {for (final p in ref.watch(gamePlayersProvider)) p.id: p};
     final locked = stop.controller.lockedIds;
-    return CityStopView(
-      snapshot: citySnapshot(night),
-      secondsLeft: stop.controller.secondsLeft,
-      seats: [
-        for (final id in stop.controller.seatIds)
-          StopSeat(
-            id: id,
-            name: NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0),
-            locked: locked.contains(id),
+    String nameOf(String id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CityStopView(
+            snapshot: citySnapshot(night),
+            secondsLeft: stop.controller.secondsLeft,
+            seats: [
+              for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
+            ],
+            reveal: stop.reveal,
+            localPanel: _localPanel(stop.controller, players),
           ),
+        ),
+        ?_banner(stop.controller, players, nameOf),
       ],
-      reveal: stop.reveal,
-      localPanel: _localPanel(stop.controller, players),
+    );
+  }
+
+  /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed, else null.
+  Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
+    final picker = controller.gatePicker;
+    final target = controller.gateTarget;
+    final Widget banner;
+    if (picker != null) {
+      banner = GateBanner(
+        key: const Key('gateBanner'),
+        headline: ShopText.gatePickBanner(nameOf(picker)),
+        why: ShopText.gateWhy(nameOf(picker), controller.roundNumber),
+        dotColor: Color(players[picker]?.color ?? 0),
+      );
+    } else if (target != null) {
+      banner = GateBanner(key: const Key('gateBanner'), headline: ShopText.gatePlaced(nameOf(target)));
+    } else {
+      return null;
+    }
+    return Positioned(
+      top: ToySizes.space8,
+      left: ToySizes.space8,
+      right: ToySizes.space8,
+      child: Align(alignment: Alignment.topCenter, child: banner),
     );
   }
 
@@ -86,6 +117,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       _isPickLocked = false;
     }
     return LocalShopPanel(
+      title: controller.isGatePick ? ShopText.gatePickTitle : ShopText.yourShop,
       cards: round.cardsFor(id),
       pickedId: _pickId,
       pickedCount: _pickCount,

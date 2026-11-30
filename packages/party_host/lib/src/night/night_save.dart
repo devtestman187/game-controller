@@ -22,10 +22,11 @@ final class NightSave {
   final SharedPreferences _prefs;
 
   /// The saved night, or null when none is saved. A save that is corrupt, names
-  /// an unknown award, is a night already over, or is a night nobody played (round
-  /// 0, B-032, as dropIfUnplayed drops it) is cleared, and the night
-  /// starts fresh: nothing is reported, since a host has no use for a broken save. With [keepOver] a night whose
-  /// rounds are all played, and that did not end early, is kept: a City Rush night still has its last stop to run.
+  /// an unknown award, is a night already over (unless keepOver), or is a night
+  /// nobody played (round 0, B-032, as dropIfUnplayed drops it) is cleared, and
+  /// the night starts fresh: nothing is reported, since a host has no use for a
+  /// broken save. With [keepOver] a night whose rounds are all played, and that
+  /// did not end early, is kept: a City Rush night still has its last stop to run.
   NightState? load({bool keepOver = false}) {
     final raw = _prefs.getString(_key);
     if (raw == null) return null;

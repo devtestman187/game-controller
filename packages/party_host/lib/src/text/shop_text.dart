@@ -19,6 +19,11 @@ abstract final class ShopText {
   // The title of the gate winner's pick of a rival to gate (M17 gate3a).
   static const gatePickTitle = 'Gate a rival';
 
+  // The TV's announcement of the gate: who picks and why, then where the gate went (M17 flow4a e4).
+  static String gatePickBanner(String name) => '$name picks who gets the gate!';
+  static String gateWhy(String name, int game) => '$name won game $game. A gate blocks one rival\'s next tile.';
+  static String gatePlaced(String name) => 'Gate on $name\'s road';
+
   // The Roadworks card's detail, and the banner when the road crew builds a player's next tile (M17 stop3b).
   static const roadworksDetail = 'Road crew builds your next tile, free';
   static String roadCrewBanner(String name) => 'Road crew! $name built a tile';

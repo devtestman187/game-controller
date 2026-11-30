@@ -97,7 +97,13 @@ final class _Rig {
   }
 }
 
-Future<_Rig> _mount(WidgetTester tester, HostLook look, {required Size device, bool remoteWinner = false}) async {
+Future<_Rig> _mount(
+  WidgetTester tester,
+  HostLook look, {
+  required Size device,
+  bool remoteWinner = false,
+  NightSettings? settings,
+}) async {
   final scheduler = _Scheduler();
   final clock = _Clock();
   final server = HostServer(
@@ -144,7 +150,7 @@ Future<_Rig> _mount(WidgetTester tester, HostLook look, {required Size device, b
     nightPlayer('p3', 3, 'Kim'),
   ]);
   container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
-  container.read(cityNightProvider.notifier).start(_cityRush, _seats);
+  container.read(cityNightProvider.notifier).start(settings ?? _cityRush, _seats);
   await tester.pumpAndSettle();
   final night = container.read(cityNightProvider)!;
   night.applyRound(const StubRoundPlacing());
@@ -237,6 +243,69 @@ void main() {
       await rig.finish(tester);
       expect(rig.night.board.gate, isNull);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'the banner names the picker and why during the pick and the rival after, the panel says Gate a rival',
+      (tester) async {
+        await forEachLook(tester, (look) async {
+          final rig = await _mount(tester, look, device: _frames.first.device);
+          expect(find.byKey(const Key('gateBanner')), findsOneWidget, reason: '$look banner during the pick');
+          expect(find.text(ShopText.gatePickBanner('Mia')), findsOneWidget);
+          expect(find.text(ShopText.gateWhy('Mia', rig.night.rules.gateGame)), findsOneWidget);
+          expect(find.byKey(const Key('gateBannerDot')), findsOneWidget);
+          expect(find.text(ShopText.gatePickTitle), findsOneWidget, reason: '$look the host-phone picker title');
+          expect(find.text(ShopText.yourShop), findsNothing, reason: '$look not "Your shop" while picking');
+
+          await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('localShopLock')));
+          await tester.pump();
+          await _passPick(tester, rig);
+
+          expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner after the pick');
+          expect(find.text(ShopText.gatePickBanner('Mia')), findsNothing);
+          expect(find.byKey(const Key('gateBannerDot')), findsNothing);
+          expect(find.text(ShopText.yourShop), findsOneWidget, reason: '$look the build round is "Your shop"');
+          expect(tester.takeException(), isNull);
+          await rig.finish(tester);
+        });
+      },
+    );
+
+    testWidgets('a pick nobody made leaves no banner once the build round starts', (tester) async {
+      final rig = await _mount(tester, HostLook.menu, device: _frames.first.device);
+      await _passPick(tester, rig);
+
+      expect(find.byKey(const Key('gateBanner')), findsNothing);
+      await rig.finish(tester);
+    });
+
+    testWidgets('a stop with no gate pick has no banner and the panel says Your shop, in every look', (tester) async {
+      await forEachLook(tester, (look) async {
+        final rig = await _mount(tester, look, device: _frames.first.device, remoteWinner: true);
+        expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look build-only stop');
+        expect(find.text(ShopText.yourShop), findsOneWidget);
+        expect(find.text(ShopText.gatePickTitle), findsNothing);
+        await rig.finish(tester);
+      });
+    });
+
+    testWidgets('a kids night has no gate pick and no banner, in every look', (tester) async {
+      await forEachLook(tester, (look) async {
+        final rig = await _mount(
+          tester,
+          look,
+          device: _frames.first.device,
+          settings: NightSettings.kids.copyWith(cityRush: true),
+        );
+        expect(rig.rounds, hasLength(1), reason: '$look only the build round');
+        expect(find.byKey(const Key('gateBanner')), findsNothing);
+        expect(find.text(ShopText.gatePickTitle), findsNothing);
+        expect(find.text(ShopText.yourShop), findsOneWidget);
+        await rig.finish(tester);
+        expect(rig.night.board.gate, isNull);
+      });
     });
 
     testWidgets('with nobody picking, the ten seconds run out and no gate is placed', (tester) async {

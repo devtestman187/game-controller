@@ -153,7 +153,8 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
     final running = ref.watch(partyNightProvider);
     final length = running?.length ?? _length;
     final isPicked = ref.watch(nightSettingsProvider.select((settings) => settings.picker)) != NightPicker.host;
-    // A City Rush night, saved or on the city stop, has five games fixed, so the header names them instead of the chips.
+    // A City Rush night, saved or on the city stop, has five games fixed, so the header names them
+    // instead of the chips.
     final cityRush =
         ref.watch(cityNightProvider) != null ||
         ref.watch(nightSettingsProvider.select((settings) => settings.cityRush));
