@@ -247,7 +247,21 @@ void main() {
       await rig.finishStop(4);
       await rig.play(_solo({b: 3, a: 2, l: 1}));
       rig.pay({b: rig.placeBolts(1, _nightRounds), a: rig.placeBolts(2, _nightRounds), l: rig.placeBolts(3, 5)});
+      for (final id in rig.seats) {
+        expect(find.byKey(Key('nightCrown-$id')), findsNothing, reason: 'no crown before the last stop is committed');
+      }
       await rig.finishStop(_nightRounds);
+      await tester.pump();
+
+      // The crown goes to the City Rush champion, closest to the Plaza, not to the most points.
+      expect(night.champions(), isNotEmpty);
+      for (final id in rig.seats) {
+        expect(
+          find.byKey(Key('nightCrown-$id')),
+          night.champions().contains(id) ? findsOneWidget : findsNothing,
+          reason: 'the crown of $id follows the City Rush champions ${night.champions()}',
+        );
+      }
 
       expect(night.gamesPlayed, _nightRounds);
       for (final id in rig.seats) {

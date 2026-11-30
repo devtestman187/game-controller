@@ -9,8 +9,10 @@ import 'package:game_assets/asset_manifest.dart';
 import 'package:test_game/test_game.dart' show roboNumberFor, roboPlayerId;
 import 'package:toy_look/toy_look.dart';
 
+import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../night/night_captions.dart';
+import '../night/night_final.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
@@ -76,7 +78,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
   void initState() {
     super.initState();
     // The reveal hands over with the night already over.
-    if (ref.read(partyNightProvider)?.isOver ?? false) _celebrate();
+    if (ref.read(nightFinalProvider)) _celebrate();
     // While this screen shows, the controller starts the next round through it (plan n1i).
     _controller = ref.read(nightFlowControllerProvider);
     _controller?.hooks = this;
@@ -133,15 +135,19 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
   Widget build(BuildContext context) {
     final night = ref.watch(partyNightProvider);
     final over = night?.isOver ?? false;
+    final isFinal = ref.watch(nightFinalProvider);
+    final champions = night == null || !isFinal
+        ? const <String>{}
+        : finalChampions(night, ref.watch(cityNightProvider), ref.watch(gamePlayersProvider));
     final isStopping = ref.watch(cityStopProvider) != null;
-    ref.listen(partyNightProvider, (_, next) {
-      if (next?.isOver ?? false) _celebrate();
+    ref.listen(nightFinalProvider, (_, isFinal) {
+      if (isFinal) _celebrate();
     });
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightText.partyNight,
-        trailing: night == null ? null : _ScoreChip(night: night),
+        trailing: night == null ? null : _ScoreChip(night: night, isFinal: isFinal),
         body: LobbyHold(
           child: PopScope(
             // Back asks first: only its Yes clears the night.
@@ -158,7 +164,12 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
                 : Column(
                     children: [
                       Expanded(
-                        child: _Scoreboard(night: night, players: ref.watch(gamePlayersProvider)),
+                        child: _Scoreboard(
+                          night: night,
+                          players: ref.watch(gamePlayersProvider),
+                          champions: champions,
+                          isFinal: isFinal,
+                        ),
                       ),
                       const NightVoteStrip(),
                     ],

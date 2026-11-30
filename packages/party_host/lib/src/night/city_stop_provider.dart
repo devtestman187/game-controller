@@ -109,11 +109,15 @@ class CityStopNotifier extends Notifier<CityStopState?> {
   Future<void> run(int round, NightFlowController flowController) async {
     final night = ref.read(cityNightProvider);
     final rounds = ref.read(cityStopRoundsProvider);
-    if (state != null || night == null || rounds == null) return;
+    if (state != null || night == null) return;
     // A stop committed before a restart is not run again: the night goes on as if it had just ended.
     if (night.stopCommitted(round)) return;
     final seatIds = night.playerIds;
-    if (seatIds.every(night.isAbsent)) return;
+    if (rounds == null || seatIds.every(night.isAbsent)) {
+      // The last game's stop that cannot run still ends the night: its final scores wait for this commit.
+      if (round >= night.rules.nightGames) ref.read(cityNightProvider.notifier).commitStop(round);
+      return;
+    }
     final controller = StopController(night: night, seatIds: seatIds, rounds: rounds, roundNumber: round);
     _controller = controller;
     final pausable = _StopPausable(controller);

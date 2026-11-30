@@ -13,9 +13,12 @@ const nightWinnerCrownPx = 30.0;
 /// 64 px header never grows for them; the banner is the night's own
 /// [NightLastRoundBanner], scaled down to that line where its words need more.
 class _ScoreChip extends StatelessWidget {
-  const _ScoreChip({required this.night});
+  const _ScoreChip({required this.night, required this.isFinal});
 
   final NightState night;
+
+  /// Whether these are the final scores (see nightFinalProvider), not just the last round played.
+  final bool isFinal;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +40,7 @@ class _ScoreChip extends StatelessWidget {
           ],
           ToyPill(
             key: const Key('nightScoreRound'),
-            label: night.isOver ? NightText.finalScores : NightText.roundOf(night.round, night.rounds),
+            label: isFinal ? NightText.finalScores : NightText.roundOf(night.round, night.rounds),
             fill: colors.focus,
           ),
         ],
@@ -49,7 +52,7 @@ class _ScoreChip extends StatelessWidget {
 /// The scoreboard's body (DESIGN section 4): the card over the sky, and the
 /// confetti round the final scores (frame 7).
 class _Scoreboard extends StatelessWidget {
-  const _Scoreboard({required this.night, required this.players});
+  const _Scoreboard({required this.night, required this.players, required this.champions, required this.isFinal});
 
   final NightState night;
 
@@ -57,12 +60,18 @@ class _Scoreboard extends StatelessWidget {
   /// they are here.
   final List<GamePlayer> players;
 
+  /// The ids that wear the crown; empty before the scores are final.
+  final Set<String> champions;
+
+  /// Whether these are the final scores: confetti, crowns and medals show only then.
+  final bool isFinal;
+
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
       // The night is won: confetti behind the final scores (frame 7).
-      if (night.isOver) const IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
+      if (isFinal) const IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
       // The card fills the stage: it is given the body's width, so its width
       // never follows the length of its rows (DESIGN section 1, rule 4).
       LayoutBuilder(
@@ -70,7 +79,7 @@ class _Scoreboard extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: SizedBox(
             width: constraints.maxWidth,
-            child: _ScoreCard(night: night, players: players),
+            child: _ScoreCard(night: night, players: players, champions: champions, isFinal: isFinal),
           ),
         ),
       ),
@@ -85,18 +94,20 @@ class _Scoreboard extends StatelessWidget {
 /// night's way on is the footer's, so six rows at 52 px leave the 392 px body
 /// their room and nothing has to scroll.
 class _ScoreCard extends StatelessWidget {
-  const _ScoreCard({required this.night, required this.players});
+  const _ScoreCard({required this.night, required this.players, required this.champions, required this.isFinal});
 
   final NightState night;
   final List<GamePlayer> players;
 
+  /// The crown and the winner's mark go to these ids (finalChampions): the night's rule, empty before the scores are
+  /// final.
+  final Set<String> champions;
+  final bool isFinal;
+
   @override
   Widget build(BuildContext context) {
-    final over = night.isOver;
+    final over = isFinal;
     final rows = night.rows(players);
-    // The crown and the winner's mark go to the night's champions by the Quick
-    // night rule (championsAmong), the one rule the champion's screen shares.
-    final champions = night.championsAmong(players);
     final maxPoints = rows.fold(0, (most, row) => math.max(most, row.total));
     // Robo can win a round and the night (party-night §7a): its row wears the
     // robot disc in the free player colour the results card gives it.
