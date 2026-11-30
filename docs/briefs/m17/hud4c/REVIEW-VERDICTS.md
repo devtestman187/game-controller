@@ -16,3 +16,18 @@
 - 15 caption position unchecked - could - code-health
 - 16 test in the slot, not the frame - could - b (city_hud_mount_test.dart)
 Owner questions of REVIEW.md: 1 and 2 answered by the renders (provisional 672); 3 inset 0.18 kept (provisional); 4 not needed; 5 yes (b); 6 yes (b).
+
+# Wave 2 and 3 review (f1 f2 b)
+- w2 must: pill test never uses the width - must - f3 (real-font test, new file)
+- w2 must: comment claims a Fredoka measurement - must - f3 (comment rewritten)
+- w2 must: ring tests pass on the old code - invalid - f2 declared tests-first: exempt up front (the painter was not changed; the tests pin behavior added in wave 1)
+- w2 should: _minOutlinePx copied three times - minor - code-health
+- w2 should: f2-report says four files - trivial - not corrected (report text only)
+- w3 must: caption skipped in the gate-marker check - must - f3 (real-font check of all HUD rects incl. caption)
+- w3 should: guessed 0.6 marker width - should - f3 (measured with real fonts)
+- w3 should: revealed runs use the static map - should - covered by the flow4b rig's reveal PNGs (HUD over StopRevealMap) and r's renders; code-health note
+- w3 should: stop_view_test checks only the dial's center - minor - code-health
+- w3 should: literal defaults, 13 parameters in CityStopView - minor - code-health (a value object would touch every CityStopView test)
+- w3 should: CityStopView dartdoc says the timer reads "Time is up" - trivial - code-health
+- w3 should: long _gateMarkers line - trivial - dart format at the end
+- w3 should: b-report has no Summary - minor - noted

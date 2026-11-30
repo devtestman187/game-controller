@@ -4,3 +4,5 @@ a m
 f1 f2
 # W3: mount the HUD (needs the CityHudInfo contract of f1)
 b
+# W4: real-font clearance test and the acceptance render rig (new test files)
+f3 r
