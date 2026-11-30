@@ -90,6 +90,32 @@ Two Sentry projects, one per app: `thumbparty-phone` (the phone and tablet app) 
    For the iOS build, set the same `SENTRY_DSN_PHONE` value as an **environment variable** of the app in Codemagic (**App settings → Environment variables**, group `firestore`, next to the two Firestore ones from step 7). `release.yml` passes the two GitHub variables, and `ios-testflight` passes the Codemagic one, to the builds as `--dart-define=SENTRY_DSN`; the Codemagic log prints only "Sentry: set" or "Sentry: not set", never the value.
    A DSN can't be used to read a project, but it stays out of the repository all the same: it lives only in the GitHub variables and the Codemagic group.
 
+### 9. Debug symbols (sentry-cli)
+Each build uploads its debug symbols to Sentry, so crash reports show function names instead of addresses. The upload runs in `tools/sentry-upload.sh`, once per build:
+
+| Build | Symbols folder | Sentry project | Step name |
+| --- | --- | --- | --- |
+| Phone and tablet (Android) | `build/symbols/android`, merged native libs | `thumbparty-phone` | Upload the phone debug symbols to Sentry (release.yml) |
+| TV (Android TV) | `build/symbols/android`, merged native libs | `thumbparty-tv` | Upload the TV debug symbols to Sentry (release.yml) |
+| TV (Windows) | `build/symbols/windows`, `build/windows/x64/runner/Release` | `thumbparty-tv` | Upload the TV debug symbols to Sentry (Windows) (release.yml) |
+| Phone and tablet (iPhone) | `build/symbols/ios`, the xcarchive dSYMs | `thumbparty-phone` | Upload debug symbols to Sentry (UNPROVEN) (codemagic.yaml) |
+
+Secrets: the GitHub secret `SENTRY_AUTH_TOKEN` (release.yml), and the Codemagic group `sentry`, marked secure (ios-testflight). Nothing echoes the token.
+
+Each upload ends with one log line: `upload ok <project> <n> files` when `n` files went up, or `upload FAILED <project>` (with `: no token` or `: 0 files` when that is the cause). On Android and Windows a failed upload fails the job, and the Google Play upload, which comes later, does not run. The iOS upload has `ignore_failure: true`, so it does not fail the build.
+
+A manual run (workflow_dispatch) skips both Google Play uploads. The test-event step, when it is in release.yml, sends one test event per project with release and dist `symbols-test-<run id>`; check Issues in both Sentry projects.
+
+To check a real release, open each Sentry project, **Settings → Debug Files**: it should list a Dart symbols file, and for `thumbparty-phone` the iOS dSYMs.
+
+We do not use `--obfuscate`: the split symbols are enough to name Dart frames.
+The sentry-cli version is pinned by `SENTRY_CLI_VERSION` in release.yml (2.46.0); codemagic.yaml repeats that version in its download URL. Downloads are not checked against a checksum.
+
+Open items:
+- The iOS upload is UNPROVEN. It uses `ignore_failure: true` until one real iOS build shows `upload ok` and the symbols in `thumbparty-phone`; then make it fail the build.
+- Windows PDB files: unproven whether they are present in the Windows symbols upload.
+- Flutter engine symbols are not uploaded by us. Check **Settings → Debug Files → symbol sources** in each Sentry project.
+
 ## Each release
 1. Nothing to bump: the app version comes from the tag (`tools/tag-to-version.sh`: `m16.4` gives 0.16.4), passed to every build as `--build-name` and `--dart-define=APP_VERSION`. Local builds say 0.0.0-dev.
 2. Run the checks, then tag with release notes and push:
