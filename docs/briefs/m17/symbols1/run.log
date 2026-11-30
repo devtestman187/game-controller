@@ -92,3 +92,21 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-30 04:00:09 phase: review (apply took 2s)
 2026-11-30 04:00:10 reviewed wave4: 6 finding(s)
 2026-11-30 04:02:21 reviewed wave5: 7 finding(s)
+2026-11-30 04:02:22 start the run's review
+METRICS android worker=claude model=claude-haiku-5-5 turns=7 in=10 out=3964 cache=90818 min=0.4 wall=1.3 result=0
+METRICS docs worker=claude model=claude-haiku-5-5 turns=13 in=24 out=8133 cache=307601 min=0.7 wall=1.2 result=0
+METRICS guard worker=claude model=claude-haiku-5-5 turns=11 in=14 out=5440 cache=132109 min=0.5 wall=1.0 result=0
+METRICS ios worker=claude model=claude-haiku-5-5 turns=9 in=10 out=7769 cache=97579 min=0.7 wall=1.1 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=48 in=36 out=35593 cache=932303 min=2.9 wall=- result=0
+METRICS script worker=claude model=claude-haiku-5-5 turns=10 in=20 out=18231 cache=280363 min=1.4 wall=1.9 result=0
+METRICS test worker=claude model=claude-haiku-5-5 turns=16 in=28 out=16292 cache=496802 min=1.3 wall=1.8 result=0
+METRICS testevent worker=claude model=claude-haiku-5-5 turns=6 in=12 out=3540 cache=103137 min=0.4 wall=1.3 result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=12 in=16 out=10958 cache=198061 min=0.9 wall=- result=0
+METRICS wave1-script-review worker=claude model=claude-haiku-5-5 turns=16 in=16 out=14547 cache=271975 min=1.3 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=15 in=16 out=20968 cache=259582 min=1.6 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=16 in=20 out=14726 cache=299385 min=1.3 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=23 in=22 out=15921 cache=377121 min=1.3 wall=- result=0
+METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=19 in=22 out=23037 cache=375495 min=1.8 wall=- result=0
+METRICS windows worker=claude model=claude-haiku-5-5 turns=6 in=12 out=3801 cache=108584 min=0.4 wall=0.9 result=0
+2026-11-30 04:05:43 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/symbols1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 8 jobs, 33 min
