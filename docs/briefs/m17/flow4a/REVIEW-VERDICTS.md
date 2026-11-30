@@ -1,0 +1,1 @@
+e1a footer showed Back to games while the last stop was pending (driver hand-fix, trivial; test added in e3). The wave 1 review job wrote no report (84-byte log); nothing else to verdict. e1a/e1b reports lack a Summary block: WARN only.

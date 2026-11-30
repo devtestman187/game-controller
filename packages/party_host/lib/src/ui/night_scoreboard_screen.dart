@@ -176,7 +176,8 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
                   ),
           ),
         ),
-        footer: night == null || isStopping
+        // A City Rush night over but not final (its last stop still to run) has no footer: Back to games would skip the stop.
+        footer: night == null || isStopping || (over && !isFinal)
             ? const []
             : over
             ? [_backToGames()]
