@@ -45,7 +45,13 @@ CitySnapshot _drawn(WidgetTester tester) => tester.widget<CityMapView>(find.byTy
 
 /// Mounts the reveal in [look]. The host harness pumps fake time while it mounts, so the reveal is added after it:
 /// the reveal's own clock starts at the pump that follows, and the tests count from there.
-Future<void> _mount(WidgetTester tester, HostLook look, List<RevealStep> steps, {VoidCallback? onDone}) async {
+Future<void> _mount(
+  WidgetTester tester,
+  HostLook look,
+  List<RevealStep> steps, {
+  VoidCallback? onDone,
+  void Function(RevealStep step)? onStep,
+}) async {
   final shown = ValueNotifier(false);
   addTearDown(shown.dispose);
   await pumpHostLook(
@@ -60,6 +66,7 @@ Future<void> _mount(WidgetTester tester, HostLook look, List<RevealStep> steps, 
               nameOf: (id) => _names[id]!,
               colorOf: (id) => id == 'p1' ? Colors.red : Colors.blue,
               onDone: onDone,
+              onStep: onStep,
             )
           : const SizedBox.shrink(),
     ),
@@ -71,6 +78,18 @@ Future<void> _mount(WidgetTester tester, HostLook look, List<RevealStep> steps, 
 Future<void> _pumpMs(WidgetTester tester, int ms) => tester.pump(Duration(milliseconds: ms));
 
 void main() {
+  testWidgets('audio6a: onStep hears each tile as it reaches the map, once', (tester) async {
+    final heard = <String>[];
+    await _mount(tester, HostLook.menu, _steps, onStep: (s) => heard.add(s.playerId));
+    expect(heard, isEmpty, reason: 'the board before the stop first');
+    await _pumpMs(tester, revealStartMs);
+    expect(heard, ['p1']);
+    await _pumpMs(tester, revealStepMs + revealOvertakeExtraMs);
+    expect(heard, ['p1', 'p2']);
+    await _pumpMs(tester, 20000);
+    expect(heard, hasLength(_steps.length));
+  });
+
   testWidgets('the frames follow the steps at the step times, in both looks', (tester) async {
     await forEachLook(tester, (look) async {
       await _mount(tester, look, _steps);

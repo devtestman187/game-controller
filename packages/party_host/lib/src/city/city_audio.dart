@@ -1,0 +1,260 @@
+/// The City Rush stop's music and sounds (M17 audio6a): the theme as three stems that play in step, the build loop,
+/// the lead swelling when a player is near the Plaza, the music ducking under Thumby's voice, and the stingers and
+/// sounds the stop's events raise.
+///
+/// The logic is here and has no audio engine: [CityAudioBackend] is what it asks of one, so a test stands in for it.
+/// The one-shot sounds go through the app's [SoundPlayer], which already plays them at the Sounds volume.
+library;
+
+import 'dart:async';
+
+import 'package:game_assets/asset_manifest.dart';
+
+import '../sound.dart';
+import 'art/city_scene.dart';
+import 'stop_cards.dart';
+import 'stop_reveal_steps.dart';
+
+/// What the stop's events sound like: the stingers (overtake, roadworks, gate open, Plaza) and the two small sounds.
+enum CityAudioEvent {
+  overtake(SoundKey.cityOvertake),
+  roadworks(SoundKey.cityRoadworks),
+  gateOpen(SoundKey.cityGate),
+  plaza(SoundKey.cityPlaza),
+  bolt(SoundKey.cityBolt),
+  roadTile(SoundKey.cityTile);
+
+  const CityAudioEvent(this.sound);
+
+  /// The sound this event plays.
+  final SoundKey sound;
+}
+
+/// What [CityAudio] asks of an audio engine; [SoLoudCityBackend] is the app's.
+abstract interface class CityAudioBackend {
+  /// Loads the files named (`city_build`, ...); false when any failed, so nothing plays.
+  Future<bool> load(List<String> names);
+
+  /// Starts every track looping, all released at the same instant so they stay in step; returns the voices in order.
+  List<int> startSynced(List<({String name, double volume})> tracks);
+
+  /// Sets how loud [voice] sounds now.
+  void setVolume(int voice, double volume);
+
+  /// Moves [voice] to [to] of its volume over [time].
+  void fadeVolume(int voice, double to, Duration time);
+
+  /// How far [voice] has played.
+  Duration position(int voice);
+
+  /// Moves [voice] to [to].
+  void seek(int voice, Duration to);
+
+  /// Stops [voices], over [fade] when one is given.
+  void stop(List<int> voices, {Duration fade = Duration.zero});
+}
+
+/// The theme's three stems, in the order they start; the groove is the clock the other two are held to.
+const cityStemNames = ['city_theme_groove', 'city_theme_harmony', 'city_theme_lead'];
+
+/// The 15 s loop under a stop while its picks are open.
+const cityBuildName = 'city_build';
+
+/// The lead stem's index in [cityStemNames].
+const _leadIndex = 2;
+
+/// The lead's volume when no one is near the Plaza, as a share of the music level.
+const cityLeadFar = 0.3;
+
+/// How much of itself the music keeps under Thumby's voice.
+const cityDuckLevel = 0.3;
+
+/// How far a stem may wander from the groove before [CityAudio.checkSync] moves it back.
+const cityDriftLimit = Duration(milliseconds: 40);
+
+/// How long the lead takes to swell or fall, the duck to go down and to come back.
+const cityLeadFade = Duration(milliseconds: 800);
+const _duckDownFade = Duration(milliseconds: 150);
+const _duckUpFade = Duration(milliseconds: 600);
+
+/// How often a playing theme is checked for drift.
+const cityDriftCheckEvery = Duration(seconds: 5);
+
+/// The sounds of the tile [step] reveals: the tile, then the stinger it earns. The tile that finishes a road is the
+/// Plaza's (alone); one that passes a rival adds the overtake.
+List<CityAudioEvent> cityStepEvents(RevealStep step) {
+  final frame = step.frame;
+  final token = frame.tokens.where((t) => t.playerId == step.playerId).firstOrNull;
+  final built = token == null ? 0 : (frame.tilesBuilt[token.roadId] ?? 0);
+  if (token != null && built >= frame.rules.roadLength) return const [CityAudioEvent.plaza];
+  return [CityAudioEvent.roadTile, if (step.passedId != null) CityAudioEvent.overtake];
+}
+
+/// The sounds of what the stop's picks did, each at most once: a gate opened, the road crew, a Bolt saved by choice.
+List<CityAudioEvent> cityRevealEvents(List<StopReveal> reveal) => [
+  if (reveal.any((r) => r.openedGate)) CityAudioEvent.gateOpen,
+  if (reveal.any((r) => r.roadCrew)) CityAudioEvent.roadworks,
+  if (reveal.any((r) => r.saved && !r.byDefault)) CityAudioEvent.bolt,
+];
+
+/// Whether any token is within [within] tiles of the Plaza (the end of its road): the lead swells then.
+bool cityNearPlaza(CitySnapshot snapshot, {int within = 2}) =>
+    snapshot.tokens.any((t) => !t.absent && snapshot.rules.roadLength - (snapshot.tilesBuilt[t.roadId] ?? 0) <= within);
+
+/// The stop's music and sounds. Starts, swells, ducks and stops the music; plays an event's sound.
+class CityAudio {
+  /// [backend] is the audio engine's side, [sounds] plays the one-shots.
+  CityAudio({required this.backend, required this.sounds});
+
+  final CityAudioBackend backend;
+  final SoundPlayer sounds;
+
+  double _music = 1;
+  double _sound = 1;
+  bool _near = false;
+  bool _speaking = false;
+  bool _loaded = false;
+  bool _disposed = false;
+
+  /// What is wanted (`theme`, `build` or null) and what plays, with its voices.
+  String? _wanted;
+  String? _playing;
+  List<int> _voices = const [];
+  Timer? _watch;
+
+  /// Loads the music; anything wanted before it finished starts now. Never throws.
+  Future<void> load() async {
+    try {
+      _loaded = await backend.load([...cityStemNames, cityBuildName]);
+    } catch (_) {
+      _loaded = false;
+    }
+    _reconcile();
+  }
+
+  /// Sets the music and the sound levels, 0 to 1 (0 while muted): the stems follow at once, and a sound level of 0 plays
+  /// no sound.
+  void setLevels({required double music, required double sound}) {
+    _music = music;
+    _sound = sound;
+    _applyVolumes(Duration.zero);
+  }
+
+  /// The theme, three stems in step: for the stop's reveal and the map between stops.
+  void startTheme() {
+    _wanted = 'theme';
+    _reconcile();
+  }
+
+  /// The 15 s build loop: for a stop while its picks are open.
+  void startBuild() {
+    _wanted = 'build';
+    _reconcile();
+  }
+
+  /// Stops the music over [fade].
+  void stop({Duration fade = Duration.zero}) {
+    _wanted = null;
+    _stopVoices(fade);
+  }
+
+  /// Swells the lead while [near] (a player is near the Plaza), and lets it fall back after.
+  void setNearPlaza(bool near) {
+    if (_near == near) return;
+    _near = near;
+    _applyVolumes(cityLeadFade);
+  }
+
+  /// The hook for Thumby's voice: ducks the music while [speaking] and brings it back after. Nothing calls it yet; the
+  /// speech events of the Thumby host (M17 thumby1a) will.
+  void setSpeaking(bool speaking) {
+    if (_speaking == speaking) return;
+    _speaking = speaking;
+    _applyVolumes(speaking ? _duckDownFade : _duckUpFade);
+  }
+
+  /// Plays the sound of [event], unless sounds are off.
+  void onEvent(CityAudioEvent event) {
+    if (_disposed || _sound <= 0) return;
+    sounds.play(event.sound.eventName);
+  }
+
+  /// Plays each of [events] in turn.
+  void onEvents(Iterable<CityAudioEvent> events) => events.forEach(onEvent);
+
+  /// Moves any stem more than [cityDriftLimit] away from the groove back to it; returns how many were moved.
+  int checkSync() {
+    if (_playing != 'theme' || _voices.length < 2) return 0;
+    final clock = backend.position(_voices.first);
+    var moved = 0;
+    for (final voice in _voices.skip(1)) {
+      final off = (backend.position(voice) - clock).abs();
+      if (off > cityDriftLimit) {
+        backend.seek(voice, clock);
+        moved++;
+      }
+    }
+    return moved;
+  }
+
+  /// Stops everything; the player is not used after.
+  void dispose() {
+    _disposed = true;
+    _wanted = null;
+    _stopVoices(Duration.zero);
+  }
+
+  void _reconcile() {
+    if (_disposed || !_loaded || _wanted == _playing) return;
+    _stopVoices(Duration.zero);
+    final wanted = _wanted;
+    if (wanted == null) return;
+    try {
+      _voices = backend.startSynced([
+        for (var i = 0; i < _names(wanted).length; i++) (name: _names(wanted)[i], volume: _volume(wanted, i)),
+      ]);
+      _playing = wanted;
+    } catch (_) {
+      _voices = const [];
+      _playing = null;
+      return;
+    }
+    if (wanted == 'theme') {
+      _watch = Timer.periodic(cityDriftCheckEvery, (_) => checkSync());
+    }
+  }
+
+  List<String> _names(String what) => what == 'theme' ? cityStemNames : const [cityBuildName];
+
+  double _volume(String what, int index) {
+    final lead = what == 'theme' && index == _leadIndex && !_near ? cityLeadFar : 1.0;
+    return _music * lead * (_speaking ? cityDuckLevel : 1.0);
+  }
+
+  void _applyVolumes(Duration fade) {
+    final what = _playing;
+    if (what == null) return;
+    for (var i = 0; i < _voices.length; i++) {
+      final volume = _volume(what, i);
+      if (fade == Duration.zero) {
+        backend.setVolume(_voices[i], volume);
+      } else {
+        backend.fadeVolume(_voices[i], volume, fade);
+      }
+    }
+  }
+
+  void _stopVoices(Duration fade) {
+    _watch?.cancel();
+    _watch = null;
+    if (_voices.isNotEmpty) {
+      try {
+        backend.stop(_voices, fade: fade);
+      } catch (_) {
+        // The engine is gone: nothing left to stop.
+      }
+    }
+    _voices = const [];
+    _playing = null;
+  }
+}

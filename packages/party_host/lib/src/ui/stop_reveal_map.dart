@@ -26,6 +26,7 @@ class StopRevealMap extends StatefulWidget {
     required this.nameOf,
     required this.colorOf,
     this.onDone,
+    this.onStep,
   });
 
   /// The tiles to reveal, in order.
@@ -42,6 +43,9 @@ class StopRevealMap extends StatefulWidget {
 
   /// Called when the reveal is over, or null for no call.
   final VoidCallback? onDone;
+
+  /// Called as each step reaches the map, for its sound (audio6a), or null for no call.
+  final void Function(RevealStep step)? onStep;
 
   @override
   State<StopRevealMap> createState() => _StopRevealMapState();
@@ -84,6 +88,7 @@ class _StopRevealMapState extends State<StopRevealMap> {
       return;
     }
     setState(() => _index++);
+    widget.onStep?.call(steps[_index]);
     final holdMs = revealStepMs + (steps[_index].passedId == null ? 0 : revealOvertakeExtraMs);
     _timer = Timer(Duration(milliseconds: holdMs), _advance);
   }

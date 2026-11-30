@@ -76,6 +76,7 @@ class CityStopView extends StatelessWidget {
     this.game = 1,
     this.games = 5,
     this.totalSeconds = 30,
+    this.onRevealStep,
   });
 
   /// The city to draw.
@@ -120,6 +121,9 @@ class CityStopView extends StatelessWidget {
   /// The seconds the pick lasts in all, the dial ring's full circle.
   final int totalSeconds;
 
+  /// Called as the reveal shows each tile, for its sound, or null for none.
+  final void Function(RevealStep step)? onRevealStep;
+
   @override
   Widget build(BuildContext context) {
     final start = before;
@@ -142,7 +146,7 @@ class CityStopView extends StatelessWidget {
         children: [
           Positioned.fill(
             child: isRevealing
-                ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors)
+                ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors, onStep: onRevealStep)
                 : CityMapView(snapshot: snapshot),
           ),
           Positioned.fill(child: CityHud(info: hud)),

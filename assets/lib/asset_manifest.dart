@@ -14,6 +14,9 @@ const String assetPackage = 'game_assets';
 /// one per haptic event type that has a sound (M5, and the puzzle's in M10),
 /// plus sounds without a haptic (pickup, time-up), by [eventName].
 ///
+/// The six last are the City Rush stop's (M17 audio6a): four stingers (a rival passed, roadworks, the gate opening, the
+/// Plaza) and two sounds (a Bolt, a road tile), played by `city_audio.dart`; its music stems are not keys.
+///
 /// The last six are the host's own cues (M13 design section 8, L5), played by
 /// the screens rather than by a game: the lobby music (a seamless loop), the
 /// 3-2-1 before a round, a phone joining the host, and the round's music at its
@@ -56,7 +59,13 @@ enum SoundKey {
   playerJoined('player_joined'),
   round,
   roundHurry('round_hurry'),
-  roundFinal('round_final');
+  roundFinal('round_final'),
+  cityOvertake('city_overtake'),
+  cityRoadworks('city_roadworks'),
+  cityGate('city_gate'),
+  cityPlaza('city_plaza'),
+  cityBolt('city_bolt'),
+  cityTile('city_tile');
 
   const SoundKey([this._file]);
 

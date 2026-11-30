@@ -5,11 +5,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../city/city_audio.dart';
 import '../city/city_snapshot.dart';
 import '../city/gate_round.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
 import '../city/stop_reveal_steps.dart';
+import '../night/city_audio_provider.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../providers.dart';
@@ -46,6 +48,10 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   int _pickCount = 1;
   bool _isPickLocked = false;
 
+  // The stop's music and sounds, and whether the first state was handed to them.
+  CityAudio? _audio;
+  bool _audioStarted = false;
+
   // The reveal the cached steps were made for, and those steps.
   List<StopReveal>? _stepsReveal;
   List<RevealStep>? _steps;
@@ -62,11 +68,22 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _audio?.stop(fade: const Duration(milliseconds: 300));
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final CityAudio audio = ref.watch(cityAudioProvider);
+    _audio = audio;
+    ref.listen(cityStopProvider, (prev, next) => _sound(audio, prev, next));
+    if (!_audioStarted) {
+      _audioStarted = true;
+      final first = ref.read(cityStopProvider);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sound(audio, null, first);
+      });
+    }
     final stop = ref.watch(cityStopProvider);
     final night = ref.watch(cityNightProvider);
     if (stop == null || night == null) return const SizedBox.shrink();
@@ -85,11 +102,27 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       reveal: stop.reveal,
       before: stop.before,
       revealSteps: _stepsOf(stop),
+      onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
       nameOf: nameOf,
       colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
       localPanel: _localPanel(stop.controller, players),
       banner: _banner(stop.controller, players, nameOf),
     );
+  }
+
+  /// Hands the stop's state to the music: the build loop while the picks are open, the theme (its lead swelling near
+  /// the Plaza) and the reveal's sounds once they are shown, silence when the stop is over.
+  void _sound(CityAudio audio, CityStopState? prev, CityStopState? next) {
+    if (next == null) return audio.stop(fade: const Duration(milliseconds: 300));
+    final reveal = next.reveal;
+    if (reveal == null) {
+      audio.setNearPlaza(false);
+      return audio.startBuild();
+    }
+    audio.startTheme();
+    final after = next.after;
+    audio.setNearPlaza(after != null && cityNearPlaza(after));
+    if (!identical(prev?.reveal, reveal)) audio.onEvents(cityRevealEvents(reveal));
   }
 
   /// The reveal's steps, worked out once per reveal so a repaint does not restart the map's timers; null while
