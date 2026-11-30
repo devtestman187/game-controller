@@ -19,3 +19,7 @@
 2026-11-30 03:25:20 phase: apply (check took 18s)
 2026-11-30 03:25:22 committed guard: 44662693 Guard Play uploads off manual (workflow_dispatch) runs
 2026-11-30 03:25:22 phase: review (apply took 2s)
+2026-11-30 03:25:23 STOPPED: jobs that failed or passed their limit (parked, not committed): script (their logs: docs/briefs/m17/symbols1/flash-<job>.log)
+2026-11-30 03:26:27 RUN_MAX_MIN=128 min (computed backstop of the jobs still to do)
+2026-11-30 03:26:41 reviewed wave1: 5 finding(s)
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): script (their logs: docs/briefs/m17/symbols1/flash-<job>.log)
