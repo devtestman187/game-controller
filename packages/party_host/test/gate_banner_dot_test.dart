@@ -26,7 +26,7 @@ final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
 /// A scheduler that never fires, so no timer is left over.
 Timer _idle(Duration _, void Function() fire) => Timer(const Duration(days: 1), fire)..cancel();
 
-/// A TV and a phone host (1200x540 at 0.667), the two sizes the dot is measured at.
+/// A TV-sized device and a phone-host frame size, the two sizes the dot is measured at (no device scale applied).
 const _tvSize = Size(1280, 800);
 const _phoneSize = Size(1200, 540);
 
@@ -98,6 +98,7 @@ void main() {
     await forEachLook(tester, (look) async {
       final finish = await _mount(tester, look, _chosen);
       final colors = ToyLookScope.of(tester.element(find.byKey(const Key('gateBannerDot')))).colors;
+      expect(_dotColor(tester), ToyCharacter.of(_chosen, _pickerNumber).colourIn(colors), reason: '$look badge color');
       expect(_dotColor(tester), colors.player(_chosenSlot), reason: '$look slot $_chosenSlot color');
       expect(_dotColor(tester), isNot(colors.player(_pickerNumber)), reason: '$look not the number color');
       await finish();

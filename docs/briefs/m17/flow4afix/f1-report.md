@@ -36,3 +36,7 @@ flow4afix f1 done: dot test proofs, size test at two sizes, dotSizePx rename, te
 ## Delete
 
 - none
+
+## Self-check (driver, from the run review)
+1-5: the dot color, outline and size are pinned by gate_banner_dot_test.dart (colors, outline, dot width at two sizes). 6: every look through forEachLook; the second size has no device scale applied (comment corrected).
+Fixed, unverified: needs device check (dot as wide as the headline text).

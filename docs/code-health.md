@@ -479,3 +479,10 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - paintCityGate passes only the cell to _paintBridge; _signSideOn rescans roads per paint: pass roadId (city_gate.dart:58, city_gate_art.dart:62).
 - city_gate_test.dart is 483 lines (limit 500): split pill-size and sign/plank tests; add a menu-look case to the size tests (review-rules A6).
 - Hanging plank ignores the sign side (city_gate_art.dart:142); gate_anchor_search replay shares helpers with the search; pill measured with default font; side test mirrors the production rule; _stickerDropUnits copied in 5 files; frame table repeated in 5 tests; no-op/generator test; split-column branch untested.
+
+## flow4afix deferred (Nov 29)
+- The banner dot color rule is copied from toy_badge.dart:61 (city_stop_panel.dart _pickerColor): one helper in toy_look both call.
+- gate_banner_dot_test / city_stop_banner_render_test: `!` and `as` without a proof line, _mount returns a function type, _mountPick 47 lines, render dir literal and swallowed FileSystemException, the gate-pick rig and never-firing timer to move into test/support/.
+- The roster-missing dot test was read against the old Color(0) expression, not run on it.
+- Banner width: the full-width banner covers the top of the right-column card in all three frames (not the countdown); cap its width at the left column (needs a layout call, owner).
+- Escape under the last-round beat (night_scoreboard_screen.dart:149) moves to flow4b.

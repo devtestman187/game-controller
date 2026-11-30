@@ -41,7 +41,7 @@ const _frames = <_Frame>[
 final _boundaryKey = GlobalKey();
 
 /// A scheduler that never fires, so the pick stays open for the render.
-Timer _neverFires(Duration after, void Function() fire) => _NoTimer();
+Timer _neverFires(Duration _, void Function() fire) => _NoTimer();
 
 final class _NoTimer implements Timer {
   @override
@@ -67,7 +67,7 @@ Directory? _renderDir() {
 }
 
 /// Mounts the host-phone stop with the gate pick open on [device] under the TV look.
-Future<void> _mountPick(WidgetTester tester, Size device) async {
+Future<Future<void> Function()> _mountPick(WidgetTester tester, Size device) async {
   final server = HostServer(
     hostId: 'host-1',
     hostName: 'Test TV',
@@ -110,9 +110,14 @@ Future<void> _mountPick(WidgetTester tester, Size device) async {
   night.applyRound(const StubRoundPlacing());
   final flow = NightFlowController(rounds: _nightRounds);
   addTearDown(flow.dispose);
-  // The run's future is left open on purpose: the render only needs the pick on screen.
-  unawaited(container.read(cityStopProvider.notifier).run(night.rules.gateGame, flow));
+  final stop = container.read(cityStopProvider.notifier).run(night.rules.gateGame, flow);
   await tester.pump();
+  // Ending the night makes the pending stop return, so the test awaits it before the tree comes down.
+  return () async {
+    container.read(partyNightProvider.notifier).end();
+    await tester.pump();
+    await stop;
+  };
 }
 
 /// The PNG of the mounted screen at pixel ratio 1.
@@ -133,7 +138,7 @@ void main() {
     final lines = <String>[];
     for (final frame in _frames) {
       await tester.pumpWidget(const SizedBox.shrink());
-      await _mountPick(tester, frame.device);
+      final finish = await _mountPick(tester, frame.device);
       expect(find.byKey(const Key('gateBanner')), findsOneWidget, reason: '${frame.name} banner');
       expect(find.byKey(const Key('stopTimer')), findsOneWidget, reason: '${frame.name} timer');
       final banner = tester.getRect(find.byKey(const Key('gateBanner')));
@@ -150,6 +155,7 @@ void main() {
         expect(image.width, greaterThan(0), reason: frame.name);
         expect(rgba.toSet().length, greaterThan(1), reason: '${frame.name} is blank');
       });
+      await finish();
     }
     if (directory != null) {
       await tester.runAsync(() => File('${directory.path}/overlap.txt').writeAsString('${lines.join('\n')}\n'));

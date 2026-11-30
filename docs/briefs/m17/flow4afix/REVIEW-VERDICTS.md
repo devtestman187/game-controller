@@ -13,3 +13,17 @@
 - decision roster-missing picker uses colors.player(0): accepted (brief item, never Color(0))
 - decision e4's out-of-allow local_shop_panel.dart change: accepted, recorded in e4 report
 - decision g2 throwing roundFor: accepted
+# run review verdicts (flow4afix)
+- must chosen-character test lost the badge assertion - must - fixed by hand (restored the ToyCharacter colourIn expect)
+- should render test unawaited stop - fixed by hand (finish() awaited)
+- should render frames at ratio 1 - invalid: the device size goes through the real HostFrame, which gives 960x540 at 2.0 etc. (same method as city_stop_gate_pick_test)
+- should g4 report lacks overlap lines - fixed (pasted by driver)
+- should badge color rule copied, not shared - minor - code-health (helper in toy_look needs a design)
+- should phone-host comment wrong in dot test - fixed by hand (comment)
+- should _neverFires unused params - fixed by hand
+- should f1/g4 self-check sections - fixed by driver in the reports
+- should roster-missing test not run on old code - minor - code-health (the lib expression Color(0) vs palette is read, not run)
+- should dot as wide as headline text, device check - Fixed, unverified: needs device check
+- could `!`/`as` in dot test, _mount return type, _mountPick 47 lines, _renderDir swallow, shared rig in test/support, literal render dir - minor - code-health
+- could job id in gate_banner doc comment - fixed by hand
+- sidebyside (Sonnet reviewer): banner never covers the countdown; it overlaps the top of the right-column card in all 3 frames (minor). Fix = a width cap tied to the view's column edge: a layout change, not a plain offset - deferred, owner question.

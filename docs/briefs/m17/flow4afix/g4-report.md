@@ -7,7 +7,7 @@
 tools/mine.sh: ok (format, analyze, 1 test).
 
 ## Overlap lines
-NOT PASTED. The files were written to E:/AI/m17-scoping/flow4afix-renders/overlap.txt, but this session may not read outside the worktree, so I could not see them. Read that file for the lines
+Pasted by the driver (device px, via HostFrame). The worker could not read outside the worktree. The files were written to E:/AI/m17-scoping/flow4afix-renders/overlap.txt, but this session may not read outside the worktree, so I could not see them. Read that file for the lines
 `<frame> banner=<rect> timer=<rect> overlap=<true|false>`.
 
 ## Summary
@@ -30,3 +30,11 @@ g4: banner render and overlap measure test added; overlap lines still to be read
 
 ## Delete
 - none
+
+## Overlap lines (driver)
+- tv banner=Rect.fromLTRB(64.0, 144.0, 1856.0, 380.0) timer=Rect.fromLTRB(288.0, 604.8, 796.5, 684.8) overlap=false
+- tablet banner=Rect.fromLTRB(42.7, 96.0, 1237.3, 253.3) timer=Rect.fromLTRB(192.0, 451.2, 531.0, 504.5) overlap=false
+- phone banner=Rect.fromLTRB(21.3, 48.0, 778.7, 126.7) timer=Rect.fromLTRB(96.0, 201.6, 265.5, 228.3) overlap=false
+
+## Self-check
+1-5 not applicable (a render tool, no lib change). 6: TV look only, three frames (side-by-side verdict in E:/AI/m17-scoping/flow4afix-sidebyside.md).

@@ -10,7 +10,7 @@ double _fontSizePx(TextStyle style) {
   return size;
 }
 
-/// The one banner at the top of a gate stop (M17 flow4a e4): [headline], an optional [why] line under it and, while
+/// The one banner at the top of a gate stop: [headline], an optional [why] line under it and, while
 /// someone is picking, the picker's color dot. It holds no state; the caller says what to show.
 class GateBanner extends StatelessWidget {
   /// Creates the banner. [dotColor] is the picker's player color, or null once the gate is placed.
