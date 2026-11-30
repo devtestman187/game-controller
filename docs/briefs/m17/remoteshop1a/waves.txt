@@ -1,6 +1,8 @@
 # W1: lost night (alone)
 j1
-# W2: default Save final + grace 30 s (also adds the gate winner getter), s3 stale-round test + Codemagic, crown reason
+# W2: default Save final + grace 30 s (also adds the gate winner getter), s3 stale-round test + Codemagic patch, crown reason
 j2 j4 j5
-# W3: 2 s hold, gate reveal text (uses the getter from j2), j1 review fixes
-j3 j6 f1
+# W3: 2 s hold, gate reveal text (uses the getter from j2)
+j3 j6
+# W4: j1 review fixes, symbols guard case 10 (after the iOS Sentry patch landed in W2)
+f1 j4b
