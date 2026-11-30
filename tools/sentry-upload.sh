@@ -31,7 +31,8 @@ files=0
 for path in "$@"; do
   if [ -e "$path" ]; then
     existing+=("$path")
-    files=$((files + $(find "$path" -type f | wc -l)))
+    n="$(find "$path" -type f | wc -l)" || { echo "upload FAILED $project: could not count files"; exit 1; }
+    files=$((files + n))
   fi
 done
 
