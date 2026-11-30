@@ -24,10 +24,12 @@ const _dialCentre = Offset(1782, 126);
 const _dialRadius = 90.0;
 const _dialRadiusPhone = 110.0;
 const _legendLeft = 48.0;
-const _legendTop = 780.0;
+// The phone legend is 380 wide and the card starts 4 below the old top: in the gate-banner frame the Center Plaza
+// pill met a 420 wide card, and the gate marker met a card top at 780.
+const _legendTop = 784.0;
 const _legendWidth = 360.0;
-const _legendWidthPhone = 420.0;
-const _legendHeight = 150.0;
+const _legendWidthPhone = 380.0;
+const _legendHeight = 146.0;
 const _lockedRight = 1860.0;
 const _lockedTop = 830.0;
 const _lockedWidth = 420.0;

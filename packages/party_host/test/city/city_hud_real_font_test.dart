@@ -9,6 +9,7 @@ import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/ui/city_hud.dart';
 import 'package:party_host/src/ui/city_stop_view.dart';
+import 'package:party_host/src/ui/gate_banner.dart';
 import 'package:party_host/src/ui/host_frame.dart';
 import 'package:party_host/src/ui/host_frame_screen.dart';
 
@@ -26,6 +27,9 @@ const _frames = <({Size frame, double scale})>[
 
 /// The index of the phone host's frame in [_frames].
 const _phoneFrameIndex = 2;
+
+/// Without and with the gate banner: the banner narrows the map slot, so the stage and its pills move.
+const _bannerFlags = [false, true];
 
 /// The seats of the party: the most, so every road has a gate marker.
 const _seatCount = 8;
@@ -54,7 +58,17 @@ CitySnapshot _snapshot() {
   );
 }
 
-Future<void> _pump(WidgetTester tester, HostLook look, ({Size frame, double scale}) f) async {
+/// The gate banner of a gate round, as hud4c_render_test.dart mounts it.
+Widget _banner() => const GateBanner(
+  key: Key('gateBanner'),
+  headline: 'Mia picks a rival to gate',
+  why: 'Every gate round, the winner of the last round picks one rival to hold up on the road.',
+  dotColor: Color(0xFF2FCB74),
+  maxWhyLines: 1,
+);
+
+/// Pumps the stop view in [f]; [hasBanner] adds the gate banner.
+Future<void> _pump(WidgetTester tester, HostLook look, ({Size frame, double scale}) f, {bool hasBanner = false}) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetDevicePixelRatio);
   final screen = HostFrameInfo(
@@ -70,6 +84,7 @@ Future<void> _pump(WidgetTester tester, HostLook look, ({Size frame, double scal
           totalSeconds: _totalSeconds,
           game: 2,
           seats: [for (var i = 0; i < _seatCount; i++) StopSeat(id: 'p$i', name: 'Name$i', locked: i < _lockedSeats)],
+          banner: hasBanner ? _banner() : null,
         ),
       ),
     ),
@@ -134,11 +149,17 @@ void main() {
 
   testWidgets('the phone Plaza pill does not meet the legend card rect, measured in Fredoka', (tester) async {
     await forEachLook(tester, (look) async {
-      await _pump(tester, look, _frames[_phoneFrameIndex]);
-      final m = _measure(tester, _frames[_phoneFrameIndex].scale);
-      expect(m.phone, isTrue, reason: '$look');
-      final plaza = m.pills.single;
-      expect(_meet(m.rooms['legend']!, plaza), isFalse, reason: '$look legend ${m.rooms['legend']} plaza $plaza');
+      for (final hasBanner in _bannerFlags) {
+        await _pump(tester, look, _frames[_phoneFrameIndex], hasBanner: hasBanner);
+        final m = _measure(tester, _frames[_phoneFrameIndex].scale);
+        expect(m.phone, isTrue, reason: '$look');
+        final plaza = m.pills.single;
+        expect(
+          _meet(m.rooms['legend']!, plaza),
+          isFalse,
+          reason: '$look banner $hasBanner legend ${m.rooms['legend']} plaza $plaza',
+        );
+      }
     });
   });
 
@@ -147,15 +168,17 @@ void main() {
   ) async {
     await forEachLook(tester, (look) async {
       for (final f in _frames) {
-        await _pump(tester, look, f);
-        final m = _measure(tester, f.scale);
-        for (final room in m.rooms.entries) {
-          final why = '$look ${f.frame} ${room.key} ${room.value}';
-          for (final pill in m.pills) {
-            expect(_meet(room.value, pill), isFalse, reason: 'name pill $pill: $why');
-          }
-          for (final marker in m.markers) {
-            expect(_meet(room.value, marker), isFalse, reason: 'gate marker $marker: $why');
+        for (final hasBanner in _bannerFlags) {
+          await _pump(tester, look, f, hasBanner: hasBanner);
+          final m = _measure(tester, f.scale);
+          for (final room in m.rooms.entries) {
+            final why = '$look ${f.frame} banner $hasBanner ${room.key} ${room.value}';
+            for (final pill in m.pills) {
+              expect(_meet(room.value, pill), isFalse, reason: 'name pill $pill: $why');
+            }
+            for (final marker in m.markers) {
+              expect(_meet(room.value, marker), isFalse, reason: 'gate marker $marker: $why');
+            }
           }
         }
       }
@@ -166,11 +189,17 @@ void main() {
     tester,
   ) async {
     await forEachLook(tester, (look) async {
-      await _pump(tester, look, _frames[_phoneFrameIndex]);
-      final m = _measure(tester, _frames[_phoneFrameIndex].scale);
-      final plaza = m.pills.single;
-      for (final key in ['legend', 'locked']) {
-        expect(_meet(m.rooms[key]!, plaza), isFalse, reason: '$look $key ${m.rooms[key]} plaza $plaza');
+      for (final hasBanner in _bannerFlags) {
+        await _pump(tester, look, _frames[_phoneFrameIndex], hasBanner: hasBanner);
+        final m = _measure(tester, _frames[_phoneFrameIndex].scale);
+        final plaza = m.pills.single;
+        for (final key in ['legend', 'locked']) {
+          expect(
+            _meet(m.rooms[key]!, plaza),
+            isFalse,
+            reason: '$look banner $hasBanner $key ${m.rooms[key]} plaza $plaza',
+          );
+        }
       }
     });
   });

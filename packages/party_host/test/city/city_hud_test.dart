@@ -104,7 +104,7 @@ void main() {
       expect(rects.title, _units(stage, 48, 36, f.phone ? 720 : 640, 82), reason: reason);
       final radius = f.phone ? 110.0 : 90.0;
       expect(rects.dial, _units(stage, 1782 - radius, 126 - radius, 2 * radius, 2 * radius), reason: reason);
-      expect(rects.legend, _units(stage, 48, 780, f.phone ? 420 : 360, 150), reason: reason);
+      expect(rects.legend, _units(stage, 48, 784, f.phone ? 380 : 360, 146), reason: reason);
       final lockedWidth = f.phone ? 460.0 : 420.0;
       expect(rects.locked, _units(stage, 1860 - lockedWidth, 830, lockedWidth, 64), reason: reason);
     }

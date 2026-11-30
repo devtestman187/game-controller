@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
@@ -172,8 +173,9 @@ String _checkRooms(WidgetTester tester, _Frame f, String file) {
     expect(inSlot, isTrue, reason: '$file ${room.key} leaves the slot $slot: ${room.value}');
     expect(room.value.overlaps(strip), isFalse, reason: '$file ${room.key} meets the Bolts strip $strip');
   }
+  final pills = cityNamePillRects(stage, phone: phone, pixelRatio: pixelRatio).map((p) => _rect(p.shift(slot.topLeft)));
   return '$file title=${_rect(rooms['title']!)} dial=${_rect(rooms['dial']!)} legend=${_rect(rooms['legend']!)} '
-      'locked=${_rect(rooms['locked']!)}';
+      'locked=${_rect(rooms['locked']!)} pills=${pills.join(' ')}';
 }
 
 /// Draws one picture: pumps, checks, saves, and adds its overlap line.
