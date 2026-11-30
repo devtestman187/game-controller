@@ -1,2 +1,3 @@
 - 15:27 briefs committed af0dee33, s3 base mutation recorded; starting runner. next: wait
 - 15:53 w1 STOPPED size gate puzzle_screen 381; hand-fixed (moved _replaceWith to puzzle_pick). j1 class: gate. restart
+- 16:05 w1 done (j1 bb33156b), mutation recorded; restart for wave 2
