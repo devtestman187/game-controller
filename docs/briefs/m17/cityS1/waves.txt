@@ -2,5 +2,7 @@
 rig
 # W2: scenarios 1, 2, 4 (new test files, rig read-only)
 s1phone s2tv s4next
-# W3: scenarios 5, 6, 7
+# W3: harness fix (settle over the WebSocket) and un-skip of wave 2; before wave 4, which uses the same settle
+f1
+# W4: scenarios 5, 6, 7
 s5gate s6end s7drop

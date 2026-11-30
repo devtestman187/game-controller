@@ -8,3 +8,10 @@
 - hand-count of stop Bolts from the app reveal (could) - minor - the tests also pin builds/saved; scenario tests add hand counts
 - reason "panel not used" claim (could) - trivial - left, covered by pickCard remote path
 - dartdoc line length (could) - trivial - left
+
+# cityS1 wave 2 verdicts (review of s1phone, s2tv, s4next)
+- phone_host_night_test.dart:23 _wireLimit 60 s - must - f1 (the cause is the harness settle, proven Nov 30; the window goes away)
+- phone_host_night_test.dart:59 125-column comment - must - f1
+- s4next-report.md no part-A self-check - must - f1 (report-only)
+- WS vote/pick loss (the BUG skips) - harness, not app: proven by a real-time test (picks arrive in 2 ms) and by 3 settle alternations making 3 votes count - f1
+- other findings (9 should, 8 could) - minor - code-health unless f1 touches them
