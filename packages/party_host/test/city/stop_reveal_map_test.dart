@@ -111,6 +111,22 @@ void main() {
     });
   });
 
+  testWidgets('the pill is gone once the reveal is over, though the last step passes someone, in both looks', (
+    tester,
+  ) async {
+    await forEachLook(tester, (look) async {
+      var done = 0;
+      await _mount(tester, look, _steps, onDone: () => done++);
+      await _pumpMs(tester, revealStartMs + 2 * revealStepMs + revealOvertakeExtraMs);
+      expect(find.text('Ann passes Bo!'), findsOneWidget, reason: 'the last step is an overtake, so its pill shows');
+
+      await _pumpMs(tester, revealStepMs + revealOvertakeExtraMs);
+      expect(done, 1);
+      expect(find.byKey(const Key('stopOvertake')), findsNothing, reason: 'the reveal is over, so no pill');
+      expect(identical(_drawn(tester), _steps.last.frame), isTrue, reason: 'the map keeps the last frame');
+    });
+  });
+
   testWidgets('onDone is called once, after the last step has held', (tester) async {
     var done = 0;
     await _mount(tester, HostLook.menu, _steps, onDone: () => done++);

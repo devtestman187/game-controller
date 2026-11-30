@@ -53,6 +53,9 @@ class _StopRevealMapState extends State<StopRevealMap> {
   /// The step on the map, or -1 while the board before the stop is shown.
   int _index = -1;
 
+  /// True once the last step's hold is over; the map keeps its last frame but no pill is shown then.
+  bool _ended = false;
+
   @override
   void initState() {
     super.initState();
@@ -76,6 +79,7 @@ class _StopRevealMapState extends State<StopRevealMap> {
   void _advance() {
     final steps = widget.steps;
     if (_index == steps.length - 1) {
+      setState(() => _ended = true);
       widget.onDone?.call();
       return;
     }
@@ -91,7 +95,7 @@ class _StopRevealMapState extends State<StopRevealMap> {
     return Stack(
       children: [
         Positioned.fill(child: CityMapView(snapshot: step?.frame ?? widget.before)),
-        if (step != null && passedId != null)
+        if (step != null && passedId != null && !_ended)
           Align(
             alignment: Alignment.topCenter,
             child: Padding(
