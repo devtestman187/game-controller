@@ -54,10 +54,9 @@ const _stickerDropUnits = 4.0;
 const _plazaCenter = Offset(960, 426);
 
 /// The Plaza name's center on the phone host's stage. Every road's tokens cross the middle of the board, so no spot
-/// near the fountain is out of reach of a token's head and ring: the pill sits on the free ground left of the
-/// board's bottom corner instead, its bottom (y 921 in the test font) just above the Bolts strip (y 930), clear of the
-/// bottom tile's diamond and of every road tile's token.
-const _plazaPhoneCenter = Offset(580, 890);
+/// near the fountain is out of reach of a token's head and ring: the pill sits right of the legend card (which ends
+/// at x 518) and left of the board's bottom corner, its bottom just above the Bolts strip (y 930).
+const _plazaPhoneCenter = Offset(672, 890);
 
 /// The district names and their centers on the stage, one per corner. Cog Hill's center sits right of its lamp
 /// (x 960), so the lamp's pole and disc stand beside its pill rather than behind it.

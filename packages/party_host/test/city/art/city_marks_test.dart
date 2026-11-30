@@ -213,7 +213,7 @@ void main() {
       );
 
       const size = _renderSize;
-      expect(_countNear(pixels, _at(580, 890), _plazaPx, size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(672, 890), _plazaPx, size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(1230, 60), _districtPx('cog-hill'), size), 0);
       expect(_countNear(pixels, _at(1721, 381), _districtPx('candy-harbour'), size), 0);
       expect(_countNear(pixels, _at(199, 381), _districtPx('lantern-ridge'), size), 0);
@@ -230,7 +230,7 @@ void main() {
           (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
         );
 
-        final plaza = _atOn(stage, 580, 890);
+        final plaza = _atOn(stage, 672, 890);
         expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
         expect(_countNear(pixels, _atOn(stage, 1230, 60), _districtPx('cog-hill'), _phoneSize), 0);
         // The 12 px rule is the font; the ink rows measured are its cap height, 0.7 of the font.
@@ -292,6 +292,14 @@ void main() {
 
   test('the tablet frame: the Plaza name pill clashes with these road tiles only', () {
     expect(_clashes(_tabletSize, _tabletPixelRatio, phone: false), _tabletClashes);
+  });
+
+  test('the phone frame: the Plaza name pill is centered at x 672 units, right of the legend card (x 518)', () {
+    final stage = CityStage.fit(_phoneSize);
+    final pill = cityPlazaPillRect(stage, phone: true, pixelRatio: _phonePixelRatio);
+    // The test font (Ahem) draws a box per letter, far wider than Fredoka, so the center is pinned, not the left edge;
+    // the real-font clearance is read off the hud4c renders.
+    expect(pill.center.dx, closeTo(_atOn(stage, 672, 0).dx, 0.5));
   });
 
   test('cityPlazaPillRect is the rectangle cityNamePillRects lists first, on every frame', () {
