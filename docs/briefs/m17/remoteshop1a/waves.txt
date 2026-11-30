@@ -1,0 +1,6 @@
+# W1: lost night (alone: touches the start path, new route handoff)
+j1
+# W2: default Save final + grace 30 s (also adds the gate winner getter), s3 stale-round test + Codemagic, crown reason
+j2 j4 j5
+# W3: all locked in -> 2 s hold (build stop), gate reveal text (uses the getter from j2)
+j3 j6
