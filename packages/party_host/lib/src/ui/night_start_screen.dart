@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protocol/protocol.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../night/city_night_provider.dart';
 import '../night/night_awards.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
@@ -152,19 +153,26 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
     final running = ref.watch(partyNightProvider);
     final length = running?.length ?? _length;
     final isPicked = ref.watch(nightSettingsProvider.select((settings) => settings.picker)) != NightPicker.host;
+    // A City Rush night, saved or on the city stop, has five games fixed, so the header names them instead of the chips.
+    final cityRush =
+        ref.watch(cityNightProvider) != null ||
+        ref.watch(nightSettingsProvider.select((settings) => settings.cityRush));
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightText.partyNight,
-        trailing: RoundSegment(
-          value: length.rounds,
-          // A night already under way keeps its length, so its chips show the
-          // night's count but pick nothing (M14 r5 12).
-          onChanged: running == null ? _pickRounds : null,
-          options: [
-            for (final option in NightLength.values) RoundOption(value: option.rounds, label: _roundsLabel(option)),
-          ],
-        ),
+        trailing: cityRush
+            ? const _CityRushLength()
+            : RoundSegment(
+                value: length.rounds,
+                // A night already under way keeps its length, so its chips show the
+                // night's count but pick nothing (M14 r5 12).
+                onChanged: running == null ? _pickRounds : null,
+                options: [
+                  for (final option in NightLength.values)
+                    RoundOption(value: option.rounds, label: _roundsLabel(option)),
+                ],
+              ),
         body: LobbyHold(
           child: _StartColumn(
             awards: running?.awards ?? _awards,
@@ -259,6 +267,19 @@ class _StartColumn extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The header's length for a City Rush night: a non-interactive pill that says the five games, since the length
+/// is no choice (flow4a must-have 2).
+class _CityRushLength extends StatelessWidget {
+  const _CityRushLength();
+
+  @override
+  Widget build(BuildContext context) => ToyPill(
+    key: const Key('nightCityRushLength'),
+    label: NightText.cityRushGames,
+    fill: ToyLookScope.of(context).colors.focus,
+  );
 }
 
 /// The footer's one button when the night picks its games: it starts the night and opens round 1's pick.

@@ -17,6 +17,9 @@ abstract final class NightText {
   static const rounds = 'Rounds';
   static const threeRounds = '3 rounds';
   static const fiveRounds = '5 rounds';
+
+  /// A City Rush night's length, fixed at five games, shown in the header's pill in place of the round chips.
+  static const cityRushGames = 'City Rush: 5 games';
   static const awardsTitle = "The night's three awards";
   static const catLine = "The cat visits the side that's ahead.";
   static const bumperRound = 'Bumper Round';

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/night/city_night_provider.dart';
+import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/testing.dart';
 import 'package:protocol/protocol.dart';
 
+import 'support/all_looks.dart';
 import 'support/host_harness.dart';
 import 'support/night_harness.dart';
 import 'support/toy_fonts.dart';
@@ -84,11 +87,18 @@ class _NightInFrame extends StatelessWidget {
   Widget build(BuildContext context) => hostFrameBuilder(context, child);
 }
 
-/// Mounts the host at [device]'s size on the night's start screen, in the
-/// frame, with the four phones of [_playerNames] joined.
-Future<FakeHostService> _pumpNight(WidgetTester tester, Size device) async {
-  final fake = await pumpHost(
+/// Mounts the host at [device]'s size in [look] on the night's start screen, in
+/// the frame, with the four phones of [_playerNames] joined. [settings] replaces
+/// the saved night settings once the card is up, as the setup screen would.
+Future<FakeHostService> _pumpNight(
+  WidgetTester tester,
+  Size device, {
+  HostLook look = HostLook.menu,
+  NightSettings? settings,
+}) async {
+  final fake = await pumpHostLook(
     tester,
+    look,
     screen: const _NightInFrame(child: NightStartScreen(seed: _seed)),
     size: device,
   );
@@ -106,8 +116,15 @@ Future<FakeHostService> _pumpNight(WidgetTester tester, Size device) async {
   fake.state = state;
   fake.emit();
   await tester.pumpAndSettle();
+  if (settings != null) {
+    appContainer(tester).read(nightSettingsProvider.notifier).update(settings);
+    await tester.pumpAndSettle();
+  }
   return fake;
 }
+
+/// A City Rush night's settings: five games, the night type the setup screen saves.
+const _cityRushSettings = NightSettings(length: NightLength.five, cityRush: true);
 
 /// The painter of the chip that says [label]: the look's pill, so a test can
 /// read the fill the chip was drawn with.
@@ -219,6 +236,50 @@ void main() {
       expect(bandRect.left - footer.left, moreOrLessEquals(inset, epsilon: _tolerance));
       expect(footer.right - bandRect.right, moreOrLessEquals(inset, epsilon: _tolerance));
       expect(footer.bottom - bandRect.bottom, moreOrLessEquals(inset, epsilon: _tolerance));
+    });
+  }
+
+  // A City Rush night has five games, fixed, so its header names them in a pill and offers no round chips (flow4a
+  // must-have 2). Checked in both looks at every frame size.
+  for (final look in HostLook.values) {
+    for (final frameCase in _cases) {
+      testWidgets('${look.name}, ${frameCase.label}: a City Rush start shows the fixed pill, not the round chips', (
+        tester,
+      ) async {
+        await _pumpNight(tester, frameCase.device, look: look, settings: _cityRushSettings);
+
+        final pill = find.byKey(const Key('nightCityRushLength'));
+        expect(pill, findsOneWidget, reason: 'the header names the night\'s fixed length');
+        expect(find.text(NightText.cityRushGames), findsOneWidget);
+        expect(find.byType(RoundSegment), findsNothing, reason: 'the length is no choice for City Rush');
+        expect(find.text('3 rounds'), findsNothing);
+        expect(find.text('5 rounds'), findsNothing);
+        expect(tester.takeException(), isNull, reason: 'the pill fits the header');
+
+        final header = tester.getRect(find.byKey(_headerKey));
+        final rect = tester.getRect(pill);
+        expect(rect.top, greaterThanOrEqualTo(header.top), reason: 'the pill is inside the header');
+        expect(rect.bottom, lessThanOrEqualTo(header.bottom), reason: 'the pill is inside the header');
+        expect(rect.right, lessThanOrEqualTo(header.right), reason: 'the pill is inside the header');
+      });
+
+      testWidgets('${look.name}, ${frameCase.label}: a Quick start still shows both round chips', (tester) async {
+        await _pumpNight(tester, frameCase.device, look: look);
+
+        expect(find.byKey(const Key('nightCityRushLength')), findsNothing, reason: 'a Quick night has no fixed pill');
+        expect(find.byType(RoundSegment), findsOneWidget);
+        expect(find.text('3 rounds'), findsOneWidget);
+        expect(find.text('5 rounds'), findsOneWidget);
+      });
+    }
+
+    testWidgets('${look.name}: a City Rush night on the city stop shows the fixed pill too', (tester) async {
+      await _pumpNight(tester, const Size(640, 360), look: look);
+      appContainer(tester).read(cityNightProvider.notifier).start(_cityRushSettings, ['p1', 'p2', 'p3']);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('nightCityRushLength')), findsOneWidget, reason: 'the city night is under way');
+      expect(find.byType(RoundSegment), findsNothing);
     });
   }
 
