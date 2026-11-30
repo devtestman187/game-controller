@@ -54,9 +54,8 @@ const _stickerDropUnits = 4.0;
 const _plazaCenter = Offset(960, 426);
 
 /// The Plaza name's center on the phone host's stage. Every road's tokens cross the middle of the board, so no spot
-/// near the fountain is out of reach of a token's head and ring. Measured: with Fredoka the pill is about 288 units
-/// wide, so its left edge is about 528, just right of the legend card (which ends at x 518); in the Ahem test font
-/// it is 482 units wide. Clearance on the real font is read off the hud4c renders. The pill's bottom sits just
+/// near the fountain is out of reach of a token's head and ring. The center is x 672; the legend card ends at x 518,
+/// and city_hud_real_font_test.dart measures the pill's clearance of it with Fredoka. The pill's bottom sits just
 /// above the Bolts strip (y 930).
 const _plazaPhoneCenter = Offset(672, 890);
 
