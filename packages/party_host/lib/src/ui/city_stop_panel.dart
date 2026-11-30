@@ -89,7 +89,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         key: const Key('gateBanner'),
         headline: ShopText.gatePickBanner(nameOf(picker)),
         why: ShopText.gateWhy(nameOf(picker), controller.roundNumber),
-        dotColor: Color(players[picker]?.color ?? 0),
+        dotColor: _pickerColor(players[picker], ToyLookScope.of(context).colors),
       );
     } else if (target != null) {
       banner = GateBanner(key: const Key('gateBanner'), headline: ShopText.gatePlaced(nameOf(target)));
@@ -102,6 +102,15 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       right: ToySizes.space8,
       child: Align(alignment: Alignment.topCenter, child: banner),
     );
+  }
+
+  /// The picker's badge color: their chosen character's, else the palette color of their number (0 when [player] is
+  /// not on the roster), the same expression the badge paints.
+  Color _pickerColor(GamePlayer? player, ToyColors colors) {
+    final number = player?.number ?? 0;
+    final chosen = player?.character;
+    final character = chosen == null ? null : ToyCharacter.of(chosen, number);
+    return character?.colourIn(colors) ?? colors.player(number);
   }
 
   /// The host phone's own shop while the round is open, or null when no local player sits at this stop.

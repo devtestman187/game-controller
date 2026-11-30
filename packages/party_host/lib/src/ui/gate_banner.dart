@@ -3,13 +3,10 @@ import 'package:toy_look/toy_look.dart';
 
 import 'local_shop_card.dart';
 
-/// The width of the picker's colour dot, in logical px: big enough to read as a token beside the line.
-const _dotSizePx = 20.0;
-
 /// The one banner at the top of a gate stop (M17 flow4a e4): [headline], an optional [why] line under it and, while
-/// someone is picking, the picker's colour dot. It holds no state; the caller says what to show.
+/// someone is picking, the picker's color dot. It holds no state; the caller says what to show.
 class GateBanner extends StatelessWidget {
-  /// Creates the banner. [dotColor] is the picker's player colour, or null once the gate is placed.
+  /// Creates the banner. [dotColor] is the picker's player color, or null once the gate is placed.
   const GateBanner({super.key, required this.headline, this.why, this.dotColor});
 
   /// The line shown large: who picks, or where the gate went.
@@ -18,20 +15,24 @@ class GateBanner extends StatelessWidget {
   /// The line under the headline telling why the gate happens, or null once it is placed.
   final String? why;
 
-  /// The colour of the picker's dot, or null for no dot.
+  /// The color of the picker's dot, or null for no dot.
   final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
-    final colors = ToyLookScope.of(context).colors;
+    final look = ToyLookScope.of(context);
+    final colors = look.colors;
     final reason = why;
     final color = dotColor;
+    final headlineStyle = localShopStyle(context, ToyType.frame.button, colors.ink);
+    // The dot is as wide as the headline's text is high, so it scales and floors exactly like the text beside it.
+    final dotSize = headlineStyle.fontSize ?? 0;
     return Semantics(
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.paper,
-          border: Border.all(color: colors.ink),
+          border: Border.all(color: colors.ink, width: look.sizes.outlineWidth),
           borderRadius: BorderRadius.circular(ToySizes.cardCorner),
         ),
         child: Padding(
@@ -43,7 +44,7 @@ class GateBanner extends StatelessWidget {
                 DecoratedBox(
                   key: const Key('gateBannerDot'),
                   decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                  child: const SizedBox(width: _dotSizePx, height: _dotSizePx),
+                  child: SizedBox(width: dotSize, height: dotSize),
                 ),
                 const SizedBox(width: ToySizes.space8),
               ],
@@ -52,7 +53,7 @@ class GateBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(headline, style: localShopStyle(context, ToyType.frame.button, colors.ink)),
+                    Text(headline, style: headlineStyle),
                     if (reason != null)
                       Text(reason, style: localShopStyle(context, ToyType.frame.body, colors.inkSoft)),
                   ],
