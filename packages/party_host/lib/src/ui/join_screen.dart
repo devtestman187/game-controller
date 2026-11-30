@@ -20,6 +20,7 @@ import 'play_hint.dart';
 import 'player_badge.dart';
 import 'puzzle_choice.dart';
 import 'puzzle_screen.dart';
+import 'route_handoff.dart';
 import 'score_row.dart';
 
 part 'join_screen_widgets.dart';
@@ -304,8 +305,9 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   void _start() {
     if (_teams.isEmpty || _handedOver) return;
     _handedOver = true;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
+    RouteHandoff.replace(
+      context,
+      MaterialPageRoute<Object?>(
         builder: (_) => PuzzleScreen(choice: widget.choice, teams: Map.of(_teams), keyboard: _keyboard),
       ),
     );

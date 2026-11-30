@@ -30,6 +30,7 @@ import 'night_start_names.dart';
 import 'night_vote_screen.dart';
 import 'night_widgets.dart';
 import 'round_segment.dart';
+import 'route_handoff.dart';
 
 /// The night's start card (design section 4, as the frame draws it since M16
 /// phonehost2 S3): how many rounds the night plays (3, or 5) in the header's
@@ -113,17 +114,18 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
 
   /// Starts the night and opens round 1 as the night's picker picked it (the director, the Shuffle or the Playlist);
   /// nothing opens when the pool has no game to pick.
-  Future<void> _startPicked() => _startNight(() async {
+  Future<void> _startPicked() => _startNight(() {
     final pick = ref.read(nightPickProvider.notifier).pickFor(1);
-    if (pick != null) await openNightPick(context, ref, pick);
+    return pick == null ? null : openNightPick(context, ref, pick);
   });
 
-  /// Starts the night and runs [openFirst], which opens its round 1. A host who comes back to
-  /// this card with no round recorded has left the night unplayed, so it is
+  /// Starts the night and runs [openFirst], which opens its round 1 and returns that route's future, or null when
+  /// nothing opens. A host who comes back to this card with no round recorded has left the night unplayed, so it is
   /// dropped and the chips pick again (B-032); a night with a recorded round
-  /// keeps its length as it always did (M14 r5 12). With the vote as picker the phones vote for
-  /// round 1 first, and a Back there starts no night.
-  Future<void> _startNight(Future<void> Function() openFirst) async {
+  /// keeps its length as it always did (M14 r5 12). A route that replaces itself (the join screen's Start) hands its
+  /// successor on, which [followRoute] waits for, so only the last route's pop counts as leaving. With the vote as
+  /// picker the phones vote for round 1 first, and a Back there starts no night.
+  Future<void> _startNight(Future<Object?>? Function() openFirst) async {
     if (ref.read(nightSettingsProvider).picker == NightPicker.vote) {
       final voted = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const NightVoteScreen()));
       if (voted != true || !mounted) return;
@@ -131,13 +133,13 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
     final night = ref.read(partyNightProvider.notifier);
     night.start(length: _length, awards: _awards);
     ref.read(nightFlowControllerProvider)?.startNow();
-    await openFirst();
-    night.dropIfUnplayed();
+    final route = openFirst();
+    final result = route == null ? null : await followRoute(route);
+    if (result == null) night.dropIfUnplayed();
   }
 
-  Future<void> _open(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-  }
+  Future<Object?> _open(Widget screen) =>
+      Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
 
   /// The phones in the night that do not list [Capability.choices]: old apps, which
   /// play the rounds with simple buttons (M17 y0e). The host's own player has no

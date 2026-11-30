@@ -234,6 +234,12 @@ extension _PuzzlePick on _PuzzleScreenState {
     );
   }
 
+  /// Replaces this route with [screen]; the awaiting start card follows it (RouteHandoff).
+  void _replaceWith(Widget screen) {
+    _handedOver = true;
+    RouteHandoff.replace(context, MaterialPageRoute<Object?>(builder: (_) => screen));
+  }
+
   /// Change teams: the join screen, and the same choice played again by the new
   /// teams. Its round starts a fresh series on that same pick, with nothing
   /// played and Shuffle off (B-011): the old series' played ids are the old

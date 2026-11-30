@@ -40,6 +40,7 @@ import 'puzzle_best_times.dart';
 import 'puzzle_choice.dart';
 import 'puzzle_pad_scale.dart';
 import 'puzzle_photo.dart';
+import 'route_handoff.dart';
 
 part 'puzzle_continue.dart';
 part 'puzzle_pick.dart';
@@ -239,11 +240,6 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _againFocus.requestFocus();
     });
-  }
-
-  void _replaceWith(Widget screen) {
-    _handedOver = true;
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   /// The settings this round plays with (M14 c1): a night's round counts its points, doubled in its last round
