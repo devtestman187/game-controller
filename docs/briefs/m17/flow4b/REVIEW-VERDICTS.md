@@ -34,3 +34,10 @@
 - 900 px switch (city_stop_panel.dart:103) effectively unreachable, null branch untested - minor, kept - docs/code-health.md
 - 3-column compact rows (needed for 7-8 seats on phone host) accepted; real-font check is in the s7 renders and the owner device check
 - tests in existing files: accepted (briefs named them); not a finding
+
+# Wave 4 verdicts (wave4-review-report.md)
+- 1 must city_stop_gate_pick_test.dart:249 headline maxLines test passes on old code - accepted, not a defect: the behavior (one-row headline when why-text is capped) already existed (gate_banner.dart:73); the test now pins it in every look and frame. Not failing-first; stated in REPORT. No fix job.
+- 2 should no test reads stopTimer maxLines - minor - docs/code-health.md
+- 3, 4 could rig test comment, lessThan(tileCost) loose - minor - docs/code-health.md
+- 5 could doc "35%" repeats the constant - kept
+- decision: timer Text clipped to one line (was wrapping) - accepted, it is the measured cap
