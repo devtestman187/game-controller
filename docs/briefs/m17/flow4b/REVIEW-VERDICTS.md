@@ -41,3 +41,14 @@
 - 3, 4 could rig test comment, lessThan(tileCost) loose - minor - docs/code-health.md
 - 5 could doc "35%" repeats the constant - kept
 - decision: timer Text clipped to one line (was wrapping) - accepted, it is the measured cap
+
+# Wave 5 verdicts (wave5-review-report.md)
+- 1 must stop_reveal_map.dart:76 map not capped to 20 s hold - minor, consistent with wave 1 verdict (20 s cut accepted; only a 16-tile all-overtake reveal exceeds it, the final board shows next) - docs/code-health.md
+- 2 must s6-report.md no Summary/self-check - minor (same class as wave 1 reports; runner ran format/analyze/tests green) - docs/code-health.md
+- 3, 4 should tests in existing file / not failing-first - accepted: brief named that file; stated in REPORT
+- 5 should _stepsOf cache untested - minor - docs/code-health.md
+- 6, 9, 10 docs, cache clear - f6
+- 7 should 10 constructor parameters - minor - docs/code-health.md
+- 8 should map Timers vs nightScheduleProvider on pause - minor, same as wave 1 pause item - docs/code-health.md
+- 11 could shadow naming - kept
+- switch-back to static map untested - f6

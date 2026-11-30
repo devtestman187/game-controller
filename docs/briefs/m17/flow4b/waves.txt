@@ -8,5 +8,7 @@ f3 f4
 f5
 # W5: wire reveal into the view
 s6
-# W6: acceptance renders
+# W6: wave 5 review fixes
+f6
+# W7: acceptance renders
 s7
