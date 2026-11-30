@@ -18,8 +18,9 @@ import 'stop_cards.dart';
 /// How long a build stop lasts, from start (owner Q-J: 30 s or less).
 const stopDuration = Duration(seconds: 30);
 
-/// How long a phone may be away at a stop before it gets the default, Save.
-const stopGrace = Duration(seconds: 8);
+/// How long a phone may be away at a stop before it gets the default, Save. It equals [stopDuration], so an away phone
+/// holds its seat to the deadline and gets the default only when the stop closes (owner Q4: 30 s).
+const stopGrace = Duration(seconds: 30);
 
 /// Answers whether a seat may see the choices capability's cards; every seat may by default.
 bool _allListChoices(String _) => true;
@@ -108,6 +109,9 @@ final class StopController {
 
   /// The id of the gate winner while the pick round is open, else null.
   String? get gatePicker => _isPicking ? _gatePicker : null;
+
+  /// The id of the gate winner once the gate pick has begun, kept after the pick closes; null before it begins.
+  String? get gateWinner => _gatePicker;
 
   /// The id of the rival the gate was placed on, else null: before the pick ends, and when no pick was made.
   String? get gateTarget => _gateTarget;

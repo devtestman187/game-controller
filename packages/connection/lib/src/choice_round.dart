@@ -153,9 +153,15 @@ final class ChoiceRound {
     }
   }
 
-  /// Stores the pick and returns whether one was stored; an undo or a refused pick returns false.
+  /// Stores the pick and returns whether one was stored; an undo or a refused pick returns false. A default the host
+  /// set for an away player is final: the pick is ignored, and a connected phone is sent its state again so it shows
+  /// the locked default rather than the pick it made.
   bool _storePick(String playerId, {String? pickId, int count = 1, bool locked = false}) {
     if (_isDisposed || isClosed || !players.contains(playerId)) return false;
+    if (_picks[playerId]?.byDefault == true) {
+      if (_connected.contains(playerId)) _sendState(playerId);
+      return false;
+    }
     if (pickId == null) {
       if (_picks.remove(playerId) != null) _changes.add(null);
       return false;

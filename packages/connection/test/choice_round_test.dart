@@ -197,7 +197,7 @@ void main() {
         expect(resent.endsInMs, _longRound.inMilliseconds - _clockStepMs);
       });
 
-      test('a player away for the grace time gets the default by default, until a pick changes it', () async {
+      test('a player away for the grace time gets the default, which no later pick can change', () async {
         final s = await _setup(t);
         s.capable.send(const ChoicePickMessage(round: 7, pick: 'build'));
         await s.capable.drain();
@@ -207,7 +207,37 @@ void main() {
 
         expect(s.round.lockedIds, contains('phone-1'));
         s.round.pick('phone-1', pickId: 'build', count: 2);
-        expect(s.round.close()['phone-1'], const ChoiceOutcome(cardId: 'build', count: 2, byDefault: false));
+        s.round.pick('phone-1');
+        expect(s.round.lockedIds, contains('phone-1'));
+        expect(s.round.close()['phone-1'], const ChoiceOutcome(cardId: 'save', count: 1, byDefault: true));
+      });
+
+      test('a returning phone whose default is locked is sent that default again for each ignored pick', () async {
+        final s = await _setup(t);
+        s.server.dropAllConnections();
+        await _untilLocked(s.round);
+        final back = await WirePhone.open(
+          s.server,
+          t,
+          controllerId: 'phone-1',
+          capabilities: const [Capability.choices],
+          code: s.server.pairingCode,
+        );
+        await hostUntil(s.server, (h) => stateOf(h, 'phone-1') == ControllerState.connected);
+        await back.drain();
+        final before = back.fromHost.whereType<ChoicesMessage>().length;
+
+        back.send(const ChoicePickMessage(round: 7, pick: 'build', count: 2));
+        back.send(const ChoicePickMessage(round: 7));
+        await back.drain();
+
+        final sent = back.fromHost.whereType<ChoicesMessage>().toList();
+        expect(sent, hasLength(before + 2), reason: 'one resend per ignored pick');
+        expect(sent.last.picked, 'save');
+        expect(sent.last.pickedCount, 1);
+        expect(sent.last.locked, isTrue);
+        expect(s.round.lockedIds, contains('phone-1'));
+        expect(s.round.close()['phone-1'], const ChoiceOutcome(cardId: 'save', count: 1, byDefault: true));
       });
 
       test('close with a player still away and no pick change gives the default, marked byDefault', () async {
@@ -321,20 +351,17 @@ void main() {
         expect(sent.cards.single.title.runes.length, 24);
       });
 
-      test(
-        'a shop round: a player away past the grace has the Save +2 default set and can pick again before the end',
-        () async {
-          final s = await _setup(t);
-          s.server.dropAllConnections();
-          await _untilLocked(s.round);
+      test('a shop round: a player away past the grace is locked on Save +2, and a pick cannot change it', () async {
+        final s = await _setup(t);
+        s.server.dropAllConnections();
+        await _untilLocked(s.round);
 
-          // Both phones are dropped, so both are away and both get the default.
-          expect(s.round.lockedIds, {'phone-1', 'phone-2'});
-          expect(s.round.defaultId, 'save');
-          s.round.pick('phone-1', pickId: 'build', count: 2);
-          expect(s.round.close()['phone-1'], const ChoiceOutcome(cardId: 'build', count: 2, byDefault: false));
-        },
-      );
+        // Both phones are dropped, so both are away and both get the default.
+        expect(s.round.lockedIds, {'phone-1', 'phone-2'});
+        expect(s.round.defaultId, 'save');
+        s.round.pick('phone-1', pickId: 'build', count: 2);
+        expect(s.round.close()['phone-1'], const ChoiceOutcome(cardId: 'save', count: 1, byDefault: true));
+      });
 
       test('a default card in no player\'s list fails the start assert and the round does not start', () async {
         final s = await _setup(t, defaultId: 'missing', start: false);

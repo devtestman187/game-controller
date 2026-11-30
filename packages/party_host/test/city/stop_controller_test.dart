@@ -48,11 +48,18 @@ bool _seesAll(String _) => true;
 
 /// A started host with no phones, a night of [_seats] and a stop controller; [absent] seats are set away, and
 /// [listsChoices] says which seats' phones list the choices capability.
-Future<_Rig> _rig({Set<String> absent = const {}, bool Function(String) listsChoices = _seesAll}) async {
+/// [placed] makes 'a' the sole winner of the last round; [gateRound] runs the stop as the gate game.
+Future<_Rig> _rig({
+  Set<String> absent = const {},
+  bool Function(String) listsChoices = _seesAll,
+  bool placed = false,
+  bool gateRound = false,
+}) async {
   final link = InProcessListener();
   final server = HostServer(hostId: 'host-1', hostName: 'Test TV', appVersion: 'test', listeners: [link]);
   await server.start();
   final night = CityNight.start(playerIds: _seats);
+  if (placed) night.applyRound(const StubRoundPlacing());
   for (final id in absent) {
     night.setAbsent(id, true);
   }
@@ -61,6 +68,7 @@ Future<_Rig> _rig({Set<String> absent = const {}, bool Function(String) listsCho
   final controller = StopController(
     night: night,
     seatIds: _seats,
+    roundNumber: gateRound ? night.rules.gateGame : 1,
     rounds: StopRounds(
       nowMs: () => clock.ms,
       roundFor: (present, setup, timing) {
@@ -179,17 +187,43 @@ void main() {
     expect(rig.night.bolts('a'), bolts + rig.night.rules.saveBonus);
   });
 
-  testWidgets('a phone away longer than the grace gets the default and is locked, on a fake clock', (tester) async {
-    final rig = (await tester.runAsync(_rig))!;
+  test('gateWinner is the gate winner while the pick is open and after it closes, and null before it', () async {
+    final rig = await _rig(placed: true, gateRound: true);
+    expect(rig.controller.gateWinner, isNull, reason: 'there is no pick before the stop starts');
+
     rig.controller.start();
+    expect(rig.controller.isGatePick, isTrue);
+    expect(rig.controller.gateWinner, 'a');
 
-    await _advance(tester, rig.clock, stopGrace.inMilliseconds - _pastDeadlineMs);
-    expect(rig.controller.lockedIds, isEmpty);
-    await _advance(tester, rig.clock, 2 * _pastDeadlineMs);
-
-    expect(rig.controller.lockedIds, _seats.toSet());
+    rig.controller.round!.close();
+    await Future<void>.delayed(Duration.zero);
+    expect(rig.controller.isGatePick, isFalse);
+    expect(rig.controller.gatePicker, isNull);
+    expect(rig.controller.gateWinner, 'a', reason: 'the winner is kept once the pick has closed');
     rig.controller.cancel();
   });
+
+  test('gateWinner is null when the stop has no gate pick', () async {
+    final rig = await _rig();
+    rig.controller.start();
+
+    expect(rig.controller.isGatePick, isFalse);
+    expect(rig.controller.gateWinner, isNull);
+    rig.controller.cancel();
+  });
+
+  testWidgets(
+    'an away phone holds its seat to the deadline: nothing is locked before the grace ends, on a fake clock',
+    (tester) async {
+      final rig = (await tester.runAsync(_rig))!;
+      rig.controller.start();
+
+      await _advance(tester, rig.clock, stopGrace.inMilliseconds - _pastDeadlineMs);
+      expect(rig.controller.lockedIds, isEmpty, reason: 'the grace equals the stop, so no seat is defaulted early');
+      expect(rig.controller.isRunning, isTrue);
+      rig.controller.cancel();
+    },
+  );
 
   testWidgets('the round closes at stopDuration on a fake clock and every seat gets the default', (tester) async {
     final rig = (await tester.runAsync(_rig))!;

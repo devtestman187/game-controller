@@ -120,13 +120,24 @@ void main() {
       await tester.pump();
       expect(round!.lockedIds, isEmpty, reason: 'a tap on a card alone does not lock in');
 
-      await tester.pump(stopGrace + const Duration(seconds: 1));
-      expect(round!.lockedIds, {'p2'}, reason: 'the away phone is defaulted, the unlocked local player is not');
+      await tester.pump(stopGrace - const Duration(seconds: 1));
+      expect(
+        round!.lockedIds,
+        isEmpty,
+        reason: 'the away phone holds its seat until the deadline, so nothing is locked',
+      );
       expect(round!.isClosed, isFalse);
 
       await tester.tap(find.byKey(const Key('localShopLock')));
       await tester.pump();
-      expect(round!.lockedIds, {'p1', 'p2'});
+      expect(round!.lockedIds, {'p1'}, reason: 'the local player is locked in, the away phone still held');
+
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        round!.isClosed,
+        isTrue,
+        reason: 'the stop closes at its deadline, which is when the away phone is defaulted',
+      );
 
       round!.close();
       await tester.pump();

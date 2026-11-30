@@ -1,17 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/stop_cards.dart';
-import 'package:party_host/src/city/stop_controller.dart' show stopDuration, stopGrace;
+import 'package:party_host/src/city/stop_controller.dart' show stopDuration;
 import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:protocol/protocol.dart' show ChoicesMessage;
 
 import 'city_rig.dart';
 import 'systest_support.dart';
 
-/// How long a phone is away in the "back in time" tests: well inside the stop's own 8 s grace, in s.
+/// How long a phone is away in the "back in time" tests: well inside the stop's own 30 s grace, in s.
 const _shortAwayS = 3;
 
-/// How long a phone is away when it passes the stop's grace but not the stop's end: the grace plus a margin, in s.
-final _pastGraceS = stopGrace.inSeconds + 2;
+/// How long a phone is away and still inside the stop: short of the stop's grace, which is the stop's own length
+/// (30 s), so the phone holds its seat and is not defaulted, in s.
+final _heldAwayS = stopDuration.inSeconds - 10;
 
 /// How long a phone is away when the whole stop ends meanwhile: the stop's length plus a margin, in s (it is also past
 /// the host's 30 s away grace).
@@ -113,7 +114,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  systestWidgets('a phone away past the stop grace is locked on Save by default and shown that when it is back', (
+  systestWidgets('a phone away inside the stop is not locked, is offered the round again and gets Save at the close', (
     tester,
   ) async {
     final rig = await _openAtStop(tester);
@@ -123,15 +124,15 @@ void main() {
     await rig.pickCard(local, 1, stopSaveId);
     await rig.pickCard(p2, 1, stopBuildId);
 
-    await _dropFor(rig, phone, _pastGraceS);
-    expect(_locked(rig), contains(p1), reason: 'the grace ran out and the host locked its default');
+    await _dropFor(rig, phone, _heldAwayS);
+    expect(_locked(rig), isNot(contains(p1)), reason: 'inside the grace the away phone holds its seat, not locked');
     final offer = await _rejoin(rig, phone);
-    expect(offer.picked, stopSaveId, reason: 'the returning phone is shown the Save it was given');
-    expect(offer.locked, isTrue);
+    expect(offer.picked, isNull, reason: 'it had not picked');
+    expect(offer.locked, isFalse);
 
     final reveals = await _closeStop(rig);
     final byId = {for (final r in reveals) r.playerId: r};
-    expect(byId[p1]!.saved, isTrue, reason: 'the away phone defaulted to Save');
+    expect(byId[p1]!.saved, isTrue, reason: 'it never picked, so the close gave it Save');
     expect(byId[p1]!.byDefault, isTrue);
     expect(byId[p1]!.builds, 0);
     expect(byId[p2]!.builds, 1, reason: 'the others picked and the drop did not touch them');
