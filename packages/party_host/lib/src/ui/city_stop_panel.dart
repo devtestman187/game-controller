@@ -8,6 +8,7 @@ import 'package:toy_look/toy_look.dart';
 import '../city/city_snapshot.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
+import '../city/stop_reveal_steps.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../providers.dart';
@@ -44,6 +45,10 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   int _pickCount = 1;
   bool _isPickLocked = false;
 
+  // The reveal the cached steps were made for, and those steps.
+  List<StopReveal>? _stepsReveal;
+  List<RevealStep>? _steps;
+
   @override
   void initState() {
     super.initState();
@@ -74,9 +79,27 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
       ],
       reveal: stop.reveal,
+      before: stop.before,
+      revealSteps: _stepsOf(stop),
+      nameOf: nameOf,
+      colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
       localPanel: _localPanel(stop.controller, players),
       banner: _banner(stop.controller, players, nameOf),
     );
+  }
+
+  /// The reveal's steps, worked out once per reveal so a repaint does not restart the map's timers; null while the stop
+  /// is open or the boards are missing.
+  List<RevealStep>? _stepsOf(CityStopState stop) {
+    final reveal = stop.reveal;
+    final before = stop.before;
+    final after = stop.after;
+    if (reveal == null || before == null || after == null) return null;
+    if (!identical(_stepsReveal, reveal)) {
+      _stepsReveal = reveal;
+      _steps = revealSteps(before: before, after: after, reveal: reveal);
+    }
+    return _steps;
   }
 
   /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed, else null.

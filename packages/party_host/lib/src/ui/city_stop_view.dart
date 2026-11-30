@@ -6,7 +6,9 @@ import 'package:toy_look/toy_look.dart';
 import '../city/art/city_map_view.dart';
 import '../city/art/city_scene.dart';
 import '../city/stop_cards.dart';
+import '../city/stop_reveal_steps.dart';
 import 'host_frame.dart';
+import 'stop_reveal_map.dart';
 import 'stop_seat_column.dart';
 
 /// The body width, in frame px, under which the seat column goes under the map instead of beside it.
@@ -60,6 +62,10 @@ class CityStopView extends StatelessWidget {
     required this.secondsLeft,
     required this.seats,
     this.reveal,
+    this.before,
+    this.revealSteps,
+    this.nameOf,
+    this.colorOf,
     this.localPanel,
     this.banner,
   });
@@ -76,6 +82,19 @@ class CityStopView extends StatelessWidget {
   /// What each player did, or null while the stop is still open.
   final List<StopReveal>? reveal;
 
+  /// The board before the stop, from which the reveal starts, or null for the static map.
+  final CitySnapshot? before;
+
+  /// The tiles the map reveals one by one. While [reveal], [before], this, [nameOf] and [colorOf] are all set, the map
+  /// slot plays them; otherwise it shows the static [snapshot].
+  final List<RevealStep>? revealSteps;
+
+  /// The display name of a player id, for the overtake callout.
+  final String Function(String id)? nameOf;
+
+  /// The color of a player id, for the overtake callout.
+  final Color Function(String id)? colorOf;
+
   /// The host phone's own shop, drawn 300 frame px wide in the right column (key `stopLocalPanel`), or null when no
   /// player sits on the host phone. The map, the timer and the seats then stand in the left column.
   final Widget? localPanel;
@@ -86,9 +105,16 @@ class CityStopView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final start = before;
+    final steps = revealSteps;
+    final names = nameOf;
+    final colors = colorOf;
+    final isRevealing = reveal != null && start != null && steps != null && names != null && colors != null;
     final map = KeyedSubtree(
       key: const Key('stopMap'),
-      child: CityMapView(snapshot: snapshot),
+      child: isRevealing
+          ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors)
+          : CityMapView(snapshot: snapshot),
     );
     final column = StopSeatColumn(
       secondsLeft: secondsLeft,

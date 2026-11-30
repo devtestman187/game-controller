@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
+import 'package:party_host/src/city/stop_cards.dart';
+import 'package:party_host/src/city/stop_reveal_steps.dart';
 import 'package:party_host/src/ui/city_stop_view.dart';
 import 'package:party_host/src/ui/host_frame.dart';
 import 'package:party_host/src/ui/host_frame_screen.dart';
 import 'package:party_host/src/ui/local_shop_panel.dart';
+import 'package:party_host/src/ui/stop_reveal_map.dart';
 
 import 'package:protocol/protocol.dart';
 
@@ -67,7 +71,92 @@ Widget _shop() => LocalShopPanel(
   onChange: () {},
 );
 
+/// The board with [p0] tiles built on p0's road and [p1] on p1's.
+CitySnapshot _withTiles(int p0, int p1) {
+  final base = _snapshot();
+  return CitySnapshot(
+    board: base.board,
+    rules: base.rules,
+    tilesBuilt: {base.board.districts[0].id: p0, base.board.districts[1].id: p1},
+    tokens: base.tokens,
+    bolts: null,
+    hasRoadworks: false,
+  );
+}
+
+final _before = _withTiles(1, 1);
+
+/// The seats' reveal: p0 and p1 build one tile each; p0's tile passes p1, p1's passes no one.
+const _reveal = [
+  StopReveal(playerId: 'p0', builds: 1, saved: false, byDefault: false),
+  StopReveal(playerId: 'p1', builds: 1, saved: false, byDefault: false),
+];
+
+/// Mounts the view with a reveal; the harness pumps fake time while it mounts, so the view is added after it and the
+/// reveal's clock starts at the pump that follows.
+Future<void> _mountReveal(WidgetTester tester, HostLook look, {required bool hasBefore}) async {
+  final shown = ValueNotifier(false);
+  addTearDown(shown.dispose);
+  await pumpHostLook(
+    tester,
+    look,
+    screen: ValueListenableBuilder<bool>(
+      valueListenable: shown,
+      builder: (context, isShown, _) => !isShown
+          ? const SizedBox.shrink()
+          : CityStopView(
+              snapshot: _withTiles(2, 2),
+              secondsLeft: 0,
+              seats: _seats(2),
+              reveal: _reveal,
+              before: hasBefore ? _before : null,
+              revealSteps: revealSteps(before: _before, after: _withTiles(2, 2), reveal: _reveal),
+              nameOf: (id) => 'Name$id',
+              colorOf: (_) => Colors.red,
+            ),
+    ),
+  );
+  shown.value = true;
+  await tester.pump();
+}
+
+/// The tiles built on the map now: p0's road, then p1's.
+List<int> _drawnTiles(WidgetTester tester) {
+  final snapshot = tester.widget<CityMapView>(find.byType(CityMapView)).snapshot;
+  return [for (final d in snapshot.board.districts.take(2)) snapshot.tilesBuilt[d.id] ?? 0];
+}
+
 void main() {
+  testWidgets('with a reveal and a before board the stop map plays the reveal tile by tile, with the overtake', (
+    tester,
+  ) async {
+    await forEachLook(tester, (look) async {
+      await _mountReveal(tester, look, hasBefore: true);
+      expect(find.descendant(of: find.byKey(const Key('stopMap')), matching: find.byType(StopRevealMap)), findsOne);
+      expect(_drawnTiles(tester), [1, 1], reason: '$look: the board before the stop shows first');
+      expect(find.byKey(const Key('stopOvertake')), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: revealStartMs));
+      expect(_drawnTiles(tester), [2, 1], reason: '$look: p0 builds first');
+      expect(find.byKey(const Key('stopOvertake')), findsOneWidget, reason: '$look: p0 passes p1');
+
+      await tester.pump(const Duration(milliseconds: revealStepMs + revealOvertakeExtraMs));
+      expect(_drawnTiles(tester), [2, 2], reason: '$look: p1 builds next');
+      expect(find.byKey(const Key('stopOvertake')), findsNothing, reason: '$look: p1 passes no one');
+      expect(find.byKey(const Key('stopSeat-p0')), findsOneWidget, reason: '$look: the seat rows stay');
+      await tester.pump(const Duration(milliseconds: revealStepMs));
+    });
+  });
+
+  testWidgets('without a before board the stop map is the static map even with a reveal', (tester) async {
+    await forEachLook(tester, (look) async {
+      await _mountReveal(tester, look, hasBefore: false);
+      expect(find.byType(StopRevealMap), findsNothing, reason: '$look');
+      expect(find.descendant(of: find.byKey(const Key('stopMap')), matching: find.byType(CityMapView)), findsOne);
+      expect(_drawnTiles(tester), [2, 2], reason: '$look: the board after the stop');
+    });
+  });
+
   testWidgets('the host phone shop, the map, the timer and the seats stay out of the frame space Thumby takes', (
     tester,
   ) async {
