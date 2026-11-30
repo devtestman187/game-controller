@@ -120,3 +120,19 @@ RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 10:43:44 committed s7drop: badca615 cityS1: system test for a phone dropping and rejoining mid-stop
 2026-11-30 10:43:44 phase: review (apply took 5s)
 2026-11-30 10:45:33 reviewed wave4: 8 finding(s)
+2026-11-30 10:45:34 start the run's review
+METRICS f1 worker=claude model=claude-sonnet-5-5 turns=70 in=74 out=17683 cache=1532807 min=12.1 wall=12.8 result=0
+METRICS rig worker=claude model=claude-sonnet-5-5 turns=27 in=40 out=13422 cache=743216 min=4.2 wall=4.9 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=52 in=42 out=65029 cache=1796349 min=4.9 wall=- result=0
+METRICS s1phone worker=claude model=claude-sonnet-5-5 turns=101 in=138 out=43069 cache=3928215 min=26.5 wall=27.2 result=0
+METRICS s2tv worker=claude model=claude-sonnet-5-5 turns=98 in=138 out=46100 cache=4648966 min=20.7 wall=21.8 result=0
+METRICS s4next worker=claude model=claude-sonnet-5-5 turns=104 in=132 out=39264 cache=4187706 min=16.5 wall=17.1 result=0
+METRICS s5gate worker=claude model=claude-sonnet-5-5 turns=33 in=50 out=12132 cache=1054779 min=4.9 wall=6.1 result=0
+METRICS s6end worker=claude model=claude-sonnet-5-5 turns=30 in=32 out=11129 cache=624223 min=5.0 wall=5.7 result=0
+METRICS s7drop worker=claude model=claude-sonnet-5-5 turns=35 in=52 out=13652 cache=1173660 min=6.9 wall=7.6 result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=28 in=26 out=28112 cache=506147 min=2.2 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=33 in=36 out=38150 cache=1010339 min=3.1 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=20 in=20 out=21862 cache=377569 min=1.8 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=21 in=22 out=17965 cache=393226 min=1.4 wall=- result=0
+2026-11-30 10:50:56 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/cityS1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 8 jobs, 30 min
