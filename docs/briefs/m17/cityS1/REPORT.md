@@ -51,14 +51,15 @@ None proven in the app. The wave-2 "BUG" skips (WS vote and pick loss) were NOT 
 ## Mutation proofs (driver, each: break one lib line, run the file, `git checkout` the lib file)
 | scenario | mutation | result |
 |---|---|---|
-| s3 remote_stop_pick | choice_round.dart:246 drop `|| message.round != setup.round` | FAIL (stale-round test) |
-| s2 tv_host_night | gate_round.dart:47 `maxCards + 1` | FAIL (8-phone test) |
-| s1 phone_host_night | city_night.dart:159 drop `+ rules.saveBonus` | FAIL (both looks) |
-| s4 next_start_vote | night_pick_provider.dart:105 ignore the vote result | FAIL (3 tests) |
-| s5 gate | stop_controller.dart:244 `nextTileGated: false` | FAIL (2 tests) |
+| s3 remote_stop_pick | packages/connection/lib/src/choice_round.dart:246 drop `|| message.round != setup.round` | SURVIVED (all 3 tests passed) |
+| s2 tv_host_night | gate_round.dart:47 `maxCards + 1` | FAIL (8-phone test; tv_host_night_test.dart:58 via city_rig.dart:206) |
+| s1 phone_host_night | city_night.dart:159 drop `+ rules.saveBonus` | FAIL (both looks; Expected <7> Actual <5>) |
+| s4 next_start_vote | night_pick_provider.dart:105 ignore the vote result | FAIL (3 tests; Expected bumperRound:spinning-tops, Actual bumperRound:pinball) |
+| s5 gate | stop_controller.dart:244 `nextTileGated: false` | FAIL (2 tests; gate_test.dart:69 from :99) |
 | s6 night_end_restart | night_final.dart:18 drop `|| city.stopCommitted(night.rounds)` | FAIL (2 tests; the failing one is the after-stop assertion, not "before the last stop" as s6end-report says) |
 | s7 stop_drop_rejoin | choice_round.dart:261 drop `_startAwayTimer(id)` | FAIL (2 tests) |
-Weak spots found by the proof (should, test-only, not fixed): (a) s1phone's crown check compares the UI with `night.champions()` itself (phone_host_night_test.dart:120-125), so a champion-rule mutation (city_night.dart:291 bolts 0 or plazaDistance 0) passes; (b) the hand count uses `rig.placeBolts`, which reads rules.dart, so a rules-table change passes both. A fixed hand-written crown and Bolts table would close both. (c) gate_test.dart:79-80 counts gate offers, not that the winner's phone got it. All carried to code-health below.
+Re-run Nov 30 on 957fd848 by an independent helper; see MUTATIONS.md. The earlier table was written without recorded output.
+Weak spots found by the proof (should, test-only, not fixed): (s3) remote_stop_pick does not catch a stale-round pick; a test that sends a pick for an old round is a follow-up; (a) s1phone's crown check compares the UI with `night.champions()` itself (phone_host_night_test.dart:120-125), so a champion-rule mutation (city_night.dart:291 bolts 0 or plazaDistance 0) passes; (b) the hand count uses `rig.placeBolts`, which reads rules.dart, so a rules-table change passes both. A fixed hand-written crown and Bolts table would close both. (c) gate_test.dart:79-80 counts gate offers, not that the winner's phone got it. All carried to code-health below.
 
 ## Findings
 Wave 1-4 reviews and the run review: 0 must left open (wave-2 3 musts and wave-3 2 musts verdicted in REVIEW-VERDICTS.md and fixed by f1 or by hand); wave-4 two musts withdrawn (CR counted as a column; `dart format` clean). Deferred to code-health (minor): the findings 1-14 of REVIEW.md, the three weak spots above, `_openAtStop` duplicated in two test files, 335-line systest_support.dart, reports still saying SKIPPED (f1 lifted), s4next/f1/s7drop reports lack a Summary, the unused `systestWidgets(skip:)`. The scratch test file in the briefs folder was removed.
