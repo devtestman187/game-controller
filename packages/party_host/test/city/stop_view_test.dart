@@ -161,11 +161,11 @@ void main() {
     });
   });
 
-  testWidgets('reveal phase shows every choice, the by-default suffix and Time is up', (tester) async {
+  testWidgets('reveal phase shows every choice, the by-default suffix and no Time is up caption', (tester) async {
     await forEachLook(tester, (look) async {
       for (final f in _frames) {
         await _pump(tester, look, f, seats: _fewestSeats, reveal: _reveals(_fewestSeats));
-        expect(tester.widget<Text>(find.byKey(const Key('stopTimeUp'))).data, ShopText.timeUp);
+        expect(find.text(ShopText.timeUp), findsNothing);
         String row(int i) => tester.widget<Text>(find.byKey(Key('stopSeat-p$i'))).data!;
         // 2 Builds at 3 Bolts each: "Build 2 = 6 Bolts", seat 0 chosen by default.
         expect(row(0), 'Name0: Build 2 = 6 Bolts (by default)', reason: '$look $f');

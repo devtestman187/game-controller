@@ -11,8 +11,8 @@ import 'city_hud_info.dart';
 import 'host_frame.dart';
 
 /// The HUD's rooms on the screen, from [cityHudRects]: the title pill, the timer dial's square, the legend
-/// card, the locked-in pill and the "Time is up" caption pill under the dial.
-typedef CityHudRects = ({Rect title, Rect dial, Rect legend, Rect locked, Rect timeUp});
+/// card and the locked-in pill.
+typedef CityHudRects = ({Rect title, Rect dial, Rect legend, Rect locked});
 
 // The rooms, in stage units (docs/briefs/m17/hud4c/SPEC.md). The phone host gets wider pills and a bigger dial.
 const _titleLeft = 48.0;
@@ -26,7 +26,7 @@ const _dialRadiusPhone = 110.0;
 const _legendLeft = 48.0;
 const _legendTop = 780.0;
 const _legendWidth = 360.0;
-const _legendWidthPhone = 470.0;
+const _legendWidthPhone = 420.0;
 const _legendHeight = 150.0;
 const _lockedRight = 1860.0;
 const _lockedTop = 830.0;
@@ -34,19 +34,10 @@ const _lockedWidth = 420.0;
 const _lockedWidthPhone = 460.0;
 const _lockedHeight = 64.0;
 
-/// The caption under the dial: its gap to the dial, its width and its least height, in stage units.
-const _timeUpGapUnits = 16.0;
-const _timeUpWidthUnits = 260.0;
-const _timeUpHeightUnits = 38.0;
-
-/// How much taller than its text the caption pill is at least, so a floored font still fits.
-const _timeUpLineShare = 1.4;
-
 // The text sizes in stage units (TV and tablet, phone host); the floors are in physical px.
 const _titleUnits = 38.0;
 const _lockedUnits = 32.0;
 const _lockedUnitsPhone = 40.0;
-const _timeUpUnits = 26.0;
 const _legendUnits = 26.0;
 const _legendUnitsPhone = 36.0;
 const _digitsUnits = 58.0;
@@ -77,9 +68,8 @@ double _fontUnits(CityStage stage, double baseUnits, double minPx, double pixelR
 
 /// The screen rectangles of the HUD's pieces on [stage]: stage units times its scale plus its origin.
 ///
-/// [phone] is the phone host (wider pills, bigger dial); [pixelRatio] is physical px per frame px, which
-/// sets how tall the caption must be for its floored font.
-CityHudRects cityHudRects({required CityStage stage, required bool phone, required double pixelRatio}) {
+/// [phone] is the phone host (wider pills, bigger dial).
+CityHudRects cityHudRects({required CityStage stage, required bool phone}) {
   Rect place(double left, double top, double width, double height) => Rect.fromLTWH(
     stage.origin.dx + left * stage.unit,
     stage.origin.dy + top * stage.unit,
@@ -88,21 +78,11 @@ CityHudRects cityHudRects({required CityStage stage, required bool phone, requir
   );
   final radius = phone ? _dialRadiusPhone : _dialRadius;
   final lockedWidth = phone ? _lockedWidthPhone : _lockedWidth;
-  final timeUpHeight = math.max(
-    _timeUpHeightUnits,
-    _fontUnits(stage, _timeUpUnits, _minTextPx, pixelRatio) * _timeUpLineShare,
-  );
   return (
     title: place(_titleLeft, _titleTop, phone ? _titleWidthPhone : _titleWidth, _titleHeight),
     dial: place(_dialCentre.dx - radius, _dialCentre.dy - radius, 2 * radius, 2 * radius),
     legend: place(_legendLeft, _legendTop, phone ? _legendWidthPhone : _legendWidth, _legendHeight),
     locked: place(_lockedRight - lockedWidth, _lockedTop, lockedWidth, _lockedHeight),
-    timeUp: place(
-      _dialCentre.dx - _timeUpWidthUnits / 2,
-      _dialCentre.dy + radius + _timeUpGapUnits,
-      _timeUpWidthUnits,
-      timeUpHeight,
-    ),
   );
 }
 
@@ -133,8 +113,8 @@ class CityHud extends StatelessWidget {
   }
 }
 
-/// The four pieces of the HUD on [stage], each placed by [cityHudRects]: the title, the dial, the locked-in pill
-/// or the "Time is up" caption, and the legend card.
+/// The pieces of the HUD on [stage], each placed by [cityHudRects]: the title, the dial, the locked-in pill (hidden
+/// in the reveal) and the legend card.
 class _HudPieces extends StatelessWidget {
   const _HudPieces({required this.stage, required this.phone, required this.pixelRatio, required this.info});
 
@@ -145,7 +125,7 @@ class _HudPieces extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rects = cityHudRects(stage: stage, phone: phone, pixelRatio: pixelRatio);
+    final rects = cityHudRects(stage: stage, phone: phone);
     double units(double base, double minPx) => _fontUnits(stage, base, minPx, pixelRatio) * stage.unit;
     final digitsPx = units(phone ? _digitsUnitsPhone : _digitsUnits, _minDigitsPx);
     return Stack(
@@ -169,17 +149,7 @@ class _HudPieces extends StatelessWidget {
             digitsKey: const Key('stopTimer'),
           ),
         ),
-        if (info.isReveal)
-          Positioned.fromRect(
-            rect: rects.timeUp,
-            child: _Pill(
-              textKey: const Key('stopTimeUp'),
-              stage: stage,
-              text: ShopText.timeUp,
-              fontPx: units(_timeUpUnits, _minTextPx),
-            ),
-          )
-        else
+        if (!info.isReveal)
           Positioned.fromRect(
             rect: rects.locked,
             child: _Pill(

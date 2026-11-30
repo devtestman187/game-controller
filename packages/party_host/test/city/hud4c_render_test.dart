@@ -154,7 +154,7 @@ String _checkRooms(WidgetTester tester, _Frame f, String file) {
   final stage = CityStage.fit(slot.size);
   final pixelRatio = f.scale * tester.view.devicePixelRatio;
   final phone = cityTileDesignUnits * stage.unit * pixelRatio < cityPhoneTileMaxPx;
-  final rects = cityHudRects(stage: stage, phone: phone, pixelRatio: pixelRatio);
+  final rects = cityHudRects(stage: stage, phone: phone);
   final rooms = {
     'title': rects.title.shift(slot.topLeft),
     'dial': rects.dial.shift(slot.topLeft),

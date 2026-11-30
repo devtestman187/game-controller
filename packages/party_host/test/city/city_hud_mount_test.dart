@@ -34,7 +34,7 @@ const _stripTopUnits = 930.0;
 /// Half the width of the phone's Plaza name pill with Fredoka, in stage units. The test font (Ahem) draws a box per
 /// letter, far wider than Fredoka, so the phone's pill is taken at this width around its center, as
 /// city_marks_test.dart does.
-const _fredokaPlazaHalfWidthUnits = 144.0;
+const _fredokaPlazaHalfWidthUnits = 196.0;
 
 /// The share of a gate marker's width Fredoka gives it against the test font: the text is about half as wide, the
 /// icon and the padding stay, so the pill is about 0.6 of the Ahem pill. An estimate, as the Plaza pill's half width.
@@ -147,13 +147,12 @@ bool _meets(Rect rect, List<Offset> polygon) {
   final stage = CityStage.fit(slot.size);
   final pixelRatio = scale * tester.view.devicePixelRatio;
   final phone = cityTileDesignUnits * stage.unit * pixelRatio < cityPhoneTileMaxPx;
-  final rects = cityHudRects(stage: stage, phone: phone, pixelRatio: pixelRatio);
+  final rects = cityHudRects(stage: stage, phone: phone);
   final rooms = {
     'title': rects.title.shift(slot.topLeft),
     'dial': rects.dial.shift(slot.topLeft),
     'legend': rects.legend.shift(slot.topLeft),
     'locked': rects.locked.shift(slot.topLeft),
-    'timeUp': rects.timeUp.shift(slot.topLeft),
   };
   return (slot: slot, stage: stage, phone: phone, pixelRatio: pixelRatio, rooms: rooms);
 }
@@ -228,9 +227,7 @@ void main() {
                 for (final pill in pills) {
                   expect(rect.overlaps(pill), isFalse, reason: 'name pill $pill: $why');
                 }
-                // The caption is not one of the four pieces; the test font draws a gate marker's text far wider than
-                // Fredoka, so a marker's width says nothing against the caption beside the board's top.
-                for (final marker in room.key == 'timeUp' ? const <Rect>[] : markers) {
+                for (final marker in markers) {
                   expect(rect.overlaps(marker), isFalse, reason: 'gate marker $marker: $why');
                 }
                 for (var gx = 0; gx < cityGridSide; gx++) {

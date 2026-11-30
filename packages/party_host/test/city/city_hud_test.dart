@@ -99,12 +99,12 @@ void main() {
   test('the HUD rooms are the spec numbers in stage units, scaled and shifted to the stage, at all three frames', () {
     for (final f in _frames) {
       final stage = CityStage.fit(f.frame);
-      final rects = cityHudRects(stage: stage, phone: f.phone, pixelRatio: f.scale);
+      final rects = cityHudRects(stage: stage, phone: f.phone);
       final reason = 'frame ${f.frame}';
       expect(rects.title, _units(stage, 48, 36, f.phone ? 720 : 640, 82), reason: reason);
       final radius = f.phone ? 110.0 : 90.0;
       expect(rects.dial, _units(stage, 1782 - radius, 126 - radius, 2 * radius, 2 * radius), reason: reason);
-      expect(rects.legend, _units(stage, 48, 780, f.phone ? 470 : 360, 150), reason: reason);
+      expect(rects.legend, _units(stage, 48, 780, f.phone ? 420 : 360, 150), reason: reason);
       final lockedWidth = f.phone ? 460.0 : 420.0;
       expect(rects.locked, _units(stage, 1860 - lockedWidth, 830, lockedWidth, 64), reason: reason);
     }
@@ -113,14 +113,8 @@ void main() {
   test('no HUD room meets another, a board tile or the Bolts strip, and all lie inside the stage', () {
     for (final f in _frames) {
       final stage = CityStage.fit(f.frame);
-      final rects = cityHudRects(stage: stage, phone: f.phone, pixelRatio: f.scale);
-      final named = {
-        'title': rects.title,
-        'dial': rects.dial,
-        'legend': rects.legend,
-        'locked': rects.locked,
-        'timeUp': rects.timeUp,
-      };
+      final rects = cityHudRects(stage: stage, phone: f.phone);
+      final named = {'title': rects.title, 'dial': rects.dial, 'legend': rects.legend, 'locked': rects.locked};
       final strip = _units(stage, 0, _stripTopUnits, cityStageWidth, cityStageHeight - _stripTopUnits);
       final names = named.keys.toList();
       for (var i = 0; i < names.length; i++) {
@@ -152,17 +146,18 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('cityHudLegendBuilt'))).data, 'Built road');
       expect(tester.widget<Text>(find.byKey(const Key('cityHudLegendUnbuilt'))).data, 'Not built yet');
       expect(find.byKey(const Key('cityHudLegend')), findsOneWidget);
-      expect(find.byKey(const Key('stopTimeUp')), findsNothing);
+      expect(find.text(ShopText.timeUp), findsNothing);
       expect(tester.takeException(), isNull, reason: '$look');
     });
   });
 
-  testWidgets('the reveal shows 0 and Time is up, and hides the locked-in pill, in every look', (tester) async {
+  testWidgets('the reveal shows 0 and no Time is up caption, and hides the locked-in pill, in every look', (
+    tester,
+  ) async {
     await forEachLook(tester, (look) async {
       await _pump(tester, look, _frames.first, isReveal: true);
       expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, '0');
-      expect(find.byKey(const Key('stopTimeUp')), findsOneWidget);
-      expect(find.text(ShopText.timeUp), findsOneWidget);
+      expect(find.text(ShopText.timeUp), findsNothing);
       expect(find.byKey(const Key('cityHudLocked')), findsNothing);
       expect(find.text('Build stop · game 2 of 5'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '$look');
@@ -181,7 +176,7 @@ void main() {
           for (final key in ['cityHudLegendBuilt', 'cityHudLegendUnbuilt']) {
             expect(_fontPx(tester, key, f.scale), greaterThanOrEqualTo(_minTextPx), reason: '$key $reason');
           }
-          for (final key in ['cityHudTitle', if (reveal) 'stopTimeUp' else 'cityHudLocked']) {
+          for (final key in ['cityHudTitle', if (!reveal) 'cityHudLocked']) {
             expect(_fontPx(tester, key, f.scale), greaterThanOrEqualTo(_minTextPx), reason: '$key $reason');
           }
           expect(tester.takeException(), isNull, reason: reason);

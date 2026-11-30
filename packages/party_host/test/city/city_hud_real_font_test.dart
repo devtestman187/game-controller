@@ -37,17 +37,8 @@ const _lockedSeats = 5;
 const _secondsLeft = 14;
 const _totalSeconds = 20;
 
-/// The x, in stage units, the phone's Plaza pill's left edge must reach: the legend card ends at 518.
-const _plazaLeftMinUnits = 526.0;
-
 /// How far two shapes may overlap, in px, before they count as meeting: floating point noise.
 const _touchEpsilon = 1e-6;
-
-/// Why the checks are skipped: measured in Fredoka, the phone's Plaza pill (left 241.9 px) meets the legend card
-/// (right 251.6 px), and two gate markers meet the timeUp caption; see hud4c f3-report.md. Remove the skips when the
-/// HUD is fixed.
-const _isPlazaClashOpen = true;
-const _isClashOpen = true;
 
 CitySnapshot _snapshot() {
   final board = boardFor(_seatCount);
@@ -102,7 +93,7 @@ _Measured _measure(WidgetTester tester, double scale) {
   final stage = CityStage.fit(slot.size);
   final pixelRatio = scale * tester.view.devicePixelRatio;
   final phone = cityTileDesignUnits * stage.unit * pixelRatio < cityPhoneTileMaxPx;
-  final rects = cityHudRects(stage: stage, phone: phone, pixelRatio: pixelRatio);
+  final rects = cityHudRects(stage: stage, phone: phone);
   final origin = slot.topLeft;
   return (
     stage: stage,
@@ -113,7 +104,6 @@ _Measured _measure(WidgetTester tester, double scale) {
       'dial': rects.dial.shift(origin),
       'legend': rects.legend.shift(origin),
       'locked': rects.locked.shift(origin),
-      'timeUp': rects.timeUp.shift(origin),
     },
     pills: [for (final p in cityNamePillRects(stage, phone: phone, pixelRatio: pixelRatio)) p.shift(origin)],
     markers: [
@@ -142,16 +132,15 @@ bool _meet(Rect a, Rect b) =>
 void main() {
   setUpAll(loadLookFonts);
 
-  testWidgets('on the phone host the Plaza pill starts right of the legend card, measured in Fredoka', (tester) async {
+  testWidgets('the phone Plaza pill does not meet the legend card rect, measured in Fredoka', (tester) async {
     await forEachLook(tester, (look) async {
       await _pump(tester, look, _frames[_phoneFrameIndex]);
       final m = _measure(tester, _frames[_phoneFrameIndex].scale);
       expect(m.phone, isTrue, reason: '$look');
       final plaza = m.pills.single;
-      final minX = m.origin.dx + m.stage.origin.dx + _plazaLeftMinUnits * m.stage.unit;
-      expect(plaza.left, greaterThanOrEqualTo(minX), reason: '$look plaza $plaza');
+      expect(_meet(m.rooms['legend']!, plaza), isFalse, reason: '$look legend ${m.rooms['legend']} plaza $plaza');
     });
-  }, skip: _isPlazaClashOpen);
+  });
 
   testWidgets('no HUD rect meets a name pill or a gate marker, measured in Fredoka, at the TV, tablet and phone', (
     tester,
@@ -171,7 +160,7 @@ void main() {
         }
       }
     });
-  }, skip: _isClashOpen);
+  });
 
   testWidgets('on the phone host the Plaza pill clears the legend card and the locked-in pill, in Fredoka', (
     tester,
@@ -184,5 +173,5 @@ void main() {
         expect(_meet(m.rooms[key]!, plaza), isFalse, reason: '$look $key ${m.rooms[key]} plaza $plaza');
       }
     });
-  }, skip: _isPlazaClashOpen);
+  });
 }
