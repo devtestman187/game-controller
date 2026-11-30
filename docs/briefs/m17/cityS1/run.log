@@ -119,3 +119,4 @@ RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 10:43:42 finding: s7drop's report has no Summary block in its first 40 lines
 2026-11-30 10:43:44 committed s7drop: badca615 cityS1: system test for a phone dropping and rejoining mid-stop
 2026-11-30 10:43:44 phase: review (apply took 5s)
+2026-11-30 10:45:33 reviewed wave4: 8 finding(s)
