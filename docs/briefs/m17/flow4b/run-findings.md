@@ -5,3 +5,4 @@
 - s4's report has no Summary block in its first 40 lines
 - s5's report has no Summary block in its first 40 lines
 - the review of wave2 wrote no report (see docs/briefs/m17/flow4b/flash-wave2-review.log)
+- s6's report has no Summary block in its first 40 lines
