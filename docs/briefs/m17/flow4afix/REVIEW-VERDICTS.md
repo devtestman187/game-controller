@@ -1,0 +1,15 @@
+# flow4afix wave 1 verdicts
+- must dot test 1 (no-character passes on old code) - must - f1 (add roster-missing test that fails on old; no-character stays as a pin, said so)
+- should roster-missing untested - must - f1
+- should dot size second size - should - f1
+- should dotSize unit name - trivial - f1
+- should unused after param - trivial - f1
+- should unawaited stop - should - f1
+- could dead ?? 0 - minor - f1
+- could isNotNull on own override - minor - f1 (comment)
+- could throw stub unused params - trivial - f1
+- could recompute badge expression - minor - f1
+- decision dot size = headline font size: accepted if the g4 render shows it fine
+- decision roster-missing picker uses colors.player(0): accepted (brief item, never Color(0))
+- decision e4's out-of-allow local_shop_panel.dart change: accepted, recorded in e4 report
+- decision g2 throwing roundFor: accepted
