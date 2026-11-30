@@ -38,7 +38,7 @@ class LastRoundBeat extends StatelessWidget {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: ToySizes.space16, vertical: ToySizes.space8),
-                      child: Text('x2', style: look.type.clock.copyWith(color: colors.paper)),
+                      child: Text(NightText.lastRoundChip, style: look.type.clock.copyWith(color: colors.paper)),
                     ),
                   ),
                   const SizedBox(height: ToySizes.space16),

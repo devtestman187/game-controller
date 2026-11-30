@@ -46,6 +46,9 @@ abstract final class NightText {
   // The scoreboard.
   static String roundOf(int round, int of) => 'Round $round of $of';
   static const lastRoundBanner = 'Last round: double points!';
+
+  /// The red chip under the last-round banner: the points multiplier the last round pays.
+  static const lastRoundChip = 'x2';
   static const finalScores = 'Final scores';
   static const backToGames = 'Back to games';
 

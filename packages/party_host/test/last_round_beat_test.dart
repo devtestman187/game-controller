@@ -151,7 +151,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(_beatKey), findsOneWidget);
         expect(find.text(NightText.lastRoundBanner), findsWidgets);
-        expect(find.text('x2'), findsOneWidget);
+        expect(find.text(NightText.lastRoundChip), findsOneWidget);
         expect(find.text(NightText.roundOf(_cityRounds, _cityRounds)), findsOneWidget);
         expect(tester.getSize(find.byKey(_beatKey)), tester.getSize(find.byType(NightScoreboardScreen)));
       });
