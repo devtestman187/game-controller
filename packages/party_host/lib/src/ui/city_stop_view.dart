@@ -46,8 +46,9 @@ class StopSeat {
   final bool locked;
 }
 
-/// The TV's stop screen body (M17 stop3a): the city map, the timer and who has locked in, then every choice
-/// revealed at once. Mounted inside the host frame's body; it takes the room it is given.
+/// The TV's stop screen body (M17 stop3a): the city map, the timer and who has locked in. Once the stop is over the
+/// map plays the reveal tile by tile when [before] and [revealSteps] are set, else it shows the static map. Mounted
+/// inside the host frame's body; it takes the room it is given.
 ///
 /// The seat column stands right of the map, or under it in a narrow body or beside a shop panel; under the map it
 /// takes the height its rows measure, and the map keeps at least 35% of the body. While [reveal] is null a row
@@ -55,7 +56,8 @@ class StopSeat {
 /// up".
 class CityStopView extends StatelessWidget {
   /// Creates the view of [snapshot] with [secondsLeft] on the timer, one row per [seats] and, once the stop
-  /// is over, every player's choice in [reveal].
+  /// is over, every player's choice in [reveal]; with [before] and [revealSteps] the map plays that reveal tile by
+  /// tile.
   const CityStopView({
     super.key,
     required this.snapshot,
@@ -85,8 +87,8 @@ class CityStopView extends StatelessWidget {
   /// The board before the stop, from which the reveal starts, or null for the static map.
   final CitySnapshot? before;
 
-  /// The tiles the map reveals one by one. While [reveal], [before], this, [nameOf] and [colorOf] are all set, the map
-  /// slot plays them; otherwise it shows the static [snapshot].
+  /// The tiles the map reveals one by one. While [reveal], [before], [revealSteps], [nameOf] and [colorOf] are all
+  /// set, the map slot plays them; otherwise it shows the static [snapshot].
   final List<RevealStep>? revealSteps;
 
   /// The display name of a player id, for the overtake callout.

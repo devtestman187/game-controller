@@ -94,7 +94,13 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final reveal = stop.reveal;
     final before = stop.before;
     final after = stop.after;
-    if (reveal == null || before == null || after == null) return null;
+    if (reveal == null) {
+      // The stop is open again or over: the last reveal's steps and boards are no longer needed.
+      _stepsReveal = null;
+      _steps = null;
+      return null;
+    }
+    if (before == null || after == null) return null;
     if (!identical(_stepsReveal, reveal)) {
       _stepsReveal = reveal;
       _steps = revealSteps(before: before, after: after, reveal: reveal);
