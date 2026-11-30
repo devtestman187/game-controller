@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/testing.dart';
 
-import 'support/host_harness.dart';
+import 'support/all_looks.dart';
 import 'support/night_harness.dart';
 import 'support/toy_fonts.dart';
 
@@ -87,6 +87,14 @@ const _backKey = Key('nightBackToGames');
 const _fourPlayers = 4;
 const _sixPlayers = 6;
 
+/// The eight-player roster: the most a night seats, so the card's rows are taller than a small phone's body.
+const _eightNames = [..._sixNames, 'Kestrel', 'Orpheus'];
+const _eightPoints = {'p1': 9, 'p2': 7, 'p3': 3, 'p4': 3, 'p5': 2, 'p6': 1, 'p7': 1, 'p8': 1};
+
+/// A small phone's device, whose frame body is 392 px high (the first of [_cases]): eight rows at 52 px and the card's
+/// padding are 448 px, so the card has to scroll there.
+const _smallPhone = Size(640, 360);
+
 /// Every way a roster and its points go together: four players and six.
 const _rosters = [(_fourPlayers, _fourNames, _fourPoints), (_sixPlayers, _sixNames, _sixPoints)];
 
@@ -110,12 +118,14 @@ Key _rowKey(String id) => Key('nightRow-$id');
 Future<void> _pumpScoreboard(
   WidgetTester tester,
   Size device, {
+  required HostLook look,
   required List<String> names,
   required Map<String, int> points,
   required int rounds,
 }) async {
-  final fake = await pumpHost(
+  final fake = await pumpHostLook(
     tester,
+    look,
     screen: const _NightInFrame(child: NightScoreboardScreen()),
     size: device,
   );
@@ -168,7 +178,14 @@ void main() {
       testWidgets('${frameCase.label}, $players players between rounds: the card fills the stage and a bar is wide', (
         tester,
       ) async {
-        await _pumpScoreboard(tester, frameCase.device, names: names, points: points, rounds: _betweenRounds);
+        await _pumpScoreboard(
+          tester,
+          frameCase.device,
+          look: HostLook.menu,
+          names: names,
+          points: points,
+          rounds: _betweenRounds,
+        );
 
         _expectCardFillsStage(tester, frameCase);
         _expectBarRoomOfStage(tester, frameCase, 'p1');
@@ -181,7 +198,14 @@ void main() {
 
       testWidgets('${frameCase.label}, $players players on the final scores: the winner is taller, the one-button '
           'footer is on screen and the card fills the stage', (tester) async {
-        await _pumpScoreboard(tester, frameCase.device, names: names, points: points, rounds: _nightLength.rounds);
+        await _pumpScoreboard(
+          tester,
+          frameCase.device,
+          look: HostLook.menu,
+          names: names,
+          points: points,
+          rounds: _nightLength.rounds,
+        );
 
         _expectCardFillsStage(tester, frameCase);
         _expectBarRoomOfStage(tester, frameCase, 'p1');
@@ -213,4 +237,44 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+    'eight players between rounds on a small phone: the card raises no exception and scrolls, in both looks',
+    (tester) async {
+      await forEachLook(tester, (look) async {
+        await _pumpScoreboard(
+          tester,
+          _smallPhone,
+          look: look,
+          names: _eightNames,
+          points: _eightPoints,
+          rounds: _betweenRounds,
+        );
+
+        expect(tester.takeException(), isNull, reason: 'eight rows do not overflow the 392 px body');
+        expect(
+          find.descendant(of: find.byKey(_cardKey), matching: find.byType(Scrollable)),
+          findsOneWidget,
+          reason: 'the card scrolls its eight rows in the body',
+        );
+      });
+    },
+  );
+
+  testWidgets('eight players on the final scores on a small phone: the card raises no exception, in both looks', (
+    tester,
+  ) async {
+    await forEachLook(tester, (look) async {
+      await _pumpScoreboard(
+        tester,
+        _smallPhone,
+        look: look,
+        names: _eightNames,
+        points: _eightPoints,
+        rounds: _nightLength.rounds,
+      );
+
+      expect(tester.takeException(), isNull, reason: 'eight rows and the winner do not overflow the 392 px body');
+    });
+  });
 }

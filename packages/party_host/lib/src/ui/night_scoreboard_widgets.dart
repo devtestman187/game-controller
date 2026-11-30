@@ -87,12 +87,17 @@ class _Scoreboard extends StatelessWidget {
   );
 }
 
+/// The most rows the card holds without a scroll: six rows at 52 px and the card's padding fit the 392 px body of a
+/// phone, so only a seventh or eighth row (up to a night's eight players) makes the card scroll.
+const _rowsThatFitCard = 6;
+
 /// The scoreboard's card (frames 4, 5 and 7): one [ScoreRow] per player, the
 /// leader first, filling the stage's width (DESIGN section 1, rule 4).
 ///
 /// The rows carry the whole card: the card's header is the frame's, and the
 /// night's way on is the footer's, so six rows at 52 px leave the 392 px body
-/// their room and nothing has to scroll.
+/// their room and nothing has to scroll. With seven or eight rows the card
+/// scrolls its body rather than overflow the 392 px body (flow4b f8).
 class _ScoreCard extends StatelessWidget {
   const _ScoreCard({required this.night, required this.players, required this.champions, required this.isFinal});
 
@@ -119,6 +124,7 @@ class _ScoreCard extends StatelessWidget {
       key: const Key('nightScoreboard'),
       padding: const EdgeInsets.symmetric(horizontal: ToySizes.space24, vertical: ToySizes.space16),
       popIn: false,
+      scrollBody: rows.length > _rowsThatFitCard,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
