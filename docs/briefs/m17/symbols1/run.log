@@ -110,3 +110,4 @@ METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=19 in=22 out=230
 METRICS windows worker=claude model=claude-haiku-5-5 turns=6 in=12 out=3801 cache=108584 min=0.4 wall=0.9 result=0
 2026-11-30 04:05:43 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/symbols1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 8 jobs, 33 min
+2026-11-30 04:20:35 full check: All checks passed (839s, 0 cached), tip 48f71751

@@ -1,1 +1,2 @@
 - 03:22 briefs+patches written, brief-check ok. next: commit, start runner
+- 04:20 done: check passed, report written. handback.
