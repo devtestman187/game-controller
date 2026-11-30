@@ -1,0 +1,10 @@
+# W1: upload script (new files) and the dispatch guard (release.yml)
+script guard
+# W2: Android uploads (release.yml) and the iOS job (codemagic.yaml)
+android ios
+# W3: Windows TV uploads (release.yml)
+windows
+# W4: test events (release.yml) and docs (release.md)
+testevent docs
+# W5: guard test over the finished files
+test

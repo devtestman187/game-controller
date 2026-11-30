@@ -1,0 +1,59 @@
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -38,6 +38,7 @@
+ 
+ env:
+   FLUTTER_VERSION: '3.47.8'
++  SENTRY_CLI_VERSION: '2.46.0' # pinned; debug symbols go to Sentry (docs/release.md, Debug symbols)
+ 
+ jobs:
+   android:
+@@ -94,10 +95,19 @@
+           cat whatsnew/whatsnew-en-US
+       - name: Get packages
+         run: flutter pub get
++      - name: Install sentry-cli
++        run: |
++          set -euo pipefail
++          mkdir -p "$RUNNER_TEMP/sentry-bin"
++          curl -fsSL -o "$RUNNER_TEMP/sentry-bin/sentry-cli" "https://github.com/getsentry/sentry-cli/releases/download/${SENTRY_CLI_VERSION}/sentry-cli-Linux-x86_64"
++          chmod +x "$RUNNER_TEMP/sentry-bin/sentry-cli"
++          echo "$RUNNER_TEMP/sentry-bin" >> "$GITHUB_PATH"
++          "$RUNNER_TEMP/sentry-bin/sentry-cli" --version
+       - name: Build the phone and tablet app bundle
+         working-directory: controller_app
+         run: >
+           flutter build appbundle --release
++          --split-debug-info=build/symbols/android
+           --build-number=${{ steps.version.outputs.build }}
+           --build-name=${{ steps.version.outputs.name }}
+           --dart-define=APP_VERSION=${{ steps.version.outputs.name }}
+@@ -105,10 +115,16 @@
+           --dart-define=FIRESTORE_PROJECT=${{ vars.FIRESTORE_PROJECT }}
+           --dart-define=FIRESTORE_API_KEY=${{ vars.FIRESTORE_API_KEY }}
+           --dart-define=SENTRY_DSN=${{ vars.SENTRY_DSN_PHONE }}
++      - name: Upload the phone debug symbols to Sentry
++        working-directory: controller_app
++        env:
++          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
++        run: bash ../tools/sentry-upload.sh thumbparty-phone build/symbols/android build/app/intermediates/merged_native_libs/release
+       - name: Build the TV app bundle
+         working-directory: tv_test_app
+         run: >
+           flutter build appbundle --release
++          --split-debug-info=build/symbols/android
+           --build-number=${{ steps.version.outputs.build }}
+           --build-name=${{ steps.version.outputs.name }}
+           --dart-define=APP_VERSION=${{ steps.version.outputs.name }}
+@@ -116,6 +132,11 @@
+           --dart-define=FIRESTORE_PROJECT=${{ vars.FIRESTORE_PROJECT }}
+           --dart-define=FIRESTORE_API_KEY=${{ vars.FIRESTORE_API_KEY }}
+           --dart-define=SENTRY_DSN=${{ vars.SENTRY_DSN_TV }}
++      - name: Upload the TV debug symbols to Sentry
++        working-directory: tv_test_app
++        env:
++          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
++        run: bash ../tools/sentry-upload.sh thumbparty-tv build/symbols/android build/app/intermediates/merged_native_libs/release
+       - name: Name the bundles
+         run: |
+           mkdir -p dist

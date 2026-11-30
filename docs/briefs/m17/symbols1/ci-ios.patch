@@ -1,0 +1,48 @@
+--- a/codemagic.yaml
++++ b/codemagic.yaml
+@@ -108,6 +108,10 @@
+       app_store_connect: Thumb Party
+     environment:
+       <<: *environment
++      # A YAML merge replaces a list: name BOTH groups. `sentry` holds SENTRY_AUTH_TOKEN (secure).
++      groups:
++        - firestore
++        - sentry
+       ios_signing:
+         distribution_type: app_store
+         bundle_identifier: com.thumbparty.app
+@@ -164,12 +168,34 @@
+           echo "Stats project: ${FIRESTORE_PROJECT:-not set}; API key: $KEY_STATE"
+           echo "Sentry: $SENTRY_STATE"
+           flutter build ipa --release \
++            --split-debug-info=build/symbols/ios \
+             --build-number="$BUILD" \
+             --build-name="$VERSION" \
+             "${DEFINES[@]}" \
+             --export-options-plist=/Users/builder/export_options.plist
++      # UNPROVEN: no real iOS build has run this step yet, so it may not fail the build
++      # (ignore_failure). Flip to fail-loud after one build shows "upload ok" in Sentry
++      # (docs/release.md, Debug symbols). The token comes only from the `sentry` group.
++      - name: Upload debug symbols to Sentry (UNPROVEN)
++        ignore_failure: true
++        script: |
++          set -euo pipefail
++          cd "$CM_BUILD_DIR/controller_app"
++          if [ -d build/ios/archive/Runner.xcarchive/dSYMs ]; then
++            (cd build/ios/archive/Runner.xcarchive && zip -qr ../../../symbols/dSYMs-ios.zip dSYMs) || true
++          fi
++          mkdir -p "$HOME/sentry-bin"
++          if curl -fsSL -o "$HOME/sentry-bin/sentry-cli" "https://github.com/getsentry/sentry-cli/releases/download/2.46.0/sentry-cli-Darwin-universal" \
++            && chmod +x "$HOME/sentry-bin/sentry-cli" \
++            && PATH="$HOME/sentry-bin:$PATH" bash ../tools/sentry-upload.sh thumbparty-phone build/symbols/ios build/ios/archive/Runner.xcarchive/dSYMs; then
++            exit 0
++          fi
++          echo "upload FAILED thumbparty-phone"
++          exit 1
+     artifacts:
+       - controller_app/build/ios/ipa/*.ipa
++      - controller_app/build/symbols/ios/*
++      - controller_app/build/symbols/dSYMs-ios.zip
+     publishing:
+       app_store_connect:
+         auth: integration

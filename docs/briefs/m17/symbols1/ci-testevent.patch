@@ -1,0 +1,24 @@
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -137,6 +137,21 @@
+         env:
+           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+         run: bash ../tools/sentry-upload.sh thumbparty-tv build/symbols/android build/app/intermediates/merged_native_libs/release
++      - name: Send a test event to each Sentry project (manual run only)
++        if: ${{ github.event_name == 'workflow_dispatch' }}
++        env:
++          DSN_PHONE: ${{ vars.SENTRY_DSN_PHONE }}
++          DSN_TV: ${{ vars.SENTRY_DSN_TV }}
++          TEST_NAME: symbols-test-${{ github.run_id }}
++        run: |
++          set -euo pipefail
++          for app in phone tv; do
++            if [ "$app" = phone ]; then dsn="$DSN_PHONE"; else dsn="$DSN_TV"; fi
++            if [ -z "$dsn" ]; then echo "test event FAILED thumbparty-$app: no DSN"; exit 1; fi
++            echo "::add-mask::$dsn"
++            SENTRY_DSN="$dsn" sentry-cli send-event -m "symbols1 test event run ${{ github.run_id }}" -r "$TEST_NAME" --dist "$TEST_NAME" > /dev/null
++            echo "test event sent thumbparty-$app"
++          done
+       - name: Name the bundles
+         run: |
+           mkdir -p dist
