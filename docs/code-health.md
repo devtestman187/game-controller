@@ -492,3 +492,4 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - stop_reveal_steps.dart `revealHoldFor`: over the 20 s cap the hold is cut, SPEC says steps speed up (24 tiles at most stay under the cap); rename to `revealHoldMs`.
 - s3-report had no Summary; test/systest/city_night_frame_test.dart recomputes the hold with the provider's own functions; local_road_strip_test checks "Up to here" only left of the Plaza.
 - flow4b wave 2: s4-report and s5-report had no Summary and s4's Files list omitted city_stop_mount_test.dart; three stop_reveal_map tests run the menu look only.
+- flow4b wave 3: stop_view_test no longer has a 5-to-8-seat full-text case (4 seats); StopSeat lives in city_stop_view.dart and stop_seat_column.dart imports it back (cycle; move to its own file); the seat plan is built twice per build; the 900 px compact switch in city_stop_panel.dart is effectively unreachable and its null branch untested.

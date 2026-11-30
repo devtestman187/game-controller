@@ -18,3 +18,19 @@
 - 7, 10 reports without Summary / Files list - minor - docs/code-health.md
 - 8 could "3 s floor" comment wrong in mount test - trivial - fixed by hand at wrap-up
 - 9 could three stop_reveal_map tests menu look only - minor - docs/code-health.md
+
+# Wave 3 verdicts (wave3-review-report.md)
+- 1 must stop_seat_column.dart:200 _stackPx six parameters - must - f5
+- 2 must city_stop_gate_pick_test.dart:237 banner test passes on old code - must - f5
+- 3, 8 should city_stop_panel.dart:134 tilesLeft one short of engine (city_night.dart:92 counts the Plaza; Build allowed while above 0) - real - f5
+- 4 should 5 to 8 seat full-text case gone from stop_view_test - minor - docs/code-health.md
+- 5 should "third" vs 0.35 doc - f5
+- 6 should compact constants lack dartdoc - f5
+- 7 should StopSeat import cycle stop_seat_column <-> city_stop_view - minor (s6 edits city_stop_view in the next wave) - docs/code-health.md
+- 9 could doc typo - f5
+- 10 could timer Text maxLines - f5
+- 11 could plan built twice per build - minor - docs/code-health.md
+- 12 could banner test one look - f5 (forEachLook)
+- 900 px switch (city_stop_panel.dart:103) effectively unreachable, null branch untested - minor, kept - docs/code-health.md
+- 3-column compact rows (needed for 7-8 seats on phone host) accepted; real-font check is in the s7 renders and the owner device check
+- tests in existing files: accepted (briefs named them); not a finding

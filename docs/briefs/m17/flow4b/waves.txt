@@ -4,7 +4,9 @@ s1 s2 s3
 s4 s5 f1
 # W3: wave 2 fixes: seat rows + compact banner, shop reason order
 f3 f4
-# W4: wire reveal into the view
+# W4: wave 3 review fixes (shares files with s6, so first)
+f5
+# W5: wire reveal into the view
 s6
-# W5: acceptance renders
+# W6: acceptance renders
 s7
