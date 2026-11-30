@@ -8,10 +8,10 @@ Range afb47367..ca47f308 (plus this docs commit). Commits: fb551fbc (u6a-u6d), c
 - u6c: tools/audio/city_sounds.dart: stingers overtake, roadworks, gate, plaza; sounds bolt, tile; 6 new SoundKeys; CREDITS.md rows (all generated, CC0 1.0).
 - u6d: city_audio.dart (+ _soloud backend, provider), wired in CityStopPanel (build loop while picks open, theme in the reveal, lead swells within 2 tiles of the Plaza, reveal stingers once, per-tile sounds via StopRevealMap.onStep); mute via setLevels (music 0 and sounds 0 when muted); Thumby ducking is a hook `CityAudio.setSpeaking` (no speech events exist yet). Tests first: test/city_audio_test.dart (19) on FakeCityAudioBackend; StopRevealMap onStep test.
 - u6e: 2 must + 3 minor review findings fixed in ca47f308; 3 minor to code-health.
-- Done by the driver by hand (no runner, no Haiku coders): every wave has its worker review. Failure class: none.
+- Done by the driver inline, no runner and no worker coders. Reviews: one Sonnet worker review covered u6a-u6d together (after fb551fbc); u6e (ca47f308) was reviewed independently in the fix round (fixround/review.md, 0 open musts). Failure class: process (u6e had no review and the first report overstated review coverage; corrected in the fix round).
 
 ## Numbers
-- MB added: 1.10 MB of .ogg (10 files); decoded in memory about 20.6 MB once loaded (first City stop).
+- MB added: 1.15 MB of .ogg (1,154,792 bytes in 10 files, = 1.10 MiB); decoded in memory about 20.6 MB once loaded (first City stop).
 - sound.dart still 375 lines; no protocol/wire change; MatchSnapshot.version 2, maxCards 6 untouched.
 - check.sh --no-cache: All checks passed (901s) on ca47f308.
 
@@ -35,3 +35,10 @@ proc-sweep:
 ORPHAN 59740 flutter_tester 198511s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
 proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
 no background command of mine is still running
+
+## Fix round (owner 3A, overnight)
+- Independent Sonnet review of ca47f308: both earlier musts really fixed, minors 3-5 correct, no new musts (fixround/review.md).
+- No code fix was needed or made; no code change in this round.
+- Auto-fixes (docs only): review and failure-class claims corrected; .ogg size unified to 1.15 MB (1,154,792 bytes, = 1.10 MiB) in REPORT, u6a-spike.md and STATUS; REVIEW.md gains the u6e review.
+- Logged, not fixed (should/minor): no CityStopPanel widget test for the first-state and near-Plaza order fixes; `_setFade` const splits the class doc from SoLoudCityBackend; play-failure cleanup misses createVoiceGroup/addVoicesToGroup throws; a permanently failing load retries on every state change; panel callback captures the first-build audio instance.
+- OWNER PROPOSAL, NOT fixed: SoLoudCityBackend keeps about 20.6 MB of decoded music cached for the whole session after the first City stop, because the provider is not autoDispose and the sources are never disposed. Proposal: free them when the night ends, then check memory on a TV box.

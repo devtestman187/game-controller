@@ -10,3 +10,8 @@
 8. minor: a failing startSynced is retried on each state change and abandons paused voices (5 per stop at most) - code-health; mostly cured by 3.
 
 Open must findings: none.
+
+## Fix round: independent review of ca47f308 (Sonnet worker, fixround/review.md)
+Both musts above confirmed fixed (fixed ca47f308, reviewed independently). Open musts: 0.
+- should: no CityStopPanel widget test for the first-state and near-Plaza-order fixes - logged, not fixed.
+- minor x4 (class doc split by `_setFade`, play-failure cleanup gap, unbounded load retry, first-build audio capture) - see fixround/review.md.
