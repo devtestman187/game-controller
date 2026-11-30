@@ -90,3 +90,5 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-30 04:00:07 phase: apply (check took 459s)
 2026-11-30 04:00:08 committed test: acf910d2 test: pin the Sentry symbol guards in symbols-guard-test.sh
 2026-11-30 04:00:09 phase: review (apply took 2s)
+2026-11-30 04:00:10 reviewed wave4: 6 finding(s)
+2026-11-30 04:02:21 reviewed wave5: 7 finding(s)
