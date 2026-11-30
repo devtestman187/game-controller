@@ -56,3 +56,5 @@ RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-29 19:01:03 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
 2026-11-29 19:06:13 STOPPED: tools/review.sh found a FAIL after e3 e4 f1 (see .dart_tool/run-jobs/docs_briefs_m17_flow4a/run-review.log); nothing of this wave is committed
 RESULT: STOPPED: tools/review.sh found a FAIL after e3 e4 f1 (see .dart_tool/run-jobs/docs_briefs_m17_flow4a/run-review.log); nothing of this wave is committed
+HAND-FIX e3: night_scoreboard_screen build() split into _stage/_withBeat (review func 60-line limit)
+HAND-FIX-EVENT e3: 37 lines changed, replaced ladder level 1
