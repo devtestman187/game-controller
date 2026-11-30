@@ -502,3 +502,8 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - `_minOutlinePx`, `_stickerDropUnits` are copied in city_hud*.dart, city_marks.dart, city_gate.dart, city_tiles.dart: one constant each.
 - CityStopView takes 13 parameters and has literal defaults (game 1, games 5, totalSeconds 30): group the HUD numbers in a value object; its dartdoc still says the timer reads "Time is up" (the HUD caption does).
 - stop_view_test.dart checks only the dial's center in the map; the "revealed" mount runs use the static map (StopRevealMap is covered by the flow4b rig PNGs only).
+
+## audio6a (Nov 30) minor review findings, not fixed
+- SoLoudCityBackend never disposes its loaded sources (city_audio_soloud.dart): add `dispose()` calling `disposeSource` from CityAudio.dispose.
+- A failing `startSynced` is retried on every stop state change: set a failed flag until the next `load()`.
+- The lobby/round music loop (HostMusic) is not paused while the City stop panel plays the theme; check on a device that no loop overlaps (it should not: stops sit between rounds).

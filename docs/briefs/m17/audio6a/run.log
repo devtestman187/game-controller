@@ -1,0 +1,2 @@
+audio6a inline batch (no runner): u6a-u6d in fb551fbc, u6e fixes in ca47f308, worker review (general-purpose Sonnet) between them.
+full check: All checks passed (901s, 0 cached) on ca47f308 (tools/check.sh --no-cache; log check2.log)
