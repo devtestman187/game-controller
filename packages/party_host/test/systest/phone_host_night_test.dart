@@ -17,11 +17,6 @@ const _nightRounds = 5;
 const _gateRound = 3;
 const _teamRound = 2;
 
-/// How long a phone's pick may take to reach the host, on the clock. The socket is only served in short real-time
-/// slices, and late in a night a pick took over 5 s of clock to arrive (the rig waits 10 s in all), so the wire gets
-/// a wider window here than the rig's default.
-const _wireLimit = Duration(seconds: 60);
-
 /// Sends the picks of every remote phone over the wire and waits until the host holds them locked, so the rig's own
 /// [CityRig.finishStop] finds them in. The picks follow the rig's default: Build when a seat can pay and has a tile.
 Future<Map<String, String>> _lockPhones(CityRig rig, int round, {Map<String, String> picks = const {}}) async {
@@ -34,33 +29,30 @@ Future<Map<String, String>> _lockPhones(CityRig rig, int round, {Map<String, Str
   }
   for (final id in rig.phoneIds) {
     final phone = rig.t.phones.firstWhere((p) => p.id == id);
-    await rig.t.until(() => phone.offers.isNotEmpty && phone.offers.last.round == round, limit: _wireLimit);
+    await rig.t.until(() => phone.offers.isNotEmpty && phone.offers.last.round == round);
     phone.vote(phone.offers.last.cards.indexWhere((c) => c.id == chosen[id]));
-    await rig.t.until(() => stopRound.lockedIds.contains(id), limit: _wireLimit);
+    await rig.t.until(() => stopRound.lockedIds.contains(id));
   }
   return chosen;
 }
 
-/// The remote gate winner [winner] picks [rival] by wire, as [CityRig.gatePick] does, with the wider [_wireLimit].
+/// The remote gate winner [winner] picks [rival] by wire, as [CityRig.gatePick] does.
 Future<void> _gatePickByWire(CityRig rig, String winner, String rival) async {
   final controller = rig.container.read(cityStopProvider)!.controller;
   final pick = controller.round!;
   expect(pick.players, [winner], reason: 'only the gate winner is asked');
   final phone = rig.t.phones.firstWhere((p) => p.id == winner);
   bool isGateOffer(ChoicesMessage o) => o.cards.any((c) => c.id.startsWith(gateCardPrefix));
-  await rig.t.until(() => phone.offers.any(isGateOffer), limit: _wireLimit);
+  await rig.t.until(() => phone.offers.any(isGateOffer));
   final offer = phone.offers.lastWhere(isGateOffer);
   phone.client.sendChoicePick(ChoicePickMessage(round: offer.round, pick: '$gateCardPrefix$rival', locked: true));
-  await rig.t.until(() => pick.lockedIds.contains(winner), limit: _wireLimit);
+  await rig.t.until(() => pick.lockedIds.contains(winner));
   pick.close();
-  await rig.t.until(() => controller.round != pick, limit: _wireLimit);
+  await rig.t.until(() => controller.round != pick);
 }
 
-/// Why the night is skipped: see docs/briefs/m17/cityS1/s1phone-report.md. systestWidgets takes no skip, so the group does.
-const _bugSkip = 'BUG: a remote phone pick takes 0.4 s over the WebSocket in game 1 and over 50 s by game 4';
-
 void main() {
-  group('phone host night', skip: _bugSkip, () {
+  group('phone host night', () {
     for (final look in HostLook.values) {
       _nightTest(look);
     }

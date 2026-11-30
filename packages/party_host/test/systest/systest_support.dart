@@ -117,14 +117,24 @@ final class Systest {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  /// Lets what is in flight arrive: the in-process link needs only the clock to move; a socket also needs the real
-  /// event loop, which is given up to [_socketWait] and left early once [done] holds. [time] is the clock step.
+  /// Lets what is in flight arrive: the in-process link needs only the clock to move. A socket frame needs the real
+  /// event loop and the test's fake zone in turn (a write is queued in the fake zone and runs only on a pump), so
+  /// a socket link alternates [_socketRounds] times between a real wait of up to [_socketWait] (left early once
+  /// [done] holds) and a zero pump, and stops early when [done] holds. The last step moves the clock by [time].
   Future<void> settle({Duration time = _settleStep, bool Function()? done}) async {
     if (listener is! InProcessListener) {
-      await tester.runAsync(() => _waitForSocket(done));
+      for (var round = 0; round < _socketRounds; round++) {
+        await tester.runAsync(() => _waitForSocket(done));
+        await tester.pump(Duration.zero);
+        if (done != null && done()) break;
+      }
     }
     await tester.pump(time);
   }
+
+  /// How many times a socket settle alternates between the real event loop and the fake zone: measured, three make
+  /// a frame sent by a phone reach the host, one does not.
+  static const _socketRounds = 5;
 
   /// The clock step of one settle, used by [settle] by default and by [until] each time round.
   static const _settleStep = Duration(milliseconds: 50);
@@ -274,7 +284,9 @@ Future<Systest> openSystest(
 final _open = <Systest>[];
 
 /// A widget test whose hosts are closed at its end, however it ends.
-void systestWidgets(String description, Future<void> Function(WidgetTester tester) body) {
+/// A [skip] that is a reason string or true skips the test (testWidgets takes only a bool, so the reason is for the
+/// reader of the call).
+void systestWidgets(String description, Future<void> Function(WidgetTester tester) body, {Object? skip}) {
   testWidgets(description, (tester) async {
     try {
       await body(tester);
@@ -284,7 +296,7 @@ void systestWidgets(String description, Future<void> Function(WidgetTester teste
       }
       _open.clear();
     }
-  });
+  }, skip: skip != null && skip != false);
 }
 
 /// Prefs that keep every string in a JSON file under [directory], so a second instance on the same directory reads

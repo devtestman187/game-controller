@@ -9,6 +9,7 @@ import 'package:protocol/protocol.dart' show ChoicesMessage;
 
 import '../support/all_looks.dart';
 import 'city_rig.dart';
+import 'systest_support.dart';
 
 /// The game of the night that offers the gate.
 const _gateRound = 3;
@@ -91,13 +92,9 @@ Future<void> _wholeNight(WidgetTester tester, int phones) async {
 
 void main() {
   for (final phones in [5, 8]) {
-    // Skipped (owner 4A) for: BUG: remote phones' stop picks are intermittently lost on a TV host with 5+ phones; see
-    // docs/briefs/m17/cityS1/s2tv-report.md. testWidgets takes only a bool for skip, and a skipped test opens no host,
-    // so there is nothing for systestWidgets to close.
-    testWidgets(
+    systestWidgets(
       'a TV host plays a whole night with $phones remote phones and no local player',
       (tester) => _wholeNight(tester, phones),
-      skip: true,
     );
   }
 }

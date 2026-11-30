@@ -44,3 +44,11 @@ s4next: Next/Start now over the wire written, 1 of 4 live; 3 skipped on BUG (Web
 
 ## Delete
 - none
+
+## Self-check (review-rules part A)
+1. Hosts: a TV-style host with 3 remote WebSocket phones and the vote picker (all four tests, next_start_vote_test.dart); phone host, joined phone, old build: other jobs.
+2. Kept state: the night's vote result from the vote's start to the pick the round takes (test 1 and test 2, `_expectCounted`); no vote running: test 4 (Next starts the stop, Start now does nothing).
+3. Pause menu, host away, player away, dropped link, results, leaving: not in this job.
+4. Only the allowed files changed (f1 job: the test file, the harness and this report).
+5. Stopped on nothing: the old BUG was the harness settle (f1); test 2 now runs its vote on the start card, as the app does, before Next shows the how-to card.
+6. Looks: no screen is mounted, so the menu and TV looks do not apply here; no pixel height.

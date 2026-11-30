@@ -14,21 +14,17 @@ const _winningCard = 1;
 /// How long the phones' votes get to reach the host on the fake clock, in s (under the 5 s vote).
 const _arriveS = 2;
 
-/// Why the vote tests are skipped: over a WebSocket the phones' votes never count (see the report).
-const _bug = 'BUG: a WebSocket phone\'s vote is not counted by the night vote (0 votes, chosen by chance)';
-
-/// A test on a host with three remote phones and the vote as picker, at the start card of a City Rush night. It
-/// is skipped with [_bug]; the host is closed however the test ends.
+/// A test on a host with three remote phones and the vote as picker, at the start card of a City Rush night. The
+/// host is closed however the test ends.
 void _voteTest(String description, Future<void> Function(CityRig rig, WidgetTester tester) body) {
-  // testWidgets takes a bool for skip, so the reason is in the name.
-  testWidgets('$description [$_bug]', (tester) async {
+  testWidgets(description, (tester) async {
     final rig = await CityRig.open(tester, remotePhones: 3, localPlayer: false, picker: NightPicker.vote);
     try {
       await body(rig, tester);
     } finally {
       await rig.t.close();
     }
-  }, skip: true);
+  });
 }
 
 /// Opens the vote of [round] and waits until every phone was offered it. The run is awaited at the end of the test so
@@ -78,10 +74,11 @@ void main() {
     tester,
   ) async {
     final flow = rig.container.read(nightFlowControllerProvider)!..begin();
-    flow.next();
-    expect(flow.flow.stage, NightStage.howTo);
+    // The vote runs on the start card; Next closes it and shows the how-to card, which fixes the round's game.
     final run = (await _runVote(rig, 1)).run;
     await _vote(rig, thirdVotes: false);
+    flow.next();
+    expect(flow.flow.stage, NightStage.howTo);
 
     flow.startNow();
 
