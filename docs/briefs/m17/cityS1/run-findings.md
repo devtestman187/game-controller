@@ -1,3 +1,4 @@
 - rig's report has no Summary block in its first 40 lines
 - s4next's report has no Summary block in its first 40 lines
 - f1's report has no Summary block in its first 40 lines
+- s7drop's report has no Summary block in its first 40 lines

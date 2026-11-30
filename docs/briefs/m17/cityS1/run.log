@@ -84,3 +84,38 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 10:15:11 RUN_MAX_MIN=132 min (computed backstop of the jobs still to do)
 2026-11-30 10:16:55 reviewed wave3: 9 finding(s)
 RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 10:20:52 RUN_MAX_MIN=132 min (computed backstop of the jobs still to do)
+2026-11-30 10:20:52 start at 01950eba on m17
+2026-11-30 10:20:52 worker: claude
+2026-11-30 10:20:53 proc-sweep: ORPHAN 59740 flutter_tester 206503s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 10:20:53 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 10:20:53 removed the last stop's STOP.md
+2026-11-30 10:21:00 phase: preflight
+2026-11-30 10:21:07 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 10:21:23 phase: worker (preflight took 22s)
+2026-11-30 10:21:23 skip rig (already done)
+2026-11-30 10:21:38 phase: worker (worker took 16s)
+2026-11-30 10:21:39 skip s1phone (already done)
+2026-11-30 10:21:39 skip s2tv (already done)
+2026-11-30 10:21:40 skip s4next (already done)
+2026-11-30 10:21:55 phase: worker (worker took 17s)
+2026-11-30 10:21:56 skip f1 (already done)
+2026-11-30 10:22:11 phase: worker (worker took 16s)
+2026-11-30 10:22:12 start s5gate
+2026-11-30 10:22:38 start s6end
+2026-11-30 10:28:15 start s7drop
+2026-11-30 10:28:16 s5gate finished: result 0 (33 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 50/1008001/46778/12132
+2026-11-30 10:28:22 s6end finished: result 0 (30 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 32/577798/46425/11129
+2026-11-30 10:35:49 s7drop finished: result 0 (35 turns, 7 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 52/1122572/51088/13652
+2026-11-30 10:35:50 phase: tests-first (worker took 819s)
+2026-11-30 10:37:15 tests-first: packages/party_host/test/systest/gate_test.dart passes on the old code, exempt by its brief
+2026-11-30 10:37:41 tests-first: packages/party_host/test/systest/night_end_restart_test.dart passes on the old code, exempt by its brief
+2026-11-30 10:38:18 tests-first: packages/party_host/test/systest/stop_drop_rejoin_test.dart passes on the old code, exempt by its brief
+2026-11-30 10:38:58 phase: check (tests-first took 188s)
+2026-11-30 10:39:03 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 10:43:39 phase: apply (check took 281s)
+2026-11-30 10:43:40 committed s5gate: 8c927217 cityS1: system test for the gate (banner, gate, open-the-gate card)
+2026-11-30 10:43:42 committed s6end: 7c5e1e95 systest: night end, crown and restart after game 5
+2026-11-30 10:43:42 finding: s7drop's report has no Summary block in its first 40 lines
+2026-11-30 10:43:44 committed s7drop: badca615 cityS1: system test for a phone dropping and rejoining mid-stop
+2026-11-30 10:43:44 phase: review (apply took 5s)
