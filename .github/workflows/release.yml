@@ -128,7 +128,7 @@ jobs:
           path: dist/*.aab
           retention-days: 30
       - name: Upload the phone app to Google Play
-        if: ${{ env.HAS_PLAY_ACCOUNT == 'true' && vars.PLAY_TRACK_APP != '' }}
+        if: ${{ env.HAS_PLAY_ACCOUNT == 'true' && vars.PLAY_TRACK_APP != '' && github.event_name != 'workflow_dispatch' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -138,7 +138,7 @@ jobs:
           status: completed
           whatsNewDirectory: whatsnew
       - name: Upload the TV app to Google Play
-        if: ${{ env.HAS_PLAY_ACCOUNT == 'true' && vars.PLAY_TRACK_TV != '' }}
+        if: ${{ env.HAS_PLAY_ACCOUNT == 'true' && vars.PLAY_TRACK_TV != '' && github.event_name != 'workflow_dispatch' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
