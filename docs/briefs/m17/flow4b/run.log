@@ -364,3 +364,26 @@ HAND-FIX f6: rewrap doc, rename test (6 lines changed), class gate
 2026-11-30 00:53:02 committed s7: 92c1f506 flow4b: render tool for stop, reveal and shop frames
 2026-11-30 00:53:02 phase: review (apply took 2s)
 2026-11-30 00:55:14 reviewed wave7: 13 finding(s)
+2026-11-30 00:55:15 start the run's review
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=17 in=26 out=11484 cache=402616 min=2.7 wall=- result=0
+METRICS f3 worker=claude model=claude-sonnet-5-5 turns=87 in=100 out=41971 cache=3344555 min=9.5 wall=10.2 result=0
+METRICS f4 worker=claude model=claude-haiku-5-5 turns=26 in=36 out=14983 cache=581703 min=3.5 wall=4.2 result=0
+METRICS f5 worker=claude model=claude-haiku-5-5 turns=50 in=66 out=29623 cache=1650878 min=4.8 wall=5.5 result=0
+METRICS f6 worker=claude model=claude-haiku-5-5 turns=33 in=46 out=18839 cache=923817 min=5.0 wall=5.6 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=72 in=62 out=79186 cache=3083496 min=6.2 wall=- result=0
+METRICS s1 worker=claude model=claude-haiku-5-5 turns=43 in=48 out=44227 cache=1464877 min=5.5 wall=- result=0
+METRICS s2 worker=claude model=claude-haiku-5-5 turns=22 in=26 out=14901 cache=419149 min=3.6 wall=- result=0
+METRICS s3 worker=claude model=claude-sonnet-5-5 turns=116 in=130 out=51750 cache=4654911 min=10.9 wall=- result=0
+METRICS s4 worker=claude model=claude-sonnet-5-5 turns=78 in=84 out=32039 cache=2480271 min=10.8 wall=- result=0
+METRICS s5 worker=claude model=claude-sonnet-5-5 turns=43 in=62 out=16498 cache=1113496 min=6.6 wall=- result=0
+METRICS s6 worker=claude model=claude-sonnet-5-5 turns=32 in=30 out=10227 cache=531024 min=3.1 wall=3.8 result=0
+METRICS s7 worker=claude model=claude-sonnet-5-5 turns=51 in=64 out=17294 cache=1349043 min=4.8 wall=5.5 result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=48 in=66 out=49154 cache=2481983 min=4.0 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=29 in=44 out=36447 cache=1244811 min=3.0 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=21 in=30 out=34298 cache=723494 min=2.7 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=23 in=28 out=18740 cache=621645 min=1.5 wall=- result=0
+METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=32 in=28 out=27438 cache=626021 min=2.2 wall=- result=0
+METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=25 in=30 out=15602 cache=443952 min=1.3 wall=- result=0
+METRICS wave7-review worker=claude model=claude-haiku-5-5 turns=18 in=28 out=20739 cache=491627 min=1.8 wall=- result=0
+2026-11-30 01:01:56 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/flow4b/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 12 jobs, 23 min
