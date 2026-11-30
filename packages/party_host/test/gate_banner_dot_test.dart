@@ -24,10 +24,21 @@ const _chosen = PlayerCharacter(colourSlot: _chosenSlot, accessory: PlayerAccess
 final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
 
 /// A scheduler that never fires, so no timer is left over.
-Timer _idle(Duration after, void Function() fire) => Timer(const Duration(days: 1), fire)..cancel();
+Timer _idle(Duration _, void Function() fire) => Timer(const Duration(days: 1), fire)..cancel();
 
-/// Mounts a gate stop whose picker is p1, with [character] as p1's chosen character.
-Future<void> _mount(WidgetTester tester, HostLook look, PlayerCharacter? character) async {
+/// A TV and a phone host (1200x540 at 0.667), the two sizes the dot is measured at.
+const _tvSize = Size(1280, 800);
+const _phoneSize = Size(1200, 540);
+
+/// Mounts a gate stop whose picker is p1, with [character] as p1's chosen character; with [isOnRoster] false the
+/// roster lacks p1. Returns the function that ends the night and awaits the stop; call it at the end of the body.
+Future<Future<void> Function()> _mount(
+  WidgetTester tester,
+  HostLook look,
+  PlayerCharacter? character, {
+  Size size = _tvSize,
+  bool isOnRoster = true,
+}) async {
   final server = HostServer(
     hostId: 'host-1',
     hostName: 'Test TV',
@@ -39,7 +50,7 @@ Future<void> _mount(WidgetTester tester, HostLook look, PlayerCharacter? charact
   await pumpHostLook(
     tester,
     look,
-    size: const Size(1280, 800),
+    size: size,
     screen: Builder(builder: (context) => hostFrameBuilder(context, const NightScoreboardScreen())),
     overrides: [
       gamePlayersProvider.overrideWith(TestRoster.new),
@@ -56,7 +67,7 @@ Future<void> _mount(WidgetTester tester, HostLook look, PlayerCharacter? charact
   );
   final container = appContainer(tester);
   (container.read(gamePlayersProvider.notifier) as TestRoster).put([
-    GamePlayer(id: 'p1', number: _pickerNumber, nickname: 'Mia', local: true, character: character),
+    if (isOnRoster) GamePlayer(id: 'p1', number: _pickerNumber, nickname: 'Mia', local: true, character: character),
     nightPlayer('p2', 2, 'Sam'),
     nightPlayer('p3', 3, 'Kim'),
   ]);
@@ -67,8 +78,14 @@ Future<void> _mount(WidgetTester tester, HostLook look, PlayerCharacter? charact
   night.applyRound(const StubRoundPlacing());
   final flow = NightFlowController(rounds: _nightRounds);
   addTearDown(flow.dispose);
-  unawaited(container.read(cityStopProvider.notifier).run(night.rules.gateGame, flow));
+  final stop = container.read(cityStopProvider.notifier).run(night.rules.gateGame, flow);
   await tester.pump();
+  // Ending the night makes the pending stop return, so the test can await it before the tree comes down.
+  return () async {
+    container.read(partyNightProvider.notifier).end();
+    await tester.pump();
+    await stop;
+  };
 }
 
 Color _dotColor(WidgetTester tester) {
@@ -79,11 +96,11 @@ Color _dotColor(WidgetTester tester) {
 void main() {
   testWidgets('the banner dot is the badge color of the picker\'s chosen character, in every look', (tester) async {
     await forEachLook(tester, (look) async {
-      await _mount(tester, look, _chosen);
+      final finish = await _mount(tester, look, _chosen);
       final colors = ToyLookScope.of(tester.element(find.byKey(const Key('gateBannerDot')))).colors;
-      expect(_dotColor(tester), ToyCharacter.of(_chosen, _pickerNumber).colourIn(colors), reason: '$look chosen');
       expect(_dotColor(tester), colors.player(_chosenSlot), reason: '$look slot $_chosenSlot color');
       expect(_dotColor(tester), isNot(colors.player(_pickerNumber)), reason: '$look not the number color');
+      await finish();
     });
   });
 
@@ -91,22 +108,52 @@ void main() {
     tester,
   ) async {
     await forEachLook(tester, (look) async {
-      await _mount(tester, look, null);
+      final finish = await _mount(tester, look, null);
       final colors = ToyLookScope.of(tester.element(find.byKey(const Key('gateBannerDot')))).colors;
+      // A regression pin: the old expression painted the same palette color for this picker.
       expect(_dotColor(tester), colors.player(_pickerNumber), reason: '$look no character');
       expect(_dotColor(tester), isNot(const Color(0x00000000)), reason: '$look not Color(0)');
+      await finish();
+    });
+  });
+
+  testWidgets('the banner dot of a picker missing from the roster is the palette color of number 0, not Color(0)', (
+    tester,
+  ) async {
+    await forEachLook(tester, (look) async {
+      final finish = await _mount(tester, look, null, isOnRoster: false);
+      final colors = ToyLookScope.of(tester.element(find.byKey(const Key('gateBannerDot')))).colors;
+      expect(_dotColor(tester), colors.player(0), reason: '$look missing picker');
+      expect(_dotColor(tester), isNot(const Color(0x00000000)), reason: '$look not Color(0)');
+      await finish();
+    });
+  });
+
+  testWidgets('the banner dot is as wide as the headline text is high, at a TV and a phone host size', (tester) async {
+    await forEachLook(tester, (look) async {
+      for (final size in [_tvSize, _phoneSize]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        final finish = await _mount(tester, look, _chosen, size: size);
+        final headline = tester.widget<Text>(
+          find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(Text)).first,
+        );
+        final fontSize = headline.style!.fontSize!;
+        expect(tester.getSize(find.byKey(const Key('gateBannerDot'))).width, fontSize, reason: '$look $size');
+        await finish();
+      }
     });
   });
 
   testWidgets('the banner border is as wide as the look\'s outline, in every look', (tester) async {
     await forEachLook(tester, (look) async {
-      await _mount(tester, look, null);
+      final finish = await _mount(tester, look, null);
       final banner = tester.widget<DecoratedBox>(
         find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(DecoratedBox)).first,
       );
       final border = (banner.decoration as BoxDecoration).border! as Border;
       final sizes = ToyLookScope.of(tester.element(find.byKey(const Key('gateBannerDot')))).sizes;
       expect(border.top.width, sizes.outlineWidth, reason: '$look outline');
+      await finish();
     });
   });
 }

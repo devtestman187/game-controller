@@ -36,11 +36,9 @@ final class _FixedSettings extends NightSettingsNotifier {
 }
 
 /// Stop rounds that must never build a round: a stop that gets as far as building one fails the test, because
-/// the stop has to return before the round is built.
-final _unusedRounds = StopRounds(
-  nowMs: () => 0,
-  roundFor: (present, setup, timing) => throw StateError('the stop built a round'),
-);
+/// the stop has to return before the round is built. The throwing stub is the real proof that the stop returned
+/// early; the `isNotNull` expectations only check the override.
+final _unusedRounds = StopRounds(nowMs: () => 0, roundFor: (_, _, _) => throw StateError('the stop built a round'));
 
 /// A City Rush night with [played] games played. Without [withRounds] there are no stop rounds, so a stop after a
 /// game returns at the rounds check; with them the stop gets past that check and returns at the seats check.

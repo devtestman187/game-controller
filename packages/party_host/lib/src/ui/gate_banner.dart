@@ -3,6 +3,13 @@ import 'package:toy_look/toy_look.dart';
 
 import 'local_shop_card.dart';
 
+/// The floored font size of [style]; [localShopStyle] always sets one, so a style without it is a bug, not a zero.
+double _fontSizePx(TextStyle style) {
+  final size = style.fontSize;
+  if (size == null) throw StateError('localShopStyle returned a style without a font size');
+  return size;
+}
+
 /// The one banner at the top of a gate stop (M17 flow4a e4): [headline], an optional [why] line under it and, while
 /// someone is picking, the picker's color dot. It holds no state; the caller says what to show.
 class GateBanner extends StatelessWidget {
@@ -26,7 +33,7 @@ class GateBanner extends StatelessWidget {
     final color = dotColor;
     final headlineStyle = localShopStyle(context, ToyType.frame.button, colors.ink);
     // The dot is as wide as the headline's text is high, so it scales and floors exactly like the text beside it.
-    final dotSize = headlineStyle.fontSize ?? 0;
+    final dotSizePx = _fontSizePx(headlineStyle);
     return Semantics(
       container: true,
       child: DecoratedBox(
@@ -44,7 +51,7 @@ class GateBanner extends StatelessWidget {
                 DecoratedBox(
                   key: const Key('gateBannerDot'),
                   decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                  child: SizedBox(width: dotSize, height: dotSize),
+                  child: SizedBox(width: dotSizePx, height: dotSizePx),
                 ),
                 const SizedBox(width: ToySizes.space8),
               ],
