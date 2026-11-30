@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:connection/connection.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,32 +146,46 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
       if (isFinal) _celebrate();
     });
     final beat = ref.watch(cityNightProvider) != null && !isStopping ? ref.watch(nightFlowControllerProvider) : null;
-    final frame = CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
-      child: HostFrameScreen(
-        title: NightText.partyNight,
-        trailing: night == null ? null : _ScoreChip(night: night, isFinal: isFinal),
-        body: LobbyHold(
-          child: PopScope(
-            // Back asks first: only its Yes clears the night.
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) unawaited(_askToEnd(context));
-            },
-            // A night that is ending draws nothing for the frame before the
-            // picker is back.
-            child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal),
-          ),
+    final frame = HostFrameScreen(
+      title: NightText.partyNight,
+      trailing: night == null ? null : _ScoreChip(night: night, isFinal: isFinal),
+      body: LobbyHold(
+        child: PopScope(
+          // Back asks first: only its Yes clears the night.
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_askToEnd(context));
+          },
+          // A night that is ending draws nothing for the frame before the
+          // picker is back.
+          child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal),
         ),
-        // A City Rush night over but not final (its last stop still to run) has no footer: Back to games would skip the stop.
-        footer: night == null || isStopping || (over && !isFinal)
-            ? const []
-            : over
-            ? [_backToGames()]
-            : _nextFooter(night.round + 1),
       ),
+      // A City Rush night over but not final (its last stop still to run) has no footer: Back to games would skip the stop.
+      footer: night == null || isStopping || (over && !isFinal)
+          ? const []
+          : over
+          ? [_backToGames()]
+          : _nextFooter(night.round + 1),
     );
-    return beat == null ? frame : _withBeat(frame, beat);
+    final escapable = _escapeBinding(context, frame, beat?.lastRoundBeat);
+    return beat == null ? escapable : _withBeat(escapable, beat);
+  }
+
+  /// Escape asks to end the night, as Back does, except while the last round's beat is up: the beat covers the frame,
+  /// so a stray Escape must not open the dialog under it (SPEC S5). Follows the beat live.
+  Widget _escapeBinding(BuildContext context, Widget frame, ValueListenable<int?>? beat) {
+    Widget bound({required bool beatUp}) => CallbackShortcuts(
+      bindings: beatUp
+          ? const <ShortcutActivator, VoidCallback>{}
+          : {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
+      child: frame,
+    );
+    if (beat == null) return bound(beatUp: false);
+    return ValueListenableBuilder<int?>(
+      valueListenable: beat,
+      builder: (_, round, _) => bound(beatUp: round != null),
+    );
   }
 
   /// What the frame's body shows: nothing for a night that is ending, the stop panel while a stop runs, else the scores.
