@@ -80,3 +80,28 @@ RESULT: STOPPED: tests-first: packages/party_host/test/city/city_stop_mount_scre
 2026-11-29 22:15:44 tests-first ok: packages/party_host/test/night_scoreboard_escape_beat_test.dart fails on the old code
 2026-11-29 22:15:45 STOPPED: tests-first: packages/party_host/test/city/city_stop_mount_screen_test.dart pass on the old code (write them to fail first, or add 'tests-first: exempt <reason>' to the brief for a pure refactor); nothing of this wave is committed
 RESULT: STOPPED: tests-first: packages/party_host/test/city/city_stop_mount_screen_test.dart pass on the old code (write them to fail first, or add 'tests-first: exempt <reason>' to the brief for a pure refactor); nothing of this wave is committed
+2026-11-29 22:16:03 RUN_MAX_MIN=319 min (computed backstop of the jobs still to do)
+2026-11-29 22:16:03 start at 1c96fe4b on m17
+2026-11-29 22:16:03 worker: claude
+2026-11-29 22:16:04 proc-sweep: ORPHAN 59740 flutter_tester 163014s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-29 22:16:04 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-29 22:16:04 removed the last stop's STOP.md
+2026-11-29 22:16:33 phase: preflight
+2026-11-29 22:16:40 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-29 22:16:55 phase: worker (preflight took 22s)
+2026-11-29 22:16:55 resume s1 (applied by hand, not committed yet)
+2026-11-29 22:16:56 resume s2 (applied by hand, not committed yet)
+2026-11-29 22:16:56 resume s3 (applied by hand, not committed yet)
+2026-11-29 22:16:56 phase: tests-first (worker took 1s)
+2026-11-29 22:18:13 tests-first: packages/party_host/test/city/city_stop_mount_screen_test.dart passes on the old code, exempt by its brief
+2026-11-29 22:18:19 tests-first ok: packages/party_host/test/city/stop_reveal_steps_test.dart fails on the old code
+2026-11-29 22:18:24 tests-first ok: packages/party_host/test/local_road_strip_test.dart fails on the old code
+2026-11-29 22:18:31 tests-first ok: packages/party_host/test/night_scoreboard_escape_beat_test.dart fails on the old code
+2026-11-29 22:19:46 phase: check (tests-first took 170s)
+2026-11-29 22:20:10 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-29 22:24:06 phase: apply (check took 259s)
+2026-11-29 22:24:07 committed s1: 12bbc8cd flow4b s1: pure stop reveal steps and the board before the stop
+2026-11-29 22:24:09 committed s2: e708ac7f flow4b s2: Escape does nothing under the Last round beat
+2026-11-29 22:24:09 finding: s3's report has no Summary block in its first 40 lines
+2026-11-29 22:24:11 committed s3: b884f065 flow4b s3: phone shop balance, road strip, reason, 2-column cards
+2026-11-29 22:24:11 phase: review (apply took 6s)

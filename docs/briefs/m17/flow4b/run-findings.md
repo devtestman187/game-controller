@@ -1,3 +1,4 @@
 - tests-first: packages/party_host/test/city/city_stop_mount_screen_test.dart passes on the old code, so it does not prove new behaviour
 - tests-first: packages/party_host/test/city/city_stop_mount_screen_test.dart passes on the old code, so it does not prove new behaviour
 - tests-first: packages/party_host/test/city/city_stop_mount_screen_test.dart passes on the old code, so it does not prove new behaviour
+- s3's report has no Summary block in its first 40 lines
