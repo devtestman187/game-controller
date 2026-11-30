@@ -491,3 +491,4 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - city_stop_provider.dart `_holdReveal`: the reveal hold (now 3.9-20 s) is a plain schedule timer and ignores the night's pause; the old 3 s hold did the same.
 - stop_reveal_steps.dart `revealHoldFor`: over the 20 s cap the hold is cut, SPEC says steps speed up (24 tiles at most stay under the cap); rename to `revealHoldMs`.
 - s3-report had no Summary; test/systest/city_night_frame_test.dart recomputes the hold with the provider's own functions; local_road_strip_test checks "Up to here" only left of the Plaza.
+- flow4b wave 2: s4-report and s5-report had no Summary and s4's Files list omitted city_stop_mount_test.dart; three stop_reveal_map tests run the menu look only.

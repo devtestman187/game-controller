@@ -2,7 +2,9 @@
 s1 s2 s3
 # W2: review fix f1, banner/seat layout in the view, reveal map widget (new file)
 s4 s5 f1
-# W3: wire reveal into the view
+# W3: wave 2 fixes: seat rows + compact banner, shop reason order
+f3 f4
+# W4: wire reveal into the view
 s6
-# W4: acceptance renders
+# W5: acceptance renders
 s7

@@ -7,3 +7,14 @@
 - stop_reveal_steps.dart:70 over 20 s cut instead of sped up - minor (max 24 tiles at 600 ms stays under) - docs/code-health.md
 - s3-report no Summary / tests not run on old code, revealHoldFor unit name, systest recomputes hold, Up-to-here pill check, escape one-route, 3 s floor test - minor/could - docs/code-health.md
 - Escape with the stop panel up still opens the leave dialog - invalid (unchanged, only the beat is in scope)
+
+# Wave 2 verdicts (wave2-review-report.md)
+- 1 must city_stop_mount_test.dart:36 hold change landed in s4's commit instead of f1's - closed: history stays (unpushed, same wave); the pin is right at the wave tip
+- 2 must stop_view_test.dart:57 / s4-report: 4th seat must-have (M3) not met at 8 seats and panel+banner on short frames - must - fixed by f3
+- 3 must local_shop_panel.dart:70 Road-is-finished order not done (panel lacks tiles-left) - must - fixed by f4
+- 4 should 900 px switch untested - f3 tests it
+- 5 should test name says 4 to 8 seats, cases hold only 4 - f3
+- 6 should city_stop_view.dart 323 lines - f3 moves the seat column to its own file
+- 7, 10 reports without Summary / Files list - minor - docs/code-health.md
+- 8 could "3 s floor" comment wrong in mount test - trivial - fixed by hand at wrap-up
+- 9 could three stop_reveal_map tests menu look only - minor - docs/code-health.md
