@@ -31,10 +31,24 @@ TextStyle localShopStyle(BuildContext context, TextStyle base, Color color) {
 /// the picked card has a tint and a thicker outline.
 class LocalShopCard extends StatelessWidget {
   /// Creates the tile of [card], showing [count] when it is [picked]; [onTap] is null while taps are ignored.
-  const LocalShopCard({super.key, required this.card, required this.picked, required this.count, this.onTap});
+  const LocalShopCard({
+    super.key,
+    required this.card,
+    required this.picked,
+    required this.count,
+    this.onTap,
+    this.reason,
+    this.isCompact = false,
+  });
+
+  /// Whether the tile uses tighter padding, for the two column layout of a short panel.
+  final bool isCompact;
 
   /// The card shown.
   final ChoiceCard card;
+
+  /// Why the card is greyed, shown under the title of a card that is not enabled; null shows nothing.
+  final String? reason;
 
   /// Whether this is the picked card.
   final bool picked;
@@ -59,6 +73,7 @@ class LocalShopCard extends StatelessWidget {
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     final cost = card.cost;
     final detail = card.detail;
+    final why = card.enabled ? null : reason;
     final fill = picked
         ? Color.alphaBlend(colors.good.withValues(alpha: _pickedTintAlpha), colors.paper)
         : colors.paper;
@@ -79,12 +94,18 @@ class LocalShopCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(ToySizes.cardCorner),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(ToySizes.space12),
+              padding: EdgeInsets.all(isCompact ? ToySizes.space8 : ToySizes.space12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(_title, style: localShopStyle(context, ToyType.frame.button, colors.ink)),
+                  if (why != null)
+                    Text(
+                      why,
+                      key: const Key('localShopReason'),
+                      style: localShopStyle(context, ToyType.frame.body, colors.ink),
+                    ),
                   if (cost != null)
                     Text('$cost ${ShopText.currency}', style: localShopStyle(context, ToyType.frame.body, colors.ink)),
                   if (detail != null) Text(detail, style: localShopStyle(context, ToyType.frame.body, colors.inkSoft)),

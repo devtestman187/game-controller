@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/host_frame.dart';
+import 'package:party_host/src/ui/local_road_strip.dart';
 import 'package:party_host/src/ui/local_shop_card.dart';
 import 'package:party_host/src/ui/local_shop_panel.dart';
 import 'package:protocol/protocol.dart';
@@ -20,6 +21,10 @@ const _panelWidthPx = 300.0;
 
 /// The body height the panel gets, in frame px: the 540 px frame less the header and footer.
 const _panelHeightPx = 420.0;
+
+/// A panel height whose card area, after the header, road strip and lock button, is under 260 frame px; the test
+/// font is as wide as it is tall, so the header and strip take more here than with the real font.
+const _shortPanelHeightPx = 460.0;
 
 /// The most cards a stop offers (maxCards).
 const _maxCards = 6;
@@ -52,6 +57,9 @@ Future<_Calls> _pump(
   String? pickedId,
   int pickedCount = 1,
   bool locked = false,
+  int? bolts,
+  Widget? road,
+  double panelHeightPx = _panelHeightPx,
 }) async {
   final calls = _Calls();
   tester.view.devicePixelRatio = 1;
@@ -63,8 +71,10 @@ Future<_Calls> _pump(
       alignment: Alignment.topLeft,
       child: SizedBox(
         width: _panelWidthPx,
-        height: _panelHeightPx,
+        height: panelHeightPx,
         child: LocalShopPanel(
+          bolts: bolts,
+          road: road,
           cards: cards ?? _cards(3),
           pickedId: pickedId,
           pickedCount: pickedCount,
@@ -186,6 +196,84 @@ void main() {
       await tester.tap(last);
       expect(calls.picks, [('extra5', 1)], reason: '$look $f');
       expect(tester.takeException(), isNull, reason: '$look $f: no overflow');
+    });
+  });
+
+  testWidgets('the balance line reads "You have N Bolts", singular at 1, and is absent without bolts', (tester) async {
+    await _each(tester, (look, f) async {
+      await _pump(tester, look, f, bolts: 1);
+      expect(find.byKey(const Key('localShopBalance')), findsOneWidget, reason: '$look $f');
+      expect(find.text('You have 1 Bolt'), findsOneWidget, reason: '$look $f');
+      await _pump(tester, look, f, bolts: 3);
+      expect(find.text('You have 3 Bolts'), findsOneWidget, reason: '$look $f');
+      await _pump(tester, look, f);
+      expect(find.byKey(const Key('localShopBalance')), findsNothing, reason: '$look $f');
+    });
+  });
+
+  testWidgets('the road widget shows above the cards under its own key', (tester) async {
+    await _each(tester, (look, f) async {
+      await _pump(tester, look, f, road: const SizedBox(key: Key('localRoadStrip'), height: 20));
+      final road = tester.getTopLeft(find.byKey(const Key('localRoadStrip'))).dy;
+      expect(road, lessThan(tester.getTopLeft(find.byKey(const Key('localShopCard-build'))).dy), reason: '$look $f');
+    });
+  });
+
+  testWidgets('a greyed Build says why: Need 3 Bolts at 1 Bolt held, Road is finished at 3', (tester) async {
+    const build = ChoiceCard(id: 'build', title: 'Build', cost: 3, enabled: false);
+    const save = ChoiceCard(id: 'save', title: 'Save +2');
+    await _each(tester, (look, f) async {
+      await _pump(tester, look, f, cards: [build, save], bolts: 1);
+      expect(find.text('Need 3 Bolts, you have 1'), findsOneWidget, reason: '$look $f');
+      expect(find.text(ShopText.roadFinished), findsNothing, reason: '$look $f');
+      await _pump(tester, look, f, cards: [build, save], bolts: 3);
+      expect(find.text(ShopText.roadFinished), findsOneWidget, reason: '$look $f');
+      expect(find.text('Need 3 Bolts, you have 3'), findsNothing, reason: '$look $f');
+      final saveTexts = find.descendant(of: find.byKey(const Key('localShopCard-save')), matching: find.byType(Text));
+      expect(saveTexts, findsOneWidget, reason: '$look $f an enabled card shows no reason');
+      final fontDp = (tester.widget<Text>(find.byKey(const Key('localShopReason'))).style?.fontSize ?? 0) * f.scale;
+      expect(fontDp, greaterThanOrEqualTo(_minTextDp - _toleranceDp), reason: '$look $f reason text size');
+    });
+  });
+
+  testWidgets('a short panel lays four cards out in two columns, all inside the viewport and 48 dp tall', (
+    tester,
+  ) async {
+    await _each(tester, (look, shortFrame) async {
+      final cards = [
+        // Short words: the test font is as wide as it is tall, so a sentence would wrap to a column of letters.
+        const ChoiceCard(id: 'build', title: 'Build'),
+        const ChoiceCard(id: 'save', title: 'Save'),
+        const ChoiceCard(id: 'road', title: 'Road'),
+        const ChoiceCard(id: 'extra', title: 'Gate'),
+      ];
+      await _pump(
+        tester,
+        look,
+        shortFrame,
+        cards: cards,
+        bolts: 1,
+        road: const LocalRoadStrip(
+          builtTiles: 2,
+          roadLength: 6,
+          tokenIndex: 0,
+          plannedTiles: 1,
+          ownerColor: Colors.red,
+          tokenColor: Colors.red,
+        ),
+        panelHeightPx: _shortPanelHeightPx,
+      );
+      final viewport = Offset.zero & const Size(_panelWidthPx, _shortPanelHeightPx);
+      for (final card in cards) {
+        final rect = tester.getRect(find.byKey(Key('localShopCard-${card.id}')));
+        final where = '$look $shortFrame ${card.id} $rect';
+        expect(viewport.expandToInclude(rect), viewport, reason: where);
+        expect(rect.height * shortFrame.scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: where);
+      }
+      final build = tester.getTopLeft(find.byKey(const Key('localShopCard-build')));
+      final save = tester.getTopLeft(find.byKey(const Key('localShopCard-save')));
+      expect(build.dy, save.dy, reason: '$look $shortFrame two to a row');
+      expect(tester.takeException(), isNull, reason: '$look $shortFrame');
     });
   });
 

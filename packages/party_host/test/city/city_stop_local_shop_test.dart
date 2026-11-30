@@ -112,6 +112,9 @@ void main() {
       final done = container.read(cityStopProvider.notifier).run(1, flow);
       await tester.pump();
       expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
+      expect(find.text(ShopText.youHaveBolts(night.bolts('p1'))), findsOneWidget, reason: 'the balance is shown');
+      expect(find.byKey(const Key('localRoadStrip')), findsOneWidget, reason: 'the road view is shown');
+      expect(find.byKey(const Key('localRoadUpToHere')), findsNothing, reason: 'nothing is planned before a pick');
 
       await tester.tap(find.byKey(const Key('localShopCard-$stopBuildId')));
       await tester.pump();

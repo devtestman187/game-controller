@@ -33,6 +33,20 @@ abstract final class ShopText {
   static const lockIn = 'Lock in';
   static const change = 'Change';
 
+  // The host phone's Bolt balance, the road view and the reason a card is greyed (M17 flow4b s3).
+  static const yourRoad = 'Your road to the Plaza';
+  static const roadFinished = 'Road is finished';
+  static const roadFree = 'Free';
+  static const roadUpToHere = 'Up to here';
+
+  /// The balance line: "You have 1 Bolt", "You have 3 Bolts".
+  static String youHaveBolts(int bolts) => 'You have ${_bolts(bolts)}';
+
+  /// Why a card cannot be taken for want of Bolts: "Need 3 Bolts, you have 1".
+  static String needBolts(int cost, int bolts) => 'Need ${_bolts(cost)}, you have $bolts';
+
+  static String _bolts(int count) => count == 1 ? '1 Bolt' : '$count $currency';
+
   // The line shown instead of a round when no phone has joined.
   static const needsPhones = 'Join with phones to try the shop';
 

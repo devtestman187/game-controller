@@ -6,6 +6,10 @@ import '../text/shop_text.dart';
 import 'host_frame.dart';
 import 'local_shop_card.dart';
 
+/// The card area height, in frame px, under which the cards lie two to a row: three cards then fit a landscape phone
+/// at once, where one column would push the last card out of sight.
+const localShopCompactHeightPx = 260.0;
+
 /// The host phone's own shop beside the map (M17 stop3b): its cards, a lock in button, and once locked a
 /// change button. It takes the width and height it is given and scrolls its cards when they do not fit.
 ///
@@ -22,7 +26,15 @@ class LocalShopPanel extends StatelessWidget {
     required this.onPick,
     required this.onLock,
     required this.onChange,
+    this.bolts,
+    this.road,
   });
+
+  /// The Bolts the player holds, shown as a balance line over the cards; null shows no line.
+  final int? bolts;
+
+  /// The road strip shown above the cards (key `localRoadStrip` on the strip itself); null shows none.
+  final Widget? road;
 
   /// The heading: "Your shop" for the build round, "Gate a rival" for the gate pick.
   final String title;
@@ -54,9 +66,63 @@ class LocalShopPanel extends StatelessWidget {
     onPick(card.id, next);
   }
 
+  /// Why [card] is greyed: the Bolts it lacks when it has a cost and the balance is short, else the road is finished.
+  String _reasonFor(ChoiceCard card) {
+    final cost = card.cost;
+    final held = bolts;
+    if (cost != null && held != null && held < cost) return ShopText.needBolts(cost, held);
+    return ShopText.roadFinished;
+  }
+
+  Widget _cardTile(ChoiceCard card, {bool isCompact = false}) => LocalShopCard(
+    isCompact: isCompact,
+    key: Key('localShopCard-${card.id}'),
+    card: card,
+    picked: card.id == pickedId,
+    count: pickedCount,
+    reason: card.enabled ? null : _reasonFor(card),
+    onTap: locked || !card.enabled ? null : () => _tap(card),
+  );
+
+  Widget _oneColumn() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final card in cards)
+        Padding(
+          padding: const EdgeInsets.only(bottom: ToySizes.space8),
+          child: _cardTile(card),
+        ),
+    ],
+  );
+
+  /// The cards two to a row, so a short panel shows them all at once.
+  Widget _twoColumns() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var i = 0; i < cards.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: ToySizes.space8),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _cardTile(cards[i], isCompact: true)),
+                const SizedBox(width: ToySizes.space8),
+                Expanded(
+                  child: i + 1 < cards.length ? _cardTile(cards[i + 1], isCompact: true) : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
+    final held = bolts;
+    final strip = road;
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     final buttonHeight = look.sizes.buttonHeight < localShopMinTapDp / scale
         ? localShopMinTapDp / scale
@@ -64,25 +130,22 @@ class LocalShopPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground)),
+        // A wrap, not a row: the balance moves under the title when the two do not fit side by side.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: ToySizes.space8,
+          children: [
+            Text(title, style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground)),
+            if (held != null) _BalanceLine(bolts: held),
+          ],
+        ),
         const SizedBox(height: ToySizes.space8),
+        if (strip != null) ...[strip, const SizedBox(height: ToySizes.space8)],
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final card in cards)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: ToySizes.space8),
-                    child: LocalShopCard(
-                      key: Key('localShopCard-${card.id}'),
-                      card: card,
-                      picked: card.id == pickedId,
-                      count: pickedCount,
-                      onTap: locked || !card.enabled ? null : () => _tap(card),
-                    ),
-                  ),
-              ],
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: constraints.maxHeight < localShopCompactHeightPx ? _twoColumns() : _oneColumn(),
             ),
           ),
         ),
@@ -95,6 +158,24 @@ class LocalShopPanel extends StatelessWidget {
           onTap: locked ? onChange : onLock,
         ),
       ],
+    );
+  }
+}
+
+/// The "You have N Bolts" line over the cards.
+class _BalanceLine extends StatelessWidget {
+  const _BalanceLine({required this.bolts});
+
+  final int bolts;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ToyLookScope.of(context);
+    return Text(
+      ShopText.youHaveBolts(bolts),
+      key: const Key('localShopBalance'),
+      overflow: TextOverflow.ellipsis,
+      style: localShopStyle(context, ToyType.frame.body, look.colors.onBackground),
     );
   }
 }

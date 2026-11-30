@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/city_snapshot.dart';
+import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
@@ -14,6 +15,7 @@ import '../text/night_text.dart';
 import '../text/shop_text.dart';
 import 'city_stop_view.dart';
 import 'gate_banner.dart';
+import 'local_road_strip.dart';
 import 'local_shop_panel.dart';
 
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
@@ -125,8 +127,22 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       _pickCount = 1;
       _isPickLocked = false;
     }
+    final night = ref.read(cityNightProvider);
+    final isBuildPicked = _pickId == stopBuildId && night != null && !night.nextTileGated(id);
+    final owner = _pickerColor(players[id], ToyLookScope.of(context).colors);
     return LocalShopPanel(
       title: controller.isGatePick ? ShopText.gatePickTitle : ShopText.yourShop,
+      bolts: night?.bolts(id),
+      road: night == null
+          ? null
+          : LocalRoadStrip(
+              builtTiles: night.tilesBuilt(id),
+              roadLength: night.rules.roadLength,
+              tokenIndex: night.tokenOf(id)?.tilePosition ?? 0,
+              plannedTiles: isBuildPicked ? _pickCount : 0,
+              ownerColor: owner,
+              tokenColor: owner,
+            ),
       cards: round.cardsFor(id),
       pickedId: _pickId,
       pickedCount: _pickCount,
