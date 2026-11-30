@@ -12,3 +12,7 @@ s6
 f6
 # W7: acceptance renders
 s7
+# W8: render-run fixes: scoreboard overflow, overtake pill, shop card fit (disjoint files)
+f8 f9 f10
+# W9: the render rig fails on overflow, shows greyed Build and 640x360 (needs W8)
+f7
