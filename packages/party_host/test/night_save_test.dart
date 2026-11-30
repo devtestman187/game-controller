@@ -144,5 +144,40 @@ void main() {
       expect(NightSave(prefs).load(), isNull);
       expect(prefs.containsKey('party_night_v1'), isFalse);
     });
+
+    test('keepOver keeps a night with every round played, and Quick loading still drops it', () {
+      final prefs = FakePrefs();
+      var over = NightState.start(length: NightLength.five, awards: threeAwards);
+      for (var i = 0; i < NightLength.five.rounds; i++) {
+        over = over.record(roundResult(points: {'p1': 5}));
+      }
+      NightSave(prefs).save(over);
+
+      final kept = NightSave(prefs).load(keepOver: true);
+      expect(kept!.round, NightLength.five.rounds);
+      expect(prefs.containsKey('party_night_v1'), isTrue);
+
+      expect(NightSave(prefs).load(), isNull, reason: 'a Quick night loads exactly as before');
+      expect(prefs.containsKey('party_night_v1'), isFalse);
+    });
+
+    test('keepOver drops a night that ended early, and the end clears a kept one', () {
+      final prefs = FakePrefs();
+      final early = NightState.start(
+        length: NightLength.five,
+        awards: threeAwards,
+      ).record(roundResult(points: {'p1': 5})).endedEarly();
+      NightSave(prefs).save(early);
+      expect(NightSave(prefs).load(keepOver: true), isNull);
+      expect(prefs.containsKey('party_night_v1'), isFalse);
+
+      var over = NightState.start(length: NightLength.five, awards: threeAwards);
+      for (var i = 0; i < NightLength.five.rounds; i++) {
+        over = over.record(roundResult(points: {'p1': 5}));
+      }
+      NightSave(prefs).save(over);
+      NightSave(prefs).clear();
+      expect(NightSave(prefs).load(keepOver: true), isNull);
+    });
   });
 }

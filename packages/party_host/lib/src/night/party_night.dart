@@ -68,7 +68,8 @@ class PartyNight extends Notifier<NightState?> {
       final night = state;
       if (night != null) _set(night.remember(players));
     });
-    return ref.read(nightSaveProvider).load();
+    // A City Rush night keeps its finished party night: the last stop still runs after a restart.
+    return ref.read(nightSaveProvider).load(keepOver: ref.read(cityNightProvider) != null);
   }
 
   /// Starts a night of [length] rounds playing for [awards], with the players

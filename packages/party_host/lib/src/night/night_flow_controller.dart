@@ -91,7 +91,7 @@ final class NightFlowController {
        _log = log ?? ((_) {}),
        _flow = NightFlow.start(rounds);
 
-  /// A night resumed after [playedRounds] rounds (1 up to [rounds] - 1): replays them without telling [onEvent], ends
+  /// A night resumed after [playedRounds] rounds (1 up to [rounds]): replays them without telling [onEvent], ends
   /// at the last played round's scoreboard and arms the step after it.
   NightFlowController.resumed({
     required int rounds,
@@ -100,17 +100,18 @@ final class NightFlowController {
     NightSchedule? schedule,
     this.onEvent,
     LogSink? log,
-  }) : assert(playedRounds >= 1 && playedRounds < rounds, 'a resumed night has played 1 to rounds - 1 rounds'),
+  }) : assert(playedRounds >= 1 && playedRounds <= rounds, 'a resumed night has played 1 to rounds rounds'),
        assert(pacing.isPlayable, 'the pacing keeps how-to cards and gaps in range'),
        _schedule = schedule ?? _realTimer,
        _log = log ?? ((_) {}),
        _flow = NightFlow.start(rounds) {
     _apply(NightSetup(rounds), notify: false);
     for (var round = 1; round <= playedRounds; round++) {
+      final lastRound = round == rounds;
       _apply(NightHowTo(round), notify: false);
-      _apply(NightRoundStarted(round, false), notify: false);
-      _apply(NightRoundEnded(round, false), notify: false);
-      _apply(NightScoreboard(round, false), notify: false);
+      _apply(NightRoundStarted(round, lastRound), notify: false);
+      _apply(NightRoundEnded(round, lastRound), notify: false);
+      _apply(NightScoreboard(round, lastRound), notify: false);
     }
     _armScoreboard(playedRounds);
   }

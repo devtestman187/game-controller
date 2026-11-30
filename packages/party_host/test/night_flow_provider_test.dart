@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/city/city_night_save.dart';
+import 'package:party_host/src/city/stop_controller.dart';
+import 'package:party_host/src/city/stubs.dart';
+import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
@@ -142,6 +147,84 @@ void main() {
     NightSave(prefs).save(finished);
     final container = _container(prefs);
     expect(container.read(nightFlowControllerProvider), isNull);
+  });
+
+  group('a restart after the last game', () {
+    /// Prefs holding a five-game party night with every round played and, when [isCity], a City Rush night with every
+    /// game played ([isStopCommitted]: its last stop is already committed).
+    Future<FakePrefs> savedAfterLastGame({required bool isCity, bool isStopCommitted = false}) async {
+      final prefs = FakePrefs();
+      var night = NightState.start(length: NightLength.five, awards: threeAwards);
+      for (var round = 1; round <= NightLength.five.rounds; round++) {
+        night = night.record(roundResult(points: {'p1': 3}));
+      }
+      NightSave(prefs).save(night);
+      if (isCity) {
+        final city = CityNight.start(playerIds: ['p1', 'p2']);
+        while (city.gamesPlayed < city.rules.nightGames) {
+          city.applyRound(const StubRoundPlacing());
+        }
+        if (isStopCommitted) city.markStopDone(city.rules.nightGames);
+        await CityNightSave(prefs).save(city);
+      }
+      return prefs;
+    }
+
+    test(
+      'a City Rush night loaded with 5 games gets a controller at the last scoreboard that runs the stop once',
+      () async {
+        final clock = _FakeScheduler();
+        final container = _clockContainer(prefs: await savedAfterLastGame(isCity: true), clock: clock);
+        final controller = container.read(nightFlowControllerProvider)!;
+        expect(controller.flow.stage, NightStage.scoreboard);
+        expect(controller.flow.round, 5);
+        expect(controller.flow.isLastRound, isTrue);
+        final stops = <(int, bool)>[];
+        controller.stopHook = (round, lastRound) async => stops.add((round, lastRound));
+
+        controller.next();
+        expect(stops, [(5, true)], reason: 'the last stop runs once, after the scoreboard wait');
+        controller.next();
+        expect(stops, hasLength(1), reason: 'the stop does not run again');
+      },
+    );
+
+    test('a City Rush night with its last stop committed runs no stop and goes on to its ceremony', () async {
+      final clock = _FakeScheduler();
+      var roundsBuilt = 0;
+      final stopRounds = StopRounds(
+        nowMs: () => 0,
+        roundFor: (present, setup, timing) {
+          roundsBuilt++;
+          throw StateError('a committed stop builds no round');
+        },
+      );
+      final harness = nightContainer(
+        overrides: [
+          prefsProvider.overrideWithValue(await savedAfterLastGame(isCity: true, isStopCommitted: true)),
+          nightScheduleProvider.overrideWithValue(clock.schedule),
+          cityStopRoundsProvider.overrideWithValue(stopRounds),
+        ],
+      );
+      final controller = harness.container.read(nightFlowControllerProvider)!;
+      controller.next();
+      await pumpEventQueue();
+      expect(roundsBuilt, 0);
+      expect(controller.flow.stage, NightStage.ceremony);
+    });
+
+    test('a Quick night loaded after round 5 still gets no controller', () async {
+      final container = _container(await savedAfterLastGame(isCity: false));
+      expect(container.read(nightFlowControllerProvider), isNull);
+    });
+
+    test('a resumed controller with every round played stops at the last scoreboard', () {
+      final controller = NightFlowController.resumed(rounds: 5, playedRounds: 5);
+      addTearDown(controller.dispose);
+      expect(controller.flow.stage, NightStage.scoreboard);
+      expect(controller.flow.round, 5);
+      expect(controller.flow.isLastRound, isTrue);
+    });
   });
 
   test('a new night after a finished one gets a fresh controller', () {

@@ -72,7 +72,7 @@ void main() {
       expect(prefs.getString(_key), isNull);
     });
 
-    test('a night already over loads as null and is cleared', () async {
+    test('a night with every game played is kept, for its last stop, until clear ends it', () async {
       final prefs = await SharedPreferences.getInstance();
       final night = CityNight.start(playerIds: _players(2));
       for (var game = 0; game < CityRules.standard.nightGames; game++) {
@@ -80,8 +80,12 @@ void main() {
       }
       await CityNightSave(prefs).save(night);
 
+      final loaded = CityNightSave(prefs).load();
+      expect(loaded!.gamesPlayed, CityRules.standard.nightGames);
+      expect(prefs.getString(_key), isNotNull);
+
+      await CityNightSave(prefs).clear();
       expect(CityNightSave(prefs).load(), isNull);
-      expect(prefs.getString(_key), isNull);
     });
   });
 }
