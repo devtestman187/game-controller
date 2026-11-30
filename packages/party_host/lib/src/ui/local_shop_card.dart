@@ -25,6 +25,22 @@ TextStyle localShopStyle(BuildContext context, TextStyle base, Color color) {
   return base.copyWith(color: color, fontSize: math.max(base.fontSize ?? 0, localShopMinTextDp / scale));
 }
 
+/// Tells the parts of a compact [LocalShopPanel] (the road strip) to drop what a short panel cannot fit.
+class LocalShopCompactScope extends InheritedWidget {
+  /// Creates the scope; [isCompact] is true when the panel is short.
+  const LocalShopCompactScope({super.key, required this.isCompact, required super.child});
+
+  /// Whether the panel is short.
+  final bool isCompact;
+
+  /// Whether the nearest scope above [context] is compact; false without a scope.
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LocalShopCompactScope>()?.isCompact ?? false;
+
+  @override
+  bool updateShouldNotify(LocalShopCompactScope oldWidget) => oldWidget.isCompact != isCompact;
+}
+
 /// One card of the host phone's own shop: title, cost and detail on a paper tile.
 ///
 /// The tile is at least [localShopMinTapDp] real dp high and wide. A disabled card is greyed and ignores taps;
@@ -99,16 +115,24 @@ class LocalShopCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_title, style: localShopStyle(context, ToyType.frame.button, colors.ink)),
+                  Text(
+                    _title,
+                    style: localShopStyle(context, isCompact ? ToyType.frame.body : ToyType.frame.button, colors.ink),
+                  ),
                   if (why != null)
                     Text(
                       why,
                       key: const Key('localShopReason'),
-                      style: localShopStyle(context, ToyType.frame.body, colors.ink),
+                      style: localShopStyle(context, isCompact ? ToyType.frameSmall : ToyType.frame.body, colors.ink),
                     ),
-                  if (cost != null)
-                    Text('$cost ${ShopText.currency}', style: localShopStyle(context, ToyType.frame.body, colors.ink)),
-                  if (detail != null) Text(detail, style: localShopStyle(context, ToyType.frame.body, colors.inkSoft)),
+                  // Compact: one second line only, so the picked card (its title already carries the cost) has none.
+                  if (cost != null && !(isCompact && (why != null || picked)))
+                    Text(
+                      '$cost ${ShopText.currency}',
+                      style: localShopStyle(context, isCompact ? ToyType.frameSmall : ToyType.frame.body, colors.ink),
+                    ),
+                  if (detail != null && !isCompact)
+                    Text(detail, style: localShopStyle(context, ToyType.frame.body, colors.inkSoft)),
                 ],
               ),
             ),

@@ -82,14 +82,17 @@ class LocalRoadStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    final free = _freeIndex;
-    final planned = _lastPlannedIndex;
+    // A compact panel keeps only the cells: the heading and pills do not fit its height.
+    final isCompact = LocalShopCompactScope.of(context);
+    final free = isCompact ? null : _freeIndex;
+    final planned = isCompact ? null : _lastPlannedIndex;
     return Column(
       key: const Key('localRoadStrip'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(ShopText.yourRoad, style: localShopStyle(context, ToyType.frame.body, look.colors.onBackground)),
+        if (!isCompact)
+          Text(ShopText.yourRoad, style: localShopStyle(context, ToyType.frame.body, look.colors.onBackground)),
         if (free != null)
           _PillRow(
             key: const Key('localRoadFree'),

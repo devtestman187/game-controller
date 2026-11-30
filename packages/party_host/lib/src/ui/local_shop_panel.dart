@@ -6,9 +6,10 @@ import '../text/shop_text.dart';
 import 'host_frame.dart';
 import 'local_shop_card.dart';
 
-/// The card area height, in frame px, under which the cards lie two to a row: three cards then fit a landscape phone
-/// at once, where one column would push the last card out of sight.
-const localShopCompactHeightPx = 260.0;
+/// The panel height, in frame px, under which the panel is compact: cards lie two to a row with a title and one line,
+/// the road strip keeps only its cells and the title shares a row with the balance, so three cards fit a landscape
+/// phone at once, where one column would push the last card out of sight.
+const localShopCompactHeightPx = 400.0;
 
 /// The host phone's own shop beside the map (M17 stop3b): its cards, a lock in button, and once locked a
 /// change button. It takes the width and height it is given and scrolls its cards when they do not fit.
@@ -124,46 +125,66 @@ class LocalShopPanel extends StatelessWidget {
     ],
   );
 
+  Widget _header(BuildContext context, {required bool isCompact}) {
+    final look = ToyLookScope.of(context);
+    final held = bolts;
+    final heading = Text(
+      title,
+      overflow: isCompact ? TextOverflow.ellipsis : null,
+      style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground),
+    );
+    if (isCompact) {
+      return Row(
+        children: [
+          Flexible(child: heading),
+          if (held != null) ...[const SizedBox(width: ToySizes.space8), Flexible(child: _BalanceLine(bolts: held))],
+        ],
+      );
+    }
+    // A wrap, not a row: the balance moves under the title when the two do not fit side by side.
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: ToySizes.space8,
+      children: [
+        heading,
+        if (held != null) _BalanceLine(bolts: held),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    final held = bolts;
     final strip = road;
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     final buttonHeight = look.sizes.buttonHeight < localShopMinTapDp / scale
         ? localShopMinTapDp / scale
         : look.sizes.buttonHeight;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // A wrap, not a row: the balance moves under the title when the two do not fit side by side.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: ToySizes.space8,
-          children: [
-            Text(title, style: localShopStyle(context, ToyType.frame.button, look.colors.onBackground)),
-            if (held != null) _BalanceLine(bolts: held),
-          ],
-        ),
-        const SizedBox(height: ToySizes.space8),
-        if (strip != null) ...[strip, const SizedBox(height: ToySizes.space8)],
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: constraints.maxHeight < localShopCompactHeightPx ? _twoColumns() : _oneColumn(),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxHeight < localShopCompactHeightPx;
+        return LocalShopCompactScope(
+          isCompact: isCompact,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(context, isCompact: isCompact),
+              const SizedBox(height: ToySizes.space8),
+              if (strip != null) ...[strip, const SizedBox(height: ToySizes.space8)],
+              Expanded(child: SingleChildScrollView(child: isCompact ? _twoColumns() : _oneColumn())),
+              const SizedBox(height: ToySizes.space8),
+              _PanelButton(
+                key: Key(locked ? 'localShopChange' : 'localShopLock'),
+                label: locked ? ShopText.change : ShopText.lockIn,
+                height: buttonHeight,
+                fill: locked ? look.colors.caution : look.colors.good,
+                onTap: locked ? onChange : onLock,
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: ToySizes.space8),
-        _PanelButton(
-          key: Key(locked ? 'localShopChange' : 'localShopLock'),
-          label: locked ? ShopText.change : ShopText.lockIn,
-          height: buttonHeight,
-          fill: locked ? look.colors.caution : look.colors.good,
-          onTap: locked ? onChange : onLock,
-        ),
-      ],
+        );
+      },
     );
   }
 }

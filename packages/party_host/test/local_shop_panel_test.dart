@@ -8,6 +8,7 @@ import 'package:party_host/src/ui/local_shop_panel.dart';
 import 'package:protocol/protocol.dart';
 
 import 'support/all_looks.dart';
+import 'support/toy_fonts.dart';
 
 /// The frames the panel is drawn in, with the scale their HostFrame gives (owner, Nov 28).
 const _frames = <({Size frame, double scale})>[
@@ -23,9 +24,17 @@ const _panelWidthPx = 300.0;
 /// The body height the panel gets, in frame px: the 540 px frame less the header and footer.
 const _panelHeightPx = 420.0;
 
-/// A panel height whose card area, after the header, road strip and lock button, is under 260 frame px; the test
-/// font is as wide as it is tall, so the header and strip take more here than with the real font.
-const _shortPanelHeightPx = 460.0;
+/// A panel height under localShopCompactHeightPx, so the panel is compact.
+const _shortPanelHeightPx = 280.0;
+
+/// The panel beside the map on a landscape phone, in frame px (both phone frames are at scale 0.667: 262 real px high is 393 frame px; the panel is 300 frame px wide).
+const _phonePanelSizes = <Size>[Size(300, 393), Size(300, 393)];
+
+/// The frames of the landscape phone: 640x360 (a 960x540 frame) and the 800x360 phone host (a 1200x540 frame).
+const _phoneFrames = <({Size frame, double scale})>[
+  (frame: Size(960, 540), scale: 0.667),
+  (frame: Size(1200, 540), scale: 0.667),
+];
 
 /// The most cards a stop offers (maxCards).
 const _maxCards = 6;
@@ -62,6 +71,7 @@ Future<_Calls> _pump(
   int? tilesLeft,
   Widget? road,
   double panelHeightPx = _panelHeightPx,
+  double panelWidthPx = _panelWidthPx,
 }) async {
   final calls = _Calls();
   tester.view.devicePixelRatio = 1;
@@ -72,7 +82,7 @@ Future<_Calls> _pump(
     child: Align(
       alignment: Alignment.topLeft,
       child: SizedBox(
-        width: _panelWidthPx,
+        width: panelWidthPx,
         height: panelHeightPx,
         child: LocalShopPanel(
           bolts: bolts,
@@ -297,6 +307,60 @@ void main() {
       final save = tester.getTopLeft(find.byKey(const Key('localShopCard-save')));
       expect(build.dy, save.dy, reason: '$look $shortFrame two to a row');
       expect(tester.takeException(), isNull, reason: '$look $shortFrame');
+    });
+  });
+
+  testWidgets('on a landscape phone all three cards end above the lock button with no scrolling, in every look', (
+    tester,
+  ) async {
+    // The real fonts: the test font wraps every letter, which no device does.
+    await tester.runAsync(loadLookFonts);
+    const cards = [
+      ChoiceCard(id: 'build', title: 'Build', detail: 'One tile', cost: 3, maxCount: 3),
+      ChoiceCard(id: 'save', title: 'Save', detail: 'Keep Bolts'),
+      ChoiceCard(id: 'road', title: 'Roadworks', enabled: false),
+    ];
+    await forEachLook(tester, (look) async {
+      for (var fi = 0; fi < _phoneFrames.length; fi++) {
+        final f = _phoneFrames[fi];
+        await _pump(
+          tester,
+          look,
+          f,
+          cards: cards,
+          bolts: 1,
+          tilesLeft: 3,
+          road: const LocalRoadStrip(
+            builtTiles: 2,
+            roadLength: 6,
+            tokenIndex: 0,
+            plannedTiles: 1,
+            ownerColor: Colors.red,
+            tokenColor: Colors.red,
+          ),
+          panelHeightPx: _phonePanelSizes[fi].height,
+          panelWidthPx: _phonePanelSizes[fi].width,
+        );
+        final areaBottom = tester.getTopLeft(find.byKey(const Key('localShopLock'))).dy;
+        for (final card in cards) {
+          final rect = tester.getRect(find.byKey(Key('localShopCard-${card.id}')));
+          final where = '$look $f ${card.id} $rect area bottom $areaBottom';
+          expect(rect.bottom, lessThanOrEqualTo(areaBottom), reason: where);
+          expect(rect.height * f.scale, greaterThanOrEqualTo(_minTapDp - _toleranceDp), reason: where);
+        }
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        expect(scroll.position.maxScrollExtent, 0, reason: '$look $f needs no scrolling');
+        expect(find.byKey(const Key('localShopReason')), findsOneWidget, reason: '$look $f greyed card says why');
+        for (final text in tester.widgetList<Text>(find.byType(Text))) {
+          final fontSize = text.style?.fontSize ?? 0;
+          expect(
+            fontSize * f.scale,
+            greaterThanOrEqualTo(_minTextDp - _toleranceDp),
+            reason: '$look $f "${text.data}"',
+          );
+        }
+        expect(tester.takeException(), isNull, reason: '$look $f');
+      }
     });
   });
 
