@@ -55,3 +55,14 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-11-30 03:45:18 committed android: 57b14886 Summarise the Android Sentry symbol upload patch (draft, not committed)
 2026-11-30 03:45:19 committed ios: 5200bde3 Report: symbols1 iOS patch summary
 2026-11-30 03:45:20 phase: review (apply took 4s)
+2026-11-30 03:45:21 reviewed wave1-script: 6 finding(s)
+2026-11-30 03:45:42 phase: worker (review took 22s)
+2026-11-30 03:45:43 start windows
+2026-11-30 03:46:35 windows finished: result 0 (6 turns, 0 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 12/98682/9902/3801
+2026-11-30 03:46:35 phase: tests-first (worker took 53s)
+2026-11-30 03:46:36 phase: check (tests-first took 1s)
+2026-11-30 03:46:38 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-11-30 03:46:55 ci-patch applied for windows: docs/briefs/m17/symbols1/ci-windows.patch (.github/workflows/release.yml )
+2026-11-30 03:46:55 phase: apply (check took 19s)
+2026-11-30 03:46:57 committed windows: e8ad919b Document Windows TV symbol upload plan (CI patch summary)
+2026-11-30 03:46:57 phase: review (apply took 2s)
