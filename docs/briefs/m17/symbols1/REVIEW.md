@@ -5,7 +5,7 @@
 Verdict: **one fix batch**. Counts: must 1 · should 8 · could 8. Hand-fixes: none (run.log has no `HAND-FIX` line). Unverified fixes: none as fixes; the Play guard (44662693) is unproven until the owner's manual run. No STATUS.md, run-findings.md or REVIEW-VERDICTS.md exists, so nothing was verdicted and no run findings were carried.
 
 Five that matter most:
-1. must: the Play-guard case (symbols-guard-test.sh case 1) has never been shown to FAIL; the mutation run is still undone.
+1. must: the Play-guard case (symbols-guard-test.sh case 1) has never been shown to FAIL; the mutation run is still undone. [closed: mutation run done by the driver, case 1 FAILs on the mutated copy, REPORT.md]
 2. should: sentry-upload.sh:34 ignores a failing `find` inside `$(( ))`, so a short count still prints `upload ok` (contradicts the "fails loudly" claim).
 3. should: codemagic.yaml:185 `|| true` silently drops a failed dSYM zip.
 4. should: manual runs still upload symbols and send test events to the production Sentry projects (release.yml:118, :135, :140, :232); only Play is guarded. Owner decision, and docs/release.md:107 says nothing about it.
@@ -17,7 +17,7 @@ Fix sizing (no finding is pinned by controller_app/phone tests, so none gets `ph
 
 ## Findings
 
-- **must** tools/tests/symbols-guard-test.sh:51-56 case 1 has never been shown to FAIL: test-report.md:8 says the mutation was NOT RUN (the attempts were denied) → in a temp copy of release.yml delete ` && github.event_name != 'workflow_dispatch'` from the phone Play `if:` (release.yml:166 area), run `bash tools/tests/symbols-guard-test.sh <copy> codemagic.yaml`, expect `FAIL 1` and exit 1, and record that in test-report.md (from: test; wave5).
+- **must** tools/tests/symbols-guard-test.sh:51-56 case 1 has never been shown to FAIL: test-report.md:8 says the mutation was NOT RUN (the attempts were denied) → in a temp copy of release.yml delete ` && github.event_name != 'workflow_dispatch'` from the phone Play `if:` (release.yml:166 area), run `bash tools/tests/symbols-guard-test.sh <copy> codemagic.yaml`, expect `FAIL 1` and exit 1, and record that in test-report.md (from: test; wave5). [closed: mutation run done by the driver, case 1 FAILs, exit 1]
 - **should** tools/sentry-upload.sh:34 `files=$((files + $(find "$path" -type f | wc -l)))` ignores a failing `find` (pipefail does not reach inside `$(( ))`), so a short count still prints `upload ok` → take the count in its own statement, `n="$(… | wc -l)" || { echo "upload FAILED $project: count"; exit 1; }`, and add a test with an unreadable dir (from: script; wave1-script; script-report.md:47 says it "still fails loudly", which the code does not do). Verified by reading bash semantics, not run.
 - **should** codemagic.yaml:185 `(cd build/ios/archive/Runner.xcarchive && zip -qr … dSYMs) || true` drops a failed zip with no log line → print a line on failure and keep the build going, e.g. `|| echo "dSYM zip FAILED thumbparty-phone"` (from: ios; wave2).
 - **should** docs/release.md:107 "when it is in release.yml" hedges a step that is present at release.yml:140; the same line says a manual run "sends one test event per project" but the step sits in the android job after the uploads → state the step as present and say it runs in the Android job after the uploads (from: docs, testevent; wave4).
