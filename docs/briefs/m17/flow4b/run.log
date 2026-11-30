@@ -387,3 +387,42 @@ METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=25 in=30 out=156
 METRICS wave7-review worker=claude model=claude-haiku-5-5 turns=18 in=28 out=20739 cache=491627 min=1.8 wall=- result=0
 2026-11-30 01:01:56 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/flow4b/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 12 jobs, 23 min
+2026-11-30 01:07:10 RUN_MAX_MIN=150 min (computed backstop of the jobs still to do)
+2026-11-30 01:07:10 start at 5f1babbf on m17
+2026-11-30 01:07:10 worker: claude
+2026-11-30 01:07:11 proc-sweep: ORPHAN 59740 flutter_tester 173281s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 01:07:11 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 01:07:21 phase: preflight
+2026-11-30 01:07:28 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 01:07:43 phase: worker (preflight took 22s)
+2026-11-30 01:07:44 skip s1 (already done)
+2026-11-30 01:07:44 skip s2 (already done)
+2026-11-30 01:07:45 skip s3 (already done)
+2026-11-30 01:08:00 phase: worker (worker took 17s)
+2026-11-30 01:08:00 skip s4 (already done)
+2026-11-30 01:08:01 skip s5 (already done)
+2026-11-30 01:08:01 skip f1 (already done)
+2026-11-30 01:08:17 phase: worker (worker took 17s)
+2026-11-30 01:08:17 skip f3 (already done)
+2026-11-30 01:08:18 skip f4 (already done)
+2026-11-30 01:08:33 phase: worker (worker took 16s)
+2026-11-30 01:08:34 skip f5 (already done)
+2026-11-30 01:08:49 phase: worker (worker took 16s)
+2026-11-30 01:08:50 skip s6 (already done)
+2026-11-30 01:09:05 phase: worker (worker took 16s)
+2026-11-30 01:09:05 skip f6 (already done)
+2026-11-30 01:09:21 phase: worker (worker took 16s)
+2026-11-30 01:09:21 skip s7 (already done)
+2026-11-30 01:09:37 phase: worker (worker took 16s)
+2026-11-30 01:09:37 start f8
+2026-11-30 01:10:03 start f9
+2026-11-30 01:13:58 start f10
+2026-11-30 01:14:00 f8 finished: result 0 (25 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 28/417315/30545/13253
+2026-11-30 01:14:00 f9 finished: result 0 (12 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 16/153173/13203/4577
+2026-11-30 01:19:16 f10 finished: result 0 (43 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 52/1065247/48559/19988
+2026-11-30 01:19:17 phase: tests-first (worker took 580s)
+2026-11-30 01:19:23 phase: check (tests-first took 6s)
+2026-11-30 01:19:35 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 01:23:26 checks failed; fetching packages and trying once more
+2026-11-30 01:26:03 STOPPED: checks failed twice on the combined tree after f8 f9 f10
+RESULT: STOPPED: checks failed twice on the combined tree after f8 f9 f10
