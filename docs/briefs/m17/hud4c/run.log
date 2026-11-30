@@ -177,3 +177,32 @@ RESULT: DONE: 7 jobs, 16 min
 2026-11-30 06:17:18 checks failed; fetching packages and trying once more
 2026-11-30 06:20:00 STOPPED: checks failed twice on the combined tree after f4
 RESULT: STOPPED: checks failed twice on the combined tree after f4
+2026-11-30 06:20:56 HAND-FIX f4: reverted the pill move (city_marks.dart, city_marks_test.dart back to HEAD) and set the phone legend width 420 (city_hud.dart:29, city_hud_test.dart:107): every pill/marker pin passes; 4 lines changed
+2026-11-30 06:20:57 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-11-30 06:20:57 start at 53e6592e on m17
+2026-11-30 06:20:58 worker: claude
+2026-11-30 06:20:58 proc-sweep: ORPHAN 59740 flutter_tester 192108s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 06:20:58 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 06:20:58 removed the last stop's STOP.md
+2026-11-30 06:21:03 phase: preflight
+2026-11-30 06:21:10 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 06:21:25 phase: worker (preflight took 22s)
+2026-11-30 06:21:25 skip a (already done)
+2026-11-30 06:21:26 skip m (already done)
+2026-11-30 06:21:41 phase: worker (worker took 16s)
+2026-11-30 06:21:42 skip f1 (already done)
+2026-11-30 06:21:42 skip f2 (already done)
+2026-11-30 06:21:57 phase: worker (worker took 16s)
+2026-11-30 06:21:58 skip b (already done)
+2026-11-30 06:22:13 phase: worker (worker took 16s)
+2026-11-30 06:22:14 skip f3 (already done)
+2026-11-30 06:22:14 skip r (already done)
+2026-11-30 06:22:30 phase: worker (worker took 17s)
+2026-11-30 06:22:30 resume f4 (applied by hand, not committed yet)
+2026-11-30 06:22:30 phase: tests-first (worker took 0s)
+2026-11-30 06:22:33 phase: check (tests-first took 3s)
+2026-11-30 06:22:47 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 06:26:48 phase: apply (check took 255s)
+2026-11-30 06:26:49 finding: f4's report has no Summary block in its first 40 lines
+2026-11-30 06:26:50 committed f4: a77b4972 hud4c f4: drop Time is up caption, move phone Plaza pill (incomplete)
+2026-11-30 06:26:50 phase: review (apply took 2s)
