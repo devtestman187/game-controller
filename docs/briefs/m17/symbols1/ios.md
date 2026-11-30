@@ -1,7 +1,7 @@
 job: symbols1 ios — iOS (UNPROVEN): groups firestore and sentry, split debug info, dSYM upload with ignore_failure
 stop: do not edit .github/ or codemagic.yaml by hand (the runner applies the patch), ios-fallback.yml, any app code.
 read: docs/briefs/templates/COMMON.md · docs/briefs/m17/symbols1/SPEC.md · docs/briefs/m17/symbols1/ci-ios.patch
-changes: ios-testflight groups · --split-debug-info=build/symbols/ios · Upload debug symbols to Sentry (UNPROVEN) · artifacts
+changes: ios-testflight groups · --split-debug-info=build/symbols/ios · Upload debug symbols to Sentry (UNPROVEN) · symbols and dSYMs zip saved as Codemagic files
 ci-patch: docs/briefs/m17/symbols1/ci-ios.patch
 turns: 20
 expected-min: 8
