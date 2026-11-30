@@ -75,6 +75,22 @@ void main() {
     expect(steps.single.passedId, isNull);
   });
 
+  test('a tie at 0 gives no pass: the first tile of a seat that starts level passes nobody', () {
+    final before = _snapshot({'r1': 0, 'r2': 0, 'r3': 0});
+    final after = _snapshot({'r1': 1, 'r2': 0, 'r3': 0});
+    final steps = revealSteps(before: before, after: after, reveal: [_builds('p1', 1)]);
+
+    expect(steps.single.passedId, isNull);
+  });
+
+  test('a rival at 1 is passed by a builder going from 1 to 2', () {
+    final before = _snapshot({'r1': 1, 'r2': 1, 'r3': 0});
+    final after = _snapshot({'r1': 2, 'r2': 1, 'r3': 0});
+    final steps = revealSteps(before: before, after: after, reveal: [_builds('p1', 1)]);
+
+    expect(steps.single.passedId, 'p2');
+  });
+
   test('no builds gives no steps', () {
     final before = _snapshot({'r1': 1, 'r2': 0, 'r3': 0});
     final steps = revealSteps(before: before, after: before, reveal: [_builds('p1', 0), _builds('p2', 0)]);
@@ -84,10 +100,10 @@ void main() {
   });
 
   test('the hold is the start, a step per tile, the extra of each overtake and the settle', () {
-    // One tile that passes p2 (tied at 0): 400 + 1 * 600 + 1 * 900 + 2000 = 3900 ms.
+    // One tile that passes p2 (level at 1): 400 + 1 * 600 + 1 * 900 + 2000 = 3900 ms.
     final passing = revealSteps(
-      before: _snapshot({'r1': 0, 'r2': 0, 'r3': 0}),
-      after: _snapshot({'r1': 1, 'r2': 0, 'r3': 0}),
+      before: _snapshot({'r1': 1, 'r2': 1, 'r3': 0}),
+      after: _snapshot({'r1': 2, 'r2': 1, 'r3': 0}),
       reveal: [_builds('p1', 1)],
     );
     expect(revealHoldFor(passing), 3900);
@@ -102,7 +118,7 @@ void main() {
   });
 
   test('a long reveal holds for at most the cap', () {
-    // 40 tiles by p1: the first passes p2 (tied at 0), so 400 + 40 * 600 + 900 + 2000 = 27300 ms, cut to 20000 ms.
+    // 40 tiles by p1 and no pass (p2 level at 0): 400 + 40 * 600 + 2000 = 26400 ms, cut to 20000 ms.
     final steps = revealSteps(
       before: _snapshot({'r1': 0, 'r2': 0, 'r3': 0}),
       after: _snapshot({'r1': 40, 'r2': 0, 'r3': 0}),

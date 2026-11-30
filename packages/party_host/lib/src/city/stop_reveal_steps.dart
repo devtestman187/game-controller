@@ -83,15 +83,16 @@ List<Token> _tilesInOrder(List<Token> tokens, Map<String, int> pending) {
   ];
 }
 
-/// The first rival, in token order, whose road the builder's next tile takes the lead over: its lead was at least the
-/// builder's lead before the tile and is less than the builder's lead after it. A tie the tile does not break is no pass.
+/// The first rival, in token order, whose road the builder's next tile takes the lead over: its lead was above 0 and at
+/// least the builder's lead before the tile, and is less than the builder's lead after it. A tie the tile does not
+/// break is no pass, and a rival still level at 0 is never passed: a seat's first tile overtakes nobody.
 String? _passedId(List<Token> tokens, Token builder, Map<String, int> built) {
   final leadBefore = built[builder.roadId] ?? 0;
   final leadAfter = leadBefore + 1;
   for (final rival in tokens) {
     if (rival.playerId == builder.playerId) continue;
     final rivalLead = built[rival.roadId] ?? 0;
-    if (rivalLead >= leadBefore && rivalLead < leadAfter) return rival.playerId;
+    if (rivalLead > 0 && rivalLead >= leadBefore && rivalLead < leadAfter) return rival.playerId;
   }
   return null;
 }
