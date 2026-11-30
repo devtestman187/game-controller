@@ -63,7 +63,18 @@ abstract final class ShopText {
   /// The countdown: "12 s left".
   static String secondsLeft(int seconds) => '$seconds s left';
 
-  /// One player's row: "Ann: Build 2 = 6 Bolts".
+  // The compact seat status, when the full row does not fit the seat column (M17 flow4b f3): no cost, a trailing
+  // mark for a default.
+  static const compactReady = 'ready';
+  static const compactChoosing = 'choosing';
+  static const compactSave = 'Save';
+  static const compactGate = 'Gate';
+  static const compactByDefault = '*';
+
+  /// The compact Build status: "Build 2".
+  static String compactBuild(int count) => '$build $count';
+
+  /// One player's row:"Ann: Build 2 = 6 Bolts".
   static String row(String name, String what) => '$name: $what';
 
   /// What a stacked card came to: "Build 2 = 6 Bolts".

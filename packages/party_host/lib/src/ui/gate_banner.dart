@@ -19,7 +19,8 @@ class GateBanner extends StatelessWidget {
   /// The most rows the headline wraps to; the banner stays two rows of headline at most.
   static const maxHeadlineLines = 2;
 
-  /// The most rows the [why] line shows before it ends in an ellipsis, or null for no limit.
+  /// The most rows the [why] line shows before it ends in an ellipsis, or null for no limit. When set (a narrow
+  /// left column) the headline is one row too, so the banner stays about 80 px.
   final int? maxWhyLines;
 
   /// The line shown large: who picks, or where the gate went.
@@ -66,7 +67,12 @@ class GateBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(headline, style: headlineStyle, maxLines: maxHeadlineLines, overflow: TextOverflow.ellipsis),
+                    Text(
+                      headline,
+                      style: headlineStyle,
+                      maxLines: maxWhyLines == null ? maxHeadlineLines : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     if (reason != null)
                       Text(
                         reason,

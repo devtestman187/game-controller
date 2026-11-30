@@ -15,6 +15,7 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/text/shop_text.dart';
+import 'package:party_host/src/ui/gate_banner.dart';
 import 'package:party_host/src/ui/local_shop_card.dart';
 
 import '../support/all_looks.dart';
@@ -36,6 +37,9 @@ const _frames = <_Frame>[
   (device: Size(1280, 800), frame: Size(960, 600), scale: 1.333),
   (device: Size(1920, 1080), frame: Size(960, 540), scale: 2.0),
 ];
+
+/// The left column's width, in frame px, from which the banner's why line stays whole (the panel's switch).
+const _wideLeftColumnPx = 900.0;
 
 /// How far the scale the frame reports may differ from the table's, which is rounded to three places.
 const _scaleToleranceFactor = 0.001;
@@ -227,6 +231,20 @@ void main() {
           });
         },
       );
+    }
+
+    for (final f in _frames) {
+      testWidgets('the banner is cut to one why row, as the left column is under 900 px, in the ${f.frame} frame', (
+        tester,
+      ) async {
+        final rig = await _mount(tester, HostLook.menu, device: f.device);
+        final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
+        final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
+        expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: 'the map is the left column wide');
+        expect(banner.maxWhyLines, 1, reason: 'left column ${leftColumnPx.round()} frame px wide');
+        await _passPick(tester, rig);
+        await rig.finish(tester);
+      });
     }
 
     testWidgets('a winner on a phone without the choices capability gets no pick round and nobody is gated', (

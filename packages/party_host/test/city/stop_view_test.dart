@@ -43,7 +43,7 @@ const _minTapDp = 48.0;
 const _toleranceDp = 0.05;
 
 /// A seat list long enough to scroll in the narrow frame, where its last row is below the fold.
-const _longSeats = 12;
+const _longSeats = 30;
 
 /// How far one drag moves the seat list, in logical px, while the test looks for its last row.
 const _scrollStepPx = 40.0;
@@ -52,13 +52,9 @@ const _scrollStepPx = 40.0;
 /// each Build costs 3 Bolts, so it reads "Build 2 = 6 Bolts".
 const _buildCount = 2;
 
-/// The seat counts and frames at which every row fits its column today (in the test font); 8 seats, and any frame
-/// with a local panel under a banner, do not yet (see the s4 report).
-const _fittingSeatCases = <({({Size frame, double scale}) frame, int seats, bool withPanel})>[
-  (frame: (frame: Size(960, 540), scale: 2.0), seats: 4, withPanel: false),
-  (frame: (frame: Size(960, 600), scale: 1.333), seats: 4, withPanel: false),
-  (frame: (frame: Size(1200, 540), scale: 0.667), seats: 4, withPanel: false),
-];
+/// The fewest seats the fit test tries (a party of 4 to 8), and the least share of the body the map keeps.
+const _fewestSeats = 4;
+const _minMapShare = 0.35;
 
 CitySnapshot _snapshot() {
   final board = boardFor(_eightSeats);
@@ -151,11 +147,11 @@ void main() {
   testWidgets('choosing phase shows the map, the timer and a locked in or choosing row per seat', (tester) async {
     await forEachLook(tester, (look) async {
       for (final f in _frames) {
-        await _pump(tester, look, f);
+        await _pump(tester, look, f, seats: _fewestSeats);
         expect(find.byType(CityMapView), findsOneWidget, reason: '$look $f');
         expect(find.byKey(const Key('stopMap')), findsOneWidget);
         expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, ShopText.secondsLeft(12));
-        for (var i = 0; i < _eightSeats; i++) {
+        for (var i = 0; i < _fewestSeats; i++) {
           final text = tester.widget<Text>(find.byKey(Key('stopSeat-p$i'))).data;
           final state = i.isEven ? ShopText.lockedIn : ShopText.choosing;
           expect(text, ShopText.row('Name$i', state), reason: '$look $f seat $i');
@@ -168,7 +164,7 @@ void main() {
   testWidgets('reveal phase shows every choice, the by-default suffix and Time is up', (tester) async {
     await forEachLook(tester, (look) async {
       for (final f in _frames) {
-        await _pump(tester, look, f, reveal: _reveals(_eightSeats));
+        await _pump(tester, look, f, seats: _fewestSeats, reveal: _reveals(_fewestSeats));
         expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, ShopText.timeUp);
         String row(int i) => tester.widget<Text>(find.byKey(Key('stopSeat-p$i'))).data!;
         // 2 Builds at 3 Bolts each: "Build 2 = 6 Bolts", seat 0 chosen by default.
@@ -178,6 +174,20 @@ void main() {
         expect(row(3), 'Name3: Build 2 = 6 Bolts', reason: '$look $f');
         expect(tester.takeException(), isNull, reason: '$look $f: no overflow');
       }
+    });
+  });
+
+  testWidgets('rows that do not fit read compact: name, a short status, no cost, a star for a default', (tester) async {
+    await forEachLook(tester, (look) async {
+      const phone = (frame: Size(1200, 540), scale: 0.667);
+      await _pump(tester, look, phone, reveal: _reveals(_eightSeats), withPanel: true, withBanner: true);
+      String row(int i) => tester.widget<Text>(find.byKey(Key('stopSeat-p$i'))).data!;
+      expect(row(0), 'Name0: Build 2*', reason: '$look');
+      expect(row(1), 'Name1: Save', reason: '$look');
+      expect(row(2), 'Name2: Gate', reason: '$look');
+      await _pump(tester, look, phone, withPanel: true, withBanner: true);
+      expect(row(0), 'Name0: ready', reason: '$look');
+      expect(row(1), 'Name1: choosing', reason: '$look');
     });
   });
 
@@ -300,7 +310,7 @@ void main() {
   testWidgets('one road crew reveal shows one banner line and a Roadworks row, other rows unchanged', (tester) async {
     await forEachLook(tester, (look) async {
       for (final f in _frames) {
-        await _pump(tester, look, f, reveal: _crewReveals(['p1']));
+        await _pump(tester, look, f, seats: _fewestSeats, reveal: _crewReveals(['p1']));
         final why = '$look $f';
         expect(find.byKey(const Key('stopRoadCrewBanner')), findsOneWidget, reason: why);
         expect(_bannerLines(tester), [ShopText.roadCrewBanner('Name1')], reason: why);
@@ -321,6 +331,7 @@ void main() {
         tester,
         look,
         _frames.first,
+        seats: _fewestSeats,
         reveal: [const StopReveal(playerId: 'p0', builds: 1, saved: false, byDefault: true, roadCrew: true)],
       );
       expect(
@@ -384,19 +395,33 @@ void main() {
 
   testWidgets('4 to 8 seat rows lie fully inside the seat column without scrolling, banner or not', (tester) async {
     await forEachLook(tester, (look) async {
-      for (final c in _fittingSeatCases) {
-        await _pump(tester, look, c.frame, seats: c.seats, withPanel: c.withPanel, withBanner: true);
-        final list = tester.getRect(
-          find.ancestor(of: find.byKey(const Key('stopSeat-p0')), matching: find.byType(SingleChildScrollView)),
-        );
-        for (var i = 0; i < c.seats; i++) {
-          final row = tester.getRect(find.byKey(Key('stopSeat-p$i')));
-          final why = '$look ${c.frame} seats=${c.seats} panel=${c.withPanel} row $i=$row list=$list';
-          expect(row.top, greaterThanOrEqualTo(list.top), reason: why);
-          expect(row.bottom, lessThanOrEqualTo(list.bottom), reason: why);
-          expect(row.right, lessThanOrEqualTo(list.right), reason: why);
+      for (final f in _frames) {
+        for (final withPanel in [false, true]) {
+          for (var seats = _fewestSeats; seats <= _eightSeats; seats++) {
+            await _pump(tester, look, f, seats: seats, withPanel: withPanel, withBanner: true);
+            final scrollView = find.ancestor(
+              of: find.byKey(const Key('stopSeat-p0')),
+              matching: find.byType(SingleChildScrollView),
+            );
+            final list = tester.getRect(scrollView);
+            final map = tester.getRect(find.byKey(const Key('stopMap')));
+            final body = tester.getRect(find.byKey(const Key('hostFrameBody')));
+            final at = '$look $f seats=$seats panel=$withPanel list=$list';
+            for (var i = 0; i < seats; i++) {
+              final row = tester.getRect(find.byKey(Key('stopSeat-p$i')));
+              final why = '$at row $i=$row';
+              expect(row.top, greaterThanOrEqualTo(list.top), reason: why);
+              expect(row.bottom, lessThanOrEqualTo(list.bottom), reason: why);
+              expect(row.right, lessThanOrEqualTo(list.right), reason: why);
+            }
+            final scroll = tester
+                .state<ScrollableState>(find.descendant(of: scrollView, matching: find.byType(Scrollable)))
+                .position;
+            expect(scroll.maxScrollExtent, 0, reason: '$at: no scrolling needed');
+            expect(map.height, greaterThanOrEqualTo(_minMapShare * body.height - 1), reason: '$at map=$map');
+            expect(tester.takeException(), isNull, reason: '$at: no overflow');
+          }
         }
-        expect(tester.takeException(), isNull, reason: '$look ${c.frame}: no overflow');
       }
     });
   });
