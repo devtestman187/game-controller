@@ -57,3 +57,9 @@ RESULT: STOPPED: tools/review.sh found a FAIL after a m (see .dart_tool/run-jobs
 2026-11-30 05:05:00 committed m: d0ceadd4 hud4c m: move the phone Plaza pill right of the legend card (not yet green)
 2026-11-30 05:05:00 phase: review (apply took 4s)
 2026-11-30 05:05:00 wave review skipped: wave 1 is the whole run, the run review covers it
+2026-11-30 05:05:01 start the run's review
+METRICS a worker=claude model=claude-sonnet-5-5 turns=44 in=46 out=33635 cache=1059135 min=5.2 wall=- result=0
+METRICS m worker=claude model=claude-haiku-5-5 turns=19 in=30 out=12923 cache=434360 min=3.4 wall=- result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=29 in=38 out=44118 cache=967804 min=3.5 wall=- result=0
+2026-11-30 05:08:57 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/hud4c/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 2 jobs, 10 min
