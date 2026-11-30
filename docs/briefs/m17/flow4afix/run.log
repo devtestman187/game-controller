@@ -51,3 +51,4 @@ RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-29 20:39:32 committed g4: 329de289 flow4afix g4: render the stop gate banner and measure it against the timer
 2026-11-29 20:39:34 committed f1: 2b1d045e flow4afix f1: dot test proofs, dotSizePx, test nits
 2026-11-29 20:39:34 phase: review (apply took 4s)
+2026-11-29 20:42:05 reviewed wave2: 12 finding(s)
