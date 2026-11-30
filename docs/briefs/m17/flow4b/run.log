@@ -217,3 +217,6 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-29 23:42:03 committed f4: ca9b93ba Shop: Road is finished before Need Bolts when no tile is left
 2026-11-29 23:42:05 committed f3: 5cdbd4bb flow4b f3: every seat row visible at 4 to 8 seats, compact banner
 2026-11-29 23:42:05 phase: review (apply took 3s)
+2026-11-29 23:42:06 STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-29 23:45:11 reviewed wave3: 12 finding(s)
+RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
