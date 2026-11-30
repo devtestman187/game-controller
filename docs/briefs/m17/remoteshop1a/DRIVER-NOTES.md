@@ -1,3 +1,4 @@
 - 15:27 briefs committed af0dee33, s3 base mutation recorded; starting runner. next: wait
 - 15:53 w1 STOPPED size gate puzzle_screen 381; hand-fixed (moved _replaceWith to puzzle_pick). j1 class: gate. restart
 - 16:05 w1 done (j1 bb33156b), mutation recorded; restart for wave 2
+- 16:50 w2 STOPPED check failed twice: (1) tools suite case10 fails because the runner applies the ci-patch AFTER the combined check (brief class: j4 ordering; fix: RUN_CHECK_SKIP=tools, tools run in the final full check after the patch), (2) host suite: j1 test (a) `until` 10 s wall clock under load (real sockets, other session running) and round_music_test timing; both pass alone. Hand-fix: until limit 40 s in night_start_replace_test.dart (committed separately). (3) j5 stopped by itself: ChampionDecider.decide breaks two test deciders outside allow (class brief); allow widened. j5 class: brief. j4 class: brief (tools check vs ci-patch order).

@@ -67,3 +67,5 @@ RESULT: STOPPED: PAUSED after wave 1 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 16:35:40 checks failed; fetching packages and trying once more
 2026-11-30 16:46:15 STOPPED: checks failed twice on the combined tree after j4 j5 j2
 RESULT: STOPPED: checks failed twice on the combined tree after j4 j5 j2
+2026-11-30 16:48:04 HAND-FIX j1: until limit 40 s in night_start_replace_test._pressA (load flake, 1 line)
+2026-11-30 16:48:04 HAND-FIX-EVENT j1: 1 lines changed, class environment (load)
