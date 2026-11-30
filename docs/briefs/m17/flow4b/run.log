@@ -363,3 +363,4 @@ HAND-FIX f6: rewrap doc, rename test (6 lines changed), class gate
 2026-11-30 00:53:00 phase: apply (check took 236s)
 2026-11-30 00:53:02 committed s7: 92c1f506 flow4b: render tool for stop, reveal and shop frames
 2026-11-30 00:53:02 phase: review (apply took 2s)
+2026-11-30 00:55:14 reviewed wave7: 13 finding(s)
