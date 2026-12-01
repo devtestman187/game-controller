@@ -442,3 +442,9 @@ RESULT: DONE: 13 jobs, 23 min
 2026-12-01 15:37:02 committed g2d2: bf2fe2d5 guards1 g2d2: refusals_review hook in run-review.sh, driver-kit bullet
 2026-12-01 15:37:04 committed g2d1: ddb21a61 guards1 g2d1: runner wiring of the refusals guard and cases 1-4
 2026-12-01 15:37:04 phase: review (apply took 3s)
+2026-12-01 15:40:59 reviewed wave9: 14 finding(s)
+METRICS g2d1 worker=claude model=claude-haiku-5-5 turns=37 in=26 out=19851 cache=506679 min=3.5 wall=4.0 result=0
+METRICS g2d2 worker=claude model=claude-haiku-5-5 turns=14 in=12 out=7218 cache=186626 min=1.1 wall=1.6 result=0
+METRICS wave9-review worker=claude model=claude-haiku-5-5 turns=29 in=24 out=46788 cache=624030 min=3.5 wall=- result=0
+2026-12-01 15:41:10 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/guards1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 15 jobs, 20 min
