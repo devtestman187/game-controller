@@ -42,3 +42,26 @@ RESULT: STOPPED: checks failed twice on the combined tree after k3 k1
 2026-12-01 00:52:33 STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/remoteshop1a2/flash-<job>.log)
 2026-12-01 00:55:46 reviewed wave1: 10 finding(s)
 RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/remoteshop1a2/flash-<job>.log)
+2026-12-01 00:56:27 RUN_MAX_MIN=207 min (computed backstop of the jobs still to do)
+2026-12-01 00:56:27 start at c910ef78 on m17
+2026-12-01 00:56:27 worker: claude
+2026-12-01 00:56:28 proc-sweep: ORPHAN 59740 flutter_tester 259038s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-12-01 00:56:28 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-12-01 00:56:28 removed the last stop's STOP.md
+2026-12-01 00:56:48 phase: preflight
+2026-12-01 00:56:55 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-01 00:57:15 phase: worker (preflight took 27s)
+2026-12-01 00:57:16 start k2
+2026-12-01 00:57:42 start k4
+2026-12-01 01:03:24 k4 finished: result 0 (54 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 52/1315847/62061/17691
+2026-12-01 01:08:47 k2 finished: result 5 (62 turns, 8 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 106/3094585/77744/21133
+2026-12-01 01:08:47 job k2 parked (result 5); its siblings continue
+2026-12-01 01:08:49 job k2 parked: its files are saved in .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a2/parked-k2.patch and out of the tree (the siblings' check does not see them)
+2026-12-01 01:08:50 phase: tests-first (worker took 695s)
+2026-12-01 01:10:05 tests-first ok: packages/party_host/test/map_stop_music_test.dart fails on the old code
+2026-12-01 01:10:24 phase: check (tests-first took 94s)
+2026-12-01 01:10:36 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-12-01 01:15:39 phase: apply (check took 315s)
+2026-12-01 01:15:41 committed k4: 89644197 remoteshop1a2 k4: hold the lobby music silent under the map stop
+2026-12-01 01:15:41 phase: review (apply took 2s)
+2026-12-01 01:15:41 wave 1 review: wave1-review-report.md does not cover k4, so its review is wave1-k4
