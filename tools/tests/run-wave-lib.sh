@@ -131,7 +131,7 @@ fixture() { # fixture <case>: a copy of the template repo with its own batch and
   local base="$tmp/$1"
   repo="$base/repo" work="$base/work"
   mkdir -p "$base" "$work"
-  cp -r "$template_repo" "$repo" || return 2
+  cp -r "$template_repo" "$repo" || exit 2
   STUB_MARK="$base/flash-ran" STUB_SLEEP_S="" STUB_RC="" STUB_REVIEW_REFUSE="" PREFLIGHT_SKIP=1 RUN_MAX_MIN=
   FLASH_USAGE_LOG="$tmp/no-usage.tsv" # no real usage log reaches the turn counts
   RUN_LIMIT_UNIT_S=1 RUN_POLL_S=1 NO_PUSH=1
@@ -142,7 +142,7 @@ fixture() { # fixture <case>: a copy of the template repo with its own batch and
 run_jobs() { # run_jobs [args]: the runner from the repo root, FLASH_CMD's stub worker; sets rc
   rc=0
   ( cd "$repo" && PATH="$tmp/bin:$PATH" RUN_WORK="$work" \
-    timeout -k 5 90 bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
+    timeout -k 5 30 bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
 }
 logged() { grep -qF "$1" "$repo/$batch/run.log" 2>/dev/null; } # logged <text>: run.log has it
 last_line() { tail -n 1 "$out"; }

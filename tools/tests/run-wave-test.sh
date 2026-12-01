@@ -86,6 +86,11 @@ if [ "$rc" = 1 ] &&
   [ "$(last_line)" = "RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): runjob (their logs: $batch/flash-<job>.log)" ]; then r=0; else r=1; fi
 report "a job over its 120-turn cap with result 5 is parked, not accepted (exit 1)" "$r"
 
+# 5. A missing template repo ends the test script with exit 2: the marker after the fixture call does not print.
+( template_repo="$tmp/no-such-template"; fixture missing-template; echo "reached after fixture" ) > "$tmp/case5.txt" 2>&1 || rc5=$?
+if [ "${rc5:-0}" = 2 ] && ! grep -qF "reached after fixture" "$tmp/case5.txt"; then r=0; else r=1; fi
+report "a fixture whose template repo is missing ends the test script with exit 2 (the line after it does not run)" "$r"
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
   exit 1
