@@ -1,0 +1,11 @@
+# name	tree	refusals	stop	counted	exit   (run: dart tools/refusals.dart <D>/fixtures/<name>.json --tree <tree>)
+k1	E:/AI/game-controller-m17-jobs/flash-20261201-014952-414865	12	5	7	1
+k2	E:/AI/game-controller-m17-jobs/flash-20261201-005717-382526	7	5	2	1
+k5	E:/AI/game-controller-m17-jobs/flash-20261201-012333-398329	13	4	9	1
+k6	E:/AI/game-controller-m17-jobs/flash-20261201-012307-398010	13	12	1	1
+syn-counted	/work/tree	33	0	33	0
+syn-stop	/work/tree	55	55	0	1
+syn-mixed	/work/tree	5	3	2	1
+empty	/work/tree	0	0	0	0
+short-quick	/work/tree	0	0	0	0
+prefix	/work/tree	1	1	0	1

@@ -1,0 +1,38 @@
+{
+ "type": "result",
+ "subtype": "success",
+ "num_turns": 40,
+ "duration_ms": 60000,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep x lib/a.dart; ls y"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep x lib/a.dart; rm y"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep x lib/a.dart > out.txt"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat lib/a.dart 2>&1 | head"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "ls lib && mkdir x"
+   }
+  }
+ ]
+}

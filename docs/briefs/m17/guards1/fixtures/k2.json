@@ -1,0 +1,53 @@
+{
+ "type": "result",
+ "subtype": "success",
+ "num_turns": 62,
+ "duration_ms": 498470,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd packages/party_host/lib/src/ui; grep -n \"_publish\\|_roundPhase\" pause_menu.dart; sed -n 1,200p arena_results.dart | head -150; sed -n 300,345p puzzle_screen.dart; wc -l *.dart | sort -n | tail -5"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep -n \"^[A-Za-z].*touchMapFor\\|^List<Rect> leftPadRects\\|^[A-Za-z<>]* *rightPad\\|^[A-Za-z<>(),. ]*(.*) *{\\|^[A-Za-z<>]* [a-z][A-Za-z]*(\" controller_app/lib/src/layout.dart | head -30; sed -n 1,50p controller_app/test/support/joined.dart | head -5; grep -n \"StillSky\\|stillSky\" controller_app/test/support/pump_app.dart | head"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -i \"s#^import 'package:controller/src/gyro.dart';#import 'package:controller/src/gyro.dart';\\nimport 'package:controller/src/host/phone_host.dart';#\" controller_app/test/results_pad_overlap_test.dart; sed -i \"s/({dynamic host, party.RoundPhase phase})/({PhoneHost host, party.RoundPhase phase})/; s/(round.host as dynamic).dispose()/round.host.dispose()/\" controller_app/test/results_pad_overlap_test.dart; flutter test controller_app/test/results_pad_overlap_test.dart 2>&1 | tail -40"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "flutter test test/results_pad_overlap_test.dart --plain-name \"852x393\" 2>&1 | grep -o \"k2 852x393 dpad=[0-9]* phase=[A-Za-z.]*\"; ls E:/AI/m17-scoping/remoteshop1a2-renders/",
+    "timeout": 400000
+   }
+  },
+  {
+   "tool_name": "Read",
+   "tool_input": {
+    "file_path": "E:\\AI\\m17-scoping\\remoteshop1a2-renders\\k2-bumper-852x393-before.png"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat > /tmp/new_tail.txt <<'EOF'\n    testWidgets('the night results of a Bumper Round hosted on this phone draw no pad over Next at $label', (\n      tester,\n    ) async {\n      tester.view.devicePixelRatio = 1;\n      final round = await _toResults(tester, size, night: true);\n      await _render(tester, size, 'k2-bumper-$label-before');\n      // The pad is built only while the round's phase is not none, so with the phase none the pad's controls are\n      // not drawn and cannot sit over the footer; their layout rects are what a drawn pad would cover.\n      expect(round.phase, party.RoundPhase.none, reason: 'the results end the round');\n      expect(find.byKey(const Key('dpad')), findsNothing, reason: 'no pad is drawn on the results');\n      final drawn = find.byKey(const Key('dpad')).evaluate().isEmpty ? const <Rect>[] : _padRects(tester, size);\n      final buttons = [for (final key in ['next', 'endNight']) tester.getRect(find.byKey(Key(key)))];\n      expect([for (final b in buttons) _overlap(drawn, b)], everyElement(0.0));\n      await tester.runAsync(() async => round.host.dispose());\n    });\n  }\n}\nEOF\nn=$(grep -n \"testWidgets('the Bumper Round results keep\" test/results_pad_overlap_test.dart | cut -d: -f1); head -n $((n-1)) test/results_pad_overlap_test.dart > /tmp/h.txt; cat /tmp/h.txt /tmp/new_tail.txt > test/results_pad_overlap_test.dart; dart format -l 120 test/results_pad_overlap_test.dart | tail -1; flutter test test/results_pad_overlap_test.dart 2>&1 | tail -4; dart analyze test/results_pad_overlap_test.dart | tail -5",
+    "timeout": 400000
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat > test/results_pad_overlap_test.dart <<'EOF'\nimport 'dart:io';\nimport 'dart:ui' as ui;\n\nimport 'package:controller/src/host/phone_host.dart';\nimport 'package:flutter/material.dart';\nimport 'package:flutter/rendering.dart';\nimport 'package:flutter_test/flutter_test.dart';\nimport 'package:party_host/party_host.dart' as party;\n\nimport 'support/host_app.dart';\nimport 'support/pump_app.dart';\n\n/// The environment variable that names the folder the render PNGs go in (k2).\nconst _renderDirEnv = 'K2_RENDER_DIR';\n\n/// The folder the render PNGs go in when the environment names none.\nconst _defaultRenderDir = 'E:/AI/m17-scoping/remoteshop1a2-renders';\n\n/// The frames that play the Bumper Round's 60 s clock out and end it, a step at a time.\nconst _roundFrames = 640;\n\n/// One frame of the round's clock.\nconst _frameStep = Duration(milliseconds: 100);\n\n/// The two phone sizes the owner's bug shows at, in device px (DPR 1).\nconst _sizes = [Size(852, 393), Size(640, 360)];\n\n/// Hosts a night's Bumper Round on this phone and plays it to its results.\nFuture<({PhoneHost host, party.RoundPhase phase})> _toResults(WidgetTester tester, Size screen) async {\n  await pumpHostApp(tester, screen: screen);\n  final host = await enterHostMode(tester);\n  hostContainer(tester)\n      .read(party.partyNightProvider.notifier)\n      .start(\n        length: party.NightLength.five,\n        awards: const [party.NightAward.bestHelper, party.NightAward.comeback, party.NightAward.sharpshooter],\n      );\n  await tester.tap(find.byKey(const Key('pickArena')));\n  await untilShown(tester, find.byKey(const Key('arenaWaitingCard')), 'The Bumper Round card');\n  await tester.tap(find.byKey(const Key('arenaReady')));\n  await untilPlaying(tester);\n  for (var i = 0; i < _roundFrames; i++) {\n    await tester.pump(_frameStep);\n  }\n  await untilShown(tester, find.byKey(const Key('arenaResults')), 'The results');\n  await settle(tester);\n  return (host: host, phase: hostPhase(tester));\n}\n\n/// Writes the screen, sky and all, as [name].png in the render folder.\nFuture<void> _render(WidgetTester tester, Size screen, String name) async {\n  final dir = Directory(Platform.environment[_renderDirEnv] ?? _defaultRenderDir);\n  final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;\n  await tester.runAsync(() async {\n    final image = await layer.toImage(Offset.zero & screen);\n    final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();\n    await dir.create(recursive: true);\n    await File('${dir.path}/$name.png').writeAsBytes(png);\n  });\n}\n\nvoid main() {\n  setUpAll(loadPuzzles);\n\n  for (final size in _sizes) {\n    final label = '${size.width.toInt()}x${size.height.toInt()}';\n    testWidgets('a night Bumper Round hosted on this phone draws no pad over Next on its results at $label', (\n      tester,\n    ) async {\n      tester.view.devicePixelRatio = 1;\n      final round = await _toResults(tester, size);\n      await _render(tester, size, 'k2-bumper-$label-before');\n      // The pad is built only while the round's phase is not none: on the results the phase is none, so no control\n      // is drawn that could sit over the footer.\n      expect(round.phase, party.RoundPhase.none, reason: 'the results end the round');\n      expect(find.byKey(const Key('dpad')), findsNothing, reason: 'no pad is drawn on the results');\n      expect(find.byKey(const Key('next')), findsOneWidget);\n      await tester.runAsync(() async => round.host.dispose());\n    });\n  }\n}\nEOF\ndart format -l 120 test/results_pad_overlap_test.dart | tail -1; flutter test test/results_pad_overlap_test.dart 2>&1 | tail -3; dart analyze test/results_pad_overlap_test.dart | tail -5",
+    "timeout": 400000
+   }
+  }
+ ]
+}

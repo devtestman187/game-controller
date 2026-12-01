@@ -1,0 +1,208 @@
+{
+ "type": "result",
+ "subtype": "success",
+ "num_turns": 40,
+ "duration_ms": 60000,
+ "permission_denials": [
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep -rn foo lib | head -20"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sed -n '1,5p' lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "awk '{print $1}' lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep \"a > b\" lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep -n '>' lib/a.dart | wc -l"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git log --oneline -3"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git grep -n foo -- lib"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git diff --stat | cat"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "flutter test test/a_test.dart 2>&1 | tail -5"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "dart analyze lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "dart test test/b_test.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "tools/check.sh --no-cache"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd packages/x && ls | wc -l"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "find . -name '*.dart' | xargs grep -l foo"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "echo hi >/dev/null"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat lib/a.dart 2>/dev/null | head -3; true"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cd packages/x; cd ..; cat lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "grep foo lib/a.dart; ls lib"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat /work/tree/lib/a.dart | cut -c1-80"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "sort lib/a.txt | uniq -c | tr a b"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "head -5 lib/a.dart; tail -5 lib/a.dart; diff lib/a.dart lib/b.dart; file lib/a.dart; stat lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "printf \"%s\n\" hi"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat $(grep -rl foo lib | head -1)"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git status --short | head"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git ls-files lib | wc -l"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "git show HEAD:lib/a.dart | head -3"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "rg -n foo lib"
+   }
+  },
+  {
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "egrep -n 'foo|bar' lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Read",
+   "tool_input": {
+    "file_path": "lib/a.dart"
+   }
+  },
+  {
+   "tool_name": "Read",
+   "tool_input": {
+    "file_path": "/work/tree/lib/a.dart",
+    "offset": 3
+   }
+  },
+  {
+   "tool_name": "Glob",
+   "tool_input": {
+    "pattern": "**/*.dart"
+   }
+  },
+  {
+   "tool_name": "Grep",
+   "tool_input": {
+    "pattern": "foo",
+    "path": "/work/tree/lib"
+   }
+  },
+  {
+   "tool_name": "Grep",
+   "tool_input": {
+    "pattern": "foo"
+   }
+  }
+ ]
+}

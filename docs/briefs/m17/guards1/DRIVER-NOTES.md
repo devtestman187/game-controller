@@ -1,0 +1,1 @@
+- 05:5x setup: SPEC, fixtures (k1 k2 k5 k6 real, synthetic), rules, briefs g1 g2 g3 written. next: brief-check, commit, run wave 1 from a copy
