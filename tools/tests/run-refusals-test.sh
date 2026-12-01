@@ -32,6 +32,7 @@ note() { echo "NOTE: $*" >> "$notes"; }
 finding() { echo "FINDING: $*" >> "$notes"; }
 parked=()
 park() { parked+=("$1"); }
+stop() { echo "STOP: $*" >> "$notes"; } # the runner's stop exits; here it only records its cause
 
 mklog() { # mklog <name> <denials json>: the worker log, and the wrapper log naming it (CRLF, as flash prints it)
   printf '{"type": "result", "num_turns": 40, "duration_ms": 60000, "permission_denials": %s}\n' "$2" > "$WORK/$1.log"
@@ -190,6 +191,34 @@ leftover_park $'FAIL leftover src/other.dart:1: // debug' && rc=0 || rc=$?
 cd "$loc" || exit 2
 if [ "$rc" = 1 ] && [ ${#parked[@]} = 0 ] && [ "${ok[*]}" = leftc ]; then r=0; else r=1; fi
 report "leftover_park parks nothing and returns 1 for a leftover file no ok job's allow: holds" "$r" "(rc $rc)"
+
+# 17. A stop line noted after the last stop was written is named by the next start, only once; the named ones are not.
+B="$tmp/batch"
+: > "$notes"
+printf 'a: rm x
+b: rm y
+' > "$WORK/refusal-stops.txt"
+echo 1 > "$WORK/refusal-told.txt"
+refusals_start
+if grep -qxF "STOP: owner decision: refused commands: b: rm y (noted after the last stop was written)" "$notes" &&
+  [ "$(grep -c '^STOP' "$notes")" = 1 ] && [ ! -e "$WORK/refusal-stops.txt" ] && [ ! -e "$WORK/refusal-told.txt" ]; then r=0; else r=1; fi
+report "refusals_start stops on the lines no stop has named yet, and clears both files" "$r" "($(cat "$notes"))"
+: > "$notes"
+refusals_start
+if ! grep -q '^STOP' "$notes"; then r=0; else r=1; fi
+report "refusals_start does not stop a second time" "$r"
+for how in refusals_end refusal_suffix; do
+  : > "$notes"
+  printf 'a: rm x
+b: rm y
+' > "$WORK/refusal-stops.txt"
+  "$how" > /dev/null
+  echo "c: rm z" >> "$WORK/refusal-stops.txt"
+  : > "$notes"
+  refusals_start
+  if grep -qxF "STOP: owner decision: refused commands: c: rm z (noted after the last stop was written)" "$notes"; then r=0; else r=1; fi
+  report "a line noted after $how is the only one the next start names" "$r" "($(cat "$notes"))"
+done
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"

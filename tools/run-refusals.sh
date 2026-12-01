@@ -3,6 +3,7 @@
 # run's refused commands are read from the worker's own log, one row per run goes to $B/REFUSALS.md, and a job with a
 # STOP refusal (or a result the reader cannot count: UNKNOWN) is parked like a failed job. There is no switch: no
 # variable, flag or brief line turns the park off. A review's STOP is a finding and ends the run STOPPED at its end;
+# a stop line noted after the last stop was written stops the next start, once, naming it (refusals_start);
 # a debug leftover parks only the jobs whose own allow: holds its file.
 # It reads the runner's globals (B, WORK, LOGS, ok) and its note, finding, park and stop helpers.
 
@@ -59,26 +60,35 @@ refusals_review() { # refusals_review <review job> <wrapper-log>: a row; a STOP 
   finding "refused commands in the review $1 (see $B/REFUSALS.md): $(tail -n +$((before + 1)) "$WORK/refusal-stops.txt" 2> /dev/null | tr '\n' ';')"
 }
 
-refusals_start() { # refusals_start: the start note (verify-batch reads it); an earlier run's stops are not this run's
-  rm -f "$WORK/refusal-stops.txt"
+refusals_start() { # refusals_start: the start note (verify-batch reads it); a stop line no stop has named yet stops this start
+  local untold
+  untold=$(refusal_stop_text "$(($(cat "$WORK/refusal-told.txt" 2> /dev/null || echo 0) + 1))")
   note "refusals guard: park (guards1)"
+  [ -z "$untold" ] || { refusal_told; stop "$untold (noted after the last stop was written)"; }
+  rm -f "$WORK/refusal-stops.txt" "$WORK/refusal-told.txt"
 }
 
-refusal_stop_text() { # refusal_stop_text: what the owner must decide, from every stop line of this run, cut at 600 characters
+refusal_stop_text() { # refusal_stop_text [first line]: what the owner must decide, from the stop lines on (all), cut at 600 characters
   local t
-  [ -s "$WORK/refusal-stops.txt" ] || return 0
-  t="owner decision: refused commands: $(awk 'NR > 1 { printf "; " } { printf "%s", $0 }' "$WORK/refusal-stops.txt")"
+  t=$(tail -n "+${1:-1}" "$WORK/refusal-stops.txt" 2> /dev/null | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')
+  [ -n "$t" ] || return 0
+  t="owner decision: refused commands: $t"
   printf '%s' "${t:0:600}"
+}
+
+refusal_told() { # refusal_told: every stop line so far is named in the stop being written; refusals_start skips them
+  wc -l < "$WORK/refusal-stops.txt" > "$WORK/refusal-told.txt"
 }
 
 refusal_suffix() { # refusal_suffix: the stop text with a leading space, or nothing: for the end of a stop cause
   local t
   t=$(refusal_stop_text)
-  [ -z "$t" ] || printf ' %s' "$t"
+  [ -z "$t" ] || { refusal_told; printf ' %s' "$t"; }
 }
 
 refusals_end() { # refusals_end: when the run would end DONE but a review was refused a command, it ends STOPPED instead
   [ -s "$WORK/refusal-stops.txt" ] || return 0
+  refusal_told
   stop "$(refusal_stop_text)"
 }
 
