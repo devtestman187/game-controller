@@ -2,3 +2,4 @@
 |---|---|---|---|---|---|
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | g2e | job | /tmp/flash-20261201-155827-2054011.log | 0 | 0 | 0 |
+| wave10 | review | /tmp/flash-20261201-161005-2116785.log | 0 | 0 | 0 |
