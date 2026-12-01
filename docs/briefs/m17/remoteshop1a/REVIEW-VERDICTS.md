@@ -28,3 +28,11 @@ The runner paused with its review brief committed and no review report. The driv
 - should j3-report tests-first wording and Summary block: ignored (runner proved tests-first ok in run.log for both new files).
 - could (report wording on deadline): ignored. 
 - Decisions: re-pick of another card while locked restarts the 2 s (same effect as cancel+relock: accepted). The wire test taps unlock after a rejoin, since a reconnect alone changes no lock: accepted. A locked seat that drops keeps its lock and the hold: as specified. City_night_restore uses a top-level function: accepted.
+## Wave 4 review (j5, j6; wave4-review-report.md, 1 must / 5 should / 6 could)
+- must (j5-report has no part-A self-check): minor - the batch REPORT carries the checks. Closed (answered).
+- should (j5 tests in three existing files, no fails-on-old proof): accepted - the brief named those files (G9 conflict, the allow list decided); the tests use the new API (decide, ChampionResult, finalChampionReason), so they cannot compile on the old code. Closed (answered).
+- should (three shared winners overflow the 640x360 phone host by 24 px): pre-existing layout (3 x 68 px + 32 px padding = 236 px in a 212 px body; row heights did not move); not changed by j5. Filed in docs/code-health.md as an open item and named in REPORT as an owner question. Closed (code-health).
+- should (j6 long-name sizes, local/absent target tests): f3.
+- should (A3 pairs with away/host away at the reveal): minor - written as "not tested" in REPORT.
+- could single championResult call: f3. could gate marker asserted as model state: ignored (the map marker is drawn from that state). could format of title: f3. could dartdoc on ShopText: ignored (existing style). could Summary block: ignored. could smoke-test name: f3.
+- Decisions: the gate lines show on a TV (shared screen, remote winner) and are hidden only for a winner who sits at the host screen: accepted as the reading of Q6 "TV and phone host only". _plan ignores the gate lines (8 seats on a short stacked column can push the last rows below the fold, the list scrolls): accepted, named in REPORT. finalChampionReason is null until the night is over: accepted.

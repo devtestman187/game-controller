@@ -509,3 +509,5 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 - The lobby/round music loop (HostMusic) is not paused while the City stop panel plays the theme; check on a device that no loop overlaps (it should not: stops sit between rounds).
 
 - **city stop controller (remoteshop1a j3 review)**: the lock-in hold (fields, _syncHold, _startHold, _onHoldEnd, _stopHold) is a separate responsibility in stop_controller.dart (363 lines); move it to its own file when the controller is next touched. Also noted: j2 made an away phone hold to the stop deadline (stopGrace = stopDuration), so the away timer is idle in a stop. Rec.: when touched.
+
+- **scoreboard, 3 shared winners at 640x360 (remoteshop1a j5)**: three crowned rows (3 x 68 px + 32 px card padding = 236 px) do not fit the 212 px body of the 640x360 phone host (overflow 24 px); it was there before the crown reason (row heights unchanged). Rec.: let the final card scroll when the rows do not fit, when the scoreboard is next touched (map-home rework).
