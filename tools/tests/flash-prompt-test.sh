@@ -56,6 +56,15 @@ run
 if [ "$rc" = 0 ] && has "$heading"; then r=0; else r=1; fi
 report "the prompt starts the extract with its heading text ('$heading')" "$r"
 
+for line in \
+  "These always get refused, so don't try them: output redirects (other than 2>&1 and /dev/null)," \
+  "If any command of that kind is refused, STOP: write the report with the exact command and end; don't try another way. A refused search may be reworded." \
+  '`cd -`, `<(...)` and awk with a `>` are refused too.' \
+  'Never pipe a test run into `head`, `grep -m` or anything else that stops reading early: use `tail`, or `tools/mine.sh`.'; do
+  if [ "$rc" = 0 ] && has "$line"; then r=0; else r=1; fi
+  report "the standing prompt says: $line" "$r"
+done
+
 for entry in \
   "Bash(tools/mine.sh:*)" "Bash(bash tools/mine.sh:*)" \
   "Bash(tools/wait-run.sh:*)" "Bash(bash tools/wait-run.sh:*)" \
