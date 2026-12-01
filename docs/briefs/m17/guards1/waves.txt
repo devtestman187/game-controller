@@ -9,3 +9,4 @@ g2c
 x2fix g2b2
 g2d
 g2d1 g2d2
+g2e
