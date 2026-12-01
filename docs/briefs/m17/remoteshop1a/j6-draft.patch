@@ -1,0 +1,501 @@
+diff --git a/packages/party_host/lib/src/text/shop_text.dart b/packages/party_host/lib/src/text/shop_text.dart
+index eea63ddb..26ae806b 100644
+--- a/packages/party_host/lib/src/text/shop_text.dart
++++ b/packages/party_host/lib/src/text/shop_text.dart
+@@ -24,6 +24,18 @@ abstract final class ShopText {
+   static String gateWhy(String name, int game) => '$name won game $game. A gate blocks one rival\'s next tile.';
+   static String gatePlaced(String name) => 'Gate on $name\'s road';
+ 
++  // What the seat list tells the players who did not pick, once the stop is revealed (M17 remoteshop1a j6).
++  static String gatePutOn(String picker, String target) => '$picker put a gate on $target\'s road';
++  static String gateOpened(String name) => '$name opened the gate';
++  static const noGate = 'No gate this time';
++
++  /// The lines the seat list shows at the reveal: where the gate went and, when [isOpened], that its owner paid to
++  /// open it; just [noGate] when [target] is null because no gate was picked.
++  static List<String> gateRevealLine({required String picker, required String? target, required bool isOpened}) {
++    if (target == null) return const [noGate];
++    return [gatePutOn(picker, target), if (isOpened) gateOpened(target)];
++  }
++
+   // The Roadworks card's detail, and the banner when the road crew builds a player's next tile (M17 stop3b).
+   static const roadworksDetail = 'Road crew builds your next tile, free';
+   static String roadCrewBanner(String name) => 'Road crew! $name built a tile';
+diff --git a/packages/party_host/lib/src/ui/city_stop_panel.dart b/packages/party_host/lib/src/ui/city_stop_panel.dart
+index 0ab6eb6b..d5968b37 100644
+--- a/packages/party_host/lib/src/ui/city_stop_panel.dart
++++ b/packages/party_host/lib/src/ui/city_stop_panel.dart
+@@ -106,7 +106,23 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
+       nameOf: nameOf,
+       colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
+       localPanel: _localPanel(stop.controller, players),
+-      banner: _banner(stop.controller, players, nameOf),
++      // The banner stands for the pick and the build; at the reveal the seat list tells what happened instead.
++      banner: stop.reveal == null ? _banner(stop.controller, players, nameOf) : null,
++      gateLines: _gateLines(stop, players, nameOf),
++    );
++  }
++
++  /// What the seat list says about the gate at the reveal, for everyone but a winner who sits at the host screen
++  /// (their own view is unchanged); empty while the stop is open or when no gate pick began.
++  List<String> _gateLines(CityStopState stop, Map<String, GamePlayer> players, String Function(String) nameOf) {
++    final winner = stop.controller.gateWinner;
++    final reveal = stop.reveal;
++    if (reveal == null || winner == null || _isOnHostScreen(players[winner])) return const [];
++    final target = stop.controller.gateTarget;
++    return ShopText.gateRevealLine(
++      picker: nameOf(winner),
++      target: target == null ? null : nameOf(target),
++      isOpened: reveal.any((r) => r.playerId == target && r.openedGate),
+     );
+   }
+ 
+@@ -149,7 +165,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
+     return _steps;
+   }
+ 
+-  /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed, else null.
++  /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed (the build),
++  /// else null. The caller leaves it out at the reveal.
+   Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
+     final picker = controller.gatePicker;
+     final target = controller.gateTarget;
+diff --git a/packages/party_host/lib/src/ui/city_stop_view.dart b/packages/party_host/lib/src/ui/city_stop_view.dart
+index 19f83048..75db19d7 100644
+--- a/packages/party_host/lib/src/ui/city_stop_view.dart
++++ b/packages/party_host/lib/src/ui/city_stop_view.dart
+@@ -73,6 +73,7 @@ class CityStopView extends StatelessWidget {
+     this.colorOf,
+     this.localPanel,
+     this.banner,
++    this.gateLines = const [],
+     this.game = 1,
+     this.games = 5,
+     this.totalSeconds = 30,
+@@ -112,6 +113,9 @@ class CityStopView extends StatelessWidget {
+   /// passes the left column and it hides no map tile; null for none.
+   final Widget? banner;
+ 
++  /// What the gate did at the reveal, one line each, shown in the seat list; empty for none.
++  final List<String> gateLines;
++
+   /// The stop's game number in the night, from 1, for the HUD's title.
+   final int game;
+ 
+@@ -153,7 +157,12 @@ class CityStopView extends StatelessWidget {
+         ],
+       ),
+     );
+-    final column = StopSeatColumn(seats: seats, reveal: reveal, tileCost: snapshot.rules.tileCost);
++    final column = StopSeatColumn(
++      seats: seats,
++      reveal: reveal,
++      tileCost: snapshot.rules.tileCost,
++      gateLines: gateLines,
++    );
+     final panel = localPanel;
+     final slot = panel == null ? null : SizedBox(key: const Key('stopLocalPanel'), width: _localPanelPx, child: panel);
+     final info = HostFrameInfo.maybeOf(context);
+diff --git a/packages/party_host/lib/src/ui/stop_seat_column.dart b/packages/party_host/lib/src/ui/stop_seat_column.dart
+index 8b44e399..66a92513 100644
+--- a/packages/party_host/lib/src/ui/stop_seat_column.dart
++++ b/packages/party_host/lib/src/ui/stop_seat_column.dart
+@@ -44,7 +44,13 @@ class _Stack {
+ class StopSeatColumn extends StatelessWidget {
+   /// Creates the column: one row per [seats] and, once the stop is over, each player's choice in [reveal];
+   /// [tileCost] prices a Build.
+-  const StopSeatColumn({super.key, required this.seats, required this.reveal, required this.tileCost});
++  const StopSeatColumn({
++    super.key,
++    required this.seats,
++    required this.reveal,
++    required this.tileCost,
++    this.gateLines = const [],
++  });
+ 
+   /// The players, one row each, keyed `stopSeat-<id>`.
+   final List<StopSeat> seats;
+@@ -55,6 +61,10 @@ class StopSeatColumn extends StatelessWidget {
+   /// What one Build tile costs, in Bolts.
+   final int tileCost;
+ 
++  /// What the gate did, one line each, shown above the rows (key `stopGateReveal`); empty for none. Each line is cut
++  /// to one row, so a long name ends in an ellipsis.
++  final List<String> gateLines;
++
+   /// The height, in frame px, the column needs at [widthPx] wide: its full-text layout if that stays within
+   /// [maxPx], else the first compact one that does, else the shortest there is.
+   double heightPx(BuildContext context, double widthPx, double maxPx) => _plan(context, widthPx, maxPx).listPx;
+@@ -93,6 +103,9 @@ class StopSeatColumn extends StatelessWidget {
+     final crewPx = crew.isEmpty
+         ? 0.0
+         : _stackPx(context, crew, style, widthPx, const _Stack(gapPx: 0)) + ToySizes.space8;
++    final gatePx = gateLines.isEmpty
++        ? 0.0
++        : _stackPx(context, gateLines, style, widthPx, const _Stack(gapPx: 0, maxLines: 1)) + ToySizes.space8;
+     final plans = <_Plan>[];
+     for (final isCompact in [false, true]) {
+       final rows = _rows(isCompact: isCompact);
+@@ -114,7 +127,7 @@ class StopSeatColumn extends StatelessWidget {
+           );
+           tallestPx = math.max(tallestPx, partPx);
+         }
+-        plans.add(_Plan(isCompact: isCompact, columns: columns, listPx: crewPx + tallestPx));
++        plans.add(_Plan(isCompact: isCompact, columns: columns, listPx: crewPx + gatePx + tallestPx));
+       }
+     }
+     return plans.firstWhere(
+@@ -135,6 +148,7 @@ class StopSeatColumn extends StatelessWidget {
+         crossAxisAlignment: CrossAxisAlignment.start,
+         children: [
+           if (crew.isNotEmpty) ...[_crewBanner(crew, style), const SizedBox(height: ToySizes.space8)],
++          if (gateLines.isNotEmpty) ...[_gateReveal(style), const SizedBox(height: ToySizes.space8)],
+           Row(
+             crossAxisAlignment: CrossAxisAlignment.start,
+             children: [
+@@ -170,6 +184,13 @@ class StopSeatColumn extends StatelessWidget {
+     children: [for (final line in crew) Text(line, style: style)],
+   );
+ 
++  /// The gate lines, one row each, in one block keyed `stopGateReveal`.
++  Widget _gateReveal(TextStyle style) => Column(
++    key: const Key('stopGateReveal'),
++    crossAxisAlignment: CrossAxisAlignment.start,
++    children: [for (final line in gateLines) Text(line, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)],
++  );
++
+   /// The gap under a row, in frame px: compact rows stand closer so one more fits a short column.
+   double _rowGapPx({required bool isCompact}) => isCompact ? ToySizes.space4 : ToySizes.space8;
+ 
+diff --git a/packages/party_host/test/city/city_stop_gate_pick_test.dart b/packages/party_host/test/city/city_stop_gate_pick_test.dart
+index f6c3e8e8..68eb6384 100644
+--- a/packages/party_host/test/city/city_stop_gate_pick_test.dart
++++ b/packages/party_host/test/city/city_stop_gate_pick_test.dart
+@@ -2,6 +2,7 @@ import 'dart:async';
+ 
+ import 'package:connection/connection.dart';
+ import 'package:flutter/material.dart';
++import 'package:flutter/rendering.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:party_host/party_host.dart';
+ import 'package:party_host/src/city/city_night.dart';
+@@ -38,6 +39,13 @@ const _frames = <_Frame>[
+   (device: Size(1920, 1080), frame: Size(960, 540), scale: 2.0),
+ ];
+ 
++/// The frames above and the 640x360 landscape phone host, whose frame is 960x540 at 0.667.
++const _phone640 = (device: Size(640, 360), frame: Size(960, 540), scale: 0.667);
++const _revealFrames = <_Frame>[..._frames, _phone640];
++
++/// A rival's name too long for one row of the seat list at any of the frames.
++const _longName = 'Bartholomew-Maximilian-Wolfeschlegelsteinhausen';
++
+ /// The left column's width, in frame px, from which the banner's why line stays whole (the panel's switch).
+ const _wideLeftColumnPx = 900.0;
+ 
+@@ -90,11 +98,16 @@ final class _Rig {
+   final _Clock clock;
+   final Future<void> done;
+ 
+-  /// Closes the build round, fires the reveal's wait and settles, so no timer or future is left over.
+-  Future<void> finish(WidgetTester tester) async {
++  /// Closes the build round so the stop shows its reveal, which waits for [finish].
++  Future<void> showReveal(WidgetTester tester) async {
+     rounds.last.close();
+     await tester.pump();
+     await tester.pump();
++  }
++
++  /// Closes the build round, fires the reveal's wait and settles, so no timer or future is left over.
++  Future<void> finish(WidgetTester tester) async {
++    await showReveal(tester);
+     scheduler.fires.last();
+     await done;
+     await tester.pumpAndSettle();
+@@ -106,6 +119,8 @@ Future<_Rig> _mount(
+   HostLook look, {
+   required Size device,
+   bool remoteWinner = false,
++  bool remotePicker = false,
++  String rivalName = 'Kim',
+   NightSettings? settings,
+ }) async {
+   final scheduler = _Scheduler();
+@@ -118,7 +133,8 @@ Future<_Rig> _mount(
+   );
+   await tester.runAsync(server.start);
+   addTearDown(() => tester.runAsync(server.dispose));
+-  final localId = remoteWinner ? 'p2' : 'p1';
++  final isWinnerAway = remoteWinner || remotePicker;
++  final localId = isWinnerAway ? 'p2' : 'p1';
+   final rounds = <ChoiceRound>[];
+   await pumpHostLook(
+     tester,
+@@ -131,7 +147,7 @@ Future<_Rig> _mount(
+       cityStopRoundsProvider.overrideWithValue(
+         StopRounds(
+           nowMs: () => clock.ms,
+-          listsChoices: (id) => id == localId || (!remoteWinner && id != 'p1'),
++          listsChoices: (id) => remotePicker || id == localId || (!remoteWinner && id != 'p1'),
+           roundFor: (present, setup, timing) {
+             final round = ChoiceRound(
+               server: server,
+@@ -149,9 +165,9 @@ Future<_Rig> _mount(
+   );
+   final container = appContainer(tester);
+   (container.read(gamePlayersProvider.notifier) as TestRoster).put([
+-    GamePlayer(id: 'p1', number: 1, nickname: 'Mia', local: !remoteWinner),
+-    GamePlayer(id: 'p2', number: 2, nickname: 'Sam', local: remoteWinner),
+-    nightPlayer('p3', 3, 'Kim'),
++    GamePlayer(id: 'p1', number: 1, nickname: 'Mia', local: !isWinnerAway),
++    GamePlayer(id: 'p2', number: 2, nickname: 'Sam', local: isWinnerAway),
++    nightPlayer('p3', 3, rivalName),
+   ]);
+   container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+   container.read(cityNightProvider.notifier).start(settings ?? _cityRush, _seats);
+@@ -176,6 +192,28 @@ Future<void> _passPick(WidgetTester tester, _Rig rig) async {
+   await tester.pump();
+ }
+ 
++/// The gate winner [p1] (a remote phone) picks [p3]; with [isOpened] the rival then picks the Build that pays it.
++Future<void> _pickRival(WidgetTester tester, _Rig rig, {required bool isOpened}) async {
++  rig.rounds.first.pick('p1', pickId: '${gateCardPrefix}p3', locked: true);
++  await _passPick(tester, rig);
++  if (isOpened) {
++    // The rival needs a tile of Bolts to pay the gate.
++    while (rig.night.bolts('p3') < rig.night.rules.tileCost) {
++      rig.night.saveBolts('p3');
++    }
++    rig.rounds.last.pick('p3', pickId: stopBuildId, locked: true);
++  }
++  await tester.pump();
++}
++
++/// The lines of the seat list's gate block, top to bottom; empty when there is none.
++List<String> _gateLines(WidgetTester tester) => [
++  for (final t in tester.widgetList<Text>(
++    find.descendant(of: find.byKey(const Key('stopGateReveal')), matching: find.byType(Text)),
++  ))
++    t.data!,
++];
++
+ /// Whether a card drawn as [rect] is a tap target; the device pixel ratio is 1, so the rect is already in real dp.
+ bool _isTapTarget(Rect rect) => rect.height >= _minTapDp - _toleranceDp && rect.width >= _minTapDp - _toleranceDp;
+ 
+@@ -346,4 +384,122 @@ void main() {
+       expect(tester.takeException(), isNull);
+     });
+   });
++
++  group('the gate at the reveal', () {
++    for (final f in _revealFrames) {
++      testWidgets('the banner stays for the build, is gone at the reveal, and non-winners read where the gate went '
++          'and that it was opened, in the ${f.frame} frame at ${f.scale}, in every look', (tester) async {
++        await forEachLook(tester, (look) async {
++          final rig = await _mount(tester, look, device: f.device, remotePicker: true);
++          expect(find.byKey(const Key('gateBanner')), findsOneWidget, reason: '$look banner during the pick');
++          await _pickRival(tester, rig, isOpened: true);
++          expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner during the build');
++
++          await rig.showReveal(tester);
++          expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look no banner at the reveal');
++          expect(_gateLines(tester), [ShopText.gatePutOn('Mia', 'Kim'), ShopText.gateOpened('Kim')], reason: '$look');
++          expect(find.text(ShopText.noGate), findsNothing, reason: '$look');
++          expect(tester.takeException(), isNull, reason: '$look no overflow at the reveal');
++          await rig.finish(tester);
++        });
++      });
++    }
++
++    testWidgets('a gate nobody opened reads one line, and the gate stays on the board, in every look', (tester) async {
++      await forEachLook(tester, (look) async {
++        final rig = await _mount(tester, look, device: _frames.last.device, remotePicker: true);
++        await _pickRival(tester, rig, isOpened: false);
++        await rig.showReveal(tester);
++
++        expect(_gateLines(tester), [ShopText.gatePutOn('Mia', 'Kim')], reason: '$look');
++        expect(find.text(ShopText.gateOpened('Kim')), findsNothing, reason: '$look');
++        expect(rig.night.board.gate, isNotNull, reason: '$look the gate marker stays on the map');
++        await rig.finish(tester);
++      });
++    });
++
++    testWidgets('a pick nobody made reads "No gate this time" at the reveal, in every look', (tester) async {
++      await forEachLook(tester, (look) async {
++        final rig = await _mount(tester, look, device: _frames.last.device, remotePicker: true);
++        await _passPick(tester, rig);
++        await rig.showReveal(tester);
++
++        expect(_gateLines(tester), [ShopText.noGate], reason: '$look');
++        expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look');
++        await rig.finish(tester);
++      });
++    });
++
++    testWidgets('a stop with no gate pick adds no gate line at the reveal, in every look', (tester) async {
++      await forEachLook(tester, (look) async {
++        final rig = await _mount(tester, look, device: _frames.last.device, remoteWinner: true);
++        await rig.showReveal(tester);
++
++        expect(find.byKey(const Key('stopGateReveal')), findsNothing, reason: '$look');
++        await rig.finish(tester);
++      });
++    });
++
++    testWidgets('the winner on the host phone sees no gate line at the reveal and the gate marker stays', (
++      tester,
++    ) async {
++      await forEachLook(tester, (look) async {
++        final rig = await _mount(tester, look, device: _frames.first.device);
++        await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
++        await tester.pump();
++        await tester.tap(find.byKey(const Key('localShopLock')));
++        await tester.pump();
++        await _passPick(tester, rig);
++        await rig.showReveal(tester);
++
++        expect(find.byKey(const Key('stopGateReveal')), findsNothing, reason: '$look');
++        expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look');
++        expect(rig.night.board.gate, isNotNull, reason: '$look the gate marker stays on the map');
++        await rig.finish(tester);
++      });
++    });
++
++    for (final f in _revealFrames) {
++      testWidgets('the reveal map is as big with a gate placed as with none, in the ${f.frame} frame at ${f.scale}', (
++        tester,
++      ) async {
++        await forEachLook(tester, (look) async {
++          final sizes = <Size>[];
++          for (final isPlaced in [true, false]) {
++            await tester.pumpWidget(const SizedBox.shrink());
++            final rig = await _mount(tester, look, device: f.device);
++            if (isPlaced) {
++              await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
++              await tester.pump();
++              await tester.tap(find.byKey(const Key('localShopLock')));
++              await tester.pump();
++            }
++            await _passPick(tester, rig);
++            await rig.showReveal(tester);
++            sizes.add(tester.getSize(find.byKey(const Key('stopMap'))));
++            await rig.finish(tester);
++          }
++          expect(sizes.first, sizes.last, reason: '$look gate vs none: ${sizes.first} / ${sizes.last}');
++        });
++      });
++    }
++
++    testWidgets('a long rival name ends in an ellipsis on one row at the 640x360 phone host and the TV', (
++      tester,
++    ) async {
++      for (final f in [_phone640, _frames.last]) {
++        final rig = await _mount(tester, HostLook.menu, device: f.device, remotePicker: true, rivalName: _longName);
++        await _pickRival(tester, rig, isOpened: false);
++        await rig.showReveal(tester);
++
++        final line = find.text(ShopText.gatePutOn('Mia', _longName));
++        expect(line, findsOneWidget, reason: '${f.device}');
++        expect(tester.widget<Text>(line).maxLines, 1, reason: '${f.device}');
++        expect(tester.renderObject<RenderParagraph>(line).didExceedMaxLines, isTrue, reason: '${f.device} ellipsis');
++        expect(tester.takeException(), isNull, reason: '${f.device} no overflow');
++        await rig.finish(tester);
++        await tester.pumpWidget(const SizedBox.shrink());
++      }
++    });
++  });
+ }
+diff --git a/packages/party_host/test/city/stop_view_test.dart b/packages/party_host/test/city/stop_view_test.dart
+index 6550e437..225f438e 100644
+--- a/packages/party_host/test/city/stop_view_test.dart
++++ b/packages/party_host/test/city/stop_view_test.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++import 'package:flutter/rendering.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:party_host/src/city/art/city_map_view.dart';
+ import 'package:party_host/src/city/art/city_scene.dart';
+@@ -118,6 +119,7 @@ Future<void> _pump(
+   List<StopReveal>? reveal,
+   bool withPanel = false,
+   bool withBanner = false,
++  List<String> gateLines = const [],
+ }) async {
+   tester.view.devicePixelRatio = 1;
+   addTearDown(tester.view.resetDevicePixelRatio);
+@@ -135,6 +137,7 @@ Future<void> _pump(
+           reveal: reveal,
+           localPanel: withPanel ? _shop() : null,
+           banner: withBanner ? _banner() : null,
++          gateLines: gateLines,
+         ),
+       ),
+     ),
+@@ -373,6 +376,67 @@ void main() {
+     });
+   });
+ 
++  test('the gate reveal lines name where the gate went, that it was opened, or that none was picked', () {
++    expect(ShopText.gateRevealLine(picker: 'Mia', target: 'Kim', isOpened: false), ["Mia put a gate on Kim's road"]);
++    expect(ShopText.gateRevealLine(picker: 'Mia', target: 'Kim', isOpened: true), [
++      "Mia put a gate on Kim's road",
++      'Kim opened the gate',
++    ]);
++    expect(ShopText.gateRevealLine(picker: 'Mia', target: null, isOpened: false), ['No gate this time']);
++  });
++
++  testWidgets('gate lines stand above the rows and the rows still fit, with 4 and 8 seats and a shop panel', (
++    tester,
++  ) async {
++    final lines = ShopText.gateRevealLine(picker: 'Name0', target: 'Name1', isOpened: true);
++    await forEachLook(tester, (look) async {
++      for (final f in _frames) {
++        for (final seats in [_fewestSeats, _eightSeats]) {
++          for (final withPanel in [false, true]) {
++            final why = '$look $f seats=$seats panel=$withPanel';
++            await _pump(tester, look, f, seats: seats, reveal: _reveals(seats), withPanel: withPanel, gateLines: lines);
++            final texts = tester.widgetList<Text>(
++              find.descendant(of: find.byKey(const Key('stopGateReveal')), matching: find.byType(Text)),
++            );
++            expect([for (final t in texts) t.data], lines, reason: why);
++            final block = tester.getRect(find.byKey(const Key('stopGateReveal')));
++            expect(
++              block.bottom,
++              lessThanOrEqualTo(tester.getRect(find.byKey(const Key('stopSeat-p0'))).top),
++              reason: why,
++            );
++            expect(tester.takeException(), isNull, reason: '$why: no overflow');
++          }
++        }
++      }
++    });
++  });
++
++  testWidgets('gate lines do not change the map beside the seat list, and no lines add no block', (tester) async {
++    final lines = ShopText.gateRevealLine(picker: 'Name0', target: 'Name1', isOpened: true);
++    await forEachLook(tester, (look) async {
++      for (final f in _frames) {
++        await _pump(tester, look, f, reveal: _reveals(_eightSeats));
++        final without = tester.getSize(find.byKey(const Key('stopMap')));
++        expect(find.byKey(const Key('stopGateReveal')), findsNothing, reason: '$look $f');
++        await _pump(tester, look, f, reveal: _reveals(_eightSeats), gateLines: lines);
++        expect(tester.getSize(find.byKey(const Key('stopMap'))), without, reason: '$look $f');
++      }
++    });
++  });
++
++  testWidgets('a long name in a gate line ends in an ellipsis on one row at the 640x360 phone host', (tester) async {
++    const phone640 = (frame: Size(960, 540), scale: 0.667);
++    final line = ShopText.gatePutOn('Name0', 'Bartholomew-Maximilian-Wolfeschlegelsteinhausen');
++    await forEachLook(tester, (look) async {
++      await _pump(tester, look, phone640, seats: _fewestSeats, reveal: _reveals(_fewestSeats), gateLines: [line]);
++      final text = find.text(line);
++      expect(tester.widget<Text>(text).maxLines, 1, reason: '$look');
++      expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isTrue, reason: '$look ellipsis');
++      expect(tester.takeException(), isNull, reason: '$look no overflow');
++    });
++  });
++
+   testWidgets('a banner stands in the left column above the map and meets neither the map nor the countdown', (
+     tester,
+   ) async {

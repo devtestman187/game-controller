@@ -183,3 +183,4 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 18:20:10 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
 2026-11-30 18:25:26 STOPPED: tools/review.sh found a FAIL after j6 j5a j3 (see .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a/run-review.log); nothing of this wave is committed
 RESULT: STOPPED: tools/review.sh found a FAIL after j6 j5a j3 (see .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a/run-review.log); nothing of this wave is committed
+2026-11-30 18:26:56 j6 moved to wave 4 (test size limit); draft patch saved by hand: j6-draft.patch (not applied)
