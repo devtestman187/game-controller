@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 /// old route keeps waiting for the new one: a replace completes the old route's future, and without this the awaiting
 /// start card read that as the host leaving the night (B-032).
 final class RouteHandoff {
+  /// A handoff with no successor yet; [replace] sets the future of the route that takes over.
+  RouteHandoff();
+
   Future<Object?>? _next;
 
   /// The future of the route that took over, or null when none was given.

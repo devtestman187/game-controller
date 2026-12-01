@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/ui/route_handoff.dart';
 import 'package:party_host/testing.dart';
 import 'package:protocol/protocol.dart' show ControllerButton;
 import 'package:puzzle_game/puzzle_game.dart';
@@ -19,6 +20,9 @@ import 'systest/systest_support.dart' as base show systestWidgets;
 
 /// The time a held button needs to be read by the join screen's tick, in ms (its step is 50 ms).
 const _readMs = 300;
+
+/// One pump of a route transition, in ms; two of them outlast the page animation.
+const _routeStepMs = 500;
 
 /// A host on a real socket with [phones] real remote phones, the start card on screen, and the night's picker the
 /// director (the way a start card opens the join screen as its first route).
@@ -96,11 +100,37 @@ Future<void> _pressA(Systest t, SystestPhone phone) async {
   await t.settle(time: const Duration(milliseconds: _readMs));
 }
 
+/// Lets a pushed or replaced route finish its transition, in two pumps of [_routeStepMs].
+Future<void> _pumpRoute(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: _routeStepMs));
+  await tester.pump(const Duration(milliseconds: _routeStepMs));
+}
+
+/// One tap of the Start button on the remote [phone], which pauses the round it plays in.
+Future<void> _pressStart(Systest t, SystestPhone phone) async {
+  phone.client.sendInput({ControllerButton.start});
+  await t.until(() => t.host.gamepad(phone.id).pressed(GamepadButton.start), limit: const Duration(seconds: 40));
+  await t.settle(time: const Duration(milliseconds: _readMs));
+  phone.client.sendInput({});
+  await t.settle(time: const Duration(milliseconds: _readMs));
+}
+
+/// Starts round 1 from the join screen and opens the pause menu from phone-1's Start button.
+Future<void> _pauseInRound(WidgetTester tester, Systest t) async {
+  await _toJoin(tester, t);
+  await tester.tap(find.byKey(const Key('joinStart')));
+  await _pumpRoute(tester);
+  expect(find.byType(PuzzleScreen), findsOneWidget);
+  await t.settle(time: Pausable.startGrace * 2);
+  await _pressStart(t, t.phones.first);
+  await tester.pump();
+  expect(find.byKey(const Key('pauseMenu')), findsOneWidget, reason: 'the Start button opened the pause menu');
+}
+
 /// Presses the start card's pick button and joins every phone on the join screen it opens.
 Future<void> _toJoin(WidgetTester tester, Systest t) async {
   await tester.tap(find.byKey(const Key('nightStartPick')));
-  await tester.pump(const Duration(milliseconds: 500));
-  await tester.pump(const Duration(milliseconds: 500));
+  await _pumpRoute(tester);
   expect(find.byType(JoinScreen), findsOneWidget, reason: 'the first route of a picked night is the join screen');
   await t.settle(time: const Duration(milliseconds: _readMs));
   for (final phone in t.phones) {
@@ -132,8 +162,7 @@ void main() {
           expect(_night(t), isNotNull, reason: 'the night stands on the join screen');
 
           await tester.tap(find.byKey(const Key('joinStart')));
-          await tester.pump(const Duration(milliseconds: 500));
-          await tester.pump(const Duration(milliseconds: 500));
+          await _pumpRoute(tester);
           expect(find.byType(PuzzleScreen), findsOneWidget, reason: 'Start replaced the join screen with the round');
           expect(_night(t), isNotNull, reason: 'the replaced route did not drop the night');
           expect(t.container.read(cityNightProvider) != null, cityRush, reason: 'the city night follows the setting');
@@ -159,8 +188,7 @@ void main() {
       final t = await _openCard(tester, look: HostLook.menu);
       await _toJoin(tester, t);
       await tester.tap(find.byKey(const Key('joinStart')));
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
+      await _pumpRoute(tester);
       expect(find.byType(PuzzleScreen), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -168,7 +196,35 @@ void main() {
       expect(_night(t), isNull, reason: 'backing out of round 1 before a record drops the night');
     });
 
-    // The join and round screens draw no frame arrow (their headers are their own), so the arrow is tried on round 1's
+    systestWidgets('(c) B-032: the frame back arrow at the join screen drops the unplayed night', (tester) async {
+      final t = await _openCard(tester, look: HostLook.menu);
+      await _toJoin(tester, t);
+      await tester.tap(find.byKey(const Key('hostTitleBarBack')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NightStartScreen), findsOneWidget);
+      expect(_night(t), isNull, reason: 'the arrow pops the last route at round 0');
+    });
+
+    systestWidgets('(d) B-032: pause Quit in round 1 before a record drops the night', (tester) async {
+      final t = await _openCard(tester, look: HostLook.menu);
+      await _pauseInRound(tester, t);
+      await tester.tap(find.byKey(const Key('pauseQuit')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NightStartScreen), findsOneWidget);
+      expect(_night(t), isNull, reason: 'Quit pops to the game picker with null before any record');
+    });
+
+    systestWidgets('(f) pause Quit after round 1 is recorded keeps the night', (tester) async {
+      final t = await _openCard(tester, look: HostLook.menu);
+      await _pauseInRound(tester, t);
+      t.recordRound({'phone-1': 3, 'phone-2': 1});
+      await tester.tap(find.byKey(const Key('pauseQuit')));
+      await tester.pumpAndSettle();
+      expect(_night(t), isNotNull, reason: 'a recorded round is never dropped');
+      expect(_night(t)!.round, 1);
+    });
+
+    // The round screen draws no frame arrow (its header is its own), so the arrow is tried on round 1's
     // first frame screen, Shape Race's pick, which the host-picks card opens with the phones in.
     systestWidgets('(d) B-032: the frame back arrow in round 1 before a record drops the night', (tester) async {
       final t = await _openCard(tester, look: HostLook.menu, picker: NightPicker.host, cityRush: false);
@@ -184,8 +240,7 @@ void main() {
     systestWidgets('(e) the solo path starts the round on its own board and drops on a back-out', (tester) async {
       final t = await _openCard(tester, look: HostLook.menu, phones: 1);
       await tester.tap(find.byKey(const Key('nightStartPick')));
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
+      await _pumpRoute(tester);
       expect(find.byType(JoinScreen), findsNothing, reason: 'one player skips the join screen (B-002)');
       expect(find.byType(PuzzleScreen), findsOneWidget);
       expect(_night(t), isNotNull);
@@ -208,8 +263,7 @@ void main() {
       final t = await _openCard(tester, look: HostLook.menu);
       await _toJoin(tester, t);
       await tester.tap(find.byKey(const Key('joinStart')));
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
+      await _pumpRoute(tester);
       t.recordRound({'phone-1': 3, 'phone-2': 1});
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
