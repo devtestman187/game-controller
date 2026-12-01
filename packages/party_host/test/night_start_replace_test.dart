@@ -93,8 +93,11 @@ class _App extends ConsumerWidget {
 
 /// One tap of the A button on the remote [phone], as the join screen's tick reads it.
 Future<void> _pressA(Systest t, SystestPhone phone) async {
-  phone.client.sendInput({ControllerButton.a});
-  await t.until(() => t.host.gamepad(phone.id).pressed(GamepadButton.a), limit: const Duration(seconds: 40));
+  // The press is sent on every poll: under a loaded machine the first frame can be lost before the socket is ready.
+  await t.until(() {
+    phone.client.sendInput({ControllerButton.a});
+    return t.host.gamepad(phone.id).pressed(GamepadButton.a);
+  }, limit: const Duration(seconds: 40));
   await t.settle(time: const Duration(milliseconds: _readMs));
   phone.client.sendInput({});
   await t.settle(time: const Duration(milliseconds: _readMs));
