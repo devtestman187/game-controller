@@ -325,3 +325,38 @@ RESULT: STOPPED: PAUSED after wave 4 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 20:07:49 STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
 2026-11-30 20:11:11 reviewed wave5: 12 finding(s)
 RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 20:11:53 RUN_MAX_MIN=50 min (computed backstop of the jobs still to do)
+2026-11-30 20:11:53 start at 2c52cb0f on m17
+2026-11-30 20:11:54 worker: claude
+2026-11-30 20:11:54 proc-sweep: ORPHAN 59740 flutter_tester 241964s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 20:11:55 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 20:11:55 removed the last stop's STOP.md
+2026-11-30 20:11:59 phase: preflight
+2026-11-30 20:12:06 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 20:12:32 phase: worker (preflight took 33s)
+2026-11-30 20:12:32 skip j1 (already done)
+2026-11-30 20:12:47 phase: worker (worker took 15s)
+2026-11-30 20:12:48 skip j2 (already done)
+2026-11-30 20:12:48 skip j4 (already done)
+2026-11-30 20:13:04 phase: worker (worker took 17s)
+2026-11-30 20:13:04 skip j3 (already done)
+2026-11-30 20:13:05 skip j5a (already done)
+2026-11-30 20:13:05 skip j4b (already done)
+2026-11-30 20:13:20 phase: worker (worker took 16s)
+2026-11-30 20:13:21 skip j5 (already done)
+2026-11-30 20:13:21 skip j6 (already done)
+2026-11-30 20:13:37 phase: worker (worker took 17s)
+2026-11-30 20:13:37 skip f1 (already done)
+2026-11-30 20:13:37 skip f2 (already done)
+2026-11-30 20:13:38 skip f3 (already done)
+2026-11-30 20:13:53 phase: worker (worker took 16s)
+2026-11-30 20:13:54 start r1
+2026-11-30 20:20:33 r1 finished: result 0 (47 turns, 6 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 70/1848094/67750/19283
+2026-11-30 20:20:34 phase: tests-first (worker took 401s)
+2026-11-30 20:21:52 tests-first: controller_app/test/remoteshop1a_phone_render_test.dart passes on the old code, exempt by its brief
+2026-11-30 20:22:16 tests-first: packages/party_host/test/city/remoteshop1a_render_test.dart passes on the old code, exempt by its brief
+2026-11-30 20:22:57 phase: check (tests-first took 143s)
+2026-11-30 20:23:02 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 20:28:05 phase: apply (check took 307s)
+2026-11-30 20:28:06 committed r1: 43951d27 remoteshop1a r1: render tests for the acceptance PNGs
+2026-11-30 20:28:06 phase: review (apply took 2s)
