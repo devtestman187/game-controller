@@ -322,3 +322,6 @@ RESULT: STOPPED: PAUSED after wave 4 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 20:07:46 finding: f1's report has no Summary block in its first 40 lines
 2026-11-30 20:07:48 committed f1: 8724a371 remoteshop1a f1: more B-032 back-out guards, RouteHandoff not exported
 2026-11-30 20:07:48 phase: review (apply took 5s)
+2026-11-30 20:07:49 STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 20:11:11 reviewed wave5: 12 finding(s)
+RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
