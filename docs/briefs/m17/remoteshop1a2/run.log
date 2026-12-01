@@ -65,3 +65,7 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-01 01:15:41 committed k4: 89644197 remoteshop1a2 k4: hold the lobby music silent under the map stop
 2026-12-01 01:15:41 phase: review (apply took 2s)
 2026-12-01 01:15:41 wave 1 review: wave1-review-report.md does not cover k4, so its review is wave1-k4
+2026-12-01 01:15:42 STOPPED: jobs that failed or passed their limit (parked, not committed): k2 (their logs: docs/briefs/m17/remoteshop1a2/flash-<job>.log)
+2026-12-01 01:17:14 RUN_MAX_MIN=169 min (computed backstop of the jobs still to do)
+2026-12-01 01:17:55 reviewed wave1-k4: 11 finding(s)
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): k2 (their logs: docs/briefs/m17/remoteshop1a2/flash-<job>.log)
