@@ -39,3 +39,4 @@ RESULT: STOPPED: checks failed twice on the combined tree after k3 k1
 2026-12-01 00:52:30 phase: apply (check took 310s)
 2026-12-01 00:52:32 committed k3: 11fa6019 remoteshop1a2 k3: the same level again only for the same tier
 2026-12-01 00:52:32 phase: review (apply took 2s)
+2026-12-01 00:52:33 STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/remoteshop1a2/flash-<job>.log)
