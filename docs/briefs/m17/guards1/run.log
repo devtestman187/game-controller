@@ -355,3 +355,9 @@ RESULT: DONE: 10 jobs, 26 min
 2026-12-01 13:47:39 finding: x2fix's report has no Summary block in its first 40 lines
 2026-12-01 13:47:40 committed x2fix: a4236903 guards1 x2fix: fixture exits on a missing template, run_jobs limit 30 s
 2026-12-01 13:47:40 phase: review (apply took 3s)
+2026-12-01 13:50:19 reviewed wave7: 9 finding(s)
+METRICS g2b2 worker=claude model=claude-haiku-5-5 turns=16 in=24 out=16171 cache=359284 min=3.5 wall=4.0 result=0
+METRICS wave7-review worker=claude model=claude-haiku-5-5 turns=28 in=36 out=27845 cache=781931 min=2.3 wall=- result=0
+METRICS x2fix worker=claude model=claude-haiku-5-5 turns=20 in=36 out=10943 cache=460894 min=8.1 wall=8.5 result=0
+2026-12-01 13:50:28 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/guards1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 12 jobs, 22 min
