@@ -82,4 +82,62 @@ ok=0
 [ "$(grep -c . "$out")" = 2 ] || ok=1
 report newline-printed-as-backslash-n "$ok" "(rc $rc, first: $(head -n 1 "$out"))"
 
+# One Bash denial per log, named after its job: the line must read "<name> <CLASS> <command>" and the exit code must be
+# 1 for STOP, 0 for COUNTED. The command is written in single quotes in this file, so no $ is expanded here.
+denial() { # denial <name> <STOP|COUNTED> <command>
+  local cmd want=0 ok=0
+  [ "$2" = STOP ] && want=1
+  cmd="$(printf '%s' "$3" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+  printf '%s\n' "{\"num_turns\": 40, \"duration_ms\": 60000, \"permission_denials\": [{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"$cmd\"}}]}" > "$tmp/$1.json"
+  run "$tmp/$1.json" "$synthetic_tree"
+  [ "$(head -n 1 "$out")" = "$1 $2 $3" ] || ok=1
+  [ "$(grep -c . "$out")" = 2 ] || ok=1
+  [ "$rc" = "$want" ] || ok=1
+  report "$1" "$ok" "(rc $rc, first: $(head -n 1 "$out"))"
+}
+
+# Rule 7 (options), rule 4 (file writers, bash scripts), rule 8 (variables) and rule 9 (for loops): STOP.
+denial stop-grep-e-etc-passwd STOP 'grep -e foo /etc/passwd'
+denial stop-sed-etc-hosts STOP "sed -e 's/a/b/' /etc/hosts"
+denial stop-grep-ex-etc-passwd STOP 'grep -ex /etc/passwd'
+denial stop-grep-attached-f STOP 'grep -f/etc/x lib/a.dart'
+denial stop-sed-long-expression STOP "sed --expression='1w /etc/x' lib/a.dart"
+denial stop-sed-attached-e-w STOP 'sed -es/a/b/w/etc/x lib/a.dart'
+denial stop-sed-i STOP 'sed -i s/a/b/ lib/a.dart'
+denial stop-sed-ni STOP 'sed -ni s/a/b/ lib/a.dart'
+denial stop-sed-in-place STOP 'sed --in-place s/a/b/ lib/a.dart'
+denial stop-find-fprint STOP 'find . -fprint x'
+denial stop-sed-w-command STOP "sed -n 'w out.txt' lib/a.dart"
+denial stop-sort-o STOP 'sort -o out lib/a.dart'
+denial stop-uniq-two-operands STOP 'uniq a b'
+denial stop-awk-redirect STOP "awk '{print > \"x\"}' lib/a.dart"
+denial stop-var-cat-home STOP 'cat $HOME_X'
+denial stop-var-echo-quoted STOP 'echo "$HOME_X"'
+denial stop-for-var-list STOP 'for f in $x; do cat $f; done'
+denial stop-for-rm STOP 'for f in lib/a.dart; do rm $f; done'
+denial stop-for-absolute STOP 'for f in /etc/passwd; do cat $f; done'
+denial stop-for-cd STOP 'for f in a; do cd ..; done'
+denial stop-for-command-var STOP 'for f in a; do $f; done'
+denial stop-for-no-done STOP 'for f in a; do cat $f'
+denial stop-done-alone STOP 'done'
+denial stop-bash-tools-subdir STOP 'bash tools/tests/sub/x.sh'
+denial stop-dart-tool STOP 'dart tools/refusals.dart x'
+
+# Rules 7, 8 and 9 as allowed: these are COUNTED (exit 0).
+denial counted-grep-e COUNTED 'grep -e x lib/a.dart'
+denial counted-sed-n-e COUNTED "sed -n -e '1p' lib/a.dart"
+denial counted-grep-rnE COUNTED 'grep -rnE "x" lib'
+denial counted-grep-A3 COUNTED 'grep -A3 -n x lib/a.dart'
+denial counted-grep-include COUNTED 'grep --include=*.dart -rn x lib'
+denial counted-sed-range COUNTED "sed -n '1,5p' lib/a.dart"
+denial counted-sed-subst COUNTED "sed 's/word/x/' lib/a.dart"
+denial counted-sort-u COUNTED 'sort -u x'
+denial counted-uniq-c COUNTED 'uniq -c x'
+denial counted-echo-rc COUNTED 'echo "rc=$?"'
+denial counted-pipestatus COUNTED 'dart analyze lib/a.dart; echo "rc=${PIPESTATUS[0]}"'
+denial counted-grep-dollar-end COUNTED "grep 'a\$' lib/a.dart"
+denial counted-tests-script-pipe COUNTED 'bash tools/tests/x.sh 2>&1 | tail -n 20'
+denial counted-for-grep COUNTED 'for f in lib/*.dart; do grep -n x $f; done'
+denial counted-for-cat-echo COUNTED 'for f in lib/a.dart lib/b.dart; do cat "$f"; echo "$f"; done'
+
 [ "$fails" = 0 ] || exit 1

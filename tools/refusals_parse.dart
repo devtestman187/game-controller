@@ -1,11 +1,21 @@
 part of 'refusals.dart';
 
-// The Bash rules of docs/briefs/m17/guards1/refusals-rules.md: the tokenizer (rules 1, 2, 5) and the checker (rule 6).
+// The Bash rules of docs/briefs/m17/guards1/refusals-rules.md: the tokenizer (rules 1, 2, 5), the checker (rule 6) and
+// the variables and for loops (rules 8, 9).
 
-final _toolScript = RegExp(r'^tools/[A-Za-z0-9_.-]+\.sh$');
+/// The tools scripts a routine call may run: `tools/<name>.sh` and `tools/tests/<name>.sh` (rule 3).
+final _toolScript = RegExp(r'^tools/(tests/)?[A-Za-z0-9_.-]+\.sh$');
 final _assignment = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*=');
 final _drive = RegExp(r'^[A-Za-z]:');
 final _separators = RegExp(r'[/\\]');
+
+/// A `$` followed by a character that starts a variable, a positional or a special parameter (rule 8).
+final _variable = RegExp(r'\$[A-Za-z0-9_{@*#!$]');
+final _pipeStatus = RegExp(r'\$\{PIPESTATUS\[[0-9]+\]\}');
+final _loopName = RegExp(r'^[A-Za-z0-9_]+$');
+
+/// What stands in for a `$` inside single quotes, where it is text (rule 8): a private-use character, not a `$`.
+const _singleQuotedDollar = '';
 
 /// True when [command], a refused Bash call, is routine for a job whose worktree is [tree]: every simple command in it
 /// passes the rules. [tree] is null when no `--tree` was given, so no path is inside the tree.
@@ -14,22 +24,71 @@ bool bashCountsAsRoutine(String command, String? tree) {
   if (text.isEmpty) return false;
   try {
     final checker = _Checker(tree);
-    for (final words in _Tokens(text, checker).simpleCommands()) {
-      checker.checkSimple(words);
-    }
+    _checkSimples(_Tokens(text, checker).simpleCommands(), checker);
     return true;
   } on _Stop {
     return false;
   }
 }
 
-/// True when a Read, Glob or Grep call on [path] is routine: a path inside [tree], or a relative path that does not
-/// climb above where the tool starts. No path at all means the tree itself.
-bool toolPathCountsAsRoutine(String? path, String? tree) {
-  if (path == null) return tree != null;
-  if (path.startsWith(r'$') || path.startsWith('~')) return false;
-  if (!_isAbsolute(path)) return _climbsOk(path, 0);
-  return _insideTree(path, _treeCanonOf(tree));
+/// Rule 9: a `for NAME in WORD...; do ...; done` loop is checked here. Its body commands are checked as their own, with
+/// the loop variable taken as a plain word. Any other `for`, `do` or `done`, and a loop never closed, is STOP.
+void _checkSimples(List<List<String>> simples, _Checker checker) {
+  String? name; // the loop variable while a loop is open
+  var body = false; // true between `do` and `done`
+  for (final words in simples) {
+    final first = words.first;
+    if (first == 'for' && name == null) {
+      name = _loopHeader(words, checker);
+    } else if (name == null) {
+      if (first == 'do' || first == 'done') throw const _Stop();
+      checker.checkSimple(words);
+    } else if (!body) {
+      if (first != 'do') throw const _Stop();
+      body = true;
+      if (words.length > 1) _loopBody(words.sublist(1), name, checker);
+    } else if (first == 'done') {
+      if (words.length != 1) throw const _Stop();
+      name = null;
+      body = false;
+    } else {
+      if (first == 'do' || first == 'for') throw const _Stop();
+      _loopBody(words, name, checker);
+    }
+  }
+  if (name != null) throw const _Stop();
+}
+
+/// The loop variable of a `for NAME in WORD...` header: every WORD is plain and passes the path check (rule 6).
+String _loopHeader(List<String> words, _Checker checker) {
+  final name = words.length > 3 && words[2] == 'in' ? words[1] : '';
+  if (!_loopName.hasMatch(name)) throw const _Stop();
+  for (final w in words.skip(3)) {
+    final plain = !w.startsWith('-') && !w.contains(r'$') && !w.contains('`');
+    if (!plain || (_isCandidate(w) && !checker._pathOk(w))) throw const _Stop();
+  }
+  return name;
+}
+
+/// One command of a loop body (rule 9). `cd` is STOP; a word that is the loop variable (`$NAME` or `${NAME}`) is a plain
+/// word, except as the command name.
+void _loopBody(List<String> words, String name, _Checker checker) {
+  if (words.first == 'cd') throw const _Stop();
+  final plainWords = [
+    words.first,
+    for (final w in words.skip(1))
+      w == '\$$name' || w == '\${$name}' ? 'loop' : w,
+  ];
+  checker.checkSimple(plainWords);
+}
+
+/// Rule 8: a `$` followed by a variable character makes its word STOP. In an echo word the pipe status,
+/// `${PIPESTATUS[<digits>]}`, is allowed.
+void _checkVariables(String name, List<String> words) {
+  for (final w in words) {
+    final text = name == 'echo' ? w.replaceAll(_pipeStatus, '') : w;
+    if (_variable.hasMatch(text)) throw const _Stop();
+  }
 }
 
 /// Splits a Bash command into simple commands and keeps the words of each; the allowed redirects are dropped.
@@ -145,7 +204,10 @@ class _Tokens {
   void _single() {
     final end = _s.indexOf("'", _i + 1);
     if (end < 0) throw const _Stop();
-    _add(_s.substring(_i + 1, end), quote: true);
+    _add(
+      _s.substring(_i + 1, end).replaceAll(r'$', _singleQuotedDollar),
+      quote: true,
+    );
     _i = end + 1;
   }
 
@@ -257,13 +319,14 @@ class _Checker {
   void checkSimple(List<String> words) {
     final name = words.first;
     if (_assignment.hasMatch(name)) throw const _Stop();
+    _checkVariables(name, words);
     final args = words.sublist(1);
     if (name == 'cd') {
       _cd(args);
       return;
     }
     _checkCommand(name, args);
-    _checkPaths(name, args);
+    _checkOperands(this, name, args);
   }
 
   /// `cd` takes one directory: a relative one moves the depth, an absolute one inside the tree resets it.
@@ -290,25 +353,6 @@ class _Checker {
     _depth = depth;
   }
 
-  /// Rule 6: a candidate path word (not a pattern, not an option) must be inside the tree.
-  void _checkPaths(String name, List<String> args) {
-    final scriptName = _scriptCommands.contains(name);
-    final flagPattern = _flagPatternCommands.contains(name);
-    var scriptSeen = false;
-    var patternNext = false;
-    for (final a in args) {
-      if (patternNext) {
-        patternNext = false;
-      } else if (a.startsWith('-')) {
-        patternNext = flagPattern && (a == '-e' || a == '-E');
-      } else if (scriptName && !scriptSeen) {
-        scriptSeen = true;
-      } else if (_isCandidate(a) && !_pathOk(a)) {
-        throw const _Stop();
-      }
-    }
-  }
-
   bool _pathOk(String path) {
     // A word that starts with a substitution is no path start (rule 6): only its `..` segments are judged.
     if (path.startsWith(r'$(')) return _tree != null && _climbsOk(path, _depth);
@@ -328,52 +372,3 @@ bool _isCandidate(String a) =>
     a.startsWith(r'$HOME') ||
     a.startsWith(r'${HOME}') ||
     a.split(_separators).contains('..');
-
-/// The canonical form of an absolute [path] (slashes, drive letter, msys `/e/...`, `..` resolved), or null when it
-/// climbs above the root.
-String? _canon(String path) {
-  var rest = path.replaceAll(r'\', '/');
-  var drive = '';
-  final withDrive = RegExp(r'^/?([A-Za-z]):(.*)$').firstMatch(rest);
-  final msys = RegExp(r'^/([A-Za-z])(/.*)?$').firstMatch(rest);
-  if (withDrive != null) {
-    drive = (withDrive.group(1) ?? '').toLowerCase();
-    rest = withDrive.group(2) ?? '';
-  } else if (msys != null) {
-    drive = (msys.group(1) ?? '').toLowerCase();
-    rest = msys.group(2) ?? '';
-  }
-  final parts = <String>[];
-  for (final seg in rest.split('/')) {
-    if (seg.isEmpty || seg == '.') continue;
-    if (seg != '..') {
-      parts.add(seg);
-      continue;
-    }
-    if (parts.isEmpty) return null;
-    parts.removeLast();
-  }
-  return '${drive.isEmpty ? '' : '$drive:'}/${parts.join('/')}';
-}
-
-/// The canonical [tree], or null when none was given or it is not absolute.
-String? _treeCanonOf(String? tree) =>
-    tree != null && _isAbsolute(tree) ? _canon(tree) : null;
-
-bool _insideTree(String path, String? tree) {
-  if (tree == null) return false;
-  final p = _canon(path);
-  return p != null &&
-      (p == tree || p.startsWith(tree.endsWith('/') ? tree : '$tree/'));
-}
-
-/// A relative path whose `..` segments never climb above [depth] (rule 6).
-bool _climbsOk(String path, int depth) {
-  var d = depth;
-  for (final seg in path.split(_separators)) {
-    if (seg != '..') continue;
-    d--;
-    if (d < 0) return false;
-  }
-  return true;
-}

@@ -7,11 +7,14 @@
 // Prints "<job> COUNTED|STOP <text>" per denial in order, then "refusals: <n> stop <s> counted <c>".
 // Prints only "refusals: UNKNOWN <reason>" when the log cannot be read as a run result: that is never a zero.
 // Exit: 0 when nothing is STOP, 1 when something is STOP, 2 when UNKNOWN, 3 for a usage error.
-// The Bash tokenizer and path checks are in refusals_parse.dart, a part of this library.
+// The Bash tokenizer, checker and loops are in refusals_parse.dart, the options in refusals_options.dart and the paths
+// and file writers in refusals_files.dart: all parts of this library.
 import 'dart:convert';
 import 'dart:io';
 
 part 'refusals_parse.dart';
+part 'refusals_options.dart';
+part 'refusals_files.dart';
 
 /// A denial's text is printed up to this many characters, on one line.
 const _textLimitChars = 300;
@@ -201,9 +204,6 @@ final _commands = _words(
 /// Commands whose first non-option word is a pattern or a script, not a path (rule 6).
 final _scriptCommands = _words('grep egrep rg sed awk');
 
-/// Commands whose word after `-e` or `-E` is a pattern too (rule 6).
-final _flagPatternCommands = _words('grep egrep rg sed');
-
 /// The only git subcommands a routine call may use (rule 4).
 final _gitSubcommands = _words('grep log diff show status ls-files');
 
@@ -221,14 +221,21 @@ void _checkCommand(String name, List<String> args) {
   }
   if (!_commands.contains(name)) throw const _Stop();
   switch (name) {
+    case 'grep':
+    case 'egrep':
+    case 'rg':
     case 'sed':
-      _checkSed(args);
+    case 'awk':
+      _checkOptions(name, args);
       break;
     case 'find':
       _checkFind(args);
       break;
-    case 'awk':
-      _checkAwk(args);
+    case 'sort':
+      _checkSort(args);
+      break;
+    case 'uniq':
+      _checkUniq(args);
       break;
     case 'xargs':
       _checkXargs(args);
@@ -247,40 +254,6 @@ void _checkCommand(String name, List<String> args) {
 
 void _requireFirst(List<String> args, Set<String> allowed) {
   if (args.isEmpty || !allowed.contains(args.first)) throw const _Stop();
-}
-
-/// No in-place edit: any short option with an `i` in its flag letters (`-i`, `-ni`, `-i.bak`), or `--in-place`.
-void _checkSed(List<String> args) {
-  for (final a in args) {
-    if (a.startsWith('--in-place')) throw const _Stop();
-    if (a.startsWith('-') && !a.startsWith('--') && a.length > 1) {
-      final flags = a.substring(1).split(RegExp(r'[^A-Za-z]')).first;
-      if (flags.contains('i')) throw const _Stop();
-    }
-  }
-}
-
-void _checkFind(List<String> args) {
-  for (final a in args) {
-    if (_findBanned.contains(a) || a.startsWith('-fprint')) throw const _Stop();
-  }
-}
-
-/// The program, the first word that is not an option, must not write a file or run a command. A program in a file
-/// (`-f`) cannot be read here, and the value of `-F` or `-v` is skipped.
-void _checkAwk(List<String> args) {
-  for (var k = 0; k < args.length; k++) {
-    final a = args[k];
-    if (a.startsWith('-f') || a.startsWith('--file')) throw const _Stop();
-    if (a == '-F' || a == '-v') {
-      k++;
-      continue;
-    }
-    if (a.startsWith('-')) continue;
-    final forbidden = ['>', 'system(', 'getline', '|'].any(a.contains);
-    if (forbidden) throw const _Stop();
-    return;
-  }
 }
 
 /// The command xargs runs is the first word that is not an option; it must pass the same rules.
