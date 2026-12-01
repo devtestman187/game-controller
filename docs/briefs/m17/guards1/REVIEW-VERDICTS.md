@@ -1,0 +1,11 @@
+# guards1 wave 1 verdicts (driver, Dec 1)
+- g1 refusals_parse.dart:300 -e/-f operand exempt - must - f1 (verified at file:line)
+- g1 find -fls / sed w / sort -o / uniq out (review decisions) - must (fail-closed) - f1
+- g1 _climbsOk lib/../x stricter than rule text - minor - kept: stricter is fail-closed, noted in report
+- g3 ellipsis matches .. - should - f2
+- g3 byte vs char offsets - should - f2
+- g3 earlier negation exempts later term - should - f2
+- g3 patch only with -option - minor - code-health (patch -p1 is the real use)
+- g3 report Summary and 34 count - trivial - f2
+- g3 seven PASS cases pass on old code - invalid - they are negative controls, brief asked for them
+- g3 export/env upper-case only; do: number not file line - minor - report
