@@ -1,0 +1,413 @@
+diff --git a/docs/driver-kit.md b/docs/driver-kit.md
+index 70b8bed8..2b7a281f 100644
+--- a/docs/driver-kit.md
++++ b/docs/driver-kit.md
+@@ -58,6 +58,7 @@ report: docs/briefs/<milestone>/<batch>/<job>-report.md
+ - Two lines at most per machine (m17, Nov 26; L26 = two runners shared CPU, Flutter lock and pub cache and their combined checks failed each other; coding in parallel is fine). Heavy steps (`check.sh`, `smoke.sh`, `verify-batch.sh`) take one machine-wide lock (`tools/machine-lock.sh`, `$HOME/.thumb-locks/heavy`): they wait, polling every 15 s, a dead holder pid is removed, children of the holder are not blocked (`MACHINE_LOCK_SKIP=1` only in tests).
+   Flash jobs: at most 3 across both lines; `MAX_JOBS` (default 3) caps the runner: main `MAX_JOBS=2 bash tools/run-jobs.sh ...`, side line (worktree game-controller-m17side, own jobs folder) `MAX_JOBS=1`.
+   The side line takes in m17 at its batch start and merges into m17 only while the main driver is idle between batches, then one check on m17.
++- Refusals (guards1): the runner reads each worker's refused commands (`tools/refusals.dart`) and writes one row per worker run (every job, wave review, the run review and the preflight) to `<dir>/REFUSALS.md` (`| job | kind | worker log | total | counted | stop |`; `no log` and `UNKNOWN` when the worker printed no log line). A job with a STOP refusal, or an UNKNOWN result, is parked like a failed job (its siblings go on) and the wave ends STOPPED with `owner decision: refused commands: <job>: <command>` in STOP.md; no brief line, flag or variable turns this off. A review's STOP is a finding and ends the run STOPPED after everything is committed. A debug leftover parks only the jobs whose own `allow:` holds the file. The owner's answer is a line starting `owner:` in REPORT.md or REVIEW.md naming the job (or a hand commit's 8-character sha); `tools/verify-batch.sh` fails a STOP row without one. A driver never commits a job by hand: a commit that changes `lib/`, `test/` or `tools/` code and is not in done.txt fails `handcommit` unless an `owner:` line names its sha.
+ - Exit codes of `bash tools/wait-run.sh <dir> --max 150` (blocks up to 150 s): 0 DONE, 1 STOPPED, 2 STALLED or OVERRUN (once per job), 3 bad input, 4 still running. `--since <epoch>` (the driver's `date +%s` taken before it (re)starts the runner; thumb-wait takes `since=<epoch>`) ignores the stop of the run before the restart until the new `start at` line is there (4), and answers 5 NO START after 5 minutes without one.
+ 
+ ## 5. Waiting
+diff --git a/tools/run-jobs.sh b/tools/run-jobs.sh
+index 416959eb..4838b3a6 100644
+--- a/tools/run-jobs.sh
++++ b/tools/run-jobs.sh
+@@ -186,6 +186,7 @@ usage() { # usage <brief path>: the job's turns and minutes, from the flash usag
+ committed() { git cat-file -e "HEAD:$1" 2>/dev/null; }
+ save() { # save <message> <path>...: commit and push just these paths
+   local msg=$1; shift
++  [ -f "$B/REFUSALS.md" ] && set -- "$@" "$B/REFUSALS.md" # the refusals table is committed with run.log
+   git reset -q; git add -A -f -- "$@" 2>/dev/null
+   git diff --cached --quiet && return 0
+   git commit -q -m "$msg" && { [ -n "${NO_PUSH:-}" ] || git push -q origin "HEAD:refs/heads/$(git rev-parse --abbrev-ref HEAD)"; }
+@@ -257,6 +258,7 @@ lock_take # after the dry run, which changes nothing: a second runner on this ba
+ branch=$(git rev-parse --abbrev-ref HEAD)
+ note "start at $(git rev-parse --short HEAD) on $branch"
+ note "worker: $WORKER" # the line tools/job-metrics.sh reads for a batch's worker
++declare -F refusals_start > /dev/null && refusals_start # tools/run-refusals.sh: the guard's start note, no earlier stops
+ [ -f tools/proc-sweep.sh ] && [ -z "${PROC_SWEEP_SKIP:-}" ] && { bash tools/proc-sweep.sh < /dev/null 2>&1 | while IFS= read -r l; do note "proc-sweep: $l"; done; } # tune4 K3: report only
+ [ -f "$B/STOP" ] && { rm -f "$B/STOP"; note "removed the old stop file"; }
+ clear_last_stop
+@@ -280,6 +282,7 @@ if [ -z "${PREFLIGHT_SKIP:-}" ]; then
+   phase preflight
+   if ${FLASH_CMD:-tools/flash.sh} --preflight > "$WORK/run-preflight.log" 2>&1 < /dev/null; then note "preflight ok: the worker ran flutter --version and tools/check.sh --list"
+   else stop "preflight failed: the worker cannot run flutter or tools/check.sh in its sandbox, so no job would run tests (see $WORK/run-preflight.log); nothing was started"; fi
++  declare -F refusals_scan > /dev/null && { refusals_scan preflight "$WORK/run-preflight.log" preflight || true; } # a row: `no log`
+ fi
+ 
+ wn=0
+@@ -356,7 +359,7 @@ for wave in "${WAVES[@]}"; do
+     check_stop; [ ${#reviewed[@]} -gt 0 ] && start_reviews "${reviewed[@]}"
+   fi
+   if [ ${#parked[@]} -gt 0 ]; then # the first parked job's log goes into STOP.md, quoted by its outside block
+-    stop "jobs that failed or passed their limit (parked, not committed): ${parked[*]} (their logs: $LOGS/flash-<job>.log)" \
++    stop "jobs that failed or passed their limit (parked, not committed): ${parked[*]} (their logs: $LOGS/flash-<job>.log)$(declare -F refusal_suffix > /dev/null && refusal_suffix)" \
+       "$LOGS/flash-${parked[0]}.log"
+   fi
+   pause_after_wave "$wn"
+@@ -365,6 +368,7 @@ done
+ flush_reviews wait
+ check_stop
+ [ $review -eq 1 ] && ! committed "$B/REVIEW.md" && final_review
++declare -F refusals_end > /dev/null && refusals_end # a review's refused command: STOPPED, after everything is committed
+ # METRICS line per worker log (tools/job-metrics.sh); only before DONE; a failure changes nothing.
+ if [ -f tools/job-metrics.sh ]; then
+   bash tools/job-metrics.sh "$B" --append > "$WORK/run-metrics.log" 2>&1 ||
+diff --git a/tools/run-review.sh b/tools/run-review.sh
+index 8d1f3c9a..85948db1 100644
+--- a/tools/run-review.sh
++++ b/tools/run-review.sh
+@@ -80,6 +80,7 @@ flush_reviews() { # flush_reviews [wait]: commit the reports of reviews that hav
+     [ -n "$j" ] || continue
+     [ -f "$WORK/run-rev-$j.done" ] || { keep+=("$j"); continue; }
+     rm -f "$WORK/run-rev-$j.done"
++    declare -F refusals_review > /dev/null && refusals_review "$j" "$LOGS/flash-$j-review.log" # a row; a STOP is a finding
+     if [ -f "$B/$j-review-report.md" ]; then
+       save "review of $j (worker)" "$B/$j-review-report.md"; note "reviewed $j: $(grep -c '^- \*\*' "$B/$j-review-report.md") finding(s)"
+     else
+@@ -130,6 +131,7 @@ run_review() { # run_review: commit the brief of the run's review and run it; re
+ final_review() { # final_review: the run's review and its report (REVIEW.md, salvaged from result-4 churn)
+   local rc=0 rf rtree rok=1 f
+   run_review || rc=$?
++  declare -F refusals_review > /dev/null && refusals_review run-review "$LOGS/flash-run-review.log"
+   if [ "$rc" -eq 4 ] && [ ! -f "$B/REVIEW.md" ]; then # result 4 only because of generated churn: keep REVIEW.md, as review_salvage does
+     rf=$(outside_files "$LOGS/flash-run-review.log"); rtree=$(sed -n 's/.*the worktree is kept: //p' "$LOGS/flash-run-review.log" | tail -n 1)
+     for f in $rf; do [[ $f =~ $CHURN_OUTSIDE || $f == "$B/REVIEW.md" ]] || rok=0; done
+diff --git a/tools/run-wave.sh b/tools/run-wave.sh
+index 42c4af29..a02a29d9 100644
+--- a/tools/run-wave.sh
++++ b/tools/run-wave.sh
+@@ -15,6 +15,9 @@
+ # Not run on its own; it reads the runner's globals (B, LOGS, started, pids, since, limits,
+ # RUN_TURN_CAP, RUN_LIMIT_UNIT_S, RUN_POLL_S) and its note, stop, check_stop, kill_tree, usage,
+ # run_expected_min and apply_safe helpers, and writes its ok, extra and parked arrays.
++# A job's refused commands (guards1 g2): a STOP parks the job, a debug leftover parks only its own job (tools/run-refusals.sh).
++# The file may be missing (an older fixture) and this file may be sourced alone, without $dir: then nothing of it is used.
++if [ -n "${dir:-}" ] && [ -f "$dir/run-refusals.sh" ]; then . "$dir/run-refusals.sh"; fi
+ 
+ job_limit_over() { # job_limit_over <index into started>: 0 when that job passed its own limit
+   local i=$1
+@@ -164,6 +167,8 @@ finished_job() { # finished_job <index>: wait its exit, log it, cap it, then sor
+   wait "${pids[$i]}"; rc=$?
+   note "$j finished: result $rc ($(usage "$B/$j.md")) $(job_line "$j")"
+   usage_wall "$j" "$i"
++  # The refusals come first: no apply, cap, kept arm or churn rule below can turn a STOP job into an ok one.
++  if declare -F refusals_park > /dev/null && refusals_park "$j"; then return; fi
+   if job_keeps "$j"; then kept_job "$j" "$rc"; return; fi # a head-to-head arm: kept, judged by the driver
+   # Result 4 with only generated churn outside the list comes first: the churn is dropped and the job's own files are
+   # applied, so the cap below judges a result 0 (n9b1, n8c, n8b2, f4 were parked as "over cap" with churn as the only fault).
+@@ -224,5 +229,6 @@ leftovers() { # leftovers <job>...
+   [ -f tools/debug-leftovers.sh ] || return 0
+   out=$(bash tools/debug-leftovers.sh 2>&1) && return 0
+   finding "debug leftovers after $*: $(grep -m3 ^FAIL <<< "$out" | tr '\n' ';')"
++  if declare -F leftover_park > /dev/null && leftover_park "$out"; then return 0; fi # only the jobs holding the file
+   stop "debug leftovers in the wave's added Dart lines ($(grep -c ^FAIL <<< "$out") found; run tools/debug-leftovers.sh); nothing of this wave is committed"
+ }
+diff --git a/tools/tests/run-wave-test.sh b/tools/tests/run-wave-test.sh
+index c42f8426..0008ec02 100644
+--- a/tools/tests/run-wave-test.sh
++++ b/tools/tests/run-wave-test.sh
+@@ -43,7 +43,16 @@ repo=""
+ work=""
+ mkdir -p "$tmp/bin"
+ printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/bin/flutter"
+-cp "$tmp/bin/flutter" "$tmp/bin/dart"
++real_dart=$(command -v dart)
++# The fixture's .dart_tool/package_config.json is a stub, so the real dart refuses to run inside it: the refusals reader
++# runs from this repo's copy, every other dart call is the stub's exit 0.
++cat > "$tmp/bin/dart" <<EOF
++#!/usr/bin/env bash
++case "\${1:-}" in
++  *tools/refusals.dart) shift; exec "$real_dart" "$loc/tools/refusals.dart" "\$@" ;;
++  *) exit 0 ;;
++esac
++EOF
+ real_sleep=$(command -v sleep)
+ # The runner's one 25 s wait between the starts of a wave's jobs: 1 s is enough here, and every
+ # other sleep (RUN_POLL_S=1) is the caller's own.
+@@ -65,7 +74,28 @@ nap=$(sed -n 's/^stub-sleep: *//p' "$brief" | head -n 1)
+ [ -n "$nap" ] && sleep "$nap"
+ rep=$(sed -n 's/^report: *//p' "$brief")
+ mkdir -p "$(dirname "$rep")" && printf '## Summary\n\nstub report\n' > "$rep"
+-exit "${STUB_RC:-0}"
++name=$(basename "$brief" .md)
++# Test-only brief lines: stub-rc: (the result), leftover: (a file with a debug line), churn-outside: (a generated file
++# outside the list, with a kept worktree), refuse: (the one command the stand-in worker was refused).
++rc=$(sed -n 's/^stub-rc: *//p' "$brief" | head -n 1)
++rc=${rc:-${STUB_RC:-0}}
++left=$(sed -n 's/^leftover: *//p' "$brief" | head -n 1)
++[ -n "$left" ] && { mkdir -p "$(dirname "$left")"; printf 'void f() {} // debug\n' > "$left"; }
++churn=$(sed -n 's/^churn-outside: *//p' "$brief" | head -n 1)
++if [ -n "$churn" ]; then
++  tree="$STUB_MARK.tree-$name"
++  mkdir -p "$tree/$(dirname "$rep")" && cp "$rep" "$tree/$rep"
++  printf 'CHANGED FILES OUTSIDE its allow: list\n  %s\n---- flash: the worktree is kept: %s\n' "$churn" "$tree"
++fi
++cmd=$(sed -n 's/^refuse: *//p' "$brief" | head -n 1)
++case $name in *-review) cmd=${STUB_REVIEW_REFUSE:-} ;; esac
++wlog="$(dirname "$STUB_MARK")/wlogs/$name.log"
++mkdir -p "$(dirname "$wlog")"
++den=""
++[ -n "$cmd" ] && den="{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"$cmd\"}}"
++printf '{"type": "result", "num_turns": 40, "duration_ms": 60000, "permission_denials": [%s]}\n' "$den" > "$wlog"
++echo "---- flash: worker exit $rc, model m, log $wlog"
++exit "$rc"
+ EOF
+ chmod +x "$tmp/flash-stub.sh"
+ FLASH_CMD="$tmp/flash-stub.sh"
+@@ -97,7 +127,10 @@ build_template() { # build_template: the fixture repo, built once; fixture copie
+   repo="$template_repo"
+   mkdir -p "$repo/tools" "$repo/src" "$repo/$batch" "$repo/.dart_tool"
+   cp "$loc/tools/run-jobs.sh" "$loc/tools/run-steps.sh" "$loc/tools/run-review.sh" \
+-    "$loc/tools/churn.sh" "$loc/tools/run-limits.sh" "$loc/tools/run-wave.sh" "$repo/tools/"
++    "$loc/tools/churn.sh" "$loc/tools/run-limits.sh" "$loc/tools/run-wave.sh" "$loc/tools/run-refusals.sh" \
++    "$loc/tools/debug-leftovers.sh" "$repo/tools/"
++  cp "$loc"/tools/refusals*.dart "$repo/tools/"
++  mkdir -p "$repo/docs/briefs/templates" && cp "$loc/docs/briefs/templates/run-review.md" "$repo/docs/briefs/templates/"
+   stubs
+   printf 'base\n' > "$repo/src/app.dart"
+   printf '{}\n' > "$repo/.dart_tool/package_config.json"
+@@ -116,17 +149,17 @@ fixture() { # fixture <case>: a copy of the template repo with its own batch and
+   repo="$base/repo" work="$base/work"
+   mkdir -p "$base" "$work"
+   cp -r "$template_repo" "$repo" || exit 2
+-  STUB_MARK="$base/flash-ran" STUB_SLEEP_S="" STUB_RC="" PREFLIGHT_SKIP=1 RUN_MAX_MIN=
++  STUB_MARK="$base/flash-ran" STUB_SLEEP_S="" STUB_RC="" STUB_REVIEW_REFUSE="" PREFLIGHT_SKIP=1 RUN_MAX_MIN=
+   FLASH_USAGE_LOG="$tmp/no-usage.tsv" # no real usage log reaches the turn counts
+   RUN_LIMIT_UNIT_S=1 RUN_POLL_S=1 NO_PUSH=1
+-  export STUB_MARK STUB_SLEEP_S STUB_RC PREFLIGHT_SKIP RUN_MAX_MIN
++  export STUB_MARK STUB_SLEEP_S STUB_RC STUB_REVIEW_REFUSE PREFLIGHT_SKIP RUN_MAX_MIN
+   export FLASH_USAGE_LOG RUN_LIMIT_UNIT_S RUN_POLL_S NO_PUSH
+ }
+ 
+ run_jobs() { # run_jobs [args]: the runner from the repo root, FLASH_CMD's stub worker; sets rc
+   rc=0
+   ( cd "$repo" && PATH="$tmp/bin:$PATH" RUN_WORK="$work" \
+-    timeout -k 5 30 bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
++    timeout -k 5 90 bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
+ }
+ logged() { grep -qF "$1" "$repo/$batch/run.log" 2>/dev/null; } # logged <text>: run.log has it
+ last_line() { tail -n 1 "$out"; }
+@@ -194,6 +227,101 @@ if [ "$rc" = 1 ] &&
+   [ "$(last_line)" = "RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): runjob (their logs: $batch/flash-<job>.log)" ]; then r=0; else r=1; fi
+ report "a job over its 120-turn cap with result 5 is parked, not accepted (exit 1)" "$r"
+ 
++# Cases 5-11 (guards1 g2): the runner reads each worker's refusals. The stub worker prints the `---- flash: worker exit`
++# line and writes a worker log holding the brief's `refuse:` command; the real tools/refusals.dart reads it.
++brief() { # brief <job> [extra line]...: a job brief that allows its own file and its report
++  local j=$1
++  shift
++  printf 'allow: src/%s.txt · %s/%s-report.md\nreport: %s/%s-report.md\n' "$j" "$batch" "$j" "$batch" "$j" > "$repo/$batch/$j.md"
++  [ $# -eq 0 ] || printf '%s\n' "$@" >> "$repo/$batch/$j.md"
++}
++stop_text() { cat "$repo/$batch/STOP.md" 2>/dev/null; }
++row_has() { grep -qxF -- "$1" "$repo/$batch/REFUSALS.md" 2>/dev/null; } # row_has <exact row>
++
++# 5. (a) A job refused `rm x` (STOP) is parked alone; its clean sibling is committed; REFUSALS.md has both rows and
++#    STOP.md names the job, the command and "owner decision".
++fixture refstop
++brief ra 'refuse: rm x'
++brief rb
++printf 'ra rb\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "two briefs"
++run_jobs --no-review
++if [ "$rc" = 1 ] && logged "job ra parked: refused commands (owner decision)" && logged "REFUSAL STOP ra: rm x" &&
++  done_has rb && ! done_has ra && logged "committed rb" && ! logged "committed ra" &&
++  row_has "| ra | job | $tmp/refstop/wlogs/ra.log | 1 | 0 | 1 |" && row_has "| rb | job | $tmp/refstop/wlogs/rb.log | 0 | 0 | 0 |" &&
++  stop_text | grep -qF "ra: rm x" && stop_text | grep -qF "owner decision" &&
++  git -C "$repo" cat-file -e "HEAD:$batch/REFUSALS.md" && logged "refusals guard: park (guards1)"; then r=0; else r=1; fi
++report "a job with a STOP refusal is parked alone, its sibling is committed, STOP.md names the command (exit 1)" "$r"
++
++# 6. (b) A COUNTED refusal with result 0 is committed; run.log has the counted line and the row.
++fixture refcounted
++brief cb 'refuse: grep -rn foo lib | head -20'
++printf 'cb\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "one brief"
++run_jobs --no-review
++if [ "$rc" = 0 ] && logged "refusals cb: counted 1, stop 0" && done_has cb && logged "committed cb" &&
++  row_has "| cb | job | $tmp/refcounted/wlogs/cb.log | 1 | 1 | 0 |"; then r=0; else r=1; fi
++report "a job with a COUNTED refusal and result 0 is committed and its counted line is in run.log (exit 0)" "$r"
++
++# 7. (c) A STOP job whose stand-in result is 4 with only generated churn outside is still parked (the churn apply is not tried).
++fixture refchurn
++brief cc 'stub-rc: 4' 'churn-outside: docs/design/x.png' 'refuse: rm x'
++printf 'cc\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "one brief"
++run_jobs --no-review
++if [ "$rc" = 1 ] && logged "job cc parked: refused commands (owner decision)" && ! logged "dropped generated churn" &&
++  ! done_has cc && ! logged "committed cc"; then r=0; else r=1; fi
++report "a STOP job with stand-in result 4 and only churn outside is parked, not applied (exit 1)" "$r"
++
++# 8. (d) Over the 120-turn cap with result 0 and a report, but a STOP refusal: parked, no WARN, not accepted.
++fixture refcap
++brief runjob 'refuse: rm x'
++printf 'runjob\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "one brief"
++usage_row 130 20
++run_jobs --no-review
++if [ "$rc" = 1 ] && logged "job runjob parked: refused commands (owner decision)" && ! logged "WARN: job runjob used 130" &&
++  ! done_has runjob; then r=0; else r=1; fi
++report "a job over its 120-turn cap with result 0 and a STOP refusal is parked, not accepted (exit 1)" "$r"
++
++# 9. (e) A review's STOP parks nothing: a finding, a row of kind review; the run ends STOPPED naming the command.
++fixture refreview
++brief runjob
++printf 'runjob\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "one brief"
++STUB_REVIEW_REFUSE="rm review-file"
++export STUB_REVIEW_REFUSE
++run_jobs
++if [ "$rc" = 1 ] && done_has runjob && ! logged "parked" &&
++  row_has "| run-review | review | $tmp/refreview/wlogs/run-review.log | 1 | 0 | 1 |" &&
++  grep -qF "rm review-file" "$repo/$batch/run-findings.md" &&
++  [ "$(last_line)" = "RESULT: STOPPED: owner decision: refused commands: run-review: rm review-file" ] &&
++  stop_text | grep -qF "run-review: rm review-file"; then r=0; else r=1; fi
++report "a review's STOP parks nothing, writes a finding and a review row, and the run ends STOPPED naming it (exit 1)" "$r"
++
++# 10. (f) Two jobs, job la's own file holds a `// debug` line: la is parked, lb is committed.
++fixture refleft
++printf 'allow: src/a.dart · src/la.txt · %s/la-report.md\nreport: %s/la-report.md\nleftover: src/a.dart\n' "$batch" "$batch" > "$repo/$batch/la.md"
++brief lb
++printf 'la lb\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "two briefs"
++run_jobs --no-review
++if [ "$rc" = 1 ] && logged "job la parked: debug leftover in src/a.dart" && done_has lb && ! done_has la &&
++  logged "committed lb" && [ ! -e "$repo/src/a.dart" ] && ! logged "debug leftovers in the wave's added Dart lines (" &&
++  [ "$(last_line | cut -c1-69)" = "RESULT: STOPPED: jobs that failed or passed their limit (parked, not " ]; then r=0; else r=1; fi
++report "a debug leftover parks only the job whose allow: holds the file; its sibling is committed (exit 1)" "$r"
++
++# 11. (f2) A leftover in a file no job's allow: holds: the wave stops as before, nothing parked or committed.
++fixture refleft2
++printf 'allow: src/lc.txt · %s/lc-report.md\nreport: %s/lc-report.md\nleftover: src/x.dart\n' "$batch" "$batch" > "$repo/$batch/lc.md"
++brief ld
++printf 'lc ld\n' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "two briefs"
++run_jobs --no-review
++if [ "$rc" = 1 ] && ! logged "parked: debug leftover" && ! done_has lc && ! done_has ld &&
++  [ "$(last_line | cut -c1-60)" = "RESULT: STOPPED: debug leftovers in the wave's added Dart li" ]; then r=0; else r=1; fi
++report "a debug leftover in a file no job allows stops the wave, nothing parked or committed (exit 1)" "$r"
++
+ if [ "$fails" -gt 0 ]; then
+   echo "RESULT: FAILED: $fails of $cases case(s) failed"
+   exit 1
+diff --git a/tools/tests/verify-batch-test.sh b/tools/tests/verify-batch-test.sh
+index d05bce3a..d7a58fa9 100644
+--- a/tools/tests/verify-batch-test.sh
++++ b/tools/tests/verify-batch-test.sh
+@@ -116,4 +116,53 @@ v "$base..$tip" --no-tracker
+ expect report-missing 1 "FAIL report: missing or empty"
+ bash "$root/tools/verify-batch.sh" > "$out" 2>&1; rc=$?
+ expect bad-use 2 "usage:"
++# The refusals and handcommit checks (guards1 g2) read batch b2; only their own line is judged (b2 has no STATUS block).
++b2=docs/briefs/m1/b2
++mkdir -p "$r/$b2"
++v2() { # v2 <range>
++  bash "$root/tools/verify-batch.sh" "$b2" "$1" --repo "$r" --no-tracker > "$out" 2>&1; rc=$?
++}
++line() { # line <case> <text>: the output has this line
++  if grep -qxF -- "$2" "$out"; then echo "PASS $1"; else echo "FAIL $1 (want: $2)"; sed 's/^/    | /' "$out"; fails=$((fails + 1)); fi
++}
++head='| job | kind | worker log | total | counted | stop |'
++echo "2026-11-24 10:00:00 full check: All checks passed" > "$r/$b2/run.log"
++v2 "$base..$tip"
++line refusals-unguarded "SKIP refusals: no 'refusals guard: park' line in $b2/run.log"
++line handcommit-unguarded "SKIP handcommit: no 'refusals guard: park' line in $b2/run.log"
++echo "2026-11-24 10:00:01 refusals guard: park (guards1)" >> "$r/$b2/run.log"
++v2 "$base..$tip"
++line refusals-missing-file "FAIL refusals: missing $b2/REFUSALS.md"
++printf 'j1 %s\nj2 %s proof\n' "$work" "$work" > "$r/$b2/done.txt"
++printf '%s\n|---|---|---|---|---|---|\n| j1 | job | /w/j1.log | 0 | 0 | 0 |\n' "$head" > "$r/$b2/REFUSALS.md"
++v2 "$base..$tip"
++line refusals-no-row "FAIL refusals: no row for done job(s): j2"
++printf '%s\n|---|---|---|---|---|---|\n| j1 | job | no log | UNKNOWN | UNKNOWN | UNKNOWN |\n| j2 | job | /w/j2.log | 0 | 0 | 0 |\n' "$head" > "$r/$b2/REFUSALS.md"
++v2 "$base..$tip"
++line refusals-unknown-row "FAIL refusals: UNKNOWN row(s) for: j1"
++printf '%s\n|---|---|---|---|---|---|\n| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |\n| j1 | job | /w/j1.log | 1 | 1 | 0 |\n| j2 | job | /w/j2.log | 0 | 0 | 0 |\n' "$head" > "$r/$b2/REFUSALS.md"
++v2 "$base..$tip"
++line refusals-ok "OK refusals: 3 row(s), none UNKNOWN, every STOP row has an owner: line"
++printf '%s\n|---|---|---|---|---|---|\n| j1 | job | /w/j1.log | 1 | 0 | 1 |\n| j2 | job | /w/j2.log | 0 | 0 | 0 |\n' "$head" > "$r/$b2/REFUSALS.md"
++v2 "$base..$tip"
++line refusals-stop-no-owner "FAIL refusals: STOP row(s) with no owner: line in REVIEW.md or REPORT.md: j1"
++echo "owner: j1 refused rm x, reviewed, fine" > "$r/$b2/REPORT.md"
++v2 "$base..$tip"
++line refusals-stop-owner "OK refusals: 2 row(s), none UNKNOWN, every STOP row has an owner: line"
++line handcommit-no-code "OK handcommit: 0 commit(s); every code change is in done.txt or has an owner: line"
++mkdir -p "$r/tools" "$r/packages/p/lib" "$r/packages/p/test"
++echo 'echo hand' > "$r/tools/hand.sh"; git -C "$r" add tools/hand.sh; git -C "$r" commit -q -m "hand tool"
++sh1="$(git -C "$r" rev-parse --short=8 HEAD)"
++echo 'class A {}' > "$r/packages/p/lib/a.dart"; git -C "$r" add packages/p/lib/a.dart; git -C "$r" commit -q -m "hand lib"
++sh2="$(git -C "$r" rev-parse --short=8 HEAD)"
++echo 'void main() {}' > "$r/packages/p/test/a_test.dart"; git -C "$r" add packages/p/test/a_test.dart; git -C "$r" commit -q -m "hand test"
++sh3="$(git -C "$r" rev-parse --short=8 HEAD)"
++echo 'notes' > "$r/docs/n.md"; git -C "$r" add docs/n.md; git -C "$r" commit -q -m "docs only"
++hand="$(git -C "$r" rev-parse HEAD)"
++v2 "$tip..$hand"
++line handcommit-hand "FAIL handcommit: commit(s) change code and are not in done.txt: $sh1 $sh2 $sh3"
++printf 'j1 %s\n' "$(git -C "$r" rev-parse "$sh1")" >> "$r/$b2/done.txt"
++echo "owner: $sh2 and $sh3 committed by hand, checked" >> "$r/$b2/REPORT.md"
++v2 "$tip..$hand"
++line handcommit-owner "OK handcommit: 3 commit(s); every code change is in done.txt or has an owner: line"
+ [ "$fails" = 0 ] || exit 1
+diff --git a/tools/verify-batch.sh b/tools/verify-batch.sh
+index 9ce79ecc..2e028816 100644
+--- a/tools/verify-batch.sh
++++ b/tools/verify-batch.sh
+@@ -25,6 +25,13 @@
+ #   status    <milestone>/STATUS.md has a block (lines from the first one naming the batch to the next
+ #             blank line) that names the tip commit (8-character prefix); when the tip itself edits
+ #             STATUS.md it cannot name itself, so its parent counts
++#   refusals  (only when run.log has the line `refusals guard: park`, else SKIP) <batch>/REFUSALS.md exists, has a row for
++#             every job of done.txt (first field of each line, `proof` lines too), no UNKNOWN row (a preflight row whose
++#             log column says `no log` is a note), and a line starting `owner:` naming the job in REVIEW.md or REPORT.md
++#             for every row with a stop count above 0
++#   handcommit (same guard) a commit of the range that changes a .dart file under lib/ or test/ (any package) or a
++#             .sh/.dart file under tools/ has its full or 8-character sha in done.txt, or an `owner:` line in REPORT.md
++#             or REVIEW.md that holds the 8-character sha; otherwise FAIL (a driver never commits a job by hand)
+ # The report check is forward-only: batches before Nov 24 (pilot1-tune) have no REPORT.md and FAIL it.
+ # The last line is RESULT: PASS or RESULT: FAIL.
+ # Exit codes: 0 PASS (SKIP lines allowed) · 1 FAIL · 2 bad use.
+@@ -121,5 +128,42 @@ else
+   fi
+ fi
+ 
++# refusals and handcommit (guards1 g2): only for a batch whose run.log says the runner's refusals guard ran
++guard=0
++grep -q 'refusals guard: park' "$batch/run.log" 2> /dev/null && guard=1
++owners="$(cat "$batch/REVIEW.md" "$batch/REPORT.md" 2> /dev/null | grep '^owner:')"
++if [ "$guard" = 0 ]; then say SKIP refusals "no 'refusals guard: park' line in $batch/run.log"
++elif [ ! -f "$batch/REFUSALS.md" ]; then say FAIL refusals "missing $batch/REFUSALS.md"
++else
++  # rows: job, kind, worker log and stop, tab separated (the header and the separator row are not rows)
++  rows="$(awk -F'|' '/^\|/ { for (i = 2; i <= 7; i++) gsub(/^ +| +$/, "", $i); if ($2 != "job" && $2 !~ /^-/) print $2 "\t" $3 "\t" $4 "\t" $7 }' "$batch/REFUSALS.md")"
++  donejobs="$(awk 'NF { print $1 }' "$batch/done.txt" 2> /dev/null | sort -u)"
++  norow=""; for j in $donejobs; do printf '%s\n' "$rows" | cut -f1 | grep -qxF "$j" || norow="$norow $j"; done
++  unk="$(printf '%s\n' "$rows" | awk -F'\t' '$4 == "UNKNOWN" && !($2 == "preflight" && $3 == "no log") { print $1 }' | sort -u | tr '\n' ' ')"
++  noowner=""
++  for j in $(printf '%s\n' "$rows" | awk -F'\t' '$4 ~ /^[0-9]+$/ && $4 > 0 { print $1 }' | sort -u); do
++    printf '%s\n' "$owners" | grep -qwF -- "$j" || noowner="$noowner $j"
++  done
++  nrows="$(printf '%s\n' "$rows" | grep -c .)"
++  if [ -n "$norow" ]; then say FAIL refusals "no row for done job(s):${norow}"
++  elif [ -n "$unk" ]; then say FAIL refusals "UNKNOWN row(s) for: ${unk% }"
++  elif [ -n "$noowner" ]; then say FAIL refusals "STOP row(s) with no owner: line in REVIEW.md or REPORT.md:${noowner}"
++  else say OK refusals "$nrows row(s), none UNKNOWN, every STOP row has an owner: line"; fi
++fi
++if [ "$guard" = 0 ]; then say SKIP handcommit "no 'refusals guard: park' line in $batch/run.log"
++else
++  # a commit that changes code (lib/ or test/ Dart in any package, or .sh/.dart under tools/) is a job's: its sha is in done.txt
++  hand=""; ncode=0
++  for c in $(git rev-list --reverse "$range"); do
++    git diff-tree --no-commit-id --name-only -r "$c" | grep -qE '(^|/)(lib|test)/.*\.dart$|^tools/.*\.(sh|dart)$' || continue
++    ncode=$((ncode + 1))
++    s8="$(printf '%s' "$c" | cut -c1-8)"
++    grep -qF "$s8" "$batch/done.txt" 2> /dev/null && continue
++    printf '%s\n' "$owners" | grep -qF "$s8" || hand="$hand $s8"
++  done
++  if [ -n "$hand" ]; then say FAIL handcommit "commit(s) change code and are not in done.txt:${hand}"
++  else say OK handcommit "$ncode commit(s); every code change is in done.txt or has an owner: line"; fi
++fi
++
+ if [ "$fail" = 0 ]; then echo "RESULT: PASS"; exit 0; fi
+ echo "RESULT: FAIL"; exit 1
