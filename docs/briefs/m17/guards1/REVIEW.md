@@ -112,3 +112,6 @@ guards1 run review: done — verdict one fix batch (1 must to verify: dots-ellip
 ## Delete
 
 - none
+
+## Run review 2 (range 54e970f8..3de2a6ac; written by main)
+The runner did not run a second run review: REVIEW.md was already committed (run-jobs.sh:370). Main used two Haiku readers (read-only, no test run) for the changes since the first one: reader A the code and tests, reader B the open findings of this file and of the wave reviews. Their findings and main's verdicts are in REVIEW-VERDICTS.md, section "Run review 2"; the stage 4 job g2f closes reader A's second must. Their largest prompts were 94,893 and 98,631 tokens.

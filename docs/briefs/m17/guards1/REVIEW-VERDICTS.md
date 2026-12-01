@@ -52,3 +52,52 @@ Per job vs evidence: g2c case bodies verified byte-identical to 039fc63d by the 
 - unexercised stub branches, unescaped refuse JSON, bare 90/5, report line number - could - docs/code-health.md (g2d/g2e exercise the branches)
 - run review must (brief-check-workers.sh `\.\.` dots-ellipsis) - invalid - already verdicted in wave 3: reviewer wrong (DRIVER-NOTES line 20)
 - run review should items on refusals-test.sh (-fls, sed -nf/--file= cases) and refusals_end/refusal_tree tests - should - open for main (f-job or g2d/g2e)
+
+
+# Verdicts by main (Dec 1, after g2f, tip 8b24af48)
+"tools6" = goes to the tools6 list in the held-push report (owner decides); "code-health" = docs/code-health.md; "answered" = the text of the finding is settled. No code was changed for these.
+
+## Wave 7 (x2fix, g2b2): set aside by the owner (M17b-batches.md:369, Dec 1 "1A, 2A", stage 2); its findings still get a verdict
+- must x2fix-report.md:37 run-wire-test 5 of 12 - invalid now: 12 of 12 in the checks of g2d1, g2e and g2f, and main's own runs; likely cause: a leaked WORKER variable (not flipped by main; tools/selftest.sh:29 unsets it) - tools6 (the leak in run-wire-test)
+- should verify-batch.sh:29 header against the stop cell only - tools6
+- should g2b2-report.md:1 and x2fix-report.md:1 no Summary block - report text, stays (run-findings.md) - answered
+- should g2b2-report.md:35 seconds missing - answered: verify-batch-test is 44 s in the g2f check
+- could items (regex, substring sha, 121 columns, job label) - code-health
+
+## Wave 8 (g2d, reverted by the owner, redone as g2d1 and g2d2): its findings are carried in wave 9
+- should run-wave.sh:20 fail-open - owner (guard hole). should test gaps (refusals_review, refusals_end, leftover_park, preflight row) - fixed: refusals2-test (review STOP, leftovers), run-refusals-test, refusals3-test; the preflight row is in run-refusals-test. should 600 - code-health. could items - code-health
+
+## Wave 9 (g2d1, g2d2)
+- should run-refusals.sh:63 REFUSALS.md keeps old STOP rows on a rerun - tools6
+- should run-wave.sh:20 fail-open when run-refusals.sh is missing - owner (guard hole)
+- should g2d2-report.md:14 size line - answered: run-jobs.sh 380 and run-wave.sh 234 at the tip
+- could items - code-health
+
+## Wave 10 (g2e)
+- must refusals2-test.sh:71 no red control - answered: main's red control in scratch copies, output in E:/AI/m17-scoping/evidence-main/red2-full.txt (case 1 fails on the old review script, cases 1 and 2 on the runner before the wiring; case 3 passes on both by design, and mutation E7 makes it fail)
+- should refusals2-test.sh:61, :72 prefix compare - kept: exact copy of the evidence (accepted) - code-health
+- should g2e-report.md:11 no part A self-check - code-health. could items - code-health
+
+## Wave 11 (g2f)
+- must refusals3-test.sh:81 passes on the old guard - answered: named regression guard, mutation B makes case 2 fail (mut-g2f-out.txt); run-refusals-test.sh:209 passes on the old guard: no single mutation flips it - tools6
+- should refusals3-test.sh:2-5 header names other behavior - tools6 (worker file, comment only)
+- should run-refusals-test.sh:204 asserts files that only the stub removes - tools6; the real stop was run in a scratch copy (main)
+- should g2f-report.md:33 wrong file named - report text, stays; the long lines are in run-wave-refusals3-test.sh:14, 31, 62, 65 and run-refusals.sh:63, 71
+- could items - code-health. Decisions to confirm: the review STOP of a paused wave is shown at the next start (by design); refusal_told marks lines past the 600 cut (run.log keeps them); no A3 pair test for a job STOP plus a paused review - all three: owner (decision)
+
+## Run review 1 (cbf0e612..54e970f8), findings with no verdict before
+- must brief-check-workers.sh `\.\.` - invalid (wave 3 and 6 verdicts; the test is green in every check; the pattern in the file is `\.\./`)
+- should refusals_end header and code - answered: by design it runs only when the run would end DONE (g2-design.md:14); tools6 for the header wording
+- should refusals_end has no test - fixed (g2e case 1; main's mutation E1 caught)
+- should refusal_tree default branch untested - tools6. should run-wave-lib.sh:134 return 2 - fixed (x2fix). should wave_init 69 lines - code-health
+- should -fls, sed -nf, --file= cases missing - tools6. should refusals.dart FormatException - fixed in code (refusals.dart:125), untested - tools6 (test)
+- should refusals_parse.dart 378 lines, refusals-rules.md:20 stale clause, brief-check-workers patch pattern and folder substring, refusals-test.sh per-case rc - tools6
+- could items - code-health
+
+## Run review 2 (54e970f8..3de2a6ac), by two Haiku readers for main, not by the runner (REVIEW.md was already committed, so the runner skips it); what they read: diffs, the named files, no test run
+Reader A (code): 
+- must limit_stop and idle_stop park a killed job with no REFUSALS.md row (run-wave.sh:88-95, run-guard.sh:41-47) - read by main: the job is parked, so nothing is committed; only the record is missing - owner (guard hole)
+- must refusals_start deletes the review STOP of a paused wave - real, reproduced by main (pause and restart end DONE) - FIXED by g2f (owner "A")
+- should REFUSALS.md never reset - tools6. should a kept `apply: no` arm with a STOP is parked and not in kept.txt (run-wave.sh:171-172) - tools6. should the 30 s limit - answered: the owner's decision (M17b-batches.md:346, Dec 1 "I'd rather not change the limit for #1"). should flash.sh:272 "A refused search may be reworded" against a refused Read outside the folder - owner (decision; the sentence is guards1-spec.md:24)
+- could: flash.sh sentences against the checker, run-jobs.sh at 380 of 380, `${ok[@]}` on old bash, exported STUB_REVIEW_REFUSE - code-health
+Reader B (carry-over): its 2 musts are the ones above (dots-ellipsis invalid; run-wire-test 12 of 12). Its other lines are in the verdicts above.
