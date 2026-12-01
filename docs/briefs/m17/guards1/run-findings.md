@@ -1,3 +1,4 @@
 - g3's report has no Summary block in its first 40 lines
 - g2b2's report has no Summary block in its first 40 lines
 - x2fix's report has no Summary block in its first 40 lines
+- g2d2's report has no Summary block in its first 40 lines
