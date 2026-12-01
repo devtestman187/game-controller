@@ -218,3 +218,32 @@ RESULT: STOPPED: tools/review.sh found a FAIL after j6 j5a j3 (see .dart_tool/ru
 2026-11-30 19:00:09 STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
 2026-11-30 19:05:05 reviewed wave3: 12 finding(s)
 RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 19:05:58 RUN_MAX_MIN=163 min (computed backstop of the jobs still to do)
+2026-11-30 19:05:58 start at 080d0f58 on m17
+2026-11-30 19:05:59 worker: claude
+2026-11-30 19:05:59 proc-sweep: ORPHAN 59740 flutter_tester 238009s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-11-30 19:05:59 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-11-30 19:06:00 removed the last stop's STOP.md
+2026-11-30 19:06:18 phase: preflight
+2026-11-30 19:06:25 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-11-30 19:06:40 phase: worker (preflight took 22s)
+2026-11-30 19:06:40 skip j1 (already done)
+2026-11-30 19:06:56 phase: worker (worker took 16s)
+2026-11-30 19:06:56 skip j2 (already done)
+2026-11-30 19:06:57 skip j4 (already done)
+2026-11-30 19:07:12 phase: worker (worker took 16s)
+2026-11-30 19:07:13 skip j3 (already done)
+2026-11-30 19:07:13 skip j5a (already done)
+2026-11-30 19:07:13 skip j4b (already done)
+2026-11-30 19:07:29 phase: worker (worker took 17s)
+2026-11-30 19:07:29 start j5
+2026-11-30 19:07:55 start j6
+2026-11-30 19:12:13 j5 finished: result 0 (58 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 48/1002002/58495/18519
+2026-11-30 19:14:17 j6 finished: result 0 (50 turns, 6 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 52/1273411/64088/21952
+2026-11-30 19:14:18 phase: tests-first (worker took 409s)
+2026-11-30 19:15:33 tests-first ok: packages/party_host/test/city/stop_gate_reveal_test.dart fails on the old code
+2026-11-30 19:15:49 tests-first ok: packages/party_host/test/city/stop_view_gate_test.dart fails on the old code
+2026-11-30 19:17:13 phase: check (tests-first took 175s)
+2026-11-30 19:17:55 combined check: skips protocol connection metrics kit look arena puzzle tools (no job's change reaches them)
+2026-11-30 19:23:00 STOPPED: tools/review.sh found a FAIL after j5 j6 (see .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a/run-review.log); nothing of this wave is committed
+RESULT: STOPPED: tools/review.sh found a FAIL after j5 j6 (see .dart_tool/run-jobs/docs_briefs_m17_remoteshop1a/run-review.log); nothing of this wave is committed
