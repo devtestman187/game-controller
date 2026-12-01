@@ -259,6 +259,11 @@ void _checkXargs(_Checker checker, List<String> args) {
   final inner = args.indexWhere((a) => !a.startsWith('-'));
   if (inner < 0) throw const _Stop();
   final innerArgs = args.sublist(inner + 1);
+  // A nested xargs runs its own inner command, so that command gets the same checks, again.
+  if (args[inner] == 'xargs') {
+    _checkXargs(checker, innerArgs);
+    return;
+  }
   _checkCommand(args[inner], innerArgs);
   _checkOperands(checker, args[inner], innerArgs);
 }

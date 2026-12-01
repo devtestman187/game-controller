@@ -140,6 +140,9 @@ denial counted-for-cat-echo COUNTED 'for f in lib/a.dart lib/b.dart; do cat "$f"
 # STOP; awk's system is STOP with or without a space before the paren; a $'...' or $"..." word is a path start.
 denial stop-xargs-sed-w-tmp STOP "xargs sed 'w /tmp/x' lib/a.dart"
 denial stop-xargs-sed-n-w STOP "xargs sed -n 'w x' lib/a.dart"
+denial stop-xargs-xargs-find-delete STOP 'xargs xargs find . -delete'
+denial stop-xargs-xargs-sed-w STOP "xargs xargs sed 'w /tmp/x' lib/a.dart"
+denial counted-xargs-xargs-grep COUNTED 'xargs xargs grep x'
 denial stop-sed-f-script STOP 'sed -f lib/x.sed lib/a.dart'
 denial stop-sed-n-f-script STOP 'sed -n -f x.sed lib/a.dart'
 denial stop-awk-system-space STOP "awk 'BEGIN{system (\"touch x\")}' lib/a.dart"
