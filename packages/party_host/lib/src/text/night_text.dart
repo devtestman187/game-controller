@@ -23,6 +23,9 @@ abstract final class NightText {
   static const awardsTitle = "The night's three awards";
   static const catLine = "The cat visits the side that's ahead.";
   static const bumperRound = 'Bumper Round';
+
+  /// The start button's label while no player has joined: it goes live when the first seat does.
+  static const waitingForPlayer = 'Waiting for a player...';
   static const soon = 'Soon';
 
   /// One player's phone is an old app, which plays the round with simple buttons:

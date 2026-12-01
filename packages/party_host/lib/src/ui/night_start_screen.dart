@@ -69,10 +69,17 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
   /// [initState] sets it from the saved setting before the first build; the default here is only its placeholder.
   NightLength _length = NightLength.three;
 
+  /// Whether a start is running: set at its entry and cleared when it ends, however it ends.
+  bool _isStarting = false;
+
+  /// Writes a line to the host's log: counts only, no names and no codes.
+  void _log(String line) => ref.read(logProvider).sink('host')(line);
+
   @override
   void initState() {
     super.initState();
     _length = ref.read(nightSettingsProvider).length;
+    _log('Start card: roster ${ref.read(gamePlayersProvider).length}');
   }
 
   /// The night under way, if there is one: a night with a recorded round, whose
@@ -125,17 +132,30 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
   /// keeps its length as it always did (M14 r5 12). A route that replaces itself (the join screen's Start) hands its
   /// successor on, which [followRoute] waits for, so only the last route's pop counts as leaving. With the vote as
   /// picker the phones vote for round 1 first, and a Back there starts no night.
+  ///
+  /// A second press while the first start runs does nothing ([_isStarting]); every way out releases it.
   Future<void> _startNight(Future<Object?>? Function() openFirst) async {
-    if (ref.read(nightSettingsProvider).picker == NightPicker.vote) {
-      final voted = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const NightVoteScreen()));
-      if (voted != true || !mounted) return;
+    if (_isStarting) return;
+    _isStarting = true;
+    try {
+      if (ref.read(nightSettingsProvider).picker == NightPicker.vote) {
+        final voted = await Navigator.of(context)
+            .push<bool>(MaterialPageRoute(builder: (_) => const NightVoteScreen()));
+        if (voted != true || !mounted) return;
+      }
+      final night = ref.read(partyNightProvider.notifier);
+      night.start(length: _length, awards: _awards);
+      _log(
+        'Start the night: roster ${ref.read(gamePlayersProvider).length}, '
+        'city created ${ref.read(cityNightProvider) == null ? 'no' : 'yes'}',
+      );
+      ref.read(nightFlowControllerProvider)?.startNow();
+      final route = openFirst();
+      final result = route == null ? null : await followRoute(route);
+      if (result == null) night.dropIfUnplayed();
+    } finally {
+      _isStarting = false;
     }
-    final night = ref.read(partyNightProvider.notifier);
-    night.start(length: _length, awards: _awards);
-    ref.read(nightFlowControllerProvider)?.startNow();
-    final route = openFirst();
-    final result = route == null ? null : await followRoute(route);
-    if (result == null) night.dropIfUnplayed();
   }
 
   Future<Object?> _open(Widget screen) =>
@@ -153,6 +173,8 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
   Widget build(BuildContext context) {
     final catVisits = NightChaos.catVisitsTonight(ref.watch(puzzleSettingsProvider));
     final running = ref.watch(partyNightProvider);
+    // No seat yet: the start buttons wait, and go live when the first player joins (the provider rebuilds this).
+    final players = ref.watch(gamePlayersProvider);
     final length = running?.length ?? _length;
     final isPicked = ref.watch(nightSettingsProvider.select((settings) => settings.picker)) != NightPicker.host;
     // A City Rush night, saved or on the city stop, has five games fixed, so the header names them
@@ -180,19 +202,20 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
           child: _StartColumn(
             awards: running?.awards ?? _awards,
             catVisits: catVisits,
-            players: ref.watch(gamePlayersProvider),
+            players: players,
             oldAppIds: _oldAppIds(ref.watch(hostStateProvider).host.controllers),
             onSetup: _openSetup,
           ),
         ),
         footer: [
           if (isPicked)
-            _StartPickedButton(onPressed: _startPicked)
+            NightStartPickedButton(onPressed: _startPicked, waiting: players.isEmpty)
           else
             NightFooterButtons(
               onShapeRace: _start,
               onBumperRound: nightBumperRoundReady ? _startBumperRound : null,
               autofocus: true,
+              waiting: players.isEmpty,
             ),
         ],
       ),
@@ -282,25 +305,6 @@ class _CityRushLength extends StatelessWidget {
     key: const Key('nightCityRushLength'),
     label: NightText.cityRushGames,
     fill: ToyLookScope.of(context).colors.focus,
-  );
-}
-
-/// The footer's one button when the night picks its games: it starts the night and opens round 1's pick.
-class _StartPickedButton extends StatelessWidget {
-  const _StartPickedButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: nightFooterButtonWidthFor(context, NightSetupText.startTheNight),
-    child: HostButton(
-      key: const Key('nightStartPick'),
-      label: NightSetupText.startTheNight,
-      icon: Icons.play_arrow,
-      autofocus: true,
-      onPressed: onPressed,
-    ),
   );
 }
 

@@ -78,10 +78,10 @@ final class _Roster extends GamePlayersNotifier {
 ChoiceOutcome _vote(String id) => ChoiceOutcome(cardId: id, count: 1, byDefault: false);
 
 /// Overrides with a vote starter that hands out a fake round into [started], or none when [phones] is false.
-List<Override> _overrides(_Started started, {bool phones = true}) => [
+List<Override> _overrides(_Started started, {bool phones = true, List<GamePlayer> players = const []}) => [
   nightPacingProvider.overrideWithValue(_shortPacing),
   nightRandomProvider.overrideWithValue(Random(_seed)),
-  gamePlayersProvider.overrideWith(() => _Roster(const [])),
+  gamePlayersProvider.overrideWith(() => _Roster(players)),
   voteStarterProvider.overrideWithValue((setup, duration) {
     if (!phones) return null;
     started.setups.add(setup);
@@ -111,7 +111,8 @@ Future<void> _openStartCard(
     look,
     screen: const StubHome(),
     size: size,
-    overrides: _overrides(started, phones: phones),
+    // One seat is in, as the start card's buttons are off while the roster is empty.
+    overrides: _overrides(started, phones: phones, players: [nightPlayer('p1', 1)]),
   );
   appContainer(tester).read(nightSettingsProvider.notifier).update(settings);
   Navigator.of(tester.element(find.byType(StubHome)))

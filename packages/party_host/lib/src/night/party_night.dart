@@ -75,10 +75,12 @@ class PartyNight extends Notifier<NightState?> {
   /// Starts a night of [length] rounds playing for [awards], with the players
   /// joined now (the rest join at 0, design section 4). A night already
   /// running is left as it is.
+  ///
+  /// The City night is made first: its rules take 1 to 8 players and throw otherwise, and then no party night is
+  /// set or saved, so the next start begins clean.
   void start({required NightLength length, required List<NightAward> awards}) {
     if (state != null) return;
     final players = ref.read(gamePlayersProvider);
-    _set(NightState.start(length: length, awards: awards, players: players));
     final settings = ref.read(nightSettingsProvider);
     // A Quick night clears any City night saved before it, so that night cannot take this night's rounds.
     if (settings.cityRush) {
@@ -86,6 +88,7 @@ class PartyNight extends Notifier<NightState?> {
     } else {
       ref.read(cityNightProvider.notifier).clear();
     }
+    _set(NightState.start(length: length, awards: awards, players: players));
   }
 
   /// Records a round played (N1, N5): its points, already scaled by the game
