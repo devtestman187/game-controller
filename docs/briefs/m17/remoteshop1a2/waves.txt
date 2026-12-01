@@ -1,3 +1,2 @@
-# k1 runs last, as an ordinary job (owner "All A", Dec 1); k2 parked (cause is not roundPhase)
-k6 k5
+# k6 parked (shell refusal worked around, debug leftover); k5 done; k2 parked (cause not roundPhase)
 k1

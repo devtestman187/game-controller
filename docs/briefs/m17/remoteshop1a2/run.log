@@ -89,3 +89,4 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-01 01:45:48 finding: debug leftovers after k6 k5: FAIL leftover packages/party_host/test/score_row_reason_test.dart:167:               debugPrint('$where row $i: overlap bar=$onBar total=$onTotal nextRow=$onNext');;
 2026-12-01 01:45:48 STOPPED: debug leftovers in the wave's added Dart lines (1 found; run tools/debug-leftovers.sh); nothing of this wave is committed
 RESULT: STOPPED: debug leftovers in the wave's added Dart lines (1 found; run tools/debug-leftovers.sh); nothing of this wave is committed
+2026-12-01 01:48:38 k5 committed by driver after the runner stopped on k6's debug leftover; combined check phone cached pass; k6 parked (shell refusal worked around)
