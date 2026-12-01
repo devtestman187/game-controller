@@ -1,0 +1,2 @@
+- k7 pre-batch committed daf489b8; briefs 92e94bc8; proof 5/5 under load; check -j3 pass
+- 00:40 wave1 STOPPED: k3 stopped at its grep gate (facts in memory only; driver decided PROCEED); k1 check failed on pinned tests with empty roster (12 tests); k1 attempt saved as k1-attempt1.patch, k1 brief now repair ladder 2; reports in attempt1/. class k1: brief (pinned tests missing in allow). next: commit briefs, restart
