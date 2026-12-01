@@ -130,3 +130,30 @@ RESULT: STOPPED: checks failed twice on the combined tree after f4
 2026-12-01 08:52:11 STOPPED: PAUSED after wave 4 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
 2026-12-01 08:54:52 reviewed wave4: 8 finding(s)
 RESULT: STOPPED: PAUSED after wave 4 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-12-01 08:55:58 RUN_MAX_MIN=88 min (computed backstop of the jobs still to do)
+2026-12-01 08:55:58 start at 82bd911a on m17
+2026-12-01 08:55:58 worker: claude
+2026-12-01 08:56:00 proc-sweep: ORPHAN 59740 flutter_tester 287809s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
+2026-12-01 08:56:00 proc-sweep: proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
+2026-12-01 08:56:00 removed the last stop's STOP.md
+2026-12-01 08:56:06 phase: preflight
+2026-12-01 08:56:12 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-01 08:57:29 phase: worker (preflight took 83s)
+2026-12-01 08:57:29 skip g1 (already done)
+2026-12-01 08:57:30 skip g3 (already done)
+2026-12-01 08:57:45 phase: worker (worker took 16s)
+2026-12-01 08:57:46 skip f1 (already done)
+2026-12-01 08:57:46 skip f2 (already done)
+2026-12-01 08:58:01 phase: worker (worker took 16s)
+2026-12-01 08:58:02 skip f3 (already done)
+2026-12-01 08:58:17 phase: worker (worker took 16s)
+2026-12-01 08:58:18 skip f4 (already done)
+2026-12-01 08:58:33 phase: worker (worker took 16s)
+2026-12-01 08:58:34 start g2
+2026-12-01 09:28:08 g2 finished: result 0 (91 turns, 29 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 92/6569322/199861/135117
+2026-12-01 09:28:09 phase: tests-first (worker took 1776s)
+2026-12-01 09:28:09 phase: check (tests-first took 0s)
+2026-12-01 09:28:11 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-01 09:37:34 checks failed; fetching packages and trying once more
+2026-12-01 09:46:27 STOPPED: checks failed twice on the combined tree after g2
+RESULT: STOPPED: checks failed twice on the combined tree after g2
