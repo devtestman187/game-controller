@@ -5,6 +5,7 @@ import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stubs.dart';
+import 'package:party_host/src/night/champion.dart';
 
 /// The ids of [count] players, `p1` first: the slot order a night starts them in.
 List<String> _players(int count) => [for (var slot = 1; slot <= count; slot++) 'p$slot'];
@@ -19,11 +20,12 @@ void _playSoloGames(CityNight night, int games) {
 /// Records the entries it is asked about and names the first entry the champion.
 final class _RecordingDecider implements ChampionDecider {
   List<CityChampionEntry> seen = const [];
-
   @override
-  Set<String> decideChampions(List<CityChampionEntry> entries) {
+  Set<String> decideChampions(List<CityChampionEntry> entries) => decide(entries).ids;
+  @override
+  ChampionResult decide(List<CityChampionEntry> entries) {
     seen = entries;
-    return {entries.first.playerId};
+    return ChampionResult(ids: {entries.first.playerId}, decidedBy: ChampionStep.plazaDistance);
   }
 }
 

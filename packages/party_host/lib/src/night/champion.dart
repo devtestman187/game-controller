@@ -48,6 +48,18 @@ final class ChampionEntry {
   final int? lastGamePlace;
 }
 
+/// Who won a night and which step of the chain decided it.
+final class ChampionResult {
+  /// A result: the champion [ids] and the [decidedBy] step.
+  const ChampionResult({required this.ids, required this.decidedBy});
+
+  /// The champion ids: one, or several when the win is shared.
+  final Set<String> ids;
+
+  /// The step at which the field became one entry, or [ChampionStep.shared] when several stayed level.
+  final ChampionStep decidedBy;
+}
+
 /// The ordered tie-break steps that decide a night's champion. Each step keeps
 /// only the entries best on it, and the chain stops as soon as one entry is
 /// left. The steps end in [ChampionStep.shared], so a chain that is still level
@@ -83,13 +95,27 @@ final class ChampionChain {
   /// The champion ids: one id when a single entry is best through every step,
   /// several when the chain ends level on [ChampionStep.shared]. Empty input
   /// gives an empty set.
-  Set<String> champions(Iterable<ChampionEntry> entries) {
+  Set<String> champions(Iterable<ChampionEntry> entries) => decide(entries).ids;
+
+  /// The champion ids and the step that decided them: the step at which the field became one entry (the first step
+  /// when there was only one entry), or [ChampionStep.shared] when several are still level at the end. Empty input
+  /// gives no ids, decided by [ChampionStep.shared].
+  ChampionResult decide(Iterable<ChampionEntry> entries) {
     var left = entries.toList();
-    for (final step in steps) {
-      if (left.length <= 1 || step == ChampionStep.shared) break;
-      left = _bestOn(left, step);
+    if (left.isEmpty) return const ChampionResult(ids: {}, decidedBy: ChampionStep.shared);
+    var decidedBy = steps.first;
+    if (left.length > 1) {
+      decidedBy = ChampionStep.shared;
+      for (final step in steps) {
+        if (step == ChampionStep.shared) break;
+        left = _bestOn(left, step);
+        if (left.length == 1) {
+          decidedBy = step;
+          break;
+        }
+      }
     }
-    return {for (final entry in left) entry.id};
+    return ChampionResult(ids: {for (final entry in left) entry.id}, decidedBy: decidedBy);
   }
 
   /// The entries best on [step]. When every entry is null on it, nobody is

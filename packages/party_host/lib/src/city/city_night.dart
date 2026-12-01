@@ -3,6 +3,7 @@
 /// here; this class holds the state and applies `rules.dart` to it, importing only the City files.
 library;
 
+import '../night/champion.dart' show ChampionResult;
 import 'board.dart';
 import 'city_night_json.dart';
 import 'rules.dart';
@@ -288,7 +289,10 @@ final class CityNight {
   ]);
 
   /// The champions of the night, as the [ChampionDecider] names them from tiles to the Plaza and Bolts.
-  Set<String> champions() => _decider.decideChampions([
+  Set<String> champions() => championResult().ids;
+
+  /// The champions of the night and the chain step that decided them, from the [ChampionDecider].
+  ChampionResult championResult() => _decider.decide([
     for (final token in _tokens.values)
       CityChampionEntry(playerId: token.playerId, plazaDistance: _tilesToPlaza(token), bolts: bolts(token.playerId)),
   ]);

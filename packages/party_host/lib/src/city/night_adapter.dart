@@ -71,8 +71,12 @@ final class NightChampionDecider implements ChampionDecider {
   /// none. Points are 0 for every entry, since the City Rush steps never read
   /// them.
   @override
-  Set<String> decideChampions(List<CityChampionEntry> entries) {
-    return _chain.champions([
+  Set<String> decideChampions(List<CityChampionEntry> entries) => decide(entries).ids;
+
+  /// The champions and the chain step that decided them; the same entries as [decideChampions].
+  @override
+  ChampionResult decide(List<CityChampionEntry> entries) {
+    return _chain.decide([
       for (final entry in entries)
         ChampionEntry(id: entry.playerId, points: 0, plazaDistance: entry.plazaDistance, bolts: entry.bolts),
     ]);

@@ -3,6 +3,7 @@ import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/city_night_save.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stubs.dart';
+import 'package:party_host/src/night/champion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The prefs key the City Rush night is saved under.
@@ -19,6 +20,10 @@ final class _FixedDecider implements ChampionDecider {
 
   @override
   Set<String> decideChampions(List<CityChampionEntry> entries) => {_champion};
+
+  @override
+  ChampionResult decide(List<CityChampionEntry> entries) =>
+      ChampionResult(ids: decideChampions(entries), decidedBy: ChampionStep.plazaDistance);
 }
 
 void main() {

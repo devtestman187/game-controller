@@ -24,6 +24,9 @@ const _points = {'p1': 9, 'p2': 5, 'p3': 2};
 /// The tiles short of the Plaza the closest player stands, and each step behind them.
 const _tilesBehindPlaza = 1;
 
+/// The hosts the final scores are checked on: the TV, a tablet and a phone host.
+const _devices = {'TV 960x540': Size(960, 540), 'tablet 960x600': Size(960, 600), 'phone 640x360': Size(640, 360)};
+
 final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
 
 final class _FixedSettings extends NightSettingsNotifier {
@@ -127,15 +130,66 @@ void main() {
     });
   });
 
+  group('finalChampionReason', () {
+    /// A finished City Rush night with the tokens put [behind] tiles short of the Plaza.
+    ProviderContainer cityNight(Map<String, int> behind, {bool equalBolts = false}) {
+      final container = _startedNight(_cityRush);
+      _play(container, _rounds);
+      final city = container.read(cityNightProvider)!;
+      if (equalBolts) {
+        for (final id in _ids) {
+          city.spend(id, city.bolts(id) - city.bolts('p3'));
+        }
+      }
+      _placeTokens(container, behind);
+      return container;
+    }
+
+    String? reasonOf(ProviderContainer container) =>
+        finalChampionReason(container.read(partyNightProvider)!, container.read(cityNightProvider));
+
+    test('a Quick night has no reason', () {
+      final container = _startedNight(const NightSettings());
+      _play(container, NightLength.three.rounds);
+      expect(reasonOf(container), isNull);
+    });
+
+    test('one winner by distance says "Closest to the Plaza"', () {
+      final container = cityNight({'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
+      expect(reasonOf(container), NightText.crownPlaza);
+      expect(NightText.crownPlaza, 'Closest to the Plaza');
+    });
+
+    test('a tie on distance broken by Bolts says "Closest to the Plaza, most Bolts"', () {
+      final container = cityNight({'p1': _tilesBehindPlaza, 'p2': _tilesBehindPlaza, 'p3': _tilesBehindPlaza});
+      expect(reasonOf(container), NightText.crownPlazaBolts);
+      expect(NightText.crownPlazaBolts, 'Closest to the Plaza, most Bolts');
+    });
+
+    test('level on distance and Bolts says "Closest to the Plaza, shared"', () {
+      final container = cityNight({
+        'p1': _tilesBehindPlaza,
+        'p2': _tilesBehindPlaza,
+        'p3': _tilesBehindPlaza,
+      }, equalBolts: true);
+      expect(reasonOf(container), NightText.crownPlazaShared);
+      expect(NightText.crownPlazaShared, 'Closest to the Plaza, shared');
+    });
+  });
+
   for (final look in HostLook.values) {
     group('the scoreboard of a City Rush night, $look', () {
-      Future<ProviderContainer> pumpNight(WidgetTester tester) async {
-        final fake = await pumpHostLook(tester, look, screen: const NightScoreboardScreen());
+      Future<ProviderContainer> pumpNight(
+        WidgetTester tester, {
+        Size size = const Size(960, 540),
+        Map<String, String> names = const {},
+      }) async {
+        final fake = await pumpHostLook(tester, look, screen: const NightScoreboardScreen(), size: size);
         fake.removeController('p1');
         fake.removeController('p2');
         var state = fake.state;
         for (var i = 0; i < _ids.length; i++) {
-          state = withController(state, phoneInfo(_ids[i], i + 1));
+          state = withController(state, phoneInfo(_ids[i], i + 1, name: names[_ids[i]]));
         }
         fake.state = state;
         fake.emit();
@@ -188,6 +242,76 @@ void main() {
         container.read(cityNightProvider.notifier).commitStop(_rounds);
         await tester.pumpAndSettle();
         expect(crowned(tester), {'p1', 'p2', 'p3'});
+        for (final id in _ids) {
+          expect(tester.widget<Text>(find.byKey(Key('nightCrownReason-$id'))).data, NightText.crownPlazaShared);
+        }
+      });
+
+      Finder reason(String id) => find.byKey(Key('nightCrownReason-$id'));
+
+      for (final MapEntry(key: device, value: size) in _devices.entries) {
+        testWidgets('on $device the Bolts winner shows the reason and no row changes height', (tester) async {
+          final container = await pumpNight(tester, size: size);
+          _placeTokens(container, {'p1': _tilesBehindPlaza, 'p2': _tilesBehindPlaza, 'p3': _tilesBehindPlaza});
+          container.read(cityNightProvider.notifier).commitStop(_rounds);
+          await tester.pumpAndSettle();
+          expect(tester.widget<Text>(reason('p1')).data, NightText.crownPlazaBolts);
+          expect(tester.getSize(find.byKey(const Key('nightRow-p1'))).height, scoreWinnerRowHeightPx);
+          expect(tester.getSize(find.byKey(const Key('nightRow-p2'))).height, scoreRowHeightPx);
+          expect(tester.getSize(find.byKey(const Key('nightRow-p3'))).height, scoreRowHeightPx);
+          expect(tester.takeException(), isNull, reason: 'no overflow at $device');
+        });
+      }
+
+      testWidgets('a distance win shows "Closest to the Plaza" under the winner alone, below its name', (tester) async {
+        final container = await pumpNight(tester);
+        _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
+        container.read(cityNightProvider.notifier).commitStop(_rounds);
+        await tester.pumpAndSettle();
+        expect(reason('p2'), findsOneWidget);
+        expect(tester.widget<Text>(reason('p2')).data, 'Closest to the Plaza');
+        expect(reason('p1'), findsNothing, reason: 'a row that is not crowned has no reason');
+        expect(reason('p3'), findsNothing);
+        expect(
+          tester.getTopLeft(reason('p2')).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const Key('nightName-p2'))).dy),
+          reason: 'the reason sits under the name',
+        );
+        expect(tester.getSize(find.byKey(const Key('nightRow-p1'))).height, scoreRowHeightPx, reason: 'other rows');
+      });
+
+      testWidgets('with the last stop pending no row shows a reason', (tester) async {
+        await pumpNight(tester);
+        for (final id in _ids) {
+          expect(reason(id), findsNothing);
+        }
+      });
+
+      testWidgets('long name truncation at 640x360 on the phone host: one line, ellipsized, no overflow', (
+        tester,
+      ) async {
+        final container = await pumpNight(
+          tester,
+          size: _devices['phone 640x360']!,
+          names: const {'p2': 'Bartholomew the Magnificent of Nightshade'},
+        );
+        _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
+        container.read(cityNightProvider.notifier).commitStop(_rounds);
+        await tester.pumpAndSettle();
+        final name = tester.widget<Text>(find.byKey(const Key('nightName-p2')));
+        expect(name.maxLines, 1);
+        expect(name.overflow, TextOverflow.ellipsis);
+        final subtitle = tester.widget<Text>(reason('p2'));
+        expect(subtitle.maxLines, 1);
+        expect(subtitle.overflow, TextOverflow.ellipsis);
+        final row = tester.getRect(find.byKey(const Key('nightRow-p2')));
+        expect(row.height, scoreWinnerRowHeightPx);
+        expect(
+          tester.getRect(reason('p2')).bottom,
+          lessThanOrEqualTo(row.bottom),
+          reason: 'the reason stays in the row',
+        );
+        expect(tester.takeException(), isNull);
       });
     });
   }

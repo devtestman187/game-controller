@@ -52,6 +52,15 @@ abstract final class NightText {
   static const finalScores = 'Final scores';
   static const backToGames = 'Back to games';
 
+  /// Under a City Rush champion's name: the Plaza distance alone decided it.
+  static const crownPlaza = 'Closest to the Plaza';
+
+  /// Under a City Rush champion's name: a tie on distance was broken by Bolts.
+  static const crownPlazaBolts = 'Closest to the Plaza, most Bolts';
+
+  /// Under each City Rush champion's name when distance and Bolts were both level.
+  static const crownPlazaShared = 'Closest to the Plaza, shared';
+
   /// The scoreboard's footer when the night picks the next game: what comes next and why (no reason: just the game).
   static String nextGame(String game, String? why) => why == null ? 'Next: $game' : 'Next: $game, $why';
   static const startNow = 'Start now';

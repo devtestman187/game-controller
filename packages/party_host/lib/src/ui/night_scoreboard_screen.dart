@@ -141,6 +141,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
     final champions = night == null || !isFinal
         ? const <String>{}
         : finalChampions(night, ref.watch(cityNightProvider), ref.watch(gamePlayersProvider));
+    final reason = night == null || !isFinal ? null : finalChampionReason(night, ref.watch(cityNightProvider));
     final isStopping = ref.watch(cityStopProvider) != null;
     ref.listen(nightFinalProvider, (_, isFinal) {
       if (isFinal) _celebrate();
@@ -158,7 +159,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
           },
           // A night that is ending draws nothing for the frame before the
           // picker is back.
-          child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal),
+          child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal, reason: reason),
         ),
       ),
       // A City Rush night over but not final (its last stop still to run) has no footer: Back to games would skip the stop.
@@ -189,7 +190,13 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
   }
 
   /// What the frame's body shows: nothing for a night that is ending, the stop panel while a stop runs, else the scores.
-  Widget _stage(NightState? night, {required bool isStopping, required Set<String> champions, required bool isFinal}) {
+  Widget _stage(
+    NightState? night, {
+    required bool isStopping,
+    required Set<String> champions,
+    required bool isFinal,
+    required String? reason,
+  }) {
     if (night == null) return const SizedBox.shrink();
     if (isStopping) return const CityStopPanel();
     return Column(
@@ -200,6 +207,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
             players: ref.watch(gamePlayersProvider),
             champions: champions,
             isFinal: isFinal,
+            championReason: reason,
           ),
         ),
         const NightVoteStrip(),

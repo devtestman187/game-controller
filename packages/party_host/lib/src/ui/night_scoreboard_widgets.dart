@@ -52,9 +52,18 @@ class _ScoreChip extends StatelessWidget {
 /// The scoreboard's body (DESIGN section 4): the card over the sky, and the
 /// confetti round the final scores (frame 7).
 class _Scoreboard extends StatelessWidget {
-  const _Scoreboard({required this.night, required this.players, required this.champions, required this.isFinal});
+  const _Scoreboard({
+    required this.night,
+    required this.players,
+    required this.champions,
+    required this.isFinal,
+    this.championReason,
+  });
 
   final NightState night;
+
+  /// The line under each crowned name saying why it won, or null for none.
+  final String? championReason;
 
   /// The roster now, for the rows: a player's badge and nickname, and whether
   /// they are here.
@@ -79,7 +88,13 @@ class _Scoreboard extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: SizedBox(
             width: constraints.maxWidth,
-            child: _ScoreCard(night: night, players: players, champions: champions, isFinal: isFinal),
+            child: _ScoreCard(
+              night: night,
+              players: players,
+              champions: champions,
+              isFinal: isFinal,
+              championReason: championReason,
+            ),
           ),
         ),
       ),
@@ -99,9 +114,18 @@ const _rowsThatFitCard = 6;
 /// their room and nothing has to scroll. With seven or eight rows the card
 /// scrolls its body rather than overflow the 392 px body (flow4b f8).
 class _ScoreCard extends StatelessWidget {
-  const _ScoreCard({required this.night, required this.players, required this.champions, required this.isFinal});
+  const _ScoreCard({
+    required this.night,
+    required this.players,
+    required this.champions,
+    required this.isFinal,
+    this.championReason,
+  });
 
   final NightState night;
+
+  /// The line under each crowned name saying why it won, or null for none.
+  final String? championReason;
   final List<GamePlayer> players;
 
   /// The crown and the winner's mark go to these ids (finalChampions): the night's rule, empty before the scores are
@@ -162,6 +186,7 @@ class _ScoreCard extends StatelessWidget {
       isRobo: robo,
       isWinner: over && champion,
       medal: over ? _medalOf(row.place) : null,
+      subtitle: over && champion ? championReason : null,
     );
   }
 
@@ -181,5 +206,6 @@ class _ScoreCard extends StatelessWidget {
     rank: Key('nightPlace-${row.id}'),
     total: Key('nightTotal-${row.id}'),
     roundPoints: Key('nightRoundPoints-${row.id}'),
+    subtitle: Key('nightCrownReason-${row.id}'),
   );
 }

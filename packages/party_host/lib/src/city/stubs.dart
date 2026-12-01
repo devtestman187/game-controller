@@ -1,8 +1,10 @@
 /// Stand-ins behind the two decisions the City Rush rules will make: how each
 /// player places in a round, and who takes the night's champion. The stubs
 /// return canned answers so the screens and the night flow can be built before
-/// the real rules exist. Nothing here reads the night's own champion code.
+/// the real rules exist. Only the champion result type comes from the night's champion code.
 library;
+
+import '../night/champion.dart' show ChampionResult, ChampionStep;
 
 /// Places every player in one round. The result is each player's placing, the
 /// same shape as the points map in a round result: keyed by player id, with 1
@@ -57,6 +59,9 @@ final class CityChampionEntry {
 abstract interface class ChampionDecider {
   /// Returns the ids of the champions among [entries]; empty when there are none.
   Set<String> decideChampions(List<CityChampionEntry> entries);
+
+  /// Returns the champions among [entries] and the step that decided them.
+  ChampionResult decide(List<CityChampionEntry> entries);
 }
 
 /// The canned [ChampionDecider]: every entry shares the win, whatever its
@@ -69,4 +74,8 @@ final class StubChampionDecider implements ChampionDecider {
   Set<String> decideChampions(List<CityChampionEntry> entries) {
     return {for (final entry in entries) entry.playerId};
   }
+
+  @override
+  ChampionResult decide(List<CityChampionEntry> entries) =>
+      ChampionResult(ids: decideChampions(entries), decidedBy: ChampionStep.shared);
 }

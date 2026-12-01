@@ -109,6 +109,15 @@ void main() {
     expect(_crownedIds(tester, _playerIds), champions, reason: 'both tied players wear the crown');
   });
 
+  testWidgets('a Quick night shows no crown reason under any crowned name', (tester) async {
+    await _pumpFinalScores(tester, points: _tiedPoints, winners: {'p1', 'p2'});
+
+    expect(_crownedIds(tester, _playerIds), {'p1', 'p2'});
+    for (final id in _playerIds) {
+      expect(find.byKey(Key('nightCrownReason-$id')), findsNothing, reason: 'no reason for $id on a Quick night');
+    }
+  });
+
   testWidgets(
     'a leaver who finished top keeps the crown while championsAmong names them, as their row keeps its place',
     (tester) async {

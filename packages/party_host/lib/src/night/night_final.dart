@@ -2,6 +2,8 @@ import 'package:connection/connection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../city/city_night.dart';
+import '../text/night_text.dart';
+import 'champion.dart';
 import 'city_night_provider.dart';
 import 'night_state.dart';
 import 'party_night.dart';
@@ -22,3 +24,15 @@ final nightFinalProvider = Provider<bool>((ref) {
 /// shared; on a Quick night the most points among [players].
 Set<String> finalChampions(NightState night, CityNight? city, List<GamePlayer> players) =>
     city != null ? city.champions() : night.championsAmong(players);
+
+/// Why the City Rush champions won, for the line under their names; null on a Quick night ([city] null). It reads the
+/// champion chain's own result, so it can never disagree with [finalChampions]. Null too before the night is over.
+String? finalChampionReason(NightState night, CityNight? city) {
+  if (city == null || !night.isOver) return null;
+  return switch (city.championResult().decidedBy) {
+    ChampionStep.plazaDistance => NightText.crownPlaza,
+    ChampionStep.bolts => NightText.crownPlazaBolts,
+    ChampionStep.shared => NightText.crownPlazaShared,
+    ChampionStep.points || ChampionStep.lastGamePlace => null,
+  };
+}

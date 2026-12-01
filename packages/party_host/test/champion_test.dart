@@ -110,4 +110,53 @@ void main() {
     expect(place1, {'p1', 'p2'}, reason: 'the scoreboard shares first between the two tied players');
     expect(ChampionChain.quickNight.champions(entries), place1);
   });
+
+  group('decide names the step that decided', () {
+    test('city rush: one winner by distance is decided by plazaDistance', () {
+      final result = ChampionChain.cityRush.decide(const [
+        ChampionEntry(id: 'a', points: 0, plazaDistance: 10, bolts: 9),
+        ChampionEntry(id: 'b', points: 0, plazaDistance: 4, bolts: 0),
+      ]);
+      expect(result.ids, {'b'});
+      expect(result.decidedBy, ChampionStep.plazaDistance);
+    });
+
+    test('city rush: a tie on distance broken by Bolts is decided by bolts', () {
+      final result = ChampionChain.cityRush.decide(const [
+        ChampionEntry(id: 'a', points: 0, plazaDistance: 4, bolts: 1),
+        ChampionEntry(id: 'b', points: 0, plazaDistance: 4, bolts: 3),
+        ChampionEntry(id: 'c', points: 0, plazaDistance: 7, bolts: 9),
+      ]);
+      expect(result.ids, {'b'});
+      expect(result.decidedBy, ChampionStep.bolts);
+    });
+
+    test('city rush: level on distance and Bolts is shared, with several ids', () {
+      final result = ChampionChain.cityRush.decide(const [
+        ChampionEntry(id: 'a', points: 0, plazaDistance: 4, bolts: 2),
+        ChampionEntry(id: 'b', points: 0, plazaDistance: 4, bolts: 2),
+      ]);
+      expect(result.ids, {'a', 'b'});
+      expect(result.decidedBy, ChampionStep.shared);
+    });
+
+    test('city rush: a lone entry is decided by the first step', () {
+      final result = ChampionChain.cityRush.decide(const [ChampionEntry(id: 'a', points: 0, plazaDistance: 4)]);
+      expect(result.ids, {'a'});
+      expect(result.decidedBy, ChampionStep.plazaDistance);
+    });
+
+    test('quick night: the ids are the same as champions(), decided by points or shared', () {
+      final one = [quick('a', 5), quick('b', 3)];
+      final tied = [quick('a', 5), quick('b', 5)];
+      expect(ChampionChain.quickNight.decide(one).ids, ChampionChain.quickNight.champions(one));
+      expect(ChampionChain.quickNight.decide(one).decidedBy, ChampionStep.points);
+      expect(ChampionChain.quickNight.decide(tied).ids, {'a', 'b'});
+      expect(ChampionChain.quickNight.decide(tied).decidedBy, ChampionStep.shared);
+    });
+
+    test('no entries give no ids', () {
+      expect(ChampionChain.cityRush.decide(const []).ids, isEmpty);
+    });
+  });
 }

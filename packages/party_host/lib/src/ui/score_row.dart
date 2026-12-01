@@ -89,7 +89,11 @@ class ScoreRowKeys {
     required this.rank,
     required this.total,
     this.roundPoints,
+    this.subtitle,
   });
+
+  /// The small line under the name, for a row that has one.
+  final Key? subtitle;
 
   /// The row itself, an [Opacity]: its box is the row's height, and its
   /// opacity says whether the player is away.
@@ -142,7 +146,11 @@ class ScoreRowData {
     this.isRobo = false,
     this.isWinner = false,
     this.medal,
+    this.subtitle,
   });
+
+  /// A small line under the name (why the row won), on one line and ellipsized, or null for none.
+  final String? subtitle;
 
   /// Where the player stands, 1 for the leader.
   final int rank;

@@ -6,14 +6,37 @@ extension _ScoreRowName on ScoreRow {
   /// The name in its column, with [tag] beside it: the tag stays whole while
   /// the name ellipsises, so a marked row always says what marks it.
   Widget _name(ToyColors colors, TextStyle style) {
-    final name = Text(row.name, key: keys?.name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final name = Text(
+      row.name,
+      key: keys?.name,
+      style: row.subtitle == null ? style : style.copyWith(height: 1),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
     final tag = this.tag;
-    if (tag == null) return name;
-    return Row(
+    final named = tag == null
+        ? name
+        : Row(
+            children: [
+              Flexible(child: name),
+              const SizedBox(width: ToySizes.space8),
+              ToyPill(label: tag, fill: colors.tray),
+            ],
+          );
+    final subtitle = row.subtitle;
+    if (subtitle == null) return named;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Flexible(child: name),
-        const SizedBox(width: ToySizes.space8),
-        ToyPill(label: tag, fill: colors.tray),
+        named,
+        Text(
+          subtitle,
+          key: keys?.subtitle,
+          style: ToyType.frameSmall.copyWith(color: colors.inkSoft, height: 1),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ],
     );
   }
