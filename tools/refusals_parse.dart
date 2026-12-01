@@ -290,7 +290,7 @@ class _Checker {
     _depth = depth;
   }
 
-  /// Rule 6: a candidate path word (not a pattern, not an option) must be inside the tree.
+  /// Rule 6: a candidate path must be inside the tree; the word after -e or -E is a pattern, not a path.
   void _checkPaths(String name, List<String> args) {
     final scriptName = _scriptCommands.contains(name);
     final flagPattern = _flagPatternCommands.contains(name);
@@ -301,6 +301,7 @@ class _Checker {
         patternNext = false;
       } else if (a.startsWith('-')) {
         patternNext = flagPattern && (a == '-e' || a == '-E');
+        scriptSeen |= patternNext || (scriptName && a == '-f');
       } else if (scriptName && !scriptSeen) {
         scriptSeen = true;
       } else if (_isCandidate(a) && !_pathOk(a)) {

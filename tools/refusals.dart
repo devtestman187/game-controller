@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:io';
 
 part 'refusals_parse.dart';
+part 'refusals_files.dart';
 
 /// A denial's text is printed up to this many characters, on one line.
 const _textLimitChars = 300;
@@ -207,7 +208,7 @@ final _flagPatternCommands = _words('grep egrep rg sed');
 /// The only git subcommands a routine call may use (rule 4).
 final _gitSubcommands = _words('grep log diff show status ls-files');
 
-/// find actions that run a command or write a file (rule 4); `-okdir` and `-fprint*` are added to the list.
+/// find actions that run a command (rule 4); the file writers `-fls` and `-fprint*` are checked in [_checkFind].
 final _findBanned = _words('-delete -exec -execdir -ok -okdir');
 
 Set<String> _words(String list) => list.split(' ').toSet();
@@ -226,6 +227,12 @@ void _checkCommand(String name, List<String> args) {
       break;
     case 'find':
       _checkFind(args);
+      break;
+    case 'sort':
+      _checkSort(args);
+      break;
+    case 'uniq':
+      _checkUniq(args);
       break;
     case 'awk':
       _checkAwk(args);
@@ -250,7 +257,9 @@ void _requireFirst(List<String> args, Set<String> allowed) {
 }
 
 /// No in-place edit: any short option with an `i` in its flag letters (`-i`, `-ni`, `-i.bak`), or `--in-place`.
+/// No write to a file either (rule 4, see [_sedWrites]).
 void _checkSed(List<String> args) {
+  if (_sedScripts(args).any(_sedWrites)) throw const _Stop();
   for (final a in args) {
     if (a.startsWith('--in-place')) throw const _Stop();
     if (a.startsWith('-') && !a.startsWith('--') && a.length > 1) {
@@ -262,7 +271,8 @@ void _checkSed(List<String> args) {
 
 void _checkFind(List<String> args) {
   for (final a in args) {
-    if (_findBanned.contains(a) || a.startsWith('-fprint')) throw const _Stop();
+    if (_findBanned.contains(a) || a == '-fls' || a.startsWith('-fprint'))
+      throw const _Stop();
   }
 }
 

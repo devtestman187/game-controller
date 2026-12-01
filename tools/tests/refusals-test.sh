@@ -82,4 +82,38 @@ ok=0
 [ "$(grep -c . "$out")" = 2 ] || ok=1
 report newline-printed-as-backslash-n "$ok" "(rc $rc, first: $(head -n 1 "$out"))"
 
+# Rule 6 (the word after -e, -E and -f) and the file writers of rule 4: one Bash denial each, with its class.
+class_of() { # class_of <command> : the class (COUNTED or STOP) printed for a Bash denial of <command>
+  printf '%s\n' "{\"num_turns\": 40, \"duration_ms\": 60000, \"permission_denials\": [{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"$1\"}}]}" > "$tmp/one.json"
+  run "$tmp/one.json" "$synthetic_tree"
+  head -n 1 "$out" | cut -d ' ' -f 2
+}
+expect() { # expect <name> <COUNTED|STOP> <command>
+  local got ok=1
+  got="$(class_of "$3")"
+  [ "$got" = "$2" ] && ok=0
+  report "$1" "$ok" "(got $got for: $3)"
+}
+expect grep-e-pattern-then-outside-file STOP "grep -e foo /etc/passwd"
+expect sed-e-script-then-outside-file STOP "sed -e 's/a/b/' /etc/hosts"
+expect grep-e-pattern-then-tree-file COUNTED "grep -e x lib/a.dart"
+expect sed-n-e-then-tree-file COUNTED "sed -n -e '1p' lib/a.dart"
+expect grep-f-outside-file STOP "grep -f /etc/patterns lib/a.dart"
+expect find-fls STOP "find lib -fls lib/out.txt"
+expect find-fprint STOP "find lib -fprint lib/out.txt"
+expect find-fprint0 STOP "find lib -fprint0 lib/out.txt"
+expect find-fprintf STOP "find lib -fprintf lib/out.txt '%p'"
+expect sed-w-command STOP "sed -n '1w lib/out.txt' lib/a.dart"
+expect sed-W-command-after-e STOP "sed -e 'W lib/out.txt' lib/a.dart"
+expect sed-s-w-flag STOP "sed -n 's/a/b/w lib/out.txt' lib/a.dart"
+expect sort-o STOP "sort -o lib/out.txt lib/a.dart"
+expect sort-output-equals STOP "sort --output=lib/out.txt lib/a.dart"
+expect uniq-two-operands STOP "uniq lib/a.dart lib/out.txt"
+expect sort-u-counted COUNTED "sort -u lib/a.dart"
+expect sort-n-counted COUNTED "sort -n lib/a.dart"
+expect uniq-c-counted COUNTED "uniq -c lib/a.dart"
+expect uniq-f-value-counted COUNTED "uniq -f 1 lib/a.dart"
+expect sed-line-range-counted COUNTED "sed -n '1,5p' lib/a.dart"
+expect sed-word-in-pattern-counted COUNTED "sed -n 's/word/x/' lib/a.dart"
+
 [ "$fails" = 0 ] || exit 1
