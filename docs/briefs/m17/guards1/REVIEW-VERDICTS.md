@@ -36,3 +36,11 @@
 - refusals-rules.md lines 20, 24, 25 stale - should - fixed by hand
 - comment over 120 columns at refusals-test.sh:139 - could - docs/code-health.md
 - decisions accepted: `filesystem` inside an awk program is STOP (fail closed); `$'`/`$"` STOP anywhere unquoted; `sed -es/a/f/p` STOP (cluster with f)
+
+## Wave 5 (x1 g2a g2b), review verdict small fixes (driver verdicts, Dec 1 12:5x)
+Per job vs evidence: x1 pass (no evidence hunk; 2 of its 3 cases fail on 039fc63d, the COUNTED guard passes on both, as its report says). g2a pass (both files match the evidence text; only CRLF vs LF differs, accepted: LF like every tools/*.sh). g2b pass (every + line of the hunks present; no departure found). Departures from the evidence: none besides line endings.
+- run-refusals.sh:80 refusals_end stops on any stop line, header says review only - should - minor: by design it is called only when the run would end DONE (g2-design.md line 14), a job STOP has parked the run before; header/comment wording fixed with g2d's wiring - g2d
+- refusals_end has no test - should - covered by g2d's case (e) (review STOP ends the run STOPPED) - g2d
+- refusal_tree default branch (FLASH_WORKTREES unset) untested - should - open: add a case to g2e (cases there use the same lib) or code-health; main decides
+- 600 bare number, refusal_suffix without caller, `e:` expectation, parked=() reset, --root, substring grep of done.txt, `$2 != "job"`, lines over 120 columns - could - docs/code-health.md (evidence copies kept exact on purpose)
+- decision: LF vs CRLF - accepted. decision: g2b split a refused compound command (held `$?`) into plain commands - the brief forbade `$?`; listed under refusals in the hand-back, main to judge. decision: brief said 71 old cases, there are 72 - nothing to do.
