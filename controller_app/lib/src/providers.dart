@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 export 'providers/choices.dart';
+export 'providers/client_awake.dart';
 export 'providers/connection.dart';
 export 'providers/consent.dart';
 export 'providers/controls.dart';

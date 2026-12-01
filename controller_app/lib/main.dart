@@ -87,6 +87,9 @@ class ControllerApp extends ConsumerWidget {
     // Keeps the crash reports free of the lobby's names (design
     // sentry-consent.md), from the lobby the override above gives it.
     ref.watch(party.crashNamesProvider);
+    // Holds the screen on while this phone is joined to a TV (owner 1A). A
+    // listener, not a watch, so the root does not rebuild each time it changes.
+    ref.listen(clientKeepAwakeProvider, (_, _) {});
     return party.ToyLookScope(
       look: look,
       child: MaterialApp(
