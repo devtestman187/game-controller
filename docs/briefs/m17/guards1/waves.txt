@@ -1,4 +1,5 @@
-# guards1: wave 1 = g1 g3, wave 2 = f1 f2 (review fixes), wave 3 = g2 last (the runner edits itself; run from a copy)
+# guards1: wave 1 = g1 g3, wave 2 = f1 f2 (f1 reverted by 8925326b, not kept), wave 3 = f3 (replaces f1, wider), wave 4 = g2 last (the runner edits itself; run from a copy)
 g1 g3
 f1 f2
+f3
 g2
