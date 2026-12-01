@@ -297,3 +297,4 @@ RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-12-01 13:06:46 phase: apply (check took 503s)
 2026-12-01 13:06:48 committed g2c: 7b582588 tests: move the wave test fixture and stubs to run-wave-lib.sh
 2026-12-01 13:06:48 phase: review (apply took 2s)
+2026-12-01 13:09:14 reviewed wave6: 7 finding(s)
