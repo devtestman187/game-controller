@@ -3,8 +3,9 @@
 # these FAILs before the job starts: a git write (apply, add, commit, checkout, restore, reset,
 # stash, rm, mv, push), export or VAR=value or env NAME, set the variable, rm/mv/cp/tee, a redirect
 # to a file, sed -i, patch, print or debugPrint, kill, a .patch file, and a path outside the
-# worktree unless the brief's read: line holds that folder. A line that negates the term (never, no,
-# not, don't, without, avoid, nor) or quotes it in backticks passes. Uses the parent's field and fail.
+# worktree unless the brief's read: line holds that folder. A line that negates the term in its sentence
+# (never, no, not, don't, without, avoid, nor; a sentence ends at ". " or ";") or quotes it in backticks
+# passes. Uses the parent's field and fail.
 #   workers_check <job> <brief>   FAIL worker <job>: do: line <n> asks for <what>: <the line, 120 chars>
 
 WORKER_NEG='(^|[^A-Za-z])(never|no|not|don.t|without|avoid|nor)([^A-Za-z]|$)'
@@ -15,7 +16,9 @@ WORKER_WORDS='git (apply|add|commit|checkout|restore|reset|stash|rm|mv|push)\b|s
 WORKER_VARS='(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]{2,}=[^[:space:]]|(^|[[:space:]])export [A-Z][A-Z0-9_]{2,}|[eE][nN][vV] [A-Z][A-Z0-9_]{2,}'
 
 workers_check() { # workers_check <job> <brief>: one FAIL per numbered do: line that asks for a banned thing
-  local job=$1 brief=$2 l n text masked hits off hit tok folder what read_line
+  local job=$1 brief=$2 l n text masked hits off hit tok folder what read_line before
+  # grep -b counts bytes and ${var:off} counts characters in a UTF-8 locale; slice in bytes so both agree.
+  local LC_ALL=C
   read_line=$(field "$brief" read)
   while IFS= read -r l; do
     n=${l%% *}
@@ -24,7 +27,9 @@ workers_check() { # workers_check <job> <brief>: one FAIL per numbered do: line 
     hits=$({ grep -obiE "$WORKER_WORDS" <<< "$masked"; grep -obE "$WORKER_VARS" <<< "$masked"; })
     while IFS=: read -r off hit; do
       [ -n "$hit" ] || continue
-      grep -qiE "$WORKER_NEG" <<< "${masked:0:off}" && continue
+      before=${masked:0:off}
+      before=${before//;/. }
+      grep -qiE "$WORKER_NEG" <<< "${before##*. }" && continue
       if grep -qiE '^[^A-Za-z]*([A-Za-z]:[/\\]|/tmp|~/|\$HOME|\.\.)' <<< "$hit"; then
         read -r tok _ <<< "${masked:off}"
         folder=${tok%/*}

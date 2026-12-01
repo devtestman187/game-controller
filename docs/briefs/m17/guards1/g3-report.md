@@ -1,5 +1,15 @@
 # guards1 g3 report: brief-check FAILs a worker brief whose do: lines ask for a banned thing
 
+## Summary
+
+- guards1 g3 ships the worker rule; guards1 f2 fixes the three findings of the wave 1 review (see `f2-report.md`).
+- Finding 1, `..` anywhere: the rule now matches `../` only. `1 Add the field ...` passes; `1 look at ../x/shot.png` FAILs.
+- Finding 2, byte offsets vs characters: `workers_check` slices in bytes (`local LC_ALL=C`), like `grep -b`. Fixed, unverified in a UTF-8 shell: the new non-ASCII cases gave the same result before the fix.
+- Finding 3, negation earlier on the line: a negation counts only after the last `. ` or `;`. `1 Don't stop. Run git commit the change` FAILs (it passed before the fix); the standing sentence still PASSes.
+- Test counts: 39 checks (34 before, 5 new): 27 expect FAIL worker, 9 expect PASS, 3 real briefs (k1, k2, k6). All 39 PASS and `corpus: done` in the run after the fix.
+- Corpus: 4 HITs (r1 twice, `cityS1/s1phone` once, `hud4c/r` once). The last two are new with the sentence rule: their
+  negation word sits before a `. ` or `;` break, so it no longer exempts the term. Not changed; see f2-report questions.
+
 ## Files changed
 
 - `tools/tests/brief-check-workers-test.sh` (new, 82 lines): 34 checks through `tools/brief-check.sh`: 24 case briefs that must FAIL worker, 7 that must PASS, and the three real briefs `k1`, `k2`, `k6` copied as jobs (each must FAIL worker); then the false-hit corpus over the four batches.
@@ -80,7 +90,7 @@ Tests: tools/tests/brief-check-workers-test.sh (new, 34 checks); the existing br
 
 ## Status row
 
-guards1 g3: done — brief-check FAILs worker do: lines that ask for a banned thing (git writes, export, VAR=, redirects, rm/mv/cp/tee, print, kill, .patch, outside paths; 30 tests green). Open: remoteshop1a r1.md asks for an outside path (E:/...) and a VAR=value prefix; the brief needs a fix before it runs.
+guards1 g3: done — brief-check FAILs worker do: lines that ask for a banned thing (git writes, export, VAR=, redirects, rm/mv/cp/tee, print, kill, .patch, outside paths; 39 checks green: the 34 of g3 plus 5 added by guards1 f2). Open: remoteshop1a r1.md asks for an outside path (E:/...) and a VAR=value prefix; the brief needs a fix before it runs.
 
 ## Delete
 

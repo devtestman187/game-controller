@@ -62,6 +62,11 @@ case_ negated-no-print 0 '' '1 No print in tests'
 case_ quoted-in-backticks 0 '' '1 Quote the line `git apply` in the report'
 case_ plain-add-field 0 '' '1 Add a field'
 case_ standing-sentence 0 '' '1 Change files only with Edit. Never use output redirects, VAR=value prefixes, rm, mv, cp, tee, sed -i or git writes'
+case_ dots-ellipsis 0 '' '1 Add the field ...'
+case_ parent-path 1 'FAIL worker j' '1 look at ../x/shot.png'
+case_ non-ascii-no-read 1 'FAIL worker j' '1 — look at D:/AI/other/x.png'
+case_ non-ascii-read 0 '' 'read: D:/AI/other' '1 — look at D:/AI/other/x.png'
+case_ sentence-break 1 'FAIL worker j' "1 Don't stop. Run git commit the change"
 real_ k1 docs/briefs/m17/remoteshop1a2/k1.md
 real_ k2 docs/briefs/m17/remoteshop1a2/k2.md
 real_ k6 docs/briefs/m17/remoteshop1a2/k6.md
