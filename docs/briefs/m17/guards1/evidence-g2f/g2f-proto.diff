@@ -1,0 +1,187 @@
+--- a/tools/run-refusals.sh	2026-12-01 16:12:09.000000000 -0600
++++ b/tools/run-refusals.sh	2026-12-01 16:55:15.940483100 -0600
+@@ -3,6 +3,7 @@
+ # run's refused commands are read from the worker's own log, one row per run goes to $B/REFUSALS.md, and a job with a
+ # STOP refusal (or a result the reader cannot count: UNKNOWN) is parked like a failed job. There is no switch: no
+ # variable, flag or brief line turns the park off. A review's STOP is a finding and ends the run STOPPED at its end;
++# a stop line noted after the last stop was written stops the next start, once, naming it (refusals_start);
+ # a debug leftover parks only the jobs whose own allow: holds its file.
+ # It reads the runner's globals (B, WORK, LOGS, ok) and its note, finding, park and stop helpers.
+ 
+@@ -59,26 +60,35 @@
+   finding "refused commands in the review $1 (see $B/REFUSALS.md): $(tail -n +$((before + 1)) "$WORK/refusal-stops.txt" 2> /dev/null | tr '\n' ';')"
+ }
+ 
+-refusals_start() { # refusals_start: the start note (verify-batch reads it); an earlier run's stops are not this run's
+-  rm -f "$WORK/refusal-stops.txt"
++refusals_start() { # refusals_start: the start note (verify-batch reads it); a stop line no stop has named yet stops this start
++  local untold
++  untold=$(refusal_stop_text "$(($(cat "$WORK/refusal-told.txt" 2> /dev/null || echo 0) + 1))")
+   note "refusals guard: park (guards1)"
++  [ -z "$untold" ] || { refusal_told; stop "$untold (noted after the last stop was written)"; }
++  rm -f "$WORK/refusal-stops.txt" "$WORK/refusal-told.txt"
+ }
+ 
+-refusal_stop_text() { # refusal_stop_text: what the owner must decide, from every stop line of this run, cut at 600 characters
++refusal_stop_text() { # refusal_stop_text [first line]: what the owner must decide, from the stop lines on (all), cut at 600 characters
+   local t
+-  [ -s "$WORK/refusal-stops.txt" ] || return 0
+-  t="owner decision: refused commands: $(awk 'NR > 1 { printf "; " } { printf "%s", $0 }' "$WORK/refusal-stops.txt")"
++  t=$(tail -n "+${1:-1}" "$WORK/refusal-stops.txt" 2> /dev/null | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')
++  [ -n "$t" ] || return 0
++  t="owner decision: refused commands: $t"
+   printf '%s' "${t:0:600}"
+ }
+ 
++refusal_told() { # refusal_told: every stop line so far is named in the stop being written; refusals_start skips them
++  wc -l < "$WORK/refusal-stops.txt" > "$WORK/refusal-told.txt"
++}
++
+ refusal_suffix() { # refusal_suffix: the stop text with a leading space, or nothing: for the end of a stop cause
+   local t
+   t=$(refusal_stop_text)
+-  [ -z "$t" ] || printf ' %s' "$t"
++  [ -z "$t" ] || { refusal_told; printf ' %s' "$t"; }
+ }
+ 
+ refusals_end() { # refusals_end: when the run would end DONE but a review was refused a command, it ends STOPPED instead
+   [ -s "$WORK/refusal-stops.txt" ] || return 0
++  refusal_told
+   stop "$(refusal_stop_text)"
+ }
+ 
+--- a/tools/tests/run-refusals-test.sh	2026-12-01 16:12:09.000000000 -0600
++++ b/tools/tests/run-refusals-test.sh	2026-12-01 16:43:33.024773100 -0600
+@@ -32,6 +32,7 @@
+ finding() { echo "FINDING: $*" >> "$notes"; }
+ parked=()
+ park() { parked+=("$1"); }
++stop() { echo "STOP: $*" >> "$notes"; } # the runner's stop exits; here it only records its cause
+ 
+ mklog() { # mklog <name> <denials json>: the worker log, and the wrapper log naming it (CRLF, as flash prints it)
+   printf '{"type": "result", "num_turns": 40, "duration_ms": 60000, "permission_denials": %s}\n' "$2" > "$WORK/$1.log"
+@@ -191,6 +192,34 @@
+ if [ "$rc" = 1 ] && [ ${#parked[@]} = 0 ] && [ "${ok[*]}" = leftc ]; then r=0; else r=1; fi
+ report "leftover_park parks nothing and returns 1 for a leftover file no ok job's allow: holds" "$r" "(rc $rc)"
+ 
++# 17. A stop line noted after the last stop was written is named by the next start, only once; the named ones are not.
++B="$tmp/batch"
++: > "$notes"
++printf 'a: rm x
++b: rm y
++' > "$WORK/refusal-stops.txt"
++echo 1 > "$WORK/refusal-told.txt"
++refusals_start
++if grep -qxF "STOP: owner decision: refused commands: b: rm y (noted after the last stop was written)" "$notes" &&
++  [ "$(grep -c '^STOP' "$notes")" = 1 ] && [ ! -e "$WORK/refusal-stops.txt" ] && [ ! -e "$WORK/refusal-told.txt" ]; then r=0; else r=1; fi
++report "refusals_start stops on the lines no stop has named yet, and clears both files" "$r" "($(cat "$notes"))"
++: > "$notes"
++refusals_start
++if ! grep -q '^STOP' "$notes"; then r=0; else r=1; fi
++report "refusals_start does not stop a second time" "$r"
++for how in refusals_end refusal_suffix; do
++  : > "$notes"
++  printf 'a: rm x
++b: rm y
++' > "$WORK/refusal-stops.txt"
++  "$how" > /dev/null
++  echo "c: rm z" >> "$WORK/refusal-stops.txt"
++  : > "$notes"
++  refusals_start
++  if grep -qxF "STOP: owner decision: refused commands: c: rm z (noted after the last stop was written)" "$notes"; then r=0; else r=1; fi
++  report "a line noted after $how is the only one the next start names" "$r" "($(cat "$notes"))"
++done
++
+ if [ "$fails" -gt 0 ]; then
+   echo "RESULT: FAILED: $fails of $cases case(s) failed"
+   exit 1
+--- a/tools/tests/run-wave-refusals3-test.sh	1969-12-31 18:00:00.000000000 -0600
++++ b/tools/tests/run-wave-refusals3-test.sh	1969-12-31 18:00:00.000000000 -0600
+@@ -0,0 +1,87 @@
++#!/usr/bin/env bash
++# Tests the debug-leftover and review-STOP parking of the refusals guard of the runner (tools/run-jobs.sh and
++# tools/run-wave.sh with tools/run-refusals.sh, guards1 g2e): a review's STOP parks nothing and ends the run
++# STOPPED naming the command; a debug leftover parks only the job whose allow: holds the file, and its sibling
++# is committed; a leftover in a file no job allows stops the wave with nothing parked or committed.
++#
++#   bash tools/tests/run-wave-refusals3-test.sh
++#
++# It uses the fixture of run-wave-test.sh (tools/tests/run-wave-lib.sh): the stub worker writes a worker log
++# holding the brief's `refuse:` command, and the real tools/refusals.dart reads it. Prints PASS <case> /
++# FAIL <case> and exits 1 if any case failed.
++set -u
++# The caller's limit and poll settings must not reach the runner: each case sets its own below.
++# The runner is started with WORKER=claude MAX_JOBS=n (tools/run-jobs.sh header); the stub worker FLASH_CMD must run as flash, so
++# those settings must not reach the nested runner.
++unset RUN_CHECK_MAX_MIN RUN_REVIEW_MAX_MIN RUN_POLL_S RUN_LIMIT_UNIT_S RUN_JOB_FACTOR_PCT \
++  RUN_EXPECT_DEFAULT_MIN RUN_TURN_CAP RUN_BASE_CHECK_MAX_MIN BRIEF_CHECK_SKIP
++unset WORKER MAX_JOBS
++cd "$(dirname "$0")/../.." || exit 2
++loc=$(pwd)
++tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/run-wave-refusals3-test-XXXXXX")" || exit 2
++trap 'rm -rf "$tmp"' EXIT
++
++source "$loc/tools/tests/run-wave-lib.sh"
++wave_init
++build_template || exit 2
++
++brief() { # brief <job> [extra line]...: a job brief that allows its own file and its report
++  local j=$1
++  shift
++  printf 'allow: src/%s.txt · %s/%s-report.md\nreport: %s/%s-report.md\n' "$j" "$batch" "$j" "$batch" "$j" > "$repo/$batch/$j.md"
++  [ $# -eq 0 ] || printf '%s\n' "$@" >> "$repo/$batch/$j.md"
++}
++stop_text() { cat "$repo/$batch/STOP.md" 2>/dev/null; }
++row_has() { grep -qxF -- "$1" "$repo/$batch/REFUSALS.md" 2>/dev/null; } # row_has <exact row>
++
++# The wave review needs its brief template; run-wave-lib.sh copies only the run review's.
++cp "$loc/docs/briefs/templates/job-review.md" "$template_repo/docs/briefs/templates/" &&
++  git -C "$template_repo" add -A && git -C "$template_repo" commit -q -m "review template" || exit 2
++
++# 1. A wave review is refused `rm review-file` and the run pauses after that wave (the review's log is read only after
++#    STOP.md is written): the next start stops and names it, once; the start after that goes on to DONE.
++fixture refpause
++brief pa
++brief pb
++printf 'pa
++pb
++' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "two waves"
++RUN_PAUSE_AFTER_WAVE=1
++export RUN_PAUSE_AFTER_WAVE
++STUB_REVIEW_REFUSE="rm review-file"
++export STUB_REVIEW_REFUSE
++run_jobs
++first=$(last_line)
++STUB_REVIEW_REFUSE=""
++run_jobs
++second=$(last_line) rc2=$rc text2=$(stop_text)
++run_jobs
++if [[ $first = "RESULT: STOPPED: PAUSED after wave 1"* ]] && [ "$rc2" = 1 ] &&
++  row_has "| wave1 | review | $tmp/refpause/wlogs/wave1-review.log | 1 | 0 | 1 |" &&
++  [ "$second" = "RESULT: STOPPED: owner decision: refused commands: wave1: rm review-file (noted after the last stop was written)" ] &&
++  grep -qF "wave1: rm review-file" <<< "$text2" && [ "$rc" = 0 ] && done_has pb; then r=0; else r=1; fi
++unset RUN_PAUSE_AFTER_WAVE
++report "a paused wave's review STOP is named by the next start (exit 1), once; the start after it ends DONE" "$r" "($first / $second / rc $rc)"
++
++# 2. A job STOP is named in the STOP.md of the run that parked it: the next start does not stop on it again.
++fixture reftold
++brief ta 'refuse: rm x'
++brief tb
++printf 'ta tb
++' > "$repo/$batch/waves.txt"
++git -C "$repo" add -A && git -C "$repo" commit -q -m "two briefs"
++run_jobs --no-review
++first=$(last_line)
++brief ta
++git -C "$repo" add -A && git -C "$repo" commit -q -m "clean brief"
++run_jobs --no-review
++if grep -qF "owner decision: refused commands: ta: rm x" <<< "$first" && ! logged "noted after the last stop" &&
++  [ "$rc" = 0 ] && done_has ta; then r=0; else r=1; fi
++report "a job STOP already named in STOP.md does not stop the next start, which ends DONE" "$r" "($first / rc $rc)"
++
++if [ "$fails" -gt 0 ]; then
++  echo "RESULT: FAILED: $fails of $cases case(s) failed"
++  exit 1
++fi
++echo "RESULT: ok: $cases case(s) passed"
