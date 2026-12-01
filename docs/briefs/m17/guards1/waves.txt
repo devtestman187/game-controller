@@ -6,3 +6,4 @@ f4
 # waves 5-6 = x1 g2a g2b, then g2c (the runner takes 3 jobs a wave at most; g2c last so its tree has run-refusals.sh): the old g2 line (one job, three failed tries) is split into small Haiku pieces (owner "1A, 2A 3A", Dec 1 12:12); g2d (wiring) and g2e come in later waves
 x1 g2a g2b
 g2c
+x2fix g2b2
