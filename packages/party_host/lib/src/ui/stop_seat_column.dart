@@ -44,7 +44,13 @@ class _Stack {
 class StopSeatColumn extends StatelessWidget {
   /// Creates the column: one row per [seats] and, once the stop is over, each player's choice in [reveal];
   /// [tileCost] prices a Build.
-  const StopSeatColumn({super.key, required this.seats, required this.reveal, required this.tileCost});
+  const StopSeatColumn({
+    super.key,
+    required this.seats,
+    required this.reveal,
+    required this.tileCost,
+    this.gateLines = const [],
+  });
 
   /// The players, one row each, keyed `stopSeat-<id>`.
   final List<StopSeat> seats;
@@ -54,6 +60,11 @@ class StopSeatColumn extends StatelessWidget {
 
   /// What one Build tile costs, in Bolts.
   final int tileCost;
+
+  /// What the gate did, one line each, shown above the rows in the scrolling area (key `stopGateReveal`); empty for
+  /// none. Each line is cut to one row, so a long name ends in an ellipsis. They neither change the layout picked nor
+  /// the height asked for: they scroll with the rows, so the map never gives up height for them.
+  final List<String> gateLines;
 
   /// The height, in frame px, the column needs at [widthPx] wide: its full-text layout if that stays within
   /// [maxPx], else the first compact one that does, else the shortest there is.
@@ -135,6 +146,7 @@ class StopSeatColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (crew.isNotEmpty) ...[_crewBanner(crew, style), const SizedBox(height: ToySizes.space8)],
+          if (gateLines.isNotEmpty) ...[_gateReveal(style), const SizedBox(height: ToySizes.space8)],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -168,6 +180,13 @@ class StopSeatColumn extends StatelessWidget {
     key: const Key('stopRoadCrewBanner'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [for (final line in crew) Text(line, style: style)],
+  );
+
+  /// The gate lines, one row each, in one block keyed `stopGateReveal`.
+  Widget _gateReveal(TextStyle style) => Column(
+    key: const Key('stopGateReveal'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [for (final line in gateLines) Text(line, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)],
   );
 
   /// The gap under a row, in frame px: compact rows stand closer so one more fits a short column.

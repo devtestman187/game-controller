@@ -106,7 +106,23 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       nameOf: nameOf,
       colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
       localPanel: _localPanel(stop.controller, players),
-      banner: _banner(stop.controller, players, nameOf),
+      // The banner stands for the pick and the build; at the reveal the seat list tells what happened instead.
+      banner: stop.reveal == null ? _banner(stop.controller, players, nameOf) : null,
+      gateLines: _gateLines(stop, players, nameOf),
+    );
+  }
+
+  /// What the seat list says about the gate at the reveal, for everyone but a winner who sits at the host screen
+  /// (their own view is unchanged); empty while the stop is open or when no gate pick began.
+  List<String> _gateLines(CityStopState stop, Map<String, GamePlayer> players, String Function(String) nameOf) {
+    final winner = stop.controller.gateWinner;
+    final reveal = stop.reveal;
+    if (reveal == null || winner == null || _isOnHostScreen(players[winner])) return const [];
+    final target = stop.controller.gateTarget;
+    return ShopText.gateRevealLine(
+      picker: nameOf(winner),
+      target: target == null ? null : nameOf(target),
+      isOpened: reveal.any((r) => r.playerId == target && r.openedGate),
     );
   }
 
@@ -149,7 +165,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     return _steps;
   }
 
-  /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed, else null.
+  /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed (the build),
+  /// else null. The caller leaves it out at the reveal.
   Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
     final picker = controller.gatePicker;
     final target = controller.gateTarget;

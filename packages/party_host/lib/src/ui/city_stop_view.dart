@@ -73,6 +73,7 @@ class CityStopView extends StatelessWidget {
     this.colorOf,
     this.localPanel,
     this.banner,
+    this.gateLines = const [],
     this.game = 1,
     this.games = 5,
     this.totalSeconds = 30,
@@ -111,6 +112,9 @@ class CityStopView extends StatelessWidget {
   /// A banner stood in the left column above the map, in the layout rather than over it, so its right edge never
   /// passes the left column and it hides no map tile; null for none.
   final Widget? banner;
+
+  /// What the gate did at the reveal, one line each, shown in the seat list; empty for none.
+  final List<String> gateLines;
 
   /// The stop's game number in the night, from 1, for the HUD's title.
   final int game;
@@ -153,7 +157,12 @@ class CityStopView extends StatelessWidget {
         ],
       ),
     );
-    final column = StopSeatColumn(seats: seats, reveal: reveal, tileCost: snapshot.rules.tileCost);
+    final column = StopSeatColumn(
+      seats: seats,
+      reveal: reveal,
+      tileCost: snapshot.rules.tileCost,
+      gateLines: gateLines,
+    );
     final panel = localPanel;
     final slot = panel == null ? null : SizedBox(key: const Key('stopLocalPanel'), width: _localPanelPx, child: panel);
     final info = HostFrameInfo.maybeOf(context);
