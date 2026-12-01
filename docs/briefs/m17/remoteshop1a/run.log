@@ -388,3 +388,4 @@ RESULT: DONE: 12 jobs, 24 min
 2026-11-30 21:01:09 HAND-FIX-EVENT j1: 4 lines changed, class environment (load)
 2026-11-30 21:33:16 HAND-FIX j1: _pressA waits 15 s, then one release-and-press retry (25 s); the plain resend (4 lines) did not help and a retry on every poll toggled the phone out (9 failures in one host run, reverted); about 10 lines
 2026-11-30 21:33:16 HAND-FIX-EVENT j1: 10 lines changed, class environment (load)
+2026-11-30 22:15:31 full check: All checks passed (902s, 0 cached), bash tools/check.sh --no-cache -j 1 at 205af56a (parallel -j 3/-j 4 runs fail on j1 test (a) menu/City Rush on only, see REPORT)
