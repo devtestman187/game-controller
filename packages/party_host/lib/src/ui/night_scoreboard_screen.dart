@@ -138,10 +138,11 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
     final night = ref.watch(partyNightProvider);
     final over = night?.isOver ?? false;
     final isFinal = ref.watch(nightFinalProvider);
-    final champions = night == null || !isFinal
-        ? const <String>{}
-        : finalChampions(night, ref.watch(cityNightProvider), ref.watch(gamePlayersProvider));
-    final reason = night == null || !isFinal ? null : finalChampionReason(night, ref.watch(cityNightProvider));
+    final outcome = night == null || !isFinal
+        ? null
+        : finalOutcome(night, ref.watch(cityNightProvider), ref.watch(gamePlayersProvider));
+    final champions = outcome?.champions ?? const <String>{};
+    final reason = outcome?.reason;
     final isStopping = ref.watch(cityStopProvider) != null;
     ref.listen(nightFinalProvider, (_, isFinal) {
       if (isFinal) _celebrate();

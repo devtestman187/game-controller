@@ -39,6 +39,9 @@ const _devices = <_Device>[
 /// A rival's name too long for one row of the seat list at any of the devices.
 const _longName = 'Bartholomew-Maximilian-Wolfeschlegelsteinhausen';
 
+/// The sizes the long name is checked at: the 640x360 phone host, a 960x540 TV, a 960x600 tablet, and the 1080p TV.
+const _longNameSizes = [Size(640, 360), Size(960, 540), Size(960, 600), Size(1920, 1080)];
+
 /// How far past the pick's end the fake time goes, so its end timer has fired.
 const _pastEnd = Duration(seconds: 1);
 
@@ -100,6 +103,7 @@ Future<_Rig> _mount(
   Size device, {
   bool isWinnerOnHostPhone = false,
   String rivalName = 'Kim',
+  bool isRivalListed = true,
 }) async {
   final scheduler = _Scheduler();
   final clock = _Clock();
@@ -144,7 +148,7 @@ Future<_Rig> _mount(
   (container.read(gamePlayersProvider.notifier) as TestRoster).put([
     GamePlayer(id: 'p1', number: 1, nickname: 'Mia', local: isWinnerOnHostPhone),
     GamePlayer(id: 'p2', number: 2, nickname: 'Sam', local: !isWinnerOnHostPhone),
-    nightPlayer('p3', 3, rivalName),
+    if (isRivalListed) nightPlayer('p3', 3, rivalName),
   ]);
   container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
   container.read(cityNightProvider.notifier).start(_cityRush, _seats);
@@ -165,8 +169,8 @@ Future<void> _passPick(WidgetTester tester, _Rig rig) async {
 }
 
 /// The remote winner [p1] picks [p3]; with [isOpened] the rival then picks the Build that pays the gate.
-Future<void> _pickRival(WidgetTester tester, _Rig rig, {required bool isOpened}) async {
-  rig.rounds.first.pick('p1', pickId: '${gateCardPrefix}p3', locked: true);
+Future<void> _pickRival(WidgetTester tester, _Rig rig, {required bool isOpened, String targetId = 'p3'}) async {
+  rig.rounds.first.pick('p1', pickId: '$gateCardPrefix$targetId', locked: true);
   await _passPick(tester, rig);
   if (isOpened) {
     // The rival needs a tile of Bolts to pay the gate.
@@ -251,9 +255,7 @@ void main() {
     });
 
     for (final d in _devices) {
-      testWidgets('the reveal map is as big with a gate line as with none, on ${d.device} at ${d.scale}', (
-        tester,
-      ) async {
+      testWidgets('smoke test: the reveal map is as big with a gate line as with none, on ${d.device}', (tester) async {
         await forEachLook(tester, (look) async {
           final sizes = <Size>[];
           // The host-phone winner gets no lines; everyone else gets them. The map must be the same size in both.
@@ -271,19 +273,37 @@ void main() {
       });
     }
 
-    testWidgets('a long rival name ends in an ellipsis on one row at the 640x360 phone host and the TV', (
-      tester,
-    ) async {
-      for (final d in [_devices[1], _devices.last]) {
-        final rig = await _mount(tester, HostLook.menu, d.device, rivalName: _longName);
+    testWidgets('a rival on the host phone is named in the gate line, with no exception', (tester) async {
+      final rig = await _mount(tester, HostLook.menu, _devices.last.device);
+      await _pickRival(tester, rig, isOpened: false, targetId: 'p2');
+      await rig.showReveal(tester);
+
+      expect(_gateLines(tester), [ShopText.gatePutOn('Mia', 'Sam')]);
+      expect(tester.takeException(), isNull);
+      await rig.finish(tester);
+    });
+
+    testWidgets('a rival missing from the roster is named by the fallback name, with no exception', (tester) async {
+      final rig = await _mount(tester, HostLook.menu, _devices.last.device, isRivalListed: false);
+      await _pickRival(tester, rig, isOpened: false);
+      await rig.showReveal(tester);
+
+      expect(_gateLines(tester), [ShopText.gatePutOn('Mia', NightText.playerName(null, 0))]);
+      expect(tester.takeException(), isNull);
+      await rig.finish(tester);
+    });
+
+    testWidgets('a long rival name ends in an ellipsis on one row at the phone, tablet and TV sizes', (tester) async {
+      for (final device in _longNameSizes) {
+        final rig = await _mount(tester, HostLook.menu, device, rivalName: _longName);
         await _pickRival(tester, rig, isOpened: false);
         await rig.showReveal(tester);
 
         final line = find.text(ShopText.gatePutOn('Mia', _longName));
-        expect(line, findsOneWidget, reason: '${d.device}');
-        expect(tester.widget<Text>(line).maxLines, 1, reason: '${d.device}');
-        expect(tester.renderObject<RenderParagraph>(line).didExceedMaxLines, isTrue, reason: '${d.device} ellipsis');
-        expect(tester.takeException(), isNull, reason: '${d.device} no overflow');
+        expect(line, findsOneWidget, reason: '$device');
+        expect(tester.widget<Text>(line).maxLines, 1, reason: '$device');
+        expect(tester.renderObject<RenderParagraph>(line).didExceedMaxLines, isTrue, reason: '$device ellipsis');
+        expect(tester.takeException(), isNull, reason: '$device no overflow');
         await rig.finish(tester);
         await tester.pumpWidget(const SizedBox.shrink());
       }
