@@ -75,8 +75,9 @@ int _shortCluster(String name, String a, List<String> args, int next) {
   return next;
 }
 
-/// Rule 4: awk's program may not write to a file, run a command or read from a pipe.
+/// Rule 4: awk's program may not write to a file, run a command or read from a pipe. awk takes `system (` as well as
+/// `system(`, so the word is looked for, not the call.
 void _checkAwkProgram(String program) {
-  if (['>', 'system(', 'getline', '|'].any(program.contains))
+  if (['>', 'system', 'getline', '|'].any(program.contains))
     throw const _Stop();
 }

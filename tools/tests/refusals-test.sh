@@ -82,18 +82,14 @@ ok=0
 [ "$(grep -c . "$out")" = 2 ] || ok=1
 report newline-printed-as-backslash-n "$ok" "(rc $rc, first: $(head -n 1 "$out"))"
 
-# One Bash denial per log, named after its job: the line must read "<name> <CLASS> <command>" and the exit code must be
-# 1 for STOP, 0 for COUNTED. The command is written in single quotes in this file, so no $ is expanded here.
+# One Bash denial per case. denial only adds the case (name, class, command) and its JSON denial to two lists; the
+# checks run once, at the end, on one log, so the script does not start a dart process per case (under 60 s in all).
+# The command is written in single quotes in this file, so no $ is expanded here.
 denial() { # denial <name> <STOP|COUNTED> <command>
-  local cmd want=0 ok=0
-  [ "$2" = STOP ] && want=1
+  local cmd
   cmd="$(printf '%s' "$3" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
-  printf '%s\n' "{\"num_turns\": 40, \"duration_ms\": 60000, \"permission_denials\": [{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"$cmd\"}}]}" > "$tmp/$1.json"
-  run "$tmp/$1.json" "$synthetic_tree"
-  [ "$(head -n 1 "$out")" = "$1 $2 $3" ] || ok=1
-  [ "$(grep -c . "$out")" = 2 ] || ok=1
-  [ "$rc" = "$want" ] || ok=1
-  report "$1" "$ok" "(rc $rc, first: $(head -n 1 "$out"))"
+  printf '%s\t%s\n' "$1" "denials $2 $3" >> "$tmp/cases.txt"
+  printf '%s,\n' "{\"tool_name\": \"Bash\", \"tool_input\": {\"command\": \"$cmd\"}}" >> "$tmp/denials.txt"
 }
 
 # Rule 7 (options), rule 4 (file writers, bash scripts), rule 8 (variables) and rule 9 (for loops): STOP.
@@ -139,5 +135,50 @@ denial counted-grep-dollar-end COUNTED "grep 'a\$' lib/a.dart"
 denial counted-tests-script-pipe COUNTED 'bash tools/tests/x.sh 2>&1 | tail -n 20'
 denial counted-for-grep COUNTED 'for f in lib/*.dart; do grep -n x $f; done'
 denial counted-for-cat-echo COUNTED 'for f in lib/a.dart lib/b.dart; do cat "$f"; echo "$f"; done'
+
+# Wave 3 review holes: xargs runs the operand and script checks on its inner command; sed -f reads a script file, so it is
+# STOP; awk's system is STOP with or without a space before the paren; a $'...' or $"..." word is a path start.
+denial stop-xargs-sed-w-tmp STOP "xargs sed 'w /tmp/x' lib/a.dart"
+denial stop-xargs-sed-n-w STOP "xargs sed -n 'w x' lib/a.dart"
+denial stop-sed-f-script STOP 'sed -f lib/x.sed lib/a.dart'
+denial stop-sed-n-f-script STOP 'sed -n -f x.sed lib/a.dart'
+denial stop-awk-system-space STOP "awk 'BEGIN{system (\"touch x\")}' lib/a.dart"
+denial stop-awk-system-spaced-brace STOP "awk 'BEGIN { system(\"x\") }' lib/a.dart"
+denial stop-cat-dollar-single STOP "cat \$'/etc/passwd'"
+denial stop-cat-dollar-double STOP 'cat $"/etc/passwd"'
+# Guards: these are STOP or COUNTED already and must stay so.
+denial guard-grep-E-etc-passwd STOP 'grep -E x /etc/passwd'
+denial guard-sed-subst-w-flag STOP "sed 's/a/b/w x' lib/a.dart"
+denial guard-sed-subst-e-flag STOP "sed 's/a/b/e' lib/a.dart"
+denial guard-sed-e-command STOP "sed 'e touch x' lib/a.dart"
+denial guard-grep-f-inside-tree COUNTED 'grep -f x.txt lib/a.dart'
+denial guard-grep-f-etc STOP 'grep -f /etc/x lib/a.dart'
+denial guard-awk-v-counted COUNTED "awk -v x=1 '{print \$1}' lib/a.dart"
+
+# The checks for all the denial cases above, on one log named denials.json (so the job is "denials"): line k of the
+# output must be case k, the total line must count the cases, and the exit code must be 1 if any case is STOP.
+{
+  printf '%s\n' '{"num_turns": 40, "duration_ms": 60000, "permission_denials": ['
+  sed '$ s/,$//' "$tmp/denials.txt"
+  printf '%s\n' ']}'
+} > "$tmp/denials.json"
+run "$tmp/denials.json" "$synthetic_tree"
+n="$(grep -c . "$tmp/cases.txt")"
+stops="$(cut -f 2 "$tmp/cases.txt" | grep -c '^denials STOP ')"
+want_rc=0
+[ "$stops" = 0 ] || want_rc=1
+ok=0
+[ "$(tail -n 1 "$out")" = "refusals: $n stop $stops counted $((n - stops))" ] || ok=1
+[ "$(grep -c . "$out")" = $((n + 1)) ] || ok=1
+[ "$rc" = "$want_rc" ] || ok=1
+report denials-total-and-exit-code "$ok" "(rc $rc, want $want_rc, last: $(tail -n 1 "$out"))"
+k=0
+while IFS=$'\t' read -r name want_line; do
+  k=$((k + 1))
+  got="$(sed -n "${k}p" "$out")"
+  ok=0
+  [ "$got" = "$want_line" ] || ok=1
+  report "$name" "$ok" "(rc $rc, first: $got)"
+done < "$tmp/cases.txt"
 
 [ "$fails" = 0 ] || exit 1

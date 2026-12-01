@@ -156,6 +156,9 @@ class _Tokens {
       throw const _Stop();
     } else if (c == '`' || (c == r'$' && _at(_i + 1, '('))) {
       _substitute(quote: false);
+    } else if (c == r'$' && (_at(_i + 1, "'") || _at(_i + 1, '"'))) {
+      // $'..' and $"..": the shell makes a word the checker cannot read, so it is STOP (fail closed).
+      throw const _Stop();
     } else if (c == "'") {
       _single();
     } else if (c == '"') {
@@ -327,6 +330,7 @@ class _Checker {
     }
     _checkCommand(name, args);
     _checkOperands(this, name, args);
+    if (name == 'xargs') _checkXargs(this, args);
   }
 
   /// `cd` takes one directory: a relative one moves the depth, an absolute one inside the tree resets it.

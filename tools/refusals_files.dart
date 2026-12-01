@@ -20,6 +20,7 @@ void _checkOperands(_Checker checker, String name, List<String> args) {
     } else if (!plainOnly && a == '--') {
       plainOnly = true;
     } else if (!plainOnly && a.startsWith('-') && a != '-') {
+      if (name == 'sed' && _sedReadsFile(a)) throw const _Stop();
       valueNext = patterned && _takesScript(name, a);
     } else if (patterned && !patternGiven && !operandSeen) {
       operandSeen = true;
@@ -43,6 +44,11 @@ bool _takesScript(String name, String a) {
   if (name == 'awk') return a == '-F' || a == '-v';
   return _givesPattern(a) && a.endsWith('e');
 }
+
+/// Rule 4: sed reads its script from a file with `-f` or `--file`, attached or in a cluster. The file's text is never
+/// read, so any such option is STOP (fail closed).
+bool _sedReadsFile(String a) =>
+    a.startsWith('--file') || (!a.startsWith('--') && a.contains('f'));
 
 /// Rule 4: a sed script that writes a file (`w`, or the `w` flag of `s`) or runs a shell (`e`) is STOP. Only the commands
 /// listed here are read; any other command is STOP too, because the parser does not understand it.

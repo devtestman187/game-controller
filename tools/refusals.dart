@@ -237,9 +237,6 @@ void _checkCommand(String name, List<String> args) {
     case 'uniq':
       _checkUniq(args);
       break;
-    case 'xargs':
-      _checkXargs(args);
-      break;
     case 'git':
       _checkGit(args);
       break;
@@ -256,11 +253,14 @@ void _requireFirst(List<String> args, Set<String> allowed) {
   if (args.isEmpty || !allowed.contains(args.first)) throw const _Stop();
 }
 
-/// The command xargs runs is the first word that is not an option; it must pass the same rules.
-void _checkXargs(List<String> args) {
+/// The command xargs runs is the first word that is not an option; it must pass the same rules, its operands and its
+/// script included (rules 4 and 6), as a call of its own.
+void _checkXargs(_Checker checker, List<String> args) {
   final inner = args.indexWhere((a) => !a.startsWith('-'));
   if (inner < 0) throw const _Stop();
-  _checkCommand(args[inner], args.sublist(inner + 1));
+  final innerArgs = args.sublist(inner + 1);
+  _checkCommand(args[inner], innerArgs);
+  _checkOperands(checker, args[inner], innerArgs);
 }
 
 void _checkGit(List<String> args) {
