@@ -537,3 +537,8 @@ RESULT: DONE: 16 jobs, 17 min
 2026-12-01 17:15:59 phase: apply (check took 536s)
 2026-12-01 17:16:01 committed g2f: f80400a5 guards1 g2f: close the refusal guard hole after a paused stop
 2026-12-01 17:16:01 phase: review (apply took 2s)
+2026-12-01 17:19:01 reviewed wave11: 8 finding(s)
+METRICS g2f worker=claude model=claude-haiku-5-5 turns=26 in=40 out=16816 cache=869166 min=5.4 wall=5.9 result=0
+METRICS wave11-review worker=claude model=claude-haiku-5-5 turns=25 in=22 out=33281 cache=533860 min=2.6 wall=- result=0
+2026-12-01 17:19:14 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/guards1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 17 jobs, 22 min
