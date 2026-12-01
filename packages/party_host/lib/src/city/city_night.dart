@@ -8,6 +8,8 @@ import 'city_night_json.dart';
 import 'rules.dart';
 import 'stubs.dart';
 
+part 'city_night_restore.dart';
+
 /// One City Rush night. Build one with [CityNight.start]; it keeps its tokens, Bolts and game count.
 final class CityNight {
   CityNight._({
@@ -310,48 +312,8 @@ final class CityNight {
   /// part is missing, of the wrong kind, or does not fit the board: a token off its start road, Bolts for a
   /// non-player, a start count outside 1 to the owners, or a gate off the board. Last-round places that are
   /// missing or bad are left out, and do not refuse the save.
-  static CityNight? tryFromJson(Object? json, {ChampionDecider decider = const StubChampionDecider()}) {
-    if (json is! Map<String, Object?>) return null;
-    final gamesPlayed = json['gamesPlayed'];
-    final kids = json['kids'];
-    final startPlayers = json['startPlayers'];
-    final owners = stringList(json['owners']);
-    if (gamesPlayed is! int || kids is! bool || startPlayers is! int || owners == null) return null;
-    if (!json.containsKey('gate')) return null;
-    if (owners.isEmpty || owners.length > CityRules.standard.corners.length * 2) return null;
-    if (owners.toSet().length != owners.length) return null;
-    if (startPlayers < 1 || startPlayers > owners.length) return null;
-    final rules = forNight(players: startPlayers, kids: kids);
-    final starts = _allStarts(rules);
-    final tokens = tokensFromJson(json['tokens'], owners, rules, starts);
-    final bolts = boltsFromJson(json['bolts'], owners);
-    final built = builtFromJson(json['built'], owners, rules);
-    final gateEntry = json['gate'];
-    final gate = gateEntry == null ? null : gateFromJson(gateEntry, rules, starts);
-    if (gamesPlayed < 0 || gamesPlayed > rules.nightGames || tokens == null || bolts == null || built == null) {
-      return null;
-    }
-    if (gateEntry != null && gate == null) return null;
-    final night = CityNight._(
-      rules: rules,
-      playerIds: owners,
-      tokens: tokens,
-      decider: decider,
-      startPlayers: startPlayers,
-    );
-    night._gamesPlayed = gamesPlayed;
-    night._bolts.addAll(bolts);
-    night._built.addAll(built);
-    night._lastPlaces = lastPlacesFromJson(json['lastPlaces'], owners);
-    final stopDone = json['stopDone'];
-    if (stopDone is int && stopDone >= 0 && stopDone <= rules.nightGames) night._stopDone = stopDone;
-    // A gate saved on the Plaza is dropped alone: a gate is never on the Plaza, and that does not reject the save.
-    if (gate != null && gate.gate.tileIndex != rules.roadLength - 1) {
-      night.board.placeGate(gate.gate);
-      if (gate.open) night.board.openGate();
-    }
-    return night;
-  }
+  static CityNight? tryFromJson(Object? json, {ChampionDecider decider = const StubChampionDecider()}) =>
+      _restoreNight(json, decider);
 
   /// The tiles between [token] and the Plaza of its road.
   int _tilesToPlaza(Token token) => _roadOfToken(token).length - 1 - token.tilePosition;
