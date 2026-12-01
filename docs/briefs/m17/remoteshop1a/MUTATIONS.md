@@ -17,3 +17,11 @@ choice_round.dart `_storePick`: the 4-line block `if (_picks[playerId]?.byDefaul
 - inProcess a shop round: a player away past the grace is locked on Save +2, and a pick cannot change it
 - webSocket a player away for the grace time gets the default, which no later pick can change (and the matching webSocket cases, 6 failures in all)
 party_host stop_drop_rejoin_test + stop_controller_test passed unchanged under this mutation (the connection tests are the guard). File restored with git checkout.
+
+## j3 (tip 6ad0c718, real output)
+stop_controller.dart `_syncHold`: `_startHold(round, lockInHold.inMilliseconds)` replaced by `{}` (the 2 s hold removed). stop_lock_hold_test.dart + systest/stop_lock_hold_wire_test.dart: `+1 -2: Some tests failed`, CAUGHT, 13 tests failed (first four listed by the runner, then "... and 9 more"):
+- a hold that meets the stop deadline closes the stop once (did not complete)
+- a late change with one seat unlocked holds to the deadline (did not complete)
+- a lock made during a pause starts its full hold at the resume (did not complete)
+- a pause inside the hold freezes it and resume gives its time back (did not complete)
+"did not complete" is the test harness wording when the round never closes in the test's time. File restored with git checkout (git status clean).

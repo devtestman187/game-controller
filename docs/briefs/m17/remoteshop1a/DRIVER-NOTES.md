@@ -7,3 +7,4 @@
 - 17:35 w2 size gate again (city_night 394, score_row 400; 380 limit; city_night was 390 at base). j5 parked: draft saved as j5-draft.patch, files reverted by hand; new job j5a (haiku split into part files) in W3, j5 in W4. j5 class: gate. wave 2 = j2 j4 only
 - 17:45 w2 committed (j2 8ea40dc1, j4 4b5742b2); j2 mutation caught; verdicts written; starting w3 (j3 j6 j5a)
 - 18:26 w3 review.sh test size FAIL (city_stop_gate_pick 505, stop_view_test 549) from j6. j6 draft saved (j6-draft.patch), files reverted; j6 -> W4 with new test files, j4b -> W3. class: gate. j3 took 30 min (63 turns).
+- 19:05 w3 committed (j3 93daf691, j5a d022883e, j4b 6ad0c718); j3 mutation caught; verdicts; f2 brief; starting w4 (j5 j6)

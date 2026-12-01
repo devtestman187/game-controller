@@ -19,3 +19,12 @@ The runner paused with its review brief committed and no review report. The driv
 - should (codemagic.yaml header "manual start only (owner, Nov 26)"): invalid - the date and wording are copied from the existing comment at the ios-check-main workflow ("Manual start only (owner, Nov 26)"), not invented.
 - could (stale-pick systest title "a silent phone"): trivial - fixed by hand in wave 4 if a job touches the file, else code-health.
 - Decision stopGrace = stopDuration: the away timer is idle in practice, an away phone holds to the deadline: as specified (Q4, "away-phone behavior of a stop: it holds to its deadline"). The gate pick (10 s) with an away winner gets no gate: same as the existing null default. Both named in REPORT.
+## Wave 3 review (j3, j5a, j4b; wave3-review-report.md, 3 must / 7 should / 2 could)
+- must (six unit tests pass without the hold): answered - they are the cancel/hold-to-deadline guards (a seat unlocks, an away phone, a late change, disposal); the driver's mutation (hold removed) fails 13 tests, see MUTATIONS.md. Closed (answered).
+- must (wire unlock test passes without the hold): real as a weakness of that one test - fix job f2 (control arm: same setup without the tap closes after the hold). Closed by f2 (answered once f2 merges; the mutation also fails the unit tests).
+- must (j3-report has no part-A self-check): minor - the batch REPORT carries the checks; code-health noted. Closed (answered).
+- should cancel assertion on hasScheduledFrame, clock-arithmetic expect, >120-column titles, pause+unlock case, unused _Rig.server: f2.
+- should stop_controller.dart 363 lines, hold is a separate responsibility: code-health (hold into its own file when the file is next touched; under the 380 gate).
+- should j3-report tests-first wording and Summary block: ignored (runner proved tests-first ok in run.log for both new files).
+- could (report wording on deadline): ignored. 
+- Decisions: re-pick of another card while locked restarts the 2 s (same effect as cancel+relock: accepted). The wire test taps unlock after a rejoin, since a reconnect alone changes no lock: accepted. A locked seat that drops keeps its lock and the hold: as specified. City_night_restore uses a top-level function: accepted.

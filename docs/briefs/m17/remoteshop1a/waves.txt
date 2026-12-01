@@ -2,7 +2,9 @@
 j1
 # W2: default Save final + grace 30 s (also adds the gate winner getter), s3 stale-round test + Codemagic patch
 j2 j4
-# W3: 2 s hold, size split of score_row.dart and city_night.dart for j5, symbols guard case 10 (the iOS Sentry patch landed in W2)
+# W3: 2 s hold, size split of score_row.dart and city_night.dart for j5, symbols guard case 10
 j3 j5a j4b
-# W4: crown reason (after the split), gate reveal text (new test files: test size limit), j1 review fixes
-j5 j6 f1
+# W4: crown reason (after the split), gate reveal text (new test files: test size limit)
+j5 j6
+# W5: review fixes of j1 and j3
+f1 f2
