@@ -63,7 +63,7 @@ const _plazaPhoneCenter = Offset(672, 890);
 /// (x 960), so the lamp's pole and disc stand beside its pill rather than behind it.
 const _districts = [
   (cornerId: 'cog-hill', label: 'Cog Hill', center: Offset(1230, 60)),
-  (cornerId: 'candy-harbour', label: 'Candy Harbour', center: Offset(1721, 381)),
+  (cornerId: 'candy-harbour', label: 'Candy Harbor', center: Offset(1721, 381)),
   (cornerId: 'lantern-ridge', label: 'Lantern Ridge', center: Offset(199, 381)),
   (cornerId: 'pepper-park', label: 'Pepper Park', center: Offset(1257, 889)),
 ];

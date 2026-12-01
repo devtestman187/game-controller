@@ -9,7 +9,7 @@ enum DirectorReason {
   opening,
 
   /// The table is neither lopsided nor close, it has fewer than two players, or it is close but the tier cannot rise
-  /// (the pool has nothing harder inside the host's range), so the tier stays.
+  /// (the pool has nothing harder inside the host's range), and the pick is at the last round's tier.
   steady,
 
   /// The table is lopsided and no kind variant is left in the pool, so the tier eases one step.
@@ -20,6 +20,10 @@ enum DirectorReason {
 
   /// The table is lopsided and a kind variant is left in the pool, so a kind variant is picked.
   kindForLastPlace,
+
+  /// The table is steady or close without a rise, and the pick is at another tier than the last round's (the last
+  /// played variant was left out, or the pool has no other variant at its tier), so the night plays a different level.
+  levelChanged,
 }
 
 /// The variant the director picked for the next round, and the [reason] it picked it.
@@ -105,11 +109,13 @@ final class NightDirector {
     }
   }
 
-  /// The rule that chose [chosen]: a kind pick after a lopsided table, an eased tier, a raised tier, or steady.
+  /// The rule that chose [chosen]: a kind pick after a lopsided table, an eased tier, a raised tier, a different
+  /// tier than last round's, or steady.
   static DirectorReason _reasonFor(_Mood mood, Variant chosen, int lastIndex) => switch (mood) {
     _Mood.lopsided when chosen.isKind => DirectorReason.kindForLastPlace,
     _Mood.lopsided => DirectorReason.easedAfterLopsided,
     _Mood.close when chosen.tier.index > lastIndex => DirectorReason.raisedAtCloseTable,
+    _ when chosen.tier.index != lastIndex => DirectorReason.levelChanged,
     _ => DirectorReason.steady,
   };
 

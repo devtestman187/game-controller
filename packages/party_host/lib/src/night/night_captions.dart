@@ -41,6 +41,7 @@ String directorReasonPhrase(DirectorReason reason) => _howToPhrase(reason);
 String _howToPhrase(DirectorReason reason) => switch (reason) {
   DirectorReason.opening => 'an easy start',
   DirectorReason.steady => 'the same level again',
+  DirectorReason.levelChanged => 'a different level this time',
   DirectorReason.easedAfterLopsided => 'an easier game, as the scores were far apart',
   DirectorReason.raisedAtCloseTable => 'a harder game, as the scores are close',
   DirectorReason.kindForLastPlace => 'a gentle game first, for the player behind',
