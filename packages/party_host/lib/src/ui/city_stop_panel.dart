@@ -19,6 +19,7 @@ import '../text/night_text.dart';
 import '../text/shop_text.dart';
 import 'city_stop_view.dart';
 import 'gate_banner.dart';
+import 'lobby_music.dart';
 import 'local_road_strip.dart';
 import 'local_shop_panel.dart';
 
@@ -42,6 +43,10 @@ class CityStopPanel extends ConsumerStatefulWidget {
 class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Timer? _ticker;
 
+  // The host's music, held silent while the panel is up, and the host log.
+  late final HostMusic _music;
+  late final LogSink _log;
+
   // The local player's pick, kept here because the round does not expose a held pick; it belongs to [_pickRound].
   ChoiceRound? _pickRound;
   String? _pickId;
@@ -60,6 +65,11 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   @override
   void initState() {
     super.initState();
+    // The stop has music of its own: the lobby's loop stays silent until the panel goes. Both are kept here, since
+    // dispose can't read providers.
+    _log = ref.read(logProvider).sink('host');
+    _music = ref.read(lobbyMusicProvider)..holdSilent();
+    _log('Map stop opened');
     // The stop's own changes move the picks; the clock moves the countdown.
     _ticker = Timer.periodic(_countdownTick, (_) {
       if (mounted) setState(() {});
@@ -69,7 +79,14 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   @override
   void dispose() {
     _ticker?.cancel();
-    _audio?.stop(fade: const Duration(milliseconds: 300));
+    try {
+      _audio?.stop(fade: const Duration(milliseconds: 300));
+    } catch (e) {
+      // The sound engine restarted under the stop: its old handles are gone, and the panel must still let go.
+      _log('Map stop music not stopped: $e');
+    }
+    _music.release();
+    _log('Map stop closed');
     super.dispose();
   }
 

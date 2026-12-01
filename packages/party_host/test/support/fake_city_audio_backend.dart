@@ -26,6 +26,9 @@ class FakeCityAudioBackend implements CityAudioBackend {
   /// The voices stopped, in order.
   final stopped = <int>[];
 
+  /// Whether [stop] throws, as the engine does for handles from before it restarted.
+  bool stopThrows = false;
+
   int _next = 1;
 
   @override
@@ -67,6 +70,7 @@ class FakeCityAudioBackend implements CityAudioBackend {
 
   @override
   void stop(List<int> voices, {Duration fade = Duration.zero}) {
+    if (stopThrows) throw StateError('the engine restarted: the handles are old');
     stopped.addAll(voices);
     for (final v in voices) {
       volumes.remove(v);

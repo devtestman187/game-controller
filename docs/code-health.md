@@ -506,7 +506,7 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 ## audio6a (Nov 30) minor review findings, not fixed
 - SoLoudCityBackend never disposes its loaded sources (city_audio_soloud.dart): add `dispose()` calling `disposeSource` from CityAudio.dispose.
 - A failing `startSynced` is retried on every stop state change: set a failed flag until the next `load()`.
-- The lobby/round music loop (HostMusic) is not paused while the City stop panel plays the theme; check on a device that no loop overlaps (it should not: stops sit between rounds).
+- The lobby/round music loop (HostMusic) was not paused while the City stop panel played the theme: the owner heard both overlap (Nov 30). Fixed by a hold in remoteshop1a2 k4 (the panel holds the lobby loop silent while it is up); ear check pending.
 
 - **city stop controller (remoteshop1a j3 review)**: the lock-in hold (fields, _syncHold, _startHold, _onHoldEnd, _stopHold) is a separate responsibility in stop_controller.dart (363 lines); move it to its own file when the controller is next touched. Also noted: j2 made an away phone hold to the stop deadline (stopGrace = stopDuration), so the away timer is idle in a stop. Rec.: when touched.
 

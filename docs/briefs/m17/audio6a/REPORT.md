@@ -22,7 +22,7 @@ Funk-pop G major 112.5 BPM; stem balance (lead 30% until near Plaza, duck to 30%
 - Real-device sync/drift and TV memory check (owner).
 - Thumby speech ducking has no caller until Thumby speech exists.
 - Minor findings in docs/code-health.md. No CityStopPanel widget test (no harness exists); wiring is covered by the mapper tests and the StopRevealMap test.
-- Music not paused/ducked against HostMusic loops; stops sit between rounds so no overlap expected (check on device).
+- Music not paused/ducked against HostMusic loops; the owner heard the overlap on device (Nov 30); fixed by a hold in remoteshop1a2 k4 (HostMusic.holdSilent while the map stop is up), ear check pending.
 - The Escape line was dropped from the release notes to fit 500 chars.
 
 ## Fixed, unverified (device check)

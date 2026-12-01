@@ -7,6 +7,7 @@ import '../sound.dart';
 import '../sound_settings.dart';
 import 'round_phase.dart';
 
+part 'lobby_music_loops.dart';
 part 'lobby_music_widgets.dart';
 
 /// The host's music (M13 design section 8): the lobby's loop while a lobby is
@@ -76,6 +77,9 @@ class HostMusic {
   int _lobbies = 0;
   int _rounds = 0;
 
+  /// How many screens with music of their own hold the host's silent ([holdSilent]).
+  int _silent = 0;
+
   /// The round's screen that reports its clock and its end, and what it last
   /// said: the time left, the puzzle's warning, and whether the results are up.
   /// A screen on its way out (Play again) says nothing over its replacement.
@@ -123,6 +127,21 @@ class HostMusic {
   void closeLobby() {
     if (_disposed) return;
     if (_lobbies > 0) _lobbies--;
+    settle();
+  }
+
+  /// A screen with music of its own is up (the map stop): nothing of the host's plays until every hold is
+  /// [release]d, whatever a lobby or a round wants, so the two never overlap.
+  void holdSilent() {
+    if (_disposed) return;
+    _silent++;
+    settle();
+  }
+
+  /// A [holdSilent] ended: with no other left, what is wanted plays again, the lobby's loop from the top.
+  void release() {
+    if (_disposed) return;
+    if (_silent > 0) _silent--;
     settle();
   }
 
@@ -231,6 +250,7 @@ class HostMusic {
   /// screen on its waiting card holds a round open but plays none, so the
   /// lobby's loop is the one there (M14 bugs B-030).
   MusicLoop? get _wanted {
+    if (_silent > 0) return null;
     if (_rounds > 0 && !_waiting) return _roundEnded || !_isPlayingRound ? null : _roundLoop;
     return _lobbies > 0 ? MusicLoop.lobby : null;
   }
@@ -238,14 +258,6 @@ class HostMusic {
   /// Whether the round runs: from its "go" ([RoundPhase.playing]) until the
   /// countdown, a pause, a wait or the results stop it.
   bool get _isPlayingRound => _phase.value == RoundPhase.playing;
-
-  /// Whether [loop] is one of a round's tempos: the puzzle's three or the
-  /// Arena's three (M14 design section 7).
-  static bool _isRoundLoop(MusicLoop? loop) => switch (loop) {
-    MusicLoop.round || MusicLoop.roundHurry || MusicLoop.roundFinal => true,
-    MusicLoop.arena || MusicLoop.arenaHurry || MusicLoop.arenaFinal => true,
-    _ => false,
-  };
 
   /// Starts, pauses, resumes, switches or stops the music now, if what is
   /// wanted changed.
@@ -344,11 +356,6 @@ class HostMusic {
     // section 8, Android): it goes quiet at once.
     _apply();
   }
-
-  /// Whether the app is shown in [state]: hidden, paused and detached are not.
-  /// No state yet means the app has not said otherwise, so it is shown.
-  static bool _isShown(AppLifecycleState? state) =>
-      state != AppLifecycleState.hidden && state != AppLifecycleState.paused && state != AppLifecycleState.detached;
 }
 
 /// The host's music, for the host's screens: the TV app and the phone host
