@@ -44,3 +44,11 @@ Per job vs evidence: x1 pass (no evidence hunk; 2 of its 3 cases fail on 039fc63
 - refusal_tree default branch (FLASH_WORKTREES unset) untested - should - open: add a case to g2e (cases there use the same lib) or code-health; main decides
 - 600 bare number, refusal_suffix without caller, `e:` expectation, parked=() reset, --root, substring grep of done.txt, `$2 != "job"`, lines over 120 columns - could - docs/code-health.md (evidence copies kept exact on purpose)
 - decision: LF vs CRLF - accepted. decision: g2b split a refused compound command (held `$?`) into plain commands - the brief forbade `$?`; listed under refusals in the hand-back, main to judge. decision: brief said 71 old cases, there are 72 - nothing to do.
+
+## Wave 6 (g2c), review verdict small fixes (driver verdicts, Dec 1 13:2x)
+Per job vs evidence: g2c case bodies verified byte-identical to 039fc63d by the driver's own diff (from `# 1.` to the end: empty diff). Stub changes that touch old cases: the flash stub now prints `---- flash: worker exit ...` after every run, `timeout -k 5 90` (was 30), the dart stub forwards only `*tools/refusals.dart`, the template copy list grew (debug-leftovers.sh, refusals*.dart, run-review.md template); all are try 3's form, all 4 old cases PASS (run-wave-test 47 s). Departures from evidence: (1) `fixture` ends `|| return 2` where the old file and the evidence context have `|| exit 2` (a real departure); (2) run-refusals.sh copy guarded by `[ -f ]` (required by the brief).
+- fixture `return 2` ignored by callers, a case can PASS on a missing repo - should - fix job before g2d (restore `|| exit 2`, name it in the lib header; own file run-wave-lib.sh): main decides
+- wave_init 69 lines - should - docs/code-health.md (split later, g2e touches the lib)
+- unexercised stub branches, unescaped refuse JSON, bare 90/5, report line number - could - docs/code-health.md (g2d/g2e exercise the branches)
+- run review must (brief-check-workers.sh `\.\.` dots-ellipsis) - invalid - already verdicted in wave 3: reviewer wrong (DRIVER-NOTES line 20)
+- run review should items on refusals-test.sh (-fls, sed -nf/--file= cases) and refusals_end/refusal_tree tests - should - open for main (f-job or g2d/g2e)
