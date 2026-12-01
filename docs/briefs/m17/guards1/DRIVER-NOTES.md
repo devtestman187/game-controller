@@ -1,1 +1,2 @@
 - 05:5x setup: SPEC, fixtures (k1 k2 k5 k6 real, synthetic), rules, briefs g1 g2 g3 written. next: brief-check, commit, run wave 1 from a copy
+- 06:30 wave1 done (g1 g3 committed 86af1e5b 4e19803a); wave review killed at pause (empty log), final review covers. refusals g1 5, g3 2 (harmless). next: wave 2 g2 from copy tools/run-live.patch
