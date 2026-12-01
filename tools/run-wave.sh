@@ -15,6 +15,9 @@
 # Not run on its own; it reads the runner's globals (B, LOGS, started, pids, since, limits,
 # RUN_TURN_CAP, RUN_LIMIT_UNIT_S, RUN_POLL_S) and its note, stop, check_stop, kill_tree, usage,
 # run_expected_min and apply_safe helpers, and writes its ok, extra and parked arrays.
+# A job's refused commands (guards1 g2): a STOP parks the job, a debug leftover parks only its own job (tools/run-refusals.sh).
+# The file may be missing (an older fixture) and this file may be sourced alone, without $dir: then nothing of it is used.
+if [ -n "${dir:-}" ] && [ -f "$dir/run-refusals.sh" ]; then . "$dir/run-refusals.sh"; fi
 
 job_limit_over() { # job_limit_over <index into started>: 0 when that job passed its own limit
   local i=$1
@@ -164,6 +167,8 @@ finished_job() { # finished_job <index>: wait its exit, log it, cap it, then sor
   wait "${pids[$i]}"; rc=$?
   note "$j finished: result $rc ($(usage "$B/$j.md")) $(job_line "$j")"
   usage_wall "$j" "$i"
+  # The refusals come first: no apply, cap, kept arm or churn rule below can turn a STOP job into an ok one.
+  if declare -F refusals_park > /dev/null && refusals_park "$j"; then return; fi
   if job_keeps "$j"; then kept_job "$j" "$rc"; return; fi # a head-to-head arm: kept, judged by the driver
   # Result 4 with only generated churn outside the list comes first: the churn is dropped and the job's own files are
   # applied, so the cap below judges a result 0 (n9b1, n8c, n8b2, f4 were parked as "over cap" with churn as the only fault).
@@ -224,5 +229,6 @@ leftovers() { # leftovers <job>...
   [ -f tools/debug-leftovers.sh ] || return 0
   out=$(bash tools/debug-leftovers.sh 2>&1) && return 0
   finding "debug leftovers after $*: $(grep -m3 ^FAIL <<< "$out" | tr '\n' ';')"
+  if declare -F leftover_park > /dev/null && leftover_park "$out"; then return 0; fi # only the jobs holding the file
   stop "debug leftovers in the wave's added Dart lines ($(grep -c ^FAIL <<< "$out") found; run tools/debug-leftovers.sh); nothing of this wave is committed"
 }
