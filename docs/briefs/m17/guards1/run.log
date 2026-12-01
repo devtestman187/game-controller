@@ -298,3 +298,24 @@ RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-12-01 13:06:48 committed g2c: 7b582588 tests: move the wave test fixture and stubs to run-wave-lib.sh
 2026-12-01 13:06:48 phase: review (apply took 2s)
 2026-12-01 13:09:14 reviewed wave6: 7 finding(s)
+2026-12-01 13:09:15 start the run's review
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=32 in=44 out=65742 cache=1472831 min=8.7 wall=9.6 result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=44 in=56 out=44250 cache=1380384 min=6.4 wall=7.0 result=0
+METRICS f3 worker=claude model=claude-haiku-5-5 turns=55 in=82 out=120804 cache=4901821 min=18.8 wall=19.6 result=0
+METRICS f4 worker=claude model=claude-haiku-5-5 turns=32 in=46 out=37829 cache=1019982 min=5.7 wall=6.7 result=0
+METRICS g1 worker=claude model=claude-haiku-5-5 turns=56 in=74 out=169370 cache=4788997 min=17.3 wall=18.1 result=0
+METRICS g2 worker=claude model=claude-sonnet-5-5 turns=84 in=98 out=60308 cache=4911129 min=25.1 wall=25.6 result=0
+METRICS g2a worker=claude model=claude-haiku-5-5 turns=16 in=22 out=16667 cache=376134 min=1.9 wall=2.5 result=0
+METRICS g2b worker=claude model=claude-haiku-5-5 turns=25 in=32 out=25113 cache=623254 min=5.9 wall=6.4 result=0
+METRICS g2c worker=claude model=claude-haiku-5-5 turns=28 in=46 out=38454 cache=1240306 min=8.8 wall=9.3 result=0
+METRICS g3 worker=claude model=claude-haiku-5-5 turns=33 in=40 out=52009 cache=1130173 min=6.7 wall=7.2 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=59 in=40 out=44329 cache=1177297 min=3.5 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=28 in=24 out=51146 cache=629242 min=5.0 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=23 in=34 out=34943 cache=682340 min=2.8 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=27 in=26 out=49125 cache=688783 min=6.2 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=21 in=22 out=28554 cache=429225 min=2.2 wall=- result=0
+METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=34 in=26 out=35711 cache=679896 min=2.8 wall=- result=0
+METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=23 in=22 out=25314 cache=417964 min=2.1 wall=- result=0
+METRICS x1 worker=claude model=claude-haiku-5-5 turns=19 in=22 out=8840 cache=260409 min=3.6 wall=4.6 result=0
+2026-12-01 13:13:17 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/guards1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 10 jobs, 26 min
