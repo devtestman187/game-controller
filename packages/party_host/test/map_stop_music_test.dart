@@ -1,4 +1,4 @@
-// tests-first: remoteshop1a2 k4. The lobby loop is silent while a map stop is up (the owner heard both at once).
+// The lobby loop is silent while a map stop is up (the owner heard both at once). Two tests below are regression guards: they also pass without the hold (HostMusic.dispose and CityAudio already swallow those cases) and stay so no later change breaks them.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -105,7 +105,7 @@ void main() {
     expect(sounds.loopStarts, ['lobby', 'lobby']);
   });
 
-  testWidgets('the scope leaving with a panel up never throws and leaves no loop playing', (tester) async {
+  testWidgets('guard: the scope leaving with a panel up never throws and leaves no loop playing', (tester) async {
     await pumpPicker(tester);
     await openStop(tester);
     await tester.pumpWidget(const SizedBox());
@@ -114,7 +114,7 @@ void main() {
     expect(sounds.loop, isNull);
   });
 
-  testWidgets('a panel disposed after the sound engine restarted never throws', (tester) async {
+  testWidgets('guard: a panel disposed after the sound engine restarted never throws', (tester) async {
     await pumpPicker(tester);
     final route = await openStop(tester);
     containerOf(tester).read(cityAudioProvider).startBuild();

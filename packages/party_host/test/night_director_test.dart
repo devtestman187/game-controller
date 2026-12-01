@@ -44,7 +44,7 @@ void main() {
     }
   });
 
-  test('a steady table picks the easier variant when the last played one is left out, a different level', () {
+  test('a level table picks the easier variant when the last played one is left out, a different level', () {
     // Lead 4 of 10 is steady, so the target is the last tier (medium). shapeMedium was played last and is left out,
     // so the only option is shapeEasy, one tier down: a different level.
     const pool = [_shapeMedium, _shapeEasy];
@@ -132,7 +132,7 @@ void main() {
     }
   });
 
-  test('a table of one player is steady, not close', () {
+  test('a table of one player moves to another level, not close', () {
     // One total has no lead, so it would count as close and raise to hard. The pool's easy and hard variants are
     // equally near medium, and the tie goes to the easier one: shapeEasy, one tier down, so a different level.
     const pool = [_shapeEasy, _shapeHard];
