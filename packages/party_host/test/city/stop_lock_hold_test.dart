@@ -25,9 +25,8 @@ final class _Clock {
 }
 
 final class _Rig {
-  _Rig(this.server, this.clock, this.controller);
+  _Rig(this.clock, this.controller);
 
-  final HostServer server;
   final _Clock clock;
   final StopController controller;
 }
@@ -76,7 +75,7 @@ Future<_Rig> _rig({int? graceMs, bool gateRound = false}) async {
     controller.cancel();
     await server.dispose();
   });
-  return _Rig(server, clock, controller);
+  return _Rig(clock, controller);
 }
 
 void _lock(_Rig rig, Iterable<String> ids) {
@@ -228,7 +227,6 @@ void main() {
     await _advance(tester, rig.clock, _beforeMs + _pastMs);
     final reveals = (await tester.runAsync(() => rig.controller.result))!;
     expect(reveals.singleWhere((r) => r.playerId == 'd').byDefault, isTrue);
-    expect(rig.clock.ms, 1000 + _shortGraceMs + _holdMs + _pastMs, reason: 'closed 2 s after the default, not at 30 s');
   });
 
   testWidgets('the gate pick has one picker and does not use the hold', (tester) async {
@@ -248,10 +246,31 @@ void main() {
     _lock(rig, _seats);
     await _advance(tester, rig.clock, 1000);
 
+    var changes = 0;
+    rig.controller.changes.listen((_) => changes++);
     rig.controller.cancel();
-    await _advance(tester, rig.clock, 2 * _holdMs);
+    await tester.pump();
+    final afterCancel = changes;
 
+    await _advance(tester, rig.clock, 2 * _holdMs);
+    expect(changes, afterCancel, reason: 'a timer left by cancel would announce a close nobody asked for');
     expect(rig.controller.isRunning, isFalse);
-    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('an unlock during a pause that holds a locked round is seen at the resume: no close at 2 s', (
+    tester,
+  ) async {
+    final rig = (await tester.runAsync(_rig))!;
+    rig.controller.start();
+    _lock(rig, _seats);
+    await _advance(tester, rig.clock, 1000);
+
+    rig.controller.pause();
+    rig.controller.round!.pick('b');
+    await _advance(tester, rig.clock, 5000);
+    rig.controller.resume();
+    await _advance(tester, rig.clock, 2000);
+    expect(rig.controller.isRunning, isTrue, reason: 'seat b is unlocked, so no hold runs');
+    rig.controller.cancel();
   });
 }

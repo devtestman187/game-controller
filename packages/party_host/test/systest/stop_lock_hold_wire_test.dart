@@ -59,6 +59,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  systestWidgets('control: the same locked seats with no unlock close by themselves after lockInHold', (tester) async {
+    final rig = await _openAtStop(tester);
+    await _lockAll(rig);
+
+    await rig.t.elapse(lockInHold + const Duration(seconds: _slackS));
+    expect(_isOpen(rig), isFalse, reason: 'the hold closes the stop; without the hold it runs on to 30 s');
+  });
+
   systestWidgets('a returning player who taps unlock inside the hold cancels it', (tester) async {
     final rig = await _openAtStop(tester);
     final [_, p1, _] = rig.seats;
