@@ -319,6 +319,7 @@ denied=(
   "Agent" "Task" "WebFetch" "WebSearch"
   "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" "Bash(git tag:*)" "Bash(git reset:*)"
   "Bash(git checkout:*)" "Bash(git stash:*)" "Bash(git rm:*)" "Bash(git worktree:*)" "Bash(rm:*)"
+  "Bash(git *--outp*)" # a read-only git command can write a file outside the folder with --output=
   "Bash(tools/release.sh:*)" "Bash(gh:*)"
 )
 if [ -n "$wsl" ]; then
