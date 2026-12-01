@@ -25,19 +25,40 @@ extension _ScoreRowName on ScoreRow {
           );
     final subtitle = row.subtitle;
     if (subtitle == null) return named;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        named,
-        Text(
-          subtitle,
-          key: keys?.subtitle,
-          style: ToyType.frameSmall.copyWith(color: colors.inkSoft, height: 1),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
+    return _withReason(named, subtitle, colors, style);
+  }
+
+  /// [named] with the reason under it: the reason keeps the name's left edge but not its width, so it runs on under
+  /// the bar, whole on one line.
+  ///
+  /// The pair starts where it would centred in the row (the name does not move); the reason is then let down just
+  /// far enough to start at the bar's bottom edge, so it never crosses the bar. A reason needs the winner's row
+  /// ([scoreWinnerRowHeightPx]): the 52 px line has no room under its bar for it.
+  Widget _withReason(Widget named, String subtitle, ToyColors colors, TextStyle nameStyle) {
+    final reasonStyle = ToyType.frameSmall.copyWith(color: colors.inkSoft, height: 1);
+    final nameHeight = nameStyle.fontSize ?? 0;
+    final reasonHeight = reasonStyle.fontSize ?? 0;
+    final rowHeight = row.isWinner ? scoreWinnerRowHeightPx : scoreRowHeightPx;
+    final top = math.max(0.0, (rowHeight - nameHeight - reasonHeight) / 2);
+    final barBottom = (rowHeight + scoreRowBarHeightPx) / 2;
+    return SizedBox(
+      height: rowHeight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: top),
+          named,
+          SizedBox(height: math.max(0.0, barBottom - top - nameHeight)),
+          SizedBox(
+            height: reasonHeight,
+            child: OverflowBox(
+              maxWidth: double.infinity,
+              alignment: Alignment.centerLeft,
+              child: Text(subtitle, key: keys?.subtitle, style: reasonStyle, maxLines: 1, softWrap: false),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -287,7 +287,7 @@ void main() {
         }
       });
 
-      testWidgets('long name truncation at 640x360 on the phone host: one line, ellipsized, no overflow', (
+      testWidgets('long name truncation at 640x360 on the phone host: name ellipsized, reason whole, no overflow', (
         tester,
       ) async {
         final container = await pumpNight(
@@ -303,7 +303,8 @@ void main() {
         expect(name.overflow, TextOverflow.ellipsis);
         final subtitle = tester.widget<Text>(reason('p2'));
         expect(subtitle.maxLines, 1);
-        expect(subtitle.overflow, TextOverflow.ellipsis);
+        expect(subtitle.softWrap, isFalse, reason: 'the reason is one whole line, never wrapped');
+        expect(subtitle.overflow, isNot(TextOverflow.ellipsis), reason: 'the reason is read in full (k6)');
         final row = tester.getRect(find.byKey(const Key('nightRow-p2')));
         expect(row.height, scoreWinnerRowHeightPx);
         expect(

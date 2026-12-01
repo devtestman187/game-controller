@@ -149,7 +149,7 @@ class ScoreRowData {
     this.subtitle,
   });
 
-  /// A small line under the name (why the row won), on one line and ellipsized, or null for none.
+  /// A small line under the name (why the row won), on one line, whole and running on under the bar, or null for none.
   final String? subtitle;
 
   /// Where the player stands, 1 for the leader.
