@@ -1,4 +1,4 @@
-# remoteshop1a2 REPORT (PARTIAL: k3, k4, k5 landed; k2, k6, k1 not landed)
+# remoteshop1a2 REPORT (k1, k3, k4, k5, k6 landed; k2 out; see the last section for k1 and k6)
 
 Base b70fdb58 (pushed). Nothing pushed, tagged or built. Spec: E:/AI/m17-scoping/remoteshop1a2-spec.md.
 
@@ -63,3 +63,11 @@ Sonnet share: 4 of 6 jobs (k1, k2, k4, k6) as the brief tags (layout/flow tests)
 ORPHAN 59740 flutter_tester 264606s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
 proc-sweep: 1 process(es) listed (1 orphaned flutter_tester/dart)
 no background command of mine is still running
+
+## Added by main, Dec 1 (owner "B, A")
+
+- k1 landed (4b7eec50): k1-parked2.patch applied by hand on the owner's word, without k1run.tmp (not deleted). HAND-FIX: the worker's claim "layout unchanged when live" was false, a live pair was 1.5 to 2.5 px narrower than the base; Flexible became Expanded, live rects and pictures are now identical to the base at 5 sizes; one test added.
+- k6 landed (c373c312): k6-parked.patch by hand on the owner's word (its worker had worked around a refused env-var prefix), without the debugPrint line. night_final_test's old assertion (reason ellipsized) is now its opposite, as the spec asks.
+- Real-font pictures at true sizes: E:/AI/m17-scoping/remoteshop1a2-renders/real (looked at by main). Waiting label read in full at 1920x1080, 960x540, 640x360, 852x393, 960x600; crown reasons read in full at all four sizes, both looks. The earlier k1/k6 pictures used the test font and one frame size.
+- k2 stays out (owner). Earlier RESULT lines above are the driver's at 8d3e1f79.
+- k2 replay (read-only, E:/AI/m17-scoping/padreplay/RESULT.md): the pad is in the tree for the ONE frame in which the results first build (about 8 to 16 ms), on both paths; from the next frame it is gone and Next works. Not a user-facing fault as measured; a long first frame on a device not measured; tester 1's failed edge taps at +1.5 s stay unexplained. The 31 px overflow is the "Host a game" sheet (host_start_sheet.dart:37) under the test font; with the app's fonts only 568x320 overflows (8 px), same on m17.4.

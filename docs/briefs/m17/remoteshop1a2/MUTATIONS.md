@@ -21,3 +21,8 @@
 00:01 +2 -6: the hold is above a waiting card and a playing round, and release is never below zero [E]
 00:01 +2 -6: a stop logs when it opens and when it closes
 00:02 +3 -6: Some tests failed.
+
+## Main's own runs, Dec 1 (one-line flips, each file restored after)
+k3 reason arm off, k4 hold off, k4 release off, k5 window, k5 take: all caught at 8d3e1f79.
+k1 save before city start: +18 -2. k1 in-flight guard off: +28 -1. k1 guard not released: +28 -1. k1 pair not waiting: +22 -7. k1 picked button not waiting: +27 -2. k1 Expanded back to Flexible: +19 -1.
+k6 ellipsis back: +40 -2. k6 width capped at 190: +30 -12. k6 drop under the bar removed: +30 -12.
