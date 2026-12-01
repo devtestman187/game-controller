@@ -1,3 +1,3 @@
-# k1 PARKED (owner decides; not run here); k3 done
-k2 k4
+# k1 runs last, as an ordinary job (owner "All A", Dec 1); k2 parked (cause is not roundPhase)
 k6 k5
+k1
