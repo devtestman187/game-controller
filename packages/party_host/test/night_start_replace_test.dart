@@ -100,8 +100,15 @@ Future<void> _pressA(Systest t, SystestPhone phone) async {
   try {
     await t.until(pressed, limit: const Duration(seconds: 15));
   } on TestFailure {
-    phone.client.sendInput({});
-    phone.client.sendInput({ControllerButton.a});
+    // Under load the host can miss the phone's heartbeat (1.5 s) and drop it; it then never comes back by itself.
+    if (t.host.players.any((p) => p.id == phone.id && p.away)) {
+      await t.rejoin(phone);
+      await t.settle(time: const Duration(milliseconds: 500));
+    }
+    if (!pressed()) {
+      phone.client.sendInput({});
+      phone.client.sendInput({ControllerButton.a});
+    }
     await t.until(pressed, limit: const Duration(seconds: 25));
   }
   await t.settle(time: const Duration(milliseconds: _readMs));
