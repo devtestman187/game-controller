@@ -12,7 +12,7 @@
 
 ## Files changed
 
-- `tools/tests/brief-check-workers-test.sh` (new, 82 lines): 34 checks through `tools/brief-check.sh`: 24 case briefs that must FAIL worker, 7 that must PASS, and the three real briefs `k1`, `k2`, `k6` copied as jobs (each must FAIL worker); then the false-hit corpus over the four batches.
+- `tools/tests/brief-check-workers-test.sh` (new, 82 lines): 39 checks through `tools/brief-check.sh` (34 from g3 plus 5 from f2: sentence-break, parent-path, non-ascii-no-read FAIL; dots-ellipsis, non-ascii-read PASS): 27 case briefs that must FAIL worker, 9 that must PASS, and the three real briefs `k1`, `k2`, `k6` copied as jobs (each must FAIL worker); then the false-hit corpus over the four batches.
 - `tools/brief-check-workers.sh` (new, 43 lines): `workers_check <job> <brief>`; reads the numbered do: lines, masks backtick spans, skips a match whose line prefix holds a negation word, and FAILs with `FAIL worker <job>: do: line <n> asks for <what>: <line, 120 chars>`. An absolute path passes only when the brief's `read:` line holds its folder.
 - `tools/brief-check.sh` (313 to 316 lines): the source loop gets `workers`; the per-job loop gets `declare -F workers_check ... && workers_check`; a header line documents the rule; the `-h` range is 2,35 to 2,37 so the two added header lines still show in the help.
 - `docs/briefs/m17/guards1/g3-report.md` (this file).
@@ -44,7 +44,7 @@ tools/tests/brief-check-workers-test.sh: line 73: tools/brief-check-workers.sh: 
 
 ## Tests after the rule
 
-All 34 checks PASS (the three real briefs give `FAIL worker k1`, `k2`, `k6`). The false-hit corpus prints these hits (nothing fails on them):
+All 39 checks PASS (the three real briefs give `FAIL worker k1`, `k2`, `k6`). The false-hit corpus prints these hits (nothing fails on them):
 
 ```
 HIT docs/briefs/m17/remoteshop1a/r1.md:1 ... asks for E:/AI/m17-scoping/remoteshop1a-renders)
@@ -61,7 +61,7 @@ Hit review (every hit of the corpus):
 Checks run:
 
 - `bash -n tools/brief-check-workers.sh` and `bash -n tools/brief-check.sh`: pass.
-- `bash tools/tests/brief-check-workers-test.sh`: all 34 PASS, corpus done.
+- `bash tools/tests/brief-check-workers-test.sh`: all 39 PASS, corpus done.
 - `bash tools/tests/brief-check-test.sh`, `brief-check-rules-test.sh`, `brief-check-pins-test.sh`, `brief-check-testonly-test.sh`: all PASS.
 - `tools/mine.sh`: `RESULT: ok: 0 file(s) formatted, 0 package(s) analyzed, 0 package(s) tested`.
 
@@ -86,7 +86,7 @@ cannot run these, so the job would fail late. New rule tools/brief-check-workers
 FAILs such a line before the job starts. A negated line or a term quoted in
 backticks passes. The three remoteshop1a2 briefs k1, k2 and k6 are the tests.
 The false-hit corpus over four batches gave two true hits (r1) and was clean otherwise.
-Tests: tools/tests/brief-check-workers-test.sh (new, 34 checks); the existing brief-check tests stay green.
+Tests: tools/tests/brief-check-workers-test.sh (new, 39 checks (34 + 5 added by f2)); the existing brief-check tests stay green.
 
 ## Status row
 

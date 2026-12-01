@@ -15,3 +15,6 @@
 | f1 | bash tools/tests/refusals-test.sh > /tmp/rt.txt 2>&1; ... grep ... /tmp/rt.txt | REDIRECT OUTSIDE THE WORKTREE (STOP class) |
 | f2 | echo "Add the field ..." \| grep -obiE '...' | harmless read |
 | f2 | 6 commands with echo "rc=${PIPESTATUS[0]}" (tests of brief-check) | harmless (variable expansion) |
+- 07:08 f1 reverted 8925326b; f3 brief + rules 7-9 committed. next: run wave 3 (f3) with RUN_PAUSE_AFTER_WAVE=1
+- 07:5x f3 committed d563a1d8 (55 turns, 19 min). f3 refusals (read from permission_denials): 1, COUNTED class: `grep -o '"command"...' fixtures/k5.json | grep -e ... | cut` (harmless read; the new tool counts it). wave3 review refusals: 3 STOP class by the tool: Read of a mistyped path outside its folder (`...m17-jobs-flash-...\f3.md`), 2x `out="$(bash tools/tests/refusals-test.sh 2>&1)"; echo ...` (NAME=value, harmless test run). Review: listed, go on.
+- 08:0x wave 3 review verdicted (REVIEW-VERDICTS.md): 4 verified must -> f4 (one repair). g2-design/g2.md fixed (all runs in table, `no log` preflight, no apply:no exemption, handcommit tools/.sh/.dart, review STOP reaches STOP.md, turns 110). g3-report 39. dots-ellipsis claim checked: reviewer wrong. next: run f4, then verdict, then g2 from a copy.
