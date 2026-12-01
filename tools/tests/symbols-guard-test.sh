@@ -102,7 +102,8 @@ case10() {
   printf '%s\n' "$blk" | grep -qE '^ +- firestore$' &&
     printf '%s\n' "$blk" | grep -qE '^ +- sentry$' &&
     printf '%s\n' "$blk" | grep -qF -e '--split-debug-info=build/symbols/ios' &&
-    printf '%s\n' "$sentry_step" | grep -qF 'ignore_failure: true'
+    printf '%s\n' "$blk" | grep -qF 'name: Upload debug symbols to Sentry' &&
+    ! printf '%s\n' "$sentry_step" | grep -qF 'ignore_failure: true'
 }
 
 case11() { ! grep -qi 'sentry' "$fallback"; }
@@ -116,7 +117,7 @@ run 6 "sentry-upload calls: phone once, tv twice" case6
 run 7 "test event step runs only on manual runs and uses the run id" case7
 run 8 "no echo of SENTRY_AUTH_TOKEN or a DSN (except add-mask)" case8
 run 9 "--obfuscate is in neither file" case9
-run 10 "iOS TestFlight block: groups, ios symbols, Sentry upload ignore_failure" case10
+run 10 "iOS TestFlight block: groups, ios symbols, Sentry upload step fails the build" case10
 run 11 "ios-fallback.yml has no sentry text" case11
 
 echo "$cases cases, $fails failed"
