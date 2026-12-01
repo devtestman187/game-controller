@@ -29,3 +29,10 @@
 - 28 of 40 new cases pass on the old code - invalid - they are named guards against regressions (same as wave 1 verdict on negative controls); 12 were red-first (f3-report.md)
 - comment at refusals.dart:210, bool names, test names, f3-report cleanup line - could - docs/code-health.md
 - tools/tests/*.sh counted as routine; letter sets nrilcEohvwFq / nErs; `${PIPESTATUS[n]}` in any echo word - owner-visible decisions, listed in REPORT.md
+
+# guards1 wave 4 verdicts (f4 5b128de3; probes run on the tip by me)
+- nested `xargs xargs find . -delete` / `xargs xargs sed 'w /tmp/x'` COUNTED (refusals.dart:262), a regression of f4 (the old code recursed through _checkCommand) - must, VERIFIED - NOT repaired: f4 was the one ordinary repair the owner allowed; owner decision asked (the fix is a self-call in _checkXargs plus 3 tests). Listed in docs/code-health.md.
+- no test for nested xargs; sed -nf / --file= not tested (they ARE STOP, verified); per-case rc dropped by the batched test (total rc still checked) - should - docs/code-health.md
+- refusals-rules.md lines 20, 24, 25 stale - should - fixed by hand
+- comment over 120 columns at refusals-test.sh:139 - could - docs/code-health.md
+- decisions accepted: `filesystem` inside an awk program is STOP (fail closed); `$'`/`$"` STOP anywhere unquoted; `sed -es/a/f/p` STOP (cluster with f)
