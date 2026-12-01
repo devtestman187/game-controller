@@ -1,2 +1,17 @@
 - 05:5x setup: SPEC, fixtures (k1 k2 k5 k6 real, synthetic), rules, briefs g1 g2 g3 written. next: brief-check, commit, run wave 1 from a copy
 - 06:30 wave1 done (g1 g3 committed 86af1e5b 4e19803a); wave review killed at pause (empty log), final review covers. refusals g1 5, g3 2 (harmless). next: wave 2 g2 from copy tools/run-live.patch
+- 06:55 wave 2 (f1 f2) committed beea06d6 a9b510ea. f1 had a STOP-class refusal (redirect to /tmp). Runner ran without the guard (it is what g2 builds), so f1 was committed. Driver stopped, owner decision needed before g2.
+## Refusals so far (read from permission_denials in each raw log; classes by the owner's A,A,A rule)
+| job | command | class |
+| preflight | (no worker log path printed; no JSON to read) | UNKNOWN |
+| g1 | cd ... && for f in ...; do cat $f.json ... (x2) | harmless read (for loop) |
+| g1 | bash tools/tests/refusals-test.sh 2>&1 \| tail; echo "exit=${PIPESTATUS[0]}" | harmless (variable expansion) |
+| g1 | dart tools/refusals.dart <fixture> --tree /work/tree \| grep STOP (x2) | harmless run of own script (not allow-listed) |
+| g3 | bash tools/tests/brief-check-workers-test.sh ...; echo "EXIT ${PIPESTATUS[0]}" (x2) | harmless (variable expansion) |
+| wave1 review | cd ... && cat g3.md g1.md run-findings.md ... | harmless read |
+| wave1 review | grep ...; s='...'; echo "${s:4:1}"; ... | env/var assignment (NAME=value), harmless test of a shell slice |
+| wave1 review | wc -l ...; grep ... | harmless read |
+| f1 | dart analyze ...; ...; echo "rc=${PIPESTATUS[0]}" ... | harmless |
+| f1 | bash tools/tests/refusals-test.sh > /tmp/rt.txt 2>&1; ... grep ... /tmp/rt.txt | REDIRECT OUTSIDE THE WORKTREE (STOP class) |
+| f2 | echo "Add the field ..." \| grep -obiE '...' | harmless read |
+| f2 | 6 commands with echo "rc=${PIPESTATUS[0]}" (tests of brief-check) | harmless (variable expansion) |
