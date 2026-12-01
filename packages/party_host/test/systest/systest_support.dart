@@ -189,7 +189,10 @@ final class Systest {
           ? InProcessConnector(listener as InProcessListener)
           : WebSocketConnector(connectTimeout: const Duration(seconds: 1)),
       heartbeatInterval: const Duration(milliseconds: 100),
-      heartbeatTimeout: const Duration(milliseconds: 1500),
+      // The heartbeat clocks of host and phone are real Stopwatches while their timers run on the test's fake clock, so a
+      // slow synchronous pump (a cold build on a loaded machine) reads as seconds of silence and drops the phone, which
+      // never retries (retryDelays). Only a hung test can reach this long a timeout.
+      heartbeatTimeout: const Duration(minutes: 5),
       retryDelays: const [Duration(minutes: 30)],
     );
     final phone = SystestPhone._(id, client);
@@ -258,7 +261,10 @@ Future<Systest> openSystest(
     appVersion: 'test',
     listeners: [listener],
     heartbeatInterval: const Duration(milliseconds: 100),
-    heartbeatTimeout: const Duration(milliseconds: 1500),
+    // The heartbeat clocks of host and phone are real Stopwatches while their timers run on the test's fake clock, so a
+    // slow synchronous pump (a cold build on a loaded machine) reads as seconds of silence and drops the phone, which
+    // never retries (retryDelays). Only a hung test can reach this long a timeout.
+    heartbeatTimeout: const Duration(minutes: 5),
     capabilities: const [Capability.choices],
   );
   await tester.runAsync(server.start);

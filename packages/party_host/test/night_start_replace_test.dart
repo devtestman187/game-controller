@@ -95,22 +95,7 @@ class _App extends ConsumerWidget {
 Future<void> _pressA(Systest t, SystestPhone phone) async {
   bool pressed() => t.host.gamepad(phone.id).pressed(GamepadButton.a);
   phone.client.sendInput({ControllerButton.a});
-  // A frame lost on a loaded machine is sent once more after a long wait: one retry only, as a second edge would
-  // join the phone out again.
-  try {
-    await t.until(pressed, limit: const Duration(seconds: 15));
-  } on TestFailure {
-    // Under load the host can miss the phone's heartbeat (1.5 s) and drop it; it then never comes back by itself.
-    if (t.host.players.any((p) => p.id == phone.id && p.away)) {
-      await t.rejoin(phone);
-      await t.settle(time: const Duration(milliseconds: 500));
-    }
-    if (!pressed()) {
-      phone.client.sendInput({});
-      phone.client.sendInput({ControllerButton.a});
-    }
-    await t.until(pressed, limit: const Duration(seconds: 25));
-  }
+  await t.until(pressed, limit: const Duration(seconds: 15));
   await t.settle(time: const Duration(milliseconds: _readMs));
   phone.client.sendInput({});
   await t.settle(time: const Duration(milliseconds: _readMs));
