@@ -361,3 +361,26 @@ RESULT: STOPPED: PAUSED after wave 5 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-30 20:28:06 committed r1: 43951d27 remoteshop1a r1: render tests for the acceptance PNGs
 2026-11-30 20:28:06 phase: review (apply took 2s)
 2026-11-30 20:30:10 reviewed wave6: 13 finding(s)
+2026-11-30 20:30:10 start the run's review
+2026-11-30 20:36:38 finding: the run's review wrote no REVIEW.md (see docs/briefs/m17/remoteshop1a/flash-run-review.log); a partial stub was written
+METRICS f1 worker=claude model=claude-sonnet-5-5 turns=38 in=46 out=9072 cache=705585 min=21.4 wall=21.9 result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=19 in=26 out=13066 cache=375472 min=3.4 wall=4.9 result=0
+METRICS f3 worker=claude model=claude-sonnet-5-5 turns=29 in=32 out=10332 cache=451373 min=5.1 wall=5.9 result=0
+METRICS j1 worker=claude model=claude-sonnet-5-5 turns=111 in=126 out=39459 cache=4549530 min=12.6 wall=- result=0
+METRICS j2 worker=claude model=claude-haiku-5-5 turns=53 in=88 out=38486 cache=2738207 min=6.7 wall=- result=0
+METRICS j3 worker=claude model=claude-sonnet-5-5 turns=63 in=72 out=30085 cache=2111875 min=29.8 wall=- result=0
+METRICS j4 worker=claude model=claude-haiku-5-5 turns=25 in=38 out=18186 cache=663850 min=3.5 wall=- result=0
+METRICS j4b worker=claude model=claude-haiku-5-5 turns=1 in=4 out=300 cache=25665 min=0.0 wall=8.0 result=0
+METRICS j5 worker=claude model=claude-sonnet-5-5 turns=58 in=48 out=18519 cache=1060497 min=3.9 wall=- result=0
+METRICS j5a worker=claude model=claude-haiku-5-5 turns=19 in=28 out=16188 cache=480555 min=3.4 wall=- result=0
+METRICS j6 worker=claude model=claude-sonnet-5-5 turns=50 in=52 out=21952 cache=1337499 min=5.7 wall=- result=0
+METRICS r1 worker=claude model=claude-sonnet-5-5 turns=47 in=70 out=19283 cache=1915844 min=5.9 wall=6.7 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=77 in=70 out=75413 cache=3780706 min=6.0 wall=- result=4
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=30 in=48 out=40728 cache=1426649 min=3.3 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=36 in=46 out=32301 cache=1238068 min=2.6 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=34 in=34 out=58277 cache=990495 min=4.6 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=34 in=42 out=48150 cache=1437088 min=3.8 wall=- result=0
+METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=38 in=38 out=37892 cache=1068546 min=3.0 wall=- result=0
+METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=13 in=12 out=21722 cache=189033 min=1.7 wall=- result=0
+2026-11-30 20:36:46 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/remoteshop1a/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 12 jobs, 24 min

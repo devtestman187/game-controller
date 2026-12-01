@@ -3,3 +3,4 @@
 - j5's report has no Summary block in its first 40 lines
 - f3's report has no Summary block in its first 40 lines
 - f1's report has no Summary block in its first 40 lines
+- the run's review wrote no REVIEW.md (see docs/briefs/m17/remoteshop1a/flash-run-review.log); a partial stub was written
