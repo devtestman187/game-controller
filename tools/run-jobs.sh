@@ -186,7 +186,6 @@ usage() { # usage <brief path>: the job's turns and minutes, from the flash usag
 committed() { git cat-file -e "HEAD:$1" 2>/dev/null; }
 save() { # save <message> <path>...: commit and push just these paths
   local msg=$1; shift
-  [ -f "$B/REFUSALS.md" ] && set -- "$@" "$B/REFUSALS.md" # the refusals table is committed with run.log
   git reset -q; git add -A -f -- "$@" 2>/dev/null
   git diff --cached --quiet && return 0
   git commit -q -m "$msg" && { [ -n "${NO_PUSH:-}" ] || git push -q origin "HEAD:refs/heads/$(git rev-parse --abbrev-ref HEAD)"; }
@@ -258,7 +257,6 @@ lock_take # after the dry run, which changes nothing: a second runner on this ba
 branch=$(git rev-parse --abbrev-ref HEAD)
 note "start at $(git rev-parse --short HEAD) on $branch"
 note "worker: $WORKER" # the line tools/job-metrics.sh reads for a batch's worker
-declare -F refusals_start > /dev/null && refusals_start # tools/run-refusals.sh: the guard's start note, no earlier stops
 [ -f tools/proc-sweep.sh ] && [ -z "${PROC_SWEEP_SKIP:-}" ] && { bash tools/proc-sweep.sh < /dev/null 2>&1 | while IFS= read -r l; do note "proc-sweep: $l"; done; } # tune4 K3: report only
 [ -f "$B/STOP" ] && { rm -f "$B/STOP"; note "removed the old stop file"; }
 clear_last_stop
@@ -282,7 +280,6 @@ if [ -z "${PREFLIGHT_SKIP:-}" ]; then
   phase preflight
   if ${FLASH_CMD:-tools/flash.sh} --preflight > "$WORK/run-preflight.log" 2>&1 < /dev/null; then note "preflight ok: the worker ran flutter --version and tools/check.sh --list"
   else stop "preflight failed: the worker cannot run flutter or tools/check.sh in its sandbox, so no job would run tests (see $WORK/run-preflight.log); nothing was started"; fi
-  declare -F refusals_scan > /dev/null && { refusals_scan preflight "$WORK/run-preflight.log" preflight || true; } # a row: `no log`
 fi
 
 wn=0
@@ -359,7 +356,7 @@ for wave in "${WAVES[@]}"; do
     check_stop; [ ${#reviewed[@]} -gt 0 ] && start_reviews "${reviewed[@]}"
   fi
   if [ ${#parked[@]} -gt 0 ]; then # the first parked job's log goes into STOP.md, quoted by its outside block
-    stop "jobs that failed or passed their limit (parked, not committed): ${parked[*]} (their logs: $LOGS/flash-<job>.log)$(declare -F refusal_suffix > /dev/null && refusal_suffix)" \
+    stop "jobs that failed or passed their limit (parked, not committed): ${parked[*]} (their logs: $LOGS/flash-<job>.log)" \
       "$LOGS/flash-${parked[0]}.log"
   fi
   pause_after_wave "$wn"
@@ -368,7 +365,6 @@ done
 flush_reviews wait
 check_stop
 [ $review -eq 1 ] && ! committed "$B/REVIEW.md" && final_review
-declare -F refusals_end > /dev/null && refusals_end # a review's refused command: STOPPED, after everything is committed
 # METRICS line per worker log (tools/job-metrics.sh); only before DONE; a failure changes nothing.
 if [ -f tools/job-metrics.sh ]; then
   bash tools/job-metrics.sh "$B" --append > "$WORK/run-metrics.log" 2>&1 ||

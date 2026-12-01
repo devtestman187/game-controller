@@ -80,7 +80,6 @@ flush_reviews() { # flush_reviews [wait]: commit the reports of reviews that hav
     [ -n "$j" ] || continue
     [ -f "$WORK/run-rev-$j.done" ] || { keep+=("$j"); continue; }
     rm -f "$WORK/run-rev-$j.done"
-    declare -F refusals_review > /dev/null && refusals_review "$j" "$LOGS/flash-$j-review.log" # a row; a STOP is a finding
     if [ -f "$B/$j-review-report.md" ]; then
       save "review of $j (worker)" "$B/$j-review-report.md"; note "reviewed $j: $(grep -c '^- \*\*' "$B/$j-review-report.md") finding(s)"
     else
@@ -131,7 +130,6 @@ run_review() { # run_review: commit the brief of the run's review and run it; re
 final_review() { # final_review: the run's review and its report (REVIEW.md, salvaged from result-4 churn)
   local rc=0 rf rtree rok=1 f
   run_review || rc=$?
-  declare -F refusals_review > /dev/null && refusals_review run-review "$LOGS/flash-run-review.log"
   if [ "$rc" -eq 4 ] && [ ! -f "$B/REVIEW.md" ]; then # result 4 only because of generated churn: keep REVIEW.md, as review_salvage does
     rf=$(outside_files "$LOGS/flash-run-review.log"); rtree=$(sed -n 's/.*the worktree is kept: //p' "$LOGS/flash-run-review.log" | tail -n 1)
     for f in $rf; do [[ $f =~ $CHURN_OUTSIDE || $f == "$B/REVIEW.md" ]] || rok=0; done
