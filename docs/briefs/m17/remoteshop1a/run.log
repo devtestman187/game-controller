@@ -386,3 +386,5 @@ METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=13 in=12 out=217
 RESULT: DONE: 12 jobs, 24 min
 2026-11-30 21:01:09 HAND-FIX j1: _pressA resends the A press on every poll (load flake in the full check: the first frame was lost), 4 lines changed
 2026-11-30 21:01:09 HAND-FIX-EVENT j1: 4 lines changed, class environment (load)
+2026-11-30 21:33:16 HAND-FIX j1: _pressA waits 15 s, then one release-and-press retry (25 s); the plain resend (4 lines) did not help and a retry on every poll toggled the phone out (9 failures in one host run, reverted); about 10 lines
+2026-11-30 21:33:16 HAND-FIX-EVENT j1: 10 lines changed, class environment (load)

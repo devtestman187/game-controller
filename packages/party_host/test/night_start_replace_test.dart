@@ -93,11 +93,17 @@ class _App extends ConsumerWidget {
 
 /// One tap of the A button on the remote [phone], as the join screen's tick reads it.
 Future<void> _pressA(Systest t, SystestPhone phone) async {
-  // The press is sent on every poll: under a loaded machine the first frame can be lost before the socket is ready.
-  await t.until(() {
+  bool pressed() => t.host.gamepad(phone.id).pressed(GamepadButton.a);
+  phone.client.sendInput({ControllerButton.a});
+  // A frame lost on a loaded machine is sent once more after a long wait: one retry only, as a second edge would
+  // join the phone out again.
+  try {
+    await t.until(pressed, limit: const Duration(seconds: 15));
+  } on TestFailure {
+    phone.client.sendInput({});
     phone.client.sendInput({ControllerButton.a});
-    return t.host.gamepad(phone.id).pressed(GamepadButton.a);
-  }, limit: const Duration(seconds: 40));
+    await t.until(pressed, limit: const Duration(seconds: 25));
+  }
   await t.settle(time: const Duration(milliseconds: _readMs));
   phone.client.sendInput({});
   await t.settle(time: const Duration(milliseconds: _readMs));
