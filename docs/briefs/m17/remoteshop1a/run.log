@@ -215,3 +215,6 @@ RESULT: STOPPED: tools/review.sh found a FAIL after j6 j5a j3 (see .dart_tool/ru
 2026-11-30 19:00:06 committed j5a: d022883e Split score_row and city_night into part files for size
 2026-11-30 19:00:08 committed j4b: 6ad0c718 symbols-guard case 10: Sentry upload step must not ignore failure
 2026-11-30 19:00:08 phase: review (apply took 5s)
+2026-11-30 19:00:09 STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
+2026-11-30 19:05:05 reviewed wave3: 12 finding(s)
+RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart
