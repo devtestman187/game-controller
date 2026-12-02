@@ -59,3 +59,4 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | k14b | job | /tmp/flash-20261202-021832-4180116.log | 0 | 0 | 0 |
 | wave4 | review | /tmp/flash-20261202-022517-4186190.log | 0 | 0 | 0 |
+| run-review | review | /tmp/flash-20261202-022723-4187145.log | 0 | 0 | 0 |
