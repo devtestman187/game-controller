@@ -149,3 +149,9 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 09:20:19 STOPPED: stop file
 2026-12-02 09:20:28 reviewed wave4: 9 finding(s)
 RESULT: STOPPED: stop file
+2026-12-02 09:48:19 RUN_MAX_MIN=163 min (computed backstop of the jobs still to do)
+2026-12-02 09:48:19 start at f40f9969 on m17
+2026-12-02 09:48:19 worker: claude
+2026-12-02 09:48:20 refusals guard: park (guards1)
+2026-12-02 09:48:20 STOPPED: owner decision: refused commands: wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh (noted after the last stop was written)
+RESULT: STOPPED: owner decision: refused commands: wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh (noted after the last stop was written)
