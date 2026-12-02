@@ -29,3 +29,11 @@ Not taken (do not carry over):
 - should 120-column overruns (refusals-test.sh:65,168; run-guard.sh:50; proc-sweep.sh:3; run-refusals.sh:98) -> minor, code-health.
 - could proc-sweep-test.sh:53-57, run-guard.sh:35/:52 duplicate sed, run-refusals-test.sh:227 -> code-health.
 - flagged `--ou` also catches `--ours` (refusals.dart:275): by design (spec: fail closed on any --ou word).
+
+## Stage B wave 5 (k12 k13 fx1), review wave2-fx1-review-report.md: must 0, should 3, could 4 (driver 2, Dec 2 00:3x)
+- no must; no fix job. Review: no refused call (0 stop 0 counted). k13 had 1 COUNTED refusal (`wc -l ...; grep -nE ... | tail`), no stop.
+- should run-scope.sh:16/:62 `export SELFTEST_ONLY` stays in the runner shell -> minor (check_scope resets it before each combined check; only that check reads it), code-health.
+- should run-scope.sh:37 narrowing under RUN_CHECK_FULL=1 contradicts header :9 -> minor, code-health (header or rule next touch).
+- should run-wave.sh:195 "by design"/deletion-commit comment dropped (line limit) -> minor, code-health (comment only).
+- could 120+ column lines (run-wave.sh:102, brief-check-rules.sh:25-26), run-scope.sh:55 porcelain renames/nested paths, run-pause-test.sh:31 no "unreadable" case -> code-health.
+- k12 ladder 2, 37 turns over cap 35 (WARN, own checks passed, accepted); class of the earlier failure: brief.
