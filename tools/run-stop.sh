@@ -6,12 +6,12 @@
 #
 # <batch-dir> holds run.log; <work-dir> holds run-check.log; <flash-log> is the
 # stopped job's log and only its CHANGED FILES OUTSIDE block is quoted.
-# STOP.md holds at most STOP_MAX_LINES lines: the cause, its class, a suggested
-# repair, the failing test names and error lines from run-check.log (the same
-# filter tools/check.sh prints on a failure), the files outside allow from the
-# flash log, and the last run.log lines. A missing log is reported as
-# "none found", never as an error. The file goes to a temp file and is renamed,
-# so a reader never sees half of it; nothing else in the batch folder changes.
+# STOP.md holds at most STOP_MAX_LINES lines: the cause, its class, a suggested repair,
+# the FAIL and TIMEOUT lines of run-check.log (at most STOP_MAX_LINES - 10, then "(+N more)"),
+# the failing test names and error lines (the filter tools/check.sh prints), the files
+# outside allow from the flash log, and the last run.log lines. A missing log is "none
+# found", never an error. The file goes to a temp file and is renamed, so a reader never
+# sees half of it; nothing else in the batch folder changes.
 #
 # The class is one of: churn-outside outside-allow tests-first check-failed
 # review-fail size brief-lint preflight stop-file commit-refused job-failed
@@ -32,6 +32,11 @@ STOP_LOG_TAIL=${STOP_LOG_TAIL:-20}
 STOP_ERROR_LINES=${STOP_ERROR_LINES:-8}
 STOP_OUTSIDE_LINES=${STOP_OUTSIDE_LINES:-5}
 STOP_COL=${STOP_COL:-300}
+# Lines of STOP.md held back from the quoted FAIL/TIMEOUT lines, then the run.log tail, then
+# the head, section and error/file lines. Fixed by the layout, not env knobs: no behavior change.
+readonly STOP_QUOTE_RESERVE=10 # the quotes take at most STOP_MAX_LINES - this many lines
+readonly STOP_TAIL_RESERVE=9   # the run.log tail leaves the head (4), 3 section lines and 2 error/file lines
+readonly STOP_ROOM_RESERVE=7   # the error and file room leaves the head (4) and 3 section lines
 # The lines worth quoting from a failed check: the pattern tools/check.sh uses.
 # The FAIL lines name a failed shell suite's script and case, the TIMEOUT lines a suite past its limit
 # (tools/check.sh keeps them too).
@@ -139,13 +144,13 @@ cl=$(classify "$cause")
 # the last one "(+N more)" when cut). Those quoted lines take room from the run.log tail first, and
 # the tail keeps at least one line: the head, the quotes, three section lines and two lines of
 # errors and files then fit STOP_MAX_LINES; a bigger STOP_LOG_TAIL is capped rather than obeyed.
-qmax=$((STOP_MAX_LINES - 10))
+qmax=$((STOP_MAX_LINES - STOP_QUOTE_RESERVE))
 qlines=()
 if [ -n "$checklog" ] && { [ "$cl" = check-failed ] || [ "$cl" = timeout ]; }; then
   mapfile -t qlines < <(fail_lines "$checklog")
 fi
 qprint=${#qlines[@]}; [ "$qprint" -gt "$qmax" ] && qprint=$qmax
-tail_cap=$((STOP_MAX_LINES - 9 - qprint))
+tail_cap=$((STOP_MAX_LINES - STOP_TAIL_RESERVE - qprint))
 if [ "$STOP_LOG_TAIL" -gt "$tail_cap" ]; then
   STOP_LOG_TAIL=$tail_cap
   echo "NOTE: STOP_LOG_TAIL is capped at $STOP_LOG_TAIL lines so STOP.md fits $STOP_MAX_LINES"
@@ -159,7 +164,7 @@ errs=() outs=() logs=()
 # ---- the report: 4 head lines, the quoted lines, 3 section lines, the caps from the env knobs ----
 # The tail cap above keeps room at 2 or more, and two lines each for errors and
 # files are the least those sections need, so the file stays within the limit.
-room=$((STOP_MAX_LINES - 7 - qprint - STOP_LOG_TAIL))
+room=$((STOP_MAX_LINES - STOP_ROOM_RESERVE - qprint - STOP_LOG_TAIL))
 errmax=$((room - 1)); [ "$errmax" -gt "$STOP_ERROR_LINES" ] && errmax=$STOP_ERROR_LINES
 outmax=$((room - errmax)); [ "$outmax" -gt "$STOP_OUTSIDE_LINES" ] && outmax=$STOP_OUTSIDE_LINES
 

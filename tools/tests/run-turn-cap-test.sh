@@ -52,6 +52,7 @@ if grep -qxF 'RETURN: 0' "$out" && ! grep -q 'over its cap' "$out"; then r=0; el
 report "at the cap with result 0 is not over the cap" "$r"
 
 # Case 2: one turn over the cap (31 of 30) with result 1 (the cap's own exit) and a finished report: accepted.
+# Regression guard: passes on the old code, it pins the over-cap rule.
 turn_case over_by_one 31 30 1
 out="$tmp/over_by_one.txt"
 if grep -qxF 'RETURN: 0' "$out" && grep -qxF 'APPLIED: 1' "$out" &&
@@ -59,11 +60,19 @@ if grep -qxF 'RETURN: 0' "$out" && grep -qxF 'APPLIED: 1' "$out" &&
 report "one turn over the cap with result 1 and a report is over-cap applied" "$r"
 
 # Case 3: at the cap (30 of 30) with the cap's own result 1 and a finished report: over-cap applied.
+# Regression guard: passes on the old code, it pins the cap's own exit.
 turn_case at_cap_exit 30 30 1
 out="$tmp/at_cap_exit.txt"
 if grep -qxF 'RETURN: 0' "$out" && grep -qxF 'APPLIED: 1' "$out" &&
   grep -q 'over-cap applied' "$out"; then r=0; else r=1; fi
 report "at the cap with result 1 and a report is over-cap applied" "$r"
+
+# Case 4: at the cap (30 of 30) with a result other than the cap's own exit (2): it finished inside its allowance,
+# so it is not over the cap. Regression guard: passes on the old code.
+turn_case at_cap_other 30 30 2
+out="$tmp/at_cap_other.txt"
+if grep -qxF 'RETURN: 0' "$out" && ! grep -q 'over its cap' "$out"; then r=0; else r=1; fi
+report "at the cap with another result is not over the cap" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"

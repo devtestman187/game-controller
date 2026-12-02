@@ -237,6 +237,7 @@ run_stop "$batch" "$work" "checks failed twice on the combined tree"
 if [ "$rc" = 0 ] && has "test/score_row_test.dart" && has "Expected: 3"; then r=0; else r=1; fi
 report "a run-check.log with CRLF line endings is read" "$r"
 
+max=${STOP_MAX_LINES:-40} # the line limit: run-stop.sh's STOP_MAX_LINES, 40 by default
 # A check stop quotes every FAIL and TIMEOUT line of run-check.log in its repair note (the
 # lines tools/selftest.sh prints), and STOP.md stays within the line limit: 20 lines here.
 fixture repair-quotes
@@ -245,10 +246,24 @@ printf 'FAIL  run-a-test.sh\n  FAIL first case\n  FAIL second case\nTIMEOUT run-
 run_stop "$batch" "$work" "checks failed twice on the combined tree"
 n=$(wc -l < "$batch/STOP.md")
 quoted=$(sed -n '/^repair: /,/^failing tests/p' "$batch/STOP.md")
-if [ "$rc" = 0 ] && [ "$n" -le 40 ] && echo "$quoted" | grep -qF "FAIL  run-a-test.sh" &&
+if [ "$rc" = 0 ] && [ "$n" -le "$max" ] && echo "$quoted" | grep -qF "FAIL  run-a-test.sh" &&
   echo "$quoted" | grep -qF "FAIL first case" && echo "$quoted" | grep -qF "FAIL second case" &&
   echo "$quoted" | grep -qF "TIMEOUT run-b-test.sh (120s)"; then r=0; else r=1; fi
 report "a check stop quotes every FAIL and TIMEOUT line in its repair note ($n lines)" "$r"
+
+# A check stop with more FAIL lines than its quote budget (STOP_MAX_LINES - 10) cuts them with "(+N more)" and
+# still fits STOP_MAX_LINES: max - 9 FAIL lines leave 2 out, so the cut shows max - 11 of them. Regression guard:
+# the old code already cut here, so this case passes on it.
+fixture repair-cut
+log_with 3
+seq 1 $((max - 9)) | sed 's/^/  FAIL case /' > "$work/run-check.log"
+run_stop "$batch" "$work" "checks failed twice on the combined tree"
+n=$(wc -l < "$batch/STOP.md")
+quoted=$(sed -n '/^repair: /,/^failing tests/p' "$batch/STOP.md")
+if [ "$rc" = 0 ] && [ "$n" -le "$max" ] && echo "$quoted" | grep -qxF "  (+2 more)" &&
+  echo "$quoted" | grep -qxF "    FAIL case $((max - 11))" &&
+  ! echo "$quoted" | grep -qxF "    FAIL case $((max - 10))"; then r=0; else r=1; fi
+report "more FAIL lines than the quote budget are cut with (+2 more) within STOP_MAX_LINES ($n lines)" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
