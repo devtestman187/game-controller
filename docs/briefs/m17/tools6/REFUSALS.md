@@ -43,3 +43,7 @@
 | k12 | job | /tmp/flash-20261202-000249-3574492.log | 0 | 0 | 0 |
 | k13 | job | /tmp/flash-20261202-000315-3574763.log | 1 | 1 | 0 |
 | wave2-fx1 | review | /tmp/flash-20261202-002143-3666403.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| fx2 | job | /tmp/flash-20261202-002647-3668542.log | 0 | 0 | 0 |
+| k14a | job | /tmp/flash-20261202-002621-3668271.log | 0 | 0 | 0 |
+| fx3 | job | /tmp/flash-20261202-002712-3668837.log | 0 | 0 | 0 |
