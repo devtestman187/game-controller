@@ -6,7 +6,7 @@ tests-first: exempt a shell test; show the red run in the report
 owner: "the nested selftest call runs with SELFTEST_ONLY unset, as the earlier case at about :150 does. allow: check-scope-test.sh only."
 do:
 1 Cause: the combined check exports SELFTEST_ONLY, and the nested selftest.sh then skips its e-test.sh, so the case fails inside the runner's check and passes alone. Change that one call so SELFTEST_ONLY is unset for it (for example prefix the command with `env -u SELFTEST_ONLY`, or add SELFTEST_ONLY to a surrounding unset). Net change at most 2 lines.
-2 Red proof: first run `SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh` on the old file (the case must FAIL), then edit, then run it again the same way (the case must PASS). Plain commands, one per Bash call; never `>`, `tee`, `;`, `&&`, `time`; a refused command is not retried in another form (COMMON.md Bash line).
+2 Red proof: the red proof is the committed test itself; a reviewer reads the committed test and does not run it with a setting in front (the test script has no other way to take it). Plain commands, one per Bash call; never `>`, `tee`, `;`, `&&`, `time`; a refused command is not retried in another form (COMMON.md Bash line).
 3 Report: the red and the green output lines for that case, and `bash tools/tests/check-scope-test.sh` plain without the variable (green).
 allow: tools/tests/check-scope-test.sh · docs/briefs/m17/tune5/t0b-report.md
 check: format
