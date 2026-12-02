@@ -125,3 +125,15 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 08:52:50 finding: t1a's report has no Summary block in its first 40 lines
 2026-12-02 08:52:52 committed t1a: 43d7dd18 sim: add the app's stop model (StopModel.app) beside v3
 2026-12-02 08:52:52 phase: review (apply took 3s)
+2026-12-02 08:52:56 reviewed wave2: 5 finding(s)
+2026-12-02 08:53:17 phase: worker (review took 25s)
+2026-12-02 08:53:18 start t1b
+2026-12-02 08:57:41 t1b finished: result 0 (30 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 28/676506/65645/32728
+2026-12-02 08:57:43 phase: tests-first (worker took 266s)
+2026-12-02 08:57:48 tests-first ok: tools/sim/team_round_test.dart fails on the old code
+2026-12-02 08:58:03 phase: check (tests-first took 20s)
+2026-12-02 08:58:06 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 08:58:07 selftest scope: every script (no test names the changed files)
+2026-12-02 09:07:10 phase: apply (check took 547s)
+2026-12-02 09:07:11 committed t1b: 2e6ef08a Sim: pay team rounds through the app's team Bolts
+2026-12-02 09:07:12 phase: review (apply took 2s)
