@@ -168,11 +168,9 @@ List<Object?> _denials(Map<String, Object?> run) {
     );
   }
   final rawPath = fields['file_path'] ?? fields['path'];
+  // Owner decision (Dec 1): a refused read is recorded for any path, a missing path too; it never stops a job.
   final isReader = tool == 'Read' || tool == 'Glob' || tool == 'Grep';
-  final counted =
-      isReader &&
-      (rawPath == null || rawPath is String) &&
-      toolPathCountsAsRoutine(rawPath is String ? rawPath : null, tree);
+  final counted = isReader && (rawPath == null || rawPath is String);
   return (counted: counted, text: _oneLine(_toolText(tool, fields)));
 }
 

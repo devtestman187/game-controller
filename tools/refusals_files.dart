@@ -121,15 +121,6 @@ void _checkUniq(List<String> args) {
   if (args.where((a) => !a.startsWith('-')).length > 1) throw const _Stop();
 }
 
-/// True when a Read, Glob or Grep call on [path] is routine: a path inside [tree], or a relative path that does not
-/// climb above where the tool starts. No path at all means the tree itself.
-bool toolPathCountsAsRoutine(String? path, String? tree) {
-  if (path == null) return tree != null;
-  if (path.startsWith(r'$') || path.startsWith('~')) return false;
-  if (!_isAbsolute(path)) return _climbsOk(path, 0);
-  return _insideTree(path, _treeCanonOf(tree));
-}
-
 /// The canonical form of an absolute [path] (slashes, drive letter, msys `/e/...`, `..` resolved), or null when it
 /// climbs above the root.
 String? _canon(String path) {
