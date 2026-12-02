@@ -13,3 +13,7 @@
 | k2 | job | /tmp/flash-20261201-200352-2773380.log | 0 | 0 | 0 |
 | k4 | job | /tmp/flash-20261201-200326-2773094.log | 0 | 0 | 0 |
 | wave1 | review | /tmp/flash-20261201-201548-2842900.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k6 | job | /tmp/flash-20261201-202055-2845189.log | 0 | 0 | 0 |
+| k1 | job | /tmp/flash-20261201-202002-2844625.log | 0 | 0 | 0 |
+| k5 | job | /tmp/flash-20261201-202028-2844914.log | 0 | 0 | 0 |
