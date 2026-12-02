@@ -47,3 +47,7 @@
 | fx2 | job | /tmp/flash-20261202-002647-3668542.log | 0 | 0 | 0 |
 | k14a | job | /tmp/flash-20261202-002621-3668271.log | 0 | 0 | 0 |
 | fx3 | job | /tmp/flash-20261202-002712-3668837.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k14a | job | /tmp/flash-20261202-005701-3820494.log | 0 | 0 | 0 |
+| fx2 | job | /tmp/flash-20261202-005727-3820748.log | 0 | 0 | 0 |
+| fx3 | job | /tmp/flash-20261202-005752-3821070.log | 0 | 0 | 0 |
