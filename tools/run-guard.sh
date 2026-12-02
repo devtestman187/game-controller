@@ -46,3 +46,12 @@ idle_stop() { # idle_stop <index>: log "hung", kill the job's tree, park it; its
   declare -F refusals_killed > /dev/null && refusals_killed "$j" "no file changed for ${RUN_JOB_IDLE_MIN:-10} min"
   park "$j"
 }
+
+job_orphans() { # job_orphans <job>: the job has exited; stop its orphaned flutter_tester (proc-sweep --job-folder --kill)
+  local j=$1 wt line
+  wt=$(sed -n 's/^---- flash: job worktree //p' "$LOGS/flash-$j.log" 2> /dev/null | tail -n 1 | tr -d '\r')
+  [ -n "$wt" ] || return 0
+  bash tools/proc-sweep.sh --job-folder "$wt" --kill < /dev/null 2>&1 | while read -r line; do
+    case "$line" in "  killed "*) note "job $j orphans killed: pid ${line#  killed }" ;; esac
+  done
+}

@@ -170,6 +170,8 @@ finished_job() { # finished_job <index>: wait its exit, log it, cap it, then sor
   local i=$1 j rc
   j=${started[$i]}
   wait "${pids[$i]}"; rc=$?
+  # the worker has exited (wait above), so no live test of this job can be in its folder: stop its orphans before apply
+  declare -F job_orphans > /dev/null && job_orphans "$j"
   note "$j finished: result $rc ($(usage "$B/$j.md")) $(job_line "$j")"
   usage_wall "$j" "$i"
   # The refusals come first: no apply, cap, kept arm or churn rule below can turn a STOP job into an ok one.
