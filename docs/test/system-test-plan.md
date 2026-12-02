@@ -4,10 +4,11 @@
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-11-27 (branch m17, base 5142a859; owner answers recorded the same day) |
-| Current phase | Plan written and owner questions answered; nothing from section 3 or later built yet |
-| Next step | S1 done Nov 27 (12 tests, no bugs found in the scenarios covered). B9, B10, seatfit and presentgate are done. Next: B11 (race1c), then BP3. Open gaps: settle() in packages/party_host/test/systest/systest_support.dart still waits one real 40 ms per socket settle; until() now ends it early when its condition holds (tooling1 tl2, f1; suite still 10 s, cause unmeasured); real shared_preferences file untested (checklist D3 covers it on a device). |
+| Last updated | 2026-12-02 (branch m17) |
+| Current phase | M17b: City Rush build batches; live state in docs/briefs/m17/STATUS.md |
+| Next step | see the Resume line at the top of docs/briefs/m17/STATUS.md. Open gaps: settle() in packages/party_host/test/systest/systest_support.dart still waits one real 40 ms per socket settle; until() now ends it early when its condition holds (tooling1 tl2, f1; suite still 10 s, cause unmeasured); real shared_preferences file untested (checklist D3 covers it on a device). |
 | Owner decisions pending | None blocking for S3, the probe or S1. Old-build APKs are done (Nov 27), so the Dec 20 action is cleared. Pending: the Pixel Tablet setup check (Android version, `adb shell wm size` and `wm density`, stays connected) before roadmap 7; the iPad lock experiment is not decided (roadmap 4) |
+| Built since Nov 27 | guards1 (Dec 1, 17 jobs, not pushed); remoteshop1a2 (Dec 1: harness fix, k3 caption, k4 map-stop music hold); remoteshop1a (Nov 30: host-side, lost night fixed on the picked path); cityS1 (Nov 30: City Rush system play tests, 7 scenarios over a real WebSocket); audio6a (Nov 30: City Rush music and sounds, 3 synced theme stems); hud4c (Nov 30: stop screen HUD over the map); flow4b (Nov 30: TV tile-by-tile stop reveal with overtakes) |
 | Last full system run | None yet. The m17.1 device-test list is the nearest thing (sections 2 and 6) |
 
 Decisions taken (owner, 2026-11-27):
@@ -169,7 +170,7 @@ These cannot be checked without hardware or a person and no automated substitute
 | # | Item | Size | Rough cost | Depends on | Slot | Done |
 |---|---|---|---|---|---|---|
 | 1 | S3 device checklist file | small, docs only | under $1 | none | now | [x] |
-| 2 | L2 probe: does `integration_test` run on this PC from an agent terminal tab (virtualization, AVD, flutter tool crash); also can an emulator reach a TV on the LAN | 30 min | under $2 | PC virtualization (found by the probe) | now, next to S3 | [ ] |
+| 2 | L2 probe: does `integration_test` run on this PC from an agent terminal tab (virtualization, AVD, flutter tool crash); also can an emulator reach a TV on the LAN | 30 min | under $2 | PC virtualization (found by the probe) | now, next to S3 | [x] |
 | 3 | S1 systest gap batch (plus `.fvmrc` or a Flutter version check in `tools/check.sh`) | 1 batch | $5-15 | the owner's go | before B9 | [x] |
 | 4 | iPad landscape lock, EXPERIMENT (not decided). Today: the iPad key in `controller_app/ios/Runner/Info.plist:76-82` lists all four orientations (comment :72-75: added to pass ITMS-90474), no `UIRequiresFullScreen`; Xcode 27.2 (`codemagic.yaml:28`), deployment target 26.0 (`controller_app/ios/Runner.xcodeproj/project.pbxproj:363`). Apple deprecated `UIRequiresFullScreen` in iOS 26 (from memory, unverified), so with the 27 SDK the key may be ignored or the upload may fail ITMS-90474. Trial: edit on a branch and start `ios-testflight` manually on that branch (it also runs on any tag, so never trial it by tagging). The code side already asks only for landscape: `orientationFor` (`controller_app/lib/src/gyro.dart:83-86`, used at :249) returns only landscapeLeft/landscapeRight, and `controller_app/lib/main.dart:21` sets the same. Fallback if the key is ignored: keep all four orientations and make the layout cope, then add an iPad portrait row to the size matrix | small code item plus one iOS build | $2-5 plus Mac minutes | an iOS build (owner's word) | with BP3 | [ ] |
 | 5 | S2 layout matrix helper (with text-geometry assertion) plus 6-8 key screens | 1 batch | $5-15 | size table | with BP3 | [ ] |
@@ -177,7 +178,7 @@ These cannot be checked without hardware or a person and no automated substitute
 | 7 | L3 Pixel Tablet periodic run: setup check (Android version, adb, stays connected), then the agent's smoke and screenshots | 1 batch | $5-15 | #2 | M17b | [ ] |
 | 8 | L3b Pixel Tablet + Windows dev TV real-Wi-Fi mDNS and night (unverified) | 1 probe, then 1 batch if it works | $2 then $5-15 | #2, #7, firewall and router allow mDNS | M17b | [ ] |
 | 9 | L1b City Rush map goldens | 1 batch | $5-10 | #6, map screens settled | end of M17b | [ ] |
-| 3b | Old Android builds: `release.yml` step that attaches APKs to the GitHub release on tags; and by Dec 20 the one-off rebuild of m16.3 phone + m16.6 TV APKs, attached to those releases and copied to the local archive (a build plus an upload: owner's word needed) | small | CI minutes | owner's word | by Dec 20 (one-off), step with the next tag | [ ] |
+| 3b | Old Android builds: `release.yml` step that attaches APKs to the GitHub release on tags; and by Dec 20 the one-off rebuild of m16.3 phone + m16.6 TV APKs, attached to those releases and copied to the local archive (a build plus an upload: owner's word needed) | small | CI minutes | owner's word | by Dec 20 (one-off), step with the next tag | [x] |
 | 10 | L2 emulator smoke in GitHub Actions (tags only, 15-25 min, owner OK) | 1 batch | $5-10 plus CI minutes | #2 | before first public release | [ ] |
 | 11 | First full system suite run (section 6), recorded in the run log | agent run plus one batched owner ask | owner minutes, asked once | #1-#6, #10 | before first public release | [ ] |
 | 12 | L4 iOS simulator runs | 1 batch | Mac minutes | #10 | after public release, optional | [ ] |
@@ -187,6 +188,8 @@ Costs are rough estimates, not measured.
 ## 6. Cadence
 
 "Full system suite" means: (a) `tools/check.sh` uncached; (b) the S1 systest tests; (c) the S2 layout matrix; (d) the L1 golden CI job; (e) the emulator integration run (L2) and the Pixel Tablet run (L3, with L3b if it works) once they exist; (f) the device checklist (S3), run by the agent wherever a device or emulator allows; (g) a run-log row listing which of these components existed at that run. Items that need hardware or a person (section 4, L5) are a separate batched owner ask, made only in the narrow cases below.
+
+The per-build list below is the target. Today (2026-12-02) only the uncached check (`tools/check.sh`) and the S1 systest tests run per build.
 
 Default: zero owner-hands time per tester build. Every per-build step is automated (CI, headless systest, screen tests, goldens, and the tablet or emulator run where it exists) or deferred.
 
@@ -257,3 +260,4 @@ One row per run. List which suite components existed at that run, so later runs 
 |---|---|---|---|---|
 | 2026-11-27 | plan written | check.sh, CI, Codemagic tests, headless tests, smoke (partly), manual lists | no suite run | No S1, S2, goldens, emulator or tablet runs existed. No tests added yet |
 | 2026-11-27 | owner answers recorded | same as above | no suite run | Decisions are in the section 0 header box; cadence reworked to zero owner time per build |
+| 2026-12-02 | docs update | not applicable | no suite run | Status box and state table brought up to date from the reports above |
