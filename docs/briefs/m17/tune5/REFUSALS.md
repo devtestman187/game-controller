@@ -20,3 +20,4 @@
 | t2a | job | /tmp/flash-20261202-090838-177892.log | 0 | 0 | 0 |
 | wave4 | review | /tmp/flash-20261202-090715-177174.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
