@@ -131,16 +131,16 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 | C7 | A map stop | A map stop silences the lobby music (`packages/party_host/lib/src/ui/city_stop_panel.dart:71` calls `holdSilent`, `packages/party_host/lib/src/ui/lobby_music.dart:135`) | remoteshop1a2 | not automated yet |
 | C8 | A night with a crown reason | The crown reason is shown in full (`packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:189`, the row's subtitle: `score_row.dart:153`) | remoteshop1a2 | not automated yet |
 | C9 | A tie on level | "Same level again" shows only when true (`packages/party_host/lib/src/night/night_captions.dart:43`) | remoteshop1a2 | not automated yet |
-| C10 | A phone away over 30 s in game 1 | The night goes on, and the phone's row is greyed rather than away (`packages/party_host/lib/src/night/party_night.dart:66`) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on with a greyed row after 30 s) |
-| C11 | A phone joined to a screen | The host screen stays on while a phone is joined (`packages/party_host/lib/src/keep_awake.dart:31`, KeepAwakeNotifier) | remoteshop1a2 | not in systest (unit test `keep_awake_test.dart`) |
-| C12 | City Rush play | City Rush music and stingers play (`packages/party_host/lib/src/city/city_audio.dart`) | audio6a | not automated yet |
-| C13 | The stop screen | Shows title, dial and legend (`packages/party_host/lib/src/ui/city_stop_view.dart:79`) | audio6a | not automated yet |
-| C14 | The stop reveal | Roads appear tile by tile with an overtake pop-up (`packages/party_host/lib/src/ui/stop_reveal_map.dart:29`) | audio6a, flow4b | not automated yet |
-| C15 | The phone shop | Shows Bolts and why Build is greyed (`packages/party_host/lib/src/ui/local_shop_panel.dart:75`) | audio6a | not in systest (widget test `packages/party_host/test/local_shop_panel_test.dart:293`) |
-| C16 | The stop HUD | Shows dial, legend and the locked-in counter (`city_stop_view.dart:10`) | hud4c | not automated yet |
-| C17 | The stop screen with seats | The seats fit (`stop_seat_column.dart:40`) | hud4c | not automated yet |
-| C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:63`); landscape shop cards fit | hud4c, flow4b | not automated yet |
-| C19 | The Last round screen | Escape does nothing (screen: `packages/party_host/lib/src/ui/last_round_beat.dart:6`) | hud4c | not automated yet; Escape handling not located yet; find it before the first run |
+| C10 | A phone away over 30 s in game 1 | The night goes on, and the phone's row is greyed rather than away (`packages/party_host/lib/src/night/party_night.dart:69`, the roster rows the night keeps) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on with a greyed row after 30 s) |
+| C11 | A phone joined to a screen | The screen stays on while a controller is connected (`packages/party_host/lib/src/keep_awake.dart:34-35`, KeepAwakeNotifier) | remoteshop1a2 | not in systest (unit test `keep_awake_test.dart`) |
+| C12 | City Rush play | City Rush music and stingers play (`packages/party_host/lib/src/city/city_audio.dart:149`, the theme; `:185`, the stingers) | audio6a | not automated yet |
+| C13 | The stop screen | Shows title, dial and legend (`packages/party_host/lib/src/ui/city_stop_view.dart:138-145`, the HUD; class doc `:51`) | audio6a | not automated yet |
+| C14 | The stop reveal | Roads appear tile by tile with an overtake pop-up (`packages/party_host/lib/src/ui/stop_reveal_map.dart:92`, the hold with `revealOvertakeExtraMs`; the pop-up at `:108`) | audio6a, flow4b | not automated yet |
+| C15 | The phone shop | Shows Bolts and why Build is greyed (`packages/party_host/lib/src/ui/local_shop_panel.dart:80`, the Bolts reason; the balance line at `:190`) | audio6a | not in systest (widget test `packages/party_host/test/local_shop_panel_test.dart:293`) |
+| C16 | The stop HUD | Shows dial, legend and the locked-in counter (`packages/party_host/lib/src/ui/city_stop_view.dart:138-145`, the HUD with `locked:` at `:143`) | hud4c | not automated yet |
+| C17 | The stop screen with seats | The seats fit (`packages/party_host/lib/src/ui/stop_seat_column.dart:140`, the rows planned from the height given) | hud4c | not automated yet |
+| C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:52`, the road line; `:61`, the Bolts line); landscape shop cards fit | hud4c, flow4b | not automated yet |
+| C19 | The Last round screen | Escape does nothing (screen: `packages/party_host/lib/src/ui/last_round_beat.dart:9`; the Escape binding is empty while the beat is up: `packages/party_host/lib/src/ui/night_scoreboard_screen.dart:181-183`) | hud4c | not automated yet |
 
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
 
