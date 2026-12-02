@@ -18,3 +18,4 @@
 | k1 | job | /tmp/flash-20261201-202002-2844625.log | 0 | 0 | 0 |
 | k5 | job | /tmp/flash-20261201-202028-2844914.log | 0 | 0 | 0 |
 | wave2 | review | /tmp/flash-20261201-204829-2990188.log | 3 | 1 | 2 |
+| wave2-try2 | review | /tmp/flash-20261201-210944-2991036.log | 2 | 2 | 0 |
