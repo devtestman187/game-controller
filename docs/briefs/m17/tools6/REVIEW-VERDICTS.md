@@ -1,0 +1,22 @@
+# tools6 verdicts on the stage A run review (REVIEW.md @7d4cca62), Dec 1 (main; Fable reviewed the plan)
+
+Taken into stage B (E:/AI/m17-scoping/tools6-spec.md waves 4-6):
+- must run-turn-cap-test.sh:55, :62 pass on the old code -> fx3 labels them regression guards.
+- must refusals-test.sh:168-171 pass on the old checker -> k10a labels them regression guards.
+- should brief-check-rules.sh:17 non-digit turns; brief-check-rules-test.sh:33 no-model turns 36; could :17 named 35 -> fx1.
+- should driver-kit.md:37 Haiku sizes -> done by main (fe3fd63c).
+- should run-wave.sh:194 deleted guard file; could :194 cwd repo; should :102 header -> k13 comments.
+- should refusals.dart:283 `isGrep &&` untested -> k10a (`git log -O x` COUNTED).
+- should verify-batch.sh:168 OK wording; open question 4 handcommit on MISSING; could verify-batch-test RESULT line -> fx2.
+- should run-refusals.sh:2-7 header; could run-wave-refusals4-test.sh:57 name; open question 12 shared refusal-stops.txt -> k10b.
+- should run-stop.sh:9-14 header; should run-stop-test.sh:240-248 cut case; could run-stop.sh offsets -> fx3.
+- should run-turn-cap-test.sh:62 at-cap other rc -> fx3.
+- should refusals-rules.md:20 git forms; open question 6 `--out`/`--ou` -> k10a.
+- could dev-tools.md:464 -> k12.
+- should G9 (open question 1): an existing test file is fine when the brief names it in allow: (COMMON.md, fe3fd63c).
+
+Not taken (do not carry over):
+- should fmt.sh:30, :32 symlink cases have no live test: no symlinks on this PC; noted for REPORT.md.
+- should k9-report.md:9 figure; should f1-report.md and k1-report.md headings; should f1-report.md:22 and k5-report.md:30 tail-only green claims; could k3-report.md:39, k9-report.md:32, k4-report.md seconds, wave2-review-report.md:6 count, f1-report.md:8 line: committed reports are records and are not rewritten; the runner's checks are the evidence.
+- could run-guard.sh:30/:44/:46 default; could check.sh:233 vs run-stop.sh:38 pattern; could run-refusals.sh:34/:66 header printf: next time those files are touched.
+- open questions 2, 3, 7, 9: keep as built; 8: wording only; 10: answered (the wave 1 stops, k4 v1 and v2); 11: watch the first real killed row.
