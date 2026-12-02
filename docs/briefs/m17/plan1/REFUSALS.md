@@ -6,3 +6,5 @@
 | wave1 | review | [masked] | 0 | 0 | 0 |
 | wave2 | review | [masked] | 0 | 0 | 0 |
 | run-review | review | [masked] | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| f1 | job | [masked] | 0 | 0 | 0 |
