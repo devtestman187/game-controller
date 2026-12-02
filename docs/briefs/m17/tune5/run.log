@@ -696,3 +696,4 @@ METRICS wave18-review worker=claude model=claude-haiku-5-5 turns=31 in=22 out=18
 2026-12-02 14:58:15 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/tune5/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 19 jobs, 21 min
 2026-12-02 driver HAND-FIX-EVENT r4: 9 lines changed (docs only, r4-report.md: a heading plus six A-lines, edited in place without apply-job.sh), replaced ladder level 1; appended late (part 13)
+full check: All checks passed (980s, 0 cached) 2026-12-02 add42c6a

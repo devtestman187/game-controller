@@ -232,7 +232,12 @@ Each line is one item from the review's lower-priority list, with its file and l
 
 ## Refusals
 
-The runner's refusal table for this batch is in `docs/briefs/m17/tune5/REFUSALS.md`.
+The runner's refusal table for this batch is in `docs/briefs/m17/tune5/REFUSALS.md`. Part 13 added f4 and r6 and two wave reviews, all with 0 refusals; the owner line for the wave1-t0b STOP row is at the end of that file.
+
+## Close-out (part 13)
+
+- Full check, uncached, on add42c6a: All checks passed (980s, 0 cached). Process sweep at close: 0 process(es) listed (0 orphaned flutter_tester/dart).
+- no background command of mine is still running
 
 ## Options for the owner
 
