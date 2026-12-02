@@ -11,6 +11,8 @@ import '../../packages/party_host/lib/src/city/rules.dart';
 import '../../packages/party_host/lib/src/city/stubs.dart';
 import 'bots.dart';
 import 'sim_rules.dart';
+import 'stop_app.dart';
+import 'stop_model.dart';
 
 /// Added to a night's seed for the bots' last-place decision stream, so decisions never draw from the performance stream.
 const choiceSeedOffset = 1000003;
@@ -25,6 +27,7 @@ final class NightConfig {
     required this.rules,
     required this.profiles,
     required this.games,
+    this.stopModel = StopModel.v3,
   });
 
   /// The rules the night plays.
@@ -36,9 +39,16 @@ final class NightConfig {
   /// The number of games in the night; a stop follows each one.
   final int games;
 
+  /// Which stop follows each game; the old v3 stop unless a night asks for [StopModel.app].
+  final StopModel stopModel;
+
   /// A copy of this config with [rules] replaced.
-  NightConfig withRules(SimRules rules) =>
-      NightConfig(rules: rules, profiles: profiles, games: games);
+  NightConfig withRules(SimRules rules) => NightConfig(
+    rules: rules,
+    profiles: profiles,
+    games: games,
+    stopModel: stopModel,
+  );
 }
 
 /// The outcome of one night. Per-player lists are in player order, the same order as [NightConfig.profiles].
@@ -260,6 +270,20 @@ final class _Night {
   /// Runs the stop after a game. Only the last place chooses: Build, Save or Roadworks. Then everyone builds, best place
   /// first. (Ties for last do not occur here; the real rule gives Roadworks to every player tied for last.)
   void stop(List<int> order) {
+    if (config.stopModel == StopModel.app) {
+      roadworksCrews += stopApp(
+        rules: rules,
+        profiles: config.profiles,
+        random: choiceRandom,
+        order: order,
+        bolts: bolts,
+        tiles: tiles,
+        gated: gated,
+        ids: ids,
+        roadworksUsers: roadworksUsers,
+      );
+      return;
+    }
     final last = order.last;
     final variant = rules.roadworksInForce;
     final roadworksAvailable =
