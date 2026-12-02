@@ -543,3 +543,4 @@ METRICS wave11-review worker=claude model=claude-haiku-5-5 turns=25 in=22 out=33
 2026-12-01 17:19:14 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/guards1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 17 jobs, 22 min
 full check: All checks passed (934s, 0 cached) serial -j 1; the -j 4 run at the same tip: FAIL host (tv_host_night_test, RangeError in city_rig pickCard) and TIMEOUT tools/tests/brief-check-workers-test.sh (120s) 2026-12-01 e0848768
+full check: All checks passed (955s, 0 cached) serial -j 1 2026-12-01 539594f2
