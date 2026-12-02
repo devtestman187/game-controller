@@ -4,3 +4,7 @@
 | k4 | job | /tmp/flash-20261201-185606-2442867.log | 0 | 0 | 0 |
 | k3 | job | /tmp/flash-20261201-185657-2443486.log | 0 | 0 | 0 |
 | k4b | job | /tmp/flash-20261201-185632-2443114.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k3 | job | /tmp/flash-20261201-192600-2581232.log | 0 | 0 | 0 |
+| k2 | job | /tmp/flash-20261201-192534-2580642.log | 0 | 0 | 0 |
+| k4 | job | /tmp/flash-20261201-192508-2580394.log | 0 | 0 | 0 |
