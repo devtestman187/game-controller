@@ -505,3 +505,12 @@ RESULT: DONE: 13 jobs, 9 min
 2026-12-02 14:07:52 phase: apply (check took 18s)
 2026-12-02 14:07:53 committed r2: a0c01973 tune5 r2: fix three wrong statements in REPORT.md
 2026-12-02 14:07:54 phase: review (apply took 1s)
+2026-12-02 14:08:15 phase: worker (review took 22s)
+2026-12-02 14:09:37 start r3
+2026-12-02 14:10:52 r3 finished: result 0 (21 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 18/188731/22092/10520
+2026-12-02 14:10:54 phase: tests-first (worker took 159s)
+2026-12-02 14:10:55 phase: check (tests-first took 1s)
+2026-12-02 14:10:57 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 14:11:13 phase: apply (check took 18s)
+2026-12-02 14:11:15 committed r3: a7e9926c tune5 r3: wording fixes in REPORT.md
+2026-12-02 14:11:15 phase: review (apply took 2s)
