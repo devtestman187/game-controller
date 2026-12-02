@@ -113,3 +113,36 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-12-01 21:14:01 refusals guard: park (guards1)
 2026-12-01 21:14:01 STOPPED: owner decision: refused commands: wave2: Read E:\AI\game-controller-m17-jobs-flash-20261201-204829-2990188\tools\run-stop.sh; wave2: Read E:\AI\game-controller-m17-jobs-flash-20261201-204829-2990188\tools\run-stop.sh (noted after the last stop was written)
 RESULT: STOPPED: owner decision: refused commands: wave2: Read E:\AI\game-controller-m17-jobs-flash-20261201-204829-2990188\tools\run-stop.sh; wave2: Read E:\AI\game-controller-m17-jobs-flash-20261201-204829-2990188\tools\run-stop.sh (noted after the last stop was written)
+2026-12-01 21:14:26 RUN_MAX_MIN=138 min (computed backstop of the jobs still to do)
+2026-12-01 21:14:27 start at 99eba10d on m17
+2026-12-01 21:14:27 worker: claude
+2026-12-01 21:14:27 refusals guard: park (guards1)
+2026-12-01 21:14:28 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-01 21:14:28 removed the last stop's STOP.md
+2026-12-01 21:14:37 phase: preflight
+2026-12-01 21:14:44 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-01 21:14:44 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-01 21:16:01 phase: worker (preflight took 84s)
+2026-12-01 21:16:01 skip k4 (already done)
+2026-12-01 21:16:01 skip k2 (already done)
+2026-12-01 21:16:02 skip k3 (already done)
+2026-12-01 21:16:17 phase: worker (worker took 16s)
+2026-12-01 21:16:18 skip k1 (already done)
+2026-12-01 21:16:18 skip k5 (already done)
+2026-12-01 21:16:19 skip k6 (already done)
+2026-12-01 21:16:34 phase: worker (worker took 17s)
+2026-12-01 21:16:34 start k7
+2026-12-01 21:17:00 start k9
+2026-12-01 21:17:26 start f1
+2026-12-01 21:19:54 k9 finished: result 0 (29 turns, 2 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 32/504721/35772/19486
+2026-12-01 21:21:19 k7 finished: result 0 (20 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 28/403675/29629/12588
+2026-12-01 21:22:51 f1 finished: result 0 (24 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 24/366456/38662/19179
+2026-12-01 21:22:53 phase: tests-first (worker took 379s)
+2026-12-01 21:22:54 phase: check (tests-first took 1s)
+2026-12-01 21:22:57 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-01 21:31:40 phase: apply (check took 526s)
+2026-12-01 21:31:41 committed k9: 75d442bd runner: over the turn cap is cap+1 turns, or the cap with rc 1
+2026-12-01 21:31:43 committed k7: 95b2706a tools: refusals checker STOPs git grep -O/--op and any --outp
+2026-12-01 21:31:43 finding: f1's report has no Summary block in its first 40 lines
+2026-12-01 21:31:45 committed f1: 0bccba08 tools6 f1: killed rows by kind column; real stop count in note
+2026-12-01 21:31:45 phase: review (apply took 5s)

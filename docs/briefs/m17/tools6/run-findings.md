@@ -1,2 +1,3 @@
 - k1's report has no Summary block in its first 40 lines
 - refused commands in the review wave2 (see docs/briefs/m17/tools6/REFUSALS.md): wave2: Read E:\AI\game-controller-m17-jobs-flash-20261201-204829-2990188\tools\run-stop.sh;wave2: Read E:\AI\game-controller-m17-jobs-flash-20261201-204829-2990188\tools\run-stop.sh;
+- f1's report has no Summary block in its first 40 lines
