@@ -34,3 +34,7 @@
 | fx1 | job | /tmp/flash-20261201-225341-3247100.log | 0 | 0 | 0 |
 | k12 | job | /tmp/flash-20261201-225250-3246520.log | 0 | 0 | 0 |
 | k13 | job | /tmp/flash-20261201-225316-3246791.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| fx1 | job | /tmp/flash-20261201-232744-3411371.log | 0 | 0 | 0 |
+| k12 | job | /tmp/flash-20261201-232653-3410803.log | 0 | 0 | 0 |
+| k13 | job | /tmp/flash-20261201-232719-3411094.log | 0 | 0 | 0 |
