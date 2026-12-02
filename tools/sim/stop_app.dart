@@ -3,9 +3,10 @@ import 'dart:math';
 import '../../packages/party_host/lib/src/city/rules.dart';
 import 'bots.dart';
 import 'sim_rules.dart';
+import 'strategies.dart';
 
 /// The app's stop (StopModel.app; stop_controller.dart `_apply`): every player in seat order draws Build, Save or
-/// Roadworks, and the effects follow the app. Roadworks is offered to the last place only, and gives one free tile on
+/// Roadworks, and the effects follow the app. [strategies] (null: every seat keeps its profile's chooseLastPlace) gives each seat a stop strategy. Roadworks is offered to the last place only, and gives one free tile on
 /// the player's own road with no Build that stop. A Build pays for the most tiles its Bolts allow, up to buildCap and
 /// the tiles left; a gated next tile is opened for one tile's Bolts instead, with no tile laid. A player who cannot
 /// build, or who chooses Save, gets the save bonus. Returns the number of Roadworks crews that worked.
@@ -19,6 +20,7 @@ int stopApp({
   required List<bool> gated,
   required List<String> ids,
   required Set<String> roadworksUsers,
+  List<Strategy>? strategies,
 }) {
   final city = rules.city;
   final variant = rules.roadworksInForce;
@@ -38,16 +40,27 @@ int stopApp({
         ) &&
         bolts[player] >= variant.cost &&
         tilesLeft > 0;
-    final choice = profiles[player].chooseLastPlace(
-      random,
-      canBuild: _canBuildAtStop(
-        rules,
-        bolts[player],
-        tiles[player],
-        gated: gated[player],
-      ),
-      roadworksAvailable: roadworksAvailable,
+    final canBuild = _canBuildAtStop(
+      rules,
+      bolts[player],
+      tiles[player],
+      gated: gated[player],
     );
+    final choice = strategies == null
+        ? profiles[player].chooseLastPlace(
+            random,
+            canBuild: canBuild,
+            roadworksAvailable: roadworksAvailable,
+          )
+        : chooseStopStrategy(
+            strategies[player],
+            profiles[player],
+            random,
+            canBuild: canBuild,
+            roadworksAvailable: roadworksAvailable,
+            bolts: bolts[player],
+            rules: city,
+          );
     switch (choice) {
       case LastPlaceChoice.roadworks:
         // The crew lays the player's own next tile for the variant's price (free under the shipping Roadworks).

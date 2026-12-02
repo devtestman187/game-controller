@@ -13,6 +13,7 @@ import 'bots.dart';
 import 'sim_rules.dart';
 import 'stop_app.dart';
 import 'stop_model.dart';
+import 'strategies.dart';
 
 /// Added to a night's seed for the bots' last-place decision stream, so decisions never draw from the performance stream.
 const choiceSeedOffset = 1000003;
@@ -29,13 +30,15 @@ const minTeamPlayers = 4;
 /// What one night plays: its rules, one bot profile per player (in player order) and its games.
 final class NightConfig {
   /// Creates a night config. [games] is the number of games in the night (the cap is 5); a stop follows each one.
-  /// [teamRoundChance] is the chance that each game is a team round (see [_Night.playGame]); 0 plays none.
+  /// [teamRoundChance] is the chance that each game is a team round (see [_Night.playGame]); 0 plays none. [strategies]
+  /// gives each seat its stop strategy; null (the default) keeps every seat on [BotProfile.chooseLastPlace].
   const NightConfig({
     required this.rules,
     required this.profiles,
     required this.games,
     this.stopModel = StopModel.v3,
     this.teamRoundChance = 0.0,
+    this.strategies,
   });
 
   /// The rules the night plays.
@@ -54,6 +57,9 @@ final class NightConfig {
   /// sim's own assumption: the app does not say how often a team round comes, so 0 (the default) plays none.
   final double teamRoundChance;
 
+  /// The stop strategy of each seat, in player order; null keeps every seat on [BotProfile.chooseLastPlace].
+  final List<Strategy>? strategies;
+
   /// A copy of this config with [rules] replaced.
   NightConfig withRules(SimRules rules) => NightConfig(
     rules: rules,
@@ -61,6 +67,7 @@ final class NightConfig {
     games: games,
     stopModel: stopModel,
     teamRoundChance: teamRoundChance,
+    strategies: strategies,
   );
 }
 
@@ -358,6 +365,7 @@ final class _Night {
         gated: gated,
         ids: ids,
         roadworksUsers: roadworksUsers,
+        strategies: config.strategies,
       );
       return;
     }
