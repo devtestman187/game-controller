@@ -134,3 +134,8 @@ RESULT: DONE: 5 jobs, 8 min
 2026-12-02 17:19:04 phase: apply (check took 18s)
 2026-12-02 17:19:06 committed f4: 4c90bcd9 docs: fix three cites in system test plan section 2c
 2026-12-02 17:19:06 phase: review (apply took 2s)
+2026-12-02 17:20:10 reviewed wave6: 2 finding(s)
+METRICS f4 worker=claude model=claude-haiku-5-5 turns=13 in=16 out=5055 cache=153929 min=0.4 wall=1.0 result=0
+METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=17 in=14 out=8439 cache=165325 min=0.7 wall=- result=0
+2026-12-02 17:20:16 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/plan1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 6 jobs, 4 min
