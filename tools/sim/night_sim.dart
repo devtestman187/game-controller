@@ -20,14 +20,22 @@ const choiceSeedOffset = 1000003;
 /// Added to a night's seed for the gate pick stream, so a gate never changes any other decision of the night.
 const gateSeedOffset = 2000003;
 
+/// Added to a night's seed for the team round stream, so a team round never changes any other draw of the night.
+const teamSeedOffset = 3000003;
+
+/// The fewest players a night needs for a team round: the sides are even and odd seats, two players each at least.
+const minTeamPlayers = 4;
+
 /// What one night plays: its rules, one bot profile per player (in player order) and its games.
 final class NightConfig {
   /// Creates a night config. [games] is the number of games in the night (the cap is 5); a stop follows each one.
+  /// [teamRoundChance] is the chance that each game is a team round (see [_Night.playGame]); 0 plays none.
   const NightConfig({
     required this.rules,
     required this.profiles,
     required this.games,
     this.stopModel = StopModel.v3,
+    this.teamRoundChance = 0.0,
   });
 
   /// The rules the night plays.
@@ -42,12 +50,17 @@ final class NightConfig {
   /// Which stop follows each game; the old v3 stop unless a night asks for [StopModel.app].
   final StopModel stopModel;
 
+  /// The chance that a game is a team round, drawn once per game on a night of [minTeamPlayers] or more players. The
+  /// sim's own assumption: the app does not say how often a team round comes, so 0 (the default) plays none.
+  final double teamRoundChance;
+
   /// A copy of this config with [rules] replaced.
   NightConfig withRules(SimRules rules) => NightConfig(
     rules: rules,
     profiles: profiles,
     games: games,
     stopModel: stopModel,
+    teamRoundChance: teamRoundChance,
   );
 }
 
@@ -69,6 +82,7 @@ final class NightResult {
     required this.roadworksUsers,
     required this.roadworksCrews,
     required this.leaderReachedPlaza,
+    this.teamRounds = 0,
   });
 
   /// The number of games in the night.
@@ -112,6 +126,9 @@ final class NightResult {
 
   /// Whether any champion has a complete road.
   final bool leaderReachedPlaza;
+
+  /// The number of games that were team rounds (always 0 unless [NightConfig.teamRoundChance] is above 0).
+  final int teamRounds;
 }
 
 /// Plays one night of [config] from [seed] and returns what happened. The same config and seed always give the same
@@ -168,6 +185,7 @@ NightResult simulateNight(NightConfig config, int seed) {
     leaderReachedPlaza: champions.any(
       (id) => night.tiles[night.ids.indexOf(id)] == rules.city.roadLength,
     ),
+    teamRounds: night.teamRounds,
   );
 }
 
@@ -178,13 +196,15 @@ final class _Night {
     : perfRandom = Random(seed),
       choiceRandom = Random(seed + choiceSeedOffset),
       gateRandom = Random(seed + gateSeedOffset),
+      teamRandom = Random(seed + teamSeedOffset),
       ids = [
         for (var index = 0; index < config.profiles.length; index++) 'p$index',
       ],
       tiles = List.filled(config.profiles.length, 0),
       bolts = List.filled(config.profiles.length, 0),
       gated = List.filled(config.profiles.length, false),
-      gatesReceived = List.filled(config.profiles.length, 0);
+      gatesReceived = List.filled(config.profiles.length, 0),
+      lastPlaces = List.filled(config.profiles.length, 0);
 
   final NightConfig config;
 
@@ -196,6 +216,16 @@ final class _Night {
 
   /// The stream for the gate pick.
   final Random gateRandom;
+
+  /// The stream for the team round draws; read only when [NightConfig.teamRoundChance] is above 0.
+  final Random teamRandom;
+
+  /// Each player's place in the last game played: a solo round ranks the scores 1..n, a team round gives the winning
+  /// side 1 and the losing side 2 (every player places 1 on a drawn team round).
+  List<int> lastPlaces;
+
+  /// The number of team rounds played so far.
+  var teamRounds = 0;
 
   /// One id per player, in player order.
   final List<String> ids;
@@ -216,7 +246,8 @@ final class _Night {
   int get playerCount => ids.length;
 
   /// Plays one game's performances and places, and pays its Bolts. Returns the player indices, best first; ties go to
-  /// the lower index.
+  /// the lower index. A team round (drawn by [_drawsTeamRound]) pays through [_payTeamRound]; any other game is a solo
+  /// round.
   List<int> playGame(int game) {
     final scores = [
       for (final profile in config.profiles) profile.performance(perfRandom),
@@ -226,10 +257,18 @@ final class _Night {
         final byScore = scores[b].compareTo(scores[a]);
         return byScore != 0 ? byScore : a.compareTo(b);
       });
+    for (var rank = 0; rank < playerCount; rank++) {
+      lastPlaces[order[rank]] = rank + 1;
+    }
+    final isLastGame = game == config.games;
+    if (_drawsTeamRound()) {
+      teamRounds++;
+      _payTeamRound(scores, isLastGame: isLastGame);
+      return order;
+    }
     final placing = const StubRoundPlacing().placeRound([
       for (final player in order) ids[player],
     ]);
-    final isLastGame = game == config.games;
     placing.forEach((id, place) {
       bolts[ids.indexOf(id)] += placementBolts(
         place,
@@ -238,6 +277,44 @@ final class _Night {
       );
     });
     return order;
+  }
+
+  /// Whether the game being played is a team round: one draw from [teamRandom] per game, and none at all when the
+  /// chance is 0 or the night has fewer than [minTeamPlayers] players.
+  bool _drawsTeamRound() {
+    final chance = config.teamRoundChance;
+    if (chance <= 0 || playerCount < minTeamPlayers) return false;
+    return teamRandom.nextDouble() < chance;
+  }
+
+  /// Pays a team round. Even seats form one side and odd seats the other; the side with the higher sum of scores wins,
+  /// and equal sums draw. A win or a loss pays [teamPlacementBolts]; a draw pays every player [teamDrawBolts], both
+  /// doubled in the last game by the app's rule (city_night.dart applyRound).
+  void _payTeamRound(List<double> scores, {required bool isLastGame}) {
+    final evenSum = _sideSum(scores, 0);
+    final oddSum = _sideSum(scores, 1);
+    final isDraw = evenSum == oddSum;
+    final winningSide = evenSum > oddSum ? 0 : 1;
+    for (var player = 0; player < playerCount; player++) {
+      final isWinner = player % 2 == winningSide;
+      bolts[player] += isDraw
+          ? teamDrawBolts * (isLastGame ? city.lastGameMultiplier : 1)
+          : teamPlacementBolts(
+              won: isWinner,
+              isLastGame: isLastGame,
+              rules: city,
+            );
+      lastPlaces[player] = isDraw || isWinner ? 1 : 2;
+    }
+  }
+
+  /// The sum of the scores of the seats on [side] (0 for even seats, 1 for odd seats).
+  double _sideSum(List<double> scores, int side) {
+    var sum = 0.0;
+    for (var player = 0; player < playerCount; player++) {
+      if (player % 2 == side) sum += scores[player];
+    }
+    return sum;
   }
 
   /// The winner of the gate game picks one rival (or nobody); the gate goes on that rival's next unbuilt tile. Only a
