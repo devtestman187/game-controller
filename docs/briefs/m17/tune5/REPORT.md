@@ -145,7 +145,7 @@ The command writes `docs/briefs/m17/tune5/sim-results-v5.csv` and `docs/briefs/m
 
 - Team-round frequency: the sim draws a game as a team round with chance 0.2 (one game in five). The app does not say how often a team round comes. Team rounds happen only in nights of 4 or more players, and they pay through the app's own team placement and team draw bolts. CSV columns: `team_chance` (0.2) and `team_rounds_per_night`.
 - Bot behavior: the bots are the old child and adult guesses in `tools/sim/bots.dart`, not measured play.
-- No early "End night" by the host (`party_night.dart:111`): every night runs its full games.
+- The app lets the host end a night early (`endNow`, party_night.dart:106-111, it ends the night on the round just played). The sim does not model it: every night runs its full games. Whether to model it is the owner's decision.
 - A present seat's default at 30 s: the sim always lets a present seat lock in. The 30 s default for a present seat that does not choose is a t1a finding and is not modeled.
 - Solo-round ties are not modeled. The app gives equal points the same place (`night_adapter.dart:39-40`). The live writer in `test_game` (`arena.dart:224`) writes places 1..n without ties, so the points rule is the live path. The sim breaks solo ties by seat.
 - seat2 and seat3 give identical rows at 2 players only (12 of 12 compared rows identical). At 3 or more players they differ (96 of 96 rows).
@@ -153,29 +153,29 @@ The command writes `docs/briefs/m17/tune5/sim-results-v5.csv` and `docs/briefs/m
 ## What changed in this batch
 
 - t4: a comment fix in `packages/party_host/lib/src/city/rules.dart` (the `saveBonus` doc, lines 102-103). It is the only change under `packages/`. No rule value changed.
-- `tools/sim`: `night_sim.dart` was split from 527 lines to 362 (f1). Other sim files are new in this batch: `stop_app.dart`, `variants.dart`, `strategies.dart`, `v5_stats.dart`, `run_sim_v5.dart`, and tests.
+- `tools/sim`: `night_sim.dart` was split from 527 lines to 362. Other sim files are new in this batch: `stop_app.dart`, `variants.dart`, `strategies.dart`, `v5_stats.dart`, `run_sim_v5.dart`, and tests.
 
 ## Musts from the run reviews and how each closed
 
 - `stopApp` took 10 parameters (limit 5). Still open: it takes 6 parameters (the state plus five named, stop_app.dart:15-21), over the limit of 5; listed in the tools backlog.
-- 120-column lines: moved to the backlog (about 50 lines in 17 files; `dart format` does not wrap comments or strings).
-- Roadworks per place with `StopState` (f2): closed by fix job f2.
-- The other must findings of the part 10 run review: closed by f1 and f3, per the job's facts. The must lines in `docs/briefs/m17/tune5/REVIEW.md` carry no fixed marker in the lines read, so the closure rests on the job's facts.
-- wave10 review (`wave10-review-report.md`, Summary and findings, lines 1-20), each finding in one line:
-  - must: the f1 report has no review-rules part A self-check.
+- 120-column lines: moved to the backlog (46 lines over 120 columns in tools/sim, the backlog count; the severity moved from must to the backlog and needs the owner's word; `dart format` does not wrap comments or strings).
+- Roadworks per place with `StopState`: closed by a fix in this batch.
+- The other must findings of the part 10 run review: closed by the fixes in this batch; REVIEW.md carries the verdicts.
+- The review of the night_sim split (Summary and findings, lines 1-20), each finding in one line:
+  - must: the night_sim split report has no review-rules part A self-check. Open: not closed in this batch.
   - flagged: three doc links in `night_types.dart` (lines 11, 54, 122) do not resolve in that file.
   - flagged: the test runs are reported as counts only; the brief asked for the green run output before and after.
-  - flagged: the f1 report has no Summary block in its first 40 lines.
+  - flagged: the night_sim split report has no Summary block in its first 40 lines.
   - minor: the `night_types.dart` header is a `///` doc comment placed before the imports.
-- wave11 review (`wave11-review-report.md`, Summary and findings, lines 1-20), each finding in one line:
-  - must: the `roadworks_places_test.dart` checks (b), (d) and (e) pass on the old `stopApp`, so they do not show the new rule.
+- The review of the fix round (Summary and findings, lines 1-20), each finding in one line:
+  - must: the `roadworks_places_test.dart` checks (b), (d) and (e) pass on the old `stopApp`, so they do not show the new rule. Open: not closed in this batch.
   - flagged: `night_sim.dart:274` says only the last place chooses; under `StopModel.app` every seat chooses.
   - flagged: `arrival_test.dart:263-278` (i) tests a helper defined in the same test file.
-  - flagged: the f3 red step used a stub that returns true, and no FAIL line is quoted.
+  - flagged: the red step of a fix in this batch used a stub that returns true, and no FAIL line is quoted.
   - flagged: `stopApp` takes 6 parameters (state plus 5 named), over the limit of 5.
   - flagged: `stop_app.dart:9` and other lines are over 120 columns.
   - flagged: `night_sim.dart:274-275` lines are over 120 columns.
-- The wave10 and wave11 findings above are the ones in the read range. The Summary counts of wave11 (8 non-must, 5 minor) are higher than the six non-must lines shown in lines 1-20; the rest are beyond the read range.
+- The findings above are the ones in the read range. The Summary counts of the fix-round review (8 non-must, 5 minor) are higher than the six non-must lines shown in lines 1-20; the rest are beyond the read range.
 
 ## Tools backlog
 
@@ -218,7 +218,7 @@ Each line is one item from the review's lower-priority list, with its file and l
 - Part 9: a refused append to the driver notes was redone with the Edit tool.
 - Part 10: one runner start was chained after another command.
 - Part 11: a refused write of a brief was redone with the Write tool.
-- f3 used 50 turns against the 35 cap. Accepted, because the runner's own checks passed.
+- A fix in this batch used 50 turns against the 35 cap. Accepted, because the runner's own checks passed.
 
 ## Refusals
 
@@ -231,5 +231,5 @@ No rule or price changed. Each option below is a choice for the owner, with the 
 1. Keep the app as it is (V0, Save for everyone). Changes nothing. Numbers: the V0 rows in sections A and D; the tie-wording gap is in section B.
 2. Save bonus for last place only (B). Changes the save rule so that only the last-place player gets the save bonus. Numbers: the B rows in sections A and D.
 3. Tie wording variant (V3). Changes how a tie is worded, so the champion can change. Numbers: section B (the `v3_differs_rate` column of the V0 rows).
-4. 5-8 player variant V4. Changes the rules for 5-8 players as defined in the variant file. Numbers: the V4 rows in section C, with the V0 and B lines in section A for comparison.
-5. 5-8 player variant V5. Changes the rules for 5-8 players as defined in the variant file. Numbers: the V5 rows in section C, with the V0 and B lines in section A for comparison.
+4. 5-8 player variant V4. Changes the rules for 5-8 players: one more road tile (variants.dart:17). Numbers: the V4 rows in section C, with the V0 and B lines in section A for comparison.
+5. 5-8 player variant V5. Changes the rules for 5-8 players: the tile price is one Bolt more (variants.dart:20). Numbers: the V5 rows in section C, with the V0 and B lines in section A for comparison.
