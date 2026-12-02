@@ -6,7 +6,7 @@ Owner decision, quoted: "NO rule or price change without the owner's word."
 
 ## Legend
 
-- Variants: B = baseline. V0 = Save for everyone. V3 = the tie wording variant, shown as the column `v3_differs_rate` on the V0 rows. V4 and V5 = the two 5-8 player variants. V1 and V2 are in the CSV but no headline view shows them.
+- Variants: V0 = the app as it is today (the shipping rules; a save pays every player who saves; this is the "Save for everyone" rule, variants.dart:8). B = V0 with only the save rule changed to last place only (variants.dart:23-25), so B is not what the app does. V3 = the tie wording variant, shown as the column `v3_differs_rate` on the V0 rows. V4 and V5 = the two 5-8 player variants. V1 and V2 are in the CSV but no headline view shows them.
 - Mix codes: Bu = allBuild, Sa = allSave, Mx = allMixed, s2 = seat2, s3 = seat3.
 - Column names (as written in the CSV): cpr = `champion_plaza_rate`, scr = `shared_crown_rate`, brk = `broke_rate`, bolt = `bolts_decide_rate`, tile = `tile_spread`.
 - Row id pattern: `<variant>-p<players>-<population>-<mix>`, for example `V0-p2-adult-allBuild`. Population is adult, kids or mixed.
@@ -157,7 +157,7 @@ The command writes `docs/briefs/m17/tune5/sim-results-v5.csv` and `docs/briefs/m
 
 ## Musts from the run reviews and how each closed
 
-- `stopApp` took 10 parameters (limit 5). Now 6. The remaining overshoot is in the tools backlog.
+- `stopApp` took 10 parameters (limit 5). Still open: it takes 6 parameters (the state plus five named, stop_app.dart:15-21), over the limit of 5; listed in the tools backlog.
 - 120-column lines: moved to the backlog (about 50 lines in 17 files; `dart format` does not wrap comments or strings).
 - Roadworks per place with `StopState` (f2): closed by fix job f2.
 - The other must findings of the part 10 run review: closed by f1 and f3, per the job's facts. The must lines in `docs/briefs/m17/tune5/REVIEW.md` carry no fixed marker in the lines read, so the closure rests on the job's facts.
@@ -183,7 +183,8 @@ Each line is one item from the review's lower-priority list, with its file and l
 
 - `night_sim.dart` size against the gates: the board gate never looks at `tools/sim` on this branch, and the size stop covers `/lib/` only.
 - `tools/sim/*.dart`: 46 lines are over 120 columns; rewrap by hand.
-- `tools/sim/night_sim.dart:447-458` and `stop_app.dart:29-42`: Roadworks is offered only to the last seat, with `place: playerCount`. The `lastPlaces` field is never read. (Listed as a must; the fix status is in the musts section.)
+- Roadworks per place: under the app's stop model each seat is offered Roadworks by its own place (stop_app.dart:33-41) and night_sim.dart:286 passes the places in; only the earlier v3 stop path (night_sim.dart:298-302) offers it to the last place alone. Closed by a fix in this batch.
+- `stopApp` takes 6 parameters (the state plus five named, stop_app.dart:15-21), over the limit of 5.
 - `stop_app.dart:13-84`: the `stopApp` body is 72 lines (rule: about 40). The save switch at lines 72-78 is the newest part. Move it into a helper such as `_savesBonus`.
 - `stop_app_test.dart:114`: `main()` runs about 150 lines, and `v5_stats_test.dart:117` about 190. Split them into named check functions by group.
 - `night_sim.dart:159`: `simulateNight` is 81 lines. Extract the per-game arrival bookkeeping (lines 176-196) and the V3 build (lines 203-215).
@@ -227,8 +228,8 @@ The runner's refusal table for this batch is in `docs/briefs/m17/tune5/REFUSALS.
 
 No rule or price changed. Each option below is a choice for the owner, with the numbers that show it. None is singled out.
 
-1. Keep the baseline (B). Changes nothing. Numbers: the B rows in sections A and D.
-2. Save for everyone (V0). Changes the save rule to the one named Save for everyone. Numbers: the V0 rows in sections A and D; the tie-wording gap is in section B.
+1. Keep the app as it is (V0, Save for everyone). Changes nothing. Numbers: the V0 rows in sections A and D; the tie-wording gap is in section B.
+2. Save bonus for last place only (B). Changes the save rule so that only the last-place player gets the save bonus. Numbers: the B rows in sections A and D.
 3. Tie wording variant (V3). Changes how a tie is worded, so the champion can change. Numbers: section B (the `v3_differs_rate` column of the V0 rows).
 4. 5-8 player variant V4. Changes the rules for 5-8 players as defined in the variant file. Numbers: the V4 rows in section C, with the V0 and B lines in section A for comparison.
 5. 5-8 player variant V5. Changes the rules for 5-8 players as defined in the variant file. Numbers: the V5 rows in section C, with the V0 and B lines in section A for comparison.
