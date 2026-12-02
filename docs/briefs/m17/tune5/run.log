@@ -110,3 +110,18 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 08:38:44 phase: apply (check took 330s)
 2026-12-02 08:38:46 committed t0: 30d2ac3e tools: run tools/sim tests with dart run in mine.sh and tests-first
 2026-12-02 08:38:46 phase: review (apply took 2s)
+2026-12-02 08:38:48 REFUSAL STOP wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh
+2026-12-02 08:38:48 finding: refused commands in the review wave1-t0b (see docs/briefs/m17/tune5/REFUSALS.md): wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh;
+2026-12-02 08:38:49 reviewed wave1-t0b: 1 finding(s)
+2026-12-02 08:39:10 phase: worker (review took 23s)
+2026-12-02 08:39:10 start t1a
+2026-12-02 08:42:57 t1a finished: result 0 (24 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 24/454725/54884/32674
+2026-12-02 08:42:59 phase: tests-first (worker took 230s)
+2026-12-02 08:43:04 tests-first ok: tools/sim/stop_app_test.dart fails on the old code
+2026-12-02 08:43:23 phase: check (tests-first took 24s)
+2026-12-02 08:43:29 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 08:43:29 selftest scope: every script (no test names the changed files)
+2026-12-02 08:52:49 phase: apply (check took 566s)
+2026-12-02 08:52:50 finding: t1a's report has no Summary block in its first 40 lines
+2026-12-02 08:52:52 committed t1a: 43d7dd18 sim: add the app's stop model (StopModel.app) beside v3
+2026-12-02 08:52:52 phase: review (apply took 3s)
