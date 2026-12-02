@@ -238,3 +238,34 @@ RESULT: STOPPED: checks failed twice on the combined tree after fx1 k12 k13
 2026-12-01 23:48:22 checks failed; fetching packages and trying once more
 2026-12-01 23:57:44 STOPPED: checks failed twice on the combined tree after fx1 k12 k13
 RESULT: STOPPED: checks failed twice on the combined tree after fx1 k12 k13
+2026-12-02 00:01:41 RUN_MAX_MIN=388 min (computed backstop of the jobs still to do)
+2026-12-02 00:01:41 start at d9cfc921 on m17
+2026-12-02 00:01:41 worker: claude
+2026-12-02 00:01:42 refusals guard: park (guards1)
+2026-12-02 00:01:43 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 00:01:43 removed the last stop's STOP.md
+2026-12-02 00:02:08 phase: preflight
+2026-12-02 00:02:16 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 00:02:16 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 00:02:31 phase: worker (preflight took 23s)
+2026-12-02 00:02:32 skip k10a (already done)
+2026-12-02 00:02:32 skip k10b (already done)
+2026-12-02 00:02:32 skip k11 (already done)
+2026-12-02 00:02:48 phase: worker (worker took 17s)
+2026-12-02 00:02:48 start k12
+2026-12-02 00:03:14 start k13
+2026-12-02 00:03:40 start fx1
+2026-12-02 00:05:47 fx1 finished: result 0 (18 turns, 2 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 26/267712/20119/8206
+2026-12-02 00:09:23 k12 finished: result 0 (37 turns, 6 min) model claude-haiku-5-5, ladder 2, tokens in/read/write/out 46/1315716/77103/40033
+2026-12-02 00:09:32 WARN: job k12 used 37 turns, over its cap of 35 (its own checks passed; accepted)
+2026-12-02 00:11:51 k13 finished: result 0 (31 turns, 8 min) model claude-haiku-5-5, ladder 2, tokens in/read/write/out 40/892895/57665/21879
+2026-12-02 00:11:53 refusals k13: counted 1, stop 0
+2026-12-02 00:11:54 phase: tests-first (worker took 545s)
+2026-12-02 00:11:54 phase: check (tests-first took 1s)
+2026-12-02 00:11:56 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 00:21:36 phase: apply (check took 582s)
+2026-12-02 00:21:38 committed fx1: 36d9e9a6 brief-check: a non-number turns: on a Haiku brief FAILs; cap is HAIKU_MAX_TURNS
+2026-12-02 00:21:40 committed k12: b00e8b65 Run the combined check's tools tests only for the files a wave touches
+2026-12-02 00:21:41 committed k13: d49cc198 runner: no pause after a wave whose review found no must
+2026-12-02 00:21:41 phase: review (apply took 5s)
+2026-12-02 00:21:42 wave 2 review: wave2-review-report.md does not cover fx1 k12 k13, so its review is wave2-fx1
