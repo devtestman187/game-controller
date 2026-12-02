@@ -137,3 +137,15 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 09:07:10 phase: apply (check took 547s)
 2026-12-02 09:07:11 committed t1b: 2e6ef08a Sim: pay team rounds through the app's team Bolts
 2026-12-02 09:07:12 phase: review (apply took 2s)
+2026-12-02 09:07:15 reviewed wave3: 12 finding(s)
+2026-12-02 09:08:36 phase: worker (review took 84s)
+2026-12-02 09:08:37 start t2a
+2026-12-02 09:12:49 t2a finished: result 0 (35 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 38/891435/69188/31622
+2026-12-02 09:12:51 phase: tests-first (worker took 255s)
+2026-12-02 09:12:56 tests-first ok: tools/sim/strategies_test.dart fails on the old code
+2026-12-02 09:13:14 phase: check (tests-first took 23s)
+2026-12-02 09:13:19 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 09:13:19 selftest scope: every script (no test names the changed files)
+2026-12-02 09:20:19 STOPPED: stop file
+2026-12-02 09:20:28 reviewed wave4: 9 finding(s)
+RESULT: STOPPED: stop file
