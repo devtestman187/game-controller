@@ -13,6 +13,7 @@ Who runs a row: the agent, wherever a device or emulator allows it. Owner hands 
 | After a protocol change | D1, D2, D3, D5, D9 |
 | Before each public release | All rows. Agent runs what it can; one batched owner ask for the hardware-only rows (D1, D2, D7, D10) |
 | Periodic (monthly or every 4th tester build, after a Flutter bump) | D3, D5, D8, D9 on the tablet or emulator |
+| Open device checks from m17.1-m17.5 (whenever device checks are done; nothing needed now) | D12-D32 |
 
 ## Rows
 
@@ -29,6 +30,27 @@ Who runs a row: the agent, wherever a device or emulator allows it. Owner hands 
 | D9 | Old phone in a night | Old phone build (m16.3 APK, no `choices` capability) with an m17 TV | Join a night, play a choice round | Old phone gets answers through the fallback; round completes | After a protocol change; before public release. Unblocked: m16.3 APK now on the release and in E:/AI/old-builds/m16.3 | |
 | D10 | Old app vs new app pairing | m16.3 phone with m17 TV, and the reverse | Pair each way | Pairs and plays, or shows a clear message | After a protocol change. Unblocked: old APKs now on the releases and in E:/AI/old-builds. Old iPhone check may be impossible (TestFlight expires) | |
 | D11 | Other screen sizes | Pixel Tablet, small phone, emulator | Open connect, home, choices/vote, night result, shop | No overlapping or clipped text | After a major UX change, until the S2 matrix and goldens cover it | |
+| D12 | 4-a-side lobby with phones waiting | not specified | "the 4 a side lobby with phones waiting (never checked on a device)" | "the 4 a side lobby with phones waiting (never checked on a device)" | | |
+| D13 | Present and fuse (hot-potato present, pop, fuse) on devices | TV and phone | "hot-potato present (chaos A lot, Calm or Lively) pop, fuse and 14 px confetti on TV and phone, and the results line" | "hot-potato present (chaos A lot, Calm or Lively) pop, fuse and 14 px confetti on TV and phone, and the results line" | | |
+| D14 | Game-3 gate pick on the host phone | Host phone | "the game-3 gate pick on the host phone" | "the game-3 gate pick on the host phone" | | |
+| D15 | Stop reveal tile by tile and stop HUD on the TV | TV | "the stop reveal tile by tile and the stop HUD on the TV" | "the stop reveal tile by tile and the stop HUD on the TV" | | |
+| D16 | City Rush music and sounds, lead swell near the Plaza | not specified | "City Rush music and sounds, lead swell near the Plaza" | "City Rush music and sounds, lead swell near the Plaza" | | |
+| D17 | Host phone shop panel (Bolts, road, why Build is greyed) and the Roadworks card on a landscape phone | Host phone | "the host phone's shop (Bolts, road, why Build is greyed) and landscape cards" | "the host phone's shop (Bolts, road, why Build is greyed) and landscape cards" | | |
+| D18 | Escape under the last-round beat | not specified | "Escape under the last-round beat" | "Escape under the last-round beat" | | |
+| D19 | k4 ear check: map music only, iPhone host, Lock in stop, TV once | not specified | not specified (source: gap-audit item 10) | not specified (source: gap-audit item 10) | | |
+| D20 | k5 wakelock: a phone joined to a screen stays awake | not specified | "a phone joined to a screen stays awake" | "a phone joined to a screen stays awake" | | |
+| D21 | k6 text scale above 1 | not specified | not specified (source: gap-audit item 10) | not specified (source: gap-audit item 10) | | |
+| D22 | iPad tip | not specified | not specified (source: gap-audit item 10) | not specified (source: gap-audit item 10) | | |
+| D23 | Select/Enter on the Sony start card with the real remote | not specified | not specified (source: gap-audit item 15) | not specified (source: gap-audit item 15) | | |
+| D24 | A night with 2+ players goes on into round 1, Start waits for a player, phones get 30 s before away, crown reasons in full | not specified | "a night with 2+ players keeps going into round 1; Start waits until a player joins; phones get 30 s before they count as away; crown reasons in full" | "a night with 2+ players keeps going into round 1; Start waits until a player joins; phones get 30 s before they count as away; crown reasons in full" | | |
+| D25 | App hidden over 30 s on the scoreboard, in the stop and in games 2-5 | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D26 | Lock screen | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D27 | Double Next | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D28 | Back swipe | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D29 | Fresh install | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D30 | Killed during the stop | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D31 | An m17.3 save loaded | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
+| D32 | A second phone after the start card | not specified | not specified (source: gap-audit section C, not run anywhere) | not specified (source: gap-audit section C, not run anywhere) | | |
 
 ## Notes
 
