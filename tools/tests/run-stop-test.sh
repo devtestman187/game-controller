@@ -237,6 +237,19 @@ run_stop "$batch" "$work" "checks failed twice on the combined tree"
 if [ "$rc" = 0 ] && has "test/score_row_test.dart" && has "Expected: 3"; then r=0; else r=1; fi
 report "a run-check.log with CRLF line endings is read" "$r"
 
+# A check stop quotes every FAIL and TIMEOUT line of run-check.log in its repair note (the
+# lines tools/selftest.sh prints), and STOP.md stays within the line limit: 20 lines here.
+fixture repair-quotes
+log_with 3
+printf 'FAIL  run-a-test.sh\n  FAIL first case\n  FAIL second case\nTIMEOUT run-b-test.sh (120s)\n' > "$work/run-check.log"
+run_stop "$batch" "$work" "checks failed twice on the combined tree"
+n=$(wc -l < "$batch/STOP.md")
+quoted=$(sed -n '/^repair: /,/^failing tests/p' "$batch/STOP.md")
+if [ "$rc" = 0 ] && [ "$n" -le 40 ] && echo "$quoted" | grep -qF "FAIL  run-a-test.sh" &&
+  echo "$quoted" | grep -qF "FAIL first case" && echo "$quoted" | grep -qF "FAIL second case" &&
+  echo "$quoted" | grep -qF "TIMEOUT run-b-test.sh (120s)"; then r=0; else r=1; fi
+report "a check stop quotes every FAIL and TIMEOUT line in its repair note ($n lines)" "$r"
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
   exit 1

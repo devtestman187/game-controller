@@ -230,7 +230,7 @@ if [ -f "$root/tools/machine-lock.sh" ]; then . "$root/tools/machine-lock.sh"; m
 # expectation lines, compile and analyzer errors, files that need formatting.
 # The FAIL lines of a failed shell suite (tools/selftest.sh prints "FAIL  <script>" and "  FAIL <case>")
 # are kept, so the failing script and case show here and in STOP.md.
-interesting='\[E\]|Expected:|Actual:|Which:|Error:|error -|warning -|info -|Changed |Some tests failed|Failed to load|Exception|Test failed|^ *FAIL[ :]'
+interesting='\[E\]|Expected:|Actual:|Which:|Error:|error -|warning -|info -|Changed |Some tests failed|Failed to load|Exception|Test failed|^ *FAIL[ :]|^ *TIMEOUT[ :]'
 
 failed=()
 skip_reason=""

@@ -33,8 +33,9 @@ STOP_ERROR_LINES=${STOP_ERROR_LINES:-8}
 STOP_OUTSIDE_LINES=${STOP_OUTSIDE_LINES:-5}
 STOP_COL=${STOP_COL:-300}
 # The lines worth quoting from a failed check: the pattern tools/check.sh uses.
-# The FAIL lines name a failed shell suite's script and case (tools/check.sh keeps them too).
-INTERESTING='\[E\]|Expected:|Actual:|Which:|Error:|error -|warning -|info -|Changed |Some tests failed|Failed to load|Exception|Test failed|^ *FAIL[ :]'
+# The FAIL lines name a failed shell suite's script and case, the TIMEOUT lines a suite past its limit
+# (tools/check.sh keeps them too).
+INTERESTING='\[E\]|Expected:|Actual:|Which:|Error:|error -|warning -|info -|Changed |Some tests failed|Failed to load|Exception|Test failed|^ *FAIL[ :]|^ *TIMEOUT[ :]'
 
 bad_input() { echo "RESULT: BAD INPUT: $1"; exit 3; }
 
@@ -84,6 +85,10 @@ interesting_lines() { # interesting_lines <run-check.log>: failing names and err
   tr '\r' '\n' < "$1" | grep -E "$INTERESTING" | grep -vE '^\s+(dart:|package:)' | awk '!seen[$0]++'
 }
 
+fail_lines() { # fail_lines <run-check.log>: every FAIL and TIMEOUT line, in order, none dropped
+  tr '\r' '\n' < "$1" | grep -E '^ *(FAIL|TIMEOUT)[ :]'
+}
+
 outside_paths() { # outside_paths <flash-log>: the files in a CHANGED FILES OUTSIDE block
   awk '/CHANGED FILES OUTSIDE/{on=1;next} /^---- flash:/{on=0} on&&/^  /{print $1}' "$1"
 }
@@ -121,14 +126,6 @@ whole STOP_COL "$STOP_COL"
 [ "$STOP_ERROR_LINES" -ge 1 ] || bad_input "STOP_ERROR_LINES takes at least 1, got $STOP_ERROR_LINES"
 [ "$STOP_OUTSIDE_LINES" -ge 1 ] || bad_input "STOP_OUTSIDE_LINES takes at least 1, got $STOP_OUTSIDE_LINES"
 [ "$STOP_COL" -ge 1 ] || bad_input "STOP_COL takes at least 1 column, got $STOP_COL"
-# The head line, the three section lines and one line each for errors and files
-# leave the tail this much room; a bigger knob is capped rather than obeyed.
-tail_cap=$((STOP_MAX_LINES - 9))
-if [ "$STOP_LOG_TAIL" -gt "$tail_cap" ]; then
-  STOP_LOG_TAIL=$tail_cap
-  echo "NOTE: STOP_LOG_TAIL is capped at $STOP_LOG_TAIL lines so STOP.md fits $STOP_MAX_LINES"
-fi
-
 # ---- input files (a missing one is "none found", not an error) ----
 checklog="$WORK/run-check.log"; [ -f "$checklog" ] || checklog=""
 runlog="$B/run.log"; [ -f "$runlog" ] || runlog=""
@@ -138,19 +135,36 @@ runlog="$B/run.log"; [ -f "$runlog" ] || runlog=""
 cause=$(printf '%s' "$raw_cause" | tr '\n\r\t' '   ' | tr -s ' ' | sed 's/^ //; s/ $//')
 cl=$(classify "$cause")
 
+# A check or timeout stop's repair note quotes every FAIL and TIMEOUT line (at most STOP_MAX_LINES - 10,
+# the last one "(+N more)" when cut). Those quoted lines take room from the run.log tail first, and
+# the tail keeps at least one line: the head, the quotes, three section lines and two lines of
+# errors and files then fit STOP_MAX_LINES; a bigger STOP_LOG_TAIL is capped rather than obeyed.
+qmax=$((STOP_MAX_LINES - 10))
+qlines=()
+if [ -n "$checklog" ] && { [ "$cl" = check-failed ] || [ "$cl" = timeout ]; }; then
+  mapfile -t qlines < <(fail_lines "$checklog")
+fi
+qprint=${#qlines[@]}; [ "$qprint" -gt "$qmax" ] && qprint=$qmax
+tail_cap=$((STOP_MAX_LINES - 9 - qprint))
+if [ "$STOP_LOG_TAIL" -gt "$tail_cap" ]; then
+  STOP_LOG_TAIL=$tail_cap
+  echo "NOTE: STOP_LOG_TAIL is capped at $STOP_LOG_TAIL lines so STOP.md fits $STOP_MAX_LINES"
+fi
+
 errs=() outs=() logs=()
 [ -n "$checklog" ] && mapfile -t errs < <(interesting_lines "$checklog")
 [ -n "$flash" ] && mapfile -t outs < <(outside_paths "$flash")
 [ -n "$runlog" ] && mapfile -t logs < <(tr -d '\r' < "$runlog" | tail -n "$STOP_LOG_TAIL")
 
-# ---- the report: 4 head lines, 3 section lines, the caps from the env knobs ----
+# ---- the report: 4 head lines, the quoted lines, 3 section lines, the caps from the env knobs ----
 # The tail cap above keeps room at 2 or more, and two lines each for errors and
 # files are the least those sections need, so the file stays within the limit.
-room=$((STOP_MAX_LINES - 7 - STOP_LOG_TAIL))
+room=$((STOP_MAX_LINES - 7 - qprint - STOP_LOG_TAIL))
 errmax=$((room - 1)); [ "$errmax" -gt "$STOP_ERROR_LINES" ] && errmax=$STOP_ERROR_LINES
 outmax=$((room - errmax)); [ "$outmax" -gt "$STOP_OUTSIDE_LINES" ] && outmax=$STOP_OUTSIDE_LINES
 
 out=("STOP $(date '+%F %T') $B" "cause: $(short "${cause:-(empty)}")" "class: $cl" "repair: $(repair_for "$cl")")
+if [ "$qprint" -gt 0 ]; then add_lines "$qmax" "${qlines[@]}"; fi
 out+=("failing tests and errors (run-check.log):")
 if [ ${#errs[@]} -gt 0 ]; then add_lines "$errmax" "${errs[@]}"; else out+=("  none found"); fi
 out+=("files outside allow (flash log):")
