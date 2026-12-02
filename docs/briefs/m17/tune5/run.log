@@ -211,3 +211,15 @@ HAND-FIX-EVENT t2a: 34 lines changed, replaced ladder level ? (worker output kep
 2026-12-02 10:43:51 phase: apply (check took 564s)
 2026-12-02 10:43:52 committed t2a: 1f4376c7 sim: add stop strategies and seat mixes for tune5 t2a
 2026-12-02 10:43:52 phase: review (apply took 2s)
+2026-12-02 10:44:14 phase: worker (review took 22s)
+2026-12-02 10:44:15 start t2b
+2026-12-02 10:49:31 t2b finished: result 0 (30 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 36/867506/68861/35276
+2026-12-02 10:49:33 phase: tests-first (worker took 319s)
+2026-12-02 10:49:41 tests-first ok: tools/sim/variants_test.dart fails on the old code
+2026-12-02 10:49:59 phase: check (tests-first took 26s)
+2026-12-02 10:50:06 combined check: the tools suite runs (a job changed a file under tools/)
+2026-12-02 10:50:06 selftest scope: every script (no test names the changed files)
+2026-12-02 10:59:30 checks failed; fetching packages and trying once more
+2026-12-02 11:09:28 STOPPED: checks failed twice on the combined tree after t2b
+2026-12-02 11:09:31 reviewed wave5: 13 finding(s)
+RESULT: STOPPED: checks failed twice on the combined tree after t2b
