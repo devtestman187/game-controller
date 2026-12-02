@@ -304,3 +304,14 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 11:53:54 phase: apply (check took 567s)
 2026-12-02 11:53:56 committed t2c: fbd6eb51 sim: record the Plaza arrival stop, the V3 ranking and broke stops
 2026-12-02 11:53:56 phase: review (apply took 2s)
+2026-12-02 11:54:17 phase: worker (review took 21s)
+2026-12-02 11:54:18 start t3a
+2026-12-02 12:00:54 t3a finished: result 0 (32 turns, 6 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 36/1067589/84708/52126
+2026-12-02 12:00:56 phase: tests-first (worker took 399s)
+2026-12-02 12:01:04 tests-first ok: tools/sim/v5_stats_test.dart fails on the old code
+2026-12-02 12:01:32 phase: check (tests-first took 36s)
+2026-12-02 12:01:35 combined check: the tools suite runs (a job changed a file under tools/)
+2026-12-02 12:01:36 selftest scope: every script (no test names the changed files)
+2026-12-02 12:11:20 phase: apply (check took 588s)
+2026-12-02 12:11:22 committed t3a: 2dcc680c tune5: per-cell study statistics and the CSV row (t3a)
+2026-12-02 12:11:22 phase: review (apply took 2s)
