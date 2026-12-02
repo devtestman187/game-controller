@@ -54,3 +54,5 @@
 | wave3-k14a | review | /tmp/flash-20261202-011401-3906277.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | k14b | job | /tmp/flash-20261202-012226-3908404.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k14b | job | /tmp/flash-20261202-014932-4044168.log | 0 | 0 | 0 |
