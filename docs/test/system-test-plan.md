@@ -219,12 +219,18 @@ Costs are rough estimates, not measured.
 
 The per-build list below is the target. Today (2026-12-02) only the uncached check (`tools/check.sh`) and the S1 systest tests run per build.
 
+Before each batch: its spec names its new system cases, and its first job adds them to this plan and to test/systest, tests-first. A tools- or docs-only batch says "no gameplay change; regression only".
+
+After each batch: the full check's play-test count (test/systest) is quoted by verify. The emulator gameplay run is added once emu1 makes it work on this PC. Until then, the gate records "emulator run blocked: smoke tool crash".
+
 Default: zero owner-hands time per tester build. Every per-build step is automated (CI, headless systest, screen tests, goldens, and the tablet or emulator run where it exists) or deferred.
 
 | Trigger | What runs | Duration (est.) | Who runs it | Rough cost |
 |---|---|---|---|---|
 | Every change | `tools/check.sh` (analyze, tests incl. S1 and S2), CI | 14 min uncached (826 s at m17.1); CI similar | agent / CI | CI minutes only |
 | Every batch | Above, plus batch review | as above | batch driver agent | inside the batch run |
+| Every batch (verify) | Play-test count (test/systest) from the full check, quoted by verify | inside the full check | verify | none |
+| Every batch (emulator) | Emulator gameplay run: blocked until emu1 (gate records "emulator run blocked: smoke tool crash") | not yet measured | agent, after emu1 | none yet |
 | Batch that touches screens | Above plus the golden CI job; golden diffs triaged by the agent, real changes sent to the owner batched | +5-10 min (guess) | CI, agent | CI minutes |
 | Every tester build (m17.x tag) | Uncached check, S1, S2, golden CI job, emulator job (once it exists), Pixel Tablet pair-plus-one-round smoke (once it exists). No owner hands | 30-60 min unattended (guess) | CI plus agent | CI minutes plus a small agent run |
 | After a major UX change (new screen, layout rewrite, new picker mode) | Golden regeneration and agent triage, S2 matrix, tablet run, S3 rows for the affected screens | 1-2 h agent time (guess) | agent; owner only approves real golden diffs | $5-15 |
