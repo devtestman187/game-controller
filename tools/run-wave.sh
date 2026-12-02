@@ -99,7 +99,7 @@ limit_stop() { # limit_stop <index>: park the job, naming its limit and its esti
 turn_cap() { # turn_cap <job> <rc>: the job's turns, from the usage row `usage` reads, against
   # RUN_TURN_CAP or its brief's `turns: <n>` line. Over the cap (more turns than it, or exactly it with rc
   # OVER_CAP_RC; the measured hit is cap+1 turns, rc 1) with result 0 and the job's report: a WARN and 0 (accepted);
-  # over the cap with any other result: a park line and 1. Not over: 0. No usage row (a stand-in worker):
+  # over the cap with any other result: a park line and 1 (rc 1 + Summary, :120: accepted). Not over: 0. No usage row (a stand-in worker):
   # nothing to count.
   local j=$1 rc=$2 t cap
   CAP_APPLIED=0
@@ -192,7 +192,7 @@ finished_job() { # finished_job <index>: wait its exit, log it, cap it, then sor
 
 wave_wait() { # wave_wait: the poll on every started job: each job's limit, the STOP file, then its exit
   local pending=("${!pids[@]}") i rest
-  # tools6 k4: fail closed where this repo tracks the guard but the runner's folder lacks it (fixtures that never had it: as before)
+  # tools6 k4: fail closed if the cwd repo's HEAD tracks the guard, this folder lacks it (a deleting commit turns it off)
   if [ -n "${dir:-}" ] && [ ! -f "$dir/run-refusals.sh" ] && git cat-file -e HEAD:tools/run-refusals.sh 2> /dev/null; then
     note "refusals guard: MISSING run-refusals.sh"
     stop "refusals guard: MISSING run-refusals.sh: tools/run-refusals.sh is tracked here but not next to the runner; restore it"
@@ -232,6 +232,9 @@ pause_after_wave() { # pause_after_wave <n>: RUN_PAUSE_AFTER_WAVE=1 stops (a cle
   # Its review is committed first (stop waits for it). The driver verdicts the findings, writes the must-fix ones as a
   # fix job `f<n>` in the NEXT wave of waves.txt (files no later job allows), commits, and restarts (docs/driver-kit.md 6b).
   [ "${RUN_PAUSE_AFTER_WAVE:-}" = 1 ] && [ "$1" -lt "${#WAVES[@]}" ] || return 0
+  local must # the wave review's Counts line: `must 0` (or `0 must`) means no must was found, so no pause
+  must=$(sed -n '/Counts:/{p;q;}' "${B:-.}/wave$1-review-report.md" 2> /dev/null)
+  [[ $must =~ (^|[^0-9])(must 0|0 must)([^0-9]|$) ]] && return 0
   stop "PAUSED after wave $1 (RUN_PAUSE_AFTER_WAVE=1): its review is committed; verdict it, add fix jobs to the next wave of waves.txt, commit, restart"
 }
 
