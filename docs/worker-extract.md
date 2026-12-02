@@ -19,7 +19,7 @@ Short copy of docs/coding-guidelines.md (G) and docs/review-rules.md (R); the fu
 - Never weaken a check: no skipped, deleted or loosened test, no ignore: for the analyzer, no edited generated file.
 - Units in names (Ms, S, Hz, Mm); booleans ask a question; names come from the PRD and the protocol spec.
 - Every public type and member has a dartdoc; comments say why, not what.
-- 120 columns, dart format; follow the surrounding style and copy an example when the task names one.
+- 120 columns, formatted with tools/fmt.sh <files>; follow the surrounding style and copy an example when the task names one.
 
 ## Tests (G9)
 

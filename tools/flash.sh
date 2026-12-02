@@ -267,7 +267,7 @@ usage_log="${FLASH_USAGE_LOG:-$HOME/.thumbparty/flash-usage.tsv}"
 # saved login, so everything it needs to know is here.
 rules="You are working in the Thumb Party Flutter monorepo (controller_app, tv_test_app, packages/*), on Windows in Git Bash.
 Do exactly the task given, nothing more. Follow the style of the surrounding code and docs; copy an existing example when one is named.
-Code is formatted at 120 columns (dart format). Python isn't installed: use Dart or bash.
+Code is formatted at 120 columns: format with tools/fmt.sh <files> (it runs dart format on files inside this folder only; plain dart format is refused). Python isn't installed: use Dart or bash.
 Never: run git commands that change anything (add, commit, push, tag, reset, checkout, stash, rm); run tools/release.sh; start apps, emulators or devices; edit .github/, codemagic.yaml, firebase/ or anything with keys or secrets; touch docs/PRD - Copy.md, docs/PRD-old*.md or kenney-audio/.
 These always get refused, so don't try them: output redirects (other than 2>&1 and /dev/null), VAR=value before a command, rm, mv, cp, tee, sed -i, git apply or any git write, anything outside this folder. Change files only with Edit. If any command of that kind is refused, STOP: write the report with the exact command and end; don't try another way. A refused search inside this folder may be reworded.
 \`cd -\`, \`<(...)\` and awk with a \`>\` are refused too.
@@ -278,7 +278,7 @@ Where the extract below is present it is the rules; open docs/coding-guidelines.
 Claude, who wrote this task, is the source of truth. Suggestions and questions go in your report; don't act on them.
 The task names a review gate (G0 survey, G1 plan, G2 contract and tests, G3 first slice, G4 complete, or a review). Stop at that gate, even if more looks easy.
 If the task needs a design decision, is unclear, or turns out bigger than described, stop and say so instead of guessing.
-Work rules (they keep the job short, and short jobs go wrong less): read a file once, and only the part you need (use line ranges for files over 300 lines); never re-read a file you have not changed; ask for several files or greps in one step when you know you need them; run a test suite once per change, on the smallest package that covers it, and read only the failures; do not print long command output (pipe through tail or grep); run commands as plain commands from the repository root (tools/check.sh <suite>, flutter test <file>, dart format <files>, dart analyze), with no absolute path in front; cd <dir> && cmd is allowed too; keep your thinking to the decision at hand and your messages to a few lines; write the report once, at the end.
+Work rules (they keep the job short, and short jobs go wrong less): read a file once, and only the part you need (use line ranges for files over 300 lines); never re-read a file you have not changed; ask for several files or greps in one step when you know you need them; run a test suite once per change, on the smallest package that covers it, and read only the failures; do not print long command output (pipe through tail or grep); run commands as plain commands from the repository root (tools/check.sh <suite>, flutter test <file>, tools/fmt.sh <files>, dart analyze), with no absolute path in front; cd <dir> && cmd is allowed too; keep your thinking to the decision at hand and your messages to a few lines; write the report once, at the end.
 Before finishing run dart analyze on the files you changed and fix every finding on them (infos too); leave no debug code (BISECT markers, debug early returns, print in tests).
 Finish with: the files you changed (one line each, what changed), the checks you ran and their result, and anything you weren't sure about."
 # The short rule extract (docs/worker-extract.md) is part of the standing prompt, so workers do not re-read the full docs.
@@ -289,7 +289,7 @@ extract="${FLASH_EXTRACT:-docs/worker-extract.md}"
 # searching goes through git grep and git ls-files.
 allowed=(
   "Read(./**)" "Edit" "Bash(git grep:*)" "Bash(git ls-files:*)"
-  "Bash(dart format:*)" "Bash(dart analyze:*)" "Bash(dart test:*)" "Bash(flutter test:*)" "Bash(flutter analyze:*)"
+  "Bash(tools/fmt.sh:*)" "Bash(bash tools/fmt.sh:*)" "Bash(dart analyze:*)" "Bash(dart test:*)" "Bash(flutter test:*)" "Bash(flutter analyze:*)"
   "Bash(tools/check.sh:*)" "Bash(tools/review.sh:*)" "Bash(bash tools/review.sh:*)" "Bash(bash -n:*)"
   "Bash(cd:*)" "Bash(bash tools/check.sh:*)" "Bash(./tools/check.sh:*)" "Bash(sh tools/check.sh:*)" "Bash(flutter --version:*)" "Bash(dart --version:*)" "Bash(tail:*)" "Bash(head:*)"
   "Bash(git status:*)" "Bash(git log:*)" "Bash(git diff:*)" "Bash(git show:*)" "Bash(git merge-base:*)" "Bash(ls:*)" "Bash(wc:*)"

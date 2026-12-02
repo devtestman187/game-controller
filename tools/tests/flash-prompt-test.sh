@@ -75,6 +75,15 @@ for entry in \
   report "the allow list has $entry" "$r"
 done
 
+for entry in "Bash(tools/fmt.sh:*)" "Bash(bash tools/fmt.sh:*)"; do
+  if [ "$rc" = 0 ] && has "$entry"; then r=0; else r=1; fi
+  report "the allow list has $entry (tools6: format only inside the folder)" "$r"
+done
+if [ "$rc" = 0 ] && ! has "Bash(dart format:*)"; then r=0; else r=1; fi
+report "the allow list does not have Bash(dart format:*) (it can format files outside the folder)" "$r"
+if [ "$rc" = 0 ] && has "format with tools/fmt.sh <files>" && has "tools/fmt.sh <files>, dart analyze)"; then r=0; else r=1; fi
+report "the standing prompt names tools/fmt.sh for formatting" "$r"
+
 lines="$(wc -l < "$extract" | tr -d '[:space:]')"
 if [ "$lines" -le 60 ]; then r=0; else r=1; fi
 report "the extract has at most 60 lines ($lines lines)" "$r"
