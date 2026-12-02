@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-02 (branch m17) |
+| Last updated | 2026-12-02 (branch m17; regression cases C1-C19 added in plan1) |
 | Current phase | M17b: City Rush build batches; live state in docs/briefs/m17/STATUS.md |
 | Next step | see the Resume line at the top of docs/briefs/m17/STATUS.md. Open gaps: settle() in packages/party_host/test/systest/systest_support.dart still waits one real 40 ms per socket settle; until() now ends it early when its condition holds (tooling1 tl2, f1; suite still 10 s, cause unmeasured); real shared_preferences file untested (checklist D3 covers it on a device). |
 | Owner decisions pending | None blocking for S3, the probe or S1. Old-build APKs are done (Nov 27), so the Dec 20 action is cleared. Pending: the Pixel Tablet setup check (Android version, `adb shell wm size` and `wm density`, stays connected) before roadmap 7; the iPad lock experiment is not decided (roadmap 4) |
@@ -115,6 +115,34 @@ The system tests (docs/briefs/m17/cityS1) prove the rules and the wire. They can
 - [ ] "Play again" starts a fresh night with no leftover Bolts, tokens or crown.
 - [ ] Nothing in the night makes one player wait while others do all the work for longer than one game.
 - [ ] The whole night length feels right for the chosen length (3 or 5 games); note how long it took.
+
+## 2c. Regression cases since cityS1 (added Dec 2)
+
+Cases from the batches built after cityS1, for the next full run. "Automated?" names the systest file in `packages/party_host/test/systest` that covers the case (checked by title), or says not automated yet.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| C1 | A City Rush night with 2+ players | The night continues into round 1 (`packages/party_host/lib/src/city/night_adapter.dart:74`, `night_start_screen.dart:33`) | remoteshop1a | partly: `phone_host_night_test.dart` (whole night, two remote phones) |
+| C2 | Save a stop on a phone that is away | The save sticks; a phone gets 30 s before it counts as away (`packages/connection/lib/src/choice_round.dart:156`, `packages/party_host/lib/src/city/stop_controller.dart:8`) | remoteshop1a | `stop_drop_rejoin_test.dart` |
+| C3 | Every phone locks in | The reveal starts 2 s after the last phone locks in (`stop_controller.dart:8`) | remoteshop1a | `stop_lock_hold_wire_test.dart` |
+| C4 | Finish the last game of a night | The crown reads "Closest to the Plaza" (`packages/party_host/lib/src/night/champion.dart:51`, `packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:55`); scoreboard layout fits | remoteshop1a, flow4b | partly: `night_end_restart_test.dart` (crown, not the wording) |
+| C5 | A local winner gates a remote rival | The gate banner clears; the seat list shows the gate location (`packages/party_host/lib/src/ui/city_stop_panel.dart:109`, `stop_seat_column.dart:47`); the banner does not cover the countdown | remoteshop1a, flow4b | partly: `gate_test.dart` (banner and gate only) |
+| C6 | Start card with a phone that has no seat | The start card waits for a seat (`night_start_screen.dart:72`) | remoteshop1a2 | not automated yet |
+| C7 | A map stop | A map stop silences the lobby music (`packages/party_host/lib/src/ui/lobby_music.dart:10`) | remoteshop1a2 | not automated yet |
+| C8 | A night with a crown reason | The crown reason is shown in full (`packages/party_host/lib/src/ui/score_row.dart:152`) | remoteshop1a2 | not automated yet |
+| C9 | A tie on level | "Same level again" shows only when true (`packages/party_host/lib/src/text/night_text.dart:26`) | remoteshop1a2 | not automated yet |
+| C10 | A phone away over 30 s in game 1 | The night still ends (`packages/party_host/lib/src/night/party_night.dart:78`) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on after 30 s) |
+| C11 | A phone joined to a screen | The phone stays awake (file not located) | remoteshop1a2 | not automated yet |
+| C12 | City Rush play | City Rush music and stingers play (`packages/party_host/lib/src/city/city_audio.dart`) | audio6a | not automated yet |
+| C13 | The stop screen | Shows title, dial and legend (`packages/party_host/lib/src/ui/city_stop_view.dart:79`) | audio6a | not automated yet |
+| C14 | The stop reveal | Roads appear tile by tile with an overtake pop-up (`packages/party_host/lib/src/ui/stop_reveal_map.dart:29`) | audio6a, flow4b | not automated yet |
+| C15 | The phone shop | Shows Bolts and why Build is greyed (`city_stop_panel.dart:8`) | audio6a | not automated yet |
+| C16 | The stop HUD | Shows dial, legend and the locked-in counter (`city_stop_view.dart:10`) | hud4c | not automated yet |
+| C17 | The stop screen with seats | The seats fit (`stop_seat_column.dart:40`) | hud4c | not automated yet |
+| C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:63`); landscape shop cards fit | hud4c, flow4b | not automated yet |
+| C19 | The Last round screen | Escape does nothing (file not located) | hud4c | not automated yet |
+
+guards1, tools6, docs1, tune5: no gameplay change; regression only.
 
 ## 3. Short-term improvements
 
