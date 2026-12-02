@@ -272,18 +272,22 @@ final class _Night {
   }
 
   /// Runs the stop after a game. Only the last place chooses: Build, Save or Roadworks. Then everyone builds, best place
-  /// first. (Ties for last do not occur here; the real rule gives Roadworks to every player tied for last.)
+  /// first. The app stop offers Roadworks to every seat on the lowest place ([lastPlaces]), so a whole losing team of a
+  /// team round can send a crew; the old StopModel.v3 stop still offers it to the last seat in [order] only.
   void stop(List<int> order) {
     if (config.stopModel == StopModel.app) {
       roadworksCrews += stopApp(
+        StopState(
+          order: order,
+          bolts: bolts,
+          tiles: tiles,
+          gated: gated,
+          ids: ids,
+          places: lastPlaces,
+        ),
         rules: rules,
         profiles: config.profiles,
         random: choiceRandom,
-        order: order,
-        bolts: bolts,
-        tiles: tiles,
-        gated: gated,
-        ids: ids,
         roadworksUsers: roadworksUsers,
         strategies: config.strategies,
       );

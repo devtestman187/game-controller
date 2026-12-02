@@ -76,8 +76,8 @@ SimRules stopRules({
   roadworks: roadworks,
 );
 
-/// Runs one app stop over [bolts] and [tiles] (player `i` is `p$i`); [order] is the places, best first. Returns the
-/// crews that worked and the ids that sent one.
+/// Runs one app stop over [bolts] and [tiles] (player `i` is `p$i`); [order] is the seats, best first. [places] (default:
+/// each seat's place by [order], 1 first) is each seat's place. Returns the crews that worked and the ids that sent one.
 ({int crews, Set<String> users}) runStop({
   required SimRules rules,
   required List<BotProfile> profiles,
@@ -85,17 +85,26 @@ SimRules stopRules({
   required List<int> bolts,
   required List<int> tiles,
   List<bool>? gated,
+  List<int>? places,
 }) {
   final users = <String>{};
   final crews = stopApp(
+    StopState(
+      order: order,
+      bolts: bolts,
+      tiles: tiles,
+      gated: gated ?? List.filled(profiles.length, false),
+      ids: [for (var index = 0; index < profiles.length; index++) 'p$index'],
+      places:
+          places ??
+          [
+            for (var player = 0; player < profiles.length; player++)
+              order.indexOf(player) + 1,
+          ],
+    ),
     rules: rules,
     profiles: profiles,
     random: Random(1),
-    order: order,
-    bolts: bolts,
-    tiles: tiles,
-    gated: gated ?? List.filled(profiles.length, false),
-    ids: [for (var index = 0; index < profiles.length; index++) 'p$index'],
     roadworksUsers: users,
   );
   return (crews: crews, users: users);

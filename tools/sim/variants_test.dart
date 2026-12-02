@@ -88,14 +88,17 @@ List<int> savesStop(SimRules rules, List<int> bolts) {
   final seats = bolts.length;
   final after = List<int>.of(bolts);
   stopApp(
+    StopState(
+      order: [for (var seat = 0; seat < seats; seat++) seat],
+      bolts: after,
+      tiles: List.filled(seats, 0),
+      gated: List.filled(seats, false),
+      ids: [for (var seat = 0; seat < seats; seat++) 'p$seat'],
+      places: [for (var seat = 0; seat < seats; seat++) seat + 1],
+    ),
     rules: rules,
     profiles: List.filled(seats, saver),
     random: Random(1),
-    order: [for (var seat = 0; seat < seats; seat++) seat],
-    bolts: after,
-    tiles: List.filled(seats, 0),
-    gated: List.filled(seats, false),
-    ids: [for (var seat = 0; seat < seats; seat++) 'p$seat'],
     roadworksUsers: <String>{},
   );
   return after;
