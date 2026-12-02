@@ -20,3 +20,12 @@ Not taken (do not carry over):
 - should k9-report.md:9 figure; should f1-report.md and k1-report.md headings; should f1-report.md:22 and k5-report.md:30 tail-only green claims; could k3-report.md:39, k9-report.md:32, k4-report.md seconds, wave2-review-report.md:6 count, f1-report.md:8 line: committed reports are records and are not rewritten; the runner's checks are the evidence.
 - could run-guard.sh:30/:44/:46 default; could check.sh:233 vs run-stop.sh:38 pattern; could run-refusals.sh:34/:66 header printf: next time those files are touched.
 - open questions 2, 3, 7, 9: keep as built; 8: wording only; 10: answered (the wave 1 stops, k4 v1 and v2); 11: watch the first real killed row.
+
+## Stage B wave 4 (k10a k10b k11), review wave1-k10a-review-report.md: must 0, should 11, could 3 (driver, Dec 1 22:5x)
+- no must; no fix job. Review read its files (no refused call, 44 turns); "Could not check" lists tests it did not run (the runner's check ran them).
+- should run-guard.sh:50 job_orphans has no test; run-wave.sh:174 job_orphans runs before refusals_park/apply_safe/turn_cap -> minor, code-health (the job's worker has finished; killing its orphan test processes early is harmless).
+- should k10a-report.md:40 no RESULT line, refusals-test.sh:65 FormatException result unseen -> minor (the runner's check ran the file green).
+- should refusals-test.sh:181-185, :179 and run-refusals-test.sh:215 pass on old code, unlabeled -> minor, code-health (label as regression guards).
+- should 120-column overruns (refusals-test.sh:65,168; run-guard.sh:50; proc-sweep.sh:3; run-refusals.sh:98) -> minor, code-health.
+- could proc-sweep-test.sh:53-57, run-guard.sh:35/:52 duplicate sed, run-refusals-test.sh:227 -> code-health.
+- flagged `--ou` also catches `--ours` (refusals.dart:275): by design (spec: fail closed on any --ou word).
