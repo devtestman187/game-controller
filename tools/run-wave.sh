@@ -92,6 +92,7 @@ limit_stop() { # limit_stop <index>: park the job, naming its limit and its esti
   note "job $j passed its limit ($((${limits[$i]} / ${RUN_LIMIT_UNIT_S:-60})) min," \
     "estimate $(run_expected_min "$B/$j.md")) (parked, siblings continue)"
   kill_tree "${pids[$i]}"
+  declare -F refusals_killed > /dev/null && refusals_killed "$j" "passed its limit"
   park "$j"
 }
 

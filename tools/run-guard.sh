@@ -43,5 +43,6 @@ idle_stop() { # idle_stop <index>: log "hung", kill the job's tree, park it; its
   j=${started[$i]}
   note "job $j hung: no file of its worktree or log changed for ${RUN_JOB_IDLE_MIN:-10} min (RUN_JOB_IDLE_MIN) (parked, siblings continue)"
   kill_tree "${pids[$i]}"
+  declare -F refusals_killed > /dev/null && refusals_killed "$j" "no file changed for ${RUN_JOB_IDLE_MIN:-10} min"
   park "$j"
 }

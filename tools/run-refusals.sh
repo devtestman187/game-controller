@@ -60,6 +60,14 @@ refusals_review() { # refusals_review <review job> <wrapper-log>: a row; a STOP 
   finding "refused commands in the review $1 (see $B/REFUSALS.md): $(tail -n +$((before + 1)) "$WORK/refusal-stops.txt" 2> /dev/null | tr '\n' ';')"
 }
 
+refusals_killed() { # refusals_killed <job> <why>: a job the limit or idleness killed: its killed row (UNKNOWN counts), its note;
+  # no refusal-stops line (its refused commands were never read, so nothing names a stop)
+  local j=$1 f=$B/REFUSALS.md
+  [ -f "$f" ] || printf '| job | kind | worker log | total | counted | stop |\n|---|---|---|---|---|---|\n' > "$f"
+  printf '| %s | killed | no log | UNKNOWN | UNKNOWN | UNKNOWN |\n' "$j" >> "$f"
+  note "REFUSAL UNKNOWN $j: killed: $2"
+}
+
 refusals_start() { # refusals_start: the start note (verify-batch reads it); a stop line no stop has named yet stops this start
   local untold
   untold=$(refusal_stop_text "$(($(cat "$WORK/refusal-told.txt" 2> /dev/null || echo 0) + 1))")
