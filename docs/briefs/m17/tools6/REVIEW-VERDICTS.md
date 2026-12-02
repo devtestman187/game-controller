@@ -45,3 +45,11 @@ Not taken (do not carry over):
 - should k14a-report.md:25 refusals-test green not seen in full -> invalid (the runner's combined check ran it green after the fixture rows).
 - could refusals-read-test.sh:37/:44 unlabeled regression guards; verify-batch.sh:171 line ~170 columns -> code-health.
 - fx3-report.md: worker stopped at a TIMEOUT of run-stops-test.sh (a test that fx3 did not need; the runner's combined check ran the tools suite green) -> note only.
+
+## Stage B wave 7 (k14b), review wave4-review-report.md: must 0, should 3, could 1 (driver 3, Dec 2)
+- no must; no fix job. k14b committed 517f09c2 on its third run (try 3 after main's whole-file brief fix; green).
+- should refusals-rules.md:22 stale "below 0 is STOP" sentence -> minor, code-health (also run-review finding).
+- should refusals_files.dart:40 no-tree branch untested -> minor, code-health (add a case without --tree).
+- should refusals-test.sh:110 no outside-path + sed -i case -> minor, code-health.
+- could refusals-read-test.sh:50 loop case already pinned at refusals-test.sh:122 -> minor, code-health.
+- Run review (REVIEW.md): must 0, should 14, could 16; left for main's wrap-up (open questions 1-8 there are design calls for main).
