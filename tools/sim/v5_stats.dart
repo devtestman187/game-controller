@@ -1,6 +1,6 @@
-/// The tune5 study's per-cell statistics: one cell (variant, players, population, seat mix, nights) played with the app's
-/// stop, and the metrics the study reads from its nights. The nights come from [simulateNight]; nothing here changes the
-/// model.
+/// The tune5 study's per-cell statistics: one cell (variant, players, population, seat mix, nights) played with the
+/// app's stop, and the metrics the study reads from its nights. The nights come from [simulateNight]; nothing here
+/// changes the model.
 import 'dart:math';
 
 import '../../packages/party_host/lib/src/city/rules.dart';
@@ -10,8 +10,8 @@ import 'stop_model.dart';
 import 'strategies.dart';
 import 'variants.dart';
 
-/// One cell of the study: the variant, the players, the population, the seat mix, the nights, the first night's seed and
-/// the chance that a game is a team round. Night k uses the seed [seed] + k.
+/// One cell of the study: the variant, the players, the population, the seat mix, the nights, the first night's seed
+/// and the chance that a game is a team round. Night k uses the seed [seed] + k.
 final class V5Cell {
   /// Creates a cell. [population] is a population name of sim_cell.dart; [mix] one of strategyMixNames.
   const V5Cell({
@@ -46,8 +46,8 @@ final class V5Cell {
   final double teamChance;
 }
 
-/// The metrics of one cell over its nights. A share is between 0 and 1. The strategy maps are null when the mix is not a
-/// seat mix: a one-strategy mix has no strategy to compare.
+/// The metrics of one cell over its nights. A share is between 0 and 1. The strategy maps are null when the mix is not
+/// a seat mix: a one-strategy mix has no strategy to compare.
 final class V5Stats {
   /// Creates the stats of [cell]. Built by [V5Tally.stats]; the fields are described where they are declared.
   const V5Stats({
@@ -77,8 +77,8 @@ final class V5Stats {
   /// The mean over nights of (most tiles - fewest tiles) at the end.
   final double spread;
 
-  /// The share of nights where Bolts alone decide the champion: one champion, tied with another player on Plaza reached
-  /// and on tiles.
+  /// The share of nights where Bolts alone decide the champion: one champion, tied with another player on Plaza
+  /// reached and on tiles.
   final double boltsDecide;
 
   /// The share of nights where the V0 champions ([NightResult.champions]) differ from the V3 champions.
@@ -87,8 +87,8 @@ final class V5Stats {
   /// The share of nights with two or more champions.
   final double sharedCrowns;
 
-  /// Per strategy, the share of the champion crowns its seats won, a co-champion's crown split between them; null when the
-  /// mix is not a seat mix.
+  /// Per strategy, the share of the champion crowns its seats won, a co-champion's crown split between them; null when
+  /// the mix is not a seat mix.
   final Map<Strategy, double>? winShare;
 
   /// Per strategy, the number of seats that play it; null when the mix is not a seat mix.
@@ -104,8 +104,8 @@ final class V5Stats {
   final double teamRoundsPerNight;
 }
 
-/// Adds up the nights of one cell; [stats] turns the sums into the metrics. [strategies] gives each seat its strategy, in
-/// seat order.
+/// Adds up the nights of one cell; [stats] turns the sums into the metrics. [strategies] gives each seat its strategy,
+/// in seat order.
 final class V5Tally {
   /// Creates an empty tally of the seats' [strategies].
   V5Tally(this.strategies);
@@ -208,8 +208,8 @@ bool _boltsDecide(NightResult result) {
   return tied >= 2;
 }
 
-/// Plays every night of [cell] with the app's stop and returns its metrics. Night k uses the seed [V5Cell.seed] + k. Throws
-/// an [ArgumentError] when the cell has no nights.
+/// Plays every night of [cell] with the app's stop and returns its metrics. Night k uses the seed [V5Cell.seed] + k.
+/// Throws an [ArgumentError] when the cell has no nights.
 V5Stats runV5Cell(V5Cell cell) {
   if (cell.nights < 1)
     throw ArgumentError.value(cell.nights, 'nights', 'must be at least 1');
@@ -240,13 +240,20 @@ String _variantLabel(StudyVariant variant) => variant.name.toUpperCase();
 String v5RowId(V5Cell cell) =>
     '${_variantLabel(cell.variant)}-p${cell.players}-${cell.population}-${cell.mix}';
 
+/// The tiles columns of [v5CsvHeader]: one `tiles_stop<N>` per game of a night, N from 1 to the game count.
+final List<String> v5StopColumns = [
+  for (var stop = 1; stop <= CityRules.standard.nightGames; stop++)
+    'tiles_stop$stop',
+];
+
 /// The CSV header: one column per field of [v5CsvRow], in the same order.
-const v5CsvHeader =
-    'row_id,variant,players,population,mix,nights,seed,team_chance,'
-    'champion_plaza_rate,players_at_plaza,tile_spread,bolts_decide_rate,v3_differs_rate,shared_crown_rate,'
-    'broke_rate,team_rounds_per_night,'
-    'win_build,win_save,win_mixed,seats_build,seats_save,seats_mixed,'
-    'tiles_stop1,tiles_stop2,tiles_stop3,tiles_stop4,tiles_stop5';
+final v5CsvHeader = [
+  'row_id,variant,players,population,mix,nights,seed,team_chance,'
+      'champion_plaza_rate,players_at_plaza,tile_spread,bolts_decide_rate,v3_differs_rate,'
+      'shared_crown_rate,broke_rate,team_rounds_per_night,'
+      'win_build,win_save,win_mixed,seats_build,seats_save,seats_mixed',
+  ...v5StopColumns,
+].join(',');
 
 /// The strategies in the order of the strategy columns of [v5CsvHeader] (build, save, mixed).
 const _strategyColumns = [

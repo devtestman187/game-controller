@@ -1,5 +1,7 @@
 # t2a report: sim stop strategies and seat mixes
 
+Update (f3): stop_app.dart was added to allow: in the briefs (commits b6bc2fdc and a746d349) and the wiring is done; the Blocked text below is the state at the time.
+
 ## Summary
 
 - Done: `Strategy` (buildAtOnce, saveFirst, mixed), `chooseStopStrategy`, `strategiesFor` with the five mixes, `isSeatMix`, `strategyMixNames`, and `NightConfig.strategies` (kept by `withRules`).

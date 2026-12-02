@@ -1,6 +1,6 @@
 // Checks for the tune5 night-simulator command line in run_sim_v5.dart. A plain Dart script: run with
-// `dart run tools/sim/run_sim_v5_test.dart` (tools/tests/sim-test.sh runs it). Prints PASS or FAIL per check and sets the
-// exit code to 1 when any fails. The timing check prints one GRID5 line; it asserts no time.
+// `dart run tools/sim/run_sim_v5_test.dart` (tools/tests/sim-test.sh runs it). Prints PASS or FAIL per check and sets
+// the exit code to 1 when any fails. The timing check prints one GRID5 line; it asserts no time.
 import 'dart:io';
 
 import 'run_sim_v3.dart' show rulesDigest;
@@ -20,8 +20,8 @@ const testSeed = 3;
 /// Nights per cell in the timing check. The default nights are set from its GRID5 line (see defaultNights).
 const timingNights = 5;
 
-/// The number of cells in the full grid: V0, V1, V2 and B at 2-8 players, V4 and V5 at 5-8 players, times 3 populations
-/// and 5 seat mixes.
+/// The number of cells in the full grid: V0, V1, V2 and B at 2-8 players, V4 and V5 at 5-8 players, times 3
+/// populations and 5 seat mixes.
 const gridCellCount = 540;
 
 /// The cells of the V0, V1, V2 and B blocks: 7 player counts times 3 populations times 5 mixes.
@@ -133,7 +133,8 @@ void _checkGrid() {
   );
 }
 
-/// (b) A run writes the CSV (header and 540 rows) and the tables, returns the rows, and is byte-identical on a second run.
+/// (b) A run writes the CSV (header and 540 rows) and the tables, returns the rows, and is byte-identical on a
+/// second run.
 void _checkRun(V5Run run, String secondCsv, String secondTables) {
   final rows = runSimV5(run);
   check(
@@ -190,11 +191,14 @@ void _checkParse() {
   );
   check(
     'the usage line names the command and its options',
-    v5Usage == 'usage: dart run tools/sim/run_sim_v5.dart [--nights N] [--seed S] [--team-chance P] [--out <csv>] [--tables <md>]',
+    v5Usage ==
+        'usage: dart run tools/sim/run_sim_v5.dart [--nights N] [--seed S] [--team-chance P] '
+            '[--out <csv>] [--tables <md>]',
   );
 }
 
-/// (d) The tables: the headings in order, every data row begins with a CSV row id, the row counts, and no judgment words.
+/// (d) The tables: the headings in order, every data row begins with a CSV row id, the row counts, and no judgment
+/// words.
 void _checkTables(V5Run run) {
   final text = File(run.tablesPath).readAsStringSync();
   final lines = text.split('\n');

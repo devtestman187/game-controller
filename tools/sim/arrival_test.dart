@@ -1,5 +1,6 @@
-// Checks for the Plaza arrival stop, the V3 ranking and the broke stops (night_sim.dart). A plain Dart script: run with
-// `dart run tools/sim/arrival_test.dart`. Prints PASS or FAIL per check and sets the exit code to 1 when any check fails.
+// Checks for the Plaza arrival stop, the V3 ranking and the broke stops (night_sim.dart). A plain Dart script: run
+// with `dart run tools/sim/arrival_test.dart`. Prints PASS or FAIL per check and sets the exit code to 1 when any
+// check fails.
 import 'dart:io';
 
 import '../../packages/party_host/lib/src/city/rules.dart';
@@ -51,6 +52,11 @@ Map<String, int> placeById(List<FinalPlace> places) => {
 /// Whether two sets of ids hold the same ids.
 bool sameIds(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);
+
+/// Whether [counts] (the broke stops of each player, night by night) is not every player broke at every stop: false
+/// when every count is [games].
+bool brokeShapeOk(List<List<int>> counts, int games) =>
+    !counts.every((night) => night.every((count) => count == games));
 
 /// A night of [players] adult bots on [rules] for [games] games.
 NightConfig adultNight(
@@ -231,6 +237,7 @@ void main() {
   // (d) brokeStops counts the stops at which a player held fewer Bolts than one tile costs.
   var shapeOk = true;
   var brokeTotal = 0;
+  final brokeNights = <List<int>>[];
   for (var seed = 0; seed < seedCount; seed++) {
     final night = simulateNight(
       adultNight(fourRules, fourPlayers, city.nightGames),
@@ -241,6 +248,7 @@ void main() {
       if (count < 0 || count > city.nightGames) shapeOk = false;
     }
     brokeTotal += night.brokeStops.fold<int>(0, (a, b) => a + b);
+    brokeNights.add(night.brokeStops);
   }
   check(
     'broke: brokeStops has one count per player, each from 0 to the games ($seedCount seeds)',
@@ -251,6 +259,28 @@ void main() {
     brokeTotal > 0,
   );
   print('INFO broke stops over $seedCount nights of 4 adults: $brokeTotal');
+  // (i) The shape check refuses a night where every player is broke at every stop; the old check passed that night.
+  final allBroke = [List.filled(fourPlayers, city.nightGames)];
+  final someNotBroke = [
+    [0, city.nightGames, 1, city.nightGames],
+  ];
+  check(
+    'broke: brokeShapeOk refuses a hand-built night where every player is broke at every stop',
+    !brokeShapeOk(allBroke, city.nightGames),
+  );
+  check(
+    'broke: brokeShapeOk accepts a hand-built night where some player is not broke at some stop',
+    brokeShapeOk(someNotBroke, city.nightGames),
+  );
+  check(
+    'broke: no seed gives a night where every player is broke at every stop ($seedCount seeds)',
+    brokeShapeOk(brokeNights, city.nightGames),
+  );
+  // (ii) Over the seeds, some night has a player below the game count at some stop.
+  check(
+    'broke: some night has a player below the games count at some stop ($seedCount seeds)',
+    brokeNights.any((night) => night.any((count) => count < city.nightGames)),
+  );
 
   // (e) The existing fields: champions are the place-1 ids of rankFinal over the final tiles and Bolts.
   for (final model in [StopModel.v3, StopModel.app]) {

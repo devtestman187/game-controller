@@ -1,5 +1,7 @@
 # tune5 t2b report: study variants V0, V1, V2, V4, V5, B
 
+Update (f3): stop_app.dart was added to allow: in the briefs (commits b6bc2fdc and a746d349) and the wiring is done; the Blocked text below is the state at the time.
+
 ## Summary
 
 STATUS: stopped. The save effect of the app's stop lives in `tools/sim/stop_app.dart`, which is not in this job's `allow:`.

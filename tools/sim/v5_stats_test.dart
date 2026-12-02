@@ -1,6 +1,6 @@
-// Checks for the study's per-cell statistics (v5_stats.dart): the definitions on known nights, the ranges of a run cell
-// and the CSV row. A plain Dart script: run with `dart run tools/sim/v5_stats_test.dart`. Prints PASS or FAIL per check
-// and sets the exit code to 1 when any check fails.
+// Checks for the study's per-cell statistics (v5_stats.dart): the definitions on known nights, the ranges of a run
+// cell and the CSV row. A plain Dart script: run with `dart run tools/sim/v5_stats_test.dart`. Prints PASS or FAIL per
+// check and sets the exit code to 1 when any check fails.
 import 'dart:io';
 
 import '../../packages/party_host/lib/src/city/rules.dart';
@@ -80,8 +80,8 @@ void check(String name, bool ok) {
   }
 }
 
-/// The night [night] as a NightResult. A champion has a complete road when that champion has a Plaza arrival; tiles after
-/// each game rise to the final tiles.
+/// The night [night] as a NightResult. A champion has a complete road when that champion has a Plaza arrival; tiles
+/// after each game rise to the final tiles.
 NightResult knownNight(KnownNight night) {
   final games = CityRules.standard.nightGames;
   return NightResult(
@@ -211,6 +211,21 @@ void main() {
   check(
     'tilesPerStop: the last stop is the mean of the final tiles',
     stops.last == 19.0,
+  );
+
+  // The CSV header ends with one tiles_stop column per game of a night, numbered from 1.
+  final headerColumns = v5CsvHeader.split(',');
+  final stopColumns = [
+    for (var stop = 1; stop <= CityRules.standard.nightGames; stop++)
+      'tiles_stop$stop',
+  ];
+  check(
+    'v5CsvHeader: ends in tiles_stop<N> for N = nightGames, one column per stop',
+    headerColumns.last == 'tiles_stop${CityRules.standard.nightGames}' &&
+        headerColumns
+                .sublist(headerColumns.length - stopColumns.length)
+                .join(',') ==
+            stopColumns.join(','),
   );
 
   // (f) brokeRate is the total broke stops over nights x players x games: (3 + 1 + 0 + 15) / (4 x 3 x 5) = 19 / 60.

@@ -8,6 +8,8 @@
 - `tools/mine.sh` → `RESULT: ok: 0 file(s) formatted, 0 package(s) analyzed, 0 package(s) tested` (shell test, nothing for mine.sh to format, analyze or run as Dart).
 - Red proof NOT run: the brief's step 2 runs `SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh`, a `VAR=value` prefix form that the job's rules say is always refused, so I did not try it. The red run on the old file is therefore not shown. The brief's `check: format` is also not separately run beyond mine.sh.
 
+Note (f3): the red run on the old file was not shown; the brief used a variable-prefix command form the rules refuse. Kept as it was.
+
 ## Decisions
 
 - Used `env -u SELFTEST_ONLY` (the brief's first option) rather than adding SELFTEST_ONLY to a surrounding unset, because it keeps the change to the one nested call.
