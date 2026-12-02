@@ -16,7 +16,8 @@
 # RUN_TURN_CAP, RUN_LIMIT_UNIT_S, RUN_POLL_S) and its note, stop, check_stop, kill_tree, usage,
 # run_expected_min and apply_safe helpers, and writes its ok, extra and parked arrays.
 # A job's refused commands (guards1 g2): a STOP parks the job, a debug leftover parks only its own job (tools/run-refusals.sh).
-# The file may be missing (an older fixture) and this file may be sourced alone, without $dir: then nothing of it is used.
+# A missing run-refusals.sh stops the run when the repo tracks it (HEAD:tools/run-refusals.sh), and is ignored only in
+# fixtures that never had it (tools6 k4, wave_wait). This file may be sourced alone, without $dir: then nothing of it is used.
 if [ -n "${dir:-}" ] && [ -f "$dir/run-refusals.sh" ]; then . "$dir/run-refusals.sh"; fi
 
 job_limit_over() { # job_limit_over <index into started>: 0 when that job passed its own limit
@@ -185,6 +186,11 @@ finished_job() { # finished_job <index>: wait its exit, log it, cap it, then sor
 
 wave_wait() { # wave_wait: the poll on every started job: each job's limit, the STOP file, then its exit
   local pending=("${!pids[@]}") i rest
+  # tools6 k4: fail closed where this repo tracks the guard but the runner's folder lacks it (fixtures that never had it: as before)
+  if [ -n "${dir:-}" ] && [ ! -f "$dir/run-refusals.sh" ] && git cat-file -e HEAD:tools/run-refusals.sh 2> /dev/null; then
+    note "refusals guard: MISSING run-refusals.sh"
+    stop "refusals guard: MISSING run-refusals.sh: tools/run-refusals.sh is tracked here but not next to the runner; restore it"
+  fi
   while [ ${#pending[@]} -gt 0 ]; do
     check_stop
     rest=()
