@@ -52,3 +52,5 @@
 | fx2 | job | /tmp/flash-20261202-005727-3820748.log | 0 | 0 | 0 |
 | fx3 | job | /tmp/flash-20261202-005752-3821070.log | 0 | 0 | 0 |
 | wave3-k14a | review | /tmp/flash-20261202-011401-3906277.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k14b | job | /tmp/flash-20261202-012226-3908404.log | 0 | 0 | 0 |
