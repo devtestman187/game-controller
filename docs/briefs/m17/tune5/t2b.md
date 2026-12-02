@@ -10,6 +10,7 @@ do:
 3 New tools/sim/variants.dart: `enum StudyVariant { v0, v1, v2, v4, v5, b }` and `const variantNames`, `SimRules variantRules(StudyVariant v, {required int players, bool kids = false})`: start from SimRules.forNight(CityRules.standard, players: players, kids: kids), then change only what the quote above names. Build changed CityRules by the CityRules constructor copying every field of the base (the study never edits CityRules). "5-8 players" is players >= CityRules.standard.largeNightFrom. Doc each variant in one line with the owner's wording.
 4 night_sim.dart (StopModel.app path only): a Save gives city.saveBonus under SaveRule.everyone; under unaffordableOnly only when bolts[p] < city.tileCost; under lastOnly only to a player whose lastPlaces place is the lowest place (> 1). A player who saves without the bonus still counts as saving. Nothing in the v3 path changes.
 5 Run `bash tools/tests/sim-test.sh`, `dart format tools/sim`, `dart analyze tools/sim`. Report: red run, test lines.
+Bash: each command plain, one per call; never `>`, `tee`, `;`, `&&`, `time`; a refused command is not retried in another form (COMMON.md Bash line).
 allow: tools/sim/night_sim.dart · tools/sim/sim_rules.dart · tools/sim/variants.dart · tools/sim/variants_test.dart · docs/briefs/m17/tune5/t2b-report.md
 check: format analyze
 turns: 35

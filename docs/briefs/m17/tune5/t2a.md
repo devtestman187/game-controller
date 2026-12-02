@@ -10,6 +10,7 @@ do:
 3 New tools/sim/strategies.dart: `enum Strategy { buildAtOnce, saveFirst, mixed }` (doc each in one line: build at once = build as much as paid for, save only when nothing is affordable; save first = save until holding a full Build (buildCap tiles at tileCost), then build as much as paid for; mixed = the old bot's rule, save with the profile's saveChance), `const strategyMixNames = ['allBuild','allSave','allMixed','seat2','seat3']`, `List<Strategy> strategiesFor(String mix, int players)`, `bool isSeatMix(String mix)`, and `LastPlaceChoice chooseStopStrategy(Strategy, BotProfile, Random, {required bool canBuild, required bool roadworksAvailable, required int bolts, required CityRules rules})` using the same draw order as BotProfile.chooseLastPlace (Roadworks roll first, only when available). Say in the report that the strategy definitions are an assumption of the study.
 4 night_sim.dart: NightConfig gets `this.strategies` (List<Strategy>?, null = every seat uses BotProfile.chooseLastPlace as before; kept by withRules). In the StopModel.app path use chooseStopStrategy when strategies is set. Nothing else changes.
 5 Run `bash tools/tests/sim-test.sh`, `dart format tools/sim`, `dart analyze tools/sim`. Report: red run, test lines.
+Bash: each command plain, one per call; never `>`, `tee`, `;`, `&&`, `time`; a refused command is not retried in another form (COMMON.md Bash line).
 allow: tools/sim/night_sim.dart · tools/sim/strategies.dart · tools/sim/strategies_test.dart · docs/briefs/m17/tune5/t2a-report.md
 check: format analyze
 turns: 35
