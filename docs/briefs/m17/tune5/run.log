@@ -678,3 +678,12 @@ RESULT: DONE: 17 jobs, 8 min
 2026-12-02 14:54:02 finding: f4's report has no Summary block in its first 40 lines
 2026-12-02 14:54:04 committed f4: 8929dddf tune5 f4: test the simulator's own all-broke path
 2026-12-02 14:54:04 phase: review (apply took 2s)
+2026-12-02 14:54:25 phase: worker (review took 21s)
+2026-12-02 14:54:26 start r6
+2026-12-02 14:55:45 r6 finished: result 0 (17 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 20/252198/26899/9448
+2026-12-02 14:55:47 phase: tests-first (worker took 82s)
+2026-12-02 14:55:48 phase: check (tests-first took 1s)
+2026-12-02 14:55:50 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 14:56:06 phase: apply (check took 18s)
+2026-12-02 14:56:08 committed r6: 45acf6a3 docs tune5 r6: disclosures and downgrades in REPORT.md
+2026-12-02 14:56:08 phase: review (apply took 2s)
