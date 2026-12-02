@@ -7,3 +7,5 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | t0 | job | /tmp/flash-20261202-074222-2684.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| t0 | job | /tmp/flash-20261202-081216-1786.log | 3 | 0 | 3 |
