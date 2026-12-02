@@ -1,0 +1,6 @@
+| job | kind | worker log | total | counted | stop |
+|---|---|---|---|---|---|
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| d1 | job | /tmp/flash-20261202-064546-2401.log | 0 | 0 | 0 |
+| d2 | job | /tmp/flash-20261202-064612-2668.log | 0 | 0 | 0 |
+| d3 | job | /tmp/flash-20261202-064733-3631.log | 0 | 0 | 0 |
