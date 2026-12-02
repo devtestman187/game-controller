@@ -36,3 +36,5 @@
 | run-review | review | /tmp/flash-20261202-123028-223524.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | f1 | job | /tmp/flash-20261202-130140-3069.log | 1 | 1 | 0 |
+| f2 | job | /tmp/flash-20261202-131515-71617.log | 0 | 0 | 0 |
+| f3 | job | /tmp/flash-20261202-131637-72405.log | 0 | 0 | 0 |

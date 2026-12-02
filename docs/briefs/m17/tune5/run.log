@@ -392,3 +392,19 @@ RESULT: DONE: 9 jobs, 59 min
 2026-12-02 13:14:50 finding: f1's report has no Summary block in its first 40 lines
 2026-12-02 13:14:51 committed f1: 7d13e859 tools/sim: split night_sim.dart into night_types and plaza_rank
 2026-12-02 13:14:52 phase: review (apply took 2s)
+2026-12-02 13:15:13 phase: worker (review took 21s)
+2026-12-02 13:15:14 start f2
+2026-12-02 13:16:36 start f3
+2026-12-02 13:20:19 f2 finished: result 0 (32 turns, 4 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 40/746278/45109/24190
+2026-12-02 13:21:56 f3 finished: result 0 (50 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 60/1492896/63763/31672
+2026-12-02 13:22:13 WARN: job f3 used 50 turns, over its cap of 35 (its own checks passed; accepted)
+2026-12-02 13:22:13 phase: tests-first (worker took 420s)
+2026-12-02 13:22:21 tests-first ok: tools/sim/roadworks_places_test.dart fails on the old code
+2026-12-02 13:22:36 phase: check (tests-first took 23s)
+2026-12-02 13:22:47 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 13:22:47 selftest scope: every script (no test names the changed files)
+2026-12-02 13:31:57 phase: apply (check took 561s)
+2026-12-02 13:31:57 finding: f2's report has no Summary block in its first 40 lines
+2026-12-02 13:31:59 committed f2: 21fe2e38 sim: offer app-stop Roadworks to every lowest place, not last only
+2026-12-02 13:32:01 committed f3: c0146d19 tune5 f3: review musts: brokeStops check, header columns, wrapping
+2026-12-02 13:32:01 phase: review (apply took 4s)
