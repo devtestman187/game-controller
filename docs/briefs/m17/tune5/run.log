@@ -315,3 +315,16 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 12:11:20 phase: apply (check took 588s)
 2026-12-02 12:11:22 committed t3a: 2dcc680c tune5: per-cell study statistics and the CSV row (t3a)
 2026-12-02 12:11:22 phase: review (apply took 2s)
+2026-12-02 12:11:25 reviewed wave7: 8 finding(s)
+2026-12-02 12:11:46 phase: worker (review took 24s)
+2026-12-02 12:11:47 start t3b
+2026-12-02 12:17:47 t3b finished: result 0 (29 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 40/1249339/82429/46797
+2026-12-02 12:17:48 refusals t3b: counted 1, stop 0
+2026-12-02 12:17:49 phase: tests-first (worker took 363s)
+2026-12-02 12:17:56 tests-first ok: tools/sim/run_sim_v5_test.dart fails on the old code
+2026-12-02 12:18:26 phase: check (tests-first took 37s)
+2026-12-02 12:18:30 combined check: the tools suite runs (a job changed a file under tools/)
+2026-12-02 12:18:30 selftest scope: every script (no test names the changed files)
+2026-12-02 12:27:49 phase: apply (check took 563s)
+2026-12-02 12:27:51 committed t3b: 81a8b652 tune5 t3b: run_sim_v5 grid, CSV, tables and default nights
+2026-12-02 12:27:51 phase: review (apply took 2s)
