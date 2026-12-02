@@ -431,3 +431,4 @@ RESULT: STOPPED: checks failed twice on the combined tree after k14b
 2026-12-02 02:25:12 phase: apply (check took 62s)
 2026-12-02 02:25:14 committed k14b: 517f09c2 tools6 k14b: a Bash path outside the tree counts, not stops
 2026-12-02 02:25:15 phase: review (apply took 3s)
+2026-12-02 02:27:21 reviewed wave4: 4 finding(s)
