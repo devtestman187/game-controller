@@ -29,3 +29,4 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | t2c | job | /tmp/flash-20261202-113818-3359.log | 0 | 0 | 0 |
 | t3a | job | /tmp/flash-20261202-115419-75134.log | 0 | 0 | 0 |
+| wave7 | review | /tmp/flash-20261202-115358-74762.log | 0 | 0 | 0 |
