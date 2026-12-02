@@ -155,3 +155,30 @@ RESULT: STOPPED: stop file
 2026-12-02 09:48:20 refusals guard: park (guards1)
 2026-12-02 09:48:20 STOPPED: owner decision: refused commands: wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh (noted after the last stop was written)
 RESULT: STOPPED: owner decision: refused commands: wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh (noted after the last stop was written)
+2026-12-02 09:49:17 RUN_MAX_MIN=163 min (computed backstop of the jobs still to do)
+2026-12-02 09:49:17 start at ca195e45 on m17
+2026-12-02 09:49:17 worker: claude
+2026-12-02 09:49:17 refusals guard: park (guards1)
+2026-12-02 09:49:18 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 09:49:18 removed the last stop's STOP.md
+2026-12-02 09:49:46 phase: preflight
+2026-12-02 09:49:54 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 09:49:54 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 09:50:15 phase: worker (preflight took 29s)
+2026-12-02 09:50:16 skip t0b (already done)
+2026-12-02 09:50:36 phase: worker (worker took 21s)
+2026-12-02 09:50:37 skip t0 (already done)
+2026-12-02 09:50:57 phase: worker (worker took 21s)
+2026-12-02 09:50:58 skip t1a (already done)
+2026-12-02 09:51:19 phase: worker (worker took 22s)
+2026-12-02 09:51:19 skip t1b (already done)
+2026-12-02 09:51:40 phase: worker (worker took 21s)
+2026-12-02 09:51:40 resume t2a (applied by hand, not committed yet)
+2026-12-02 09:51:41 phase: tests-first (worker took 1s)
+2026-12-02 09:51:47 tests-first ok: tools/sim/strategies_test.dart fails on the old code
+2026-12-02 09:52:05 phase: check (tests-first took 24s)
+2026-12-02 09:52:10 combined check: the tools suite runs (a job changed a file under tools/)
+2026-12-02 09:52:10 selftest scope: every script (no test names the changed files)
+2026-12-02 10:01:23 checks failed; fetching packages and trying once more
+2026-12-02 10:10:43 STOPPED: checks failed twice on the combined tree after t2a
+RESULT: STOPPED: checks failed twice on the combined tree after t2a
