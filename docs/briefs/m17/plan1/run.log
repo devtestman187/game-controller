@@ -25,3 +25,5 @@
 2026-12-02 16:30:29 phase: apply (check took 18s)
 2026-12-02 16:30:31 committed p2: 1ebda208 Document the per-batch system test rule in the test plan
 2026-12-02 16:30:31 phase: review (apply took 2s)
+2026-12-02 16:31:40 reviewed wave1: 9 finding(s)
+2026-12-02 16:31:43 reviewed wave2: 5 finding(s)
