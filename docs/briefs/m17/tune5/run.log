@@ -522,3 +522,49 @@ METRICS wave13-review worker=claude model=claude-haiku-5-5 turns=23 in=20 out=16
 METRICS wave14-review worker=claude model=claude-haiku-5-5 turns=15 in=14 out=12006 cache=171544 min=1.0 wall=- result=0
 2026-12-02 14:12:53 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/tune5/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 15 jobs, 10 min
+2026-12-02 14:13:26 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-12-02 14:13:26 start at 32995673 on m17
+2026-12-02 14:13:26 worker: claude
+2026-12-02 14:13:27 refusals guard: park (guards1)
+2026-12-02 14:13:27 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 14:13:32 phase: preflight
+2026-12-02 14:13:39 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 14:13:39 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 14:13:54 phase: worker (preflight took 22s)
+2026-12-02 14:13:55 skip t0b (already done)
+2026-12-02 14:14:10 phase: worker (worker took 16s)
+2026-12-02 14:14:11 skip t0 (already done)
+2026-12-02 14:14:26 phase: worker (worker took 16s)
+2026-12-02 14:14:27 skip t1a (already done)
+2026-12-02 14:14:42 phase: worker (worker took 16s)
+2026-12-02 14:14:42 skip t1b (already done)
+2026-12-02 14:14:58 phase: worker (worker took 16s)
+2026-12-02 14:14:58 skip t2a (already done)
+2026-12-02 14:15:14 phase: worker (worker took 16s)
+2026-12-02 14:15:14 skip t2b (already done)
+2026-12-02 14:15:30 phase: worker (worker took 15s)
+2026-12-02 14:15:30 skip t2c (already done)
+2026-12-02 14:15:45 phase: worker (worker took 16s)
+2026-12-02 14:15:46 skip t3a (already done)
+2026-12-02 14:16:01 phase: worker (worker took 16s)
+2026-12-02 14:16:02 skip t3b (already done)
+2026-12-02 14:16:17 phase: worker (worker took 16s)
+2026-12-02 14:16:18 skip f1 (already done)
+2026-12-02 14:16:33 phase: worker (worker took 16s)
+2026-12-02 14:16:34 skip f2 (already done)
+2026-12-02 14:16:34 skip f3 (already done)
+2026-12-02 14:16:50 phase: worker (worker took 17s)
+2026-12-02 14:16:50 skip r1 (already done)
+2026-12-02 14:17:05 phase: worker (worker took 15s)
+2026-12-02 14:17:06 skip r2 (already done)
+2026-12-02 14:17:21 phase: worker (worker took 16s)
+2026-12-02 14:17:22 skip r3 (already done)
+2026-12-02 14:17:37 phase: worker (worker took 16s)
+2026-12-02 14:17:38 start r4
+2026-12-02 14:18:41 r4 finished: result 0 (17 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 16/153600/18578/7293
+2026-12-02 14:18:43 phase: tests-first (worker took 66s)
+2026-12-02 14:18:44 phase: check (tests-first took 1s)
+2026-12-02 14:18:46 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 14:19:02 phase: apply (check took 18s)
+2026-12-02 14:19:04 committed r4: 19f73bcc tune5 r4: correct four facts in REPORT.md
+2026-12-02 14:19:04 phase: review (apply took 2s)
