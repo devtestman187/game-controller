@@ -97,9 +97,10 @@ limit_stop() { # limit_stop <index>: park the job, naming its limit and its esti
 }
 
 turn_cap() { # turn_cap <job> <rc>: the job's turns, from the usage row `usage` reads, against
-  # RUN_TURN_CAP or its brief's `turns: <n>` line. Over the cap with result 0 and the job's report:
-  # a WARN and 0 (accepted); over the cap with any other result: a park line and 1. No usage row
-  # (a stand-in worker): nothing to count.
+  # RUN_TURN_CAP or its brief's `turns: <n>` line. Over the cap (more turns than it, or exactly it with rc
+  # OVER_CAP_RC; the measured hit is cap+1 turns, rc 1) with result 0 and the job's report: a WARN and 0 (accepted);
+  # over the cap with any other result: a park line and 1. Not over: 0. No usage row (a stand-in worker):
+  # nothing to count.
   local j=$1 rc=$2 t cap
   CAP_APPLIED=0
   t=$(usage "$B/$j.md" | sed -n 's/^\([0-9][0-9]*\) turns.*/\1/p')
@@ -108,7 +109,9 @@ turn_cap() { # turn_cap <job> <rc>: the job's turns, from the usage row `usage` 
   [ -n "$t" ] || return 0
   cap=$(sed -n 's/^turns:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$B/$j.md" | head -n 1)
   case $cap in '' | 0) cap=$RUN_TURN_CAP ;; esac
-  [ "$t" -ge "$cap" ] || return 0 # m165 t1: was -gt; a worker at its cap has used its allowance (measured: cap 2 hit = 3 turns, rc 1)
+  # Over the cap: more turns than it, or at it with the cap's own result (OVER_CAP_RC). A worker at its cap with any
+  # other result finished inside its allowance: judged on its result alone (m165 t1: a hit is cap+1 turns, rc 1).
+  [ "$t" -gt "$cap" ] || { [ "$t" -eq "$cap" ] && [ "$rc" -eq "${OVER_CAP_RC:-1}" ]; } || return 0
   # tune4 T3: the worker ended nonzero only because it hit its turn cap (flash.sh still applied its files; result 3-7 are
   # protected files, outside files, a failed check or apply, or a failed preflight, never this) and its report is finished
   # (a Summary block): the runner's own check and new tests decide, as for a result 0. Green: applied, not parked.
