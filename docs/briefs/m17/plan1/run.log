@@ -27,3 +27,11 @@
 2026-12-02 16:30:31 phase: review (apply took 2s)
 2026-12-02 16:31:40 reviewed wave1: 9 finding(s)
 2026-12-02 16:31:43 reviewed wave2: 5 finding(s)
+2026-12-02 16:31:43 start the run's review
+METRICS p1 worker=claude model=claude-haiku-5-5 turns=28 in=16 out=13401 cache=276505 min=1.0 wall=1.6 result=0
+METRICS p2 worker=claude model=claude-haiku-5-5 turns=10 in=18 out=3523 cache=166157 min=0.3 wall=0.9 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=26 in=20 out=25706 cache=350237 min=2.0 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=23 in=22 out=18873 cache=411764 min=1.4 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=14 in=18 out=8364 cache=212092 min=0.7 wall=- result=0
+2026-12-02 16:34:11 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/plan1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 2 jobs, 8 min
