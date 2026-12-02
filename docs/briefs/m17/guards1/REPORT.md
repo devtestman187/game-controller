@@ -3,7 +3,7 @@
 Range cbf0e612..8b24af48 for the jobs (main's hand edits come after). No push, tag, build or sync-agents. The stage 1 text (the runner's first, stopped run) is kept below, unchanged except for this header.
 
 ## Result
-All 17 jobs of done.txt are committed (f1, g2b and g2d were later reverted; f1's scope was redone by f3, g2b by g2b2, g2d by g2d1 and g2d2). The refusal guard is wired into the runner and its tests, with known gaps (REVIEW-VERDICTS.md: no row on limit_stop/idle_stop, fail-open at run-wave.sh:20); verify-batch should FAIL `refusals` and `handcommit` for this batch (see below); thumb-verify has not run.
+All 17 jobs of done.txt are committed (f1, g2b and g2d were later reverted; f1's scope was redone by f3, g2b by g2b2, g2d by g2d1 and g2d2). The refusal guard is wired into the runner and its tests, with known gaps (REVIEW-VERDICTS.md: no row on limit_stop/idle_stop, fail-open at run-wave.sh:20); verify-batch passes after the owner's answers (rows and owner: lines below); thumb-verify: FAIL on records, then FAIL on two verdict lines (marked in docs Dec 1); the run after this commit decides the push.
 
 ## Jobs
 | job | commit | note |
@@ -25,7 +25,7 @@ All 17 jobs of done.txt are committed (f1, g2b and g2d were later reverted; f1's
 | g2d1 | ddb21a61 | runner wiring |
 | g2e | aba48978 | cases for review STOP and leftovers |
 | g2f | f80400a5 | a STOP noted after the last stop (owner "A") |
-Hand commit: f48034ab (flash.sh prompt sentences; owner, stage 2 answer "1A, 2A", M17b-batches.md:369). It has no `owner:` line in the batch files: main adds none without the owner's word.
+Hand commit: f48034ab (flash.sh prompt sentences; owner, stage 2 answer "1A, 2A", M17b-batches.md:369). Its `owner:` line is under Owner answers.
 
 ## Corrections to the stage 1 text below
 - Class line: it counts 45 refused commands by the old reading ("only f1 had a stop-class refusal in a job"). The checker that the owner approved counts them in the raw logs (docs/briefs/m17/guards1/flash-*.log, the log of the last try for f4 and g2 only): f1 1, f2 3, f4 1, g1 4, g2b 2, g2c 1, g2d 4, g3 1 STOP in jobs (17); wave1 1, wave2 3, wave3 3, wave5 2, wave6 1, wave7 4, wave8 1 STOP in reviews (15; 32 in all); f1 1, f2 4, f3 1, f4 1, g1 1, g2 2, g3 1, x1 1 and reviews (run-review 2, wave1 2, wave2 1, wave4 1, wave8 2, wave9 1) COUNTED (21). The earlier tries of f4 and g2 are not in it (only the last try's log is kept as the wrapper log), so these are minimums. They replace the class line of stage 1.
