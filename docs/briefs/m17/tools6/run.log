@@ -146,3 +146,4 @@ RESULT: STOPPED: owner decision: refused commands: wave2: Read E:\AI\game-contro
 2026-12-01 21:31:43 finding: f1's report has no Summary block in its first 40 lines
 2026-12-01 21:31:45 committed f1: 0bccba08 tools6 f1: killed rows by kind column; real stop count in note
 2026-12-01 21:31:45 phase: review (apply took 5s)
+2026-12-01 21:35:30 reviewed wave3: 11 finding(s)
