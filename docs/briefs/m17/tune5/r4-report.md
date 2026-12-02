@@ -42,6 +42,15 @@ stop_app.dart:15-88 and the save switch at lines 75-82.
 
 tune5 r4: REPORT.md corrections done (Legend V0 citation, Roadworks and must closures, 120-column recount, stopApp range); open: owner to confirm the 120-column figure (56 in 18 measured vs 34 in 14 in brief).
 
+## Self-check (review-rules part A; docs-only job, added by the driver after the wave review)
+
+- A1 host setups: not affected
+- A2 kept state: not affected
+- A3 state combinations: not affected
+- A4 folder: docs/briefs/m17/tune5
+- A5 stop: not affected
+- A6 looks: not affected
+
 ## Delete
 
 - none

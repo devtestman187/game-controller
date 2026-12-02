@@ -96,6 +96,18 @@ t2a and t2b reports still say the app stop was blocked. Owner questions listed.
 
 tune5 run review: done, verdict needs Claude's design; open: 8 must (night_sim split and Roadworks per place, parameter counts, CSV header, brokeStops zero case, unused import, t2 report corrections, t0b red run), 16 should, 7 could, 12 owner questions.
 
+## Verdicts: REPORT jobs r1-r4 (docs only; wave12-wave15 reviews)
+
+- wave12 must 1 (options 1-2 misstate B vs the app's rule) - must, fixed by r2 (Legend and options restated; V0 is the app, B is last place only).
+- wave12 must 2 (stopApp listed closed at 6 parameters) - must, fixed by r2 (now marked open, 6 parameters, limit 5; tools backlog).
+- wave12 should (lastPlaces never read, false) - fixed by r2; (End night, options 4-5, job ids and file names, closure status) - fixed by r3; (REPORT.md:186 closure wording, :9 citation, :163 REVIEW claim) - fixed by r4.
+- wave12 could (mine.sh result in r1-report; section D header reading) - minor, not changed; the section D meaning is the CSV column name only.
+- wave13/wave14 shoulds (backlog line ranges, r2-report self-check) - fixed by r4 or minor.
+- wave15 must (r4-report has no A1-A6 lines) - fixed by hand (docs-only edit of r4-report.md, six lines).
+- wave15 should: stopApp body "72 lines" vs range 15-88 (74 lines) - minor; open: the report keeps "72 lines" (from the part 10 review); left for the owner's call because r4 may not change numbers.
+- wave15 should: the 120-column recount. OPEN, unresolved: the review and r4 count 56 lines in 18 files with its grep; the driver's recount (`grep -E '.{121,}'` and awk length over the 30 files of tools/sim) gives 34 lines in 14 files. REPORT.md:161 and :185 carry 56/18. Max fix rounds reached; main decides which figure stands (a fix job r5 would change those two lines).
+- wave10/wave11 downgrades stay as REPORT.md lists them.
+
 ## Delete
 
 - none
