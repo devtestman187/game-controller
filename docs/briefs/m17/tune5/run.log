@@ -21,3 +21,6 @@
 2026-12-02 07:28:19 phase: apply (check took 282s)
 2026-12-02 07:28:21 committed t4: a21f9e16 tune5: correct the saveBonus doc comment
 2026-12-02 07:28:22 phase: review (apply took 3s)
+2026-12-02 07:28:23 STOPPED: jobs that failed or passed their limit (parked, not committed): t1a (their logs: docs/briefs/m17/tune5/flash-<job>.log) owner decision: refused commands: t1a: tools/mine.sh 2>&1 | tail -n 60 | head -n 0; tools/mine.sh > "$TMPDIR/mine-out.txt" 2>&1; tail -n 40 "$TMPDIR/mine-out.txt"
+2026-12-02 07:29:26 reviewed wave1: 3 finding(s)
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): t1a (their logs: docs/briefs/m17/tune5/flash-<job>.log) owner decision: refused commands: t1a: tools/mine.sh 2>&1 | tail -n 60 | head -n 0; tools/mine.sh > "$TMPDIR/mine-out.txt" 2>&1; tail -n 40 "$TMPDIR/mine-out.txt"
