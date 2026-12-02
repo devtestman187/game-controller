@@ -14,3 +14,5 @@
 | f3 | job | [masked] | 0 | 0 | 0 |
 | wave4 | review | [masked] | 0 | 0 | 0 |
 | wave5 | review | [masked] | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| f4 | job | [masked] | 0 | 0 | 0 |

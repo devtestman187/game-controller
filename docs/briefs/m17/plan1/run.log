@@ -107,3 +107,30 @@ METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=27 in=18 out=114
 METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=32 in=24 out=14759 cache=398713 min=1.2 wall=- result=0
 2026-12-02 17:15:25 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/plan1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 5 jobs, 8 min
+2026-12-02 17:15:59 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-12-02 17:15:59 start at b9ae2424 on m17
+2026-12-02 17:15:59 worker: claude
+2026-12-02 17:15:59 refusals guard: park (guards1)
+2026-12-02 17:16:00 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 17:16:03 phase: preflight
+2026-12-02 17:16:10 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 17:16:10 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 17:16:25 phase: worker (preflight took 22s)
+2026-12-02 17:16:26 skip p1 (already done)
+2026-12-02 17:16:41 phase: worker (worker took 16s)
+2026-12-02 17:16:41 skip p2 (already done)
+2026-12-02 17:16:57 phase: worker (worker took 16s)
+2026-12-02 17:16:57 skip f1 (already done)
+2026-12-02 17:17:13 phase: worker (worker took 16s)
+2026-12-02 17:17:13 skip f2 (already done)
+2026-12-02 17:17:29 phase: worker (worker took 16s)
+2026-12-02 17:17:29 skip f3 (already done)
+2026-12-02 17:17:45 phase: worker (worker took 16s)
+2026-12-02 17:17:45 start f4
+2026-12-02 17:18:44 f4 finished: result 0 (13 turns, 0 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 16/138783/15146/5055
+2026-12-02 17:18:46 phase: tests-first (worker took 61s)
+2026-12-02 17:18:46 phase: check (tests-first took 0s)
+2026-12-02 17:18:48 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 17:19:04 phase: apply (check took 18s)
+2026-12-02 17:19:06 committed f4: 4c90bcd9 docs: fix three cites in system test plan section 2c
+2026-12-02 17:19:06 phase: review (apply took 2s)
