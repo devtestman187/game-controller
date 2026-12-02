@@ -6,7 +6,6 @@ import 'dart:io';
 import 'run_sim_v3.dart' show rulesDigest;
 import 'run_sim_v5.dart';
 import 'sim_cell.dart';
-import 'sim_report.dart';
 import 'strategies.dart';
 import 'v5_stats.dart';
 import 'variants.dart';

@@ -21,6 +21,9 @@ const fourPlayers = 4;
 /// Players in the six-adult nights of the V3 check.
 const sixPlayers = 6;
 
+/// The Bolts a tile costs in the all-broke check: a price no player reaches, so every stop is a broke stop.
+const unreachableTileCost = 100;
+
 void check(String name, bool ok) {
   if (ok) {
     print('PASS $name');
@@ -280,6 +283,27 @@ void main() {
   check(
     'broke: some night has a player below the games count at some stop ($seedCount seeds)',
     brokeNights.any((night) => night.any((count) => count < city.nightGames)),
+  );
+  // (iii) The simulator's own all-broke path: with a tile price no player reaches, every player is broke at every
+  // stop, and brokeShapeOk refuses those nights.
+  final unreachableRules = SimRules.forNight(
+    cityRulesWith(CityRules.standard, tileCost: unreachableTileCost),
+    players: fourPlayers,
+  );
+  final allBrokeNights = <List<int>>[];
+  for (var seed = 0; seed < seedCount; seed++) {
+    final night = simulateNight(
+      adultNight(unreachableRules, fourPlayers, city.nightGames),
+      seed,
+    );
+    allBrokeNights.add(night.brokeStops);
+  }
+  final everyoneBrokeEverywhere = allBrokeNights.every(
+    (night) => night.every((count) => count == city.nightGames),
+  );
+  check(
+    'broke: the simulated all-broke nights have every player broke at every stop, and brokeShapeOk refuses them ($seedCount seeds)',
+    everyoneBrokeEverywhere && !brokeShapeOk(allBrokeNights, city.nightGames),
   );
 
   // (e) The existing fields: champions are the place-1 ids of rankFinal over the final tiles and Bolts.
