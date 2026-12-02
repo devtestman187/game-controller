@@ -9,7 +9,7 @@ DONE: 19 jobs committed through the runner, 2 hand commits by main (worker promp
 - Hand commits (main): 4f8ec286 workers format with tools/fmt.sh (prompt test 27/27, mutation red, live Haiku probe); fe3fd63c the worker prompt names its folder, review templates name the allowed read tools, driver kit read policy (prompt test 29/29, mutation red, tools suite 61/61).
 
 ## Check
-Serial full check `tools/check.sh --no-cache -j 1` at 60cb2071 (main, Dec 2): "All checks passed (971s, 0 cached)", every suite PASS, tools 513 s (E:/AI/m17-scoping/fullcheck-tools6-j1.txt).
+Serial full check `tools/check.sh --no-cache -j 1` at 60cb2071 (main, Dec 2): "All checks passed (971s, 0 cached)", every suite PASS, tools 513 s (tools log: "RESULT: ok: 63 script(s) passed", no SELFTEST_ONLY in that shell) (E:/AI/m17-scoping/fullcheck-tools6-j1.txt).
 
 ## Refusals
 Stage A: 12 refusals, all in three review logs (wave2 3, wave2-try2 2, run-review 7); every coding job 0. Causes and instruction fixes: REFUSAL-LESSONS.md. Stage B (after fe3fd63c): every job and review log 0, except k13 1 COUNTED (a `;` chain with plain grep). fx3 ran as resumed sessions twice (runner WARN): both logs show empty permission_denials; a resumed log covers its last resume only, so fx3's first part is not proven refusal-free.
@@ -17,7 +17,7 @@ Stage A: 12 refusals, all in three review logs (wave2 3, wave2-try2 2, run-revie
 ## Owner answers
 owner: wave2: 2 STOP refusal(s), reads of a misspelled path outside the tree; accepted and the review re-run: "C. Show me the log lines as well." (Dec 1, after Fable)
 owner: run-review: 7 STOP refusal(s): 6 are Grep reads of a misspelled path outside the tree, covered by "Yes, A refused read should be recorded but shouldn't stop a job or need sign off." (Dec 1 late); 1 is the refused redirect `git diff 3ffdf955..14e57182 -- tools/tests/ > "$TEMP/tdiff.txt"` (never ran): "Yes" (Dec 1 late)
-owner: 4f8ec286 (fmt.sh switch in tools/flash.sh): hand commit by main as planned in tools6-spec.md after "All your picks" (Dec 1; tools6 Q2 the fmt.sh wrapper; guards1 close 1A: dart format off the allow list after a tested tools6 job)
+owner: 4f8ec286 (fmt.sh switch in tools/flash.sh): hand commit by main as planned in tools6-spec.md after "All your picks" (Dec 1; tools6 Q2 the fmt.sh wrapper; guards1 close 1A: dart format off the allow list after a tested tools6 job) The owner's words cover the content; committing it by hand was main's choice, made before the spec named a hand commit.
 owner: fe3fd63c (worker folder line and review read rules): hand commit by main on "We should go back and try to ascertain what the worker was attempting to do and try to provide better instructions." (Dec 1 late)
 
 ## Stage B run review verdicts (main)
