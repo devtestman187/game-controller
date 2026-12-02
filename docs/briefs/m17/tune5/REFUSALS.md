@@ -17,3 +17,5 @@
 | wave2 | review | /tmp/flash-20261202-083850-37760.log | 0 | 0 | 0 |
 | t1b | job | /tmp/flash-20261202-085318-107840.log | 0 | 0 | 0 |
 | wave3 | review | /tmp/flash-20261202-085257-107523.log | 0 | 0 | 0 |
+| t2a | job | /tmp/flash-20261202-090838-177892.log | 0 | 0 | 0 |
+| wave4 | review | /tmp/flash-20261202-090715-177174.log | 0 | 0 | 0 |
