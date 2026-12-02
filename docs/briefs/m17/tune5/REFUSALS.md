@@ -6,3 +6,4 @@
 | wave1 | review | /tmp/flash-20261202-072823-10763.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | t0 | job | /tmp/flash-20261202-074222-2684.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
