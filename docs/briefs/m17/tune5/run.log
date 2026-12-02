@@ -80,3 +80,23 @@ RESULT: STOPPED: checks failed twice on the combined tree after t0
 2026-12-02 08:16:53 job t0 parked: its files are saved in .dart_tool/run-jobs/docs_briefs_m17_tune5/parked-t0.patch and out of the tree (the siblings' check does not see them)
 2026-12-02 08:16:53 STOPPED: jobs that failed or passed their limit (parked, not committed): t0 (their logs: docs/briefs/m17/tune5/flash-<job>.log) owner decision: refused commands: t0: s=$SECONDS; bash tools/tests/sim-steps-test.sh > /dev/null 2>&1; echo "exit $? in $((SECONDS - s)) s"; t0: start=$(date +%s); bash tools/tests/sim-steps-test.sh > /dev/null 2>&1; rc=$?; end=$(date +%s); echo "exit $rc in $((end - start)) s"; t0: date +%s; bash tools/tests/sim-steps-test.sh > /dev/null 2>&1; echo "exit $?"; date +%s
 RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): t0 (their logs: docs/briefs/m17/tune5/flash-<job>.log) owner decision: refused commands: t0: s=$SECONDS; bash tools/tests/sim-steps-test.sh > /dev/null 2>&1; echo "exit $? in $((SECONDS - s)) s"; t0: start=$(date +%s); bash tools/tests/sim-steps-test.sh > /dev/null 2>&1; rc=$?; end=$(date +%s); echo "exit $rc in $((end - start)) s"; t0: date +%s; bash tools/tests/sim-steps-test.sh > /dev/null 2>&1; echo "exit $?"; date +%s
+2026-12-02 08:25:39 RUN_MAX_MIN=300 min (computed backstop of the jobs still to do)
+2026-12-02 08:25:39 start at f959cb2d on m17
+2026-12-02 08:25:39 worker: claude
+2026-12-02 08:25:39 refusals guard: park (guards1)
+2026-12-02 08:25:40 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 08:25:40 removed the last stop's STOP.md
+2026-12-02 08:26:17 phase: preflight
+2026-12-02 08:26:25 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 08:26:25 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 08:26:40 phase: worker (preflight took 23s)
+2026-12-02 08:26:41 start t0b
+2026-12-02 08:27:56 t0b finished: result 0 (8 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 12/105473/17443/4609
+2026-12-02 08:27:58 phase: tests-first (worker took 78s)
+2026-12-02 08:27:59 phase: check (tests-first took 1s)
+2026-12-02 08:28:01 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 08:28:01 selftest scope: only check-scope-test.sh (the changed tools/ files and the tests that name them)
+2026-12-02 08:28:43 phase: apply (check took 44s)
+2026-12-02 08:28:44 committed t0b: 8344dcab tools: unset SELFTEST_ONLY for the nested selftest call in check-scope-test
+2026-12-02 08:28:44 phase: review (apply took 1s)
+2026-12-02 08:28:45 wave 1 review: wave1-review-report.md does not cover t0b, so its review is wave1-t0b
