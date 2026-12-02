@@ -24,3 +24,5 @@
 | t2b | job | /tmp/flash-20261202-104416-72401.log | 0 | 0 | 0 |
 | wave5 | review | /tmp/flash-20261202-104354-72064.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| t2c | job | /tmp/flash-20261202-112710-71556.log | 1 | 0 | 1 |
+| wave6 | review | /tmp/flash-20261202-112649-71229.log | 0 | 0 | 0 |
