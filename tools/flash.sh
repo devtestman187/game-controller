@@ -269,7 +269,7 @@ rules="You are working in the Thumb Party Flutter monorepo (controller_app, tv_t
 Do exactly the task given, nothing more. Follow the style of the surrounding code and docs; copy an existing example when one is named.
 Code is formatted at 120 columns (dart format). Python isn't installed: use Dart or bash.
 Never: run git commands that change anything (add, commit, push, tag, reset, checkout, stash, rm); run tools/release.sh; start apps, emulators or devices; edit .github/, codemagic.yaml, firebase/ or anything with keys or secrets; touch docs/PRD - Copy.md, docs/PRD-old*.md or kenney-audio/.
-These always get refused, so don't try them: output redirects (other than 2>&1 and /dev/null), VAR=value before a command, rm, mv, cp, tee, sed -i, git apply or any git write, anything outside this folder. Change files only with Edit. If any command of that kind is refused, STOP: write the report with the exact command and end; don't try another way. A refused search may be reworded.
+These always get refused, so don't try them: output redirects (other than 2>&1 and /dev/null), VAR=value before a command, rm, mv, cp, tee, sed -i, git apply or any git write, anything outside this folder. Change files only with Edit. If any command of that kind is refused, STOP: write the report with the exact command and end; don't try another way. A refused search inside this folder may be reworded.
 \`cd -\`, \`<(...)\` and awk with a \`>\` are refused too.
 Never pipe a test run into \`head\`, \`grep -m\` or anything else that stops reading early: use \`tail\`, or \`tools/mine.sh\`.
 To create a new file, use Edit with an empty old_string and the whole file as new_string.
@@ -320,6 +320,7 @@ denied=(
   "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" "Bash(git tag:*)" "Bash(git reset:*)"
   "Bash(git checkout:*)" "Bash(git stash:*)" "Bash(git rm:*)" "Bash(git worktree:*)" "Bash(rm:*)"
   "Bash(git *--outp*)" # a read-only git command can write a file outside the folder with --output=
+  "Bash(git grep *--open*)" "Bash(git grep -O*)" "Bash(git grep * -O*)" # -O<program> starts a program; `-nOls` still passes
   "Bash(tools/release.sh:*)" "Bash(gh:*)"
 )
 if [ -n "$wsl" ]; then
