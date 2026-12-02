@@ -151,8 +151,8 @@ else
   donejobs="$(awk 'NF { print $1 }' "$batch/done.txt" 2> /dev/null | sort -u)"
   norow=""; for j in $donejobs; do printf '%s\n' "$last" | cut -f1 | grep -qxF "$j" || norow="$norow $j"; done
   unk="$(printf '%s\n' "$last" | awk -F'\t' '
-    $4 == "UNKNOWN" && $3 != "killed" && !($2 == "preflight" && $3 == "no log") { print $1 }' | sort -u | tr '\n' ' ')"
-  killed="$(printf '%s\n' "$last" | awk -F'\t' '$3 == "killed" { print $1 }' | sort -u | tr '\n' ' ')"
+    $4 == "UNKNOWN" && $2 != "killed" && !($2 == "preflight" && $3 == "no log") { print $1 }' | sort -u | tr '\n' ' ')"
+  killed="$(printf '%s\n' "$last" | awk -F'\t' '$2 == "killed" { print $1 }' | sort -u | tr '\n' ' ')"
   nokill=""
   for j in $killed; do printf '%s\n' "$owners" | grep -qwF -- "$j" || nokill="$nokill $j"; done
   noowner=""

@@ -42,7 +42,7 @@ refusals_scan() { # refusals_scan <job> <wrapper-log> <kind: job|review|prefligh
   while IFS= read -r line; do
     case $line in "$j STOP "*) line=${line#"$j STOP "}; note "REFUSAL STOP $j: $line"; echo "$j: $line" >> "$WORK/refusal-stops.txt" ;; esac
   done <<< "$out"
-  [ "$counted" -gt 0 ] && note "refusals $j: counted $counted, stop 0"
+  [ "$counted" -gt 0 ] && note "refusals $j: counted $counted, stop $stops"
   [ "$stops" -eq 0 ]
 }
 

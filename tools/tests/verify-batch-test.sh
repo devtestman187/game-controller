@@ -191,7 +191,7 @@ printf '%s\n|---|---|---|---|---|---|\n| j1 | job | /w/j1.log | 1 | 1 | 0 |\n| j
 v3 "$base..$tip"
 line refusals-clean-then-stop "FAIL refusals: STOP row(s) with no owner: line in REVIEW.md or REPORT.md: j1"
 printf 'j1 %s\nj2 %s\n' "$work" "$work" > "$r/$b3/done.txt"
-printf '%s\n|---|---|---|---|---|---|\n| j1 | job | killed | UNKNOWN | UNKNOWN | UNKNOWN |\n| j2 | job | /w/j2.log | 0 | 0 | 0 |\n' "$head" > "$r/$b3/REFUSALS.md"
+printf '%s\n|---|---|---|---|---|---|\n| j1 | killed | no log | UNKNOWN | UNKNOWN | UNKNOWN |\n| j2 | job | /w/j2.log | 0 | 0 | 0 |\n' "$head" > "$r/$b3/REFUSALS.md"
 v3 "$base..$tip"
 line refusals-killed-no-owner "FAIL refusals: killed row(s) with no owner: line in REVIEW.md or REPORT.md: j1"
 echo "owner: j1 killed at the deadline, stopped by hand, checked" > "$r/$b3/REPORT.md"

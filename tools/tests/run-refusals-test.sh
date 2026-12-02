@@ -62,6 +62,15 @@ if [ "$rc" = 0 ] && grep -qxF "| b | job | $WORK/b.log | 1 | 1 | 0 |" "$B/REFUSA
   ! grep -q '^b:' "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
 report "a COUNTED refusal returns 0, gets its row and one counted note, no command line" "$r" "(rc $rc)"
 
+# 3b. A STOP and a COUNTED refusal in one log: return 1, and the counted note states the real stop count.
+stops_before=$(cat "$WORK/refusal-stops.txt")
+mklog m "[$(denial 'rm x'), $(denial 'grep -rn foo lib | head -20')]"
+rc=0
+refusals_scan m "$LOGS/flash-m.log" job || rc=$?
+if [ "$rc" = 1 ] && grep -qxF "NOTE: refusals m: counted 1, stop 1" "$notes"; then r=0; else r=1; fi
+report "a STOP and a COUNTED refusal return 1 and the counted note prints the real stop count" "$r" "(rc $rc)"
+printf '%s\n' "$stops_before" > "$WORK/refusal-stops.txt" # its m line would change the owner-decision text of case 12
+
 # 4. No refusal at all: still a row (zeros, never UNKNOWN), return 0.
 mklog c "[]"
 rc=0
