@@ -165,9 +165,10 @@ else
   elif [ -n "$nokill" ]; then
     say FAIL refusals "killed row(s) with no owner: line in REVIEW.md or REPORT.md:${nokill}"
   elif [ -n "$noowner" ]; then say FAIL refusals "STOP row(s) with no owner: line in REVIEW.md or REPORT.md:${noowner}"
-  else say OK refusals "$nrows row(s), none UNKNOWN, every STOP row has an owner: line"; fi
+  else say OK refusals "$nrows row(s), none UNKNOWN (killed rows with an owner: line allowed), every STOP row has an owner: line"; fi
 fi
-if [ "$guard" = 0 ]; then say SKIP handcommit "no 'refusals guard: park' line in $batch/run.log"
+# a guard that did not run (MISSING) is no reason to skip the hand-commit check: it runs and names the commits
+if [ "$guard" = 0 ] && ! grep -q 'refusals guard: MISSING' "$batch/run.log" 2> /dev/null; then say SKIP handcommit "no 'refusals guard: park' line in $batch/run.log"
 else
   # a commit that changes code (lib/ or test/ Dart in any package, or .sh/.dart under tools/) is a job's: its sha is in done.txt
   hand=""; ncode=0
