@@ -29,3 +29,7 @@ run-review claude claude-haiku-5-5    24 20 21385 366048     1.6    - 0 (subtype
 - Note: STATUS.md citations in the new rows (:156, :159, :163-167) were taken before the Resume line for this batch was inserted at the top (+2 lines now).
 - Proposed lessons: 0. Tracker: none. Wall time about 25 min.
 - Refusals: see REFUSALS.md above (only preflight row UNKNOWN, no worker log; all job and review rows 0 denials).
+
+## proc-sweep
+proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+no background command of mine is still running
