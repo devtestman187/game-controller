@@ -165,4 +165,36 @@ printf 'j1 %s\n' "$(git -C "$r" rev-parse "$sh1")" >> "$r/$b2/done.txt"
 echo "owner: $sh2 and $sh3 committed by hand, checked" >> "$r/$b2/REPORT.md"
 v2 "$tip..$hand"
 line handcommit-owner "OK handcommit: 3 commit(s); every code change is in done.txt or has an owner: line"
+# The refusals rules of k5: a guard that did not run fails, only the last row of a job counts, a killed row needs an owner.
+b3=docs/briefs/m1/b3
+mkdir -p "$r/$b3"
+v3() { # v3 <range>
+  bash "$root/tools/verify-batch.sh" "$b3" "$1" --repo "$r" --no-tracker > "$out" 2>&1; rc=$?
+}
+once() { # once <case> <text>: the output has this line exactly once
+  if [ "$(grep -cxF -- "$2" "$out")" = 1 ]; then echo "PASS $1"; else echo "FAIL $1 (want once: $2)"; sed 's/^/    | /' "$out"; fails=$((fails + 1)); fi
+}
+absent() { # absent <case> <text>: the output has no line starting with this text
+  if grep -q -- "^$2" "$out"; then echo "FAIL $1 (want no line starting: $2)"; sed 's/^/    | /' "$out"; fails=$((fails + 1)); else echo "PASS $1"; fi
+}
+echo "2026-11-24 10:00:00 refusals guard: MISSING (run-refusals.sh did not run)" > "$r/$b3/run.log"
+v3 "$base..$tip"
+line refusals-guard-missing "FAIL refusals: run.log has refusals guard: MISSING"
+echo "2026-11-24 10:00:01 refusals guard: park (guards1)" > "$r/$b3/run.log"
+printf 'j1 %s\n' "$work" > "$r/$b3/done.txt"
+printf '%s\n|---|---|---|---|---|---|\n| j1 | job | /w/j1.log | 1 | 0 | 1 |\n| j1 | job | /w/j1.log | 1 | 1 | 0 |\n' "$head" > "$r/$b3/REFUSALS.md"
+v3 "$base..$tip"
+absent refusals-superseded-no-fail "FAIL refusals"
+once refusals-superseded "superseded STOP: j1"
+line refusals-superseded-ok "OK refusals: 1 row(s), none UNKNOWN, every STOP row has an owner: line"
+printf '%s\n|---|---|---|---|---|---|\n| j1 | job | /w/j1.log | 1 | 1 | 0 |\n| j1 | job | /w/j1.log | 1 | 0 | 1 |\n' "$head" > "$r/$b3/REFUSALS.md"
+v3 "$base..$tip"
+line refusals-clean-then-stop "FAIL refusals: STOP row(s) with no owner: line in REVIEW.md or REPORT.md: j1"
+printf 'j1 %s\nj2 %s\n' "$work" "$work" > "$r/$b3/done.txt"
+printf '%s\n|---|---|---|---|---|---|\n| j1 | job | killed | UNKNOWN | UNKNOWN | UNKNOWN |\n| j2 | job | /w/j2.log | 0 | 0 | 0 |\n' "$head" > "$r/$b3/REFUSALS.md"
+v3 "$base..$tip"
+line refusals-killed-no-owner "FAIL refusals: killed row(s) with no owner: line in REVIEW.md or REPORT.md: j1"
+echo "owner: j1 killed at the deadline, stopped by hand, checked" > "$r/$b3/REPORT.md"
+v3 "$base..$tip"
+line refusals-killed-owner "OK refusals: 2 row(s), none UNKNOWN, every STOP row has an owner: line"
 [ "$fails" = 0 ] || exit 1

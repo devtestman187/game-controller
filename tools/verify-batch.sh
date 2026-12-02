@@ -25,10 +25,12 @@
 #   status    <milestone>/STATUS.md has a block (lines from the first one naming the batch to the next
 #             blank line) that names the tip commit (8-character prefix); when the tip itself edits
 #             STATUS.md it cannot name itself, so its parent counts
-#   refusals  (only when run.log has the line `refusals guard: park`, else SKIP) <batch>/REFUSALS.md exists, has a row for
-#             every job of done.txt (first field of each line, `proof` lines too), no UNKNOWN row (a preflight row whose
-#             log column says `no log` is a note), and a line starting `owner:` naming the job in REVIEW.md or REPORT.md
-#             for every row with a stop count above 0
+#   refusals  (FAIL when run.log has `refusals guard: MISSING`; else only when run.log has the line
+#             `refusals guard: park`, else SKIP) <batch>/REFUSALS.md exists, has a row for every job of done.txt
+#             (first field of each line, `proof` lines too), counts the LAST row of each job (an earlier STOP row
+#             hidden by a later one is printed as `superseded STOP: <name>`), no UNKNOWN row (a preflight row whose
+#             log column says `no log` is a note; a `killed` row needs an owner line), and a line starting `owner:`
+#             naming the job in REVIEW.md or REPORT.md for every row with a stop count above 0 and every `killed` row
 #   handcommit (same guard) a commit of the range that changes a .dart file under lib/ or test/ (any package) or a
 #             .sh/.dart file under tools/ has its full or 8-character sha in done.txt, or an `owner:` line in REPORT.md
 #             or REVIEW.md that holds the 8-character sha; otherwise FAIL (a driver never commits a job by hand)
@@ -132,21 +134,36 @@ fi
 guard=0
 grep -q 'refusals guard: park' "$batch/run.log" 2> /dev/null && guard=1
 owners="$(cat "$batch/REVIEW.md" "$batch/REPORT.md" 2> /dev/null | grep '^owner:')"
-if [ "$guard" = 0 ]; then say SKIP refusals "no 'refusals guard: park' line in $batch/run.log"
+if grep -q 'refusals guard: MISSING' "$batch/run.log" 2> /dev/null; then
+  say FAIL refusals "run.log has refusals guard: MISSING"
+elif [ "$guard" = 0 ]; then say SKIP refusals "no 'refusals guard: park' line in $batch/run.log"
 elif [ ! -f "$batch/REFUSALS.md" ]; then say FAIL refusals "missing $batch/REFUSALS.md"
 else
   # rows: job, kind, worker log and stop, tab separated (the header and the separator row are not rows)
   rows="$(awk -F'|' '/^\|/ { for (i = 2; i <= 7; i++) gsub(/^ +| +$/, "", $i); if ($2 != "job" && $2 !~ /^-/) print $2 "\t" $3 "\t" $4 "\t" $7 }' "$batch/REFUSALS.md")"
+  # only the last row of a job counts (rows are appended in run order)
+  last="$(printf '%s\n' "$rows" | awk -F'\t' '{ row[$1] = $0 } END { for (j in row) print row[j] }' | sort)"
+  # a job whose earlier row is a STOP and whose last row is not: printed, not a FAIL
+  superseded="$(printf '%s\n' "$rows" | awk -F'\t' '
+    { s = ($4 ~ /^[0-9]+$/ && $4 > 0); if (s) hit[$1] = 1; cur[$1] = s }
+    END { for (j in hit) if (!cur[j]) print j }' | sort -u)"
+  for j in $superseded; do echo "superseded STOP: $j"; done
   donejobs="$(awk 'NF { print $1 }' "$batch/done.txt" 2> /dev/null | sort -u)"
-  norow=""; for j in $donejobs; do printf '%s\n' "$rows" | cut -f1 | grep -qxF "$j" || norow="$norow $j"; done
-  unk="$(printf '%s\n' "$rows" | awk -F'\t' '$4 == "UNKNOWN" && !($2 == "preflight" && $3 == "no log") { print $1 }' | sort -u | tr '\n' ' ')"
+  norow=""; for j in $donejobs; do printf '%s\n' "$last" | cut -f1 | grep -qxF "$j" || norow="$norow $j"; done
+  unk="$(printf '%s\n' "$last" | awk -F'\t' '
+    $4 == "UNKNOWN" && $3 != "killed" && !($2 == "preflight" && $3 == "no log") { print $1 }' | sort -u | tr '\n' ' ')"
+  killed="$(printf '%s\n' "$last" | awk -F'\t' '$3 == "killed" { print $1 }' | sort -u | tr '\n' ' ')"
+  nokill=""
+  for j in $killed; do printf '%s\n' "$owners" | grep -qwF -- "$j" || nokill="$nokill $j"; done
   noowner=""
-  for j in $(printf '%s\n' "$rows" | awk -F'\t' '$4 ~ /^[0-9]+$/ && $4 > 0 { print $1 }' | sort -u); do
+  for j in $(printf '%s\n' "$last" | awk -F'\t' '$4 ~ /^[0-9]+$/ && $4 > 0 { print $1 }' | sort -u); do
     printf '%s\n' "$owners" | grep -qwF -- "$j" || noowner="$noowner $j"
   done
-  nrows="$(printf '%s\n' "$rows" | grep -c .)"
+  nrows="$(printf '%s\n' "$last" | grep -c .)"
   if [ -n "$norow" ]; then say FAIL refusals "no row for done job(s):${norow}"
   elif [ -n "$unk" ]; then say FAIL refusals "UNKNOWN row(s) for: ${unk% }"
+  elif [ -n "$nokill" ]; then
+    say FAIL refusals "killed row(s) with no owner: line in REVIEW.md or REPORT.md:${nokill}"
   elif [ -n "$noowner" ]; then say FAIL refusals "STOP row(s) with no owner: line in REVIEW.md or REPORT.md:${noowner}"
   else say OK refusals "$nrows row(s), none UNKNOWN, every STOP row has an owner: line"; fi
 fi
