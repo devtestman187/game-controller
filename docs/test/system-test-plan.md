@@ -123,24 +123,24 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|
 | C1 | A City Rush night with 2+ players | The night continues into round 1 (`packages/party_host/lib/src/city/night_adapter.dart:74`, `night_start_screen.dart:33`) | remoteshop1a | partly: `phone_host_night_test.dart` (whole night, two remote phones) |
-| C2 | Save a stop on a phone that is away | The save sticks; a phone gets 30 s before it counts as away (`packages/connection/lib/src/choice_round.dart:156`, `packages/party_host/lib/src/city/stop_controller.dart:8`) | remoteshop1a | `stop_drop_rejoin_test.dart` |
-| C3 | Every phone locks in | The reveal starts 2 s after the last phone locks in (`stop_controller.dart:8`) | remoteshop1a | `stop_lock_hold_wire_test.dart` |
-| C4 | Finish the last game of a night | The crown reads "Closest to the Plaza" (`packages/party_host/lib/src/night/champion.dart:51`, `packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:55`); scoreboard layout fits | remoteshop1a, flow4b | partly: `night_end_restart_test.dart` (crown, not the wording) |
+| C2 | Save a stop on a phone that is away | The save sticks; a phone gets 30 s before it counts as away (`packages/connection/lib/src/choice_round.dart:156`, `packages/party_host/lib/src/city/stop_controller.dart:24`, stopGrace) | remoteshop1a | partly: `stop_drop_rejoin_test.dart` (title only checks the default Save; the made save is not asserted) |
+| C3 | Every phone locks in | The reveal starts 2 s after the last phone locks in (`packages/party_host/lib/src/city/stop_controller.dart:28`, lockInHold) | remoteshop1a | partly: `stop_lock_hold_wire_test.dart` (title only checks the hold closing by itself; the 2 s value is not asserted) |
+| C4 | Finish the last game of a night | The crown reads "Closest to the Plaza" (`packages/party_host/lib/src/text/night_text.dart:59`, crownPlaza; `packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:55`); scoreboard layout fits | remoteshop1a, flow4b | partly: `night_end_restart_test.dart` (crown, not the wording) |
 | C5 | A local winner gates a remote rival | The gate banner clears; the seat list shows the gate location (`packages/party_host/lib/src/ui/city_stop_panel.dart:109`, `stop_seat_column.dart:47`); the banner does not cover the countdown | remoteshop1a, flow4b | partly: `gate_test.dart` (banner and gate only) |
 | C6 | Start card with a phone that has no seat | The start card waits for a seat (`night_start_screen.dart:72`) | remoteshop1a2 | not automated yet |
 | C7 | A map stop | A map stop silences the lobby music (`packages/party_host/lib/src/ui/lobby_music.dart:10`) | remoteshop1a2 | not automated yet |
 | C8 | A night with a crown reason | The crown reason is shown in full (`packages/party_host/lib/src/ui/score_row.dart:152`) | remoteshop1a2 | not automated yet |
 | C9 | A tie on level | "Same level again" shows only when true (`packages/party_host/lib/src/text/night_text.dart:26`) | remoteshop1a2 | not automated yet |
-| C10 | A phone away over 30 s in game 1 | The night still ends (`packages/party_host/lib/src/night/party_night.dart:78`) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on after 30 s) |
-| C11 | A phone joined to a screen | The phone stays awake (file not located) | remoteshop1a2 | not automated yet |
+| C10 | A phone away over 30 s in game 1 | The night goes on, and the phone's row is greyed rather than away (`packages/party_host/lib/src/night/party_night.dart:66`) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on with a greyed row after 30 s) |
+| C11 | A phone joined to a screen | The phone stays awake (`packages/party_host/lib/src/keep_awake.dart:31`, KeepAwakeNotifier) | remoteshop1a2 | not in systest (unit test `keep_awake_test.dart`) |
 | C12 | City Rush play | City Rush music and stingers play (`packages/party_host/lib/src/city/city_audio.dart`) | audio6a | not automated yet |
 | C13 | The stop screen | Shows title, dial and legend (`packages/party_host/lib/src/ui/city_stop_view.dart:79`) | audio6a | not automated yet |
 | C14 | The stop reveal | Roads appear tile by tile with an overtake pop-up (`packages/party_host/lib/src/ui/stop_reveal_map.dart:29`) | audio6a, flow4b | not automated yet |
-| C15 | The phone shop | Shows Bolts and why Build is greyed (`city_stop_panel.dart:8`) | audio6a | not automated yet |
+| C15 | The phone shop | Shows Bolts and why Build is greyed (`packages/party_host/lib/src/ui/local_shop_panel.dart:75`) | audio6a | not in systest (widget test `packages/party_host/test/local_shop_panel_test.dart:293`) |
 | C16 | The stop HUD | Shows dial, legend and the locked-in counter (`city_stop_view.dart:10`) | hud4c | not automated yet |
 | C17 | The stop screen with seats | The seats fit (`stop_seat_column.dart:40`) | hud4c | not automated yet |
 | C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:63`); landscape shop cards fit | hud4c, flow4b | not automated yet |
-| C19 | The Last round screen | Escape does nothing (file not located) | hud4c | not automated yet |
+| C19 | The Last round screen | Escape does nothing (screen: `packages/party_host/lib/src/ui/last_round_beat.dart:6`) | hud4c | not automated yet; Escape handling not located yet; find it before the first run |
 
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
 
