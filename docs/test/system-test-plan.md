@@ -118,7 +118,7 @@ The system tests (docs/briefs/m17/cityS1) prove the rules and the wire. They can
 
 ## 2c. Regression cases since cityS1 (added Dec 2)
 
-Cases from the batches built after cityS1, for the next full run. "Automated?" names the systest file in `packages/party_host/test/systest` that covers the case (checked by title), or says not automated yet.
+Cases from the batches built after cityS1, for the next full run. "Automated?" names the systest file in `packages/party_host/test/systest` that covers the case (checked by title), or says not automated yet, or "not in systest" with the unit or widget test that covers it.
 
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|
@@ -132,7 +132,7 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 | C8 | A night with a crown reason | The crown reason is shown in full (`packages/party_host/lib/src/ui/score_row.dart:152`) | remoteshop1a2 | not automated yet |
 | C9 | A tie on level | "Same level again" shows only when true (`packages/party_host/lib/src/text/night_text.dart:26`) | remoteshop1a2 | not automated yet |
 | C10 | A phone away over 30 s in game 1 | The night goes on, and the phone's row is greyed rather than away (`packages/party_host/lib/src/night/party_night.dart:66`) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on with a greyed row after 30 s) |
-| C11 | A phone joined to a screen | The phone stays awake (`packages/party_host/lib/src/keep_awake.dart:31`, KeepAwakeNotifier) | remoteshop1a2 | not in systest (unit test `keep_awake_test.dart`) |
+| C11 | A phone joined to a screen | The host screen stays on while a phone is joined (`packages/party_host/lib/src/keep_awake.dart:31`, KeepAwakeNotifier) | remoteshop1a2 | not in systest (unit test `keep_awake_test.dart`) |
 | C12 | City Rush play | City Rush music and stingers play (`packages/party_host/lib/src/city/city_audio.dart`) | audio6a | not automated yet |
 | C13 | The stop screen | Shows title, dial and legend (`packages/party_host/lib/src/ui/city_stop_view.dart:79`) | audio6a | not automated yet |
 | C14 | The stop reveal | Roads appear tile by tile with an overtake pop-up (`packages/party_host/lib/src/ui/stop_reveal_map.dart:29`) | audio6a, flow4b | not automated yet |

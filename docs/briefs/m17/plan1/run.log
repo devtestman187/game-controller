@@ -62,3 +62,5 @@ METRICS f1 worker=claude model=claude-haiku-5-5 turns=22 in=26 out=10157 cache=3
 METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=22 in=18 out=19405 cache=266913 min=1.5 wall=- result=0
 2026-12-02 16:39:16 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/plan1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 3 jobs, 4 min
+HAND-FIX-EVENT plan1: 2 lines changed (docs, system-test-plan.md:121,135), no apply-job
+full check: All checks passed (36s, 11 cached). Logs: [masked] 2026-12-02 f7cdbbf1

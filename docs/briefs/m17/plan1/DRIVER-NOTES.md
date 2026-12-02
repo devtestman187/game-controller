@@ -1,0 +1,2 @@
+- briefs committed; starting runner
+- hand fix (exact in-place edits, docs only): plan lines 121 and 135 (wave3 should findings)
