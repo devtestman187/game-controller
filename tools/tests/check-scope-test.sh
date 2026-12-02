@@ -222,7 +222,7 @@ report "a changed test file runs only itself (b-test.sh)" "$r"
 mkdir -p "$tmp/envtests"
 printf '#!/usr/bin/env bash\n[ -z "${WORKER:-}${NO_PUSH:-}${CHECK_SKIP:-}${CHECK_FAIL_FAST:-}" ] || { echo "FAIL leaked"; exit 1; }\necho "PASS clean"\n' > "$tmp/envtests/e-test.sh"
 out="$tmp/envtests-out.txt"
-SELFTEST_LOCK="$tmp/envtests.lock" WORKER=claude NO_PUSH=1 CHECK_SKIP=tools CHECK_FAIL_FAST=1 bash tools/selftest.sh "$tmp/envtests" > "$out" 2>&1
+env -u SELFTEST_ONLY SELFTEST_LOCK="$tmp/envtests.lock" WORKER=claude NO_PUSH=1 CHECK_SKIP=tools CHECK_FAIL_FAST=1 bash tools/selftest.sh "$tmp/envtests" > "$out" 2>&1
 if [ $? = 0 ] && grep -q '^PASS  ' "$out"; then r=0; else r=1; fi
 report "selftest.sh hides WORKER, NO_PUSH and CHECK_* from the tests" "$r"
 
