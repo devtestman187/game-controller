@@ -226,6 +226,18 @@ MEET_DIR="$meet_state" SELFTEST_JOBS=2 SELFTEST_LOCK="$tmp/lock" \
 if [ "$rc" = 1 ] && grep -qF 'FAIL c1 never saw c2 start' "$out"; then r=0; else r=1; fi
 report "-j 1 overrides SELFTEST_JOBS=2 (the fixtures run one at a time, c1 fails)" "$r"
 
+# SELFTEST_ONLY: a comma list of test file names; only the named scripts run. c-test.sh fails if it runs.
+only_dir="$tmp/only"
+mkdir -p "$only_dir"
+printf '#!/usr/bin/env bash\necho "PASS the fixture a"\n' > "$only_dir/a-test.sh"
+printf '#!/usr/bin/env bash\necho "PASS the fixture b"\n' > "$only_dir/b-test.sh"
+printf '#!/usr/bin/env bash\necho "FAIL the fixture c must not run"\nexit 1\n' > "$only_dir/c-test.sh"
+rc=0
+SELFTEST_ONLY=a-test.sh,b-test.sh SELFTEST_LOCK="$tmp/lock" bash "$selftest" "$only_dir" > "$out" 2>&1 || rc=$?
+if [ "$rc" = 0 ] && grep -qE '^PASS  .*a-test\.sh' "$out" && grep -qE '^PASS  .*b-test\.sh' "$out" &&
+  ! grep -qF 'c-test.sh' "$out" && last | grep -qF 'RESULT: ok: 2 script(s) passed'; then r=0; else r=1; fi
+report "SELFTEST_ONLY names two test files: only those two run, the third does not" "$r"
+
 # A TERM to a -j 2 run killed while two 30 s fixtures run: each fixture execs sleep, so its pid
 # is the sleep's; after the TERM, neither pid is alive and the lock is gone (polled, 0.1 s steps).
 hang_pair="$tmp/hang-pair"

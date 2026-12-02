@@ -14,6 +14,8 @@
 # SELFTEST_TIMEOUTS: per-script limits as basename=seconds pairs, comma separated
 # (default run-wire-test.sh=240,run-wire2-test.sh=240,run-stops-test.sh=420,check-cache-test.sh=420: their runner cases are the
 # slow ones). A script not named there gets SELFTEST_TIMEOUT.
+# SELFTEST_ONLY: comma-separated test file names (e.g. a-test.sh,b-test.sh); when set, only those scripts
+# run. The runner's combined check sets it for the wave's changed tools/ files; a direct check runs them all.
 # SELFTEST_LOCK: lock file, from the repository root (default
 # .dart_tool/selftest.lock). A second copy on the same lock is refused; a stale
 # lock (its pid no longer alive) is replaced.
@@ -46,7 +48,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -113,8 +115,16 @@ command -v timeout > /dev/null 2>&1 || bad_input "timeout isn't on the PATH (it 
 
 [ -d "$dir" ] || bad_input "no such folder: $dir"
 scripts=()
+only="${SELFTEST_ONLY:-}" # a comma list of file names: the scripts not named there are left out
 for f in "$dir"/*-test.sh; do
-  [ -f "$f" ] && scripts+=("$f")
+  [ -f "$f" ] || continue
+  if [ -n "$only" ]; then
+    case ",$only," in
+      *",${f##*/},"*) ;;
+      *) continue ;;
+    esac
+  fi
+  scripts+=("$f")
 done
 [ ${#scripts[@]} -gt 0 ] || bad_input "no *-test.sh scripts in $dir"
 

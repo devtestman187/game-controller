@@ -119,10 +119,17 @@ report "STOP.md names the failing suite, script and case under failing tests, wi
 # check.sh records the CHECK_SKIP it was given, and note and stop are recorded, not run.
 steps_repo() { # steps_repo <name>: a fresh repo with a committed tools/ folder; sets repo
   repo="$tmp/steps-$1"
-  mkdir -p "$repo/tools"
-  printf '#!/usr/bin/env bash\necho "${CHECK_SKIP-unset}" >> "$SKIP_LOG"\nexit 0\n' > "$repo/tools/check.sh"
+  mkdir -p "$repo/tools/tests"
+  printf '#!/usr/bin/env bash\necho "${CHECK_SKIP-unset}" >> "$SKIP_LOG"\n' > "$repo/tools/check.sh"
+  printf 'echo "${SELFTEST_ONLY-unset}" >> "$ONLY_LOG"\nexit 0\n' >> "$repo/tools/check.sh"
   printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/tools/review.sh"
   printf '#!/usr/bin/env bash\necho\n' > "$repo/tools/affected.sh" # --not prints no suite: every suite is selected
+  # Test fixtures for the SELFTEST_ONLY rule: a-test.sh names widget.sh, b-test.sh names nothing, w-lib.sh names
+  # gadget.sh, and c-test.sh sources w-lib.sh.
+  printf '# fixture test that names widget.sh\n' > "$repo/tools/tests/a-test.sh"
+  printf '# fixture test that names nothing\n' > "$repo/tools/tests/b-test.sh"
+  printf '# fixture library that names gadget.sh\n' > "$repo/tools/tests/w-lib.sh"
+  printf '. "$(dirname "$0")/w-lib.sh" # fixture test that sources the library\n' > "$repo/tools/tests/c-test.sh"
   git -C "$repo" init -q
   git -C "$repo" add tools
   git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm base
@@ -132,16 +139,19 @@ run_checks() { # run_checks <repo>: sources run-steps.sh there and runs checks; 
   local name
   name="$(basename "$1")"
   skip_log="$tmp/$name-skip.txt"
+  only_log="$tmp/$name-only.txt"
   notes="$tmp/$name-notes.txt"
   out="$tmp/$name-out.txt"
   : > "$skip_log"
+  : > "$only_log"
   : > "$notes"
   (
     cd "$1" || exit 2
-    unset CHECK_SKIP RUN_CHECK_SKIP
-    export SKIP_LOG="$skip_log"
+    unset CHECK_SKIP RUN_CHECK_SKIP SELFTEST_ONLY
+    export SKIP_LOG="$skip_log" ONLY_LOG="$only_log"
     WORK="$tmp/work-$name"
-    mkdir -p "$WORK"
+    B="$tmp/briefs-$name" # the runner's briefs folder (run-jobs.sh sets it); no brief files here
+    mkdir -p "$WORK" "$B"
     SIZE_STOP=380
     . "$src/tools/run-steps.sh"
     note() { echo "NOTE: $*" >> "$notes"; }
@@ -152,6 +162,13 @@ run_checks() { # run_checks <repo>: sources run-steps.sh there and runs checks; 
     checks "s1"
   ) > "$out" 2>&1
   rc=$?
+}
+
+# scope_ok <SELFTEST_ONLY list> <note>: the last run_checks ran the stub with that SELFTEST_ONLY, and logged the note
+# as its second line (the combined check's own line is the first).
+scope_ok() {
+  [ "$(cat "$only_log")" = "$1" ] && [ "$(wc -l < "$only_log" | tr -d ' ')" = 1 ] &&
+    grep -qxF "NOTE: $2" "$notes" && [ "$(wc -l < "$notes" | tr -d ' ')" = 2 ]
 }
 
 steps_repo clean
@@ -166,8 +183,40 @@ echo "# a job's change" > "$repo/tools/new-tool.sh"
 run_checks "$repo"
 if [ "$rc" = 0 ] && [ "$(wc -l < "$skip_log" | tr -d ' ')" = 1 ] && [ -z "$(cat "$skip_log")" ] &&
   grep -qxF 'NOTE: combined check: the tools suite runs (a job changed a file under tools/)' "$notes" &&
-  [ "$(wc -l < "$notes" | tr -d ' ')" = 1 ]; then r=0; else r=1; fi
-report "checks runs the tools suite after a file under tools/ changed, and logs one line" "$r"
+  [ "$(wc -l < "$notes" | tr -d ' ')" = 2 ] &&
+  scope_ok "" "selftest scope: every script (no test names the changed files)"; then r=0; else r=1; fi
+report "checks runs the tools suite after a file under tools/ changed, and logs the suite and scope lines" "$r"
+
+# A changed tools/ file runs only the tests that name it (fixtures in steps_repo); the rule's other cases follow.
+steps_repo widget
+echo "# a job's change" > "$repo/tools/widget.sh"
+run_checks "$repo"
+if [ "$rc" = 0 ] && scope_ok "a-test.sh" "selftest scope: only a-test.sh (the changed tools/ files and the tests that name them)"; then r=0; else r=1; fi
+report "a changed tools/widget.sh runs only the test that names it (a-test.sh)" "$r"
+
+steps_repo gadget
+echo "# a job's change" > "$repo/tools/gadget.sh"
+run_checks "$repo"
+if [ "$rc" = 0 ] && scope_ok "c-test.sh" "selftest scope: only c-test.sh (the changed tools/ files and the tests that name them)"; then r=0; else r=1; fi
+report "a changed tools/gadget.sh runs the test that sources the library naming it (c-test.sh)" "$r"
+
+steps_repo selftest-sh
+echo "# a job's change" > "$repo/tools/selftest.sh"
+run_checks "$repo"
+if [ "$rc" = 0 ] && scope_ok "" "selftest scope: every script (a changed file is selftest.sh)"; then r=0; else r=1; fi
+report "a changed tools/selftest.sh runs every script" "$r"
+
+steps_repo libchg
+echo "# a job's change" >> "$repo/tools/tests/w-lib.sh"
+run_checks "$repo"
+if [ "$rc" = 0 ] && scope_ok "" "selftest scope: every script (a changed file is w-lib.sh)"; then r=0; else r=1; fi
+report "a changed tests/w-lib.sh runs every script" "$r"
+
+steps_repo testchg
+echo "# a job's change" >> "$repo/tools/tests/b-test.sh"
+run_checks "$repo"
+if [ "$rc" = 0 ] && scope_ok "b-test.sh" "selftest scope: only b-test.sh (the changed tools/ files and the tests that name them)"; then r=0; else r=1; fi
+report "a changed test file runs only itself (b-test.sh)" "$r"
 
 # selftest.sh clears the runner's settings, so a test never sees WORKER or NO_PUSH from the combined check.
 mkdir -p "$tmp/envtests"
