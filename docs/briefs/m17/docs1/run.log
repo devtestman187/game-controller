@@ -56,3 +56,9 @@ full check: All checks passed (32s, 11 cached). Logs: C:\Users\mrman\AppData\Loc
 2026-12-02 06:57:41 committed d4: fe70d58a docs: old-build APK text matches the Nov 27 rebuild
 2026-12-02 06:57:43 committed d5: 85c589c6 docs1 d5: fix two STATUS.md line citations
 2026-12-02 06:57:43 phase: review (apply took 4s)
+2026-12-02 06:59:02 reviewed wave2: 3 finding(s)
+METRICS d4 worker=claude model=claude-haiku-5-5 turns=15 in=20 out=8657 cache=213532 min=0.7 wall=1.2 result=0
+METRICS d5 worker=claude model=claude-haiku-5-5 turns=9 in=16 out=3062 cache=132222 min=0.3 wall=0.9 result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=20 in=16 out=11684 cache=231501 min=0.9 wall=- result=0
+2026-12-02 06:59:05 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/docs1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 5 jobs, 3 min
