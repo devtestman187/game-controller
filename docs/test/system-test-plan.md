@@ -122,7 +122,7 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|
-| C1 | A City Rush night with 2+ players | The night continues into round 1 (`packages/party_host/lib/src/city/night_adapter.dart:114`, `night_start_screen.dart:41-44`) | remoteshop1a | partly: `phone_host_night_test.dart` (whole night, two remote phones) |
+| C1 | A City Rush night with 2+ players | The night continues into round 1 (`packages/party_host/lib/src/city/night_adapter.dart:89-93`, `night_start_screen.dart:41-44`) | remoteshop1a | partly: `phone_host_night_test.dart` (whole night, two remote phones) |
 | C2 | Save a stop on a phone that is away | The save sticks; a phone gets 30 s before it counts as away (`packages/connection/lib/src/choice_round.dart:156`, `packages/party_host/lib/src/city/stop_controller.dart:24`, stopGrace) | remoteshop1a | partly: `stop_drop_rejoin_test.dart` (title only checks the default Save; the made save is not asserted) |
 | C3 | Every phone locks in | The reveal starts 2 s after the last phone locks in (`packages/party_host/lib/src/city/stop_controller.dart:28`, lockInHold) | remoteshop1a | partly: `stop_lock_hold_wire_test.dart` (title only checks the hold closing by itself; the 2 s value is not asserted) |
 | C4 | Finish the last game of a night | The crown reads "Closest to the Plaza" (`packages/party_host/lib/src/text/night_text.dart:59`, crownPlaza; `packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:189`); scoreboard layout fits | remoteshop1a, flow4b | partly: `night_end_restart_test.dart` (crown, not the wording) |
@@ -130,7 +130,7 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 | C6 | Start card with a phone that has no seat | The start card waits for a seat (`night_start_screen.dart:176`, the no-seat comment) | remoteshop1a2 | not automated yet |
 | C7 | A map stop | A map stop silences the lobby music (`packages/party_host/lib/src/ui/city_stop_panel.dart:71` calls `holdSilent`, `packages/party_host/lib/src/ui/lobby_music.dart:135`) | remoteshop1a2 | not automated yet |
 | C8 | A night with a crown reason | The crown reason is shown in full (`packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:189`, the row's subtitle: `score_row.dart:153`) | remoteshop1a2 | not automated yet |
-| C9 | A tie on level | "Same level again" shows only when true (`packages/party_host/lib/src/night/night_captions.dart:43`) | remoteshop1a2 | not automated yet |
+| C9 | A tie on level | "Same level again" shows only when true (`packages/party_host/lib/src/night/night_captions.dart:43`, the phrase; `packages/party_host/lib/src/night/night_director.dart:118-119`, the reason is `steady` only when the tier equals last round's) | remoteshop1a2 | not automated yet |
 | C10 | A phone away over 30 s in game 1 | The night goes on, and the phone's row is greyed rather than away (`packages/party_host/lib/src/night/party_night.dart:69`, the roster rows the night keeps) | remoteshop1a2 | partly: `night_grace_save_test.dart` (night goes on with a greyed row after 30 s) |
 | C11 | A phone joined to a screen | The screen stays on while a controller is connected (`packages/party_host/lib/src/keep_awake.dart:34-35`, KeepAwakeNotifier) | remoteshop1a2 | not in systest (unit test `keep_awake_test.dart`) |
 | C12 | City Rush play | City Rush music and stingers play (`packages/party_host/lib/src/city/city_audio.dart:149`, the theme; `:185`, the stingers) | audio6a | not automated yet |
@@ -139,7 +139,7 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 | C15 | The phone shop | Shows Bolts and why Build is greyed (`packages/party_host/lib/src/ui/local_shop_panel.dart:80`, the Bolts reason; the balance line at `:190`) | audio6a | not in systest (widget test `packages/party_host/test/local_shop_panel_test.dart:293`) |
 | C16 | The stop HUD | Shows dial, legend and the locked-in counter (`packages/party_host/lib/src/ui/city_stop_view.dart:138-145`, the HUD with `locked:` at `:143`) | hud4c | not automated yet |
 | C17 | The stop screen with seats | The seats fit (`packages/party_host/lib/src/ui/stop_seat_column.dart:140`, the rows planned from the height given) | hud4c | not automated yet |
-| C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:52`, the road line; `:61`, the Bolts line); landscape shop cards fit | hud4c, flow4b | not automated yet |
+| C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:52`, the road line; `:61`, the Bolts line); landscape shop cards fit (widget test local_shop_panel_test.dart:351) | hud4c, flow4b | not in systest (widget test local_shop_panel_test.dart:351 covers the landscape fit only) |
 | C19 | The Last round screen | Escape does nothing (screen: `packages/party_host/lib/src/ui/last_round_beat.dart:9`; the Escape binding is empty while the beat is up: `packages/party_host/lib/src/ui/night_scoreboard_screen.dart:181-183`) | hud4c | not automated yet |
 
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
