@@ -214,11 +214,20 @@ Each line is one item from the review's lower-priority list, with its file and l
 
 - The driver cleared the uncommitted output of the first attempt at t0 by hand (a git restore and a file delete). That attempt had failed, and nothing was lost.
 - t2a: a hand fix by in-place edits (owner decision "B1").
-- t2b: a 7-line gate in `stop_app.dart` written by the main session with a reviewer, as a fix for a brief mistake (the brief's allow list lacked the file).
+- t2b: a 7-line gate in `stop_app.dart`, designed by main with a reviewer (Fable), applied by the driver as a hand fix, as a fix for a brief mistake (the brief's allow list lacked the file).
+- Commit 1f4376c7 (t2a): its message says the `stop_app.dart` wiring is not in the change, but the commit changes `stop_app.dart`. Commit 363d32e7 (t2b): its message says `stop_app.dart` may not read the save rule yet, but the commit changes it by 8 lines. The history is not rewritten.
+- r4-report.md was edited in place: 9 lines were added (a heading plus six A-lines), docs only, without apply-job; its hand-fix event line in run.log was appended late (part 13).
+- brokeStops: the test at `arrival_test.dart` section (d) checked the helper `brokeShapeOk` on a hand-built all-broke night, and the seed nights through the simulator, but no simulator night was all-broke. f4 added that case: with the 100-Bolt price, all 300 seeds have every player broke at every stop, and `brokeShapeOk` refuses them.
 - Part 9: a refused append to the driver notes was redone with the Edit tool.
 - Part 10: one runner start was chained after another command.
 - Part 11: a refused write of a brief was redone with the Write tool.
 - A fix in this batch used 50 turns against the 35 cap. Accepted, because the runner's own checks passed.
+
+## Downgraded
+
+- `stopApp` takes 6 parameters against the limit of 5: moved to the tools backlog (the signature is the brief's, and the owner has not asked for a value object).
+- `t2a-report.md` and `t2b-report.md` keep their Blocked text, each with an "Update (f3)" note at the top: the history of what was true at the time is kept.
+- t0b red run on the old `check-scope-test.sh`: moved to the tools backlog (the brief's command form was refused by the rules; the plain run after the edit passes, 14 of 14 cases, per `t0b-report.md:7`).
 
 ## Refusals
 
