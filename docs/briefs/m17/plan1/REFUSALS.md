@@ -2,3 +2,4 @@
 |---|---|---|---|---|---|
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | p1 | job | [masked] | 0 | 0 | 0 |
+| p2 | job | [masked] | 0 | 0 | 0 |

@@ -16,3 +16,12 @@
 2026-12-02 16:28:50 phase: apply (check took 18s)
 2026-12-02 16:28:52 committed p1: e31ab81c Docs: system test plan section 2c, regression cases C1-C19
 2026-12-02 16:28:52 phase: review (apply took 2s)
+2026-12-02 16:29:14 phase: worker (review took 22s)
+2026-12-02 16:29:15 start p2
+2026-12-02 16:30:08 p2 finished: result 0 (10 turns, 0 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 18/152820/13337/3523
+2026-12-02 16:30:10 phase: tests-first (worker took 56s)
+2026-12-02 16:30:11 phase: check (tests-first took 1s)
+2026-12-02 16:30:13 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 16:30:29 phase: apply (check took 18s)
+2026-12-02 16:30:31 committed p2: 1ebda208 Document the per-batch system test rule in the test plan
+2026-12-02 16:30:31 phase: review (apply took 2s)
