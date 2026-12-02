@@ -1,4 +1,4 @@
-**Resume here (docs1, Dec 2, docs only: system-test-plan status brought up to date, device checklist rows D12-D32, "Before first public release" block below; see docs/briefs/m17/docs1/REPORT.md; tip pending):** tip 8af6f0d4
+**Resume here (docs1, Dec 2, docs only: system-test-plan status brought up to date, device checklist rows D12-D32, "Before first public release" block below; see docs/briefs/m17/docs1/REPORT.md; tip pending):** tip f2bc2f62
 
 **Resume here (tools6, Dec 2, 19 jobs + 2 hand commits, all landed; see docs/briefs/m17/tools6/REPORT.md):** refused reads (Read/Glob/Grep, read-only Bash, any path) are COUNTED, never a stop (owner Dec 1); workers format through tools/fmt.sh; the worker prompt names its folder and review templates name the allowed read tools (REFUSAL-LESSONS.md); guard fails closed; killed-job rows; turn cap; tools tests by touched file; no pause after a clean review. Full check: serial pass (971 s). Backlog: E:/AI/m17-scoping/tools-backlog.md. tip 0e5a296e
 

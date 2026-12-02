@@ -33,3 +33,14 @@ run-review claude claude-haiku-5-5    24 20 21385 366048     1.6    - 0 (subtype
 ## proc-sweep
 proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
 no background command of mine is still running
+
+## wave 2 (d4, d5)
+- Cause: main's spec for wave 1 said roadmap row 3b was done, taken from the Old-build APKs row, which covers only the one-off rebuild (Nov 27). The release.yml step that attaches APKs on future tags is not built (no apk text in release.yml), so 3b was reopened and five stale sentences were rewritten (d4), and two STATUS.md line citations were corrected after the Resume line shifted lines by 2 (d5).
+- Jobs: d4 15 turns, d5 9 turns, Haiku, ladder 1, about 1 min each; committed fe70d58a, 85c589c6. Wave 2 review: must 0, should 1, could 2 (REVIEW-VERDICTS.md). The should (row 3b description, Owner and When cells still pending) was fixed by hand in the markdown only, as a bookkeeping edit to docs/test/system-test-plan.md.
+- Disclosure: the close-out commit a5d74435 changed d3's z9c bullet by hand (the prefix dropped after a review should), as a bookkeeping edit to STATUS.md.
+- Refusals (wave 2 rows): d4, d5, wave2 review: 0 denials each (see REFUSALS.md; preflight row UNKNOWN, no worker log).
+- Failure classes: none.
+
+## proc-sweep (wave 2)
+proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+no background command of mine is still running
