@@ -12,8 +12,7 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | t0b | job | /tmp/flash-20261202-082642-1917.log | 0 | 0 | 0 |
 | t0 | job | /tmp/flash-20261202-082908-5023.log | 0 | 0 | 0 |
-| wave1-t0b | review | /tmp/flash-20261202-082846-4731.log | 1 | 0 | 1 |
-| t1a | job | /tmp/flash-20261202-083911-38139.log | 0 | 0 | 0 |
+| wave1-t0b | review | /tmp/flash-20261202-082846-4731.log | 1 | 0 | 1 || t1a | job | /tmp/flash-20261202-083911-38139.log | 0 | 0 | 0 |
 | wave2 | review | /tmp/flash-20261202-083850-37760.log | 0 | 0 | 0 |
 | t1b | job | /tmp/flash-20261202-085318-107840.log | 0 | 0 | 0 |
 | wave3 | review | /tmp/flash-20261202-085257-107523.log | 0 | 0 | 0 |
@@ -59,3 +58,5 @@
 | r6 | job | /tmp/flash-20261202-145427-71468.log | 0 | 0 | 0 |
 | wave17 | review | /tmp/flash-20261202-145406-71178.log | 0 | 0 | 0 |
 | wave18 | review | /tmp/flash-20261202-145612-72992.log | 0 | 0 | 0 |
+
+owner: wave1-t0b STOP row (a review worker ran a command with a `SELFTEST_ONLY=x-test.sh` prefix). Cause: the t0b brief, step 2 (commit f959cb2d, line 9 of t0b.md), said "first run `SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh` on the old file (the case must FAIL) ... then run it again the same way". Brief fixed in f40f9969 (no env prefix). Standing owner rule Dec 2: "For issues caused by an incorrect driver brief, you may correct and continue without my intervention. Only stop and ask if you cannot come to an agreement with fable or if you both deem the risk to be high", applied by main + Fable, owner told after.

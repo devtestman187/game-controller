@@ -1,5 +1,11 @@
 # f4 report: all-broke simulator path, and an unused import
 
+## Summary
+
+- The simulator's own all-broke path was untested; f4 adds a check that runs it (tile price 100, 300 seeds) and removes the unused import. tests-first: exempt, the check pins behaviour already correct on the base.
+- Checks ran through mine.sh; the sim-test.sh lines and the FAIL line of the flipped self-check are not quoted (see Checks run).
+- A1 host setups: not affected. A2 kept state: not affected. A3 state combinations: not affected. A4 folder: docs/briefs/m17/tune5. A5 stop: not affected. A6 looks: not affected.
+
 ## Files changed
 
 - `tools/sim/arrival_test.dart`: new constant `unreachableTileCost = 100` (dartdoc'd); new check in section (d), (iii), that runs `simulateNight` on `SimRules.forNight(cityRulesWith(CityRules.standard, tileCost: 100), players: fourPlayers)` with `adultNight` over seeds 0..299. It asserts every player's `brokeStops` equals `city.nightGames` on every seed and that `brokeShapeOk` over those nights is false.

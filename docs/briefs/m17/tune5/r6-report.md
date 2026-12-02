@@ -17,7 +17,7 @@
 
 - `tools/mine.sh`, run once after the edits: `RESULT: ok: 0 file(s) formatted, 0 package(s) analyzed, 0 package(s) tested`.
 - Grep of REPORT.md for `best|recommend|should|better|worse` (case-insensitive): no matches.
-- Facts checked with read-only git and grep: commit 1f4376c7 message says the `stop_app.dart` wiring is not in the change, and the commit touches `stop_app.dart`; commit 363d32e7 touches `stop_app.dart` by 8 lines (`8 +-`); "Update (f3)" is the first line of t2a-report.md and t2b-report.md.
+- Facts checked with read-only git and grep: commit 1f4376c7 message says the `stop_app.dart` wiring is not in the change, and the commit touches `stop_app.dart`; commit 363d32e7 touches `stop_app.dart` by 8 lines (`8 +-`); "Update (f3)" is line 3 of t2a-report.md and t2b-report.md.
 
 ## Decisions
 
