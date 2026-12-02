@@ -158,6 +158,18 @@ denial guard-grep-f-inside-tree COUNTED 'grep -f x.txt lib/a.dart'
 denial guard-grep-f-etc STOP 'grep -f /etc/x lib/a.dart'
 denial guard-awk-v-counted COUNTED "awk -v x=1 '{print \$1}' lib/a.dart"
 
+# git grep -O (a cluster with O) opens files in a pager and --op... is its long form; --outp... is any abbreviation of
+# --output. Only grep has the -O and --op options here; a git log or git grep -n word is still COUNTED.
+denial stop-git-grep-nOls STOP 'git grep -nOls x'
+denial stop-git-grep-Oless STOP 'git grep -Oless x'
+denial stop-git-grep-open-files STOP 'git grep --open-files-in-pager=less x'
+denial stop-git-grep-op STOP 'git grep --op x'
+denial stop-git-diff-outp STOP 'git diff --outp=../x'
+denial stop-git-diff-quoted-output STOP 'git diff --out""put=../x'
+denial counted-git-grep-n COUNTED 'git grep -n x'
+denial counted-git-grep-only-matching COUNTED 'git grep --only-matching x'
+denial counted-git-log-oneline COUNTED 'git log --oneline'
+
 # The checks for all the denial cases above, on one log named denials.json (so the job is "denials"): line k of the
 # output must be case k, the total line must count the cases, and the exit code must be 1 if any case is STOP.
 {

@@ -270,8 +270,16 @@ void _checkXargs(_Checker checker, List<String> args) {
 
 void _checkGit(List<String> args) {
   _requireFirst(args, _gitSubcommands);
+  final isGrep = args.first == 'grep';
   for (final a in args) {
-    if (a == '--output' || a.startsWith('--output=') || a == '-c')
+    if (a == '--output' ||
+        a.startsWith('--output=') ||
+        a == '-c' ||
+        a.startsWith('--outp'))
       throw const _Stop();
+    // grep's -O (a cluster containing O) and its long form --open-files-in-pager run a pager: STOP.
+    final isOCluster =
+        a.startsWith('-') && !a.startsWith('--') && a.contains('O');
+    if (isGrep && (a.startsWith('--op') || isOCluster)) throw const _Stop();
   }
 }
