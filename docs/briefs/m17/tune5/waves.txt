@@ -1,0 +1,8 @@
+# tune5: t1a < t1b < t2a < t2b < t2c < t3a < t3b (all but t4 edit tools/sim in turn); t4 is independent
+t1a t4
+t1b
+t2a
+t2b
+t2c
+t3a
+t3b
