@@ -56,3 +56,5 @@
 | k14b | job | /tmp/flash-20261202-012226-3908404.log | 0 | 0 | 0 |
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | k14b | job | /tmp/flash-20261202-014932-4044168.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k14b | job | /tmp/flash-20261202-021832-4180116.log | 0 | 0 | 0 |
