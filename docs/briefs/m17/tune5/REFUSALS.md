@@ -12,3 +12,4 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | t0b | job | /tmp/flash-20261202-082642-1917.log | 0 | 0 | 0 |
 | t0 | job | /tmp/flash-20261202-082908-5023.log | 0 | 0 | 0 |
+| wave1-t0b | review | /tmp/flash-20261202-082846-4731.log | 1 | 0 | 1 |
