@@ -15,7 +15,7 @@
 
 ## Findings
 
-- **must** tools/brief-check-workers.sh:13 `\.\.` (also :33) matches any two dots, so `1 Add the field ...` (case at tools/tests/brief-check-workers-test.sh:65, expects PASS) is hit and FAILs as "asks for ..." by reading; the driver's shell run said PASS on the old code, so this is unresolved → run `bash tools/tests/brief-check-workers-test.sh`; if it FAILs, use `\.\./` in :13 and :33 (from: g3, f2; wave1 and wave2 reviews)
+- **must** tools/brief-check-workers.sh:13 `\.\.` (also :33) matches any two dots, so `1 Add the field ...` (case at tools/tests/brief-check-workers-test.sh:65, expects PASS) is hit and FAILs as "asks for ..." by reading; the driver's shell run said PASS on the old code, so this is unresolved → run `bash tools/tests/brief-check-workers-test.sh`; if it FAILs, use `\.\./` in :13 and :33 (from: g3, f2; wave1 and wave2 reviews) closed: invalid (REVIEW-VERDICTS.md, waves 3 and 6; its test passes in every check; owner 2A, Dec 1 18:15)
 - **should** tools/run-refusals.sh:80-83 `refusals_end` ends the run STOPPED when refusal-stops.txt is non-empty, and job STOPs (:42) and non-preflight UNKNOWNs (:38) are written there; the header (:4-6) says only a review's STOP ends the run → make refusals_end read review lines only, or change the header (from: wave5)
 - **should** tools/run-refusals.sh:80-83 `refusals_end` has no test (grep of tools/tests finds no `refusals_end`) → add: review STOP ends STOPPED; clean run and job-only STOP do not (from: wave5)
 - **should** tools/run-refusals.sh:14 `refusal_tree` default branch (FLASH_WORKTREES unset, the path a real run takes) is never run: tools/tests/run-refusals-test.sh:27-28 exports FLASH_WORKTREES for the whole file → add a case with it unset (from: wave5, g2a question 3)

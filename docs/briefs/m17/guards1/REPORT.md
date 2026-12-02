@@ -38,6 +38,30 @@ The full check (`tools/check.sh --no-cache -j 4`) runs after main's hand edits; 
 ## Refusals of stages 2 to 4
 g2d1, g2d2, g2e, g2f and their reviews (wave 9 counted 1; waves 10 and 11: 0): REFUSALS.md holds the runner's rows from g2e on. The earlier jobs ran before the guard existed and have no rows, so verify-batch FAILs `refusals`; main adds no rows without the owner's word.
 
+## Owner answers (held-push report, Dec 1 18:15)
+The rows above the guard's own rows were added by main from the saved logs (the guard did not exist when those jobs ran).
+owner: f1: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: f2: 3 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: f4: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: g1: 4 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: g2b: 2 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: g2c: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: g2d: 4 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: g3: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave1: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave2: 3 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave3: 3 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave5: 2 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave6: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave7: 4 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: wave8: 1 STOP refusal(s) accepted without review of each: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: 8925326b (revert of f1): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: cd65cde9 (revert of g2b): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: 2778d400 (revert of g2d): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: f48034ab (worker prompt sentences): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: 5d754b36 (main's hand edits): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
+owner: a8f2ff69 (git grep denies and the search sentence): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
+
 ## Not done
 Main's hand edits (tools/flash.sh deny, agent files, driver kit), the live probe, thumb-verify and the held-push report: see the batch log in E:/AI/m17-scoping.
 
