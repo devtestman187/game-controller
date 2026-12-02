@@ -6,7 +6,7 @@ Owner decision, quoted: "NO rule or price change without the owner's word."
 
 ## Legend
 
-- Variants: V0 = the app as it is today (the shipping rules; a save pays every player who saves; this is the "Save for everyone" rule, variants.dart:8). B = V0 with only the save rule changed to last place only (variants.dart:23-25), so B is not what the app does. V3 = the tie wording variant, shown as the column `v3_differs_rate` on the V0 rows. V4 and V5 = the two 5-8 player variants. V1 and V2 are in the CSV but no headline view shows them.
+- Variants: V0 = the app as it is today (the shipping rules; a save pays every player who saves; this is the "Save for everyone" rule; the save rule is SaveRule.everyone, sim_rules.dart:96). B = V0 with only the save rule changed to last place only (variants.dart:23-25), so B is not what the app does. V3 = the tie wording variant, shown as the column `v3_differs_rate` on the V0 rows. V4 and V5 = the two 5-8 player variants. V1 and V2 are in the CSV but no headline view shows them.
 - Mix codes: Bu = allBuild, Sa = allSave, Mx = allMixed, s2 = seat2, s3 = seat3.
 - Column names (as written in the CSV): cpr = `champion_plaza_rate`, scr = `shared_crown_rate`, brk = `broke_rate`, bolt = `bolts_decide_rate`, tile = `tile_spread`.
 - Row id pattern: `<variant>-p<players>-<population>-<mix>`, for example `V0-p2-adult-allBuild`. Population is adult, kids or mixed.
@@ -158,9 +158,9 @@ The command writes `docs/briefs/m17/tune5/sim-results-v5.csv` and `docs/briefs/m
 ## Musts from the run reviews and how each closed
 
 - `stopApp` took 10 parameters (limit 5). Still open: it takes 6 parameters (the state plus five named, stop_app.dart:15-21), over the limit of 5; listed in the tools backlog.
-- 120-column lines: moved to the backlog (46 lines over 120 columns in tools/sim, the backlog count; the severity moved from must to the backlog and needs the owner's word; `dart format` does not wrap comments or strings).
-- Roadworks per place with `StopState`: closed by a fix in this batch.
-- The other must findings of the part 10 run review: closed by the fixes in this batch; REVIEW.md carries the verdicts.
+- 120-column lines: moved to the backlog (46 lines over 120 columns at the part 10 review; a recount on the final tree (lines longer than 120 characters in tools/sim/*.dart) gives 56 lines in 18 files; the severity moved from must to the backlog and needs the owner's word; `dart format` does not wrap comments or strings).
+- Roadworks per place with `StopState`: Fixed in the fix round (the app's stop model offers Roadworks per place). The committed REVIEW.md predates that fix and still lists it as open.
+- The other must findings of the part 10 run review were fixed in the fix round; the committed REVIEW.md predates those fixes and does not record each closure.
 - The review of the night_sim split (Summary and findings, lines 1-20), each finding in one line:
   - must: the night_sim split report has no review-rules part A self-check. Open: not closed in this batch.
   - flagged: three doc links in `night_types.dart` (lines 11, 54, 122) do not resolve in that file.
@@ -182,10 +182,10 @@ The command writes `docs/briefs/m17/tune5/sim-results-v5.csv` and `docs/briefs/m
 Each line is one item from the review's lower-priority list, with its file and line, and the change it names.
 
 - `night_sim.dart` size against the gates: the board gate never looks at `tools/sim` on this branch, and the size stop covers `/lib/` only.
-- `tools/sim/*.dart`: 46 lines are over 120 columns; rewrap by hand.
-- Roadworks per place: under the app's stop model each seat is offered Roadworks by its own place (stop_app.dart:33-41) and night_sim.dart:286 passes the places in; only the earlier v3 stop path (night_sim.dart:298-302) offers it to the last place alone. Closed by a fix in this batch.
+- `tools/sim/*.dart`: 46 lines over 120 columns at the part 10 review; a recount on the final tree (lines longer than 120 characters in tools/sim/*.dart) gives 56 lines in 18 files; rewrap by hand.
+- Roadworks per place: under the app's stop model each seat is offered Roadworks by its own place (stop_app.dart:33-41) and night_sim.dart:286 passes the places in; only the earlier v3 stop path (night_sim.dart:298-302) offers it to the last place alone. Fixed in the fix round (the app's stop model offers Roadworks per place). The committed REVIEW.md predates that fix and still lists it as open.
 - `stopApp` takes 6 parameters (the state plus five named, stop_app.dart:15-21), over the limit of 5.
-- `stop_app.dart:13-84`: the `stopApp` body is 72 lines (rule: about 40). The save switch at lines 72-78 is the newest part. Move it into a helper such as `_savesBonus`.
+- `stop_app.dart:15-88`: the `stopApp` body is 72 lines (rule: about 40). The save switch at lines 75-82 is the newest part. Move it into a helper such as `_savesBonus`.
 - `stop_app_test.dart:114`: `main()` runs about 150 lines, and `v5_stats_test.dart:117` about 190. Split them into named check functions by group.
 - `night_sim.dart:159`: `simulateNight` is 81 lines. Extract the per-game arrival bookkeeping (lines 176-196) and the V3 build (lines 203-215).
 - `night_sim.dart:41`: `NightConfig` accepts `strategies` of any length (field at line 61), and `stop_app.dart:55-56` indexes it by seat, so a short list throws mid-night. Add `assert(strategies == null || strategies.length == profiles.length)` in the constructor.
