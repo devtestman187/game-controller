@@ -6,13 +6,16 @@
 #           lost its 48 dp targets unseen until the review).
 #   model   FAIL: `model:` is not haiku or sonnet; a `model: sonnet` brief has no `turns:` line
 #           (Sonnet briefs carry an explicit turns: about 50).
+#   turns   FAIL: a Haiku brief (no model line counts as haiku) has `turns:` above 35; the job
+#           is split instead (Haiku is capped at 35 turns; Sonnet briefs are not checked here).
 
 rules_check() { # rules_check <job> <brief>
-  local job=$1 brief=$2 m
+  local job=$1 brief=$2 m t
   m=$(field "$brief" model)
+  t=$(field "$brief" turns)
   case $m in
-    '' | haiku) ;;
-    sonnet) [ -n "$(field "$brief" turns)" ] || fail "model $job: model: sonnet needs an explicit turns: line (about 50)" ;;
+    '' | haiku) [ "${t:-0}" -gt 35 ] 2> /dev/null && fail "turns $job: a Haiku brief has turns: above 35 (owner: split the job)" ;;
+    sonnet) [ -n "$t" ] || fail "model $job: model: sonnet needs an explicit turns: line (about 50)" ;;
     *) fail "model $job: model: must be haiku or sonnet, got $m" ;;
   esac
   if sed -n 's/^[0-9][0-9]* //p' "$brief" |
