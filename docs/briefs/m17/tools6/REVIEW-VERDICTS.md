@@ -37,3 +37,11 @@ Not taken (do not carry over):
 - should run-wave.sh:195 "by design"/deletion-commit comment dropped (line limit) -> minor, code-health (comment only).
 - could 120+ column lines (run-wave.sh:102, brief-check-rules.sh:25-26), run-scope.sh:55 porcelain renames/nested paths, run-pause-test.sh:31 no "unreadable" case -> code-health.
 - k12 ladder 2, 37 turns over cap 35 (WARN, own checks passed, accepted); class of the earlier failure: brief.
+
+## Stage B wave 6 (k14a fx2 fx3), review wave3-k14a-review-report.md: must 0, should 3, could 2 (driver 2, Dec 2 01:2x)
+- no must; no fix job. 0 refusals in all four logs (0 stop 0 counted). Wave 6 first try failed the combined check (refusals-test fixture rows k2 k5 k6 syn-stop expected the old STOP counts; class brief: allow lacked the fixtures); one repair (k14a allow + repair note), then green (542 s).
+- should refusals.dart:1 header still says COUNTED = inside the job's worktree -> minor, code-health (k14b rewrites the rule text; fix the header in the same touch).
+- should verify-batch.sh:171 handcommit with MISSING and no hand commit prints OK; fx2's brief case (a hand commit outside done.txt) FAILs as asked -> invalid as a departure, minor.
+- should k14a-report.md:25 refusals-test green not seen in full -> invalid (the runner's combined check ran it green after the fixture rows).
+- could refusals-read-test.sh:37/:44 unlabeled regression guards; verify-batch.sh:171 line ~170 columns -> code-health.
+- fx3-report.md: worker stopped at a TIMEOUT of run-stops-test.sh (a test that fx3 did not need; the runner's combined check ran the tools suite green) -> note only.

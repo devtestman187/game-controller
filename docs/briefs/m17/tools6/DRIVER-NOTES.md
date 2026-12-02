@@ -1,0 +1,1 @@
+- 00:5x wave 6 check failed (refusals-test fixture rows k2 k5 k6 syn-stop); class brief; one repair: k14a allow + repair note; tree restored (patch E:/AI/backups/tools6-stageB-wave6-try1.patch)
