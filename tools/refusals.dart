@@ -272,11 +272,8 @@ void _checkGit(List<String> args) {
   _requireFirst(args, _gitSubcommands);
   final isGrep = args.first == 'grep';
   for (final a in args) {
-    if (a == '--output' ||
-        a.startsWith('--output=') ||
-        a == '-c' ||
-        a.startsWith('--outp'))
-      throw const _Stop();
+    // git takes any unique abbreviation of --output (--out, --ou, --outx ...): every word starting --ou is STOP.
+    if (a.startsWith('--ou') || a == '-c') throw const _Stop();
     // grep's -O (a cluster containing O) and its long form --open-files-in-pager run a pager: STOP.
     final isOCluster =
         a.startsWith('-') && !a.startsWith('--') && a.contains('O');

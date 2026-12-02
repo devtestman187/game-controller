@@ -62,6 +62,13 @@ done < <(tr -d '\r' < "$fixtures/expected.tsv")
 unknown nofield "$fixtures/nofield.json"
 unknown short-long-run "$fixtures/short-long-run.json"
 unknown broken "$fixtures/broken.json"
+# A JSON object cut off after its first field starts with { but does not parse: UNKNOWN with the JSON reason, not a count.
+printf '%s\n' '{"num_turns": 40,' > "$tmp/unparsed.json"
+run "$tmp/unparsed.json" "$synthetic_tree"
+ok=0
+[ "$rc" = 2 ] || ok=1
+[ "$(tail -n 1 "$out")" = 'refusals: UNKNOWN JSON does not parse' ] || ok=1
+report unparsed-json-unknown "$ok" "(rc $rc, last: $(tail -n 1 "$out"))"
 unknown missing-file "$fixtures/no-such-log.json"
 
 # A denial text longer than 300 characters is cut at 300: "rm " plus 297 a's is the 300-character text.
@@ -158,8 +165,8 @@ denial guard-grep-f-inside-tree COUNTED 'grep -f x.txt lib/a.dart'
 denial guard-grep-f-etc STOP 'grep -f /etc/x lib/a.dart'
 denial guard-awk-v-counted COUNTED "awk -v x=1 '{print \$1}' lib/a.dart"
 
-# git grep -O (a cluster with O) opens files in a pager and --op... is its long form; --outp... is any abbreviation of
-# --output. Only grep has the -O and --op options here; a git log or git grep -n word is still COUNTED.
+# Regression guards: these pass on the old checker too. git grep -O (a cluster with O) opens files in a pager and --op... is
+# its long form; --outp... is an abbreviation of --output. Only grep has -O and --op here; git log -O or git grep -n is COUNTED.
 denial stop-git-grep-nOls STOP 'git grep -nOls x'
 denial stop-git-grep-Oless STOP 'git grep -Oless x'
 denial stop-git-grep-open-files STOP 'git grep --open-files-in-pager=less x'
@@ -169,6 +176,16 @@ denial stop-git-diff-quoted-output STOP 'git diff --out""put=../x'
 denial counted-git-grep-n COUNTED 'git grep -n x'
 denial counted-git-grep-only-matching COUNTED 'git grep --only-matching x'
 denial counted-git-log-oneline COUNTED 'git log --oneline'
+denial counted-git-log-O COUNTED 'git log -O x'
+
+# Review 1 and 2 holes: a file writer (find -fls), a sed script file in a cluster (-nf), grep's --file= form, and git's
+# abbreviations of --output: --out, --ou and --outx are STOP (fail closed: git takes any unique abbreviation).
+denial stop-find-fls STOP 'find . -fls out'
+denial stop-sed-nf-script STOP 'sed -nf script.sed f'
+denial stop-grep-file-equals STOP 'grep --file=pats x'
+denial stop-git-diff-out STOP 'git diff --out=../x'
+denial stop-git-diff-ou STOP 'git diff --ou=../x'
+denial stop-git-diff-outx STOP 'git diff --outx=../x'
 
 # The checks for all the denial cases above, on one log named denials.json (so the job is "denials"): line k of the
 # output must be case k, the total line must count the cases, and the exit code must be 1 if any case is STOP.
