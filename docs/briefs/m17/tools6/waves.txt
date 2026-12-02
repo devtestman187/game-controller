@@ -1,4 +1,4 @@
 # stage A: k2 is back in wave 1 (k4 v2 needs no k4b)
 k4 k2 k3
 k1 k5 k6
-k7 k9
+k7 k9 f1
