@@ -432,3 +432,35 @@ RESULT: STOPPED: checks failed twice on the combined tree after k14b
 2026-12-02 02:25:14 committed k14b: 517f09c2 tools6 k14b: a Bash path outside the tree counts, not stops
 2026-12-02 02:25:15 phase: review (apply took 3s)
 2026-12-02 02:27:21 reviewed wave4: 4 finding(s)
+2026-12-02 02:27:22 start the run's review
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=24 in=24 out=19179 cache=405118 min=4.9 wall=5.4 result=0
+METRICS fx1 worker=claude model=claude-haiku-5-5 turns=18 in=26 out=8206 cache=287831 min=1.6 wall=2.1 result=0
+METRICS fx2 worker=claude model=claude-haiku-5-5 turns=19 in=26 out=15864 cache=433155 min=3.4 wall=4.4 result=0
+METRICS fx3 worker=claude model=claude-haiku-5-5 turns=4 in=10 out=1463 cache=226526 min=0.1 wall=7.0 result=0
+METRICS k1 worker=claude model=claude-haiku-5-5 turns=24 in=32 out=24353 cache=851730 min=4.0 wall=4.5 result=0
+METRICS k10a worker=claude model=claude-haiku-5-5 turns=25 in=32 out=21072 cache=600968 min=3.9 wall=4.9 result=0
+METRICS k10b worker=claude model=claude-haiku-5-5 turns=30 in=38 out=29074 cache=832157 min=5.8 wall=6.3 result=0
+METRICS k11 worker=claude model=claude-haiku-5-5 turns=32 in=22 out=45050 cache=539280 min=4.1 wall=4.6 result=0
+METRICS k12 worker=claude model=claude-haiku-5-5 turns=37 in=46 out=40033 cache=1392819 min=6.1 wall=6.6 result=0
+METRICS k13 worker=claude model=claude-haiku-5-5 turns=31 in=40 out=21879 cache=950560 min=8.2 wall=8.6 result=0
+METRICS k14a worker=claude model=claude-haiku-5-5 turns=33 in=36 out=27621 cache=775617 min=3.3 wall=4.7 result=0
+METRICS k14b worker=claude model=claude-haiku-5-5 turns=35 in=34 out=40457 cache=992309 min=4.6 wall=5.6 result=0
+METRICS k2 worker=claude model=claude-haiku-5-5 turns=17 in=26 out=10231 cache=337015 min=2.4 wall=2.9 result=0
+METRICS k3 worker=claude model=claude-haiku-5-5 turns=11 in=18 out=18014 cache=257603 min=1.6 wall=2.1 result=0
+METRICS k4 worker=claude model=claude-haiku-5-5 turns=17 in=22 out=14803 cache=393454 min=3.0 wall=3.5 result=0
+METRICS k4b worker=claude model=claude-haiku-5-5 turns=6 in=14 out=3414 cache=213233 min=0.3 wall=4.9 result=0
+METRICS k5 worker=claude model=claude-haiku-5-5 turns=23 in=28 out=35023 cache=695957 min=5.7 wall=6.2 result=0
+METRICS k6 worker=claude model=claude-haiku-5-5 turns=20 in=22 out=20796 cache=447213 min=2.3 wall=2.8 result=0
+METRICS k7 worker=claude model=claude-haiku-5-5 turns=20 in=28 out=12588 cache=433304 min=3.5 wall=4.8 result=0
+METRICS k9 worker=claude model=claude-haiku-5-5 turns=29 in=32 out=19486 cache=540493 min=2.4 wall=2.9 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=55 in=48 out=47732 cache=2319168 min=3.8 wall=- result=0
+METRICS wave1-k10a-review worker=claude model=claude-haiku-5-5 turns=44 in=24 out=49224 cache=772323 min=3.8 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=20 in=18 out=29544 cache=371606 min=2.4 wall=- result=0
+METRICS wave2-fx1-review worker=claude model=claude-haiku-5-5 turns=30 in=26 out=30370 cache=657755 min=2.4 wall=- result=0
+METRICS wave2-review-try2 worker=claude model=claude-haiku-5-5 turns=32 in=28 out=32523 cache=814051 min=2.6 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=37 in=44 out=33568 cache=1389573 min=2.7 wall=- result=0
+METRICS wave3-k14a-review worker=claude model=claude-haiku-5-5 turns=39 in=34 out=35164 cache=1039821 min=2.7 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=32 in=30 out=44078 cache=777123 min=3.4 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=22 in=18 out=21583 cache=288062 min=1.7 wall=- result=0
+2026-12-02 02:31:46 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/tools6/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 10 jobs, 15 min
