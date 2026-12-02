@@ -1,1 +1,3 @@
 - 00:5x wave 6 check failed (refusals-test fixture rows k2 k5 k6 syn-stop); class brief; one repair: k14a allow + repair note; tree restored (patch E:/AI/backups/tools6-stageB-wave6-try1.patch)
+- 01:5x wave 7 check failed (refusals fixtures k2 k6 syn-stop), class brief; one repair: k14b allow + note; patch E:/AI/backups/tools6-stageB-wave7-try1.patch
+- 02:1x wave 7 try 2 failed: refusals-test syn-stop class file: worker INSERTED COUNTED lines in expected-syn-stop.txt (+1 at 27, +3 at 29) instead of replacing STOP on 27,29,30,31; counts right (55/47/8). class capability. Spec rule 5: handed back. patch E:/AI/backups/tools6-stageB-wave7-try2.patch
