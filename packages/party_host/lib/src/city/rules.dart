@@ -99,7 +99,8 @@ final class CityRules {
   /// The factor applied to [placementBolts] in the last game.
   final int lastGameMultiplier;
 
-  /// The Bolts a last-place player with Save gets on top of the Bolts they hold.
+  /// The Bolts any player gets on top of the Bolts they hold when they save at a stop, or are saved
+  /// automatically (absent seat, or no choice when the 30 s ends).
   final int saveBonus;
 
   /// The most Builds a player may make at one stop: at most 3 tiles bought per stop.
