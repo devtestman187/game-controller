@@ -63,13 +63,14 @@ if [ "$rc" = 0 ] && grep -qxF "| b | job | $WORK/b.log | 1 | 1 | 0 |" "$B/REFUSA
 report "a COUNTED refusal returns 0, gets its row and one counted note, no command line" "$r" "(rc $rc)"
 
 # 3b. A STOP and a COUNTED refusal in one log: return 1, and the counted note states the real stop count.
-stops_before=$(cat "$WORK/refusal-stops.txt")
+WORK="$tmp/work-3b" # its own refusal-stops.txt: its m line must not reach the owner-decision text of case 17
+mkdir -p "$WORK"
 mklog m "[$(denial 'rm x'), $(denial 'grep -rn foo lib | head -20')]"
 rc=0
 refusals_scan m "$LOGS/flash-m.log" job || rc=$?
 if [ "$rc" = 1 ] && grep -qxF "NOTE: refusals m: counted 1, stop 1" "$notes"; then r=0; else r=1; fi
 report "a STOP and a COUNTED refusal return 1 and the counted note prints the real stop count" "$r" "(rc $rc)"
-printf '%s\n' "$stops_before" > "$WORK/refusal-stops.txt" # its m line would change the owner-decision text of case 12
+WORK="$tmp/work"
 
 # 4. No refusal at all: still a row (zeros, never UNKNOWN), return 0.
 mklog c "[]"
@@ -201,17 +202,30 @@ cd "$loc" || exit 2
 if [ "$rc" = 1 ] && [ ${#parked[@]} = 0 ] && [ "${ok[*]}" = leftc ]; then r=0; else r=1; fi
 report "leftover_park parks nothing and returns 1 for a leftover file no ok job's allow: holds" "$r" "(rc $rc)"
 
-# 17. A stop line noted after the last stop was written is named by the next start, only once; the named ones are not.
+# 17. Real stops (refusals_scan) leave their lines in refusal-stops.txt; the next start names the lines no stop has
+# named yet, only once, and clears both files.
 B="$tmp/batch"
 : > "$notes"
-printf 'a: rm x
-b: rm y
-' > "$WORK/refusal-stops.txt"
-echo 1 > "$WORK/refusal-told.txt"
+rm -f "$WORK/refusal-stops.txt" "$WORK/refusal-told.txt"
+mklog s1 "[$(denial 'rm x')]"
+refusals_scan s1 "$LOGS/flash-s1.log" job || true
+refusal_told
+mklog s2 "[$(denial 'rm y')]"
+refusals_scan s2 "$LOGS/flash-s2.log" job || true
+if grep -qxF "s1: rm x" "$WORK/refusal-stops.txt" && grep -qxF "s2: rm y" "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
+report "a real stop of each job leaves its line in refusal-stops.txt" "$r" "($(cat "$WORK/refusal-stops.txt"))"
 refusals_start
-if grep -qxF "STOP: owner decision: refused commands: b: rm y (noted after the last stop was written)" "$notes" &&
+if grep -qxF "STOP: owner decision: refused commands: s2: rm y (noted after the last stop was written)" "$notes" &&
   [ "$(grep -c '^STOP' "$notes")" = 1 ] && [ ! -e "$WORK/refusal-stops.txt" ] && [ ! -e "$WORK/refusal-told.txt" ]; then r=0; else r=1; fi
 report "refusals_start stops on the lines no stop has named yet, and clears both files" "$r" "($(cat "$notes"))"
+
+# refusal_tree with FLASH_WORKTREES empty (the file sets it at the top; empty counts as unset): the default is the
+# repository's folder name plus -jobs, next to it, and the job's own name. PWD, not pwd, is the form the file reads.
+FLASH_WORKTREES=""
+got=$(refusal_tree "$tmp/x/a.log")
+if [ "$got" = "$(dirname "$PWD")/$(basename "$PWD")-jobs/a" ]; then r=0; else r=1; fi
+report "refusal_tree with FLASH_WORKTREES unset is the -jobs folder next to the repository" "$r" "(got $got)"
+FLASH_WORKTREES="$tmp/trees"
 : > "$notes"
 refusals_start
 if ! grep -q '^STOP' "$notes"; then r=0; else r=1; fi

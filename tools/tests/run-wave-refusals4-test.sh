@@ -54,7 +54,7 @@ git -C "$repo" rm -q tools/run-refusals.sh && git -C "$repo" add -A && git -C "$
 run_jobs --no-review
 first=$(last_line)
 if [ "$rc" = 0 ] && done_has kb && ! logged "refusals guard"; then r=0; else r=1; fi
-report "a repo that never tracked run-refusals.sh runs as before: DONE, no guard line" "$r" "($first / rc $rc)"
+report "a repo where run-refusals.sh is not tracked at HEAD runs as before: DONE, no guard line" "$r" "($first / rc $rc)"
 
 # 3. tools6 k1: a job past its own limit (expected-min: 2 x1.5 = 3 "minutes" of 1 s, the stub sleeps 30 s) is killed and
 #    parked; its REFUSALS.md row is kind killed with UNKNOWN counts, refusal-stops.txt has no line for it, the sibling is

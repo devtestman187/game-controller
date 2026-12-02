@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Tests the debug-leftover and review-STOP parking of the refusals guard of the runner (tools/run-jobs.sh and
-# tools/run-wave.sh with tools/run-refusals.sh, guards1 g2e): a review's STOP parks nothing and ends the run
-# STOPPED naming the command; a debug leftover parks only the job whose allow: holds the file, and its sibling
-# is committed; a leftover in a file no job allows stops the wave with nothing parked or committed.
+# Tests two runs of the refusals guard of the runner (tools/run-wave.sh with tools/run-refusals.sh): a wave review
+# refused a command pauses the run after that wave, and the next start names that stop once; a job STOP already
+# named in STOP.md does not stop the next start.
 #
 #   bash tools/tests/run-wave-refusals3-test.sh
 #

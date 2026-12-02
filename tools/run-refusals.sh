@@ -4,7 +4,8 @@
 # STOP refusal (or a result the reader cannot count: UNKNOWN) is parked like a failed job. There is no switch: no
 # variable, flag or brief line turns the park off. A review's STOP is a finding and ends the run STOPPED at its end;
 # a stop line noted after the last stop was written stops the next start, once, naming it (refusals_start);
-# a debug leftover parks only the jobs whose own allow: holds its file.
+# a debug leftover parks only the jobs whose own allow: holds its file. A killed row is written with no log and no
+# refusal-stops line, since its refused commands were never read.
 # It reads the runner's globals (B, WORK, LOGS, ok) and its note, finding, park and stop helpers.
 
 refusal_worker_log() { # refusal_worker_log <wrapper-log>: the path after `log ` in the last `worker exit` line, or nothing
@@ -94,7 +95,7 @@ refusal_suffix() { # refusal_suffix: the stop text with a leading space, or noth
   [ -z "$t" ] || { refusal_told; printf ' %s' "$t"; }
 }
 
-refusals_end() { # refusals_end: when the run would end DONE but a review was refused a command, it ends STOPPED instead
+refusals_end() { # refusals_end: at the end of a run, a stop line no stop has named yet ends it STOPPED, naming all stop lines
   [ -s "$WORK/refusal-stops.txt" ] || return 0
   refusal_told
   stop "$(refusal_stop_text)"
