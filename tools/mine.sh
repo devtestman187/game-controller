@@ -256,7 +256,18 @@ test_command() { # <package>: dart for a plain Dart package, flutter for a Flutt
   fi
 }
 
-run_tests() { # one dart test/flutter test per touched package
+run_sim_test() { # <path>: a tools/sim script, run with dart run from the root (pass = exit 0)
+  if run "tests $1" "$tmp/test.log" "$root" "$dart_cmd" run "$1"; then
+    tested=$((tested + 1))
+    echo "OK tests $1"
+  else
+    failed=$((failed + 1))
+    echo "FAILED tests $1"
+    print_test_failures "$tmp/test.log"
+  fi
+}
+
+run_tests() { # one dart test/flutter test per touched package; each touched tools/sim script with dart run
   local package dir rel=() count path
   for package in ${packages[@]+"${packages[@]}"}; do
     fill_tests "$package"
@@ -266,7 +277,13 @@ run_tests() { # one dart test/flutter test per touched package
       continue
     fi
     rel=()
-    for path in ${tests[@]+"${tests[@]}"}; do rel+=("${path#"${package:+$package/}"}"); done
+    for path in ${tests[@]+"${tests[@]}"}; do
+      case "$path" in
+        tools/sim/*_test.dart) run_sim_test "$path" ;;
+        *) rel+=("${path#"${package:+$package/}"}") ;;
+      esac
+    done
+    [ "${#rel[@]}" = 0 ] && continue
     if run "tests $dir" "$tmp/test.log" "$root/$dir" "$(test_command "$package")" test "${rel[@]}"; then
       tested=$((tested + 1))
       count="$(test_count "$tmp/test.log")"

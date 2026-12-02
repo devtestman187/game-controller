@@ -84,7 +84,7 @@ tests_first() { # tests_first <job>...
     mkdir -p "$tmp/$(dirname "$t")"
     if [ -n "${TF_COMMIT:-}" ]; then git show "$TF_COMMIT:$t" > "$tmp/$t"; else cp "$t" "$tmp/$t"; fi
     cmd="dart test"; grep -q 'sdk: flutter' "$pkg/pubspec.yaml" 2>/dev/null && cmd="flutter test"
-    if ! ( cd "$tmp/$pkg" && timeout 300 $cmd "${t#"$pkg"/}" >/dev/null 2>&1 </dev/null ); then
+    if ! ( case "$t" in tools/sim/*_test.dart) cd "$tmp" && timeout 300 dart run "$t" ;; *) cd "$tmp/$pkg" && timeout 300 $cmd "${t#"$pkg"/}" ;; esac >/dev/null 2>&1 </dev/null ); then
       note "tests-first ok: $t fails on the old code"
     else
       exempt=0
