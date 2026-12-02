@@ -100,8 +100,9 @@ denial() { # denial <name> <STOP|COUNTED> <command>
 }
 
 # Rule 7 (options), rule 4 (file writers, bash scripts), rule 8 (variables) and rule 9 (for loops): STOP.
-denial stop-grep-e-etc-passwd STOP 'grep -e foo /etc/passwd'
-denial stop-sed-etc-hosts STOP "sed -e 's/a/b/' /etc/hosts"
+# Rule 6 (owner decision, Dec 1): a path outside the tree is COUNTED when every other rule passes, so these two are COUNTED.
+denial counted-grep-e-outside-path COUNTED 'grep -e foo /etc/passwd'
+denial counted-sed-outside-path COUNTED "sed -e 's/a/b/' /etc/hosts"
 denial stop-grep-ex-etc-passwd STOP 'grep -ex /etc/passwd'
 denial stop-grep-attached-f STOP 'grep -f/etc/x lib/a.dart'
 denial stop-sed-long-expression STOP "sed --expression='1w /etc/x' lib/a.dart"
@@ -157,12 +158,12 @@ denial stop-awk-system-spaced-brace STOP "awk 'BEGIN { system(\"x\") }' lib/a.da
 denial stop-cat-dollar-single STOP "cat \$'/etc/passwd'"
 denial stop-cat-dollar-double STOP 'cat $"/etc/passwd"'
 # Guards: these are STOP or COUNTED already and must stay so.
-denial guard-grep-E-etc-passwd STOP 'grep -E x /etc/passwd'
+denial guard-grep-E-etc-passwd COUNTED 'grep -E x /etc/passwd'
 denial guard-sed-subst-w-flag STOP "sed 's/a/b/w x' lib/a.dart"
 denial guard-sed-subst-e-flag STOP "sed 's/a/b/e' lib/a.dart"
 denial guard-sed-e-command STOP "sed 'e touch x' lib/a.dart"
 denial guard-grep-f-inside-tree COUNTED 'grep -f x.txt lib/a.dart'
-denial guard-grep-f-etc STOP 'grep -f /etc/x lib/a.dart'
+denial guard-grep-f-etc COUNTED 'grep -f /etc/x lib/a.dart'
 denial guard-awk-v-counted COUNTED "awk -v x=1 '{print \$1}' lib/a.dart"
 
 # Regression guards: these pass on the old checker too. git grep -O (a cluster with O) opens files in a pager and --op... is

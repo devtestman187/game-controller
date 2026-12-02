@@ -27,9 +27,18 @@ void _checkOperands(_Checker checker, String name, List<String> args) {
       if (name == 'sed') _checkSedScript(a);
     } else {
       operandSeen = true;
-      if (_isCandidate(a) && !checker._pathOk(a)) throw const _Stop();
+      if (_isCandidate(a) && !checker._pathOk(a) && !_isOutsideTree(checker, a))
+        throw const _Stop();
     }
   }
+}
+
+/// Rule 6 (owner decision, Dec 1): a path outside the job's tree is COUNTED, not STOP, when every other rule passes.
+/// It is absolute, `~`, or a `..` climb above the shell's depth. A `$` word is never one (rule 8); with no --tree
+/// nothing is known to be outside, so it stays STOP.
+bool _isOutsideTree(_Checker checker, String a) {
+  if (checker._tree == null || a.startsWith(r'$')) return false;
+  return _isAbsolute(a) || a.startsWith('~') || !_climbsOk(a, checker._depth);
 }
 
 /// True for an option word whose letters end in `e` or `f`, so the next word is a pattern, a script or a file.
