@@ -16,6 +16,6 @@ in the report, in this order and nothing else:
 - `## Findings`: one bullet each, most severe first, in exactly this shape: `- **<must|should|could>** <file>:<line> <what is wrong, in one sentence> → <the fix, in one sentence>`.
 - `## Decisions to confirm`: the job's decisions that Claude or the owner should look at, one line each with why.
 - `## Could not check`.
-rules: change nothing but your report · no praise, no summary of what the job did · every finding names a file and line you have read · install nothing · leave no scratch file behind
+rules: read files with the Read tool; search with the Grep tool or git grep, and show a file with the Read tool or git show (plain grep, cat and echo are refused); name files by the repo-relative paths above, and when a tool needs a full path use the working folder your standing prompt names plus that path, never another absolute path · one command per Bash call: no ; or && chains, no > redirect (to size a diff use git diff --stat) · a refused call is not retried in another form: write `not read: <file>` under "Could not check" and go on · change nothing but your report · no praise, no summary of what the job did · every finding names a file and line you have read · install nothing · leave no scratch file behind
 allow: {DIR}/{JOB}-review-report.md
 report: {DIR}/{JOB}-review-report.md

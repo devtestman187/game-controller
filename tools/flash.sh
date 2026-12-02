@@ -284,6 +284,14 @@ Finish with: the files you changed (one line each, what changed), the checks you
 # The short rule extract (docs/worker-extract.md) is part of the standing prompt, so workers do not re-read the full docs.
 extract="${FLASH_EXTRACT:-docs/worker-extract.md}"
 [ -f "$extract" ] && rules+=$'\n\n'"$(cat "$extract")"
+# tools6 (docs/briefs/m17/tools6/REFUSAL-LESSONS.md): the worker is told its exact folder, so a tool that needs a
+# full path (Read) gets this one; reviewers had built a wrong path (`-jobs-flash-` for `-jobs/flash-`) themselves.
+if [ "$here" = 0 ]; then
+  job_tree="${FLASH_WORKTREES:-$(dirname "$repo")/$(basename "$repo")-jobs}/$(basename "$log" .log)"
+else job_tree="$repo"; fi
+job_tree_shown="$job_tree"
+command -v cygpath > /dev/null 2>&1 && job_tree_shown="$(cygpath -w "$job_tree")"
+rules+=$'\n\n'"Your working folder (this job's copy of the repository) is $job_tree_shown. Name files by their repo-relative path; when a tool needs a full path, use exactly this folder plus the relative path and build no other absolute path."
 
 # --bare offers only Read, Edit (which also creates files) and Bash, so
 # searching goes through git grep and git ls-files.
@@ -483,8 +491,8 @@ tree_of() {
 # (.dart_tool, build/) aren't copied, so the packages are resolved there.
 if [ "$here" = 0 ]; then
   start_tree="$(tree_of)" || { echo "flash: couldn't snapshot this checkout" >&2; exit 2; }
-  jobs_dir="${FLASH_WORKTREES:-$(dirname "$repo")/$(basename "$repo")-jobs}"
-  wt="$jobs_dir/$(basename "$log" .log)"
+  jobs_dir="$(dirname "$job_tree")"
+  wt="$job_tree"
   mkdir -p "$jobs_dir"
   if ! { git -c core.autocrlf=false worktree add -q --detach "$wt" HEAD &&
     git -C "$wt" -c core.autocrlf=false read-tree -u --reset "$start_tree" &&

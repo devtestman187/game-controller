@@ -84,6 +84,13 @@ report "the allow list does not have Bash(dart format:*) (it can format files ou
 if [ "$rc" = 0 ] && has "format with tools/fmt.sh <files>" && has "tools/fmt.sh <files>, dart analyze)"; then r=0; else r=1; fi
 report "the standing prompt names tools/fmt.sh for formatting" "$r"
 
+if [ "$rc" = 0 ] && has "Your working folder (this job's copy of the repository) is " && plain | grep -qE "game-controller-[a-z0-9]*-jobs.{0,1}flash-[0-9-]*. Name files by their repo-relative path"; then r=0; else r=1; fi
+report "the standing prompt names the job's own folder (<repo>-jobs, then flash-<stamp>)" "$r"
+run FLASH_WORKTREES="$tmp/wt"
+if [ "$rc" = 0 ] && plain | grep -qE "wt.{0,1}flash-[0-9-]*. Name files"; then r=0; else r=1; fi
+report "FLASH_WORKTREES moves the folder named in the prompt" "$r"
+run
+
 lines="$(wc -l < "$extract" | tr -d '[:space:]')"
 if [ "$lines" -le 60 ]; then r=0; else r=1; fi
 report "the extract has at most 60 lines ($lines lines)" "$r"
