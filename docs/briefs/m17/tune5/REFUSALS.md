@@ -40,3 +40,5 @@
 | f3 | job | /tmp/flash-20261202-131637-72405.log | 0 | 0 | 0 |
 | wave10 | review | /tmp/flash-20261202-131454-71289.log | 0 | 0 | 0 |
 | wave11 | review | /tmp/flash-20261202-133205-143580.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| r1 | job | /tmp/flash-20261202-135544-4238.log | 0 | 0 | 0 |
