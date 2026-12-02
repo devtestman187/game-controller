@@ -2,7 +2,7 @@
 # Tests tools/brief-check-rules.sh through tools/brief-check.sh: a do: line that shrinks layout
 # (FittedBox, scale-down, smaller font) FAILs unless the brief names a 48 dp touch-target test or
 # carries `touch-target: exempt <reason>`; model: must be haiku or sonnet and sonnet needs turns:;
-# a Haiku brief (no model line counts as haiku) with turns: above 35 FAILs.
+# a Haiku brief (no model line counts as haiku) with turns: above 35, or a non-number turns:, FAILs.
 #   bash tools/tests/brief-check-rules-test.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2
@@ -30,5 +30,8 @@ case_ model-haiku 0 '' 'model: haiku' '1 Add a field'
 case_ model-unknown 1 'must be haiku or sonnet' 'model: opus' 'turns: 50' '1 Add a field'
 case_ turns-haiku-36-fails 1 'FAIL turns j' 'model: haiku' 'turns: 36' '1 Add a field'
 case_ turns-haiku-35-ok 0 '' 'model: haiku' 'turns: 35' '1 Add a field'
+case_ turns-haiku-about-50-fails 1 'FAIL turns j' 'model: haiku' 'turns: about 50' '1 Add a field'
+# Regression guard: a brief with no model line counts as Haiku, so it already FAILs on the old code.
+case_ turns-no-model-36-fails 1 'FAIL turns j' 'turns: 36' '1 Add a field'
 case_ turns-sonnet-50-ok 0 '' 'model: sonnet' 'turns: 50' '1 Add a field'
 [ "$fails" = 0 ] || exit 1
