@@ -89,6 +89,9 @@ final class NightResult {
     required this.roadworksUsers,
     required this.roadworksCrews,
     required this.leaderReachedPlaza,
+    required this.arrivalStop,
+    required this.championsV3,
+    required this.brokeStops,
     this.teamRounds = 0,
   });
 
@@ -134,6 +137,18 @@ final class NightResult {
   /// Whether any champion has a complete road.
   final bool leaderReachedPlaza;
 
+  /// The stop at which each player's road first became complete (1-based game), or null when it never did. The app
+  /// records no arrival order, so this is the sim's own record; the earliest one equals [firstPlazaGame].
+  final List<int?> arrivalStop;
+
+  /// The ids of the champions under the V3 tie chain: the place-1 players of [rankPlazaFirst]. The V0 champions
+  /// ([champions]) still decide the night.
+  final Set<String> championsV3;
+
+  /// The number of stops at which each player held fewer Bolts than one tile costs, counted before that stop's Save or
+  /// Build.
+  final List<int> brokeStops;
+
   /// The number of games that were team rounds (always 0 unless [NightConfig.teamRoundChance] is above 0).
   final int teamRounds;
 }
@@ -153,9 +168,15 @@ NightResult simulateNight(NightConfig config, int seed) {
   var midLeaders = <String>{};
   var midLast = '';
   int? firstPlazaGame;
+  final arrivalStop = List<int?>.filled(config.profiles.length, null);
+  final brokeStops = List.filled(config.profiles.length, 0);
   for (var game = 1; game <= config.games; game++) {
     final order = night.playGame(game);
     if (game == gateGame && rules.gateOn) night.placeGate(order.first);
+    final boltsAtStop = List.of(night.bolts);
+    for (var player = 0; player < boltsAtStop.length; player++) {
+      if (boltsAtStop[player] < rules.city.tileCost) brokeStops[player]++;
+    }
     night.stop(order);
     if (game == midGame) {
       final mid = night.ranking();
@@ -168,10 +189,28 @@ NightResult simulateNight(NightConfig config, int seed) {
     tilesAfterGame.add(List.of(night.tiles));
     if (firstPlazaGame == null && night.tiles.contains(rules.city.roadLength))
       firstPlazaGame = game;
+    for (var player = 0; player < arrivalStop.length; player++) {
+      if (arrivalStop[player] == null &&
+          night.tiles[player] == rules.city.roadLength)
+        arrivalStop[player] = game;
+    }
   }
   final finalPlaces = night.ranking();
   final champions = {
     for (final entry in finalPlaces)
+      if (entry.place == 1) entry.playerId,
+  };
+  final v3Places = rankPlazaFirst([
+    for (var player = 0; player < arrivalStop.length; player++)
+      (
+        playerId: night.ids[player],
+        arrivalStop: arrivalStop[player],
+        distanceTiles: night.tiles[player],
+        boltsLeft: night.bolts[player],
+      ),
+  ]);
+  final championsV3 = {
+    for (final entry in v3Places)
       if (entry.place == 1) entry.playerId,
   };
   final gated = night.gatesReceived.indexWhere((count) => count > 0);
@@ -193,7 +232,57 @@ NightResult simulateNight(NightConfig config, int seed) {
       (id) => night.tiles[night.ids.indexOf(id)] == rules.city.roadLength,
     ),
     teamRounds: night.teamRounds,
+    arrivalStop: arrivalStop,
+    championsV3: championsV3,
+    brokeStops: brokeStops,
   );
+}
+
+/// One player's standing for [rankPlazaFirst]: the stop at which the road first became complete (null when it never
+/// did), the tiles built and the Bolts held.
+typedef PlazaStanding = ({
+  String playerId,
+  int? arrivalStop,
+  int distanceTiles,
+  int boltsLeft,
+});
+
+/// The V3 tie chain, computed on the same nights as [rankFinal]: a player who completed the road at an earlier stop
+/// ranks above one who completed it later, then the greater distance, then the more Bolts; a player who never completed
+/// it ranks below every arrival. Tied players share a place (standard competition ranking, so 1, 1, 3).
+List<FinalPlace> rankPlazaFirst(List<PlazaStanding> players) {
+  final order = List.generate(players.length, (index) => index)
+    ..sort((i, j) {
+      final byRank = _comparePlazaFirst(players[i], players[j]);
+      return byRank != 0 ? byRank : i.compareTo(j);
+    });
+  final ranked = <FinalPlace>[];
+  for (var position = 0; position < order.length; position++) {
+    final player = players[order[position]];
+    final tiedWithAbove =
+        position > 0 &&
+        _comparePlazaFirst(players[order[position - 1]], player) == 0;
+    ranked.add((
+      playerId: player.playerId,
+      place: tiedWithAbove ? ranked.last.place : position + 1,
+    ));
+  }
+  return ranked;
+}
+
+/// Negative when [a] ranks above [b] under the V3 tie chain, positive when below, zero when tied on all three steps.
+int _comparePlazaFirst(PlazaStanding a, PlazaStanding b) {
+  final arrivalA = a.arrivalStop;
+  final arrivalB = b.arrivalStop;
+  if (arrivalA != arrivalB) {
+    if (arrivalA == null) return 1;
+    if (arrivalB == null) return -1;
+    return arrivalA.compareTo(arrivalB);
+  }
+  if (a.distanceTiles != b.distanceTiles) {
+    return b.distanceTiles.compareTo(a.distanceTiles);
+  }
+  return b.boltsLeft.compareTo(a.boltsLeft);
 }
 
 /// The state of one night while it plays. Every per-player list is indexed like [NightConfig.profiles].
