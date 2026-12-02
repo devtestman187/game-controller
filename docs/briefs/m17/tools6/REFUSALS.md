@@ -30,3 +30,7 @@
 | k11 | job | /tmp/flash-20261201-223141-3168746.log | 0 | 0 | 0 |
 | k10b | job | /tmp/flash-20261201-223115-3168469.log | 0 | 0 | 0 |
 | wave1-k10a | review | /tmp/flash-20261201-224654-3244155.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| fx1 | job | /tmp/flash-20261201-225341-3247100.log | 0 | 0 | 0 |
+| k12 | job | /tmp/flash-20261201-225250-3246520.log | 0 | 0 | 0 |
+| k13 | job | /tmp/flash-20261201-225316-3246791.log | 0 | 0 | 0 |
