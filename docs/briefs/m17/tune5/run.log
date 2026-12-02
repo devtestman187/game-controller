@@ -328,3 +328,5 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 12:27:49 phase: apply (check took 563s)
 2026-12-02 12:27:51 committed t3b: 81a8b652 tune5 t3b: run_sim_v5 grid, CSV, tables and default nights
 2026-12-02 12:27:51 phase: review (apply took 2s)
+2026-12-02 12:27:54 reviewed wave8: 12 finding(s)
+2026-12-02 12:30:26 reviewed wave9: 11 finding(s)
