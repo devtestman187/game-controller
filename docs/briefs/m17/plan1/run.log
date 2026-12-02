@@ -88,3 +88,14 @@ full check: All checks passed (36s, 11 cached). Logs: [masked] 2026-12-02 f7cdbb
 2026-12-02 17:10:59 phase: apply (check took 18s)
 2026-12-02 17:11:01 committed f2: 649feff7 plan1 f2: re-check section 2c cites C1-C9
 2026-12-02 17:11:01 phase: review (apply took 2s)
+2026-12-02 17:11:23 phase: worker (review took 21s)
+2026-12-02 17:11:23 start f3
+2026-12-02 17:13:15 f3 finished: result 0 (40 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 30/421842/40387/18621
+2026-12-02 17:13:22 WARN: job f3 used 40 turns, over its cap of 35 (its own checks passed; accepted)
+2026-12-02 17:13:22 phase: tests-first (worker took 120s)
+2026-12-02 17:13:23 phase: check (tests-first took 1s)
+2026-12-02 17:13:24 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 17:13:41 phase: apply (check took 18s)
+2026-12-02 17:13:41 finding: f3's report has no Summary block in its first 40 lines
+2026-12-02 17:13:42 committed f3: c7cf220b plan1 f3: re-check cites C10-C19 of system test plan 2c
+2026-12-02 17:13:42 phase: review (apply took 1s)
