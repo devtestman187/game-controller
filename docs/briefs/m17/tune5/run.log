@@ -223,3 +223,39 @@ HAND-FIX-EVENT t2a: 34 lines changed, replaced ladder level ? (worker output kep
 2026-12-02 11:09:28 STOPPED: checks failed twice on the combined tree after t2b
 2026-12-02 11:09:31 reviewed wave5: 13 finding(s)
 RESULT: STOPPED: checks failed twice on the combined tree after t2b
+2026-12-02 driver HAND-FIX t2b: tools/sim/stop_app.dart gates the app Save effect with rules.saveRule (7 lines, Edit tool; brief a746d349 added stop_app.dart to allow:); reason: brief fault; resume path run-jobs.sh:311 does not re-run the worker
+2026-12-02 driver HAND-FIX-EVENT t2b: 7 lines changed, replaced ladder level 2 (brief fault, no worker repair)
+2026-12-02 11:15:05 RUN_MAX_MIN=132 min (computed backstop of the jobs still to do)
+2026-12-02 11:15:05 start at 30100d63 on m17
+2026-12-02 11:15:05 worker: claude
+2026-12-02 11:15:05 refusals guard: park (guards1)
+2026-12-02 11:15:06 proc-sweep: ORPHAN 68652 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179621502
+2026-12-02 11:15:06 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 11:15:06 removed the last stop's STOP.md
+2026-12-02 11:15:26 phase: preflight
+2026-12-02 11:15:32 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 11:15:33 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 11:15:48 phase: worker (preflight took 22s)
+2026-12-02 11:15:48 skip t0b (already done)
+2026-12-02 11:16:04 phase: worker (worker took 16s)
+2026-12-02 11:16:04 skip t0 (already done)
+2026-12-02 11:16:20 phase: worker (worker took 16s)
+2026-12-02 11:16:20 skip t1a (already done)
+2026-12-02 11:16:36 phase: worker (worker took 16s)
+2026-12-02 11:16:36 skip t1b (already done)
+2026-12-02 11:16:52 phase: worker (worker took 15s)
+2026-12-02 11:16:52 WARN: t2a was committed by hand (1f4376c7); a plain restart would skip its tests-first proof and worker review, so both run now
+2026-12-02 11:16:58 tests-first ok: tools/sim/strategies_test.dart fails on the old code
+2026-12-02 11:17:00 hand-fixed t2a: tests-first proof and worker review done (marked in done.txt)
+2026-12-02 11:17:00 skip t2a (already done)
+2026-12-02 11:17:00 wave 5 review skipped: the committed wave5-review-report.md already covers t2a
+2026-12-02 11:17:15 phase: worker (worker took 24s)
+2026-12-02 11:17:16 resume t2b (applied by hand, not committed yet)
+2026-12-02 11:17:16 phase: tests-first (worker took 1s)
+2026-12-02 11:17:21 tests-first ok: tools/sim/variants_test.dart fails on the old code
+2026-12-02 11:17:40 phase: check (tests-first took 24s)
+2026-12-02 11:17:47 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 11:17:47 selftest scope: every script (no test names the changed files)
+2026-12-02 11:26:45 phase: apply (check took 545s)
+2026-12-02 11:26:47 committed t2b: 363d32e7 sim: add the save rule and study variants V0, V1, V2, V4, V5 and B
+2026-12-02 11:26:47 phase: review (apply took 2s)
