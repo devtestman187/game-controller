@@ -69,7 +69,13 @@ int stopApp({
         roadworksUsers.add(ids[player]);
         crews += 1;
       case LastPlaceChoice.save:
-        bolts[player] += city.saveBonus;
+        // The study's Save rules (SaveRule): the app's own rule is everyone. A player who saves without the bonus still saved.
+        final gets = switch (rules.saveRule) {
+          SaveRule.everyone => true,
+          SaveRule.lastOnly => player == last,
+          SaveRule.unaffordableOnly => bolts[player] < city.tileCost,
+        };
+        if (gets) bolts[player] += city.saveBonus;
       case LastPlaceChoice.build:
         _buildAtStop(rules, bolts, tiles, gated, player);
     }

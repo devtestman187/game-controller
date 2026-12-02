@@ -31,6 +31,18 @@ enum RoadworksVariant {
   bool get on => this != off;
 }
 
+/// Who gets the save bonus when they save at a stop (the study's Save rules; the app's rule is [everyone]).
+enum SaveRule {
+  /// Every player who saves gets the save bonus.
+  everyone,
+
+  /// Only the last place gets the save bonus when it saves.
+  lastOnly,
+
+  /// Only a player who cannot afford a tile gets the save bonus when it saves.
+  unaffordableOnly,
+}
+
 /// The road variants for a night (owner Nov 27): V0 is the baseline.
 enum RoadVariant {
   /// V0: 6 tiles at 3 Bolts.
@@ -63,6 +75,7 @@ final class SimRules {
     this.targetedGate = true,
     this.gateBlocksRoadworks = true,
     this.gateOpeningCostsBolts = true,
+    this.saveRule = SaveRule.everyone,
   });
 
   /// The shipping rule values (copied, never edited).
@@ -79,6 +92,9 @@ final class SimRules {
 
   /// Owner rule (Nov 27): opening a gate uses one Build and costs one tile's Bolts, with no tile laid.
   final bool gateOpeningCostsBolts;
+
+  /// Who gets the save bonus at a stop; the app's rule is [SaveRule.everyone].
+  final SaveRule saveRule;
 
   /// The rules of one night of [players] players on the shipping [base] rules (owner Nov 27): the tile price of that
   /// night size, Roadworks R2 and the targeted gate, with both gate rules on. A kids night has no gate and no
@@ -110,12 +126,14 @@ final class SimRules {
     CityRules? city,
     RoadworksVariant? roadworks,
     bool? targetedGate,
+    SaveRule? saveRule,
   }) => SimRules(
     city: city ?? this.city,
     roadworks: roadworks ?? this.roadworks,
     targetedGate: targetedGate ?? this.targetedGate,
     gateBlocksRoadworks: gateBlocksRoadworks,
     gateOpeningCostsBolts: gateOpeningCostsBolts,
+    saveRule: saveRule ?? this.saveRule,
   );
 }
 
