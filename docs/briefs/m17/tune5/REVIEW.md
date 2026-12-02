@@ -107,6 +107,7 @@ tune5 run review: done, verdict needs Claude's design; open: 8 must (night_sim s
 - wave15 should: stopApp body "72 lines" vs range 15-88 (74 lines) - minor; open: the report keeps "72 lines" (from the part 10 review); left for the owner's call because r4 may not change numbers.
 - wave15 should: the 120-column recount. OPEN, unresolved: the review and r4 count 56 lines in 18 files with its grep; the driver's recount (`grep -E '.{121,}'` and awk length over the 30 files of tools/sim) gives 34 lines in 14 files. REPORT.md:161 and :185 carry 56/18. Max fix rounds reached; main decides which figure stands (a fix job r5 would change those two lines).
 - wave10/wave11 downgrades stay as REPORT.md lists them.
+- r5 settled the two figures in REPORT.md (34 lines in 14 files; stopApp function 74 lines, lines 15-88). wave16 musts 1-3 (claims 56 lines in 18 files at HEAD) - invalid: driver re-ran at the tip, three ways: `grep -c -E '.{121,}'` per file over tools/sim/*.dart (34 lines, 14 files); `awk length>120` over the 30 files (34 in 14); `git grep -cE '.{121,}' HEAD -- 'tools/sim/*.dart'` (34 in 14). The review's 56/18 does not reproduce (the only other count found is 39 in 15 when tools/sim/tables.sh is included, which is not a .dart file). Wave16 must 3 (a "drop of 22" question in r5-report.md) is a question in a job report only, minor; the stopApp 74 is confirmed by the review itself.
 
 ## Delete
 
