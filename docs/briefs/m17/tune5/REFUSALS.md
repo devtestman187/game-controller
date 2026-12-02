@@ -34,3 +34,5 @@
 | wave8 | review | /tmp/flash-20261202-121126-148590.log | 0 | 0 | 0 |
 | wave9 | review | /tmp/flash-20261202-122755-222178.log | 0 | 0 | 0 |
 | run-review | review | /tmp/flash-20261202-123028-223524.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| f1 | job | /tmp/flash-20261202-130140-3069.log | 1 | 1 | 0 |

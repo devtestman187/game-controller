@@ -354,3 +354,41 @@ METRICS wave8-review worker=claude model=claude-haiku-5-5 turns=18 in=14 out=207
 METRICS wave9-review worker=claude model=claude-haiku-5-5 turns=15 in=18 out=25590 cache=340238 min=2.0 wall=- result=0
 2026-12-02 12:34:27 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/tune5/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 9 jobs, 59 min
+2026-12-02 12:58:42 RUN_MAX_MIN=94 min (computed backstop of the jobs still to do)
+2026-12-02 12:58:42 start at 6d720b3c on m17
+2026-12-02 12:58:42 worker: claude
+2026-12-02 12:58:42 refusals guard: park (guards1)
+2026-12-02 12:58:43 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 12:58:53 phase: preflight
+2026-12-02 12:59:00 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 12:59:00 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 12:59:16 phase: worker (preflight took 22s)
+2026-12-02 12:59:16 skip t0b (already done)
+2026-12-02 12:59:32 phase: worker (worker took 17s)
+2026-12-02 12:59:32 skip t0 (already done)
+2026-12-02 12:59:48 phase: worker (worker took 15s)
+2026-12-02 12:59:48 skip t1a (already done)
+2026-12-02 13:00:04 phase: worker (worker took 16s)
+2026-12-02 13:00:04 skip t1b (already done)
+2026-12-02 13:00:19 phase: worker (worker took 16s)
+2026-12-02 13:00:20 skip t2a (already done)
+2026-12-02 13:00:35 phase: worker (worker took 16s)
+2026-12-02 13:00:36 skip t2b (already done)
+2026-12-02 13:00:51 phase: worker (worker took 16s)
+2026-12-02 13:00:52 skip t2c (already done)
+2026-12-02 13:01:07 phase: worker (worker took 16s)
+2026-12-02 13:01:07 skip t3a (already done)
+2026-12-02 13:01:23 phase: worker (worker took 16s)
+2026-12-02 13:01:23 skip t3b (already done)
+2026-12-02 13:01:39 phase: worker (worker took 16s)
+2026-12-02 13:01:39 start f1
+2026-12-02 13:05:26 f1 finished: result 0 (34 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 38/689798/45265/19990
+2026-12-02 13:05:27 refusals f1: counted 1, stop 0
+2026-12-02 13:05:28 phase: tests-first (worker took 229s)
+2026-12-02 13:05:36 phase: check (tests-first took 8s)
+2026-12-02 13:05:41 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-02 13:05:41 selftest scope: every script (no test names the changed files)
+2026-12-02 13:14:50 phase: apply (check took 554s)
+2026-12-02 13:14:50 finding: f1's report has no Summary block in its first 40 lines
+2026-12-02 13:14:51 committed f1: 7d13e859 tools/sim: split night_sim.dart into night_types and plaza_rank
+2026-12-02 13:14:52 phase: review (apply took 2s)

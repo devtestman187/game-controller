@@ -1,2 +1,3 @@
 - refused commands in the review wave1-t0b (see docs/briefs/m17/tune5/REFUSALS.md): wave1-t0b: env SELFTEST_ONLY=x-test.sh bash tools/tests/check-scope-test.sh;
 - t1a's report has no Summary block in its first 40 lines
+- f1's report has no Summary block in its first 40 lines
