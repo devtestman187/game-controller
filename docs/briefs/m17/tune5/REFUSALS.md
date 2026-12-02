@@ -51,3 +51,5 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | r4 | job | /tmp/flash-20261202-141739-4875.log | 0 | 0 | 0 |
 | wave15 | review | /tmp/flash-20261202-141906-6164.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| r5 | job | /tmp/flash-20261202-142706-5138.log | 0 | 0 | 0 |
