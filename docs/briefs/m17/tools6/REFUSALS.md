@@ -25,3 +25,7 @@
 | f1 | job | /tmp/flash-20261201-211727-2999998.log | 0 | 0 | 0 |
 | wave3 | review | /tmp/flash-20261201-213147-3075675.log | 0 | 0 | 0 |
 | run-review | review | /tmp/flash-20261201-213533-3077293.log | 7 | 0 | 7 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k10a | job | /tmp/flash-20261201-223049-3168216.log | 0 | 0 | 0 |
+| k11 | job | /tmp/flash-20261201-223141-3168746.log | 0 | 0 | 0 |
+| k10b | job | /tmp/flash-20261201-223115-3168469.log | 0 | 0 | 0 |
