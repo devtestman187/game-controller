@@ -4,3 +4,5 @@
 | t4 | job | /tmp/flash-20261202-071743-3240.log | 0 | 0 | 0 |
 | t1a | job | /tmp/flash-20261202-071717-2990.log | 1 | 0 | 1 |
 | wave1 | review | /tmp/flash-20261202-072823-10763.log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| t0 | job | /tmp/flash-20261202-074222-2684.log | 0 | 0 | 0 |
