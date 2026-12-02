@@ -64,3 +64,27 @@ METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=22 in=18 out=194
 RESULT: DONE: 3 jobs, 4 min
 HAND-FIX-EVENT plan1: 2 lines changed (docs, system-test-plan.md:121,135), no apply-job
 full check: All checks passed (36s, 11 cached). Logs: [masked] 2026-12-02 f7cdbbf1
+2026-12-02 17:07:06 RUN_MAX_MIN=63 min (computed backstop of the jobs still to do)
+2026-12-02 17:07:06 start at b5bf989b on m17
+2026-12-02 17:07:06 worker: claude
+2026-12-02 17:07:06 refusals guard: park (guards1)
+2026-12-02 17:07:07 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 17:07:13 phase: preflight
+2026-12-02 17:07:21 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 17:07:21 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 17:07:42 phase: worker (preflight took 29s)
+2026-12-02 17:07:42 skip p1 (already done)
+2026-12-02 17:08:03 phase: worker (worker took 21s)
+2026-12-02 17:08:04 skip p2 (already done)
+2026-12-02 17:08:24 phase: worker (worker took 21s)
+2026-12-02 17:08:25 skip f1 (already done)
+2026-12-02 17:08:45 phase: worker (worker took 21s)
+2026-12-02 17:08:46 start f2
+2026-12-02 17:10:33 f2 finished: result 0 (44 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 30/499667/42383/16085
+2026-12-02 17:10:40 WARN: job f2 used 44 turns, over its cap of 35 (its own checks passed; accepted)
+2026-12-02 17:10:41 phase: tests-first (worker took 115s)
+2026-12-02 17:10:41 phase: check (tests-first took 1s)
+2026-12-02 17:10:43 combined check: skips protocol connection metrics kit look arena puzzle host phone tv tools (no job's change reaches them)
+2026-12-02 17:10:59 phase: apply (check took 18s)
+2026-12-02 17:11:01 committed f2: 649feff7 plan1 f2: re-check section 2c cites C1-C9
+2026-12-02 17:11:01 phase: review (apply took 2s)
