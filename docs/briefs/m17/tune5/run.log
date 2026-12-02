@@ -458,3 +458,8 @@ RESULT: DONE: 12 jobs, 36 min
 2026-12-02 13:58:28 finding: r1's report has no Summary block in its first 40 lines
 2026-12-02 13:58:29 committed r1: 683debde Tune 5 r1: write REPORT.md from the numbers file
 2026-12-02 13:58:29 phase: review (apply took 2s)
+2026-12-02 14:01:06 reviewed wave12: 11 finding(s)
+METRICS r1 worker=claude model=claude-haiku-5-5 turns=28 in=24 out=27574 cache=591732 min=1.9 wall=2.4 result=0
+METRICS wave12-review worker=claude model=claude-haiku-5-5 turns=32 in=30 out=28522 cache=721502 min=2.2 wall=- result=0
+2026-12-02 14:01:18 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/tune5/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 13 jobs, 9 min
