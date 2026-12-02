@@ -8,3 +8,4 @@
 | preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
 | d4 | job | /tmp/flash-20261202-065601-1415.log | 0 | 0 | 0 |
 | d5 | job | /tmp/flash-20261202-065627-1686.log | 0 | 0 | 0 |
+| wave2 | review | /tmp/flash-20261202-065745-3156.log | 0 | 0 | 0 |
