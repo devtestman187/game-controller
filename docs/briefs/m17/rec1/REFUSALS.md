@@ -12,3 +12,4 @@
 | c3 | job | 0 | 0 | 0 |
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
 | f1 | killed | UNKNOWN | UNKNOWN | UNKNOWN |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
