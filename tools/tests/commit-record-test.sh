@@ -75,7 +75,9 @@ check "last stdout line is the new HEAD sha" "$(same "$(printf '%s\n' "$out" | t
 check "author and committer are the record identity" \
   "$(same "$(git -C "$r" log -1 --format='%an <%ae>|%cn <%ce>' HEAD)" "$ID_LINE|$ID_LINE")"
 check "message is exactly m17 b1: batch records" "$(same "$(git -C "$r" log -1 --format=%s HEAD)" "m17 b1: batch records")"
-check "origin refs unchanged after a run" "$(same "$(origin_refs)" "$origin_before")"
+ok=0
+if [ -f "$SCRIPT" ] && [ "$(origin_refs)" = "$origin_before" ]; then ok=1; fi
+check "origin refs unchanged after a run" $ok
 ok=0
 if [ -f "$SCRIPT" ] && ! grep -v '^[[:space:]]*#' "$SCRIPT" | grep -q push; then ok=1; fi
 check "no non-comment line of the script contains push" $ok

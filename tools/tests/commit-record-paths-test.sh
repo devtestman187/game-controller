@@ -132,19 +132,27 @@ else
   echo "note: the two symlink cases are skipped, ln -s made no symlink here"
 fi
 
+# Refused: docs/code-health.md alone has no batch path, so there is nothing to record (commit-record.sh:64).
+new_repo healthalone
+put docs/code-health.md "health"
+refuse_run "docs/code-health.md alone is refused" "at least one path under" tools/commit-record.sh docs/code-health.md
+
 # Accepted: a batch file with docs/code-health.md riding along.
 new_repo ride
 put docs/briefs/m17/b1/x.md "brief text"
 put docs/code-health.md "health"
 accept_run "a batch file with docs/code-health.md riding along" docs/briefs/m17/b1/x.md docs/code-health.md
 
-# Accepted: a tracked batch file that is now deleted.
+# Accepted: a tracked batch file that is now deleted. A preserved-behaviour guard: the c1 core accepted it too, so
+# this case keeps that behaviour rather than testing a new rule; the refusal after it is the new rule.
 new_repo deleted
 put docs/briefs/m17/b1/gone.md "to delete"
 git_t -C "$r" add docs/briefs/m17/b1/gone.md || exit 2
 git_t -C "$r" commit -q -m "add gone" || exit 2
 rm "$r/docs/briefs/m17/b1/gone.md"
 accept_run "a tracked deleted batch file" docs/briefs/m17/b1/gone.md
+refuse_run "a never-tracked missing batch file is refused" "does not exist and is not a tracked file" \
+  tools/commit-record.sh docs/briefs/m17/b1/never.md
 
 # Accepted: an untracked run.log directly in the batch folder, which .gitignore ignores.
 new_repo runlog

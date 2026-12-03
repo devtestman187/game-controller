@@ -50,7 +50,9 @@ NO_PUSH= RUN_PUSH=1
 bare_origin
 before=$(origin_sha)
 run_jobs --no-review
-if [ "$rc" = 0 ] && grep -q -- --push "$STUB_COMMIT_ARGS" && [ "$(origin_sha)" != "$before" ]; then r=0; else r=1; fi
+# Records are never pushed, even with RUN_PUSH=1: origin holds no batch records commit (the old runner pushed them).
+if [ "$rc" = 0 ] && grep -q -- --push "$STUB_COMMIT_ARGS" && [ "$(origin_sha)" != "$before" ] &&
+  ! git -C "$origin" log --all --format=%s | grep -q "batch records"; then r=0; else r=1; fi
 report "RUN_PUSH=1 passes --push to the job commit and origin moves (exit 0)" "$r"
 
 # 3. RUN_PUSH=1 with NO_PUSH=1: NO_PUSH wins, so no --push and origin does not move.
