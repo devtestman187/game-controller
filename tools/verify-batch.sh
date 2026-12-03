@@ -28,8 +28,8 @@
 #   refusals  (FAIL when run.log has `refusals guard: MISSING`; else only when run.log has the line
 #             `refusals guard: park`, else SKIP) <batch>/REFUSALS.md exists, has a row for every job of done.txt
 #             (first field of each line, `proof` lines too), counts the LAST row of each job (an earlier STOP row
-#             hidden by a later one is printed as `superseded STOP: <name>`), no UNKNOWN row (a preflight row whose
-#             log column says `no log` is a note; a `killed` row needs an owner line), and a line starting `owner:`
+#             hidden by a later one is printed as `superseded STOP: <name>`), no UNKNOWN row (a preflight row is a
+#             note; a `killed` row needs an owner line), and a line starting `owner:`
 #             naming the job in REVIEW.md or REPORT.md for every row with a stop count above 0 and every `killed` row
 #   handcommit (same guard) a commit of the range that changes a .dart file under lib/ or test/ (any package) or a
 #             .sh/.dart file under tools/ has its full or 8-character sha in done.txt, or an `owner:` line in REPORT.md
@@ -139,8 +139,8 @@ if grep -q 'refusals guard: MISSING' "$batch/run.log" 2> /dev/null; then
 elif [ "$guard" = 0 ]; then say SKIP refusals "no 'refusals guard: park' line in $batch/run.log"
 elif [ ! -f "$batch/REFUSALS.md" ]; then say FAIL refusals "missing $batch/REFUSALS.md"
 else
-  # rows: job, kind, worker log and stop, tab separated (the header and the separator row are not rows)
-  rows="$(awk -F'|' '/^\|/ { for (i = 2; i <= 7; i++) gsub(/^ +| +$/, "", $i); if ($2 != "job" && $2 !~ /^-/) print $2 "\t" $3 "\t" $4 "\t" $7 }' "$batch/REFUSALS.md")"
+  # rows: job, kind, total and stop, tab separated (the header and the separator row are not rows)
+  rows="$(awk -F'|' '/^\|/ { for (i = 2; i <= 6; i++) gsub(/^ +| +$/, "", $i); if ($2 != "job" && $2 !~ /^-/) print $2 "\t" $3 "\t" $4 "\t" $6 }' "$batch/REFUSALS.md")"
   # only the last row of a job counts (rows are appended in run order)
   last="$(printf '%s\n' "$rows" | awk -F'\t' '{ row[$1] = $0 } END { for (j in row) print row[j] }' | sort)"
   # a job whose earlier row is a STOP and whose last row is not: printed, not a FAIL
@@ -151,7 +151,7 @@ else
   donejobs="$(awk 'NF { print $1 }' "$batch/done.txt" 2> /dev/null | sort -u)"
   norow=""; for j in $donejobs; do printf '%s\n' "$last" | cut -f1 | grep -qxF "$j" || norow="$norow $j"; done
   unk="$(printf '%s\n' "$last" | awk -F'\t' '
-    $4 == "UNKNOWN" && $2 != "killed" && !($2 == "preflight" && $3 == "no log") { print $1 }' | sort -u | tr '\n' ' ')"
+    $4 == "UNKNOWN" && $2 != "killed" && $2 != "preflight" { print $1 }' | sort -u | tr '\n' ' ')"
   killed="$(printf '%s\n' "$last" | awk -F'\t' '$2 == "killed" { print $1 }' | sort -u | tr '\n' ' ')"
   nokill=""
   for j in $killed; do printf '%s\n' "$owners" | grep -qwF -- "$j" || nokill="$nokill $j"; done

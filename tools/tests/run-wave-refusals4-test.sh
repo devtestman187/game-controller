@@ -68,7 +68,7 @@ run_jobs --no-review
 last=$(last_line)
 if [ "$rc" = 1 ] && [[ $last = "RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): ka ("* ]] &&
   logged "committed kc" && done_has kc && ! done_has ka &&
-  grep -qxF "| ka | killed | no log | UNKNOWN | UNKNOWN | UNKNOWN |" "$repo/$batch/REFUSALS.md" 2> /dev/null &&
+  grep -qxF "| ka | killed | UNKNOWN | UNKNOWN | UNKNOWN |" "$repo/$batch/REFUSALS.md" 2> /dev/null &&
   ! grep -q "^ka:" "$work/refusal-stops.txt" 2> /dev/null; then r=0; else r=1; fi
 report "a job past its limit is parked with a killed REFUSALS.md row, no refusal-stops line; the sibling is committed (exit $rc)" \
   "$r" "($last / rc $rc)"
@@ -87,7 +87,7 @@ unset RUN_JOB_IDLE_MIN RUN_IDLE_POLL_S
 last=$(last_line)
 if [ "$rc" = 1 ] && [[ $last = "RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): ka ("* ]] &&
   logged "job ka hung: no file of its worktree or log changed for 2 min" && logged "committed kc" && done_has kc &&
-  ! done_has ka && grep -qxF "| ka | killed | no log | UNKNOWN | UNKNOWN | UNKNOWN |" "$repo/$batch/REFUSALS.md" 2> /dev/null &&
+  ! done_has ka && grep -qxF "| ka | killed | UNKNOWN | UNKNOWN | UNKNOWN |" "$repo/$batch/REFUSALS.md" 2> /dev/null &&
   ! grep -q "^ka:" "$work/refusal-stops.txt" 2> /dev/null; then r=0; else r=1; fi
 report "a job idle for RUN_JOB_IDLE_MIN is parked with a killed REFUSALS.md row, no refusal-stops line (exit $rc)" "$r" \
   "($last / rc $rc)"

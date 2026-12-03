@@ -44,7 +44,7 @@ git -C "$repo" add -A && git -C "$repo" commit -q -m "two briefs"
 run_jobs --no-review
 if [ "$rc" = 1 ] && logged "job ra parked: refused commands (owner decision)" && logged "REFUSAL STOP ra: rm x" &&
   done_has rb && ! done_has ra && logged "committed rb" && ! logged "committed ra" &&
-  row_has "| ra | job | $tmp/refstop/wlogs/ra.log | 1 | 0 | 1 |" && row_has "| rb | job | $tmp/refstop/wlogs/rb.log | 0 | 0 | 0 |" &&
+  row_has "| ra | job | 1 | 0 | 1 |" && row_has "| rb | job | 0 | 0 | 0 |" &&
   stop_text | grep -qF "ra: rm x" && stop_text | grep -qF "owner decision" &&
   git -C "$repo" cat-file -e "HEAD:$batch/REFUSALS.md" && logged "refusals guard: park (guards1)"; then r=0; else r=1; fi
 report "a job with a STOP refusal is parked alone, its sibling is committed, STOP.md names the command (exit 1)" "$r"
@@ -56,7 +56,7 @@ printf 'cb\n' > "$repo/$batch/waves.txt"
 git -C "$repo" add -A && git -C "$repo" commit -q -m "one brief"
 run_jobs --no-review
 if [ "$rc" = 0 ] && logged "refusals cb: counted 1, stop 0" && done_has cb && logged "committed cb" &&
-  row_has "| cb | job | $tmp/refcounted/wlogs/cb.log | 1 | 1 | 0 |"; then r=0; else r=1; fi
+  row_has "| cb | job | 1 | 1 | 0 |"; then r=0; else r=1; fi
 report "a job with a COUNTED refusal and result 0 is committed and its counted line is in run.log (exit 0)" "$r"
 
 # 3. (c) A STOP job whose stand-in result is 4 with only generated churn outside is still parked (the churn apply is not tried).

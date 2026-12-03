@@ -43,7 +43,7 @@ STUB_REVIEW_REFUSE="rm review-file"
 export STUB_REVIEW_REFUSE
 run_jobs
 if [ "$rc" = 1 ] && done_has runjob && ! logged "parked" &&
-  row_has "| run-review | review | $tmp/refreview/wlogs/run-review.log | 1 | 0 | 1 |" &&
+  row_has "| run-review | review | 1 | 0 | 1 |" &&
   grep -qF "rm review-file" "$repo/$batch/run-findings.md" &&
   [ "$(last_line)" = "RESULT: STOPPED: owner decision: refused commands: run-review: rm review-file" ] &&
   stop_text | grep -qF "run-review: rm review-file"; then r=0; else r=1; fi

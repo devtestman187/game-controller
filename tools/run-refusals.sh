@@ -4,8 +4,9 @@
 # STOP refusal (or a result the reader cannot count: UNKNOWN) is parked like a failed job. There is no switch: no
 # variable, flag or brief line turns the park off. A review's STOP is a finding and ends the run STOPPED at its end;
 # a stop line noted after the last stop was written stops the next start, once, naming it (refusals_start);
-# a debug leftover parks only the jobs whose own allow: holds its file. A killed row is written with no log and no
-# refusal-stops line, since its refused commands were never read.
+# a debug leftover parks only the jobs whose own allow: holds its file. A killed row is written with UNKNOWN numbers
+# and no refusal-stops line, since its refused commands were never read. REFUSALS.md holds job names only: no path,
+# no log file name, no worktree name.
 # It reads the runner's globals (B, WORK, LOGS, ok) and its note, finding, park and stop helpers.
 
 refusal_worker_log() { # refusal_worker_log <wrapper-log>: the path after `log ` in the last `worker exit` line, or nothing
@@ -21,7 +22,6 @@ refusals_scan() { # refusals_scan <job> <wrapper-log> <kind: job|review|prefligh
   wlog=$(refusal_worker_log "$2")
   if [ -z "$wlog" ]; then
     why="no worker log line"
-    wlog="no log"
   else
     out=$(dart tools/refusals.dart "$wlog" --job "$j" --tree "$(refusal_tree "$wlog")" 2> /dev/null)
     res=$(tail -n 1 <<< "$out" | tr -d '\r')
@@ -32,8 +32,8 @@ refusals_scan() { # refusals_scan <job> <wrapper-log> <kind: job|review|prefligh
     esac
   fi
   [ -n "$why" ] && { total=UNKNOWN counted=UNKNOWN stops=UNKNOWN; }
-  [ -f "$f" ] || printf '| job | kind | worker log | total | counted | stop |\n|---|---|---|---|---|---|\n' > "$f"
-  printf '| %s | %s | %s | %s | %s | %s |\n' "$j" "$kind" "$wlog" "$total" "$counted" "$stops" >> "$f"
+  [ -f "$f" ] || printf '| job | kind | total | counted | stop |\n|---|---|---|---|---|\n' > "$f"
+  printf '| %s | %s | %s | %s | %s |\n' "$j" "$kind" "$total" "$counted" "$stops" >> "$f"
   if [ -n "$why" ]; then
     note "REFUSAL UNKNOWN $j: $why"
     # flash.sh prints no worker log line for the preflight: its UNKNOWN is a note, or every run would end STOPPED
@@ -64,8 +64,8 @@ refusals_review() { # refusals_review <review job> <wrapper-log>: a row; a STOP 
 refusals_killed() { # refusals_killed <job> <why>: a job the limit or idleness killed: its killed row (UNKNOWN counts), its note;
   # no refusal-stops line (its refused commands were never read, so nothing names a stop)
   local j=$1 f=$B/REFUSALS.md
-  [ -f "$f" ] || printf '| job | kind | worker log | total | counted | stop |\n|---|---|---|---|---|---|\n' > "$f"
-  printf '| %s | killed | no log | UNKNOWN | UNKNOWN | UNKNOWN |\n' "$j" >> "$f"
+  [ -f "$f" ] || printf '| job | kind | total | counted | stop |\n|---|---|---|---|---|\n' > "$f"
+  printf '| %s | killed | UNKNOWN | UNKNOWN | UNKNOWN |\n' "$j" >> "$f"
   note "REFUSAL UNKNOWN $j: killed: $2"
 }
 

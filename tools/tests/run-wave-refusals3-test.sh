@@ -57,7 +57,7 @@ run_jobs
 second=$(last_line) rc2=$rc text2=$(stop_text)
 run_jobs
 if [[ $first = "RESULT: STOPPED: PAUSED after wave 1"* ]] && [ "$rc2" = 1 ] &&
-  row_has "| wave1 | review | $tmp/refpause/wlogs/wave1-review.log | 1 | 0 | 1 |" &&
+  row_has "| wave1 | review | 1 | 0 | 1 |" &&
   [ "$second" = "RESULT: STOPPED: owner decision: refused commands: wave1: rm review-file (noted after the last stop was written)" ] &&
   grep -qF "wave1: rm review-file" <<< "$text2" && [ "$rc" = 0 ] && done_has pb; then r=0; else r=1; fi
 unset RUN_PAUSE_AFTER_WAVE

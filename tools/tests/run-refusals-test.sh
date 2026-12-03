@@ -44,20 +44,20 @@ denial() { printf '{"tool_name": "Bash", "tool_input": {"command": "%s"}}' "$1";
 mklog a "[$(denial 'rm x')]"
 rc=0
 refusals_scan a "$LOGS/flash-a.log" job || rc=$?
-row="| a | job | $WORK/a.log | 1 | 0 | 1 |"
+row="| a | job | 1 | 0 | 1 |"
 if [ "$rc" = 1 ] && grep -qxF "$row" "$B/REFUSALS.md" && grep -qxF "NOTE: REFUSAL STOP a: rm x" "$notes" &&
   grep -qxF "a: rm x" "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
 report "a STOP refusal returns 1, gets its row, a REFUSAL STOP note and a line in refusal-stops.txt" "$r" "(rc $rc)"
 
 # 2. The header is written once, first.
-if [ "$(sed -n 1p "$B/REFUSALS.md")" = "| job | kind | worker log | total | counted | stop |" ]; then r=0; else r=1; fi
+if [ "$(sed -n 1p "$B/REFUSALS.md")" = "| job | kind | total | counted | stop |" ]; then r=0; else r=1; fi
 report "REFUSALS.md starts with the header row" "$r"
 
 # 3. COUNTED only: return 0, the row, one counted note without command lines, nothing in refusal-stops.txt.
 mklog b "[$(denial 'grep -rn foo lib | head -20')]"
 rc=0
 refusals_scan b "$LOGS/flash-b.log" job || rc=$?
-if [ "$rc" = 0 ] && grep -qxF "| b | job | $WORK/b.log | 1 | 1 | 0 |" "$B/REFUSALS.md" &&
+if [ "$rc" = 0 ] && grep -qxF "| b | job | 1 | 1 | 0 |" "$B/REFUSALS.md" &&
   grep -qxF "NOTE: refusals b: counted 1, stop 0" "$notes" && ! grep -q 'REFUSAL STOP b' "$notes" &&
   ! grep -q '^b:' "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
 report "a COUNTED refusal returns 0, gets its row and one counted note, no command line" "$r" "(rc $rc)"
@@ -76,24 +76,24 @@ WORK="$tmp/work"
 mklog c "[]"
 rc=0
 refusals_scan c "$LOGS/flash-c.log" job || rc=$?
-if [ "$rc" = 0 ] && grep -qxF "| c | job | $WORK/c.log | 0 | 0 | 0 |" "$B/REFUSALS.md"; then r=0; else r=1; fi
+if [ "$rc" = 0 ] && grep -qxF "| c | job | 0 | 0 | 0 |" "$B/REFUSALS.md"; then r=0; else r=1; fi
 report "a job with 0 refusals has a row of zeros and returns 0" "$r" "(rc $rc)"
 
-# 5. UNKNOWN, no worker log line in the wrapper log: row `no log`, note, stops file, return 1.
+# 5. UNKNOWN, no worker log line in the wrapper log: row UNKNOWN, note, stops file, return 1.
 printf 'flash died early\n' > "$LOGS/flash-d.log"
 rc=0
 refusals_scan d "$LOGS/flash-d.log" job || rc=$?
-if [ "$rc" = 1 ] && grep -qxF "| d | job | no log | UNKNOWN | UNKNOWN | UNKNOWN |" "$B/REFUSALS.md" &&
+if [ "$rc" = 1 ] && grep -qxF "| d | job | UNKNOWN | UNKNOWN | UNKNOWN |" "$B/REFUSALS.md" &&
   grep -qxF "NOTE: REFUSAL UNKNOWN d: no worker log line" "$notes" &&
   grep -qxF "d: no worker log line" "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
-report "a wrapper log without a worker log line is UNKNOWN (row no log, note, stops file) and returns 1" "$r" "(rc $rc)"
+report "a wrapper log without a worker log line is UNKNOWN (row UNKNOWN, note, stops file) and returns 1" "$r" "(rc $rc)"
 
 # 6. UNKNOWN, a worker log that is not JSON: the row names the log, the three numbers are UNKNOWN.
 printf 'not json at all\n' > "$WORK/e.log"
 printf -- '---- flash: worker exit 0, model m, log %s\n' "$WORK/e.log" > "$LOGS/flash-e.log"
 rc=0
 refusals_scan e "$LOGS/flash-e.log" job || rc=$?
-if [ "$rc" = 1 ] && grep -qxF "| e | job | $WORK/e.log | UNKNOWN | UNKNOWN | UNKNOWN |" "$B/REFUSALS.md" &&
+if [ "$rc" = 1 ] && grep -qxF "| e | job | UNKNOWN | UNKNOWN | UNKNOWN |" "$B/REFUSALS.md" &&
   grep -q '^NOTE: REFUSAL UNKNOWN e: ' "$notes" && grep -q '^e: ' "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
 report "a worker log that is not JSON is UNKNOWN in all three numbers and returns 1" "$r" "(rc $rc)"
 
@@ -107,7 +107,7 @@ report "a rerun appends a second row and the header stays single" "$r"
 printf 'preflight ok\n' > "$WORK/run-preflight.log"
 rc=0
 refusals_scan preflight "$WORK/run-preflight.log" preflight || rc=$?
-if [ "$rc" = 1 ] && grep -qxF "| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |" "$B/REFUSALS.md" &&
+if [ "$rc" = 1 ] && grep -qxF "| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |" "$B/REFUSALS.md" &&
   grep -qxF "NOTE: REFUSAL UNKNOWN preflight: no worker log line" "$notes" &&
   ! grep -q '^preflight:' "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
 report "the preflight's missing worker log line is a row and a note, not a line in refusal-stops.txt" "$r" "(rc $rc)"
@@ -116,7 +116,7 @@ report "the preflight's missing worker log line is a row and a note, not a line 
 mklog wave1 "[$(denial 'rm review-file')]"
 rc=0
 refusals_scan wave1 "$LOGS/flash-wave1.log" review || rc=$?
-if [ "$rc" = 1 ] && grep -qxF "| wave1 | review | $WORK/wave1.log | 1 | 0 | 1 |" "$B/REFUSALS.md" &&
+if [ "$rc" = 1 ] && grep -qxF "| wave1 | review | 1 | 0 | 1 |" "$B/REFUSALS.md" &&
   grep -qxF "wave1: rm review-file" "$WORK/refusal-stops.txt"; then r=0; else r=1; fi
 report "a review's STOP has a row of kind review and a line in refusal-stops.txt" "$r" "(rc $rc)"
 
@@ -172,6 +172,12 @@ report "refusals_review writes a finding for a review's STOP and parks nothing" 
 refusals_review c "$LOGS/flash-c.log"
 if ! grep -q '^FINDING' "$notes"; then r=0; else r=1; fi
 report "refusals_review writes no finding for a review without refusals" "$r"
+
+# 16. After a normal scan, no row names a path, a log file or a job worktree: no `/`, no `.log`, no `flash-`.
+mklog g "[]"
+refusals_scan g "$LOGS/flash-g.log" job
+if [ "$(grep -c -e '/' -e '\.log' -e 'flash-' "$B/REFUSALS.md")" = 0 ]; then r=0; else r=1; fi
+report "REFUSALS.md rows hold no path, no log file name and no flash- worktree name" "$r"
 
 # 16. The leftover park: only the ok jobs whose own allow: holds the file; the siblings stay in ok.
 fx="$tmp/fx"
