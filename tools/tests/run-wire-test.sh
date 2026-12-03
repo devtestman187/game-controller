@@ -137,10 +137,10 @@ git -C "$repo" add -f "$batch/STOP.md"
 git -C "$repo" commit -q -m "the last stop's STOP.md"
 RUN_MAX_MIN=0 # the run stops at once, so this start leaves a STOP.md of its own
 run_jobs --no-review
-# The removal is the first record call. The last stop's own commit (made above) carries the same subject, so the
-# subject alone would pass without the removal.
+# The removal is the first record call and names STOP.md alone. The stop that follows records run.log and STOP.md
+# (save_stop), so a grep for the path would pass without the removal; the first line is compared exactly.
 if [ "$rc" = 1 ] && logged "removed the last stop's STOP.md" && stopmd "RUN_MAX_MIN=0" &&
-  head -n 1 "$STUB_RECORD_ARGS" | grep -qF -- "$batch/STOP.md"; then r=0; else r=1; fi
+  [ "$(head -n 1 "$STUB_RECORD_ARGS")" = "$batch/STOP.md" ]; then r=0; else r=1; fi
 report "the next start removes the last stop's STOP.md and commits the removal (exit 1)" "$r"
 
 # 14. The dry run: the same plan as before, no lock, no STOP.md, no job started.
