@@ -67,6 +67,12 @@ case_ parent-path 1 'FAIL worker j' '1 look at ../x/shot.png'
 case_ non-ascii-no-read 1 'FAIL worker j' '1 — look at D:/AI/other/x.png'
 case_ non-ascii-read 0 '' 'read: D:/AI/other' '1 — look at D:/AI/other/x.png'
 case_ sentence-break 1 'FAIL worker j' "1 Don't stop. Run git commit the change"
+case_ worker-dart-run 1 'FAIL worker-cmd j' '1 Run dart run tools/sim/x.dart'
+case_ worker-dart-format 1 'FAIL worker-cmd j' '1 Run dart format lib'
+case_ worker-sim-test 0 '' '1 Run bash tools/tests/sim-test.sh'
+case_ worker-fmt-sh 0 '' '1 Run bash tools/fmt.sh tools/sim'
+case_ worker-dart-run-negated 0 '' '1 Never dart run anything'
+case_ worker-dart-run-quoted 0 '' '1 Run the check `dart run tools/sim/x.dart` in the report'
 real_ k1 docs/briefs/m17/remoteshop1a2/k1.md
 real_ k2 docs/briefs/m17/remoteshop1a2/k2.md
 real_ k6 docs/briefs/m17/remoteshop1a2/k6.md
