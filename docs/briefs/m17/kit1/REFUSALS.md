@@ -4,3 +4,4 @@
 | k1 | job | /tmp/[masked].log | 2 | 0 | 2 |
 | k3 | job | /tmp/[masked].log | 0 | 0 | 0 |
 | k4 | job | /tmp/[masked].log | 0 | 0 | 0 |
+| wave1 | review | /tmp/[masked].log | 0 | 0 | 0 |
