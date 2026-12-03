@@ -1,4 +1,4 @@
-**Resume here (kit1, Dec 3, not pushed): tools-only batch, 13 jobs ran (k1 dropped per Q11 A); history scrubbed locally per Q21 A and Q24 A; full check passed uncached on f2511815, 30 play tests. Next: verify, Fable, push.** tip 72bd88a7
+**Resume here (kit1, Dec 3, pushed 2026-12-03, origin m17 8257b0aa): tools-only batch, 13 jobs ran (k1 dropped per Q11 A); history scrubbed locally per Q21 A and Q24 A; full check passed uncached on f2511815, 30 play tests. This commit: the owner's .claude apply (Q11 A); verify PASS before its push. Next: stop for the model review; emu1 waits for the owner's word.** tip 8257b0aa
 
 **Resume here (plan1, Dec 2, not pushed): docs only. docs/test/system-test-plan.md gained section 2c (regression cases C1-C19 for the batches since cityS1) and the per-batch rule in section 6; "Last full system run" stays None yet. Next: kit1, emu1, countdown1. See docs/briefs/m17/plan1/REPORT.md.** tip 52adeac7
 
