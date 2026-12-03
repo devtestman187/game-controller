@@ -1,0 +1,2 @@
+# the same batch as test-imports-ok, with a line range and a note on the lib file in the job's read:
+t1

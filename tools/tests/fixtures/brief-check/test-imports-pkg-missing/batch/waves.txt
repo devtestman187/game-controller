@@ -1,0 +1,2 @@
+# the same batch as test-imports-pkg-ok, with no read: naming packages/party_host/lib/b.dart
+t1

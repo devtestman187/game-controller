@@ -1,0 +1,2 @@
+# the same batch as test-imports-pkg-missing, with packages/party_host/lib/b.dart named in the job's read:
+t1

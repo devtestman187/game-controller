@@ -151,6 +151,22 @@ check "$fixtures/dirty-named"
 if [ "$rc" = 0 ] && none 'WARN dirty-target'; then r=0; else r=1; fi
 report "a file named on the job's dirty: line is not a dirty-target WARN" "$r"
 
+# 13. A test file imports a party_host lib file (package:party_host/...) that neither allow: nor read: names:
+#     FAIL with rule test-imports, the import resolved to packages/party_host/lib/b.dart.
+check "$fixtures/test-imports-pkg-missing"
+if [ "$rc" = 1 ] && exact 'FAIL test-imports t1: test/b_test.dart imports packages/party_host/lib/b.dart'; then r=0; else r=1; fi
+report "a test importing package:party_host/ in neither allow: nor read: FAILs with rule test-imports" "$r"
+
+# 14. The same party_host import, with packages/party_host/lib/b.dart named in read: (no test-imports FAIL).
+check "$fixtures/test-imports-pkg-ok"
+if [ "$rc" = 0 ] && none 'FAIL test-imports'; then r=0; else r=1; fi
+report "a test importing package:party_host/ named in read: passes the test-imports rule" "$r"
+
+# 15. read: items with a :<from>-<to> range and a ( ) note are read as their bare paths: the lib file passes.
+check "$fixtures/test-imports-read-forms"
+if [ "$rc" = 0 ] && none 'FAIL test-imports'; then r=0; else r=1; fi
+report "read: items with a line range and a (note) are matched by their bare path" "$r"
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
   exit 1
