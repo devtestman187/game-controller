@@ -30,3 +30,5 @@
 | wave7 | review | 0 | 0 | 0 |
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
 | report | job | 0 | 0 | 0 |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
+| r1 | job | 0 | 0 | 0 |
