@@ -259,7 +259,7 @@ branch=$(git rev-parse --abbrev-ref HEAD)
 note "start at $(git rev-parse --short HEAD) on $branch"
 note "worker: $WORKER" # the line tools/job-metrics.sh reads for a batch's worker
 declare -F refusals_start > /dev/null && refusals_start # tools/run-refusals.sh: the guard's start note, no earlier stops
-[ -f tools/proc-sweep.sh ] && [ -z "${PROC_SWEEP_SKIP:-}" ] && { bash tools/proc-sweep.sh < /dev/null 2>&1 | while IFS= read -r l; do note "proc-sweep: $l"; done; } # tune4 K3: report only
+[ -f tools/proc-sweep.sh ] && [ -z "${PROC_SWEEP_SKIP:-}" ] && { bash tools/proc-sweep.sh < /dev/null 2>&1 | bash tools/proc-mask.sh | while IFS= read -r l; do note "proc-sweep: $l"; done; } # tune4 K3: report only
 [ -f "$B/STOP" ] && { rm -f "$B/STOP"; note "removed the old stop file"; }
 clear_last_stop
 if [ ! -s "$WORK/run-base" ]; then # once, at the batch's first start; recovered from run.log on a fresh clone
