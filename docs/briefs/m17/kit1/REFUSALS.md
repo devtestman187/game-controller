@@ -16,3 +16,4 @@
 | k6 | job | 1 | 1 | 0 |
 | ka | job | 0 | 0 | 0 |
 | ke | job | 0 | 0 | 0 |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |

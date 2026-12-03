@@ -134,3 +134,33 @@ RESULT: STOPPED: PAUSED after wave 2 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-12-02 22:00:54 checks failed; fetching packages and trying once more
 2026-12-02 22:12:52 STOPPED: checks failed twice on the combined tree after k6 ka ke
 RESULT: STOPPED: checks failed twice on the combined tree after k6 ka ke
+2026-12-02 22:15:17 RUN_MAX_MIN=125 min (computed backstop of the jobs still to do)
+2026-12-02 22:15:17 start at c55cfd6c on m17
+2026-12-02 22:15:17 worker: claude
+2026-12-02 22:15:17 refusals guard: park (guards1)
+2026-12-02 22:15:18 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 22:15:19 removed the last stop's STOP.md
+2026-12-02 22:15:32 phase: preflight
+2026-12-02 22:15:39 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 22:15:39 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 22:15:55 phase: worker (preflight took 23s)
+2026-12-02 22:15:55 skip k1 (dropped)
+2026-12-02 22:15:55 skip k3 (already done)
+2026-12-02 22:15:56 skip k4 (already done)
+2026-12-02 22:16:11 phase: worker (worker took 16s)
+2026-12-02 22:16:12 skip k2 (already done)
+2026-12-02 22:16:12 skip k5 (already done)
+2026-12-02 22:16:13 skip kr (already done)
+2026-12-02 22:16:28 phase: worker (worker took 17s)
+2026-12-02 22:16:29 resume ka (applied by hand, not committed yet)
+2026-12-02 22:16:29 resume k6 (applied by hand, not committed yet)
+2026-12-02 22:16:30 resume ke (applied by hand, not committed yet)
+2026-12-02 22:16:30 phase: tests-first (worker took 2s)
+2026-12-02 22:16:31 phase: check (tests-first took 1s)
+2026-12-02 22:16:33 combined check: the tools suite runs (a job changed a file under tools/)
+2026-12-02 22:16:33 selftest scope: every script (a changed file is check.sh)
+2026-12-02 22:27:00 phase: apply (check took 629s)
+2026-12-02 22:27:02 committed ka: 10aa2d7d check.sh: summary shows the play-test count; logs name no home path
+2026-12-02 22:27:05 committed k6: 7588adae kit1 k6: driver protocol as the running-thumb-batch skill draft
+2026-12-02 22:27:07 committed ke: a5b7e953 Mask proc-sweep lines in run.log
+2026-12-02 22:27:07 phase: review (apply took 7s)
