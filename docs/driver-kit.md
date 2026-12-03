@@ -39,6 +39,12 @@ report: docs/briefs/<milestone>/<batch>/<job>-report.md
 - Tests for an optional mechanism (cache, parallel, skip) must fail with it off (L27). Async side effects awaited (`settleUploads` in party_host).
 - Shell-tool briefs give the exact bare commands the worker may run (`bash tools/tests/<name>-test.sh`), no `time`, `cd`, pipes (L23). Worker Bash is allow-listed by prefix: `tools/check.sh <suite>`, `tools/mine.sh`, `bash tools/tests/<name>-test.sh`, `flutter test <file>`, `dart format`, `dart analyze`.
 - Files near a size gate (run-jobs.sh, lib files: 380 lines): say so or use a sourced file (L21). A new cross-package import: check `tools/review.sh` layer rules (L6).
+- allow: and read: cover every file a job's tests run through and every file the change must touch.
+- Workers run tests only via `bash tools/tests/sim-test.sh` (or the job's named runner) and format via `bash tools/fmt.sh`; they never use `dart run` or plain `dart format` (brief-check rule worker-cmd).
+- A brief that asks for "the red run" names the runner allowed to produce it.
+- The allow: line counts as brief content: a wrong allow: is a brief fault.
+- Spec and mockup runs are 50 turns or fewer; split them if longer.
+- `dirty: <paths>` names every file in allow: that a job of an earlier wave also has in allow:; without it brief-check WARNs `dirty-target`.
 
 ## 3. Waves
 - Up to 3 jobs per wave, no shared files, none needing another's result; the wave's base must compile (L4). Avoid one-job waves.
@@ -95,6 +101,9 @@ Start the runner with `RUN_PAUSE_AFTER_WAVE=1`: after each wave but the last it 
 - Never hand-apply a CI patch. Never freehand-copy from a kept worktree. A Haiku coder you start through the Agent tool works in `git worktree add <dir> refs/heads/<branch>`, never `isolation: worktree` (L12).
 - Churn (PNGs under `docs/design`, generated plugin files, stray `run-*.patch`) is not ours: leave it, never stage it. Committed on purpose: `tools/tests/fixtures/**` patches and `docs/briefs/**/probe-*.patch`.
 
+- A stop caused by a wrong brief: main and Fable agree the cause and the fix, correct the brief, continue and tell the owner after; the owner decides only on disagreement or high risk.
+- A hand fix on a file the job already changed (a dirty target) is named in the brief with how it lands: an exact in-place edit plus the HAND-FIX lines of section 6, never a `--force` whole-file copy and no chained writes; main and Fable agree the route and the owner is notified.
+
 ## 8. DRIVER-NOTES.md
 One line per step, appended: `- HH:MM <step>: <result>. next: <action>`. At a wave boundary, at about 100K context, or when told to hand back, end with a block a fresh agent can act on without reading anything else:
 ```
@@ -137,6 +146,8 @@ tip: <sha> | range: <base..tip> | RESULT: PASS/STOPPED | report: <path> | owner 
 - Generate the counts and the job table: `bash tools/batch-report.sh <dir>` (writes REPORT.md; add findings and questions by hand). Close out with `bash tools/batch-close.sh <dir> --run-check` (full check line in run.log, STOP.md removed, tip in the STATUS line); commit the named paths.
 - Inline batches (no runner): still write `<batch>/run.log` with a `full check:` line (the output of `bash tools/check.sh`, "All checks passed"), and commit inside the range; verify-batch.sh reads both.
 - thumb-verify stays read-only and writes no file; its output is its own reply.
+
+- A batch REPORT.md is written by a runner job from a brief that holds the numbers, never by the driver or main.
 
 ## 13. m165 additions (Nov 25)
 - A `;` chain: killing one link runs the rest (tune4: a killed `a; b; c` went on with b and c). Chain with `&&`, or kill the whole tree (`taskkill //T //F //PID <winpid>`, tools/proc-lib.sh), never one link.
