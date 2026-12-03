@@ -1,0 +1,2 @@
+# the same batch as test-imports-missing, with lib/a.dart named in the job's read:
+t1

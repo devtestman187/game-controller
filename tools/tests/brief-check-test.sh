@@ -126,6 +126,18 @@ else
 fi
 report "BRIEF_CHECK_REF reads the ref's tree, not the working tree" "$r"
 
+# 9. A test file imports a lib file that neither allow: nor read: of its job names: FAIL with rule
+#    test-imports, naming the test file and the resolved path.
+check "$fixtures/test-imports-missing"
+if [ "$rc" = 1 ] && exact 'FAIL test-imports t1: test/a_test.dart imports lib/a.dart' &&
+  exact 'RESULT: FAILED: 1 FAIL, 0 WARN (1 job(s) checked)'; then r=0; else r=1; fi
+report "a test file importing a lib file in neither allow: nor read: FAILs with rule test-imports" "$r"
+
+# 10. The same test imports lib/a.dart, and the job names it in read: (the import is allowed).
+check "$fixtures/test-imports-ok"
+if [ "$rc" = 0 ] && none 'FAIL test-imports'; then r=0; else r=1; fi
+report "a test file importing a lib file named in read: passes the test-imports rule" "$r"
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
   exit 1

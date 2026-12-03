@@ -1,0 +1,2 @@
+# a test imports a lib file that the job's allow: and read: do not name: FAIL test-imports
+t1

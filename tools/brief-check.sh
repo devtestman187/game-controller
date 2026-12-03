@@ -293,7 +293,7 @@ check_changes() { # check_changes <job> <wave>: FAIL for a hit outside an earlie
   return 0
 }
 
-for f in testonly rules pins workers; do [ -f tools/brief-check-$f.sh ] && . tools/brief-check-$f.sh; done
+for f in testonly rules pins workers imports; do [ -f tools/brief-check-$f.sh ] && . tools/brief-check-$f.sh; done
 
 check_waves
 for i in "${!jobs[@]}"; do
@@ -304,6 +304,7 @@ for i in "${!jobs[@]}"; do
   declare -F testonly_warn > /dev/null && testonly_warn "$j" "$B/$j.md"
   declare -F rules_check > /dev/null && rules_check "$j" "$B/$j.md"
   declare -F workers_check > /dev/null && workers_check "$j" "$B/$j.md"
+  declare -F imports_check > /dev/null && imports_check "$j" "$B/$j.md"
   declare -F pins_warn > /dev/null && pins_warn "$j" "${job_wave[$i]}"
 done
 
