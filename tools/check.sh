@@ -22,6 +22,9 @@
 # to skip the tools suite when no job changed a file under tools/. An unknown name is bad input.
 # CHECK_DART and CHECK_FLUTTER: the commands to run (default dart and flutter; the
 # self-test stubs them).
+# The summary's play-test count is a static count of test( and testWidgets( calls in the systest folder
+# (CHECK_SYSTEST_DIR names another folder for tools/tests/check-summary-test.sh; a missing one says
+# "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
 # Checks: format analyze protocol connection metrics kit look arena puzzle host phone tv tools
 # Exit code: 0 if every check passed, 1 if any failed, 2 for bad arguments
 # or a missing tool. Works in Git Bash on Windows and bash on macOS/Linux.
@@ -88,6 +91,21 @@ skipped_by_env() {
   return 1
 }
 
+# systest_count: the play-test count for the summary line, the test( and testWidgets( call lines summed over
+# the systest folder's *_test.dart files (counted from the source, with no test run needed).
+systest_count() {
+  local dir="${CHECK_SYSTEST_DIR:-packages/party_host/test/systest}" f n=0
+  if [ ! -d "$dir" ]; then
+    echo "count not available"
+    return 0
+  fi
+  for f in "$dir"/*_test.dart; do
+    [ -f "$f" ] || continue
+    n=$((n + $(grep -cE '^[[:space:]]*(test|testWidgets)\(' "$f")))
+  done
+  echo "$n"
+}
+
 # print_result <name> <rc> <secs> <log>: the check's PASS or FAIL line, the lines that matter from a
 # failed log, and the whole log with -v. A failure is added to failed. Shared by the serial and parallel runs.
 print_result() {
@@ -100,7 +118,8 @@ print_result() {
   else
     failed+=("$name")
     [ -n "$count" ] && detail="$count passed, "
-    printf 'FAIL  %-11s (%sexit %s, %ss)  log: %s\n' "$name" "$detail" "$rc" "$secs" "$log"
+    printf 'FAIL  %-11s (%sexit %s, %ss)  log: %s.log in the newest thumbparty-check-* folder under the system temp dir\n' \
+      "$name" "$detail" "$rc" "$secs" "$name"
     tr '\r' '\n' < "$log" | grep -E "$interesting" | grep -vE '^\s+(dart:|package:)' | awk '!seen[$0]++' | head -40 | sed 's/^/      /'
   fi
   if [ $verbose = 1 ]; then sed 's/^/      | /' "$log"; fi
@@ -254,9 +273,10 @@ if [ "$jobs" -gt 1 ]; then
 fi
 
 total=$(($(date +%s) - start_all))
+plays="Play tests (systest, static count of test( and testWidgets( calls in packages/party_host/test/systest): $(systest_count)."
 if [ ${#failed[@]} = 0 ]; then
-  echo "All checks passed (${total}s, ${cached:-0} cached). Logs: $logs"
+  echo "All checks passed (${total}s, ${cached:-0} cached). Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
   exit 0
 fi
-echo "${#failed[@]} failed: ${failed[*]} (${total}s, ${cached:-0} cached). Logs: $logs"
+echo "${#failed[@]} failed: ${failed[*]} (${total}s, ${cached:-0} cached). Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
 exit 1
