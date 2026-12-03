@@ -180,6 +180,6 @@ if [ ${#logs[@]} -gt 0 ]; then add_lines "$STOP_LOG_TAIL" "${logs[@]}"; else out
 # ---- atomic write: a temp file in the same folder, then rename ----
 tmp=$(mktemp "$B/.STOP.md.XXXXXX" 2>/dev/null) || bad_input "cannot write in the batch folder: $B"
 trap 'rm -f "$tmp"' EXIT
-printf '%s\n' "${out[@]}" > "$tmp" 2>/dev/null || bad_input "cannot write in the batch folder: $B"
+printf '%s\n' "${out[@]}" | bash "$(dirname "$0")/log-mask.sh" > "$tmp" 2>/dev/null || bad_input "cannot write in the batch folder: $B"
 mv -f "$tmp" "$B/STOP.md" 2>/dev/null || bad_input "cannot replace $B/STOP.md"
 echo "RESULT: ok: STOP.md written (${#out[@]} lines): $B/STOP.md"

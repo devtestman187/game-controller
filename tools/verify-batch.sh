@@ -139,8 +139,10 @@ if grep -q 'refusals guard: MISSING' "$batch/run.log" 2> /dev/null; then
 elif [ "$guard" = 0 ]; then say SKIP refusals "no 'refusals guard: park' line in $batch/run.log"
 elif [ ! -f "$batch/REFUSALS.md" ]; then say FAIL refusals "missing $batch/REFUSALS.md"
 else
-  # rows: job, kind, total and stop, tab separated (the header and the separator row are not rows)
-  rows="$(awk -F'|' '/^\|/ { for (i = 2; i <= 6; i++) gsub(/^ +| +$/, "", $i); if ($2 != "job" && $2 !~ /^-/) print $2 "\t" $3 "\t" $4 "\t" $6 }' "$batch/REFUSALS.md")"
+  # rows: job, kind, total and stop, tab separated (the header and the separator row are not rows).
+  # A row is read by its cell count: 5 cells (job, kind, total, counted, stop) or 6 cells (job, kind, worker log,
+  # total, counted, stop); the worker log cell is never printed. Any other count is skipped.
+  rows="$(awk -F'|' '/^\|/ { n = NF - 2; if (n != 5 && n != 6) next; for (i = 2; i < NF; i++) gsub(/^ +| +$/, "", $i); if ($2 != "job" && $2 !~ /^-/) { if (n == 5) print $2 "\t" $3 "\t" $4 "\t" $6; else print $2 "\t" $3 "\t" $5 "\t" $7 } }' "$batch/REFUSALS.md")"
   # only the last row of a job counts (rows are appended in run order)
   last="$(printf '%s\n' "$rows" | awk -F'\t' '{ row[$1] = $0 } END { for (j in row) print row[j] }' | sort)"
   # a job whose earlier row is a STOP and whose last row is not: printed, not a FAIL

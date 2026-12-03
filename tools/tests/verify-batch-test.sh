@@ -201,6 +201,24 @@ line refusals-killed-owner "OK refusals: 2 row(s), none UNKNOWN (killed rows wit
 echo "2026-11-24 10:00:03 refusals guard: MISSING (run-refusals.sh did not run)" > "$r/$b3/run.log"
 v3 "$tip..$hand"
 line handcommit-missing-guard "FAIL handcommit: commit(s) change code and are not in done.txt: $sh1 $sh2 $sh3"
-cases=38 # the number of case lines above
+# Rows are read by cell count: a 5-cell row (job, kind, total, counted, stop) and a 6-cell row with a worker log cell
+# after the kind (the log cell is never a count), so a 6-cell row with stop 0 is not a STOP and one with stop 2 still is.
+b4=docs/briefs/m1/b4
+mkdir -p "$r/$b4"
+v4() { # v4 <range>
+  bash "$root/tools/verify-batch.sh" "$b4" "$1" --repo "$r" --no-tracker > "$out" 2>&1; rc=$?
+}
+echo "2026-11-24 10:00:01 refusals guard: park (guards1)" > "$r/$b4/run.log"
+printf 'k1 %s\n' "$work" > "$r/$b4/done.txt"
+printf '%s\n|---|---|---|---|---|\n| k1 | job | 3 | 1 | 0 |\n' "$head" > "$r/$b4/REFUSALS.md"
+v4 "$base..$tip"
+line refusals-five-cell "OK refusals: 1 row(s), none UNKNOWN (killed rows with an owner: line allowed), every STOP row has an owner: line"
+printf '%s\n%s\n%s\n' '| job | kind | worker log | total | counted | stop |' '|---|---|---|---|---|---|' '| k1 | job | worker log | 3 | 1 | 0 |' > "$r/$b4/REFUSALS.md"
+v4 "$base..$tip"
+line refusals-six-cell-not-stop "OK refusals: 1 row(s), none UNKNOWN (killed rows with an owner: line allowed), every STOP row has an owner: line"
+printf '%s\n%s\n%s\n' '| job | kind | worker log | total | counted | stop |' '|---|---|---|---|---|---|' '| k1 | job | worker log | 3 | 1 | 2 |' > "$r/$b4/REFUSALS.md"
+v4 "$base..$tip"
+line refusals-six-cell-stop "FAIL refusals: STOP row(s) with no owner: line in REVIEW.md or REPORT.md: k1"
+cases=41 # the number of case lines above
 if [ "$fails" -gt 0 ]; then echo "RESULT: FAILED: $fails of $cases case(s) failed"; exit 1; fi
 echo "RESULT: ok: $cases case(s) passed"

@@ -142,8 +142,8 @@ case $RUN_MAX_MIN in *[!0-9]*) echo "RUN_MAX_MIN takes whole minutes; using the 
 RUN_START_S=$(date +%s) # the run's time limit counts from here (time_check)
 mapfile -t WAVES < <(sed 's/#.*//' "$B/waves.txt" | awk 'NF')
 
-note() { echo "$(date '+%F %T') $*" | tee -a "$B/run.log"; }
-result() { echo "RESULT: $*" | tee -a "$B/run.log"; } # the last line of every run, printed and in run.log
+note() { echo "$(date '+%F %T') $*" | { if [ -f tools/log-mask.sh ]; then bash tools/log-mask.sh; else cat; fi; } | tee -a "$B/run.log"; }
+result() { echo "RESULT: $*" | { if [ -f tools/log-mask.sh ]; then bash tools/log-mask.sh; else cat; fi; } | tee -a "$B/run.log"; } # the last line of every run, printed and in run.log
 kill_tree() { local c; for c in $(ps -ef 2>/dev/null | awk -v p="$1" '$3==p{print $2}'); do kill_tree "$c"; done; kill "$1" 2>/dev/null; }
 type tree_kill > /dev/null 2>&1 && kill_tree() { tree_kill "$1"; } # tools/proc-lib.sh: also the Windows twins (K2)
 check_stop() { # the time limit first, then the STOP file: either one stops the run
