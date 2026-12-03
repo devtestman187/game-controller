@@ -12,3 +12,7 @@
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
 | k5 | job | 0 | 0 | 0 |
 | wave2 | review | 0 | 0 | 0 |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
+| k6 | job | 1 | 1 | 0 |
+| ka | job | 0 | 0 | 0 |
+| ke | job | 0 | 0 | 0 |
