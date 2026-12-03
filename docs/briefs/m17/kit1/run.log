@@ -165,3 +165,20 @@ RESULT: STOPPED: checks failed twice on the combined tree after k6 ka ke
 2026-12-02 22:27:07 committed ke: a5b7e953 Mask proc-sweep lines in run.log
 2026-12-02 22:27:07 phase: review (apply took 7s)
 2026-12-02 22:31:59 reviewed wave3: 10 finding(s)
+2026-12-02 22:32:00 start the run's review
+2026-12-02 22:35:15 refusals run-review: counted 2, stop 0
+METRICS k1 worker=claude model=claude-haiku-5-5 turns=7 in=12 out=3673 cache=106913 min=0.3 wall=1.3 result=0
+METRICS k2 worker=claude model=claude-haiku-5-5 turns=47 in=38 out=18248 cache=633387 min=1.4 wall=2.4 result=0
+METRICS k3 worker=claude model=claude-haiku-5-5 turns=23 in=40 out=13543 cache=556292 min=5.2 wall=5.7 result=0
+METRICS k4 worker=claude model=claude-haiku-5-5 turns=43 in=54 out=24963 cache=1201173 min=6.1 wall=6.6 result=0
+METRICS k5 worker=claude model=claude-haiku-5-5 turns=33 in=30 out=14931 cache=484468 min=4.1 wall=4.7 result=0
+METRICS k6 worker=claude model=claude-haiku-5-5 turns=30 in=38 out=26338 cache=713660 min=2.2 wall=- result=0
+METRICS ka worker=claude model=claude-haiku-5-5 turns=28 in=30 out=29617 cache=782634 min=3.4 wall=- result=0
+METRICS ke worker=claude model=claude-haiku-5-5 turns=14 in=20 out=14120 cache=273040 min=1.1 wall=- result=0
+METRICS kr worker=claude model=claude-haiku-5-5 turns=54 in=46 out=25763 cache=1216766 min=7.3 wall=7.8 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=67 in=44 out=37022 cache=1375467 min=2.8 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=36 in=22 out=28739 cache=496316 min=2.3 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=19 in=18 out=18206 cache=275062 min=1.5 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=49 in=44 out=57088 cache=1646502 min=4.4 wall=- result=0
+2026-12-02 22:35:22 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/kit1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 9 jobs, 20 min
