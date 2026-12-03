@@ -187,3 +187,6 @@ RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-12-03 14:06:59 REFUSAL STOP wave4: git check-ignore -v -- pubspec.lock analysis_options.yaml .gitignore
 2026-12-03 14:06:59 finding: refused commands in the review wave4 (see docs/briefs/m17/rec1/REFUSALS.md): wave4: git check-ignore -v -- pubspec.lock analysis_options.yaml .gitignore;
 2026-12-03 14:07:00 reviewed wave4: 10 finding(s)
+2026-12-03 14:07:01 start the run's review
+2026-12-03 14:10:12 STOPPED: owner decision: refused commands: wave4: git check-ignore -v -- pubspec.lock analysis_options.yaml .gitignore
+RESULT: STOPPED: owner decision: refused commands: wave4: git check-ignore -v -- pubspec.lock analysis_options.yaml .gitignore
