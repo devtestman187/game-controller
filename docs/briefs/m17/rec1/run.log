@@ -307,3 +307,8 @@ RESULT: DONE: 9 jobs, 7 min
 2026-12-03 15:32:21 phase: apply (check took 59s)
 2026-12-03 15:32:23 committed f5: 42521f66 Test: case 2 asserts origin's tip is the job commit
 2026-12-03 15:32:23 phase: review (apply took 2s)
+2026-12-03 15:33:38 reviewed wave7: 2 finding(s)
+METRICS f5 worker=claude model=claude-haiku-5-5 turns=11 in=14 out=5250 cache=139838 min=1.2 wall=1.7 result=0
+METRICS wave7-review worker=claude model=claude-haiku-5-5 turns=17 in=18 out=9334 cache=238253 min=0.8 wall=- result=0
+2026-12-03 15:33:46 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/rec1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 10 jobs, 6 min
