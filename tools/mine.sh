@@ -232,11 +232,13 @@ fill_tests() { # <package>: its touched tests plus the tests naming a touched li
   tests=()
   for path in ${changed[@]+"${changed[@]}"}; do
     case "$path" in *_test.dart) ;; *) continue ;; esac
+    case "$path" in tools/tests/fixtures/*) continue ;; esac # fixture tests hold imports only: running one fails
     [ -f "$path" ] || continue
     [ "$(package_of "$path")" = "$package" ] || continue
     has_item "$path" ${tests[@]+"${tests[@]}"} || tests+=("$path")
   done
   for path in ${dart_touched[@]+"${dart_touched[@]}"}; do
+    case "$path" in tools/tests/fixtures/*) continue ;; esac # fixture files are not code under test
     [ "$(package_of "$path")" = "$package" ] || continue
     case "$path" in lib/* | */lib/*) ;; *) continue ;; esac
     base="$(basename -- "$path")"

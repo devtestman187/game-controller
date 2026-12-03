@@ -254,6 +254,16 @@ if [ "$rc" = 1 ] && grep -qF 'FAILED untracked folder app/lib/nested/' "$out" &&
   last | grep -qF 'RESULT: FAILED:'; then r=0; else r=1; fi
 report "an untracked folder git lists as one entry (a nested repository) fails loudly (exit 1)" "$r"
 
+repo fixture-test
+printf '// touched\n' >> "$repo_path/app/test/screen_test.dart"
+mkdir -p "$repo_path/tools/tests/fixtures/x/test"
+printf "import 'package:app/screen.dart';\n" > "$repo_path/tools/tests/fixtures/x/test/a_test.dart"
+reset_stub
+mine "$repo_path"
+if [ "$rc" = 0 ] && grep -qF 'flutter test test/screen_test.dart' "$stub/log" &&
+  ! grep -qE '(dart|flutter) test .*fixtures' "$stub/log" && last | grep -qF 'RESULT: ok:'; then r=0; else r=1; fi
+report "a fixture test file under tools/tests/fixtures is never run, the real test still is" "$r"
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
   exit 1
