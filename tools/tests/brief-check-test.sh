@@ -6,7 +6,8 @@
 # a changes: item used in a .dart file no job of its wave or an earlier wave allows FAILs,
 # naming the job, the item and the file (a later wave's allow is too late; an earlier wave's or
 # the same wave's passes); BRIEF_CHECK_REF reads the ref's tree, not the working tree; no
-# argument is bad use, exit 2.
+# argument is bad use, exit 2; a job allowing a file an earlier wave also allows, with no dirty: line for it, is a
+# dirty-target WARN (the batch still passes), and the same line on its dirty: field is not.
 #
 #   bash tools/tests/brief-check-test.sh
 #
@@ -137,6 +138,18 @@ report "a test file importing a lib file in neither allow: nor read: FAILs with 
 check "$fixtures/test-imports-ok"
 if [ "$rc" = 0 ] && none 'FAIL test-imports'; then r=0; else r=1; fi
 report "a test file importing a lib file named in read: passes the test-imports rule" "$r"
+
+# 11. Wave 2's job allows lib/a.dart, which wave 1's job also allows, and its brief has no dirty: line
+#     for it: a WARN with rule dirty-target, naming the job and the path (the batch still passes).
+check "$fixtures/dirty-missing"
+if [ "$rc" = 0 ] && exact 'WARN dirty-target w2: lib/a.dart' &&
+  exact 'RESULT: ok: 2 job(s), 1 WARN'; then r=0; else r=1; fi
+report "a job allowing a file an earlier wave allows, with no dirty: line, is a dirty-target WARN" "$r"
+
+# 12. The same overlap, with the file named on the job's dirty: line: no dirty-target WARN.
+check "$fixtures/dirty-named"
+if [ "$rc" = 0 ] && none 'WARN dirty-target'; then r=0; else r=1; fi
+report "a file named on the job's dirty: line is not a dirty-target WARN" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"

@@ -305,6 +305,7 @@ for i in "${!jobs[@]}"; do
   declare -F rules_check > /dev/null && rules_check "$j" "$B/$j.md"
   declare -F workers_check > /dev/null && workers_check "$j" "$B/$j.md"
   declare -F imports_check > /dev/null && imports_check "$j" "$B/$j.md"
+  declare -F dirty_check > /dev/null && dirty_check "$j" "${job_wave[$i]}"
   declare -F pins_warn > /dev/null && pins_warn "$j" "${job_wave[$i]}"
 done
 

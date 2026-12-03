@@ -1,0 +1,3 @@
+# w2 allows a file w1 also allows and names no dirty: line for it
+w1
+w2
