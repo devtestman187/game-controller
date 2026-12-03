@@ -29,7 +29,7 @@ This skill is the driver protocol for one whole batch. The full process is in `d
    - `.github/` or `codemagic.yaml` changes: put a committed patch in the brief as `ci-patch: <file>`. The runner applies it; never hand-apply.
    - `dart-fix: <packages>` has the runner run `dart fix --apply`.
    - Before committing the briefs run `bash tools/brief-check.sh <dir>` and `bash tools/probe-deps.sh <dir>` (Haiku may run them and return the flagged files). Fix every FAIL by widening `allow:`, moving a file to another job, or ordering the contract first (the type in an earlier wave, its users later). Run `--dry-run`; it runs brief-check too. `BRIEF_CHECK_SKIP=<reason>` overrides, and is logged.
-   - Commit the briefs by named paths.
+   - Commit the briefs with `tools/commit-record.sh <named paths>`.
 
 2. Run.
    - Start the runner exactly as in the digest (`WORKER=claude`).
@@ -47,7 +47,7 @@ This skill is the driver protocol for one whole batch. The full process is in `d
    - Hand back after 2 waves or 3 runner restarts (`start at` lines in run.log since you began), whichever comes first, or at about 100k context. Finish the current step, write the DRIVER-NOTES resume block (kit section 8), and stop with the hand-back template. A fresh driver resumes from DRIVER-NOTES.md, run.log, done.txt and STOP.md.
    - Handoff: when your prompt nears 100k, hand off at a stage boundary only (after a run and its repairs, before review wrap-up, before a long run), never mid-repair. Write `DRIVER-NOTES.md` (ladder state, repair classes tried, next step) and hand back saying "handoff" with the notes path. The 100k hand-off is a hard stop.
    - Delegate every log read (run.log, flash-*.log, check logs) to the waiter or `thumb-haiku`. Read only what they return.
-   - Generate REPORT.md's counts and job table with `bash tools/batch-report.sh <dir>`, and close with `bash tools/batch-close.sh <dir> --run-check`.
+   - Generate REPORT.md's counts and job table with `bash tools/batch-report.sh <dir>`, and close with `bash tools/batch-close.sh <dir> --run-check`. batch-close commits nothing itself; commit the records it changes (run.log, STATUS.md, a STOP.md removal) through `tools/commit-record.sh <named paths>`.
    - Report your own tool-call count and each waiter's call count.
 
 4. Repair (kit section 7).
@@ -57,14 +57,16 @@ This skill is the driver protocol for one whole batch. The full process is in `d
    - After 2 failed repairs of the same job, stop and report.
    - Stop a run with the STOP file, never by killing.
    - Never commit a job by hand. Park it and re-run it through the runner.
+   - Never git add or git commit directly; never chain a commit with other commands.
+   - A refused record commit PARKs the batch; the owner decides a script or permission fix; no re-run by gates or main.
 
 5. Wrap (kit section 9). On DONE:
    - Verify each finding at its file:line, and write the verdicts in REVIEW.md.
    - Trivial: fix by hand, but not code. A commit that changes a `.dart` file under `lib/` or `test/`, or a `.sh` or `.dart` file under `tools/`, and is not in done.txt fails `handcommit` unless an `owner:` line names its sha. So code goes in a fix job `f<n>`.
-   - Minor: `docs/code-health.md`.
+   - Minor: `docs/code-health.md`; that record commits through `tools/commit-record.sh <named paths>`.
    - Real: at most 3 per fix job `f<n>` in the same folder, run the same way. Max 2 fix rounds.
    - Then the full `bash tools/check.sh` on the tip, and `bash tools/agent-cost.sh --since <batch start> --line` next to job-metrics in REVIEW.md.
-   - Append tracker rows (notes), update the STATUS.md "Resume here" line, and commit by named paths only.
+   - Append tracker rows (notes), update the STATUS.md "Resume here" line, and commit by `tools/commit-record.sh <named paths>` only.
 
 ## Stop and report (do not decide)
 
@@ -79,13 +81,14 @@ Stop and report, do not decide, on:
 
 - Two lines: the heavy-step lock is taken by check, smoke and verify-batch themselves. Run the runner with `MAX_JOBS=2` (main) or 1 (side line). Merge the side line only while the main driver is idle (kit section 4).
 - Push, tag, build, merge branches, kill processes, touch other sessions' branches, `git add -A`, or stage the uncommitted PNGs or stray `.patch` files. `tools/tests/fixtures/**` patches and `docs/briefs/**/probe-*.patch` stubs are committed on purpose.
+- git add and git commit by hand, any chained commit, `bash tools/commit-record.sh` or an absolute path
 - Bare `git stash` or `git stash pop`.
 - Drivers never clear or restore job files by hand.
 - A refused write to a temp file: main and Fable judge it. Low risk: handle it and tell the owner after. No safe path: the owner.
 
 ## Release notes
 
-At batch start write `<dir>/RELEASE-NOTES.md` covering everything since the last release tag, with this batch's planned items marked "(in progress)". Commit it with your first commit. At the end, rewrite it to what actually landed.
+At batch start write `<dir>/RELEASE-NOTES.md` covering everything since the last release tag, with this batch's planned items marked "(in progress)". Commit it with `tools/commit-record.sh <named paths>` as your first commit. At the end, rewrite it to what actually landed.
 
 - It is for testers: a summary of the features, fixes and changes they will notice, with bug ids in brackets.
 - Keep it to 467 characters or fewer (500 less the header; release.sh computes the exact room per tag and decides).
@@ -95,9 +98,9 @@ At batch start write `<dir>/RELEASE-NOTES.md` covering everything since the last
 
 ## Report and hand-back
 
-Full detail is in kit section 12. Write the full report to `docs/briefs/<milestone>/<batch>/REPORT.md` and commit it. It covers: commits; jobs with turns and minutes; ladder level; findings real, fixed and deferred; the check.sh result; job-metrics and agent-cost lines; tracker and STATUS updates; "Fixed, unverified" items; the Proposed lessons count; your call count and each waiter's; wall time. Over 1 hour, add a 5-line improvement analysis. verify-batch.sh fails without it.
+Full detail is in kit section 12. Write the full report to `docs/briefs/<milestone>/<batch>/REPORT.md`; the runner job commits it. It covers: commits; jobs with turns and minutes; ladder level; findings real, fixed and deferred; the check.sh result; job-metrics and agent-cost lines; tracker and STATUS updates; "Fixed, unverified" items; the Proposed lessons count; your call count and each waiter's; wall time. Over 1 hour, add a 5-line improvement analysis. verify-batch.sh fails without it.
 
-An inline batch (no runner) still writes `<batch>/run.log` with the `full check:` line, and commits in range.
+An inline batch (no runner) still writes `<batch>/run.log` with the `full check:` line, and commits its records through `tools/commit-record.sh <named paths>`.
 
 Before you hand back (kit section 12, mechanical):
 - Run `bash tools/proc-sweep.sh --since <your batch start epoch> </dev/null`. Report only; `--kill` only for orphaned flutter_tester and dart you started. Put its output in REPORT.md.

@@ -1,4 +1,7 @@
 {
   "promptCacheTtl": "1h",
-  "subagentPromptCacheTtl": "1h"
+  "subagentPromptCacheTtl": "1h",
+  "permissions": {
+    "allow": ["Bash(tools/commit-record.sh:*)"]
+  }
 }
