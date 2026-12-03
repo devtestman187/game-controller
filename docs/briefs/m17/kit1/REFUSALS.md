@@ -33,3 +33,4 @@
 | f5 | job | 2 | 0 | 2 |
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
 | f5 | job | 0 | 0 | 0 |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |

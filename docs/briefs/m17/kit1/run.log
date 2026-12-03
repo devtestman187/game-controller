@@ -422,3 +422,42 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-03 01:58:39 checks failed; fetching packages and trying once more
 2026-12-03 02:04:34 STOPPED: checks failed twice on the combined tree after f5
 RESULT: STOPPED: checks failed twice on the combined tree after f5
+2026-12-03 02:09:13 HAND-FIX f5: tools/run-jobs.sh :145-146 guard tools/log-mask.sh when absent (cat fallback); exact in-place edit, main+Fable agreed
+2026-12-03 02:09:13 HAND-FIX-EVENT f5: 2 lines changed, replaced ladder level 1
+2026-12-03 02:11:23 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-12-03 02:11:24 start at 7a2ff402 on m17
+2026-12-03 02:11:24 worker: claude
+2026-12-03 02:11:24 refusals guard: park (guards1)
+2026-12-03 02:11:25 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-03 02:11:25 removed the last stop's STOP.md
+2026-12-03 02:11:33 phase: preflight
+2026-12-03 02:11:39 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-03 02:11:40 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-03 02:13:01 phase: worker (preflight took 88s)
+2026-12-03 02:13:01 skip k1 (dropped)
+2026-12-03 02:13:02 skip k3 (already done)
+2026-12-03 02:13:02 skip k4 (already done)
+2026-12-03 02:13:18 phase: worker (worker took 17s)
+2026-12-03 02:13:19 skip k2 (already done)
+2026-12-03 02:13:19 skip k5 (already done)
+2026-12-03 02:13:20 skip kr (already done)
+2026-12-03 02:13:35 phase: worker (worker took 17s)
+2026-12-03 02:13:36 skip ka (already done)
+2026-12-03 02:13:36 skip k6 (already done)
+2026-12-03 02:13:37 skip ke (already done)
+2026-12-03 02:13:52 phase: worker (worker took 17s)
+2026-12-03 02:13:53 skip f1 (already done)
+2026-12-03 02:13:53 skip f2 (already done)
+2026-12-03 02:13:54 skip f3 (already done)
+2026-12-03 02:14:09 phase: worker (worker took 17s)
+2026-12-03 02:14:10 skip f4 (already done)
+2026-12-03 02:14:25 phase: worker (worker took 16s)
+2026-12-03 02:14:26 resume f5 (applied by hand, not committed yet)
+2026-12-03 02:14:26 phase: tests-first (worker took 1s)
+2026-12-03 02:14:27 phase: check (tests-first took 1s)
+2026-12-03 02:14:28 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-03 02:14:29 selftest scope: only check-scope-test.sh,[masked].sh,[masked].sh,log-mask-test.sh,proc-mask-test.sh,proc-sweep-test.sh,process3-fix1-test.sh,run-affected-test.sh,run-base-test.sh,run-gate-test.sh,run-jobs-split-test.sh,run-limits-test.sh,run-limits-wire-test.sh,run-stop-test.sh,run-stops-test.sh,run-turn-cap-test.sh,run-wave-refusals-test.sh,run-wave-refusals2-test.sh,run-wave-refusals3-test.sh,run-wave-refusals4-test.sh,run-wave-test.sh,run-wire-test.sh,run-wire2-test.sh,run-worker-switch-test.sh,verify-batch-test.sh,wait-run3-test.sh (the changed tools/ files and the tests that name them)
+2026-12-03 02:20:34 phase: apply (check took 367s)
+2026-12-03 02:20:34 finding: f5's report has no Summary block in its first 40 lines
+2026-12-03 02:20:36 committed f5: d70c0304 verify-batch reads 5- and 6-cell refusal rows; mask run.log, STOP.md
+2026-12-03 02:20:37 phase: review (apply took 3s)
