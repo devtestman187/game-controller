@@ -22,7 +22,7 @@
 # to skip the tools suite when no job changed a file under tools/. An unknown name is bad input.
 # CHECK_DART and CHECK_FLUTTER: the commands to run (default dart and flutter; the
 # self-test stubs them).
-# The summary's play-test count is a static count of test( and testWidgets( calls in the systest folder
+# The summary's play-test count is a static count of systestWidgets(, testWidgets( and test( calls in the systest folder
 # (CHECK_SYSTEST_DIR names another folder for tools/tests/check-summary-test.sh; a missing one says
 # "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
 # Checks: format analyze protocol connection metrics kit look arena puzzle host phone tv tools
@@ -91,8 +91,8 @@ skipped_by_env() {
   return 1
 }
 
-# systest_count: the play-test count for the summary line, the test( and testWidgets( call lines summed over
-# the systest folder's *_test.dart files (counted from the source, with no test run needed).
+# systest_count: the play-test count for the summary line, the systestWidgets(, testWidgets( and test( call
+# lines summed over the systest folder's *_test.dart files (counted from the source, with no test run needed).
 systest_count() {
   local dir="${CHECK_SYSTEST_DIR:-packages/party_host/test/systest}" f n=0
   if [ ! -d "$dir" ]; then
@@ -101,7 +101,7 @@ systest_count() {
   fi
   for f in "$dir"/*_test.dart; do
     [ -f "$f" ] || continue
-    n=$((n + $(grep -cE '^[[:space:]]*(test|testWidgets)\(' "$f")))
+    n=$((n + $(grep -cE '^[[:space:]]*(systestWidgets|testWidgets|test)\(' "$f")))
   done
   echo "$n"
 }
@@ -273,7 +273,7 @@ if [ "$jobs" -gt 1 ]; then
 fi
 
 total=$(($(date +%s) - start_all))
-plays="Play tests (systest, static count of test( and testWidgets( calls in packages/party_host/test/systest): $(systest_count)."
+plays="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest): $(systest_count)."
 if [ ${#failed[@]} = 0 ]; then
   echo "All checks passed (${total}s, ${cached:-0} cached). Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
   exit 0

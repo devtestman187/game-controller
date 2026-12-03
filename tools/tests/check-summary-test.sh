@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests the summary lines of tools/check.sh: the play-test count (the static count of test( and
-# testWidgets( calls in packages/party_host/test/systest/*_test.dart, or in CHECK_SYSTEST_DIR when set;
+# Tests the summary lines of tools/check.sh: the play-test count (the static count of systestWidgets(,
+# testWidgets( and test( calls in packages/party_host/test/systest/*_test.dart, or in CHECK_SYSTEST_DIR when set;
 # "count not available" when that folder is missing), and that the summary and FAIL lines name the
 # newest thumbparty-check-* folder, never a path, a timestamp or the temp folder.
 #
@@ -85,18 +85,10 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
   bash "$check" "$@" > "$out" 2>&1 || rc=$?
 }
 
-# systest_count <folder>: the count the summary must print, the test( and testWidgets( call lines
-# summed over the folder's *_test.dart files (counted here with grep, not by check.sh).
-systest_count() {
-  local f n=0
-  for f in "$1"/*_test.dart; do
-    [ -f "$f" ] || continue
-    n=$((n + $(grep -cE '^[[:space:]]*(test|testWidgets)\(' "$f")))
-  done
-  echo "$n"
-}
-real="$(systest_count packages/party_host/test/systest)"
-count_tail="Play tests (systest, static count of test( and testWidgets( calls in packages/party_host/test/systest)"
+# real: the count of the systest folder as written by hand (28 systestWidgets( and 2 testWidgets( calls),
+# not counted with the grep check.sh uses, so a wrong pattern in check.sh cannot pass this case.
+real=30
+count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder
 set_env
@@ -104,18 +96,19 @@ run format protocol
 if [ "$rc" = 0 ] && ends_with "$count_tail: $real."; then report "(a) passing run: the last line ends with the count of packages/party_host/test/systest" 0
 else report "(a) passing run: the last line ends with the count of packages/party_host/test/systest" 1; fi
 
-# (b) CHECK_SYSTEST_DIR: a folder with two test calls says 2; a missing folder says count not available
-mkdir -p "$tmp/systest-two"
-cat > "$tmp/systest-two/sample_test.dart" <<'FIXTURE'
+# (b) CHECK_SYSTEST_DIR: a folder with three test calls says 3; a missing folder says count not available
+mkdir -p "$tmp/systest-three"
+cat > "$tmp/systest-three/sample_test.dart" <<'FIXTURE'
 void main() {
   test('first', () {});
   testWidgets('second', (tester) async {});
+  systestWidgets('third', (tester) async {});
 }
 FIXTURE
-set_env "CHECK_SYSTEST_DIR=$tmp/systest-two"
+set_env "CHECK_SYSTEST_DIR=$tmp/systest-three"
 run format protocol
-if [ "$rc" = 0 ] && ends_with "$count_tail: 2."; then report "(b) a folder with two test calls: the count is 2" 0
-else report "(b) a folder with two test calls: the count is 2" 1; fi
+if [ "$rc" = 0 ] && ends_with "$count_tail: 3."; then report "(b) a folder with three test calls: the count is 3" 0
+else report "(b) a folder with three test calls: the count is 3" 1; fi
 set_env "CHECK_SYSTEST_DIR=$tmp/no-such-folder"
 run format protocol
 if [ "$rc" = 0 ] && ends_with "$count_tail: count not available."; then report "(b) a missing folder: count not available" 0
