@@ -13,3 +13,5 @@
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
 | f1 | killed | UNKNOWN | UNKNOWN | UNKNOWN |
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
+| f2 | job | 0 | 0 | 0 |
