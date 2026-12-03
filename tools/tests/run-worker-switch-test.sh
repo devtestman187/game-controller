@@ -81,6 +81,12 @@ EOF
 #!/usr/bin/env bash
 git add -A && git commit -q -m "job: $(basename "$1" .md)" && echo "Committed: stub"
 EOF
+  cat > "$repo/tools/commit-record.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "${STUB_RECORD_ARGS:-/dev/null}"
+[ "${STUB_RECORD_FAIL:-}" = 1 ] && { echo "commit-record: stub refusal" >&2; exit 2; }
+git add -f -- "$@" && git commit -q -m "batch records (stub)" -- "$@"
+EOF
   cat > "$repo/tools/run-stop.sh" <<'EOF'
 #!/usr/bin/env bash
 printf 'STOP (stub)\ncause: %s\n' "${3:-}" > "${1%/}/STOP.md"
