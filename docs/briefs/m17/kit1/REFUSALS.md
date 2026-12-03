@@ -11,3 +11,4 @@
 | kr | job | /tmp/[masked].log | 0 | 0 | 0 |
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN |
 | k5 | job | 0 | 0 | 0 |
+| wave2 | review | 0 | 0 | 0 |
