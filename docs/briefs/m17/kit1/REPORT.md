@@ -15,3 +15,4 @@ proc-sweep --since batch resume: 0 process(es) listed (0 orphaned flutter_tester
 | preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN | (no worker log line; not a refusal)
 Earlier refusals (k1 .claude/ write, k5 compound read, my done.txt edit and the f4 lone commit, classifier denials) were not re-run or worked around.
 Calls: me ~14 tool calls this session; waiters 5 (runner) and 5 (check).
+owner: Q23: A. For f5 only, its two denied commands count as refused reads, not stops; quote this line as the owner: line for f5. The redo gets line counts and widths only through the Read tool (widths also via dart format in check.sh), with no shell awk, wc, tail or git status. Keep parked-f5.patch as it is. If it's refused again or fails on the turn cap, it comes back to me.

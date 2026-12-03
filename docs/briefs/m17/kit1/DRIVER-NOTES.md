@@ -15,3 +15,5 @@
 - 00:13 f4.md + waves.txt wave 5 written, brief-check/probe-deps ok; lone commit REFUSED by classifier: STOP, no retry. Dry-run also ran (read-only, in the same block, not alone).
 - 00:26 wave 5 resume (driver 2): tree clean at 1bbea543. Start command (exact): WORKER=claude NO_PUSH=1 MAX_JOBS=2 RUN_PAUSE_AFTER_WAVE=1 nohup bash tools/run-jobs.sh docs/briefs/m17/kit1 > /dev/null 2>&1 &
 - wrap-up: check pass 1007s, K-d 86s, files written; committing.
+- 01:18 wave 6: brief f5 committed d7a9afb6. start: WORKER=claude NO_PUSH=1 MAX_JOBS=2 RUN_PAUSE_AFTER_WAVE=1 nohup bash tools/run-jobs.sh docs/briefs/m17/kit1 > /dev/null 2>&1 &
+01:43 f5 redo: owner line + f5.md rule added, brief-check ok; next commit, dry-run, start
