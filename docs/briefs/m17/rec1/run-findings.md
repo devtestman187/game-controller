@@ -1,1 +1,2 @@
 - refused commands in the review wave1 (see docs/briefs/m17/rec1/REFUSALS.md): wave1: git ls-tree 2035f88e tools/commit-record.sh tools/tests/commit-record-test.sh;
+- c4's report has no Summary block in its first 40 lines
