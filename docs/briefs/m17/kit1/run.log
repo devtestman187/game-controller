@@ -259,3 +259,41 @@ RESULT: STOPPED: checks failed on the combined tree after f1 f2 f3: analyze cann
 2026-12-02 23:45:47 checks failed; fetching packages and trying once more
 2026-12-02 23:54:17 STOPPED: stop file
 RESULT: STOPPED: stop file
+2026-12-02 23:56:54 RUN_MAX_MIN=107 min (computed backstop of the jobs still to do)
+2026-12-02 23:56:54 start at 01f291e5 on m17
+2026-12-02 23:56:54 worker: claude
+2026-12-02 23:56:54 refusals guard: park (guards1)
+2026-12-02 23:56:55 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-02 23:56:55 removed the old stop file
+2026-12-02 23:56:55 removed the last stop's STOP.md
+2026-12-02 23:57:06 phase: preflight
+2026-12-02 23:57:13 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-02 23:57:13 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-02 23:57:33 phase: worker (preflight took 27s)
+2026-12-02 23:57:34 skip k1 (dropped)
+2026-12-02 23:57:34 skip k3 (already done)
+2026-12-02 23:57:35 skip k4 (already done)
+2026-12-02 23:57:50 phase: worker (worker took 17s)
+2026-12-02 23:57:50 skip k2 (already done)
+2026-12-02 23:57:51 skip k5 (already done)
+2026-12-02 23:57:51 skip kr (already done)
+2026-12-02 23:58:07 phase: worker (worker took 17s)
+2026-12-02 23:58:07 skip ka (already done)
+2026-12-02 23:58:08 skip k6 (already done)
+2026-12-02 23:58:08 skip ke (already done)
+2026-12-02 23:58:23 phase: worker (worker took 16s)
+2026-12-02 23:58:24 resume f1 (applied by hand, not committed yet)
+2026-12-02 23:58:25 resume f2 (applied by hand, not committed yet)
+2026-12-02 23:58:25 resume f3 (applied by hand, not committed yet)
+2026-12-02 23:58:25 phase: tests-first (worker took 2s)
+2026-12-02 23:58:32 tests-first ok: tools/tests/fixtures/brief-check/test-imports-pkg-missing/test/b_test.dart fails on the old code
+2026-12-02 23:58:34 tests-first ok: tools/tests/fixtures/brief-check/test-imports-pkg-ok/test/b_test.dart fails on the old code
+2026-12-02 23:58:36 tests-first ok: tools/tests/fixtures/brief-check/test-imports-read-forms/test/a_test.dart fails on the old code
+2026-12-02 23:58:39 phase: check (tests-first took 14s)
+2026-12-02 23:58:49 combined check: the tools suite runs (a job changed a file under tools/)
+2026-12-02 23:58:49 selftest scope: every script (a changed file is check.sh)
+2026-12-03 00:09:10 phase: apply (check took 631s)
+2026-12-03 00:09:12 committed f1: 2cf3b6c2 Count systestWidgets( calls in the play-test summary
+2026-12-03 00:09:14 committed f2: d945f08f Point thumb-batch draft at running-thumb-batch skill
+2026-12-03 00:09:16 committed f3: e142f8ba brief-check tests: party_host imports and read: forms
+2026-12-03 00:09:16 phase: review (apply took 6s)
