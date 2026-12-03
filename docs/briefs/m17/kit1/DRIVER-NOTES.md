@@ -17,3 +17,4 @@
 - wrap-up: check pass 1007s, K-d 86s, files written; committing.
 - 01:18 wave 6: brief f5 committed d7a9afb6. start: WORKER=claude NO_PUSH=1 MAX_JOBS=2 RUN_PAUSE_AFTER_WAVE=1 nohup bash tools/run-jobs.sh docs/briefs/m17/kit1 > /dev/null 2>&1 &
 01:43 f5 redo: owner line + f5.md rule added, brief-check ok; next commit, dry-run, start
+01:43 dry-run ok; starting: WORKER=claude NO_PUSH=1 MAX_JOBS=2 RUN_PAUSE_AFTER_WAVE=1 nohup bash tools/run-jobs.sh docs/briefs/m17/kit1 > /dev/null 2>&1 &

@@ -1,1 +1,2 @@
 tip: wrap-up commit over d443ad21 | range: a5bdfaf1..tip | RESULT: PASS | check: All checks passed (1007s, 0 cached), play tests 30 | refusals: none new (permission_denials: see REFUSALS.md) | report: docs/briefs/m17/kit1/REPORT.md
+tip: wrap-up commit over ebf03d57 | range: a5bdfaf1..tip | RESULT: PASS | check: All checks passed (1033s, 0 cached), play tests 30 | hand fix: f5 run-jobs.sh :145-146 (log-mask.sh guard), dry-run gate replaced by f5-report.md check, both agreed by main and Fable | report: docs/briefs/m17/kit1/REPORT.md

@@ -36,3 +36,11 @@
 - mine.sh:235,241 literal repeated (could) - code-health.
 - Decision to confirm: root package prints NO TESTS . for root-only changes - accepted, owner call, not changed.
 - No must in wave 5; no fix round 3.
+
+## Wave 6 (f5; wave6-review-report.md)
+- run-jobs.sh:145-146 raw-line fallback when log-mask.sh is absent (must) - accepted as built: the fixture suites copy run-jobs.sh into a temp repo without log-mask.sh, and the first run stopped on it; fixed by an exact in-place hand edit (HAND-FIX f5 in run.log, main and Fable agreed). A missing filter now logs unmasked; code-health.
+- verify-batch-test.sh:219 six-cell stop case passes on the old code (must) - deferred, no more rounds (owner); code-health.
+- verify-batch.sh:145 other cell counts skipped silently (should) - deferred, code-health.
+- log-mask.sh:11 drive rule masks any one-letter token with a colon (should) - deferred, code-health.
+- run-stop.sh:183 pipe status, run-jobs.sh:146 and log-mask-test.sh:61 line width, f5-report.md no Summary (could) - code-health or minor.
+- Decisions: console also shows masked lines; the six-cell row may have no current writer; both noted for the owner.

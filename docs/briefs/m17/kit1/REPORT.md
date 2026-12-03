@@ -16,3 +16,12 @@ proc-sweep --since batch resume: 0 process(es) listed (0 orphaned flutter_tester
 Earlier refusals (k1 .claude/ write, k5 compound read, my done.txt edit and the f4 lone commit, classifier denials) were not re-run or worked around.
 Calls: me ~14 tool calls this session; waiters 5 (runner) and 5 (check).
 owner: Q23: A. For f5 only, its two denied commands count as refused reads, not stops; quote this line as the owner: line for f5. The redo gets line counts and widths only through the Read tool (widths also via dart format in check.sh), with no shell awk, wc, tail or git status. Keep parked-f5.patch as it is. If it's refused again or fails on the turn cap, it comes back to me.
+
+## Addendum: f5 and wave 6 (Dec 3)
+- f5 committed by the runner (d70c0304) after a hand fix: run-jobs.sh :145-146 now fall back to cat when tools/log-mask.sh is absent (the fixture suites copy run-jobs.sh without it; the earlier run stopped on that). Exact in-place edit, main and Fable agreed; HAND-FIX f5 and HAND-FIX-EVENT f5 lines are in run.log.
+- Gate substitution: the dry-run has no resume branch (run-jobs.sh :253-263), so it showed f5 as "run". Main and Fable replaced that gate with a check that f5-report.md exists; the real start logged "resume f5 (applied by hand, not committed yet)".
+- Wave 6 review: 2 must (log-mask fallback, accepted as built; six-cell test passes on old code, deferred), 2 should, 4 could. Verdicts in REVIEW-VERDICTS.md, leftovers in docs/code-health.md.
+- Full check (uncached): All checks passed (1033s, 0 cached), play tests 30.
+- proc-sweep:
+proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+- no background command of mine is still running
