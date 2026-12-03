@@ -4,3 +4,5 @@ k1 k3 k4
 k2 k5 kr
 # wave 3: ka (check.sh, driver-kit.md: after k2), k6 (skill draft, thumb-batch-draft.md: after k2), ke (proc-sweep note)
 ka k6 ke
+# wave 4 (fix round 1): f1 (check.sh count), f2 (thumb-batch draft pointer), f3 (test-imports tests)
+f1 f2 f3
