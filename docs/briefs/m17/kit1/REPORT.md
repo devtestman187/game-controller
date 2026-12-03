@@ -16,6 +16,7 @@ proc-sweep --since batch resume: 0 process(es) listed (0 orphaned flutter_tester
 Earlier refusals (k1 .claude/ write, k5 compound read, my done.txt edit and the f4 lone commit, classifier denials) were not re-run or worked around.
 Calls: me ~14 tool calls this session; waiters 5 (runner) and 5 (check).
 owner: Q23: A. For f5 only, its two denied commands count as refused reads, not stops; quote this line as the owner: line for f5. The redo gets line counts and widths only through the Read tool (widths also via dart format in check.sh), with no shell awk, wc, tail or git status. Keep parked-f5.patch as it is. If it's refused again or fails on the turn cap, it comes back to me.
+owner: Q11: A — only the .claude/ targets become drafts under docs/briefs/m17/kit1/; no hand-apply of k1's result (ignore STOP.md:4); this replaces any earlier k1 line; after kit1 pushes I apply fable-review.md, thumb-batch.md (k2+k6 merged) and running-thumb-batch/SKILL.md, a helper diffs each file against its draft and Fable reviews the result, main commits them as an owner change, verify PASS before push.
 
 ## Addendum: f5 and wave 6 (Dec 3)
 - f5 committed by the runner (d70c0304) after a hand fix: run-jobs.sh :145-146 now fall back to cat when tools/log-mask.sh is absent (the fixture suites copy run-jobs.sh without it; the earlier run stopped on that). Exact in-place edit, main and Fable agreed; HAND-FIX f5 and HAND-FIX-EVENT f5 lines are in run.log.
