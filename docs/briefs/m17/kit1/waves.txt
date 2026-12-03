@@ -1,0 +1,6 @@
+# kit1: k1 k3 k4 first (agent text, two brief-check rules; k4 and k5 share brief-check.sh so k5 is wave 2)
+k1 k3 k4
+# wave 2: k2 (kit lines: driver-kit.md, thumb-batch.md), k5 (dirty-target), kr (REFUSALS.md columns)
+k2 k5 kr
+# wave 3: ka (check.sh, driver-kit.md: after k2) and k6 (skill, thumb-batch.md: after k2)
+ka k6
