@@ -29,7 +29,7 @@
 #   4. tools/check.sh on the combined tree (a failing suite, but never format or
 #      analyze, is tried once more with the packages fetched), then
 #      tools/review.sh: any FAIL, or a touched lib file over SIZE_STOP lines, stops the run;
-#   5. each job is committed and pushed (tools/commit-job.sh --push);
+#   5. each job is committed (tools/commit-job.sh; pushed only with RUN_PUSH=1, see below);
 #   6. a reviewer job per committed job writes <job>-review-report.md. Reviews run
 #      in the background while the next wave works (at most MAX_JOBS, default 3, jobs in all,
 #      the review chain counting as one; m17 two lines: main MAX_JOBS=2, side MAX_JOBS=1); their report files are committed at the
@@ -40,48 +40,31 @@
 # check_stop poll as a job, so RUN_MAX_MIN stops a stuck review. Claude reads its
 # Summary and writes one fix brief. Progress and stops: <briefs-dir>/run.log (a
 # STOPPED line with no later `start at` line needs attention).
-# Working files (run-base, run-check.log, run-review.log, run-commit.log, patches,
-# markers) live in .dart_tool/run-jobs/<briefs-dir name> (gitignored), never in the
-# briefs dir; RUN_WORK overrides. run-base is set once, at the batch's first start
-# (also logged in run.log as `run-base <sha>`, so a fresh clone can recover it).
-# run.log IS committed (force-added) at every serial point, at a stop and at the
-# end, so STOPPED, HAND-FIX and final-check lines survive. A job committed by hand
-# after a stop is marked by a `HAND-FIX <job>: <what>` line in run.log (or a file
-# <briefs-dir>/<job>-handfixed, or a `Hand-fixed:` line in the commit message);
-# on a restart the runner logs a WARN and runs that job's tests-first proof and
-# worker review instead of skipping it. Review jobs drop generated churn too.
-# The patch taken from a result-4 job's kept folder holds only the brief's allow:
-# and report: paths plus the always-fine files (a folder cut from a dirty tree
-# also carries stray edits, which made `git apply` fail on a fix job).
-# Before the first wave a preflight (tools/flash.sh --preflight, a tiny real worker call) must show the
-# worker can run flutter and tools/check.sh; PREFLIGHT_SKIP=1 skips it. A failed suite is tried
-# once more; PathNotFoundException (temp-folder race) retries at once, format and analyze never do.
-# Before every wave the base check (tools/run-base.sh: format and analyze of the last commit) must pass; RUN_BASE_CHECK_SKIP=1 skips it.
-# Before the preflight every brief's report: line is linted: it must be exactly one bare path
-# (no second report: line, no words after the path), or the run stops before wave 1.
-# STOP file: <briefs-dir>/STOP is checked before each wave, job start, review and commit; when
-# present the runner kills its child processes at once, logs `STOPPED: stop file` and exits 1;
-# the file is removed at the next start. Every other stop waits for a running wave review and
-# commits its report before killing, so no review is lost. Never revert a job's commits
-# without `--drop <job>` first.
-# Every stop writes <briefs-dir>/STOP.md through tools/run-stop.sh (why, the failing lines, the
-# last run.log lines, a suggested repair) and commits it; the next start removes and commits it.
-# One runner per batch: the work folder's lock holds its pid, so a second runner on the same
-# batch exits 2 with `RESULT: refused, a run is active (pid N)`; a lock whose pid is gone is
-# replaced. Time limits (tools/run-limits.sh): RUN_MAX_MIN minutes is the run's (an explicit value,
-# else the computed backstop: the undone jobs' estimates +25%, logged at the start), and past it
-# `STOPPED: TIMEOUT`. A job's is its `expected-min:` x1.5; a job past it or a failed job is parked
-# alone (logged `job <j> passed its limit (<n> min, estimate <m>) (parked, siblings continue)`, its
-# tree killed), its siblings finish and are committed, then the run stops naming the parked jobs,
-# which a restart runs again. A job over RUN_TURN_CAP turns (120; a brief line `turns: <n>` raises
-# it) with its own result 0 and a report is accepted with a WARN, else parked. Every run ends with
-# `RESULT: DONE: <n> jobs, <m> min` or `RESULT: STOPPED: <cause>`, printed and in run.log.
-# FLASH_CMD (default tools/flash.sh) runs the preflight and every job, so a stand-in worker can
-# drive a run. NO_PUSH=1 in the environment commits without pushing.
+# Working files (run-base, run-check.log, run-review.log, run-commit.log, patches, markers) live in
+# .dart_tool/run-jobs/<briefs-dir name> (gitignored), never in the briefs dir; RUN_WORK overrides. run-base is
+# set once, at the batch's first start (also logged in run.log as `run-base <sha>`, so a fresh clone recovers it).
+# Records (run.log, done.txt, reports, STOP.md, REFUSALS.md) are committed only by tools/commit-record.sh, at each
+# serial point, at a stop and at the end; a refused one stops the run (RECORD_REFUSED), never retried.
+# A job committed by hand after a stop is marked `HAND-FIX <job>: <what>` in run.log (or <briefs-dir>/<job>-handfixed,
+# or a `Hand-fixed:` commit line): a restart logs a WARN and runs its tests-first proof and worker review.
+# Review jobs drop generated churn too; a result-4 job's patch holds only its allow: and report: paths and the always-fine files.
+# Before the first wave a preflight (tools/flash.sh --preflight) must show the worker can run flutter and tools/check.sh
+# (PREFLIGHT_SKIP=1 skips it). A failed suite is tried once more; PathNotFoundException retries at once; format and analyze never do.
+# Before every wave the base check (tools/run-base.sh: format and analyze of the last commit) must pass (RUN_BASE_CHECK_SKIP=1 skips it).
+# Every brief's report: line must be exactly one bare path (no second report: line, no words after it), or the run stops before wave 1.
+# STOP file: <briefs-dir>/STOP is checked before each wave, job start, review and commit; present, the runner kills its children
+# at once (STOPPED: stop file; removed at the next start). Other stops first wait for a running wave review and commit its report.
+# Never revert a job's commits without `--drop <job>` first. Every stop writes <briefs-dir>/STOP.md through tools/run-stop.sh
+# and commits it; the next start removes it.
+# One runner per batch: the work folder's lock holds its pid (a second one exits 2, `RESULT: refused`); a dead pid's lock is replaced.
+# Time limits (tools/run-limits.sh): RUN_MAX_MIN (else the computed backstop) past which `STOPPED: TIMEOUT`; a job's limit is its
+# expected-min: x1.5, and a job past it or failed is parked alone (siblings finish, then the run stops naming it). A job over
+# RUN_TURN_CAP turns (120; `turns: <n>` raises it) is accepted with a WARN, else parked. Every run ends with
+# `RESULT: DONE: <n> jobs, <m> min` or `RESULT: STOPPED: <cause>`.
+# Pushes: only with RUN_PUSH=1 and NO_PUSH unset (NO_PUSH=1 wins): the job commits and the extras; records are not pushed.
+# FLASH_CMD (default tools/flash.sh) runs the preflight and every job, so a stand-in worker can drive a run.
 # WORKER=flash|claude picks the worker (claude: tools/claude-worker.sh; FLASH_CMD wins), logged as `worker: <name>`.
-# Its step, wave and review helpers live next to it in tools/run-steps.sh, tools/run-wave.sh and
-# tools/run-review.sh; tools/run-gate.sh, when present, is the brief gate. All are sourced after
-# the cd to the repo root below.
+# Helpers: tools/run-steps.sh, run-wave.sh, run-review.sh (and run-gate.sh, the brief gate), sourced after the cd below.
 # Exit code: 0 done, 1 stopped, 2 bad use.
 set -u
 unset CHECK_ANALYZE_PKGS # the runner always analyzes the whole workspace (flash.sh scopes the workers' own analyze)
@@ -118,7 +101,7 @@ while [ $# -gt 0 ]; do
     --no-review) review=0; shift ;;
     --dry-run) dry=1; shift ;;
     --drop) drop=${2:?}; shift 2 ;;
-    -h|--help) sed -n '2,85p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,68p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
     *) B=${1%/}; shift ;;
   esac
@@ -184,13 +167,26 @@ usage() { # usage <brief path>: the job's turns and minutes, from the flash usag
   awk -F'	' -v b="$1" 'index($10, b){t=$3; m=$4/60} END{if(t) printf "%d turns, %.0f min", t, m}' "${FLASH_USAGE_LOG:-$HOME/.thumbparty/flash-usage.tsv}" 2>/dev/null
 }
 committed() { git cat-file -e "HEAD:$1" 2>/dev/null; }
-save() { # save <message> <path>...: commit and push just these paths
-  local msg=$1; shift
+save() { # save <message> <path>...: a record commit through tools/commit-record.sh only (it fixes the message)
+  local p keep=() # a refusal stops the run; stop() saves its log through here, so a refused run returns at once
+  [ -n "${RECORD_REFUSED:-}" ] && return 1
+  shift
   [ -f "$B/REFUSALS.md" ] && set -- "$@" "$B/REFUSALS.md" # the refusals table is committed with run.log
-  git reset -q; git add -A -f -- "$@" 2>/dev/null
-  git diff --cached --quiet && return 0
-  git commit -q -m "$msg" && { [ -n "${NO_PUSH:-}" ] || git push -q origin "HEAD:refs/heads/$(git rev-parse --abbrev-ref HEAD)"; }
+  for p in "$@"; do [ -n "$(git status --porcelain --ignored -- "$p")" ] && keep+=("$p"); done
+  [ ${#keep[@]} -gt 0 ] || return 0
+  [ -x tools/commit-record.sh ] && tools/commit-record.sh "${keep[@]}" >> "$WORK/run-commit.log" 2>&1 && return 0
+  RECORD_REFUSED=1
+  stop "record commit refused (see run-commit.log): tools/commit-record.sh"
 }
+save_extras() { # save_extras <message> <path>...: the runner's own commit of always-fine files a job left outside its list
+  local msg=$1 p
+  shift
+  for p in "$@"; do [[ $p =~ $SAFE_OUTSIDE ]] || stop "save_extras refused $p: not an always-fine file (SAFE_OUTSIDE)"; done
+  git add -- "$@"
+  git diff --cached --quiet -- "$@" && return 0
+  git commit -q -m "$msg" -- "$@" && { pushing || return 0; git push -q origin "HEAD:refs/heads/$(git rev-parse --abbrev-ref HEAD)"; }
+}
+pushing() { [ -n "${RUN_PUSH:-}" ] && [ -z "${NO_PUSH:-}" ]; } # the one push switch: RUN_PUSH=1, NO_PUSH wins
 report_bad() { # report_bad <job>: why the brief's report: line is not one bare path (nothing when it is)
   local n v
   n=$(grep -c '^report:' "$B/$1.md")
@@ -344,14 +340,14 @@ for wave in "${WAVES[@]}"; do
     for j in "${ok[@]}"; do
       head -n 40 "$B/$j-report.md" | grep -q '^## Summary' || finding "$j's report has no Summary block in its first 40 lines"
       check_stop
-      tools/commit-job.sh "$B/$j.md" $([ -n "${NO_PUSH:-}" ] || echo --push) >> "$WORK/run-commit.log" 2>&1 || stop "commit of $j refused (see $WORK/run-commit.log)"
+      tools/commit-job.sh "$B/$j.md" $(pushing && echo --push) >> "$WORK/run-commit.log" 2>&1 || stop "commit of $j refused (see $WORK/run-commit.log)"
       note "committed $j: $(git log --oneline -1)"
       echo "$j $(git rev-parse HEAD)" >> "$B/done.txt"
     done
     # one worker review per wave, over all the jobs committed in it (and any hand-fixed job rechecked in it)
     RV_NAMES+=("${ok[@]}"); RV_RANGES+=("$wave_from..$(git rev-parse HEAD)")
     phase review; wave_review "$wn"; [ -n "$WREV" ] && reviewed+=("$WREV")
-    [ ${#extra[@]} -gt 0 ] && save "files outside the jobs' lists, applied by the runner (always-fine list): ${ok[*]}" "${extra[@]}"
+    [ ${#extra[@]} -gt 0 ] && save_extras "files outside the jobs' lists, applied by the runner (always-fine list): ${ok[*]}" "${extra[@]}"
     paths=("$B/run.log" "$B/done.txt"); [ -f "$B/run-findings.md" ] && paths+=("$B/run-findings.md")
     for j in "${reviewed[@]}"; do paths+=("$B/$j-review.md"); done
     save "runner: log and review briefs after ${ok[*]}" "${paths[@]}"

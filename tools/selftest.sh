@@ -28,7 +28,7 @@
 set -u
 # The tests must not see the runner's own settings (WORKER, NO_PUSH, CHECK_*, FLASH_WORKER): a combined check run by
 # tools/run-jobs.sh passes them down, and they changed the run-wire test (rehearsal1, process6).
-unset WORKER NO_PUSH CHECK_FAIL_FAST CHECK_SKIP RUN_CHECK_SKIP FLASH_WORKER
+unset WORKER NO_PUSH RUN_PUSH CHECK_FAIL_FAST CHECK_SKIP RUN_CHECK_SKIP FLASH_WORKER
 
 cd "$(dirname "$0")/.." || exit 2
 

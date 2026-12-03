@@ -129,7 +129,15 @@ echo "RESULT: ok: nothing to report (stub)"
 EOF
   cat > "$repo/tools/commit-job.sh" <<'EOF'
 #!/usr/bin/env bash
+echo "$*" >> "$STUB_COMMIT_ARGS"
 git add -A && git commit -q -m "job: $(basename "$1" .md)" && echo "Committed: stub"
+if [ "${2:-}" = --push ]; then git push -q origin "HEAD:refs/heads/$(git rev-parse --abbrev-ref HEAD)"; fi
+EOF
+  cat > "$repo/tools/commit-record.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB_RECORD_ARGS"
+[ "${STUB_RECORD_FAIL:-}" = 1 ] && { echo "commit-record: stub refusal" >&2; exit 2; }
+git add -f -- "$@" && git commit -q -m "batch records (stub)" -- "$@"
 EOF
   cat > "$repo/tools/run-stop.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -178,18 +186,21 @@ fixture() { # fixture <case> [badreport]: a fresh copy of the template repo, a w
   STUB_REVIEW_START="$base/review-start" STUB_REVIEW_DONE="$base/review-done"
   export STUB_MARK STUB_BATCH STUB_REPORT STUB_TREE STUB_RESULTS STUB_STOP_CALLS STUB_SLOW_DONE
   export STUB_REVIEW_START STUB_REVIEW_DONE
+  # no push unless a case sets RUN_PUSH=1 (and NO_PUSH empty); the stubs log their arguments
+  NO_PUSH=1 RUN_PUSH="" STUB_RECORD_FAIL=0 STUB_COMMIT_ARGS="$base/commit-args" STUB_RECORD_ARGS="$base/record-args"
+  export NO_PUSH RUN_PUSH STUB_RECORD_FAIL STUB_COMMIT_ARGS STUB_RECORD_ARGS
 }
 
 run_jobs() { # run_jobs [args]: the runner from the repo root, stubs first on PATH; sets rc and out
   local path="$tmp/bin:$PATH"
   rc=0
   [ -n "${STUB_NOW:-}" ] && path="$tmp/datebin:$path" # only the fake-clock case stubs date
-  ( cd "$repo" && PATH="$path" NO_PUSH=1 RUN_WORK="$work" \
+  ( cd "$repo" && PATH="$path" RUN_WORK="$work" \
     timeout -k 5 60 bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
 }
 start_jobs() { # start_jobs [args]: the runner in the background (a case signals it); sets runner_pid
   set -m # job control: without it a background bash starts with INT ignored, and its trap never runs
-  ( cd "$repo" && PATH="$tmp/bin:$PATH" NO_PUSH=1 RUN_WORK="$work" bash tools/run-jobs.sh "$batch" "$@" ) \
+  ( cd "$repo" && PATH="$tmp/bin:$PATH" RUN_WORK="$work" bash tools/run-jobs.sh "$batch" "$@" ) \
     > "$out" 2>&1 &
   runner_pid=$!
   set +m
