@@ -297,3 +297,10 @@ RESULT: STOPPED: stop file
 2026-12-03 00:09:14 committed f2: d945f08f Point thumb-batch draft at running-thumb-batch skill
 2026-12-03 00:09:16 committed f3: e142f8ba brief-check tests: party_host imports and read: forms
 2026-12-03 00:09:16 phase: review (apply took 6s)
+2026-12-03 00:12:22 reviewed wave4: 11 finding(s)
+METRICS f1 worker=claude model=claude-haiku-5-5 turns=23 in=24 out=11690 cache=337769 min=1.8 wall=- result=0
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=12 in=16 out=10967 cache=233723 min=0.8 wall=- result=0
+METRICS f3 worker=claude model=claude-haiku-5-5 turns=36 in=30 out=19637 cache=506693 min=5.0 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=45 in=30 out=33437 cache=854434 min=2.7 wall=- result=0
+2026-12-03 00:12:30 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/kit1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 12 jobs, 15 min
