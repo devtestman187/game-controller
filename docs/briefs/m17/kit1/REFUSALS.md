@@ -5,3 +5,7 @@
 | k3 | job | /tmp/[masked].log | 0 | 0 | 0 |
 | k4 | job | /tmp/[masked].log | 0 | 0 | 0 |
 | wave1 | review | /tmp/[masked].log | 0 | 0 | 0 |
+| preflight | preflight | no log | UNKNOWN | UNKNOWN | UNKNOWN |
+| k2 | job | /tmp/[masked].log | 1 | 1 | 0 |
+| k5 | job | /tmp/[masked].log | 1 | 0 | 1 |
+| kr | job | /tmp/[masked].log | 0 | 0 | 0 |
