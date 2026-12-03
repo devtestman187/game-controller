@@ -32,4 +32,15 @@ bash tools/sync-agents.sh --dest "$tmp/a" --check > "$tmp/out" 2>&1
 [ $? = 1 ] && grep -q 'differs: thumb-wait.md' "$tmp/out" && ok check-differs || no check-differs
 bash tools/sync-agents.sh --bogus > /dev/null 2>&1
 [ $? = 2 ] && ok bad-option || no bad-option
+skills_src=tools/tests/fixtures/sync-agents/skills
+skill_opts="--dest $tmp/a --skills-dest $tmp/s --skills-src $skills_src"
+bash tools/sync-agents.sh $skill_opts > "$tmp/out" 2>&1 || no skills-copy-exit
+cmp -s "$tmp/s/running-thumb-batch/SKILL.md" "$skills_src/running-thumb-batch/SKILL.md" \
+  && ok skills-copy || no skills-copy
+bash tools/sync-agents.sh $skill_opts --check > "$tmp/out" 2>&1 \
+  && ok skills-check-in-sync || no skills-check-in-sync
+echo extra >> "$tmp/s/running-thumb-batch/SKILL.md"
+bash tools/sync-agents.sh $skill_opts --check > "$tmp/out" 2>&1
+[ $? = 1 ] && grep -q 'differs: skills/running-thumb-batch/SKILL.md' "$tmp/out" \
+  && ok skills-check-differs || no skills-check-differs
 [ "$fails" = 0 ] || exit 1

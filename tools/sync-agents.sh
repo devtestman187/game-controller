@@ -5,22 +5,32 @@
 # comment line after its frontmatter naming its source. A session started outside a git repo reads
 # agents only from ~/.claude/agents; a running session picked up new copies with no restart (Nov 23).
 #
-#   tools/sync-agents.sh [--dest <dir>] [--check]
+#   tools/sync-agents.sh [--dest <dir>] [--skills-src <dir>] [--skills-dest <dir>] [--check]
+#
+# Skills: each <skills-src>/<name>/ folder (default .claude/skills) is copied file by file to
+# <skills-dest>/<name>/ (default: a skills folder next to the agents --dest, so ~/.claude/skills).
+# Skill files are copied unchanged, with no copy note. A missing skills source is not an error.
 #
 # --check copies nothing and exits 1 when a copy is missing or differs from its source.
 # Exit 0 done (or all in sync with --check), 1 out of sync (--check), 2 bad use.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 dest="${HOME}/.claude/agents"
+skills_src=".claude/skills"
+skills_dest=""
 check=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dest) dest="${2:-}"; shift 2 || exit 2 ;;
+    --skills-src) skills_src="${2:-}"; shift 2 || exit 2 ;;
+    --skills-dest) skills_dest="${2:-}"; shift 2 || exit 2 ;;
     --check) check=1; shift ;;
-    *) echo "usage: tools/sync-agents.sh [--dest <dir>] [--check]" >&2; exit 2 ;;
+    *) echo "usage: tools/sync-agents.sh [--dest <dir>] [--skills-src <dir>]" \
+         "[--skills-dest <dir>] [--check]" >&2; exit 2 ;;
   esac
 done
 [ -n "$dest" ] || exit 2
+[ -n "$skills_dest" ] || skills_dest="$(dirname "$dest")/skills"
 src_label="$(basename "$(pwd)")"
 
 render() { # render <source>: the source with the copy note after the closing frontmatter line
@@ -40,5 +50,19 @@ for f in .claude/agents/thumb-*.md .claude/agents/fable-*.md; do
   else
     render "$f" > "$dest/$name" && echo "copied: $name"
   fi
+done
+for d in "$skills_src"/*/; do
+  [ -d "$d" ] || continue
+  skill="$(basename "$d")"
+  for f in "$d"*; do
+    [ -f "$f" ] || continue
+    file="$(basename "$f")"
+    if [ "$check" = 1 ]; then
+      if ! cmp -s "$f" "$skills_dest/$skill/$file"; then echo "differs: skills/$skill/$file"; stale=1; fi
+    else
+      mkdir -p "$skills_dest/$skill" || exit 2
+      cp "$f" "$skills_dest/$skill/$file" && echo "copied: skills/$skill/$file"
+    fi
+  done
 done
 exit "$stale"
