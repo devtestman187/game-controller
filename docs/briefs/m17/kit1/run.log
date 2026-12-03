@@ -67,3 +67,9 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-02 20:29:20 finding: k2's report has no Summary block in its first 40 lines
 2026-12-02 20:29:21 STOPPED: commit of k2 refused (see .dart_tool/run-jobs/docs_briefs_m17_kit1/run-commit.log)
 RESULT: STOPPED: commit of k2 refused (see .dart_tool/run-jobs/docs_briefs_m17_kit1/run-commit.log)
+2026-12-02 21:24:29 RUN_MAX_MIN=169 min (computed backstop of the jobs still to do)
+2026-12-02 21:24:29 start at 0b10f77f on m17
+2026-12-02 21:24:29 worker: claude
+2026-12-02 21:24:29 refusals guard: park (guards1)
+2026-12-02 21:24:29 STOPPED: owner decision: refused commands: k5: cd tools/tests/fixtures/brief-check/wave-overlap && find . -type f | LC_ALL=C sort && cat batch/waves.txt && cat batch/w1.md && echo ---- && cat batch/w2.md (noted after the last stop was written)
+RESULT: STOPPED: owner decision: refused commands: k5: cd tools/tests/fixtures/brief-check/wave-overlap && find . -type f | LC_ALL=C sort && cat batch/waves.txt && cat batch/w1.md && echo ---- && cat batch/w2.md (noted after the last stop was written)
