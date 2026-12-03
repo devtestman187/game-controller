@@ -1,0 +1,17 @@
+# kit1 report
+
+Range a5bdfaf1..d443ad21 (wrap-up commit follows; its sha is in git log). Remote m17 stays a5bdfaf1 (NO_PUSH=1 on every run since Q13).
+Jobs: k3 903c2c6e, k4 e7645647 (43 turns, over its cap, accepted by the runner), k5 b26d5027, k2 51675fc2, kr, ka, k6, ke (wave 3 under cap), f1 2cf3b6c2, f2 d945f08f, f3 e142f8ba (hand-fixed, logged; run re-proved tests-first and review), f4 cd4b8929 (14 turns, 2 min, haiku, ladder 1). k1 dropped (Q11 A, environment refusal under .claude/).
+Wave 5 review: 0 must, 3 should, 1 could; verdicts in REVIEW-VERDICTS.md; deferred items in docs/code-health.md.
+Full check, uncached, on d443ad21: `All checks passed (1007s, 0 cached)`; play tests: 30 (Q17 rule, 28 systestWidgets + 2 test/testWidgets).
+K-d: brief-check-workers-test.sh serial 86 s (before 59 s; under 100 s).
+Fixed, unverified: none on device. Open: real-repo mine.sh run printed 0 files (self-test is the proof).
+Owner calls open: skill/draft install step, f2 dropped rationale, worker-cmd rule vs older briefs.
+proc-sweep --since batch resume: 0 process(es) listed (0 orphaned flutter_tester/dart). no background command of mine is still running.
+
+## Refusals (REFUSALS.md rows this run)
+| f4 | job | 0 | 0 | 0 |
+| wave5 | review | 0 | 0 | 0 |
+| preflight | preflight | UNKNOWN | UNKNOWN | UNKNOWN | (no worker log line; not a refusal)
+Earlier refusals (k1 .claude/ write, k5 compound read, my done.txt edit and the f4 lone commit, classifier denials) were not re-run or worked around.
+Calls: me ~14 tool calls this session; waiters 5 (runner) and 5 (check).

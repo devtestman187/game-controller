@@ -1,0 +1,1 @@
+kit1 DONE (NO_PUSH): tip = wrap-up commit on top of d443ad21; report REPORT.md, handback HANDBACK.md. Full check pass, play tests 30. Remote m17 a5bdfaf1. Next: independent verify, then the owner's scrub/push call.

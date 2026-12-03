@@ -13,3 +13,5 @@
 - 23:54 STOP by driver: the runner's dart format changed the 2 pkg b_test.dart fixtures (void main() {} on one line) after my hand fix; step 2 rule says any change is a stop. Remote m17 still a5bdfaf1. Hand-fix f3 logged in run.log. next: main decides (accept format change or re-edit).
 - 23:56 resume 2: baseline of 5 fixtures recorded (scratch); STOP removed by runner at start (run-jobs.sh:263).
 - 00:13 f4.md + waves.txt wave 5 written, brief-check/probe-deps ok; lone commit REFUSED by classifier: STOP, no retry. Dry-run also ran (read-only, in the same block, not alone).
+- 00:26 wave 5 resume (driver 2): tree clean at 1bbea543. Start command (exact): WORKER=claude NO_PUSH=1 MAX_JOBS=2 RUN_PAUSE_AFTER_WAVE=1 nohup bash tools/run-jobs.sh docs/briefs/m17/kit1 > /dev/null 2>&1 &
+- wrap-up: check pass 1007s, K-d 86s, files written; committing.

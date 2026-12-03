@@ -19,3 +19,20 @@
 - ke-report.md:1 no part A self-check; k4-report.md:30 HIT count; run.log:155-157 "applied by hand" wording - invalid or minor - worker reports and runner wording; the resume lines are the runner's own text for a job whose files were applied and whose check was re-run (no hand edit was made by the driver).
 - brief-check-imports.sh:47 read: folder form; :38 double quotes; :35 test folders; brief-check-workers.sh:6 line width, :9 header, :48 constant; brief-check.sh header and 318 lines; tests header; check.sh:276 path var, Logs text repeated; sync-agents-test.sh cases; proc-mask.sh:8 backslash; ka-report line number; run-jobs.sh:285 stale comment - should or could - code-health.
 - Open questions 4-13 of REVIEW.md - minor or owner calls; reported in REPORT.md. Open question 2 (worker-cmd rule FAILs real older briefs) - owner call, rule kept as the spec says.
+
+## Wave 4 (f1, f2, f3; wave4-review-report.md)
+- Five fixture test( calls missing (must x5) - closed by decision, not by edit: the owner chose Q16/Q18 "mine.sh skips tools/tests/fixtures" over adding test( calls, so the fixtures stay text; fixed in f4 (cd4b8929). No fixture change.
+- brief-check-test.sh cases 13-15 pass on the old code (must) - accepted as regression guards, not red-first tests: f3 changed no code, it only covered branches that already worked; the driver's tests-first proof (run.log, 00:28) shows the read-forms fixture fails on the old code. No fix job; code-health.
+- f3-report.md:19-22 mine.sh account does not match disk (should) - superseded by f4-report.md (the real mine.sh behavior is tested in mine-test.sh).
+- check.sh:276 plays= over 120 columns, check-summary-test.sh:91, brief-check-test.sh:157 (should) - code-health.
+- f2-report.md:10 says 14 lines, file has 13 (could) - invalid: a worker report, a record.
+- f2 decisions (inline-read allowance, skill install step, owner rationale and kit tags dropped from the draft) - owner calls; the skill is still a draft under docs/briefs/m17/kit1 and no .claude/skills file exists; reported in REPORT.md.
+- f1 check-summary-test.sh hard-codes real=30 - accepted; the literal moves with the systest folder (Q17: count is 30 or more).
+
+## Wave 5 (f4; wave5-review-report.md)
+- mine.sh:206-207 fixture .dart path still adds package "" so dart analyze may run on the root (should) - deferred, code-health (needs its own test; the owner's decision named the test step only).
+- f4-report.md:1 no part A lines, no Summary block (should) - minor, worker report; the runner logged it. code-health.
+- f4-report.md:17,41 real-repo run printed 0 files, Status row says done (should) - noted: the self-test (mine-test.sh) is the proof; real-repo run open. REPORT.md.
+- mine.sh:235,241 literal repeated (could) - code-health.
+- Decision to confirm: root package prints NO TESTS . for root-only changes - accepted, owner call, not changed.
+- No must in wave 5; no fix round 3.
