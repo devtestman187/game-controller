@@ -274,3 +274,36 @@ METRICS f4 worker=claude model=claude-haiku-5-5 turns=22 in=22 out=9489 cache=33
 METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=25 in=24 out=14253 cache=433549 min=1.1 wall=- result=0
 2026-12-03 15:12:16 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/rec1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 9 jobs, 7 min
+2026-12-03 15:27:31 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-12-03 15:27:31 start at 6ad522ae on m17
+2026-12-03 15:27:31 worker: claude
+2026-12-03 15:27:31 refusals guard: park (guards1)
+2026-12-03 15:27:32 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-03 15:27:37 phase: preflight
+2026-12-03 15:27:43 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-03 15:27:44 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-03 15:27:59 phase: worker (preflight took 22s)
+2026-12-03 15:28:00 skip c1 (already done)
+2026-12-03 15:28:15 phase: worker (worker took 16s)
+2026-12-03 15:28:16 skip c2 (already done)
+2026-12-03 15:28:31 phase: worker (worker took 16s)
+2026-12-03 15:28:32 skip f1 (already done)
+2026-12-03 15:28:32 skip f2 (already done)
+2026-12-03 15:28:48 phase: worker (worker took 16s)
+2026-12-03 15:28:48 skip c3 (already done)
+2026-12-03 15:28:49 skip c4 (already done)
+2026-12-03 15:28:49 skip c5 (already done)
+2026-12-03 15:29:04 phase: worker (worker took 17s)
+2026-12-03 15:29:05 skip f3 (already done)
+2026-12-03 15:29:20 phase: worker (worker took 16s)
+2026-12-03 15:29:21 skip f4 (already done)
+2026-12-03 15:29:36 phase: worker (worker took 16s)
+2026-12-03 15:29:37 start f5
+2026-12-03 15:31:19 f5 finished: result 0 (11 turns, 1 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 14/123516/16322/5250
+2026-12-03 15:31:21 phase: tests-first (worker took 105s)
+2026-12-03 15:31:22 phase: check (tests-first took 1s)
+2026-12-03 15:31:23 combined check: skips protocol connection metrics kit look arena puzzle host phone tv (no job's change reaches them)
+2026-12-03 15:31:23 selftest scope: only run-wire-record-test.sh (the changed tools/ files and the tests that name them)
+2026-12-03 15:32:21 phase: apply (check took 59s)
+2026-12-03 15:32:23 committed f5: 42521f66 Test: case 2 asserts origin's tip is the job commit
+2026-12-03 15:32:23 phase: review (apply took 2s)
