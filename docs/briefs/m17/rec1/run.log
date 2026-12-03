@@ -221,3 +221,20 @@ RESULT: STOPPED: owner decision: refused commands: wave4: git check-ignore -v --
 2026-12-03 14:42:05 phase: apply (check took 91s)
 2026-12-03 14:42:07 committed f3: 09eafaf0 test: tighten five rec1 run-review must checks (f3)
 2026-12-03 14:42:07 phase: review (apply took 2s)
+2026-12-03 14:44:14 reviewed wave5: 2 finding(s)
+METRICS c1 worker=claude model=claude-haiku-5-5 turns=13 in=22 out=33647 cache=458421 min=2.8 wall=3.4 result=0
+METRICS c2 worker=claude model=claude-haiku-5-5 turns=21 in=36 out=50168 cache=1121897 min=5.0 wall=5.6 result=0
+METRICS c3 worker=claude model=claude-haiku-5-5 turns=47 in=44 out=69641 cache=1994158 min=8.0 wall=- result=0
+METRICS c4 worker=claude model=claude-haiku-5-5 turns=20 in=18 out=10785 cache=292779 min=0.8 wall=- result=0
+METRICS c5 worker=claude model=claude-haiku-5-5 turns=20 in=16 out=15069 cache=211664 min=1.1 wall=- result=0
+METRICS f1 worker=claude model=- turns=- in=- out=- cache=- min=- wall=- result=-
+METRICS f2 worker=claude model=claude-haiku-5-5 turns=19 in=22 out=6452 cache=244412 min=6.7 wall=7.2 result=0
+METRICS f3 worker=claude model=claude-haiku-5-5 turns=39 in=26 out=20367 cache=565600 min=4.0 wall=4.6 result=0
+METRICS run-review worker=claude model=claude-haiku-5-5 turns=45 in=32 out=33445 cache=927853 min=2.6 wall=- result=0
+METRICS wave1-review worker=claude model=claude-haiku-5-5 turns=14 in=16 out=19583 cache=252240 min=1.6 wall=- result=0
+METRICS wave2-review worker=claude model=claude-haiku-5-5 turns=14 in=14 out=20082 cache=237209 min=1.6 wall=- result=0
+METRICS wave3-review worker=claude model=claude-haiku-5-5 turns=18 in=14 out=15471 cache=242995 min=1.2 wall=- result=0
+METRICS wave4-review worker=claude model=claude-haiku-5-5 turns=41 in=28 out=41545 cache=947186 min=3.2 wall=- result=0
+METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=25 in=30 out=20123 cache=569009 min=1.7 wall=- result=0
+2026-12-03 14:44:21 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/rec1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 8 jobs, 10 min
