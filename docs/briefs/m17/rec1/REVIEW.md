@@ -16,7 +16,7 @@ Owner questions: records are no longer pushed even with RUN_PUSH=1 (is that want
 ## Findings
 
 - **must** fixed (f4) tools/tests/run-wire-test.sh:141 Case 13 greps the stub subject `batch records (stub)`, which the same run's STOP.md commit also carries, so it passes even if the removal is never committed → assert the first record-args line names `$batch/STOP.md` (from: wave4)
-- **must** fixed (f3) tools/tests/run-wire-record-test.sh:53 and :63 Cases 2 (RUN_PUSH=1 moves origin) and 3 (NO_PUSH=1 wins) pass on the old runner, which also pushed and honoured NO_PUSH → in case 2 also assert origin has no `batch records` commit, so the case fails on the old code (from: wave4)
+- **must** fixed (f5) tools/tests/run-wire-record-test.sh:53 and :63 Cases 2 (RUN_PUSH=1 moves origin) and 3 (NO_PUSH=1 wins) pass on the old runner, which also pushed and honoured NO_PUSH → in case 2 also assert origin has no `batch records` commit, so the case fails on the old code (from: wave4)
 - **must** fixed (f3) tools/tests/commit-record-test.sh:78 "origin refs unchanged after a run" has no `[ -f "$SCRIPT" ]` gate (lines 79-81 have one), so it passes with the script absent → add the same gate on line 78 (from: wave1)
 - **must** fixed (f3) tools/tests/commit-record-paths-test.sh:139 The ride-along accept case (batch file + docs/code-health.md) passes on the c1 core, so it does not test the path rules → add a refusal case: `docs/code-health.md` alone is refused with "at least one path under" (from: wave2)
 - **must** fixed (f3) tools/tests/commit-record-paths-test.sh:147 The tracked-deleted accept case also passes on the c1 core → name it as a preserved-behaviour guard in its comment, and add a never-tracked missing path refusal (from: wave2)
