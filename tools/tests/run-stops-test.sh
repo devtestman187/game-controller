@@ -72,6 +72,12 @@ echo "check ok (stub)"
 EOS
   printf '#!/usr/bin/env bash\necho "RESULT: ok: nothing to report (stub)"\n' > "$repo/tools/review.sh"
   printf '#!/usr/bin/env bash\ngit add -A && git commit -q -m "job: $(basename "$1" .md)" && echo "Committed: stub"\n' > "$repo/tools/commit-job.sh"
+  cat > "$repo/tools/commit-record.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "${STUB_RECORD_ARGS:-/dev/null}"
+[ "${STUB_RECORD_FAIL:-}" = 1 ] && { echo "commit-record: stub refusal" >&2; exit 2; }
+git add -f -- "$@" && git commit -q -m "batch records (stub)" -- "$@"
+EOF
   printf '#!/usr/bin/env bash\nprintf "STOP (stub)\\ncause: %%s\\n" "${3:-}" > "${1%%/}/STOP.md"\necho "RESULT: ok: STOP.md written (stub)"\n' > "$repo/tools/run-stop.sh"
   chmod +x "$repo"/tools/*.sh
 }
