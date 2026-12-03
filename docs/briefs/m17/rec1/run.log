@@ -378,3 +378,9 @@ RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed):
 2026-12-03 16:08:19 phase: apply (check took 18s)
 2026-12-03 16:08:21 committed r1: 762dc68c Rewrite rec1 REPORT.md from the batch numbers
 2026-12-03 16:08:22 phase: review (apply took 3s)
+2026-12-03 16:10:14 reviewed wave8: 2 finding(s)
+METRICS r1 worker=claude model=claude-haiku-5-5 turns=11 in=16 out=8122 cache=258800 min=0.7 wall=1.2 result=0
+METRICS report worker=claude model=claude-haiku-5-5 turns=11 in=14 out=12110 cache=221627 min=0.9 wall=1.4 result=4
+METRICS wave8-review worker=claude model=claude-haiku-5-5 turns=20 in=24 out=18840 cache=389453 min=1.4 wall=- result=0
+2026-12-03 16:10:24 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/rec1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 11 jobs, 7 min
