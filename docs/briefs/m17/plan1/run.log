@@ -139,3 +139,4 @@ METRICS f4 worker=claude model=claude-haiku-5-5 turns=13 in=16 out=5055 cache=15
 METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=17 in=14 out=8439 cache=165325 min=0.7 wall=- result=0
 2026-12-02 17:20:16 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/plan1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 6 jobs, 4 min
+full check: All checks passed (979s, 0 cached). Logs: [masked] 2026-12-02 52adeac7
