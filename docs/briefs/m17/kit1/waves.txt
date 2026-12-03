@@ -6,3 +6,5 @@ k2 k5 kr
 ka k6 ke
 # wave 4 (fix round 1): f1 (check.sh count), f2 (thumb-batch draft pointer), f3 (test-imports tests)
 f1 f2 f3
+# wave 5 (fix round 2): f4 (mine.sh skips tools/tests/fixtures in its test step; wave 3 review must #3)
+f4
