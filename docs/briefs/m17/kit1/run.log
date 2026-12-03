@@ -350,3 +350,38 @@ METRICS f4 worker=claude model=claude-haiku-5-5 turns=14 in=28 out=8978 cache=33
 METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=19 in=22 out=11894 cache=308599 min=3.9 wall=- result=0
 2026-12-03 00:36:15 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/kit1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 13 jobs, 9 min
+2026-12-03 01:18:33 RUN_MAX_MIN=45 min (computed backstop of the jobs still to do)
+2026-12-03 01:18:33 start at d7a9afb6 on m17
+2026-12-03 01:18:33 worker: claude
+2026-12-03 01:18:33 refusals guard: park (guards1)
+2026-12-03 01:18:34 proc-sweep: proc-sweep: 0 process(es) listed (0 orphaned flutter_tester/dart)
+2026-12-03 01:18:43 phase: preflight
+2026-12-03 01:18:51 preflight ok: the worker ran flutter --version and tools/check.sh --list
+2026-12-03 01:18:51 REFUSAL UNKNOWN preflight: no worker log line
+2026-12-03 01:19:12 phase: worker (preflight took 29s)
+2026-12-03 01:19:12 skip k1 (dropped)
+2026-12-03 01:19:13 skip k3 (already done)
+2026-12-03 01:19:13 skip k4 (already done)
+2026-12-03 01:19:34 phase: worker (worker took 22s)
+2026-12-03 01:19:35 skip k2 (already done)
+2026-12-03 01:19:35 skip k5 (already done)
+2026-12-03 01:19:36 skip kr (already done)
+2026-12-03 01:19:57 phase: worker (worker took 22s)
+2026-12-03 01:19:57 skip ka (already done)
+2026-12-03 01:19:58 skip k6 (already done)
+2026-12-03 01:19:59 skip ke (already done)
+2026-12-03 01:20:19 phase: worker (worker took 23s)
+2026-12-03 01:20:20 skip f1 (already done)
+2026-12-03 01:20:20 skip f2 (already done)
+2026-12-03 01:20:21 skip f3 (already done)
+2026-12-03 01:20:41 phase: worker (worker took 22s)
+2026-12-03 01:20:42 skip f4 (already done)
+2026-12-03 01:20:57 phase: worker (worker took 16s)
+2026-12-03 01:20:58 start f5
+2026-12-03 01:28:26 f5 finished: result 0 (44 turns, 7 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 70/1690599/68646/36021
+2026-12-03 01:28:27 REFUSAL STOP f5: wc -l tools/run-jobs.sh tools/verify-batch.sh tools/run-stop.sh tools/log-mask.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; for f in tools/log-mask.sh tools/run-jobs.sh tools/run-stop.sh tools/verify-batch.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; do awk 
+2026-12-03 01:28:27 REFUSAL STOP f5: wc -l tools/run-jobs.sh tools/verify-batch.sh tools/run-stop.sh tools/log-mask.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; awk 'length($0) > 120 { print FILENAME": "FNR": "length($0) }' tools/log-mask.sh tools/run-jobs.sh tools/run-stop.sh tools/verify-batch.sh tools/tests/log-
+2026-12-03 01:28:27 job f5 parked: refused commands (owner decision)
+2026-12-03 01:28:29 job f5 parked: its files are saved in .dart_tool/run-jobs/docs_briefs_m17_kit1/parked-f5.patch and out of the tree (the siblings' check does not see them)
+2026-12-03 01:28:29 STOPPED: jobs that failed or passed their limit (parked, not committed): f5 (their logs: docs/briefs/m17/kit1/flash-<job>.log) owner decision: refused commands: f5: wc -l tools/run-jobs.sh tools/verify-batch.sh tools/run-stop.sh tools/log-mask.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; for f in tools/log-mask.sh tools/run-jobs.sh tools/run-stop.sh tools/verify-batch.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; do awk ; f5: wc -l tools/run-jobs.sh tools/verify-batch.sh tools/run-stop.sh tools/log-mask.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; awk 'length($0) > 120 { print FILENAME": "FNR": "length($0) }' tools/log-mask.sh tools/run-jobs.sh tools/run-st
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): f5 (their logs: docs/briefs/m17/kit1/flash-<job>.log) owner decision: refused commands: f5: wc -l tools/run-jobs.sh tools/verify-batch.sh tools/run-stop.sh tools/log-mask.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; for f in tools/log-mask.sh tools/run-jobs.sh tools/run-stop.sh tools/verify-batch.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; do awk ; f5: wc -l tools/run-jobs.sh tools/verify-batch.sh tools/run-stop.sh tools/log-mask.sh tools/tests/log-mask-test.sh tools/tests/verify-batch-test.sh; awk 'length($0) > 120 { print FILENAME": "FNR": "length($0) }' tools/log-mask.sh tools/run-jobs.sh tools/run-st
