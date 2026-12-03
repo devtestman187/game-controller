@@ -269,3 +269,8 @@ RESULT: DONE: 8 jobs, 10 min
 2026-12-03 15:10:32 phase: apply (check took 91s)
 2026-12-03 15:10:34 committed f4: 22cb2d65 rec1 f4: case 13 compares the removal commit exactly
 2026-12-03 15:10:34 phase: review (apply took 2s)
+2026-12-03 15:12:09 reviewed wave6: 2 finding(s)
+METRICS f4 worker=claude model=claude-haiku-5-5 turns=22 in=22 out=9489 cache=336370 min=1.9 wall=2.4 result=0
+METRICS wave6-review worker=claude model=claude-haiku-5-5 turns=25 in=24 out=14253 cache=433549 min=1.1 wall=- result=0
+2026-12-03 15:12:16 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/rec1/REVIEW.md, verifies its findings and writes one fix brief
+RESULT: DONE: 9 jobs, 7 min
