@@ -10,12 +10,21 @@ void main() {
     late int clockMs;
     late int abandoned;
 
-    HostPresence presence() => HostPresence(host: host, onAbandon: () => abandoned++, nowMs: () => clockMs);
+    /// Whether the round the shell is asked to end was playing: a stand-in for abandonRound's answer.
+    var roundPlaying = true;
+
+    bool abandon() {
+      abandoned++;
+      return roundPlaying;
+    }
+
+    HostPresence presence() => HostPresence(host: host, onAbandon: abandon, nowMs: () => clockMs);
 
     setUp(() {
       host = FakeHostService(sampleState());
       clockMs = 0;
       abandoned = 0;
+      roundPlaying = true;
     });
 
     test('hidden 10 s then shown: the game resumes, the round stays', () async {
@@ -44,8 +53,8 @@ void main() {
       expect(abandoned, 0);
     });
 
-    test('shown after the grace abandons the round and tells nobody it is back', () async {
-      final p = HostPresence(host: host, onAbandon: () => abandoned++, nowMs: () => clockMs, graceS: 20);
+    test('shown after the grace abandons the round and tells the phones the host is back', () async {
+      final p = HostPresence(host: host, onAbandon: abandon, nowMs: () => clockMs, graceS: 20);
       addTearDown(p.dispose);
       p.hidden();
       expect(host.gameHost.hostAways, [20], reason: 'the grace this presence was given');
@@ -53,7 +62,20 @@ void main() {
       clockMs = 21000;
       await p.shown();
       expect(abandoned, 1);
-      expect(host.gameHost.hostAways, [20], reason: 'nobody waits for a host whose round has ended');
+      expect(host.gameHost.hostAways, [20, null], reason: 'a phone that waited never stays on its wait card');
+    });
+
+    test('shown after the grace with nothing playing still tells the phones the host is back', () async {
+      roundPlaying = false;
+      final p = presence();
+      addTearDown(p.dispose);
+      p.hidden();
+
+      clockMs = 31000;
+      await p.shown();
+      expect(abandoned, 1, reason: 'the shell is asked, and answers that nothing was on');
+      expect(host.gameHost.hostAways, [30, null]);
+      expect(p.away.value, isFalse);
     });
 
     test('hidden 31 s then shown: the round is abandoned', () async {
@@ -71,7 +93,14 @@ void main() {
     test('an abandoned round ends while the game is still paused', () async {
       bool? awayWhenAbandoned;
       late final HostPresence p;
-      p = HostPresence(host: host, onAbandon: () => awayWhenAbandoned = p.away.value, nowMs: () => clockMs);
+      p = HostPresence(
+        host: host,
+        onAbandon: () {
+          awayWhenAbandoned = p.away.value;
+          return true;
+        },
+        nowMs: () => clockMs,
+      );
       addTearDown(p.dispose);
       p.hidden();
       clockMs = 31000;

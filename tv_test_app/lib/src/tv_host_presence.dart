@@ -22,7 +22,7 @@ final tvHostPresenceProvider = Provider<party.HostPresence>((ref) {
   return presence;
 });
 
-void _abandon() {
+bool _abandon() {
   final context = tvNavigatorKey.currentState?.context;
-  if (context != null) party.abandonRound(context);
+  return context != null && party.abandonRound(context);
 }

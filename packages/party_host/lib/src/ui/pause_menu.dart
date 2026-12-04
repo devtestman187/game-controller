@@ -127,7 +127,9 @@ class _PausableState extends ConsumerState<Pausable> {
     _away = ref.read(hostAwayProvider);
     _awayChanged = _noteHostAway;
     _away.addListener(_awayChanged);
-    _phase = ref.read(roundPhaseProvider)..claim(this);
+    _phase = ref.read(roundPhaseProvider)
+      ..claim(this)
+      ..setOn(this, on: widget.enabled);
     // The round's own beat when it asks for one (the Arena's 3-2-1 runs on the
     // TV too, M14 design section 8), the host's otherwise.
     final Duration beat = widget.beat ?? ref.read(readyCountdownProvider);
@@ -143,6 +145,7 @@ class _PausableState extends ConsumerState<Pausable> {
   @override
   void didUpdateWidget(Pausable oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _phase.setOn(this, on: widget.enabled);
     // The results end the round: nothing is playing any more (m12-host-touch).
     _publish();
   }

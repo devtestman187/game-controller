@@ -189,11 +189,12 @@ class PhoneHost {
   }
 
   /// Back to the game picker: the app stayed hidden too long (m12 §2.10).
-  void abandon() {
+  /// True when a round was ended; false with nothing playing.
+  bool abandon() {
     // The overlay is inside the games navigator, so "back to the picker"
     // finds that one and not the app's.
     final context = gamesKey.currentState?.overlay?.context;
-    if (context != null) party.abandonRound(context);
+    return context != null && party.abandonRound(context);
   }
 
   /// Stops everything and releases the port. Calling it again does nothing.

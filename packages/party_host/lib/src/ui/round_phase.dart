@@ -32,6 +32,12 @@ class RoundPhaseSignal extends ValueNotifier<RoundPhase> {
   /// The screen whose round this is.
   Object? _writer;
 
+  /// Whether a round's screen is up and not on its results: [Pausable.enabled] of the round that claimed the phase
+  /// last, written at once and not after a frame. Unlike [value] it stays true while the host app is away, so the
+  /// shell can tell a playing round from an idle screen when it decides what to end. It notifies nobody.
+  bool get isOn => _isOn;
+  bool _isOn = false;
+
   /// The scope this signal lived in is gone: a change still on its way has
   /// nothing left to tell.
   bool _disposed = false;
@@ -40,6 +46,12 @@ class RoundPhaseSignal extends ValueNotifier<RoundPhase> {
   /// (Play again) claims first and the old one is disposed after it (M10), so
   /// the old one's [release] leaves the new round's phase alone.
   void claim(Object writer) => _writer = writer;
+
+  /// [writer]'s round is on (or not): see [isOn]. Only the round that claimed the phase last may say it.
+  void setOn(Object writer, {required bool on}) {
+    if (!identical(_writer, writer)) return;
+    _isOn = on;
+  }
 
   /// [writer]'s round is [phase]. Only the round that claimed the phase last
   /// speaks for it: a screen that is still on its way out publishes over
@@ -56,6 +68,7 @@ class RoundPhaseSignal extends ValueNotifier<RoundPhase> {
   void release(Object writer) {
     if (!identical(_writer, writer)) return;
     _writer = null;
+    _isOn = false;
     if (value == RoundPhase.none) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // A screen that replaced this round says its own phase: leave it be.

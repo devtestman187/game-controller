@@ -12,13 +12,13 @@ import 'host_service.dart';
 final hostAwayProvider = Provider<ValueListenable<bool>>((ref) => const NeverAway());
 
 /// Pauses the game while the host app is hidden, and ends the round when it
-/// stays hidden longer than [graceS] (m12 §2.10). The host's game host hears
+/// stays hidden longer than [graceS] and one is playing (m12 §2.10). The host's game host hears
 /// both events through its `hostAway`, so the phones that show the game can
 /// say it's waiting for the host.
 ///
 /// The shell drives it from the app's lifecycle (`hidden` when the app goes
 /// to the background or the screen locks, `shown` when it comes back), and
-/// supplies [onAbandon], which leaves the round for the game picker (see
+/// supplies [onAbandon], which ends the round that is playing, if any (see
 /// `abandonRound`).
 class HostPresence {
   /// [nowMs] is the clock the hidden time is measured on; [graceS] is how
@@ -29,8 +29,9 @@ class HostPresence {
   /// The host whose server and advertising [shown] restarts.
   final HostService host;
 
-  /// Ends the round: the host lost sight of it for longer than [graceS].
-  final void Function() onAbandon;
+  /// Ends the round the host lost sight of for longer than [graceS]. True when
+  /// a round was ended, false when nothing was playing (the results, a menu).
+  final bool Function() onAbandon;
 
   /// How long the app may stay hidden and still keep the round, in s.
   final int graceS;
@@ -56,7 +57,9 @@ class HostPresence {
   }
 
   /// The app is back: restarts what the system stopped, then unpauses. Hidden
-  /// for longer than [graceS], the round is abandoned instead.
+  /// for longer than [graceS], the round that is playing is abandoned first.
+  /// The phones always hear that the host is back, so a phone that waited for
+  /// the host never stays on its wait card.
   Future<void> shown() async {
     final at = _hiddenAtMs;
     if (_disposed || at == null) return;
@@ -66,13 +69,11 @@ class HostPresence {
     // still paused, so a phone can reconnect before the pause ends.
     await host.resume();
     if (_disposed) return;
-    // Too long away: the round ends without running another step. Otherwise
-    // the phones that show it hear that the host is back (m12 §2.10).
-    if (awayMs > graceS * Duration.millisecondsPerSecond) {
-      onAbandon();
-    } else {
-      host.gameHost.hostAway(null);
-    }
+    // Too long away: a round that is playing ends without running another
+    // step. Either way the phones that show it hear that the host is back
+    // (m12 §2.10).
+    if (awayMs > graceS * Duration.millisecondsPerSecond) onAbandon();
+    host.gameHost.hostAway(null);
     _away.value = false;
   }
 

@@ -61,7 +61,7 @@ Future<_Rig> _openNightApp(WidgetTester tester, {int players = 1}) async {
     nowMs: () => clock.ms,
     onAbandon: () {
       // The shell's context: inside the app's navigator, as the phone host's navigator key gives it.
-      abandonRound(tester.element(find.byType(StubHome, skipOffstage: false)));
+      return abandonRound(tester.element(find.byType(StubHome, skipOffstage: false)));
     },
   );
   addTearDown(presence.dispose);
