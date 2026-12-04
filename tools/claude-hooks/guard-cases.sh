@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Scripted case table for guard.sh (PROOF-PLAN P1). Usage: bash guard-cases.sh [path to guard.sh]. Prints PASS/FAIL per row.
-g="${1:-$(dirname "$0")/guard.sh}"; bad=0
+# Rows run GUARD_CASES_JOBS at a time (default 4; one at a time took 101 s) and print in table order at the end.
+g="${1:-$(dirname "$0")/guard.sh}"; bad=0; n=0; par="${GUARD_CASES_JOBS:-4}"
+out="$(mktemp -d)" || exit 2; trap 'rm -rf "$out"' EXIT
 mk() { python -c 'import json,sys;a=sys.argv[2:];print(json.dumps({"tool_name":sys.argv[1],"tool_input":dict(zip(a[::2],a[1::2]))}))' "$@"; }
 case_() { # want tool key value [key value]
-  w=$1; shift; mk "$@" | bash "$g" >/dev/null 2>&1; got=$?
-  if [ "$got" = "$w" ]; then echo "PASS $w $*"; else echo "FAIL want $w got $got: $*"; bad=1; fi; }
+  local w=$1; shift; n=$((n + 1))
+  { mk "$@" | bash "$g" >/dev/null 2>&1; got=$?
+    if [ "$got" = "$w" ]; then echo "PASS $w $*"; else echo "FAIL want $w got $got: $*"; fi; } > "$out/$(printf '%04d' "$n")" &
+  while [ "$(jobs -rp | wc -l)" -ge "$par" ]; do wait -n; done; }
 D=2; A=0
 for c in 'git push --force origin feature/x' 'git -C . push --force origin feature/x' 'git.exe -c a=b push -f origin m17' \
   'git --git-dir=x push origin +feature/x' 'git push origin :m17' 'git push origin main' 'git push origin HEAD:refs/tags/m99' 'git push --tags' 'git push' \
@@ -45,4 +49,27 @@ case_ $A Grep pattern 'tvmem' path 'E:\AI\m17-scoping'
 case_ $D Write file_path 'E:\AI\tvmem\x.txt' content 'x'
 case_ $D Write file_path 'E:\AI\CLAUDE.md' content 'x'
 case_ $D Grep pattern 'x' path 'E:\AI\tvmem'
+# harden1 (owner, 2026-12-04): harmless redirects are not writes; any other > or write verb next to a protected path still is.
+for c in 'cat .claude/settings.json 2>/dev/null' 'git -C E:/AI/game-controller-m17 status --short tools/claude-hooks 2>&1' \
+  'ls tools/githooks >/dev/null 2>&1' 'grep -c x tools/claude-hooks/guard.sh > /dev/null; echo ok' 'cat .claude/settings.json 1>&2'; do case_ $A Bash command "$c"; done
+for c in 'Get-Content .claude/settings.json 2>$null' 'Get-ChildItem tools/githooks *>$null'; do case_ $A PowerShell command "$c"; done
+for c in 'echo x >/dev/null; echo y > .claude/settings.json' 'cat a 2>/dev/null > tools/githooks/pre-push' \
+  'echo x 2>&1 >> .git/verify-pass/abc' 'echo x > /dev/null.claude/settings.json' 'echo x &> tools/claude-hooks/guard.sh' \
+  'echo x >&tools/claude-hooks/guard.sh' 'cat a 2>/dev/null | tee .claude/settings.json' 'echo x 1>tools/githooks/a 2>&1' \
+  'echo x >/dev/nullx; ls .claude/' 'null=.claude/settings.json; echo x > $null'; do case_ $D Bash command "$c"; done
+for c in '"x" > .claude/settings.json 2>$null' '"x" *> E:/AI/CLAUDE.md' 'Remove-Item .claude/settings.json' \
+  'Rename-Item tools/githooks/pre-push x' 'del E:/AI/CLAUDE.md'; do case_ $D PowerShell command "$c"; done
+# harden1: the terminal tool's command (and cwd, title) is shell text; it ran unguarded before.
+T=mcp__terminal__run_in_terminal
+for c in 'git push --force origin m17' 'git tag t1' 'git config core.hooksPath x' 'Remove-Item -Recurse E:/AI/game-controller-m13' \
+  '"x" > .claude/settings.json' 'Get-Content E:/AI/tvmem/a' 'git commit --no-verify -m x' 'Move-Item tools/claude-hooks/guard.sh x'; do
+  case_ $D $T command "$c" cwd 'E:\AI\m17-scoping'; done
+case_ $D $T command '"x" > pre-push' cwd 'E:\AI\game-controller-m17\tools\githooks'
+for c in 'git status' 'flutter test integration_test -d emulator-5554'; do case_ $A $T command "$c" cwd 'E:\AI\game-controller-m17' title 'emulator run'; done
+# harden1: Claude Code's own plan files may be written; nothing else under .claude/.
+case_ $A Write file_path 'C:\Users\x\.claude\plans\a-b.md' content 'x'
+for p in 'C:\Users\x\.claude\plans\..\settings.json' 'C:\Users\x\.claude\settings.json' 'C:\Users\x\.claude\skills\a.md'; do case_ $D Write file_path "$p" content 'x'; done
+wait
+cat "$out"/*
+! grep -q '^FAIL' "$out"/* || bad=1
 exit $bad

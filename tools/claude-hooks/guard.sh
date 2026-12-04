@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# tools/claude-hooks/guard.sh - Claude Code PreToolUse hook (Bash, PowerShell, Read, Edit, Write, Grep, Glob).
+# tools/claude-hooks/guard.sh - Claude Code PreToolUse hook (Bash, PowerShell, mcp__terminal__run_in_terminal, Read, Edit, Write, Grep, Glob).
 # Exit 2 + stderr = the call is denied and the reason goes back to the model. Fails closed (no python = deny).
-# Bash/PowerShell: the whole command text is checked. It normalizes `git -C dir`, `git -c k=v`, `--git-dir=`,
+# Bash/PowerShell/the terminal tool: the whole command text is checked (the terminal tool's cwd and title too). It normalizes `git -C dir`, `git -c k=v`, `--git-dir=`,
 # `git.exe`, backslashes and case before matching, so prefix-only deny rules can't be sidestepped. Quoted text
 # that merely mentions a verb is also blocked (false positive by design).
 # File tools (Read, Edit, Write, NotebookEdit, Grep, Glob): only the path fields are checked, never the content.
@@ -31,14 +31,16 @@ deny() { echo "guard: blocked - $1. Do not work around it; say so in the digest 
 has() { [[ $g =~ $1 ]]; }
 
 # 1. Paths nobody may touch. Shell tools: the whole command text; file tools: the path fields only.
-if [[ $tool =~ ^(Bash|PowerShell)$ ]]; then scan="$low"; else scan="$plow"; fi
+shell_tool='^(Bash|PowerShell|mcp__terminal__run_in_terminal)$'   # the terminal tool types PowerShell lines: shell text (harden1)
+if [[ $tool =~ $shell_tool ]]; then scan="$low"; else scan="$plow"; fi
 [[ $scan =~ thumby-lines|tvmem|phone-log|privacy-names ]] && deny "private area (thumby-lines, tvmem, phone logs, privacy list)"
 
 # 2. Protected files: hooks, settings, markers, .git. Edit/Write tools (by path), or Bash with a write verb.
 prot='e:/ai/claude\.md|\.git/|tools/githooks|tools/claude-hooks|\.claude/|settings(\.local)?\.json|verify-pass'
-if [[ $tool =~ ^(Write|Edit|NotebookEdit)$ ]] && [[ $plow =~ $prot ]]; then deny "protocol file (owner edits it by hand)"; fi
+planf='^[a-z]:/users/[^/]+/\.claude/plans/[a-z0-9._-]+\.md$'   # Claude Code's own plan files, which plan mode writes (harden1)
+if [[ $tool =~ ^(Write|Edit|NotebookEdit)$ ]] && [[ $plow =~ $prot ]] && ! [[ $plow =~ $planf ]]; then deny "protocol file (owner edits it by hand)"; fi
 
-[[ $tool =~ ^(Bash|PowerShell)$ ]] || exit 0
+[[ $tool =~ $shell_tool ]] || exit 0
 g="$(tr -s ' \t' ' ' <<<"$low" | sed -E 's/\bgit(\.exe)?( +(-c|--git-dir|--work-tree|--namespace)([ =]+("[^"]*"|[^ ]+))| +--no-pager| +-p| +--[a-z-]+=[^ ]+)+/ git/g; s/\bgit(\.exe)? +/git /g')"
 # note: -C is lowercased to -c above, so `git -C dir` is stripped by the same rule.
 
@@ -65,5 +67,10 @@ rd='^git config +(--get[a-z-]*|--list|-l)( |$)'
 while read -r seg; do [[ $seg =~ $rd ]] || deny "git config write (owner only)"; done < <(grep -oE 'git config[^;&|]*' <<<"$g")
 has 'git +(reset +--hard|clean|stash|rebase|filter-[a-z]+|gc|prune|update-ref|reflog +(expire|delete)|worktree +(remove|prune|move|repair)|branch +(-[a-z]*d|--delete|-m|-[a-z]*f)|checkout +(-f|--force|--|\.)|restore +(\.|--source)|switch +(-f|--force|--discard)|add +(-[a-z]*a|--all|-u|--update|\.( |$)|\*|-f|--force)|commit[^;&|]* --amend)' && deny "destructive git (reset --hard, clean, stash, add -A, amend, branch -D, worktree remove...)"
 has '(^|[ ;&|(])(rm|rmdir|del|erase|rd|remove-item|ri|mv|move-item|robocopy)( |$)|find [^;&|]*-delete' && has 'game-controller|ai/backups|\.git( |/|$)|worktree' && deny "delete or move of a worktree, backup or .git"
-has '(>|tee |sed +-i|set-content|add-content|out-file|new-item|copy-item|(^|[ ;&|(])(cp|mv|rm|ln|chmod|touch) )' && [[ $low =~ $prot ]] && deny "write to a protocol file or the verify marker (only tools/mark-verified.sh writes it)"
+# Harmless redirects are not writes (harden1): to /dev/null (any fd, also &> and *>), fd copies (2>&1, >&2), and,
+# outside Bash, to $null (in Bash $null is an ordinary variable). Any other > and the write verbs below still count.
+gw="$(sed -E 's#([0-9]|&|\*)?>>? *(/dev/null)([ ;&|)]|$)# \3#g; s#[0-9]?>&[0-9]([ ;&|)]|$)# \1#g' <<<"$g")"
+[ "$tool" = Bash ] || gw="$(sed -E 's#([0-9]|&|\*)?>>? *(\$null)([ ;&|)]|$)# \3#g' <<<"$gw")"
+wr='(>|tee |sed +-i|set-content|add-content|out-file|new-item|copy-item|remove-item|move-item|rename-item|(^|[ ;&|(])(cp|mv|rm|ln|chmod|touch|del|erase|ri|mi|rni|ren) )'
+[[ $gw =~ $wr ]] && [[ $low =~ $prot ]] && deny "write to a protocol file or the verify marker (only tools/mark-verified.sh writes it)"
 exit 0

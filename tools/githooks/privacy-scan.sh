@@ -17,6 +17,8 @@ allow="$(mktemp)"   # allow file minus blank, whitespace-only and # comment line
 hits="$(printf '%s
 ' "$txt" | grep -nE "$re" | grep -v 'users\.noreply\.github\.com' | { if [ -s "$allow" ]; then grep -vFf "$allow"; else cat; fi; })"
 rm -f "$allow"
-[ ! -s "$names" ] || hits="$hits$(printf '%s\n' "$txt" | grep -niFf "$names")"
+# A missing or empty names list warns (harden1); it used to skip the names check in silence.
+if [ -s "$names" ]; then hits="$hits$(printf '%s\n' "$txt" | grep -niFf "$names")"
+else echo "privacy-scan: warning: the private-names list is missing or empty, so personal names were not checked" >&2; fi
 if [ -n "$hits" ]; then echo "privacy-scan: possible private text in added lines:" >&2; printf '%s\n' "$hits" | head -20 >&2; exit 1; fi
 exit 0
