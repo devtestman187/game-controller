@@ -19,7 +19,7 @@ heartbeat() {
 # run_parallel_suites: runs the deferred suites jobs at a time, then prints each one's line in check order.
 run_parallel_suites() {
   local i n name dir cmd about rc secs
-  local -a line_name skip_line active pid_of hit key_of
+  local -a line_name skip_line active pid_of hit key_of epoch_of
   n=${#deferred[@]}
   line_name=()
   skip_line=()
@@ -34,6 +34,7 @@ run_parallel_suites() {
       skip_line[i]="SKIPPED $name ($skip_reason)"
     elif [ "$cache" = 1 ] && cache_lookup "$name"; then
       hit[i]=1
+      epoch_of[i]="$cache_epoch" # each lookup overwrites the global, so keep this suite's time for its line
     else
       while [ ${#active[@]} -ge "$jobs" ]; do
         sleep 0.2
@@ -51,6 +52,7 @@ run_parallel_suites() {
   done
   for ((i = 0; i < n; i++)); do
     if [ "${hit[i]:-0}" = 1 ]; then
+      cache_epoch="${epoch_of[i]}"
       cached_line "${line_name[i]}"
     elif [ -n "${skip_line[i]:-}" ]; then
       printf '%s\n' "${skip_line[i]}"
