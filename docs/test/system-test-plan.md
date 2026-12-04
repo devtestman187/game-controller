@@ -145,6 +145,20 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
 
+### Host away over 30 s in a party night (hostaway1, added Dec 4)
+
+From solo playtest S4 and S11: hiding the phone host app for more than 30 s during a City Rush night used to land on the game picker with the night and the City night gone. Automated in `packages/party_host/test/systest/night_host_away_test.dart` (widget harness with a fake host service, a HostPresence on an injected clock). The phones' wire is the fake's `hostAways` and `viewEnds`.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| H1 | Game 1 on its results card, host app hidden 60 s | Still on the results card; night round 0 and the City night kept; hostAways [30, null]; no view_end; Next leads to the scoreboard | hostaway1 | night_host_away_test.dart |
+| H1b | As H1 on a Shape Race results card | Same as H1 | hostaway1 | night_host_away_test.dart |
+| H2 | Game 2 playing, hidden 60 s | view_end abandoned; the night's scoreboard shown; round and gamesPlayed unchanged; the line "The game ended because you were away too long."; Start plays game 3 and the night crowns after 5 counted games | hostaway1 | night_host_away_test.dart |
+| H2v | As H2 with the vote as picker, and a second abandon in the replayed game | The vote runs once per slot; the night still crowns | hostaway1 | not yet (slice 2) |
+| H3 | Game 1 playing, hidden 60 s | The night's start card with the same line; night (round 0) and City night kept; Start plays game 1 again to its end: scoreboard, round 1, City gamesPlayed 1 | hostaway1 | night_host_away_test.dart |
+| H3b | As H3 with Shape Race as game 1, through the join screen | Same as H3 | hostaway1 | night_host_away_test.dart |
+| R1 | Hidden 20 s in a night | The round resumes; night kept; hostAways [30, null]; no view_end | hostaway1 | night_host_away_test.dart |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.

@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/party_host.dart';
+import 'package:party_host/src/night/city_night_provider.dart';
+import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/testing.dart';
+import 'package:protocol/protocol.dart';
+import 'package:puzzle_game/puzzle_game.dart';
+
+import '../support/host_harness.dart';
+import '../support/night_harness.dart';
+
+/// A host that goes away for over 30 s inside a City Rush party night (hostaway1, solo playtest S4 and S11): the
+/// night and the City night must survive, between games and during one. The widget harness is used and not the City
+/// rig, because the rig has no HostService and plays rounds without game screens.
+///
+/// The phone host's own wiring is rebuilt here: a [HostPresence] on an injected clock whose onAbandon calls
+/// [abandonRound] on a context inside the app's navigator (controller_app phone_host.dart does the same).
+
+/// The text the host sees when a game in the night ended because they were away.
+const _awayLine = 'The game ended because you were away too long.';
+
+const _cityRush = NightSettings(length: NightLength.five, cityRush: true, picker: NightPicker.host);
+
+/// The hidden time in ms: well over the 30 s grace.
+const _awayMs = 60000;
+
+/// What one test holds: the app, its fake host and the presence wired to it.
+final class _Rig {
+  _Rig(this.fake, this.presence, this.clock);
+
+  final FakeHostService fake;
+  final HostPresence presence;
+  final _Clock clock;
+}
+
+final class _Clock {
+  int ms = 0;
+}
+
+/// A City Rush night's start card with one player (p1), or two with [players], and the presence wired in as the phone
+/// host wires it. The app's away signal is the presence's.
+Future<_Rig> _openNightApp(WidgetTester tester, {int players = 1}) async {
+  final awayProxy = ValueNotifier<bool>(false);
+  addTearDown(awayProxy.dispose);
+  final fake = await pumpHost(
+    tester,
+    screen: const StubHome(),
+    overrides: [hostAwayProvider.overrideWithValue(awayProxy)],
+  );
+  if (players > 1) {
+    fake.state = withController(fake.state, phoneInfo('p2', 2));
+    fake.emit();
+  }
+  await neutral(tester, fake, [for (var i = 1; i <= players; i++) 'p$i']);
+  final clock = _Clock();
+  late final HostPresence presence;
+  presence = HostPresence(
+    host: fake,
+    nowMs: () => clock.ms,
+    onAbandon: () {
+      // The shell's context: inside the app's navigator, as the phone host's navigator key gives it.
+      abandonRound(tester.element(find.byType(StubHome, skipOffstage: false)));
+    },
+  );
+  addTearDown(presence.dispose);
+  presence.away.addListener(() => awayProxy.value = presence.away.value);
+  appContainer(tester).read(nightSettingsProvider.notifier).update(_cityRush);
+  await openNight(tester);
+  return _Rig(fake, presence, clock);
+}
+
+/// Hides the app, leaves it hidden for [ms], and brings it back; then lets the screens settle.
+Future<void> _hostAway(WidgetTester tester, _Rig rig, {int ms = _awayMs}) async {
+  rig.presence.hidden();
+  await tester.pump();
+  rig.clock.ms += ms;
+  await rig.presence.shown();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+/// The start card's Bumper Round and its waiting card, ready and under way.
+Future<void> _startBumper(WidgetTester tester, _Rig rig) async {
+  await tapVisible(tester, find.byKey(const Key('nightBumper')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await readyUp(tester, rig.fake);
+  await roundStarted(tester);
+}
+
+/// Plays the Arena round out to its results card.
+Future<void> _playArenaOut(WidgetTester tester) async {
+  while (arenaSnapshot(tester).timeLeftMs! > 0) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+/// Start card -> Bumper Round -> results card.
+Future<void> _arenaResults(WidgetTester tester, _Rig rig) async {
+  await _startBumper(tester, rig);
+  await _playArenaOut(tester);
+  expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the round is on its results card');
+}
+
+/// Results card Next -> the night's scoreboard.
+Future<void> _next(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('next')));
+  await navigated(tester);
+}
+
+/// Shape Race as the night's round, through the start card, the puzzle pick and the join screen with two players: the
+/// race runs when it returns.
+Future<void> _startShapeRace(WidgetTester tester, _Rig rig) async {
+  await pickShapeRaceRound(tester);
+  await tester.tap(find.byKey(const Key('puzzle-house')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await startRace(tester, rig.fake);
+}
+
+/// Shape Race's results card, reached from the race that runs.
+Future<void> _shapeRaceResults(WidgetTester tester) async {
+  lockEveryPiece(tester);
+  await endRound(tester);
+  expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the race is on its results card');
+}
+
+ProviderContainer _app(WidgetTester tester) => appContainer(tester);
+
+/// The checks every case ends with, in the order the plan names the failures: the night, the City night, the screen.
+void _expectNightKept(WidgetTester tester, {required int round}) {
+  final night = _app(tester).read(partyNightProvider);
+  expect(night, isNotNull, reason: 'the night is kept, not dropped');
+  expect(night!.round, round, reason: 'the night\'s round is unchanged');
+  expect(_app(tester).read(cityNightProvider), isNotNull, reason: 'the City night is kept, not cleared');
+}
+
+void main() {
+  group('a host away over 30 s in a party night', () {
+    testWidgets('H1: on game 1\'s results card the night, the card and the phones are left alone', (tester) async {
+      final rig = await _openNightApp(tester);
+      await _arenaResults(tester, rig);
+
+      await _hostAway(tester, rig);
+
+      _expectNightKept(tester, round: 0);
+      expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the host is back on the results card');
+      expect(find.byType(GamesScreen), findsNothing, reason: 'not the game picker');
+      expect(rig.fake.gameHost.hostAways, [30, null], reason: 'the phones hear that the host is back');
+      expect(rig.fake.gameHost.viewEnds, isEmpty, reason: 'no view_end over the results card');
+
+      await _next(tester);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget, reason: 'Next goes on to the scoreboard');
+      expect(_app(tester).read(partyNightProvider)!.round, 1);
+    });
+
+    testWidgets('H1b: on a Shape Race results card the night, the card and the phones are left alone', (tester) async {
+      final rig = await _openNightApp(tester, players: 2);
+      await _startShapeRace(tester, rig);
+      await _shapeRaceResults(tester);
+
+      await _hostAway(tester, rig);
+
+      _expectNightKept(tester, round: 0);
+      expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the host is back on the results card');
+      expect(find.byType(GamesScreen), findsNothing, reason: 'not the game picker');
+      expect(rig.fake.gameHost.hostAways, [30, null]);
+      expect(rig.fake.gameHost.viewEnds, isEmpty, reason: 'no view_end over the results card');
+
+      await _next(tester);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget);
+      expect(_app(tester).read(partyNightProvider)!.round, 1);
+    });
+
+    testWidgets('H2: in game 2 the game ends abandoned, back on the scoreboard, and the night plays on', (
+      tester,
+    ) async {
+      final rig = await _openNightApp(tester);
+      await _arenaResults(tester, rig);
+      await _next(tester);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget);
+      await _startBumper(tester, rig);
+      expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'game 2 is playing');
+
+      await _hostAway(tester, rig);
+
+      expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned, reason: 'the game ends with no winner');
+      _expectNightKept(tester, round: 1);
+      expect(find.byType(GamesScreen), findsNothing, reason: 'not the game picker');
+      expect(find.byType(NightScoreboardScreen), findsOneWidget, reason: 'back on the night\'s scoreboard');
+      expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
+      expect(rig.fake.gameHost.hostAways, [30, null]);
+
+      // Start replays the slot, and the night plays its five counted games.
+      for (var played = 1; played < 5; played++) {
+        await _startBumper(tester, rig);
+        await _playArenaOut(tester);
+        await _next(tester);
+        expect(_app(tester).read(partyNightProvider)!.round, played + 1, reason: 'game ${played + 1} counted');
+      }
+      expect(_app(tester).read(partyNightProvider)!.isOver, isTrue, reason: 'the night crowns after 5 counted games');
+    });
+
+    testWidgets('H3: in game 1 the start card is back with the night kept, and Start plays game 1 again', (
+      tester,
+    ) async {
+      final rig = await _openNightApp(tester);
+      await _startBumper(tester, rig);
+      expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'game 1 is playing');
+
+      await _hostAway(tester, rig);
+
+      _expectNightKept(tester, round: 0);
+      expect(find.byType(GamesScreen), findsNothing, reason: 'not the game picker');
+      expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the night\'s start card');
+      expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
+      expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
+
+      await _startBumper(tester, rig);
+      await _playArenaOut(tester);
+      await _next(tester);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget);
+      expect(_app(tester).read(partyNightProvider)!.round, 1, reason: 'the replayed game 1 counted');
+      expect(_app(tester).read(cityNightProvider)!.gamesPlayed, 1);
+    });
+
+    testWidgets('H3b: in a Shape Race game 1 the start card is back with the night kept', (tester) async {
+      final rig = await _openNightApp(tester, players: 2);
+      await _startShapeRace(tester, rig);
+      expect(find.byType(PuzzlePlayView), findsOneWidget, reason: 'game 1 is playing');
+
+      await _hostAway(tester, rig);
+
+      _expectNightKept(tester, round: 0);
+      expect(find.byType(GamesScreen), findsNothing, reason: 'not the game picker');
+      expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the night\'s start card');
+      expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
+      expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
+
+      await _startShapeRace(tester, rig);
+      await _shapeRaceResults(tester);
+      await _next(tester);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget);
+      expect(_app(tester).read(partyNightProvider)!.round, 1, reason: 'the replayed game 1 counted');
+      expect(_app(tester).read(cityNightProvider)!.gamesPlayed, 1);
+    });
+
+    testWidgets('R1: hidden 20 s in a night resumes the round', (tester) async {
+      final rig = await _openNightApp(tester);
+      await _startBumper(tester, rig);
+
+      await _hostAway(tester, rig, ms: 20000);
+
+      _expectNightKept(tester, round: 0);
+      expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'the round is still on');
+      expect(rig.fake.gameHost.hostAways, [30, null]);
+      expect(rig.fake.gameHost.viewEnds, isEmpty);
+    });
+  });
+}
