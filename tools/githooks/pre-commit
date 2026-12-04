@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# tools/githooks/pre-commit - branch and privacy check. Real bypass needs --no-verify (denied by guard.sh).
+here="$(cd "$(dirname "$0")" && pwd)"
+no() { echo "pre-commit REFUSED: $1" >&2; exit 1; }
+[ "$(git symbolic-ref --short -q HEAD)" != main ] || no "no commits on main (the owner's release path)"
+git diff --cached -U0 -- . ':(exclude)tools/githooks' ':(exclude)tools/claude-hooks' | grep '^+' | grep -v '^+++' | sed 's/^+//' | "$here/privacy-scan.sh" || no "privacy scan"

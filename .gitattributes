@@ -14,3 +14,6 @@
 *.mp3 binary
 *.ttf binary
 *.jar binary
+tools/githooks/* text eol=lf
+tools/claude-hooks/* text eol=lf
+tools/*.sh text eol=lf
