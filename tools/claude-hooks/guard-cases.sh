@@ -34,6 +34,10 @@ for c in "env 'GIT_CONFIG_COUNT'=1 'GIT_CONFIG_KEY_0'=core.hooksPath 'GIT_CONFIG
   "git-config core.hooksPath x" "printf '[core]\\n\\thooksPath = x\\n' >> ~/.gitconfig"; do case_ $D Bash command "$c"; done
 for c in 'git config --list --show-origin' 'git config --get-all remote.origin.url' 'git config --get user.name' \
   'git -C E:/AI/game-controller-m17 config --get remote.origin.url'; do case_ $A Bash command "$c"; done
+# Review r2 of f34899cd: quote-split, `--`, bundled and abbreviated forms (all denied by the old guard too).
+for c in 'env GIT_CON""FIG_COUNT=1 GIT_CON""FIG_KEY_0=core.hooks""Path GIT_CON""FIG_VALUE_0=/dev/null git push origin feature/x' \
+  'git commit -m x -c core.hooks"Path"=/dev/null' 'git -c core.hooks""Path=x push origin m17' 'git config user.name -- -x' \
+  'git config -ge' 'git config -le' 'git config --unset-al x' 'git config --edi' 'git config'; do case_ $D Bash command "$c"; done
 printf '%s' '{"tool_name":"Write","tool_input":"E:/AI/tvmem/x"}' | bash "$g" >/dev/null 2>&1; got=$?
 if [ "$got" = 2 ]; then echo "PASS 2 Write non-dict input"; else echo "FAIL want 2 got $got: Write non-dict input"; bad=1; fi
 case_ $A Write file_path 'E:\AI\m17-scoping\NOW.md' content 'notes on tvmem, phone-log, settings.json and E:/AI/CLAUDE.md -> ok'

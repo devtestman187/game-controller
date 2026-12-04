@@ -56,25 +56,13 @@ has 'git tag' && ! has 'git tag +(-l|--list|-n)' && deny "git tag (owner only)"
 has '(^|[ ;&|(])gh(\.exe)? +(release|repo +(edit|delete|rename)|secret|auth|ruleset|workflow|api|run +rerun)' && deny "gh release, settings, any gh api, run rerun (owner only)"
 # hooksPath and GIT_CONFIG: any mention in a shell command is denied, reads included, on the raw text (before
 # git options are stripped). Narrower patterns were defeated by quoting, escaping, aliases and indirection.
-[[ $low =~ hookspath|git_config ]] && deny "hooksPath or GIT_CONFIG in a shell command (owner only; reads too)"
+[[ $low =~ hookspath|core\.hooks|git_config ]] && deny "hooksPath or GIT_CONFIG in a shell command (owner only; reads too)"
 has 'release\.sh|thumb-release|codemagic|testflight|fastlane' && deny "release or build path (owner only)"
 has 'check_[a-z_]*=|machine_lock_skip' && has 'mark-verified|check\.sh|git push' && deny "CHECK_* or MACHINE_LOCK_SKIP set on a check, mark-verified or push (narrows the gate)"
-has '--no-verify|--no-gpg-sign|husky|git_dir=|--no-hooks' && deny "bypass of hooks"
-# git config: reads (--get*, --list, -l, --show-origin, one key, `get`/`list`) allowed; any write denied.
-while read -r seg; do
-  set -f; set -- ${seg#git config}; set +f; pos=0; w=0; skip=0; first=""
-  for a; do
-    if [ $skip = 1 ]; then skip=0; continue; fi
-    case "$a" in
-      --add|--replace-all|--unset|--unset-all|--remove-section|--rename-section|--edit|-e) w=1;;
-      -f|--file|--blob|--type|--default|--comment) skip=1;;
-      -*) ;;
-      *) pos=$((pos+1)); [ $pos = 1 ] && first="$a";;
-    esac
-  done
-  case "$first" in set|unset|edit|rename-section|remove-section) w=1;; get|list) pos=$((pos-1));; esac
-  { [ $w = 1 ] || [ $pos -ge 2 ]; } && deny "git config write (owner only)"
-done < <(grep -oE 'git config[^;&|]*' <<<"$g")
+has '--no-verify|--no-gpg-sign|hookspath|core\.hooks|husky|git_dir=|--no-hooks' && deny "bypass of hooks"
+# git config: every `git config` segment must start with a read flag (--get*, --list, -l); anything else is denied.
+rd='^git config +(--get[a-z-]*|--list|-l)( |$)'
+while read -r seg; do [[ $seg =~ $rd ]] || deny "git config write (owner only)"; done < <(grep -oE 'git config[^;&|]*' <<<"$g")
 has 'git +(reset +--hard|clean|stash|rebase|filter-[a-z]+|gc|prune|update-ref|reflog +(expire|delete)|worktree +(remove|prune|move|repair)|branch +(-[a-z]*d|--delete|-m|-[a-z]*f)|checkout +(-f|--force|--|\.)|restore +(\.|--source)|switch +(-f|--force|--discard)|add +(-[a-z]*a|--all|-u|--update|\.( |$)|\*|-f|--force)|commit[^;&|]* --amend)' && deny "destructive git (reset --hard, clean, stash, add -A, amend, branch -D, worktree remove...)"
 has '(^|[ ;&|(])(rm|rmdir|del|erase|rd|remove-item|ri|mv|move-item|robocopy)( |$)|find [^;&|]*-delete' && has 'game-controller|ai/backups|\.git( |/|$)|worktree' && deny "delete or move of a worktree, backup or .git"
 has '(>|tee |sed +-i|set-content|add-content|out-file|new-item|copy-item|(^|[ ;&|(])(cp|mv|rm|ln|chmod|touch) )' && [[ $low =~ $prot ]] && deny "write to a protocol file or the verify marker (only tools/mark-verified.sh writes it)"
