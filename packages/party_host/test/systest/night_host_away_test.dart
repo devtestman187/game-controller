@@ -164,13 +164,6 @@ Future<void> _shapeRaceResults(WidgetTester tester) async {
   expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the race is on its results card');
 }
 
-/// Lets the host line's SnackBar leave: it covers the start card's footer buttons while it shows.
-Future<void> _lineGone(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 5));
-  await tester.pumpAndSettle();
-  expect(find.text(_awayLine), findsNothing);
-}
-
 ProviderContainer _app(WidgetTester tester) => appContainer(tester);
 
 /// The checks every case ends with, in the order the plan names the failures: the night, the City night, the screen.
@@ -236,7 +229,6 @@ void main() {
       expect(find.byType(NightScoreboardScreen), findsOneWidget, reason: 'back on the night\'s scoreboard');
       expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
       expect(rig.fake.gameHost.hostAways, [30, null]);
-      await _lineGone(tester);
 
       // Start replays the slot, and the night plays its five counted games.
       for (var played = 1; played < 5; played++) {
@@ -266,7 +258,6 @@ void main() {
       expect(find.byType(NightScoreboardScreen), findsOneWidget, reason: 'back on the scoreboard');
       expect(find.text(_awayLine), findsOneWidget);
       expect(votes, [1, 2], reason: 'the replayed slot keeps its vote: no second vote is run');
-      await _lineGone(tester);
 
       // The replayed game is abandoned too: the slot still has its one vote.
       await _startVoted(tester, rig, const Key('nightStartNow'));
@@ -276,7 +267,6 @@ void main() {
       _expectNightKept(tester, round: 1);
       expect(find.text(_awayLine), findsOneWidget);
       expect(votes, [1, 2], reason: 'one vote per slot, however often the slot is replayed');
-      await _lineGone(tester);
 
       for (var played = 1; played < 5; played++) {
         await _startVoted(tester, rig, const Key('nightStartNow'));
@@ -302,7 +292,6 @@ void main() {
       expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the night\'s start card');
       expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
       expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
-      await _lineGone(tester);
 
       await _startBumper(tester, rig);
       await _playArenaOut(tester);
@@ -324,7 +313,6 @@ void main() {
       expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the night\'s start card');
       expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
       expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
-      await _lineGone(tester);
 
       await _startShapeRace(tester, rig);
       await _shapeRaceResults(tester);

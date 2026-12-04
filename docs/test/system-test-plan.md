@@ -154,7 +154,7 @@ From solo playtest S4 and S11: hiding the phone host app for more than 30 s duri
 | H1 | Game 1 on its results card, host app hidden 60 s | Still on the results card; night round 0 and the City night kept; hostAways [30, null]; no view_end; Next leads to the scoreboard | hostaway1 | night_host_away_test.dart |
 | H1b | As H1 on a Shape Race results card | Same as H1 | hostaway1 | night_host_away_test.dart |
 | H2 | Game 2 playing, hidden 60 s | view_end abandoned; the night's scoreboard shown; round and gamesPlayed unchanged; the line "The game ended because you were away too long."; Start plays game 3 and the night crowns after 5 counted games | hostaway1 | night_host_away_test.dart |
-| H2v | As H2 with the vote as picker, and a second abandon in the replayed game | The vote runs once per slot; the night still crowns | hostaway1 | night_host_away_test.dart |
+| H2v | As H2 with the vote as picker, and a second abandon in the replayed game | The vote runs once per slot: a replayed slot reuses its settled vote, so no second vote runs after either abandon; the night still crowns | hostaway1 | night_host_away_test.dart |
 | H3 | Game 1 playing, hidden 60 s | The night's start card with the same line; night (round 0) and City night kept; Start plays game 1 again to its end: scoreboard, round 1, City gamesPlayed 1 | hostaway1 | night_host_away_test.dart |
 | H3b | As H3 with Shape Race as game 1, through the join screen | Same as H3 | hostaway1 | night_host_away_test.dart |
 | R1 | Hidden 20 s in a night | The round resumes; night kept; hostAways [30, null]; no view_end | hostaway1 | night_host_away_test.dart |

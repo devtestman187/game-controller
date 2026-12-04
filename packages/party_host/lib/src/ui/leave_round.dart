@@ -42,6 +42,26 @@ bool abandonRound(BuildContext context) {
   } else {
     navigator.popUntil((r) => r.settings.name == nightStartRouteName || isGamePickerRoute(r));
   }
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text(NightText.awayTooLong)));
+  _showAwayLine(context);
   return true;
+}
+
+/// The host's line after a night's game ended because they were away: a floating SnackBar at the top of the screen, off
+/// to the middle, so it never covers the footer's buttons or the way back, which the host may tap on coming back.
+void _showAwayLine(BuildContext context) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  final media = MediaQuery.of(context);
+  const lineWidth = 420.0;
+  const lineHeight = 64.0;
+  const keepClear = 120.0;
+  final sides = ((media.size.width - lineWidth) / 2).clamp(keepClear, double.infinity);
+  final below = (media.size.height - media.padding.top - lineHeight).clamp(0.0, double.infinity);
+  messenger.showSnackBar(
+    SnackBar(
+      content: const Text(NightText.awayTooLong),
+      behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.fromLTRB(sides, 0, sides, below),
+    ),
+  );
 }
