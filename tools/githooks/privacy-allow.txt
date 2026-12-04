@@ -1,2 +1,5 @@
 run.log
 # EXEMPT PATHS (not a scan line; kept here so the list is in one place): tools/githooks/ and tools/claude-hooks/ hold the guard strings (tvmem/, phone-log, $ amounts); pre-commit and pre-push skip them with git pathspec excludes.
+# deny-rule patterns in .claude/settings.json (exact rule strings, not the whole file)
+Read(**/tvmem/**)
+Edit(**/tvmem/**)

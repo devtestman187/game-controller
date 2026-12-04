@@ -2,6 +2,57 @@
   "promptCacheTtl": "1h",
   "subagentPromptCacheTtl": "1h",
   "permissions": {
-    "allow": ["Bash(tools/commit-record.sh:*)"]
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git worktree list:*)",
+      "Bash(git worktree add:*)",
+      "Bash(git switch:*)",
+      "Bash(git add tools/*)",
+      "Bash(git add packages/*)",
+      "Bash(git add controller_app/*)",
+      "Bash(git add docs/*)",
+      "Bash(git commit:*)",
+      "Bash(git merge:*)",
+      "Bash(git push origin feature/*)",
+      "Bash(git push origin m17)",
+      "Bash(tools/check.sh:*)",
+      "Bash(tools/mark-verified.sh:*)",
+      "Bash(tools/commit-record.sh:*)",
+      "Bash(dart:*)",
+      "Bash(flutter:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git * push --force*)",
+      "Bash(git tag:*)",
+      "Bash(git * tag*)",
+      "Read(**/tvmem/**)",
+      "Edit(**/tvmem/**)",
+      "Read(**/thumby-lines/**)",
+      "Edit(**/thumby-lines/**)",
+      "Edit(**/.claude/**)",
+      "Edit(**/tools/githooks/**)",
+      "Edit(**/tools/claude-hooks/**)",
+      "Edit(**/settings*.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Read|Edit|Write|NotebookEdit|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/claude-hooks/guard.sh\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
