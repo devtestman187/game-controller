@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The emulator night: the real TV app boots on the Android emulator, then the systest five-game
 # City Rush night is drawn by the Android engine (tv_test_app/integration_test/city_night_emu_test.dart).
-# Phones are faked, there is no network and no controller app. It leaves the emulator running.
+# The phones are fake WebSocket clients of a host on the device itself (localhost); no real phones, home
+# network or controller app. It leaves the emulator running.
 #
 # It must run outside Claude's sandboxed shell (the flutter tool crashes there): in a terminal tab, as
 #   & 'C:\Program Files\Git\bin\bash.exe' tools/emu-night.sh

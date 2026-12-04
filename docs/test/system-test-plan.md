@@ -76,7 +76,7 @@ Run log path: the "Run log" section at the bottom of this file (one dated row pe
 | CI (GitHub) | Ubuntu: format, analyze, `tools/coverage.sh` (all package tests once), controller and TV APK builds. Windows: release build. No emulator | `.github/workflows/ci.yml` (Flutter 3.47.8) | push to main, PRs (docs-only skipped) |
 | Codemagic | Mac: protocol, connection, controller_app tests, then unsigned or signed iOS build | `codemagic.yaml:59-61` | main (manual since Nov 26), tags |
 | Hand-run integration | One test only: sound | `tv_test_app/integration_test/sound_test.dart` | by hand |
-| Emulator night | `tools/emu-night.sh`: the real TV app booting on the Android emulator, then the systest five-game City Rush night drawn by the Android engine. Phones faked, no network, no controller app. PASS needs the boot line, the crown line and a green test run inside the 420 s cap | `tools/emu-night.sh`, `tv_test_app/integration_test/city_night_emu_test.dart`, `tools/tests/emu-night-test.sh` (self-test, no emulator) | every feature's gate, run by main from a terminal tab (the flutter tool crashes in the sandboxed shell) |
+| Emulator night | `tools/emu-night.sh`: the real TV app booting on the Android emulator, then the systest five-game City Rush night drawn by the Android engine. Phones are fake WebSocket clients of a host on the device (localhost); no real phones, home network or controller app. PASS needs the boot line, the crown line and a green test run inside the 420 s cap | `tools/emu-night.sh`, `tv_test_app/integration_test/city_night_emu_test.dart`, `tools/tests/emu-night-test.sh` (self-test, no emulator) | every feature's gate, run by main from a terminal tab (the flutter tool crashes in the sandboxed shell) |
 | Manual device tests | Owner on real Android TV, Windows TV, Android and iPhone/iPad phones, home Wi-Fi | m17.1 list (section 2), older `docs/checklists/m*.md` | per tester build |
 
 Not present: golden tests (no `matchesGoldenFile`), patrol, flutter_driver, any CI emulator, any real mDNS test (discovery is `FakeDiscovery`, `controller_app/test/support/fakes.dart:230`).
@@ -222,7 +222,7 @@ The per-build list below is the target. Today (2026-12-02) only the uncached che
 
 Before each batch: its spec names its new system cases, and its first job adds them to this plan and to test/systest, tests-first. A tools- or docs-only batch says "no gameplay change; regression only".
 
-After each batch: the full check's play-test count (test/systest) is quoted by verify. The emulator night (`tools/emu-night.sh`, from a terminal tab) is part of every build's gate; its PASS or FAIL line is quoted with the check. Until then, the gate records "emulator run blocked: smoke tool crash".
+After each batch: the full check's play-test count (test/systest) is quoted by verify. The emulator night (`tools/emu-night.sh`, from a terminal tab) is part of every build's gate; its PASS or FAIL line is quoted with the check.
 
 Default: zero owner-hands time per tester build. Every per-build step is automated (CI, headless systest, screen tests, goldens, and the tablet or emulator run where it exists) or deferred.
 

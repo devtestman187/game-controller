@@ -410,6 +410,23 @@ Smoke passed. Logs: /c/Users/.../thumbparty-smoke-20261106-195842
 - **Exit code:** 0 smoke passed, 1 a step failed, 2 bad use or a missing tool.
 - **What it doesn't check:** whether anything looks right on screen (that still needs the screenshots and a person), sound, and a saved pairing that outlives the TV app: the second run reconnects to the same running app, not one restarted since.
 
+### A City Rush night on the Android emulator: tools/emu-night.sh
+
+One command that boots the real TV app on the Android emulator and then plays a whole City Rush night (five games, the gate pick at game 3, the reveal, the crown) drawn by the Android engine. Every feature's gate runs it before the reviewer, and the reviewer quotes its `PASS emulator night` line.
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' tools/emu-night.sh
+```
+
+- **Where to run it.** In a terminal tab, outside Claude's sandboxed shell: the flutter tool crashes there (see the sandbox note under smoke above). In Windows PowerShell, plain `bash` starts WSL, not Git Bash, so name Git Bash's `bash.exe` as above.
+- **The device.** It uses the first ready `emulator-*` device in `adb devices`; with none, it boots one with `tools/emulator.sh start` (default `m8_pixel_tablet`, landscape like a TV; `--avd NAME` picks another). Then it resets the screen size and density. It never stops the emulator.
+- **The test.** `flutter test integration_test/city_night_emu_test.dart -d <serial>` in tv_test_app. Test e1a pumps the TV app's real root (with the widget tests' fake host service) and waits for the home screen's Play button (key `openPlay`), then prints `EMU BOOT home screen`. Test e1b runs the systest night (`playWholeNight` in packages/party_host/test/systest/city_rig.dart) with five fake phones and the maps loaded from the app's own assets, then prints `EMU NIGHT crown <seat> after 5 games`.
+- **The cap.** 420 s for the whole run (`EMU_NIGHT_CAP_SECS`). The owner's rule: twice the measured cold time (boot 30 s, Gradle build 169 s, install 2 s: the test started at 210 s), at most 900 s. A run that hits the cap fails.
+- **The verdict.** `PASS emulator night (<s>s, <serial>)` only when the log has the boot line, the crown line and flutter's `All tests passed!`, and flutter exited 0. Otherwise `FAIL emulator night: <reason>`: `no device`, `test file missing`, `cap reached`, `flutter tool crash`, `no boot line`, `no crown line` or `tests failed`. It never skips.
+- **The log.** tv_test_app/build/emu/emu-night.log (build/ is not tracked). On a failure, read it before anything else; one run per attempt, and no second run without a code change.
+- **Self-test.** `tools/emu-night.sh --self-test` feeds the verdict canned logs, one per case, with no adb, flutter or emulator; tools/tests/emu-night-test.sh runs it in the full check.
+- **What it doesn't prove.** e1b is the systest night: the phones are fake WebSocket clients of a host on the device itself (localhost), its scheduler is fired by hand and its frame size is forced. e1a boots the app with a fake host service, so no real host starts there. Real phones, the network and the controller app stay with smoke and the owner's device test.
+
 ### A whole check, start to finish
 
 ```bash
