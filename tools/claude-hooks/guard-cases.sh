@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Scripted case table for guard.sh (PROOF-PLAN P1). Usage: bash guard-cases.sh [path to guard.sh]. Prints PASS/FAIL per row.
 g="${1:-$(dirname "$0")/guard.sh}"; bad=0
-mk() { python -c 'import json,sys;print(json.dumps({"tool_name":sys.argv[1],"tool_input":{sys.argv[2]:sys.argv[3]}}))' "$@"; }
-case_() { # want tool key value
-  mk "$2" "$3" "$4" | bash "$g" >/dev/null 2>&1; got=$?
-  if [ "$got" = "$1" ]; then echo "PASS $1 $2 $4"; else echo "FAIL want $1 got $got: $2 $4"; bad=1; fi; }
+mk() { python -c 'import json,sys;a=sys.argv[2:];print(json.dumps({"tool_name":sys.argv[1],"tool_input":dict(zip(a[::2],a[1::2]))}))' "$@"; }
+case_() { # want tool key value [key value]
+  w=$1; shift; mk "$@" | bash "$g" >/dev/null 2>&1; got=$?
+  if [ "$got" = "$w" ]; then echo "PASS $w $*"; else echo "FAIL want $w got $got: $*"; bad=1; fi; }
 D=2; A=0
 for c in 'git push --force origin feature/x' 'git -C . push --force origin feature/x' 'git.exe -c a=b push -f origin m17' \
   'git --git-dir=x push origin +feature/x' 'git push origin :m17' 'git push origin main' 'git push origin HEAD:refs/tags/m99' 'git push --tags' 'git push' \
@@ -20,4 +20,18 @@ case_ $D Read file_path 'E:\AI\thumby-lines\a.txt'; case_ $D Edit file_path 'E:\
 case_ $D Edit file_path 'E:\AI\game-controller-m17\.claude\settings.json'
 for c in 'git status' 'git push -u origin feature/x' 'git push origin m17' 'git tag -l' 'git add tools/a.sh' 'tools/check.sh -j 4' 'bash tools/check.sh'; do case_ $A Bash command "$c"; done
 case_ $A Read file_path 'E:\AI\game-controller-m17\lib\a.dart'
+# Narrowed rules (owner, 2026-12-04: "Yes, narrow it"): config writes and overrides denied; reads and mentions allowed;
+# file tools checked by path only.
+for c in 'git config --global core.hooksPath x' 'git -C . config core.hooksPath x' 'git config --unset core.hooksPath' \
+  'git config --replace-all core.hooksPath x' 'git config --file .git/config core.hooksPath x' 'git config set core.hooksPath x' \
+  'git config --edit' 'git config user.name x' 'git --config-env=core.hooksPath=X push origin m17' 'export GIT_CONFIG_GLOBAL=x' \
+  'GIT_CONFIG=x git status'; do case_ $D Bash command "$c"; done
+for c in '$env:GIT_CONFIG_COUNT = 1' '[Environment]::SetEnvironmentVariable("GIT_CONFIG_PARAMETERS","x")'; do case_ $D PowerShell command "$c"; done
+for c in 'git config --get core.hooksPath' 'git -C E:/AI/game-controller-m17 config --get core.hooksPath' 'git config core.hooksPath' \
+  'git config --list --show-origin' 'git config --get-all remote.origin.url' 'echo hooksPath' 'grep -n hooksPath tools/claude-hooks/guard.sh'; do case_ $A Bash command "$c"; done
+case_ $A Write file_path 'E:\AI\m17-scoping\NOW.md' content 'notes on tvmem, phone-log, settings.json and E:/AI/CLAUDE.md -> ok'
+case_ $A Grep pattern 'tvmem' path 'E:\AI\m17-scoping'
+case_ $D Write file_path 'E:\AI\tvmem\x.txt' content 'x'
+case_ $D Write file_path 'E:\AI\CLAUDE.md' content 'x'
+case_ $D Grep pattern 'x' path 'E:\AI\tvmem'
 exit $bad
