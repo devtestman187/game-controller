@@ -58,3 +58,4 @@ Result 0 for every job except f1 (applied by hand).
 5. Put git ls-tree and git check-ignore on the review worker's read allow list, so reviews do not stop on refused reads.
 
 no background command of mine is still running
+owner: 5fa734dd driver commit of f1.md and tools/commit-record.sh mode 100644 => 100755, approved in Q34 A

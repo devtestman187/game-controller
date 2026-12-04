@@ -1,0 +1,9 @@
+# rec1 (tools only): c1 core script, c2 path rules, f1 fixture stubs, then runner, kit and SKILL draft
+c1
+c2
+f1 f2
+c3 c4 c5
+f3
+f4
+f5
+r1
