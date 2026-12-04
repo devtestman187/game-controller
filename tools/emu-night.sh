@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# The emulator night: the real TV app boots on the Android emulator, then the systest five-game
+# City Rush night is drawn by the Android engine (tv_test_app/integration_test/city_night_emu_test.dart).
+# Phones are faked, there is no network and no controller app. It leaves the emulator running.
+#
+# It must run outside Claude's sandboxed shell (the flutter tool crashes there): in a terminal tab, as
+#   & 'C:\Program Files\Git\bin\bash.exe' tools/emu-night.sh
+#
+#   tools/emu-night.sh [--avd NAME] [--self-test]
+#
+#   --avd NAME    the AVD to start when no emulator is running (default m8_pixel_tablet)
+#   --self-test   read canned logs through the verdict function (no adb, flutter or emulator), then stop
+#
+# EMU_NIGHT_CAP_SECS (default 420, twice the measured cold time of 210 s) is the hard cap for the whole
+# run. EMU_NIGHT_TEST_FILE names the test file (default: the real one; the tools test points it elsewhere).
+# Logs and the self-test's canned logs live under tv_test_app/build/emu/ (untracked, overwritten each run).
+# Prints PASS emulator night (<s>s, <serial>) or FAIL emulator night: <reason> (log <path>). Never SKIP.
+# Exit code: 0 pass, 1 fail, 2 bad use.
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+
+cd "$(dirname "$0")/.."
+cap="${EMU_NIGHT_CAP_SECS:-420}"
+test_file="${EMU_NIGHT_TEST_FILE:-tv_test_app/integration_test/city_night_emu_test.dart}"
+emu_dir=tv_test_app/build/emu
+log="$emu_dir/emu-night.log"
+
+# verdict <logfile> <exit code>: prints PASS, or FAIL <first reason that fits>; returns 0 only for PASS.
+verdict() {
+  local f="$1" code="$2"
+  if [ "$code" = 0 ] && grep -q 'EMU BOOT home screen' "$f" &&
+    grep -Eq 'EMU NIGHT crown .+ after 5 games' "$f" && grep -q 'All tests passed!' "$f"; then
+    echo PASS
+    return 0
+  fi
+  if [ "$code" = 124 ]; then echo "FAIL cap reached"
+  elif grep -q 'A crash report has been written to' "$f"; then echo "FAIL flutter tool crash"
+  elif ! grep -q 'EMU BOOT home screen' "$f"; then echo "FAIL no boot line"
+  elif ! grep -Eq 'EMU NIGHT crown .+ after 5 games' "$f"; then echo "FAIL no crown line"
+  else echo "FAIL tests failed"
+  fi
+  return 1
+}
+
+self_test() {
+  local d="$emu_dir/selftest" bad=0
+  mkdir -p "$d"
+  local boot='EMU BOOT home screen' crown='EMU NIGHT crown seat 2 after 5 games' ok='00:30 +1: All tests passed!'
+  printf '%s\n%s\n%s\n' "$boot" "$crown" "$ok" >"$d/pass"
+  printf '%s\n%s\n' "$boot" "$crown" >"$d/cap"
+  printf '%s\n%s\nA crash report has been written to x\n' "$boot" "$crown" >"$d/crash"
+  printf '%s\n%s\n' "$crown" "$ok" >"$d/noboot"
+  printf '%s\n%s\n' "$boot" "$ok" >"$d/nocrown"
+  printf '%s\n%s\n00:30 +0 -1: Some tests failed.\n' "$boot" "$crown" >"$d/failed"
+  # case name | log | exit code | expected verdict. (No device is not a log case: it is checked in the tools test.)
+  local c name file code want got
+  for c in "pass|pass|0|PASS" "cap-reached|cap|124|FAIL cap reached" "crash-report|crash|1|FAIL flutter tool crash" \
+    "no-boot-line|noboot|0|FAIL no boot line" "no-crown-line|nocrown|0|FAIL no crown line" \
+    "tests-failed|failed|1|FAIL tests failed" "all-lines-but-exit-1|pass|1|FAIL tests failed"; do
+    IFS='|' read -r name file code want <<<"$c"
+    got="$(verdict "$d/$file" "$code" || true)"
+    if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
+  done
+  return "$bad"
+}
+
+avd=m8_pixel_tablet
+selftest=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --avd) [ $# -ge 2 ] || { echo "--avd needs a name" >&2; exit 2; }; avd="$2"; shift ;;
+    --self-test) selftest=1 ;;
+    -h | --help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+if [ "$selftest" = 1 ]; then self_test; exit $?; fi
+
+start=$SECONDS
+fail() { echo "FAIL emulator night: $1 (log $log)"; exit 1; }
+
+# Before any adb or emulator step.
+[ -f "$test_file" ] || fail "test file missing"
+
+find_serial() { # the first emulator-* serial that is ready
+  adb devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1; exit }'
+}
+serial="$(find_serial || true)"
+if [ -z "$serial" ]; then
+  tools/emulator.sh start "$avd" >/dev/null 2>&1 || true
+  serial="$(find_serial || true)"
+fi
+[ -n "$serial" ] || fail "no device"
+
+adb -s "$serial" shell wm size reset >/dev/null
+adb -s "$serial" shell wm density reset >/dev/null
+
+left=$((cap - (SECONDS - start)))
+[ "$left" -gt 0 ] || fail "cap reached"
+mkdir -p "$emu_dir"
+set +e
+(cd tv_test_app && timeout "$left" flutter test "${test_file#tv_test_app/}" -d "$serial") 2>&1 | tee "$log"
+code="${PIPESTATUS[0]}"
+set -e
+result="$(verdict "$log" "$code" || true)"
+if [ "$result" = PASS ]; then
+  echo "PASS emulator night ($((SECONDS - start))s, $serial)"
+  exit 0
+fi
+fail "${result#FAIL }"
