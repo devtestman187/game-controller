@@ -3,34 +3,12 @@
 # worker for something it may not run (git writes, export or VAR=value, a redirect to a file,
 # rm/mv/cp/tee, sed -i, patch, print, kill, a .patch file, a path outside the worktree unless the
 # brief's read: line holds its folder) FAILs as `FAIL worker <job>`. A negated line or a term
-# quoted in backticks passes. The last part prints the rule's hits over the other real briefs
-# (HIT <file>:<line>): a false-hit corpus that does not fail the test.
+# quoted in backticks passes. The real briefs (k1 k2 k6) and the false-hit corpus moved to
+# brief-check-workers-real-test.sh. Shared helpers are in tools/tests/brief-check-workers-lib.sh.
 #   bash tools/tests/brief-check-workers-test.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/brief-check-workers-test-XXXXXX")" || exit 2
-trap 'rm -rf "$tmp"' EXIT
-fails=0
-out="$tmp/out.txt"
-batch="$tmp/batch"
-run_batch() { # run_batch <job>: brief-check the batch in $batch, the result in rc and $out
-  rc=0
-  BRIEF_CHECK_ROOT="$tmp" BRIEF_CHECK_REF= bash tools/brief-check.sh "$batch" > "$out" 2>&1 || rc=$?
-}
-case_() { # case_ <name> <rc wanted> <text wanted or ""> <brief lines...>
-  local name=$1 want=$2 text=$3 rc
-  shift 3
-  rm -rf "$batch"; mkdir -p "$batch"; echo j > "$batch/waves.txt"
-  printf '%s\n' "job: j" "allow: a/b.dart" "$@" > "$batch/j.md"
-  run_batch j
-  if [ "$rc" = "$want" ] && { [ -z "$text" ] || grep -qF -- "$text" "$out"; }; then echo "PASS $name"; else echo "FAIL $name (rc $rc)"; sed 's/^/    | /' "$out"; fails=$((fails + 1)); fi
-}
-real_() { # real_ <job> <brief>: a real brief, copied as job <job>, must FAIL worker on its own rule
-  rc=0
-  rm -rf "$batch"; mkdir -p "$batch"; echo "$1" > "$batch/waves.txt"; cp "$2" "$batch/$1.md"
-  run_batch "$1"
-  if [ "$rc" = 1 ] && grep -qF "FAIL worker $1:" "$out"; then echo "PASS real $1"; else echo "FAIL real $1 (rc $rc)"; sed 's/^/    | /' "$out"; fails=$((fails + 1)); fi
-}
+. tools/tests/brief-check-workers-lib.sh
 case_ git-apply 1 'FAIL worker j' '1 Run git apply the draft'
 case_ git-add 1 'FAIL worker j' '1 Run git add the file'
 case_ git-commit 1 'FAIL worker j' '1 Run git commit the change'
@@ -73,21 +51,4 @@ case_ worker-sim-test 0 '' '1 Run bash tools/tests/sim-test.sh'
 case_ worker-fmt-sh 0 '' '1 Run bash tools/fmt.sh tools/sim'
 case_ worker-dart-run-negated 0 '' '1 Never dart run anything'
 case_ worker-dart-run-quoted 0 '' '1 Run the check `dart run tools/sim/x.dart` in the report'
-real_ k1 docs/briefs/m17/remoteshop1a2/k1.md
-real_ k2 docs/briefs/m17/remoteshop1a2/k2.md
-real_ k6 docs/briefs/m17/remoteshop1a2/k6.md
-# The false-hit corpus: every brief of the four batches (not the -report or -review files, nor k1 k2 k6,
-# which must fail above) runs through the rule, with fail stubbed to print the hit.
-(
-  fail() { n=$(printf '%s' "$*" | sed -n 's/.*do: line \([0-9]*\) .*/\1/p'); echo "HIT $CUR:$n $*"; }
-  field() { sed -n "s/^$2: *//p" "$1" | head -n 1 | tr -d '\r'; }
-  . tools/brief-check-workers.sh || exit 1
-  for f in docs/briefs/m17/remoteshop1a2/*.md docs/briefs/m17/remoteshop1a/*.md \
-    docs/briefs/m17/cityS1/*.md docs/briefs/m17/hud4c/*.md; do
-    case $f in *-report.md | *-review.md | */k1.md | */k2.md | */k6.md) continue ;; esac
-    CUR=$f
-    workers_check "$(basename "$f" .md)" "$f"
-  done
-  echo "corpus: done"
-) || fails=$((fails + 1))
 [ "$fails" = 0 ] || exit 1
