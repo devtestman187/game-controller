@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/night/night_vote.dart';
+import 'package:party_host/src/ui/night_vote_screen.dart';
 import 'package:party_host/testing.dart';
 import 'package:protocol/protocol.dart';
 import 'package:puzzle_game/puzzle_game.dart';
@@ -41,13 +44,18 @@ final class _Clock {
 
 /// A City Rush night's start card with one player (p1), or two with [players], and the presence wired in as the phone
 /// host wires it. The app's away signal is the presence's.
-Future<_Rig> _openNightApp(WidgetTester tester, {int players = 1}) async {
+Future<_Rig> _openNightApp(
+  WidgetTester tester, {
+  int players = 1,
+  NightSettings settings = _cityRush,
+  List<Override> overrides = const [],
+}) async {
   final awayProxy = ValueNotifier<bool>(false);
   addTearDown(awayProxy.dispose);
   final fake = await pumpHost(
     tester,
     screen: const StubHome(),
-    overrides: [hostAwayProvider.overrideWithValue(awayProxy)],
+    overrides: [hostAwayProvider.overrideWithValue(awayProxy), ...overrides],
   );
   if (players > 1) {
     fake.state = withController(fake.state, phoneInfo('p2', 2));
@@ -66,7 +74,7 @@ Future<_Rig> _openNightApp(WidgetTester tester, {int players = 1}) async {
   );
   addTearDown(presence.dispose);
   presence.away.addListener(() => awayProxy.value = presence.away.value);
-  appContainer(tester).read(nightSettingsProvider.notifier).update(_cityRush);
+  appContainer(tester).read(nightSettingsProvider.notifier).update(settings);
   await openNight(tester);
   return _Rig(fake, presence, clock);
 }
@@ -79,6 +87,32 @@ Future<void> _hostAway(WidgetTester tester, _Rig rig, {int ms = _awayMs}) async 
   await rig.presence.shown();
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
+}
+
+/// The vote as picker over the Bumper Round's maps only, with City Rush on, so the voted game is the Arena.
+const _voteNight = NightSettings(
+  length: NightLength.five,
+  cityRush: true,
+  picker: NightPicker.vote,
+  pool: {'bumperRound'},
+);
+
+/// A vote starter that records the round each vote was run for and hands out no round: nobody votes, so the vote
+/// settles by chance on a pool of one game.
+Override _countingVotes(List<int> rounds) => voteStarterProvider.overrideWithValue((setup, duration) {
+  rounds.add(setup.round);
+  return null;
+});
+
+/// Taps [key] (the start card's vote start or the scoreboard's Start now), lets the vote settle, readies the phones and
+/// runs the game in.
+Future<void> _startVoted(WidgetTester tester, _Rig rig, Key key) async {
+  await tapVisible(tester, find.byKey(key));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: nightVoteShowResultS + 1));
+  await tester.pumpAndSettle();
+  await readyUp(tester, rig.fake);
+  await roundStarted(tester);
 }
 
 /// The start card's Bumper Round and its waiting card, ready and under way.
@@ -128,6 +162,13 @@ Future<void> _shapeRaceResults(WidgetTester tester) async {
   lockEveryPiece(tester);
   await endRound(tester);
   expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the race is on its results card');
+}
+
+/// Lets the host line's SnackBar leave: it covers the start card's footer buttons while it shows.
+Future<void> _lineGone(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+  expect(find.text(_awayLine), findsNothing);
 }
 
 ProviderContainer _app(WidgetTester tester) => appContainer(tester);
@@ -195,6 +236,7 @@ void main() {
       expect(find.byType(NightScoreboardScreen), findsOneWidget, reason: 'back on the night\'s scoreboard');
       expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
       expect(rig.fake.gameHost.hostAways, [30, null]);
+      await _lineGone(tester);
 
       // Start replays the slot, and the night plays its five counted games.
       for (var played = 1; played < 5; played++) {
@@ -203,6 +245,46 @@ void main() {
         await _next(tester);
         expect(_app(tester).read(partyNightProvider)!.round, played + 1, reason: 'game ${played + 1} counted');
       }
+      expect(_app(tester).read(partyNightProvider)!.isOver, isTrue, reason: 'the night crowns after 5 counted games');
+    });
+
+    testWidgets('H2v: with the vote as picker the replayed slot votes once and the night crowns', (tester) async {
+      final votes = <int>[];
+      final rig = await _openNightApp(tester, settings: _voteNight, overrides: [_countingVotes(votes)]);
+      await _startVoted(tester, rig, const Key('nightStartPick'));
+      await _playArenaOut(tester);
+      await _next(tester);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget);
+      expect(votes, [1, 2], reason: 'one vote for round 1 and one for round 2');
+      await _startVoted(tester, rig, const Key('nightStartNow'));
+      expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'game 2 is playing');
+
+      await _hostAway(tester, rig);
+
+      expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
+      _expectNightKept(tester, round: 1);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget, reason: 'back on the scoreboard');
+      expect(find.text(_awayLine), findsOneWidget);
+      expect(votes, [1, 2], reason: 'the replayed slot keeps its vote: no second vote is run');
+      await _lineGone(tester);
+
+      // The replayed game is abandoned too: the slot still has its one vote.
+      await _startVoted(tester, rig, const Key('nightStartNow'));
+      expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'the slot is replayed');
+      await _hostAway(tester, rig);
+      expect(find.byType(NightScoreboardScreen), findsOneWidget);
+      _expectNightKept(tester, round: 1);
+      expect(find.text(_awayLine), findsOneWidget);
+      expect(votes, [1, 2], reason: 'one vote per slot, however often the slot is replayed');
+      await _lineGone(tester);
+
+      for (var played = 1; played < 5; played++) {
+        await _startVoted(tester, rig, const Key('nightStartNow'));
+        await _playArenaOut(tester);
+        await _next(tester);
+        expect(_app(tester).read(partyNightProvider)!.round, played + 1, reason: 'game ${played + 1} counted');
+      }
+      expect(votes, [1, 2, 3, 4, 5], reason: 'each later slot voted once, and the finished night votes no more');
       expect(_app(tester).read(partyNightProvider)!.isOver, isTrue, reason: 'the night crowns after 5 counted games');
     });
 
@@ -220,6 +302,7 @@ void main() {
       expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the night\'s start card');
       expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
       expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
+      await _lineGone(tester);
 
       await _startBumper(tester, rig);
       await _playArenaOut(tester);
@@ -241,6 +324,7 @@ void main() {
       expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the night\'s start card');
       expect(find.text(_awayLine), findsOneWidget, reason: 'the host is told why');
       expect(rig.fake.gameHost.viewEnds.last.reason, ViewEndReason.abandoned);
+      await _lineGone(tester);
 
       await _startShapeRace(tester, rig);
       await _shapeRaceResults(tester);

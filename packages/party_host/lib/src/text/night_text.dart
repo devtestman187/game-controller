@@ -89,4 +89,7 @@ abstract final class NightText {
   static const endNight = 'End the party night?';
   static const yes = 'Yes';
   static const no = 'No';
+
+  /// The host's line when a game in the night ended because the host was away too long.
+  static const awayTooLong = 'The game ended because you were away too long.';
 }

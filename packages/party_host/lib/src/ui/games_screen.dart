@@ -33,6 +33,9 @@ part 'games_screen_widgets.dart';
 /// The game picker's route name: Quit in the pause menu comes back here.
 const gamesRouteName = '/games';
 
+/// The night's start card route name: an abandoned first game comes back to it (hostaway1).
+const nightStartRouteName = '/night-start';
+
 /// The game picker (PRD v2 T11), drawn in the host's frame since M16 phonehost2
 /// S8p (DESIGN section 1, rules 4-6): Shape Race (the puzzle), the Arena and
 /// the party night as three cards across the stage, the puzzle's playtest line
@@ -66,10 +69,9 @@ class GamesScreen extends ConsumerWidget {
               onShapeRace: () => _open(context, const ShapeRaceScreen()),
               onArena: () => _open(context, const GameScreen()),
               onShop: () => _open(context, const ShopDemoScreen()),
-              onNight: () => _open(
-                context,
-                night != null && night.round > 0 ? const NightScoreboardScreen() : const NightStartScreen(),
-              ),
+              onNight: () => night != null && night.round > 0
+                  ? _open(context, const NightScoreboardScreen())
+                  : _open(context, const NightStartScreen(), name: nightStartRouteName),
             ),
           ),
         ),
@@ -86,8 +88,12 @@ class GamesScreen extends ConsumerWidget {
   }
 }
 
-void _open(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+void _open(BuildContext context, Widget screen, {String? name}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    settings: RouteSettings(name: name),
+    builder: (_) => screen,
+  ),
+);
 
 /// Shape Race: pick a level and a puzzle, or a random one of the level.
 class ShapeRaceScreen extends ConsumerWidget {

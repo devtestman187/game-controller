@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protocol/protocol.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../abandon_signal.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_awards.dart';
 import '../night/night_flow_provider.dart';
@@ -128,7 +129,8 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
 
   /// Starts the night and runs [openFirst], which opens its round 1 and returns that route's future, or null when
   /// nothing opens. A host who comes back to this card with no round recorded has left the night unplayed, so it is
-  /// dropped and the chips pick again (B-032); a night with a recorded round
+  /// dropped and the chips pick again (B-032), unless the host's long absence abandoned the first game (the abandon
+  /// signal fired while it ran): then the night stays on this card; a night with a recorded round
   /// keeps its length as it always did (M14 r5 12). A route that replaces itself (the join screen's Start) hands its
   /// successor on, which [followRoute] waits for, so only the last route's pop counts as leaving. With the vote as
   /// picker the phones vote for round 1 first, and a Back there starts no night.
@@ -151,8 +153,19 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
       );
       ref.read(nightFlowControllerProvider)?.startNow();
       final route = openFirst();
-      final result = route == null ? null : await followRoute(route);
-      if (result == null) night.dropIfUnplayed();
+      var abandoned = false;
+      void onAbandon() => abandoned = true;
+      final signal = ref.read(hostAbandonProvider);
+      Object? result;
+      try {
+        if (route != null) {
+          signal.addListener(onAbandon);
+          result = await followRoute(route);
+        }
+      } finally {
+        signal.removeListener(onAbandon);
+      }
+      if (result == null && !abandoned) night.dropIfUnplayed();
     } finally {
       _isStarting = false;
     }

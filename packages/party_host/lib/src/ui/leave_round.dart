@@ -1,8 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../abandon_signal.dart';
+import '../night/party_night.dart';
+import '../text/night_text.dart';
 import 'games_screen.dart';
+import 'night_scoreboard_screen.dart';
 import 'round_phase.dart';
 
 /// Whether [route] is the game picker, or the first route the app has: the
@@ -25,6 +28,20 @@ bool abandonRound(BuildContext context) {
   final container = ProviderScope.containerOf(context, listen: false);
   if (!container.read(roundPhaseProvider).isOn) return false;
   container.read(hostAbandonProvider).fire();
-  leaveForGamePicker(context);
+  final night = container.read(partyNightProvider);
+  if (night == null) {
+    leaveForGamePicker(context);
+    return true;
+  }
+  final navigator = Navigator.of(context);
+  if (night.round > 0) {
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const NightScoreboardScreen()),
+      isGamePickerRoute,
+    );
+  } else {
+    navigator.popUntil((r) => r.settings.name == nightStartRouteName || isGamePickerRoute(r));
+  }
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text(NightText.awayTooLong)));
   return true;
 }
