@@ -1,4 +1,5 @@
-# Shared setup for brief-check-workers-test.sh and brief-check-workers-real-test.sh (sourced, not run
+# Shared setup for brief-check-workers-test.sh, brief-check-workers-paths-test.sh,
+# brief-check-workers-real-test.sh and brief-check-workers-corpus-test.sh (sourced, not run
 # on its own; it is not a *-test.sh). The caller has done `set -u` and cd'd to the repo root. Sets a tmp
 # dir with an exit trap, the fails counter, and the helpers run_batch, case_ and real_.
 tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/brief-check-workers-test-XXXXXX")" || exit 2
