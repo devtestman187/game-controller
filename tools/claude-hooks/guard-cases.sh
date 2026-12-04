@@ -20,15 +20,22 @@ case_ $D Read file_path 'E:\AI\thumby-lines\a.txt'; case_ $D Edit file_path 'E:\
 case_ $D Edit file_path 'E:\AI\game-controller-m17\.claude\settings.json'
 for c in 'git status' 'git push -u origin feature/x' 'git push origin m17' 'git tag -l' 'git add tools/a.sh' 'tools/check.sh -j 4' 'bash tools/check.sh'; do case_ $A Bash command "$c"; done
 case_ $A Read file_path 'E:\AI\game-controller-m17\lib\a.dart'
-# Narrowed rules (owner, 2026-12-04: "Yes, narrow it"): config writes and overrides denied; reads and mentions allowed;
-# file tools checked by path only.
+# Narrowed rules (owner, 2026-12-04: "Yes, narrow it"): config writes and overrides denied; other config reads allowed;
+# any shell mention of the hooks path or GIT_CONFIG denied (review of f30b7ff5); file tools checked by path only.
 for c in 'git config --global core.hooksPath x' 'git -C . config core.hooksPath x' 'git config --unset core.hooksPath' \
   'git config --replace-all core.hooksPath x' 'git config --file .git/config core.hooksPath x' 'git config set core.hooksPath x' \
   'git config --edit' 'git config user.name x' 'git --config-env=core.hooksPath=X push origin m17' 'export GIT_CONFIG_GLOBAL=x' \
   'GIT_CONFIG=x git status'; do case_ $D Bash command "$c"; done
 for c in '$env:GIT_CONFIG_COUNT = 1' '[Environment]::SetEnvironmentVariable("GIT_CONFIG_PARAMETERS","x")'; do case_ $D PowerShell command "$c"; done
-for c in 'git config --get core.hooksPath' 'git -C E:/AI/game-controller-m17 config --get core.hooksPath' 'git config core.hooksPath' \
-  'git config --list --show-origin' 'git config --get-all remote.origin.url' 'echo hooksPath' 'grep -n hooksPath tools/claude-hooks/guard.sh'; do case_ $A Bash command "$c"; done
+for c in 'git config --get core.hooksPath' 'git config core.hooksPath' 'echo hooksPath'; do case_ $D Bash command "$c"; done
+for c in "env 'GIT_CONFIG_COUNT'=1 'GIT_CONFIG_KEY_0'=core.hooksPath 'GIT_CONFIG_VALUE_0'=x git push origin feature/x" \
+  "env GIT_CONFIG_COUNT\\=1 git push origin feature/x" "G=GIT_CONFIG_COUNT; export \$G=1" \
+  "git -c \$'core.hooksPath=/dev/null' push origin feature/x" "git -c alias.c=config c core.hooksPath x" \
+  "git-config core.hooksPath x" "printf '[core]\\n\\thooksPath = x\\n' >> ~/.gitconfig"; do case_ $D Bash command "$c"; done
+for c in 'git config --list --show-origin' 'git config --get-all remote.origin.url' 'git config --get user.name' \
+  'git -C E:/AI/game-controller-m17 config --get remote.origin.url'; do case_ $A Bash command "$c"; done
+printf '%s' '{"tool_name":"Write","tool_input":"E:/AI/tvmem/x"}' | bash "$g" >/dev/null 2>&1; got=$?
+if [ "$got" = 2 ]; then echo "PASS 2 Write non-dict input"; else echo "FAIL want 2 got $got: Write non-dict input"; bad=1; fi
 case_ $A Write file_path 'E:\AI\m17-scoping\NOW.md' content 'notes on tvmem, phone-log, settings.json and E:/AI/CLAUDE.md -> ok'
 case_ $A Grep pattern 'tvmem' path 'E:\AI\m17-scoping'
 case_ $D Write file_path 'E:\AI\tvmem\x.txt' content 'x'

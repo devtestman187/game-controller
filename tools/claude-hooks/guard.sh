@@ -14,7 +14,7 @@ sys.stdout.reconfigure(encoding="utf-8",errors="replace")
 d=json.loads(sys.stdin.buffer.read()); t=d.get("tool_name",""); i=d.get("tool_input",{})
 if not isinstance(i,dict): i={"v":i}
 print(t)
-pk={"Read":["file_path"],"Edit":["file_path"],"Write":["file_path"],"NotebookEdit":["notebook_path"],"Grep":["path","glob"],"Glob":["path","pattern"]}.get(t,list(i.keys()))
+pk={"Read":["file_path"],"Edit":["file_path"],"Write":["file_path"],"NotebookEdit":["notebook_path"],"Grep":["path","glob"],"Glob":["path","pattern"]}.get(t,list(i.keys())) if isinstance(d.get("tool_input",{}),dict) else ["v"]
 print(" ".join(str(i.get(k,"")) for k in pk).replace("\r"," ").replace("\n"," "))
 def f(v):
     if isinstance(v,dict):
@@ -54,12 +54,9 @@ done < <(grep -oE 'git push[^;&|]*' <<<"$g")
 
 has 'git tag' && ! has 'git tag +(-l|--list|-n)' && deny "git tag (owner only)"
 has '(^|[ ;&|(])gh(\.exe)? +(release|repo +(edit|delete|rename)|secret|auth|ruleset|workflow|api|run +rerun)' && deny "gh release, settings, any gh api, run rerun (owner only)"
-# hooksPath and GIT_CONFIG: overrides denied on the raw text (before git options are stripped); reads allowed.
-re_env='(^|[^a-z0-9_])git_config[a-z0-9_]*[[:space:]]*='
-re_set='(export|declare|typeset|setenv|setenvironmentvariable|env:)[^;&|]*git_config'
-re_hp='(^|[[:space:]])(-c[[:space:]]*.?|--config-env[=[:space:]]*.?)core\.hookspath'
-[[ $low =~ $re_env || $low =~ $re_set ]] && deny "GIT_CONFIG environment override"
-[[ $low =~ $re_hp ]] && deny "hooksPath override on a git command"
+# hooksPath and GIT_CONFIG: any mention in a shell command is denied, reads included, on the raw text (before
+# git options are stripped). Narrower patterns were defeated by quoting, escaping, aliases and indirection.
+[[ $low =~ hookspath|git_config ]] && deny "hooksPath or GIT_CONFIG in a shell command (owner only; reads too)"
 has 'release\.sh|thumb-release|codemagic|testflight|fastlane' && deny "release or build path (owner only)"
 has 'check_[a-z_]*=|machine_lock_skip' && has 'mark-verified|check\.sh|git push' && deny "CHECK_* or MACHINE_LOCK_SKIP set on a check, mark-verified or push (narrows the gate)"
 has '--no-verify|--no-gpg-sign|husky|git_dir=|--no-hooks' && deny "bypass of hooks"
