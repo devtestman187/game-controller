@@ -11,6 +11,7 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:protocol/protocol.dart';
+import 'package:test_game/test_game.dart' show ArenaMapLibrary;
 
 import '../support/fake_prefs.dart';
 import '../support/host_harness.dart' show testMaps;
@@ -242,12 +243,14 @@ final class Systest {
 
 /// A host on the in-process link (or, with [webSocket], on localhost) with a night's providers over it, prefs
 /// [prefs] and the picker [picker]. Every timer runs on the test's fake clock. [overrides] come after the system
-/// test's own, for a test that mounts a screen or fires the night's schedule by hand.
+/// test's own, for a test that mounts a screen or fires the night's schedule by hand. [maps] replace the repo's map
+/// data files (a device run has no repo tree).
 Future<Systest> openSystest(
   WidgetTester tester, {
   NightPicker picker = NightPicker.vote,
   FakePrefs? prefs,
   bool webSocket = false,
+  ArenaMapLibrary? maps,
   List<Override> overrides = const [],
 }) async {
   // The test binding answers every HTTP request itself; the phones need the real socket.
@@ -274,7 +277,7 @@ Future<Systest> openSystest(
       prefsProvider.overrideWithValue(prefs ?? FakePrefs()),
       gameHostProvider.overrideWithValue(host),
       gamePlayersProvider.overrideWith(() => _HostRoster(host)),
-      arenaMapLibraryProvider.overrideWith((ref) => testMaps()),
+      arenaMapLibraryProvider.overrideWith((ref) => maps ?? testMaps()),
       nightRandomProvider.overrideWithValue(Random(systestSeed)),
       ...overrides,
     ],
