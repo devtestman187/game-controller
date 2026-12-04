@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.." || exit 2
 src="$(pwd)"
 par="${1:-$src/tools/check-par.sh}"
 [ -f "$par" ] || { echo "no such file: $par"; exit 2; }
-case "$par" in /*) ;; *) par="$PWD/$par" ;; esac
+case "$par" in /* | [A-Za-z]:[/\\]*) ;; *) par="$PWD/$par" ;; esac
 tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-epoch-XXXXXX")" || exit 2
 trap 'rm -rf "$tmp"' EXIT
 
