@@ -236,7 +236,7 @@ On a City Rush night with 5 to 8 players every Shape Race seats everyone, 3 or 4
 | SE9 | A roster phone that has not joined when the host starts (control) | It stays unseated and is paid as a loser (1 Bolt, 2 on a draw), unchanged: the owner's watcher-pay answer | seating58 | `seating_more_test.dart` |
 | SE10 | Opening beat 4 at 6 players with game 1 Shape Race | The team pay boxes show, with "2 Bolts a tile" | seating58 | `seating_more_test.dart` |
 | SE11 | A phone joins during a round (control) | It is not seated in that round | seating58 | `seating_more_test.dart` |
-| SE12 | An Easy..Hard City Rush night, 5 phones, director picker | Game 1 is Medium: it is no longer the night's easiest level | seating58 | `seating_more_test.dart` |
+| SE12 | An Easy..Hard City Rush night, 5 phones, director picker | Game 1 is not Easy Shape Race; it is a Medium-or-harder Shape Race or a Bumper Round (any level) | seating58 | `seating_more_test.dart` |
 | SE13 | An Easy-only City Rush night, 6 phones | Game 1 is Bumper Round and the opening's beat 4 shows no team pay boxes | seating58 | `seating_more_test.dart` |
 | SE14 | A City Rush night started with 6 phones; a 7th phone joins between rounds | The next Shape Race seats the 6 roster players 3+3; the 7th watches, is not paid (it is not in the city) and can never take a roster seat by tapping first | seating58 | `seating_more_test.dart` |
 

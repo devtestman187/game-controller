@@ -95,26 +95,34 @@ void main() {
       expect(find.text('2 Bolts a tile'), findsOneWidget, reason: '6 players pay 2 Bolts a tile');
     });
 
-    testWidgets('SE12: an Easy..Hard night with 5 phones, director picker: game 1 is Medium', (tester) async {
-      // The director's first pick takes the easiest tier the pool has, so only the pool decides it. One draw
-      // (pickFor(1)) per seed, seeds 1-12, on the real NightPickNotifier with the repo's map data.
-      for (final seed in pickSeeds) {
-        final picks = (await tester.runAsync(
-          () => shufflePicks(
-            players: 5,
-            settings: cityRushNight,
-            seed: seed,
-            rounds: 1,
-            pickerKind: NightPicker.director,
-          ),
-        ))!;
-        expect(
-          picks.single?.tier,
-          Level.medium,
-          reason: 'seed $seed: game 1 is ${picks.single}, not the easiest level',
-        );
-      }
-    });
+    testWidgets(
+      'SE12: an Easy..Hard night with 5 phones, director picker: game 1 is not Easy Shape Race; it is a Medium or '
+      'harder Shape Race or a Bumper Round (any level)',
+      (tester) async {
+        // The director's first pick takes the easiest tier the pool has, so only the pool decides it. One draw
+        // (pickFor(1)) per seed, seeds 1-12, on the real NightPickNotifier with the repo's map data.
+        for (final seed in pickSeeds) {
+          final picks = (await tester.runAsync(
+            () => shufflePicks(
+              players: 5,
+              settings: cityRushNight,
+              seed: seed,
+              rounds: 1,
+              pickerKind: NightPicker.director,
+            ),
+          ))!;
+          final pick = picks.single;
+          expect(pick, isNotNull, reason: 'seed $seed: the night has a game 1');
+          final easyShape = pick!.game == VariantGame.shapeRace && pick.tier == Level.easy;
+          expect(easyShape, isFalse, reason: 'seed $seed: game 1 is $pick, not Easy Shape Race');
+          expect(
+            pick.game,
+            anyOf(VariantGame.shapeRace, VariantGame.bumperRound),
+            reason: 'seed $seed: game 1 is a Shape Race or a Bumper Round',
+          );
+        }
+      },
+    );
 
     testWidgets('SE13: an Easy-only night with 6 phones: game 1 is Bumper Round and beat 4 has no team pay boxes', (
       tester,

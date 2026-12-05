@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arena_settings_provider.dart';
 import '../prefs.dart';
+import 'city_night_provider.dart';
 import 'director_input.dart';
 import 'night_director.dart';
 import 'night_pick.dart';
 import 'night_played_store.dart';
+import 'night_seats.dart';
 import 'night_settings.dart';
 import 'night_vote.dart';
 import 'party_night.dart';
@@ -113,11 +115,20 @@ class NightPickNotifier extends Notifier<NightPick?> {
     return launchVariants((mapId) => mapTierLevel(library, mapId));
   }
 
-  /// The variants this night may play: the settings' pool and difficulty, in the games a night plays.
-  List<Variant> _pool(NightSettings settings) => [
-    for (final variant in variantPool(_launch(), settings))
-      if (nightPlayableGames.contains(variant.game)) variant,
-  ];
+  /// The variants this night may play: the settings' pool and difficulty, in the games a night plays. On a City Rush
+  /// night of 5 or more players (the roster frozen at night.start) no Shape Race below Medium is left, so Bumper Round
+  /// fills those rounds.
+  List<Variant> _pool(NightSettings settings) {
+    final city = ref.read(cityNightProvider);
+    return nightPoolFor(
+      [
+        for (final variant in variantPool(_launch(), settings))
+          if (nightPlayableGames.contains(variant.game)) variant,
+      ],
+      cityRush: city != null,
+      rosterSize: city?.playerIds.length ?? 0,
+    );
+  }
 
   /// The variants played so far, as the pool's own variant objects, oldest first.
   List<Variant> _played() {

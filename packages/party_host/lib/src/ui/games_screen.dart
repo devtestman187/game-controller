@@ -110,9 +110,13 @@ class ShapeRaceScreen extends ConsumerWidget {
       AsyncData(:final value) => value,
       _ => null,
     };
+    // A City Rush night of 5 or more players offers no Easy (hidden, not greyed): its Shape Races seat everyone.
+    final city = ref.watch(cityNightProvider);
+    bool allowed(Level level) =>
+        nightAllowsShapeLevel(cityRush: city != null, rosterSize: city?.playerIds.length ?? 0, level: level);
     final firstLevel = offered == null
         ? null
-        : Level.values.where((level) => offered.ofLevel(level).isNotEmpty).firstOrNull;
+        : Level.values.where((level) => allowed(level) && offered.ofLevel(level).isNotEmpty).firstOrNull;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostScreen(
@@ -123,15 +127,16 @@ class ShapeRaceScreen extends ConsumerWidget {
               padding: hostMenuPadding(ref.watch(hostBarHeightProvider)),
               children: [
                 for (final level in Level.values)
-                  if (value.ofLevel(level) case final puzzles when puzzles.isNotEmpty) ...[
-                    _LevelCard(
-                      level: level,
-                      puzzles: puzzles,
-                      autofocus: level == firstLevel,
-                      onPlay: (choice) => openShapeRacePuzzle(context, ref, choice),
-                    ),
-                    const SizedBox(height: ToySizes.space24),
-                  ],
+                  if (allowed(level))
+                    if (value.ofLevel(level) case final puzzles when puzzles.isNotEmpty) ...[
+                      _LevelCard(
+                        level: level,
+                        puzzles: puzzles,
+                        autofocus: level == firstLevel,
+                        onPlay: (choice) => openShapeRacePuzzle(context, ref, choice),
+                      ),
+                      const SizedBox(height: ToySizes.space24),
+                    ],
                 // The board of kept times lives here, a press off the puzzles
                 // it belongs to (M14 f1, r5 finding 4; T15).
                 Align(

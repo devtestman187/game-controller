@@ -1,5 +1,7 @@
 import 'package:puzzle_game/puzzle_game.dart' show Level, maxPerSideFor;
 
+import 'variant.dart';
+
 /// The fewest roster players for which a City Rush night seats everyone in a Shape Race (5 to 8 players).
 const nightSeatingMinPlayers = 5;
 
@@ -28,6 +30,16 @@ bool nightAllowsShapeLevel({required bool cityRush, required int rosterSize, req
   if (!cityRush || rosterSize < nightSeatingMinPlayers) return true;
   return level != Level.easy;
 }
+
+/// The variants of [pool] a night of [rosterSize] players may play: Shape Race variants below Medium are dropped on a
+/// City Rush night with 5 or more players ([nightAllowsShapeLevel]); every other variant, Bumper Round of any level
+/// included, stays. When no Shape Race variant is left, the other games fill those rounds. The order is kept.
+List<Variant> nightPoolFor(Iterable<Variant> pool, {required bool cityRush, required int rosterSize}) => [
+  for (final variant in pool)
+    if (variant.game != VariantGame.shapeRace ||
+        nightAllowsShapeLevel(cityRush: cityRush, rosterSize: rosterSize, level: variant.tier))
+      variant,
+];
 
 /// Whether the phone [playerId] may take a seat in a Shape Race. In a City Rush night only the players in the
 /// [roster] frozen at night.start can; a phone that joined later watches, so it never takes a roster player's seat.
