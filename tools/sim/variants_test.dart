@@ -61,6 +61,15 @@ Map<String, Object> ruleFields(SimRules rules) => {
   'saveBonus': rules.city.saveBonus,
   'roadLength': rules.city.roadLength,
   'kidsPreset': rules.city.kidsPreset,
+  'largeNightFrom': rules.city.largeNightFrom,
+  'placementBolts': rules.city.placementBolts.join(','),
+  'lastGameMultiplier': rules.city.lastGameMultiplier,
+  'buildCap': rules.city.buildCap,
+  'nightGames': rules.city.nightGames,
+  'gateGame': rules.city.gateGame,
+  'gatePickSeconds': rules.city.gatePickSeconds,
+  'corners': rules.city.corners.join(','),
+  'laneSuffix': rules.city.laneSuffix,
   'roadworks': rules.roadworks,
   'targetedGate': rules.targetedGate,
   'gateBlocksRoadworks': rules.gateBlocksRoadworks,
@@ -182,6 +191,90 @@ void main() {
             variantRules(StudyVariant.v5, players: n),
           ).isEmpty,
         ),
+  );
+  // V6 and V7 (tune6): the place Bolts of the lower places, on 5-8 player nights only.
+  final shipped = city.placementBolts;
+  check(
+    'shipping place Bolts are 5,3,2,1,1,1,1,1 (the V6 and V7 checks read this)',
+    shipped.join(',') == '5,3,2,1,1,1,1,1',
+  );
+  bool onlyPlaces(StudyVariant variant, int players, List<int> expected) {
+    final rules = variantRules(variant, players: players);
+    return changedFields(
+              variantRules(StudyVariant.v0, players: players),
+              rules,
+            ).join(',') ==
+            'placementBolts' &&
+        rules.city.placementBolts.join(',') == expected.join(',') &&
+        rules.city.lastGameMultiplier == city.lastGameMultiplier;
+  }
+
+  check(
+    'V6 changes only placementBolts[4..7] (to 2 each) on 5, 6, 7 and 8 players',
+    [
+      5,
+      6,
+      7,
+      8,
+    ].every((n) => onlyPlaces(StudyVariant.v6, n, [5, 3, 2, 1, 2, 2, 2, 2])),
+  );
+  check(
+    'V7 changes only placementBolts[3..7] (to 2 each) on 5, 6, 7 and 8 players',
+    [
+      5,
+      6,
+      7,
+      8,
+    ].every((n) => onlyPlaces(StudyVariant.v7, n, [5, 3, 2, 2, 2, 2, 2, 2])),
+  );
+  check(
+    'V6 and V7 pay 4 for places 5-8 in the last game (multiplier unchanged); V6 pays 5th above 4th, V7 never inverts',
+    [StudyVariant.v6, StudyVariant.v7].every((variant) {
+          final rules = variantRules(variant, players: 6).city;
+          return [for (var place = 5; place <= 8; place++) place].every(
+            (place) =>
+                placementBolts(place, isLastGame: true, rules: rules) == 4,
+          );
+        }) &&
+        placementBolts(
+              5,
+              isLastGame: false,
+              rules: variantRules(StudyVariant.v6, players: 5).city,
+            ) >
+            placementBolts(
+              4,
+              isLastGame: false,
+              rules: variantRules(StudyVariant.v6, players: 5).city,
+            ) &&
+        [for (var place = 2; place <= 8; place++) place].every((place) {
+          final v7 = variantRules(StudyVariant.v7, players: 8).city;
+          return placementBolts(place, isLastGame: false, rules: v7) <=
+              placementBolts(place - 1, isLastGame: false, rules: v7);
+        }),
+  );
+  check(
+    'V6 and V7 equal V0 on 2, 3 and 4 players',
+    smallNights.every(
+      (n) =>
+          changedFields(
+            variantRules(StudyVariant.v0, players: n),
+            variantRules(StudyVariant.v6, players: n),
+          ).isEmpty &&
+          changedFields(
+            variantRules(StudyVariant.v0, players: n),
+            variantRules(StudyVariant.v7, players: n),
+          ).isEmpty,
+    ),
+  );
+  check(
+    'V6 and V7 keep the save rule and the tile price of V0 on 5-8 players',
+    largeNights.every(
+      (n) =>
+          variantRules(StudyVariant.v6, players: n).saveRule ==
+              SaveRule.everyone &&
+          variantRules(StudyVariant.v7, players: n).saveRule ==
+              SaveRule.everyone,
+    ),
   );
   check(
     'B changes only the save rule, to lastOnly, on 2-8 players',

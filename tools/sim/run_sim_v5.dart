@@ -134,10 +134,14 @@ V5Run? parseV5Args(List<String> args) {
   );
 }
 
-/// The player counts a variant plays: 2-8, or 5-8 for the large-night variants (V4 and V5).
+/// The player counts a variant plays: 2-8, or 5-8 for the large-night variants (V4, V5, V6 and V7).
 List<int> _playerCountsOf(StudyVariant variant) {
-  final largeNightOnly =
-      variant == StudyVariant.v4 || variant == StudyVariant.v5;
+  final largeNightOnly = const {
+    StudyVariant.v4,
+    StudyVariant.v5,
+    StudyVariant.v6,
+    StudyVariant.v7,
+  }.contains(variant);
   return [
     for (final players in matrixPlayerCounts)
       if (!largeNightOnly || players >= CityRules.standard.largeNightFrom)
