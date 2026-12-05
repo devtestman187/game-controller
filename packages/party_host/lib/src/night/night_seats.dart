@@ -33,13 +33,39 @@ bool nightAllowsShapeLevel({required bool cityRush, required int rosterSize, req
 
 /// The variants of [pool] a night of [rosterSize] players may play: Shape Race variants below Medium are dropped on a
 /// City Rush night with 5 or more players ([nightAllowsShapeLevel]); every other variant, Bumper Round of any level
-/// included, stays. When no Shape Race variant is left, the other games fill those rounds. The order is kept.
-List<Variant> nightPoolFor(Iterable<Variant> pool, {required bool cityRush, required int rosterSize}) => [
-  for (final variant in pool)
-    if (variant.game != VariantGame.shapeRace ||
-        nightAllowsShapeLevel(cityRush: cityRush, rosterSize: rosterSize, level: variant.tier))
-      variant,
-];
+/// included, stays. The order is kept.
+///
+/// When that drops every variant of a non-empty [pool] (a game setting naming only Shape Race on Easy levels), the
+/// Bumper Round variants of [fill] take its rounds instead: the caller passes the night's own levels. A pool that
+/// still holds a variant, an empty one, 1 to 4 players and a Quick night never take the fill.
+List<Variant> nightPoolFor(
+  Iterable<Variant> pool, {
+  required bool cityRush,
+  required int rosterSize,
+  Iterable<Variant> fill = const [],
+}) {
+  final kept = [
+    for (final variant in pool)
+      if (variant.game != VariantGame.shapeRace ||
+          nightAllowsShapeLevel(cityRush: cityRush, rosterSize: rosterSize, level: variant.tier))
+        variant,
+  ];
+  if (kept.isNotEmpty || pool.isEmpty) return kept;
+  return [
+    for (final variant in fill)
+      if (variant.game == VariantGame.bumperRound) variant,
+  ];
+}
+
+/// Whether a night of [rosterSize] players with levels from [min] to [max] can play any Shape Race: false only on a
+/// City Rush night of 5 or more players whose levels are all Easy ([nightAllowsShapeLevel]). The games list hides
+/// the Shape Race tile then.
+bool nightOffersShapeRace({required bool cityRush, required int rosterSize, required Level min, required Level max}) {
+  return [
+    for (final level in Level.values)
+      if (level.index >= min.index && level.index <= max.index) level,
+  ].any((level) => nightAllowsShapeLevel(cityRush: cityRush, rosterSize: rosterSize, level: level));
+}
 
 /// Whether the phone [playerId] may take a seat in a Shape Race. In a City Rush night only the players in the
 /// [roster] frozen at night.start can; a phone that joined later watches, so it never takes a roster player's seat.

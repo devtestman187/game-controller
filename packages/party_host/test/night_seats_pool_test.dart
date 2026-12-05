@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
@@ -56,6 +57,45 @@ void main() {
       expect(_shape(pool), isEmpty);
       expect(pool, isNotEmpty);
       expect(pool.every((v) => v.game != VariantGame.shapeRace), isTrue);
+    });
+
+    group('the fill (Bumper Round in an emptied pool)', () {
+      final easyShape = [const Variant(game: VariantGame.shapeRace, tier: Level.easy)];
+      final bumpers = [
+        for (final v in _all)
+          if (v.game == VariantGame.bumperRound) v,
+      ];
+
+      test('an emptied pool at 5 to 8 players is filled with the Bumper Round variants offered', () {
+        for (var n = 5; n <= 8; n++) {
+          expect(
+            nightPoolFor(easyShape, cityRush: true, rosterSize: n, fill: _all),
+            bumpers,
+            reason: '$n players',
+          );
+        }
+      });
+
+      test('a pool that still holds a variant is unchanged, and so is one empty to begin with', () {
+        final mixed = [...easyShape, const Variant(game: VariantGame.shapeRace, tier: Level.medium)];
+        expect(nightPoolFor(mixed, cityRush: true, rosterSize: 5, fill: _all), [mixed.last]);
+        expect(nightPoolFor(const [], cityRush: true, rosterSize: 5, fill: _all), isEmpty);
+      });
+
+      test('4 players and a Quick night keep Easy Shape Race and take no fill', () {
+        expect(nightPoolFor(easyShape, cityRush: true, rosterSize: 4, fill: _all), easyShape);
+        expect(nightPoolFor(easyShape, cityRush: false, rosterSize: 6, fill: _all), easyShape);
+      });
+    });
+
+    test('nightOffersShapeRace: only a 5+ City Rush night whose levels are all Easy offers none', () {
+      bool offers({required bool city, required int n, Level min = Level.easy, Level max = Level.hard}) =>
+          nightOffersShapeRace(cityRush: city, rosterSize: n, min: min, max: max);
+      expect(offers(city: true, n: 6, max: Level.easy), isFalse);
+      expect(offers(city: true, n: 6, max: Level.medium), isTrue);
+      expect(offers(city: true, n: 6, min: Level.hard), isTrue);
+      expect(offers(city: true, n: 4, max: Level.easy), isTrue, reason: '4 players keep Easy');
+      expect(offers(city: false, n: 6, max: Level.easy), isTrue, reason: 'Quick night');
     });
   });
 
@@ -119,5 +159,47 @@ void main() {
 
       expect(levelButton(Level.easy), findsOneWidget);
     });
+  });
+
+  group('the games list\'s Shape Race tile', () {
+    Future<void> openGamesList(
+      WidgetTester tester, {
+      required int players,
+      required bool cityRush,
+      required Level hardest,
+    }) async {
+      await pumpHost(tester, screen: const StubHome());
+      final settings = cityRushNight.copyWith(difficultyMax: hardest);
+      appContainer(tester).read(nightSettingsProvider.notifier).update(settings);
+      if (cityRush) {
+        appContainer(tester)
+            .read(cityNightProvider.notifier)
+            .start(settings, [for (var n = 1; n <= players; n++) 'p$n']);
+      }
+      await tapVisible(tester, find.byKey(const Key('openPlay')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pickArena')), findsOneWidget, reason: 'the games list is showing');
+    }
+
+    testWidgets('a City Rush night of 5 or more players with only Easy levels hides the tile, not greys it', (
+      tester,
+    ) async {
+      await openGamesList(tester, players: 5, cityRush: true, hardest: Level.easy);
+
+      expect(find.byKey(const Key('pickShapeRace')), findsNothing);
+      expect(find.byKey(const Key('pickPartyNight')), findsOneWidget);
+    });
+
+    for (final (name, players, cityRush, hardest) in [
+      ('Medium allowed', 6, true, Level.medium),
+      ('4 players', 4, true, Level.easy),
+      ('a Quick night', 6, false, Level.easy),
+    ]) {
+      testWidgets('keeps the tile on every other night: $name', (tester) async {
+        await openGamesList(tester, players: players, cityRush: cityRush, hardest: hardest);
+
+        expect(find.byKey(const Key('pickShapeRace')), findsOneWidget);
+      });
+    }
   });
 }

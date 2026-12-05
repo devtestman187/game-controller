@@ -4,6 +4,7 @@ import 'package:connection/connection.dart' show GamepadButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/variant.dart';
@@ -141,6 +142,39 @@ void main() {
       expect(find.text('Game 1: Bumper Round'), findsOneWidget, reason: 'the opening names game 1');
       expect(find.byKey(const Key('openingPayWinning')), findsNothing, reason: 'a Bumper Round has no team pay');
       expect(find.byKey(const Key('openingPayOther')), findsNothing);
+    });
+  });
+
+  group('seating58: a night whose only Shape Race is Easy', () {
+    testWidgets('SE15: Shape Race only, Easy only, 6 phones: Bumper Round fills the rounds and the tile is hidden', (
+      tester,
+    ) async {
+      final night = cityRushNight.copyWith(pool: {'shapeRace'}, difficultyMax: Level.easy);
+      // The game setting names only Shape Race and the levels allow only Easy, so the 5+ rule empties the pool: every
+      // round of every seeded night is a Bumper Round, never an empty hand pick.
+      for (final seed in pickSeeds) {
+        final picks = (await tester.runAsync(
+          () => shufflePicks(players: 6, settings: night, seed: seed, pickerKind: NightPicker.director),
+        ))!;
+        expect(picks, everyElement(isNotNull), reason: 'seed $seed: every round has a game');
+        expect(
+          [for (final v in picks) v?.game],
+          everyElement(VariantGame.bumperRound),
+          reason: 'seed $seed: Bumper Round fills those rounds',
+        );
+      }
+
+      // The games list with the night running (the roster frozen at 6): the night is started on it directly, because
+      // leaving the start card drops an unstarted night.
+      final rig = await openOpeningNight(tester, players: 6, settings: night);
+      Navigator.of(tester.element(find.byType(NightStartScreen))).pop();
+      await tester.pumpAndSettle();
+      app(tester).read(cityNightProvider.notifier).start(night, [for (final p in rosterOf(rig)) p.id]);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pickArena')), findsOneWidget, reason: 'the games list is showing');
+      expect(find.byKey(const Key('pickShapeRace')), findsNothing, reason: 'the Shape Race tile is hidden, not greyed');
+      expect(find.text('Shape Race'), findsNothing);
     });
   });
 

@@ -53,7 +53,15 @@ class _PickerActions {
 /// [shopButtonMinDp] over the frame's scale, so it is 48 dp on a phone and
 /// keeps the look's own height on a TV, where the scale is 2.
 class _PickerBody extends StatelessWidget {
-  const _PickerBody({required this.autofocusShapeRace, required this.autofocusNight, required this.actions});
+  const _PickerBody({
+    required this.showShapeRace,
+    required this.autofocusShapeRace,
+    required this.autofocusNight,
+    required this.actions,
+  });
+
+  /// Whether the Shape Race card is drawn; false on a night that plays none (the card is hidden, not greyed).
+  final bool showShapeRace;
 
   /// Which card takes the focus as the picker opens: Shape Race on a
   /// touch-first host (where no ring shows and its pad walks the cards as it
@@ -77,6 +85,7 @@ class _PickerBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _GameRow(
+                showShapeRace: showShapeRace,
                 autofocusShapeRace: autofocusShapeRace,
                 autofocusNight: autofocusNight,
                 onShapeRace: actions.onShapeRace,
@@ -119,12 +128,16 @@ class _PickerBody extends StatelessWidget {
 /// [gameCardHeightPx] tall.
 class _GameRow extends StatelessWidget {
   const _GameRow({
+    required this.showShapeRace,
     required this.autofocusShapeRace,
     required this.autofocusNight,
     required this.onShapeRace,
     required this.onArena,
     required this.onNight,
   });
+
+  /// Whether the Shape Race card is drawn.
+  final bool showShapeRace;
 
   /// Which card takes the focus as the picker opens: Shape Race on a
   /// touch-first host (where no ring shows and its pad walks the cards as it
@@ -143,17 +156,19 @@ class _GameRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: _GameCard(
-              key: const Key('pickShapeRace'),
-              picture: GamePicture.shapeRace,
-              title: HostText.shapeRace,
-              line: HostText.shapeRaceLine,
-              autofocus: autofocusShapeRace,
-              onPressed: onShapeRace,
+          if (showShapeRace) ...[
+            Expanded(
+              child: _GameCard(
+                key: const Key('pickShapeRace'),
+                picture: GamePicture.shapeRace,
+                title: HostText.shapeRace,
+                line: HostText.shapeRaceLine,
+                autofocus: autofocusShapeRace,
+                onPressed: onShapeRace,
+              ),
             ),
-          ),
-          const SizedBox(width: ToySizes.space16),
+            const SizedBox(width: ToySizes.space16),
+          ],
           Expanded(
             child: _GameCard(
               key: const Key('pickArena'),

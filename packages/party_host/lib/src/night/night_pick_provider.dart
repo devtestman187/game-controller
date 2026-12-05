@@ -116,17 +116,19 @@ class NightPickNotifier extends Notifier<NightPick?> {
   }
 
   /// The variants this night may play: the settings' pool and difficulty, in the games a night plays. On a City Rush
-  /// night of 5 or more players (the roster frozen at night.start) no Shape Race below Medium is left, so Bumper Round
-  /// fills those rounds.
+  /// night of 5 or more players (the roster frozen at night.start) no Shape Race below Medium is left, so when that
+  /// empties the pool, the Bumper Round variants within the night's levels (whatever the game setting names) fill it.
   List<Variant> _pool(NightSettings settings) {
     final city = ref.read(cityNightProvider);
+    final launch = _launch();
     return nightPoolFor(
       [
-        for (final variant in variantPool(_launch(), settings))
+        for (final variant in variantPool(launch, settings))
           if (nightPlayableGames.contains(variant.game)) variant,
       ],
       cityRush: city != null,
       rosterSize: city?.playerIds.length ?? 0,
+      fill: variantPool(launch, settings.copyWith(pool: const <String>{})),
     );
   }
 

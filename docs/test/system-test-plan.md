@@ -239,6 +239,7 @@ On a City Rush night with 5 to 8 players every Shape Race seats everyone, 3 or 4
 | SE12 | An Easy..Hard City Rush night, 5 phones, director picker | Game 1 is not Easy Shape Race; it is a Medium-or-harder Shape Race or a Bumper Round (any level) | seating58 | `seating_more_test.dart` |
 | SE13 | An Easy-only City Rush night, 6 phones | Game 1 is Bumper Round and the opening's beat 4 shows no team pay boxes | seating58 | `seating_more_test.dart` |
 | SE14 | A City Rush night started with 6 phones; a 7th phone joins between rounds | The next Shape Race seats the 6 roster players 3+3; the 7th watches, is not paid (it is not in the city) and can never take a roster seat by tapping first | seating58 | `seating_more_test.dart` |
+| SE15 | A City Rush night, 6 phones, game setting Shape Race only, levels Easy only | The night plays Bumper Round in those rounds; the games list shows no Shape Race tile | seating58 | `seating_more_test.dart` |
 
 ## 3. Short-term improvements
 

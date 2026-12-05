@@ -6,6 +6,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../night/city_night_provider.dart';
 import '../night/night_seats.dart';
+import '../night/night_settings.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/host_text.dart';
@@ -59,14 +60,25 @@ class GamesScreen extends ConsumerWidget {
     // A touch-first host shows no focus look, so its picker keeps Shape Race's
     // focus as it always had it (the owner's joined-phone case, m12 bug 1107f).
     final touchFirst = ref.watch(hostTouchFirstProvider);
+    // A City Rush night of 5 or more players whose levels are all Easy plays no Shape Race: its tile is hidden, not
+    // greyed, and the night's card takes the focus it would have had.
+    final city = ref.watch(cityNightProvider);
+    final settings = ref.watch(nightSettingsProvider);
+    final showShapeRace = nightOffersShapeRace(
+      cityRush: city != null,
+      rosterSize: city?.playerIds.length ?? 0,
+      min: settings.difficultyMin,
+      max: settings.difficultyMax,
+    );
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: HostText.playTitle,
         body: LobbyHold(
           child: _PickerBody(
-            autofocusShapeRace: touchFirst,
-            autofocusNight: !touchFirst,
+            showShapeRace: showShapeRace,
+            autofocusShapeRace: touchFirst && showShapeRace,
+            autofocusNight: !touchFirst || !showShapeRace,
             actions: _PickerActions(
               onShapeRace: () => _open(context, const ShapeRaceScreen()),
               onArena: () => _open(context, const GameScreen()),
