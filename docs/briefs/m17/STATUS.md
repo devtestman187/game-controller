@@ -176,6 +176,12 @@ Lines: at most two at once (main m17, one side line m17side); full checks never 
 - m17.5 released (tag m17.5 on a00be3d0, build 3090; internal testers only, never promoted; GitHub Release, Play and Windows run 46615261216 green; iOS Codemagic ios-testflight success read back by release.sh, TestFlight internal only; Sentry iOS upload result not readable). Fixed, unverified (device check): a night with 2+ players keeps going into round 1; Start waits until a player joins; phones get 30 s before they count as away; the map plays only its own music; a phone joined to a screen stays awake; crown reasons in full; level captions fixed; the iPad full-screen tip.
 - Build 1 (next build, not released) device checks, still open: City music comes back after the app is hidden and shown again during a stop on a phone host (fixes5); the frame-time readout on the TV box with 8 tokens passes at p95 of 16.7 ms or under and 0 dropped frames (fixes5); the "Building in" tick is audible over the build loop on the TV box (countdown1); the "Building in" number is readable from the couch (countdown1).
 
+## Build 2 device checks (opening1a)
+- The opening's music starts within about 1 s on the TV box.
+- Skip works with the TV remote's Enter and Back.
+- The opening is readable from the couch.
+- Token colors match the phones.
+
 ## Before first public release
 - hide "Try the shop" and restore the Games cards to 340/186; "Try the shop" stays visible in test builds until then [scoping decisions-log line 35: "Try the shop stays visible in test builds; hide it and restore Games cards 340/186 before public"].
 - Bumper map restore: a director-picked Bumper Round overwrites the host's saved Arena map in internal builds; the restore is a later job and is not built [STATUS.md:158 "Q4 B: the night director becomes the default picker; a director-picked Bumper Round overwrites the host's saved Arena map in internal builds; the restore is a later job, not built."; scoping decisions-log #45].
