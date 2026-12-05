@@ -9,6 +9,7 @@ import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/variant.dart';
+import 'package:party_host/testing.dart';
 import 'package:puzzle_game/puzzle_game.dart';
 
 import '../support/fake_prefs.dart';
@@ -137,13 +138,14 @@ Future<void> playRealRound(WidgetTester tester, OpeningRig rig, {required int le
 }
 
 /// The night's first [rounds] picks of the real [NightPickNotifier] on a City Rush night of [players] players, with
-/// the shuffle picker and [seed]; null where the picker names no game. The roster is [players] players of the
+/// the [pickerKind] (the shuffle by default) and [seed]; null where the picker names no game. The roster is [players] players of the
 /// night's start. Run it inside `tester.runAsync`: the map library loads on the real clock.
 Future<List<Variant?>> shufflePicks({
   required int players,
   required NightSettings settings,
   required int seed,
   int rounds = 5,
+  NightPicker pickerKind = NightPicker.shuffle,
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -158,13 +160,46 @@ Future<List<Variant?>> shufflePicks({
     (container.read(gamePlayersProvider.notifier) as TestRoster).put([
       for (var n = 1; n <= players; n++) nightPlayer('p$n', n),
     ]);
-    container.read(nightSettingsProvider.notifier).update(settings.copyWith(picker: NightPicker.shuffle));
+    container.read(nightSettingsProvider.notifier).update(settings.copyWith(picker: pickerKind));
     container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
     final picker = container.read(nightPickProvider.notifier);
     return [for (var round = 1; round <= rounds; round++) picker.pickFor(round)?.variant];
   } finally {
     container.dispose();
   }
+}
+
+/// Phone number [n] joins the fake host now, holding nothing (a phone that arrives after the night has started).
+Future<void> phoneJoins(WidgetTester tester, OpeningRig rig, int n) async {
+  rig.fake.state = withController(rig.fake.state, phoneInfo('p$n', n));
+  rig.fake.emit();
+  await neutral(tester, rig.fake, ['p$n']);
+}
+
+/// The match on the screen now (the puzzle round's).
+PuzzleMatch currentMatch(WidgetTester tester) => tester.state<PuzzlePlayViewState>(find.byType(PuzzlePlayView)).match;
+
+/// [starter] starts the match; the left board finishes (and, with [draw], the right one in the same step); Next records
+/// the round. Returns the match and the Bolts each of the City night's players was paid for it.
+Future<({PuzzleMatch match, Map<String, int> paid})> playToNext(
+  WidgetTester tester,
+  OpeningRig rig, {
+  String starter = 'p1',
+  bool draw = false,
+}) async {
+  final city = app(tester).read(cityNightProvider)!;
+  final before = {for (final id in city.playerIds) id: city.bolts(id)};
+  await press(tester, rig.fake, starter, GamepadButton.start);
+  await navigated(tester);
+  expect(find.byType(PuzzleScreen), findsOneWidget, reason: 'Start opens the round');
+  final match = currentMatch(tester);
+  lockEveryPiece(tester);
+  if (draw) lockEveryPiece(tester, side: PuzzleSide.right);
+  await endRound(tester);
+  expect(find.byKey(const Key('next')), findsOneWidget, reason: 'the round ended and a night goes on with Next');
+  await tester.tap(find.byKey(const Key('next')));
+  await navigated(tester);
+  return (match: match, paid: {for (final id in city.playerIds) id: city.bolts(id) - before[id]!});
 }
 
 /// The seeds the picker cases draw with: a night of five rounds each.
