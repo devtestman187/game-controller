@@ -188,3 +188,4 @@ Lines: at most two at once (main m17, one side line m17side); full checks never 
 - Rotating chooser: hidden and unbuilt; it moves to M17b [packages/party_host/lib/src/night/night_setup_options.dart:19 "Rotating waits for M17b, so it is not offered."; STATUS.md:161 "Q6 A: the Rotating chooser moves to M17b, hidden and unbuilt."].
 - Young-player playtest: result not recorded (source not found); planned for Nov 28 2026. The fuse values (FuseParams in packages/puzzle_game/lib/src/settings.dart) lock after it [scoping RESUME.md:264 "kid playtest date = Nov 28 2026; fuse values (20/12/1.5/4) lock after it"].
 - Real group night with 3+ phones (D0): held; no group night on m17.4 before a fix, and only the owner lifts it [scoping RESUME.md:692 "D0 stays: no group night on m17.4 before a fix; only the owner lifts it."].
+- seating58: an 8-phone City Rush night on the TV box seats 4+4 and the phones show their own boards (owner device check).
