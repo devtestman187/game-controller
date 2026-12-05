@@ -189,15 +189,15 @@ The hold before a build stop closes is 5 s, capped by the stop's time left (owne
 | CD1 | Every remote phone locks in | Each phone's last offer has `endsInMs` about 5000 and locked true; the stop is still open at 4.2 s of the hold and closed by about 5.5 s (not 2 s) | countdown1 | `stop_countdown_wire_test.dart` |
 | CD2 | Phone 1 undoes its lock about 2 s into the hold | Every phone (phone 2 too) gets an offer with the real time left (well above 5 s); the stop does not close at the old hold end | countdown1 | `stop_countdown_wire_test.dart` |
 | CD3 | Phone 1's undo arrives after the round was closed | No crash; one reveal; each phone gets the end message once (control) | countdown1 | `stop_countdown_wire_test.dart` |
-| CD4 | A locked phone drops and returns during the hold | It is offered the round again with `endsInMs` about the hold's time left, locked true; the stop closes at the original hold end | countdown1 | `stop_countdown_wire_test.dart` |
-| CD5 | A phone is away and unlocked while the others lock | No hold; the others see the real time left; the away seat's default lands at the stop's deadline (control) | countdown1 | `stop_countdown_wire_test.dart` |
-| CD6 | Gate pick round: the winner locks | No hold and no resend to any phone; the pick round stays open (control) | countdown1 | `stop_countdown_wire_test.dart` |
-| CD6b | The build round after the gate pick, every seat locks | As CD1: every phone is told about 5 s | countdown1 | `stop_countdown_wire_test.dart` |
-| CD7 | Pause with about 3 s of the hold left, then resume | Every phone gets paused true and `endsInMs` about 3000; after resume the stop closes about 3 s later | countdown1 | `stop_countdown_wire_test.dart` |
+| CD4 | A locked phone drops and returns during the hold | It is offered the round again with `endsInMs` about the hold's time left, locked true; the stop closes at the original hold end | countdown1 | `stop_countdown_drop_test.dart` |
+| CD5 | A phone is away and unlocked while the others lock | No hold; the others see the real time left; the away seat's default lands at the stop's deadline (control) | countdown1 | `stop_countdown_drop_test.dart` |
+| CD6 | Gate pick round: the winner locks | No hold and no resend to any phone; the pick round stays open (control) | countdown1 | `stop_countdown_drop_test.dart` |
+| CD6b | The build round after the gate pick, every seat locks | As CD1: every phone is told about 5 s | countdown1 | `stop_countdown_drop_test.dart` |
+| CD7 | Pause with about 3 s of the hold left, then resume | Every phone gets paused true and `endsInMs` about 3000; after resume the stop closes about 3 s later | countdown1 | `stop_countdown_pause_test.dart` |
 | CD8 | The host seat locks last (phone host, and TV host with a keyboard seat), then undoes | The hold starts (phones told about 5000); the undo gives every phone the real time left | countdown1 | `stop_countdown_wire_test.dart` |
-| CD9 | The stop ends after a hold | No timer or frame is left pending (the harness's teardown check; control) | countdown1 | `stop_countdown_wire_test.dart` |
+| CD9 | The stop ends after a hold | No timer or frame is left pending (the harness's teardown check; control) | countdown1 | `stop_countdown_drop_test.dart` |
 | CD10 | An undo sent right as the countdown starts | Every phone ends on the real time left; no hold is left running | countdown1 | `stop_countdown_wire_test.dart` |
-| CD11 | Every seat locks with about 3 s of the stop left | Phones are told about 3000 (never 5000); the stop closes at its own deadline, once | countdown1 | `stop_countdown_wire_test.dart` |
+| CD11 | Every seat locks with about 3 s of the stop left | Phones are told about 3000 (never 5000); the stop closes at its own deadline, once | countdown1 | `stop_countdown_pause_test.dart` |
 
 ## 3. Short-term improvements
 
