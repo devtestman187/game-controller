@@ -193,4 +193,30 @@ void main() {
       }
     });
   });
+
+  group('after the sound engine restarts', () {
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    test('M1: the theme playing, then a restart, gives one new 3-stem start', () async {
+      audio.startTheme();
+      expect(backend.starts, hasLength(1));
+      await sounds.restart();
+      await settle();
+      expect(backend.starts, hasLength(2));
+      expect(backend.starts.last.map((t) => t.name), cityStemNames);
+    });
+
+    test('M2: the build loop playing, then a restart, gives exactly one new voice', () async {
+      audio.startBuild();
+      expect(backend.starts, hasLength(1));
+      await sounds.restart();
+      await settle();
+      expect(backend.starts, hasLength(2));
+      expect(backend.starts.last.map((t) => t.name), [cityBuildName]);
+    });
+  });
 }

@@ -159,6 +159,27 @@ From solo playtest S4 and S11: hiding the phone host app for more than 30 s duri
 | H3b | As H3 with Shape Race as game 1, through the join screen | Same as H3 | hostaway1 | night_host_away_test.dart |
 | R1 | Hidden 20 s in a night | The round resumes; night kept; hostAways [30, null]; no view_end | hostaway1 | night_host_away_test.dart |
 
+### fixes5 cases (added Dec 4)
+
+City music after a sound engine restart (X3), TV Start focus (X2), a phone dropping and returning on the join screen and in a TV-host stop (X4), and the frame-times readout. The ids are for this feature (fixes5 R1 is not hostaway1's R1). M1 to M6 are unit tests in `packages/party_host/test/city_audio_test.dart`, with a fake player and a fake backend. Tests cannot hear the music, so a real device check stays: on a phone host, hide the app during a stop and show it again.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| M1 | The theme is playing, then the sound engine restarts | One new 3-stem start, in step; 4 live sources and none left over; the old sources forgotten once | fixes5 | city_audio_test.dart (fails before the fix: no second start after the restart) |
+| M2 | The build loop is playing, then the engine restarts | Exactly one new voice | fixes5 | city_audio_test.dart (fails before the fix: no second start after the restart) |
+| M3 | A stop with a fade, and no restart | No forget and no second load: a healthy engine never reloads | fixes5 | city_audio_test.dart |
+| M4 | The engine restarts but is still down, then restarts again once it is up | No throw and no start the first time; the music comes back at the second restart | fixes5 | city_audio_test.dart |
+| M5 | A restart while a load is in flight; a restart after dispose; a one-shot event | Exactly one start; dispose after a restart does not throw; a restart after dispose does nothing (no forget, no load); a one-shot `onEvent` still plays | fixes5 | city_audio_test.dart |
+| M6 | The start throws once after a restart | Nothing escapes; the next restart brings the music back | fixes5 | city_audio_test.dart |
+| F1 | TV look, Start card open with an empty roster, then a phone joins (Shape Race Start, the director picker's Start, and City Rush on) | Focus is on the Start button, and Select starts the night; the same with Enter | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
+| F2 | Focus moved to the setup button by the D-pad while waiting, then a phone joins | Focus stays on the setup button | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
+| F2b | The default focus was on another button at mount, no D-pad move, then a phone joins | Start still takes the focus at the join | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
+| F3 | A double Select on Start | One night starts (the `_isStarting` guard) | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
+| F4 | Control: a roster present when the card opens | Start has the focus at once | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
+| D1 | A real WebSocket phone on the join screen drops and returns, on a TV host and on a phone host | The phone keeps its side, shows as away, then is back; Start is not blocked; the night starts with it in it | fixes5 | not automated yet (systest/join_drop_return_test.dart, slice 3) |
+| D2 | TV host (no local player): a locked Build phone drops 3 s during the stop and returns; another is away past 30 s | The first keeps its lock and builds; the second gets Save | fixes5 | not automated yet (slice 3; TV-host twins of the stop drop-and-rejoin cases) |
+| R1 | The frame-times switch in Look and sound | Off by default and saved on the device; the frame line is absent when off and present over the stop map and the reveal map when on; the map fills the same rect; in the TV look the switch is reachable and toggled with arrow keys and Select | fixes5 | not automated yet (slice 2, if the owner approves the readout) |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
