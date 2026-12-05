@@ -38,7 +38,8 @@ if [[ $tool =~ $shell_tool ]]; then scan="$low"; else scan="$plow"; fi
 # 2. Protected files: hooks, settings, markers, .git. Edit/Write tools (by path), or Bash with a write verb.
 prot='e:/ai/claude\.md|\.git/|tools/githooks|tools/claude-hooks|\.claude/|settings(\.local)?\.json|verify-pass'
 planf='^[a-z]:/users/[^/]+/\.claude/plans/[a-z0-9._-]+\.md$'   # Claude Code's own plan files, which plan mode writes (harden1)
-if [[ $tool =~ ^(Write|Edit|NotebookEdit)$ ]] && [[ $plow =~ $prot ]] && ! [[ $plow =~ $planf ]]; then deny "protocol file (owner edits it by hand)"; fi
+memf='^[a-z]:/users/[^/]+/\.claude/projects/e--ai-m17-scoping/memory/[a-z0-9_-][a-z0-9._-]*\.md$'   # this project's auto-memory files, file tools only (owner, Dec 4: memfix)
+if [[ $tool =~ ^(Write|Edit|NotebookEdit)$ ]] && [[ $plow =~ $prot ]] && ! [[ $plow =~ $planf ]] && ! [[ $plow =~ $memf ]]; then deny "protocol file (owner edits it by hand)"; fi
 
 [[ $tool =~ $shell_tool ]] || exit 0
 g="$(tr -s ' \t' ' ' <<<"$low" | sed -E 's/\bgit(\.exe)?( +(-c|--git-dir|--work-tree|--namespace)([ =]+("[^"]*"|[^ ]+))| +--no-pager| +-p| +--[a-z-]+=[^ ]+)+/ git/g; s/\bgit(\.exe)? +/git /g')"

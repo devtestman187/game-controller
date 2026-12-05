@@ -69,6 +69,14 @@ for c in 'git status' 'flutter test integration_test -d emulator-5554'; do case_
 # harden1: Claude Code's own plan files may be written; nothing else under .claude/.
 case_ $A Write file_path 'C:\Users\x\.claude\plans\a-b.md' content 'x'
 for p in 'C:\Users\x\.claude\plans\..\settings.json' 'C:\Users\x\.claude\settings.json' 'C:\Users\x\.claude\skills\a.md'; do case_ $D Write file_path "$p" content 'x'; done
+# memfix (owner, Dec 4): this project's auto-memory .md files may be written with the file tools; nothing else under .claude/.
+M='C:\Users\x\.claude\projects\E--AI-m17-scoping\memory'
+for t in Write Edit; do case_ $A $t file_path "$M\\MEMORY.md" content 'x'; case_ $A $t file_path "$M\\a-b.md" content 'x'; done
+case_ $A Write file_path 'C:/Users/x/.claude/projects/E--AI-m17-scoping/memory/a.md' content 'x'
+for p in "$M\\..\\..\\settings.json" "$M\\sub\\a.md" "$M\\.a.md" "$M\\a.json" 'C:\Users\x\.claude\projects\E--AI-m17-scoping\settings.json' \
+  'C:\Users\x\.claude\projects\other\memory\a.md' 'C:\Users\x\.claude\projects\memory\a.md'; do case_ $D Write file_path "$p" content 'x'; done
+case_ $D Bash command 'echo x >> C:/Users/x/.claude/projects/E--AI-m17-scoping/memory/MEMORY.md'
+case_ $D PowerShell command 'Add-Content C:\Users\x\.claude\projects\E--AI-m17-scoping\memory\MEMORY.md x'
 wait
 cat "$out"/*
 ! grep -q '^FAIL' "$out"/* || bad=1
