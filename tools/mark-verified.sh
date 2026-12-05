@@ -5,7 +5,9 @@
 # reviewer's answer verbatim into <review-file>, whose last non-blank line must be: RESULT: PASS <full sha>
 # The FULL tools/check.sh is the real gate (pre-push only runs the fast format+analyze tier). If the machine check lock
 # ($HOME/.thumb-locks/heavy) is held by a live process it fails fast and names the lock instead of waiting.
-# It re-runs the check itself, so a wrong reviewer claim cannot mark a red tree. Limit: it cannot prove who wrote the file.
+# It re-runs the check itself, with the result cache on: the re-run is cache lookups of byte-identical passing trees
+# (every suite but format and analyze) plus a real format and analyze. So the gate is the reviewer PASS quoting the raw
+# "All checks passed" line plus that re-run. Limit: it cannot prove who wrote the file.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 no() { echo "mark-verified REFUSED: $1" >&2; exit 1; }

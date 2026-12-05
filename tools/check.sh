@@ -140,7 +140,7 @@ run_check() {
   rc=$?
   secs=$(($(date +%s) - start))
   print_result "$name" "$rc" "$secs" "$log"
-  if [ "$cache" = 1 ] && [ $rc = 0 ]; then cache_record "$name" "$cache_key"; fi
+  if [ "$cache" = 1 ] && [ $rc = 0 ]; then cache_record_if_same "$name" "$cache_key"; fi
   if [ $rc != 0 ] && [ $fail_fast = 1 ]; then
     case "$name" in
       format | analyze) skip_reason="$name failed" ;;

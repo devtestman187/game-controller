@@ -59,7 +59,7 @@ run_parallel_suites() {
     else
       read -r rc secs < "$logs/${line_name[i]}.status"
       print_result "${line_name[i]}" "$rc" "$secs" "$logs/${line_name[i]}.log"
-      if [ "$cache" = 1 ] && [ "$rc" = 0 ]; then cache_record "${line_name[i]}" "${key_of[i]:-}"; fi
+      if [ "$cache" = 1 ] && [ "$rc" = 0 ]; then cache_record_if_same "${line_name[i]}" "${key_of[i]:-}"; fi
     fi
   done
 }
