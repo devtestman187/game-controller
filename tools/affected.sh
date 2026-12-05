@@ -7,10 +7,12 @@
 #   bash tools/affected.sh [paths...]         suites for the paths (default: git status)
 #   bash tools/affected.sh --not [paths...]   the other suites, one line, for CHECK_SKIP
 #   bash tools/affected.sh --deps <suite>     folders of the suite's package and its dependencies
+#   bash tools/affected.sh --deps-all         every suite's --deps folders in one pass
 #
 # Output: test suite names one per line in check.sh order (never format or analyze). --not prints
 # the complement on one space-separated line (a blank line when every suite is selected). --deps
-# prints one repo-relative folder per line (the tools suite is `tools`).
+# prints one repo-relative folder per line (the tools suite is `tools`). --deps-all prints one
+# "<suite> <folder>" line per suite folder, suites in check.sh order, so check-cache.sh runs this script once.
 #
 # Mapping: a path under a suite folder selects that suite and every suite depending on it. A
 # pubspec.yaml, pubspec.lock, analysis_options.yaml, tools/check.sh or tools/affected.sh selects
@@ -142,12 +144,14 @@ mark() {
 }
 
 deps_mode=0
+deps_all=0
 deps=""
 not=0
 paths=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --not) not=1 ;;
+    --deps-all) deps_all=1 ;;
     --deps)
       if [ "$#" -lt 2 ]; then
         echo "affected: --deps needs a suite name" >&2
@@ -165,6 +169,21 @@ while [ "$#" -gt 0 ]; do
   esac
   shift
 done
+
+if [ "$deps_all" = 1 ]; then
+  if [ "$deps_mode" = 1 ] || [ "$not" = 1 ] || [ "${#paths[@]}" -gt 0 ]; then
+    echo "affected: --deps-all takes no suite, no --deps, no --not and no paths" >&2
+    exit 2
+  fi
+  for ((t = 0; t < n; t++)); do
+    for ((i = 0; i < n; i++)); do
+      case "${clos[t]}" in
+        *" $i "*) echo "${names[t]} ${folders[i]}" ;;
+      esac
+    done
+  done
+  exit 0
+fi
 
 if [ "$deps_mode" = 1 ]; then
   if [ "$not" = 1 ] || [ "${#paths[@]}" -gt 0 ]; then

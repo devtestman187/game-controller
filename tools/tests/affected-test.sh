@@ -100,6 +100,18 @@ expect "--deps b lists b and c" "$(printf 'packages/b\npackages/c')" "$(run --de
 expect "--deps d lists only d" "packages/d" "$(run --deps d)"
 expect "--deps tools lists tools" "tools" "$(run --deps tools)"
 
+# --deps-all: every suite's --deps folders in one pass, as "<suite> <folder>" lines in check.sh order.
+all_want="$(printf 'a packages/a\na packages/b\na packages/c\nb packages/b\nb packages/c\nc packages/c\nd packages/d\ntools tools')"
+expect "--deps-all lists every suite's folders as suite and folder lines" "$all_want" "$(run --deps-all)"
+all_same=1
+for s in a b c d tools; do
+  [ "$(run --deps-all | awk -v s="$s" '$1 == s { print $2 }')" = "$(run --deps "$s")" ] || all_same=0
+done
+expect "--deps-all gives each suite the folders --deps gives it" 1 "$all_same"
+run --deps-all packages/b >/dev/null; expect "--deps-all with paths exits 2" 2 "$?"
+run --deps-all --not >/dev/null; expect "--deps-all with --not exits 2" 2 "$?"
+run --deps-all --deps a >/dev/null; expect "--deps-all with --deps exits 2" 2 "$?"
+
 # Bad input exits 2.
 run --deps format >/dev/null; expect "--deps format exits 2" 2 "$?"
 run --deps nosuch >/dev/null; expect "--deps with an unknown suite exits 2" 2 "$?"

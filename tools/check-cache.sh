@@ -1,7 +1,7 @@
 # The result cache of tools/check.sh: sourced by check.sh when caching is on (the default; --no-cache or
 # CHECK_CACHE=0 turn it off), never run on its own. A suite is skipped when its key equals the key of a
 # recorded passing run of it. The key hashes the suite's inputs: the files of its package and of every
-# package it depends on (tools/affected.sh --deps), plus tools/check.sh, tools/check-par.sh,
+# package it depends on (tools/affected.sh --deps-all, read once per check), plus tools/check.sh, tools/check-par.sh,
 # tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an uncommitted edit changes the key.
 # The tools suite's tests read repo files outside tools/, so its key covers the whole repo: the content of every
 # file `git ls-files -co --exclude-standard` lists (tracked, changed and new untracked files; a deleted file is
@@ -19,15 +19,32 @@ SECS_PER_HOUR=3600
 SECS_PER_DAY=86400
 cached=0 # the suites skipped so far, for the summary line
 
+# load_suite_folders: one `affected.sh --deps-all` pass for the whole check.sh process: it sets
+# cache_deps_<suite> to the suite's folders, one per line (what `affected.sh --deps <suite>` prints). Later
+# keys, including the one taken again after a run, reuse them. A failed pass leaves them empty: no key.
+cache_deps_loaded=0
+load_suite_folders() {
+  local suite folder var
+  [ "$cache_deps_loaded" = 0 ] || return 0
+  cache_deps_loaded=1
+  while read -r suite folder; do
+    [ -n "$folder" ] || continue
+    var="cache_deps_$suite"
+    printf -v "$var" '%s%s\n' "${!var:-}" "$folder"
+  done < <(bash "$root/tools/affected.sh" --deps-all)
+}
+
 # suite_key <suite>: sets cache_key to the hash of the suite's inputs. The key is a hash of the blob hashes
 # of the listed files, so it changes with any file's content; a deleted file is left out.
 suite_key() {
-  local folder f
+  local folder f var
   local -a folders=()
   if [ "$1" = tools ]; then
     folders=(.) # the whole repo
   else
-    while IFS= read -r folder; do folders+=("$folder"); done < <(bash "$root/tools/affected.sh" --deps "$1")
+    load_suite_folders
+    var="cache_deps_$1"
+    while IFS= read -r folder; do [ -n "$folder" ] && folders+=("$folder"); done <<< "${!var:-}"
   fi
   # No git work tree, or no folders from affected.sh: no safe key, so the suite is never cached.
   if [ ${#folders[@]} -eq 0 ] || ! git -C "$root" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
