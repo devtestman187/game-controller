@@ -15,14 +15,16 @@ import 'art/city_scene.dart';
 import 'stop_cards.dart';
 import 'stop_reveal_steps.dart';
 
-/// What the stop's events sound like: the stingers (overtake, roadworks, gate open, Plaza) and the two small sounds.
+/// What the stop's events sound like: the stingers (overtake, roadworks, gate open, Plaza), the two small sounds and
+/// the tick of the "Building in" countdown.
 enum CityAudioEvent {
   overtake(SoundKey.cityOvertake),
   roadworks(SoundKey.cityRoadworks),
   gateOpen(SoundKey.cityGate),
   plaza(SoundKey.cityPlaza),
   bolt(SoundKey.cityBolt),
-  roadTile(SoundKey.cityTile);
+  roadTile(SoundKey.cityTile),
+  countdownTick(SoundKey.tick);
 
   const CityAudioEvent(this.sound);
 

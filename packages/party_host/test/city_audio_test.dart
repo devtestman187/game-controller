@@ -115,7 +115,15 @@ void main() {
     for (final e in CityAudioEvent.values) {
       audio.onEvent(e);
     }
-    expect(sounds.played, ['city_overtake', 'city_roadworks', 'city_gate', 'city_plaza', 'city_bolt', 'city_tile']);
+    expect(sounds.played, [
+      'city_overtake',
+      'city_roadworks',
+      'city_gate',
+      'city_plaza',
+      'city_bolt',
+      'city_tile',
+      'tick',
+    ]);
   });
 
   test('a muted device plays no stinger or sound', () {

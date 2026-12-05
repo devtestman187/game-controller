@@ -22,6 +22,7 @@ import 'gate_banner.dart';
 import 'lobby_music.dart';
 import 'local_road_strip.dart';
 import 'local_shop_panel.dart';
+import 'stop_hold_ticker.dart';
 
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
 const _countdownTick = Duration(seconds: 1);
@@ -42,6 +43,12 @@ class CityStopPanel extends ConsumerStatefulWidget {
 
 class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Timer? _ticker;
+
+  // Flips the "Building in" number on the hold's own second boundaries and ticks once for each number.
+  late final _hold = StopHoldTicker(
+    onFlip: () => mounted ? setState(() {}) : null,
+    onNumber: (_) => _audio?.onEvent(CityAudioEvent.countdownTick),
+  );
 
   // The host's music, held silent while the panel is up, and the host log.
   late final HostMusic _music;
@@ -79,6 +86,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _hold.dispose();
     try {
       _audio?.stop(fade: const Duration(milliseconds: 300));
     } catch (e) {
@@ -107,9 +115,11 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final players = {for (final p in ref.watch(gamePlayersProvider)) p.id: p};
     final locked = stop.controller.lockedIds;
     String nameOf(String id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0);
+    final hold = _hold.sync(stop.controller);
     return CityStopView(
       snapshot: citySnapshot(night),
-      secondsLeft: stop.controller.secondsLeft,
+      secondsLeft: hold ?? stop.controller.secondsLeft,
+      holdSeconds: hold,
       game: stop.controller.roundNumber,
       games: night.rules.nightGames,
       totalSeconds: (stop.controller.isGatePick ? gatePickDuration : stopDuration).inSeconds,

@@ -85,6 +85,9 @@ abstract final class ShopText {
   /// The countdown: "12 s left".
   static String secondsLeft(int seconds) => '$seconds s left';
 
+  /// The label over the number on the map once every seat has locked in: "Building in" 5, 4, 3, 2, 1.
+  static const buildingIn = 'Building in';
+
   // The compact seat status, when the full row does not fit the seat column (M17 flow4b f3): no cost, a trailing
   // mark for a default.
   /// The compact seat word once the player has locked in: "ready".

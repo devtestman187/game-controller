@@ -11,6 +11,7 @@ import 'city_hud.dart';
 import 'city_hud_info.dart';
 import 'frame_rate_gate.dart';
 import 'host_frame.dart';
+import 'stop_countdown_overlay.dart';
 import 'stop_reveal_map.dart';
 import 'stop_seat_column.dart';
 
@@ -78,6 +79,7 @@ class CityStopView extends StatelessWidget {
     this.game = 1,
     this.games = 5,
     this.totalSeconds = 30,
+    this.holdSeconds,
     this.onRevealStep,
   });
 
@@ -126,6 +128,9 @@ class CityStopView extends StatelessWidget {
   /// The seconds the pick lasts in all, the dial ring's full circle.
   final int totalSeconds;
 
+  /// The seconds of the lock-in hold, 5 down to 1, shown as "Building in" over the map; null when no hold runs.
+  final int? holdSeconds;
+
   /// Called as the reveal shows each tile, for its sound, or null for none.
   final void Function(RevealStep step)? onRevealStep;
 
@@ -145,7 +150,7 @@ class CityStopView extends StatelessWidget {
       seats: seats.length,
       isReveal: reveal != null,
     );
-    final map = KeyedSubtree(
+    Widget map(double bodyPx) => KeyedSubtree(
       key: const Key('stopMap'),
       child: Stack(
         children: [
@@ -157,6 +162,15 @@ class CityStopView extends StatelessWidget {
             ),
           ),
           Positioned.fill(child: CityHud(info: hud)),
+          // Drawn last and outside the frame-rate gate: nothing covers it, and it repaints each second.
+          if (holdSeconds != null)
+            Positioned.fill(
+              child: ClipRect(
+                child: IgnorePointer(
+                  child: StopCountdownOverlay(key: const Key('stopCountdown'), seconds: holdSeconds!, bodyPx: bodyPx),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -173,7 +187,9 @@ class CityStopView extends StatelessWidget {
     final thumbyPad = slot != null && info != null && info.thumbySpot == ThumbySpot.side ? info.extraW : 0.0;
     return Padding(
       padding: EdgeInsets.only(right: thumbyPad),
-      child: LayoutBuilder(builder: (context, constraints) => _layout(constraints, map, column, slot)),
+      child: LayoutBuilder(
+        builder: (context, constraints) => _layout(constraints, map(constraints.maxHeight), column, slot),
+      ),
     );
   }
 
