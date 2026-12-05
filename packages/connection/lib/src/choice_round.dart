@@ -6,6 +6,7 @@ import 'choice_round_setup.dart';
 import 'host_server.dart';
 import 'host_types.dart';
 
+part 'choice_round_countdown.dart';
 part 'choice_round_state.dart';
 
 /// One choice round on the phones (M17 phone1a): the host offers each player a
@@ -66,6 +67,9 @@ final class ChoiceRound {
   StreamSubscription<HostSnapshot>? _serverSub;
   int _endsAtMs = 0;
   int? _pausedLeftMs;
+  // The time the phones are told is left (see showCountdown): its end on the clock, or the frozen left while paused.
+  int? _shownEndsAtMs;
+  int? _shownPausedLeftMs;
   bool _isStarted = false;
   bool _isDisposed = false;
 
@@ -80,6 +84,13 @@ final class ChoiceRound {
     for (final e in _picks.entries)
       if (e.value.locked) e.key,
   };
+
+  /// Every stored pick, locked or not, as an unmodifiable copy keyed by player id; [lockedIds] is unchanged.
+  Map<String, ChoiceOutcome> get heldPicks => _heldPicks();
+
+  /// Tells every connected remote phone that [leftMs] is left, instead of the round's own time; null goes back to
+  /// the real time left. The round still closes at its own end. Does nothing before start, after close or dispose.
+  void showCountdown(int? leftMs) => _showCountdown(leftMs);
 
   /// Each player's outcome once the round is closed; empty before.
   Map<String, ChoiceOutcome> get outcomes => _outcomes ?? const {};
@@ -119,6 +130,7 @@ final class ChoiceRound {
     _endTimer?.cancel();
     _endTimer = null;
     _cancelAwayTimers();
+    _freezeShown();
     _sendToConnected();
   }
 
@@ -139,6 +151,7 @@ final class ChoiceRound {
       }
     }
     _pickedWhilePaused.clear();
+    _thawShown();
     _sendToConnected();
   }
 
@@ -183,6 +196,7 @@ final class ChoiceRound {
     if (_isDisposed) return const {};
     _cancelWatching();
     _pausedLeftMs = null;
+    _clearShown();
     final outcomes = {for (final id in players) id: _outcomeFor(id)};
     _outcomes = outcomes;
     for (final entry in outcomes.entries) {
@@ -294,7 +308,7 @@ final class ChoiceRound {
         round: setup.round,
         title: setup.title,
         cards: [for (final card in cardsFor(playerId)) _shownCard(card)],
-        endsInMs: _pausedLeftMs ?? _timeLeftMs(),
+        endsInMs: _shownLeftMs() ?? _pausedLeftMs ?? _timeLeftMs(),
         defaultId: defaultId,
         currency: currency,
         picked: held?.cardId,
