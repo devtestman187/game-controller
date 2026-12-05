@@ -38,14 +38,16 @@ void main() {
     Object? failure;
     StackTrace? trace;
     var finished = false;
-    final vote = rig.pickCard(winner, _gateGame, stopSaveId).then<void>(
-      (_) => finished = true,
-      onError: (Object error, StackTrace stack) {
-        failure = error;
-        trace = stack;
-        finished = true;
-      },
-    );
+    final vote = rig
+        .pickCard(winner, _gateGame, stopSaveId)
+        .then<void>(
+          (_) => finished = true,
+          onError: (Object error, StackTrace stack) {
+            failure = error;
+            trace = stack;
+            finished = true;
+          },
+        );
     for (var turn = 0; turn < 5; turn++) {
       await Future<void>.microtask(() {});
     }
