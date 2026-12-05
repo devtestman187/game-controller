@@ -219,6 +219,27 @@ The "Meet the city" opening runs on a City Rush night between "Start the night" 
 | OP12 | Rotating picker: game 1 is not known | The opening shows, with no "Shape Race pays" box and no "Game 1:" line | opening1a | `opening_night_more_test.dart` |
 | OP13 | The opening route pops with null (a system pop) | It counts as Skip; if the start card is still up, game 1 opens and the night is kept; if the start card is gone, the unplayed night is dropped | opening1a | `opening_night_more_test.dart` |
 
+### seating 5-8 cases (added Dec 5)
+
+On a City Rush night with 5 to 8 players every Shape Race seats everyone, 3 or 4 a side, on Medium or harder, and a night that allows only Easy plays Bumper Round in those rounds. The cases drive the real start card on a TV host (remote phones only), the hand pick, the join screen, the puzzle round and the night's picker, and the real Bumper Round, on fake time. They are written before the lib work and use only what the host shows today: seats per side, the "Game full, watching" line, the levels the picker yields or the hand pick offers, Bumper start spots and the Bolts paid. Until the lib slices land, SE1-SE6, SE10 and SE12-SE14 fail on purpose (a failed expectation, never a compile error); SE7, SE8, SE9 and SE11 are controls that pass today and after.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| SE1 | City Rush, 5 phones, Shape Race Medium: all press A, Start, the round plays to its end | The join screen seats 3+2 and nobody watches; the round plays; winners get 3 Bolts, losers 1 | seating58 | `seating_test.dart` |
+| SE2 | 6 phones, Shape Race Medium | The join screen seats 3+3, nobody watching | seating58 | `seating_test.dart` |
+| SE3 | 7 phones, Shape Race Hard | The join screen seats 4+3, nobody watching | seating58 | `seating_test.dart` |
+| SE4 | 8 phones, Medium, the host setting "players per side" = 2; the round plays to its end | The join screen seats 4+4 whatever the setting says; winners get 3, losers 1 | seating58 | `seating_test.dart` |
+| SE5 | An Easy-only City Rush night (Hardest = Easy), 6 phones | The night never offers Shape Race: every picked round is a Bumper Round (a seeded run over all rounds); the Bumper Round gives all 6 phones a place and ends normally | seating58 | `seating_test.dart` |
+| SE6 | An Easy..Hard City Rush night, 5 phones | The picker never yields Easy Shape Race (seeded run over all rounds), and the host's hand pick shows no Easy Shape Race | seating58 | `seating_test.dart` |
+| SE7 | City Rush with 4 phones (control) | Easy Shape Race is still possible; Easy seats 2+2 as today | seating58 | `seating_test.dart` |
+| SE8 | A Quick night with 6 phones (control) | The join screen seats 2+2 by default and the other two see "Game full, watching", as today | seating58 | `seating_test.dart` |
+| SE9 | A roster phone that has not joined when the host starts (control) | It stays unseated and is paid as a loser (1 Bolt, 2 on a draw), unchanged: the owner's watcher-pay answer | seating58 | `seating_more_test.dart` |
+| SE10 | Opening beat 4 at 6 players with game 1 Shape Race | The team pay boxes show, with "2 Bolts a tile" | seating58 | `seating_more_test.dart` |
+| SE11 | A phone joins during a round (control) | It is not seated in that round | seating58 | `seating_more_test.dart` |
+| SE12 | An Easy..Hard City Rush night, 5 phones, director picker | Game 1 is Medium: it is no longer the night's easiest level | seating58 | `seating_more_test.dart` |
+| SE13 | An Easy-only City Rush night, 6 phones | Game 1 is Bumper Round and the opening's beat 4 shows no team pay boxes | seating58 | `seating_more_test.dart` |
+| SE14 | A City Rush night started with 6 phones; a 7th phone joins between rounds | The next Shape Race seats the 6 roster players 3+3; the 7th watches, is not paid (it is not in the city) and can never take a roster seat by tapping first | seating58 | `seating_more_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.

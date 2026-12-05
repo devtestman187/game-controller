@@ -71,6 +71,7 @@ Future<OpeningRig> openOpeningNight(
   bool phoneHost = false,
   NightSettings settings = cityRushNight,
   List<Override> overrides = const [],
+  Size size = const Size(960, 540),
 }) async {
   final awayProxy = ValueNotifier<bool>(false);
   addTearDown(awayProxy.dispose);
@@ -78,6 +79,7 @@ Future<OpeningRig> openOpeningNight(
   final fake = await pumpHost(
     tester,
     screen: const StubHome(),
+    size: size,
     overrides: [
       hostAwayProvider.overrideWithValue(awayProxy),
       cityAudioBackendProvider.overrideWithValue(backend),
