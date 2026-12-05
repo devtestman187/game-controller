@@ -80,7 +80,7 @@ These come from the project's working rules ([project-notes.md](project-notes.md
 | Android SDK | `%LOCALAPPDATA%\Android\Sdk` (`C:\Users\singh\AppData\Local\Android\Sdk`) | |
 | adb | `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` (on PATH) | |
 | Android emulator | `%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe`, version 37.2.13 | Has the gRPC bridge and `lib\emulator_controller.proto` |
-| AVD `m7_android12` | `C:\Users\singh\.android\avd\m7_android12.avd` | Phone, Android 12 (API 31), AOSP image (`adb root` works), 1080×2400, 420 dpi, accelerometer and gyroscope on, `hw.gpu.enabled=no` (launch with `-gpu host`) |
+| AVD `m7_android12` | `%USERPROFILE%\.android\avd\m7_android12.avd` | Phone, Android 12 (API 31), AOSP image (`adb root` works), 1080×2400, 420 dpi, accelerometer and gyroscope on, `hw.gpu.enabled=no` (launch with `-gpu host`) |
 | AVD `m8_pixel_tablet` | `C:\Users\singh\.android\avd\m8_pixel_tablet.avd` | Tablet, Android 12, 2560×1600, 320 dpi |
 | ffmpeg and ffprobe | `C:\Users\singh\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe`, `...\Links\ffprobe.exe` | Version 9.0.2 (Gyan full build). **Not on Git Bash's PATH.** Add it with the line below |
 | GitHub CLI | `C:\Program Files\GitHub CLI\gh.exe` | Signed in as the owner |
