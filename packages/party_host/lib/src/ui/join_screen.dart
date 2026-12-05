@@ -11,6 +11,8 @@ import 'package:toy_look/toy_look.dart';
 
 import '../controls.dart';
 import '../local_player_source.dart';
+import '../night/city_night_provider.dart';
+import '../night/night_seats.dart';
 import '../providers.dart';
 import '../text/host_text.dart';
 import 'controller_menus.dart';
@@ -134,7 +136,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   /// Simulated controllers press everything: they just join.
   bool _simulatedJoin(GamePlayer p) {
-    final side = _teams.containsKey(p.id) ? null : sideForNewPlayer(_teams, cap: _cap);
+    final side = _teams.containsKey(p.id) || !_maySeat(p.id) ? null : sideForNewPlayer(_teams, cap: _cap);
     if (side == null) return false;
     _teams[p.id] = side;
     return true;
@@ -146,7 +148,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// TV has no own player and nothing happens.
   bool _ownJoin(List<GamePlayer> players) {
     final own = _ownPlayer;
-    if (own == null || _teams.containsKey(own) || !players.any((p) => p.id == own)) return false;
+    if (own == null || _teams.containsKey(own) || !players.any((p) => p.id == own) || !_maySeat(own)) return false;
     final side = sideForNewPlayer(_teams, cap: _cap);
     if (side == null) return false;
     _teams[own] = side;
@@ -180,7 +182,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           _start();
           return (changed: false, stop: true);
         }
-        final to = sideForNewPlayer(_teams, cap: _cap);
+        final to = _maySeat(p.id) ? sideForNewPlayer(_teams, cap: _cap) : null;
         if (to == null) return (changed: false, stop: false);
         _teams[p.id] = to;
         return (changed: true, stop: false);
@@ -227,7 +229,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   /// The most players a side seats: the match's cap from the saved setting
   /// (playtest settings, maxPerSide), limited by the level. Read here, as a
   /// handler runs; build watches it instead.
-  int get _cap => maxPerSideFor(widget.choice.level, ref.read(puzzleSettingsProvider).maxPerSide);
+  int get _cap =>
+      widget.choice.seatsPerSide ?? maxPerSideFor(widget.choice.level, ref.read(puzzleSettingsProvider).maxPerSide);
+
+  /// Whether [id] may take a seat: in a City Rush night only the roster frozen at night.start (a phone that joined
+  /// later watches, even when it taps first); any phone on another night.
+  bool _maySeat(String id) {
+    final city = ref.read(cityNightProvider);
+    return phoneMaySeat(cityRush: city != null, roster: city?.playerIds ?? const [], playerId: id);
+  }
 
   /// A tap picks a side for the host phone's own player (m12-host-touch rule
   /// 5): only its own, and only when that side has room.
@@ -283,7 +293,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     ];
     final own = _ownPlayer;
     final ownHere = own != null && players.any((p) => p.id == own) ? own : null;
-    final cap = maxPerSideFor(widget.choice.level, ref.watch(puzzleSettingsProvider).maxPerSide);
+    final cap =
+        widget.choice.seatsPerSide ?? maxPerSideFor(widget.choice.level, ref.watch(puzzleSettingsProvider).maxPerSide);
     final full = sideForNewPlayer(_teams, cap: cap) == null;
     return ControlsClaim(
       controls: const Controls.game(),

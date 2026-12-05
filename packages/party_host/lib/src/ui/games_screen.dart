@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:puzzle_game/puzzle_game.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../night/city_night_provider.dart';
+import '../night/night_seats.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/host_text.dart';
@@ -163,9 +165,17 @@ Future<Object?> openShapeRacePuzzle(BuildContext context, WidgetRef ref, PuzzleC
     for (final p in ref.read(gamePlayersProvider))
       if (!p.away && p.id != own) p,
   ];
+  // A City Rush night seats its roster frozen at night.start (never the live phones), half a side each at 5 to 8.
+  final city = ref.read(cityNightProvider);
+  final seats = city == null
+      ? null
+      : nightSeatsPerSide(cityRush: true, rosterSize: city.playerIds.length, level: choice.level);
+  final picked = seats == null
+      ? choice
+      : PuzzleChoice(level: choice.level, puzzleId: choice.puzzleId, seatsPerSide: seats);
   final solo = skipsLobby(inNight: ref.read(partyNightProvider) != null, players: players.length);
   final screen = solo
-      ? PuzzleScreen(choice: choice, teams: {players.single.id: PuzzleSide.left})
-      : JoinScreen(choice: choice);
+      ? PuzzleScreen(choice: picked, teams: {players.single.id: PuzzleSide.left})
+      : JoinScreen(choice: picked);
   return Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
 }

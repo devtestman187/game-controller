@@ -249,7 +249,10 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     final night = ref.read(partyNightProvider);
     if (night == null) return settings;
     final kids = ref.read(nightSettingsProvider).isKids;
-    return NightChaos.settingsForRound(settings, lastRound: night.isNextRoundTheLast, kids: kids);
+    final round = NightChaos.settingsForRound(settings, lastRound: night.isNextRoundTheLast, kids: kids);
+    // A City Rush night that seats its whole roster plays with the same per-side number (popups; 2-4 is the clamp).
+    final seats = widget.choice.seatsPerSide;
+    return seats == null ? round : round.withValue('maxPerSide', seats);
   }
 
   /// The same camera rule as a viewer's (m12-phone-layout §3): this phone's
