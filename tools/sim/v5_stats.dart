@@ -209,8 +209,8 @@ bool _boltsDecide(NightResult result) {
 }
 
 /// Plays every night of [cell] with the app's stop and returns its metrics. Night k uses the seed [V5Cell.seed] + k.
-/// Throws an [ArgumentError] when the cell has no nights.
-V5Stats runV5Cell(V5Cell cell) {
+/// Throws an [ArgumentError] when the cell has no nights. [onNight], when given, sees each finished night (a read only).
+V5Stats runV5Cell(V5Cell cell, {void Function(NightResult night)? onNight}) {
   if (cell.nights < 1)
     throw ArgumentError.value(cell.nights, 'nights', 'must be at least 1');
   final strategies = strategiesFor(cell.mix, cell.players);
@@ -228,7 +228,9 @@ V5Stats runV5Cell(V5Cell cell) {
   );
   final tally = V5Tally(strategies);
   for (var night = 0; night < cell.nights; night++) {
-    tally.addNight(simulateNight(config, cell.seed + night));
+    final result = simulateNight(config, cell.seed + night);
+    tally.addNight(result);
+    onNight?.call(result);
   }
   return tally.stats(cell);
 }

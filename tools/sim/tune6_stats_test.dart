@@ -25,19 +25,25 @@ void check(String name, bool ok) {
 
 /// A night of 5 games whose standing after game 2 (the middle game) and at the end are given as road tiles LEFT per
 /// player. Only the fields the stats read are meaningful.
-NightResult handNight(List<int> midLeft, List<int> endLeft) {
+NightResult handNight(
+  List<int> midLeft,
+  List<int> endLeft, {
+  List<List<int>>? perGame,
+}) {
   final games = CityRules.standard.nightGames;
   List<int> built(List<int> left) => [for (final l in left) roadLength - l];
   return NightResult(
     games: games,
     tiles: built(endLeft),
     bolts: List.filled(endLeft.length, 0),
-    tilesAfterGame: [
-      for (var game = 1; game <= games; game++)
-        game < games ~/ 2
-            ? List.filled(endLeft.length, 0)
-            : (game == games ~/ 2 ? built(midLeft) : built(endLeft)),
-    ],
+    tilesAfterGame:
+        perGame ??
+        [
+          for (var game = 1; game <= games; game++)
+            game < games ~/ 2
+                ? List.filled(endLeft.length, 0)
+                : (game == games ~/ 2 ? built(midLeft) : built(endLeft)),
+        ],
     finalPlaces: const [],
     champions: const {},
     midLeaders: const {},
@@ -152,6 +158,22 @@ void main() {
   check(
     'comeback rate of no nights is 0',
     comebackRate(const [], roadLength: roadLength) == 0,
+  );
+
+  // The middle game of 5 is game 2: with a different standing after every game, only game 2's entry (index 1) is read.
+  final distinct = handNight(
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0],
+    perGame: [
+      for (var game = 1; game <= 5; game++)
+        [for (var seat = 0; seat < 5; seat++) game * 10 + seat],
+    ],
+  );
+  check(
+    'midTilesLeft of 5 distinct games is game 2 (tilesAfterGame[1]), not game 1 or game 3',
+    midTilesLeft(distinct, roadLength).join(',') ==
+        [for (var seat = 0; seat < 5; seat++) roadLength - (20 + seat)]
+            .join(','),
   );
 
   // No random numbers: the stats take no Random, read only finished results, and the sim itself is unchanged by this
