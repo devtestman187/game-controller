@@ -4,13 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
-import 'package:party_host/testing.dart';
 import 'package:puzzle_game/puzzle_game.dart';
 
 import 'support/all_looks.dart';
-import 'support/host_harness.dart';
 import 'support/night_harness.dart';
 
 /// The TV's device size, in logical px.

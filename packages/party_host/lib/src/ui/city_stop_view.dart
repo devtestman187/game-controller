@@ -9,6 +9,7 @@ import '../city/stop_cards.dart';
 import '../city/stop_reveal_steps.dart';
 import 'city_hud.dart';
 import 'city_hud_info.dart';
+import 'frame_rate_gate.dart';
 import 'host_frame.dart';
 import 'stop_reveal_map.dart';
 import 'stop_seat_column.dart';
@@ -149,9 +150,11 @@ class CityStopView extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: isRevealing
-                ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors, onStep: onRevealStep)
-                : CityMapView(snapshot: snapshot),
+            child: FrameRateGate(
+              child: isRevealing
+                  ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors, onStep: onRevealStep)
+                  : CityMapView(snapshot: snapshot),
+            ),
           ),
           Positioned.fill(child: CityHud(info: hud)),
         ],

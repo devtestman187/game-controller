@@ -10,7 +10,7 @@ import 'frame_stats.dart';
 const _microsPerMs = 1000;
 
 /// Shows the frame stats of [child] in a corner, as small text, so a developer can read the frame
-/// rate on a device. Nothing mounts it yet.
+/// rate on a device. The City stop view mounts it while the Look and sound switch "Show frame times" is on.
 class CityFrameHook extends StatefulWidget {
   /// Creates the hook around [child]. Frames come from [frames] when given, else from the binding.
   const CityFrameHook({required this.child, this.frames, super.key});
