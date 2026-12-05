@@ -85,7 +85,7 @@ void _lock(_Rig rig, Iterable<String> ids) {
 }
 
 void main() {
-  testWidgets('every seat locked: the round closes about 2 s after the last lock, not at 30 s', (tester) async {
+  testWidgets('every seat locked: the round closes one hold (5 s) after the last lock, not at 30 s', (tester) async {
     final rig = (await tester.runAsync(_rig))!;
     rig.controller.start();
     _lock(rig, _seats);
@@ -99,7 +99,7 @@ void main() {
     expect(reveals.every((r) => !r.byDefault), isTrue, reason: 'every seat locked its own pick');
   });
 
-  testWidgets('an unlock at 1 s cancels the hold and a relock restarts the full 2 s', (tester) async {
+  testWidgets('an unlock at 1 s cancels the hold and a relock restarts the full hold', (tester) async {
     final rig = (await tester.runAsync(_rig))!;
     rig.controller.start();
     _lock(rig, _seats);
@@ -257,7 +257,7 @@ void main() {
     expect(rig.controller.isRunning, isFalse);
   });
 
-  testWidgets('an unlock during a pause that holds a locked round is seen at the resume: no close at 2 s', (
+  testWidgets('an unlock during a pause that holds a locked round is seen at the resume: no close at the hold end', (
     tester,
   ) async {
     final rig = (await tester.runAsync(_rig))!;

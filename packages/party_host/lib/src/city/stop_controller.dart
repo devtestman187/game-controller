@@ -5,7 +5,6 @@
 library;
 
 import 'dart:async';
-import 'dart:math';
 
 import 'package:connection/connection.dart';
 import 'package:protocol/protocol.dart';
@@ -15,6 +14,7 @@ import 'city_night.dart';
 import 'gate_round.dart';
 import 'rules.dart';
 import 'stop_cards.dart';
+import 'stop_hold.dart';
 
 /// How long a build stop lasts, from start (owner Q-J: 30 s or less).
 const stopDuration = Duration(seconds: 30);
@@ -23,9 +23,9 @@ const stopDuration = Duration(seconds: 30);
 /// holds its seat to the deadline and gets the default only when the stop closes (owner Q4: 30 s).
 const stopGrace = Duration(seconds: 30);
 
-/// How long a build stop waits after every seat is locked in before it closes and reveals (owner D4: about 2 s), so
-/// the last player can still undo their lock.
-const lockInHold = Duration(seconds: 2);
+/// The countdown after every seat is locked in, before the stop closes and reveals, so the last player can still undo
+/// their lock. The stop's time left caps it: it never adds time.
+const lockInHold = Duration(seconds: 5);
 
 /// Answers whether a seat may see the choices capability's cards; every seat may by default.
 bool _allListChoices(String _) => true;
@@ -87,9 +87,7 @@ final class StopController {
   StreamSubscription<void>? _roundSub;
   int _endsAtMs = 0;
   int? _pausedAtMs;
-  Timer? _holdTimer;
-  int? _holdLeftMs;
-  int _holdCountedFromMs = 0;
+  late final _hold = StopHold(() => _round?.close());
   bool _isRunning = false;
   bool _isPicking = false;
   List<String> _present = const [];
@@ -126,17 +124,22 @@ final class StopController {
 
   /// The whole seconds left, counted on the clock and never below 0. Frozen while the round is paused.
   int get secondsLeft {
-    if (!_isRunning) return 0;
-    final at = _pausedAtMs ?? rounds.nowMs();
-    final leftMs = _endsAtMs - at;
+    final leftMs = _isRunning ? _endsAtMs - _clockMs : 0;
     return leftMs <= 0 ? 0 : (leftMs + Duration.millisecondsPerSecond - 1) ~/ Duration.millisecondsPerSecond;
   }
+
+  /// The ms left of the lock-in hold (null when none; frozen while paused, never below 0). Drives the dial and number.
+  int? get holdLeftMs => _hold.leftMsAt(_clockMs);
+
+  /// [holdLeftMs] in whole seconds, rounded up, or null when none runs. It drives the dial and the number.
+  int? get holdSecondsLeft => _hold.secondsLeftAt(_clockMs);
+
+  int get _clockMs => _pausedAtMs ?? rounds.nowMs(); // the pause moment while paused, else now
 
   /// Auto-saves the absent seats at once and starts the round for the present ones. Does nothing once started.
   void start() {
     if (_isRunning || _done.isCompleted || _round != null) return;
     _isRunning = true;
-    _endsAtMs = rounds.nowMs() + stopDuration.inMilliseconds;
     for (final id in seatIds) {
       if (night.isAbsent(id)) {
         _absentIds.add(id);
@@ -214,33 +217,25 @@ final class StopController {
   void pause() {
     final round = _round;
     if (round == null || !_isRunning || round.isPaused) return;
-    final pausedAtMs = rounds.nowMs();
-    _pausedAtMs = pausedAtMs;
+    final pausedAtMs = _pausedAtMs = rounds.nowMs();
     round.pause();
-    final holdLeftMs = _holdLeftMs;
-    if (holdLeftMs != null) {
-      _holdTimer?.cancel();
-      _holdTimer = null;
-      _holdLeftMs = max(0, holdLeftMs - (pausedAtMs - _holdCountedFromMs));
-    }
+    _hold.pause(pausedAtMs);
   }
 
-  /// Ends a pause: the end time moves by the time paused.
+  /// Ends a pause: the end time moves by the pause and a frozen hold goes on; the round's resume resends its time.
   void resume() {
     final round = _round;
-    final pausedAt = _pausedAtMs;
     if (round == null || !round.isPaused) return;
-    _endsAtMs += rounds.nowMs() - (pausedAt ?? rounds.nowMs());
+    _endsAtMs += rounds.nowMs() - _clockMs;
     _pausedAtMs = null;
     round.resume();
-    final holdLeftMs = _holdLeftMs;
-    if (holdLeftMs != null) _startHold(round, holdLeftMs);
+    _hold.resume(rounds.nowMs());
   }
 
   /// Ends the stop without applying any pick and closes [changes], whatever the state. The absent seats keep the
   /// auto-save they already got.
   void cancel() {
-    _stopHold();
+    _hold.stop();
     if (_isRunning) {
       _isRunning = false;
       unawaited(_roundSub?.cancel());
@@ -277,44 +272,16 @@ final class StopController {
         _finish(round.outcomes);
       }
     } else {
-      if (!_isPicking) _syncHold(round);
+      if (!_isPicking) _hold.sync(round, nowMs: _clockMs, endsAtMs: _endsAtMs, maxMs: lockInHold.inMilliseconds);
       if (!_changes.isClosed) _changes.add(null);
     }
-  }
-
-  /// Starts the lock-in hold afresh when every seat of the round is locked (a seat with its default applied counts),
-  /// else drops it: any change that unlocks a seat or alters a pick starts the count again.
-  void _syncHold(ChoiceRound round) {
-    _stopHold();
-    final locked = round.lockedIds;
-    if (round.players.every(locked.contains)) _startHold(round, lockInHold.inMilliseconds);
-  }
-
-  /// Counts [leftMs] of hold from now; a paused round keeps it frozen until [resume].
-  void _startHold(ChoiceRound round, int leftMs) {
-    _holdLeftMs = leftMs;
-    _holdCountedFromMs = rounds.nowMs();
-    _holdTimer?.cancel();
-    _holdTimer = round.isPaused ? null : Timer(Duration(milliseconds: leftMs), _onHoldEnd);
-  }
-
-  void _onHoldEnd() {
-    _holdTimer = null;
-    _holdLeftMs = null;
-    _round?.close();
-  }
-
-  void _stopHold() {
-    _holdTimer?.cancel();
-    _holdTimer = null;
-    _holdLeftMs = null;
   }
 
   /// Applies [outcomes] once, in seat order, and completes [result].
   void _finish(Map<String, ChoiceOutcome> outcomes) {
     if (_done.isCompleted) return;
     _isRunning = false;
-    _stopHold();
+    _hold.stop();
     final reveals = [
       for (final id in seatIds)
         if (_absentIds.contains(id))
