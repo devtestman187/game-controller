@@ -176,8 +176,8 @@ City music after a sound engine restart (X3), TV Start focus (X2), a phone dropp
 | F2b | The default focus was on another button at mount, no D-pad move, then a phone joins | Start still takes the focus at the join | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
 | F3 | A double Select on Start | One night starts (the `_isStarting` guard) | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
 | F4 | Control: a roster present when the card opens | Start has the focus at once | fixes5 | not automated yet (night_start_focus_test.dart, slice 2) |
-| D1 | A real WebSocket phone on the join screen drops and returns, on a TV host and on a phone host | The phone keeps its side, shows as away, then is back; Start is not blocked; the night starts with it in it | fixes5 | not automated yet (systest/join_drop_return_test.dart, slice 3) |
-| D2 | TV host (no local player): a locked Build phone drops 3 s during the stop and returns; another is away past 30 s | The first keeps its lock and builds; the second gets Save | fixes5 | not automated yet (slice 3; TV-host twins of the stop drop-and-rejoin cases) |
+| D1 | A real WebSocket phone on the join screen drops and returns, on a TV host and on a phone host | The phone keeps its side, shows as away, then is back; Start is not blocked; the night starts with it in it | fixes5 | yes: `join_drop_return_test.dart` (TV host and phone host; a drop, a return, and Start while away) |
+| D2 | TV host (no local player): a locked Build phone drops 3 s during the stop and returns; another is away past 30 s | The first keeps its lock and builds; the second gets Save | fixes5 | yes: `stop_drop_rejoin_tv_test.dart` (TV-host twins; three remote phones, since there is no local player) |
 | R1 | The frame-times switch in Look and sound | Off by default and saved on the device; the frame line is absent when off and present over the stop map and the reveal map when on; the map fills the same rect; in the TV look the switch is reachable and toggled with arrow keys and Select | fixes5 | not automated yet (slice 2, if the owner approves the readout) |
 
 ## 3. Short-term improvements
