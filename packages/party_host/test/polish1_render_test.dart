@@ -107,7 +107,11 @@ Future<List<String>> _unfitAwards(WidgetTester tester, double tileWidth) async {
 }
 
 void main() {
-  setUpAll(loadLookFonts);
+  setUpAll(() async {
+    await loadLookFonts();
+    // The pictures draw the icons, not boxes.
+    await loadMaterialIcons();
+  });
 
   testWidgets('every award title fits its start-card tile whole at the five sizes', (tester) async {
     final unfit = <String>[];

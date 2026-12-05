@@ -14,6 +14,8 @@ import '../text/opening_text.dart';
 import 'host_button.dart';
 import 'night_footer_buttons.dart' show nightFooterButtonWidthFor;
 import 'opening_beats.dart';
+import 'opening_bolts_card.dart';
+import 'opening_short.dart';
 
 /// How the opening ended: what its route pops with. A null pop never happens, so the night is never dropped by it.
 enum OpeningResult {
@@ -44,7 +46,7 @@ class OpeningScreen extends ConsumerStatefulWidget {
     required this.snapshot,
     required this.nameOf,
     this.colorOf,
-    this.boltsBeat = openingBoltsPlaceholder,
+    this.boltsBeat = openingBoltsCard,
   });
 
   /// What to show and for how long, frozen when the night started.
@@ -114,10 +116,15 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
         child: ColoredBox(
           key: const Key('openingScreen'),
           color: _nightSky,
-          child: SafeArea(
-            child: ListenableBuilder(
-              listenable: _clock,
-              builder: (context, _) => _frame(context, phone: phone),
+          // A route has no Material of its own, and a Text with none above it draws in the fallback style with a
+          // yellow underline: the picture showed it.
+          child: Material(
+            type: MaterialType.transparency,
+            child: SafeArea(
+              child: ListenableBuilder(
+                listenable: _clock,
+                builder: (context, _) => _frame(context, phone: phone),
+              ),
             ),
           ),
         ),
@@ -155,6 +162,15 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     phone ? look.sizes.buttonHeight + 2 * ToySizes.space16 : openingEdgePx,
                   ),
                   child: widget.boltsBeat(context, plan, phone: phone),
+                )
+              : beat == OpeningBeat.shortFrame
+              ? OpeningShort(
+                  plan: plan,
+                  snapshot: widget.snapshot,
+                  beatMs: beatMs,
+                  phone: phone,
+                  nameOf: widget.nameOf,
+                  colorOf: widget.colorOf,
                 )
               : OpeningMapBeat(
                   plan: plan,

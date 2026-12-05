@@ -10,8 +10,8 @@ import '../night/opening_plan.dart';
 import '../text/opening_text.dart';
 import 'opening_cards.dart';
 
-/// What beat 4 draws in the body: the plan and whether the host is a phone. Slice 6 gives the screen the real Bolts
-/// card; until then [openingBoltsPlaceholder] fills the beat so the opening runs all 20 s.
+/// What beat 4 draws in the body: the plan and whether the host is a phone. The screen's default is the Bolts card
+/// ([openingBoltsCard]).
 typedef OpeningBeatBuilder = Widget Function(BuildContext context, OpeningPlan plan, {required bool phone});
 
 /// How long one token takes to land in beat 2, and the time in the beat by which the last one has started.
@@ -67,10 +67,15 @@ class OpeningMapBeat extends StatelessWidget {
     required this.phone,
     required this.nameOf,
     this.colorOf,
+    this.captionEndPx = openingEdgePx,
   });
 
   final OpeningPlan plan;
   final CitySnapshot snapshot;
+
+  /// How far the TV's caption bar stops short of the frame's right edge: the short version keeps its game and price
+  /// there.
+  final double captionEndPx;
 
   /// The beat showing, 0 to 2.
   final int beat;
@@ -159,7 +164,7 @@ class OpeningMapBeat extends StatelessWidget {
     if (!phone) {
       return Positioned(
         left: openingEdgePx,
-        right: openingEdgePx,
+        right: captionEndPx,
         bottom: 12,
         height: openingTvBottomPx - 24,
         child: OpeningPaper(
@@ -192,21 +197,4 @@ class OpeningMapBeat extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Beat 4 until slice 6 draws the real card: the two lines every plan has, so the beat is not empty.
-Widget openingBoltsPlaceholder(BuildContext context, OpeningPlan plan, {required bool phone}) {
-  final look = ToyLookScope.of(context);
-  final style = look.type.button.copyWith(color: look.colors.ink);
-  return Center(
-    child: OpeningPaper(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(OpeningText.everyGamePays, style: style),
-          Text(OpeningText.boltsBuild, style: style),
-        ],
-      ),
-    ),
-  );
 }

@@ -19,6 +19,38 @@ Future<void> loadLookFonts() async {
   await _load('packages/toy_look/Nunito', '../toy_look/fonts/nunito', ['Nunito-Variable.ttf']);
 }
 
+/// The icon font the Material icons draw with, from the Flutter SDK's cache, so a picture shows the icons and not
+/// boxes. The SDK is found from FLUTTER_ROOT, from the folder the test runner sits in, or from `flutter` on the PATH.
+/// A test that only measures does not need it. Call it from `setUpAll`.
+Future<void> loadMaterialIcons() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final font = _materialIconsFile();
+  if (font == null) throw StateError('The Material icon font was not found in the Flutter SDK');
+  final loader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
+  await loader.load();
+}
+
+/// The SDK's icon font file, or null when no candidate root has it.
+File? _materialIconsFile() {
+  // The file's name is lower case in the SDK cache on Windows and mixed case elsewhere.
+  const folder = 'bin/cache/artifacts/material_fonts';
+  final roots = <String>[
+    ?Platform.environment['FLUTTER_ROOT'],
+    // The test runner sits at `<root>/bin/cache/artifacts/engine/<platform>/`: every folder above it is a candidate.
+    for (var dir = File(Platform.resolvedExecutable).parent; dir.parent.path != dir.path; dir = dir.parent) dir.path,
+    // `flutter` on the PATH sits in `<root>/bin`.
+    for (final dir in (Platform.environment['PATH'] ?? '').split(Platform.isWindows ? ';' : ':'))
+      if (dir.isNotEmpty) '$dir/..',
+  ];
+  for (final root in roots) {
+    for (final name in ['MaterialIcons-Regular.otf', 'materialicons-regular.otf']) {
+      final file = File('$root/$folder/$name');
+      if (file.existsSync()) return file;
+    }
+  }
+  return null;
+}
+
 /// Registers [faces], kept in [dir], as the family [family].
 Future<void> _load(String family, String dir, List<String> faces) async {
   final loader = FontLoader(family);
