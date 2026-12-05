@@ -37,7 +37,7 @@ on the sampled pixels; token names are from `docs/design/look-and-sound.md` §3.
 exposes no `uiautomator` semantics for the TV widgets and only one node for the tablet pad, so
 **all hit boxes are `unmeasured`** and only drawn shapes are reported.
 
-Screenshots (all under `C:\Users\mrman\AppData\Local\Temp\ux-pilot\`):
+Screenshots (all under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`):
 
 | file | device | screen / state |
 |---|---|---|

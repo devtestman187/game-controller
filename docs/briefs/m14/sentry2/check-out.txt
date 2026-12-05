@@ -10,4 +10,4 @@ PASS  puzzle      (442 tests, 91s)
 PASS  host        (586 tests, 53s)
 PASS  phone       (528 tests, 45s)
 PASS  tv          (12s)
-All checks passed (259s). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261116-174040
+All checks passed (259s). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261116-174040

@@ -1179,7 +1179,7 @@ index 00000000..b94ccfa4
 +13:42:05.435 [host] Could not listen on 0.0.0.0 port 45780: An attempt was made to access a socket in a way forbidden by its access permissions
 +13:42:05.436 [host] Listening on port 51424 (pairing code 1031)
 +00:07 +49: E:/AI/game-controller-m16-jobs/flash-20261125-132811-2123/controller_app/test/diagnostics_test.dart: the session summary in the report (m12 §0.6) a hosting phone ends its report with the session, one line of JSON
-+13:42:05.163 [stats] Stats: exported 1 session file to C:\Users\mrman\AppData\Local\Temp\thumb-party-host-63762576\thumb-party-sessions-20261125-1342
++13:42:05.163 [stats] Stats: exported 1 session file to %USERPROFILE%\AppData\Local\Temp\thumb-party-host-63762576\thumb-party-sessions-20261125-1342
 +13:42:05.454 [own] Disconnecting
 +13:42:05.461 [stats] Stats: session f72febfed2bfc993 saved (0 s)
 +13:42:05.461 [stats] Stats: session f72febfed2bfc993 saved (0 s)
@@ -1287,7 +1287,7 @@ index 00000000..b94ccfa4
 +13:42:06.155 [host] Could not listen on 0.0.0.0 port 45780: An attempt was made to access a socket in a way forbidden by its access permissions
 +13:42:06.157 [host] Listening on port 51427 (pairing code 4781)
 +00:08 +52: E:/AI/game-controller-m16-jobs/flash-20261125-132811-2123/controller_app/test/diagnostics_test.dart: the session summary in the report (m12 §0.6) the session stays in the report after the host stops
-+13:42:06.162 [stats] Stats: exported 1 session file to C:\Users\mrman\AppData\Local\Temp\thumb-party-host-2b82f353\thumb-party-sessions-20261125-1342
++13:42:06.162 [stats] Stats: exported 1 session file to %USERPROFILE%\AppData\Local\Temp\thumb-party-host-2b82f353\thumb-party-sessions-20261125-1342
 +13:42:06.166 [own] Disconnecting
 +00:08 +52: E:/AI/game-controller-m16-jobs/flash-20261125-132811-2123/controller_app/test/host_own_player_test.dart: stopping a host that played here and showing on this device pairs no player
 +13:42:06.175 [host] Addresses: 192.168.1.124 (Ethernet)

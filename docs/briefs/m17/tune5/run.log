@@ -229,7 +229,7 @@ RESULT: STOPPED: checks failed twice on the combined tree after t2b
 2026-12-02 11:15:05 start at 30100d63 on m17
 2026-12-02 11:15:05 worker: claude
 2026-12-02 11:15:05 refusals guard: park (guards1)
-2026-12-02 11:15:06 proc-sweep: ORPHAN 68652 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179621502
+2026-12-02 11:15:06 proc-sweep: ORPHAN 68652 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179621502
 2026-12-02 11:15:06 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
 2026-12-02 11:15:06 removed the last stop's STOP.md
 2026-12-02 11:15:26 phase: preflight

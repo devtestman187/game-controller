@@ -37,13 +37,13 @@ RESULT: ok: 5 case(s) passed    (bash tools/tests/proc-sweep-test.sh, unchanged 
 
 Values computed for the expectations:
 - (a) input ORPHAN line keeps `ORPHAN 92988 bash 4s`; OLD line keeps `OLD 104 dart 900s`; the summary line `proc-sweep: 2 process(es) listed (0 orphaned flutter_tester/dart)` is unchanged.
-- (c) input `proc-sweep: see /c/Users/x/flash-1.log and flash-20261202-1 here` becomes `proc-sweep: see [masked] and [masked] here`.
+- (c) input `proc-sweep: see ~/flash-1.log and flash-<date>-1 here` becomes `proc-sweep: see [masked] and [masked] here`.
 
 ## Decisions
 
 - Case (b) as written conflicts with case (a): the summary line must stay unchanged, and it contains `flutter_tester/dart`, which has a `/`. I strip that one literal before checking for `/`, so the check still catches every other slash.
 - Case (b) also needs a non-empty output. Without it, a missing filter would give empty output and pass. I added `[ -s ]`.
-- Sed masking is order-sensitive: `flash-*` is replaced first, then the slash-path rule. So `/c/Users/[masked]/flash-1.log` becomes `/c/Users/[masked]/[masked]` and then `[masked]`.
+- Sed masking is order-sensitive: `flash-*` is replaced first, then the slash-path rule. So `~/flash-1.log` becomes `~/[masked]` and then `[masked]`.
 - Path tokens are masked when they start after whitespace, `"` or `(`, so a quoted path is caught too.
 
 ## Hand-over

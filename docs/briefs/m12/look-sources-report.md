@@ -106,7 +106,7 @@ exists anywhere I could read. The only owner-chosen mock-ups in the docs are M12
 
 ## (c) The audio facts
 
-Package: `C:\Users\mrman\Documents\deepseek-harness\default-workspace\thumb-party-audio\` — `README.md`,
+Package: `%USERPROFILE%\Documents\deepseek-harness\default-workspace\thumb-party-audio\` — `README.md`,
 `INSTALL.md`, `PROPOSAL.md`, `ARCHIVE.md`, `render.py`, `audition.html`; deliverables in
 `final/palette-b-bubble-pop/` (13 Ogg) and WAV masters in `final/palette-b-bubble-pop-wav/`.
 
@@ -168,7 +168,7 @@ mock-up of a restyled screen, is in this folder.
 ## (e) What is missing
 
 1. **`game-controller-shaders/DESIGN.md` itself** — not on this PC in either readable folder or the repository; per the
-   brief it lives on the other PC under `C:\Users\singh\...`. Everything below is unknowable without it: which shader
+   brief it lives on the other PC under `%USERPROFILE%\...`. Everything below is unknowable without it: which shader
    technique (fragment program, `runtime_effect`, image filter), band count and thresholds, outline width in world
    units or pixels, light direction and colour, shadow style, palette values, textures, motion, and which Arena
    elements (dot, goal, hazards, walls, numbers) it covers.

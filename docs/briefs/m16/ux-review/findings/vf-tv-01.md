@@ -26,7 +26,7 @@ changed; no device setting was changed.
   in look-and-sound.md §3).
 - Text sizes below are measured glyph ink height, not font sizes.
 
-Capture index (screenshots under `C:\Users\mrman\AppData\Local\Temp\ux-pilot\`):
+Capture index (screenshots under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`):
 
 | # | Screen | File | Stage (§1) |
 |---|---|---|---|

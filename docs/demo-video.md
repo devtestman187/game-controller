@@ -20,7 +20,7 @@ Nov 3, 2026 · Planning only. Nothing here is filmed or built yet.
 
 ## 1. Review of the DeepSeek cut
 
-**Source:** `C:\Users\singh\Documents\deepseek-harness\default-workspace\` (`Shape-Race-Multiplayer-Demo.mp4`, `DEMO-IDEAS.md`, `build_video.py`, `race_bot.py`, `take_gameplay2.py`, `capture\`). It runs 58.6 s at 1920×1080, 30 fps.
+**Source:** `%USERPROFILE%\Documents\deepseek-harness\default-workspace\` (`Shape-Race-Multiplayer-Demo.mp4`, `DEMO-IDEAS.md`, `build_video.py`, `race_bot.py`, `take_gameplay2.py`, `capture\`). It runs 58.6 s at 1920×1080, 30 fps.
 
 DeepSeek's video was already made entirely by scripts. The approach was right; how it was done caused the problems.
 

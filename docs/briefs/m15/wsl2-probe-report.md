@@ -70,7 +70,7 @@ Step 6 (Test D): 20 s runs of `ffmpeg -re -f lavfi -i testsrc2=size=1920x1080:ra
 
 Step 7 (stretch): in the container (render flags + `GALLIUM_DRIVER=d3d12`): `weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-probe` starts; log: `GL renderer: D3D12 (NVIDIA GeForce RTX 3080)`, `GL ES 3.1`, plus warnings `failed to query rendering device from EGL`, `Disabling render GPU timeline and explicit synchronization due to missing EGL_ANDROID_native_fence_sync extension`, `EGL Wayland extension: no`. `weston-simple-egl` against it printed only `libEGL warning: failed to get driver name for fd -1` and no fps lines in 13 s. `glimagesink` test also gave no usable result. Verdict: unproven, probably the Wayland client cannot get GPU buffers from headless weston here (no wl_drm/dmabuf path).
 
-Step 8: `wsl --terminate tp-stream` done; distro left registered. Disk: `C:\Users\mrman\AppData\Local\wsl\{a7689b59-ab42-45ac-90ca-4592e4c8a6ed}\ext4.vhdx`, 5.65 GB (includes Docker, packages and the 1.16 GB `tp-test` image).
+Step 8: `wsl --terminate tp-stream` done; distro left registered. Disk: `%USERPROFILE%\AppData\Local\wsl\{a7689b59-ab42-45ac-90ca-4592e4c8a6ed}\ext4.vhdx`, 5.65 GB (includes Docker, packages and the 1.16 GB `tp-test` image).
 
 ## 4. Working recipe (fresh machine to NVENC container)
 Windows (admin, once; reboot may be needed): `wsl --install --no-distribution` ... `wsl --update`, then:

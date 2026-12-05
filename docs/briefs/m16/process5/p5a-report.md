@@ -140,7 +140,7 @@ because it needs no new file. The same script passed 15 of 15 in 6 s after the t
 The first run with both scripts in place had the ok preflight failing with
 `PREFLIGHT FAILED (exit 1) ... "terminal_reason":"api_error","fast_mode_state":"off"` — that is the
 **real** `claude` CLI, not the stub. Cause: `mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/..."` returns
-`C:\Users\mrman\AppData\Local\Temp/...` here, and a PATH entry with `C:` in it is split at the colon,
+`%USERPROFILE%\AppData\Local\Temp/...` here, and a PATH entry with `C:` in it is split at the colon,
 so `$tmp/bin` was never searched. Three of the four preflight cases still "passed" because any
 preflight failure exits 7 — a false green. Fixed with `cygpath -u "$stubbin"`; the test now records
 the args file, which is the evidence the stub itself ran.

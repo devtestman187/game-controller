@@ -3,7 +3,7 @@ cause: checks failed twice on the combined tree after nh2 np1
 class: check-failed
 repair: run tools/check.sh <suite> for the failing name above, fix the one cause, append "HAND-FIX <job>: ..." to run.log and restart (docs/flash-digest.md "Repair a stop").
 failing tests and errors (run-check.log):
-  FAIL  host        (exit 1, 83s)  log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261124-125633/host.log
+  FAIL  host        (exit 1, 83s)  log: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261124-125633/host.log
         12:57:04.450 [host] Best times: FormatException: Unexpected character (at character 1)
         12:57:04.464 [host] Best times: FormatException: Unexpected character (at character 1)
         The following ProviderException was thrown running a test:

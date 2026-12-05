@@ -2,7 +2,7 @@
 
 Status: findings (Flash worker, Nov 19). Pixel Tablet `adb-3817105H80BRQP-cAkbcX._adb-tls-connect._tcp`,
 app `com.thumbparty.app`, raster 2560x1600 @ 320 (dp = px/2). Full write-up + PNGs:
-`C:\Users\mrman\Documents\deepseek-harness\default-workspace\capture-reveal\`.
+`%USERPROFILE%\Documents\deepseek-harness\default-workspace\capture-reveal\`.
 
 ## Key result
 

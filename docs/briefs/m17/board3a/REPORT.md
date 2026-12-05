@@ -1,6 +1,6 @@
 # board3a (board-1) report: City Rush board model, closed on board-line
 Tip: see the last commit of this folder's closing commit (code fix e5d17b13 on top of 922e6a98). Range: 15fab9fd..tip. Result: PASS.
-full check: All checks passed (227s, 8 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261127-002657 (run.log has the line).
+full check: All checks passed (227s, 8 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261127-002657 (run.log has the line).
 
 ## Commits and jobs (Haiku workers, ladder 1 unless noted)
 - g3a board types (646e5a06, rework 8c5eacbe): 11 turns. First run result 5 (analyze info; mine.sh checked 0 files): ladder 2, green.

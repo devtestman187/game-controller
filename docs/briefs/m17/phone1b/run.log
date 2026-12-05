@@ -151,7 +151,7 @@ RESULT: STOPPED: PAUSED after wave 3 (RUN_PAUSE_AFTER_WAVE=1): its review is com
 2026-11-26 20:13:40 RUN_MAX_MIN=150 min (computed backstop of the jobs still to do)
 2026-11-26 20:13:41 start at 67a7b83b on m17side
 2026-11-26 20:13:41 worker: claude
-2026-11-26 20:13:41 proc-sweep: ORPHAN 75064 bash 2s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-26 20:13:41 proc-sweep: ORPHAN 75064 bash 2s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179555545
 2026-11-26 20:13:41 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
 2026-11-26 20:13:42 removed the last stop's STOP.md
 2026-11-26 20:13:50 phase: preflight
@@ -246,5 +246,5 @@ METRICS y0h7 worker=claude model=claude-haiku-5-5 turns=25 in=24 out=18068 cache
 METRICS y0h8 worker=claude model=claude-haiku-5-5 turns=42 in=44 out=31583 cache=1198716 min=4.2 wall=7.2 result=0
 2026-11-26 21:31:35 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/phone1b/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 13 jobs, 19 min
-full check: All checks passed (113s, 10 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261126-213150 2026-11-26 74360bca
-full check: All checks passed (350s, 4 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261126-213501 2026-11-26 74360bca
+full check: All checks passed (113s, 10 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261126-213150 2026-11-26 74360bca
+full check: All checks passed (350s, 4 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261126-213501 2026-11-26 74360bca

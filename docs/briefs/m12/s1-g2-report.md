@@ -82,5 +82,5 @@ G2 is complete. Here is the report.
 ---- tools/check.sh format analyze
 PASS  format      (1s)
 PASS  analyze     (7s)
-All checks passed (9s). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261106-142942
+All checks passed (9s). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261106-142942
 ---- flash: result 0

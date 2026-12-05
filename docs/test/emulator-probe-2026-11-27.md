@@ -8,7 +8,7 @@ Verdict: the Android emulator works on this PC today, with no setup. Two AVDs ex
 |---|---|
 | CPU / RAM | Ryzen 7 5800X, 31.9 GB |
 | Virtualization | Hypervisor present (`HypervisorPresent` True). `emulator -accel-check`: "WHPX (10.0.26300) is installed and usable". (`Get-WindowsOptionalFeature` needs elevation, so feature names were not listed; not needed) |
-| Android SDK | `C:\Users\mrman\AppData\Local\Android\Sdk`, `ANDROID_HOME` set to it |
+| Android SDK | `%USERPROFILE%\AppData\Local\Android\Sdk`, `ANDROID_HOME` set to it |
 | Tools present | `emulator\emulator.exe`, `platform-tools` (adb), `cmdline-tools\*\bin` with `avdmanager.bat` and `sdkmanager.bat`, build-tools 36.0.0, platforms android-31, 35, 36, ndk, cmake |
 | System images installed | Only `android-31/default/x86_64` (Android 12, AOSP, no Play Store) |
 | AVDs (`~/.android/avd`) | `m7_android12` (pixel_6 phone, 2400x1080, 420 dpi, 3.3 GB) and `m8_pixel_tablet` (pixel_tablet, 2560x1600, 320 dpi, 2.8 GB). Both on the API 31 image |
@@ -29,7 +29,7 @@ Verdict: the Android emulator works on this PC today, with no setup. Two AVDs ex
 
 - SDK path: `ANDROID_HOME` first, else `%LOCALAPPDATA%/Android/Sdk`; both hold here. adb and emulator `.exe` found.
 - Default AVD `m7_android12` exists. The script's flags (`-no-window -gpu swiftshader_indirect -no-snapshot -no-audio`) are what worked here.
-- `docs/demo-video-runbook.md:83` lists the AVD path as `C:\Users\singh\.android\avd` (a different PC). Here it is `C:\Users\mrman\.android\avd`. Docs only; the script does not use it.
+- `docs/demo-video-runbook.md:83` lists the AVD path as `%USERPROFILE%\.android\avd` (a different PC). Here it is `%USERPROFILE%\.android\avd`. Docs only; the script does not use it.
 - `install` builds the debug APK with flutter if missing (`--build`), which hits the flutter tool crash (`docs/dev-tools.md:403`). Run it from an agent terminal tab, or prebuild the APK. Not tried (no flutter run, per instructions).
 - The script does not reset the wm size/density override (see above); worth adding a `reset-display` step before layout runs.
 

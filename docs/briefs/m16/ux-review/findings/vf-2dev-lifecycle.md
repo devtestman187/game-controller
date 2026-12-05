@@ -39,7 +39,7 @@ per §3 token, ink `#1E1646`); contrast = WCAG 2.x on the sampled pixels; token 
 "touch"; Flutter's custom-painted pad exposes only one semantic node ("Player 1" at
 `[27,9][100,115]`), so the pad is measured from pixels.
 
-Screenshots (all under `C:\Users\mrman\AppData\Local\Temp\ux-pilot\`):
+Screenshots (all under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`):
 
 | file | screen / state |
 |---|---|

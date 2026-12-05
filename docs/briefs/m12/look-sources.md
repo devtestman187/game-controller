@@ -1,8 +1,8 @@
 job: read-only — gather everything ever written about the "Toy Box Toon" look and the look-and-sound milestone, and summarize it for Claude's design
 stop: after the report.
-read: C:\Users\mrman\Documents\deepseek-harness\default-workspace (thumb-party-audio\README.md, INSTALL.md, handoff_history.md) · E:\AI\thumbparty-demo\graphics, inbox · docs/project-notes.md line 72 · docs/party-ideas.md · tools/audio/README.md
+read: %USERPROFILE%\Documents\deepseek-harness\default-workspace (thumb-party-audio\README.md, INSTALL.md, handoff_history.md) · <work>\thumbparty-demo\graphics, inbox · docs/project-notes.md line 72 · docs/party-ideas.md · tools/audio/README.md
 
-Background: project-notes.md line 72 says the look-and-sound milestone is "brighter colours, Canvas outlines and shadows, then the "Toy Box Toon" shader (Arena first), the 3 extra sounds with looping, and a mute or volume setting", with its source in `game-controller-shaders/DESIGN.md` on another PC (C:\Users\singh\...), which is not on this PC. Claude needs whatever survives of that design.
+Background: project-notes.md line 72 says the look-and-sound milestone is "brighter colours, Canvas outlines and shadows, then the "Toy Box Toon" shader (Arena first), the 3 extra sounds with looping, and a mute or volume setting", with its source in `game-controller-shaders/DESIGN.md` on another PC (%USERPROFILE%\...), which is not on this PC. Claude needs whatever survives of that design.
 
 What to do:
 1. (Claude reads the session logs itself.) Search handoff_history.md, the inbox and the repository's docs for: Toy Box Toon, game-controller-shaders, DESIGN.md, toon, cel shad, look-and-sound, cartoon. Pull any text that holds more than the project-notes line (the design's content, the owner's wishes about the look, colour or style choices, mock-ups, reference games).

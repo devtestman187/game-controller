@@ -41,7 +41,7 @@ first screen after launch — of `com.thumbparty.app` on the Pixel Tablet
   bbox x961–1038 y431–508 — that button alone), so no four-pointed sparkles are drawn; Sunny's
   polka dots (§4 `ToyBackground`) are present in the sky.
 - Screenshots (only under the temp dir), each matching its record:
-  `C:\Users\mrman\AppData\Local\Temp\ux-pilot\vf-matrix-tablets-t1-1133x744.png` (1133x744),
+  `%USERPROFILE%\AppData\Local\Temp\ux-pilot\vf-matrix-tablets-t1-1133x744.png` (1133x744),
   `-t2-1080x810.png` (1080x810), `-t3-1180x820.png` (1180x820), `-t4-1366x1024.png` (1366x1024),
   plus `vf-matrix-tablets-native-restored.png` (2560x1600, the post-reset check).
   Accessibility geometry (`uiautomator dump`) is preserved as `ui-tablets-t1.xml` … `ui-tablets-t4.xml`

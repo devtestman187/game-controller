@@ -60,14 +60,14 @@ cross-screen inconsistencies versus the other screens
 
 ## 4. adb capture protocol (read before touching a device)
 
-- adb: `C:\Users\mrman\AppData\Local\Android\Sdk\platform-tools\adb.exe`
+- adb: `%USERPROFILE%\AppData\Local\Android\Sdk\platform-tools\adb.exe`
 - Run it with the `&` call operator in pwsh, and `-s <serial>` on every call.
 - **Never** use PowerShell `>` redirection on `adb exec-out screencap -p` (it corrupts
   PNG bytes). Capture in two steps:
   - `& adb -s <serial> shell screencap -p /sdcard/<name>.png`
   - `& adb -s <serial> pull /sdcard/<name>.png "<local path>"`
 - Read the pulled PNG with the `read_image` tool.
-- Write screenshots only under `C:\Users\mrman\AppData\Local\Temp\ux-pilot\`. Never
+- Write screenshots only under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`. Never
   into the repo, except that your findings text file goes under
   `E:\AI\game-controller-m16\docs\briefs\m16\ux-review\findings\`.
 

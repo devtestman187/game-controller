@@ -390,7 +390,7 @@ Before committing a change to `connection`, to the protocol or to the host, this
 
 ```
 PASS  tv-app        (0s)
-TV app on port 45780, pairing code 5416 (log: /c/Users/.../thumbparty-dev/tv.log)
+TV app on port 45780, pairing code <code> (log: ~/thumbparty-dev/tv.log)
 PASS  hello         (2s)
 PASS  paired        (0s)
 PASS  input         (10s)
@@ -401,7 +401,7 @@ PASS  frames        (14s)
   Touch to frame: 41 ms median, 62 ms p95 (712 samples)
   Frame jitter: 3 ms median, 9 ms p95 (712 samples)
   Frames: 710 drawn, 0 gaps, 12 late; frame size 812 B mean, 900 B max
-Smoke passed. Logs: /c/Users/.../thumbparty-smoke-20261106-195842
+Smoke passed. Logs: ~/thumbparty-smoke-20261106-195842
 ```
 
 - **The steps.** `tv-app` starts the development TV app with `tools/tv-dev.sh start` (or uses the copy that is already running) and reads its port and pairing code. The simulated controller's 12-second run then proves, from its own output: `hello` (the host's `Welcome from …`, which is its answer to the hello), `paired` (`Paired with …`), `player` (the number the TV gave this controller), `ping` (the host's answers to its pings), `input` (its summary's `N input states sent, 0 drops`; the `--stream` option sends tilt 60 times a second), `metrics` (`metrics batch 1`) and `disconnect` once it has quit. Its `--name` is `Smoke controller`, so its lines can't be taken for the TV app's own built-in simulated controllers.
@@ -662,7 +662,7 @@ Everything needed to build and test is in the repository. A few things live outs
 | Android TV pairing for adb | the TV | installing on the TV | `adb connect <TV IP>:5555` again (accept the prompt on the TV) |
 | Windows Firewall rules for the TV app | Windows | phones reaching the Windows TV app | allowed again on the first run ([building.md](building.md)) |
 | DeepSeek API key (for `flash-worker`) | the `DEEPSEEK_API_KEY` user environment variable | `tools/flash.sh` only; everything else works without it | set it again ([DeepSeek Flash helper](#deepseek-flash-helper-set-up-check-remove)), or leave it unset to not use the helper |
-| Claude Code's notes for this project | `~/.claude/projects/<folder name>/memory/` | Claude remembering the project state and your preferences | copy the `memory` folder into the matching folder on the new computer. The folder name comes from the repository's path (`C--Users-singh-game-controller` for `C:\Users\singh\game-controller`), so it changes if the path does. The same rules, open items and lessons are kept in [project-notes.md](project-notes.md), so nothing important is lost without the folder |
+| Claude Code's notes for this project | `~/.claude/projects/<folder name>/memory/` | Claude remembering the project state and your preferences | copy the `memory` folder into the matching folder on the new computer. The folder name comes from the repository's path (`C--Users-singh-game-controller` for `%USERPROFILE%\game-controller`), so it changes if the path does. The same rules, open items and lessons are kept in [project-notes.md](project-notes.md), so nothing important is lost without the folder |
 
 **First steps on the new computer:**
 1. Install the tools in "What you need", and the rest of the toolchain from [building.md](building.md).

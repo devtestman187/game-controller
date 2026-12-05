@@ -18,8 +18,8 @@ issued (native-size pass); the TV was not touched.
   `#7CC8F8` (Night would be `#241C5E`); the pad's glow centre reads `#C4EAFF`, exactly §3 Sunny
   `backgroundGlow`. Polka dots (Sunny) present, stars (Night) absent.
 - Screenshots (only under the temp dir):
-  `C:\Users\mrman\AppData\Local\Temp\ux-pilot\vf-tab-01-pad.png`,
-  `C:\Users\mrman\AppData\Local\Temp\ux-pilot\vf-tab-01-settings.png`.
+  `%USERPROFILE%\AppData\Local\Temp\ux-pilot\vf-tab-01-pad.png`,
+  `%USERPROFILE%\AppData\Local\Temp\ux-pilot\vf-tab-01-settings.png`.
 - Element geometry below is from the pulled PNG (ink-outline and fill-colour pixel scans); touch
   bounds quoted as "touch" are from `uiautomator dump` and are larger than the drawn shapes.
 - Contrast: WCAG 2.x computed from the sampled foreground and the sampled background fill;

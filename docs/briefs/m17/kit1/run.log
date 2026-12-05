@@ -2,7 +2,7 @@
 2026-12-02 19:42:03 start at 7f1311c7 on m17
 2026-12-02 19:42:03 worker: claude
 2026-12-02 19:42:04 refusals guard: park (guards1)
-2026-12-02 19:42:05 proc-sweep: ORPHAN 92988 bash 4s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/[masked]/.claude/shell-snapshots/snapshot-bash-179625018
+2026-12-02 19:42:05 proc-sweep: ORPHAN 92988 bash 4s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source ~/.claude/shell-snapshots/snapshot-bash-179625018
 2026-12-02 19:42:05 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
 2026-12-02 19:42:05 run-base 7f1311c7b2e9d07d62754cd3b259751f4443819e
 2026-12-02 19:42:26 phase: preflight

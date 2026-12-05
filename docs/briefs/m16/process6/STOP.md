@@ -3,7 +3,7 @@ cause: checks failed twice on the combined tree after p6a
 class: check-failed
 repair: run tools/check.sh <suite> for the failing name above, fix the one cause, append "HAND-FIX <job>: ..." to run.log and restart (docs/flash-digest.md "Repair a stop").
 failing tests and errors (run-check.log):
-  FAIL  tools       (exit 1, 460s)  log: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261123-001356/tools.log
+  FAIL  tools       (exit 1, 460s)  log: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261123-001356/tools.log
         FAIL  tools/tests/run-jobs-split-test.sh (7s)
           FAIL the sizes hold (runner 380 <= 380, wave 85, steps 261 and review 141 < 250)
         FAIL  tools/tests/run-wire-test.sh (53s)

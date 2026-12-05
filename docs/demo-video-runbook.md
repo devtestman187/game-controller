@@ -24,10 +24,10 @@ Small STOPs also appear where something fails or needs the owner once, such as D
 
 **Access the harness needs:**
 - **Write access** to:
-  - `C:\Users\singh\game-controller` (the repository);
-  - `C:\Users\singh\thumbparty-demo` (the work folder);
-  - `C:\Users\singh\AppData\Roaming\obs-studio` (OBS settings, 2.6);
-  - `C:\Users\singh\AppData\Roaming\Code\User` (VS Code settings for the editor shots, 3.3);
+  - `%USERPROFILE%\game-controller` (the repository);
+  - `%USERPROFILE%\thumbparty-demo` (the work folder);
+  - `%USERPROFILE%\AppData\Roaming\obs-studio` (OBS settings, 2.6);
+  - `%USERPROFILE%\AppData\Roaming\Code\User` (VS Code settings for the editor shots, 3.3);
   - the harness's own workspace, for preview copies.
 - **Network access**, and the owner's git sign-in, to push the `demo-video` branch.
 
@@ -47,11 +47,11 @@ The owner may grant full access instead. The ground rules below still apply eith
 These come from the project's working rules ([project-notes.md](project-notes.md)). They apply to every step.
 
 1. **Shell.** Run bash commands in **Git Bash** (`C:\Program Files\Git\bin\bash.exe`). Run PowerShell commands in **Windows PowerShell 5.1**; PowerShell scripts need `-ExecutionPolicy Bypass`. Every command below says which shell.
-2. **Repository:** `C:\Users\singh\game-controller` (Git Bash: `/c/Users/singh/game-controller`). Work only on the branch `demo-video` (created in Phase 1). Commit only when a step says so. After each phase, push the branch (`git push -u origin demo-video`) as a backup. Never commit to, push to, merge into or rebase `main`; the owner merges the branch later. Never commit the files listed under "Never commit" in project-notes.md, or anything in `C:\Users\singh\thumbparty-demo\`.
+2. **Repository:** `%USERPROFILE%\game-controller` (Git Bash: `~/game-controller`). Work only on the branch `demo-video` (created in Phase 1). Commit only when a step says so. After each phase, push the branch (`git push -u origin demo-video`) as a backup. Never commit to, push to, merge into or rebase `main`; the owner merges the branch later. Never commit the files listed under "Never commit" in project-notes.md, or anything in `%USERPROFILE%\thumbparty-demo\`.
 3. **Never stop processes by name.** The owner may have release copies of `ThumbPartyTV.exe` running from Downloads, and phones paired with them. Stop only processes you started, by the PID you recorded. The same goes for emulators (stop with `tools/emulator.sh stop` or `adb -s <serial> emu kill`), OBS and scrcpy.
 4. **Checks:** run `tools/check.sh` (Git Bash) after every code change. It runs format, analyze and the seven test suites, one line each. Every line must say ok before a commit.
 5. **No releases.** Never create or push tags, never run `tools/release.sh`, never change app versions. Nothing in this runbook ships to testers.
-6. **Big files** (footage, renders, sessions, tools you download) go in `C:\Users\singh\thumbparty-demo\` (Git Bash: `/c/Users/singh/thumbparty-demo`). That's the **work folder**, outside the repository. Code and small configs go in the repository under `tools/demo/`.
+6. **Big files** (footage, renders, sessions, tools you download) go in `%USERPROFILE%\thumbparty-demo\` (Git Bash: `~/thumbparty-demo`). That's the **work folder**, outside the repository. Code and small configs go in the repository under `tools/demo/`.
 7. **Owner's data is off limits.**
    - Don't modify, move or delete anything in `%APPDATA%\Thumb Party\Thumb Party TV\` yourself.
    - The demo build itself adds the `sessions-demo` folder and its own `demo.`-prefixed keys to `shared_preferences.json`. Nothing else may change. The one exception: before Phase 4, move (never delete) the Phase 3 files out of `sessions-demo` (4.0).
@@ -77,25 +77,25 @@ These come from the project's working rules ([project-notes.md](project-notes.md
 | --- | --- | --- |
 | Git Bash | `C:\Program Files\Git\bin\bash.exe` | |
 | Flutter and Dart | `C:\src\flutter\bin\flutter`, `C:\src\flutter\bin\dart` (on PATH) | Use only this SDK |
-| Android SDK | `%LOCALAPPDATA%\Android\Sdk` (`C:\Users\singh\AppData\Local\Android\Sdk`) | |
+| Android SDK | `%LOCALAPPDATA%\Android\Sdk` (`%USERPROFILE%\AppData\Local\Android\Sdk`) | |
 | adb | `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` (on PATH) | |
 | Android emulator | `%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe`, version 37.2.13 | Has the gRPC bridge and `lib\emulator_controller.proto` |
 | AVD `m7_android12` | `%USERPROFILE%\.android\avd\m7_android12.avd` | Phone, Android 12 (API 31), AOSP image (`adb root` works), 1080×2400, 420 dpi, accelerometer and gyroscope on, `hw.gpu.enabled=no` (launch with `-gpu host`) |
-| AVD `m8_pixel_tablet` | `C:\Users\singh\.android\avd\m8_pixel_tablet.avd` | Tablet, Android 12, 2560×1600, 320 dpi |
-| ffmpeg and ffprobe | `C:\Users\singh\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe`, `...\Links\ffprobe.exe` | Version 9.0.2 (Gyan full build). **Not on Git Bash's PATH.** Add it with the line below |
+| AVD `m8_pixel_tablet` | `%USERPROFILE%\.android\avd\m8_pixel_tablet.avd` | Tablet, Android 12, 2560×1600, 320 dpi |
+| ffmpeg and ffprobe | `%USERPROFILE%\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe`, `...\Links\ffprobe.exe` | Version 9.0.2 (Gyan full build). **Not on Git Bash's PATH.** Add it with the line below |
 | GitHub CLI | `C:\Program Files\GitHub CLI\gh.exe` | Signed in as the owner |
 | winget | on PATH | Used to install what's missing |
 | Windows Terminal | `wt.exe` (on PATH) | Terminal shots |
 | Microsoft Edge | `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe` | **Not on PATH**: always use the full path |
-| VS Code | `C:\Users\singh\AppData\Local\Programs\Microsoft VS Code\Code.exe`, command `C:\Users\singh\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd` | Version 1.143.1, installed Nov 3, 2026 for the editor shots (user install, fresh settings). `code` is on the user PATH in new shells; otherwise use the full path |
+| VS Code | `%USERPROFILE%\AppData\Local\Programs\Microsoft VS Code\Code.exe`, command `%USERPROFILE%\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd` | Version 1.143.1, installed Nov 3, 2026 for the editor shots (user install, fresh settings). `code` is on the user PATH in new shells; otherwise use the full path |
 | Project scripts | `tools/check.sh`, `tools/tv-dev.sh`, `tools/tv-window.ps1`, `tools/emulator.sh` | Documented in [dev-tools.md](dev-tools.md) |
-| Bubble Pop sounds | `C:\Users\singh\Documents\deepseek-harness\default-workspace\thumb-party-audio\` | `final\palette-b-bubble-pop\*.ogg`, `INSTALL.md`, `render.py` |
+| Bubble Pop sounds | `%USERPROFILE%\Documents\deepseek-harness\default-workspace\thumb-party-audio\` | `final\palette-b-bubble-pop\*.ogg`, `INSTALL.md`, `render.py` |
 
 In every Git Bash session for this runbook, first run:
 ```bash
-export PATH="/c/Users/singh/AppData/Local/Microsoft/WinGet/Links:$PATH"
-export WORK=/c/Users/singh/thumbparty-demo
-export REPO=/c/Users/singh/game-controller
+export PATH="~/AppData/Local/Microsoft/WinGet/Links:$PATH"
+export WORK=~/thumbparty-demo
+export REPO=~/game-controller
 ```
 
 **Hardware:** Intel i5-8350U, Intel UHD Graphics 620, 16 GB RAM, one 1920×1080 display. This is a modest machine. The capture plan keeps the load down: hardware encoding (Intel Quick Sync), the phone recorded at reduced size, and one emulator at a time.
@@ -105,9 +105,9 @@ Python, OBS Studio and scrcpy were installed with winget on Nov 3, 2026 and are 
 
 | Program | Version | Path |
 | --- | --- | --- |
-| Python | 3.12.10 | `C:\Users\singh\AppData\Local\Programs\Python\Python312\python.exe`; launcher `C:\Users\singh\AppData\Local\Programs\Python\Launcher\py.exe` |
+| Python | 3.12.10 | `%USERPROFILE%\AppData\Local\Programs\Python\Python312\python.exe`; launcher `%USERPROFILE%\AppData\Local\Programs\Python\Launcher\py.exe` |
 | OBS Studio | 33.0.0 | `C:\Program Files\obs-studio\bin\64bit\obs64.exe` |
-| scrcpy | 5.0.1 | `C:\Users\singh\AppData\Local\Microsoft\WinGet\Packages\Genymobile.scrcpy_Microsoft.Winget.Source_8wekyb3d8bbwe\scrcpy-win64-v5.0.1\scrcpy.exe` (its folder is on the user PATH) |
+| scrcpy | 5.0.1 | `%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\Genymobile.scrcpy_Microsoft.Winget.Source_8wekyb3d8bbwe\scrcpy-win64-v5.0.1\scrcpy.exe` (its folder is on the user PATH) |
 
 Check in a **new** Git Bash window:
 ```bash
@@ -163,7 +163,7 @@ git tag -l m11.3                                                    # Expect: m1
 git merge-base --is-ancestor m11.3 origin/main && echo ok           # Expect: ok
 grep -c "activeMs" packages/metrics/lib/src/segment.dart            # Expect: 3 or more
 grep -c "open_minutes" packages/metrics/lib/src/report.dart         # Expect: 1 or more
-cmp assets/audio/snap.ogg "/c/Users/singh/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop/snap.ogg" && echo same   # Expect: same
+cmp assets/audio/snap.ogg "~/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop/snap.ogg" && echo same   # Expect: same
 ```
 If any line differs from its "Expect", **STOP** and tell the owner: "m11.3 isn't in place: <which check failed>". Don't implement it yourself.
 
@@ -364,7 +364,7 @@ It turns P1 intents into multi-touch on the emulator, and gyro intents into sens
 4. **If raw injection fails** even with flushing and the corrected coordinates (permission errors, or the sticks still don't move after two tries), use the emulator's gRPC bridge instead. The owner approved this fallback on that condition (Nov 3, 2026). The first spike's failures came from the missing flush, not from the raw path, so try the raw path with flushing first. A gRPC helper must flush its pipes too:
    - start the emulator with `-grpc 8554 -grpc-use-token`;
    - the service is `android.emulation.control.EmulatorController`, method `sendTouch(TouchEvent{touches: [Touch{x, y, identifier, pressure}]})` in `%LOCALAPPDATA%\Android\Sdk\emulator\lib\emulator_controller.proto`;
-   - the token is in `C:\Users\singh\.emulator_console_auth_token`;
+   - the token is in `%USERPROFILE%\.emulator_console_auth_token`;
    - this needs `protoc` and the Dart `grpc` package in a separate package `tools/demo/grpc_touch/` (approved on the condition above).
 
    If both fail, **STOP** and report.
@@ -410,7 +410,7 @@ It turns P1 intents into multi-touch on the emulator, and gyro intents into sens
   - These numbers produce plausible counters, not real behaviour. That's why every stats caption says "scripted test sessions".
 
 **Step D, gyro:**
-- Open the emulator console with a TCP socket to `127.0.0.1:5554` and authenticate with `auth <token>` (token from `C:\Users\singh\.emulator_console_auth_token`).
+- Open the emulator console with a TCP socket to `127.0.0.1:5554` and authenticate with `auth <token>` (token from `%USERPROFILE%\.emulator_console_auth_token`).
 - At 60 Hz, turn the intent's tilt `(x, y)` (each −1 to 1) into angles `roll = x × 35°`, `pitch = y × 35°`.
 - Send `sensor set acceleration <ax>:<ay>:<az>` with gravity rotated by those angles (9.81 m/s²), and `sensor set gyroscope <gx>:<gy>:<gz>` with the angle change rate in rad/s.
 - **Axes:** the app runs landscape, and the sensor axes follow the device's natural portrait orientation. Find the sign and axis mapping in the spike: tilt "right" must move the dot right in the tilt view.
@@ -421,7 +421,7 @@ Then: no unit tests for the injection itself. A test for the human model's maths
 ### 2.5 Builds for capture
 Git Bash, from `$REPO`, on the `demo-video` branch:
 ```bash
-cd $REPO/tv_test_app && flutter build windows --profile --dart-define=DEMO_DIRECTOR=true --dart-define=DEMO_LOG_DIR=C:/Users/singh/thumbparty-demo/logs --dart-define=BUILD_NUMBER=102
+cd $REPO/tv_test_app && flutter build windows --profile --dart-define=DEMO_DIRECTOR=true --dart-define=DEMO_LOG_DIR=%USERPROFILE%/thumbparty-demo/logs --dart-define=BUILD_NUMBER=102
 # Expect: build\windows\x64\runner\Profile\ThumbPartyTV.exe
 cd $REPO/controller_app && flutter build apk --profile --dart-define=BUILD_NUMBER=102
 # Expect: build\app\outputs\flutter-apk\app-profile.apk
@@ -439,7 +439,7 @@ Record the commit hash: `git -C $REPO rev-parse --short HEAD`. Every footage fil
    - Before the first start, set `FirstRun=false` under `[General]` in `%APPDATA%\obs-studio\user.ini` and `global.ini`, so the set-up wizard doesn't block a scripted start.
    - OBS 33 keeps the websocket plugin in `C:\Program Files\obs-studio\core\obs-websocket\`, not `obs-plugins`.
    - To close OBS: `StopRecord` if recording, then `taskkill //PID <pid>` **without** `/F` (a normal close, which OBS doesn't treat as a crash). Use `/F` only if it hasn't exited after 10 s, and report that. obs-websocket 5 has no Quit request.
-2. Write the obs-websocket config `C:\Users\singh\AppData\Roaming\obs-studio\plugin_config\obs-websocket\config.json` (back up any existing file to `$WORK/backup/` first):
+2. Write the obs-websocket config `%USERPROFILE%\AppData\Roaming\obs-studio\plugin_config\obs-websocket\config.json` (back up any existing file to `$WORK/backup/` first):
    ```json
    {"alerts_enabled": false, "auth_required": true, "first_load": false, "server_enabled": true, "server_password": "<random 24 chars, saved to $WORK/backup/obs-password.txt>", "server_port": 4455}
    ```
@@ -451,7 +451,7 @@ Record the commit hash: `git -C $REPO rev-parse --short HEAD`. Every footage fil
      - `Output/Mode` = `Advanced`;
      - `AdvOut/RecEncoder` = the Intel Quick Sync encoder, falling back to `obs_x264`. **Don't guess its ID:** newer OBS versions name it `obs_qsv11_v2` rather than `obs_qsv11`. Read the encoder IDs this install offers from the OBS log (the newest file in `%APPDATA%\obs-studio\logs\`, which lists the loaded encoders at start-up), and use the Quick Sync one listed. An unknown encoder ID makes `StartRecord` fail;
      - `AdvOut/RecFormat2` = `mkv`;
-     - `AdvOut/RecFilePath` = `C:\Users\singh\thumbparty-demo\footage` (create the folder first);
+     - `AdvOut/RecFilePath` = `%USERPROFILE%\thumbparty-demo\footage` (create the folder first);
      - `AdvOut/RecRB` = `false`;
      - rate control CQP 18 for QSV, or CRF 16 for x264, through the encoder's settings.
    - Scene collection `ThumbPartyDemo` with:
@@ -557,21 +557,21 @@ After all of these, run `--teardown`.
 - A typing helper `tools/demo/typer.ps1` types into the focused window at 40 to 70 ms per character, through `keybd_event` (the method `tools/tv-window.ps1` already uses, because `SendKeys` failed on this PC).
 
 **VS Code set-up**, once, before D2 and X7 (a fresh install, so set it up by file, not by clicking):
-- Write `C:\Users\singh\AppData\Roaming\Code\User\settings.json` with: `"workbench.colorTheme": "Default Dark Modern"`, `"editor.fontSize": 18`, `"window.zoomLevel": 1`, `"editor.minimap.enabled": false`, `"workbench.startupEditor": "none"`, `"telemetry.telemetryLevel": "off"`, `"update.mode": "none"`, `"workbench.tips.enabled": false`, `"security.workspace.trust.enabled": false`, `"extensions.ignoreRecommendations": true`.
+- Write `%USERPROFILE%\AppData\Roaming\Code\User\settings.json` with: `"workbench.colorTheme": "Default Dark Modern"`, `"editor.fontSize": 18`, `"window.zoomLevel": 1`, `"editor.minimap.enabled": false`, `"workbench.startupEditor": "none"`, `"telemetry.telemetryLevel": "off"`, `"update.mode": "none"`, `"workbench.tips.enabled": false`, `"security.workspace.trust.enabled": false`, `"extensions.ignoreRecommendations": true`.
 - Back up any existing file to `$WORK/backup/` first. This folder must be writable for the harness; if it isn't, **STOP** and ask.
 - Open VS Code once without recording, close any welcome or notification pop-up (Escape), then close it.
 
-**The shots** (`code` = `C:\Users\singh\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd`; `msedge` = `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`):
+**The shots** (`code` = `%USERPROFILE%\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd`; `msedge` = `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`):
 - **X6** (`Terminal`):
-  - Open Windows Terminal: `wt.exe -d C:\Users\singh\game-controller\packages\metrics --title Report`, font size 16, dark theme.
-  - Type `dart run metrics:report C:\Users\singh\thumbparty-demo\sessions`, then Enter. Wait for the output, hold 4 s.
-  - Then type the same command with ` --csv C:\Users\singh\thumbparty-demo\charts\modes.csv`.
+  - Open Windows Terminal: `wt.exe -d %USERPROFILE%\game-controller\packages\metrics --title Report`, font size 16, dark theme.
+  - Type `dart run metrics:report %USERPROFILE%\thumbparty-demo\sessions`, then Enter. Wait for the output, hold 4 s.
+  - Then type the same command with ` --csv %USERPROFILE%\thumbparty-demo\charts\modes.csv`.
 - **X7** (`Editor`):
-  - Run `code --new-window C:\Users\singh\thumbparty-demo\sessions\<largest file>.json`.
+  - Run `code --new-window %USERPROFILE%\thumbparty-demo\sessions\<largest file>.json`.
   - Format the document (Shift+Alt+F), then scroll with PageDown every 0.8 s.
 - **D1** (`Terminal`): `bash tools/check.sh` from `$REPO`, recorded until it finishes.
 - **D2** (`Editor`):
-  - Run `code --new-window C:\Users\singh\game-controller`, with the Explorer tree expanded for `controller_app`, `tv_test_app` and `packages/*`.
+  - Run `code --new-window %USERPROFILE%\game-controller`, with the Explorer tree expanded for `controller_app`, `tv_test_app` and `packages/*`.
   - Open `docs/protocol.md` for 3 s, then `packages/connection/lib/src/latency.dart` for 3 s.
 - **D3** (`Browser`):
   - Run `msedge --new-window --start-maximized https://github.com/devtestman187/game-controller/releases/tag/m11.3`.
@@ -579,7 +579,7 @@ After all of these, run `--teardown`.
   - Close only that window (by its PID).
 - **D4:**
   - `Terminal`: a showrunner log scrolling (`tail -f $WORK/logs/<a showrunner log>` in Git Bash).
-  - `Editor`: `code --new-window C:\Users\singh\game-controller\tools\demo\scenes\bigpiece.json`. Two separate recordings.
+  - `Editor`: `code --new-window %USERPROFILE%\game-controller\tools\demo\scenes\bigpiece.json`. Two separate recordings.
 
 Close each program you opened (by PID) after its shot. Contact-sheet and review each, as in 2.8 step 4.
 
@@ -724,9 +724,9 @@ Then concatenate the shots (concat demuxer), mix the music (5.2), apply loudnorm
 Kept so the agent understands the `activeMs` and `open_minutes` fields it relies on. **Don't execute these steps.**
 
 ### A.1 Sounds (follow `INSTALL.md` §1 to §3 exactly)
-1. Copy **only** these ten files from `C:\Users\singh\Documents\deepseek-harness\default-workspace\thumb-party-audio\final\palette-b-bubble-pop\` to `assets\audio\`, overwriting: `hit.ogg success.ogg error.ogg rumble.ogg snap.ogg wrong.ogg tick.ogg pickup.ogg time_up.ogg help.ogg`. **Don't copy** `lobby.ogg`, `countdown.ogg` or `player_joined.ogg`.
+1. Copy **only** these ten files from `%USERPROFILE%\Documents\deepseek-harness\default-workspace\thumb-party-audio\final\palette-b-bubble-pop\` to `assets\audio\`, overwriting: `hit.ogg success.ogg error.ogg rumble.ogg snap.ogg wrong.ogg tick.ogg pickup.ogg time_up.ogg help.ogg`. **Don't copy** `lobby.ogg`, `countdown.ogg` or `player_joined.ogg`.
    ```bash
-   SRC="/c/Users/singh/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop"
+   SRC="~/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop"
    for n in hit success error rumble snap wrong tick pickup time_up help; do cp "$SRC/$n.ogg" "$REPO/assets/audio/$n.ogg"; done
    ls "$REPO/assets/audio"   # Expect exactly the ten names, .ogg
    ```

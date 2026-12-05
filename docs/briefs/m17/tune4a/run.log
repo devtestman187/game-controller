@@ -2,7 +2,7 @@
 2026-11-28 08:11:33 start at f4b46286 on m17
 2026-11-28 08:11:33 worker: claude
 2026-11-28 08:11:34 proc-sweep: ORPHAN 59740 flutter_tester 25944s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
-2026-11-28 08:11:34 proc-sweep: ORPHAN 5116 bash 2s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-28 08:11:34 proc-sweep: ORPHAN 5116 bash 2s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179555545
 2026-11-28 08:11:34 proc-sweep: proc-sweep: 2 process(es) listed (1 orphaned flutter_tester/dart)
 2026-11-28 08:11:35 run-base f4b462864ea5ea875eacd1b7d0c07ce79b88c299
 2026-11-28 08:11:38 phase: preflight
@@ -40,7 +40,7 @@ RESULT: DONE: 2 jobs, 21 min
 2026-11-28 08:34:58 start at c265d9d9 on m17
 2026-11-28 08:34:58 worker: claude
 2026-11-28 08:34:59 proc-sweep: ORPHAN 59740 flutter_tester 27349s C:/src/flutter/bin/cache/artifacts/engine/windows-x64/flutter_tester.exe --disable-vm-service --enable-checked-mode --ve
-2026-11-28 08:34:59 proc-sweep: ORPHAN 89384 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-28 08:34:59 proc-sweep: ORPHAN 89384 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179555545
 2026-11-28 08:34:59 proc-sweep: proc-sweep: 2 process(es) listed (1 orphaned flutter_tester/dart)
 2026-11-28 08:35:01 phase: preflight
 2026-11-28 08:35:08 preflight ok: the worker ran flutter --version and tools/check.sh --list

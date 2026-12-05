@@ -187,11 +187,11 @@ METRICS b3 worker=claude model=claude-haiku-5-5 turns=30 in=44 out=27415 cache=8
 METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=16 in=24 out=17994 cache=368686 min=1.5 wall=- result=0
 2026-11-25 15:12:02 DONE: every job is committed. Claude reads the Summary of docs/briefs/m16/m165/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 10 jobs, 12 min
-full check: All checks passed (449s, 10 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261125-152946 2026-11-25 30b79813
+full check: All checks passed (449s, 10 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261125-152946 2026-11-25 30b79813
 2026-11-25 16:14:22 RUN_MAX_MIN=407 min (computed backstop of the jobs still to do)
 2026-11-25 16:14:22 start at e0ff1aea on m16
 2026-11-25 16:14:22 worker: claude
-2026-11-25 16:14:23 proc-sweep: ORPHAN 45992 bash 4s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-25 16:14:23 proc-sweep: ORPHAN 45992 bash 4s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179555545
 2026-11-25 16:14:23 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
 2026-11-25 16:14:51 WARN brief-check skipped: b1s/b1h FAILs are old done jobs
 2026-11-25 16:14:51 phase: preflight
@@ -238,7 +238,7 @@ RESULT: DONE: 13 jobs, 22 min
 2026-11-25 16:37:34 RUN_MAX_MIN=319 min (computed backstop of the jobs still to do)
 2026-11-25 16:37:34 start at 1965486e on m16
 2026-11-25 16:37:34 worker: claude
-2026-11-25 16:37:35 proc-sweep: ORPHAN 73892 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-25 16:37:35 proc-sweep: ORPHAN 73892 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179555545
 2026-11-25 16:37:35 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
 2026-11-25 16:37:57 WARN brief-check skipped: old done b1 FAILs
 2026-11-25 16:37:57 phase: preflight
@@ -276,4 +276,4 @@ METRICS c4 worker=claude model=claude-haiku-5-5 turns=16 in=24 out=10831 cache=2
 METRICS wave7-review worker=claude model=claude-haiku-5-5 turns=24 in=26 out=17274 cache=444968 min=1.4 wall=- result=0
 2026-11-25 16:47:23 DONE: every job is committed. Claude reads the Summary of docs/briefs/m16/m165/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 14 jobs, 9 min
-full check: All checks passed (302s, 7 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261125-164843 2026-11-25 e0482f7b
+full check: All checks passed (302s, 7 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261125-164843 2026-11-25 e0482f7b

@@ -1,7 +1,7 @@
 2026-11-26 19:20:26 RUN_MAX_MIN=219 min (computed backstop of the jobs still to do)
 2026-11-26 19:20:26 start at f1e0af2f on m17
 2026-11-26 19:20:26 worker: claude
-2026-11-26 19:20:27 proc-sweep: ORPHAN 29660 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/mrman/.claude/shell-snapshots/snapshot-bash-179555545
+2026-11-26 19:20:27 proc-sweep: ORPHAN 29660 bash 3s "C:/Program Files/Git/bin/../usr/bin/bash.exe" -c "source /c/Users/<home>/.claude/shell-snapshots/snapshot-bash-179555545
 2026-11-26 19:20:27 proc-sweep: proc-sweep: 1 process(es) listed (0 orphaned flutter_tester/dart)
 2026-11-26 19:20:27 run-base f1e0af2f3aabe6cb0afe9d5c04a158859d61fac1
 2026-11-26 19:20:44 phase: preflight
@@ -151,4 +151,4 @@ METRICS f4 worker=claude model=claude-haiku-5-5 turns=31 in=56 out=28342 cache=1
 METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=23 in=30 out=20658 cache=630625 min=1.7 wall=- result=0
 2026-11-26 21:07:52 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/night1c/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 10 jobs, 17 min
-full check: All checks passed (232s, 8 cached). Logs: C:\Users\mrman\AppData\Local\Temp/thumbparty-check-20261126-210826 2026-11-26 ad3ba673
+full check: All checks passed (232s, 8 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261126-210826 2026-11-26 ad3ba673

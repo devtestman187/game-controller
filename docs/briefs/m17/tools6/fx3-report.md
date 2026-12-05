@@ -29,7 +29,7 @@ Decisions: header kept at 6 lines so `usage()` (sed 2,27) still prints the env-k
 6. Looks: not applicable.
 
 ## Hand-over
-- Check run-stops-test: look at the background output file (C:\Users\mrman\AppData\Local\Temp\claude\6376d1ce23c1a032\166d4b12-a7a2-4782-853d-fbff84dce5bb\tasks\bxw0xwme5.output) or re-run it with a longer owner-approved limit; the brief's limits stay.
+- Check run-stops-test: look at the background output file (%USERPROFILE%\AppData\Local\Temp\claude\6376d1ce23c1a032\166d4b12-a7a2-4782-853d-fbff84dce5bb\tasks\bxw0xwme5.output) or re-run it with a longer owner-approved limit; the brief's limits stay.
 - Run tools/mine.sh once (format check) before commit.
 
 ## Commit message — a draft
