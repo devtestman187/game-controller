@@ -10,8 +10,8 @@ import 'seating_support.dart';
 
 /// seating58 system cases SE1-SE8 (docs/test/system-test-plan.md): who sits where on a City Rush night's Shape Race at
 /// 5 to 8 players, and which Shape Race levels such a night offers. They are written before the lib work and use only
-/// what the host shows today. SE1-SE6 fail on purpose until the seating slices land; SE7 and SE8 are controls that pass
-/// before and after. SE9-SE14 are in seating_more_test.dart.
+/// what the host showed then. SE1-SE6 failed on purpose until the seating slices landed; SE7 and SE8 were controls that
+/// passed before and after. SE9-SE14 are in seating_more_test.dart.
 ///
 /// SE1 and SE4 play the real round to its end (JoinScreen, PuzzleScreen, Next), and SE5 the real Bumper Round.
 void main() {

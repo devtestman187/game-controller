@@ -182,7 +182,7 @@ City music after a sound engine restart (X3), TV Start focus (X2), a phone dropp
 
 ### countdown1 cases (added Dec 4)
 
-The hold before a build stop closes is 5 s, capped by the stop's time left (owner decision, Dec 1), and every connected remote phone is told its time left (`endsInMs`). Real WebSocket phones over the system-test rig; the timers run on the test's fake clock and the host's time left on a real stopwatch, so the cases that read a number move both. Until the lib slices land, CD1, CD2, CD4, CD6b, CD7, CD8, CD10 and CD11 fail on purpose; CD3, CD5, CD6 and CD9 are controls that pass today.
+The hold before a build stop closes is 5 s, capped by the stop's time left (owner decision, Dec 1), and every connected remote phone is told its time left (`endsInMs`). Real WebSocket phones over the system-test rig; the timers run on the test's fake clock and the host's time left on a real stopwatch, so the cases that read a number move both. Written before the lib work; CD1, CD2, CD4, CD6b, CD7, CD8, CD10 and CD11 failed on purpose then; all pass now, and CD3, CD5, CD6 and CD9 were controls.
 
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|
@@ -201,7 +201,7 @@ The hold before a build stop closes is 5 s, capped by the stop's time left (owne
 
 ### opening1a cases (added Dec 4)
 
-The "Meet the city" opening runs on a City Rush night between "Start the night" and game 1 (long version 20 s, short 8 s). The cases drive the real start card on a TV host (remote phones only) and on a phone host (its own player), on fake time. Remote phones are the fake host's controllers, so traffic to them is counted by type on the fake game host. The cases are written before the opening exists and use only its contract: `Key('openingScreen')`, `Key('openingSkip')`, `Key('openingShort')`, `Key('nightShowIntro')`, the prefs key `opening.longSeen` and the words of the mockups. Until the lib slices land, OP1, OP2, OP3, OP4, OP7, OP8, OP9, OP10, OP12 and OP13 fail on purpose (no `openingScreen`); OP5, OP6 and OP11 are controls that pass today.
+The "Meet the city" opening runs on a City Rush night between "Start the night" and game 1 (long version 20 s, short 8 s). The cases drive the real start card on a TV host (remote phones only) and on a phone host (its own player), on fake time. Remote phones are the fake host's controllers, so traffic to them is counted by type on the fake game host. The cases are written before the opening exists and use only its contract: `Key('openingScreen')`, `Key('openingSkip')`, `Key('openingShort')`, `Key('nightShowIntro')`, the prefs key `opening.longSeen` and the words of the mockups. Written before the lib work; OP1, OP2, OP3, OP4, OP7, OP8, OP9, OP10, OP12 and OP13 failed on purpose then (no `openingScreen`); all pass now, and OP5, OP6 and OP11 were controls.
 
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|
@@ -221,7 +221,7 @@ The "Meet the city" opening runs on a City Rush night between "Start the night" 
 
 ### seating 5-8 cases (added Dec 5)
 
-On a City Rush night with 5 to 8 players every Shape Race seats everyone, 3 or 4 a side, on Medium or harder, and a night that allows only Easy plays Bumper Round in those rounds. The cases drive the real start card on a TV host (remote phones only), the hand pick, the join screen, the puzzle round and the night's picker, and the real Bumper Round, on fake time. They are written before the lib work and use only what the host shows today: seats per side, the "Game full, watching" line, the levels the picker yields or the hand pick offers, Bumper start spots and the Bolts paid. Until the lib slices land, SE1-SE6, SE10 and SE12-SE14 fail on purpose (a failed expectation, never a compile error); SE7, SE8, SE9 and SE11 are controls that pass today and after.
+On a City Rush night with 5 to 8 players every Shape Race seats everyone, 3 or 4 a side, on Medium or harder, and a night that allows only Easy plays Bumper Round in those rounds. The cases drive the real start card on a TV host (remote phones only), the hand pick, the join screen, the puzzle round and the night's picker, and the real Bumper Round, on fake time. They are written before the lib work and use only what the host shows today: seats per side, the "Game full, watching" line, the levels the picker yields or the hand pick offers, Bumper start spots and the Bolts paid. Written before the lib work; SE1-SE6, SE10 and SE12-SE14 failed on purpose then (a failed expectation, never a compile error); all pass now, and SE7, SE8, SE9 and SE11 were controls that passed before and after.
 
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|

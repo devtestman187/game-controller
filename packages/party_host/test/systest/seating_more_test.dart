@@ -14,8 +14,8 @@ import '../support/host_harness.dart';
 import 'opening_support.dart';
 import 'seating_support.dart';
 
-/// seating58 system cases SE9-SE14 (docs/test/system-test-plan.md); SE1-SE8 are in seating_test.dart. SE9 and SE11 are
-/// controls that pass before and after the lib work; SE10 and SE12-SE14 fail on purpose until it lands.
+/// seating58 system cases SE9-SE14 (docs/test/system-test-plan.md); SE1-SE8 are in seating_test.dart. SE9 and SE11 were
+/// controls that passed before and after the lib work; SE10 and SE12-SE14 failed on purpose until it landed.
 
 /// A night with 6 phones' start card, game 1 opened by the Shape Race button ([picked] false) or by the night's own
 /// picker ([picked], with [seed] for its random source), and the opening shown up to beat 4 (the Bolts card).
