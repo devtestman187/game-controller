@@ -72,8 +72,7 @@ void main() {
       await _bolts(tester, 1, phone: true, size: const Size(852, 393));
       expect(find.text('Every game pays Bolts.'), findsOneWidget);
       expect(find.text('Win, earn more Bolts.'), findsNothing);
-      expect(_in(_soloKey, 'Shape Race pays'), findsOneWidget);
-      expect(_in(_soloKey, '5'), findsOneWidget);
+      expect(_in(_soloKey, 'Shape Race pays 5'), findsOneWidget, reason: 'one line, as the system case reads it');
       expect(find.byKey(_winningKey), findsNothing);
       expect(find.byKey(_otherKey), findsNothing);
       expect(find.text('Winning team'), findsNothing);

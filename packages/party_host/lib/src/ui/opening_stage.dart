@@ -1,0 +1,84 @@
+import 'package:connection/connection.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toy_look/toy_look.dart';
+
+import '../city/art/city_scene.dart';
+import '../city/city_audio.dart';
+import '../night/city_audio_provider.dart';
+import '../night/opening_plan.dart';
+import '../providers.dart';
+import '../text/night_text.dart';
+import 'lobby_music.dart';
+import 'opening_screen.dart';
+
+/// The opening's screen with its music: the City theme plays and the lobby's loop is held silent while it is up, so
+/// the two never overlap (as the map stop does). Nothing reads the City audio before the opening is built.
+///
+/// On the way out the theme fades for 300 ms and the hold is released once, however the opening ended (its end,
+/// Skip, or its route being removed).
+class OpeningStage extends ConsumerStatefulWidget {
+  const OpeningStage({super.key, required this.plan, required this.snapshot});
+
+  /// What the opening shows, frozen when the night started.
+  final OpeningPlan plan;
+
+  /// The city it draws.
+  final CitySnapshot snapshot;
+
+  @override
+  ConsumerState<OpeningStage> createState() => _OpeningStageState();
+}
+
+class _OpeningStageState extends ConsumerState<OpeningStage> {
+  late final HostMusic _music;
+  late final void Function(String) _log;
+  CityAudio? _audio;
+
+  @override
+  void initState() {
+    super.initState();
+    // Both are kept here, since dispose can't read providers.
+    _log = ref.read(logProvider).sink('host');
+    _music = ref.read(lobbyMusicProvider)..holdSilent();
+    try {
+      final CityAudio audio = ref.read(cityAudioProvider);
+      _audio = audio;
+      audio.startTheme();
+    } catch (e) {
+      // The sound engine is not up: the opening still plays, without its music.
+      _log('Opening music not started: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    try {
+      _audio?.stop(fade: const Duration(milliseconds: 300));
+    } catch (e) {
+      _log('Opening music not stopped: $e');
+    }
+    _music.release();
+    super.dispose();
+  }
+
+  /// The player's badge color: their chosen character's, else the palette color of their number.
+  Color _colorOf(GamePlayer? player, ToyColors colors) {
+    final number = player?.number ?? 0;
+    final chosen = player?.character;
+    final character = chosen == null ? null : ToyCharacter.of(chosen, number);
+    return character?.colourIn(colors) ?? colors.player(number);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final players = {for (final p in ref.watch(gamePlayersProvider)) p.id: p};
+    final colors = ToyLookScope.of(context).colors;
+    return OpeningScreen(
+      plan: widget.plan,
+      snapshot: widget.snapshot,
+      nameOf: (id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0),
+      colorOf: (id) => _colorOf(players[id], colors),
+    );
+  }
+}

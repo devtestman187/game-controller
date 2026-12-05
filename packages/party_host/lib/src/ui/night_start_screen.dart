@@ -8,13 +8,18 @@ import 'package:protocol/protocol.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../abandon_signal.dart';
+import '../city/city_night.dart';
+import '../city/city_snapshot.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_awards.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
 import '../night/night_settings.dart';
 import '../night/night_state.dart';
+import '../night/opening_plan.dart';
 import '../night/party_night.dart';
+import '../night/variant.dart';
+import '../opening_seen_setting.dart';
 import '../providers.dart';
 import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
@@ -31,6 +36,8 @@ import 'night_setup_screen.dart';
 import 'night_start_names.dart';
 import 'night_vote_screen.dart';
 import 'night_widgets.dart';
+import 'opening_screen.dart' show OpeningResult;
+import 'opening_stage.dart';
 import 'round_segment.dart';
 import 'route_handoff.dart';
 
@@ -116,19 +123,24 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
   };
 
   /// Starts the night and its first round's Shape Race.
-  Future<void> _start() => _startNight(() => _open(const ShapeRaceScreen()));
+  Future<void> _start() => _startNight(() => _open(const ShapeRaceScreen()), gameOne: () => VariantGame.shapeRace);
 
   /// Starts the night and its first round, the Bumper Round: the Arena's
   /// waiting card follows, with one player or more (design section 2 N6, M14
   /// bugs B-020), as Shape Race's join screen does for two or more.
-  Future<void> _startBumperRound() => _startNight(() => _open(const GameScreen()));
+  Future<void> _startBumperRound() =>
+      _startNight(() => _open(const GameScreen()), gameOne: () => VariantGame.bumperRound);
 
   /// Starts the night and opens round 1 as the night's picker picked it (the director, the Shuffle or the Playlist);
   /// nothing opens when the pool has no game to pick.
-  Future<void> _startPicked() => _startNight(() {
-    final pick = ref.read(nightPickProvider.notifier).pickFor(1);
-    return pick == null ? null : openNightPick(context, ref, pick);
-  });
+  Future<void> _startPicked() => _startNight(
+    () {
+      final pick = ref.read(nightPickProvider.notifier).pickFor(1);
+      return pick == null ? null : openNightPick(context, ref, pick);
+    },
+    // Game 1 as the picker has it by now (the pick is kept for round 1); null when the picker names none.
+    gameOne: () => ref.read(nightPickProvider.notifier).pickFor(1)?.variant.game,
+  );
 
   Future<Object?> _open(Widget screen) =>
       Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));

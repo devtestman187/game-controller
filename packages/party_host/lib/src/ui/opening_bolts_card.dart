@@ -206,14 +206,9 @@ class _SoloBox extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                OpeningText.shapeRacePays,
-                style: look.type.body.copyWith(color: look.colors.ink, fontWeight: FontWeight.w800),
-              ),
+              child: Text(OpeningText.soloLine(bolts), style: look.type.button.copyWith(color: look.colors.ink)),
             ),
             const OpeningBolt(size: 26),
-            const SizedBox(width: ToySizes.space4),
-            Text(OpeningText.soloPays(bolts), style: look.type.button.copyWith(color: look.colors.ink)),
           ],
         ),
       ),

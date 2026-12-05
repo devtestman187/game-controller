@@ -17,6 +17,7 @@ import 'host_frame_screen.dart';
 import 'night_footer_buttons.dart';
 import 'night_setup_widgets.dart';
 import 'scroll_more_hint.dart';
+import 'show_intro_row.dart';
 
 /// "Set up your night" (M17 night2b d2g): the length, the games, how hard and who picks the next game on one screen
 /// that fits a phone as it fits a TV.
@@ -61,6 +62,9 @@ class NightSetupScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              // The intro switch is on the first screenful, not at the list's end: a list builds only what it shows,
+              // so a row below the fold cannot be found (or focused) without scrolling to it first.
+              const ShowIntroRow(),
               ..._rows(settings, edit, tier),
               Text(NightSetupText.catNote, style: text),
               const SizedBox(height: ToySizes.space24),

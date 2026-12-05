@@ -51,6 +51,10 @@ abstract final class NightSetupText {
   /// The cat's note: nights follow the host's own cat setting, so the screen has no cat row.
   static const catNote = 'The cat follows your Games settings';
 
+  /// The switch row at the end of the setup list: the long opening plays again at the next start.
+  static const showIntro = 'Show the intro';
+  static const showIntroLine = 'Play the whole City Rush intro at the start, not the short one.';
+
   // The start card's.
   static const setUp = 'Set up';
   static const startTheNight = 'Start the night';

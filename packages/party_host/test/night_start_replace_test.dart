@@ -128,10 +128,19 @@ Future<void> _pauseInRound(WidgetTester tester, Systest t) async {
   expect(find.byKey(const Key('pauseMenu')), findsOneWidget, reason: 'the Start button opened the pause menu');
 }
 
+/// A City Rush night shows its opening before round 1: Skip it, so the first route is the one these cases are about.
+Future<void> _skipOpening(WidgetTester tester) async {
+  final skip = find.byKey(const Key('openingSkip'));
+  if (skip.evaluate().isEmpty) return;
+  await tester.tap(skip);
+  await _pumpRoute(tester);
+}
+
 /// Presses the start card's pick button and joins every phone on the join screen it opens.
 Future<void> _toJoin(WidgetTester tester, Systest t) async {
   await tester.tap(find.byKey(const Key('nightStartPick')));
   await _pumpRoute(tester);
+  await _skipOpening(tester);
   expect(find.byType(JoinScreen), findsOneWidget, reason: 'the first route of a picked night is the join screen');
   await t.settle(time: const Duration(milliseconds: _readMs));
   for (final phone in t.phones) {
@@ -242,6 +251,7 @@ void main() {
       final t = await _openCard(tester, look: HostLook.menu, phones: 1);
       await tester.tap(find.byKey(const Key('nightStartPick')));
       await _pumpRoute(tester);
+      await _skipOpening(tester);
       expect(find.byType(JoinScreen), findsNothing, reason: 'one player skips the join screen (B-002)');
       expect(find.byType(PuzzleScreen), findsOneWidget);
       expect(_night(t), isNotNull);

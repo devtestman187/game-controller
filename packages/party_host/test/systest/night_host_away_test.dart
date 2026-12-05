@@ -110,9 +110,20 @@ Future<void> _startVoted(WidgetTester tester, _Rig rig, Key key) async {
   await tapVisible(tester, find.byKey(key));
   await tester.pump();
   await tester.pump(const Duration(seconds: nightVoteShowResultS + 1));
+  await tester.pump(const Duration(milliseconds: 500));
+  await _skipOpening(tester);
   await tester.pumpAndSettle();
   await readyUp(tester, rig.fake);
   await roundStarted(tester);
+}
+
+/// A City Rush night shows its opening before game 1 (opening1a): Skip it, so these cases start at game 1 as before.
+Future<void> _skipOpening(WidgetTester tester) async {
+  final skip = find.byKey(const Key('openingSkip'));
+  if (skip.evaluate().isEmpty) return;
+  await tester.tap(skip);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 /// The start card's Bumper Round and its waiting card, ready and under way.
@@ -120,6 +131,7 @@ Future<void> _startBumper(WidgetTester tester, _Rig rig) async {
   await tapVisible(tester, find.byKey(const Key('nightBumper')));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
+  await _skipOpening(tester);
   await readyUp(tester, rig.fake);
   await roundStarted(tester);
 }
@@ -150,7 +162,11 @@ Future<void> _next(WidgetTester tester) async {
 /// Shape Race as the night's round, through the start card, the puzzle pick and the join screen with two players: the
 /// race runs when it returns.
 Future<void> _startShapeRace(WidgetTester tester, _Rig rig) async {
-  await pickShapeRaceRound(tester);
+  await tapVisible(tester, find.byKey(const Key('nightShapeRace')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await _skipOpening(tester);
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('puzzle-house')));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));

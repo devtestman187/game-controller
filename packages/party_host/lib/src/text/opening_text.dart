@@ -42,6 +42,11 @@ abstract final class OpeningText {
   /// provisional (tune5, seating)
   static String soloPays(int bolts) => '$bolts';
 
+  /// The solo box's whole line, one text: "Shape Race pays 5".
+  ///
+  /// provisional (tune5, seating)
+  static String soloLine(int bolts) => '$shapeRacePays ${soloPays(bolts)}';
+
   /// The last game's line: "The last game pays x2".
   ///
   /// provisional (tune5, seating)
