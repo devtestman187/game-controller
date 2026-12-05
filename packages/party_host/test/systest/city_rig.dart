@@ -193,7 +193,7 @@ final class CityRig {
       return;
     }
     final phone = _phone(id);
-    await t.until(() => phone.offers.isNotEmpty && phone.offers.last.round == round);
+    await t.until(() => phone.offers.lastOrNull?.round == round && phone.offers.last.cards.any((c) => c.id == cardId));
     phone.vote(phone.offers.last.cards.indexWhere((c) => c.id == cardId));
   }
 
