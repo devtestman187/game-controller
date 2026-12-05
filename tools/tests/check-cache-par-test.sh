@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests tools/check.sh's result cache (tools/check-cache.sh), part 5 of 5: a corrupt cache file is ignored and
+# Tests tools/check.sh's result cache (tools/check-cache.sh), part 5 of 6: a corrupt cache file is ignored and
 # rewritten; -j 4 records its passing suites, and the next -j 4 run skips every one of them.
 # Part 1 is check-cache-test.sh.
 #

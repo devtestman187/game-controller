@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests tools/check.sh's result cache (tools/check-cache.sh), part 4 of 5: a missing cache file is ignored and
+# Tests tools/check.sh's result cache (tools/check-cache.sh), part 4 of 6: a missing cache file is ignored and
 # written again. Part 1 is check-cache-test.sh.
 #
 #   bash tools/tests/check-cache-missing-test.sh

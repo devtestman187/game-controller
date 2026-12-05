@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests tools/check.sh's result cache (tools/check-cache.sh), part 3 of 5: a changed pubspec.lock or
+# Tests tools/check.sh's result cache (tools/check-cache.sh), part 3 of 6: a changed pubspec.lock or
 # tools/check.sh reruns every suite.
 # Part 1 is check-cache-test.sh.
 #

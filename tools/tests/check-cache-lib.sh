@@ -1,5 +1,6 @@
 # The shared setup of the check-cache tests (check-cache-test.sh, check-cache-fail-test.sh,
-# check-cache-keys-test.sh, check-cache-missing-test.sh, check-cache-par-test.sh): sourced, never run on its own. It is not named *-test.sh,
+# check-cache-keys-test.sh, check-cache-missing-test.sh, check-cache-par-test.sh,
+# check-cache-rename-test.sh): sourced, never run on its own. It is not named *-test.sh,
 # so tools/selftest.sh does not run it.
 #
 # The copy is a temp git repo: check.sh, check-par.sh, check-cache.sh and affected.sh under tools/, and

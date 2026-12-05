@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests tools/check.sh's result cache (tools/check-cache.sh), part 2 of 5: a failed suite is never recorded;
+# Tests tools/check.sh's result cache (tools/check-cache.sh), part 2 of 6: a failed suite is never recorded;
 # --no-cache and CHECK_CACHE=0 run every suite though the cache is full. Part 1 is check-cache-test.sh.
 #
 #   bash tools/tests/check-cache-fail-test.sh

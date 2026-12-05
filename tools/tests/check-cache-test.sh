@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tests tools/check.sh's result cache (tools/check-cache.sh), part 1 of 5: a second run skips every suite whose
+# Tests tools/check.sh's result cache (tools/check-cache.sh), part 1 of 6: a second run skips every suite whose
 # inputs are unchanged since a passing run; a changed package reruns that suite and the suites that depend on it.
 # The other parts: check-cache-fail-test.sh (a failed suite is never recorded; --no-cache and CHECK_CACHE=0 run
 # everything), check-cache-keys-test.sh (a changed pubspec.lock or tools/check.sh reruns all),
 # check-cache-missing-test.sh (a missing cache file is ignored) and check-cache-par-test.sh (a corrupt cache file
-# is ignored; -j 4 records and skips alike).
+# is ignored; -j 4 records and skips alike) and check-cache-rename-test.sh (a rename reruns the suite).
 #
 #   bash tools/tests/check-cache-test.sh
 #

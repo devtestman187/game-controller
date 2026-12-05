@@ -1,11 +1,12 @@
 # The result cache of tools/check.sh: sourced by check.sh when caching is on (the default; --no-cache or
 # CHECK_CACHE=0 turn it off), never run on its own. A suite is skipped when its key equals the key of a
-# recorded passing run of it. The key hashes the suite's inputs: the files of its package and of every
-# package it depends on (tools/affected.sh --deps-all, read once per check), plus tools/check.sh, tools/check-par.sh,
-# tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an uncommitted edit changes the key.
-# The tools suite's tests read repo files outside tools/, so its key covers the whole repo: the content of every
-# file `git ls-files -co --exclude-standard` lists (tracked, changed and new untracked files; a deleted file is
-# left out), plus the same four files. Any change anywhere reruns it; only a same-tree run is skipped.
+# recorded passing run of it. The key hashes the path and content of the suite's inputs: the files of its
+# package and of every package it depends on (tools/affected.sh --deps-all, read once per check), plus
+# tools/check.sh, tools/check-par.sh, tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an
+# uncommitted edit or a rename changes the key.
+# The tools suite's tests read repo files outside tools/, so its key covers the whole repo: the path and content
+# of every file `git ls-files -co --exclude-standard` lists (tracked, changed and new untracked files; a deleted
+# file is left out), plus the same four files. Any change anywhere reruns it; only a same-tree run is skipped.
 # format and analyze are never cached. A key is complete over repo files only: git-ignored files, the date,
 # installed tool versions, HOME and the machine lock are outside every key.
 # Race: a suite is recorded only when its key, taken again after it passed, equals the key taken before the
@@ -34,8 +35,8 @@ load_suite_folders() {
   done < <(bash "$root/tools/affected.sh" --deps-all)
 }
 
-# suite_key <suite>: sets cache_key to the hash of the suite's inputs. The key is a hash of the blob hashes
-# of the listed files, so it changes with any file's content; a deleted file is left out.
+# suite_key <suite>: sets cache_key to the hash of the suite's inputs. The key is a hash of one "<blob> <path>"
+# line per listed file, so it changes with any file's path and content; a deleted file is left out.
 suite_key() {
   local folder f var
   local -a folders=()
@@ -51,10 +52,20 @@ suite_key() {
     cache_key=""
     return 0
   fi
-  cache_key="$(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" \
-    tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock |
-    while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\n' "$f"; done |
-    git hash-object --stdin-paths | git hash-object --stdin)"
+  # The files that exist, in ls-files order, repo-relative (never absolute, so worktrees share keys).
+  local -a files=()
+  while IFS= read -r -d '' f; do
+    [ -f "$root/$f" ] && files+=("$f")
+  done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" \
+    tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock)
+  # One "<blob> <path>" line per file: a rename changes the key even when the order of the contents does not.
+  # No files at all: the hash of an empty list.
+  if [ ${#files[@]} -eq 0 ]; then
+    cache_key="$(git hash-object --stdin < /dev/null)"
+    return 0
+  fi
+  cache_key="$(cd "$root" && printf '%s\n' "${files[@]}" | git hash-object --stdin-paths |
+    paste -d ' ' - <(printf '%s\n' "${files[@]}") | git hash-object --stdin)"
 }
 
 # cache_lookup <suite>: 0 when the cache file records a passing run of the suite with the same key.
