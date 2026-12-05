@@ -3,7 +3,7 @@ cause: checks failed twice on the combined tree after w4f2
 class: check-failed
 repair: run tools/check.sh <suite> for the failing name above, fix the one cause, append "HAND-FIX <job>: ..." to run.log and restart (docs/flash-digest.md "Repair a stop").
 failing tests and errors (run-check.log):
-  FAIL  connection  (355 passed, exit 1, 16s)  log: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261123-041229/connection.log
+  FAIL  connection  (355 passed, exit 1, 16s)  log: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp>/connection.log
         00:00 +66 -1: test\identity_host_test.dart: webSocket the players message goes to every identity phone on join, leave and change, and to no other [E]
           Expected: PlayerCharacter:<PlayerCharacter(2, bow)>
             Actual: PlayerCharacter:<PlayerCharacter(2, cap)>

@@ -17,4 +17,4 @@ CACHED  host        (passed 8m ago)
 CACHED  phone       (passed 8m ago)
 CACHED  tv          (passed 8m ago)
 CACHED  tools       (passed 7h ago)
-All checks passed (29s, 11 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261127-001823
+All checks passed (29s, 11 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp>

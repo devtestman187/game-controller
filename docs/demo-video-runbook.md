@@ -93,7 +93,7 @@ These come from the project's working rules ([project-notes.md](project-notes.md
 
 In every Git Bash session for this runbook, first run:
 ```bash
-export PATH="~/AppData/Local/Microsoft/WinGet/Links:$PATH"
+export PATH="$HOME/AppData/Local/Microsoft/WinGet/Links:$PATH"
 export WORK=~/thumbparty-demo
 export REPO=~/game-controller
 ```
@@ -163,7 +163,7 @@ git tag -l m11.3                                                    # Expect: m1
 git merge-base --is-ancestor m11.3 origin/main && echo ok           # Expect: ok
 grep -c "activeMs" packages/metrics/lib/src/segment.dart            # Expect: 3 or more
 grep -c "open_minutes" packages/metrics/lib/src/report.dart         # Expect: 1 or more
-cmp assets/audio/snap.ogg "~/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop/snap.ogg" && echo same   # Expect: same
+cmp assets/audio/snap.ogg "$HOME/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop/snap.ogg" && echo same   # Expect: same
 ```
 If any line differs from its "Expect", **STOP** and tell the owner: "m11.3 isn't in place: <which check failed>". Don't implement it yourself.
 
@@ -421,7 +421,7 @@ Then: no unit tests for the injection itself. A test for the human model's maths
 ### 2.5 Builds for capture
 Git Bash, from `$REPO`, on the `demo-video` branch:
 ```bash
-cd $REPO/tv_test_app && flutter build windows --profile --dart-define=DEMO_DIRECTOR=true --dart-define=DEMO_LOG_DIR=%USERPROFILE%/thumbparty-demo/logs --dart-define=BUILD_NUMBER=102
+cd $REPO/tv_test_app && flutter build windows --profile --dart-define=DEMO_DIRECTOR=true --dart-define=DEMO_LOG_DIR="$USERPROFILE/thumbparty-demo/logs" --dart-define=BUILD_NUMBER=102
 # Expect: build\windows\x64\runner\Profile\ThumbPartyTV.exe
 cd $REPO/controller_app && flutter build apk --profile --dart-define=BUILD_NUMBER=102
 # Expect: build\app\outputs\flutter-apk\app-profile.apk
@@ -726,7 +726,7 @@ Kept so the agent understands the `activeMs` and `open_minutes` fields it relies
 ### A.1 Sounds (follow `INSTALL.md` §1 to §3 exactly)
 1. Copy **only** these ten files from `%USERPROFILE%\Documents\deepseek-harness\default-workspace\thumb-party-audio\final\palette-b-bubble-pop\` to `assets\audio\`, overwriting: `hit.ogg success.ogg error.ogg rumble.ogg snap.ogg wrong.ogg tick.ogg pickup.ogg time_up.ogg help.ogg`. **Don't copy** `lobby.ogg`, `countdown.ogg` or `player_joined.ogg`.
    ```bash
-   SRC="~/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop"
+   SRC="$HOME/Documents/deepseek-harness/default-workspace/thumb-party-audio/final/palette-b-bubble-pop"
    for n in hit success error rumble snap wrong tick pickup time_up help; do cp "$SRC/$n.ogg" "$REPO/assets/audio/$n.ogg"; done
    ls "$REPO/assets/audio"   # Expect exactly the ten names, .ogg
    ```

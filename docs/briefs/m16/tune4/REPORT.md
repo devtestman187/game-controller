@@ -3,7 +3,7 @@
 ## Counts
 - Runner starts 0 (restarts 0); STOPPED lines 0, of which 0 are pauses; HAND-FIX-EVENT lines 0.
 - Jobs run 0; Sonnet briefs 0 of 0, runs 0 Sonnet of 0 (a repair or resume is a second run of one brief); first start ?, last log line 2026-11-25 11:08:23.
-- full check: All checks passed (390s, 10 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261125-113022 2026-11-25 ed66d3bb
+- full check: All checks passed (390s, 10 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp> 2026-11-25 ed66d3bb
 
 ## Jobs
 | job | model | ladder | turns | min | wall min | result | runs | class | hand fix |

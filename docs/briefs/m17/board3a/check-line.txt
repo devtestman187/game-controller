@@ -1,1 +1,1 @@
-full check: All checks passed (29s, 11 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261127-001823
+full check: All checks passed (29s, 11 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp>

@@ -24,5 +24,5 @@ METRICS run-review worker=claude model=claude-haiku-5-5 turns=17 in=24 out=24162
 METRICS t1 worker=claude model=claude-sonnet-5-5 turns=36 in=40 out=9755 cache=624102 min=4.2 wall=4.9 result=0
 2026-11-28 21:08:39 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/stop3bfix/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 1 jobs, 12 min
-full check: All checks passed (238s, 8 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261128-210925 2026-11-28 12cfcde9
+full check: All checks passed (238s, 8 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp> 2026-11-28 12cfcde9
 full check: All checks passed (tools PASS 436s, --no-cache, tip e9e20f89; log interleaved with other sessions' checks) 2026-11-28 22:03:30

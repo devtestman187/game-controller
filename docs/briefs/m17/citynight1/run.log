@@ -202,4 +202,4 @@ METRICS f5 worker=claude model=claude-haiku-5-5 turns=15 in=20 out=7002 cache=22
 METRICS wave5-review worker=claude model=claude-haiku-5-5 turns=22 in=28 out=17772 cache=509229 min=1.5 wall=- result=0
 2026-11-28 11:45:28 DONE: every job is committed. Claude reads the Summary of docs/briefs/m17/citynight1/REVIEW.md, verifies its findings and writes one fix brief
 RESULT: DONE: 9 jobs, 9 min
-full check: All checks passed (30s, 11 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261128-114601 2026-11-28 833c5f73
+full check: All checks passed (30s, 11 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp> 2026-11-28 833c5f73

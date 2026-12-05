@@ -105,4 +105,4 @@ RESULT: STOPPED: debug leftovers in the wave's added Dart lines (1 found; run to
 RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/remoteshop1a2/flash-<job>.log)
 HAND-FIX k1: main applied k1-parked2.patch by hand on the owner's word ("B, A"), without k1run.tmp; footer Flexible -> Expanded (a live pair had shrunk 1.5 to 2.5 px against the base), one test added for it
 HAND-FIX k6: main applied k6-parked.patch by hand on the owner's word, without the debugPrint line
-full check: All checks passed (1009s, 0 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-20261201-023938 2026-12-01 c373c312
+full check: All checks passed (1009s, 0 cached). Logs: %USERPROFILE%\AppData\Local\Temp/thumbparty-check-<stamp> 2026-12-01 c373c312
