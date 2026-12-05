@@ -85,9 +85,10 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
   bash "$check" "$@" > "$out" 2>&1 || rc=$?
 }
 
-# real: the count of the systest folder as written by hand (28 systestWidgets( and 2 testWidgets( calls),
-# not counted with the grep check.sh uses, so a wrong pattern in check.sh cannot pass this case.
-real=30
+# real: the count of the systest folder as written by hand (32 systestWidgets( and 8 testWidgets( calls
+# after hostaway1 and fixes5), not counted with the grep check.sh uses, so a wrong pattern in check.sh
+# cannot pass this case. A feature that adds play tests updates this number.
+real=40
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder

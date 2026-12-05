@@ -12,7 +12,7 @@ abstract final class SettingsText {
   // The Look and sound switch for the City map's frame times.
   static const showFrameTimes = 'Show frame times';
   static const showFrameTimesLine =
-      'Shows frame times over the City map. For testing on a TV: 60 fps means p95 at or under 16.7 ms and 0 dropped.';
+      'Shows frame times over the City map. For testing on Android TV: 60 fps means p95 at or under 16.7 ms and 0 dropped.';
 
   // The Settings screen.
   static const defaults = 'Defaults';
