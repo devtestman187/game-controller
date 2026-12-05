@@ -42,6 +42,7 @@ final class CityOverlayPainter extends CustomPainter {
     required this.scene,
     required this.look,
     CityPaintSpec paint = const CityPaintSpec(),
+    this.colorOf,
   }) : spec = paint;
 
   /// The size the stage is fitted to.
@@ -56,6 +57,10 @@ final class CityOverlayPainter extends CustomPainter {
   /// How this screen is drawn on. Named `paint` in the constructor; the field has another name because
   /// [paint] is the painting method.
   final CityPaintSpec spec;
+
+  /// The color each player chose, by player id, for tokens, studs and strip cards. Null, or a null answer for a
+  /// player, keeps that player's seat color.
+  final CityColorOf? colorOf;
 
   /// The radius of a token's head: its share of the stage, but never under half the spec's minimum diameter.
   double get tokenRadius => _headRadiusOn(CityStage.fit(layout.size));
@@ -73,7 +78,7 @@ final class CityOverlayPainter extends CustomPainter {
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
     paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
     _paintTokens(canvas, stage);
-    paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio);
+    paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio, colorOf: colorOf);
     if (gate != null) {
       paintCityGateMarker(
         canvas,
@@ -91,13 +96,17 @@ final class CityOverlayPainter extends CustomPainter {
   /// Paints the first five tiles of every road, back to front across all roads together. A road nobody
   /// stands on is all unbuilt; the Plaza tile is never built.
   void _paintTiles(Canvas canvas, CityStage stage) {
-    final tiles = <({CityCell cell, bool built, int seat})>[];
+    final tiles = <({CityCell cell, bool built, int seat, Color? chosen})>[];
+    // A built road is a seated road, so the player whose token stands on it owns its studs.
+    final ownerOf = {for (final token in scene.tokens.reversed) token.roadId: token.playerId};
     for (final road in scene.roads) {
       final cells = cityRoadCells[road.roadId];
       if (cells == null) continue;
       final built = road.isSeated ? road.builtTiles : 0;
+      final owner = ownerOf[road.roadId];
+      final chosen = owner == null ? null : colorOf?.call(owner);
       for (var i = 0; i < cityRoadTileCount; i++) {
-        tiles.add((cell: cells[i], built: i < built, seat: road.seat));
+        tiles.add((cell: cells[i], built: i < built, seat: road.seat, chosen: chosen));
       }
     }
     tiles.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
@@ -108,7 +117,7 @@ final class CityOverlayPainter extends CustomPainter {
         tile.cell,
         look,
         built: tile.built,
-        stud: tile.built ? cityPlayerColour(tile.seat) : null,
+        stud: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
       );
     }
   }
@@ -132,6 +141,7 @@ final class CityOverlayPainter extends CustomPainter {
         look: look,
         absent: entry.token.absent,
         pixelRatio: spec.pixelRatio,
+        color: colorOf?.call(entry.token.playerId),
       );
     }
   }
@@ -157,10 +167,20 @@ final class CityOverlayPainter extends CustomPainter {
   /// How far back a cell is: nearer the viewer is larger, so smaller values paint first.
   int _depthOf(CityCell cell) => cell.gx + cell.gy;
 
+  /// Whether the lookup says something different for a token's player than [old]'s did. The lookup is a closure
+  /// that is new on every build, so it is compared by its answers for the players on the board, not by identity.
+  bool _colorsChangedFrom(CityOverlayPainter old) {
+    final now = colorOf;
+    final before = old.colorOf;
+    if (identical(now, before)) return false;
+    return scene.tokens.any((token) => now?.call(token.playerId) != before?.call(token.playerId));
+  }
+
   @override
   bool shouldRepaint(CityOverlayPainter oldDelegate) =>
       oldDelegate.layout != layout ||
       oldDelegate.scene != scene ||
       oldDelegate.look != look ||
-      oldDelegate.spec != spec;
+      oldDelegate.spec != spec ||
+      _colorsChangedFrom(oldDelegate);
 }

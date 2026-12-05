@@ -76,6 +76,14 @@ Size _onScreen(WidgetTester tester, Finder finder) {
 Future<void> _pumpSetup(WidgetTester tester, HostLook look, Size size) =>
     pumpHostLook(tester, look, screen: const NightSetupScreen(), size: size, framed: true);
 
+/// In a City Rush night the "How long" row is the start card's fixed pill, with no 3 and no 5 rounds chip.
+void _expectCityRushLength(WidgetTester tester) {
+  expect(find.byKey(const Key('nightCityRushLength')), findsOneWidget, reason: 'the fixed pill shows');
+  expect(find.text(NightText.cityRushGames), findsOneWidget);
+  expect(find.byKey(const Key('setupLength-three')), findsNothing, reason: 'no 3 rounds chip in City Rush');
+  expect(find.byKey(const Key('setupLength-five')), findsNothing, reason: 'no 5 rounds chip in City Rush');
+}
+
 /// Scrolls the list until the chip [key] shows.
 Future<Finder> _reach(WidgetTester tester, Key key) async {
   final finder = find.byKey(key);
@@ -262,21 +270,23 @@ void main() {
     expect(_settings(tester).length, NightLength.five, reason: 'City Rush is five games');
     expect(prefs.getString(_prefsKey), contains('"cityRush":true'), reason: 'City Rush is saved');
     expect(find.text(NightSetupText.cityRushHelp), findsOneWidget, reason: 'the City Rush line shows');
-    final three = tester.widget<NightSetupChip>(find.byKey(const Key('setupLength-three')));
-    expect(three.onPressed, isNull, reason: '3 rounds is off while City Rush is on');
-    expect(tester.widget<NightSetupChip>(find.byKey(const Key('setupLength-five'))).isSelected, isTrue);
-
-    await tester.tap(find.byKey(const Key('setupLength-three')), warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(_settings(tester).length, NightLength.five, reason: 'a tap on 3 rounds changes nothing');
+    _expectCityRushLength(tester);
 
     await tester.tap(find.byKey(const Key('setupNightType-quick')));
     await tester.pumpAndSettle();
     expect(_settings(tester).cityRush, isFalse);
     expect(prefs.getString(_prefsKey), contains('"cityRush":false'), reason: 'the Quick night is saved');
     expect(find.text(NightSetupText.cityRushHelp), findsNothing, reason: 'the City Rush line is gone');
-    final threeAgain = tester.widget<NightSetupChip>(find.byKey(const Key('setupLength-three')));
-    expect(threeAgain.onPressed, isNotNull, reason: '3 rounds is on again');
+    expect(find.byKey(const Key('nightCityRushLength')), findsNothing, reason: 'a Quick night has no fixed pill');
+    for (final key in const [Key('setupLength-three'), Key('setupLength-five')]) {
+      expect(tester.widget<NightSetupChip>(find.byKey(key)).onPressed, isNotNull, reason: '$key is on again');
+    }
+    await tester.tap(find.byKey(const Key('setupLength-three')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).length, NightLength.three, reason: 'a Quick night can be three rounds');
+    await tester.tap(find.byKey(const Key('setupLength-five')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).length, NightLength.five);
     expect(tester.takeException(), isNull);
   });
 
@@ -289,8 +299,8 @@ void main() {
         await tester.tap(await _reach(tester, const Key('setupNightType-cityRush')));
         await tester.pumpAndSettle();
         expect(_settings(tester).cityRush, isTrue, reason: 'City Rush is on at ${phone.key}/${look.name}');
-        final three = await _reach(tester, const Key('setupLength-three'));
-        expect(tester.widget<NightSetupChip>(three).onPressed, isNull, reason: '3 rounds is off');
+        await tester.scrollUntilVisible(find.byKey(const Key('nightCityRushLength')), _dragPx, scrollable: _list());
+        _expectCityRushLength(tester);
         expect(tester.takeException(), isNull);
       });
     }

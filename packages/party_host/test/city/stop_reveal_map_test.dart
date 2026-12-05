@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_reveal_steps.dart';
+import 'package:party_host/src/ui/city_stop_view.dart';
+import 'package:party_host/src/ui/host_frame.dart';
+import 'package:party_host/src/ui/host_frame_screen.dart';
 import 'package:party_host/src/ui/stop_reveal_map.dart';
 
 import '../support/all_looks.dart';
@@ -164,6 +168,50 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await _pumpMs(tester, revealCapMs);
     expect(done, 0);
+  });
+
+  testWidgets('the picked colors reach the map painter, in the choosing view and in the reveal', (tester) async {
+    const picked = {'p1': Color(0xFF2E8B2E), 'p2': Color(0xFF8B2E8B)};
+    Color pickedOf(String id) => picked[id] ?? Colors.grey;
+    CityOverlayPainter overlay() => tester
+        .widgetList<CustomPaint>(find.descendant(of: find.byType(CityMapView), matching: find.byType(CustomPaint)))
+        .map((paint) => paint.painter)
+        .whereType<CityOverlayPainter>()
+        .single;
+
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const frame = Size(960, 540);
+    Widget view({bool reveal = false}) => HostFrameInfo(
+      scale: 2.0,
+      frame: frame,
+      child: SizedBox.fromSize(
+        size: frame,
+        child: HostFrameScreen(
+          title: 'Stop',
+          body: CityStopView(
+            snapshot: _before,
+            secondsLeft: 12,
+            seats: [for (final id in _names.keys) StopSeat(id: id, name: _names[id]!, locked: false)],
+            before: reveal ? _before : null,
+            revealSteps: reveal ? _steps : null,
+            reveal: reveal ? [_builds('p1', 2), _builds('p2', 1), _builds('p3', 0)] : null,
+            nameOf: (id) => _names[id]!,
+            colorOf: pickedOf,
+          ),
+        ),
+      ),
+    );
+
+    await pumpHostLook(tester, HostLook.tv, screen: view());
+    await tester.pump();
+    expect(overlay().colorOf?.call('p1'), picked['p1'], reason: 'the choosing map');
+    expect(overlay().colorOf?.call('p2'), picked['p2']);
+
+    await pumpHostLook(tester, HostLook.tv, screen: view(reveal: true));
+    await tester.pump();
+    expect(find.byKey(const Key('stopRevealMap')), findsOneWidget);
+    expect(overlay().colorOf?.call('p1'), picked['p1'], reason: 'the reveal map');
   });
 
   testWidgets('an empty steps list shows the board before and calls onDone', (tester) async {

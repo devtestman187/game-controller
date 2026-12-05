@@ -167,7 +167,7 @@ void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool
 /// middle. Nothing is drawn for an empty list. On [phone] the Bolts numbers are larger.
 ///
 /// Font sizes never fall below [_minBoltsPx] physical pixels, so [pixelRatio] is the screen's device
-/// pixel ratio.
+/// pixel ratio. A [colorOf] lookup gives a card's character the player's chosen color; null keeps the seat's.
 void paintCityStrip(
   Canvas canvas,
   CityStage stage,
@@ -175,6 +175,7 @@ void paintCityStrip(
   List<CityStripCard> cards, {
   required bool phone,
   required double pixelRatio,
+  CityColorOf? colorOf,
 }) {
   assert(cards.length <= _maxStripCards, 'the strip fits at most $_maxStripCards cards, got ${cards.length}');
   if (cards.isEmpty) {
@@ -186,7 +187,8 @@ void paintCityStrip(
   for (var i = 0; i < cards.length; i++) {
     final left = firstLeft + i * (_cardWidthUnits + _cardGapUnits);
     final rect = Rect.fromLTWH(left, _stripTopUnits, _cardWidthUnits, _stripHeightUnits);
-    _paintCard(canvas, stage, look, cards[i], (rect: rect, numberUnits: numberUnits));
+    final card = cards[i];
+    _paintCard(canvas, stage, look, card, (rect: rect, numberUnits: numberUnits), colorOf?.call(card.playerId));
   }
 }
 
@@ -246,7 +248,7 @@ void _paintBody(Canvas canvas, CityStage stage, ToyLook look, RRect body, Color 
 
 /// Draws one card: its paper pill, the player's character, a gold Bolt and the Bolts number,
 /// right-aligned at the card's right edge.
-void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card, _CardSlot slot) {
+void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card, _CardSlot slot, Color? color) {
   final rect = slot.rect;
   final box = Rect.fromPoints(_stagePoint(stage, rect.topLeft), _stagePoint(stage, rect.bottomRight));
   _paintBody(canvas, stage, look, RRect.fromRectAndRadius(box, Radius.circular(box.height / 2)), CityPalette.paper);
@@ -258,6 +260,7 @@ void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card
     seat: card.seat,
     look: look,
     absent: card.absent,
+    color: color,
   );
   _paintBolt(canvas, stage, look, _stagePoint(stage, Offset(rect.left + _boltOffsetUnits, rect.center.dy)));
   final number = _label('${card.bolts}', slot.numberUnits * stage.unit, look.colors.ink);

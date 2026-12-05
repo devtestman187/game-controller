@@ -44,11 +44,19 @@ final _frames = [
 final testLook = ToyLook.build(palette: ToyPalette.sunny, tv: false);
 
 /// Draws one character into a [canvasSide] square and reads the picture back as raw RGBA bytes.
-Future<ByteData> _renderCharacter(WidgetTester tester, {required int seat, bool absent = false}) async {
+Future<ByteData> _renderCharacter(WidgetTester tester, {required int seat, bool absent = false, Color? color}) async {
   final bytes = await tester.runAsync(() async {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
-    paintCityCharacter(canvas, foot: footPoint, headRadius: headRadius, seat: seat, look: testLook, absent: absent);
+    paintCityCharacter(
+      canvas,
+      foot: footPoint,
+      headRadius: headRadius,
+      seat: seat,
+      look: testLook,
+      absent: absent,
+      color: color,
+    );
     final image = await recorder.endRecording().toImage(canvasSide, canvasSide);
     final data = await image.toByteData();
     image.dispose();
@@ -96,6 +104,18 @@ void main() {
           if (s != seat) s,
       ]) {
         expect(own, lessThan(_colourGap(centre, cityPlayerColour(other))), reason: 'seat $seat against seat $other');
+      }
+    }
+  });
+
+  testWidgets('a given color replaces the seat color for the head', (tester) async {
+    const green = Color(0xFF2E8B2E);
+    for (final seat in [0, 3]) {
+      final chosen = await _renderCharacter(tester, seat: seat, color: green);
+      final centre = _pixelAt(chosen, headCentre.dx.round(), headCentre.dy.round());
+      expect(_colourGap(centre, green), lessThan(_colourGap(centre, cityPlayerColour(seat))), reason: 'seat $seat');
+      for (var other = 0; other < 6; other++) {
+        expect(_colourGap(centre, green), lessThan(_colourGap(centre, cityPlayerColour(other))), reason: 'vs $other');
       }
     }
   });

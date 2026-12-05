@@ -31,10 +31,14 @@ const cityPhoneTileMaxPx = 60.0;
 /// parent must give it a bounded width and height.
 class CityMapView extends StatefulWidget {
   /// Creates a view of [snapshot].
-  const CityMapView({required this.snapshot, super.key});
+  const CityMapView({required this.snapshot, this.colorOf, super.key});
 
   /// What to draw.
   final CitySnapshot snapshot;
+
+  /// The color each player chose, by player id. Without it, or for a player it answers null for, a character,
+  /// stud and strip card take the color of their seat.
+  final CityColorOf? colorOf;
 
   @override
   State<CityMapView> createState() => _CityMapViewState();
@@ -105,6 +109,7 @@ class _CityMapViewState extends State<CityMapView> {
                     layout: layout,
                     scene: CityScene.from(snapshot),
                     look: look,
+                    colorOf: widget.colorOf,
                     paint: CityPaintSpec(
                       minTokenDiameter: cityMinTokenDiameterDp / scale,
                       phone: cityTileDesignUnits * CityStage.fit(size).unit * pixelRatio < cityPhoneTileMaxPx,

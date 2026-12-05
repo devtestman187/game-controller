@@ -40,11 +40,11 @@ CitySnapshot _snapshotFor(int players) {
   );
 }
 
-Future<void> _pump(WidgetTester tester, HostLook look, Size size, CitySnapshot snapshot) async {
+Future<void> _pump(WidgetTester tester, HostLook look, Size size, CitySnapshot snapshot, {CityColorOf? colorOf}) async {
   await pumpHostLook(
     tester,
     look,
-    screen: CityMapView(snapshot: snapshot),
+    screen: CityMapView(snapshot: snapshot, colorOf: colorOf),
     size: size,
   );
   // The view requested its static image while it was pumped; this only waits for that build.
@@ -90,6 +90,20 @@ void main() {
       );
 
       expect(tester.takeException(), isA<FlutterError>());
+    });
+  });
+
+  group('CityMapView colors', () {
+    testWidgets('hands its color lookup to the overlay painter, and none by default', (tester) async {
+      const green = Color(0xFF2E8B2E);
+      await _pump(tester, HostLook.menu, tvSize, _snapshotFor(2), colorOf: (id) => id == 'p0' ? green : null);
+
+      expect(_overlay(tester).colorOf?.call('p0'), green);
+      expect(_overlay(tester).colorOf?.call('p1'), isNull);
+
+      await _pump(tester, HostLook.menu, tvSize, _snapshotFor(2));
+
+      expect(_overlay(tester).colorOf, isNull);
     });
   });
 

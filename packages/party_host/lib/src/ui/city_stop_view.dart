@@ -158,7 +158,7 @@ class CityStopView extends StatelessWidget {
             child: FrameRateGate(
               child: isRevealing
                   ? StopRevealMap(steps: steps, before: start, nameOf: names, colorOf: colors, onStep: onRevealStep)
-                  : CityMapView(snapshot: snapshot),
+                  : CityMapView(snapshot: snapshot, colorOf: colors),
             ),
           ),
           Positioned.fill(child: CityHud(info: hud)),

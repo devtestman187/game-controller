@@ -99,7 +99,9 @@ class _StopRevealMapState extends State<StopRevealMap> {
     final passedId = step?.passedId;
     return Stack(
       children: [
-        Positioned.fill(child: CityMapView(snapshot: step?.frame ?? widget.before)),
+        Positioned.fill(
+          child: CityMapView(snapshot: step?.frame ?? widget.before, colorOf: widget.colorOf),
+        ),
         if (step != null && passedId != null && !_ended)
           Align(
             alignment: Alignment.topCenter,

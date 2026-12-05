@@ -19,6 +19,7 @@ import '../providers.dart';
 import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
 import 'award_tile.dart';
+import 'city_rush_length.dart';
 import 'game_screen.dart';
 import 'games_screen.dart';
 import 'host_button.dart';
@@ -200,7 +201,7 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
       child: HostFrameScreen(
         title: NightText.partyNight,
         trailing: cityRush
-            ? const _CityRushLength()
+            ? const CityRushLength()
             : RoundSegment(
                 value: length.rounds,
                 // A night already under way keeps its length, so its chips show the
@@ -306,19 +307,6 @@ class _StartColumn extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// The header's length for a City Rush night: a non-interactive pill that says the five games, since the length
-/// is no choice (flow4a must-have 2).
-class _CityRushLength extends StatelessWidget {
-  const _CityRushLength();
-
-  @override
-  Widget build(BuildContext context) => ToyPill(
-    key: const Key('nightCityRushLength'),
-    label: NightText.cityRushGames,
-    fill: ToyLookScope.of(context).colors.focus,
-  );
 }
 
 /// The night's three awards as one row of equal tiles: the frame's width shared

@@ -11,10 +11,12 @@ import '../night/night_setup_options.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
 import '../text/night_setup_text.dart';
+import 'city_rush_length.dart';
 import 'host_button.dart';
 import 'host_frame_screen.dart';
 import 'night_footer_buttons.dart';
 import 'night_setup_widgets.dart';
+import 'scroll_more_hint.dart';
 
 /// "Set up your night" (M17 night2b d2g): the length, the games, how hard and who picks the next game on one screen
 /// that fits a phone as it fits a TV.
@@ -40,28 +42,30 @@ class NightSetupScreen extends ConsumerWidget {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightSetupText.title,
-        body: ListView(
-          key: const Key('nightSetupList'),
-          children: [
-            const SizedBox(height: ToySizes.space8),
-            // The Kids preset is a button of the list, not of the footer: the footer is 84 frame px, which is below
-            // 48 dp on a phone, and a chip of the list is not.
-            Padding(
-              padding: const EdgeInsets.only(bottom: ToySizes.space24),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: NightSetupChip(
-                  key: const Key('setupKids'),
-                  label: NightSetupText.kidsNight,
-                  isSelected: settings.isKids,
-                  onPressed: isRunning ? null : ref.read(nightSettingsProvider.notifier).useKids,
+        body: ScrollMoreHint(
+          child: ListView(
+            key: const Key('nightSetupList'),
+            children: [
+              const SizedBox(height: ToySizes.space8),
+              // The Kids preset is a button of the list, not of the footer: the footer is 84 frame px, which is below
+              // 48 dp on a phone, and a chip of the list is not.
+              Padding(
+                padding: const EdgeInsets.only(bottom: ToySizes.space24),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: NightSetupChip(
+                    key: const Key('setupKids'),
+                    label: NightSetupText.kidsNight,
+                    isSelected: settings.isKids,
+                    onPressed: isRunning ? null : ref.read(nightSettingsProvider.notifier).useKids,
+                  ),
                 ),
               ),
-            ),
-            ..._rows(settings, edit, tier),
-            Text(NightSetupText.catNote, style: text),
-            const SizedBox(height: ToySizes.space24),
-          ],
+              ..._rows(settings, edit, tier),
+              Text(NightSetupText.catNote, style: text),
+              const SizedBox(height: ToySizes.space24),
+            ],
+          ),
         ),
         footer: [
           SizedBox(
@@ -113,16 +117,17 @@ class NightSetupScreen extends ConsumerWidget {
       NightSetupRow(
         label: NightSetupText.howLong,
         children: [
-          for (final length in NightSetupOptions.offeredLengths)
-            NightSetupChip(
-              key: Key('setupLength-${length.name}'),
-              label: length == NightLength.three ? NightSetupText.threeRounds : NightSetupText.fiveRounds,
-              isSelected: settings.length == length,
-              // City Rush is five games only, so the three rounds chip is off while it is on.
-              onPressed: settings.cityRush && length == NightLength.three
-                  ? null
-                  : edit(() => settings.copyWith(length: length)),
-            ),
+          // City Rush is five games only: the start card's fixed pill stands where the chips would be.
+          if (settings.cityRush)
+            const CityRushLength()
+          else
+            for (final length in NightSetupOptions.offeredLengths)
+              NightSetupChip(
+                key: Key('setupLength-${length.name}'),
+                label: length == NightLength.three ? NightSetupText.threeRounds : NightSetupText.fiveRounds,
+                isSelected: settings.length == length,
+                onPressed: edit(() => settings.copyWith(length: length)),
+              ),
         ],
       ),
       NightSetupRow(

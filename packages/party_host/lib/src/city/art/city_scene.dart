@@ -5,10 +5,15 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' show Color;
 
 import '../board.dart';
 import '../rules.dart';
 import 'city_grid.dart';
+
+/// Looks up the color a player chose for their character, by player id. A null answer (or no lookup at all)
+/// means the board falls back to the color of the player's seat.
+typedef CityColorOf = Color? Function(String playerId);
 
 /// What the board shows this frame, as plain values the game already holds.
 final class CitySnapshot {

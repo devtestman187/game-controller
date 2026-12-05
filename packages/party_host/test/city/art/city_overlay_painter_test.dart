@@ -70,20 +70,28 @@ CityScene _sceneFor(int players, {Map<String, int> built = const {}, Bolts? bolt
   );
 }
 
-CityOverlayPainter _painterOf(CityScene scene, HostLook look, {bool phone = false}) => CityOverlayPainter(
-  layout: CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard),
-  scene: scene,
-  look: _lookOf(look),
-  paint: CityPaintSpec(phone: phone),
-);
+CityOverlayPainter _painterOf(CityScene scene, HostLook look, {bool phone = false, CityColorOf? colorOf}) =>
+    CityOverlayPainter(
+      layout: CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard),
+      scene: scene,
+      look: _lookOf(look),
+      paint: CityPaintSpec(phone: phone),
+      colorOf: colorOf,
+    );
 
 /// Draws [scene] on a backdrop-filled screen of [_renderSize] and reads back its pixels.
-Future<Pixels> _render(WidgetTester tester, CityScene scene, HostLook look, {bool phone = false}) async {
+Future<Pixels> _render(
+  WidgetTester tester,
+  CityScene scene,
+  HostLook look, {
+  bool phone = false,
+  CityColorOf? colorOf,
+}) async {
   final bytes = await tester.runAsync(() async {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder, ui.Offset.zero & _renderSize);
     canvas.drawRect(ui.Offset.zero & _renderSize, ui.Paint()..color = CityPalette.backdrop);
-    _painterOf(scene, look, phone: phone).paint(canvas, _renderSize);
+    _painterOf(scene, look, phone: phone, colorOf: colorOf).paint(canvas, _renderSize);
     final image = await recorder.endRecording().toImage(_renderWidth, _renderHeight);
     return (await image.toByteData())!.buffer.asUint8List();
   });
@@ -395,6 +403,56 @@ void main() {
     expect(pill.width / stage.unit, lessThanOrEqualTo(_maxPlazaPillUnits));
     expect(bottomUnits, lessThanOrEqualTo(_fountainTopUnits));
     expect(bottomUnits, greaterThanOrEqualTo(_fountainTopUnits - _maxPillGapUnits));
+  });
+
+  group('a color lookup gives the chosen color to the token and the stud, and an unknown player keeps the seat', () {
+    const green = Color(0xFF2E8B2E);
+    Color? chosen(String id) => id == 'a' || id == 'p2' ? green : null;
+
+    testWidgets('a token\'s head is the looked-up color, and another player\'s stays the seat color', (tester) async {
+      final stage = CityStage.fit(_renderSize);
+      const seat1 = CityTokenScene(playerId: 'z', seat: 1, roadId: 'candy-harbour', tilePosition: 0, absent: false);
+      const seat2 = CityTokenScene(playerId: 'a', seat: 2, roadId: 'pepper-park', tilePosition: 0, absent: false);
+      const scene = CityScene(roads: [], tokens: [seat2, seat1], gate: null, hasRoadworksCone: false, strip: []);
+      final pixels = await _render(tester, scene, HostLook.menu, phone: true, colorOf: chosen);
+      final headRadius = _painterOf(scene, HostLook.menu).tokenRadius;
+
+      int head(CityTokenScene token) {
+        final foot = stage.centreOf(cityRoadCells[token.roadId]![token.tilePosition]);
+        final centre = foot.translate(0, -headRadius * 0.9);
+        return pixels.at(centre.dx.round(), centre.dy.round());
+      }
+
+      expect(colourGap(head(seat2), argb(green)), lessThanOrEqualTo(_colourTolerance));
+      expect(colourGap(head(seat2), argb(cityPlayerColour(2))), greaterThan(_colourTolerance));
+      expect(colourGap(head(seat1), argb(cityPlayerColour(1))), lessThanOrEqualTo(_colourTolerance));
+    });
+
+    testWidgets('a built tile\'s stud is the color of the player whose token stands on that road', (tester) async {
+      final scene = _sceneFor(_fourPlayers, built: const {'pepper-park': 2, 'candy-harbour': 1});
+      final pixels = await _render(tester, scene, HostLook.menu, phone: true, colorOf: chosen);
+      int stud(String roadId) {
+        final centre = CityStage.fit(_renderSize).centreOf(cityRoadCells[roadId]![0]);
+        return pixels.at(centre.dx.round(), centre.dy.round());
+      }
+
+      expect(colourGap(stud('pepper-park'), argb(green)), lessThanOrEqualTo(_colourTolerance));
+      expect(colourGap(stud('candy-harbour'), argb(cityPlayerColour(1))), lessThanOrEqualTo(_colourTolerance));
+    });
+
+    test('shouldRepaint follows what the lookup says for the tokens, not the closure it is', () {
+      final layout = CityLayout.compute(size: _renderSize, board: standardBoard(), rules: CityRules.standard);
+      final look = _lookOf(HostLook.menu);
+      final scene = _sceneFor(_fourPlayers);
+      CityOverlayPainter of(CityColorOf? lookup) =>
+          CityOverlayPainter(layout: layout, scene: scene, look: look, colorOf: lookup);
+
+      expect(of(chosen).shouldRepaint(of((id) => chosen(id))), isFalse);
+      expect(of(chosen).shouldRepaint(of((id) => id == 'p3' ? green : null)), isTrue);
+      expect(of(chosen).shouldRepaint(of(null)), isTrue);
+      expect(of(null).shouldRepaint(of(chosen)), isTrue);
+      expect(of(null).shouldRepaint(of((id) => null)), isFalse);
+    });
   });
 
   test('shouldRepaint is false for the same inputs, and true for a new scene or another paint spec', () {

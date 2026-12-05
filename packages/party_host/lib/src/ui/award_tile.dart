@@ -21,6 +21,10 @@ const awardTileDiscPx = 48.0;
 /// without aiming.
 const awardTileInfoPx = 48.0;
 
+/// The line height of an award's title, as a share of its font size: two lines of 22 px at this height are 51 px,
+/// inside the tile's room (the font's own 1.36 would make them 60).
+const awardTitleLineHeight = 1.15;
+
 /// The room between the awards' tiles, in frame px: the look's step, so three
 /// tiles read as one row.
 const awardTileGapPx = ToySizes.space16;
@@ -91,7 +95,9 @@ class AwardTile extends StatelessWidget {
           Expanded(
             child: Text(
               award.title,
-              style: ToyType.frame.body.copyWith(color: colors.ink),
+              // A snug line height, so a title that wraps to two lines (the text slot is about 145 px wide) fits the
+              // tile's 60 px of room instead of having its second line cut off.
+              style: ToyType.frame.body.copyWith(color: colors.ink, height: awardTitleLineHeight),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),

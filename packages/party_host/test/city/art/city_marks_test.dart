@@ -282,6 +282,34 @@ void main() {
     });
   }
 
+  testWidgets('a strip card\'s character takes the looked-up color, and the seat color without one', (tester) async {
+    const green = ui.Color(0xFF2E8B2E);
+    final toyLook = _toyLookFor(HostLook.menu);
+    final cards = [const CityStripCard(playerId: 'a', seat: 0, bolts: 4, absent: false)];
+    final top = _at(0, _bandTopUnits).dy.round();
+    final bottom = _at(0, _bandBottomUnits).dy.round();
+
+    Future<int> countNear(ui.Color color, {CityColorOf? colorOf}) async {
+      final pixels = await _render(
+        tester,
+        _renderSize,
+        (canvas) =>
+            paintCityStrip(canvas, _stage, toyLook, cards, phone: false, pixelRatio: _pixelRatio, colorOf: colorOf),
+      );
+      return [
+        for (var y = top; y < bottom; y++)
+          for (var x = 0; x < _renderWidth; x++)
+            if (colourGap(pixels.at(x, y), argb(color)) <= _colourTolerance) 1,
+      ].length;
+    }
+
+    expect(await countNear(green, colorOf: (id) => id == 'a' ? green : null), greaterThan(_minPillPixels));
+    expect(await countNear(cityPlayerColour(0), colorOf: (id) => id == 'a' ? green : null), 0);
+    expect(await countNear(green), 0);
+    expect(await countNear(cityPlayerColour(0)), greaterThan(_minPillPixels));
+    expect(await countNear(cityPlayerColour(0), colorOf: (id) => null), greaterThan(_minPillPixels));
+  });
+
   test('the phone frame: no road tile puts a token head or ring on the Plaza name pill', () {
     expect(_clashes(_phoneSize, _phonePixelRatio, phone: true), isEmpty);
   });
