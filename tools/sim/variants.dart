@@ -20,6 +20,13 @@ enum StudyVariant {
   /// V5: at 5-8 players, the tile price is one Bolt more.
   v5,
 
+  /// V6: at 5-8 players, places 5-8 earn 2 Bolts (4 in the last game). This pays 5th more than 4th (4th earns 1), an
+  /// inverted order the stub bots do not react to.
+  v6,
+
+  /// V7: at 5-8 players, places 4-8 earn 2 Bolts (4 in the last game), so the pay order never inverts.
+  v7,
+
   /// B: the baseline, V0 with only the Save rule changed to last place only.
   b,
 }
@@ -31,6 +38,8 @@ const variantNames = <StudyVariant, String>{
   StudyVariant.v2: 'V2',
   StudyVariant.v4: 'V4',
   StudyVariant.v5: 'V5',
+  StudyVariant.v6: 'V6',
+  StudyVariant.v7: 'V7',
   StudyVariant.b: 'B',
 };
 
@@ -69,9 +78,33 @@ SimRules variantRules(
               ),
             )
           : base,
+    StudyVariant.v6 =>
+      largeNight
+          ? base.copyWith(
+              city: _cityCopy(
+                base.city,
+                placementBolts: _placesFrom(base.city, 4),
+              ),
+            )
+          : base,
+    StudyVariant.v7 =>
+      largeNight
+          ? base.copyWith(
+              city: _cityCopy(
+                base.city,
+                placementBolts: _placesFrom(base.city, 3),
+              ),
+            )
+          : base,
     StudyVariant.b => base.copyWith(saveRule: SaveRule.lastOnly),
   };
 }
+
+/// The place Bolts of [city] with every place from index [first] on (0-based, first place is 0) set to 2.
+List<int> _placesFrom(CityRules city, int first) => [
+  for (var i = 0; i < city.placementBolts.length; i++)
+    i >= first ? 2 : city.placementBolts[i],
+];
 
 /// A copy of [city] with each given field replaced and every other field kept. It is built by the constructor, so a
 /// field added to [CityRules] later is a compile error here, not a silent copy of the old value.
@@ -81,12 +114,13 @@ CityRules _cityCopy(
   int? tileCost,
   int? tileCostLargeNight,
   int? saveBonus,
+  List<int>? placementBolts,
 }) => CityRules(
   tileCost: tileCost ?? city.tileCost,
   tileCostSmallNight: city.tileCostSmallNight,
   tileCostLargeNight: tileCostLargeNight ?? city.tileCostLargeNight,
   largeNightFrom: city.largeNightFrom,
-  placementBolts: city.placementBolts,
+  placementBolts: placementBolts ?? city.placementBolts,
   lastGameMultiplier: city.lastGameMultiplier,
   saveBonus: saveBonus ?? city.saveBonus,
   buildCap: city.buildCap,

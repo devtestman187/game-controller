@@ -51,7 +51,7 @@ const v5RuleFiles = [
   'tools/sim/strategies.dart',
 ];
 
-/// The variants in row order. V4 and V5 play 5-8 players only ([_playerCountsOf]).
+/// The variants in row order. V4 and V5 play 5-8 players only ([playerCountsOf]).
 const _variantOrder = [
   StudyVariant.v0,
   StudyVariant.v1,
@@ -62,7 +62,7 @@ const _variantOrder = [
 ];
 
 /// The populations in row order.
-const _populations = [adultPopulation, mixedPopulation, kidsPopulation];
+const studyPopulations = [adultPopulation, mixedPopulation, kidsPopulation];
 
 /// The options of one run: the nights per cell, the first night's seed, the team-round chance and the two output paths.
 final class V5Run {
@@ -134,10 +134,14 @@ V5Run? parseV5Args(List<String> args) {
   );
 }
 
-/// The player counts a variant plays: 2-8, or 5-8 for the large-night variants (V4 and V5).
-List<int> _playerCountsOf(StudyVariant variant) {
-  final largeNightOnly =
-      variant == StudyVariant.v4 || variant == StudyVariant.v5;
+/// The player counts a variant plays: 2-8, or 5-8 for the large-night variants (V4, V5, V6 and V7).
+List<int> playerCountsOf(StudyVariant variant) {
+  final largeNightOnly = const {
+    StudyVariant.v4,
+    StudyVariant.v5,
+    StudyVariant.v6,
+    StudyVariant.v7,
+  }.contains(variant);
   return [
     for (final players in matrixPlayerCounts)
       if (!largeNightOnly || players >= CityRules.standard.largeNightFrom)
@@ -149,8 +153,8 @@ List<int> _playerCountsOf(StudyVariant variant) {
 /// and team chance.
 List<V5Cell> v5Cells(int nights, int seed, double teamChance) => [
   for (final variant in _variantOrder)
-    for (final players in _playerCountsOf(variant))
-      for (final population in _populations)
+    for (final players in playerCountsOf(variant))
+      for (final population in studyPopulations)
         for (final mix in strategyMixNames)
           V5Cell(
             variant: variant,
