@@ -34,6 +34,8 @@ import 'night_widgets.dart';
 import 'round_segment.dart';
 import 'route_handoff.dart';
 
+part 'night_start_flow.dart';
+
 /// The night's start card (design section 4, as the frame draws it since M16
 /// phonehost2 S3): how many rounds the night plays (3, or 5) in the header's
 /// segment, the three awards drawn for it as one row of tiles, the cat's line
@@ -127,50 +129,6 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
     final pick = ref.read(nightPickProvider.notifier).pickFor(1);
     return pick == null ? null : openNightPick(context, ref, pick);
   });
-
-  /// Starts the night and runs [openFirst], which opens its round 1 and returns that route's future, or null when
-  /// nothing opens. A host who comes back to this card with no round recorded has left the night unplayed, so it is
-  /// dropped and the chips pick again (B-032), unless the host's long absence abandoned the first game (the abandon
-  /// signal fired while it ran): then the night stays on this card; a night with a recorded round
-  /// keeps its length as it always did (M14 r5 12). A route that replaces itself (the join screen's Start) hands its
-  /// successor on, which [followRoute] waits for, so only the last route's pop counts as leaving. With the vote as
-  /// picker the phones vote for round 1 first, and a Back there starts no night.
-  ///
-  /// A second press while the first start runs does nothing ([_isStarting]); every way out releases it.
-  Future<void> _startNight(Future<Object?>? Function() openFirst) async {
-    if (_isStarting) return;
-    _isStarting = true;
-    try {
-      if (ref.read(nightSettingsProvider).picker == NightPicker.vote) {
-        final voted = await Navigator.of(context)
-            .push<bool>(MaterialPageRoute(builder: (_) => const NightVoteScreen()));
-        if (voted != true || !mounted) return;
-      }
-      final night = ref.read(partyNightProvider.notifier);
-      night.start(length: _length, awards: _awards);
-      _log(
-        'Start the night: roster ${ref.read(gamePlayersProvider).length}, '
-        'city created ${ref.read(cityNightProvider) == null ? 'no' : 'yes'}',
-      );
-      ref.read(nightFlowControllerProvider)?.startNow();
-      final route = openFirst();
-      var abandoned = false;
-      void onAbandon() => abandoned = true;
-      final signal = ref.read(hostAbandonProvider);
-      Object? result;
-      try {
-        if (route != null) {
-          signal.addListener(onAbandon);
-          result = await followRoute(route);
-        }
-      } finally {
-        signal.removeListener(onAbandon);
-      }
-      if (result == null && !abandoned) night.dropIfUnplayed();
-    } finally {
-      _isStarting = false;
-    }
-  }
 
   Future<Object?> _open(Widget screen) =>
       Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
