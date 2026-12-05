@@ -246,7 +246,7 @@ Minor items from `docs/briefs/m16/phonehost3/REVIEW.md` and `wave2-review-report
 - No test shows the host ignoring `SetCharacterMessage` or a phone ignoring a stray one (`host_connection.dart`, `client_messages.dart` new cases); wave 2 replaces both with real handling and tests them.
 - `connect_panels.dart` is 372 lines (ceiling 380); the next addition splits `_YourCharacter` into its own file.
 ## M16 process3 leftovers (Nov 22, from docs/briefs/m16/process3/REVIEW.md)
-- docs/dev-tools.md never names `RUN_CHECK_MAX_MIN`, `RUN_REVIEW_MAX_MIN`, `CHECK_FAIL_FAST`, `CHECK_DART`/`CHECK_FLUTTER`, `SELFTEST_TIMEOUTS`, three new tests, nor wait-run's overrun record, checking text and resume rule; a docs job adds them.
+- docs/dev-tools.md never names `RUN_CHECK_MAX_MIN`, `RUN_REVIEW_MAX_MIN`, `CHECK_FAIL_FAST`, `CHECK_DART`/`CHECK_FLUTTER`, `SELFTEST_TIMEOUTS` (done, toolsbatch: the selftest section names it), three new tests, nor wait-run's overrun record, checking text and resume rule; a docs job adds them.
 - `review_over`/`REVIEW TIMEOUT` (run-review.sh) have no test; the 20 default of `RUN_CHECK_MAX_MIN` is pinned by no case.
 - The no-estimate default is 20 in run-limits.sh and 15 in wait-run.sh; the median logic exists twice: make wait-run.sh source run-limits.sh.
 - run-base-test case 4 measures only wall time, not the tree kill; run-base-test takes 29 s (brief said 20); wait-run3-test case 3 takes 4 s.
@@ -281,7 +281,7 @@ Minor items from `docs/briefs/m16/phonehost3/REVIEW.md` and `wave2-review-report
 - tools/tests/check-cache-test.sh cases 5a, 6b, 7a, 7b, 8a pass without a cache: assert `cached` = ALL before each edit or flag change.
 - tools/tests/check-par-test.sh:146-155 (bad -j counts) and tools/tests/affected-test.sh:90, 91, 118 pass on the old code: assert the "job count must be a whole number" text, and the exit code of each `expect ""`.
 - tools/check-par.sh: the status file is written only on the subshell's normal path (a killed subshell would make `reap_finished` poll forever): write it from an EXIT trap; `sleep 0.2` as a named POLL_S.
-- tools/check-cache.sh: the temp file name is fixed (`mktemp` in the same folder); the key hashes no toolchain version (a pass from an older SDK is reused: add `flutter --version`, or accept the limit); one cache lookup costs about 1.5 s (`tools/affected.sh --deps` per suite): one call that prints every suite's folders would cut a fully cached run by about 15 s.
+- tools/check-cache.sh: the temp file name is fixed (`mktemp` in the same folder); the key hashes no toolchain version (a pass from an older SDK is reused: add `flutter --version`, or accept the limit); one cache lookup costs about 1.5 s (`tools/affected.sh --deps` per suite): one call that prints every suite's folders would cut a fully cached run by about 15 s. Done (toolsbatch): `affected.sh --deps-all` is that one call.
 - Default `-j 4` is spelled in run-steps.sh (`RUN_CHECK_JOBS`) and in check.sh: one named default.
 - tools/brief-check.sh (298 lines), tools/check.sh (250), tools/run-steps.sh (249) are at their caps: split before the next change. brief-check-testonly.sh never WARNs for a folder in allow:, and is skipped silently when missing.
 - tools/job-metrics-test.sh: no case shows a numeric `wall=` from `--append`; job-metrics.sh `read_log` is 49 lines.
@@ -522,7 +522,7 @@ Deferred from docs/briefs/m17/map2a/REVIEW.md and wave3/4 reviews: layout mm flo
 
 - **rec1 review leftovers (Dec 3, waves 1-2, no fix route in rec1)**: (1) tools/tests/commit-record-test.sh:78 "origin refs unchanged" passes with the script absent; (2) commit-record-test.sh:121 the `2>/dev/null` covers chmod, not cp, and the test chmods its copy (+x) where the spec asked for the committed mode (100644 here); (3) tools/tests/commit-record-paths-test.sh has no refusal case for a named file alone with no batch path (rule tools/commit-record.sh:64) and no accept case for STATUS.md or flash-lessons.md; (4) tools/commit-record.sh:2-7 header still names c1, says "no -f" (run.log is force-added at :75) and documents only batch paths.
 
-- **run-stops-test.sh speed (owner, 2026-12-03, Q36)**: run-stops-test.sh has a committed 420 s per-test limit (tools/selftest.sh:87), far above the 120 s default; on the list for a later speed-up.
+- **run-stops-test.sh speed (owner, 2026-12-03, Q36)**: run-stops-test.sh has a committed 420 s per-test limit (tools/selftest.sh:87), far above the 120 s default; on the list for a later speed-up. Done (toolsbatch): split under 120 s, limit removed (the cases now live in `run-stops-test.sh` and four `run-stops-*-test.sh` files; `check-cache-test.sh` was split the same way).
 
 - **rec1 f3/f4 review leftovers (Dec 3, Q45)**: (1) docs/briefs/m17/rec1/f3-report.md:69-70 commit-message draft says case 13 checks "the removal is the first record call" (not what f3's line checked); (2) f4-report.md:26 claims the no-stop start is covered, but no case asserts that a start with no committed STOP.md records no removal; (3) REVIEW.md:18 points at run-wire-test.sh:141, the assertion is now :143; (4) commit-record-paths-test.sh:134 cites a commit-record.sh line number that goes stale.
 
