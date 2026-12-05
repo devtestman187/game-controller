@@ -7,7 +7,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Color, Offset, Paint, Path, Radius, RRect, Rect;
+import 'dart:ui' show Canvas, Color, Offset, Paint, Path, Radius, RRect, Rect, Size;
 
 import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
 import 'package:toy_look/toy_look.dart';
@@ -156,11 +156,28 @@ Rect cityPlazaPillRect(CityStage stage, {required bool phone, required double pi
 /// pill is drawn.
 ///
 /// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
-/// pixel ratio.
-void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool phone, required double pixelRatio}) {
-  for (final pill in _namePills(stage, phone: phone, pixelRatio: pixelRatio)) {
+/// pixel ratio. With [plaza] false the Plaza's pill is left out: the opening draws it itself, after its lit roads.
+void paintCityNames(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look, {
+  required bool phone,
+  required double pixelRatio,
+  bool plaza = true,
+}) {
+  final pills = _namePills(stage, phone: phone, pixelRatio: pixelRatio);
+  for (final pill in plaza ? pills : pills.skip(1)) {
     _paintPill(canvas, stage, look, pill);
   }
+}
+
+/// The screen size of a paper pill reading [text] at [fontUnits] stage units.
+Size cityPillSize(CityStage stage, String text, double fontUnits) =>
+    _pillRect(stage, _Pill(text: text, center: Offset.zero, fontUnits: fontUnits, fill: CityPalette.paper)).size;
+
+/// Draws a paper pill reading [text] at [fontUnits] stage units, centered on [center] (stage units).
+void paintCityPill(Canvas canvas, CityStage stage, ToyLook look, String text, Offset center, double fontUnits) {
+  _paintPill(canvas, stage, look, _Pill(text: text, center: center, fontUnits: fontUnits, fill: CityPalette.paper));
 }
 
 /// Draws the Bolts strip: one card per entry of [cards], in the order given, centered on the stage's

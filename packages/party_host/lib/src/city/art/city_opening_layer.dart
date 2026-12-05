@@ -14,6 +14,7 @@ import 'package:toy_look/toy_look.dart';
 import 'city_character.dart';
 import 'city_grid.dart';
 import 'city_lit_roads.dart';
+import 'city_opening_label.dart';
 import 'city_scene.dart';
 
 /// What the opening adds to the map at one moment. Everything is by player id.
@@ -175,6 +176,7 @@ void paintCityOpening(
     _paintLanding(canvas, stage, token, marks.landingOf(token.playerId), _colourOf(token, colorOf));
   }
   paintTokens();
+  if (marks.litProgress > 0) paintCityPlazaLabel(canvas, stage, look);
   final tags = _layoutTags(stage, scene.tokens, marks, headRadius, (token) {
     final share = marks.landingOf(token.playerId);
     return cityOpeningTextOn(_colourOf(token, colorOf), look).withValues(alpha: share);

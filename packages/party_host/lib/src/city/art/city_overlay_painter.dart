@@ -81,7 +81,9 @@ final class CityOverlayPainter extends CustomPainter {
       paintCityGate(canvas, stage, look, roadId: gate.roadId, tileIndex: gate.tileIndex, open: gate.isOpen);
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
-    paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
+    // On the opening's lit-road frames the Plaza name is drawn by the opening, after the roads.
+    final plazaName = (opening?.litProgress ?? 0) <= 0;
+    paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio, plaza: plazaName);
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
     paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio, colorOf: colorOf);
     if (gate != null) {
