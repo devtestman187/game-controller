@@ -10,6 +10,7 @@ import '../board.dart';
 import '../rules.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_opening_layer.dart';
 import 'city_overlay_painter.dart';
 import 'city_paint_spec.dart';
 import 'city_painter.dart';
@@ -31,7 +32,7 @@ const cityPhoneTileMaxPx = 60.0;
 /// parent must give it a bounded width and height.
 class CityMapView extends StatefulWidget {
   /// Creates a view of [snapshot].
-  const CityMapView({required this.snapshot, this.colorOf, super.key});
+  const CityMapView({required this.snapshot, this.colorOf, this.opening, super.key});
 
   /// What to draw.
   final CitySnapshot snapshot;
@@ -39,6 +40,9 @@ class CityMapView extends StatefulWidget {
   /// The color each player chose, by player id. Without it, or for a player it answers null for, a character,
   /// stud and strip card take the color of their seat.
   final CityColorOf? colorOf;
+
+  /// What the opening draws over the map: name tags, landing rings, lit roads. Null is the map as it is.
+  final CityOpeningMarks? opening;
 
   @override
   State<CityMapView> createState() => _CityMapViewState();
@@ -110,6 +114,7 @@ class _CityMapViewState extends State<CityMapView> {
                     scene: CityScene.from(snapshot),
                     look: look,
                     colorOf: widget.colorOf,
+                    opening: widget.opening,
                     paint: CityPaintSpec(
                       minTokenDiameter: cityMinTokenDiameterDp / scale,
                       phone: cityTileDesignUnits * CityStage.fit(size).unit * pixelRatio < cityPhoneTileMaxPx,

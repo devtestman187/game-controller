@@ -13,6 +13,7 @@ import 'city_gate.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_marks.dart';
+import 'city_opening_layer.dart';
 import 'city_paint_spec.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
@@ -43,6 +44,7 @@ final class CityOverlayPainter extends CustomPainter {
     required this.look,
     CityPaintSpec paint = const CityPaintSpec(),
     this.colorOf,
+    this.opening,
   }) : spec = paint;
 
   /// The size the stage is fitted to.
@@ -62,6 +64,9 @@ final class CityOverlayPainter extends CustomPainter {
   /// player, keeps that player's seat color.
   final CityColorOf? colorOf;
 
+  /// What the opening adds over the map (name tags, landing rings, lit roads). Null paints the map as it is.
+  final CityOpeningMarks? opening;
+
   /// The radius of a token's head: its share of the stage, but never under half the spec's minimum diameter.
   double get tokenRadius => _headRadiusOn(CityStage.fit(layout.size));
 
@@ -77,7 +82,7 @@ final class CityOverlayPainter extends CustomPainter {
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
     paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
-    _paintTokens(canvas, stage);
+    paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
     paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio, colorOf: colorOf);
     if (gate != null) {
       paintCityGateMarker(
@@ -182,5 +187,6 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.scene != scene ||
       oldDelegate.look != look ||
       oldDelegate.spec != spec ||
+      oldDelegate.opening != opening ||
       _colorsChangedFrom(oldDelegate);
 }
