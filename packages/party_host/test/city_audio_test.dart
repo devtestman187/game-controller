@@ -1,4 +1,5 @@
 // tests-first: audio6a u6d. The player's logic runs on a fake backend and the fake sound player.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -208,6 +209,8 @@ void main() {
       await settle();
       expect(backend.starts, hasLength(2));
       expect(backend.starts.last.map((t) => t.name), cityStemNames);
+      expect(backend.live.length, 4);
+      expect(backend.forgets, 1);
     });
 
     test('M2: the build loop playing, then a restart, gives exactly one new voice', () async {
@@ -217,6 +220,73 @@ void main() {
       await settle();
       expect(backend.starts, hasLength(2));
       expect(backend.starts.last.map((t) => t.name), [cityBuildName]);
+      expect(backend.starts.last, hasLength(1));
     });
+
+    test('M3: a faded stop with no restart forgets nothing and loads nothing again', () async {
+      audio.startTheme();
+      audio.stop(fade: const Duration(milliseconds: 500));
+      await settle();
+      expect(backend.forgets, 0);
+      expect(backend.loaded, hasLength(4));
+      expect(backend.starts, hasLength(1));
+    });
+
+    test('M4: an engine still down throws nothing and starts nothing; a later restart brings the music back', () async {
+      audio.startTheme();
+      backend.loadOk = false;
+      await sounds.restart();
+      await settle();
+      expect(backend.starts, hasLength(1));
+      backend.loadOk = true;
+      await sounds.restart();
+      await settle();
+      expect(backend.starts, hasLength(2));
+      expect(backend.starts.last.map((t) => t.name), cityStemNames);
+    });
+
+    test('M5: a restart during a load in flight gives one start; dispose and restart after it are quiet', () async {
+      final gate = Completer<void>();
+      final early = CityAudio(backend: FakeCityAudioBackend()..loadGate = gate.future, sounds: sounds);
+      final slow = early.backend as FakeCityAudioBackend;
+      early.startTheme();
+      await settle();
+      await sounds.restart();
+      await settle();
+      gate.complete();
+      await settle();
+      expect(slow.starts, hasLength(1));
+      expect(slow.forgets, 1);
+
+      early.dispose();
+      final forgets = slow.forgets;
+      final loads = slow.loaded.length;
+      await sounds.restart();
+      await settle();
+      expect(slow.forgets, forgets);
+      expect(slow.loaded, hasLength(loads));
+      expect(slow.starts, hasLength(1));
+    });
+
+    test('M5: a one-shot event still plays after a restart', () async {
+      await sounds.restart();
+      await settle();
+      audio.onEvent(CityAudioEvent.plaza);
+      expect(sounds.played, [CityAudioEvent.plaza.sound.eventName]);
+    });
+
+    test(
+      'M6: a start that throws once after a restart escapes nowhere; the next restart brings the music back',
+      () async {
+        audio.startTheme();
+        backend.startThrowsOnce = true;
+        await sounds.restart();
+        await settle();
+        expect(backend.starts, hasLength(1));
+        await sounds.restart();
+        await settle();
+        expect(backend.starts, hasLength(2));
+      },
+    );
   });
 }

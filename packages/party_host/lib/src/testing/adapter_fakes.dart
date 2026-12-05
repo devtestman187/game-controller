@@ -95,14 +95,25 @@ class FakeSoundPlayer implements SoundPlayer {
   @override
   Future<void> load() async {}
 
+  final _restarted = StreamController<void>.broadcast();
+
   @override
-  Future<void> restart() async => restarts++;
+  Stream<void> get restarted => _restarted.stream;
+
+  @override
+  Future<void> restart() async {
+    restarts++;
+    if (!_restarted.isClosed) _restarted.add(null);
+  }
 
   @override
   void play(String name) => played.add(name);
 
   @override
-  Future<void> dispose() => _changes.close();
+  Future<void> dispose() async {
+    await _restarted.close();
+    await _changes.close();
+  }
 }
 
 /// The fake screen-awake adapter: records every call. [on] is the last one.

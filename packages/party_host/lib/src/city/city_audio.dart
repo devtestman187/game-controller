@@ -52,6 +52,9 @@ abstract interface class CityAudioBackend {
 
   /// Stops [voices], over [fade] when one is given.
   void stop(List<int> voices, {Duration fade = Duration.zero});
+
+  /// Drops every source and handle after the engine restarted: they died with it, so nothing is stopped or disposed.
+  void forget();
 }
 
 /// The theme's three stems, in the order they start; the groove is the clock the other two are held to.
@@ -104,7 +107,9 @@ bool cityNearPlaza(CitySnapshot snapshot, {int within = 2}) =>
 /// The stop's music and sounds. Starts, swells, ducks and stops the music; plays an event's sound.
 class CityAudio {
   /// [backend] is the audio engine's side, [sounds] plays the one-shots.
-  CityAudio({required this.backend, required this.sounds});
+  CityAudio({required this.backend, required this.sounds}) {
+    _restartSub = sounds.restarted.listen(_onRestarted);
+  }
 
   final CityAudioBackend backend;
   final SoundPlayer sounds;
@@ -122,18 +127,40 @@ class CityAudio {
   String? _playing;
   List<int> _voices = const [];
   Timer? _watch;
+  StreamSubscription<void>? _restartSub;
+
+  /// Counts engine restarts: a load that began before one is stale when it ends.
+  int _epoch = 0;
 
   /// Loads the music; anything wanted before it finished starts now. Never throws.
   Future<void> load() async {
     if (_loading) return;
     _loading = true;
+    final epoch = _epoch;
+    var loaded = false;
     try {
-      _loaded = await backend.load([...cityStemNames, cityBuildName]);
-    } catch (_) {
-      _loaded = false;
-    }
+      loaded = await backend.load([...cityStemNames, cityBuildName]);
+    } catch (_) {}
+    if (epoch != _epoch) return;
+    _loaded = loaded;
     _loading = false;
     _reconcile();
+  }
+
+  /// The engine restarted: its sources and voices are dead, so forget them, load again and start what is wanted.
+  void _onRestarted(void _) {
+    if (_disposed) return;
+    _epoch++;
+    _loaded = false;
+    _loading = false;
+    _watch?.cancel();
+    _watch = null;
+    _voices = const [];
+    _playing = null;
+    try {
+      backend.forget();
+    } catch (_) {}
+    unawaited(load());
   }
 
   /// Sets the music and the sound levels, 0 to 1 (0 while muted): the stems follow at once, and a sound level of 0 plays
@@ -206,6 +233,7 @@ class CityAudio {
   /// Stops everything; the player is not used after.
   void dispose() {
     _disposed = true;
+    unawaited(_restartSub?.cancel());
     _wanted = null;
     _stopVoices(Duration.zero);
   }

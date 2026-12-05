@@ -29,16 +29,41 @@ class FakeCityAudioBackend implements CityAudioBackend {
   /// Whether [stop] throws, as the engine does for handles from before it restarted.
   bool stopThrows = false;
 
+  /// How many times [forget] was called.
+  int forgets = 0;
+
+  /// The names loaded and not forgotten since: what the engine holds.
+  final live = <String>{};
+
+  /// Whether the next [startSynced] throws (once), as an engine that is not up yet does.
+  bool startThrowsOnce = false;
+
+  /// Held by a test to keep [load] in flight until it completes the future.
+  Future<void>? loadGate;
+
   int _next = 1;
 
   @override
   Future<bool> load(List<String> names) async {
     loaded.addAll(names);
+    final gate = loadGate;
+    if (gate != null) await gate;
+    if (loadOk) live.addAll(names);
     return loadOk;
   }
 
   @override
+  void forget() {
+    forgets++;
+    live.clear();
+  }
+
+  @override
   List<int> startSynced(List<({String name, double volume})> tracks) {
+    if (startThrowsOnce) {
+      startThrowsOnce = false;
+      throw StateError('the engine is not up');
+    }
     starts.add(tracks);
     final ids = <int>[];
     for (final t in tracks) {

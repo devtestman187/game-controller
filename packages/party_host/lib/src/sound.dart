@@ -7,28 +7,11 @@ import 'package:game_assets/asset_manifest.dart';
 
 import 'host_start_log.dart';
 import 'sound_loop.dart';
+import 'sound_status.dart';
 import 'sound_watchdog.dart';
 import 'sound_wish.dart';
 
-/// What the sound player has loaded, for the screen and the log.
-final class SoundStatus {
-  const SoundStatus({required this.engine, this.ready = false, this.files = const {}, this.error});
-
-  /// The audio engine's name, e.g. `flutter_soloud`.
-  final String engine;
-
-  /// Whether the engine started and every sound was loaded.
-  final bool ready;
-
-  /// Per sound: e.g. "hit.ogg, 1.55 s", "no file (silent)" or the load error.
-  final Map<SoundKey, String> files;
-
-  /// Set if the audio engine itself couldn't start (everything is silent).
-  final String? error;
-
-  /// How many sounds play for real, for the "N of M loaded" line.
-  int get loaded => files.values.where((f) => f.contains(' s')).length;
-}
+export 'sound_status.dart';
 
 /// Plays the host's sounds by event name (PRD v2 S5: games ask the game host,
 /// which hands the name to this). Game code never touches the audio package,
@@ -49,6 +32,10 @@ abstract class SoundPlayer {
   /// the engine doesn't come back by itself. A restart already running is
   /// shared, not doubled.
   Future<void> restart();
+
+  /// Fires after a [restart] has loaded the engine again, even if it failed to come up. Every source and voice from
+  /// before is gone by then, so a user of them (the City music) loads and starts over.
+  Stream<void> get restarted;
 
   /// Plays the sound for [name] (e.g. `hit`, `snap`, `time_up`). If the same
   /// sound is still playing it starts over instead of layering, so repeated
@@ -125,6 +112,7 @@ class SoLoudSoundPlayer implements SoundPlayer {
   /// the lifecycle's to restart on show, so the watchdog leaves it alone.
   final bool Function() _isActive;
   final _changes = StreamController<SoundStatus>.broadcast();
+  final _restarted = StreamController<void>.broadcast();
   final _sources = <SoundKey, AudioSource>{};
   final _playing = <SoundKey, SoundHandle>{};
   SoundStatus _status = const SoundStatus(engine: 'flutter_soloud');
@@ -246,6 +234,9 @@ class SoLoudSoundPlayer implements SoundPlayer {
   double _restartAt = 0;
 
   @override
+  Stream<void> get restarted => _restarted.stream;
+
+  @override
   Future<void> restart() => _restarting ??= _restart().whenComplete(() => _restarting = null);
 
   Future<void> _restart() async {
@@ -257,6 +248,12 @@ class SoLoudSoundPlayer implements SoundPlayer {
     } catch (e) {
       // Loading below starts the engine over, whatever state it stopped in.
       _log('Could not stop the sound engine to restart it: $e');
+      // An engine that did not die keeps its old voices: stop them so no second music set plays.
+      if (SoLoud.instance.isInitialized) {
+        try {
+          await SoLoud.instance.disposeAllSources();
+        } catch (_) {}
+      }
     }
     _sources.clear();
     _playing.clear();
@@ -264,8 +261,12 @@ class SoLoudSoundPlayer implements SoundPlayer {
     // loop and the volume come back with the new engine.
     _loop.reset();
     _loading = null;
-    await load();
-    _log('Sound engine restarted (${_status.loaded} of ${SoundKey.values.length} sounds)');
+    try {
+      await load();
+      _log('Sound engine restarted (${_status.loaded} of ${SoundKey.values.length} sounds)');
+    } finally {
+      if (!_restarted.isClosed) _restarted.add(null);
+    }
   }
 
   @override
@@ -359,6 +360,7 @@ class SoLoudSoundPlayer implements SoundPlayer {
   Future<void> dispose() async {
     _watchdog.dispose();
     await _changes.close();
+    await _restarted.close();
     _loop.dispose();
     try {
       await _loading;

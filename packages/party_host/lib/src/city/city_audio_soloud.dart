@@ -89,6 +89,12 @@ class SoLoudCityBackend implements CityAudioBackend {
     }
   }
 
+  @override
+  void forget() {
+    _sources.clear();
+    _handles.clear();
+  }
+
   SoundHandle? _handle(int voice) {
     final handle = _handles[voice];
     if (handle == null || !_soloud.isInitialized || !_soloud.getIsValidVoiceHandle(handle)) return null;
