@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/stop_countdown_overlay.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -133,22 +134,49 @@ Future<_Shot> _shoot(WidgetTester tester, Size device) async {
   }))!;
 }
 
-/// The height, in logical px, of the digit's gold ink in [rgba] inside [region] (logical px): the pixel rows with
-/// gold in them.
-double _inkRows(_Shot shot, Rect region) {
+/// The box, in logical px, of the gold ink in [shot] inside [region] (logical px): from the first to the last pixel
+/// row, and the first to the last pixel column, with gold in them. This reads the rendered pixels, not the layout.
+Rect _inkBox(_Shot shot, Rect region) {
   final left = (region.left * _pixelRatio).floor();
   final right = (region.right * _pixelRatio).ceil();
-  var rows = 0;
+  final top = (region.top * _pixelRatio).floor();
+  final bottom = (region.bottom * _pixelRatio).ceil();
   final pixels = Pixels(shot.rgba, shot.width);
-  for (var y = (region.top * _pixelRatio).floor(); y < (region.bottom * _pixelRatio).ceil(); y++) {
+  final rows = <int>[];
+  final columns = <int, int>{};
+  for (var y = top; y < bottom; y++) {
     var gold = 0;
     for (var x = left; x < right; x++) {
-      if (colourGap(pixels.at(x, y), _gold) <= _goldGap) gold++;
+      if (colourGap(pixels.at(x, y), _gold) <= _goldGap) {
+        gold++;
+        columns[x] = (columns[x] ?? 0) + 1;
+      }
     }
-    if (gold >= _inkRowPixels) rows++;
+    if (gold >= _inkRowPixels) rows.add(y);
   }
-  return rows / _pixelRatio;
+  final xs = [
+    for (final e in columns.entries)
+      if (e.value >= _inkRowPixels) e.key,
+  ]..sort();
+  if (rows.isEmpty || xs.isEmpty) return Rect.zero;
+  return Rect.fromLTRB(
+    xs.first / _pixelRatio,
+    rows.first / _pixelRatio,
+    (xs.last + 1) / _pixelRatio,
+    (rows.last + 1) / _pixelRatio,
+  );
 }
+
+/// The centers of the digit's gold ink in the Dec 1 mockups (countdown-mockups c-pick-tv8/852/640, measured on the
+/// pictures), in frame px: the picture's own placement, which the render must match.
+const _mockupCenters = <String, Offset>{
+  'cd-tv-960x540': Offset(291.5, 277.2),
+  'cd-phone-852x393': Offset(234.2, 145.2),
+  'cd-phone-640x360': Offset(214.2, 132.2),
+};
+
+/// How far the digit's ink center may be from the mockup's, in px.
+const _centerTolerancePx = 3.0;
 
 String _r(Rect r) =>
     '(${r.left.toStringAsFixed(1)},${r.top.toStringAsFixed(1)},${r.width.toStringAsFixed(1)}x${r.height.toStringAsFixed(1)})';
@@ -187,11 +215,28 @@ Future<double> _record(WidgetTester tester, Directory? folder, _Frame f, String 
   expect(isInside, isTrue, reason: '$file: block $block label $label number $digit leave the panel $panel');
   final shot = await _shoot(tester, f.device);
   final pad = digit.height * _inkPadShare;
-  final ink = _inkRows(shot, Rect.fromLTRB(digit.left, digit.top - pad, digit.right, digit.bottom + pad));
+  final inkRect = _inkBox(
+    shot,
+    Rect.fromLTRB(digit.left - pad, digit.top - pad, digit.right + pad, digit.bottom + pad),
+  );
+  final ink = inkRect.height;
+  expect(_isInside(inkRect, panel), isTrue, reason: '$file: the digit ink $inkRect leaves the panel $panel');
+  final mockup = _mockupCenters[f.name];
+  if (mockup != null && number == 5) {
+    expect(
+      (inkRect.center - mockup).distance,
+      lessThanOrEqualTo(_centerTolerancePx),
+      reason: '$file: the digit ink center ${inkRect.center} is not the mockup\'s $mockup',
+    );
+    expect((inkRect.center.dx - mockup.dx).abs(), lessThanOrEqualTo(_centerTolerancePx), reason: '$file: x');
+    expect((inkRect.center.dy - mockup.dy).abs(), lessThanOrEqualTo(_centerTolerancePx), reason: '$file: y');
+  }
   final bodyPx = tester.widget<StopCountdownOverlay>(find.byKey(const Key('stopCountdown'))).bodyPx;
   final scale = (f.device.width / 960) < (f.device.height / 540) ? f.device.width / 960 : f.device.height / 540;
   _lines.add(
-    '$file panel=${_r(panel)} ink=${ink.toStringAsFixed(1)} block=${_r(block)} inside=${isInside ? 'yes' : 'no'} '
+    '$file panel=${_r(panel)} ink=${ink.toStringAsFixed(1)} inkTop=${inkRect.top.toStringAsFixed(1)} '
+    'inkBottom=${inkRect.bottom.toStringAsFixed(1)} inkCenter=(${inkRect.center.dx.toStringAsFixed(1)},'
+    '${inkRect.center.dy.toStringAsFixed(1)}) block=${_r(block)} inside=${isInside ? 'yes' : 'no'} '
     'body=${bodyPx.toStringAsFixed(1)} scale=${scale.toStringAsFixed(4)}',
   );
   if (folder != null) {
@@ -204,48 +249,77 @@ Future<double> _record(WidgetTester tester, Directory? folder, _Frame f, String 
   return ink;
 }
 
-void main() {
-  setUpAll(loadLookFonts);
-
-  testWidgets('the real Fredoka 700 "5" is stopCountdownInkRatio of its font size high', (tester) async {
-    final boundary = GlobalKey();
-    final style = ToyType.frame.title.copyWith(
-      fontWeight: FontWeight.w700,
-      fontVariations: const [ui.FontVariation('wght', 700)],
-      fontSize: _ratioFontPx,
-      height: 1,
-      color: const Color(0xFFFFD23F),
-    );
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: RepaintBoundary(
-          key: boundary,
-          child: SizedBox(
-            width: 2 * _ratioFontPx,
-            height: 2 * _ratioFontPx,
-            child: Center(child: Text('5', style: style)),
+/// Where the ink of [text] in [style] sits in its line box (`height: 1`) at [_ratioFontPx], as shares of the font size
+/// from the box's top: the first and last pixel rows with ink in them.
+Future<({double top, double bottom})> _inkSpan(WidgetTester tester, String text, TextStyle style) async {
+  final boundary = GlobalKey();
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: RepaintBoundary(
+        key: boundary,
+        child: SizedBox(
+          width: 8 * _ratioFontPx,
+          height: 3 * _ratioFontPx,
+          child: Center(
+            child: Text(
+              text,
+              softWrap: false,
+              style: style.copyWith(
+                fontSize: _ratioFontPx,
+                height: 1,
+                leadingDistribution: TextLeadingDistribution.even,
+                color: const Color(0xFFFFD23F),
+              ),
+            ),
           ),
         ),
       ),
-    );
-    final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
-    final shot = await tester.runAsync(() async {
-      final image = await render.toImage();
-      return (rgba: (await image.toByteData())!.buffer.asUint8List(), width: image.width, height: image.height);
-    });
-    final pixels = Pixels(shot!.rgba, shot.width);
-    var rows = 0;
-    for (var y = 0; y < shot.height; y++) {
-      var gold = 0;
-      for (var x = 0; x < shot.width; x++) {
-        if (colourGap(pixels.at(x, y), _gold) <= _goldGap) gold++;
-      }
-      if (gold >= _inkRowPixels) rows++;
+    ),
+  );
+  final boxTop = tester.getTopLeft(find.byType(Text)).dy;
+  final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(boundary));
+  final shot = await tester.runAsync(() async {
+    final image = await render.toImage();
+    return (rgba: (await image.toByteData())!.buffer.asUint8List(), width: image.width, height: image.height);
+  });
+  final pixels = Pixels(shot!.rgba, shot.width);
+  int? first;
+  int? last;
+  for (var y = 0; y < shot.height; y++) {
+    var gold = 0;
+    for (var x = 0; x < shot.width; x++) {
+      if (colourGap(pixels.at(x, y), _gold) <= _goldGap) gold++;
     }
-    final ratio = rows / _ratioFontPx;
-    _lines.add('ink ratio of "5", Fredoka 700: ${ratio.toStringAsFixed(4)}');
-    expect(ratio, closeTo(stopCountdownInkRatio, _ratioTolerance), reason: 'measured ink ratio $ratio');
+    if (gold >= _inkRowPixels) {
+      first ??= y;
+      last = y + 1;
+    }
+  }
+  return (top: (first! - boxTop) / _ratioFontPx, bottom: (last! - boxTop) / _ratioFontPx);
+}
+
+void main() {
+  setUpAll(loadLookFonts);
+
+  testWidgets('the real Fredoka 700 "5" is stopCountdownInkRatio of its font size high and its ink starts '
+      'stopCountdownDigitInkTop down the line; the label\'s ink spans its constants', (tester) async {
+    final base = ToyType.frame.title;
+    final digitStyle = base.copyWith(
+      fontWeight: FontWeight.w700,
+      fontVariations: const [ui.FontVariation('wght', 700)],
+    );
+    final digit = await _inkSpan(tester, '5', digitStyle);
+    final label = await _inkSpan(tester, ShopText.buildingIn, base);
+    _lines.add(
+      'ink of "5", Fredoka 700, per font px: top ${digit.top.toStringAsFixed(4)} height '
+      '${(digit.bottom - digit.top).toStringAsFixed(4)}; label: top ${label.top.toStringAsFixed(4)} '
+      'bottom ${label.bottom.toStringAsFixed(4)}',
+    );
+    expect(digit.bottom - digit.top, closeTo(stopCountdownInkRatio, _ratioTolerance), reason: 'ink ratio $digit');
+    expect(digit.top, closeTo(stopCountdownDigitInkTop, _ratioTolerance), reason: 'digit ink top $digit');
+    expect(label.top, closeTo(stopCountdownLabelInkTop, _ratioTolerance), reason: 'label ink top $label');
+    expect(label.bottom, closeTo(stopCountdownLabelInkBottom, _ratioTolerance), reason: 'label ink bottom $label');
   });
 
   testWidgets('the pictures: ink 137 / 100 / 87, text inside the panel, dial equal to the number', (tester) async {

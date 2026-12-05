@@ -13,6 +13,15 @@ const stopCountdownBodyShare = 0.343;
 /// The ink height of a Fredoka 700 digit over its font size, measured on the real font by countdown_render_test.dart.
 const stopCountdownInkRatio = 0.7125;
 
+/// Where the ink sits in a line box one font size high (`height: 1`, the leading shared evenly above and below, as the
+/// app's own text does), as shares of the font size from the box's top,
+/// measured on the real font by countdown_render_test.dart: the digit's ink top, and the label's ink top and bottom
+/// (its capitals and ascenders at the top, the descender of the g at the bottom). The block is placed by this ink, not
+/// by the boxes: Fredoka's ink sits low in its line.
+const stopCountdownDigitInkTop = 0.1775;
+const stopCountdownLabelInkTop = 0.15;
+const stopCountdownLabelInkBottom = 0.8775;
+
 /// The block (label, gap, digit) is held to this share of the panel's height and to [_maxWidthShare] of its width.
 const _maxHeightShare = 0.85;
 const _maxWidthShare = 0.9;
@@ -86,6 +95,7 @@ class StopCountdownOverlay extends StatelessWidget {
 
   Widget _paint(_Metrics m, double ink, TextStyle type, TextStyle digitStyle) {
     final labelPx = _labelShare * ink;
+    final labelInk = labelPx * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
     final gap = _gapShare * ink;
     final width = m.blockWidthPerInk * ink;
     final height = m.blockHeightPerInk * ink;
@@ -104,35 +114,34 @@ class StopCountdownOverlay extends StatelessWidget {
             height: height,
             child: Column(
               children: [
-                SizedBox(
+                _inkBox(
                   key: const Key('stopCountdownLabel'),
                   width: width,
-                  height: labelPx,
+                  inkHeight: labelInk,
+                  inkTop: labelPx * stopCountdownLabelInkTop,
                   child: _outlined(
                     ShopText.buildingIn,
-                    type.copyWith(fontSize: labelPx, height: 1),
+                    type.copyWith(fontSize: labelPx, height: 1, leadingDistribution: TextLeadingDistribution.even),
                     _labelColor,
                     labelPx * _labelOutlineShare,
                   ),
                 ),
                 SizedBox(height: gap),
-                SizedBox(
+                _inkBox(
                   key: const Key('stopCountdownNumber'),
                   width: width,
-                  height: ink,
-                  child: OverflowBox(
-                    alignment: Alignment.topCenter,
-                    maxHeight: double.infinity,
-                    child: Transform.translate(
-                      offset: Offset(0, -m.baselinePerInk * ink + ink),
-                      child: _outlined(
-                        '$seconds',
-                        digitStyle.copyWith(fontSize: digitPx, height: 1),
-                        CityPalette.gold,
-                        _digitOutlineShare * ink,
-                        textKey: const Key('stopCountdownDigit'),
-                      ),
+                  inkHeight: ink,
+                  inkTop: digitPx * stopCountdownDigitInkTop,
+                  child: _outlined(
+                    '$seconds',
+                    digitStyle.copyWith(
+                      fontSize: digitPx,
+                      height: 1,
+                      leadingDistribution: TextLeadingDistribution.even,
                     ),
+                    CityPalette.gold,
+                    _digitOutlineShare * ink,
+                    textKey: const Key('stopCountdownDigit'),
                   ),
                 ),
               ],
@@ -142,6 +151,25 @@ class StopCountdownOverlay extends StatelessWidget {
       ],
     );
   }
+
+  /// A box [width] by [inkHeight] that holds [child] (a one-line text) with its ink, which starts [inkTop] under the
+  /// text box's top, exactly in the box.
+  Widget _inkBox({
+    required Key key,
+    required double width,
+    required double inkHeight,
+    required double inkTop,
+    required Widget child,
+  }) => SizedBox(
+    key: key,
+    width: width,
+    height: inkHeight,
+    child: OverflowBox(
+      alignment: Alignment.topCenter,
+      maxHeight: double.infinity,
+      child: Transform.translate(offset: Offset(0, -inkTop), child: child),
+    ),
+  );
 
   /// [text] in [style] and [fill], with an ink outline [width] wide painted under the fill.
   Widget _outlined(String text, TextStyle style, Color fill, double width, {Key? textKey}) {
@@ -173,16 +201,13 @@ class StopCountdownOverlay extends StatelessWidget {
 
 /// The text's sizes per px of the digit's ink height, measured once on the real font at [_measurePx].
 final class _Metrics {
-  const _Metrics({required this.blockWidthPerInk, required this.blockHeightPerInk, required this.baselinePerInk});
+  const _Metrics({required this.blockWidthPerInk, required this.blockHeightPerInk});
 
   /// The block's width, outline included, per px of ink.
   final double blockWidthPerInk;
 
-  /// The block's height (label, gap, digit's ink) per px of ink.
+  /// The block's height (the label's ink, the gap, the digit's ink) per px of ink.
   final double blockHeightPerInk;
-
-  /// The distance from the top of the digit's line to its baseline, per px of ink.
-  final double baselinePerInk;
 
   static _Metrics of(int seconds, TextStyle label, TextStyle digit) {
     const ink = _measurePx;
@@ -202,13 +227,12 @@ final class _Metrics {
     )..layout();
     final labelWidth = labelPainter.width + _labelOutlineShare * _labelShare * ink;
     final digitWidth = digitPainter.width + _digitOutlineShare * ink;
-    final baseline = digitPainter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
     labelPainter.dispose();
     digitPainter.dispose();
+    const labelInkShare = _labelShare * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
     return _Metrics(
       blockWidthPerInk: math.max(labelWidth, digitWidth) / ink,
-      blockHeightPerInk: (_labelShare + _gapShare) + 1,
-      baselinePerInk: baseline / ink,
+      blockHeightPerInk: labelInkShare + _gapShare + 1,
     );
   }
 }
