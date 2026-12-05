@@ -199,6 +199,26 @@ The hold before a build stop closes is 5 s, capped by the stop's time left (owne
 | CD10 | An undo sent right as the countdown starts | Every phone ends on the real time left; no hold is left running | countdown1 | `stop_countdown_wire_test.dart` |
 | CD11 | Every seat locks with about 3 s of the stop left | Phones are told about 3000 (never 5000); the stop closes at its own deadline, once | countdown1 | `stop_countdown_pause_test.dart` |
 
+### opening1a cases (added Dec 4)
+
+The "Meet the city" opening runs on a City Rush night between "Start the night" and game 1 (long version 20 s, short 8 s). The cases drive the real start card on a TV host (remote phones only) and on a phone host (its own player), on fake time. Remote phones are the fake host's controllers, so traffic to them is counted by type on the fake game host. The cases are written before the opening exists and use only its contract: `Key('openingScreen')`, `Key('openingSkip')`, `Key('openingShort')`, `Key('nightShowIntro')`, the prefs key `opening.longSeen` and the words of the mockups. Until the lib slices land, OP1, OP2, OP3, OP4, OP7, OP8, OP9, OP10, OP12 and OP13 fail on purpose (no `openingScreen`); OP5, OP6 and OP11 are controls that pass today.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| OP1 | City Rush, 4 players, TV host: Start the night | The opening shows before the puzzle pick or join screen; the flow is still at stage setup and no round has started; after 20 s of fake time game 1 opens as today | opening1a | `opening_night_test.dart` |
+| OP2 | Skip on beat 2 (about 5 s in), by tap or by Enter on the focused button | The opening closes at once, game 1 opens, the night and the City night stay saved | opening1a | `opening_night_test.dart` |
+| OP3 | Back or Escape during the opening | It acts as Skip: game 1 opens and the night is not dropped | opening1a | `opening_night_test.dart` |
+| OP4 | The long version runs to its end; a second night on the same device; "Show the intro" on; a skipped long version | The second night shows the short version (8 s); "Show the intro" gives the long version again; after a skip the long version comes again; `opening.longSeen` is true only after a full long run | opening1a | `opening_night_test.dart` |
+| OP5 | A Quick night: Start the night (control) | No opening; game 1 opens as today | opening1a | `opening_night_test.dart` |
+| OP6 | Remote phones during the opening (control) | No view, frame, result, away, haptic or rating message to the phones beyond today's start-card traffic (counted by type); Bolts and the city are unchanged | opening1a | `opening_night_test.dart` |
+| OP7 | Music during the opening | The lobby loop is silent, the City theme starts, and the lobby loop is back when the opening is over (the hold count returns to its value before) | opening1a | `opening_night_more_test.dart` |
+| OP8 | The host is hidden at 5 s, then shown; and hidden over 30 s | The clock freezes while hidden and resumes from 5 s (still up at 5 + 14 s of visible time, gone soon after 5 + 15 s); hidden over 30 s abandons nothing (the opening is not a round) and the opening resumes | opening1a | `opening_night_more_test.dart` |
+| OP9 | Vote picker: the phones vote, then the opening | The vote comes first; the opening then shows "Game 1: " and the voted game's name | opening1a | `opening_night_more_test.dart` |
+| OP10 | Phone host with only its own player | The solo opening: "Reach the Plaza in 5 games." and "Shape Race pays 5" | opening1a | `opening_night_more_test.dart` |
+| OP11 | A phone joins during the opening, another drops (control) | The joiner is not seated, the dropped phone keeps its seat and does not stall the opening; price, tags and Bolts unchanged; game 1 opens | opening1a | `opening_night_more_test.dart` |
+| OP12 | Rotating picker: game 1 is not known | The opening shows, with no "Shape Race pays" box and no "Game 1:" line | opening1a | `opening_night_more_test.dart` |
+| OP13 | The opening route pops with null (a system pop) | It counts as Skip; if the start card is still up, game 1 opens and the night is kept; if the start card is gone, the unplayed night is dropped | opening1a | `opening_night_more_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
