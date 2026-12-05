@@ -25,7 +25,8 @@ final class StopHold {
   /// is paused) with the stop ending at [endsAtMs]. A seat that is not locked drops the hold, and the phones are told
   /// the real time left again. With every seat locked (a default counts), a hold that runs for the same locked picks
   /// goes on untouched; else a fresh hold of min([maxMs], the stop's time left) starts, frozen while the round is
-  /// paused, and the phones are told it. No time left means the round is closing: no hold.
+  /// paused, and the phones are told it. No time left means the round is closing: no hold, and a running one is
+  /// dropped with the phones told the round's own time.
   void sync(ChoiceRound round, {required int nowMs, required int endsAtMs, required int maxMs}) {
     final locked = round.lockedIds;
     if (!round.players.every(locked.contains)) {
@@ -39,7 +40,9 @@ final class StopHold {
     if (isRunning && _signature == signature) return;
     final leftMs = min(maxMs, endsAtMs - nowMs);
     if (leftMs <= 0) {
+      final wasRunning = isRunning;
       stop();
+      if (wasRunning) round.showCountdown(null);
       return;
     }
     stop();
