@@ -133,8 +133,13 @@ class CityStopNotifier extends Notifier<CityStopState?> {
     final before = citySnapshot(night);
     final controller = StopController(night: night, seatIds: seatIds, rounds: rounds, roundNumber: round);
     _controller = controller;
-    final pausable = _StopPausable(controller);
     var revision = 0;
+    // A pause or a resume is no change of the stop's picks, but the panel's hold timer must be set again at once.
+    final pausable = _StopPausable(controller, () {
+      if (!_disposed && state?.controller == controller && state?.reveal == null) {
+        state = CityStopState(controller: controller, revision: ++revision);
+      }
+    });
     state = CityStopState(controller: controller, revision: revision);
     final sub = controller.changes.listen((_) {
       if (!_disposed) state = CityStopState(controller: controller, revision: ++revision);
@@ -188,13 +193,22 @@ class CityStopNotifier extends Notifier<CityStopState?> {
 
 /// Joins the stop to the night's pause.
 final class _StopPausable implements NightPausable {
-  _StopPausable(this._controller);
+  _StopPausable(this._controller, this._onChange);
 
   final StopController _controller;
 
-  @override
-  void pause() => _controller.pause();
+  /// Tells the provider the pause state moved, so it moves its revision and the panel re-reads the hold.
+  final void Function() _onChange;
 
   @override
-  void resume() => _controller.resume();
+  void pause() {
+    _controller.pause();
+    _onChange();
+  }
+
+  @override
+  void resume() {
+    _controller.resume();
+    _onChange();
+  }
 }

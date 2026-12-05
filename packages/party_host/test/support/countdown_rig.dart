@@ -65,7 +65,10 @@ final class _NoTimer implements Timer {
 /// A City Rush stop mounted in the real host screen with a fake clock: the test locks the seats by hand and moves the
 /// clock and the fake timers together with [advance].
 final class CountdownRig {
-  CountdownRig._(this.container, this.server, this.backend, this.round, this.done, this.host);
+  CountdownRig._(this.container, this.server, this.backend, this.round, this.done, this.host, this.flow);
+
+  /// The night's flow the stop runs under: pause and resume it to pause the stop the way the host does.
+  final NightFlowController flow;
 
   /// Who sits at the host screen.
   final HostSeat host;
@@ -206,5 +209,5 @@ Future<CountdownRig> mountCountdown(
   addTearDown(flow.dispose);
   final done = container.read(cityStopProvider.notifier).run(1, flow);
   await tester.pump();
-  return CountdownRig._(container, server, backend, built!, done, host);
+  return CountdownRig._(container, server, backend, built!, done, host, flow);
 }

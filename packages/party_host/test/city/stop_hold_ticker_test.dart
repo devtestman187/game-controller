@@ -27,6 +27,15 @@ final class _Calls {
 
 StopHoldTicker _ticker(_Calls calls) => StopHoldTicker(onFlip: () => calls.flips++, onNumber: calls.numbers.add);
 
+/// Pauses the night the way the host does: the rig's bare flow is taken into a round first, since it accepts a pause
+/// only in play. The flow pauses the stop through the stop's own pausable.
+bool _pauseNight(CountdownRig rig) {
+  rig.flow
+    ..startNow()
+    ..startNow();
+  return rig.flow.pause();
+}
+
 void main() {
   group('the number flips on the hold\'s own boundaries', () {
     testWidgets('the panel\'s own 1 s ticker 600 ms out of phase does not make the number late', (tester) async {
@@ -210,6 +219,45 @@ void main() {
       expect(tickCount(), 1, reason: 'the 5 ticks once, when the clock runs');
       await rig.advance(tester, 100);
       expect(tickCount(), 1, reason: 'and only once');
+      await rig.unmount(tester);
+    });
+
+    testWidgets('a pause and a resume of the night keep the next flip and tick on the hold\'s boundary', (
+      tester,
+    ) async {
+      final rig = await mountCountdown(tester);
+      await rig.advance(tester, _outOfPhaseMs);
+      await rig.lockEveryone(tester);
+      await rig.advance(tester, _pastSecondMs + 300);
+      expect(overlayNumber(tester), '4');
+      expect(tickCount(), 2, reason: '5 and 4');
+      expect(_pauseNight(rig), isTrue);
+      // The resume lands 100 ms after a beat of the panel's own 1 s ticker, the next beat 900 ms on.
+      await rig.advance(tester, 6198);
+      expect(rig.flow.resume(), isTrue);
+      await rig.advance(tester, 690);
+      expect(overlayNumber(tester), '4', reason: '3698 ms were left: the 3 is 698 ms after the resume');
+      await rig.advance(tester, 60);
+      expect(overlayNumber(tester), '3', reason: 'flipped within 50 ms of its boundary, not at the next 1 s beat');
+      expect(tickCount(), 3, reason: 'and the 3 ticked then');
+      await rig.unmount(tester);
+    });
+
+    testWidgets('a hold that starts while the night is paused ticks its 5 at the resume, then counts', (tester) async {
+      final rig = await mountCountdown(tester);
+      await rig.advance(tester, 100);
+      expect(_pauseNight(rig), isTrue);
+      await rig.lockEveryone(tester);
+      await rig.advance(tester, 4000);
+      expect(overlayNumber(tester), '5', reason: 'the frozen hold shows its 5');
+      expect(tickCount(), 0, reason: 'no tick while paused');
+      expect(rig.flow.resume(), isTrue);
+      await rig.advance(tester, 50);
+      expect(overlayNumber(tester), '5');
+      expect(tickCount(), 1, reason: 'the 5 ticks within 50 ms of the resume, not at the next 1 s beat');
+      await rig.advance(tester, _second - 50);
+      expect(overlayNumber(tester), '4', reason: 'counted from the frozen 5000 ms: the 4 a second after the resume');
+      expect(tickCount(), 2);
       await rig.unmount(tester);
     });
 
