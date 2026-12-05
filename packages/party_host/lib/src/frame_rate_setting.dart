@@ -8,7 +8,7 @@ import 'look_providers.dart';
 const showFrameRateKey = 'look.showFrameRate';
 
 /// Whether the City map shows its frame times (avg, p95, dropped) in a corner: off by default, saved on this
-/// device. It is for testing on a TV box.
+/// device. It is for checking map frame times on any host.
 final showFrameRateProvider = NotifierProvider<ShowFrameRateNotifier, bool>(ShowFrameRateNotifier.new);
 
 /// Loads the readout switch from the look's prefs, and saves each change.

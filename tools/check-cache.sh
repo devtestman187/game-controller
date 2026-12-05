@@ -4,7 +4,8 @@
 # package it depends on (tools/affected.sh --deps), plus tools/check.sh, tools/check-par.sh,
 # tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an uncommitted edit changes the key.
 # The cache file is .dart_tool/check-cache.tsv: one "<suite><TAB><key><TAB><epoch>" line per suite.
-# format and analyze are never cached. Uses check.sh's variables: root, cached.
+# format, analyze and tools are never cached (the tools tests read repo files outside tools/, so no key is
+# complete). Uses check.sh's variables: root, cached.
 
 cache_file="$root/.dart_tool/check-cache.tsv"
 SECS_PER_MIN=60
@@ -30,10 +31,10 @@ suite_key() {
 }
 
 # cache_lookup <suite>: 0 when the cache file records a passing run of the suite with the same key.
-# Sets cache_key (empty for format and analyze, which are never cached) and cache_epoch (the run's time).
+# Sets cache_key (empty for format, analyze and tools, which are never cached) and cache_epoch (the run's time).
 cache_lookup() {
   case "$1" in
-    format | analyze)
+    format | analyze | tools)
       cache_key=""
       return 1
       ;;

@@ -4,7 +4,8 @@
 # The phones are fake WebSocket clients of a host on the device itself (localhost); no real phones, home
 # network or controller app. It leaves the emulator running.
 #
-# It must run outside Claude's sandboxed shell (the flutter tool crashes there): in a terminal tab, as
+# Run it from the Bash tool in the background or from a terminal (the old flutter crash came from temp/AppData
+# writes, ended by the app's own temp folder). From a PowerShell terminal:
 #   & 'C:\Program Files\Git\bin\bash.exe' tools/emu-night.sh
 #
 #   tools/emu-night.sh [--avd NAME] [--self-test]
