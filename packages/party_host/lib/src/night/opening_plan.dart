@@ -21,13 +21,13 @@ enum OpeningBeat {
 
 /// What beat 4's pay boxes show. Provisional until tune5 and seating.
 enum OpeningPay {
-  /// "Winning team" and "Other team": game 1 is a Shape Race with two sides (2 to 4 players).
+  /// "Winning team" and "Other team": game 1 is a Shape Race with two sides (2 to 8 players).
   team,
 
   /// "Shape Race pays 5": one player, game 1 a Shape Race.
   solo,
 
-  /// No boxes: game 1 is unknown, is not a Shape Race, or the roster is 5-8 (no two sides before seating).
+  /// No boxes: game 1 is unknown, or is not a Shape Race.
   none,
 }
 
@@ -83,10 +83,12 @@ final class OpeningPlan {
     ]..sort((a, b) => a.seat.compareTo(b.seat));
     final count = players.length;
     final isShapeRace = gameOne == VariantGame.shapeRace;
-    // Shape Race has two sides of up to two players, so only 2 to 4 players have a winning and another team.
+    // Shape Race has two sides, so 2 to 8 players have a winning and another team: 2 to 4 by the host's setting,
+    // 5 to 8 because a City Rush night seats the whole roster (night_seats.dart). Game 1 at 5 to 8 is never an Easy
+    // Shape Race, which could not seat everyone; a Bumper Round game 1 has no sides and no boxes.
     final pay = switch ((isShapeRace, count)) {
       (true, 1) => OpeningPay.solo,
-      (true, >= 2 && <= 4) => OpeningPay.team,
+      (true, >= 2 && <= 8) => OpeningPay.team,
       _ => OpeningPay.none,
     };
     return OpeningPlan._(

@@ -113,8 +113,9 @@ void main() {
       expect(find.text('2 Bolts a tile'), findsOneWidget);
       expect(find.text('3 Bolts a tile'), findsNothing);
       expect(_priceBolts, findsNWidgets(2));
-      expect(find.byKey(_winningKey), findsNothing, reason: '5 to 8 players have no two sides before seating');
-      expect(find.text('Shape Race pays'), findsNothing);
+      expect(find.byKey(_winningKey), findsOneWidget, reason: '5 to 8 players seat everyone: two teams, as at 2 to 4');
+      expect(find.byKey(_otherKey), findsOneWidget);
+      expect(find.text('Shape Race pays'), findsOneWidget);
     });
 
     testWidgets('the last game multiplier is the plan\'s', (tester) async {

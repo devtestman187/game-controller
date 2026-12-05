@@ -132,18 +132,20 @@ void main() {
       expect(plan.loserBolts, isNull);
     });
 
-    test('Shape Race with 5 to 8 players has no boxes: no two sides before seating', () {
-      for (final n in [5, 8]) {
+    test('Shape Race with 5 to 8 players has team boxes: every Shape Race seats the roster, price 2', () {
+      for (final n in [5, 6, 7, 8]) {
         final plan = _plan(n);
         expect(plan.gameName, 'Shape Race');
-        expect(plan.pay, OpeningPay.none, reason: '$n players');
-        expect(plan.winnerBolts, isNull);
+        expect(plan.pay, OpeningPay.team, reason: '$n players');
+        expect(plan.winnerBolts, teamWinnerBolts, reason: '$n players');
+        expect(plan.loserBolts, teamLoserBolts, reason: '$n players');
         expect(plan.soloBolts, isNull);
+        expect(plan.price, 2, reason: '$n players pay 2 Bolts a tile');
       }
     });
 
-    test('Bumper Round as game 1 has a name and no boxes', () {
-      for (final n in [1, 4]) {
+    test('Bumper Round as game 1 has a name and no boxes, at 1 to 8 players', () {
+      for (final n in [1, 4, 5, 6, 7, 8]) {
         final plan = _plan(n, game: VariantGame.bumperRound);
         expect(plan.gameName, 'Bumper Round');
         expect(plan.pay, OpeningPay.none, reason: '$n players');
