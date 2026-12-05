@@ -125,7 +125,7 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 |---|---|---|---|---|
 | C1 | A City Rush night with 2+ players | The night continues into round 1 (`packages/party_host/lib/src/city/night_adapter.dart:89-93`, `night_start_screen.dart:41-44`) | remoteshop1a | partly: `phone_host_night_test.dart` (whole night, two remote phones) |
 | C2 | Save a stop on a phone that is away | The save sticks; a phone gets 30 s before it counts as away (`packages/connection/lib/src/choice_round.dart:156`, `packages/party_host/lib/src/city/stop_controller.dart:24`, stopGrace) | remoteshop1a | partly: `stop_drop_rejoin_test.dart` (title only checks the default Save; the made save is not asserted) |
-| C3 | Every phone locks in | The reveal starts 2 s after the last phone locks in (`packages/party_host/lib/src/city/stop_controller.dart:28`, lockInHold) | remoteshop1a | partly: `stop_lock_hold_wire_test.dart` (title only checks the hold closing by itself; the 2 s value is not asserted) |
+| C3 | Every phone locks in | The reveal starts after the last phone locks in: a hold of 5 s, capped by the stop's time left (countdown1; `packages/party_host/lib/src/city/stop_controller.dart`, lockInHold, was 2 s before) | remoteshop1a | partly: `stop_lock_hold_wire_test.dart` (title only checks the hold closing by itself; the hold's length is asserted by `stop_countdown_wire_test.dart`, countdown1) |
 | C4 | Finish the last game of a night | The crown reads "Closest to the Plaza" (`packages/party_host/lib/src/text/night_text.dart:59`, crownPlaza; `packages/party_host/lib/src/ui/night_scoreboard_widgets.dart:189`); scoreboard layout fits | remoteshop1a, flow4b | partly: `night_end_restart_test.dart` (crown, not the wording) |
 | C5 | A local winner gates a remote rival | The gate banner clears; the seat list shows the gate location (`packages/party_host/lib/src/ui/city_stop_panel.dart:128`, `:132`; the banner at `:192-200`); the banner does not cover the countdown (no line found) | remoteshop1a, flow4b | partly: `gate_test.dart` (banner and gate only) |
 | C6 | Start card with a phone that has no seat | The start card waits for a seat (`night_start_screen.dart:176`, the no-seat comment) | remoteshop1a2 | not automated yet |
@@ -179,6 +179,25 @@ City music after a sound engine restart (X3), TV Start focus (X2), a phone dropp
 | D1 | A real WebSocket phone on the join screen drops and returns, on a TV host and on a phone host | The phone keeps its side, shows as away, then is back; Start is not blocked; the night starts with it in it | fixes5 | yes: `join_drop_return_test.dart` (TV host and phone host; a drop, a return, and Start while away) |
 | D2 | TV host (no local player): a locked Build phone drops 3 s during the stop and returns; another is away past 30 s | The first keeps its lock and builds; the second gets Save | fixes5 | yes: `stop_drop_rejoin_tv_test.dart` (TV-host twins; three remote phones, since there is no local player) |
 | R1 | The frame-times switch in Look and sound | Off by default and saved on the device; the frame line is absent when off and present over the stop map and the reveal map when on; the map fills the same rect; in the TV look the switch is reachable and toggled with arrow keys and Select | fixes5 | not automated yet (slice 2, if the owner approves the readout) |
+
+### countdown1 cases (added Dec 4)
+
+The hold before a build stop closes is 5 s, capped by the stop's time left (owner decision, Dec 1), and every connected remote phone is told its time left (`endsInMs`). Real WebSocket phones over the system-test rig; the timers run on the test's fake clock and the host's time left on a real stopwatch, so the cases that read a number move both. Until the lib slices land, CD1, CD2, CD4, CD6b, CD7, CD8, CD10 and CD11 fail on purpose; CD3, CD5, CD6 and CD9 are controls that pass today.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| CD1 | Every remote phone locks in | Each phone's last offer has `endsInMs` about 5000 and locked true; the stop is still open at 4.2 s of the hold and closed by about 5.5 s (not 2 s) | countdown1 | `stop_countdown_wire_test.dart` |
+| CD2 | Phone 1 undoes its lock about 2 s into the hold | Every phone (phone 2 too) gets an offer with the real time left (well above 5 s); the stop does not close at the old hold end | countdown1 | `stop_countdown_wire_test.dart` |
+| CD3 | Phone 1's undo arrives after the round was closed | No crash; one reveal; each phone gets the end message once (control) | countdown1 | `stop_countdown_wire_test.dart` |
+| CD4 | A locked phone drops and returns during the hold | It is offered the round again with `endsInMs` about the hold's time left, locked true; the stop closes at the original hold end | countdown1 | `stop_countdown_wire_test.dart` |
+| CD5 | A phone is away and unlocked while the others lock | No hold; the others see the real time left; the away seat's default lands at the stop's deadline (control) | countdown1 | `stop_countdown_wire_test.dart` |
+| CD6 | Gate pick round: the winner locks | No hold and no resend to any phone; the pick round stays open (control) | countdown1 | `stop_countdown_wire_test.dart` |
+| CD6b | The build round after the gate pick, every seat locks | As CD1: every phone is told about 5 s | countdown1 | `stop_countdown_wire_test.dart` |
+| CD7 | Pause with about 3 s of the hold left, then resume | Every phone gets paused true and `endsInMs` about 3000; after resume the stop closes about 3 s later | countdown1 | `stop_countdown_wire_test.dart` |
+| CD8 | The host seat locks last (phone host, and TV host with a keyboard seat), then undoes | The hold starts (phones told about 5000); the undo gives every phone the real time left | countdown1 | `stop_countdown_wire_test.dart` |
+| CD9 | The stop ends after a hold | No timer or frame is left pending (the harness's teardown check; control) | countdown1 | `stop_countdown_wire_test.dart` |
+| CD10 | An undo sent right as the countdown starts | Every phone ends on the real time left; no hold is left running | countdown1 | `stop_countdown_wire_test.dart` |
+| CD11 | Every seat locks with about 3 s of the stop left | Phones are told about 3000 (never 5000); the stop closes at its own deadline, once | countdown1 | `stop_countdown_wire_test.dart` |
 
 ## 3. Short-term improvements
 
