@@ -9,6 +9,7 @@ import 'package:party_host/src/city/stop_reveal_steps.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_final.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
+import 'package:party_host/src/night/night_settings.dart' show NightPicker;
 import 'package:party_host/testing.dart' show FakeSoundPlayer;
 
 import 'city_rig.dart';
@@ -324,7 +325,9 @@ void main() {
   systestWidgets('MH10: under the last round beat Escape asks nothing, and again once the round starts', (
     tester,
   ) async {
-    final rig = await openTv(tester, 4);
+    // The beat is for nights where the night picks the game: with the host as picker it would cover the game buttons, the
+    // only way to start the last game (night_host_away_test plays that night through).
+    final rig = await openTv(tester, 4, picker: NightPicker.shuffle);
     for (var game = 1; game <= 4; game++) {
       await playGame(rig, game);
       await rig.finishStop(game, picks: everyoneSaves(rig));

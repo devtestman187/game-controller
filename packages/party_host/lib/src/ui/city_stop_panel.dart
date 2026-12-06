@@ -42,6 +42,9 @@ class CityStopPanel extends ConsumerStatefulWidget {
 class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Timer? _ticker;
 
+  // The pick of the player who sits at the screen: the rail changes it, and the map draws the tiles it would build.
+  final _pick = HostPick();
+
   // Flips the "Building in" number on the hold's own second boundaries and ticks once for each number.
   late final _hold = StopHoldTicker(
     onFlip: () => mounted ? setState(() {}) : null,
@@ -130,13 +133,20 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final banner = stop.reveal == null ? _banner(stop.controller, players, nameOf) : null;
     // Every stop is the map stage. A player who sits at the screen (a TV's keyboard player, the host phone showing the TV
     // look) has the shared shop rail beside it while the round is open (map-home B9).
+    if (seat != null && round != null) _pick.sync(round);
     return MapHomeStage(
+      // The seat's Build pick is drawn on the map as planned tiles, as the joined phone's map shop draws it.
+      plan: seat == null || round == null
+          ? null
+          : localSeatPlan(night, _pick, seat, isGatePick: stop.controller.isGatePick),
       seatRail: seat == null || round == null
           ? null
           : LocalSeatRail(
               key: ValueKey(round),
               round: round,
               me: seat,
+              pick: _pick,
+              onChanged: () => setState(() {}),
               isGatePick: stop.controller.isGatePick,
               leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
             ),

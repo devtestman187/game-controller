@@ -7,6 +7,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_grid.dart';
 import '../city/art/city_map_view.dart';
+import '../city/art/city_plan.dart';
 import '../city/art/city_standing.dart';
 import '../city/city_snapshot.dart';
 import '../night/city_night_provider.dart';
@@ -40,7 +41,10 @@ import 'stop_countdown_overlay.dart';
 /// lower right (B5). On the final map the crown line says why the champions won.
 class MapHomeStage extends ConsumerStatefulWidget {
   /// Creates the stage; it reads the night, the roster and the final state itself.
-  const MapHomeStage({super.key, this.stop, this.wayOn, this.hasVote = false, this.seatRail});
+  const MapHomeStage({super.key, this.stop, this.wayOn, this.hasVote = false, this.seatRail, this.plan});
+
+  /// The tiles the seat at this screen has planned with its Build pick (drawn with "Up to here"), or null for none.
+  final CityPlan? plan;
 
   /// The shop rail of a player who sits at this screen, drawn at the right with the stage left of it; null for none.
   final Widget? seatRail;
@@ -157,7 +161,11 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                     else
                       Positioned.fill(
                         child: FrameRateGate(
-                          child: CityMapView(snapshot: snapshot, colorOf: colorOf),
+                          child: CityMapView(
+                            snapshot: snapshot,
+                            colorOf: colorOf,
+                            plan: open == null ? null : widget.plan,
+                          ),
                         ),
                       ),
                     if (isFinal)
