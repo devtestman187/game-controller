@@ -2,11 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:connection/connection.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:game_assets/asset_manifest.dart';
 import 'package:test_game/test_game.dart' show roboNumberFor, roboPlayerId;
 import 'package:toy_look/toy_look.dart';
 
@@ -14,13 +11,10 @@ import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../night/night_captions.dart';
 import '../night/night_final.dart';
-import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
 import '../night/night_settings.dart';
 import '../night/night_state.dart';
-import '../night/night_variant.dart';
-import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/arena_text.dart';
@@ -31,14 +25,12 @@ import 'game_screen.dart';
 import 'games_screen.dart';
 import 'host_button.dart';
 import 'host_frame_screen.dart';
-import 'last_round_beat.dart';
 import 'leave_round.dart';
 import 'lobby_music.dart';
 import 'map_screen_provider.dart';
-import 'night_end_ask.dart';
+import 'night_between_games.dart';
 import 'night_footer_buttons.dart';
 import 'night_next_footer.dart';
-import 'night_pick_open.dart';
 import 'night_vote_strip.dart';
 import 'night_widgets.dart';
 import 'round_segment.dart';
@@ -70,71 +62,8 @@ class NightScoreboardScreen extends ConsumerStatefulWidget {
   ConsumerState<NightScoreboardScreen> createState() => _NightScoreboardScreenState();
 }
 
-class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> implements NightRoundHooks {
-  /// Whether the final scores' celebration has played: once a screen, not on
-  /// every rebuild.
-  bool _celebrated = false;
-
-  /// The controller this screen hooked itself to, so leaving clears that one only.
-  NightFlowController? _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    // The reveal hands over with the night already over.
-    if (ref.read(nightFinalProvider)) _celebrate();
-    // While this screen shows, the controller starts the next round through it (plan n1i).
-    _controller = ref.read(nightFlowControllerProvider);
-    _controller?.hooks = this;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startVote());
-  }
-
-  /// With the vote as picker, the phones vote for the next round's game while this scoreboard shows. Not after the last
-  /// round, and not with another picker.
-  void _startVote() {
-    if (!mounted) return;
-    final night = ref.read(partyNightProvider);
-    final votes = ref.read(nightVoteProvider.notifier);
-    // A settled vote of the round before must not stay on a scoreboard that starts none.
-    if (night == null || night.isOver || ref.read(nightSettingsProvider).picker != NightPicker.vote) {
-      votes.cancel();
-      return;
-    }
-    unawaited(votes.run(night.round + 1));
-  }
-
-  @override
-  void dispose() {
-    if (identical(_controller?.hooks, this)) _controller?.hooks = null;
-    super.dispose();
-  }
-
-  /// The controller's timer reached the next round: the variant the night chose opens its game, and the controller
-  /// starts the round. False, with nothing opened, when no variant is chosen, this screen has gone, or a dialog is on
-  /// top of it.
-  @override
-  bool startRound(int round, bool lastRound) {
-    ref.read(nightPickProvider.notifier).pickFor(round);
-    final pick = ref.read(nightNextVariantProvider);
-    if (pick == null || pick.round != round || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) {
-      return false;
-    }
-    return openNightPick(context, ref, pick) != null;
-  }
-
-  /// A replay is not in this batch: a skip or a reroll gets its own screen later (plan n1g). A skipped or rerolled game
-  /// is meant to give nobody points, which holds only once this method closes the old game's screen before it records
-  /// a result; until then no screen calls skip or reroll.
-  @override
-  void replaceRound(int round, {required bool sameGame}) {}
-
-  /// The night is won: the celebration plays (design section 6, frame 7).
-  void _celebrate() {
-    if (_celebrated) return;
-    _celebrated = true;
-    ref.read(soundPlayerProvider).play(SoundKey.celebration.eventName);
-  }
-
+class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen>
+    with NightBetweenGames<NightScoreboardScreen> {
   @override
   Widget build(BuildContext context) {
     final night = ref.watch(partyNightProvider);
@@ -147,7 +76,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
     final reason = outcome?.reason;
     final isStopping = ref.watch(cityStopProvider) != null;
     ref.listen(nightFinalProvider, (_, isFinal) {
-      if (isFinal) _celebrate();
+      if (isFinal) celebrate();
     });
     final beat = ref.watch(cityNightProvider) != null && !isStopping ? ref.watch(nightFlowControllerProvider) : null;
     final frame = HostFrameScreen(
@@ -159,7 +88,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
           // Back asks first: only its Yes clears the night.
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) unawaited(_askToEnd(context));
+            if (!didPop) unawaited(askToEnd(context));
           },
           child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal, reason: reason),
         ),
@@ -171,24 +100,8 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
           ? [_backToGames()]
           : _nextFooter(night.round + 1),
     );
-    final escapable = _escapeBinding(context, frame, beat?.lastRoundBeat);
-    return beat == null ? escapable : _withBeat(escapable, beat);
-  }
-
-  /// Escape asks to end the night, as Back does, except while the last round's beat is up: the beat covers the frame,
-  /// so a stray Escape must not open the dialog under it (SPEC S5). Follows the beat live.
-  Widget _escapeBinding(BuildContext context, Widget frame, ValueListenable<int?>? beat) {
-    Widget bound({required bool beatUp}) => CallbackShortcuts(
-      bindings: beatUp
-          ? const <ShortcutActivator, VoidCallback>{}
-          : {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
-      child: frame,
-    );
-    if (beat == null) return bound(beatUp: false);
-    return ValueListenableBuilder<int?>(
-      valueListenable: beat,
-      builder: (_, round, _) => bound(beatUp: round != null),
-    );
+    final escapable = escapeBinding(context, frame, beat?.lastRoundBeat);
+    return beat == null ? escapable : withBeat(escapable, beat);
   }
 
   /// What the frame's body shows: nothing for a night that is ending, the stop panel while a stop runs, else the scores.
@@ -217,19 +130,6 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
     );
   }
 
-  /// The beat covers the whole frame while the last how-to card waits, so no old button works under it.
-  Widget _withBeat(Widget frame, NightFlowController beat) => Stack(
-    children: [
-      Positioned.fill(child: frame),
-      Positioned.fill(
-        child: ValueListenableBuilder<int?>(
-          valueListenable: beat.lastRoundBeat,
-          builder: (_, round, _) => round == null ? const SizedBox.shrink() : LastRoundBeat(rounds: round),
-        ),
-      ),
-    ],
-  );
-
   /// The footer between rounds: the night picks the next game (director, shuffle, playlist or vote): its name, why,
   /// and "Start now"; otherwise the host picks with the two game buttons.
   List<Widget> _nextFooter(int next) {
@@ -253,15 +153,8 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
             why == null ? null : directorReasonPhrase(why),
           ),
         ),
-      NightStartNowButton(onPressed: () => _startPicked(next)),
+      NightStartNowButton(onPressed: () => startPicked(next)),
     ];
-  }
-
-  /// "Start now": the controller starts the round, then the picked game opens as the auto-start would open it.
-  void _startPicked(int next) {
-    ref.read(nightFlowControllerProvider)?.startNow();
-    final pick = ref.read(nightPickProvider.notifier).pickFor(next);
-    if (pick != null) unawaited(openNightPick(context, ref, pick) ?? Future<void>.value());
   }
 
   /// The night's way on between rounds (design section 4): the same pair the
@@ -292,8 +185,4 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
   );
 
   void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-
-  /// "End the party night?" (design section 4): Yes clears the night and goes
-  /// back to the games, No — or a tap outside — leaves it running.
-  Future<void> _askToEnd(BuildContext context) => askToEndNight(context, ref);
 }
