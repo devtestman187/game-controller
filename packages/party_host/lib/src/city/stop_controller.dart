@@ -9,12 +9,14 @@ import 'dart:async';
 import 'package:connection/connection.dart';
 import 'package:protocol/protocol.dart';
 
+import '../night/city_broadcaster.dart';
 import '../text/shop_text.dart';
 import 'city_night.dart';
 import 'gate_round.dart';
 import 'rules.dart';
 import 'stop_cards.dart';
 import 'stop_hold.dart';
+import 'stop_shop.dart';
 
 /// How long a build stop lasts, from start (owner Q-J: 30 s or less).
 const stopDuration = Duration(seconds: 30);
@@ -27,12 +29,6 @@ const stopGrace = Duration(seconds: 30);
 /// their lock. The stop's time left caps it: it never adds time.
 const lockInHold = Duration(seconds: 5);
 
-/// Answers whether a seat may see the choices capability's cards; every seat may by default.
-bool _allListChoices(String _) => true;
-
-/// Names a player by their id, for a night wiring that has no better name.
-String _idAsName(String id) => id;
-
 /// What a stop needs from the night wiring to run its choice round.
 final class StopRounds {
   /// Creates the round wiring: [roundFor] builds the round, [nowMs] is the clock, [onRound] sees the round first,
@@ -41,8 +37,9 @@ final class StopRounds {
     required this.roundFor,
     required this.nowMs,
     this.onRound,
-    this.listsChoices = _allListChoices,
-    this.nameOf = _idAsName,
+    this.listsChoices = allListChoices,
+    this.nameOf = idAsName,
+    this.cities,
   });
 
   /// Builds the choice round for the players present at the stop, so the night wiring picks the server.
@@ -60,6 +57,9 @@ final class StopRounds {
 
   /// The name a gate card shows for a rival's player id; the id itself by default.
   final String Function(String id) nameOf;
+
+  /// Makes the broadcaster that sends the city to the phones of a night's stop, or null when none is sent.
+  final CityBroadcaster Function(CityNight night)? cities;
 }
 
 /// One build stop. Build one, call [start], and await [result] for what each seat did.
@@ -146,10 +146,7 @@ final class StopController {
         night.saveBolts(id);
       }
     }
-    final present = [
-      for (final id in seatIds)
-        if (!_absentIds.contains(id)) id,
-    ];
+    final present = seatIds.where((id) => !_absentIds.contains(id)).toList();
     if (present.isEmpty) {
       _finish(const {});
       return;
@@ -251,6 +248,7 @@ final class StopController {
     currency: ShopText.currency,
     defaultId: stopSaveId,
     cardsFor: _cardsFor,
+    shopFor: (id) => stopShop(night, id),
   );
 
   List<ChoiceCard> _cardsFor(String playerId) => stopCards(

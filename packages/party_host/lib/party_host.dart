@@ -14,6 +14,13 @@ export 'package:toy_look/toy_look.dart';
 export 'src/abandon_signal.dart';
 export 'src/advertiser.dart';
 export 'src/best_times.dart';
+// The City Rush map and shop pieces a joined phone draws from the `city` and `choices` messages (opening1b).
+export 'src/city/art/city_map_view.dart' show CityMapView;
+export 'src/city/art/city_opening_layer.dart' show CityOpeningMarks;
+export 'src/city/art/city_scene.dart' show CityColorOf, CitySnapshot;
+export 'src/city/art/city_snapshot_wire.dart' show citySnapshotOfMessage;
+export 'src/city/gate_round.dart' show gateCardPrefix, gateTargetOfCard;
+export 'src/city/stop_cards.dart' show stopBuildId, stopRoadworksId, stopSaveId;
 // This instance's own consent answers (M14): the two questions each app asks
 // for itself, the prompts that ask them, and the wording they use.
 export 'src/consent/consent_prompts.dart';
@@ -66,6 +73,7 @@ export 'src/text/night_text.dart';
 export 'src/text/phone_text.dart';
 export 'src/text/record_text.dart';
 export 'src/text/settings_text.dart';
+export 'src/text/shop_text.dart';
 export 'src/ui/arena_results.dart';
 export 'src/ui/award_tile.dart';
 export 'src/ui/best_times_screen.dart';

@@ -12,6 +12,7 @@ import '../city/stop_controller.dart';
 import '../city/stop_reveal_steps.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
+import 'city_broadcaster.dart';
 import 'city_night_provider.dart';
 import 'late_join.dart';
 import 'night_flow_controller.dart';
@@ -78,6 +79,7 @@ StopRounds? _stopRoundsOf(Ref ref) {
       setup: setup,
       timing: timing,
     ),
+    cities: (night) => CityBroadcaster(server: host.server, night: night, localIds: localIds),
     onRound: (round) {
       final oldPhones = OldPhoneChoices(round: round, host: host, input: host.server.messages)..start();
       StreamSubscription<void>? sub;
@@ -89,6 +91,19 @@ StopRounds? _stopRoundsOf(Ref ref) {
     },
   );
 }
+
+/// [rounds] that also send the city to a round's players, before the round starts and so before its choices; a phone
+/// that already holds this very state is skipped, so the build round after a gate pick sends the placed gate.
+StopRounds _roundsWithCity(StopRounds rounds, CityBroadcaster cities) => StopRounds(
+  roundFor: rounds.roundFor,
+  nowMs: rounds.nowMs,
+  listsChoices: rounds.listsChoices,
+  nameOf: rounds.nameOf,
+  onRound: (round) {
+    cities.sendTo(round.players);
+    rounds.onRound?.call(round);
+  },
+);
 
 /// The stop after the night's scoreboard, or null while none runs.
 final cityStopProvider = NotifierProvider<CityStopNotifier, CityStopState?>(CityStopNotifier.new);
@@ -134,7 +149,13 @@ class CityStopNotifier extends Notifier<CityStopState?> {
     }
     // Taken before any pick is built: the stop applies its builds on the night as the round closes.
     final before = citySnapshot(night);
-    final controller = StopController(night: night, seatIds: seatIds, rounds: rounds, roundNumber: round);
+    final cities = rounds.cities?.call(night);
+    final controller = StopController(
+      night: night,
+      seatIds: seatIds,
+      rounds: cities == null ? rounds : _roundsWithCity(rounds, cities),
+      roundNumber: round,
+    );
     _controller = controller;
     var revision = 0;
     // A pause or a resume is no change of the stop's picks, but the panel's hold timer must be set again at once.
@@ -152,6 +173,7 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       if ((next == null || next.isEndedEarly) && !nightEnded.isCompleted) nightEnded.complete();
     });
     flowController.addPausable(pausable);
+    cities?.attach(seatIds);
     controller.start();
     if (flowController.isPaused) controller.pause();
     try {
@@ -165,6 +187,7 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       await Future.any([_holdReveal(holdMs), nightEnded.future]);
     } finally {
       flowController.removePausable(pausable);
+      cities?.dispose();
       unawaited(sub.cancel());
       nightSub.close();
       controller.cancel();

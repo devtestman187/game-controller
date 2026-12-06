@@ -71,11 +71,17 @@ extension _NightStartFlow on _NightStartScreenState {
       gameOne: gameOne,
     );
     final snapshot = citySnapshot(city);
-    final result = await Navigator.of(context).push<OpeningResult>(
-      MaterialPageRoute(
-        builder: (_) => OpeningStage(plan: plan, snapshot: snapshot),
-      ),
-    );
-    if (result == OpeningResult.ranToEnd) seen.set(true);
+    final phones = OpeningBroadcaster.forHost(ref.read(gameHostProvider), ref.read(gamePlayersProvider), city)
+      ?..start();
+    try {
+      final result = await Navigator.of(context).push<OpeningResult>(
+        MaterialPageRoute(
+          builder: (_) => OpeningStage(plan: plan, snapshot: snapshot),
+        ),
+      );
+      if (result == OpeningResult.ranToEnd) seen.set(true);
+    } finally {
+      phones?.end(); // finish, Skip or an abort: the joined phones are told it is over
+    }
   }
 }

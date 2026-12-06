@@ -19,7 +19,7 @@ final class CityNight {
     required this._tokens,
     required this._decider,
     required this._startPlayers,
-  }) : board = _boardOf(rules),
+  }) : board = boardOf(rules),
        _playerIds = playerIds,
        _bolts = {for (final id in playerIds) id: 0},
        _built = {for (final id in playerIds) id: 0};
@@ -60,6 +60,9 @@ final class CityNight {
 
   /// The player count the rules were priced for at the start; a late join does not change it.
   final int _startPlayers;
+
+  /// The player count the rules were priced for at the start; the `city` message sends it to rebuild them.
+  int get startPlayers => _startPlayers;
   int _gamesPlayed = 0;
   Map<String, int> _lastPlaces = const {};
 
@@ -348,7 +351,7 @@ District _startRoad(String start, CityRules rules, {String? laneOf}) => District
 );
 
 /// The board of a night on [rules]: one road per start, corners first, then each lane, with no gate placed.
-Board _boardOf(CityRules rules) => Board(
+Board boardOf(CityRules rules) => Board(
   districts: [
     for (final corner in rules.corners) _startRoad(corner, rules),
     for (final corner in rules.corners) _startRoad('$corner${rules.laneSuffix}', rules, laneOf: corner),
