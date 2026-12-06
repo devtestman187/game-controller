@@ -74,6 +74,7 @@ void main() {
     await stop.rig.t.until(() => stopRound.lockedIds.length == 2);
     stopRound.close();
     await stop.rig.t.until(() => stop.rig.container.read(cityStopProvider)?.reveal != null);
+    await stop.rig.t.until(() => p1.last<ChoicesEndMessage>() != null);
 
     expect(night.tilesBuilt(p1.id), built + 2, reason: 'two tiles were built');
     expect(night.bolts(p1.id), bolts - 2 * price, reason: 'and paid');
