@@ -47,6 +47,15 @@ final class SystestPhone {
   /// Every choice round the phone was offered, oldest first.
   final offers = <ChoicesMessage>[];
 
+  /// Every opening and city message the phone was sent, and every choice round, in the order they arrived.
+  final arrivals = <Message>[];
+
+  /// The opening messages the phone was sent, oldest first (only a phone that listed [Capability.opening] gets them).
+  List<OpeningMessage> get openings => arrivals.whereType<OpeningMessage>().toList();
+
+  /// The city messages the phone was sent, oldest first (only a phone that listed [Capability.city] gets them).
+  List<CityStateMessage> get cities => arrivals.whereType<CityStateMessage>().toList();
+
   /// Votes for the [index]th offered card of the latest round, as a tap on that card does.
   void vote(int index, {bool locked = true}) {
     final offer = offers.last;
@@ -97,7 +106,7 @@ final class Systest {
   final HostAddress address;
   final phones = <SystestPhone>[];
   final oldPhones = <SystestOldPhone>[];
-  final _subs = <StreamSubscription<ChoicesMessage>>[];
+  final _subs = <StreamSubscription<Message>>[];
   bool _closed = false;
 
   /// Lets go of everything the host holds, so no timer is left running (a widget test fails on one).
@@ -176,15 +185,16 @@ final class Systest {
   }
 
   /// Adds a phone with the vote capability that connects and pairs; it returns once the host lists it. With [reuse]
-  /// the phone is the [id]'s earlier one coming back.
-  Future<SystestPhone> addPhone(String id) async {
+  /// the phone is the [id]'s earlier one coming back. A phone of the new build lists [capabilities] with `opening` and
+  /// `city` too.
+  Future<SystestPhone> addPhone(String id, {List<String> capabilities = const [Capability.choices]}) async {
     final client = ControllerClient(
       identity: ControllerIdentity(
         controllerId: id,
         name: 'Phone $id',
         platform: 'android',
         appVersion: 'test',
-        capabilities: const [Capability.choices],
+        capabilities: capabilities,
       ),
       connector: listener is InProcessListener
           ? InProcessConnector(listener as InProcessListener)
@@ -197,8 +207,14 @@ final class Systest {
       retryDelays: const [Duration(minutes: 30)],
     );
     final phone = SystestPhone._(id, client);
-    final sub = client.choices.listen(phone.offers.add);
-    _subs.add(sub);
+    _subs.addAll([
+      client.choices.listen((m) {
+        phone.offers.add(m);
+        phone.arrivals.add(m);
+      }),
+      client.openings.listen(phone.arrivals.add),
+      client.cities.listen(phone.arrivals.add),
+    ]);
     client.connect(address, code: server.pairingCode);
     await until(() => client.snapshot.isConnected && host.players.any((p) => p.id == id && !p.away));
     phones.add(phone);

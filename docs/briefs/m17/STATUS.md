@@ -178,6 +178,8 @@ Lines: at most two at once (main m17, one side line m17side); full checks never 
 
 - Late join (latejoin): fixed, unverified (device check in the next build): a phone that joins a City Rush night after it starts enters at the next game's how-to card or the next stop, on the first free road, on the slowest tile, level with the fewest Bolts any present player holds; a ninth phone and a phone arriving after the last how-to card only watch.
 
+- Joined phone (opening1b): fixed, unverified (device check in the next build): a joined phone shows the opening frame (its spot and goal, its own road lit) and the map-first shop (the map with its own road, the rail with Build, Less and Save, Lock in, the dots menu) on a real TV; older-phone check: today's store build against the new TV keeps the plain card list and gets no opening. Before the first tag the protocol and connection diff of opening1b part A (the `shop` block, the `opening` and `city` messages and their capabilities) gets the targeted protocol look.
+
 ## Build 2 device checks (opening1a)
 - The opening's music starts within about 1 s on the TV box.
 - Skip works with the TV remote's Enter and Back.
