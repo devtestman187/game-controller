@@ -42,7 +42,7 @@ class JoinedOverlays extends ConsumerWidget {
     return const Stack(
       children: [
         Positioned(top: topBarHeightPx, left: 0, right: 0, bottom: 0, child: OpeningOverlay()),
-        Positioned(top: topBarHeightPx, left: 0, right: 0, bottom: 0, child: ChoicesOverlay()),
+        Positioned.fill(child: ChoicesOverlay()),
       ],
     );
   }
