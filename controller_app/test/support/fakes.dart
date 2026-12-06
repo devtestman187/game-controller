@@ -217,9 +217,27 @@ class FakeClient extends ControllerClient {
   /// The host ends a choice round, arriving now.
   void choicesEnd(ChoicesEndMessage end) => _choicesEnds.add(end);
 
+  /// The opening and the city map the host sends this phone (opening1b).
+  final _openings = StreamController<OpeningMessage>.broadcast();
+  final _cities = StreamController<CityStateMessage>.broadcast();
+
+  @override
+  Stream<OpeningMessage> get openings => _openings.stream;
+
+  @override
+  Stream<CityStateMessage> get cities => _cities.stream;
+
+  /// The host sends the opening state, arriving now.
+  void opening(OpeningMessage message) => _openings.add(message);
+
+  /// The host sends the city map's state, arriving now.
+  void city(CityStateMessage message) => _cities.add(message);
+
   @override
   Future<void> dispose() async {
     await _choices.close();
+    await _openings.close();
+    await _cities.close();
     await _choicesEnds.close();
     await _nightEnds.close();
     await _view.close();

@@ -86,9 +86,9 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
 }
 
 # real: the count of the systest folder as written by hand (52 after countdown1, 71 after opening1a, 93 after seating58,
-# 94 after fix1, 107 after latejoin slice 1, 121 after opening1b part A), not counted with the grep check.sh uses, so a wrong pattern in check.sh
+# 94 after fix1, 107 after latejoin slice 1, 121 after opening1b part A, 126 after opening1b part B slice 1), not counted with the grep check.sh uses, so a wrong pattern in check.sh
 # cannot pass this case. A feature that adds play tests updates this number.
-real=121
+real=126
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder
