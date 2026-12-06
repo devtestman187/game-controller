@@ -15,6 +15,7 @@ export 'providers/haptics.dart';
 export 'providers/map_shop.dart';
 export 'providers/metrics.dart';
 export 'providers/night_end.dart';
+export 'providers/night_games.dart';
 export 'providers/opening.dart';
 export 'providers/pad.dart';
 export 'providers/profile.dart';

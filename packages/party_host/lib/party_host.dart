@@ -70,6 +70,7 @@ export 'src/text/consent_text.dart';
 export 'src/text/host_text.dart';
 export 'src/text/night_setup_text.dart';
 export 'src/text/night_text.dart';
+export 'src/text/opening_text.dart' show OpeningText;
 export 'src/text/phone_text.dart';
 export 'src/text/record_text.dart';
 export 'src/text/settings_text.dart';
