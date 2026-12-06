@@ -19,6 +19,8 @@ const _bannerMaxPx = 420.0;
 /// there), so it hands the builder in here and party_host never imports the app. Null draws no menu.
 final hostMapMenuProvider = Provider<MapShopMenuBuilder?>((ref) => null);
 
+String? _noName(String id) => null;
+
 /// The local player's held pick of one choice round: the card, how many, and whether it is locked in. The round does not
 /// expose a held pick, so the screen keeps it; it belongs to the round it was made in.
 final class HostPick {
@@ -67,6 +69,7 @@ class HostMapShop extends ConsumerStatefulWidget {
     required this.leftMs,
     this.holdSeconds,
     this.banner,
+    this.nameOf = _noName,
   });
 
   final ChoiceRound round;
@@ -87,6 +90,9 @@ class HostMapShop extends ConsumerStatefulWidget {
 
   /// The gate banner (who picks a rival and why, or whose road the gate is on), drawn bottom left over the map; null for none.
   final Widget? banner;
+
+  /// A player's name, for the tap card.
+  final String? Function(String id) nameOf;
 
   @override
   ConsumerState<HostMapShop> createState() => _HostMapShopState();
@@ -156,6 +162,7 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                   },
                 ),
                 menuBuilder: ref.watch(hostMapMenuProvider),
+                nameOf: widget.nameOf,
               ),
             ),
             if (banner != null)

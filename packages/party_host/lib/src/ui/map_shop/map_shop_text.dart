@@ -37,6 +37,31 @@ abstract final class MapShopText {
   static String afterGame(String name, int game, int? games) =>
       games == null ? '$name · After game $game' : '$name · After game $game of $games';
 
+  // The tap card (map-home A6): a token's standing and a gate's road.
+  /// "4 to go": the tiles between a token and the Plaza.
+  static String toGo(int tiles) => '$tiles to go';
+
+  /// Who a token is when the phone has no name for it.
+  static const someone = 'Someone';
+
+  /// The gate's line: "Bridge on Sam's road", or "Bridge on your road" on the player's own. The kind is the board's
+  /// gate kind name; a kind this build does not know reads "Gate".
+  static String gateOn(String kind, {required String? owner}) {
+    final what = switch (kind) {
+      'brokenBridge' => 'Bridge',
+      'potholeField' => 'Potholes',
+      'riverFerry' => 'Ferry',
+      _ => 'Gate',
+    };
+    return owner == null ? '$what on your road' : "$what on $owner's road";
+  }
+
+  /// How a gate opens: its road's owner builds the tile it stands on (the Open gate card), or it is open already.
+  static const gateOpen = 'Open';
+  static const gateOpensOwn = 'Build here to open it';
+  static const gateOpensOther = 'Opens when they build here';
+  static const close = 'Close';
+
   // The dots' menu.
   static const connected = 'Connected';
   static const controllerMode = 'Controller mode';

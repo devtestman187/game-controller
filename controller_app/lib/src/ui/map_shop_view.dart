@@ -41,6 +41,7 @@ class MapShopView extends ConsumerWidget {
     final end = state.end;
     final notifier = ref.read(choicesProvider.notifier);
     final client = ref.read(clientProvider);
+    final players = ref.watch(clientStateProvider.select((s) => s.players));
     return MapShopBody(
       snapshot: phoneCitySnapshot(map.city),
       me: ref.watch(identityProvider).controllerId,
@@ -67,6 +68,8 @@ class MapShopView extends ConsumerWidget {
       ),
       result: end == null ? null : ChoicesResult(state: state, end: end),
       menuBuilder: (railRight, onClose) => JoinedMenu(railRight: railRight, onClose: onClose),
+      standingCity: map.city,
+      nameOf: (id) => players.where((p) => p.id == id).firstOrNull?.name,
     );
   }
 }

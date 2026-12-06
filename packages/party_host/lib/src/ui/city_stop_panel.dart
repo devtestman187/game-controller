@@ -130,6 +130,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
         holdSeconds: hold,
         banner: _banner(stop.controller, players, nameOf),
+        nameOf: nameOf,
       );
     }
     return CityStopView(

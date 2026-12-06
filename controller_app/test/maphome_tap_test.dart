@@ -13,9 +13,6 @@ import 'support/ob1b_rig.dart';
 import 'support/pump_app.dart';
 import 'support/test_font.dart';
 
-/// Whether the cases are skipped: the tap card comes with A6. Taken off in A6, which makes them run.
-const _skip = true; // until A6
-
 Finder _k(String key) => find.byKey(Key(key));
 
 CityCamera _camera(WidgetTester tester) => tester.widget<CityMapView>(find.byType(CityMapView)).camera!;
@@ -89,7 +86,6 @@ void main() {
           expect(_k('mapTapCard'), findsNothing);
           expect(tester.takeException(), isNull);
         },
-        skip: _skip,
       );
 
       testWidgets(
@@ -114,7 +110,6 @@ void main() {
           );
           expect(tester.takeException(), isNull);
         },
-        skip: _skip,
       );
 
       testWidgets('MH3: a tap on nothing does nothing, and neither does a tap on a token in the whole-city map', (

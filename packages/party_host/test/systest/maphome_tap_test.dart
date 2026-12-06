@@ -8,9 +8,6 @@ import 'package:party_host/src/city/art/city_grid.dart' show cityCellCentreUnits
 import 'city_rig.dart';
 import 'systest_support.dart';
 
-/// Why the case is skipped: the host phone's map comes with A4 and the tap card with A6. Taken off in A6.
-const _skip = true; // until A6
-
 Finder _k(String key) => find.byKey(Key(key));
 
 /// map-home Part A, MH3 on the host phone (docs/test/system-test-plan.md): the same tap card as on a joined phone, found by
@@ -19,7 +16,6 @@ Finder _k(String key) => find.byKey(Key(key));
 void main() {
   systestWidgets(
     'MH3: on the host phone a tap on the own token opens the card, a tap on nothing and any tap on the whole city do not',
-    skip: _skip,
     (tester) async {
       final rig = await CityRig.open(tester, remotePhones: 3, mount: true);
       final local = rig.localId!;
@@ -36,7 +32,9 @@ void main() {
         final unit = camera.tileWidth / cityTileUnits;
         final foot =
             camera.at + (cityCellCentreUnits(cityRoadCells[token.roadId]![token.tilePosition]) - camera.focus) * unit;
-        return foot - Offset(0, math.max(30 * unit, 12.0) * 1.2);
+        // The camera is in the map's own pixels; the host's map is laid out in device pixels and drawn scaled by the frame.
+        final local = foot - Offset(0, math.max(30 * unit, 12.0) * 1.2);
+        return tester.renderObject<RenderBox>(find.byType(CityMapView)).localToGlobal(local);
       }
 
       expect(map().camera, isNotNull, reason: 'the host map is the shared, camera-placed view');

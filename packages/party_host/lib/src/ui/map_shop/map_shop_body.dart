@@ -4,6 +4,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../../city/art/city_map_view.dart';
 import '../../city/art/city_scene.dart' show CitySnapshot;
+import '../map_tap_card.dart';
 import 'map_shop_camera.dart';
 import 'map_shop_rail.dart';
 import 'map_shop_round.dart';
@@ -20,6 +21,11 @@ const compactBelowPx = 700.0;
 const _edgePx = 8.0;
 const _edgeCompactPx = 16.0;
 const _bottomCompactPx = 10.0;
+
+/// The zoom button's height plus the gap under it: the tap card stands under both.
+const _zoomButtonBlockPx = 48.0 + 8.0;
+
+String? _noName(String playerId) => null;
 
 /// The dots' menu, drawn over the whole screen: [railRight] is the rail's distance from the right edge, [onClose] closes it.
 typedef MapShopMenuBuilder = Widget Function(double railRight, VoidCallback onClose);
@@ -40,6 +46,8 @@ class MapShopBody extends StatefulWidget {
     required this.actions,
     this.result,
     this.menuBuilder,
+    this.nameOf = _noName,
+    this.standingCity,
   });
 
   final CitySnapshot snapshot;
@@ -57,6 +65,12 @@ class MapShopBody extends StatefulWidget {
   /// What the round gave the player, once it ended; shown in place of the rail.
   final Widget? result;
   final MapShopMenuBuilder? menuBuilder;
+
+  /// A player's name for the tap card, or null when this screen has none.
+  final String? Function(String playerId) nameOf;
+
+  /// The city with every seat's Bolts, for the tap card's standing, when [snapshot] is drawn without the Bolts strip.
+  final CitySnapshot? standingCity;
 
   @override
   State<MapShopBody> createState() => _MapShopBodyState();
@@ -109,6 +123,17 @@ class _MapShopBodyState extends State<MapShopBody> {
                       : null,
                 ),
               ),
+              if (!_isWhole)
+                Positioned.fill(
+                  child: MapTapLayer(
+                    snapshot: widget.standingCity ?? widget.snapshot,
+                    camera: camera,
+                    me: me,
+                    nameOf: widget.nameOf,
+                    cardTop: zoomButtonTopPx + _zoomButtonBlockPx,
+                    cardLeft: edge,
+                  ),
+                ),
               Positioned(
                 top: _edgePx,
                 left: edge,
