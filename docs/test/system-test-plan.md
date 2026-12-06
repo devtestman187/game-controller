@@ -309,6 +309,9 @@ Part B makes the map the home of the TV and of the host phone between games, on 
 | MH11 | B | Host phone between games, night picks and host picks | The map, the rail with Bolts, the next-game card, the wait bar and Start game N (P3); the two game buttons (P3b); a tap on a game starts it once; no top bar strip (a map screen); a rank chip per player; the final scores crown the champions with the reason and offer one Back to games button | runs (B8) | `maphome_flow_test.dart` |
 | MH12 | B | The map home in a landscape phone, a tablet, the TV and a tall screen | The map, lines, chip, timer and header line keep out of Thumby's side column or bottom strip; the empty `ThumbySlot` stays and draws nothing | runs (B7) | `maphome_tv_test.dart` |
 | MH13 | B | A Quick night between games | Today's points scoreboard and footer (Next text, Start now); no map home, no Start game N | written, runs today (holds today's behavior) | `maphome_flow_test.dart` |
+| MH14 | B | The last-round beat where the host (or the rotation) picks | At the last how-to card the beat shows and absorbs taps for the card's wait, no Escape dialog under it; then it lifts and a game button starts game 5, and the night completes | runs | `maphome_beat_test.dart` |
+| MH15 | B | The road crew's line on the TV reveal | "Road crew! X built a tile" once per crew player, clear of the road, the rank or corner lines and the countdown; Roadworks (and "by default") on the player's line once the tiles are down; none without a crew | runs | `maphome_crew_test.dart`, `map_home_crew_note_test.dart` |
+| MH16 | B | The way on while a stop or a vote runs | No game button or Start game N while a stop runs (host picks) or while the vote runs (vote picks); the buttons come with the how-to card | runs, green at once | `maphome_wayon_hidden_test.dart` |
 
 ### MH map-home cases (added Dec 6)
 
