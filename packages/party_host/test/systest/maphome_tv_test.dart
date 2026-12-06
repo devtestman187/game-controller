@@ -36,7 +36,6 @@ const mapHomeGateLine = 'mapHomeGateLine';
 const mapHomeStartGame = 'mapHomeStartGame';
 
 /// The skips the red run (recorded in the B1 commit message) lifts as the slices land.
-const _b4 = 'map-home Part B: built in B4';
 const _b6 = 'map-home Part B: built in B6';
 const _b7 = 'map-home Part B: built in B7';
 
@@ -90,15 +89,26 @@ void main() {
         expect(key('nightRoundPoints-$id'), findsNothing, reason: 'no points beside $id');
       }
       expect(anyMapHomeLine, findsNWidgets(players), reason: 'rank lines at 4, corner lines at 5-8: one per player');
-      expect(_hasText(key(mapHomeHeaderLine), 'Closest to the Plaza leads'), findsOneWidget);
+      // At the stop the header's second line says where the shop is (4 players) or how many locked in (5-8), as pictures
+      // T1a and T1ba draw; "Closest to the Plaza leads" is between games (T1b), checked below.
+      expect(
+        _hasText(key(mapHomeHeaderLine), players <= 4 ? 'Shop: on your phone' : '0 of $players locked in'),
+        findsOneWidget,
+      );
       expectNoTileUnder(tester, {
         'a line': anyMapHomeLine,
         'the header line': key(mapHomeHeaderLine),
         'the chip': key('nightScoreChip'),
       });
       expect(tester.takeException(), isNull);
+
+      await rig.finishStop(1, picks: everyoneSaves(rig));
+      expect(key(nightMapHome), findsOneWidget, reason: 'the map stays home between games');
+      expect(_hasText(key(mapHomeHeaderLine), 'Closest to the Plaza leads'), findsOneWidget);
+      expect(anyMapHomeLine, findsNWidgets(players), reason: 'the lines stay between games');
+      expectNoTileUnder(tester, {'a line': anyMapHomeLine, 'the header line': key(mapHomeHeaderLine)});
       await tester.pumpWidget(const SizedBox.shrink());
-    }, skip: _b4);
+    });
   }
 
   systestWidgets('MH6: at 4 players the banner and chip end left of the timer, the banner on the last round only', (
@@ -123,7 +133,7 @@ void main() {
     _expectChipLeftOfTimer(tester, 'game 4');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b4);
+  });
 
   systestWidgets('MH6: at 8 players the chip ends left of the timer', (tester) async {
     final rig = await openTv(tester, 8);
@@ -132,7 +142,7 @@ void main() {
     _expectChipLeftOfTimer(tester, '8 players');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b4);
+  });
 
   for (final players in [4, 8]) {
     systestWidgets('MH9: the reveal outlines the new tile, passes a rival and pays the saver, at $players players', (
@@ -225,7 +235,7 @@ void main() {
     expect(find.byType(NightLeaveDialog), findsOneWidget, reason: 'Escape asks to end the night too');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b4);
+  });
 
   systestWidgets('MH10: under the last round beat Escape asks nothing, and again once the round starts', (
     tester,
@@ -236,9 +246,6 @@ void main() {
       await rig.finishStop(game, picks: everyoneSaves(rig));
     }
     await tester.pump(const Duration(milliseconds: 100));
-    // Today's header overflows the TV frame by a few px with the double-points banner beside the chip: MH6 holds that
-    // (the banner moves left of the timer), this case only the beat and Escape.
-    tester.takeException();
     expect(key('lastRoundBeat'), findsOneWidget, reason: 'the stop before the last round ends in the beat');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

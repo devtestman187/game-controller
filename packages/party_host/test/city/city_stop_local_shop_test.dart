@@ -10,7 +10,6 @@ import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
-import 'package:party_host/src/ui/city_stop_view.dart';
 
 import '../support/host_harness.dart';
 import '../support/night_harness.dart';
@@ -256,13 +255,16 @@ void main() {
       container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
       container.read(cityNightProvider.notifier).start(_cityRush, _seats);
       await tester.pumpAndSettle();
-      expect(find.byType(ScoreRow), findsWidgets);
+      // The map home (map-home B4) shows a line per player between games, the stop's map during one (no points rows).
+      final lines = find.byKey(const Key('mapHomeLine-p1'));
+      expect(lines, findsOneWidget);
+      expect(find.byKey(const Key('stopMap')), findsNothing);
       expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
 
       final flow = container.read(nightFlowControllerProvider)!;
       _toStop(flow);
       await tester.pump();
-      expect(find.byType(CityStopView), findsOneWidget);
+      expect(find.byKey(const Key('stopMap')), findsOneWidget);
       expect(find.byType(ScoreRow), findsNothing);
       expect(find.byKey(const Key('nightShapeRace')), findsNothing);
       expect(find.byKey(const Key('nightBumper')), findsNothing);
@@ -273,8 +275,8 @@ void main() {
       await tester.pump();
       scheduler.fires.last();
       await tester.pumpAndSettle();
-      expect(find.byType(CityStopView), findsNothing);
-      expect(find.byType(ScoreRow), findsWidgets);
+      expect(find.byKey(const Key('stopMap')), findsNothing);
+      expect(lines, findsOneWidget);
       expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
     });
   });

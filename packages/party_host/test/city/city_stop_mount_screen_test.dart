@@ -10,7 +10,6 @@ import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
-import 'package:party_host/src/ui/city_stop_view.dart';
 
 import '../support/host_harness.dart';
 import '../support/night_harness.dart';
@@ -57,7 +56,9 @@ void main() {
       (label: '960x600 at 1.33', device: Size(1280, 800)),
     ];
     for (final frame in frames) {
-      testWidgets('shows CityStopView while a stop runs and the scoreboard otherwise, ${frame.label}', (tester) async {
+      testWidgets('shows the stop on the map home while a stop runs and the map home otherwise, ${frame.label}', (
+        tester,
+      ) async {
         final scheduler = _Scheduler();
         final clock = _Clock();
         final link = InProcessListener();
@@ -84,24 +85,24 @@ void main() {
         container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
         container.read(cityNightProvider.notifier).start(_cityRush, _seats);
         await tester.pumpAndSettle();
-        expect(find.byType(CityStopView), findsNothing);
+        expect(find.byKey(const Key('stopMap')), findsNothing, reason: 'the home map is not the stop');
         expect(find.byKey(const Key('nightBackToGames')), findsNothing);
 
         final flow = NightFlowController(rounds: _nightRounds);
         addTearDown(flow.dispose);
         final done = container.read(cityStopProvider.notifier).run(1, flow);
         await tester.pump();
-        expect(find.byType(CityStopView), findsOneWidget);
+        expect(find.byKey(const Key('stopMap')), findsOneWidget, reason: 'the stop stands on the map home');
         expect(tester.takeException(), isNull);
 
         round!.close();
         await tester.pump();
         await tester.pump();
-        expect(find.byType(CityStopView), findsOneWidget);
+        expect(find.byKey(const Key('stopMap')), findsOneWidget);
         scheduler.fires.last();
         await done;
         await tester.pumpAndSettle();
-        expect(find.byType(CityStopView), findsNothing);
+        expect(find.byKey(const Key('stopMap')), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }

@@ -170,9 +170,11 @@ Rect _inkBox(_Shot shot, Rect region) {
 }
 
 /// The centers of the digit's gold ink in the Dec 1 mockups (countdown-mockups c-pick-tv8/852/640, measured on the
-/// pictures), in frame px: the picture's own placement, which the render must match.
+/// pictures), in frame px: the picture's own placement, which the render must match. The TV entry moved with map-home
+/// B4: the map fills the frame now, so the number stands in the frame's middle (it was the middle of the old map panel,
+/// 291.5 x 277.2, beside the seat column); its size is unchanged.
 const _mockupCenters = <String, Offset>{
-  'cd-tv-960x540': Offset(291.5, 277.2),
+  'cd-tv-960x540': Offset(479.0, 284.8),
   'cd-phone-852x393': Offset(234.2, 145.2),
   'cd-phone-640x360': Offset(214.2, 132.2),
 };

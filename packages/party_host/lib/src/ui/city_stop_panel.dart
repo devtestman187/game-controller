@@ -18,21 +18,20 @@ import '../night/city_stop_provider.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
 import '../text/shop_text.dart';
+import 'city_stop_banner.dart';
 import 'city_stop_view.dart';
-import 'gate_banner.dart';
+import 'host_frame_screen.dart';
 import 'host_map_shop.dart';
 import 'lobby_music.dart';
 import 'local_road_strip.dart';
 import 'local_shop_panel.dart';
+import 'map_home_stage.dart';
+import 'map_home_stop.dart';
 import 'map_shop/map_shop_text.dart';
 import 'stop_hold_ticker.dart';
 
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
 const _countdownTick = Duration(seconds: 1);
-
-/// The left column's width, in frame px, under which the banner's why line is cut to one row so the banner stays
-/// short beside the countdown and the map.
-const _wideLeftColumnPx = 900.0;
 
 /// The stop on the TV (M17 stop3a): [CityStopView] fed from [cityStopProvider], the night's city and the roster.
 /// Shows nothing while no stop or no night runs.
@@ -133,26 +132,57 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         nameOf: nameOf,
       );
     }
-    return CityStopView(
-      snapshot: citySnapshot(night),
-      secondsLeft: hold ?? stop.controller.secondsLeft,
-      holdSeconds: hold,
-      game: stop.controller.roundNumber,
-      games: night.rules.nightGames,
-      totalSeconds: (stop.controller.isGatePick ? gatePickDuration : stopDuration).inSeconds,
-      seats: [
-        for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
-      ],
-      reveal: stop.reveal,
-      before: stop.before,
-      revealSteps: _stepsOf(stop),
-      onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
-      nameOf: nameOf,
-      colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
-      localPanel: _localPanel(stop.controller, players, seat),
-      // The banner stands for the pick and the build; at the reveal the seat list tells what happened instead.
-      banner: stop.reveal == null ? _banner(stop.controller, players, nameOf) : null,
-      gateLines: _gateLines(stop, players, nameOf),
+    final totalSeconds = (stop.controller.isGatePick ? gatePickDuration : stopDuration).inSeconds;
+    // The banner stands for the pick and the build; at the reveal the map tells what happened instead.
+    final banner = stop.reveal == null ? _banner(stop.controller, players, nameOf) : null;
+    final localPanel = _localPanel(stop.controller, players, seat);
+    // A host with a player of its own at the screen (a TV's keyboard player, the host phone's player) keeps the old stop
+    // layout (shop panel and seat list) until the map home carries them (B6 and B8).
+    if (!stop.controller.seatIds.any((id) => _isOnHostScreen(players[id]))) {
+      return MapHomeStage(
+        stop: MapHomeStop(
+          game: stop.controller.roundNumber,
+          secondsLeft: hold ?? stop.controller.secondsLeft,
+          totalSeconds: totalSeconds,
+          lockedIds: locked,
+          seatCount: stop.controller.seatIds.length,
+          holdSeconds: hold,
+          isReveal: stop.reveal != null,
+          before: stop.before,
+          revealSteps: _stepsOf(stop),
+          onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
+          banner: banner,
+        ),
+      );
+    }
+    // The map home is full-bleed; the old layout keeps the room the frame's header, gutter and footer gave it.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        hostFrameGutterPx,
+        hostFrameHeaderHeightPx,
+        hostFrameGutterPx,
+        hostFrameFooterHeightPx,
+      ),
+      child: CityStopView(
+        snapshot: citySnapshot(night),
+        secondsLeft: hold ?? stop.controller.secondsLeft,
+        holdSeconds: hold,
+        game: stop.controller.roundNumber,
+        games: night.rules.nightGames,
+        totalSeconds: totalSeconds,
+        seats: [
+          for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
+        ],
+        reveal: stop.reveal,
+        before: stop.before,
+        revealSteps: _stepsOf(stop),
+        onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
+        nameOf: nameOf,
+        colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
+        localPanel: localPanel,
+        banner: banner,
+        gateLines: _gateLines(stop, players, nameOf),
+      ),
     );
   }
 
@@ -211,37 +241,10 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
 
   /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed (the build),
   /// else null. The caller leaves it out at the reveal.
-  Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
-    final picker = controller.gatePicker;
-    final target = controller.gateTarget;
-    final Widget Function(int? maxWhyLines) banner;
-    if (picker != null) {
-      banner = (maxWhyLines) => GateBanner(
-        key: const Key('gateBanner'),
-        headline: ShopText.gatePickBanner(nameOf(picker)),
-        why: ShopText.gateWhy(nameOf(picker), controller.roundNumber),
-        dotColor: _pickerColor(players[picker], ToyLookScope.of(context).colors),
-        maxWhyLines: maxWhyLines,
-      );
-    } else if (target != null) {
-      banner = (_) => GateBanner(key: const Key('gateBanner'), headline: ShopText.gatePlaced(nameOf(target)));
-    } else {
-      return null;
-    }
-    // The left column's width is what the banner gets, so the why line is cut to one row where that is narrow.
-    return LayoutBuilder(
-      builder: (context, constraints) => banner(constraints.maxWidth < _wideLeftColumnPx ? 1 : null),
-    );
-  }
+  Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) =>
+      stopBanner(controller, players, nameOf, ToyLookScope.of(context).colors);
 
-  /// The picker's badge color: their chosen character's, else the palette color of their number (0 when [player] is
-  /// not on the roster), the same expression the badge paints.
-  Color _pickerColor(GamePlayer? player, ToyColors colors) {
-    final number = player?.number ?? 0;
-    final chosen = player?.character;
-    final character = chosen == null ? null : ToyCharacter.of(chosen, number);
-    return character?.colourIn(colors) ?? colors.player(number);
-  }
+  Color _pickerColor(GamePlayer? player, ToyColors colors) => stopPickerColor(player, colors);
 
   /// The player who sits at the host screen while the round is open, or null when none does.
   String? _hostSeat(StopController controller, Map<String, GamePlayer> players) {

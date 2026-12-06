@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_assets/asset_manifest.dart';
 
+import '../night/night_captions.dart';
 import '../night/night_final.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
@@ -15,8 +16,16 @@ import '../night/night_variant.dart';
 import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
+import '../text/night_setup_text.dart';
+import '../text/night_text.dart';
+import 'game_screen.dart';
+import 'games_screen.dart';
+import 'host_button.dart';
 import 'last_round_beat.dart';
+import 'leave_round.dart';
 import 'night_end_ask.dart';
+import 'night_footer_buttons.dart';
+import 'night_next_footer.dart';
 import 'night_pick_open.dart';
 
 /// What a screen shown between a night's games does the same way, whatever it draws (map-home B2): it hooks itself to
@@ -30,9 +39,14 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
   /// The controller this screen hooked itself to, so leaving clears that one only.
   NightFlowController? _controller;
 
+  /// Whether this screen runs the night's between-games behavior. The scoreboard screen hands a City Rush night to the
+  /// map home screen inside it, which is the one that hooks the flow, votes and celebrates; it answers false then.
+  bool get ownsNight => true;
+
   @override
   void initState() {
     super.initState();
+    if (!ownsNight) return;
     // The reveal hands over with the night already over.
     if (ref.read(nightFinalProvider)) celebrate();
     // While this screen shows, the controller starts the next round through it (plan n1i).
@@ -87,9 +101,63 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
     if (pick != null) unawaited(openNightPick(context, ref, pick) ?? Future<void>.value());
   }
 
+  /// The way on to round [next]: the night picks the next game (director, shuffle, playlist or vote):
+  /// its name, why, and "Start now"; otherwise the host picks with the two game buttons.
+  List<Widget> nextFooter(int next) {
+    final picker = ref.watch(nightSettingsProvider.select((s) => s.picker));
+    final isPicked = picker != NightPicker.host && picker != NightPicker.rotating;
+    if (!isPicked) {
+      return [
+        NightFooterButtons(
+          autofocus: true,
+          onShapeRace: () => _startRound(const ShapeRaceScreen()),
+          onBumperRound: nightBumperRoundReady ? () => _startRound(const GameScreen()) : null,
+        ),
+      ];
+    }
+    final pick = ref.watch(nightPickProvider);
+    if (picker != NightPicker.vote && pick?.round != next) {
+      // The pick for a round stays the same once made, so making it now is what the how-to card would show.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(nightPickProvider.notifier).pickFor(next);
+      });
+    }
+    final shown = pick?.round == next ? pick : null;
+    final why = shown?.reason;
+    return [
+      if (shown != null)
+        NightNextText(
+          text: NightText.nextGame(
+            NightSetupText.gameName(shown.variant.game),
+            why == null ? null : directorReasonPhrase(why),
+          ),
+        ),
+      NightStartNowButton(onPressed: () => startPicked(next)),
+    ];
+  }
+
+  /// The footer's pick starts the round in the controller, then opens its game as it always did.
+  void _startRound(Widget screen) {
+    ref.read(nightFlowControllerProvider)?.startNow();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  /// The final scores' one button: the night is over, so it ends without asking (the scoreboard is the only way on) and
+  /// the picker is back.
+  Widget backToGames() => HostButton(
+    key: const Key('nightBackToGames'),
+    label: NightText.backToGames,
+    icon: Icons.arrow_back,
+    autofocus: true,
+    onPressed: () {
+      ref.read(partyNightProvider.notifier).end();
+      leaveForGamePicker(context);
+    },
+  );
+
   /// The night is won: the celebration plays (design section 6, frame 7).
   void celebrate() {
-    if (_celebrated) return;
+    if (_celebrated || !ownsNight) return;
     _celebrated = true;
     ref.read(soundPlayerProvider).play(SoundKey.celebration.eventName);
   }

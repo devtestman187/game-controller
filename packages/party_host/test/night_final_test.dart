@@ -207,9 +207,13 @@ void main() {
           if (find.byKey(Key('nightCrown-$id')).evaluate().isNotEmpty) id,
       };
 
+      // The map home (map-home B4) says why in one crown line in its header, once the night is final.
+      Finder crownLine() => find.byKey(const Key('mapHomeCrownLine'));
+
       testWidgets('with the last stop pending it shows no crown and no confetti', (tester) async {
         await pumpNight(tester);
         expect(crowned(tester), isEmpty);
+        expect(crownLine(), findsNothing);
         expect(find.byKey(const Key('nightConfetti')), findsNothing);
       });
 
@@ -242,49 +246,40 @@ void main() {
         container.read(cityNightProvider.notifier).commitStop(_rounds);
         await tester.pumpAndSettle();
         expect(crowned(tester), {'p1', 'p2', 'p3'});
-        for (final id in _ids) {
-          expect(tester.widget<Text>(find.byKey(Key('nightCrownReason-$id'))).data, NightText.crownPlazaShared);
-        }
+        // One crown line for the night says why, for all three (was one reason under each name on the points card).
+        expect(tester.widget<Text>(crownLine()).data, NightText.crownPlazaShared);
       });
 
-      Finder reason(String id) => find.byKey(Key('nightCrownReason-$id'));
-
       for (final MapEntry(key: device, value: size) in _devices.entries) {
-        testWidgets('on $device the Bolts winner shows the reason and no row changes height', (tester) async {
+        testWidgets('on $device the Bolts winner shows the reason and no line changes height', (tester) async {
           final container = await pumpNight(tester, size: size);
           _placeTokens(container, {'p1': _tilesBehindPlaza, 'p2': _tilesBehindPlaza, 'p3': _tilesBehindPlaza});
           container.read(cityNightProvider.notifier).commitStop(_rounds);
           await tester.pumpAndSettle();
-          expect(tester.widget<Text>(reason('p1')).data, NightText.crownPlazaBolts);
-          expect(tester.getSize(find.byKey(const Key('nightRow-p1'))).height, scoreWinnerRowHeightPx);
-          expect(tester.getSize(find.byKey(const Key('nightRow-p2'))).height, scoreRowHeightPx);
-          expect(tester.getSize(find.byKey(const Key('nightRow-p3'))).height, scoreRowHeightPx);
+          expect(tester.widget<Text>(crownLine()).data, NightText.crownPlazaBolts);
+          final heights = {for (final id in _ids) tester.getSize(find.byKey(Key('mapHomeLine-$id'))).height};
+          expect(heights.length, 1, reason: 'the crowned line is as tall as the others: $heights');
           expect(tester.takeException(), isNull, reason: 'no overflow at $device');
         });
       }
 
-      testWidgets('a distance win shows "Closest to the Plaza" under the winner alone, below its name', (tester) async {
+      testWidgets('a distance win shows "Closest to the Plaza" once, in the header, and crowns the winner alone', (
+        tester,
+      ) async {
         final container = await pumpNight(tester);
         _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
         container.read(cityNightProvider.notifier).commitStop(_rounds);
         await tester.pumpAndSettle();
-        expect(reason('p2'), findsOneWidget);
-        expect(tester.widget<Text>(reason('p2')).data, 'Closest to the Plaza');
-        expect(reason('p1'), findsNothing, reason: 'a row that is not crowned has no reason');
-        expect(reason('p3'), findsNothing);
+        expect(crownLine(), findsOneWidget);
+        expect(tester.widget<Text>(crownLine()).data, 'Closest to the Plaza');
+        expect(crowned(tester), {'p2'}, reason: 'a line that is not first has no crown');
+        final header = tester.getRect(find.byKey(const Key('mapHomeHeader')));
+        expect(header.contains(tester.getCenter(crownLine())), isTrue, reason: 'the reason is in the header pill');
         expect(
-          tester.getTopLeft(reason('p2')).dy,
-          greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(const Key('nightName-p2'))).dy),
-          reason: 'the reason sits under the name',
+          header.bottom,
+          lessThanOrEqualTo(tester.getRect(find.byKey(const Key('mapHomeLine-p1'))).top),
+          reason: 'above the lines',
         );
-        expect(tester.getSize(find.byKey(const Key('nightRow-p1'))).height, scoreRowHeightPx, reason: 'other rows');
-      });
-
-      testWidgets('with the last stop pending no row shows a reason', (tester) async {
-        await pumpNight(tester);
-        for (final id in _ids) {
-          expect(reason(id), findsNothing);
-        }
       });
 
       testWidgets('long name truncation at 640x360 on the phone host: name ellipsized, reason whole, no overflow', (
@@ -298,19 +293,19 @@ void main() {
         _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
         container.read(cityNightProvider.notifier).commitStop(_rounds);
         await tester.pumpAndSettle();
-        final name = tester.widget<Text>(find.byKey(const Key('nightName-p2')));
+        final name = tester.widget<Text>(find.byKey(const Key('mapHomeName-p2')));
         expect(name.maxLines, 1);
         expect(name.overflow, TextOverflow.ellipsis);
-        final subtitle = tester.widget<Text>(reason('p2'));
+        final subtitle = tester.widget<Text>(crownLine());
         expect(subtitle.maxLines, 1);
         expect(subtitle.softWrap, isFalse, reason: 'the reason is one whole line, never wrapped');
         expect(subtitle.overflow, isNot(TextOverflow.ellipsis), reason: 'the reason is read in full (k6)');
-        final row = tester.getRect(find.byKey(const Key('nightRow-p2')));
-        expect(row.height, scoreWinnerRowHeightPx);
+        final line = tester.getRect(find.byKey(const Key('mapHomeLine-p2')));
+        expect(line.height, tester.getSize(find.byKey(const Key('mapHomeLine-p1'))).height);
         expect(
-          tester.getRect(reason('p2')).bottom,
-          lessThanOrEqualTo(row.bottom),
-          reason: 'the reason stays in the row',
+          tester.getRect(find.byKey(const Key('mapHomeHeader'))).contains(tester.getCenter(crownLine())),
+          isTrue,
+          reason: 'the reason stays in the header',
         );
         expect(tester.takeException(), isNull);
       });
