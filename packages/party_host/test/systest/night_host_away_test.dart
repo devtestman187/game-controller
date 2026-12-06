@@ -148,6 +148,8 @@ Future<void> _skipOpening(WidgetTester tester) async {
 /// The start card's Bumper Round and its waiting card, ready and under way.
 Future<void> _startBumper(WidgetTester tester, _Rig rig) async {
   await _untilShown(tester, const Key('nightBumper'));
+  // The last round's beat covers the buttons for the how-to card's wait (6 s), then lifts.
+  if (find.byKey(const Key('lastRoundBeat')).evaluate().isNotEmpty) await tester.pump(const Duration(seconds: 7));
   await tapVisible(tester, find.byKey(const Key('nightBumper')));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));

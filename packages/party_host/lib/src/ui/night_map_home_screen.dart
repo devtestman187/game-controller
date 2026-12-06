@@ -10,7 +10,6 @@ import '../night/city_stop_provider.dart';
 import '../night/night_final.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
-import '../night/night_settings.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
 import '../text/night_text.dart';
@@ -19,6 +18,7 @@ import 'host_frame_screen.dart';
 import 'host_home_rail.dart';
 import 'host_map_home.dart';
 import 'lobby_music.dart';
+import 'map_home_beat.dart';
 import 'map_home_stage.dart';
 import 'map_home_way_on.dart';
 import 'night_between_games.dart';
@@ -57,18 +57,14 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || !mounted) return false;
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return false;
-    if (_beatShows(ref.read(nightFlowControllerProvider))) return false;
+    if (_beatUp) return false;
     unawaited(Navigator.of(context).maybePop());
     return true;
   }
 
-  /// Whether the last round's beat covers the frame: only where the night picks the game. Where the host picks, the two
-  /// game buttons are the way on at the last how-to card, and the card never starts by itself, so a beat that absorbs
-  /// taps would leave the host with no way to play the last game.
-  bool _beatShows(NightFlowController? flow) {
-    final picker = ref.read(nightSettingsProvider).picker;
-    return flow?.lastRoundBeat.value != null && picker != NightPicker.host && picker != NightPicker.rotating;
-  }
+  /// Whether the last round's beat covers the frame now ([MapHomeBeat] tells). Where the host picks it lifts after the
+  /// how-to card's wait, so the two game buttons under it work.
+  bool _beatUp = false;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +100,15 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
         ),
       ),
     );
-    return beat == null || !nightPicksNext ? frame : withBeat(frame, beat);
+    if (beat == null) return frame;
+    return Stack(
+      children: [
+        Positioned.fill(child: frame),
+        Positioned.fill(
+          child: MapHomeBeat(flow: beat, timed: !nightPicksNext, onUp: (up) => _beatUp = up),
+        ),
+      ],
+    );
   }
 
   /// The way on in the host phone's rail (P3, P3b), or null for none: the same cases as [_wayOn], waiting for the same

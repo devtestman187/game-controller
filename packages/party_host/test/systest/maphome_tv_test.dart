@@ -389,8 +389,8 @@ void main() {
   systestWidgets('MH10: under the last round beat Escape asks nothing, and again once the round starts', (
     tester,
   ) async {
-    // The beat is for nights where the night picks the game: with the host as picker it would cover the game buttons, the
-    // only way to start the last game (night_host_away_test plays that night through).
+    // Where the night picks the game the beat stays until the round starts; with the host as picker it lifts after the how-to
+    // card's wait (maphome_beat_test plays that night through).
     final rig = await openTv(tester, 4, picker: NightPicker.shuffle);
     for (var game = 1; game <= 4; game++) {
       await playGame(rig, game);
