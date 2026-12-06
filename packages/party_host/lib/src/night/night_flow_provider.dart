@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import 'city_night_provider.dart';
 import 'city_stop_provider.dart';
+import 'late_join.dart';
 import 'night_director.dart';
 import 'night_flow_controller.dart';
 import 'night_pick_provider.dart';
@@ -32,12 +33,22 @@ final nightFlowControllerProvider = Provider<NightFlowController?>((ref) {
   final schedule = ref.watch(nightScheduleProvider);
   // The director's rule for a round's game comes from the pick the night made for it; a host pick has none.
   DirectorReason? reasonFor(int round) => ref.read(nightPickProvider.notifier).pickFor(round)?.reason;
-  final controller = played > 0
-      ? NightFlowController.resumed(rounds: length.rounds, playedRounds: played, pacing: pacing, schedule: schedule)
-      : NightFlowController(rounds: length.rounds, pacing: pacing, schedule: schedule);
+  // A phone that joined late enters at a how-to card, before that round's seats are read (late_join.dart).
+  late final NightFlowController controller;
+  final onEvent = admitAtHowTo(ref, () => controller);
+  controller = played > 0
+      ? NightFlowController.resumed(
+          rounds: length.rounds,
+          playedRounds: played,
+          pacing: pacing,
+          schedule: schedule,
+          onEvent: onEvent,
+        )
+      : NightFlowController(rounds: length.rounds, pacing: pacing, schedule: schedule, onEvent: onEvent);
   controller.reasonFor = reasonFor;
   // Only a City Rush night has a stop: a Quick night keeps its synchronous move from the scoreboard to the next card.
-  Future<void> stop(int round, bool _) => ref.read(cityStopProvider.notifier).run(round, controller);
+  Future<void> stop(int round, bool lastRound) =>
+      ref.read(cityStopProvider.notifier).run(round, controller, lastRound: lastRound);
   ref.listen(cityNightProvider, (_, night) => controller.stopHook = night == null ? null : stop, fireImmediately: true);
   ref.onDispose(controller.dispose);
   // The roster is read, not watched: a phone joining or leaving must not build the night again.

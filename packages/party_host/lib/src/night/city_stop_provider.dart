@@ -13,6 +13,7 @@ import '../city/stop_reveal_steps.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
 import 'city_night_provider.dart';
+import 'late_join.dart';
 import 'night_flow_controller.dart';
 import 'night_flow_provider.dart';
 import 'party_night.dart';
@@ -116,13 +117,15 @@ class CityStopNotifier extends Notifier<CityStopState?> {
   /// Runs the stop for [round] and completes when it is over: the picks are built on the night, the night is saved,
   /// and the reveal has been shown. Returns at once when no City Rush night runs, no phone can pick, or every seat
   /// is away. The night's pause pauses the stop through [flowController]; the party night ending cancels the stop and
-  /// returns without building or saving anything.
-  Future<void> run(int round, NightFlowController flowController) async {
+  /// returns without building or saving anything. Phones that joined late enter first, so they are seated in the stop;
+  /// the last game's stop ([lastRound]) admits nobody, for no game is left to play.
+  Future<void> run(int round, NightFlowController flowController, {bool lastRound = false}) async {
     final night = ref.read(cityNightProvider);
     final rounds = ref.read(cityStopRoundsProvider);
     if (state != null || night == null) return;
     // A stop committed before a restart is not run again: the night goes on as if it had just ended.
     if (night.stopCommitted(round)) return;
+    if (!lastRound) admitLatePlayers(ref);
     final seatIds = night.playerIds;
     if (rounds == null || seatIds.every(night.isAbsent)) {
       // The last game's stop that cannot run still ends the night: its final scores wait for this commit.

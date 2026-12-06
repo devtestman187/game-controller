@@ -58,6 +58,20 @@ class CityNightNotifier extends Notifier<CityNight?> {
     ref.notifyListeners();
   }
 
+  /// Lets [playerId] into the running night on the first free road (see CityNight.lateJoin), saves it and tells whoever
+  /// watches it. False, with nothing changed, when no night runs, the id is in already, or no road is free.
+  bool lateJoin(String playerId) {
+    final night = state;
+    if (night == null) return false;
+    try {
+      night.lateJoin(playerId);
+    } on StateError {
+      return false;
+    }
+    commit();
+    return true;
+  }
+
   /// Records that the stop after game [round] is committed, then saves the night: a restart does not run it again.
   void commitStop(int round) {
     state?.markStopDone(round);

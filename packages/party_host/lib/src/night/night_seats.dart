@@ -68,7 +68,8 @@ bool nightOffersShapeRace({required bool cityRush, required int rosterSize, requ
 }
 
 /// Whether the phone [playerId] may take a seat in a Shape Race. In a City Rush night only the players in the
-/// [roster] frozen at night.start can; a phone that joined later watches, so it never takes a roster player's seat.
+/// [roster] (the night's players now) can; a phone that joined later watches until the next how-to card or stop admits
+/// it, so it never takes a roster player's seat in a running game.
 /// On any other night every phone may, as today.
 bool phoneMaySeat({required bool cityRush, required Iterable<String> roster, required String playerId}) =>
     !cityRush || roster.contains(playerId);
