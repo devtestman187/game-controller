@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/city_night_save.dart';
 import 'package:party_host/src/city/night_adapter.dart';

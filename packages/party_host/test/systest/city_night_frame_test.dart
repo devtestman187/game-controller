@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/city_night.dart';
-import 'package:party_host/src/city/gate_round.dart' show gateCardPrefix;
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_reveal_steps.dart';

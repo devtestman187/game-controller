@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_assets/asset_manifest.dart';
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_controller.dart';
 import 'package:party_host/src/night/city_audio_provider.dart';
 import 'package:party_host/src/night/city_night_provider.dart';

@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/city/art/city_scene.dart' show CitySnapshot;
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/gate_round.dart' show gateCardPrefix, gateRivals;
 import 'package:party_host/src/city/rules.dart';
