@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 export 'providers/choices.dart';
+export 'providers/city.dart';
 export 'providers/client_awake.dart';
 export 'providers/connection.dart';
 export 'providers/consent.dart';
@@ -11,8 +12,10 @@ export 'providers/device.dart';
 export 'providers/feedback.dart';
 export 'providers/game_feedback.dart';
 export 'providers/haptics.dart';
+export 'providers/map_shop.dart';
 export 'providers/metrics.dart';
 export 'providers/night_end.dart';
+export 'providers/opening.dart';
 export 'providers/pad.dart';
 export 'providers/profile.dart';
 export 'providers/view.dart';

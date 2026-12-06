@@ -17,6 +17,16 @@ const _round = ChoicesMessage(
   endsInMs: 5000,
 );
 
+/// A client and a container made inside the test's own (fake-time) zone, so the 30 s limit runs on the test's clock.
+Future<({FakeClient client, ProviderContainer container})> _fresh(WidgetTester tester) async {
+  final client = FakeClient();
+  final container = ProviderContainer(overrides: [clientProvider.overrideWithValue(client)])..read(openingProvider);
+  addTearDown(container.dispose);
+  client.emit(connected);
+  await tester.pump();
+  return (client: client, container: container);
+}
+
 /// OB4, the phone's side: the opening a joined phone holds, and every way it is cleared (opening1b, B3). The host's
 /// side (what it sends, and when) is in test/systest/opening1b_wire*_test.dart in party_host.
 void main() {
@@ -109,7 +119,9 @@ void main() {
   });
 
   testWidgets('it clears itself 30 s after it was set, and not before', (tester) async {
-    await start();
+    final (:client, :container) = await _fresh(tester);
+    client.opening(_active);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 29));
     expect(container.read(openingProvider), _active, reason: 'at 29 s');
     await tester.pump(const Duration(seconds: 1));
@@ -117,9 +129,12 @@ void main() {
   });
 
   testWidgets('a second active true (a returning phone) runs the 30 s again from there', (tester) async {
-    await start();
+    final (:client, :container) = await _fresh(tester);
+    client.opening(_active);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 20));
-    await start();
+    client.opening(_active);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 20));
     expect(container.read(openingProvider), _active, reason: '20 s after the second message');
     await tester.pump(const Duration(seconds: 10));
@@ -127,11 +142,14 @@ void main() {
   });
 
   testWidgets('a cleared opening leaves no timer to clear a later one early', (tester) async {
-    await start();
+    final (:client, :container) = await _fresh(tester);
+    client.opening(_active);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 10));
     client.opening(const OpeningMessage.ended());
     await tester.pump();
-    await start();
+    client.opening(_active);
+    await tester.pump();
     await tester.pump(const Duration(seconds: 25));
     expect(container.read(openingProvider), _active, reason: 'the first timer is gone');
     await tester.pump(const Duration(seconds: 5));

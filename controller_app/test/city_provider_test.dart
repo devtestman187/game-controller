@@ -8,6 +8,9 @@ import 'support/fakes.dart';
 import 'support/joined.dart';
 import 'support/pump_app.dart';
 
+/// The roads of the first four seats, as the board names them.
+const _roads = {'a': 'cog-hill', 'b': 'candy-harbour', 'c': 'pepper-park', 'd': 'lantern-ridge'};
+
 CityStateMessage _city({int players = 2, Map<String, int>? bolts, CityGateState? gate, int built = 0}) {
   final ids = ['a', 'b', 'c', 'd'].take(players).toList();
   return CityStateMessage(
@@ -15,8 +18,8 @@ CityStateMessage _city({int players = 2, Map<String, int>? bolts, CityGateState?
     kids: false,
     roadLength: 6,
     gate: gate,
-    tilesBuilt: {for (final id in ids) id: built},
-    tokens: [for (final id in ids) CityTokenState(playerId: id, roadId: 'r-$id', tilePosition: 0, absent: false)],
+    tilesBuilt: {for (final id in ids) _roads[id]!: built},
+    tokens: [for (final id in ids) CityTokenState(playerId: id, roadId: _roads[id]!, tilePosition: 0, absent: false)],
     bolts: bolts ?? {for (final id in ids) id: 3},
     roadworks: false,
   );
@@ -81,7 +84,7 @@ void main() {
       await sendCity();
       final first = container.read(cityProvider)!;
       expect(first.tokens.map((t) => t.playerId), ['a', 'b']);
-      expect(first.tilesBuilt['r-a'], 0);
+      expect(first.tilesBuilt['cog-hill'], 0);
 
       await sendCity(_city(players: 3));
       final second = container.read(cityProvider)!;
@@ -207,7 +210,7 @@ void main() {
       await sendRound();
       expect(container.read(mapShopProvider), isNull, reason: 'the host has not sent the city again');
       await sendCity(_city(built: 2));
-      expect(container.read(mapShopProvider)!.city.tilesBuilt['r-a'], 2, reason: 'the new city is the one used');
+      expect(container.read(mapShopProvider)!.city.tilesBuilt['cog-hill'], 2, reason: 'the new city is the one used');
     });
 
     test('OB13: a city of an earlier night is not used after the night end', () async {
@@ -222,7 +225,7 @@ void main() {
       'OB13: a gate placed after the stop started arrives with the build round\'s city and replaces the old one',
       () async {
         await sendCity();
-        const gate = CityGateState(roadId: 'north', tileIndex: 2, kind: 'bridge', open: false);
+        const gate = CityGateState(roadId: 'cog-hill', tileIndex: 2, kind: 'riverFerry', open: false);
         await sendCity(_city(gate: gate));
         await sendRound();
         expect(container.read(cityProvider)!.board.gate, isNotNull, reason: 'the map the shop shows has the gate');
