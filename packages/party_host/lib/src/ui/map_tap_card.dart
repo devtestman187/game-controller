@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
-import '../city/art/city_grid.dart' show CityCamera, cityCellCentreUnits, cityRoadCells, cityTileUnits;
-import '../city/art/city_scene.dart' show CitySnapshot;
+import '../city/art/city_grid.dart' show CityCamera, cityCellCentreUnits, cityRoadCells, cityTileUnits, citySeatOf;
+import '../city/art/city_scene.dart' show CityColorOf, CitySnapshot;
 import '../city/art/city_standing.dart';
 import '../city/board.dart' show Gate, Token;
+import '../city/rules.dart' show gateOpenCost;
 import '../text/phone_text.dart';
 import 'map_shop/map_shop_text.dart';
+import 'map_tap_card_view.dart';
 
 /// What a tap on the zoomed map landed on: a player's token or the night's gate.
 sealed class MapTapTarget {
@@ -82,8 +84,8 @@ class MapTapLayer extends StatefulWidget {
     required this.camera,
     required this.me,
     required this.nameOf,
-    required this.cardTop,
-    required this.cardLeft,
+    required this.keepClear,
+    this.colorOf,
   });
 
   final CitySnapshot snapshot;
@@ -91,9 +93,11 @@ class MapTapLayer extends StatefulWidget {
   final String me;
   final String? Function(String playerId) nameOf;
 
-  /// Where the card stands: its top left corner on the layer.
-  final double cardTop;
-  final double cardLeft;
+  /// The parts of the layer the card stays off: the rail and the buttons, as rects on the layer.
+  final List<Rect> keepClear;
+
+  /// The color each player chose, as the map draws them; a player it answers null for has their seat's color.
+  final CityColorOf? colorOf;
 
   @override
   State<MapTapLayer> createState() => _MapTapLayerState();
@@ -127,104 +131,91 @@ class _MapTapLayerState extends State<MapTapLayer> {
     _isGate = false;
   });
 
-  /// The card's lines, or null when what it was about is gone from the snapshot.
-  List<String>? _lines() {
+  /// The card's lines and the rect of its target on the layer, or null when what it was about is gone from the snapshot.
+  (TapCardLines, Rect)? _card() {
     final snapshot = widget.snapshot;
+    final camera = widget.camera;
     final id = _playerId;
     if (id != null) {
       final standing = cityStandings(snapshot).where((s) => s.playerId == id).firstOrNull;
-      if (standing == null) return null;
+      final token = snapshot.tokens.where((t) => t.playerId == id).firstOrNull;
+      final foot = token == null ? null : _tileAt(camera, token.roadId, token.tilePosition);
+      if (standing == null || token == null || foot == null) return null;
       final who = id == widget.me ? MapShopText.you : widget.nameOf(id) ?? MapShopText.someone;
-      return [
-        '$who · ${PhoneText.place(standing.rank)}',
-        MapShopText.toGo(standing.tilesToGo),
-        MapShopText.bolts(standing.bolts),
-      ];
+      final lines = TapCardLines.token(
+        name: who,
+        standing: MapShopText.placeToGo(PhoneText.place(standing.rank), standing.tilesToGo),
+        bolts: MapShopText.bolts(standing.bolts),
+        dot: widget.colorOf?.call(id) ?? cityPlayerColour(citySeatOf(token.roadId)),
+      );
+      final head = foot - Offset(0, _bodyRisePx(camera) * 1.4);
+      return (lines, Rect.fromPoints(head, foot).inflate(_targetPadPx));
     }
     final gate = snapshot.board.gate;
-    if (!_isGate || gate == null) return null;
+    final tile = gate == null ? null : _tileAt(camera, gate.roadId, gate.tileIndex);
+    if (!_isGate || gate == null || tile == null) return null;
     final owner = snapshot.tokens.where((t) => t.roadId == gate.roadId).firstOrNull?.playerId;
     final isOwn = owner == widget.me;
+    // The wire does not say who placed the gate: the card names the road's owner and never the placer.
     final name = isOwn ? null : (owner == null ? null : widget.nameOf(owner)) ?? MapShopText.someone;
-    final how = snapshot.board.gateOpen
-        ? MapShopText.gateOpen
-        : isOwn
-        ? MapShopText.gateOpensOwn
-        : MapShopText.gateOpensOther;
-    return [MapShopText.gateOn(gate.kind.name, owner: name), how];
+    final cost = gateOpenCost(rules: snapshot.rules);
+    final lines = TapCardLines.gate(
+      title: MapShopText.gateOn(gate.kind.name, owner: name),
+      body: snapshot.board.gateOpen ? MapShopText.gateOpen : MapShopText.gateOpens(owner: name, cost: cost),
+    );
+    return (lines, Rect.fromCircle(center: tile, radius: _targetPadPx + camera.tileWidth * 0.2));
   }
+
+  /// Every token's body on the layer: the card keeps off them as well as off its own target.
+  List<Rect> _tokenRects() => [
+    for (final token in widget.snapshot.tokens)
+      if (_tileAt(widget.camera, token.roadId, token.tilePosition) case final foot?)
+        Rect.fromPoints(foot - Offset(0, _bodyRisePx(widget.camera) * 1.4), foot).inflate(_targetPadPx),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final lines = _lines();
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            key: const Key('mapTapLayer'),
-            behavior: HitTestBehavior.translucent,
-            onTapUp: (details) => _onTap(details.localPosition),
-          ),
-        ),
-        if (lines != null)
-          Positioned(
-            top: widget.cardTop,
-            left: widget.cardLeft,
-            child: _TapCard(lines: lines, onClose: _close),
-          ),
-      ],
+    final card = _card();
+    return LayoutBuilder(
+      builder: (context, box) {
+        Widget? shown;
+        if (card != null) {
+          final (lines, target) = card;
+          final size = tapCardSize(isGate: lines.isGate, bodyChars: lines.bodyChars, room: box.maxWidth - 16);
+          final placed = placeTapCard(
+            area: box.biggest,
+            card: size,
+            target: target,
+            keepClear: [...widget.keepClear, ..._tokenRects()],
+          );
+          final rect = placed.rect;
+          // A card above its target hangs from the target's edge, so its pointer meets it whatever the real height.
+          final above = placed.side == TapSide.above;
+          shown = Positioned(
+            left: rect.left,
+            top: above ? null : rect.top,
+            bottom: above ? box.maxHeight - rect.bottom : null,
+            width: rect.width,
+            child: TapCardView(lines: lines, side: placed.side, along: placed.along, onClose: _close),
+          );
+        }
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                key: const Key('mapTapLayer'),
+                behavior: HitTestBehavior.translucent,
+                onTapUp: (details) => _onTap(details.localPosition),
+              ),
+            ),
+            ?shown,
+          ],
+        );
+      },
     );
   }
 }
 
-/// The card: its lines in the look's paper and ink, and the 48 pt close button at its right.
-class _TapCard extends StatelessWidget {
-  const _TapCard({required this.lines, required this.onClose});
-
-  final List<String> lines;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = ToyLookScope.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 280),
-      child: DecoratedBox(
-        key: const Key('mapTapCard'),
-        decoration: BoxDecoration(
-          color: look.colors.paper,
-          borderRadius: BorderRadius.circular(ToySizes.cardCorner),
-          border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(left: ToySizes.space12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(lines.first, style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink)),
-                    for (final line in lines.skip(1))
-                      Text(line, style: look.type.body.copyWith(color: look.colors.inkSoft)),
-                  ],
-                ),
-              ),
-              GestureDetector(
-                key: const Key('mapTapClose'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onClose,
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Icon(Icons.close, semanticLabel: MapShopText.close, color: look.colors.ink),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+/// How far a token's body rises over its tile's middle, and the room round a target the card stays off, in logical pixels.
+double _bodyRisePx(CityCamera camera) => math.max(_headUnits * camera.tileWidth / cityTileUnits, _headFloorPx);
+const _targetPadPx = 18.0;

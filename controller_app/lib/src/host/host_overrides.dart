@@ -67,7 +67,7 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // bar there.
   party.hostBarHeightProvider.overrideWithValue(topBarHeightPx),
   // The dots on a map screen open this app's menu in place of the top bar (map-home A5).
-  party.hostMapMenuProvider.overrideWithValue((railRight, onClose) => HostMenu(onClose: onClose)),
+  party.hostMapMenuProvider.overrideWithValue((railRight, onClose) => HostMenu(railRight: railRight, onClose: onClose)),
   // The pad this phone draws over the game it hosts, and its density, so a
   // round it plays keeps the other side's mirror clear of the thumb, as a
   // joined phone's game does (m12-opponent-mirror rules 3, 7 and 8). "Show on

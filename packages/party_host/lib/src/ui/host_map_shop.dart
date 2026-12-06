@@ -137,7 +137,10 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
           children: [
             Positioned.fill(
               child: MapShopBody(
-                snapshot: citySnapshot(night),
+                // No strip of player Bolts chips along the bottom (owner, Dec 5): the rail holds the seat's Bolts and the tap
+                // card each player's.
+                snapshot: citySnapshot(night, showBolts: false),
+                standingCity: citySnapshot(night),
                 me: _me,
                 ownColor: widget.ownColor,
                 pillText: widget.pillText,

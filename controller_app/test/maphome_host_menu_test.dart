@@ -51,6 +51,31 @@ void main() {
     await tester.runAsync(host.dispose);
   });
 
+  testWidgets(
+    'MH2: the menu is a card under the dots with a pointer, not a full-height panel, and the map shows round it',
+    (tester) async {
+      await pumpHostApp(tester);
+      final host = await hostAtStop(tester);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final dots = tester.getRect(_k('railDots'));
+      await tester.tap(_k('railDots'));
+      await settle(tester);
+      final card = tester.getRect(_k('hostMenu'));
+      expect(card.height, lessThan(screen.height * 0.8), reason: 'not full height: $card');
+      expect(card.width, lessThan(screen.width * 0.5), reason: 'the map shows on its left: $card');
+      expect(card.top, greaterThanOrEqualTo(dots.bottom), reason: 'under the dots button');
+      expect(card.right, closeTo(dots.right, 2), reason: 'lined up with the dots button');
+      expect(card.bottom, lessThanOrEqualTo(screen.height), reason: 'inside the screen');
+      expect(_k('hostMenuPointer'), findsOneWidget, reason: 'a small pointer up to the dots');
+      expect(tester.getCenter(_k('hostMenuPointer')).dx, closeTo(dots.center.dx, 2), reason: 'under the dots');
+      expect(tester.getRect(_k('hostMenuStopHosting')).height, greaterThan(47.9));
+      expect(tester.takeException(), isNull);
+      hostContainer(tester).read(party.partyNightProvider.notifier).end();
+      await settle(tester);
+      await tester.runAsync(host.dispose);
+    },
+  );
+
   testWidgets('MH2: End night asks first, and Back asks too', (tester) async {
     await pumpHostApp(tester);
     final host = await hostAtStop(tester);

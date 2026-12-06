@@ -112,6 +112,55 @@ void main() {
         },
       );
 
+      /// The card stands beside or above its target: inside the screen, clear of the rail and the zoom button, near the
+      /// target, and never over it.
+      void expectPlaced(WidgetTester tester, Offset foot, Offset head) {
+        final card = tester.getRect(_k('mapTapCard'));
+        final screen = Offset.zero & size;
+        expect(
+          screen.contains(card.topLeft) && screen.contains(card.bottomRight - const Offset(0.01, 0.01)),
+          isTrue,
+          reason: 'the card is inside the screen: $card',
+        );
+        expect(card.overlaps(tester.getRect(_k('mapShopRail'))), isFalse, reason: 'clear of the rail');
+        expect(card.overlaps(tester.getRect(_k('mapZoomToggle'))), isFalse, reason: 'clear of the zoom button');
+        expect(card.contains(foot) || card.contains(head), isFalse, reason: 'never over its own target');
+        expect(card.inflate(70).contains(foot), isTrue, reason: 'next to its target, not in a corner: $card');
+      }
+
+      testWidgets('MH3: the token card stands next to its token, with a colored dot, a bolt, and a pointer', (
+        tester,
+      ) async {
+        await stop(tester);
+        final camera = _camera(tester);
+        await tester.tapAt(_headAt(camera, 'cog-hill', 1));
+        await tester.pump();
+        expectPlaced(tester, _tileAt(camera, 'cog-hill', 1), _headAt(camera, 'cog-hill', 1));
+        expect(find.descendant(of: _k('mapTapCard'), matching: _k('mapTapDot')), findsOneWidget);
+        expect(find.descendant(of: _k('mapTapCard'), matching: find.byIcon(Icons.bolt)), findsOneWidget);
+        expect(find.descendant(of: _k('mapTapCard'), matching: find.text('1st, 4 to go')), findsOneWidget);
+        expect(_k('mapTapPointer'), findsOneWidget, reason: 'a pointer toward the token');
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('MH3: the gate card stands next to the gate, says how it opens and never names the placer', (
+        tester,
+      ) async {
+        await stop(
+          tester,
+          gate: _gate,
+          round: ob1bRound(cards: const [ob1bGate, ob1bSave, ob1bRoadworks], shop: _gatedShop),
+        );
+        final tile = _tileAt(_camera(tester), 'cog-hill', 2);
+        await tester.tapAt(tile);
+        await tester.pump();
+        expectPlaced(tester, tile, tile);
+        expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('It lays no tile')), findsOneWidget);
+        expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('one Build')), findsOneWidget);
+        expect(_k('mapTapPointer'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('MH3: a tap on nothing does nothing, and neither does a tap on a token in the whole-city map', (
         tester,
       ) async {

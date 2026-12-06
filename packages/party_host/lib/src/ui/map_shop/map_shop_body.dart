@@ -22,8 +22,11 @@ const _edgePx = 8.0;
 const _edgeCompactPx = 16.0;
 const _bottomCompactPx = 10.0;
 
-/// The zoom button's height plus the gap under it: the tap card stands under both.
-const _zoomButtonBlockPx = 48.0 + 8.0;
+/// The room the zoom button, the name pill and the waiting pill take, which the tap card stays off: the button's height,
+/// and a width each for the button and the pill (the pill's text is the longest).
+const _zoomButtonPx = 48.0;
+const _zoomRoomPx = 180.0;
+const _pillRoomPx = 280.0;
 
 String? _noName(String playerId) => null;
 
@@ -130,8 +133,20 @@ class _MapShopBodyState extends State<MapShopBody> {
                     camera: camera,
                     me: me,
                     nameOf: widget.nameOf,
-                    cardTop: zoomButtonTopPx + _zoomButtonBlockPx,
-                    cardLeft: edge,
+                    colorOf: (id) => id == me ? widget.ownColor : null,
+                    keepClear: [
+                      // The rail, the name pill, the zoom button and the waiting pill: the card never covers them.
+                      Rect.fromLTRB(box.maxWidth - edge - railWidth - 4, 0, box.maxWidth, box.maxHeight),
+                      Rect.fromLTWH(edge, _edgePx, _pillRoomPx, zoomButtonTopPx - _edgePx),
+                      Rect.fromLTWH(edge, zoomButtonTopPx, _zoomRoomPx, _zoomButtonPx),
+                      if (widget.round.locked)
+                        Rect.fromLTWH(
+                          box.maxWidth - edge - railWidth - 2 * _edgePx - _zoomRoomPx,
+                          box.maxHeight - bottom - _zoomButtonPx,
+                          _zoomRoomPx,
+                          _zoomButtonPx,
+                        ),
+                    ],
                   ),
                 ),
               Positioned(

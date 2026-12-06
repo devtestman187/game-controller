@@ -62,4 +62,47 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  systestWidgets('MH3: the host phone\'s card stands next to its token, inside the screen, clear of the rail', (
+    tester,
+  ) async {
+    final rig = await CityRig.open(tester, remotePhones: 3, mount: true);
+    final local = rig.localId!;
+    await rig.play(rig.solo({for (final (i, id) in rig.seats.indexed) id: rig.seats.length - i}));
+    await tester.pump();
+    final token = rig.night.tokenOf(local)!;
+    final camera = tester.widget<CityMapView>(find.byType(CityMapView)).camera!;
+    final unit = camera.tileWidth / cityTileUnits;
+    final foot =
+        camera.at + (cityCellCentreUnits(cityRoadCells[token.roadId]![token.tilePosition]) - camera.focus) * unit;
+    final box = tester.renderObject<RenderBox>(find.byType(CityMapView));
+    await tester.tapAt(box.localToGlobal(foot - Offset(0, math.max(30 * unit, 12.0) * 1.2)));
+    await tester.pump();
+    final card = tester.getRect(_k('mapTapCard'));
+    final screen = tester.getRect(find.byType(CityMapView));
+    expect(
+      screen.contains(card.topLeft) && screen.contains(card.bottomRight - const Offset(0.01, 0.01)),
+      isTrue,
+      reason: 'inside the screen: $card in $screen',
+    );
+    expect(card.overlaps(tester.getRect(_k('mapShopRail'))), isFalse, reason: 'clear of the rail');
+    expect(card.contains(box.localToGlobal(foot)), isFalse, reason: 'never over its own token');
+    expect(card.inflate(100).contains(box.localToGlobal(foot)), isTrue, reason: 'next to its token: $card');
+    expect(_k('mapTapPointer'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  systestWidgets('MH3: the host phone\'s map draws no Bolts strip, zoomed or whole', (tester) async {
+    final rig = await CityRig.open(tester, remotePhones: 3, mount: true);
+    await rig.play(rig.solo({for (final (i, id) in rig.seats.indexed) id: rig.seats.length - i}));
+    await tester.pump();
+    CityMapView map() => tester.widget<CityMapView>(find.byType(CityMapView));
+    expect(map().snapshot.bolts, isNull, reason: 'zoomed: the rail holds the Bolts');
+    await tester.tap(_k('mapZoomToggle'));
+    await tester.pump();
+    expect(map().snapshot.bolts, isNull, reason: 'whole city: no strip of player Bolts chips');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

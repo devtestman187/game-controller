@@ -54,7 +54,7 @@ class ModeMenuButton extends ConsumerWidget {
           MenuItemButton(
             key: Key('pickMode-${mode.name}'),
             leadingIcon: Icon(_modeIcon(mode)),
-            onPressed: _canPick(mode, game, gyro) ? () => _pickMode(context, ref, mode) : null,
+            onPressed: canPickMode(mode, game, gyro) ? () => pickPadMode(context, ref, mode) : null,
             child: Text(PhoneText.modeName(mode.name)),
           ),
         // The mode in use's tune dialog, which the full bar keeps in a button
@@ -103,7 +103,7 @@ class _ModePicker extends ConsumerWidget {
           label: Text(PhoneText.modeName(PadMode.dpad.name)),
           icon: compact ? null : Icon(_modeIcon(PadMode.dpad)),
           tooltip: game.allows(PadMode.dpad.name) ? null : notInGame,
-          enabled: _canPick(PadMode.dpad, game, gyro),
+          enabled: canPickMode(PadMode.dpad, game, gyro),
         ),
         ButtonSegment(
           value: PadMode.gyro,
@@ -114,18 +114,18 @@ class _ModePicker extends ConsumerWidget {
               : gyroUnavailable
               ? gyro.problem
               : PhoneText.steerByTilting,
-          enabled: _canPick(PadMode.gyro, game, gyro),
+          enabled: canPickMode(PadMode.gyro, game, gyro),
         ),
         ButtonSegment(
           value: PadMode.sticks,
           label: Text(PhoneText.modeName(PadMode.sticks.name)),
           icon: compact ? null : Icon(_modeIcon(PadMode.sticks)),
           tooltip: game.allows(PadMode.sticks.name) ? PhoneText.twoSticks : notInGame,
-          enabled: _canPick(PadMode.sticks, game, gyro),
+          enabled: canPickMode(PadMode.sticks, game, gyro),
         ),
       ],
       selected: {gyro.mode},
-      onSelectionChanged: (selection) => _pickMode(context, ref, selection.first),
+      onSelectionChanged: (selection) => pickPadMode(context, ref, selection.first),
     );
   }
 }
@@ -140,7 +140,7 @@ IconData _modeIcon(PadMode mode) => switch (mode) {
 
 /// Whether the pad can switch to [mode] now: the game allows it (P5), and
 /// gyro needs a gyro this phone can use.
-bool _canPick(PadMode mode, GameLayoutMessage game, GyroState gyro) => switch (mode) {
+bool canPickMode(PadMode mode, GameLayoutMessage game, GyroState gyro) => switch (mode) {
   PadMode.dpad => game.allows(PadMode.dpad.name),
   PadMode.gyro =>
     game.allows(PadMode.gyro.name) &&
@@ -151,7 +151,7 @@ bool _canPick(PadMode mode, GameLayoutMessage game, GyroState gyro) => switch (m
 
 /// Switches the pad to [mode], or says why it can't: the bar's labels and the
 /// game bar's menu both come here.
-Future<void> _pickMode(BuildContext context, WidgetRef ref, PadMode mode) async {
+Future<void> pickPadMode(BuildContext context, WidgetRef ref, PadMode mode) async {
   final ok = await ref.read(gyroProvider.notifier).setMode(mode);
   if (!ok && context.mounted) {
     final problem = ref.read(gyroProvider).problem ?? PhoneText.gyroUnavailable;

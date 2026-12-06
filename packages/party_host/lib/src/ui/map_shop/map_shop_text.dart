@@ -41,6 +41,9 @@ abstract final class MapShopText {
   /// "4 to go": the tiles between a token and the Plaza.
   static String toGo(int tiles) => '$tiles to go';
 
+  /// "2nd, 4 to go": a token card's standing line.
+  static String placeToGo(String place, int tiles) => '$place, ${toGo(tiles)}';
+
   /// Who a token is when the phone has no name for it.
   static const someone = 'Someone';
 
@@ -58,8 +61,11 @@ abstract final class MapShopText {
 
   /// How a gate opens: its road's owner builds the tile it stands on (the Open gate card), or it is open already.
   static const gateOpen = 'Open';
-  static const gateOpensOwn = 'Build here to open it';
-  static const gateOpensOther = 'Opens when they build here';
+
+  /// "Sam opens it with one Build (3 Bolts). It lays no tile.", or "You open it ..." when [owner] is null (the player's own
+  /// road). It never says who placed the gate: the wire does not carry that.
+  static String gateOpens({required String? owner, required int cost}) =>
+      '${owner == null ? 'You open' : '$owner opens'} it with one Build (${bolts(cost)}). It lays no tile.';
   static const close = 'Close';
 
   // The dots' menu.
