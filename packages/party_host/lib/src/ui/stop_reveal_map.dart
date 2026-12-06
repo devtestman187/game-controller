@@ -126,16 +126,22 @@ class _StopRevealMapState extends State<StopRevealMap> {
 /// The pill that says who passes whom: the passer's color dot and the line, on paper with an ink outline.
 class OvertakeCallout extends StatelessWidget {
   /// Creates the pill: [text] after the passer's [dotColor] dot.
-  const OvertakeCallout({super.key, required this.text, required this.dotColor});
+  const OvertakeCallout({super.key, required this.text, required this.dotColor, this.fontPx});
 
   final String text;
   final Color dotColor;
+
+  /// The text's size in the parent's px when the caller sets it in its own units (the map home's stage); null keeps the
+  /// frame's button size, raised to the floor.
+  final double? fontPx;
 
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final colors = look.colors;
-    final style = flooredStyle(context, ToyType.frame.button, colors.ink);
+    final floored = flooredStyle(context, ToyType.frame.button, colors.ink);
+    // A caller that sets the size has floored it already.
+    final style = fontPx == null ? floored : floored.copyWith(fontSize: fontPx);
     // The dot is as wide as the text is high, so it scales and floors with the text beside it.
     final dotSizePx = style.fontSize ?? 0;
     return Semantics(

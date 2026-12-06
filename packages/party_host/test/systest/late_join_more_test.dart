@@ -114,7 +114,8 @@ void main() {
       expect(scene.tokens.where((t) => t.playerId == lateId && t.roadId == road), hasLength(1), reason: 'its token');
       expect(night.playerIds, contains(lateId), reason: 'the stop after game 1 let it in');
       expect(night.tokenOf(lateId)?.roadId, road, reason: 'a 5th player gets the first lane');
-      expect(scene.strip.map((card) => card.playerId), contains(lateId), reason: 'and its Bolts card');
+      // The map home has no Bolts strip; the joiner's Bolts are on its own line (map-home B10).
+      expect(find.byKey(const Key('mapHomeBolts-$lateId')), findsOneWidget, reason: 'and its Bolts on its line');
       seatInRig(rig, lateId);
       await rig.finishStop(1);
     } finally {

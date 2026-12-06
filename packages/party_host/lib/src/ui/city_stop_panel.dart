@@ -203,7 +203,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     if (before == null || after == null) return null;
     if (!identical(_stepsReveal, reveal)) {
       _stepsReveal = reveal;
-      _steps = revealSteps(before: before, after: after, reveal: reveal);
+      // The map home draws no Bolts strip, so the steps' frames carry none.
+      _steps = revealSteps(before: before.withoutBolts(), after: after.withoutBolts(), reveal: reveal);
     }
     return _steps;
   }

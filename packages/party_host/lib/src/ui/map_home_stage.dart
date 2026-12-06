@@ -96,12 +96,13 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     }
 
     String nameOf(String id) => NightText.playerName(byId[id]?.nickname, byId[id]?.number ?? 0);
-    final snapshot = citySnapshot(night);
+    // The lines tell each player's Bolts, so the map draws no strip of them (picture T1ba has none).
+    final snapshot = citySnapshot(night, showBolts: false);
     final stop = widget.stop;
     // The stop while its choices are still open: the lock marks and the lock count show only then.
     final open = stop != null && !stop.isReveal ? stop : null;
     final lines = [
-      for (final s in cityStandings(snapshot))
+      for (final s in cityStandings(citySnapshot(night)))
         (
           standing: s,
           name: nameOf(s.playerId),
@@ -110,7 +111,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
           isLocked: open?.lockedIds.contains(s.playerId),
         ),
     ];
-    final beforeMap = stop?.before;
+    final beforeMap = stop?.before?.withoutBolts();
     final steps = stop?.revealSteps;
     final results = open == null ? null : _winners(party, roster);
     final pixelRatio = (HostFrameInfo.maybeOf(context)?.scale ?? 1.0) * View.of(context).devicePixelRatio;

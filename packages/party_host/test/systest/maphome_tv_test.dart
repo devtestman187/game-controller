@@ -140,6 +140,32 @@ void main() {
     });
   }
 
+  // The lines carry each player's Bolts, so the map draws no Bolts strip of its own: at 8 players the lower corner lines stood
+  // on it (picture T1ba has none).
+  for (final players in [4, 8]) {
+    systestWidgets(
+      'MH5: the map under the lines has no Bolts strip, at the stop, the reveal and between games, $players players',
+      (tester) async {
+        final rig = await _openAtOvertakeReveal(tester, players);
+        expect(tester.widget<CityMapView>(find.byType(CityMapView)).snapshot.bolts, isNull, reason: 'at the reveal');
+        expect(tester.widget<CityMapView>(find.byType(CityMapView)).snapshot.tokens, hasLength(players));
+        rig.scheduler.fires.last();
+        await rig.t.until(() => rig.container.read(cityStopProvider) == null);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.widget<CityMapView>(find.byType(CityMapView)).snapshot.bolts, isNull, reason: 'between games');
+        await playGame(rig, 3);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.widget<CityMapView>(find.byType(CityMapView)).snapshot.bolts, isNull, reason: 'at the next stop');
+        for (final line in anyMapHomeLine.evaluate()) {
+          final text = find.descendant(of: find.byElementPredicate((e) => e == line), matching: find.byType(Text));
+          expect(text, findsWidgets, reason: 'a line still tells the Bolts');
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
   systestWidgets('MH5: a line stays in its seat\'s room when its rank changes, and only the number changes', (
     tester,
   ) async {
@@ -258,7 +284,30 @@ void main() {
     });
   }
 
-  systestWidgets('MH9: when the stop is over the map is the static map again, with the new tiles built', (tester) async {
+  // The callout is set in the stage's units like the lines: it was drawn at the frame's button size, twice the lines' text
+  // on the TV, and with two long names it ran off the left edge of the screen over the lines.
+  systestWidgets('MH9: the overtake callout is no bigger than the lines\' text and stands inside the screen', (
+    tester,
+  ) async {
+    final rig = await _openAtOvertakeReveal(tester, 4);
+    final callout = tester.getRect(key('stopOvertake'));
+    final screen = tester.getRect(key(nightMapHome));
+    expect(callout.left, greaterThanOrEqualTo(screen.left), reason: 'not off the left edge: $callout');
+    expect(callout.right, lessThanOrEqualTo(screen.right), reason: 'not off the right edge: $callout');
+    final text = tester.widget<Text>(find.descendant(of: key('stopOvertake'), matching: find.byType(Text)));
+    final lineName = tester.widget<Text>(key('mapHomeName-${rig.seats.first}'));
+    expect(
+      text.style!.fontSize!,
+      lessThanOrEqualTo(lineName.style!.fontSize!),
+      reason: 'no bigger than a line\'s name',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  systestWidgets('MH9: when the stop is over the map is the static map again, with the new tiles built', (
+    tester,
+  ) async {
     final rig = await _openAtOvertakeReveal(tester, 4);
     expect(key(mapHomeTileOutline), findsOneWidget, reason: 'the reveal is playing');
     rig.scheduler.fires.last();

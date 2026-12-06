@@ -157,14 +157,20 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
       pieces.add(
         Positioned(
           key: const ValueKey('callout'),
+          // Between the stage's left edge and the tile: long names wrap inside it and never leave the screen.
+          left: stage.origin.dx + 16 * unit,
           right: stage.size.width - right,
           top: centreY,
           child: IgnorePointer(
-            child: FractionalTranslation(
-              translation: const Offset(0, -0.5),
-              child: OvertakeCallout(
-                text: ShopText.passes(widget.nameOf(current.playerId), widget.nameOf(passedId)),
-                dotColor: widget.colorOf(current.playerId),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FractionalTranslation(
+                translation: const Offset(0, -0.5),
+                child: OvertakeCallout(
+                  text: ShopText.passes(widget.nameOf(current.playerId), widget.nameOf(passedId)),
+                  dotColor: widget.colorOf(current.playerId),
+                  fontPx: pillPx,
+                ),
               ),
             ),
           ),

@@ -45,6 +45,16 @@ final class CitySnapshot {
 
   /// Whether a roadworks cone stands on the board this frame.
   final bool hasRoadworks;
+
+  /// This board with no Bolts strip, for a screen that tells each player's Bolts in its own lines.
+  CitySnapshot withoutBolts() => CitySnapshot(
+    board: board,
+    rules: rules,
+    tilesBuilt: tilesBuilt,
+    tokens: tokens,
+    bolts: null,
+    hasRoadworks: hasRoadworks,
+  );
 }
 
 /// One road's state in a [CityScene].

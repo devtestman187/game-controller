@@ -56,14 +56,14 @@ class HostRankChips extends StatelessWidget {
                   border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space8),
+                  padding: const EdgeInsets.symmetric(horizontal: ToySizes.space8, vertical: ToySizes.space8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Two to a row where they fit side by side, one to a row where they do not.
                       Wrap(
-                        spacing: ToySizes.space12,
+                        spacing: ToySizes.space8,
                         runSpacing: ToySizes.space4,
                         children: [for (final chip in chips) _Chip(chip: chip, isFinal: isFinal)],
                       ),
@@ -147,7 +147,7 @@ class _Chip extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: ToySizes.space8),
+        const SizedBox(width: ToySizes.space4),
         Text(MapHomeText.toGo(chip.tilesToGo), style: style.copyWith(color: look.colors.inkSoft)),
       ],
     );
