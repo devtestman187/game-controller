@@ -118,6 +118,26 @@ final class ChampionChain {
     return ChampionResult(ids: {for (final entry in left) entry.id}, decidedBy: decidedBy);
   }
 
+  /// Every entry's rank, 1 being best, by the same steps as [decide]: the entries that win the chain are rank 1 and
+  /// share it, those that win it among the rest are one more than the number ranked so far, and so on (1, 1, 3). Entries
+  /// the chain cannot separate share a rank. Empty input gives an empty map.
+  Map<String, int> ranks(Iterable<ChampionEntry> entries) {
+    final ranks = <String, int>{};
+    var left = entries.toList();
+    while (left.isNotEmpty) {
+      final leaders = champions(left);
+      final rank = ranks.length + 1;
+      for (final id in leaders) {
+        ranks[id] = rank;
+      }
+      left = [
+        for (final entry in left)
+          if (!leaders.contains(entry.id)) entry,
+      ];
+    }
+    return ranks;
+  }
+
   /// The entries best on [step]. When every entry is null on it, nobody is
   /// better than anybody, so all of them stay.
   static List<ChampionEntry> _bestOn(List<ChampionEntry> left, ChampionStep step) {
