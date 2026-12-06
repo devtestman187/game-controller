@@ -322,6 +322,23 @@ Part C of map-home: the night's start card at 7 and 8 names, and the host phone 
 | MH14 | C | The night's start card at TV size (960x540 frame, 392 px body) with 7 and with 8 players of long-ish names | No RenderFlex overflow, no scrollable (DESIGN rule 6), every line inside the body | written first | `packages/party_host/test/night_start_names_fit_test.dart` |
 | MH15 | C | The host phone hidden 35 s from game 1's start card, and separately from round 1, then shown again | The night and the City night are kept (round 0); the start card is back with the away line after round 1; no game picker | written first | `packages/party_host/test/systest/maphome_away_test.dart` |
 
+### TB topbar1 cases, Part A (added Dec 6)
+
+No top bar on any phone: two floating 50x50 buttons, 4 px from the top and 8 px from the right (Pause, only over a game or in a round; the three dots), one shared menu (PartyMenu), the pad using the whole height. Cases are written first (slice 1); the red run of each is in the commit message. TB8 to TB11 belong to Part B. The controller_app cases are widget tests in `controller_app/test/topbar1_*_test.dart`; the host side is in the systest folder.
+
+| Id | Part | Setup | Expected | Result | Automated? |
+|---|---|---|---|---|---|
+| TB1 | A | Host phone: picker, join screen, a round, a map home, "Show on this device" | No top bar and no strip over the frame; the dots at top 4, right 8 (a map screen keeps its rail's dots); Pause only in a round; a frame header's chip ends before the corner | written first | `controller_app/test/topbar1_corner_test.dart`, `packages/party_host/test/systest/topbar1_header_test.dart` |
+| TB2 | A | Joined phone: lobby, round, timed round, link lost | No top bar, the dots there; Pause only over a game; in a timed round the strip ends 8 px left of the corner and Pause and the strip both work; a red dot on the dots while the link is down | written first | `controller_app/test/topbar1_corner_test.dart` |
+| TB3 | A | The menu on a host picker, host night, host round, "Show on this device", joined lobby and joined round | The items the plan's table gives that screen, each at least 48 high; a card under the dots, a tap outside closes it | written first | `controller_app/test/topbar1_menu_test.dart` |
+| TB4 | A | Pause from the floating button and from the menu, joined and host | Both pause the game for everyone and Resume goes on | written first | `controller_app/test/topbar1_menu_test.dart` |
+| TB5 | A | Mode and Tune from the menu | The pad's mode changes, Tune opens its dialog, a mode the game does not allow does nothing | written first | `controller_app/test/topbar1_menu_test.dart` |
+| TB6 | A | Stop hosting, End night, New code, Leave game, Settings, Diagnostics and the connection row from the menu | Each does what the bar's item did; End night asks first | written first | `controller_app/test/topbar1_menu_test.dart` |
+| TB7 | A | The pad at 852x393, 640x360 and 1180x820 in D-pad, Gyro and Sticks | No corner button meets any pad rectangle or touch area (gap above 0); the squares move 10 px down at 852x393 only; RB ends 8 px before Pause | written first | `controller_app/test/topbar1_geometry_test.dart` |
+| TB7b | A | A game's HUD on a joined phone and on the host phone | The HUD rects hold the corner group | written first | `controller_app/test/topbar1_corner_test.dart` |
+| TB7c | A | Window 540x301, 540x302, 539 wide, and a map screen at 540x250 | TooSmallView under 302 tall or 540 wide; the pad at 540x302; the map still shows at 540x250 | written first, the map half runs today | `controller_app/test/topbar1_corner_test.dart` |
+| TB7d | A | A layout that hides Start; a game's label for Start | No Pause when the game hides Start; the game's label is the button's semantics label and the menu row's text | written first | `controller_app/test/topbar1_corner_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
