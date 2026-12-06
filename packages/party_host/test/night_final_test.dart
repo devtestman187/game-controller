@@ -314,7 +314,7 @@ void main() {
         expect(subtitle.maxLines, 1);
         expect(subtitle.softWrap, isFalse, reason: 'the reason is one whole line, never wrapped');
         expect(subtitle.overflow, isNot(TextOverflow.ellipsis), reason: 'the reason is read in full (k6)');
-        // The size of the widget itself (the phone's chips are drawn scaled down to fit their panel).
+        // The size of the widget itself (the phone's chips keep their size; a long name ends in an ellipsis).
         final line = tester.getSize(find.byKey(lineKey('p2')));
         expect(line.height, tester.getSize(find.byKey(lineKey('p1'))).height);
         expect(

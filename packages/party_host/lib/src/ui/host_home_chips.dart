@@ -46,48 +46,39 @@ class HostRankChips extends StatelessWidget {
           padding: EdgeInsets.only(left: compact ? _leftCompactPx : _leftPx, right: right, top: _topPx),
           child: Align(
             alignment: Alignment.topCenter,
+            // The block never shrinks its text to fit (the floor is 14.5 pt): a long name ends in an ellipsis instead.
             child: IgnorePointer(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topCenter,
-                child: DecoratedBox(
-                  key: const Key('hostHomeChips'),
-                  decoration: BoxDecoration(
-                    color: look.colors.paper,
-                    borderRadius: BorderRadius.circular(ToySizes.cardCorner),
-                    border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < chips.length; i += 2)
-                          Padding(
-                            padding: EdgeInsets.only(top: i == 0 ? 0 : ToySizes.space4),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _Chip(chip: chips[i], isFinal: isFinal),
-                                const SizedBox(width: ToySizes.space12),
-                                if (i + 1 < chips.length) _Chip(chip: chips[i + 1], isFinal: isFinal),
-                              ],
-                            ),
+              child: DecoratedBox(
+                key: const Key('hostHomeChips'),
+                decoration: BoxDecoration(
+                  color: look.colors.paper,
+                  borderRadius: BorderRadius.circular(ToySizes.cardCorner),
+                  border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Two to a row where they fit side by side, one to a row where they do not.
+                      Wrap(
+                        spacing: ToySizes.space12,
+                        runSpacing: ToySizes.space4,
+                        children: [for (final chip in chips) _Chip(chip: chip, isFinal: isFinal)],
+                      ),
+                      if (reason != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: ToySizes.space4),
+                          child: Text(
+                            reason!,
+                            key: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: look.type.button.copyWith(fontSize: railSmallTextPx, color: look.colors.inkSoft),
                           ),
-                        if (reason != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: ToySizes.space4),
-                            child: Text(
-                              reason!,
-                              key: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
-                              maxLines: 1,
-                              softWrap: false,
-                              style: look.type.button.copyWith(fontSize: railSmallTextPx, color: look.colors.inkSoft),
-                            ),
-                          ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -144,14 +135,16 @@ class _Chip extends StatelessWidget {
         ),
         const SizedBox(width: ToySizes.space4),
         // A long name ends in an ellipsis, so the chip keeps its size and the tiles to go stay whole.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _nameMaxPx),
-          child: Text(
-            chip.name,
-            key: Key('hostHomeName-${chip.id}'),
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _nameMaxPx),
+            child: Text(
+              chip.name,
+              key: Key('hostHomeName-${chip.id}'),
+              style: style,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         const SizedBox(width: ToySizes.space8),
