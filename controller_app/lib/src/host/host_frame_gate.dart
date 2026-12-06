@@ -28,27 +28,32 @@ import '../ui/top_bar_metrics.dart';
 /// height above its title bar in frame px, and inside the frame the strip
 /// would otherwise be added a second time (84.84 device px at 852x393,
 /// wph-report question 2).
-class HostFrameGate extends StatelessWidget {
+class HostFrameGate extends ConsumerWidget {
   const HostFrameGate({super.key, required this.child});
 
   /// The host's screens, laid out in the frame and drawn scaled below the bar.
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // A map screen is full-bleed and has its own menu: no strip, and the frame takes the whole height (map-home A5).
+    final barPx = ref.watch(party.mapScreenProvider) ? 0.0 : topBarHeightPx;
     final colors = party.ToyLookScope.maybeOf(context)?.colors;
     return LayoutBuilder(
       builder: (context, box) {
-        final room = Size(box.maxWidth, box.maxHeight - topBarHeightPx);
+        final room = Size(box.maxWidth, box.maxHeight - barPx);
         return Column(
           children: [
-            SizedBox(
-              width: double.infinity,
-              height: topBarHeightPx,
-              // With no look above there is nothing to paint with: the sky the
-              // bar shows through stays, as it was before the frame.
-              child: colors == null ? null : ColoredBox(key: const Key('hostFrameBarStrip'), color: colors.background),
-            ),
+            if (barPx > 0)
+              SizedBox(
+                width: double.infinity,
+                height: barPx,
+                // With no look above there is nothing to paint with: the sky the
+                // bar shows through stays, as it was before the frame.
+                child: colors == null
+                    ? null
+                    : ColoredBox(key: const Key('hostFrameBarStrip'), color: colors.background),
+              ),
             Expanded(
               child: room.width <= 0 || room.height <= 0
                   ? const SizedBox.shrink()

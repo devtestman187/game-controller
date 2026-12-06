@@ -24,6 +24,8 @@ class _TopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (hosting) {
+      // A map screen has no bar: its dots open the host menu (map-home A5).
+      if (ref.watch(party.mapScreenProvider)) return const SizedBox.shrink();
       return ValueListenableBuilder<party.RoundPhase>(
         valueListenable: ref.watch(party.roundPhaseProvider),
         builder: (context, phase, _) => phase == party.RoundPhase.none

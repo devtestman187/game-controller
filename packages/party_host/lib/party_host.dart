@@ -98,6 +98,8 @@ export 'src/ui/join_screen.dart';
 export 'src/ui/lobby_music.dart';
 export 'src/ui/look_and_sound_screen.dart';
 export 'src/ui/look_and_sound_section.dart';
+export 'src/ui/map_screen_provider.dart' show MapScreenMark, mapScreenProvider;
+export 'src/ui/night_end_ask.dart' show askToEndNight;
 export 'src/ui/night_footer_buttons.dart';
 export 'src/ui/night_reveal_screen.dart';
 export 'src/ui/night_scoreboard_screen.dart';

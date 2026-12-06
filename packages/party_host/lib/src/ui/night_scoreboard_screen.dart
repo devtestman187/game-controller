@@ -34,6 +34,7 @@ import 'host_frame_screen.dart';
 import 'last_round_beat.dart';
 import 'leave_round.dart';
 import 'lobby_music.dart';
+import 'night_end_ask.dart';
 import 'night_footer_buttons.dart';
 import 'night_next_footer.dart';
 import 'night_pick_open.dart';
@@ -294,10 +295,5 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
 
   /// "End the party night?" (design section 4): Yes clears the night and goes
   /// back to the games, No — or a tap outside — leaves it running.
-  Future<void> _askToEnd(BuildContext context) async {
-    final end = await showDialog<bool>(context: context, builder: (_) => const NightLeaveDialog());
-    if (end != true || !context.mounted) return;
-    ref.read(partyNightProvider.notifier).end();
-    leaveForGamePicker(context);
-  }
+  Future<void> _askToEnd(BuildContext context) => askToEndNight(context, ref);
 }
