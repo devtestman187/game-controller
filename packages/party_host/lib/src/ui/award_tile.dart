@@ -11,7 +11,7 @@ import 'night_widgets.dart';
 
 /// A tile's height on the night's start card, in frame px (DESIGN section 4):
 /// the award's disc, its name in the look's room, and the "i" beside them.
-const awardTileHeightPx = 84.0;
+const awardTileHeightPx = 72.0;
 
 /// The award's disc in a tile, in frame px: the picture a player knows the
 /// award by (the reveal draws the same key large).
@@ -82,7 +82,7 @@ class AwardTile extends StatelessWidget {
     final colors = look.colors;
     return Container(
       height: awardTileHeightPx,
-      padding: const EdgeInsets.all(ToySizes.space12),
+      padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space4),
       decoration: BoxDecoration(
         color: colors.paper,
         border: Border.all(color: colors.ink, width: look.sizes.outlineWidth),

@@ -4,12 +4,10 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/testing.dart';
 
 import 'support/host_harness.dart';
-import 'support/night_harness.dart';
 import 'support/toy_fonts.dart';
 
-/// The TV's frame: 960x540 frame px, a 392 px body (DESIGN section 2; MH14).
-const _tv = Size(960, 540);
-
+/// The frame's body. pumpHost's default 960x540 device is the TV's frame at scale 1, with a 392 px body (DESIGN
+/// section 2; MH14).
 const _bodyKey = Key('hostFrameBody');
 
 /// Nicknames of 10 to 12 letters: long for a card that sets the names several to a row.
@@ -40,7 +38,6 @@ Future<void> _pump(WidgetTester tester, int count) async {
   final fake = await pumpHost(
     tester,
     screen: const _NightInFrame(child: NightStartScreen(seed: _seed)),
-    size: _tv,
   );
   fake.removeController('p1');
   fake.removeController('p2');

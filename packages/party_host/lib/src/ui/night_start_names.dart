@@ -14,18 +14,19 @@ import 'player_badge.dart';
 const nightStartNamesOneLineMax = 4;
 
 /// How many players stand on a line when there are more than
-/// [nightStartNamesOneLineMax]: three, so each name gets a 304 px column and
-/// 236 px of it for the name itself, the 113-124 px nicknames the S9m report
-/// measured drawn whole.
-const nightStartNamesSplitColumns = 3;
+/// [nightStartNamesOneLineMax]: four, so each name gets a 228 px column and
+/// 160 px of it for the name itself, the 113-124 px nicknames the S9m report
+/// measured drawn whole. Seven and eight players stand on two lines, not three
+/// (map-home C2), so the start card fits the TV's 392 px body.
+const nightStartNamesSplitColumns = 4;
 
 /// The room a player's badge and name keep after them, in frame px: the look's
 /// own step, so two names on a line never run together.
 const nightStartNameGapPx = ToySizes.space12;
 
 /// The players who joined tonight, each one's badge and name (design section
-/// 4): on one line while four or fewer are in, and on two lines of three when
-/// a night holds five or six, so every nickname is drawn whole rather than
+/// 4): on one line while four or fewer are in, and on two lines of four when
+/// a night holds five to eight, so every nickname is drawn whole rather than
 /// ellipsised into a sixth of the stage.
 class NightStartNames extends StatelessWidget {
   const NightStartNames({super.key, required this.players, this.oldAppIds = const {}});
