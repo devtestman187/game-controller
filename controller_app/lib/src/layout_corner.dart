@@ -13,6 +13,11 @@ const cornerGapPx = 6.0;
 /// Both buttons and the gap between them: the corner's width while Pause shows.
 const cornerGroupWidthPx = 2 * cornerButtonPx + cornerGapPx;
 
+/// The smallest window the controller lays itself out in, tall: the pad's 250 plus the 52 the top bar took. The floor
+/// stays where it was (no phone that shows "make the window bigger" starts showing the pad); a map screen, which had no
+/// bar, keeps [minBodyHeight].
+const minWindowHeightPx = minBodyHeight + 52;
+
 /// The clear space kept between the corner and the pad's squares, and between the corner and RB.
 const _padClearPx = 2.0;
 const _shoulderClearPx = 8.0;

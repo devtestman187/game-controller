@@ -89,7 +89,10 @@ class MenuRedButton extends StatelessWidget {
 /// The controller mode as one bordered control of three segments, the one in use filled: the same three modes, the same
 /// ones disabled and the same switch the top bar makes (it calls [canPickMode] and [pickPadMode]).
 class MenuModeControl extends ConsumerWidget {
-  const MenuModeControl({super.key});
+  const MenuModeControl({super.key, this.keyPrefix = 'hostMenuMode'});
+
+  /// The keys of the three segments are `<keyPrefix>-<mode>`.
+  final String keyPrefix;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -118,7 +121,7 @@ class MenuModeControl extends ConsumerWidget {
                     button: true,
                     selected: gyro.mode == mode,
                     child: GestureDetector(
-                      key: Key('hostMenuMode-${mode.name}'),
+                      key: Key('$keyPrefix-${mode.name}'),
                       behavior: HitTestBehavior.opaque,
                       onTap: canPickMode(mode, game, gyro) ? () => pickPadMode(context, ref, mode) : null,
                       child: ColoredBox(

@@ -8,6 +8,7 @@ import 'package:protocol/protocol.dart';
 
 import '../gyro.dart';
 import '../layout.dart';
+import '../layout_corner.dart';
 import '../providers.dart';
 import '../sticks.dart';
 import 'pad_drawing.dart';
@@ -26,7 +27,7 @@ class StickModeView extends ConsumerWidget {
     final showsGame = ref.watch(showsGameProvider);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = stickLayout(constraints.biggest, mm: mm, buttonSize: buttonSize);
+        final layout = stickLayoutClear(constraints.biggest, mm: mm, buttonSize: buttonSize);
         return Stack(
           children: [
             // The sticks go first, so in floating mode every other control

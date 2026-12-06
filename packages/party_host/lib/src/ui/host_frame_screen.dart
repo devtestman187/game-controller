@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../text/host_text.dart';
+import 'host_corner.dart';
 import 'host_focus_ring.dart';
 
 /// The frame's header, in frame px (DESIGN section 1, rule 5): the screen's
@@ -122,18 +126,20 @@ class HostFrameScreen extends StatelessWidget {
 ///
 /// The row keeps the title bar's key, so a finder that looked for the old
 /// title bar's row finds this one on a screen the frame now draws.
-class _FrameHeader extends StatelessWidget {
+class _FrameHeader extends ConsumerWidget {
   const _FrameHeader({required this.title, this.trailing});
 
   final String title;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = ToyLookScope.of(context).colors;
     final trailing = this.trailing;
+    // The phone's floating buttons stand over the header's right end: the chip ends before them (topbar1).
+    final right = math.max(hostFrameGutterPx, hostCornerInsetIn(context, ref));
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: hostFrameGutterPx),
+      padding: EdgeInsets.fromLTRB(hostFrameGutterPx, 0, right, 0),
       child: Row(
         key: const Key('hostTitleBar'),
         children: [

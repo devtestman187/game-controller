@@ -7,12 +7,15 @@ import 'package:protocol/protocol.dart' show PlayerCharacter;
 import '../providers.dart';
 import 'bar_connection.dart' show PlayerBadge;
 import 'choices_screen.dart';
+import 'corner_insets.dart';
 import 'map_shop_text.dart';
 import 'phone_city.dart';
-import 'top_bar_metrics.dart';
 
 /// The room between the cards and the map, and round the frame, in logical pixels.
 const _gapPx = 12.0;
+
+/// The room kept under the floating corner before the map starts, in logical pixels.
+const _cornerClearPx = 4.0;
 
 /// The cards' column, in logical pixels, at 852 wide and in the compact 640 layout.
 const _cardsWidthPx = 300.0;
@@ -35,7 +38,7 @@ class JoinedOverlays extends ConsumerWidget {
       ..listen(cityProvider, (previous, next) {});
     return const Stack(
       children: [
-        Positioned(top: topBarHeightPx, left: 0, right: 0, bottom: 0, child: OpeningOverlay()),
+        Positioned.fill(child: OpeningOverlay()),
         Positioned.fill(child: ChoicesOverlay()),
       ],
     );
@@ -43,7 +46,7 @@ class JoinedOverlays extends ConsumerWidget {
 }
 
 /// The opening on a joined phone (opening1b, mock-up 4): this phone's own spot, the goal, and the city with its own
-/// road lit. Nothing while no opening is set. It sits under today's top bar and has no Skip: only the host skips.
+/// road lit. Nothing while no opening is set. The map keeps under the floating corner, and there is no Skip: only the host skips.
 class OpeningOverlay extends ConsumerWidget {
   const OpeningOverlay({super.key});
 
@@ -57,6 +60,7 @@ class OpeningOverlay extends ConsumerWidget {
     final own = city?.tokens.where((t) => t.playerId == me).firstOrNull;
     final player = ref.watch(clientStateProvider.select((s) => s.player));
     final character = ref.watch(clientStateProvider.select((s) => s.character));
+    final corner = ref.watch(cornerInsetsProvider);
     return Material(
       key: const Key('openingOverlay'),
       color: look.colors.background,
@@ -87,8 +91,12 @@ class OpeningOverlay extends ConsumerWidget {
               ),
               if (city != null) ...[
                 const SizedBox(width: _gapPx),
+                // The map starts under the floating corner, which stands over the right-hand side.
                 Expanded(
-                  child: _OpeningMap(snapshot: city, me: own?.playerId, ownColor: ownPlayerColor(ref, look)),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: corner.bottom + _cornerClearPx - _gapPx),
+                    child: _OpeningMap(snapshot: city, me: own?.playerId, ownColor: ownPlayerColor(ref, look)),
+                  ),
                 ),
               ],
             ],

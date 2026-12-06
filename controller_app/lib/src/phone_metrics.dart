@@ -7,6 +7,7 @@ import 'package:protocol/protocol.dart';
 
 import 'gyro.dart';
 import 'layout.dart';
+import 'layout_corner.dart';
 import 'sticks.dart';
 import 'tilt.dart';
 
@@ -204,7 +205,7 @@ TouchMap touchMapFor({required PadMode mode, required Size body, required double
   final shapes = <TouchShape>[];
   if (mode == PadMode.sticks) {
     final s = sticks ?? const StickSettings();
-    final l = stickLayout(body, mm: mm, buttonSize: s.buttonSize);
+    final l = stickLayoutClear(body, mm: mm, buttonSize: s.buttonSize);
     // The sticks first: everything else sits on top of them.
     if (s.floating) {
       shapes
@@ -223,7 +224,7 @@ TouchMap touchMapFor({required PadMode mode, required Size body, required double
       ..add(rect('select', l.select))
       ..add(rect('start', l.start));
   } else {
-    final l = padLayout(body, mm: mm);
+    final l = padLayoutClear(body, mm: mm);
     shapes
       ..add(mode == PadMode.gyro ? rect('tilt', l.leftArea) : rect('dpad', l.dpad))
       ..add(rect('select', l.select))

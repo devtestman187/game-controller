@@ -6,6 +6,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../providers.dart';
 import '../text/host_text.dart';
+import 'host_corner.dart';
 import 'host_focus_ring.dart';
 
 /// The room the title bar leaves around its title, and after its actions.
@@ -70,10 +71,15 @@ class HostScreen extends ConsumerWidget {
     // Below the phone's bar, a screen with nothing to go back to keeps only
     // the room for that bar (rule D): its body starts right under it.
     final showsTitleBar = barHeightPx <= 0 || Navigator.of(context).canPop();
+    // The phone's floating buttons stand over the title bar's right end: the actions end before them (topbar1).
+    final corner = hostCornerInsetIn(context, ref);
     return Scaffold(
       body: Column(
         children: [
-          if (showsTitleBar) _HostTitleBar(title: title, actions: actions, inset: inset) else SizedBox(height: inset),
+          if (showsTitleBar)
+            _HostTitleBar(title: title, actions: actions, inset: inset, corner: corner)
+          else
+            SizedBox(height: inset),
           // The title bar, or the room kept for the bar above, has taken the
           // top of the screen: the body must not take it a second time.
           Expanded(
@@ -90,11 +96,14 @@ class HostScreen extends ConsumerWidget {
 /// title in the look's type, and the screen's actions, on the page's toy
 /// background.
 class _HostTitleBar extends StatelessWidget {
-  const _HostTitleBar({required this.title, required this.actions, required this.inset});
+  const _HostTitleBar({required this.title, required this.actions, required this.inset, required this.corner});
 
   final String title;
   final List<Widget> actions;
   final double inset;
+
+  /// The room kept at the right end for the phone's floating buttons, in frame px; zero on the TV.
+  final double corner;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +134,7 @@ class _HostTitleBar extends StatelessWidget {
               ),
             ),
             ...actions,
+            if (corner > 0) SizedBox(width: corner),
           ],
         ),
       ),

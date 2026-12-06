@@ -4,7 +4,6 @@ import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart' as party;
-import 'package:protocol/protocol.dart' show ControllerButton;
 import 'package:test_game/test_game.dart' show ArenaCoinIcon;
 
 import '../controls_settings.dart';
@@ -12,30 +11,26 @@ import '../gyro.dart';
 import '../home/launch_route.dart';
 import '../host/hosting.dart';
 import '../layout.dart';
+import '../layout_corner.dart';
 import '../phone_metrics.dart';
 import '../providers.dart';
 import 'abandoned_notice.dart';
-import 'bar_connection.dart';
-import 'bar_modes.dart';
 import 'controls_layer.dart';
-import 'diagnostics_screen.dart';
-import 'host_chip.dart';
+import 'corner_insets.dart';
+import 'floating_corner.dart';
 import 'joined_view.dart';
 import 'opening_overlay.dart';
-import 'pad_widgets.dart' show SmallButton;
 import 'rating_prompt.dart';
 import 'result_card.dart';
-import 'settings_screen.dart';
 import 'taken_notice.dart';
-import 'top_bar_metrics.dart';
 import 'waiting_card.dart';
 
 part 'controller_parts.dart';
-part 'controller_top_bar.dart';
 
 /// The controller itself: D-pad (or, in gyro mode, the tilt view) on the
-/// left, Start/Select in the middle, face buttons on the right, and a slim bar
-/// on top for the connection, mode, settings and Diagnostics.
+/// left, Start/Select in the middle, face buttons on the right, and two
+/// floating buttons in the top right corner (Pause over a game, and the three
+/// dots, which open the one menu: connection, mode, Settings, Diagnostics).
 ///
 /// With a [background] it is the game behind the controls instead (m12 §2.7):
 /// the app is hosting, and the same pad plays that game. Without one the
@@ -203,8 +198,12 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     // M13 9 review): a drifting background under a thumb only costs the phone
     // its battery, while the Connect screen, the host's picker, join screens
     // and stats are menus and drift as the TV's do.
+    final corner = ref.watch(cornerInsetsProvider);
+    final onMap = ref.watch(party.mapScreenProvider);
     return Scaffold(
-      body: SafeArea(child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown))),
+      body: SafeArea(
+        child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, corner, onMap)),
+      ),
     );
   }
 
@@ -214,36 +213,24 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     child: _Controls(mode: mode, body: body, hosting: _hosting, controls: widget.controls),
   );
 
-  /// The screen's contents in the pad's window: the game behind the top bar
-  /// and the controls, with the waiting cards over them.
-  Widget _body(BoxConstraints window, PadMode mode, bool resultShown) {
-    // Too narrow for even the top bar (a phone in split screen, a small window
-    // on a tablet): only the message (v2 C32).
-    if (window.maxWidth < minWindowWidth) return const TooSmallView();
+  /// The screen's contents in the pad's window: the game behind the controls,
+  /// with the waiting cards over them and the floating corner on top.
+  Widget _body(BoxConstraints window, PadMode mode, bool resultShown, CornerInsets corner, bool onMap) {
+    // Too small for the controls (a phone in split screen, a small window on a
+    // tablet): only the message (v2 C32). The floor is the window's, as it was
+    // with the bar: 302 tall, or 250 on a map screen, which never had a bar.
+    if (window.maxWidth < minWindowWidth || window.maxHeight < (onMap ? minBodyHeight : minWindowHeightPx)) {
+      return const TooSmallView();
+    }
     return Stack(
       children: [
-        // The game fills the whole safe area, behind the top bar (m12 §5,
-        // phone layout §0.7): the bar paints no background of its own, so the
-        // game shows through it.
+        // The game fills the whole safe area (m12 §5, phone layout §0.7).
         Positioned.fill(child: widget.background ?? const party.ToyStillSky(child: JoinedView())),
-        Positioned.fill(
-          child: Column(
-            children: [
-              _TopBar(hosting: _hosting, controls: widget.controls),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, body) =>
-                      body.maxHeight < minBodyHeight ? const TooSmallView() : _pad(mode, body.biggest, resultShown),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // The round's number and clock (M16 item 1), in the slot the top bar
-        // reserves: it covers the bar while a round names itself or its clock,
-        // stays clear of the game's own HUD below that slot, and holds the
-        // slot's touches, so a tap on it can't press the hidden bar under it.
-        const Positioned(top: 0, left: 0, right: 0, child: _RoundStrip()),
+        Positioned.fill(child: _pad(mode, window.biggest, resultShown)),
+        // The round's number and clock (M16 item 1): it ends 8 px before the
+        // floating corner, stays clear of the game's own HUD below it, and
+        // holds its touches.
+        Positioned(top: 0, left: 0, right: corner.fromRight + cornerRightPx, child: const _RoundStrip()),
         // The host was away too long (m12 §0.5): said over the controls for a
         // moment, which stay usable under it.
         const Positioned.fill(child: AbandonedNotice()),
@@ -251,14 +238,14 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
         // card sits over the game and the controls.
         const Positioned.fill(child: _WaitingOverlay()),
         // The host gave this phone another colour than it picked (M14 design
-        // section 9, mock-up 18): said on a band under the bar, which takes no
-        // touch of its own.
+        // section 9, mock-up 18): said on a band under the round strip's line,
+        // which takes no touch of its own.
         const Positioned.fill(
           child: IgnorePointer(
             child: Align(
               alignment: Alignment.topCenter,
               child: Padding(
-                padding: EdgeInsets.only(top: topBarHeightPx + party.ToySizes.space8),
+                padding: EdgeInsets.only(top: cornerTopPx + _roundStripHeightPx + party.ToySizes.space8),
                 child: TakenNotice(),
               ),
             ),
@@ -268,8 +255,10 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
         // section 9): the card over the last frame, and over the pad with it.
         const Positioned.fill(child: _ResultOverlay()),
         // The host's opening and choice round (opening1b, M17 phone1b), over the pad: the opening and the plain list
-        // sit under the top bar's line, so the bar takes a tap; the map shop covers it.
+        // keep out of the corner; the map shop covers it and has its own rail.
         const Positioned.fill(child: JoinedOverlays()),
+        // Pause and the three dots, over everything but a result card and a map screen (topbar1).
+        const Positioned.fill(child: FloatingCorner()),
       ],
     );
   }
@@ -277,8 +266,7 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
 
 /// The strip's height, in logical pixels: the mock-up's 48 px paper strip
 /// across the top of a joined phone (M16 item 1, `proposal-mockups.html` frame
-/// 0). Its slot adds the bar's own top padding, so it ends on the line the
-/// bar's row ends on ([topBarHeightPx]).
+/// 0), [cornerTopPx] below the top like the corner's buttons.
 const _roundStripHeightPx = 48.0;
 
 /// The strip's coin, a little smaller than the bar's own picture of the coin
@@ -309,7 +297,7 @@ class _RoundStrip extends ConsumerWidget {
     final label = round.round;
     final timeLeftMs = round.timeLeftMs;
     return Padding(
-      padding: const EdgeInsets.only(top: barTopPaddingPx),
+      padding: const EdgeInsets.only(top: cornerTopPx),
       child: Container(
         key: const Key('roundStrip'),
         height: _roundStripHeightPx,

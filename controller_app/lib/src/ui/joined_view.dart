@@ -6,12 +6,11 @@ import 'package:game_kit/game_kit.dart';
 import 'package:party_host/party_host.dart' as party;
 
 import '../gyro.dart';
-import '../layout.dart';
+import '../layout_corner.dart';
 import '../providers.dart';
 import '../sticks.dart';
 import 'lobby_players.dart';
 import 'pad_widgets.dart';
-import 'top_bar_metrics.dart';
 
 /// Where the game [JoinedView] draws must keep clear, in a screen of [box]: the
 /// left hand's controls as [mode] draws them, in the screen's px, passed to the
@@ -30,19 +29,17 @@ List<Rect> leftPadRects(
   required double mm,
   StickSettings sticks = const StickSettings(),
 }) {
-  // The pad is laid out in the body, below the bar the game shows through.
-  final body = Size(box.width, box.height - topBarHeightPx);
-  if (body.width <= 0 || body.height <= 0) return const [];
-  final bar = const Offset(0, topBarHeightPx);
-  List<Rect> arms(Rect dpad) => [for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft + bar)];
+  // The pad is laid out in the whole screen, which is the box the game draws in.
+  if (box.width <= 0 || box.height <= 0) return const [];
+  List<Rect> arms(Rect dpad) => [for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft)];
   switch (mode) {
     case PadMode.dpad:
-      return arms(padLayout(body, mm: mm).dpad);
+      return arms(padLayoutClear(box, mm: mm).dpad);
     case PadMode.sticks:
-      final layout = stickLayout(body, mm: mm, buttonSize: sticks.buttonSize);
-      return [(sticks.floating ? layout.leftZone : layout.leftStick).shift(bar), ...arms(layout.dpad)];
+      final layout = stickLayoutClear(box, mm: mm, buttonSize: sticks.buttonSize);
+      return [sticks.floating ? layout.leftZone : layout.leftStick, ...arms(layout.dpad)];
     case PadMode.gyro:
-      return [padLayout(body, mm: mm).leftArea.shift(bar)];
+      return [padLayoutClear(box, mm: mm).leftArea];
   }
 }
 
@@ -51,25 +48,24 @@ List<Rect> leftPadRects(
 /// clock area keeps clear of them, while the board and the mirror do not: they
 /// keep to [leftPadRects]. They are the face buttons in every mode, and in
 /// stick mode the right stick (its zone while a floating stick may be
-/// anywhere). Start is not one of them: since Nov 26 it sits in the game's bar,
-/// above the pad, so the HUD has no need to keep clear of it.
+/// anywhere), and the floating corner's group (Pause and the dots, topbar1),
+/// which the game's HUD keeps out of too. Start is not one of them: it is the
+/// corner's Pause, which is in the corner rect.
 List<Rect> rightPadRects(
   Size box, {
   required PadMode mode,
   required double mm,
   StickSettings sticks = const StickSettings(),
 }) {
-  final body = Size(box.width, box.height - topBarHeightPx);
-  if (body.width <= 0 || body.height <= 0) return const [];
-  final bar = const Offset(0, topBarHeightPx);
+  if (box.width <= 0 || box.height <= 0) return const [];
+  final corner = cornerRect(box);
   switch (mode) {
     case PadMode.dpad:
     case PadMode.gyro:
-      final layout = padLayout(body, mm: mm);
-      return [layout.faceButtons.shift(bar)];
+      return [padLayoutClear(box, mm: mm).faceButtons, corner];
     case PadMode.sticks:
-      final layout = stickLayout(body, mm: mm, buttonSize: sticks.buttonSize);
-      return [layout.faceButtons.shift(bar), (sticks.floating ? layout.rightZone : layout.rightStick).shift(bar)];
+      final layout = stickLayoutClear(box, mm: mm, buttonSize: sticks.buttonSize);
+      return [layout.faceButtons, sticks.floating ? layout.rightZone : layout.rightStick, corner];
   }
 }
 

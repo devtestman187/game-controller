@@ -218,11 +218,14 @@ void main() {
     });
 
     testWidgets('a map screen 540x250 still shows the map (the bar is already 0 there today)', (tester) async {
-      await pumpHostApp(tester, screen: const Size(540, 250));
+      // The host is started in a window that fits, then the window shrinks to 540x250: a map screen keeps its floor.
+      await pumpHostApp(tester);
       final host = await hostAtStop(tester);
+      expect(_k('mapShopRail'), findsOneWidget);
+      tester.view.physicalSize = const Size(540, 250);
+      await settle(tester);
       expect(_k('tooSmall'), findsNothing);
       expect(_k('mapShopRail'), findsOneWidget);
-      tester.takeException();
       hostContainer(tester).read(party.partyNightProvider.notifier).end();
       await settle(tester);
       await tester.runAsync(host.dispose);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protocol/protocol.dart';
 
 import '../layout.dart';
+import '../layout_corner.dart';
 import '../providers.dart';
 import 'pad_widgets.dart';
 import 'tilt_view.dart';
@@ -22,7 +23,7 @@ class PadModeView extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = padLayout(constraints.biggest, mm: mm);
+        final layout = padLayoutClear(constraints.biggest, mm: mm);
         return Stack(
           children: [
             if (gyro)

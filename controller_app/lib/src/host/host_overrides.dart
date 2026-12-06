@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:party_host/party_host.dart' as party;
 
 import '../gyro.dart';
+import '../layout_corner.dart';
 import '../providers.dart';
 import '../sticks.dart';
-import '../ui/host_menu.dart';
+import '../ui/corner_insets.dart';
 import '../ui/joined_view.dart';
-import '../ui/top_bar_metrics.dart';
+import '../ui/party_menu.dart';
 import 'host_monitor.dart';
 import 'hosting.dart';
 import 'hosting_frame_rate.dart';
@@ -62,12 +63,14 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // a thumb hides it again. The TV and the Windows app keep the default, where
   // the focus look shows from the start.
   party.hostTouchFirstProvider.overrideWithValue(true),
-  // The bar this app draws over the host's screens is this high, so a host
-  // screen's title bar sits below it, never under it (rule C). The TV has no
-  // bar there.
-  party.hostBarHeightProvider.overrideWithValue(topBarHeightPx),
-  // The dots on a map screen open this app's menu in place of the top bar (map-home A5).
-  party.hostMapMenuProvider.overrideWithValue((railRight, onClose) => HostMenu(railRight: railRight, onClose: onClose)),
+  // The phone has no bar over the host's screens (topbar1): the floating Pause and dots take the top right corner, so a
+  // frame header's right end leaves that room. The TV has no corner.
+  party.hostCornerInsetProvider.overrideWith((ref) => ref.watch(cornerInsetsProvider).fromRight + cornerRightPx),
+  // The dots on a map screen open the one menu, in the rail's own place (map-home A5, topbar1).
+  party.hostMapMenuProvider.overrideWithValue(
+    (railRight, onClose) =>
+        PartyMenu(onClose: onClose, top: _railMenuTopPx, right: railRight, pointerRight: railRight + _railDotsMiddlePx),
+  ),
   // The pad this phone draws over the game it hosts, and its density, so a
   // round it plays keeps the other side's mirror clear of the thumb, as a
   // joined phone's game does (m12-opponent-mirror rules 3, 7 and 8). "Show on
@@ -88,22 +91,17 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   }),
 ];
 
-/// The pad's rects in the box of a host screen, `box`, which the frame gate
-/// lays out in the room below this phone's bar, in device px (M16 phonehost3
-/// f1). [leftPadRects] lays the pad out for a whole screen: it takes the bar
-/// off the box and shifts its rects down by it. So it is asked about the room
-/// plus the bar, and its answer is moved back up into the room: a framed board
-/// keeps clear of the arms where they are drawn (8 device px from its top at
-/// 852x393, not 60).
-List<Rect> _hostPadRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) => [
-  for (final rect in leftPadRects(Size(box.width, box.height + topBarHeightPx), mode: mode, mm: mm, sticks: sticks))
-    rect.shift(const Offset(0, -topBarHeightPx)),
-];
+/// Where a map screen's rail puts its menu card (frame px): a gap under the rail's top row (8 + 56), and the dots' middle
+/// in from the rail's right edge.
+const _railMenuTopPx = 72.0;
+const _railDotsMiddlePx = 25.5;
 
-/// The right hand's rects in the box of a host screen, `box`, moved into the
-/// room the same way [_hostPadRects] moves the left hand's (B-044): the HUD
-/// keeps clear of them in the room, where they are drawn.
-List<Rect> _hostHudRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) => [
-  for (final rect in rightPadRects(Size(box.width, box.height + topBarHeightPx), mode: mode, mm: mm, sticks: sticks))
-    rect.shift(const Offset(0, -topBarHeightPx)),
-];
+/// The pad's rects in the box of a host screen, `box`: the whole safe area now that no bar covers its top, in device px,
+/// as [leftPadRects] lays the pad out. A framed board keeps clear of the arms where they are drawn.
+List<Rect> _hostPadRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) =>
+    leftPadRects(box, mode: mode, mm: mm, sticks: sticks);
+
+/// The right hand's rects in the box of a host screen, `box`, and the floating corner's group (B-044, topbar1): the HUD
+/// keeps clear of them where they are drawn.
+List<Rect> _hostHudRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) =>
+    rightPadRects(box, mode: mode, mm: mm, sticks: sticks);

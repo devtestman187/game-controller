@@ -6,9 +6,14 @@ import 'package:protocol/protocol.dart' show ChoiceShop;
 
 import '../providers.dart';
 import 'choices_result.dart';
-import 'joined_menu.dart';
 import 'map_shop_text.dart';
+import 'party_menu.dart';
 import 'phone_city.dart';
+
+/// Where the rail puts its menu card: a gap under the rail's top row (8 + 56), and the dots' middle in from the rail's
+/// right edge.
+const _railMenuTopPx = 72.0;
+const _railDotsMiddlePx = 25.5;
 
 /// What the joined phone's map screen is drawn from: the round, the seat's shop block (null for the gate pick, which
 /// has none) and the city.
@@ -28,7 +33,7 @@ final joinedMapProvider = Provider<JoinedMap?>((ref) {
 });
 
 /// The joined phone's map-first shop (opening1b): [MapShopBody] drawn from the phone's providers, its picks sent through
-/// [choicesProvider] and the dots opening [JoinedMenu].
+/// [choicesProvider] and the dots opening [PartyMenu].
 class MapShopView extends ConsumerWidget {
   const MapShopView({super.key, required this.map});
 
@@ -67,7 +72,12 @@ class MapShopView extends ConsumerWidget {
         onUndo: notifier.undo,
       ),
       result: end == null ? null : ChoicesResult(state: state, end: end),
-      menuBuilder: (railRight, onClose) => JoinedMenu(railRight: railRight, onClose: onClose),
+      menuBuilder: (railRight, onClose) => PartyMenu(
+        onClose: onClose,
+        top: _railMenuTopPx,
+        right: railRight,
+        pointerRight: railRight + _railDotsMiddlePx,
+      ),
       standingCity: map.city,
       nameOf: (id) => players.where((p) => p.id == id).firstOrNull?.name,
     );

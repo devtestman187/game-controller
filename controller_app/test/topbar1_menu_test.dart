@@ -1,5 +1,7 @@
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
+import 'package:controller/src/ui/controller_screen.dart' show ControllerScreen;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -29,6 +31,10 @@ const _allRows = [
   'partyMenuStopHosting',
   'partyMenuLeave',
 ];
+
+/// The pad's mode now, from the app's own container.
+PadMode _mode(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first)).read(gyroProvider).mode;
 
 Future<void> _open(WidgetTester tester) async {
   await tester.tap(_k('floatingDots'));
@@ -74,7 +80,10 @@ void main() {
       final host = await enterHostMode(tester);
       hostContainer(tester)
           .read(party.partyNightProvider.notifier)
-          .start(length: party.NightLength.five, awards: const [party.NightAward.bestHelper]);
+          .start(
+            length: party.NightLength.five,
+            awards: const [party.NightAward.bestHelper, party.NightAward.comeback, party.NightAward.sharpshooter],
+          );
       await settle(tester);
       await _open(tester);
       _rows(tester, {
@@ -116,7 +125,6 @@ void main() {
       _rows(tester, {
         'partyMenuCode',
         'partyMenuTv',
-        'partyMenuNewCode',
         'partyMenuSettings',
         'partyMenuDiagnostics',
         'partyMenuStopHosting',
@@ -205,12 +213,7 @@ void main() {
       expect(_k('partyMenuTune'), findsNothing, reason: 'D-pad has nothing to tune');
       await tester.tap(_k('partyMenuMode-sticks'));
       await settle(tester);
-      expect(tester.element(_k('partyMenu')), isNotNull);
-      expect(
-        find.byKey(const Key('faceButtons')),
-        findsNothing,
-        reason: 'the stick pad draws the faces in its own way',
-      );
+      expect(_mode(tester), PadMode.sticks);
       expect(_k('partyMenuTune'), findsOneWidget);
       await tester.tap(_k('partyMenuTune'));
       await settle(tester);
@@ -225,19 +228,19 @@ void main() {
       await tester.tap(_k('partyMenuMode-sticks'));
       await settle(tester);
       expect(_k('partyMenuTune'), findsNothing);
-      expect(find.byKey(const Key('faceButtons')), findsOneWidget, reason: 'still the D-pad');
+      expect(_mode(tester), PadMode.dpad, reason: 'still the D-pad');
     });
 
     testWidgets('on a host phone the same control changes the pad', (tester) async {
       await pumpHostApp(tester);
       final host = await soloRound(tester);
       await _open(tester);
-      await tester.tap(_k('partyMenuMode-gyro'));
-      await settle(tester);
-      expect(hostContainer(tester).read(gyroProvider).mode, isNot(PadMode.sticks));
       await tester.tap(_k('partyMenuMode-sticks'));
       await settle(tester);
-      expect(hostContainer(tester).read(gyroProvider).mode, PadMode.sticks);
+      expect(_mode(tester), PadMode.sticks);
+      await tester.tap(_k('partyMenuMode-dpad'));
+      await settle(tester);
+      expect(_mode(tester), PadMode.dpad);
       await tester.runAsync(host.dispose);
     });
   });
@@ -273,7 +276,10 @@ void main() {
       final host = await enterHostMode(tester);
       hostContainer(tester)
           .read(party.partyNightProvider.notifier)
-          .start(length: party.NightLength.five, awards: const [party.NightAward.bestHelper]);
+          .start(
+            length: party.NightLength.five,
+            awards: const [party.NightAward.bestHelper, party.NightAward.comeback, party.NightAward.sharpshooter],
+          );
       await settle(tester);
       await _open(tester);
       await tester.tap(_k('partyMenuEndNight'));
