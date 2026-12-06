@@ -29,7 +29,6 @@ const mapHomeVoteStrip = 'mapHomeVoteStrip';
 const mapHomeNextCard = 'mapHomeNextCard';
 
 /// The skips the red run (recorded in the B1 commit message) lifts as the slices land.
-const _b5 = 'map-home Part B: built in B5';
 const _b8 = 'map-home Part B: built in B8';
 
 /// The bumper round only, so the picked game opens without a puzzle.
@@ -110,6 +109,8 @@ void main() {
     await tester.pump();
     expect(key(mapHomeStartGame), findsOneWidget, reason: 'it appears when the stop ends');
     expect(tester.widget<HostButton>(key(mapHomeStartGame)).label, 'Start game 2');
+    expect(tester.widget<Text>(key('mapHomeNext')).data, startsWith('Next: '), reason: 'the line names the game');
+    expectNoTileUnder(tester, {'the next line': key('mapHomeNext'), 'Start game': key(mapHomeStartGame)});
     expect(key(mapHomeWaitBar), findsOneWidget);
     final empty = tester.getSize(key(mapHomeWaitBar)).width;
     await tester.pump(const Duration(seconds: 3));
@@ -129,7 +130,7 @@ void main() {
     expect(key(mapHomeStartGame), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b5);
+  });
 
   systestWidgets('MH7: a stop that ends while the night is paused shows no Start game N until it resumes', (
     tester,
@@ -148,12 +149,13 @@ void main() {
     expect(find.byType(GameScreen), findsNothing);
 
     expect(flow.resume(), isTrue);
-    await tester.pump();
+    // The controller tells nobody that it moved on, so the way on looks at the flow every 100 ms; give it that long.
+    await tester.pump(const Duration(milliseconds: 200));
     expect(flow.flow.stage, NightStage.howTo);
     expect(key(mapHomeStartGame), findsOneWidget, reason: 'it comes with the how-to card');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b5);
+  });
 
   systestWidgets('MH8: the vote strip keeps one height before, during and after the vote, and the winner starts', (
     tester,
@@ -175,6 +177,7 @@ void main() {
     await rig.t.until(() => rig.t.phones.every((p) => p.offers.isNotEmpty && p.offers.last.round == 2));
     await tester.pump();
     expect(tester.getSize(key(mapHomeVoteStrip)).height, before, reason: 'the same height while the vote is open');
+    expect(find.descendant(of: key(mapHomeVoteStrip), matching: find.text('Vote on your phones!')), findsOneWidget);
     final offered = rig.container.read(nightVoteProvider)!.offered;
     final winner = offered.length - 1;
     rig.t.phones[0].vote(winner);
@@ -184,6 +187,10 @@ void main() {
     await run;
     await tester.pump();
     expect(rig.container.read(nightVoteProvider)!.result, isNotNull, reason: 'the vote has settled');
+    expect(
+      find.descendant(of: key(mapHomeVoteStrip), matching: find.textContaining(RegExp('wins!|by luck!'))),
+      findsOne,
+    );
     expect(tester.getSize(key(mapHomeVoteStrip)).height, before, reason: 'and the same height with the winner shown');
 
     flow.next();
@@ -200,7 +207,7 @@ void main() {
     expect(_starts(flow, 2), 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b5);
+  });
 
   systestWidgets('MH11: the host phone between games shows the rail, the next game and Start game N, once', (
     tester,

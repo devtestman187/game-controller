@@ -259,7 +259,9 @@ void main() {
       final lines = find.byKey(const Key('mapHomeLine-p1'));
       expect(lines, findsOneWidget);
       expect(find.byKey(const Key('stopMap')), findsNothing);
-      expect(find.byKey(const Key('nightShapeRace')), findsOneWidget);
+      // The way on waits for the stop (map-home B5): a game started now would skip it. The host's two game buttons are
+      // part of the way on, so they come with the how-to card after the stop (checked at the end).
+      expect(find.byKey(const Key('nightShapeRace')), findsNothing);
 
       final flow = container.read(nightFlowControllerProvider)!;
       _toStop(flow);

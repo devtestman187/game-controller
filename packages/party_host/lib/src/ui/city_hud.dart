@@ -163,7 +163,7 @@ class _HudPieces extends StatelessWidget {
           ),
         Positioned.fromRect(
           rect: rects.legend,
-          child: _Legend(stage: stage, fontPx: units(phone ? _legendUnitsPhone : _legendUnits, _minTextPx)),
+          child: CityHudLegend(stage: stage, fontPx: units(phone ? _legendUnitsPhone : _legendUnits, _minTextPx)),
         ),
       ],
     );
@@ -210,9 +210,11 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// The legend card: a built and an unbuilt tile, each with its words.
-class _Legend extends StatelessWidget {
-  const _Legend({required this.stage, required this.fontPx});
+/// The legend card: a built and an unbuilt tile, each with its words. It fills the box it is given, drawn for 360 x 146
+/// stage units.
+class CityHudLegend extends StatelessWidget {
+  /// Creates the card on [stage] with its text [fontPx] logical px tall.
+  const CityHudLegend({super.key, required this.stage, required this.fontPx});
 
   final CityStage stage;
   final double fontPx;

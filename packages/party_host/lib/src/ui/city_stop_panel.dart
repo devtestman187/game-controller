@@ -124,7 +124,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         round: round,
         me: seat,
         pillText: MapShopText.afterGame(nameOf(seat), stop.controller.roundNumber, night.rules.nightGames),
-        ownColor: _pickerColor(players[seat], ToyLookScope.of(context).colors),
+        ownColor: stopPickerColor(players[seat], ToyLookScope.of(context).colors),
         isGatePick: stop.controller.isGatePick,
         leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
         holdSeconds: hold,
@@ -137,7 +137,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final banner = stop.reveal == null ? _banner(stop.controller, players, nameOf) : null;
     final localPanel = _localPanel(stop.controller, players, seat);
     // A host with a player of its own at the screen (a TV's keyboard player, the host phone's player) keeps the old stop
-    // layout (shop panel and seat list) until the map home carries them (B6 and B8).
+    // layout (shop panel and seat list) until the map home carries them (B8).
     if (!stop.controller.seatIds.any((id) => _isOnHostScreen(players[id]))) {
       return MapHomeStage(
         stop: MapHomeStop(
@@ -152,6 +152,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
           revealSteps: _stepsOf(stop),
           onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
           banner: banner,
+          saverIds: revealSavers(stop.reveal),
+          gateText: revealGateText(stop, nameOf),
         ),
       );
     }
@@ -178,7 +180,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         revealSteps: _stepsOf(stop),
         onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
         nameOf: nameOf,
-        colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
+        colorOf: (id) => stopPickerColor(players[id], ToyLookScope.of(context).colors),
         localPanel: localPanel,
         banner: banner,
         gateLines: _gateLines(stop, players, nameOf),
@@ -244,8 +246,6 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) =>
       stopBanner(controller, players, nameOf, ToyLookScope.of(context).colors);
 
-  Color _pickerColor(GamePlayer? player, ToyColors colors) => stopPickerColor(player, colors);
-
   /// The player who sits at the host screen while the round is open, or null when none does.
   String? _hostSeat(StopController controller, Map<String, GamePlayer> players) {
     final round = controller.round;
@@ -260,7 +260,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     _pick.sync(round);
     final night = ref.read(cityNightProvider);
     final isBuildPicked = _pick.id == stopBuildId && night != null && !night.nextTileGated(id);
-    final owner = _pickerColor(players[id], ToyLookScope.of(context).colors);
+    final owner = stopPickerColor(players[id], ToyLookScope.of(context).colors);
     return LocalShopPanel(
       title: controller.isGatePick ? ShopText.gatePickTitle : ShopText.yourShop,
       bolts: night?.bolts(id),

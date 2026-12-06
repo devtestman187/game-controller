@@ -12,42 +12,65 @@ import '../city/city_snapshot.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_final.dart';
 import '../night/night_state.dart';
+import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/map_home_text.dart';
 import '../text/night_text.dart';
 import '../text/shop_text.dart';
+import 'city_hud.dart';
 import 'city_hud_dial.dart';
 import 'frame_rate_gate.dart';
 import 'host_frame.dart';
 import 'host_frame_screen.dart';
 import 'map_home_header.dart';
 import 'map_home_lines.dart';
+import 'map_home_locked_pill.dart';
+import 'map_home_reveal.dart';
 import 'map_home_stop.dart';
+import 'map_home_vote_strip.dart';
 import 'night_widgets.dart';
 import 'stop_countdown_overlay.dart';
-import 'stop_reveal_map.dart';
 
 /// The City Rush night's map as the TV's home (map-home B4): the whole frame is the map, with the title pill, the chip
-/// and results banner, the timer dial and the lock count while a [stop] runs, the rank or corner lines, and the stop's
-/// "Building in" overlay. Between games, [stop] is null, and [footer] holds the way on until the wait bar and
-/// "Start game N" replace it (B5). On the final map the crown line says why the champions won.
-class MapHomeStage extends ConsumerWidget {
+/// and results banner, the timer dial, the lock count and the legend while a [stop] runs, the rank or corner lines, and
+/// the stop's "Building in" overlay. At the reveal the map shows the new tiles, the overtake and the gate's result (B6).
+/// Between games, [stop] is null, [hasVote] puts the vote strip in the banner's slot, and [wayOn] draws the way on at the
+/// lower right (B5). On the final map the crown line says why the champions won.
+class MapHomeStage extends ConsumerStatefulWidget {
   /// Creates the stage; it reads the night, the roster and the final state itself.
-  const MapHomeStage({super.key, this.stop, this.footer = const [], this.vote});
+  const MapHomeStage({super.key, this.stop, this.wayOn, this.hasVote = false});
 
   /// The running stop, or null between games and on the final map.
   final MapHomeStop? stop;
 
-  /// The night's vote strip, drawn in the banner's slot between games (B5 gives it one fixed height), or null.
-  final Widget? vote;
+  /// Whether the vote strip has its place in the banner slot (between games); while a vote is open it takes the place of
+  /// the chip and the results banner.
+  final bool hasVote;
 
-  /// The way-on widgets at the lower right between games, in order (the next-game text, "Start now" or the game buttons,
-  /// or "Back to games").
-  final List<Widget> footer;
+  /// Draws the way on between games on [stage], or null for none; it returns a child of the stage's stack.
+  final Widget Function(CityStage stage, double pixelRatio)? wayOn;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MapHomeStage> createState() => _MapHomeStageState();
+}
+
+class _MapHomeStageState extends ConsumerState<MapHomeStage> {
+  /// How far the reveal has got, told by [MapHomeReveal].
+  final _progress = ValueNotifier<MapHomeRevealProgress?>(null);
+
+  /// At a stop with this many players or fewer the lock count has a pill of its own (T1a); beyond it the count is the
+  /// header's second line (T1ba), because the corners hold the lines.
+  static const _pillSeats = 4;
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final night = ref.watch(cityNightProvider);
     final party = ref.watch(partyNightProvider);
     if (night == null || party == null) return const SizedBox.shrink();
@@ -55,6 +78,7 @@ class MapHomeStage extends ConsumerWidget {
     final byId = {for (final p in roster) p.id: p};
     final isFinal = ref.watch(nightFinalProvider);
     final outcome = isFinal ? finalOutcome(party, night, roster) : null;
+    final isVoting = widget.hasVote && ref.watch(nightVoteProvider) != null;
     final colors = ToyLookScope.of(context).colors;
     Color colorOf(String id) {
       final player = byId[id];
@@ -65,7 +89,7 @@ class MapHomeStage extends ConsumerWidget {
 
     String nameOf(String id) => NightText.playerName(byId[id]?.nickname, byId[id]?.number ?? 0);
     final snapshot = citySnapshot(night);
-    final stop = this.stop;
+    final stop = widget.stop;
     // The stop while its choices are still open: the lock marks and the lock count show only then.
     final open = stop != null && !stop.isReveal ? stop : null;
     final lines = [
@@ -78,23 +102,8 @@ class MapHomeStage extends ConsumerWidget {
           isLocked: open?.lockedIds.contains(s.playerId),
         ),
     ];
-    final games = night.rules.nightGames;
-    final game = stop?.game ?? party.round;
-    final String line;
-    if (outcome != null) {
-      line = outcome.reason ?? MapHomeText.closestLeads;
-    } else if (open != null) {
-      line = open.seatCount <= _pillSeats
-          ? MapHomeText.shopOnPhone
-          : MapHomeText.lockedIn(open.lockedIds.length, open.seatCount);
-    } else {
-      line = MapHomeText.closestLeads;
-    }
     final beforeMap = stop?.before;
     final steps = stop?.revealSteps;
-    final Widget map = stop != null && stop.isReveal && beforeMap != null && steps != null
-        ? StopRevealMap(steps: steps, before: beforeMap, nameOf: nameOf, colorOf: colorOf, onStep: stop.onRevealStep)
-        : CityMapView(snapshot: snapshot, colorOf: colorOf);
     final results = open == null ? null : _winners(party, roster);
     final pixelRatio = (HostFrameInfo.maybeOf(context)?.scale ?? 1.0) * View.of(context).devicePixelRatio;
     return KeyedSubtree(
@@ -102,60 +111,107 @@ class MapHomeStage extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stage = CityStage.fit(constraints.biggest);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned.fill(child: FrameRateGate(child: map)),
-              if (isFinal)
-                const Positioned.fill(
-                  child: IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
-                ),
-              MapHomeLines(stage: stage, lines: lines, pixelRatio: pixelRatio, isFinal: isFinal),
-              MapHomeHeader(
-                stage: stage,
-                title: isFinal ? NightText.finalScores : MapHomeText.afterGame(game, games),
-                line: line,
-                lineKey: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
-                pixelRatio: pixelRatio,
-              ),
-              MapHomeChip(
-                stage: stage,
-                isLastRound: party.isNextRoundTheLast,
-                results: results,
-                pixelRatio: pixelRatio,
-              ),
-              if (vote != null)
-                Positioned(
-                  left: stage.origin.dx + 700 * stage.unit,
-                  right: stage.origin.dx + 240 * stage.unit,
-                  top: stage.origin.dy + 52 * stage.unit,
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: vote),
-                ),
-              if (stop != null) ..._stopPieces(stage, stop, pixelRatio, constraints.maxHeight),
-              if (stop == null && footer.isNotEmpty) _Footer(stage: stage, children: footer),
-            ],
+          return ValueListenableBuilder<MapHomeRevealProgress?>(
+            valueListenable: _progress,
+            builder: (context, progress, _) {
+              // The tiles are going down until the last one has held; a saver's pill and the gate come after.
+              final tilesDown = stop != null && stop.isReveal && mapHomeRevealEnded(progress, steps);
+              final String line;
+              if (outcome != null) {
+                line = outcome.reason ?? MapHomeText.closestLeads;
+              } else if (open != null) {
+                line = open.seatCount <= _pillSeats
+                    ? MapHomeText.shopOnPhone
+                    : MapHomeText.lockedIn(open.lockedIds.length, open.seatCount);
+              } else if (stop != null && stop.isReveal && !tilesDown) {
+                line = MapHomeText.tilesGoingDown;
+              } else if (isVoting && party.isNextRoundTheLast) {
+                line = NightText.lastRoundBanner;
+              } else {
+                line = MapHomeText.closestLeads;
+              }
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (stop != null && stop.isReveal && beforeMap != null && steps != null)
+                    Positioned.fill(
+                      child: MapHomeReveal(
+                        stage: stage,
+                        before: beforeMap,
+                        steps: steps,
+                        nameOf: nameOf,
+                        colorOf: colorOf,
+                        progress: _progress,
+                        showPills: stop.seatCount <= _pillSeats,
+                        pixelRatio: pixelRatio,
+                        gateText: stop.gateText,
+                        onStep: stop.onRevealStep,
+                      ),
+                    )
+                  else
+                    Positioned.fill(
+                      child: FrameRateGate(
+                        child: CityMapView(snapshot: snapshot, colorOf: colorOf),
+                      ),
+                    ),
+                  if (isFinal)
+                    const Positioned.fill(
+                      child: IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
+                    ),
+                  MapHomeLines(
+                    stage: stage,
+                    lines: lines,
+                    pixelRatio: pixelRatio,
+                    isFinal: isFinal,
+                    notes: {
+                      if (tilesDown)
+                        for (final id in stop.saverIds) id: MapHomeText.plusBolts(night.rules.saveBonus),
+                    },
+                  ),
+                  MapHomeHeader(
+                    stage: stage,
+                    title: isFinal
+                        ? NightText.finalScores
+                        : MapHomeText.afterGame(stop?.game ?? party.round, night.rules.nightGames),
+                    line: line,
+                    lineKey: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
+                    pixelRatio: pixelRatio,
+                  ),
+                  if (!isVoting)
+                    MapHomeChip(
+                      stage: stage,
+                      isLastRound: party.isNextRoundTheLast,
+                      results: results,
+                      pixelRatio: pixelRatio,
+                    ),
+                  if (widget.hasVote) MapHomeVoteStrip(stage: stage, pixelRatio: pixelRatio),
+                  if (stop != null) ..._stopPieces(stage, stop, pixelRatio, constraints.maxHeight),
+                  if (stop == null && widget.wayOn != null) widget.wayOn!(stage, pixelRatio),
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  /// At a stop with this many players or fewer the lock count has a pill of its own (T1a); beyond it the count is the
-  /// header's second line (T1ba), because the corners hold the lines.
-  static const _pillSeats = 4;
-
-  /// The pieces only a running stop has: the gate banner, the dial, the lock count and the "Building in" overlay.
+  /// The pieces only a running stop has: the gate banner, the dial, the lock count, the legend and the "Building in"
+  /// overlay.
   List<Widget> _stopPieces(CityStage stage, MapHomeStop stop, double pixelRatio, double bodyPx) {
     final unit = stage.unit;
     final dial = mapHomeDialRect(stage);
     final digitsPx = math.max(44 * unit, 24 / pixelRatio);
+    final isOpen = !stop.isReveal;
+    final fewSeats = stop.seatCount <= _pillSeats;
     return [
+      // The gate's words stand where picture T2-3 puts the gate result, at the lower right clear of the road.
       if (stop.banner != null)
         Positioned(
-          left: stage.origin.dx + 700 * unit,
+          left: stage.origin.dx + 1300 * unit,
           width: 520 * unit,
-          bottom: stage.origin.dy + 24 * unit,
-          child: stop.banner!,
+          top: stage.origin.dy + 655 * unit,
+          child: IgnorePointer(child: stop.banner!),
         ),
       Positioned.fromRect(
         rect: dial,
@@ -169,18 +225,23 @@ class MapHomeStage extends ConsumerWidget {
           ),
         ),
       ),
-      if (!stop.isReveal && stop.seatCount <= _pillSeats)
-        Positioned(
-          left: stage.origin.dx + 1445 * unit,
-          top: stage.origin.dy + 940 * unit,
-          width: 377 * unit,
-          height: 80 * unit,
+      if (isOpen && fewSeats)
+        Positioned.fromRect(
+          rect: mapHomePlace(stage, const Rect.fromLTWH(1445, 940, 377, 80)),
           child: IgnorePointer(
-            child: _LockedPill(
+            child: MapHomeLockedPill(
               stage: stage,
               text: ShopText.lockedCount(stop.lockedIds.length, stop.seatCount),
               fontPx: math.max(36 * unit, 12 / pixelRatio),
             ),
+          ),
+        ),
+      // The legend, at the lower left where picture T1a puts it, while the picks are open at four players or fewer.
+      if (isOpen && fewSeats)
+        Positioned.fromRect(
+          rect: mapHomePlace(stage, const Rect.fromLTWH(96, 880, 360, 146)),
+          child: IgnorePointer(
+            child: CityHudLegend(stage: stage, fontPx: math.max(34 * unit, 12 / pixelRatio)),
           ),
         ),
       // Drawn last and outside the frame-rate gate: nothing covers it, and it repaints each second. Its size follows the
@@ -210,68 +271,4 @@ class MapHomeStage extends ConsumerWidget {
         if (r.roundPoints == best) NightText.playerName(r.nickname, r.number),
     ]);
   }
-}
-
-/// The lock count's pill at the lower right (T1a).
-class _LockedPill extends StatelessWidget {
-  const _LockedPill({required this.stage, required this.text, required this.fontPx});
-
-  final CityStage stage;
-  final String text;
-  final double fontPx;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: CityPalette.paper,
-      border: Border.all(color: CityPalette.ink, width: math.max(4 * stage.unit, 1)),
-      borderRadius: BorderRadius.circular(40 * stage.unit),
-      boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * stage.unit))],
-    ),
-    child: Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          text,
-          key: const Key('mapHomeLocked'),
-          maxLines: 1,
-          style: ToyType.frame.button.copyWith(
-            color: CityPalette.ink,
-            fontSize: fontPx,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// The way on between games, at the lower right where the picture puts "Start game N", above the corner lines (B5 draws
-/// the wait bar and the button there).
-class _Footer extends StatelessWidget {
-  const _Footer({required this.stage, required this.children});
-
-  final CityStage stage;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Positioned(
-    left: stage.origin.dx + 700 * stage.unit,
-    right: stage.origin.dx + 96 * stage.unit,
-    bottom: stage.origin.dy + 200 * stage.unit,
-    height: 136 * stage.unit,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(width: ToySizes.space16),
-            children[i],
-          ],
-        ],
-      ),
-    ),
-  );
 }

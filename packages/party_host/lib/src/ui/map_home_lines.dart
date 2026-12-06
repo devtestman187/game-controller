@@ -24,28 +24,30 @@ const _pairTop = 210.0;
 const _cornerTopY = 188.0;
 const _cornerBottomY = 892.0;
 
-/// The stage-unit rectangle of each line, best first: left then right, top row then the next (the order the eye reads).
-/// [count] is the number of players.
+/// The stage-unit rectangle of each line, by seat (pictures T1a and T1ba): the first two seats at the left, the next two
+/// below or beside them, as the picture stands. At four players or fewer the left column is seats 1 and 2 and the right
+/// one seats 3 and 4; with five or more the top left is seats 1-2, the bottom left 3-4, the top right 5-6 and the bottom
+/// right 7-8. A line stays in its seat's room whatever its rank is. [count] is the number of players.
 List<Rect> mapHomeLineRects(int count) {
   Rect at(double x, double y) => Rect.fromLTWH(x, y, _lineWidth, _lineHeight);
   const step = _lineHeight + _rowGap;
   final slots = count <= 4
-      ? [at(_leftX, _pairTop), at(_rightX, _pairTop), at(_leftX, _pairTop + step), at(_rightX, _pairTop + step)]
+      ? [at(_leftX, _pairTop), at(_leftX, _pairTop + step), at(_rightX, _pairTop), at(_rightX, _pairTop + step)]
       : [
           at(_leftX, _cornerTopY),
-          at(_rightX, _cornerTopY),
           at(_leftX, _cornerTopY + step),
-          at(_rightX, _cornerTopY + step),
           at(_leftX, _cornerBottomY),
-          at(_rightX, _cornerBottomY),
           at(_leftX, _cornerBottomY + step),
+          at(_rightX, _cornerTopY),
+          at(_rightX, _cornerTopY + step),
+          at(_rightX, _cornerBottomY),
           at(_rightX, _cornerBottomY + step),
         ];
   return slots.take(count).toList();
 }
 
 /// The rank lines (four players or fewer) or corner lines (five to eight) of the map home: rank, badge, name, tiles to
-/// the Plaza and Bolts, no points. [lines] come best first, as `cityStandings` gives them; the crown stands on every
+/// the Plaza and Bolts, no points. Each line stands in its seat's room (see [mapHomeLineRects]); the crown stands on every
 /// first place. Drawn over the map in the rooms of [mapHomeLineRects], on [stage], and takes no touches.
 class MapHomeLines extends StatelessWidget {
   /// Creates the lines of [lines] on [stage]; [pixelRatio] is physical px per frame px, for the text floor.
@@ -55,6 +57,7 @@ class MapHomeLines extends StatelessWidget {
     required this.lines,
     required this.pixelRatio,
     this.isFinal = false,
+    this.notes = const {},
   });
 
   /// The stage the lines are placed on.
@@ -64,8 +67,11 @@ class MapHomeLines extends StatelessWidget {
   /// leader's mark (`mapHomeCrown-<id>`).
   final bool isFinal;
 
-  /// The players, best first.
+  /// The players, in any order: each line stands in its seat's room, by player number, and only its rank changes.
   final List<MapHomeLine> lines;
+
+  /// A pill at the end of a player's line (the reveal's "+2 Bolts"), by player id; key `mapHomeNote-<id>`.
+  final Map<String, String> notes;
 
   /// Physical px per frame px.
   final double pixelRatio;
@@ -73,17 +79,25 @@ class MapHomeLines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rects = mapHomeLineRects(lines.length);
+    final bySeat = [...lines]..sort((a, b) => a.number.compareTo(b.number));
     return IgnorePointer(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          for (var i = 0; i < lines.length; i++)
+          for (var i = 0; i < bySeat.length; i++)
             Positioned(
+              key: ValueKey(bySeat[i].standing.playerId),
               left: stage.origin.dx + rects[i].left * stage.unit,
               top: stage.origin.dy + rects[i].top * stage.unit,
               width: rects[i].width * stage.unit,
               height: rects[i].height * stage.unit,
-              child: _Line(line: lines[i], unit: stage.unit, pixelRatio: pixelRatio, isFinal: isFinal),
+              child: _Line(
+                line: bySeat[i],
+                note: notes[bySeat[i].standing.playerId],
+                unit: stage.unit,
+                pixelRatio: pixelRatio,
+                isFinal: isFinal,
+              ),
             ),
         ],
       ),
@@ -92,10 +106,17 @@ class MapHomeLines extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.line, required this.unit, required this.pixelRatio, required this.isFinal});
+  const _Line({
+    required this.line,
+    required this.note,
+    required this.unit,
+    required this.pixelRatio,
+    required this.isFinal,
+  });
 
   final bool isFinal;
 
+  final String? note;
   final MapHomeLine line;
   final double unit;
   final double pixelRatio;
@@ -161,7 +182,20 @@ class _Line extends StatelessWidget {
                   color: const Color(0xFF2E9E4F),
                 )
               else if (locked == false)
-                Text(MapHomeText.choosing, key: Key('mapHomeChoosing-$id'), style: muted, maxLines: 1),
+                Text(MapHomeText.choosing, key: Key('mapHomeChoosing-$id'), style: muted, maxLines: 1)
+              else if (note != null)
+                DecoratedBox(
+                  key: Key('mapHomeNote-$id'),
+                  decoration: BoxDecoration(
+                    color: ToyLookScope.of(context).colors.focus,
+                    border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
+                    borderRadius: BorderRadius.circular(_lineHeight / 2 * unit),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14 * unit, vertical: 2 * unit),
+                    child: Text(note!, style: style, maxLines: 1),
+                  ),
+                ),
             ],
           ),
         ),

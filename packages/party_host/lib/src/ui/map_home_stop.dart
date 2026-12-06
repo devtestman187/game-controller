@@ -1,7 +1,31 @@
 import 'package:flutter/widgets.dart';
 
 import '../city/art/city_scene.dart';
+import '../city/stop_cards.dart';
 import '../city/stop_reveal_steps.dart';
+import '../night/city_stop_provider.dart';
+import '../text/map_home_text.dart';
+import '../text/shop_text.dart';
+
+/// The players who saved at [reveal] (none while the stop is open).
+Set<String> revealSavers(List<StopReveal>? reveal) => {
+  for (final r in reveal ?? const <StopReveal>[])
+    if (r.saved) r.playerId,
+};
+
+/// What the gate did at the reveal of [stop], named with [nameOf]: who opened whose bridge, where it was put when nobody
+/// opened it, or that no gate was picked; null while the stop is open or when no gate pick ran.
+String? revealGateText(CityStopState stop, String Function(String id) nameOf) {
+  final reveal = stop.reveal;
+  final picker = stop.controller.gateWinner;
+  if (reveal == null || picker == null) return null;
+  final target = stop.controller.gateTarget;
+  if (target == null) return ShopText.noGate;
+  final isOpened = reveal.any((r) => r.playerId == target && r.openedGate);
+  return isOpened
+      ? MapHomeText.gateOpened(nameOf(target), nameOf(picker))
+      : ShopText.gatePutOn(nameOf(picker), nameOf(target));
+}
 
 /// What a running stop adds to the map home: the clock, who has locked in, the lock-in hold and the reveal.
 class MapHomeStop {
@@ -19,7 +43,15 @@ class MapHomeStop {
     this.revealSteps,
     this.onRevealStep,
     this.banner,
+    this.saverIds = const {},
+    this.gateText,
   });
+
+  /// The players who saved at the reveal: their lines say what the save paid once the tiles are down.
+  final Set<String> saverIds;
+
+  /// What the gate did at the reveal ("Sam opened Ava's bridge"), or null for no gate line.
+  final String? gateText;
 
   /// The stop's game number in the night, from 1.
   final int game;

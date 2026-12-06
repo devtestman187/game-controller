@@ -19,6 +19,24 @@ abstract final class MapHomeText {
   /// A line's status while the stop is open and the player has not locked in.
   static const choosing = 'Choosing';
 
+  /// The header's second line while the reveal puts the tiles down (T2).
+  static const tilesGoingDown = 'Tiles are going down';
+
+  /// The pill on a new tile at the reveal, at four players or fewer.
+  static const plusTile = '+1 tile';
+
+  /// The pill on a saver's line at the reveal: the Bolts the save paid.
+  static String plusBolts(int bolts) => '+$bolts Bolts';
+
+  /// The gate result: [opener] paid to open the bridge [placer] put on their road (T2-3).
+  static String gateOpened(String opener, String placer) => '$opener opened $placer\'s bridge';
+
+  /// The way on between games: pressing it starts the game of round [round].
+  static String startGame(int round) => 'Start game $round';
+
+  /// The next-game line while the vote has not settled the game.
+  static const nextVoteWinner = 'Next: the vote winner';
+
   /// The banner of the round just played: who won it, from the points it paid.
   static String roundWon(List<String> names) => switch (names.length) {
     1 => '${names.first} won the round',

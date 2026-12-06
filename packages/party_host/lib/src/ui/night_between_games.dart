@@ -104,37 +104,41 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
   /// The way on to round [next]: the night picks the next game (director, shuffle, playlist or vote):
   /// its name, why, and "Start now"; otherwise the host picks with the two game buttons.
   List<Widget> nextFooter(int next) {
+    if (!nightPicksNext) return [gameButtons()];
+    final line = nextGameLine(next);
+    return [if (line != null) NightNextText(text: line), NightStartNowButton(onPressed: () => startPicked(next))];
+  }
+
+  /// Whether the night picks the next game (director, shuffle, playlist or vote) rather than the host.
+  bool get nightPicksNext {
     final picker = ref.watch(nightSettingsProvider.select((s) => s.picker));
-    final isPicked = picker != NightPicker.host && picker != NightPicker.rotating;
-    if (!isPicked) {
-      return [
-        NightFooterButtons(
-          autofocus: true,
-          onShapeRace: () => _startRound(const ShapeRaceScreen()),
-          onBumperRound: nightBumperRoundReady ? () => _startRound(const GameScreen()) : null,
-        ),
-      ];
-    }
+    return picker != NightPicker.host && picker != NightPicker.rotating;
+  }
+
+  /// "Next: game, why" for round [next] once the night has picked its game, else null (a vote not settled yet).
+  String? nextGameLine(int next) {
     final pick = ref.watch(nightPickProvider);
-    if (picker != NightPicker.vote && pick?.round != next) {
+    if (ref.read(nightSettingsProvider).picker != NightPicker.vote && pick?.round != next) {
       // The pick for a round stays the same once made, so making it now is what the how-to card would show.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(nightPickProvider.notifier).pickFor(next);
       });
     }
     final shown = pick?.round == next ? pick : null;
-    final why = shown?.reason;
-    return [
-      if (shown != null)
-        NightNextText(
-          text: NightText.nextGame(
-            NightSetupText.gameName(shown.variant.game),
-            why == null ? null : directorReasonPhrase(why),
-          ),
-        ),
-      NightStartNowButton(onPressed: () => startPicked(next)),
-    ];
+    if (shown == null) return null;
+    final why = shown.reason;
+    return NightText.nextGame(
+      NightSetupText.gameName(shown.variant.game),
+      why == null ? null : directorReasonPhrase(why),
+    );
   }
+
+  /// The two game buttons of a night where the host picks (Shape Race and the Bumper Round).
+  Widget gameButtons() => NightFooterButtons(
+    autofocus: true,
+    onShapeRace: () => _startRound(const ShapeRaceScreen()),
+    onBumperRound: nightBumperRoundReady ? () => _startRound(const GameScreen()) : null,
+  );
 
   /// The footer's pick starts the round in the controller, then opens its game as it always did.
   void _startRound(Widget screen) {

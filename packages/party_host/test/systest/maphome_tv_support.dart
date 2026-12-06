@@ -110,20 +110,6 @@ void expectNoTileUnder(WidgetTester tester, Map<String, Finder> finders) {
   }
 }
 
-/// The player ids of the lines on screen, top to bottom (left to right on a level).
-List<String> lineOrder(WidgetTester tester) {
-  final ids = <(String, Rect)>[];
-  for (final element in anyMapHomeLine.evaluate()) {
-    final id = (element.widget.key! as ValueKey<String>).value.substring('mapHomeLine-'.length);
-    ids.add((id, tester.getRect(find.byElementPredicate((e) => e == element))));
-  }
-  ids.sort((a, b) {
-    final byTop = a.$2.top.compareTo(b.$2.top);
-    return byTop != 0 ? byTop : a.$2.left.compareTo(b.$2.left);
-  });
-  return [for (final (id, _) in ids) id];
-}
-
 /// Mounts the scoreboard screen of [container] in the real host frame of a device [device] px big (the frame, its
 /// scale and Thumby's spot follow from it, as in the app).
 Future<void> mountInDevice(WidgetTester tester, ProviderContainer container, Size device) async {

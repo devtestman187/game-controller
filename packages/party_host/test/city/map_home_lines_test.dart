@@ -75,7 +75,41 @@ void main() {
     expect(eight.where((r) => r.top > 700), hasLength(4), reason: 'two lines in each bottom corner');
   });
 
+  test('the rooms go by seat: left column first at four players, the corners top left, bottom left, top right, bottom right', () {
+    final four = mapHomeLineRects(4);
+    expect(four[0].left, four[1].left, reason: 'seats 1 and 2 in the left column');
+    expect(four[0].top, lessThan(four[1].top));
+    expect(four[2].left, greaterThan(four[0].left), reason: 'seats 3 and 4 in the right one');
+    expect(four[2].top, four[0].top);
+    final eight = mapHomeLineRects(8);
+    expect([for (final r in eight) r.left < 960], [true, true, true, true, false, false, false, false]);
+    expect([for (final r in eight) r.top < 540], [true, true, false, false, true, true, false, false]);
+  });
+
   for (final look in HostLook.values) {
+    testWidgets('a line stands in its seat room, whatever its rank, and a note ends the line; $look', (tester) async {
+      // Listed best first, as the standings give them: seat 3 leads, but its line is the third in its column.
+      final lines = [_line('c', 3, 1), _line('a', 1, 2), _line('b', 2, 3)];
+      await _pump(
+        tester,
+        look,
+        (stage) => MapHomeLines(stage: stage, lines: lines, pixelRatio: 2, notes: const {'b': '+2 Bolts'}),
+      );
+      final a = tester.getTopLeft(find.byKey(const Key('mapHomeLine-a')));
+      final b = tester.getTopLeft(find.byKey(const Key('mapHomeLine-b')));
+      final c = tester.getTopLeft(find.byKey(const Key('mapHomeLine-c')));
+      expect(a.dx, b.dx, reason: 'seats 1 and 2 share a column');
+      expect(a.dy, lessThan(b.dy));
+      expect(c.dx, greaterThan(a.dx), reason: 'seat 3 in the right column, though it leads');
+      expect(tester.widget<Text>(find.byKey(const Key('mapHomeRank-c'))).data, '1');
+      expect(
+        find.descendant(of: find.byKey(const Key('mapHomeNote-b')), matching: find.text('+2 Bolts')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('mapHomeNote-a')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a line says rank, name, tiles to go and Bolts; tied players share a number; no points; $look', (
       tester,
     ) async {

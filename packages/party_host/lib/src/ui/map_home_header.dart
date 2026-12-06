@@ -21,20 +21,22 @@ const _bannerTop = 118.0;
 const _bannerHeight = 56.0;
 
 /// The timer dial's square on [stage]: the room the chip and banner keep clear of.
-Rect mapHomeDialRect(CityStage stage) => _place(stage, Rect.fromCircle(center: _dialCentre, radius: _dialRadius));
+Rect mapHomeDialRect(CityStage stage) => mapHomePlace(stage, Rect.fromCircle(center: _dialCentre, radius: _dialRadius));
 
-Rect _place(CityStage stage, Rect units) => Rect.fromLTWH(
+/// [units] (stage units) on the screen of [stage].
+Rect mapHomePlace(CityStage stage, Rect units) => Rect.fromLTWH(
   stage.origin.dx + units.left * stage.unit,
   stage.origin.dy + units.top * stage.unit,
   units.width * stage.unit,
   units.height * stage.unit,
 );
 
-TextStyle _style(double px, {Color color = CityPalette.ink}) =>
+/// The map home's text: the look's button type in ink (or [color]) at [px].
+TextStyle mapHomeStyle(double px, {Color color = CityPalette.ink}) =>
     ToyType.frame.button.copyWith(color: color, fontSize: px, decoration: TextDecoration.none);
 
-/// The sticker look of the header's pills: ink outline and a dropped shadow, as the HUD's.
-BoxDecoration _sticker(CityStage stage, Color color, double radiusUnits) => BoxDecoration(
+/// The sticker look of the map home's pills: ink outline and a dropped shadow, as the HUD's.
+BoxDecoration mapHomeSticker(CityStage stage, Color color, double radiusUnits) => BoxDecoration(
   color: color,
   border: Border.all(color: CityPalette.ink, width: math.max(4 * stage.unit, 1)),
   borderRadius: BorderRadius.circular(radiusUnits * stage.unit),
@@ -74,11 +76,11 @@ class MapHomeHeader extends StatelessWidget {
     final unit = stage.unit;
     final floor = 12.0 / pixelRatio;
     return Positioned.fromRect(
-      rect: _place(stage, const Rect.fromLTWH(_titleLeft, _titleTop, _titleWidth, _titleHeight)),
+      rect: mapHomePlace(stage, const Rect.fromLTWH(_titleLeft, _titleTop, _titleWidth, _titleHeight)),
       child: IgnorePointer(
         child: DecoratedBox(
           key: const Key('mapHomeHeader'),
-          decoration: _sticker(stage, ToyLookScope.of(context).colors.focus, 36),
+          decoration: mapHomeSticker(stage, ToyLookScope.of(context).colors.focus, 36),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16 * unit),
             child: FittedBox(
@@ -89,11 +91,17 @@ class MapHomeHeader extends StatelessWidget {
                   Text(
                     title,
                     key: const Key('mapHomeTitle'),
-                    style: _style(math.max(52 * unit, floor)),
+                    style: mapHomeStyle(math.max(52 * unit, floor)),
                     maxLines: 1,
                     softWrap: false,
                   ),
-                  Text(line, key: lineKey, style: _style(math.max(38 * unit, floor)), maxLines: 1, softWrap: false),
+                  Text(
+                    line,
+                    key: lineKey,
+                    style: mapHomeStyle(math.max(38 * unit, floor)),
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
                 ],
               ),
             ),
@@ -134,7 +142,7 @@ class MapHomeChip extends StatelessWidget {
     final unit = stage.unit;
     final words = results;
     return Positioned.fromRect(
-      rect: _place(
+      rect: mapHomePlace(
         stage,
         const Rect.fromLTWH(_chipRight - _chipWidth, _chipTop, _chipWidth, _bannerTop + _bannerHeight - _chipTop),
       ),
@@ -162,10 +170,10 @@ class MapHomeChip extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: DecoratedBox(
                     key: const Key('mapHomeResultsBanner'),
-                    decoration: _sticker(stage, CityPalette.paper, 28),
+                    decoration: mapHomeSticker(stage, CityPalette.paper, 28),
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20 * unit, vertical: 6 * unit),
-                      child: Text(words, style: _style(math.max(34 * unit, 12.0 / pixelRatio)), maxLines: 1),
+                      child: Text(words, style: mapHomeStyle(math.max(34 * unit, 12.0 / pixelRatio)), maxLines: 1),
                     ),
                   ),
                 ),

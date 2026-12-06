@@ -27,7 +27,12 @@ class StopRevealMap extends StatefulWidget {
     required this.colorOf,
     this.onDone,
     this.onStep,
+    this.showCallout = true,
   });
+
+  /// Whether the map draws its own overtake callout at the top; false where the caller places an [OvertakeCallout] itself
+  /// (the map home).
+  final bool showCallout;
 
   /// The tiles to reveal, in order.
   final List<RevealStep> steps;
@@ -102,12 +107,12 @@ class _StopRevealMapState extends State<StopRevealMap> {
         Positioned.fill(
           child: CityMapView(snapshot: step?.frame ?? widget.before, colorOf: widget.colorOf),
         ),
-        if (step != null && passedId != null && !_ended)
+        if (widget.showCallout && step != null && passedId != null && !_ended)
           Align(
             alignment: Alignment.topCenter,
             child: Padding(
               padding: const EdgeInsets.only(top: ToySizes.space16),
-              child: _OvertakeCallout(
+              child: OvertakeCallout(
                 text: ShopText.passes(widget.nameOf(step.playerId), widget.nameOf(passedId)),
                 dotColor: widget.colorOf(step.playerId),
               ),
@@ -119,8 +124,9 @@ class _StopRevealMapState extends State<StopRevealMap> {
 }
 
 /// The pill that says who passes whom: the passer's color dot and the line, on paper with an ink outline.
-class _OvertakeCallout extends StatelessWidget {
-  const _OvertakeCallout({required this.text, required this.dotColor});
+class OvertakeCallout extends StatelessWidget {
+  /// Creates the pill: [text] after the passer's [dotColor] dot.
+  const OvertakeCallout({super.key, required this.text, required this.dotColor});
 
   final String text;
   final Color dotColor;

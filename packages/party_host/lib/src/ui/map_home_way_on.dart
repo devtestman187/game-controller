@@ -1,0 +1,222 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:toy_look/toy_look.dart';
+
+import '../city/art/city_grid.dart';
+import '../night/night_flow.dart';
+import '../night/night_flow_controller.dart';
+import '../text/map_home_text.dart';
+import 'host_button.dart';
+import 'map_home_header.dart';
+import 'night_footer_buttons.dart';
+
+/// How often [MapHomeAtHowTo] looks at the flow again: the controller tells nobody when it moves, and a card is on screen
+/// for seconds, so a tenth of a second is early enough.
+const _pollEvery = Duration(milliseconds: 100);
+
+/// The room of the way on, in stage units: the lower right where picture T1b puts "Start game N", ending 12 units above
+/// the lower-right corner line of an 8-player night and 96 from the right edge. The stack is as tall as it needs, to
+/// 200 units; a wider content (the two game buttons) takes the width to the left.
+const _roomLeft = 700.0;
+const _roomRight = 96.0;
+const _roomBottom = 200.0;
+const _roomHeight = 200.0;
+
+/// Where a way-on widget stands: the lower right, in [stage]'s units, aligned to the corner.
+class MapHomeWayOnSlot extends StatelessWidget {
+  /// Puts [child] in the slot.
+  const MapHomeWayOnSlot({super.key, required this.stage, required this.child});
+
+  /// The stage the slot is placed on.
+  final CityStage stage;
+
+  /// What stands in the slot.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: stage.origin.dx + _roomLeft * stage.unit,
+    right: stage.origin.dx + _roomRight * stage.unit,
+    bottom: stage.origin.dy + _roomBottom * stage.unit,
+    height: _roomHeight * stage.unit,
+    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomRight, child: child),
+  );
+}
+
+/// Builds the way on only while [flow] is at a how-to card: never before the stop has ended (a way on there would skip
+/// the stop) and not while the stop is held by a pause (Start would do nothing, and the game would open anyway). It reads
+/// the flow and never changes it; the controller has no change signal, so it looks again every [_pollEvery].
+class MapHomeAtHowTo extends StatefulWidget {
+  /// Creates the gate: [builder] makes the way on, a [MapHomeWayOnSlot] child of the stage's stack.
+  const MapHomeAtHowTo({super.key, required this.flow, required this.builder});
+
+  /// The night's flow, or null when none runs (nothing is built then).
+  final NightFlowController? flow;
+
+  /// Builds what shows at the how-to card.
+  final WidgetBuilder builder;
+
+  @override
+  State<MapHomeAtHowTo> createState() => _MapHomeAtHowToState();
+}
+
+class _MapHomeAtHowToState extends State<MapHomeAtHowTo> {
+  Timer? _poll;
+  bool _shown = false;
+
+  bool get _isHowTo => widget.flow?.flow.stage == NightStage.howTo;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(_pollEvery, (_) {
+      if (mounted && _isHowTo != _shown) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _shown = _isHowTo;
+    return _shown ? widget.builder(context) : const SizedBox.shrink();
+  }
+}
+
+/// The way on after a stop, when the night picks the next game (T1b): the "Next: game" line, the wait bar that fills over
+/// [wait], the how-to card's wait, and "Start game N". Put it in a [MapHomeAtHowTo].
+class MapHomeWayOn extends StatelessWidget {
+  /// Creates the way on to round [round], whose game [nextText] names ([MapHomeText.nextVoteWinner] while it is not
+  /// settled).
+  const MapHomeWayOn({
+    super.key,
+    required this.stage,
+    required this.pixelRatio,
+    required this.wait,
+    required this.round,
+    required this.nextText,
+    required this.onStart,
+  });
+
+  /// The stage the stack is placed on.
+  final CityStage stage;
+
+  /// Physical px per frame px, for the text floor.
+  final double pixelRatio;
+
+  /// How long the how-to card waits before the game starts by itself.
+  final Duration wait;
+
+  /// The round the button starts, counting from 1.
+  final int round;
+
+  /// The "Next: game" line, or null while a vote has not picked the game.
+  final String? nextText;
+
+  /// Starts the round now.
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = stage.unit;
+    final style = mapHomeStyle(math.max(34 * unit, 12 / pixelRatio));
+    final label = MapHomeText.startGame(round);
+    return MapHomeWayOnSlot(
+      stage: stage,
+      child: SizedBox(
+        width: nightFooterButtonWidthFor(context, label),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              decoration: mapHomeSticker(stage, CityPalette.paper, 28),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16 * unit, vertical: 4 * unit),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    nextText ?? MapHomeText.nextVoteWinner,
+                    key: const Key('mapHomeNext'),
+                    style: style,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: 8 * unit),
+            _WaitBar(key: ValueKey(round), wait: wait, unit: unit),
+            SizedBox(height: 8 * unit),
+            HostButton(
+              key: const Key('mapHomeStartGame'),
+              label: label,
+              icon: Icons.play_arrow,
+              autofocus: true,
+              onPressed: onStart,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The wait bar: a pale track and the part of it that has filled since the how-to card came, over [wait]. The fill has
+/// the key `mapHomeWaitBar`.
+class _WaitBar extends StatefulWidget {
+  const _WaitBar({super.key, required this.wait, required this.unit});
+
+  final Duration wait;
+  final double unit;
+
+  @override
+  State<_WaitBar> createState() => _WaitBarState();
+}
+
+class _WaitBarState extends State<_WaitBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _fill = AnimationController(vsync: this, duration: widget.wait)..forward();
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final height = math.max(8 * widget.unit, 3.0);
+    return SizedBox(
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: CityPalette.ink.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(height / 2),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: AnimatedBuilder(
+            animation: _fill,
+            builder: (context, _) => FractionallySizedBox(
+              key: const Key('mapHomeWaitBar'),
+              widthFactor: _fill.value,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ToyLookScope.of(context).colors.focus,
+                  borderRadius: BorderRadius.circular(height / 2),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
