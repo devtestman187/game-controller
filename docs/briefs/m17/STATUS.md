@@ -176,6 +176,8 @@ Lines: at most two at once (main m17, one side line m17side); full checks never 
 - m17.5 released (tag m17.5 on a00be3d0, build 3090; internal testers only, never promoted; GitHub Release, Play and Windows run 46615261216 green; iOS Codemagic ios-testflight success read back by release.sh, TestFlight internal only; Sentry iOS upload result not readable). Fixed, unverified (device check): a night with 2+ players keeps going into round 1; Start waits until a player joins; phones get 30 s before they count as away; the map plays only its own music; a phone joined to a screen stays awake; crown reasons in full; level captions fixed; the iPad full-screen tip.
 - Build 1 (next build, not released) device checks, still open: City music comes back after the app is hidden and shown again during a stop on a phone host (fixes5); the frame-time readout on the TV box with 8 tokens passes at p95 of 16.7 ms or under and 0 dropped frames (fixes5); the "Building in" tick is audible over the build loop on the TV box (countdown1); the "Building in" number is readable from the couch (countdown1).
 
+- Late join (latejoin): fixed, unverified (device check in the next build): a phone that joins a City Rush night after it starts enters at the next game's how-to card or the next stop, on the first free road, on the slowest tile, level with the fewest Bolts any present player holds; a ninth phone and a phone arriving after the last how-to card only watch.
+
 ## Build 2 device checks (opening1a)
 - The opening's music starts within about 1 s on the TV box.
 - Skip works with the TV remote's Enter and Back.
