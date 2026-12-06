@@ -81,11 +81,13 @@ void main() {
       final app = await pumpApp(tester, paired: true, saved: {'look.choice': look});
       app.client.emit(connected);
       await tester.pump();
-      await tester.tap(find.text('Gyro'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('partyMenuMode-gyro')));
       await tester.pump();
       app.motion.hold(const Vec3(1, 0, 0), samples: 50); // Upright in front of the player, as the gyro test holds it.
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.byTooltip('Gyro settings'));
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
       await tester.pumpAndSettle();
       for (final key in _gyroSliders) {
         await tester.ensureVisible(find.byKey(Key(key)));
@@ -100,9 +102,11 @@ void main() {
       final app = await pumpApp(tester, paired: true, saved: {'look.choice': look});
       app.client.emit(connected);
       await tester.pump();
-      await tester.tap(find.text('Sticks'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.byTooltip('Stick settings'));
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
       await tester.pumpAndSettle();
       for (final key in _stickSliders) {
         await tester.ensureVisible(find.byKey(Key(key)));

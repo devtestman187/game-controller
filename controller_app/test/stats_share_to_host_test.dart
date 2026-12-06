@@ -21,7 +21,9 @@ void main() {
     app.client.emit(connected);
     await tester.pump();
     expect(app.client.statsShares, [false], reason: 'an unanswered phone shares nothing');
-    await tester.tap(find.text('Sticks'));
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
     await settle(tester);
     expect(app.client.metrics, isEmpty, reason: 'metrics wait for an answer');
   });

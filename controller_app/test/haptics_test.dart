@@ -60,8 +60,13 @@ void main() {
 
     testWidgets('each event plays its own pattern in all three modes', (tester) async {
       final app = await connectedApp(tester);
-      for (final mode in ['D-pad', 'Gyro', 'Sticks']) {
-        await tester.tap(find.text(mode));
+      for (final mode in ['dpad', 'gyro', 'sticks']) {
+        // The menu stays open after a pick; a tap on the dots then would hit its scrim.
+        if (find.byKey(const Key('partyMenu')).evaluate().isEmpty) {
+          await tester.tap(find.byKey(const Key('floatingDots')));
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        await tester.tap(find.byKey(Key('partyMenuMode-$mode')));
         await tester.pump(const Duration(milliseconds: 50));
         app.haptics.played.clear();
         for (final e in HapticEvent.v1) {

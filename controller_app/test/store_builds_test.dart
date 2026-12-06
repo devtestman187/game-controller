@@ -23,7 +23,9 @@ void main() {
       await tester.pump();
 
       // Stick mode shows it too.
-      await tester.tap(find.text('Sticks'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key('demoReadout')), findsOneWidget);
       expect(tester.takeException(), isNull);

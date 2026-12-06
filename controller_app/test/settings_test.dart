@@ -139,7 +139,9 @@ void main() {
       final app = await pumpApp(tester, paired: true, saved: {'padMode': 'sticks'});
       await settle(tester);
       expect(find.byKey(const Key('leftStick')), findsOneWidget);
-      await tester.tap(find.text('D-pad'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuMode-dpad')));
       await tester.pump(const Duration(milliseconds: 50));
       expect(app.prefs.getString('padMode'), 'dpad');
     });
@@ -151,7 +153,9 @@ void main() {
       app.motion.hold(const Vec3(1, 0, 0), samples: 50);
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(const Key('tiltView')), findsOneWidget);
-      await tester.tap(find.text('D-pad'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuMode-dpad')));
       await tester.pump(const Duration(seconds: 2));
     });
   });

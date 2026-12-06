@@ -184,11 +184,12 @@ Offset at(WidgetTester tester, Key key, Offset fraction) {
   return rect.topLeft + Offset(rect.width * fraction.dx, rect.height * fraction.dy);
 }
 
-/// Opens Settings from the bar's More menu.
+/// Opens Settings from the shared party menu (the floating dots, then the
+/// menu's Settings row).
 Future<void> openSettings(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('moreMenu')));
+  await tester.tap(find.byKey(const Key('floatingDots')));
   await settle(tester);
-  await tester.tap(find.byKey(const Key('moreSettings')));
+  await tester.tap(find.byKey(const Key('partyMenuSettings')));
   await settleMenuRoute(tester);
 }
 
@@ -199,16 +200,13 @@ Future<void> settleMenuRoute(WidgetTester tester) async {
   await settle(tester);
 }
 
-/// Opens Diagnostics from the bar's More menu, or from the plain Diagnostics
-/// button of a bar that has no menu ("Show on this device").
+/// Opens Diagnostics from the shared party menu (the floating dots, then the
+/// menu's Diagnostics row). The dots exist on every screen, including
+/// "Show on this device".
 Future<void> openDiagnostics(WidgetTester tester) async {
-  if (find.byKey(const Key('moreMenu')).evaluate().isEmpty) {
-    await tester.tap(find.byTooltip('Diagnostics'));
-  } else {
-    await tester.tap(find.byKey(const Key('moreMenu')));
-    await settle(tester);
-    await tester.tap(find.byKey(const Key('moreDiagnostics')));
-  }
+  await tester.tap(find.byKey(const Key('floatingDots')));
+  await settle(tester);
+  await tester.tap(find.byKey(const Key('partyMenuDiagnostics')));
   await settleMenuRoute(tester);
 }
 

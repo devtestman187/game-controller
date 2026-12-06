@@ -14,7 +14,15 @@ void main() {
   Future<void> playAndSwitch(WidgetTester tester, String mode) async {
     await tester.tapAt(tester.getCenter(find.byKey(const Key('faceButtons'))));
     await tester.pump();
-    await tester.tap(find.text(mode));
+    // The mode now lives in the shared party menu; it opens from the floating dots.
+    if (find.byKey(const Key('partyMenu')).evaluate().isEmpty) {
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+    }
+    await tester.tap(find.byKey(Key('partyMenuMode-${mode == 'Sticks' ? 'sticks' : 'dpad'}')));
+    await settle(tester);
+    // A pick leaves the menu open; close it so the next openSettings finds the dots.
+    await tester.tap(find.byKey(const Key('partyMenuScrim')));
     await settle(tester);
   }
 
