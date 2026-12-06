@@ -1,0 +1,178 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:toy_look/toy_look.dart';
+
+import '../city/art/city_grid.dart';
+import 'night_widgets.dart';
+
+// The header's rooms in stage units (T1, 1920x1080): the title pill at the top left, the dial at the top right, and the
+// chip and the results banner between the district name and the dial, ending 20 units before it.
+const _titleLeft = 96.0;
+const _titleTop = 52.0;
+const _titleWidth = 580.0;
+const _titleHeight = 112.0;
+const _dialCentre = Offset(1760, 116);
+const _dialRadius = 62.0;
+const _chipRight = 1680.0;
+const _chipWidth = 560.0;
+const _chipTop = 52.0;
+const _bannerTop = 118.0;
+const _bannerHeight = 56.0;
+
+/// The timer dial's square on [stage]: the room the chip and banner keep clear of.
+Rect mapHomeDialRect(CityStage stage) => _place(stage, Rect.fromCircle(center: _dialCentre, radius: _dialRadius));
+
+Rect _place(CityStage stage, Rect units) => Rect.fromLTWH(
+  stage.origin.dx + units.left * stage.unit,
+  stage.origin.dy + units.top * stage.unit,
+  units.width * stage.unit,
+  units.height * stage.unit,
+);
+
+TextStyle _style(double px, {Color color = CityPalette.ink}) =>
+    ToyType.frame.button.copyWith(color: color, fontSize: px, decoration: TextDecoration.none);
+
+/// The sticker look of the header's pills: ink outline and a dropped shadow, as the HUD's.
+BoxDecoration _sticker(CityStage stage, Color color, double radiusUnits) => BoxDecoration(
+  color: color,
+  border: Border.all(color: CityPalette.ink, width: math.max(4 * stage.unit, 1)),
+  borderRadius: BorderRadius.circular(radiusUnits * stage.unit),
+  boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * stage.unit))],
+);
+
+/// The map home's title pill (T1): the first line is [title] ("After game 4 of 5"), the second [line] under it, its text
+/// keyed [lineKey] (`mapHomeHeaderLine` between games and at a stop, `mapHomeCrownLine` on the final map).
+class MapHomeHeader extends StatelessWidget {
+  /// Creates the pill on [stage].
+  const MapHomeHeader({
+    super.key,
+    required this.stage,
+    required this.title,
+    required this.line,
+    required this.lineKey,
+    required this.pixelRatio,
+  });
+
+  /// The stage the pill is placed on.
+  final CityStage stage;
+
+  /// The first line.
+  final String title;
+
+  /// The second line.
+  final String line;
+
+  /// The key of the second line's Text.
+  final Key lineKey;
+
+  /// Physical px per frame px, for the text floor.
+  final double pixelRatio;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = stage.unit;
+    final floor = 12.0 / pixelRatio;
+    return Positioned.fromRect(
+      rect: _place(stage, const Rect.fromLTWH(_titleLeft, _titleTop, _titleWidth, _titleHeight)),
+      child: IgnorePointer(
+        child: DecoratedBox(
+          key: const Key('mapHomeHeader'),
+          decoration: _sticker(stage, ToyLookScope.of(context).colors.focus, 36),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16 * unit),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    key: const Key('mapHomeTitle'),
+                    style: _style(math.max(52 * unit, floor)),
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                  Text(line, key: lineKey, style: _style(math.max(38 * unit, floor)), maxLines: 1, softWrap: false),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The map home's chip (key `nightScoreChip`) and results banner, in the band between the district name and the timer: they
+/// end [_chipRight] units from the left, 20 units before the dial, so they never cover it. The chip holds the last-round
+/// banner before the night's last round (key `nightLastRoundBanner`) and is empty otherwise. [results] is the banner of the round just played (null for none), under the chip.
+class MapHomeChip extends StatelessWidget {
+  /// Creates the chip on [stage].
+  const MapHomeChip({
+    super.key,
+    required this.stage,
+    required this.isLastRound,
+    required this.results,
+    required this.pixelRatio,
+  });
+
+  /// The stage the chip is placed on.
+  final CityStage stage;
+
+  /// Whether the next round is the night's last: the double-points banner shows.
+  final bool isLastRound;
+
+  /// The results banner's words, or null.
+  final String? results;
+
+  /// Physical px per frame px, for the text floor.
+  final double pixelRatio;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = stage.unit;
+    final words = results;
+    return Positioned.fromRect(
+      rect: _place(
+        stage,
+        const Rect.fromLTWH(_chipRight - _chipWidth, _chipTop, _chipWidth, _bannerTop + _bannerHeight - _chipTop),
+      ),
+      child: IgnorePointer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            SizedBox(
+              key: const Key('nightScoreChip'),
+              height: _bannerTop * unit - _chipTop * unit - 4 * unit,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [if (isLastRound) const NightLastRoundBanner(key: Key('nightLastRoundBanner'))],
+                ),
+              ),
+            ),
+            if (words != null)
+              SizedBox(
+                height: _bannerHeight * unit,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: DecoratedBox(
+                    key: const Key('mapHomeResultsBanner'),
+                    decoration: _sticker(stage, CityPalette.paper, 28),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20 * unit, vertical: 6 * unit),
+                      child: Text(words, style: _style(math.max(34 * unit, 12.0 / pixelRatio)), maxLines: 1),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
