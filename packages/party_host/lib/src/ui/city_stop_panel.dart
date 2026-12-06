@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/city_audio.dart';
-import '../city/city_snapshot.dart';
 import '../city/gate_round.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
@@ -17,14 +16,11 @@ import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
-import '../text/shop_text.dart';
 import 'city_stop_banner.dart';
-import 'city_stop_view.dart';
-import 'host_frame_screen.dart';
 import 'host_map_shop.dart';
+import 'host_seat.dart';
 import 'lobby_music.dart';
-import 'local_road_strip.dart';
-import 'local_shop_panel.dart';
+import 'local_seat_rail.dart';
 import 'map_home_stage.dart';
 import 'map_home_stop.dart';
 import 'map_shop/map_shop_text.dart';
@@ -33,7 +29,7 @@ import 'stop_hold_ticker.dart';
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
 const _countdownTick = Duration(seconds: 1);
 
-/// The stop on the TV (M17 stop3a): [CityStopView] fed from [cityStopProvider], the night's city and the roster.
+/// The stop on the TV (M17 stop3a): the map stage fed from [cityStopProvider], the night's city and the roster.
 /// Shows nothing while no stop or no night runs.
 class CityStopPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
@@ -55,9 +51,6 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   // The host's music, held silent while the panel is up, and the host log.
   late final HostMusic _music;
   late final LogSink _log;
-
-  // The TV's local player's pick, kept here because the round does not expose a held pick.
-  final _pick = HostPick();
 
   // The stop's music and sounds, and whether the first state was handed to them.
   CityAudio? _audio;
@@ -135,70 +128,34 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final totalSeconds = (stop.controller.isGatePick ? gatePickDuration : stopDuration).inSeconds;
     // The banner stands for the pick and the build; at the reveal the map tells what happened instead.
     final banner = stop.reveal == null ? _banner(stop.controller, players, nameOf) : null;
-    final localPanel = _localPanel(stop.controller, players, seat);
-    // A host with a player of its own at the screen (a TV's keyboard player, the host phone's player) keeps the old stop
-    // layout (shop panel and seat list) until the map home carries them (B8).
-    if (!stop.controller.seatIds.any((id) => _isOnHostScreen(players[id]))) {
-      return MapHomeStage(
-        stop: MapHomeStop(
-          game: stop.controller.roundNumber,
-          secondsLeft: hold ?? stop.controller.secondsLeft,
-          totalSeconds: totalSeconds,
-          lockedIds: locked,
-          seatCount: stop.controller.seatIds.length,
-          holdSeconds: hold,
-          isReveal: stop.reveal != null,
-          before: stop.before,
-          revealSteps: _stepsOf(stop),
-          onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
-          banner: banner,
-          saverIds: revealSavers(stop.reveal),
-          gateText: revealGateText(stop, nameOf),
-        ),
-      );
-    }
-    // The map home is full-bleed; the old layout keeps the room the frame's header, gutter and footer gave it.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        hostFrameGutterPx,
-        hostFrameHeaderHeightPx,
-        hostFrameGutterPx,
-        hostFrameFooterHeightPx,
-      ),
-      child: CityStopView(
-        snapshot: citySnapshot(night),
-        secondsLeft: hold ?? stop.controller.secondsLeft,
-        holdSeconds: hold,
+    // Every stop is the map stage. A player who sits at the screen (a TV's keyboard player, the host phone showing the TV
+    // look) has the shared shop rail beside it while the round is open (map-home B9).
+    return MapHomeStage(
+      seatRail: seat == null || round == null
+          ? null
+          : LocalSeatRail(
+              key: ValueKey(round),
+              round: round,
+              me: seat,
+              isGatePick: stop.controller.isGatePick,
+              leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
+            ),
+      stop: MapHomeStop(
         game: stop.controller.roundNumber,
-        games: night.rules.nightGames,
+        secondsLeft: hold ?? stop.controller.secondsLeft,
         totalSeconds: totalSeconds,
-        seats: [
-          for (final id in stop.controller.seatIds) StopSeat(id: id, name: nameOf(id), locked: locked.contains(id)),
-        ],
-        reveal: stop.reveal,
+        lockedIds: locked,
+        seatCount: stop.controller.seatIds.length,
+        holdSeconds: hold,
+        isReveal: stop.reveal != null,
         before: stop.before,
         revealSteps: _stepsOf(stop),
         onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
-        nameOf: nameOf,
-        colorOf: (id) => stopPickerColor(players[id], ToyLookScope.of(context).colors),
-        localPanel: localPanel,
         banner: banner,
-        gateLines: _gateLines(stop, players, nameOf),
+        saverIds: revealSavers(stop.reveal),
+        // A gate winner who sits at the host screen just picked the rival: their own view has no line (as before).
+        gateText: isOnHostScreen(players[stop.controller.gateWinner]) ? null : revealGateText(stop, nameOf),
       ),
-    );
-  }
-
-  /// What the seat list says about the gate at the reveal, for everyone but a winner who sits at the host screen
-  /// (their own view is unchanged); empty while the stop is open or when no gate pick began.
-  List<String> _gateLines(CityStopState stop, Map<String, GamePlayer> players, String Function(String) nameOf) {
-    final winner = stop.controller.gateWinner;
-    final reveal = stop.reveal;
-    if (reveal == null || winner == null || _isOnHostScreen(players[winner])) return const [];
-    final target = stop.controller.gateTarget;
-    return ShopText.gateRevealLine(
-      picker: nameOf(winner),
-      target: target == null ? null : nameOf(target),
-      isOpened: reveal.any((r) => r.playerId == target && r.openedGate),
     );
   }
 
@@ -250,48 +207,6 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   String? _hostSeat(StopController controller, Map<String, GamePlayer> players) {
     final round = controller.round;
     if (round == null || round.isClosed) return null;
-    return round.players.where((p) => round.localPlayers.contains(p) && _isOnHostScreen(players[p])).firstOrNull;
-  }
-
-  /// The TV's own shop while the round is open, or null when no local player sits at this stop.
-  Widget? _localPanel(StopController controller, Map<String, GamePlayer> players, String? id) {
-    final round = controller.round;
-    if (round == null || id == null) return null;
-    _pick.sync(round);
-    final night = ref.read(cityNightProvider);
-    final isBuildPicked = _pick.id == stopBuildId && night != null && !night.nextTileGated(id);
-    final owner = stopPickerColor(players[id], ToyLookScope.of(context).colors);
-    return LocalShopPanel(
-      title: controller.isGatePick ? ShopText.gatePickTitle : ShopText.yourShop,
-      bolts: night?.bolts(id),
-      tilesLeft: night?.tilesLeft(id),
-      road: night == null
-          ? null
-          : LocalRoadStrip(
-              builtTiles: night.tilesBuilt(id),
-              roadLength: night.rules.roadLength,
-              tokenIndex: night.tokenOf(id)?.tilePosition ?? 0,
-              plannedTiles: isBuildPicked ? _pick.count : 0,
-              ownerColor: owner,
-              tokenColor: owner,
-            ),
-      cards: round.cardsFor(id),
-      pickedId: _pick.id,
-      pickedCount: _pick.count,
-      locked: _pick.locked,
-      onPick: (cardId, count) => _store(round, id, pickId: cardId, count: count, locked: false),
-      onLock: () {
-        final held = _pick.id;
-        if (held != null) _store(round, id, pickId: held, count: _pick.count, locked: true);
-      },
-      onChange: () => _store(round, id, pickId: _pick.id, count: _pick.count, locked: false),
-    );
-  }
-
-  /// A TV host's keyboard player and the host phone's own player both sit at the host screen, so both get the shop.
-  static bool _isOnHostScreen(GamePlayer? p) => p != null && (p.local || p.ownPlayer);
-
-  void _store(ChoiceRound round, String id, {required String? pickId, required int count, required bool locked}) {
-    if (_pick.store(round, id, pickId: pickId, count: count, locked: locked)) setState(() {});
+    return round.players.where((p) => round.localPlayers.contains(p) && isOnHostScreen(players[p])).firstOrNull;
   }
 }

@@ -104,6 +104,7 @@ void main() {
       while (night.bolts('p1') < night.rules.tileCost) {
         night.saveBolts('p1');
       }
+      final boltsBefore = night.bolts('p1');
       final flow = NightFlowController(rounds: _nightRounds);
       addTearDown(flow.dispose);
       final done = container.read(cityStopProvider.notifier).run(1, flow);
@@ -139,12 +140,15 @@ void main() {
       round!.close();
       await tester.pump();
       await tester.pump();
-      final built = ShopText.counted(ShopText.build, 1, night.rules.tileCost, ShopText.currency);
-      expect(tester.widget<Text>(find.byKey(const Key('stopSeat-p1'))).data, ShopText.row('Mia', built));
+      // The seat list's "Build 1 (3 Bolts)" row is gone with the old layout (map-home B9): the reveal says that the local
+      // player built one tile, and the Bolts it cost leave the purse (the map's own reveal is maphome_tv_test's MH9).
+      final reveal = container.read(cityStopProvider)!.reveal!.singleWhere((r) => r.playerId == 'p1');
+      expect(reveal.builds, 1, reason: 'the Build the rail stored is the one the stop built');
       expect(find.byKey(const Key('mapShopRail')), findsNothing, reason: 'no rail once the round is closed');
       scheduler.fires.last();
       await done;
       await tester.pumpAndSettle();
+      expect(night.bolts('p1'), boltsBefore - night.rules.tileCost, reason: 'the Build is paid at the shop\'s price');
       expect(tester.takeException(), isNull);
     });
 
@@ -255,8 +259,9 @@ void main() {
       container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
       container.read(cityNightProvider.notifier).start(_cityRush, _seats);
       await tester.pumpAndSettle();
-      // The map home (map-home B4) shows a line per player between games, the stop's map during one (no points rows).
-      final lines = find.byKey(const Key('mapHomeLine-p1'));
+      // The host phone's map home (map-home B8) shows a rank chip per player between games, the stop's map during one (no
+      // points rows); a TV look shows the map home's lines instead (maphome_tv_test).
+      final lines = find.byKey(const Key('hostHomeChip-p1'));
       expect(lines, findsOneWidget);
       expect(find.byKey(const Key('stopMap')), findsNothing);
       // The way on waits for the stop (map-home B5): a game started now would skip it. The host's two game buttons are

@@ -14,7 +14,6 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/gate_banner.dart';
-import 'package:party_host/src/ui/local_shop_card.dart';
 import 'package:party_host/src/ui/map_shop/map_shop_cards.dart' show CardTile;
 
 import '../support/all_looks.dart';
@@ -164,26 +163,23 @@ Future<_Rig> _mount(
   return _Rig(night, rounds, scheduler, clock, done);
 }
 
-/// The ids of the cards the local shop shows, in the order they are drawn: the TV's panel in the TV look, the shared
-/// rail on the host phone (map-home A4).
+/// The ids of the cards the local shop shows, in the order they are drawn: the shared rail, in every look (map-home A4
+/// for the host phone, B9 for the TV look's local seat).
 List<String> _cardIds(WidgetTester tester) => [
-  for (final card in tester.widgetList<LocalShopCard>(find.byType(LocalShopCard))) card.card.id,
   for (final tile in tester.widgetList<CardTile>(find.byType(CardTile))) tile.card.id,
 ];
 
-/// The key of the card [id] and of Lock in: the TV's panel in the TV look, the rail on the host phone.
-Key _cardKey(HostLook look, String id) => look == HostLook.tv
-    ? Key('localShopCard-$id')
-    : switch (id) {
-        stopBuildId => const Key('railBuild'),
-        stopSaveId => const Key('railSave'),
-        _ => Key('railCard-$id'),
-      };
+/// The key of the card [id] and of Lock in: the rail, in every look.
+Key _cardKey(HostLook look, String id) => switch (id) {
+  stopBuildId => const Key('railBuild'),
+  stopSaveId => const Key('railSave'),
+  _ => Key('railCard-$id'),
+};
 
-Key _lockKey(HostLook look) => Key(look == HostLook.tv ? 'localShopLock' : 'railLock');
+Key _lockKey(HostLook look) => const Key('railLock');
 
-/// The key of the shop that is up: the TV's panel or the rail.
-Key _shopKey(HostLook look) => Key(look == HostLook.tv ? 'stopLocalPanel' : 'mapShopRail');
+/// The key of the shop that is up: the rail.
+Key _shopKey(HostLook look) => const Key('mapShopRail');
 
 Future<void> _passPick(WidgetTester tester, _Rig rig) async {
   rig.clock.ms += (gatePickDuration + _pastEnd).inMilliseconds;
@@ -297,12 +293,8 @@ void main() {
           expect(find.text(ShopText.gatePickBanner('Mia')), findsOneWidget);
           expect(find.text(ShopText.gateWhy('Mia', rig.night.rules.gateGame)), findsOneWidget);
           expect(find.byKey(const Key('gateBannerDot')), findsOneWidget);
-          // The rail has no title: the TV's panel says "Gate a rival", the rail's gate pick is its rival cards alone.
-          expect(
-            find.text(ShopText.gatePickTitle),
-            look == HostLook.tv ? findsOneWidget : findsNothing,
-            reason: '$look',
-          );
+          // The rail has no title: the gate pick is its rival cards alone, in every look.
+          expect(find.text(ShopText.gatePickTitle), findsNothing, reason: '$look');
           expect(find.text(ShopText.yourShop), findsNothing, reason: '$look not "Your shop" while picking');
 
           await tester.tap(find.byKey(_cardKey(look, '${gateCardPrefix}p3')));
@@ -314,7 +306,7 @@ void main() {
           expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner after the pick');
           expect(find.text(ShopText.gatePickBanner('Mia')), findsNothing);
           expect(find.byKey(const Key('gateBannerDot')), findsNothing);
-          expect(find.text(ShopText.yourShop), look == HostLook.tv ? findsOneWidget : findsNothing, reason: '$look');
+          expect(find.text(ShopText.yourShop), findsNothing, reason: '$look the rail has no title');
           expect(tester.takeException(), isNull);
           await rig.finish(tester);
         });
@@ -333,7 +325,7 @@ void main() {
       await forEachLook(tester, (look) async {
         final rig = await _mount(tester, look, device: _frames.first.device, remoteWinner: true);
         expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look build-only stop');
-        expect(find.text(ShopText.yourShop), look == HostLook.tv ? findsOneWidget : findsNothing, reason: '$look');
+        expect(find.text(ShopText.yourShop), findsNothing, reason: '$look the rail has no title');
         expect(find.text(ShopText.gatePickTitle), findsNothing);
         await rig.finish(tester);
       });
@@ -350,7 +342,7 @@ void main() {
         expect(rig.rounds, hasLength(1), reason: '$look only the build round');
         expect(find.byKey(const Key('gateBanner')), findsNothing);
         expect(find.text(ShopText.gatePickTitle), findsNothing);
-        expect(find.text(ShopText.yourShop), look == HostLook.tv ? findsOneWidget : findsNothing, reason: '$look');
+        expect(find.text(ShopText.yourShop), findsNothing, reason: '$look the rail has no title');
         await rig.finish(tester);
         expect(rig.night.board.gate, isNull);
       });

@@ -145,7 +145,7 @@ void main() {
       expect(calls.flips, 0, reason: 'a disposed ticker does not fire');
       // The hold drops: the host seat takes its lock back.
       expect(ticker.sync(rig.controller), 4, reason: 'the hold runs on, at 4');
-      await tester.tap(find.byKey(const Key('localShopChange')));
+      await tester.tap(find.byKey(const Key('railUndo')));
       await tester.pump();
       await tester.pump();
       expect(rig.controller.holdLeftMs, isNull, reason: 'the hold dropped');

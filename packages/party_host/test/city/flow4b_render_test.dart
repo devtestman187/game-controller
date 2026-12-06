@@ -253,8 +253,9 @@ Future<String> _stopFrame(WidgetTester tester, Directory? directory, _Frame fram
   final isOverlap = banner.overlaps(timer);
   expect(banner.right, lessThanOrEqualTo(column.right), reason: '$file banner passes the left column');
   expect(isOverlap, isFalse, reason: '$file banner $banner covers timer $timer');
+  // The seat list is the map's rank or corner lines now (map-home B9): each stays inside the screen.
   for (var i = 1; i <= seatCount; i++) {
-    final row = tester.getRect(find.byKey(Key('stopSeat-p$i')));
+    final row = tester.getRect(find.byKey(Key('mapHomeLine-p$i')));
     expect(viewport.contains(row.topLeft) && viewport.contains(row.bottomRight), isTrue, reason: '$file seat p$i $row');
   }
   await _save(tester, directory, file);
@@ -287,14 +288,15 @@ Future<void> _shopFrame(
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final finish = await _mountStop(tester, frame.device, 2, 1, isPoor: isPoor);
-  final build = find.byKey(const Key('localShopCard-$stopBuildId'));
-  expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget, reason: '$file shop panel');
+  // The shop is the shared rail now (map-home B9): its Build card says "Need N" when the Bolts fall short.
+  final build = find.byKey(const Key('railBuild'));
+  expect(find.byKey(const Key('mapShopRail')), findsOneWidget, reason: '$file shop rail');
   expect(build, findsOneWidget, reason: '$file Build card');
   if (isPoor) {
     final night = appContainer(tester).read(cityNightProvider)!;
     expect(night.bolts('p1'), lessThan(night.rules.tileCost), reason: '$file p1 Bolts');
     expect(
-      find.descendant(of: build, matching: find.byKey(const Key('localShopReason'))),
+      find.descendant(of: build, matching: find.textContaining('Need ')),
       findsOneWidget,
       reason: '$file Build reason',
     );

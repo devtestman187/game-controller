@@ -2,18 +2,19 @@ import 'dart:async';
 
 import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/gate_round.dart';
 import 'package:party_host/src/city/stop_controller.dart';
+import 'package:party_host/src/city/stop_reveal_steps.dart' show revealCapMs;
 import 'package:party_host/src/city/stubs.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/text/map_home_text.dart';
 
 import '../support/all_looks.dart';
 import '../support/night_harness.dart';
@@ -79,11 +80,14 @@ final class _Rig {
   final _Clock clock;
   final Future<void> done;
 
-  /// Closes the build round so the stop shows its reveal, which waits for [finish].
+  /// Closes the build round so the stop shows its reveal and plays it out, so the gate line (drawn once the tiles are
+  /// down) shows; the reveal then waits for [finish].
   Future<void> showReveal(WidgetTester tester) async {
     rounds.last.close();
     await tester.pump();
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: revealCapMs));
+    await tester.pump(const Duration(milliseconds: 100));
   }
 
   /// Shows the reveal, fires its wait and settles, so no timer or future is left over.
@@ -180,10 +184,11 @@ Future<void> _pickRival(WidgetTester tester, _Rig rig, {required bool isOpened, 
   await tester.pump();
 }
 
-/// The lines of the seat list's gate block, top to bottom; empty when there is none.
+/// The map's one gate line at the reveal (the seat list's gate block moved onto the map, map-home B6); empty when none
+/// shows.
 List<String?> _gateLines(WidgetTester tester) => [
   for (final t in tester.widgetList<Text>(
-    find.descendant(of: find.byKey(const Key('stopGateReveal')), matching: find.byType(Text)),
+    find.descendant(of: find.byKey(const Key('mapHomeGateLine')), matching: find.byType(Text)),
   ))
     t.data,
 ];
@@ -198,11 +203,12 @@ void main() {
           expect(find.byKey(const Key('gateBanner')), findsOneWidget, reason: '$look banner during the pick');
           await _pickRival(tester, rig, isOpened: true);
           expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner during the build');
-          expect(find.byKey(const Key('stopGateReveal')), findsNothing, reason: '$look no lines before the reveal');
+          expect(find.byKey(const Key('mapHomeGateLine')), findsNothing, reason: '$look no line before the reveal');
 
           await rig.showReveal(tester);
           expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look no banner at the reveal');
-          expect(_gateLines(tester), [ShopText.gatePutOn('Mia', 'Kim'), ShopText.gateOpened('Kim')], reason: '$look');
+          // One line now says both what the two lines said: whose bridge it was and that it was opened.
+          expect(_gateLines(tester), [MapHomeText.gateOpened('Kim', 'Mia')], reason: '$look');
           expect(tester.takeException(), isNull, reason: '$look no overflow at the reveal');
           await rig.finish(tester);
         });
@@ -238,15 +244,14 @@ void main() {
     ) async {
       await forEachLook(tester, (look) async {
         final rig = await _mount(tester, look, _devices.first.device, isWinnerOnHostPhone: true);
-        final isTv = look == HostLook.tv;
-        await tester.tap(find.byKey(Key(isTv ? 'localShopCard-${gateCardPrefix}p3' : 'railCard-${gateCardPrefix}p3')));
+        await tester.tap(find.byKey(const Key('railCard-${gateCardPrefix}p3')));
         await tester.pump();
-        await tester.tap(find.byKey(Key(isTv ? 'localShopLock' : 'railLock')));
+        await tester.tap(find.byKey(const Key('railLock')));
         await tester.pump();
         await _passPick(tester, rig);
         await rig.showReveal(tester);
 
-        expect(find.byKey(const Key('stopGateReveal')), findsNothing, reason: '$look');
+        expect(find.byKey(const Key('mapHomeGateLine')), findsNothing, reason: '$look');
         expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look');
         expect(rig.night.board.gate, isNotNull, reason: '$look the gate marker stays on the map');
         await rig.finish(tester);
@@ -263,7 +268,7 @@ void main() {
             final rig = await _mount(tester, look, d.device, isWinnerOnHostPhone: !hasLines);
             await _passPick(tester, rig);
             await rig.showReveal(tester);
-            expect(find.byKey(const Key('stopGateReveal')), hasLines ? findsOneWidget : findsNothing);
+            expect(find.byKey(const Key('mapHomeGateLine')), hasLines ? findsOneWidget : findsNothing);
             // The host phone's map screen gives the frame back its header a frame after it is gone.
             await tester.pump();
             sizes.add(tester.getSize(find.byKey(const Key('stopMap'))));
@@ -303,7 +308,9 @@ void main() {
         final line = find.text(ShopText.gatePutOn('Mia', _longName));
         expect(line, findsOneWidget, reason: '$device');
         expect(tester.widget<Text>(line).maxLines, 1, reason: '$device');
-        expect(tester.renderObject<RenderParagraph>(line).didExceedMaxLines, isTrue, reason: '$device ellipsis');
+        // The pill shrinks a long line to fit (no ellipsis): it stays on one row inside the screen.
+        expect(tester.getRect(line).right, lessThanOrEqualTo(device.width), reason: '$device the line stays on screen');
+        expect(tester.getRect(line).left, greaterThanOrEqualTo(0), reason: '$device the line stays on screen');
         expect(tester.takeException(), isNull, reason: '$device no overflow');
         await rig.finish(tester);
         await tester.pumpWidget(const SizedBox.shrink());

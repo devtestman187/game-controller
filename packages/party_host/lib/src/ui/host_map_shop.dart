@@ -53,6 +53,36 @@ final class HostPick {
     this.locked = locked;
     return true;
   }
+
+  /// What a tap on the rail does for [player] in [round]: every change is stored through [store], then [changed] runs so
+  /// the screen redraws. A locked or disabled card ignores taps; Build steps between 1 and its cap.
+  MapShopActions actions(ChoiceRound round, String player, VoidCallback changed) {
+    bool isEnabled(String cardId) => round.cardsFor(player).any((ChoiceCard c) => c.id == cardId && c.enabled);
+    void put(String? pickId, int count, bool isLocked) {
+      if (store(round, player, pickId: pickId, count: count, locked: isLocked)) changed();
+    }
+
+    return MapShopActions(
+      onPick: (cardId) {
+        if (locked || !isEnabled(cardId)) return;
+        put(id == cardId ? null : cardId, 1, false);
+      },
+      onStep: (cardId, delta) {
+        if (locked || !isEnabled(cardId)) return;
+        final max = round.cardsFor(player).firstWhere((c) => c.id == cardId).maxCount;
+        final next = ((id == cardId ? count : 0) + delta).clamp(1, max);
+        if (id == cardId && next == count) return;
+        put(cardId, next, false);
+      },
+      onLock: () {
+        final held = id;
+        if (held != null) put(held, count, true);
+      },
+      onUndo: () {
+        if (locked) put(id, count, false);
+      },
+    );
+  }
 }
 
 /// The host phone's own stop (map-home A4): the shared map-shop rail over the live city, in place of the old local shop
@@ -103,25 +133,6 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
 
   String get _me => widget.me;
 
-  bool _isEnabled(String cardId) => widget.round.cardsFor(_me).any((ChoiceCard c) => c.id == cardId && c.enabled);
-
-  void _put(String? pickId, int count, bool locked) {
-    if (_pick.store(widget.round, _me, pickId: pickId, count: count, locked: locked)) setState(() {});
-  }
-
-  void _onPick(String cardId) {
-    if (_pick.locked || !_isEnabled(cardId)) return;
-    _put(_pick.id == cardId ? null : cardId, 1, false);
-  }
-
-  void _onStep(String cardId, int delta) {
-    if (_pick.locked || !_isEnabled(cardId)) return;
-    final max = widget.round.cardsFor(_me).firstWhere((c) => c.id == cardId).maxCount;
-    final next = ((_pick.id == cardId ? _pick.count : 0) + delta).clamp(1, max);
-    if (_pick.id == cardId && next == _pick.count) return;
-    _put(cardId, next, false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final night = ref.watch(cityNightProvider);
@@ -153,17 +164,7 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                   leftMs: widget.leftMs,
                 ),
                 shop: widget.isGatePick ? null : stopShop(night, _me),
-                actions: MapShopActions(
-                  onPick: _onPick,
-                  onStep: _onStep,
-                  onLock: () {
-                    final held = _pick.id;
-                    if (held != null) _put(held, _pick.count, true);
-                  },
-                  onUndo: () {
-                    if (_pick.locked) _put(_pick.id, _pick.count, false);
-                  },
-                ),
+                actions: _pick.actions(round, _me, () => setState(() {})),
                 menuBuilder: ref.watch(hostMapMenuProvider),
                 nameOf: widget.nameOf,
               ),

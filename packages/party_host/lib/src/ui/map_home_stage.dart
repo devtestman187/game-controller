@@ -40,7 +40,10 @@ import 'stop_countdown_overlay.dart';
 /// lower right (B5). On the final map the crown line says why the champions won.
 class MapHomeStage extends ConsumerStatefulWidget {
   /// Creates the stage; it reads the night, the roster and the final state itself.
-  const MapHomeStage({super.key, this.stop, this.wayOn, this.hasVote = false});
+  const MapHomeStage({super.key, this.stop, this.wayOn, this.hasVote = false, this.seatRail});
+
+  /// The shop rail of a player who sits at this screen, drawn at the right with the stage left of it; null for none.
+  final Widget? seatRail;
 
   /// The running stop, or null between games and on the final map.
   final MapHomeStop? stop;
@@ -108,6 +111,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final results = open == null ? null : _winners(party, roster);
     final pixelRatio = (HostFrameInfo.maybeOf(context)?.scale ?? 1.0) * View.of(context).devicePixelRatio;
     return MapHomeThumbyRoom(
+      rail: widget.seatRail,
       child: KeyedSubtree(
         key: stop == null ? const Key('mapHomeMap') : const Key('stopMap'),
         child: LayoutBuilder(

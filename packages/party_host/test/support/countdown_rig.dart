@@ -48,8 +48,9 @@ String dialText(WidgetTester tester) {
       .data!;
 }
 
-/// The key of the host seat's Change (take the lock back) button: the TV's shop panel has one, the host phone's rail has Undo.
-Key changeKey(HostSeat host) => Key(host == HostSeat.phone ? 'railUndo' : 'localShopChange');
+/// The key of the host seat's Change (take the lock back) button: the shared rail's Undo, whoever sits at the host screen
+/// (the old TV shop panel's Change is gone, map-home B9).
+Key changeKey(HostSeat host) => const Key('railUndo');
 
 /// The number of the "Building in" overlay, or null when it is not up.
 String? overlayNumber(WidgetTester tester) {
@@ -119,13 +120,12 @@ final class CountdownRig {
     lockAll(except: {if (host != HostSeat.none) 'p1'});
     await tester.pump();
     if (host != HostSeat.none) {
-      final isRail = host == HostSeat.phone;
       // The rail's card is a toggle: a Save already held (taken back by Change) is not tapped again.
-      if (!isRail || round.heldPicks['p1']?.cardId != stopSaveId) {
-        await tester.tap(find.byKey(Key(isRail ? 'railSave' : 'localShopCard-$stopSaveId')));
+      if (round.heldPicks['p1']?.cardId != stopSaveId) {
+        await tester.tap(find.byKey(const Key('railSave')));
         await tester.pump();
       }
-      await tester.tap(find.byKey(Key(isRail ? 'railLock' : 'localShopLock')));
+      await tester.tap(find.byKey(const Key('railLock')));
       await tester.pump();
     }
     await tester.pump();
