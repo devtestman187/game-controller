@@ -102,6 +102,7 @@ final class ChoicesMessage extends Message {
     this.pickedCount = 1,
     this.locked = false,
     this.paused = false,
+    this.shop,
   });
 
   static const String wireType = 'choices';
@@ -140,6 +141,10 @@ final class ChoicesMessage extends Message {
   /// until a later message says paused is false. Written only when true, so an older phone never sees it.
   final bool paused;
 
+  /// What a joined phone's map shop needs (opening1b), or null on a round that has none. Written only when present;
+  /// read leniently, so a bad block is absent and never fails the round.
+  final ChoiceShop? shop;
+
   @override
   String get type => wireType;
 
@@ -155,6 +160,7 @@ final class ChoicesMessage extends Message {
     'pickedCount': pickedCount,
     'locked': locked,
     if (paused) 'paused': true,
+    'shop': ?shop?.toJson(),
   };
 
   static ChoicesMessage fromPayload(Map<String, Object?> p) {
@@ -176,6 +182,7 @@ final class ChoicesMessage extends Message {
       pickedCount: optionalInt(p, 'pickedCount') ?? 1,
       locked: p['locked'] == null ? false : requireBool(p, 'locked'),
       paused: p['paused'] == null ? false : requireBool(p, 'paused'),
+      shop: ChoiceShop.tryFromJson(p['shop']),
     );
   }
 
@@ -191,7 +198,8 @@ final class ChoicesMessage extends Message {
       other.picked == picked &&
       other.pickedCount == pickedCount &&
       other.locked == locked &&
-      other.paused == paused;
+      other.paused == paused &&
+      other.shop == shop;
 
   @override
   int get hashCode => Object.hash(
@@ -205,6 +213,7 @@ final class ChoicesMessage extends Message {
     pickedCount,
     locked,
     paused,
+    shop,
   );
 }
 

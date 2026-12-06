@@ -41,6 +41,8 @@ class MessageCodec {
     ChoicesMessage.wireType: ChoicesMessage.fromPayload,
     ChoicePickMessage.wireType: ChoicePickMessage.fromPayload,
     ChoicesEndMessage.wireType: ChoicesEndMessage.fromPayload,
+    OpeningMessage.wireType: OpeningMessage.fromPayload,
+    CityStateMessage.wireType: CityStateMessage.fromPayload,
   };
 
   String encode(Message message) => jsonEncode({'v': protocolVersion, 't': message.type, ...message.toPayload()});

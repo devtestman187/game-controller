@@ -2,13 +2,16 @@ import 'dart:convert';
 
 part 'capabilities.dart';
 part 'character.dart';
+part 'choice_shop.dart';
 part 'choices.dart';
+part 'city_state.dart';
 part 'game_controls.dart';
 part 'haptic.dart';
 part 'identity.dart';
 part 'input.dart';
 part 'metrics.dart';
 part 'night.dart';
+part 'opening.dart';
 part 'stats_share.dart';
 part 'view.dart';
 part 'view_result.dart';

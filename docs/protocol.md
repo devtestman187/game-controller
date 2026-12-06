@@ -58,6 +58,8 @@ The version number changes only for a breaking change. Everything else is additi
 | `identity` | `players` (host → controller), `set_character` (controller → host) and a `frame`'s `chars` field: every player's character (§8d) | M16 |
 | `night` | `night_end` (host → controller): the night's final awards and standings (§8e) | M16 bugs4 |
 | `choices` | `choices` (host → controller, with `choice_pick` back and `choices_end`) (§8f) | M17 phone1a |
+| `opening` | `opening` (host → controller): the City Rush opening is on or over (§8g) | M17 opening1b |
+| `city` | `city` (host → controller): the city map's state for a joined phone's shop (§8g) | M17 opening1b |
 
 Peers without capabilities (apps before 0.9.0) send no `caps`; treat that as an empty list. The v1 messages (§6 to §9) need no capability.
 
@@ -265,6 +267,7 @@ Fields:
 - `defaultId` optional, a card's `id`, applied when nothing is chosen; `currency` optional, e.g. "Bolts".
 - `picked` optional, a card's `id`, and `pickedCount` (default 1) what the host already has for this player; `locked` (default false) whether the host has locked that pick in.
 - `paused` (written only when true, so it is missing when false): the host has frozen the timer. `endsInMs` is then the time left and stands still until a later `choices` says `paused` is false. A phone that understands it shows Paused and stops its countdown.
+- `shop` (optional, opening1b, only on a build round): what a joined phone's map shop needs beyond the cards: `{"bolts", "tilesBuilt", "roadLength", "tokenIndex", "nextTileGated", "byDefault"}`. `bolts` 0 to 9999; `roadLength` 2 to 12; `tilesBuilt` and `tokenIndex` 0 to `roadLength`; `nextTileGated` bool; `byDefault` is written only when true (the host chose the seat's card). The block is read **leniently**: a block that is not an object, has a field of the wrong type or is out of range is treated as absent, and the rest of the round is read as usual. A bad `shop` never fails the `choices` message (a failed `choices` closes the phone's link, §3). About 80 bytes.
 
 `choice_pick` (controller → host, sent only to a host that listed `choices`): the player's pick in round `round`. Fields: `round` int; `pick` optional, a card's `id` (missing clears the pick); `count` (default 1); `locked` (default false).
 
@@ -277,7 +280,23 @@ Rules:
 - A player who chose nothing gets the round's `defaultId` when the timer ends; with no `defaultId`, nothing is applied.
 - A controller that did not list `choices` is not sent any of this. The host plays it through the pad's A, B, X and Y buttons instead, which the host maps with its layout messages (§8a).
 
-**A peer one build older.** A host never sends `choices` or `choices_end` to a controller that did not list `choices`. A controller one build older ignores them as unknown types (§2). A controller that lists `choices` on a host one build older never gets a round, and plays through the pad's buttons as before.
+**A peer one build older.** A host never sends `choices` or `choices_end` to a controller that did not list `choices`. A controller one build older ignores them as unknown types (§2). A controller that lists `choices` on a host one build older never gets a round, and plays through the pad's buttons as before. A controller one build older ignores the `shop` key of `choices` like any other key it does not read (§2); a controller that gets no `shop` shows the plain card list.
+
+## 8g. The opening and the city (capabilities `opening` and `city`, M17 opening1b)
+
+Two optional host → controller messages that let a joined phone show the City Rush opening and, at each stop, the city map behind its shop. Each is sent only to a controller that listed its capability. Both are **lenient**: a message that is malformed (a field of the wrong type or out of range, a missing field) decodes to nothing and is ignored; it never closes the link.
+
+`opening` (needs `opening`): the opening is on or over. Fields: `active` bool. When true: `seat` 0 to 7 (the phone's own spot), `players` 1 to 8, `price` 1 to 9 (what one Build costs, in Bolts), `games` 1 to 9. When false the message is exactly `{"active":false}`. The host sends `active` true when the opening starts, again to a phone that returns while it runs, and `active` false on every way out (it ended, was skipped or was abandoned). The phone clears it on `active` false, on any round, view or choices message, on a disconnect or host-away, and after 30 s.
+
+`city` (needs `city`): the state of the city map. Fields: `startPlayers` 1 to 8 and `kids` bool (they rebuild the board's rules, which are the same every time); `roadLength` 2 to 12 (a cross-check); `gate` optional, `{"roadId", "tileIndex", "kind", "open"}` or missing while no gate is placed; `tilesBuilt` `{roadId: count}`; `tokens` a list of up to 8 `{"playerId", "roadId", "tilePosition", "absent"}`; `bolts` `{playerId: count}` (0 to 9999); `roadworks` bool. Colors and characters come from `players` (§8d). About 1.2 to 1.6 KB for 8 players.
+
+Rules:
+
+- The host sends `city` before the `choices` it belongs to: at each stop's start, again at the build round's start (the gate is placed after the stop starts), to a phone that returns during a stop or the opening, and with the opening. The phone clears its city state on a disconnect, host-away and the night's end, so an old city never pairs with a new `shop`.
+- The host phone's own player is never sent either message.
+- A Quick night (no City Rush) sends neither.
+
+**A peer one build older.** A host never sends `opening` or `city` to a controller that did not list them, and a controller one build older ignores them as unknown types (§2). A controller that lists them on a host one build older never gets them, and shows today's plain card list. The protocol version stays 1.
 
 ## 9. Metrics (capability `metrics`)
 
@@ -368,6 +387,8 @@ The host closes with 4003 if a controller sends one of these view messages.
 | `players` (and a `frame`'s `chars`) | host → controller | controller listed `identity` |
 | `set_character` | controller → host | host listed `identity` |
 | `choices`, `choices_end` | host → controller | controller listed `choices` |
+| `opening` | host → controller | controller listed `opening` |
+| `city` | host → controller | controller listed `city` |
 | `choice_pick` | controller → host | host listed `choices` |
 
 A host that receives a host-only message (or the reverse) closes with 4003; a controller ignores it.

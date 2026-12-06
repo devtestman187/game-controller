@@ -50,6 +50,9 @@ final class ClientMessages {
         _onControlMessage(message);
       case ChoicesMessage() || ChoicesEndMessage():
         _onControlMessage(message);
+      // The opening and the city state have no client stream yet (opening1b part A4): a phone ignores them.
+      case OpeningMessage() || CityStateMessage():
+        break;
       case ViewStartMessage() ||
           FrameMessage() ||
           ViewEndMessage() ||

@@ -240,7 +240,9 @@ final class HostConnection {
           PlayersMessage() ||
           NightEndMessage() ||
           ChoicesMessage() ||
-          ChoicesEndMessage():
+          ChoicesEndMessage() ||
+          OpeningMessage() ||
+          CityStateMessage():
         close(CloseCodes.protocolError, 'Unexpected ${message.type}');
     }
   }

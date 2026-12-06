@@ -37,6 +37,14 @@ abstract final class Capability {
   /// The choice rounds: a host sends [ChoicesMessage] and [ChoicesEndMessage],
   /// and a controller that lists it sends a [ChoicePickMessage]. M17 phone1a.
   static const choices = 'choices';
+
+  /// The opening of a City Rush night on a joined phone: a host sends [OpeningMessage] to a controller that lists
+  /// it. opening1b.
+  static const opening = 'opening';
+
+  /// The city map's state on a joined phone: a host sends [CityStateMessage] to a controller that lists it, always
+  /// before the `choices` it belongs to. opening1b.
+  static const city = 'city';
 }
 
 /// What a device is for (PRD v2 S3), in [HelloMessage.role]. A role is
