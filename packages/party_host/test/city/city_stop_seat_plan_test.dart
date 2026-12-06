@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/city/art/city_map_view.dart';
-import 'package:party_host/src/city/art/city_plan.dart';
 import 'package:party_host/src/city/city_snapshot.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';

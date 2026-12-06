@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
-import 'local_shop_card.dart';
+import 'floored_style.dart';
 
-/// The floored font size of [style]; [localShopStyle] always sets one, so a style without it is a bug, not a zero.
+/// The floored font size of [style]; [flooredStyle] always sets one, so a style without it is a bug, not a zero.
 double _fontSizePx(TextStyle style) {
   final size = style.fontSize;
-  if (size == null) throw StateError('localShopStyle returned a style without a font size');
+  if (size == null) throw StateError('flooredStyle returned a style without a font size');
   return size;
 }
 
@@ -38,7 +38,7 @@ class GateBanner extends StatelessWidget {
     final colors = look.colors;
     final reason = why;
     final color = dotColor;
-    final headlineStyle = localShopStyle(context, ToyType.frame.button, colors.ink);
+    final headlineStyle = flooredStyle(context, ToyType.frame.button, colors.ink);
     // The dot is as wide as the headline's text is high, so it scales and floors exactly like the text beside it.
     final dotSizePx = _fontSizePx(headlineStyle);
     return Semantics(
@@ -76,7 +76,7 @@ class GateBanner extends StatelessWidget {
                     if (reason != null)
                       Text(
                         reason,
-                        style: localShopStyle(context, ToyType.frame.body, colors.inkSoft),
+                        style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
                         maxLines: maxWhyLines,
                         overflow: maxWhyLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
                       ),

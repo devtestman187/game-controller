@@ -7,9 +7,7 @@ import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_reveal_steps.dart';
-import 'package:party_host/src/ui/city_stop_view.dart';
 import 'package:party_host/src/ui/host_frame.dart';
-import 'package:party_host/src/ui/host_frame_screen.dart';
 import 'package:party_host/src/ui/stop_reveal_map.dart';
 
 import '../support/all_looks.dart';
@@ -182,24 +180,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
     const frame = Size(960, 540);
+    // The two maps the map home stage chooses between: the static one while the picks are open, the reveal after.
     Widget view({bool reveal = false}) => HostFrameInfo(
       scale: 2.0,
       frame: frame,
       child: SizedBox.fromSize(
         size: frame,
-        child: HostFrameScreen(
-          title: 'Stop',
-          body: CityStopView(
-            snapshot: _before,
-            secondsLeft: 12,
-            seats: [for (final id in _names.keys) StopSeat(id: id, name: _names[id]!, locked: false)],
-            before: reveal ? _before : null,
-            revealSteps: reveal ? _steps : null,
-            reveal: reveal ? [_builds('p1', 2), _builds('p2', 1), _builds('p3', 0)] : null,
-            nameOf: (id) => _names[id]!,
-            colorOf: pickedOf,
-          ),
-        ),
+        child: reveal
+            ? StopRevealMap(steps: _steps, before: _before, nameOf: (id) => _names[id]!, colorOf: pickedOf)
+            : CityMapView(snapshot: _before, colorOf: pickedOf),
       ),
     );
 

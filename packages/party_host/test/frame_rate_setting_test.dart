@@ -9,7 +9,7 @@ import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_reveal_steps.dart';
 import 'package:party_host/src/frame_rate_setting.dart';
-import 'package:party_host/src/ui/city_stop_view.dart';
+import 'package:party_host/src/ui/frame_rate_gate.dart';
 import 'package:party_host/src/ui/stop_reveal_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,13 +34,7 @@ CitySnapshot _snapshot(List<int> built) => CitySnapshot(
   hasRoadworks: false,
 );
 
-const _seats = [
-  StopSeat(id: 'p0', name: 'Ann', locked: true),
-  StopSeat(id: 'p1', name: 'Bo', locked: true),
-  StopSeat(id: 'p2', name: 'Cy', locked: false),
-];
-
-/// The stop view, as a reveal (with steps) or the static map, in the TV look.
+/// The stop's map as the map home stage mounts it (a [FrameRateGate] around the reveal or the static map), in the TV look.
 Future<void> _pumpStop(WidgetTester tester, {required bool reveal}) async {
   final before = _snapshot([2, 2, 0]);
   final after = _snapshot([4, 3, 0]);
@@ -53,15 +47,15 @@ Future<void> _pumpStop(WidgetTester tester, {required bool reveal}) async {
     tester,
     HostLook.tv,
     size: const Size(1920, 1080),
-    screen: CityStopView(
-      snapshot: reveal ? after : before,
-      secondsLeft: 12,
-      seats: _seats,
-      reveal: reveal ? builds : null,
-      before: reveal ? before : null,
-      revealSteps: reveal ? revealSteps(before: before, after: after, reveal: builds) : null,
-      nameOf: (id) => id,
-      colorOf: (_) => Colors.red,
+    screen: FrameRateGate(
+      child: reveal
+          ? StopRevealMap(
+              steps: revealSteps(before: before, after: after, reveal: builds),
+              before: before,
+              nameOf: (id) => id,
+              colorOf: (_) => Colors.red,
+            )
+          : CityMapView(snapshot: before, colorOf: (_) => Colors.red),
     ),
   );
   await tester.pump();
@@ -140,7 +134,7 @@ void main() {
         await _pumpStop(tester, reveal: reveal);
         expect(find.byKey(_frameRate), findsNothing);
         final off = tester.getRect(map);
-        final container = ProviderScope.containerOf(tester.element(find.byType(CityStopView)));
+        final container = ProviderScope.containerOf(tester.element(find.byType(FrameRateGate)));
 
         container.read(showFrameRateProvider.notifier).set(true);
         await tester.pump();

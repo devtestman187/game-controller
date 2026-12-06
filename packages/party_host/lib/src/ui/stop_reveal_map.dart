@@ -11,7 +11,7 @@ import '../city/art/city_map_view.dart';
 import '../city/art/city_scene.dart';
 import '../city/stop_reveal_steps.dart';
 import '../text/shop_text.dart';
-import 'local_shop_card.dart';
+import 'floored_style.dart';
 
 /// Plays [steps] on the city map: [before] first, the first step's frame after [revealStartMs], then each next frame
 /// when the step before it has held [revealStepMs] (plus [revealOvertakeExtraMs] for an overtake). It uses Timers, so a
@@ -135,7 +135,7 @@ class OvertakeCallout extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final colors = look.colors;
-    final style = localShopStyle(context, ToyType.frame.button, colors.ink);
+    final style = flooredStyle(context, ToyType.frame.button, colors.ink);
     // The dot is as wide as the text is high, so it scales and floors with the text beside it.
     final dotSizePx = style.fontSize ?? 0;
     return Semantics(

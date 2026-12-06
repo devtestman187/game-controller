@@ -24,17 +24,9 @@ abstract final class ShopText {
   static String gateWhy(String name, int game) => '$name won game $game. A gate blocks one rival\'s next tile.';
   static String gatePlaced(String name) => 'Gate on $name\'s road';
 
-  // What the seat list tells the players who did not pick, once the stop is revealed (M17 remoteshop1a j6).
+  // What the map tells the players who did not pick, once the stop is revealed (M17 remoteshop1a j6).
   static String gatePutOn(String picker, String target) => '$picker put a gate on $target\'s road';
-  static String gateOpened(String name) => '$name opened the gate';
   static const noGate = 'No gate this time';
-
-  /// The lines the seat list shows at the reveal: where the gate went and, when [isOpened], that its owner paid to
-  /// open it; just [noGate] when [target] is null because no gate was picked.
-  static List<String> gateRevealLine({required String picker, required String? target, required bool isOpened}) {
-    if (target == null) return const [noGate];
-    return [gatePutOn(picker, target), if (isOpened) gateOpened(target)];
-  }
 
   // The Roadworks card's detail, and the banner when the road crew builds a player's next tile (M17 stop3b).
   static const roadworksDetail = 'Road crew builds your next tile, free';

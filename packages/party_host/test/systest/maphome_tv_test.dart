@@ -258,6 +258,21 @@ void main() {
     });
   }
 
+  systestWidgets('MH9: when the stop is over the map is the static map again, with the new tiles built', (tester) async {
+    final rig = await _openAtOvertakeReveal(tester, 4);
+    expect(key(mapHomeTileOutline), findsOneWidget, reason: 'the reveal is playing');
+    rig.scheduler.fires.last();
+    await rig.t.until(() => rig.container.read(cityStopProvider) == null);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(key(mapHomeTileOutline), findsNothing, reason: 'the reveal is gone');
+    final snapshot = tester.widget<CityMapView>(find.byType(CityMapView)).snapshot;
+    final road = rig.night.tokenOf(rig.seats.first)!.roadId;
+    expect(snapshot.tilesBuilt[road], 2, reason: 'the static map shows the board after the stop');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   systestWidgets('MH9: a rival that opens the gate gets a line naming it', (tester) async {
     final rig = await openTv(tester, 4);
     final seats = rig.seats;
