@@ -18,6 +18,10 @@ import 'city_tiles.dart' show cityPlazaFountainCell;
 const _nameUnits = 26.0;
 const _minNamePx = 11.0;
 
+/// The least the label's text may be on a camera view (the joined phone), in logical px: the accepted pictures' text
+/// floor, where every text is 14.5 or larger (joined-mockups NOTES, section 2).
+const _minCameraNamePx = 14.5;
+
 /// The label's right edge and its middle's height on the stage, in stage units: the free wedge between the Plaza's
 /// left road arm and its bottom road column, below every road of the board, so the label is clear of all eight
 /// roads at any player count.
@@ -36,7 +40,7 @@ const _paperShare = 0.04;
 /// Draws the "Center Plaza" label: its pointer, then its pill.
 void paintCityPlazaLabel(Canvas canvas, CityStage stage, ToyLook look) {
   const text = 'Center Plaza';
-  final fontUnits = math.max(_nameUnits, _minNamePx / stage.unit);
+  final fontUnits = math.max(_nameUnits, (stage.hasCamera ? _minCameraNamePx : _minNamePx) / stage.unit);
   final width = cityPillSize(stage, text, fontUnits).width / stage.unit;
   final middle = Offset(_rightUnits - width / 2, _middleUnits);
   final fountain = stage.centreOf(cityPlazaFountainCell);

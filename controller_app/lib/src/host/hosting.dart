@@ -83,8 +83,12 @@ PhoneHostInputs _inputs(Ref ref) => (
   start: ref.read(party.hostStartLogProvider),
 );
 
+/// What the host phone draws itself, so its own player never lists it.
+const _hostDrawn = {Capability.view, Capability.choices, Capability.opening, Capability.city};
+
 /// The identity this phone's own player pairs with: the phone's, without
-/// [Capability.view] (m12 §0.1) and [Capability.choices] (M17 phone1b). The host
+/// [Capability.view] (m12 §0.1), [Capability.choices] (M17 phone1b), [Capability.opening] and [Capability.city]
+/// (opening1b: the host phone draws its own opening and city). The host
 /// phone draws its own game in `host/host_games.dart`, so the server must not
 /// send it frames, and a server rule on `isLocal` would also have caught the
 /// connection tests' in-process viewers. Its own player plays a choice round
@@ -92,7 +96,7 @@ PhoneHostInputs _inputs(Ref ref) => (
 ControllerIdentity ownPlayerIdentity(ControllerIdentity identity) => identity.copyWith(
   capabilities: [
     for (final capability in identity.capabilities)
-      if (capability != Capability.view && capability != Capability.choices) capability,
+      if (!_hostDrawn.contains(capability)) capability,
   ],
 );
 

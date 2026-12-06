@@ -112,18 +112,64 @@ bool isCityPlazaCell(CityCell cell) {
   return inPlaza(cell.gx) && inPlaza(cell.gy);
 }
 
+/// A camera on the board (opening1b): where the stage lands on a screen when it is not simply fitted to it. [focus] is
+/// the point of the stage, in stage units, that is drawn at [at] on the screen, and one tile's diamond is [tileWidth]
+/// wide. [visible] is the part of the screen that is free of buttons: what a mark may not leave. Without a camera the
+/// stage is fitted to the screen, as the TV and the host phone draw it.
+final class CityCamera {
+  /// Creates a camera: [focus] (stage units) drawn at [at] (screen px), tiles [tileWidth] px wide.
+  const CityCamera({required this.tileWidth, required this.focus, required this.at, this.visible});
+
+  /// The width of one tile's diamond on the screen.
+  final double tileWidth;
+
+  /// The point of the stage, in stage units, that [at] shows.
+  final Offset focus;
+
+  /// Where on the screen [focus] is drawn.
+  final Offset at;
+
+  /// The screen part free of buttons, or null for the whole screen.
+  final Rect? visible;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CityCamera &&
+      other.tileWidth == tileWidth &&
+      other.focus == focus &&
+      other.at == at &&
+      other.visible == visible;
+
+  @override
+  int get hashCode => Object.hash(tileWidth, focus, at, visible);
+}
+
+/// The middle of [cell] in stage units, whatever the screen.
+Offset cityCellCentreUnits(CityCell cell) {
+  final stage = CityStage.fit(const Size(cityStageWidth, cityStageHeight));
+  return stage.centreOf(cell);
+}
+
 /// The design stage scaled and centered on a screen of [size]: its scale, where its top left
 /// corner lands, and the projection from tile coordinates to screen positions.
 final class CityStage {
-  const CityStage._({required this.size, required this.unit, required this.origin});
+  const CityStage._({required this.size, required this.unit, required this.origin, this.hasCamera = false});
 
   /// Fits the design stage into [size], keeping its 16:9 shape and centering it. The spare bands
-  /// are left for the backdrop.
-  factory CityStage.fit(Size size) {
+  /// are left for the backdrop. With a [camera] the stage is placed as it says instead.
+  factory CityStage.fit(Size size, {CityCamera? camera}) {
+    if (camera != null) {
+      final unit = camera.tileWidth / cityTileUnits;
+      return CityStage._(size: size, unit: unit, origin: camera.at - camera.focus * unit, hasCamera: true);
+    }
     final unit = math.min(size.width / cityStageWidth, size.height / cityStageHeight);
     final origin = Offset((size.width - cityStageWidth * unit) / 2, (size.height - cityStageHeight * unit) / 2);
     return CityStage._(size: size, unit: unit, origin: origin);
   }
+
+  /// Whether a [CityCamera] placed this stage (the joined phone's map) and not the screen's fit (the TV and the host
+  /// phone).
+  final bool hasCamera;
 
   /// The screen size this stage was fitted to.
   final Size size;

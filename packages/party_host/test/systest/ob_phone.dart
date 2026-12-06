@@ -50,9 +50,9 @@ final class ObPhone {
   /// Whether the phone is connected and paired.
   bool get isUp => _isPaired;
 
-  /// Votes [pick] for [round] and locks it, as a tap on the card and Lock in does.
-  void pick(int round, String pick, {bool locked = true}) =>
-      _send(ChoicePickMessage(round: round, pick: pick, locked: locked));
+  /// Votes [pick] ([count] of it) for [round] and locks it, as a tap on the card and Lock in does.
+  void pick(int round, String pick, {int count = 1, bool locked = true}) =>
+      _send(ChoicePickMessage(round: round, pick: pick, count: count, locked: locked));
 
   /// Cuts the connection as a dropped network does.
   Future<void> drop() async {

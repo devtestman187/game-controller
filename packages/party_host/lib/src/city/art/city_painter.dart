@@ -95,7 +95,7 @@ final class CityPainter extends CustomPainter {
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
-    final stage = CityStage.fit(layout.size);
+    final stage = layout.stage;
     _paintBackdrop(canvas, stage);
     _paintBoard(canvas, stage);
     final districts = cityDistrictBlocks.entries.toList()

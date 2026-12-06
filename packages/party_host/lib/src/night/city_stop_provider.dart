@@ -173,10 +173,10 @@ class CityStopNotifier extends Notifier<CityStopState?> {
       if ((next == null || next.isEndedEarly) && !nightEnded.isCompleted) nightEnded.complete();
     });
     flowController.addPausable(pausable);
-    cities?.attach(seatIds);
-    controller.start();
-    if (flowController.isPaused) controller.pause();
     try {
+      cities?.attach(seatIds);
+      controller.start();
+      if (flowController.isPaused) controller.pause();
       final Future<List<StopReveal>?> ended = nightEnded.future.then((_) => null);
       final reveal = await Future.any([controller.result, ended]);
       if (_disposed || reveal == null) return;

@@ -271,8 +271,8 @@ void main() {
 
       testWidgets('the round sits below the top bar, which still takes a tap and opens Settings', (tester) async {
         await _pumpRound(tester, _round(), tv: tv);
-        final overlayTop = tester.getTopLeft(find.byType(ChoicesOverlay)).dy;
-        expect(overlayTop, topBarHeightPx, reason: 'the overlay starts where the bar ends');
+        final roundTop = tester.getTopLeft(find.byType(ChoicesScreen)).dy;
+        expect(roundTop, topBarHeightPx, reason: 'the round starts where the bar ends');
         await tester.tap(find.byKey(const Key('moreMenu')));
         await settle(tester);
         expect(find.byKey(const Key('moreSettings')), findsOneWidget, reason: 'the bar took the tap in a round');

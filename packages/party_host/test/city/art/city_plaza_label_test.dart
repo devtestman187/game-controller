@@ -11,6 +11,7 @@ import 'package:party_host/src/city/art/city_opening_layer.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_paint_spec.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
+import 'package:party_host/src/city/art/city_tiles.dart' show cityPlazaFountainCell;
 import 'package:party_host/src/city/rules.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -114,8 +115,69 @@ ui.Rect _plazaPill(_Recorder recorder, _Frame frame) {
   return pill.expandToInclude(pill.shift(Offset(0, 4 * CityStage.fit(frame.size).unit)));
 }
 
+/// The least the label's text may be on a camera view (the joined phone's map), in logical px: the accepted pictures'
+/// text floor (joined-mockups NOTES section 2).
+const _cameraTextFloorPx = 14.5;
+
+/// The phone's screen and the tile widths of its two zooms (the whole city is smaller; the zoom is the one at risk).
+const _phoneScreen = Size(640, 360);
+const _zoomTiles = [80.0, 60.0];
+
+/// The overlay painter's calls on a camera view of [_phoneScreen] with tiles [tileWidth] px wide, 8 players.
+({_Recorder recorder, CityStage stage}) _paintCamera(double tileWidth) {
+  final camera = CityCamera(
+    tileWidth: tileWidth,
+    focus: cityCellCentreUnits(cityPlazaFountainCell),
+    at: const Offset(280, 190),
+    visible: const Rect.fromLTWH(0, 0, 500, 360),
+  );
+  final recorder = _Recorder();
+  final layout = CityLayout.compute(
+    size: _phoneScreen,
+    board: standardBoard(),
+    rules: CityRules.standard,
+    camera: camera,
+  );
+  CityOverlayPainter(layout: layout, scene: _sceneOf(8), look: _look()).paint(recorder, _phoneScreen);
+  return (recorder: recorder, stage: layout.stage);
+}
+
 void main() {
   setUpAll(loadLookFonts);
+
+  group('the Plaza label on a camera view (the joined phone)', () {
+    for (final tileWidth in _zoomTiles) {
+      test(
+        'tiles $tileWidth px: the text is at least $_cameraTextFloorPx px and the pill is clear of every road tile',
+        () {
+          final (:recorder, :stage) = _paintCamera(tileWidth);
+          final texts = recorder.ops.where((op) => op.name == 'text' && op.bounds.width > 30).toList();
+          final label = TextPainter(
+            text: TextSpan(
+              text: 'Center Plaza',
+              style: ToyType.frame.body.copyWith(fontSize: _cameraTextFloorPx, fontWeight: FontWeight.w700),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final widest = texts.map((t) => t.bounds.width).fold(0.0, (a, b) => a > b ? a : b);
+          expect(
+            widest,
+            greaterThanOrEqualTo(label.width - 0.5),
+            reason: 'the label reads at $_cameraTextFloorPx px or more',
+          );
+          final text = texts.firstWhere((t) => t.bounds.width >= label.width - 0.5).bounds;
+          final pill = text.inflate(text.height * 0.35);
+          for (final cells in cityRoadCells.values) {
+            for (final cell in cells) {
+              final centre = stage.centreOf(cell);
+              final core = Rect.fromCenter(center: centre, width: stage.tileWidth / 2, height: stage.tileWidth / 4);
+              expect(core.overlaps(pill), isFalse, reason: 'the label $pill covers a road tile at $centre');
+            }
+          }
+        },
+      );
+    }
+  });
 
   group('the Plaza label on the lit-road frames', () {
     for (final frame in _frames) {

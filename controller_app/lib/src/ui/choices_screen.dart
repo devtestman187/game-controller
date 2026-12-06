@@ -7,6 +7,8 @@ import 'package:protocol/protocol.dart';
 
 import '../providers.dart';
 import 'choices_result.dart';
+import 'map_shop_view.dart';
+import 'top_bar_metrics.dart';
 
 /// The smallest a tappable control is, in dp, so a thumb hits it (design touch rule).
 const _minTouchDp = 48.0;
@@ -26,7 +28,8 @@ const choicesColumnMaxWidthPx = 480.0;
 const _disabledOpacity = 0.5;
 
 /// The choice round over the pad (M17 phone1b): nothing while the host has sent none. It is not a game: it
-/// shows whatever round the host asks this phone to choose in.
+/// shows whatever round the host asks this phone to choose in. A round with the seat's shop block and a city (or the gate
+/// pick, with a city) is the map screen over the whole phone; any other round is today's plain list under the top bar.
 class ChoicesOverlay extends ConsumerWidget {
   const ChoicesOverlay({super.key});
 
@@ -34,7 +37,11 @@ class ChoicesOverlay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(choicesProvider);
     if (state == null) return const SizedBox.shrink();
-    return ChoicesScreen(state: state);
+    if (ref.watch(joinedMapProvider) case final map?) return MapShopView(map: map);
+    return Padding(
+      padding: const EdgeInsets.only(top: topBarHeightPx),
+      child: ChoicesScreen(state: state),
+    );
   }
 }
 

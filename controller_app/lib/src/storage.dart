@@ -59,6 +59,8 @@ ControllerIdentity loadIdentity(
       Capability.status,
       Capability.view,
       Capability.choices,
+      Capability.opening,
+      Capability.city,
     ],
     device: DeviceInfo(
       kind: isTablet ? DeviceInfo.tablet : DeviceInfo.phone,
