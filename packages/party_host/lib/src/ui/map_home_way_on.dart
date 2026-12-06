@@ -152,7 +152,7 @@ class MapHomeWayOn extends StatelessWidget {
               ),
             ),
             SizedBox(height: 8 * unit),
-            _WaitBar(key: ValueKey(round), wait: wait, unit: unit),
+            MapHomeWaitBar(key: ValueKey(round), wait: wait, unit: unit),
             SizedBox(height: 8 * unit),
             HostButton(
               key: const Key('mapHomeStartGame'),
@@ -169,18 +169,25 @@ class MapHomeWayOn extends StatelessWidget {
 }
 
 /// The wait bar: a pale track and the part of it that has filled since the how-to card came, over [wait]. The fill has
-/// the key `mapHomeWaitBar`.
-class _WaitBar extends StatefulWidget {
-  const _WaitBar({super.key, required this.wait, required this.unit});
+/// the key `mapHomeWaitBar`. The TV draws the bar alone; the host phone's card also says how long is left.
+class MapHomeWaitBar extends StatefulWidget {
+  /// Creates the bar, [unit] stage units tall at 8 (never under 3 px).
+  const MapHomeWaitBar({super.key, required this.wait, required this.unit, this.secondsLabel});
 
+  /// How long the bar takes to fill.
   final Duration wait;
+
+  /// The stage's unit, for the bar's height.
   final double unit;
 
+  /// Words for the seconds left, drawn over the bar and counted down with it ("Starts in 6 s"); null draws the bar alone.
+  final String Function(int seconds)? secondsLabel;
+
   @override
-  State<_WaitBar> createState() => _WaitBarState();
+  State<MapHomeWaitBar> createState() => _WaitBarState();
 }
 
-class _WaitBarState extends State<_WaitBar> with SingleTickerProviderStateMixin {
+class _WaitBarState extends State<MapHomeWaitBar> with SingleTickerProviderStateMixin {
   late final AnimationController _fill = AnimationController(vsync: this, duration: widget.wait)..forward();
 
   @override
@@ -192,6 +199,31 @@ class _WaitBarState extends State<_WaitBar> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) {
     final height = math.max(8 * widget.unit, 3.0);
+    final label = widget.secondsLabel;
+    final bar = _bar(height);
+    if (label == null) return bar;
+    final look = ToyLookScope.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AnimatedBuilder(
+          animation: _fill,
+          builder: (context, _) => Text(
+            label((widget.wait.inSeconds * (1 - _fill.value)).ceil()),
+            key: const Key('mapHomeStartsIn'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: look.type.button.copyWith(fontSize: 14.5, color: look.colors.inkSoft),
+          ),
+        ),
+        const SizedBox(height: 4),
+        bar,
+      ],
+    );
+  }
+
+  Widget _bar(double height) {
     return SizedBox(
       height: height,
       child: DecoratedBox(

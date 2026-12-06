@@ -207,8 +207,11 @@ void main() {
           if (find.byKey(Key('nightCrown-$id')).evaluate().isNotEmpty) id,
       };
 
-      // The map home (map-home B4) says why in one crown line in its header, once the night is final.
+      // The map home (map-home B4) says why in one crown line in its header, once the night is final; the host phone's
+      // home (B8) says it under its rank chips. The TV look has a line per player, the phone's a chip.
       Finder crownLine() => find.byKey(const Key('mapHomeCrownLine'));
+      final isPhone = look == HostLook.menu;
+      Key lineKey(String id) => Key(isPhone ? 'hostHomeChip-$id' : 'mapHomeLine-$id');
 
       testWidgets('with the last stop pending it shows no crown and no confetti', (tester) async {
         await pumpNight(tester);
@@ -257,7 +260,7 @@ void main() {
           container.read(cityNightProvider.notifier).commitStop(_rounds);
           await tester.pumpAndSettle();
           expect(tester.widget<Text>(crownLine()).data, NightText.crownPlazaBolts);
-          final heights = {for (final id in _ids) tester.getSize(find.byKey(Key('mapHomeLine-$id'))).height};
+          final heights = {for (final id in _ids) tester.getSize(find.byKey(lineKey(id))).height};
           expect(heights.length, 1, reason: 'the crowned line is as tall as the others: $heights');
           expect(tester.takeException(), isNull, reason: 'no overflow at $device');
         });
@@ -273,11 +276,22 @@ void main() {
         expect(crownLine(), findsOneWidget);
         expect(tester.widget<Text>(crownLine()).data, 'Closest to the Plaza');
         expect(crowned(tester), {'p2'}, reason: 'a line that is not first has no crown');
+        if (isPhone) {
+          // The phone's chips panel holds the reason, under the chips.
+          final panel = tester.getRect(find.byKey(const Key('hostHomeChips')));
+          expect(panel.contains(tester.getCenter(crownLine())), isTrue, reason: 'the reason is in the chips panel');
+          expect(
+            tester.getRect(find.byKey(lineKey('p1'))).bottom,
+            lessThanOrEqualTo(tester.getRect(crownLine()).top),
+            reason: 'under the chips',
+          );
+          return;
+        }
         final header = tester.getRect(find.byKey(const Key('mapHomeHeader')));
         expect(header.contains(tester.getCenter(crownLine())), isTrue, reason: 'the reason is in the header pill');
         expect(
           header.bottom,
-          lessThanOrEqualTo(tester.getRect(find.byKey(const Key('mapHomeLine-p1'))).top),
+          lessThanOrEqualTo(tester.getRect(find.byKey(lineKey('p1'))).top),
           reason: 'above the lines',
         );
       });
@@ -293,19 +307,22 @@ void main() {
         _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
         container.read(cityNightProvider.notifier).commitStop(_rounds);
         await tester.pumpAndSettle();
-        final name = tester.widget<Text>(find.byKey(const Key('mapHomeName-p2')));
+        final name = tester.widget<Text>(find.byKey(Key(isPhone ? 'hostHomeName-p2' : 'mapHomeName-p2')));
         expect(name.maxLines, 1);
         expect(name.overflow, TextOverflow.ellipsis);
         final subtitle = tester.widget<Text>(crownLine());
         expect(subtitle.maxLines, 1);
         expect(subtitle.softWrap, isFalse, reason: 'the reason is one whole line, never wrapped');
         expect(subtitle.overflow, isNot(TextOverflow.ellipsis), reason: 'the reason is read in full (k6)');
-        final line = tester.getRect(find.byKey(const Key('mapHomeLine-p2')));
-        expect(line.height, tester.getSize(find.byKey(const Key('mapHomeLine-p1'))).height);
+        // The size of the widget itself (the phone's chips are drawn scaled down to fit their panel).
+        final line = tester.getSize(find.byKey(lineKey('p2')));
+        expect(line.height, tester.getSize(find.byKey(lineKey('p1'))).height);
         expect(
-          tester.getRect(find.byKey(const Key('mapHomeHeader'))).contains(tester.getCenter(crownLine())),
+          tester
+              .getRect(find.byKey(Key(isPhone ? 'hostHomeChips' : 'mapHomeHeader')))
+              .contains(tester.getCenter(crownLine())),
           isTrue,
-          reason: 'the reason stays in the header',
+          reason: 'the reason stays in the header (the phone\'s chips panel)',
         );
         expect(tester.takeException(), isNull);
       });

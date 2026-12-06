@@ -51,7 +51,17 @@ class MapShopBody extends StatefulWidget {
     this.menuBuilder,
     this.nameOf = _noName,
     this.standingCity,
+    this.railBuilder,
+    this.extras = const [],
   });
+
+  /// Pieces drawn over the map and the pills but under the menu (the host phone's rank chips): [Positioned] children of the
+  /// screen's stack.
+  final List<Widget> extras;
+
+  /// Draws the rail in the shop's place (the host phone's home between games), given whether the menu is open and the dots'
+  /// tap; null draws the shop's own rail.
+  final Widget Function(bool isMenuOpen, VoidCallback onDots)? railBuilder;
 
   final CitySnapshot snapshot;
   final String me;
@@ -169,13 +179,17 @@ class _MapShopBodyState extends State<MapShopBody> {
                   right: edge,
                   bottom: bottom,
                   width: railWidth,
-                  child: MapShopRail(
-                    round: widget.round,
-                    shop: widget.shop,
-                    actions: widget.actions,
-                    isMenuOpen: _menuOpen,
-                    onDots: () => setState(() => _menuOpen = !_menuOpen),
-                  ),
+                  child: () {
+                    void toggle() => setState(() => _menuOpen = !_menuOpen);
+                    return widget.railBuilder?.call(_menuOpen, toggle) ??
+                        MapShopRail(
+                          round: widget.round,
+                          shop: widget.shop,
+                          actions: widget.actions,
+                          isMenuOpen: _menuOpen,
+                          onDots: toggle,
+                        );
+                  }(),
                 )
               else
                 Positioned(
@@ -188,6 +202,7 @@ class _MapShopBodyState extends State<MapShopBody> {
                 ),
               if (result == null && widget.round.locked)
                 Positioned(right: edge + railWidth + _edgePx, bottom: bottom, child: const WaitingPill()),
+              ...widget.extras,
               if (_menuOpen && menu != null)
                 Positioned.fill(child: menu(edge, () => setState(() => _menuOpen = false))),
             ],

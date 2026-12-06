@@ -34,6 +34,9 @@ abstract final class MapHomeText {
   /// The way on between games: pressing it starts the game of round [round].
   static String startGame(int round) => 'Start game $round';
 
+  /// The host phone's next-game card: how long until the game starts by itself.
+  static String startsIn(int seconds) => 'Starts in $seconds s';
+
   /// The next-game line while the vote has not settled the game.
   static const nextVoteWinner = 'Next: the vote winner';
 

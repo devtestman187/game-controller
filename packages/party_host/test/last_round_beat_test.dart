@@ -177,10 +177,15 @@ void main() {
         final container = await pumpNight(tester, _cityRush, _cityRounds - 1);
         toNextHowTo(container);
         await tester.pumpAndSettle();
-        // The map home has no footer band (it is full-bleed); its way-on buttons stand over the map's lower right.
-        final button = find
-            .descendant(of: find.byKey(const Key('nightMapHome')), matching: find.byType(HostButton))
-            .first;
+        // The map home has no footer band (it is full-bleed); its way-on buttons stand over the map's lower right (the TV
+        // look's HostButtons) or are tiles of the host phone's rail (its Start game or game buttons).
+        final button = look == HostLook.menu
+            ? find
+                  .byWidgetPredicate(
+                    (w) => w.key == const Key('mapHomeStartGame') || w.key == const Key('nightShapeRace'),
+                  )
+                  .first
+            : find.descendant(of: find.byKey(const Key('nightMapHome')), matching: find.byType(HostButton)).first;
         expect(button.hitTestable(), findsNothing, reason: 'the beat is on top of the footer button');
         await tester.tap(button, warnIfMissed: false);
         await tester.pump();

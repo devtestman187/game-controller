@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show CityMapView;
 import 'package:party_host/src/city/art/city_grid.dart'
@@ -10,10 +11,14 @@ import 'package:party_host/src/city/art/city_grid.dart'
 import 'package:party_host/src/city/board.dart' show Gate, GateKind;
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
+import 'package:party_host/src/night/night_settings.dart' show NightPicker;
 
 import '../support/all_looks.dart';
 import '../support/countdown_rig.dart';
 import '../support/toy_fonts.dart';
+import '../systest/city_rig.dart';
+import '../systest/maphome_tv_support.dart' show everyoneSaves, gameScreenOverrides, mountInDevice, playGame;
+import '../systest/systest_support.dart' show systestWidgets;
 
 /// The pictures of the map-home Part A close-out (A7): the host phone's stop on the shared rail at 852x393 and 640x360,
 /// true size (pixel ratio 1), for comparing with the maphome mockups. The pictures are written only when the environment
@@ -144,6 +149,27 @@ void main() {
       await _shot(tester, device, 'P2-tap-gate$suffix');
       await rig.unmount(tester);
     }, skip: _folder == null);
+
+    // The host phone between games (B8): P3 where the night picks the game, P3b where the host picks, the same at eight
+    // players, and the final map with its one Back to games button.
+    for (final (name, picker, phones, games) in [
+      ('P3-host-home', NightPicker.shuffle, 3, 1),
+      ('P3b-host-home-picker', NightPicker.host, 3, 1),
+      ('P3-host-home-8p', NightPicker.shuffle, 7, 1),
+      ('P3-host-final', NightPicker.shuffle, 3, 5),
+    ]) {
+      systestWidgets('$name: the host phone between games, at ${device.width.toInt()}', (tester) async {
+        final rig = await CityRig.open(tester, remotePhones: phones, picker: picker, overrides: gameScreenOverrides());
+        await mountInDevice(tester, rig.container, device);
+        for (var game = 1; game <= games; game++) {
+          await playGame(rig, game);
+          await rig.finishStop(game, picks: everyoneSaves(rig));
+        }
+        await tester.pump(const Duration(milliseconds: 300));
+        await _shot(tester, device, '$name$suffix');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, skip: _folder == null);
+    }
 
     testWidgets('the stop countdown digit on the host phone, at ${device.width.toInt()}', (tester) async {
       final rig = await mountCountdown(tester, device: device, look: HostLook.menu, host: HostSeat.phone);

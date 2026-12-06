@@ -37,7 +37,9 @@ class MapShopRail extends StatelessWidget {
   final ChoiceShop? shop;
 
   final bool isMenuOpen;
-  final VoidCallback onDots;
+
+  /// The dots' tap, or null for a rail with no dots (the TV's, which has no menu behind them).
+  final VoidCallback? onDots;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,7 @@ class MapShopRail extends StatelessWidget {
     final gated = shop?.nextTileGated ?? false;
     final picked = round.pickedId;
     final tiles = <Widget>[
-      if (shop != null) _BoltsTile(bolts: shop!.bolts),
+      if (shop != null) RailBoltsTile(bolts: shop!.bolts),
       for (final card in round.cards)
         if (!(gated && card.id == stopRoadworksId)) ...[
           CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions),
@@ -59,10 +61,12 @@ class MapShopRail extends StatelessWidget {
         Row(
           children: [
             Expanded(child: _TimerTile(round: round)),
-            const SizedBox(width: _gapPx),
-            Expanded(
-              child: _DotsTile(isOpen: isMenuOpen, onTap: onDots),
-            ),
+            if (onDots != null) ...[
+              const SizedBox(width: _gapPx),
+              Expanded(
+                child: RailDotsTile(isOpen: isMenuOpen, onTap: onDots!),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: _gapPx),
@@ -111,8 +115,9 @@ class MapShopRail extends StatelessWidget {
   );
 }
 
-class _BoltsTile extends StatelessWidget {
-  const _BoltsTile({required this.bolts});
+/// The Bolts the seat holds, as the rail's first tile.
+class RailBoltsTile extends StatelessWidget {
+  const RailBoltsTile({super.key, required this.bolts});
 
   final int bolts;
 
@@ -232,8 +237,9 @@ class _TimerTileState extends State<_TimerTile> {
   }
 }
 
-class _DotsTile extends StatelessWidget {
-  const _DotsTile({required this.isOpen, required this.onTap});
+/// The three dots that open the host menu.
+class RailDotsTile extends StatelessWidget {
+  const RailDotsTile({super.key, required this.isOpen, required this.onTap});
 
   final bool isOpen;
   final VoidCallback onTap;

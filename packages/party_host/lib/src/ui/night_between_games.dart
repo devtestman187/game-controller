@@ -134,11 +134,13 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
   }
 
   /// The two game buttons of a night where the host picks (Shape Race and the Bumper Round).
-  Widget gameButtons() => NightFooterButtons(
-    autofocus: true,
-    onShapeRace: () => _startRound(const ShapeRaceScreen()),
-    onBumperRound: nightBumperRoundReady ? () => _startRound(const GameScreen()) : null,
-  );
+  Widget gameButtons() => NightFooterButtons(autofocus: true, onShapeRace: startShapeRace, onBumperRound: startBumper);
+
+  /// The host's pick of Shape Race: starts the round and opens the game.
+  void startShapeRace() => _startRound(const ShapeRaceScreen());
+
+  /// The host's pick of the Bumper Round, or null while the Arena cannot host one.
+  VoidCallback? get startBumper => nightBumperRoundReady ? () => _startRound(const GameScreen()) : null;
 
   /// The footer's pick starts the round in the controller, then opens its game as it always did.
   void _startRound(Widget screen) {
@@ -153,11 +155,14 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
     label: NightText.backToGames,
     icon: Icons.arrow_back,
     autofocus: true,
-    onPressed: () {
-      ref.read(partyNightProvider.notifier).end();
-      leaveForGamePicker(context);
-    },
+    onPressed: leaveToGames,
   );
+
+  /// Ends the finished night and goes back to the games.
+  void leaveToGames() {
+    ref.read(partyNightProvider.notifier).end();
+    leaveForGamePicker(context);
+  }
 
   /// The night is won: the celebration plays (design section 6, frame 7).
   void celebrate() {

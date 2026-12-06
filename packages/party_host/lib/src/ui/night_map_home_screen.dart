@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../city/art/city_grid.dart';
+import '../look_providers.dart' show toyTvProvider;
 import '../night/city_stop_provider.dart';
 import '../night/night_final.dart';
 import '../night/night_flow_controller.dart';
@@ -14,6 +15,8 @@ import '../night/party_night.dart';
 import '../text/night_text.dart';
 import 'city_stop_panel.dart';
 import 'host_frame_screen.dart';
+import 'host_home_rail.dart';
+import 'host_map_home.dart';
 import 'lobby_music.dart';
 import 'map_home_stage.dart';
 import 'map_home_way_on.dart';
@@ -67,6 +70,8 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
       if (isFinal) celebrate();
     });
     final beat = isStopping ? null : ref.watch(nightFlowControllerProvider);
+    // The host phone has the map screen of the stop between games too (P3); a TV look keeps the stage.
+    final isPhone = !ref.watch(toyTvProvider);
     final frame = HostFrameScreen(
       title: NightText.partyNight,
       isFullBleed: true,
@@ -83,12 +88,37 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
                 ? const SizedBox.shrink()
                 : isStopping
                 ? const CityStopPanel()
+                : isPhone
+                ? HostMapHome(wayOn: _railWayOn(night, isFinal, beat))
                 : MapHomeStage(hasVote: !isFinal, wayOn: _wayOn(night, isFinal, beat)),
           ),
         ),
       ),
     );
     return beat == null ? frame : withBeat(frame, beat);
+  }
+
+  /// The way on in the host phone's rail (P3, P3b), or null for none: the same cases as [_wayOn], waiting for the same
+  /// how-to card.
+  Widget? _railWayOn(NightState night, bool isFinal, NightFlowController? flow) {
+    if (night.isOver) return isFinal ? HostHomeBack(onTap: leaveToGames) : null;
+    final next = night.round + 1;
+    if (!nightPicksNext) {
+      return MapHomeAtHowTo(
+        flow: flow,
+        builder: (_) => HostHomeGames(round: next, onShapeRace: startShapeRace, onBumperRound: startBumper),
+      );
+    }
+    final line = nextGameLine(next);
+    return MapHomeAtHowTo(
+      flow: flow,
+      builder: (_) => HostHomeNext(
+        round: next,
+        nextText: line,
+        wait: flow?.pacing.howTo ?? Duration.zero,
+        onStart: () => startPicked(next),
+      ),
+    );
   }
 
   /// The way on between games, or null for none. The night over but not final (its last stop still to run) has no way on:

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/night/night_final.dart';
 import 'package:party_host/src/night/night_flow.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
@@ -27,9 +28,6 @@ const mapHomeStartGame = 'mapHomeStartGame';
 const mapHomeWaitBar = 'mapHomeWaitBar';
 const mapHomeVoteStrip = 'mapHomeVoteStrip';
 const mapHomeNextCard = 'mapHomeNextCard';
-
-/// The skips the red run (recorded in the B1 commit message) lifts as the slices land.
-const _b8 = 'map-home Part B: built in B8';
 
 /// The bumper round only, so the picked game opens without a puzzle.
 const _bumperOnly = {'bumperRound'};
@@ -228,6 +226,13 @@ void main() {
     expect(key(nightMapHome), findsOneWidget, reason: 'the host phone\'s home between games is the map');
     expect(key('mapShopRail'), findsOneWidget, reason: 'the rail stays, with Bolts');
     expect(key('railBolts'), findsOneWidget);
+    expect(key('railDots'), findsOneWidget, reason: 'the dots open the host menu');
+    expect(key('railTimer'), findsNothing, reason: 'no timer between games');
+    expect(rig.container.read(mapScreenProvider), isTrue, reason: 'a map screen: the phone\'s top bar strip is gone');
+    for (final id in rig.seats) {
+      expect(key('hostHomeChip-$id'), findsOneWidget, reason: 'a rank chip for $id');
+    }
+    expect(tester.widget<Text>(key('mapHomeStartsIn')).data, 'Starts in 6 s', reason: 'today\'s auto-start wait');
     expect(key(mapHomeNextCard), findsOneWidget, reason: 'P3: the next game in the rail');
     expect(find.descendant(of: key(mapHomeNextCard), matching: find.textContaining('Next: ')), findsOneWidget);
     expect(key(mapHomeWaitBar), findsOneWidget);
@@ -239,7 +244,7 @@ void main() {
     expect(_starts(flow, 2), 1, reason: 'a tap starts it once');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b8);
+  });
 
   systestWidgets('MH11: with the host picking, the host phone shows the two game buttons and a tap starts one once', (
     tester,
@@ -252,6 +257,9 @@ void main() {
     await tester.pump();
 
     expect(key(nightMapHome), findsOneWidget);
+    expect(key('mapShopRail'), findsOneWidget, reason: 'P3b: the same rail, with Bolts');
+    expect(key('railBolts'), findsOneWidget);
+    expect(key(mapHomeNextCard), findsNothing, reason: 'the host picks: no next-game card');
     expect(key('nightShapeRace'), findsOneWidget, reason: 'P3b: the two game buttons');
     expect(key('nightBumper'), findsOneWidget);
     expect(key(mapHomeStartGame), findsNothing, reason: 'the host picks, so there is no Start game N');
@@ -262,7 +270,37 @@ void main() {
     expect(_starts(flow, 2), 1, reason: 'a tap on a game starts it once');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: _b8);
+  });
+
+  systestWidgets('MH11: the host phone\'s final scores crown the champions with the reason and offer Back to games', (
+    tester,
+  ) async {
+    final rig = await CityRig.open(tester, remotePhones: 3, mount: true, overrides: gameScreenOverrides());
+    for (var game = 1; game <= 5; game++) {
+      await playGame(rig, game);
+      await rig.finishStop(game, picks: everyoneSaves(rig));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    final night = rig.container.read(partyNightProvider)!;
+    final outcome = finalOutcome(night, rig.night, rig.container.read(gamePlayersProvider));
+
+    expect(key(nightMapHome), findsOneWidget);
+    expect(key('mapShopRail'), findsOneWidget);
+    expect(
+      find.descendant(of: key('mapHomeCrownLine'), matching: find.text(outcome.reason!), matchRoot: true),
+      findsOne,
+    );
+    expect(
+      key('nightCrown-${outcome.champions.first}'),
+      findsOneWidget,
+      reason: 'the crown stands on a champion\'s chip',
+    );
+    expect(key('nightBackToGames'), findsOneWidget, reason: 'the one button, as today');
+    expect(key(mapHomeStartGame), findsNothing);
+    expect(key('nightShapeRace'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   systestWidgets('MH13: a Quick night shows today\'s points scoreboard and footer, not the map home', (tester) async {
     final t = await openSystest(
