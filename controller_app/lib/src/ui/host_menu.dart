@@ -151,10 +151,11 @@ class _CodeRow extends ConsumerWidget {
     }
     final state = ref.watch(party.hostStateProvider);
     final address = state.addresses.firstOrNull?.address;
-    return SizedBox(
+    return ConstrainedBox(
       key: const Key('hostMenuCode'),
-      height: _px(context, _tallRowHeightPx),
+      constraints: BoxConstraints(minHeight: _px(context, _tallRowHeightPx)),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -208,10 +209,11 @@ class _ModeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    return SizedBox(
+    return ConstrainedBox(
       key: const Key('hostMenuMode'),
-      height: _px(context, _tallRowHeightPx),
+      constraints: BoxConstraints(minHeight: _px(context, _tallRowHeightPx)),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -7,9 +7,6 @@ import 'support/host_stop.dart';
 import 'support/pump_app.dart';
 import 'support/test_font.dart';
 
-/// Whether the cases are skipped: the host menu and the hidden bar come with A5. Taken off in A5, which makes them run.
-const _skip = true; // until A5
-
 Finder _k(String key) => find.byKey(Key(key));
 
 /// The rows of the host menu (P1m), by key. Pause is left out: it is shown only if the pause does something at a stop, which
@@ -48,8 +45,11 @@ void main() {
       expect(_k(row), findsOneWidget, reason: row);
     }
     expect(tester.takeException(), isNull);
+    // A stop that still runs keeps the host from stopping: the night ends first, as the A5a cases do.
+    hostContainer(tester).read(party.partyNightProvider.notifier).end();
+    await settle(tester);
     await tester.runAsync(host.dispose);
-  }, skip: _skip);
+  });
 
   testWidgets('MH2: End night asks first, and Back asks too', (tester) async {
     await pumpHostApp(tester);
@@ -63,13 +63,17 @@ void main() {
     await tester.tapAt(const Offset(4, 4));
     await settle(tester);
     expect(find.byType(party.NightLeaveDialog), findsNothing, reason: 'No leaves the night running');
-    await tester.pageBack();
+    // The map screen is full-bleed, so there is no header arrow: Back is the system's own (Android's Back key).
+    await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byType(party.NightLeaveDialog), findsOneWidget, reason: 'Back asks');
     expect(hostContainer(tester).read(party.partyNightProvider), isNotNull, reason: 'the night still runs');
     expect(tester.takeException(), isNull);
+    // A stop that still runs keeps the host from stopping: the night ends first, as the A5a cases do.
+    hostContainer(tester).read(party.partyNightProvider.notifier).end();
+    await settle(tester);
     await tester.runAsync(host.dispose);
-  }, skip: _skip);
+  });
 
   testWidgets('MH2: the strip is back on a screen that is not a map', (tester) async {
     await pumpHostApp(tester);

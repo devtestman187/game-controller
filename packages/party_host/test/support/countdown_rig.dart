@@ -38,8 +38,17 @@ enum HostSeat {
   phone,
 }
 
-/// The digits on the HUD's dial.
-String dialText(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('stopTimer'))).data!;
+/// The digits on the HUD's dial; on the host phone's map shop, which has no dial, the number of the rail's timer.
+String dialText(WidgetTester tester) {
+  final dial = find.byKey(const Key('stopTimer'));
+  if (dial.evaluate().isNotEmpty) return tester.widget<Text>(dial).data!;
+  return tester
+      .widget<Text>(find.descendant(of: find.byKey(const Key('railTimer')), matching: find.byType(Text)).first)
+      .data!;
+}
+
+/// The key of the host seat's Change (take the lock back) button: the TV's shop panel has one, the host phone's rail has Undo.
+Key changeKey(HostSeat host) => Key(host == HostSeat.phone ? 'railUndo' : 'localShopChange');
 
 /// The number of the "Building in" overlay, or null when it is not up.
 String? overlayNumber(WidgetTester tester) {
@@ -109,9 +118,13 @@ final class CountdownRig {
     lockAll(except: {if (host != HostSeat.none) 'p1'});
     await tester.pump();
     if (host != HostSeat.none) {
-      await tester.tap(find.byKey(const Key('localShopCard-$stopSaveId')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('localShopLock')));
+      final isRail = host == HostSeat.phone;
+      // The rail's card is a toggle: a Save already held (taken back by Change) is not tapped again.
+      if (!isRail || round.heldPicks['p1']?.cardId != stopSaveId) {
+        await tester.tap(find.byKey(Key(isRail ? 'railSave' : 'localShopCard-$stopSaveId')));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(Key(isRail ? 'railLock' : 'localShopLock')));
       await tester.pump();
     }
     await tester.pump();

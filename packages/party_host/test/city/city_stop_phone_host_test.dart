@@ -9,7 +9,6 @@ import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
-import 'package:party_host/src/ui/city_stop_view.dart';
 
 import '../support/host_harness.dart';
 import '../support/night_harness.dart';
@@ -82,11 +81,10 @@ void main() {
         roster: [_own('p1', 1, phone: f.phone)],
         seats: ['p1'],
       );
-      expect(find.byType(CityStopView), findsOneWidget);
-      expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
-      expect(find.byKey(const Key('localShopCard-$stopBuildId')), findsOneWidget);
-      expect(find.byKey(const Key('localShopCard-$stopSaveId')), findsOneWidget);
-      expect(find.byKey(const Key('localShopLock')), findsOneWidget);
+      expect(find.byKey(const Key('mapShopRail')), findsOneWidget, reason: 'the host screen shows the shared rail');
+      expect(find.byKey(const Key('railBuild')), findsOneWidget);
+      expect(find.byKey(const Key('railSave')), findsOneWidget);
+      expect(find.byKey(const Key('railLock')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -100,8 +98,8 @@ void main() {
         ],
         seats: ['p1', 'p2'],
       );
-      expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
-      expect(find.byKey(const Key('localShopLock')), findsOneWidget);
+      expect(find.byKey(const Key('mapShopRail')), findsOneWidget);
+      expect(find.byKey(const Key('railLock')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

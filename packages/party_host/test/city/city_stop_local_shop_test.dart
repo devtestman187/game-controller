@@ -109,12 +109,11 @@ void main() {
       addTearDown(flow.dispose);
       final done = container.read(cityStopProvider.notifier).run(1, flow);
       await tester.pump();
-      expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
-      expect(find.text(ShopText.youHaveBolts(night.bolts('p1'))), findsOneWidget, reason: 'the balance is shown');
-      expect(find.byKey(const Key('localRoadStrip')), findsOneWidget, reason: 'the road view is shown');
-      expect(find.byKey(const Key('localRoadUpToHere')), findsNothing, reason: 'nothing is planned before a pick');
+      expect(find.byKey(const Key('mapShopRail')), findsOneWidget);
+      expect(find.byKey(const Key('railBolts')), findsOneWidget, reason: 'the balance is shown');
+      // The road strip and its "Up to here" chip moved to the map: opening1b_map_camera_test keeps the plan's assertions.
 
-      await tester.tap(find.byKey(const Key('localShopCard-$stopBuildId')));
+      await tester.tap(find.byKey(const Key('railBuild')));
       await tester.pump();
       expect(round!.lockedIds, isEmpty, reason: 'a tap on a card alone does not lock in');
 
@@ -126,7 +125,7 @@ void main() {
       );
       expect(round!.isClosed, isFalse);
 
-      await tester.tap(find.byKey(const Key('localShopLock')));
+      await tester.tap(find.byKey(const Key('railLock')));
       await tester.pump();
       expect(round!.lockedIds, {'p1'}, reason: 'the local player is locked in, the away phone still held');
 
@@ -142,7 +141,7 @@ void main() {
       await tester.pump();
       final built = ShopText.counted(ShopText.build, 1, night.rules.tileCost, ShopText.currency);
       expect(tester.widget<Text>(find.byKey(const Key('stopSeat-p1'))).data, ShopText.row('Mia', built));
-      expect(find.byKey(const Key('stopLocalPanel')), findsNothing, reason: 'no panel once the round is closed');
+      expect(find.byKey(const Key('mapShopRail')), findsNothing, reason: 'no rail once the round is closed');
       scheduler.fires.last();
       await done;
       await tester.pumpAndSettle();
@@ -207,8 +206,12 @@ void main() {
       addTearDown(flow.dispose);
       final done = container.read(cityStopProvider.notifier).run(1, flow);
       await tester.pump();
-      expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
-      expect(find.text(ShopText.needBolts(tileCost, night.bolts('p1'))), findsOneWidget, reason: 'the Build says why');
+      expect(find.byKey(const Key('mapShopRail')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const Key('railBuild')), matching: find.textContaining('Need $tileCost')),
+        findsOneWidget,
+        reason: 'the Build says why',
+      );
       expect(find.text(ShopText.roadFinished), findsNothing, reason: 'the Plaza is still a tile to build');
 
       round!.close();

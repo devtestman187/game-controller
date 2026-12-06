@@ -7,9 +7,6 @@ import 'package:party_host/src/night/city_stop_provider.dart';
 import 'city_rig.dart';
 import 'systest_support.dart';
 
-/// Whether the cases are skipped: the host phone's rail comes with A4. Taken off in A4, which makes them run.
-const _skip = true; // until A4
-
 Finder _k(String key) => find.byKey(Key(key));
 
 /// map-home Part A, MH1 (docs/test/system-test-plan.md): the host phone's stop shows the shared map-shop rail the joined
@@ -22,7 +19,6 @@ void main() {
   for (final remotes in [3, 7]) {
     systestWidgets(
       'MH1: Build 2 plus Lock in on the host phone rail reaches the stop and pays as today, at ${remotes + 1} players',
-      skip: _skip,
       (tester) async {
         final rig = await CityRig.open(tester, remotePhones: remotes, mount: true);
         final local = rig.localId!;
@@ -66,9 +62,7 @@ void main() {
     );
   }
 
-  systestWidgets('MH1: the gate pick round shows the rival cards in the rail and no Bolts row', skip: _skip, (
-    tester,
-  ) async {
+  systestWidgets('MH1: the gate pick round shows the rival cards in the rail and no Bolts row', (tester) async {
     final rig = await CityRig.open(tester, remotePhones: 3, mount: true);
     final local = rig.localId!;
     final night = rig.night;

@@ -130,7 +130,7 @@ void main() {
         for (final at in [r.number.center, r.label.center, r.block.center]) {
           expect(_hitsOverlayText(tester, at, number), isFalse, reason: 'cycle $cycle: a tap at $at reaches the text');
         }
-        await tester.tap(find.byKey(const Key('localShopChange')));
+        await tester.tap(find.byKey(changeKey(host)));
         await tester.pump();
         await tester.pump();
         expect(rig.round.lockedIds, isNot(contains('p1')), reason: 'cycle $cycle: Change unlocked the seat');

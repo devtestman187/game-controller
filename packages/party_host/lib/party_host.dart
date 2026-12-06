@@ -92,6 +92,7 @@ export 'src/ui/host_focus_ring.dart';
 export 'src/ui/host_focus_scope.dart';
 export 'src/ui/host_frame.dart';
 export 'src/ui/host_frame_screen.dart';
+export 'src/ui/host_map_shop.dart' show hostMapMenuProvider;
 export 'src/ui/host_screen.dart';
 export 'src/ui/host_shortcuts.dart';
 export 'src/ui/join_screen.dart';

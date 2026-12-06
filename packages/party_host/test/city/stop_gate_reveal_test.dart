@@ -238,9 +238,10 @@ void main() {
     ) async {
       await forEachLook(tester, (look) async {
         final rig = await _mount(tester, look, _devices.first.device, isWinnerOnHostPhone: true);
-        await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
+        final isTv = look == HostLook.tv;
+        await tester.tap(find.byKey(Key(isTv ? 'localShopCard-${gateCardPrefix}p3' : 'railCard-${gateCardPrefix}p3')));
         await tester.pump();
-        await tester.tap(find.byKey(const Key('localShopLock')));
+        await tester.tap(find.byKey(Key(isTv ? 'localShopLock' : 'railLock')));
         await tester.pump();
         await _passPick(tester, rig);
         await rig.showReveal(tester);
@@ -263,6 +264,8 @@ void main() {
             await _passPick(tester, rig);
             await rig.showReveal(tester);
             expect(find.byKey(const Key('stopGateReveal')), hasLines ? findsOneWidget : findsNothing);
+            // The host phone's map screen gives the frame back its header a frame after it is gone.
+            await tester.pump();
             sizes.add(tester.getSize(find.byKey(const Key('stopMap'))));
             await rig.finish(tester);
           }

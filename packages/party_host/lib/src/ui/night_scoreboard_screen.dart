@@ -34,6 +34,7 @@ import 'host_frame_screen.dart';
 import 'last_round_beat.dart';
 import 'leave_round.dart';
 import 'lobby_music.dart';
+import 'map_screen_provider.dart';
 import 'night_end_ask.dart';
 import 'night_footer_buttons.dart';
 import 'night_next_footer.dart';
@@ -152,6 +153,7 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
     final frame = HostFrameScreen(
       title: NightText.partyNight,
       trailing: night == null ? null : _ScoreChip(night: night, isFinal: isFinal),
+      isFullBleed: ref.watch(mapScreenProvider),
       body: LobbyHold(
         child: PopScope(
           // Back asks first: only its Yes clears the night.
@@ -159,8 +161,6 @@ class _NightScoreboardScreenState extends ConsumerState<NightScoreboardScreen> i
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) unawaited(_askToEnd(context));
           },
-          // A night that is ending draws nothing for the frame before the
-          // picker is back.
           child: _stage(night, isStopping: isStopping, champions: champions, isFinal: isFinal, reason: reason),
         ),
       ),

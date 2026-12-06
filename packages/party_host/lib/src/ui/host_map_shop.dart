@@ -1,0 +1,189 @@
+import 'package:connection/connection.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:protocol/protocol.dart' show ChoiceCard;
+
+import '../city/city_snapshot.dart';
+import '../city/stop_shop.dart';
+import '../night/city_night_provider.dart';
+import 'device_pixels.dart';
+import 'map_screen_provider.dart';
+import 'map_shop/map_shop_body.dart';
+import 'map_shop/map_shop_round.dart';
+import 'stop_countdown_overlay.dart';
+
+/// The widest the gate banner is drawn, in device pixels.
+const _bannerMaxPx = 420.0;
+
+/// The dots' menu of the host phone's map screens: the phone app draws it (its settings, diagnostics and hosting live
+/// there), so it hands the builder in here and party_host never imports the app. Null draws no menu.
+final hostMapMenuProvider = Provider<MapShopMenuBuilder?>((ref) => null);
+
+/// The local player's held pick of one choice round: the card, how many, and whether it is locked in. The round does not
+/// expose a held pick, so the screen keeps it; it belongs to the round it was made in.
+final class HostPick {
+  ChoiceRound? _round;
+
+  /// The card held, or null.
+  String? id;
+
+  /// How many of [id] are held.
+  int count = 1;
+
+  /// Whether the choice is locked in.
+  bool locked = false;
+
+  /// Forgets a pick made in another round.
+  void sync(ChoiceRound round) {
+    if (identical(_round, round)) return;
+    _round = round;
+    id = null;
+    count = 1;
+    locked = false;
+  }
+
+  /// Stores the pick on [round] for [player] and keeps it; false (nothing stored) once the round is closed.
+  bool store(ChoiceRound round, String player, {required String? pickId, required int count, required bool locked}) {
+    if (round.isClosed) return false;
+    round.pick(player, pickId: pickId, count: count, locked: locked);
+    id = pickId;
+    this.count = count;
+    this.locked = locked;
+    return true;
+  }
+}
+
+/// The host phone's own stop (map-home A4): the shared map-shop rail over the live city, in place of the old local shop
+/// panel. The player's picks go straight into the stop's [round]; the pick is kept here, so a new round (a new key) starts
+/// with none. The map screen takes the whole frame and is laid out in device pixels, so its targets stay thumb-sized.
+class HostMapShop extends ConsumerStatefulWidget {
+  const HostMapShop({
+    super.key,
+    required this.round,
+    required this.me,
+    required this.pillText,
+    required this.ownColor,
+    required this.isGatePick,
+    required this.leftMs,
+    this.holdSeconds,
+    this.banner,
+  });
+
+  final ChoiceRound round;
+
+  /// The id of the player at this screen.
+  final String me;
+  final String pillText;
+  final Color? ownColor;
+
+  /// Whether this is the gate pick round, which has no shop block (cards of rivals only).
+  final bool isGatePick;
+
+  /// The time left to choose now, in milliseconds.
+  final int Function() leftMs;
+
+  /// The "Building in" number while the lock-in hold runs, else null.
+  final int? holdSeconds;
+
+  /// The gate banner (who picks a rival and why, or whose road the gate is on), drawn bottom left over the map; null for none.
+  final Widget? banner;
+
+  @override
+  ConsumerState<HostMapShop> createState() => _HostMapShopState();
+}
+
+class _HostMapShopState extends ConsumerState<HostMapShop> {
+  final _pick = HostPick();
+
+  String get _me => widget.me;
+
+  bool _isEnabled(String cardId) => widget.round.cardsFor(_me).any((ChoiceCard c) => c.id == cardId && c.enabled);
+
+  void _put(String? pickId, int count, bool locked) {
+    if (_pick.store(widget.round, _me, pickId: pickId, count: count, locked: locked)) setState(() {});
+  }
+
+  void _onPick(String cardId) {
+    if (_pick.locked || !_isEnabled(cardId)) return;
+    _put(_pick.id == cardId ? null : cardId, 1, false);
+  }
+
+  void _onStep(String cardId, int delta) {
+    if (_pick.locked || !_isEnabled(cardId)) return;
+    final max = widget.round.cardsFor(_me).firstWhere((c) => c.id == cardId).maxCount;
+    final next = ((_pick.id == cardId ? _pick.count : 0) + delta).clamp(1, max);
+    if (_pick.id == cardId && next == _pick.count) return;
+    _put(cardId, next, false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final night = ref.watch(cityNightProvider);
+    if (night == null) return const SizedBox.shrink();
+    final round = widget.round;
+    _pick.sync(round);
+    final hold = widget.holdSeconds;
+    final banner = widget.banner;
+    return MapScreenMark(
+      child: DevicePixels(
+        child: Stack(
+          key: const Key('stopMap'),
+          children: [
+            Positioned.fill(
+              child: MapShopBody(
+                snapshot: citySnapshot(night),
+                me: _me,
+                ownColor: widget.ownColor,
+                pillText: widget.pillText,
+                round: MapShopRound(
+                  cards: round.cardsFor(_me),
+                  pickedId: _pick.id,
+                  count: _pick.count,
+                  locked: _pick.locked,
+                  isPaused: round.isPaused,
+                  leftMs: widget.leftMs,
+                ),
+                shop: widget.isGatePick ? null : stopShop(night, _me),
+                actions: MapShopActions(
+                  onPick: _onPick,
+                  onStep: _onStep,
+                  onLock: () {
+                    final held = _pick.id;
+                    if (held != null) _put(held, _pick.count, true);
+                  },
+                  onUndo: () {
+                    if (_pick.locked) _put(_pick.id, _pick.count, false);
+                  },
+                ),
+                menuBuilder: ref.watch(hostMapMenuProvider),
+              ),
+            ),
+            if (banner != null)
+              Positioned(
+                left: 8,
+                bottom: 8,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _bannerMaxPx),
+                  child: banner,
+                ),
+              ),
+            if (hold != null)
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, box) => ClipRect(
+                    child: IgnorePointer(
+                      child: StopCountdownOverlay(
+                        key: const Key('stopCountdown'),
+                        seconds: hold,
+                        bodyPx: box.maxHeight,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

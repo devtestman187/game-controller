@@ -6,6 +6,7 @@ import 'package:party_host/party_host.dart' as party;
 import '../gyro.dart';
 import '../providers.dart';
 import '../sticks.dart';
+import '../ui/host_menu.dart';
 import '../ui/joined_view.dart';
 import '../ui/top_bar_metrics.dart';
 import 'host_monitor.dart';
@@ -65,6 +66,8 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // screen's title bar sits below it, never under it (rule C). The TV has no
   // bar there.
   party.hostBarHeightProvider.overrideWithValue(topBarHeightPx),
+  // The dots on a map screen open this app's menu in place of the top bar (map-home A5).
+  party.hostMapMenuProvider.overrideWithValue((railRight, onClose) => HostMenu(onClose: onClose)),
   // The pad this phone draws over the game it hosts, and its density, so a
   // round it plays keeps the other side's mirror clear of the thumb, as a
   // joined phone's game does (m12-opponent-mirror rules 3, 7 and 8). "Show on

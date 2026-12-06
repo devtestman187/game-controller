@@ -52,6 +52,8 @@ const _insideSlackPx = 0.6;
 /// height the picture shows (0 for none to check), and the numbers to take after the hold's 5.
 typedef _Frame = ({String name, Size device, HostLook look, int players, HostSeat host, double ink, List<int> steps});
 
+// The host phone's frames (cd-phone-*) read 135 and 123.5: its map shop fills the screen, so the digit is a share of the
+// screen's height (A4); the old 100 and 87 were shares of the map panel beside the seat column.
 const _frames = <_Frame>[
   (
     name: 'cd-tv-960x540',
@@ -68,7 +70,7 @@ const _frames = <_Frame>[
     look: HostLook.menu,
     players: 4,
     host: HostSeat.phone,
-    ink: 100,
+    ink: 135,
     steps: [],
   ),
   (
@@ -77,7 +79,7 @@ const _frames = <_Frame>[
     look: HostLook.menu,
     players: 4,
     host: HostSeat.phone,
-    ink: 87,
+    ink: 123.5,
     steps: [],
   ),
   (
@@ -187,7 +189,7 @@ bool _isInside(Rect inner, Rect outer) =>
     inner.right <= outer.right + _insideSlackPx &&
     inner.bottom <= outer.bottom + _insideSlackPx;
 
-String _dial(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('stopTimer'))).data!;
+String _dial(WidgetTester tester) => dialText(tester);
 
 String _digit(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('stopCountdownDigit'))).data!;
 
@@ -196,8 +198,7 @@ Future<CountdownRig> _mountHeld(WidgetTester tester, _Frame f) async {
   final rig = await mountCountdown(tester, device: f.device, look: f.look, players: f.players, host: f.host);
   await rig.lockEveryone(tester);
   if (f.host != HostSeat.none) {
-    expect(find.byKey(const Key('localShopChange')), findsOneWidget, reason: '${f.name}: the button reads Change');
-    expect(find.text('Change'), findsOneWidget, reason: '${f.name}: the button says Change');
+    expect(find.byKey(changeKey(f.host)), findsOneWidget, reason: '${f.name}: the button takes the lock back');
   }
   return rig;
 }
@@ -221,7 +222,8 @@ Future<double> _record(WidgetTester tester, Directory? folder, _Frame f, String 
   );
   final ink = inkRect.height;
   expect(_isInside(inkRect, panel), isTrue, reason: '$file: the digit ink $inkRect leaves the panel $panel');
-  final mockup = _mockupCenters[f.name];
+  // The host phone's overlay is over its full-screen map shop, not the mockup's map panel: only the overlay test centers it.
+  final mockup = f.host == HostSeat.phone ? null : _mockupCenters[f.name];
   if (mockup != null && number == 5) {
     expect(
       (inkRect.center - mockup).distance,

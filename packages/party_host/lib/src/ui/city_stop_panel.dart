@@ -11,6 +11,7 @@ import '../city/gate_round.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
 import '../city/stop_reveal_steps.dart';
+import '../look_providers.dart' show toyTvProvider;
 import '../night/city_audio_provider.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
@@ -19,9 +20,11 @@ import '../text/night_text.dart';
 import '../text/shop_text.dart';
 import 'city_stop_view.dart';
 import 'gate_banner.dart';
+import 'host_map_shop.dart';
 import 'lobby_music.dart';
 import 'local_road_strip.dart';
 import 'local_shop_panel.dart';
+import 'map_shop/map_shop_text.dart';
 import 'stop_hold_ticker.dart';
 
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
@@ -54,11 +57,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   late final HostMusic _music;
   late final LogSink _log;
 
-  // The local player's pick, kept here because the round does not expose a held pick; it belongs to [_pickRound].
-  ChoiceRound? _pickRound;
-  String? _pickId;
-  int _pickCount = 1;
-  bool _isPickLocked = false;
+  // The TV's local player's pick, kept here because the round does not expose a held pick.
+  final _pick = HostPick();
 
   // The stop's music and sounds, and whether the first state was handed to them.
   CityAudio? _audio;
@@ -116,6 +116,22 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final locked = stop.controller.lockedIds;
     String nameOf(String id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0);
     final hold = _hold.sync(stop.controller);
+    final round = stop.controller.round;
+    final seat = _hostSeat(stop.controller, players);
+    // The host phone's own stop is the shared map-shop screen; the TV keeps its panel beside the map until map home.
+    if (seat != null && round != null && !ref.watch(toyTvProvider)) {
+      return HostMapShop(
+        key: ValueKey(round),
+        round: round,
+        me: seat,
+        pillText: MapShopText.afterGame(nameOf(seat), stop.controller.roundNumber, night.rules.nightGames),
+        ownColor: _pickerColor(players[seat], ToyLookScope.of(context).colors),
+        isGatePick: stop.controller.isGatePick,
+        leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
+        holdSeconds: hold,
+        banner: _banner(stop.controller, players, nameOf),
+      );
+    }
     return CityStopView(
       snapshot: citySnapshot(night),
       secondsLeft: hold ?? stop.controller.secondsLeft,
@@ -132,7 +148,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
       onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
       nameOf: nameOf,
       colorOf: (id) => _pickerColor(players[id], ToyLookScope.of(context).colors),
-      localPanel: _localPanel(stop.controller, players),
+      localPanel: _localPanel(stop.controller, players, seat),
       // The banner stands for the pick and the build; at the reveal the seat list tells what happened instead.
       banner: stop.reveal == null ? _banner(stop.controller, players, nameOf) : null,
       gateLines: _gateLines(stop, players, nameOf),
@@ -226,20 +242,20 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     return character?.colourIn(colors) ?? colors.player(number);
   }
 
-  /// The host phone's own shop while the round is open, or null when no local player sits at this stop.
-  Widget? _localPanel(StopController controller, Map<String, GamePlayer> players) {
+  /// The player who sits at the host screen while the round is open, or null when none does.
+  String? _hostSeat(StopController controller, Map<String, GamePlayer> players) {
     final round = controller.round;
     if (round == null || round.isClosed) return null;
-    final id = round.players.where((p) => round.localPlayers.contains(p) && _isOnHostScreen(players[p])).firstOrNull;
-    if (id == null) return null;
-    if (!identical(_pickRound, round)) {
-      _pickRound = round;
-      _pickId = null;
-      _pickCount = 1;
-      _isPickLocked = false;
-    }
+    return round.players.where((p) => round.localPlayers.contains(p) && _isOnHostScreen(players[p])).firstOrNull;
+  }
+
+  /// The TV's own shop while the round is open, or null when no local player sits at this stop.
+  Widget? _localPanel(StopController controller, Map<String, GamePlayer> players, String? id) {
+    final round = controller.round;
+    if (round == null || id == null) return null;
+    _pick.sync(round);
     final night = ref.read(cityNightProvider);
-    final isBuildPicked = _pickId == stopBuildId && night != null && !night.nextTileGated(id);
+    final isBuildPicked = _pick.id == stopBuildId && night != null && !night.nextTileGated(id);
     final owner = _pickerColor(players[id], ToyLookScope.of(context).colors);
     return LocalShopPanel(
       title: controller.isGatePick ? ShopText.gatePickTitle : ShopText.yourShop,
@@ -251,20 +267,20 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
               builtTiles: night.tilesBuilt(id),
               roadLength: night.rules.roadLength,
               tokenIndex: night.tokenOf(id)?.tilePosition ?? 0,
-              plannedTiles: isBuildPicked ? _pickCount : 0,
+              plannedTiles: isBuildPicked ? _pick.count : 0,
               ownerColor: owner,
               tokenColor: owner,
             ),
       cards: round.cardsFor(id),
-      pickedId: _pickId,
-      pickedCount: _pickCount,
-      locked: _isPickLocked,
+      pickedId: _pick.id,
+      pickedCount: _pick.count,
+      locked: _pick.locked,
       onPick: (cardId, count) => _store(round, id, pickId: cardId, count: count, locked: false),
       onLock: () {
-        final held = _pickId;
-        if (held != null) _store(round, id, pickId: held, count: _pickCount, locked: true);
+        final held = _pick.id;
+        if (held != null) _store(round, id, pickId: held, count: _pick.count, locked: true);
       },
-      onChange: () => _store(round, id, pickId: _pickId, count: _pickCount, locked: false),
+      onChange: () => _store(round, id, pickId: _pick.id, count: _pick.count, locked: false),
     );
   }
 
@@ -272,12 +288,6 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   static bool _isOnHostScreen(GamePlayer? p) => p != null && (p.local || p.ownPlayer);
 
   void _store(ChoiceRound round, String id, {required String? pickId, required int count, required bool locked}) {
-    if (round.isClosed) return;
-    round.pick(id, pickId: pickId, count: count, locked: locked);
-    setState(() {
-      _pickId = pickId;
-      _pickCount = count;
-      _isPickLocked = locked;
-    });
+    if (_pick.store(round, id, pickId: pickId, count: count, locked: locked)) setState(() {});
   }
 }

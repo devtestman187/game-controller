@@ -10,7 +10,9 @@ final class _MapScreens extends Notifier<int> {
 
   void enter() => state++;
 
-  void leave() => state = state > 0 ? state - 1 : 0;
+  void leave() {
+    if (ref.mounted) state = state > 0 ? state - 1 : 0;
+  }
 }
 
 final _mapScreensProvider = NotifierProvider<_MapScreens, int>(_MapScreens.new);

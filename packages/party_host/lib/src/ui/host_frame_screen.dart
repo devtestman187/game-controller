@@ -52,7 +52,14 @@ const hostFrameFooterInsetPx = 8.0;
 /// outside them ([HostFrame] divides them by the scale, so they cover the same
 /// strip of the screen). Without one the insets are zero and nothing changes.
 class HostFrameScreen extends StatelessWidget {
-  const HostFrameScreen({super.key, required this.title, this.trailing, required this.body, this.footer = const []});
+  const HostFrameScreen({
+    super.key,
+    required this.title,
+    this.trailing,
+    required this.body,
+    this.footer = const [],
+    this.isFullBleed = false,
+  });
 
   /// The screen's title, at the header's left in the frame's title type.
   final String title;
@@ -69,28 +76,37 @@ class HostFrameScreen extends StatelessWidget {
   /// They are never in a scrollable, so they are always on screen.
   final List<Widget> footer;
 
+  /// Whether the body is a map screen, which takes the whole frame: no header, gutter or footer are drawn (map-home).
+  final bool isFullBleed;
+
   @override
   Widget build(BuildContext context) {
+    // A full-bleed body keeps its place in the tree (and so its state): the header, gutter, footer and insets go to zero.
+    final full = isFullBleed;
     return Scaffold(
       body: SafeArea(
+        top: !full,
+        bottom: !full,
+        left: !full,
+        right: !full,
         child: Column(
           children: [
             SizedBox(
               key: const Key('hostFrameHeader'),
-              height: hostFrameHeaderHeightPx,
-              child: _FrameHeader(title: title, trailing: trailing),
+              height: full ? 0 : hostFrameHeaderHeightPx,
+              child: full ? null : _FrameHeader(title: title, trailing: trailing),
             ),
             Expanded(
               key: const Key('hostFrameBody'),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: hostFrameGutterPx),
+                padding: EdgeInsets.symmetric(horizontal: full ? 0 : hostFrameGutterPx),
                 child: body,
               ),
             ),
             SizedBox(
               key: const Key('hostFrameFooter'),
-              height: hostFrameFooterHeightPx,
-              child: _FrameFooter(buttons: footer),
+              height: full ? 0 : hostFrameFooterHeightPx,
+              child: full ? null : _FrameFooter(buttons: footer),
             ),
           ],
         ),

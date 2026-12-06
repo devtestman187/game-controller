@@ -15,6 +15,7 @@ import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/gate_banner.dart';
 import 'package:party_host/src/ui/local_shop_card.dart';
+import 'package:party_host/src/ui/map_shop/map_shop_cards.dart' show CardTile;
 
 import '../support/all_looks.dart';
 import '../support/night_harness.dart';
@@ -163,10 +164,26 @@ Future<_Rig> _mount(
   return _Rig(night, rounds, scheduler, clock, done);
 }
 
-/// The ids of the cards the local panel shows, in the order they are drawn.
+/// The ids of the cards the local shop shows, in the order they are drawn: the TV's panel in the TV look, the shared
+/// rail on the host phone (map-home A4).
 List<String> _cardIds(WidgetTester tester) => [
   for (final card in tester.widgetList<LocalShopCard>(find.byType(LocalShopCard))) card.card.id,
+  for (final tile in tester.widgetList<CardTile>(find.byType(CardTile))) tile.card.id,
 ];
+
+/// The key of the card [id] and of Lock in: the TV's panel in the TV look, the rail on the host phone.
+Key _cardKey(HostLook look, String id) => look == HostLook.tv
+    ? Key('localShopCard-$id')
+    : switch (id) {
+        stopBuildId => const Key('railBuild'),
+        stopSaveId => const Key('railSave'),
+        _ => Key('railCard-$id'),
+      };
+
+Key _lockKey(HostLook look) => Key(look == HostLook.tv ? 'localShopLock' : 'railLock');
+
+/// The key of the shop that is up: the TV's panel or the rail.
+Key _shopKey(HostLook look) => Key(look == HostLook.tv ? 'stopLocalPanel' : 'mapShopRail');
 
 Future<void> _passPick(WidgetTester tester, _Rig rig) async {
   rig.clock.ms += (gatePickDuration + _pastEnd).inMilliseconds;
@@ -193,8 +210,8 @@ void main() {
         (tester) async {
           await forEachLook(tester, (look) async {
             final rig = await _mount(tester, look, device: f.device);
-            expect(find.byKey(const Key('stopLocalPanel')), findsOneWidget);
-            final info = HostFrameInfo.of(tester.element(find.byKey(const Key('stopLocalPanel'))));
+            expect(find.byKey(_shopKey(look)), findsOneWidget);
+            final info = HostFrameInfo.of(tester.element(find.byType(HostFrameScreen)));
             expect(info.scale, closeTo(f.scale, _scaleToleranceFactor), reason: '$look frame scale');
             expect(info.frame.width, closeTo(f.frame.width, 1), reason: '$look frame width');
             expect(info.frame.height, closeTo(f.frame.height, 1), reason: '$look frame height');
@@ -203,14 +220,14 @@ void main() {
               '${gateCardPrefix}p3',
             ], reason: 'one card per rival, in order');
             for (final id in _cardIds(tester)) {
-              final rect = tester.getRect(find.byKey(Key('localShopCard-$id')));
+              final rect = tester.getRect(find.byKey(_cardKey(look, id)));
               expect(_isTapTarget(rect), isTrue, reason: '$look $id $rect at ${f.scale}');
             }
             expect(tester.takeException(), isNull, reason: '$look no overflow in the pick');
 
-            await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
+            await tester.tap(find.byKey(_cardKey(look, '${gateCardPrefix}p3')));
             await tester.pump();
-            await tester.tap(find.byKey(const Key('localShopLock')));
+            await tester.tap(find.byKey(_lockKey(look)));
             await tester.pump();
             expect(rig.night.board.gate, isNull, reason: 'the gate is placed when the pick ends, not before');
             await _passPick(tester, rig);
@@ -237,8 +254,12 @@ void main() {
         await forEachLook(tester, (look) async {
           final rig = await _mount(tester, look, device: f.device);
           final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
+          // The TV's map is the left column; the host phone's map shop is the whole screen, drawn in device px, and its banner
+          // is held to 420 px.
           final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
-          expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');
+          if (look == HostLook.tv) {
+            expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');
+          }
           expect(banner.maxWhyLines, 1, reason: '$look left column ${leftColumnPx.round()} frame px wide');
           final headline = tester
               .widgetList<Text>(find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(Text)))
@@ -259,8 +280,8 @@ void main() {
       expect(rig.rounds, hasLength(1), reason: 'no pick round, only the build round');
       expect(rig.rounds.single.setup.title, ShopText.title);
       expect(rig.night.board.gate, isNull);
-      expect(find.byKey(const Key('localShopCard-$stopBuildId')), findsOneWidget);
-      expect(find.byKey(const Key('localShopCard-$stopSaveId')), findsOneWidget);
+      expect(find.byKey(_cardKey(HostLook.menu, stopBuildId)), findsOneWidget);
+      expect(find.byKey(_cardKey(HostLook.menu, stopSaveId)), findsOneWidget);
       expect(_cardIds(tester).any((id) => id.startsWith(gateCardPrefix)), isFalse);
       await rig.finish(tester);
       expect(rig.night.board.gate, isNull);
@@ -276,19 +297,24 @@ void main() {
           expect(find.text(ShopText.gatePickBanner('Mia')), findsOneWidget);
           expect(find.text(ShopText.gateWhy('Mia', rig.night.rules.gateGame)), findsOneWidget);
           expect(find.byKey(const Key('gateBannerDot')), findsOneWidget);
-          expect(find.text(ShopText.gatePickTitle), findsOneWidget, reason: '$look the host-phone picker title');
+          // The rail has no title: the TV's panel says "Gate a rival", the rail's gate pick is its rival cards alone.
+          expect(
+            find.text(ShopText.gatePickTitle),
+            look == HostLook.tv ? findsOneWidget : findsNothing,
+            reason: '$look',
+          );
           expect(find.text(ShopText.yourShop), findsNothing, reason: '$look not "Your shop" while picking');
 
-          await tester.tap(find.byKey(const Key('localShopCard-${gateCardPrefix}p3')));
+          await tester.tap(find.byKey(_cardKey(look, '${gateCardPrefix}p3')));
           await tester.pump();
-          await tester.tap(find.byKey(const Key('localShopLock')));
+          await tester.tap(find.byKey(_lockKey(look)));
           await tester.pump();
           await _passPick(tester, rig);
 
           expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner after the pick');
           expect(find.text(ShopText.gatePickBanner('Mia')), findsNothing);
           expect(find.byKey(const Key('gateBannerDot')), findsNothing);
-          expect(find.text(ShopText.yourShop), findsOneWidget, reason: '$look the build round is "Your shop"');
+          expect(find.text(ShopText.yourShop), look == HostLook.tv ? findsOneWidget : findsNothing, reason: '$look');
           expect(tester.takeException(), isNull);
           await rig.finish(tester);
         });
@@ -307,7 +333,7 @@ void main() {
       await forEachLook(tester, (look) async {
         final rig = await _mount(tester, look, device: _frames.first.device, remoteWinner: true);
         expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look build-only stop');
-        expect(find.text(ShopText.yourShop), findsOneWidget);
+        expect(find.text(ShopText.yourShop), look == HostLook.tv ? findsOneWidget : findsNothing, reason: '$look');
         expect(find.text(ShopText.gatePickTitle), findsNothing);
         await rig.finish(tester);
       });
@@ -324,7 +350,7 @@ void main() {
         expect(rig.rounds, hasLength(1), reason: '$look only the build round');
         expect(find.byKey(const Key('gateBanner')), findsNothing);
         expect(find.text(ShopText.gatePickTitle), findsNothing);
-        expect(find.text(ShopText.yourShop), findsOneWidget);
+        expect(find.text(ShopText.yourShop), look == HostLook.tv ? findsOneWidget : findsNothing, reason: '$look');
         await rig.finish(tester);
         expect(rig.night.board.gate, isNull);
       });
@@ -332,7 +358,7 @@ void main() {
 
     testWidgets('with nobody picking, the ten seconds run out and no gate is placed', (tester) async {
       final rig = await _mount(tester, HostLook.menu, device: _frames.first.device);
-      expect(find.byKey(const Key('localShopCard-${gateCardPrefix}p2')), findsOneWidget);
+      expect(find.byKey(_cardKey(HostLook.menu, '${gateCardPrefix}p2')), findsOneWidget);
 
       await _passPick(tester, rig);
 
