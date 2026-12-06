@@ -50,8 +50,8 @@ class NightStartNames extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (i, line) in lines.indexed) ...[
-          if (i > 0) const SizedBox(height: ToySizes.space8),
-          _NamesLine(players: line),
+          if (i > 0) const SizedBox(height: ToySizes.space16),
+          _NamesLine(players: line, slots: lines.length > 1 ? nightStartNamesSplitColumns : line.length),
         ],
         if (oldApps.isNotEmpty) ...[const SizedBox(height: ToySizes.space8), _OldAppLine(oldApps: oldApps)],
       ],
@@ -71,11 +71,16 @@ class NightStartNames extends StatelessWidget {
 }
 
 /// One line of the joined players: each badge and name in an equal share of the
-/// line's width, the name ellipsised only if a slot could not hold it.
+/// line's width, the name ellipsised only if a slot could not hold it. A short
+/// last row keeps the column slots of the rows above it, so its names stand
+/// under theirs.
 class _NamesLine extends StatelessWidget {
-  const _NamesLine({required this.players});
+  const _NamesLine({required this.players, required this.slots});
 
   final List<GamePlayer> players;
+
+  /// How many column slots the line is shared into.
+  final int slots;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +108,7 @@ class _NamesLine extends StatelessWidget {
               ),
             ),
           ),
+        for (var i = players.length; i < slots; i++) const Spacer(),
       ],
     );
   }

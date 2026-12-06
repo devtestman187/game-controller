@@ -79,4 +79,13 @@ void main() {
       }
     });
   }
+
+  testWidgets('MH14b: at 7 names the short last row lines up under the first columns of row 1', (tester) async {
+    await _pump(tester, 7);
+
+    double x(int i) => tester.getRect(find.text(_names[i])).left;
+    for (var i = 0; i < 3; i++) {
+      expect(x(4 + i), closeTo(x(i), 1), reason: 'name ${5 + i} stands under name ${1 + i}');
+    }
+  });
 }

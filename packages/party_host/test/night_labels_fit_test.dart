@@ -163,7 +163,7 @@ void main() {
     });
   }
 
-  testWidgets('the six names stand two rows of three, so each has the stage\'s third', (tester) async {
+  testWidgets('the six names stand two rows, four and two, so each has the stage\'s quarter', (tester) async {
     await _pumpNight(tester, const Size(640, 360), matrixSixNames);
 
     final slotPx = _stagePx / nightStartNamesSplitColumns;
