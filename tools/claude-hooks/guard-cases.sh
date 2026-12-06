@@ -77,6 +77,27 @@ for p in "$M\\..\\..\\settings.json" "$M\\sub\\a.md" "$M\\.a.md" "$M\\a.json" 'C
   'C:\Users\x\.claude\projects\other\memory\a.md' 'C:\Users\x\.claude\projects\memory\a.md'; do case_ $D Write file_path "$p" content 'x'; done
 case_ $D Bash command 'echo x >> C:/Users/x/.claude/projects/E--AI-m17-scoping/memory/MEMORY.md'
 case_ $D PowerShell command 'Add-Content C:\Users\x\.claude\projects\E--AI-m17-scoping\memory\MEMORY.md x'
+# guard2 (owner, 2026-12-06: "Guard fix plus rule change"): push refs are read after harmless redirects are stripped;
+# plain `git mv` and `git rm` inside a feature worktree are allowed; forced and whole-tree forms, the main checkout,
+# backups, plain rm/mv and protected paths stay denied. Fable 1 inputs included (flags after a redirect, quoted,
+# abbreviated or trailing -f, ./ and :(top) pathspecs).
+W='E:/AI/game-controller-m17-x'
+for c in 'git push origin m17 2>&1 | tail -15' 'git -C E:/AI/game-controller-m17 push origin m17 2>&1' 'git push origin feature/x >/dev/null 2>&1' \
+  "git -C $W mv controller_app/lib/a.dart packages/party_host/lib/a.dart" "cd $W && git mv a.dart b/a.dart && git status --short" \
+  "git -C $W rm packages/party_host/test/zz_scratch_test.dart" "git -C $W rm --cached x.dart" "git -C $W rm -r lib/old"; do case_ $A Bash command "$c"; done
+case_ $A PowerShell command "git -C $W mv a.dart b/a.dart"
+for c in 'git push origin main 2>&1 | tail' 'git push origin m17 > out.txt' 'git push --force origin m17 2>&1' \
+  'git push origin m17 2>&1 --force' 'git push origin m17 2>&1 -f' 'git push origin m17 2>&1 --force-with-lease' 'git push origin 2>&1 --tags m17' \
+  'git push origin m17 2>&1 --all' 'git push origin m17 2>&1 --mirror' 'git push origin 2>&1 --delete feature/x' 'git push origin m17 &>/dev/null --force' \
+  'git push -d origin feature/x' 'git push origin m17 2>&1 +feature/x' 'git push origin 2>&1 feature/x:main' \
+  "git -C $W mv -f a.dart b.dart" "git -C $W rm -f a.dart" "git -C $W rm -rf lib" "git -C $W rm --forc x" "git -C $W rm \"-f\" x" \
+  "git -C $W rm '-rf' lib" "git -C $W rm x -f;echo" "git -C $W rm x -f|cat" \
+  "git -C $W rm -r ." "git -C $W rm -r '*'" "git -C $W rm -r ./" "git -C $W rm -r .;git status" "git -C $W rm -r .|tail" \
+  "git -C $W rm -r ':(top)'" "git -C $W rm -r :/" \
+  'git -C E:/AI/game-controller-m17 rm -r lib' 'cd E:/AI/game-controller-m17 && git mv a b' 'git -C E:/AI/backups/repo rm -r lib' \
+  'git -C E:/AI/game-controller-m13 mv a b' "git mv $W/a.dart x && rm -rf $W" "git -C $W mv .claude/settings.json x" \
+  "git -C $W mv tools/githooks/pre-push x" "rm $W/packages/party_host/test/zz_scratch_test.dart" "mv $W/a.dart $W/b.dart"; do case_ $D Bash command "$c"; done
+case_ $D PowerShell command "Remove-Item $W/a.dart"
 wait
 cat "$out"/*
 ! grep -q '^FAIL' "$out"/* || bad=1

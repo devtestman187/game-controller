@@ -44,16 +44,26 @@ if [[ $tool =~ ^(Write|Edit|NotebookEdit)$ ]] && [[ $plow =~ $prot ]] && ! [[ $p
 [[ $tool =~ $shell_tool ]] || exit 0
 g="$(tr -s ' \t' ' ' <<<"$low" | sed -E 's/\bgit(\.exe)?( +(-c|--git-dir|--work-tree|--namespace)([ =]+("[^"]*"|[^ ]+))| +--no-pager| +-p| +--[a-z-]+=[^ ]+)+/ git/g; s/\bgit(\.exe)? +/git /g')"
 # note: -C is lowercased to -c above, so `git -C dir` is stripped by the same rule.
+# Harmless redirects are not writes (harden1): to /dev/null (any fd, also &> and *>), fd copies (2>&1, >&2), and,
+# outside Bash, to $null (in Bash $null is an ordinary variable). Any other > and the write verbs below still count.
+# guard2: computed here, before the push check, so `git push origin m17 2>&1 | tail` reads its refs without "2>".
+gw="$(sed -E 's#([0-9]|&|\*)?>>? *(/dev/null)([ ;&|)]|$)# \3#g; s#[0-9]?>&[0-9]([ ;&|)]|$)# \1#g' <<<"$g")"
+[ "$tool" = Bash ] || gw="$(sed -E 's#([0-9]|&|\*)?>>? *(\$null)([ ;&|)]|$)# \3#g' <<<"$gw")"
 
-has '(^|[ ;&|(])git push[^;&|]* (-f|--force[a-z-]*|--mirror|--delete|--prune|--tags|--all)( |$)' && deny "force/delete/tags push"
-has 'git push[^;&|]* [+:][^ ]' && deny "forced or delete refspec"
+# guard2: checked on both texts, so a flag written after `2>&1` (which $g's [^;&|] stops at) is still seen in $gw.
+pf='(^|[ ;&|(])git push[^;&|]* (-f|--force[a-z-]*|--mirror|--delete|--prune|--tags|--all|-d)( |$)'
+pr='git push[^;&|]* [+:][^ ]'
+for t in "$g" "$gw"; do
+  [[ $t =~ $pf ]] && deny "force/delete/tags push"
+  [[ $t =~ $pr ]] && deny "forced or delete refspec"
+done
 okref='^(feature/[a-z0-9._/-]+|m17|head)(:(refs/heads/)?(feature/[a-z0-9._/-]+|m17))?$'
 while read -r seg; do
   set -f; set -- ${seg#git push}; set +f; args=()
   for a; do case "$a" in -*) ;; *) args+=("$a");; esac; done
   [ "${args[0]:-}" = origin ] && [ "${#args[@]}" -ge 2 ] || deny "git push must name origin and a branch"
   for a in "${args[@]:1}"; do [[ $a =~ $okref ]] || deny "push of '$a' (only m17 and feature/*; main and tags are the owner's)"; done
-done < <(grep -oE 'git push[^;&|]*' <<<"$g")
+done < <(grep -oE 'git push[^;&|]*' <<<"$gw")
 
 has 'git tag' && ! has 'git tag +(-l|--list|-n)' && deny "git tag (owner only)"
 has '(^|[ ;&|(])gh(\.exe)? +(release|repo +(edit|delete|rename)|secret|auth|ruleset|workflow|api|run +rerun)' && deny "gh release, settings, any gh api, run rerun (owner only)"
@@ -67,11 +77,19 @@ has '--no-verify|--no-gpg-sign|hookspath|core\.hooks|husky|git_dir=|--no-hooks' 
 rd='^git config +(--get[a-z-]*|--list|-l)( |$)'
 while read -r seg; do [[ $seg =~ $rd ]] || deny "git config write (owner only)"; done < <(grep -oE 'git config[^;&|]*' <<<"$g")
 has 'git +(reset +--hard|clean|stash|rebase|filter-[a-z]+|gc|prune|update-ref|reflog +(expire|delete)|worktree +(remove|prune|move|repair)|branch +(-[a-z]*d|--delete|-m|-[a-z]*f)|checkout +(-f|--force|--|\.)|restore +(\.|--source)|switch +(-f|--force|--discard)|add +(-[a-z]*a|--all|-u|--update|\.( |$)|\*|-f|--force)|commit[^;&|]* --amend)' && deny "destructive git (reset --hard, clean, stash, add -A, amend, branch -D, worktree remove...)"
-has '(^|[ ;&|(])(rm|rmdir|del|erase|rd|remove-item|ri|mv|move-item|robocopy)( |$)|find [^;&|]*-delete' && has 'game-controller|ai/backups|\.git( |/|$)|worktree' && deny "delete or move of a worktree, backup or .git"
-# Harmless redirects are not writes (harden1): to /dev/null (any fd, also &> and *>), fd copies (2>&1, >&2), and,
-# outside Bash, to $null (in Bash $null is an ordinary variable). Any other > and the write verbs below still count.
-gw="$(sed -E 's#([0-9]|&|\*)?>>? *(/dev/null)([ ;&|)]|$)# \3#g; s#[0-9]?>&[0-9]([ ;&|)]|$)# \1#g' <<<"$g")"
-[ "$tool" = Bash ] || gw="$(sed -E 's#([0-9]|&|\*)?>>? *(\$null)([ ;&|)]|$)# \3#g' <<<"$gw")"
+# guard2: `git mv` and `git rm` of tracked files inside a worktree are staged and undoable, so they are not a
+# worktree delete or move. Feature worktrees only (game-controller-m17-<name>); their forced forms (quoted, abbreviated
+# or last), and `git rm` of a whole tree, stay denied. Like every rule here these match across lines: fail closed.
+gmv='(^|[ ;&|(])git (mv|rm)( |$)'
+if [[ $g =~ $gmv ]]; then
+  bp='ai/backups|game-controller-m[0-9]+([^0-9-]|$)|\.git( |/|$)'   # on the raw text: $g drops `git -C <dir>`
+  [[ $low =~ $bp ]] && deny "git mv or git rm outside a feature worktree (main checkout, backup or .git)"
+  has "git (mv|rm)[^;&|]* [\"']?(-[a-z]*f[a-z]*|--f[a-z-]*)[\"']?([ ;&|)]|\$)" && deny "forced git mv or git rm"
+  has "git rm[^;&|]* [\"']?(\\.|\\./|\\*|/|:/[^ ;&|]*|:\\([^ ;&|]*)[\"']?([ ;&|)]|\$)" && deny "git rm of a whole tree"
+fi
+gm="$(sed -E 's/(^|[ ;&|(])git (mv|rm)( |$)/\1git-\2\3/g' <<<"$g")"
+dl='(^|[ ;&|(])(rm|rmdir|del|erase|rd|remove-item|ri|mv|move-item|robocopy)( |$)|find [^;&|]*-delete'
+[[ $gm =~ $dl ]] && has 'game-controller|ai/backups|\.git( |/|$)|worktree' && deny "delete or move of a worktree, backup or .git"
 wr='(>|tee |sed +-i|set-content|add-content|out-file|new-item|copy-item|remove-item|move-item|rename-item|(^|[ ;&|(])(cp|mv|rm|ln|chmod|touch|del|erase|ri|mi|rni|ren) )'
 [[ $gw =~ $wr ]] && [[ $low =~ $prot ]] && deny "write to a protocol file or the verify marker (only tools/mark-verified.sh writes it)"
 exit 0

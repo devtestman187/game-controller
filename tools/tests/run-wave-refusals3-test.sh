@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Tests two runs of the refusals guard of the runner (tools/run-wave.sh with tools/run-refusals.sh): a wave review
-# refused a command pauses the run after that wave, and the next start names that stop once; a job STOP already
-# named in STOP.md does not stop the next start.
+# Tests the refusals guard of the runner (tools/run-wave.sh with tools/run-refusals.sh): a wave review
+# refused a command pauses the run after that wave, and the next start names that stop once. (The job STOP case is
+# run-wave-refusals3b-test.sh; the two are separate files so each stays well under the 120 s limit of one test
+# script, even on a busy machine.)
 #
 #   bash tools/tests/run-wave-refusals3-test.sh
 #
@@ -62,22 +63,6 @@ if [[ $first = "RESULT: STOPPED: PAUSED after wave 1"* ]] && [ "$rc2" = 1 ] &&
   grep -qF "wave1: rm review-file" <<< "$text2" && [ "$rc" = 0 ] && done_has pb; then r=0; else r=1; fi
 unset RUN_PAUSE_AFTER_WAVE
 report "a paused wave's review STOP is named by the next start (exit 1), once; the start after it ends DONE" "$r" "($first / $second / rc $rc)"
-
-# 2. A job STOP is named in the STOP.md of the run that parked it: the next start does not stop on it again.
-fixture reftold
-brief ta 'refuse: rm x'
-brief tb
-printf 'ta tb
-' > "$repo/$batch/waves.txt"
-git -C "$repo" add -A && git -C "$repo" commit -q -m "two briefs"
-run_jobs --no-review
-first=$(last_line)
-brief ta
-git -C "$repo" add -A && git -C "$repo" commit -q -m "clean brief"
-run_jobs --no-review
-if grep -qF "owner decision: refused commands: ta: rm x" <<< "$first" && ! logged "noted after the last stop" &&
-  [ "$rc" = 0 ] && done_has ta; then r=0; else r=1; fi
-report "a job STOP already named in STOP.md does not stop the next start, which ends DONE" "$r" "($first / rc $rc)"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
