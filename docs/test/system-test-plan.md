@@ -294,6 +294,22 @@ The map becomes the home of the host phone and, in Part B, the TV. Part A is one
 | MH4 | A | Six scripted City Rush nights | Players ranked by tiles to the Plaza, then Bolts, tied players one number; the rank-1 players are the `finalOutcome` champions | written in A3, runs | `maphome_standing_test.dart` |
 | MH16 | A | The opening1b guard list | Every opening1b OB case and the guard tests stay green, unedited, after each slice | run before and after A2 | `opening1b_*` tests in controller_app and party_host |
 
+### map-home (MH) cases, Part B (added Dec 6)
+
+Part B makes the map the home of the TV and of the host phone between games, on City Rush nights only; a Quick night keeps today's scoreboard. Cases are written first (slice B1) on the existing rigs, with the widget keys the later slices must use (listed at the top of `maphome_tv_test.dart` and `maphome_flow_test.dart`). A case that tests behavior new in Part B is skipped, with the slice that lifts the skip named, once its red run is recorded in the B1 commit message; a case that holds today's behavior runs now.
+
+| Id | Part | Setup | Expected | Result | Automated? |
+|---|---|---|---|---|---|
+| MH5 | B | TV stop at 4 and at 8 players (1920x1080) | No points on screen; rank lines (4) or corner lines (5-8), one per player; the header's second line says "Closest to the Plaza leads"; no road tile under any line, header line or chip (rects from the widgets, not pixels) | written, skipped until B4 | `maphome_tv_test.dart` |
+| MH6 | B | TV stop at 4 and at 8 players, game 1 and the stop before the last game | The banner and the chip end left of the timer; the last-round banner shows before the last round only | written, skipped until B4 | `maphome_tv_test.dart` |
+| MH7 | B | City Rush night, auto-start and Start game N, also with the stop held by a pause | Timing as today: results wait, scoreboard 8 s, stop, how-to 6 s, auto-start opens the picked game, gap under `NightPacing.maxGap` (runs today); "Start game N" never shows before the stop ends and starts the game once at once after; the wait bar fills over the how-to card; a stop that ends while paused shows no Start game N until resume | timing runs; Start game N and the held stop written, skipped until B5 | `maphome_flow_test.dart` |
+| MH8 | B | Vote picker, 3 phones, between games | The vote strip keeps one height before, during and after the vote; the winner starts (same assertions as `next_start_vote_test`) | written, skipped until B5 | `maphome_flow_test.dart` |
+| MH9 | B | Reveal at 4 and 8 players, and a gate opened | Outline on each new tile; "+1 tile" at 4 players only; overtake line; the gate line names who opened it; "+2 Bolts" for a saver; the lines re-rank at once | written, skipped until B6 | `maphome_tv_test.dart` |
+| MH10 | B | Final scores on the TV; the last-round beat | The crown on the map with the reason; the celebration plays once; Back asks to end; Escape asks to end except under the last-round beat (the beat half runs today) | final written, skipped until B4; the beat half runs | `maphome_tv_test.dart` |
+| MH11 | B | Host phone between games, night picks and host picks | The map, the rail with Bolts, the next-game card, the wait bar and Start game N (P3); the two game buttons (P3b); a tap on a game starts it once | written, skipped until B8 | `maphome_flow_test.dart` |
+| MH12 | B | The map home in a landscape phone, a tablet, the TV and a tall screen | The map, lines, chip, timer and header line keep out of Thumby's side column or bottom strip; the empty `ThumbySlot` stays and draws nothing | written, skipped until B7 | `maphome_tv_test.dart` |
+| MH13 | B | A Quick night between games | Today's points scoreboard and footer (Next text, Start now); no map home, no Start game N | written, runs today (holds today's behavior) | `maphome_flow_test.dart` |
+
 ### MH map-home cases (added Dec 6)
 
 Part C of map-home: the night's start card at 7 and 8 names, and the host phone away over 30 s in game 1 (the map screen stays a hand check until the map-home parts that add it land). The other MH ids belong to parts A and B.

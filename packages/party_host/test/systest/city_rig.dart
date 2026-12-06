@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
@@ -89,6 +90,7 @@ final class CityRig {
     NightLength length = NightLength.five,
     bool mount = false,
     ArenaMapLibrary? maps,
+    List<Override> overrides = const [],
   }) async {
     final scheduler = CityScheduler();
     final t = await openSystest(
@@ -100,6 +102,7 @@ final class CityRig {
       overrides: [
         nightScheduleProvider.overrideWithValue(scheduler.schedule),
         if (look == HostLook.tv) toyTvProvider.overrideWithValue(true),
+        ...overrides,
       ],
     );
     t.container
