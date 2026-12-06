@@ -241,6 +241,26 @@ On a City Rush night with 5 to 8 players every Shape Race seats everyone, 3 or 4
 | SE14 | A City Rush night started with 6 phones; a 7th phone joins between rounds | The next Shape Race seats the 6 roster players 3+3; the 7th watches, is not paid (it is not in the city) and can never take a roster seat by tapping first | seating58 | `seating_more_test.dart` |
 | SE15 | A City Rush night, 6 phones, game setting Shape Race only, levels Easy only | The night plays Bumper Round in those rounds; the games list shows no Shape Race tile | seating58 | `seating_more_test.dart` |
 
+### LJ late-join cases (added Dec 5)
+
+A phone that connects after a City Rush night has started enters at the next break: the next game's how-to card or the next stop, whichever comes first. It is never seated in a game already running. On entry it gets the first free road, the slowest present tile, the fewest tiles built and the fewest Bolts any present player holds; the tile price stays the start-night price. The last entry point is the last game's how-to card; a ninth phone watches. The cases drive a TV host with real WebSocket phones through the City rig (the real flow controller, stop, pay and save), on fake time. They are written before the entry hook exists (latejoin slice 1, no lib change): the entry cases fail on purpose (a failed expectation, never a compile error) and are marked "red until latejoin slice 2/3"; LJ6, LJ7, LJ8 and LJ11 pass today as guards ("holds today"). LJ10 reads the board's scene (roads, tokens, Bolts strip) of the mounted stop screen.
+
+| Id | Setup | Expected | Status before the entry hook | Automated? |
+|---|---|---|---|---|
+| LJ1 | 3 phones; a 4th joins during game 2 | Not seated in game 2. At the stop after game 2 it has a token on the first free road, the slowest tile, the fewest tiles built, is offered stop choices, is seated in game 3 and is paid for game 3 | red until latejoin slice 2/3 | `late_join_test.dart` |
+| LJ2 | 3 phones; a 4th joins during the opening (the flow is at its start card) | It gets no opening, has a token at game 1's how-to card (before seats open) and plays game 1 | red until latejoin slice 2/3 | `late_join_test.dart` |
+| LJ3 | 3 phones; a 4th joins while the stop after game 1 runs | Not in that stop and offered none of it; in at game 2's how-to card and plays game 2 | red until latejoin slice 2/3 | `late_join_test.dart` |
+| LJ4 | Present players hold 9, 4 and 7 Bolts; a 4th joins | The joiner holds 4; the others keep theirs | red until latejoin slice 2/3 | `late_join_test.dart` |
+| LJ5 | 4 phones, an Easy-only night; a 5th joins | The tile price stays the 4-player price; the next games follow the 5+ rule (Bumper Round, no Easy Shape Race) | red until latejoin slice 2/3 | `late_join_test.dart` |
+| LJ6 | 8 phones; a 9th joins | It watches: no token, no error, the night goes on | holds today | `late_join_more_test.dart` |
+| LJ7 | A roster phone drops for 35 s (past the 30 s grace) and comes back | Same token and road, no second token, paid on its own token | holds today | `late_join_more_test.dart` |
+| LJ8 | A phone joins during game 5 (after the last how-to card) | It watches: no token, the last stop admits nobody, not in the final ranking | holds today | `late_join_more_test.dart` |
+| LJ9 | A phone joins; the night is saved and loaded from the host's prefs | The joiner is in, on the same road and tile, with the same Bolts, tiles built and tile price | red until latejoin slice 2/3 | `late_join_more_test.dart` |
+| LJ10 | 4 phones; a 5th joins during game 1, the stop screen is mounted | The map scene draws the joiner's lane lit, its token and its Bolts card | red until latejoin slice 2/3 | `late_join_more_test.dart` |
+| LJ11 | A Quick night; a phone joins | As today: a row on the party night, no City night, no error | holds today | `late_join_more_test.dart` |
+| LJ12 | A joiner admitted at game 2's how-to card takes no seat in a team round that a roster player also sits out | Both are paid the team loser Bolts (1); the winners 3; no special pay | red until latejoin slice 2/3 | `late_join_more_test.dart` |
+| LJ13 | A phone joins while game 5's how-to card shows | In before seats open, plays game 5 (paid double), and is in the final ranking | red until latejoin slice 2/3 | `late_join_more_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
