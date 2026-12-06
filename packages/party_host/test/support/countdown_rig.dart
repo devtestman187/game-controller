@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_assets/asset_manifest.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/stop_controller.dart';
 import 'package:party_host/src/night/city_audio_provider.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
@@ -148,7 +149,8 @@ final class CountdownRig {
 
 /// Mounts a stop of [players] seats (1 to 8) in the real host screen on a device of [device], in [look]; [host] says
 /// which seat, the first, sits at the host screen with the shop panel. The clock starts at [CountdownRig.clockMs]
-/// reset to its start. Teardowns for the server are registered; the caller ends the test with [CountdownRig.unmount].
+/// reset to its start. [prepare] sees the night just before the stop opens (to fund a seat, build tiles or place a gate).
+/// Teardowns for the server are registered; the caller ends the test with [CountdownRig.unmount].
 Future<CountdownRig> mountCountdown(
   WidgetTester tester, {
   Size device = const Size(960, 540),
@@ -156,6 +158,7 @@ Future<CountdownRig> mountCountdown(
   int players = 4,
   HostSeat host = HostSeat.none,
   bool isFunded = false,
+  void Function(CityNight night)? prepare,
   List<Override> overrides = const [],
 }) async {
   CountdownRig.clockMs = _startMs;
@@ -217,6 +220,7 @@ Future<CountdownRig> mountCountdown(
       night.saveBolts(id);
     }
   }
+  prepare?.call(night);
   final flow = NightFlowController(rounds: 5);
   addTearDown(flow.dispose);
   final done = container.read(cityStopProvider.notifier).run(1, flow);
