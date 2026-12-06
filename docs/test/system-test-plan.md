@@ -281,6 +281,15 @@ A joined phone gets the opening frame and, at each City stop, a map-first shop. 
 | OB12 | A | A Quick night (no City Rush) | No `opening`, no `city`, no `shop`: today's messages | failed on purpose | `opening1b_wire_test.dart` |
 | OB13 | A+B | The gate game (game 3) with a sole winner who gates a rival | Wire side (A): the `city` sent at the build round's start carries the gate placed by the pick and comes before that round's `choices`; a city from an earlier stop is not used for it | failed on purpose | `opening1b_wire_test.dart` |
 
+### MH map-home cases (added Dec 6)
+
+Part C of map-home: the night's start card at 7 and 8 names, and the host phone away over 30 s in game 1 (the map screen stays a hand check until the map-home parts that add it land). The other MH ids belong to parts A and B.
+
+| Id | Part | Setup | Expected | Result | Automated? |
+|---|---|---|---|---|---|
+| MH14 | C | The night's start card at TV size (960x540 frame, 392 px body) with 7 and with 8 players of long-ish names | No RenderFlex overflow, no scrollable (DESIGN rule 6), every line inside the body | written first | `packages/party_host/test/night_start_names_fit_test.dart` |
+| MH15 | C | The host phone hidden 35 s from game 1's start card, and separately from round 1, then shown again | The night and the City night are kept (round 0); the start card is back with the away line after round 1; no game picker | written first | `packages/party_host/test/systest/maphome_away_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
