@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart'
-    show
-        CityMapView,
-        CityOpeningMarks,
-        CitySnapshot,
-        OpeningText,
-        ToyLookScope,
-        ToySizes;
+    show CityMapView, CityOpeningMarks, CitySnapshot, OpeningText, ToyLookScope, ToySizes;
 import 'package:protocol/protocol.dart' show PlayerCharacter;
 
 import '../providers.dart';
@@ -85,7 +79,9 @@ class OpeningOverlay extends ConsumerWidget {
                       ),
                       const SizedBox(height: _gapPx),
                     ],
-                    Expanded(child: _GoalCard(players: opening.players, games: opening.games)),
+                    Expanded(
+                      child: _GoalCard(players: opening.players, games: opening.games),
+                    ),
                   ],
                 ),
               ),
@@ -190,7 +186,11 @@ class _GoalCard extends StatelessWidget {
                   style: look.type.title.copyWith(color: look.colors.ink),
                 ),
                 const SizedBox(height: ToySizes.space8),
-                Text(line, textAlign: TextAlign.center, style: look.type.title.copyWith(color: look.colors.ink)),
+                Text(
+                  line,
+                  textAlign: TextAlign.center,
+                  style: look.type.title.copyWith(color: look.colors.ink),
+                ),
               ],
             ),
           ),
@@ -226,12 +226,7 @@ class _OpeningMap extends StatelessWidget {
           colorOf: own == null ? null : (id) => id == own ? ownColor : null,
           opening: own == null
               ? null
-              : CityOpeningMarks(
-                  names: {own: MapShopText.you},
-                  landing: {own: 1},
-                  litProgress: 1,
-                  leadLines: false,
-                ),
+              : CityOpeningMarks(names: {own: MapShopText.you}, landing: {own: 1}, litProgress: 1, leadLines: false),
         ),
       ),
     );

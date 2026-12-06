@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:party_host/party_host.dart'
-    show CityMapView, CitySnapshot, ToyLookScope, ToySizes, gateCardPrefix;
+import 'package:party_host/party_host.dart' show CityMapView, CitySnapshot, ToyLookScope, ToySizes, gateCardPrefix;
 import 'package:protocol/protocol.dart' show ChoiceShop;
 
 import '../providers.dart';
@@ -136,17 +135,10 @@ class _MapShopViewState extends ConsumerState<MapShopView> {
                   ),
                 ),
               if (end == null && state.locked)
-                Positioned(
-                  right: edge + railWidth + _edgePx,
-                  bottom: bottom,
-                  child: const WaitingPill(),
-                ),
+                Positioned(right: edge + railWidth + _edgePx, bottom: bottom, child: const WaitingPill()),
               if (_menuOpen)
                 Positioned.fill(
-                  child: JoinedMenu(
-                    railRight: edge,
-                    onClose: () => setState(() => _menuOpen = false),
-                  ),
+                  child: JoinedMenu(railRight: edge, onClose: () => setState(() => _menuOpen = false)),
                 ),
             ],
           );
@@ -154,9 +146,7 @@ class _MapShopViewState extends ConsumerState<MapShopView> {
       ),
     );
   }
-
 }
-
 
 /// The top-left pill: the player's name and the game the stop follows, on the look's yellow.
 class NamePill extends StatelessWidget {
@@ -203,12 +193,8 @@ class WaitingPill extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space8),
-        child: Text(
-          MapShopText.waiting,
-          style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink),
-        ),
+        child: Text(MapShopText.waiting, style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink)),
       ),
     );
   }
 }
-

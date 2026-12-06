@@ -211,10 +211,7 @@ class _ModeButton extends StatelessWidget {
             child: SizedBox(
               height: _modeHeightPx,
               child: Center(
-                child: Text(
-                  PhoneText.modeName(mode.name),
-                  style: look.type.button.copyWith(color: look.colors.ink),
-                ),
+                child: Text(PhoneText.modeName(mode.name), style: look.type.button.copyWith(color: look.colors.ink)),
               ),
             ),
           ),

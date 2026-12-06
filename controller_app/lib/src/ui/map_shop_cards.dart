@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:party_host/party_host.dart' show ToyLook, ToyLookScope, ToySizes, stopBuildId, stopRoadworksId, stopSaveId;
+import 'package:party_host/party_host.dart'
+    show ToyLook, ToyLookScope, ToySizes, stopBuildId, stopRoadworksId, stopSaveId;
 import 'package:protocol/protocol.dart' show ChoiceCard, ChoiceShop;
 
 import '../providers.dart';
@@ -104,7 +105,10 @@ class RailText extends StatelessWidget {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: look.type.button.copyWith(fontSize: size, color: color ?? (isSoft ? look.colors.inkSoft : look.colors.ink)),
+      style: look.type.button.copyWith(
+        fontSize: size,
+        color: color ?? (isSoft ? look.colors.inkSoft : look.colors.ink),
+      ),
     );
   }
 }
@@ -142,10 +146,16 @@ class CardTile extends ConsumerWidget {
       // The compact rail is wider (116) and keeps the need on one line; the narrow one splits it in two.
       child: LayoutBuilder(
         builder: (context, box) {
-          final (body, height) = _body(look, isMuted ? _Inert(look).ink : null, isNarrow: box.maxWidth < _oneLineNeedPx);
+          final (body, height) = _body(
+            look,
+            isMuted ? _Inert(look).ink : null,
+            isNarrow: box.maxWidth < _oneLineNeedPx,
+          );
           return RailTile(
             height: height,
-            fill: tint ? Color.alphaBlend(look.colors.good.withValues(alpha: _pickedTintAlpha), look.colors.paper) : null,
+            fill: tint
+                ? Color.alphaBlend(look.colors.good.withValues(alpha: _pickedTintAlpha), look.colors.paper)
+                : null,
             ring: isPicked && !isMuted ? look.colors.star : null,
             isInert: isMuted,
             onTap: canTap ? () => card.maxCount > 1 ? notifier.step(card.id, 1) : notifier.pick(card.id) : null,
@@ -213,7 +223,9 @@ class CardTile extends ConsumerWidget {
         ),
       ),
       const SizedBox(width: ToySizes.space8),
-      Flexible(child: RailText(MapShopText.save, size: railBigTextPx, color: muted)),
+      Flexible(
+        child: RailText(MapShopText.save, size: railBigTextPx, color: muted),
+      ),
     ],
   );
 }

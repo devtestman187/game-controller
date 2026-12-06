@@ -41,12 +41,7 @@ final class CityLayout {
   ///
   /// Throws [ArgumentError] when a district is neither a corner nor a lane of [rules], or when
   /// a road isn't [CityRules.roadLength] tiles long.
-  factory CityLayout.compute({
-    required Size size,
-    required Board board,
-    required CityRules rules,
-    CityCamera? camera,
-  }) {
+  factory CityLayout.compute({required Size size, required Board board, required CityRules rules, CityCamera? camera}) {
     final blockOf = <String, CityCell>{};
     for (final district in board.districts) {
       if (district.road.length != rules.roadLength) {

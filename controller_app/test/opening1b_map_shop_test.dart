@@ -17,7 +17,9 @@ void main() {
   for (final entry in ob1bSizes.entries) {
     final size = entry.value;
     group('at ${entry.key}', () {
-      testWidgets('the rail shows Bolts, the Build price, Save and Lock in over the map, with no top bar', (tester) async {
+      testWidgets('the rail shows Bolts, the Build price, Save and Lock in over the map, with no top bar', (
+        tester,
+      ) async {
         final app = await pumpOb1b(tester, size);
         await ob1bStop(tester, app);
         expect(_k('mapShop'), findsOneWidget);
@@ -35,7 +37,9 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('the rail sits inside the safe area: 104 wide at 852, 116 at 640 and inside x 16 to 624', (tester) async {
+      testWidgets('the rail sits inside the safe area: 104 wide at 852, 116 at 640 and inside x 16 to 624', (
+        tester,
+      ) async {
         final app = await pumpOb1b(tester, size);
         await ob1bStop(tester, app);
         final rail = tester.getRect(_k('mapShopRail'));
@@ -181,14 +185,23 @@ void main() {
         await tester.tap(_k('railBuild'));
         await tester.pump();
         expect(app.client.choicePicks.length, before, reason: 'a greyed card takes no tap');
-        expect(tester.widget<Semantics>(find.descendant(of: _k('railSave'), matching: find.byType(Semantics)).first).properties.selected, isTrue);
+        expect(
+          tester
+              .widget<Semantics>(find.descendant(of: _k('railSave'), matching: find.byType(Semantics)).first)
+              .properties
+              .selected,
+          isTrue,
+        );
         expect(tester.takeException(), isNull);
       });
 
       testWidgets('the name pill reads the name and the game', (tester) async {
         final app = await pumpOb1b(tester, size);
         await ob1bStop(tester, app);
-        expect(find.descendant(of: _k('namePill'), matching: find.text('${ob1bName(tester)} · After game 1 of 5')), findsOneWidget);
+        expect(
+          find.descendant(of: _k('namePill'), matching: find.text('${ob1bName(tester)} · After game 1 of 5')),
+          findsOneWidget,
+        );
       });
 
       testWidgets('a phone that missed the opening has the name and the game without the total', (tester) async {
@@ -197,7 +210,10 @@ void main() {
         app.client.choicesRound(ob1bRound());
         await tester.pump();
         await tester.pump();
-        expect(find.descendant(of: _k('namePill'), matching: find.text('${ob1bName(tester)} · After game 1')), findsOneWidget);
+        expect(
+          find.descendant(of: _k('namePill'), matching: find.text('${ob1bName(tester)} · After game 1')),
+          findsOneWidget,
+        );
       });
 
       testWidgets('OB9: a joiner admitted at a stop gets the map with its own token drawn', (tester) async {
@@ -249,7 +265,10 @@ void main() {
           const ChoicesMessage(
             round: 2,
             title: 'Gate a rival',
-            cards: [ChoiceCard(id: 'gate:b', title: 'Ben'), ChoiceCard(id: 'gate:c', title: 'Cy')],
+            cards: [
+              ChoiceCard(id: 'gate:b', title: 'Ben'),
+              ChoiceCard(id: 'gate:c', title: 'Cy'),
+            ],
             endsInMs: 10000,
           ),
         );
@@ -275,7 +294,11 @@ void main() {
         expect(_k('mapShop'), findsNothing);
         expect(_k('choicesColumn'), findsOneWidget);
         expect(_k('choiceCard_build'), findsOneWidget);
-        expect(_k('moreMenu').hitTestable(), findsOneWidget, reason: 'the plain screen sits under the top bar as before');
+        expect(
+          _k('moreMenu').hitTestable(),
+          findsOneWidget,
+          reason: 'the plain screen sits under the top bar as before',
+        );
       });
 
       testWidgets('a city without a shop block keeps today\'s plain screen', (tester) async {

@@ -295,33 +295,30 @@ void main() {
       expect(a.prefs.getBool('statsConsent'), isFalse, reason: 'the switch is this phone\'s stats answer');
     });
 
-    test(
-      'the hello lists the app and library capabilities, metrics and rating among them, the device kind and the screen size',
-      () async {
-        SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
-        final identity = loadIdentity(prefs, isTablet: true, screenMm: const Size(160, 250));
-        final hello = identity.toHello();
-        expect(hello.capabilities, [
-          Capability.metrics,
-          Capability.rating,
-          Capability.layout,
-          Capability.status,
-          Capability.view,
-          Capability.choices,
-          Capability.opening,
-          Capability.city,
-          // The client library adds the capabilities it implements itself (M16
-          // identity, M16 bugs4 night), after the app's own list.
-          Capability.identity,
-          Capability.night,
-        ]);
-        expect(hello.device!.kind, DeviceInfo.tablet);
-        expect((hello.device!.widthMm, hello.device!.heightMm), (250, 160));
-        final detailed = withDeviceDetails(identity, model: 'Google Pixel Tablet', os: 'Android 15', haptics: false);
-        expect(detailed.device!.model, 'Google Pixel Tablet');
-        expect(detailed.device!.widthMm, 250);
-      },
-    );
+    test('the hello lists the app and library capabilities, metrics and rating among them, the device kind and the screen size', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final identity = loadIdentity(prefs, isTablet: true, screenMm: const Size(160, 250));
+      final hello = identity.toHello();
+      expect(hello.capabilities, [
+        Capability.metrics,
+        Capability.rating,
+        Capability.layout,
+        Capability.status,
+        Capability.view,
+        Capability.choices,
+        Capability.opening,
+        Capability.city,
+        // The client library adds the capabilities it implements itself (M16
+        // identity, M16 bugs4 night), after the app's own list.
+        Capability.identity,
+        Capability.night,
+      ]);
+      expect(hello.device!.kind, DeviceInfo.tablet);
+      expect((hello.device!.widthMm, hello.device!.heightMm), (250, 160));
+      final detailed = withDeviceDetails(identity, model: 'Google Pixel Tablet', os: 'Android 15', haptics: false);
+      expect(detailed.device!.model, 'Google Pixel Tablet');
+      expect(detailed.device!.widthMm, 250);
+    });
   });
 }

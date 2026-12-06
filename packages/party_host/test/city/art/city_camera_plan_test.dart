@@ -21,7 +21,10 @@ import 'city_art_support.dart';
 /// widths zoomed on the own road and on the whole city, and the room the rail takes on the right.
 const _wide = ui.Size(852, 393);
 const _narrow = ui.Size(640, 360);
-const _sizes = [(size: _wide, zoom: 80.0, whole: 46.0, rail: 112.0), (size: _narrow, zoom: 60.0, whole: 36.0, rail: 132.0)];
+const _sizes = [
+  (size: _wide, zoom: 80.0, whole: 46.0, rail: 112.0),
+  (size: _narrow, zoom: 60.0, whole: 36.0, rail: 132.0),
+];
 
 /// Where the name pill and the "Whole city" button sit on the screen's top left, as one block to keep clear of.
 const _buttons = Rect.fromLTWH(0, 0, 240, 112);
@@ -109,32 +112,37 @@ void main() {
       expect(plan(count: 0).indexes, isEmpty);
     });
 
-    test('the chip tail points at the first planned tile and the chip keeps clear of the tokens and inside the screen', () {
-      final visible = Rect.fromLTWH(0, 0, _wide.width - 112, _wide.height);
-      final camera = cityRoadCamera(
-        size: _wide,
-        visible: visible,
-        roadId: _road,
-        tokenIndex: 2,
-        tileWidth: 80,
-        keepClear: const [_buttons],
-      );
-      final stage = _stage(camera, _wide);
-      final foot = stage.centreOf(cityRoadCells[_road]![2]);
-      final r = math.max(cityTokenHeadUnits * stage.unit, 12.0);
-      final token = Rect.fromLTRB(foot.dx - r, foot.dy - 2.5 * r, foot.dx + r, foot.dy + 0.3 * r);
-      final chip = cityPlanChip(stage, plan(), avoid: [token], bounds: visible)!;
-      expect(chip.tip, foot, reason: 'the tail ends on the first planned tile');
-      expect(chip.body.overlaps(token), isFalse, reason: 'the chip never covers the token');
-      expect(visible.contains(chip.body.topLeft) && visible.contains(chip.body.bottomRight), isTrue);
-    });
+    test(
+      'the chip tail points at the first planned tile and the chip keeps clear of the tokens and inside the screen',
+      () {
+        final visible = Rect.fromLTWH(0, 0, _wide.width - 112, _wide.height);
+        final camera = cityRoadCamera(
+          size: _wide,
+          visible: visible,
+          roadId: _road,
+          tokenIndex: 2,
+          tileWidth: 80,
+          keepClear: const [_buttons],
+        );
+        final stage = _stage(camera, _wide);
+        final foot = stage.centreOf(cityRoadCells[_road]![2]);
+        final r = math.max(cityTokenHeadUnits * stage.unit, 12.0);
+        final token = Rect.fromLTRB(foot.dx - r, foot.dy - 2.5 * r, foot.dx + r, foot.dy + 0.3 * r);
+        final chip = cityPlanChip(stage, plan(), avoid: [token], bounds: visible)!;
+        expect(chip.tip, foot, reason: 'the tail ends on the first planned tile');
+        expect(chip.body.overlaps(token), isFalse, reason: 'the chip never covers the token');
+        expect(visible.contains(chip.body.topLeft) && visible.contains(chip.body.bottomRight), isTrue);
+      },
+    );
 
     test('there is no chip when nothing is planned', () {
       final stage = CityStage.fit(_wide);
       expect(cityPlanChip(stage, plan(count: 0)), isNull);
     });
 
-    testWidgets('the planned tiles are tinted in the player\'s color and the same view without a plan is not', (tester) async {
+    testWidgets('the planned tiles are tinted in the player\'s color and the same view without a plan is not', (
+      tester,
+    ) async {
       final board = boardFor(2);
       final snapshot = CitySnapshot(
         board: board,

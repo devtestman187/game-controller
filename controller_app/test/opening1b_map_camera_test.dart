@@ -31,11 +31,18 @@ void main() {
     group('at ${entry.key}', () {
       Future<TestApp> stop(WidgetTester tester, {ChoicesMessage? round, CityStateMessage? city}) async {
         final app = await pumpOb1b(tester, size);
-        await ob1bStop(tester, app, round: round ?? ob1bRound(shop: _shop), city: city ?? ob1bCity(ob1bMe(tester), tokenAt: 1));
+        await ob1bStop(
+          tester,
+          app,
+          round: round ?? ob1bRound(shop: _shop),
+          city: city ?? ob1bCity(ob1bMe(tester), tokenAt: 1),
+        );
         return app;
       }
 
-      testWidgets('the map opens zoomed on the own road with the token clear of the name pill and the button', (tester) async {
+      testWidgets('the map opens zoomed on the own road with the token clear of the name pill and the button', (
+        tester,
+      ) async {
         await stop(tester);
         final camera = _map(tester).camera;
         expect(camera, isNotNull, reason: 'the map is placed by a camera');
@@ -56,7 +63,9 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('Whole city shows the whole board and the button reads My road; a second tap goes back', (tester) async {
+      testWidgets('Whole city shows the whole board and the button reads My road; a second tap goes back', (
+        tester,
+      ) async {
         await stop(tester);
         await tester.tap(_k('mapZoomToggle'));
         await tester.pump();
@@ -68,29 +77,30 @@ void main() {
         expect(find.descendant(of: _k('mapZoomToggle'), matching: find.text('Whole city')), findsOneWidget);
       });
 
-      testWidgets('Build 2 plans two tiles after the built ones, with the Up to here chip; nothing for none, Save or a gate', (
-        tester,
-      ) async {
-        final app = await stop(tester);
-        expect(_map(tester).plan, isNull, reason: 'nothing is picked');
-        await tester.tap(_k('railBuild'));
-        await tester.tap(_k('railBuild'));
-        await tester.pump();
-        final plan = _map(tester).plan;
-        expect(plan, isNotNull);
-        expect(plan!.first, 2, reason: 'after the 2 built tiles');
-        expect(plan.count, 2);
-        expect(plan.roadId, 'cog-hill');
-        expect(plan.label, 'Up to here');
-        await tester.tap(_k('railBuild'));
-        await tester.pump();
-        expect(_map(tester).plan!.count, 3);
-        await tester.tap(_k('railSave'));
-        await tester.pump();
-        expect(_map(tester).plan, isNull, reason: 'Save plans no tile');
-        expect(app.client.choicePicks.last.pick, 'save');
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        'Build 2 plans two tiles after the built ones, with the Up to here chip; nothing for none, Save or a gate',
+        (tester) async {
+          final app = await stop(tester);
+          expect(_map(tester).plan, isNull, reason: 'nothing is picked');
+          await tester.tap(_k('railBuild'));
+          await tester.tap(_k('railBuild'));
+          await tester.pump();
+          final plan = _map(tester).plan;
+          expect(plan, isNotNull);
+          expect(plan!.first, 2, reason: 'after the 2 built tiles');
+          expect(plan.count, 2);
+          expect(plan.roadId, 'cog-hill');
+          expect(plan.label, 'Up to here');
+          await tester.tap(_k('railBuild'));
+          await tester.pump();
+          expect(_map(tester).plan!.count, 3);
+          await tester.tap(_k('railSave'));
+          await tester.pump();
+          expect(_map(tester).plan, isNull, reason: 'Save plans no tile');
+          expect(app.client.choicePicks.last.pick, 'save');
+          expect(tester.takeException(), isNull);
+        },
+      );
 
       testWidgets('Open gate planned: no tile is planned', (tester) async {
         await stop(
@@ -107,7 +117,12 @@ void main() {
         final round = ob1bRound(cards: const [ob1bGate, ob1bSave], shop: _gatedShop);
         await ob1bStop(tester, app, round: round, city: ob1bCity(me, tokenAt: 1));
         final without = await ob1bPixels(tester);
-        await ob1bStop(tester, app, round: round, city: ob1bCity(me, tokenAt: 1, gate: _gate));
+        await ob1bStop(
+          tester,
+          app,
+          round: round,
+          city: ob1bCity(me, tokenAt: 1, gate: _gate),
+        );
         final gate = _map(tester).snapshot.board.gate;
         expect(gate, isNotNull, reason: 'the city message\'s gate reaches the snapshot');
         expect(gate!.roadId, 'cog-hill');
@@ -124,21 +139,36 @@ void main() {
         expect(differing, greaterThan(400), reason: 'the barrier is drawn on the map');
       });
 
-      testWidgets('inert cards are opaque: locked Build and Save, the poor Build, with the Locked in card green with a check', (
-        tester,
-      ) async {
-        final app = await stop(tester, round: ob1bRound(shop: _shop, picked: 'build', count: 2, locked: true));
-        for (final key in ['railBuild', 'railSave']) {
-          expect(find.descendant(of: _k(key), matching: find.byType(Opacity)), findsNothing, reason: '$key has no Opacity');
-          final fill = _fill(tester, key);
-          expect(fill.a, 1.0, reason: '$key has an opaque fill');
-        }
-        expect(find.descendant(of: _k('railLockedTag'), matching: find.byIcon(Icons.check_circle_outline)), findsOneWidget);
-        expect(_fill(tester, 'railLockedTag').g, greaterThan(_fill(tester, 'railLockedTag').r), reason: 'a green card');
-        expect(_k('railUndo'), findsOneWidget);
-        expect(app, isNotNull);
-        await tester.pump();
-      });
+      testWidgets(
+        'inert cards are opaque: locked Build and Save, the poor Build, with the Locked in card green with a check',
+        (tester) async {
+          final app = await stop(
+            tester,
+            round: ob1bRound(shop: _shop, picked: 'build', count: 2, locked: true),
+          );
+          for (final key in ['railBuild', 'railSave']) {
+            expect(
+              find.descendant(of: _k(key), matching: find.byType(Opacity)),
+              findsNothing,
+              reason: '$key has no Opacity',
+            );
+            final fill = _fill(tester, key);
+            expect(fill.a, 1.0, reason: '$key has an opaque fill');
+          }
+          expect(
+            find.descendant(of: _k('railLockedTag'), matching: find.byIcon(Icons.check_circle_outline)),
+            findsOneWidget,
+          );
+          expect(
+            _fill(tester, 'railLockedTag').g,
+            greaterThan(_fill(tester, 'railLockedTag').r),
+            reason: 'a green card',
+          );
+          expect(_k('railUndo'), findsOneWidget);
+          expect(app, isNotNull);
+          await tester.pump();
+        },
+      );
 
       testWidgets('the poor Build card is opaque', (tester) async {
         await stop(

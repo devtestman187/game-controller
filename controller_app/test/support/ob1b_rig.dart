@@ -28,7 +28,10 @@ CityStateMessage ob1bCity(
   int bolts = 7,
   int? tokenAt,
 }) {
-  final ids = [me, ...['b', 'c', 'd'].take(players - 1)];
+  final ids = [
+    me,
+    ...['b', 'c', 'd'].take(players - 1),
+  ];
   final roads = {me: 'cog-hill', ..._roads};
   return CityStateMessage(
     startPlayers: players,
@@ -37,7 +40,8 @@ CityStateMessage ob1bCity(
     gate: gate,
     tilesBuilt: {for (final id in ids) roads[id]!: built},
     tokens: [
-      for (final id in ids) CityTokenState(playerId: id, roadId: roads[id]!, tilePosition: tokenAt ?? built, absent: false),
+      for (final id in ids)
+        CityTokenState(playerId: id, roadId: roads[id]!, tilePosition: tokenAt ?? built, absent: false),
     ],
     bolts: {for (final id in ids) id: bolts},
     roadworks: false,

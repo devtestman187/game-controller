@@ -20,7 +20,13 @@ const _tickMs = 1000;
 ///
 /// Picks and the lock go through [choicesProvider], as today's plain screen does.
 class MapShopRail extends ConsumerWidget {
-  const MapShopRail({super.key, required this.state, required this.shop, required this.isMenuOpen, required this.onDots});
+  const MapShopRail({
+    super.key,
+    required this.state,
+    required this.shop,
+    required this.isMenuOpen,
+    required this.onDots,
+  });
 
   final ChoicesState state;
 
@@ -52,7 +58,9 @@ class MapShopRail extends ConsumerWidget {
           children: [
             Expanded(child: _TimerTile(state: state)),
             const SizedBox(width: _gapPx),
-            Expanded(child: _DotsTile(isOpen: isMenuOpen, onTap: onDots)),
+            Expanded(
+              child: _DotsTile(isOpen: isMenuOpen, onTap: onDots),
+            ),
           ],
         ),
         const SizedBox(height: _gapPx),
@@ -92,7 +100,9 @@ class MapShopRail extends ConsumerWidget {
         children: [
           SizedBox(width: ToySizes.space8),
           Icon(Icons.remove, size: 20),
-          Expanded(child: Center(child: RailText(MapShopText.less, size: railBigTextPx))),
+          Expanded(
+            child: Center(child: RailText(MapShopText.less, size: railBigTextPx)),
+          ),
         ],
       ),
     ),

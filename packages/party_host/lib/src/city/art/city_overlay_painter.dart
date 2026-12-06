@@ -94,14 +94,7 @@ final class CityOverlayPainter extends CustomPainter {
     // A camera view (the joined phone's) names the Plaza with the opening's label and pointer, which stays with the
     // Plaza however the map is placed; the fitted maps keep their own pill.
     final pointed = layout.camera != null && plazaName;
-    paintCityNames(
-      canvas,
-      stage,
-      look,
-      phone: spec.phone,
-      pixelRatio: spec.pixelRatio,
-      plaza: plazaName && !pointed,
-    );
+    paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio, plaza: plazaName && !pointed);
     if (pointed) paintCityPlazaLabel(canvas, stage, look);
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
     if (planned != null) {

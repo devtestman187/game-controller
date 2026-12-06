@@ -38,15 +38,31 @@ void main() {
 
     testWidgets('A1d stop, Build 2 picked at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(
-        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1), picked: 'build', count: 2));
+      await ob1bStop(
+        tester,
+        app,
+        city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1),
+        round: ob1bRound(
+          shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1),
+          picked: 'build',
+          count: 2,
+        ),
+      );
       await shoot(tester, 'A1d-stop');
     });
 
     testWidgets('A2d whole city at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(
-        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1), picked: 'build', count: 2));
+      await ob1bStop(
+        tester,
+        app,
+        city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1),
+        round: ob1bRound(
+          shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1),
+          picked: 'build',
+          count: 2,
+        ),
+      );
       await tester.tap(_k('mapZoomToggle'));
       await tester.pump();
       await shoot(tester, 'A2d-whole');
@@ -54,8 +70,17 @@ void main() {
 
     testWidgets('A3d locked at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(
-        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1), picked: 'build', count: 2, locked: true));
+      await ob1bStop(
+        tester,
+        app,
+        city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1),
+        round: ob1bRound(
+          shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1),
+          picked: 'build',
+          count: 2,
+          locked: true,
+        ),
+      );
       await shoot(tester, 'A3d-locked');
     });
 
@@ -90,7 +115,12 @@ void main() {
 
     testWidgets('A6d menu at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(picked: 'build', count: 2));
+      await ob1bStop(
+        tester,
+        app,
+        city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1),
+        round: ob1bRound(picked: 'build', count: 2),
+      );
       await tester.tap(_k('railDots'));
       await tester.pump();
       await tester.pump();
@@ -104,7 +134,10 @@ void main() {
         const ChoicesMessage(
           round: 2,
           title: 'Gate a rival',
-          cards: [ChoiceCard(id: 'gate:b', title: 'Ben'), ChoiceCard(id: 'gate:c', title: 'Cy')],
+          cards: [
+            ChoiceCard(id: 'gate:b', title: 'Ben'),
+            ChoiceCard(id: 'gate:c', title: 'Cy'),
+          ],
           endsInMs: 10000,
         ),
       );

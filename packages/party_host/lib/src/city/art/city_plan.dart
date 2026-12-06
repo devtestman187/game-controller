@@ -50,7 +50,10 @@ final class CityPlan {
   /// The planned tiles' indexes on the road: none past the last tile before the Plaza (the Plaza is never built on).
   List<int> get indexes {
     final last = (cityRoadCells[roadId]?.length ?? 0) - 1;
-    return [for (var i = first; i < first + count && i < last; i++) if (i >= 0) i];
+    return [
+      for (var i = first; i < first + count && i < last; i++)
+        if (i >= 0) i,
+    ];
   }
 
   @override
