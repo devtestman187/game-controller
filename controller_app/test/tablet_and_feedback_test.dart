@@ -18,6 +18,14 @@ void main() {
 
     double faceSide(WidgetTester tester) => tester.getSize(find.byKey(const Key('faceButtons'))).width;
 
+    /// Picks Sticks from the shared menu (the three dots), which is where the mode lives now.
+    Future<void> pickSticks(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
+      await settle(tester);
+    }
+
     /// Every button pressed in the inputs sent, e.g. {'A', 'LB'}.
     Set<String> pressedIn(FakeClient client) => {
       for (final i in client.inputs)
@@ -30,7 +38,7 @@ void main() {
       app.client.emit(connected);
       await tester.pump();
       final dpadMode = faceSide(tester) * FaceGeometry.classic.radius;
-      await tester.tap(find.text('Sticks'));
+      await pickSticks(tester);
       await tester.pump(const Duration(milliseconds: 50));
       final stickMode = faceSide(tester) * FaceGeometry.compact.radius;
       expect(stickMode / dpadMode, closeTo(0.75, 0.01));
@@ -39,7 +47,9 @@ void main() {
     testWidgets('the button size setting changes the size live, stays in range and is saved', (tester) async {
       final app = await sticks(tester);
       final before = faceSide(tester);
-      await tester.tap(find.byTooltip('Stick settings'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.drag(find.byKey(const Key('stickButtonSize')), const Offset(600, 0));
       await tester.pump();
@@ -147,10 +157,9 @@ void main() {
       expect(find.byKey(const Key('faceButtons')), findsOneWidget);
     });
 
-    testWidgets('a short window keeps the top bar and asks for a bigger window', (tester) async {
+    testWidgets('a short window asks for a bigger window', (tester) async {
       await pumpApp(tester, paired: true, screen: const Size(852, 280));
       expect(find.text('Make the window bigger'), findsOneWidget);
-      expect(find.text('Sticks'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -160,7 +169,7 @@ void main() {
       await tester.pump();
       expect(find.text('Make the window bigger'), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Sticks'));
+      await pickSticks(tester);
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key('rightStick')), findsOneWidget);
       expect(tester.takeException(), isNull);

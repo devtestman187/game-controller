@@ -156,13 +156,15 @@ void main() {
       expectPixel(pixels, centre + 18, centre, rgb(sunny.colors.ink), reason: 'the ink edge');
     });
 
-    testWidgets('the bar\'s text and icons are onBackground', (tester) async {
+    testWidgets('the floating dots are a paper button with an ink edge', (tester) async {
       await pumpApp(tester, paired: true);
-      final look = ToyLookScope.of(tester.element(find.byType(BarConnection)));
-      final chip = tester.widget<ActionChip>(find.byKey(const Key('connectionChip')));
-      expect(chip.labelStyle!.color, look.colors.onBackground);
-      final more = tester.widget<IconButton>(find.byKey(const Key('moreMenu')));
-      expect((more.icon as Icon).color, look.colors.onBackground);
+      final look = ToyLookScope.of(tester.element(find.byKey(const Key('floatingDots'))));
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: find.byKey(const Key('floatingDots')), matching: find.byType(DecoratedBox)).first,
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, look.colors.paper);
+      expect(decoration.border!.top.color, look.colors.ink);
     });
   });
 
