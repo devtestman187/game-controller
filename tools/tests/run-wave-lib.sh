@@ -146,9 +146,11 @@ fixture() { # fixture <case>: a copy of the template repo with its own batch and
 }
 
 run_jobs() { # run_jobs [args]: the runner from the repo root, FLASH_CMD's stub worker; sets rc
+  # One call is capped at RUN_TEST_CALL_CAP_S seconds (default 60, like run-stops-lib.sh and run-wire-lib.sh): a busy
+  # machine can take over 30 s for one call.
   rc=0
   ( cd "$repo" && PATH="$tmp/bin:$PATH" RUN_WORK="$work" \
-    timeout -k 5 30 bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
+    timeout -k 5 "${RUN_TEST_CALL_CAP_S:-60}" bash tools/run-jobs.sh "$batch" "$@" ) > "$out" 2>&1 || rc=$?
 }
 logged() { grep -qF "$1" "$repo/$batch/run.log" 2>/dev/null; } # logged <text>: run.log has it
 last_line() { tail -n 1 "$out"; }
