@@ -11,6 +11,8 @@ String? hostCapabilityFor(Message message) => switch (message) {
   NightEndMessage() => Capability.night,
   ChoicesMessage() || ChoicesEndMessage() => Capability.choices,
   GameLayoutMessage() => Capability.layout,
+  OpeningMessage() => Capability.opening,
+  CityStateMessage() => Capability.city,
   StatusMessage() => Capability.status,
   ViewStartMessage() ||
   FrameMessage() ||

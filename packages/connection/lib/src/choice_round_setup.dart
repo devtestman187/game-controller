@@ -8,6 +8,7 @@ final class ChoiceRoundSetup {
     required this.round,
     required this.title,
     required this.cardsFor,
+    this.shopFor,
     this.defaultId,
     this.currency,
   });
@@ -20,6 +21,11 @@ final class ChoiceRoundSetup {
 
   /// The cards one player may pick from, asked each time so a list may change.
   final List<ChoiceCard> Function(String playerId) cardsFor;
+
+  /// What a joined phone's map shop shows for one player (opening1b), or null for a round with no shop or a player
+  /// who has none. Asked each time a state is sent, so a rejoining phone gets the shop again. Null on the setup: no
+  /// shop is written.
+  final ChoiceShop? Function(String playerId)? shopFor;
 
   /// The card that applies when nothing is chosen, or null when nothing does.
   final String? defaultId;

@@ -50,9 +50,8 @@ final class ClientMessages {
         _onControlMessage(message);
       case ChoicesMessage() || ChoicesEndMessage():
         _onControlMessage(message);
-      // The opening and the city state have no client stream yet (opening1b part A4): a phone ignores them.
       case OpeningMessage() || CityStateMessage():
-        break;
+        _onControlMessage(message);
       case ViewStartMessage() ||
           FrameMessage() ||
           ViewEndMessage() ||
@@ -116,6 +115,14 @@ final class ClientMessages {
       case ChoicesEndMessage():
         if (snapshot.isConnected && _host.identity.capabilities.contains(Capability.choices)) {
           _controls.addChoicesEnd(message);
+        }
+      case OpeningMessage():
+        if (snapshot.isConnected && _host.identity.capabilities.contains(Capability.opening)) {
+          _controls.addOpening(message);
+        }
+      case CityStateMessage():
+        if (snapshot.isConnected && _host.identity.capabilities.contains(Capability.city)) {
+          _controls.addCity(message);
         }
       default:
     }

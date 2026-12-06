@@ -17,6 +17,8 @@ final class ClientControls {
   final _nightEnds = StreamController<NightEndMessage>.broadcast();
   final _choices = StreamController<ChoicesMessage>.broadcast();
   final _choicesEnds = StreamController<ChoicesEndMessage>.broadcast();
+  final _openings = StreamController<OpeningMessage>.broadcast();
+  final _cities = StreamController<CityStateMessage>.broadcast();
   GameLayoutMessage _layout = GameLayoutMessage.standard();
   StatusMessage _status = StatusMessage.hidden();
   int _hapticsReceived = 0;
@@ -55,6 +57,13 @@ final class ClientControls {
   /// The end of a choice round from the TV (M17), with the same limits as [choices].
   Stream<ChoicesEndMessage> get choicesEnds => _choicesEnds.stream;
 
+  /// The opening of a City Rush night from the TV (opening1b), only while paired and only to a phone that listed
+  /// [Capability.opening]. A message that did not decode never gets here.
+  Stream<OpeningMessage> get openings => _openings.stream;
+
+  /// The city map's state from the TV (opening1b), with the same limits as [openings] for [Capability.city].
+  Stream<CityStateMessage> get cities => _cities.stream;
+
   /// Hands [event] to the haptic listeners and counts it.
   void addHaptic(HapticEventMessage event) {
     _hapticsReceived++;
@@ -91,6 +100,16 @@ final class ClientControls {
   /// Hands [end] to the choice-end listeners.
   void addChoicesEnd(ChoicesEndMessage end) {
     if (!_choicesEnds.isClosed) _choicesEnds.add(end);
+  }
+
+  /// Hands [opening] to the opening listeners.
+  void addOpening(OpeningMessage opening) {
+    if (!_openings.isClosed) _openings.add(opening);
+  }
+
+  /// Hands [city] to the city listeners.
+  void addCity(CityStateMessage city) {
+    if (!_cities.isClosed) _cities.add(city);
   }
 
   /// Hands [start] to the view listeners.
@@ -151,6 +170,8 @@ final class ClientControls {
     await _nightEnds.close();
     await _choices.close();
     await _choicesEnds.close();
+    await _openings.close();
+    await _cities.close();
   }
 }
 

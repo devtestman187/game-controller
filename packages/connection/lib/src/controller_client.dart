@@ -19,6 +19,7 @@ import 'transport/connector.dart';
 import 'viewer_stats.dart';
 
 part 'controller_client_host.dart';
+part 'controller_client_tokens.dart';
 
 /// The phone's side of the connection: connects to a host, pairs with the
 /// code (or a saved token), keeps heartbeats going and reconnects on its own
@@ -148,6 +149,12 @@ class ControllerClient {
 
   /// The end of each choice round (M17), with the same limits as [choices].
   Stream<ChoicesEndMessage> get choicesEnds => _controls.choicesEnds;
+
+  /// The opening of a City Rush night (opening1b), for a phone that listed [Capability.opening], only while paired.
+  Stream<OpeningMessage> get openings => _controls.openings;
+
+  /// The city map's state (opening1b), for a phone that listed [Capability.city], with the same limits.
+  Stream<CityStateMessage> get cities => _controls.cities;
 
   /// The viewer's measurements since its last metrics batch (m12 §4, §6):
   /// `FrameView` or `SimView` feeds them; null without [Capability.view].
@@ -309,18 +316,6 @@ class ControllerClient {
   void _open(int session) {
     final messages = ClientMessages(_host, rtt: _rtt, controls: _controls, input: _input, metrics: _metrics);
     unawaited(_connection.open(session, messages));
-  }
-
-  /// Saves [token] for [hostId], or forgets it with null, and tells the app
-  /// when that changed anything.
-  void _saveToken(String hostId, String? token) {
-    if (token == null) {
-      if (_tokens.remove(hostId) != null) onTokenChanged?.call(hostId, null);
-      return;
-    }
-    if (_tokens[hostId] == token) return;
-    _tokens[hostId] = token;
-    onTokenChanged?.call(hostId, token);
   }
 
   void _scheduleRetry({String? detail, int? osErrorCode, Duration? delay}) {

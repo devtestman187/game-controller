@@ -7,6 +7,7 @@ import 'host_server.dart';
 import 'host_types.dart';
 
 part 'choice_round_countdown.dart';
+part 'choice_round_shown.dart';
 part 'choice_round_state.dart';
 
 /// One choice round on the phones (M17 phone1a): the host offers each player a
@@ -307,7 +308,7 @@ final class ChoiceRound {
       ChoicesMessage(
         round: setup.round,
         title: setup.title,
-        cards: [for (final card in cardsFor(playerId)) _shownCard(card)],
+        cards: [for (final card in cardsFor(playerId)) shownCard(card)],
         endsInMs: _shownLeftMs() ?? _pausedLeftMs ?? _timeLeftMs(),
         defaultId: defaultId,
         currency: currency,
@@ -315,26 +316,8 @@ final class ChoiceRound {
         pickedCount: held?.count ?? 1,
         locked: held?.locked ?? false,
         paused: isPaused,
+        shop: setup.shopFor?.call(playerId),
       ),
     );
-  }
-
-  /// The card as the phone shows it: the same card with its title cut to [ChoiceCard.maxTitleLength].
-  ChoiceCard _shownCard(ChoiceCard card) {
-    return ChoiceCard(
-      id: card.id,
-      title: _cutTitle(card.title),
-      detail: card.detail,
-      cost: card.cost,
-      maxCount: card.maxCount,
-      enabled: card.enabled,
-    );
-  }
-
-  /// Cuts [title] to [ChoiceCard.maxTitleLength] code points, so a character outside the Basic Multilingual
-  /// Plane (an emoji) is never split in two.
-  String _cutTitle(String title) {
-    if (title.runes.length <= ChoiceCard.maxTitleLength) return title;
-    return String.fromCharCodes(title.runes.take(ChoiceCard.maxTitleLength));
   }
 }
