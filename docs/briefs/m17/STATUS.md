@@ -180,6 +180,10 @@ Lines: at most two at once (main m17, one side line m17side); full checks never 
 
 - Joined phone (opening1b): fixed, unverified (device check in the next build): a joined phone shows the opening frame (its spot and goal, its own road lit) and the map-first shop (the map with its own road, the rail with Build, Less and Save, Lock in, the dots menu) on a real TV; older-phone check: today's store build against the new TV keeps the plain card list and gets no opening. Before the first tag the protocol and connection diff of opening1b part A (the `shop` block, the `opening` and `city` messages and their capabilities) gets the targeted protocol look.
 
+- Map home, TV box at 8 tokens (map-home Part B): fixed, unverified (device check in the next build): with 8 players the TV's stops and the home between games are the full-bleed map with the corner lines (rank, name, tiles to go, Bolts; no points, no Bolts strip), the reveal outlines on the map, and the frame-time readout over it passes at p95 of 16.7 ms or under with 0 dropped frames on the TV box.
+- Map home, host phone without the bar (map-home Part B): fixed, unverified (device check in the next build): on a phone host the stop and the home between games have no top bar strip; the three dots open the host menu (code, TV, controller mode, Settings, Diagnostics, End night, Stop hosting; no Pause row, a pause does nothing at a stop); Back asks before the night ends; the strip comes back on a screen that is not a map.
+- Map home, host phone between games (map-home Part B): fixed, unverified (device check in the next build): between games the phone host's map is home (rank chips, the rail with Bolts, the next game with its wait bar and "Start game N", or the two game buttons where the host picks); after a game that ended because the host was away the way on is there to play the slot again; with the host as picker the last round has no full-screen beat over the game buttons.
+
 ## Build 2 device checks (opening1a)
 - The opening's music starts within about 1 s on the TV box.
 - Skip works with the TV remote's Enter and Back.
