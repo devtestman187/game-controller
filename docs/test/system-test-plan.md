@@ -261,6 +261,26 @@ A phone that connects after a City Rush night has started enters at the next bre
 | LJ12 | A joiner admitted at game 2's how-to card takes no seat in a team round that a roster player also sits out | Both are paid the team loser Bolts (1); the winners 3; no special pay | failed on purpose, passes now (slice 2) | `late_join_more_test.dart` |
 | LJ13 | A phone joins while game 5's how-to card shows | In before seats open, plays game 5 (paid double), and is in the final ranking | failed on purpose, passes now (slice 2) | `late_join_more_test.dart` |
 
+### OB opening and map-first shop cases (added Dec 5)
+
+A joined phone gets the opening frame and, at each City stop, a map-first shop. Part A is the wire and host side (no visible change): an optional `shop` block on `choices`, an `opening` message (`Capability.opening`) and a `city` message (`Capability.city`), all decoded leniently (a bad block or message is ignored, never a closed link). Part B is the joined phone. The part is in the second column. The Part A cases drive a TV host (and, for OB8, a host with a local player) with raw WebSocket phones that list exactly the capabilities the case names, through the City rig, on fake time. Written before the lib work (opening1b slice 1); every Part A case fails on purpose then (compile errors count: the new protocol types do not exist yet).
+
+| Id | Part | Setup | Expected | Result | Automated? |
+|---|---|---|---|---|---|
+| OB1 | A | An older phone (lists no `opening`, no `city`) against the new TV, through a stop | It gets no `opening` and no `city`; its choice screen data is today's, its pick reaches the stop, the link stays | failed on purpose | `opening1b_wire_test.dart` |
+| OB2 | A | A new phone (lists `opening` and `city`) against an older-style host (a round with no shop and no city broadcast) | No `shop`, no `opening`, no `city` arrive; the choices are plain and the pick works | failed on purpose | `opening1b_wire_test.dart` |
+| OB3 | A | A malformed `shop` block (non-map, wrong-typed fields, out-of-range values), `opening` or `city` message | The codec decodes `choices` with no shop, and `opening` or `city` to null; it never throws, so the phone stays connected | failed on purpose | `opening1b_wire_test.dart` |
+| OB4 | B | A joined phone during the opening shows its spot and goal; cleared on active false, skip, abort, after 30 s, and on reconnect when no active true comes again; a phone that returns while the opening runs gets it again with the map | See the plan | not written yet | `opening1b_phone_test.dart` |
+| OB5 | B | A joined phone at a stop shows the map shop with its own Bolts and Build price; Build 2 plus Lock in reaches the TV and the stop pays it as today | | not written yet | Part B |
+| OB6 | B | A gated next tile shows Open gate plus Roadworks; Less is hidden | | not written yet | Part B |
+| OB7 | A+B | A phone drops and returns mid-stop | Wire side (A): it gets `city` then `choices` with the shop again, carrying its picked and locked state; after an ignored default pick the shop carries `byDefault` | failed on purpose | `opening1b_wire_test.dart` |
+| OB8 | A | A host with a local player | Remote new phones get `opening` and `city`; the host's own player is never sent either (no recipient but remote sessions) | failed on purpose | `opening1b_wire_test.dart` |
+| OB9 | B | A late joiner admitted at a stop gets the map shop with its token drawn | | not written yet | Part B |
+| OB10 | A | 8 new phones | The `city` message is measured (bytes in the report) and decodes to a state with all 8 tokens, 8 Bolts entries and the rules' road length | failed on purpose | `opening1b_wire_test.dart` |
+| OB11 | B | The dots menu shows the TV row and the modes; changing the mode changes the controller mode | | not written yet | Part B |
+| OB12 | A | A Quick night (no City Rush) | No `opening`, no `city`, no `shop`: today's messages | failed on purpose | `opening1b_wire_test.dart` |
+| OB13 | A+B | The gate game (game 3) with a sole winner who gates a rival | Wire side (A): the `city` sent at the build round's start carries the gate placed by the pick and comes before that round's `choices`; a city from an earlier stop is not used for it | failed on purpose | `opening1b_wire_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
