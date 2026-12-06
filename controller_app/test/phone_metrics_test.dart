@@ -1,6 +1,7 @@
 import 'package:connection/connection.dart' show LogBuffer;
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/phone_metrics.dart';
 import 'package:controller/src/sticks.dart';
 import 'package:controller/src/storage.dart';
@@ -14,14 +15,23 @@ import 'support/pump_app.dart' as app;
 
 const mm = phonePxPerMm;
 
-/// The body of the test phone (852 x 393 minus the top bar), roughly.
-const body = Size(852, 330);
+/// The body of the test phone: the whole screen (852 x 393), now that the pad has no top bar.
+const body = Size(852, 393);
+
+/// Picks Sticks from the shared party menu (the floating dots, then the mode row).
+Future<void> pickSticks(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('floatingDots')));
+  await app.settle(tester);
+  await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
+  await app.settle(tester);
+}
 
 void main() {
   group('touch map', () {
     test('a touch just beside B is a near miss on B; a blank spot is an empty tap', () {
       final map = touchMapFor(mode: PadMode.dpad, body: body, mm: mm);
-      final square = padLayout(body).faceButtons;
+      // The touch map and the pad both use the corner-clear layout.
+      final square = padLayoutClear(body).faceButtons;
       final b = square.topLeft + FaceGeometry.classic.centers[ControllerButton.b]! * square.width;
       // 3 mm right of the buttons' square, level with B.
       final beside = Offset(square.right + 3 * mm, b.dy);
@@ -132,8 +142,7 @@ void main() {
       await tester.tapAt(Offset(square.right + 3 * mm, square.center.dy));
       await tester.pump();
       // Switching modes sends the D-pad segment.
-      await tester.tap(find.text('Sticks'));
-      await app.settle(tester);
+      await pickSticks(tester);
       final batch = a.client.metrics.firstWhere((b) => b.mode == 'dpad' && b.ended);
       expect(batch.data['near'], {'b': 1});
       expect(batch.data['touches'], 1);
@@ -143,8 +152,7 @@ void main() {
       final a = await app.pumpApp(tester, paired: true, saved: const {'statsConsent': false});
       a.client.emit(app.connected);
       await tester.pump();
-      await tester.tap(find.text('Sticks'));
-      await app.settle(tester);
+      await pickSticks(tester);
       expect(a.client.metrics, isEmpty);
     });
 
