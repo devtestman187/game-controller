@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+import 'package:protocol/protocol.dart' show ChoiceShop;
+import 'package:toy_look/toy_look.dart';
+
+import '../../city/art/city_map_view.dart';
+import '../../city/art/city_scene.dart' show CitySnapshot;
+import 'map_shop_camera.dart';
+import 'map_shop_rail.dart';
+import 'map_shop_round.dart';
+import 'map_shop_text.dart';
+
+/// The rail's width at 852 and in the compact layout below [compactBelowPx], in logical pixels (joined-mockups).
+const railWidthPx = 104.0;
+const railWidthCompactPx = 116.0;
+
+/// Below this window width the compact rule applies: the rail is 116 wide and keeps 16 from the right edge.
+const compactBelowPx = 700.0;
+
+/// The margins round the floating pieces, in logical pixels: top 8, right 8 (16 compact), bottom 8 (10 compact).
+const _edgePx = 8.0;
+const _edgeCompactPx = 16.0;
+const _bottomCompactPx = 10.0;
+
+/// The dots' menu, drawn over the whole screen: [railRight] is the rail's distance from the right edge, [onClose] closes it.
+typedef MapShopMenuBuilder = Widget Function(double railRight, VoidCallback onClose);
+
+/// The map-first shop (opening1b, joined-mockups A1d to A6d) drawn from plain data: the live city over the whole
+/// screen, the floating rail on the right, the name pill top left. No top bar and no strip. Once the round ends, the
+/// [result] shows over the map in place of the rail. [snapshot] is the city as this screen draws it, [me] is this player's
+/// id and [ownColor] their color on the map; [menuBuilder] draws the dots' menu (null: the dots open nothing).
+class MapShopBody extends StatefulWidget {
+  const MapShopBody({
+    super.key,
+    required this.snapshot,
+    required this.me,
+    required this.ownColor,
+    required this.pillText,
+    required this.round,
+    required this.shop,
+    required this.actions,
+    this.result,
+    this.menuBuilder,
+  });
+
+  final CitySnapshot snapshot;
+  final String me;
+  final Color? ownColor;
+
+  /// The name pill's text.
+  final String pillText;
+  final MapShopRound round;
+
+  /// The seat's shop block, or null on the gate pick.
+  final ChoiceShop? shop;
+  final MapShopActions actions;
+
+  /// What the round gave the player, once it ended; shown in place of the rail.
+  final Widget? result;
+  final MapShopMenuBuilder? menuBuilder;
+
+  @override
+  State<MapShopBody> createState() => _MapShopBodyState();
+}
+
+class _MapShopBodyState extends State<MapShopBody> {
+  bool _menuOpen = false;
+
+  /// Whether the map shows the whole city; false is zoomed on this player's own road.
+  bool _isWhole = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ToyLookScope.of(context);
+    final me = widget.me;
+    final result = widget.result;
+    final menu = widget.menuBuilder;
+    return Material(
+      key: const Key('mapShop'),
+      color: look.colors.background,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final compact = box.maxWidth < compactBelowPx;
+          final edge = compact ? _edgeCompactPx : _edgePx;
+          final bottom = compact ? _bottomCompactPx : _edgePx;
+          final railWidth = compact ? railWidthCompactPx : railWidthPx;
+          final camera = mapCamera(
+            city: widget.snapshot,
+            me: me,
+            size: box.biggest,
+            railLeft: box.maxWidth - edge - railWidth,
+            whole: _isWhole,
+            compact: compact,
+          );
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: CityMapView(
+                  snapshot: widget.snapshot,
+                  colorOf: (id) => id == me ? widget.ownColor : null,
+                  camera: camera,
+                  plan: result == null
+                      ? mapPlan(
+                          city: widget.snapshot,
+                          shop: widget.shop,
+                          pickedId: widget.round.pickedId,
+                          count: widget.round.count,
+                          me: me,
+                        )
+                      : null,
+                ),
+              ),
+              Positioned(
+                top: _edgePx,
+                left: edge,
+                right: edge + railWidth + _edgePx,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: NamePill(text: widget.pillText),
+                ),
+              ),
+              Positioned(
+                top: zoomButtonTopPx,
+                left: edge,
+                child: MapZoomButton(isWhole: _isWhole, onTap: () => setState(() => _isWhole = !_isWhole)),
+              ),
+              if (result == null)
+                Positioned(
+                  top: _edgePx,
+                  right: edge,
+                  bottom: bottom,
+                  width: railWidth,
+                  child: MapShopRail(
+                    round: widget.round,
+                    shop: widget.shop,
+                    actions: widget.actions,
+                    isMenuOpen: _menuOpen,
+                    onDots: () => setState(() => _menuOpen = !_menuOpen),
+                  ),
+                )
+              else
+                Positioned(
+                  left: edge,
+                  right: edge,
+                  bottom: bottom + ToySizes.space8,
+                  child: Center(
+                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: result),
+                  ),
+                ),
+              if (result == null && widget.round.locked)
+                Positioned(right: edge + railWidth + _edgePx, bottom: bottom, child: const WaitingPill()),
+              if (_menuOpen && menu != null)
+                Positioned.fill(child: menu(edge, () => setState(() => _menuOpen = false))),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The top-left pill: the player's name and the game the stop follows, on the look's yellow.
+class NamePill extends StatelessWidget {
+  const NamePill({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ToyLookScope.of(context);
+    return DecoratedBox(
+      key: const Key('namePill'),
+      decoration: BoxDecoration(
+        color: look.colors.star,
+        borderRadius: BorderRadius.circular(ToySizes.cardCorner * 2),
+        border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space4),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Waiting for the others", on the map beside Undo once this player has locked in (the rail is too narrow for it).
+class WaitingPill extends StatelessWidget {
+  const WaitingPill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ToyLookScope.of(context);
+    return DecoratedBox(
+      key: const Key('waitingPill'),
+      decoration: BoxDecoration(
+        color: look.colors.paper,
+        borderRadius: BorderRadius.circular(ToySizes.cardCorner * 2),
+        border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space8),
+        child: Text(MapShopText.waiting, style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink)),
+      ),
+    );
+  }
+}

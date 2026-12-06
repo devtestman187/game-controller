@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:party_host/party_host.dart'
-    show ToyLook, ToyLookScope, ToySizes, stopBuildId, stopRoadworksId, stopSaveId;
 import 'package:protocol/protocol.dart' show ChoiceCard, ChoiceShop;
+import 'package:toy_look/toy_look.dart';
 
-import '../providers.dart';
-import 'choices_result.dart' show choiceCardLabel;
+import '../../city/stop_cards.dart' show stopBuildId, stopRoadworksId, stopSaveId;
+import 'map_shop_round.dart';
 import 'map_shop_text.dart';
+
+/// A card's text as the player reads it: "Build 2" for a counted card holding 2, else its title.
+String choiceCardLabel(ChoiceCard card, int count) => card.maxCount > 1 ? '${card.title} $count' : card.title;
 
 /// The rail's tile heights, in logical pixels (joined-mockups): every tile is a thumb-sized target of at least 48.
 const railTileHeightPx = 48.0;
@@ -117,11 +118,19 @@ class RailText extends StatelessWidget {
 /// when the Bolts fall short), Save with its coin, Roadworks, or a plain tile for any other card (the gate pick's
 /// rivals). A tap on a counted card adds one; on any other card it picks or clears it. A card that is locked in or
 /// unaffordable is an opaque, muted tile.
-class CardTile extends ConsumerWidget {
-  const CardTile({super.key, required this.card, required this.state, required this.shop, required this.inert});
+class CardTile extends StatelessWidget {
+  const CardTile({
+    super.key,
+    required this.card,
+    required this.round,
+    required this.shop,
+    required this.inert,
+    required this.actions,
+  });
 
   final ChoiceCard card;
-  final ChoicesState state;
+  final MapShopRound round;
+  final MapShopActions actions;
   final ChoiceShop? shop;
   final bool inert;
 
@@ -133,10 +142,9 @@ class CardTile extends ConsumerWidget {
   };
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    final notifier = ref.read(choicesProvider.notifier);
-    final isPicked = state.picked == card.id;
+    final isPicked = round.pickedId == card.id;
     final isMuted = !card.enabled || inert;
     final canTap = !isMuted;
     // Save keeps the paper under its gold ring when picked (A5d); the other cards take the green tint (A1d).
@@ -158,7 +166,7 @@ class CardTile extends ConsumerWidget {
                 : null,
             ring: isPicked && !isMuted ? look.colors.star : null,
             isInert: isMuted,
-            onTap: canTap ? () => card.maxCount > 1 ? notifier.step(card.id, 1) : notifier.pick(card.id) : null,
+            onTap: canTap ? () => card.maxCount > 1 ? actions.onStep(card.id, 1) : actions.onPick(card.id) : null,
             child: Semantics(button: true, selected: isPicked, enabled: canTap, child: body),
           );
         },
@@ -169,7 +177,7 @@ class CardTile extends ConsumerWidget {
   /// The tile's contents and its height; [muted] is the text color of an inert tile.
   (Widget, double) _body(ToyLook look, Color? muted, {required bool isNarrow}) {
     final cost = card.cost;
-    final isPicked = state.picked == card.id;
+    final isPicked = round.pickedId == card.id;
     final bolts = shop?.bolts;
     if (card.id == stopSaveId) return (_saveBody(look, muted), railTileHeightPx);
     final lines = <String>[];
@@ -183,8 +191,8 @@ class CardTile extends ConsumerWidget {
     } else if (card.id == stopRoadworksId) {
       lines.add(MapShopText.free);
     } else if (cost != null) {
-      final count = isPicked ? state.count : 1;
-      if (isPicked) title = choiceCardLabel(card, state.count);
+      final count = isPicked ? round.count : 1;
+      if (isPicked) title = choiceCardLabel(card, round.count);
       lines.add(MapShopText.bolts(cost * count));
     }
     final height = lines.length > 1 ? railTallTileHeightPx + 16 : railTallTileHeightPx;

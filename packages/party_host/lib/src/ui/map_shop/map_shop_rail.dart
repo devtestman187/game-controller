@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:party_host/party_host.dart' show PhoneText, ToyLookScope, ToySizes, stopBuildId, stopRoadworksId;
 import 'package:protocol/protocol.dart' show ChoiceShop;
+import 'package:toy_look/toy_look.dart';
 
-import '../providers.dart';
+import '../../city/stop_cards.dart' show stopBuildId, stopRoadworksId;
+import '../../text/phone_text.dart';
 import 'map_shop_cards.dart';
+import 'map_shop_round.dart';
 import 'map_shop_text.dart';
 
 const _gapPx = 2.0;
@@ -18,17 +19,19 @@ const _tickMs = 1000;
 /// (Build with its count, Less, Save, Roadworks), and Lock in at the bottom, which becomes "Locked in" and Undo once
 /// pressed. A gated next tile shows Open gate and Save only. The gate pick shows its cards and no Bolts row.
 ///
-/// Picks and the lock go through [choicesProvider], as today's plain screen does.
-class MapShopRail extends ConsumerWidget {
+/// Picks, counts and the lock go out through [actions].
+class MapShopRail extends StatelessWidget {
   const MapShopRail({
     super.key,
-    required this.state,
+    required this.round,
     required this.shop,
+    required this.actions,
     required this.isMenuOpen,
     required this.onDots,
   });
 
-  final ChoicesState state;
+  final MapShopRound round;
+  final MapShopActions actions;
 
   /// The seat's shop block, or null on the gate pick.
   final ChoiceShop? shop;
@@ -37,17 +40,16 @@ class MapShopRail extends ConsumerWidget {
   final VoidCallback onDots;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(choicesProvider.notifier);
-    final locked = state.locked;
+  Widget build(BuildContext context) {
+    final locked = round.locked;
     final gated = shop?.nextTileGated ?? false;
-    final picked = state.picked;
+    final picked = round.pickedId;
     final tiles = <Widget>[
       if (shop != null) _BoltsTile(bolts: shop!.bolts),
-      for (final card in state.message.cards)
+      for (final card in round.cards)
         if (!(gated && card.id == stopRoadworksId)) ...[
-          CardTile(card: card, state: state, shop: shop, inert: locked),
-          if (card.id == stopBuildId && picked == stopBuildId && !gated && !locked) _lessTile(notifier),
+          CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions),
+          if (card.id == stopBuildId && picked == stopBuildId && !gated && !locked) _lessTile(),
         ],
     ];
     return Column(
@@ -56,7 +58,7 @@ class MapShopRail extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _TimerTile(state: state)),
+            Expanded(child: _TimerTile(round: round)),
             const SizedBox(width: _gapPx),
             Expanded(
               child: _DotsTile(isOpen: isMenuOpen, onTap: onDots),
@@ -80,22 +82,22 @@ class MapShopRail extends ConsumerWidget {
           RailTile(
             key: const Key('railUndo'),
             height: railTallTileHeightPx,
-            onTap: notifier.undo,
+            onTap: actions.onUndo,
             child: const Center(child: RailText(MapShopText.undo, size: railBigTextPx)),
           ),
         ] else
-          _LockTile(onTap: notifier.lock),
+          _LockTile(onTap: actions.onLock),
       ],
     );
   }
 
   /// Less: takes one Build back, and at one Build clears the pick.
-  Widget _lessTile(ChoicesNotifier notifier) => Padding(
+  Widget _lessTile() => Padding(
     padding: const EdgeInsets.only(top: _gapPx),
     child: RailTile(
       key: const Key('railLess'),
       height: railTileHeightPx,
-      onTap: () => state.count > 1 ? notifier.step(stopBuildId, -1) : notifier.pick(stopBuildId),
+      onTap: () => round.count > 1 ? actions.onStep(stopBuildId, -1) : actions.onPick(stopBuildId),
       child: const Row(
         children: [
           SizedBox(width: ToySizes.space8),
@@ -173,16 +175,16 @@ class _LockTile extends StatelessWidget {
 }
 
 /// The time left, counted on the phone's own clock, in a ring over its label.
-class _TimerTile extends ConsumerStatefulWidget {
-  const _TimerTile({required this.state});
+class _TimerTile extends StatefulWidget {
+  const _TimerTile({required this.round});
 
-  final ChoicesState state;
+  final MapShopRound round;
 
   @override
-  ConsumerState<_TimerTile> createState() => _TimerTileState();
+  State<_TimerTile> createState() => _TimerTileState();
 }
 
-class _TimerTileState extends ConsumerState<_TimerTile> {
+class _TimerTileState extends State<_TimerTile> {
   Timer? _tick;
 
   @override
@@ -200,7 +202,7 @@ class _TimerTileState extends ConsumerState<_TimerTile> {
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    final leftMs = widget.state.remainingMs(ref.read(clientProvider).nowMs);
+    final leftMs = widget.round.leftMs();
     final seconds = (leftMs / _tickMs).ceil();
     return RailTile(
       key: const Key('railTimer'),
@@ -223,7 +225,7 @@ class _TimerTileState extends ConsumerState<_TimerTile> {
               ),
             ),
           ),
-          RailText(widget.state.isPaused ? MapShopText.paused : MapShopText.time, size: railSmallTextPx),
+          RailText(widget.round.isPaused ? MapShopText.paused : MapShopText.time, size: railSmallTextPx),
         ],
       ),
     );

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:party_host/party_host.dart' show PhoneText, ToyCard, ToyLookScope;
+import 'package:party_host/party_host.dart' show PhoneText, ToyCard, ToyLookScope, choiceCardLabel;
 import 'package:protocol/protocol.dart';
 
 import '../providers.dart';
 
-/// A card's text as the player reads it: "Build 2" for a counted card holding 2, else its title.
-String choiceCardLabel(ChoiceCard card, int count) => card.maxCount > 1 ? '${card.title} $count' : card.title;
+// choiceCardLabel moved to party_host with the map shop; the plain choices screen still takes it from here.
+export 'package:party_host/party_host.dart' show choiceCardLabel;
 
 /// What the round gave the player, once the host ended it (M17 phone1b): the card they got, the card chosen
 /// for them, or "No choice".
