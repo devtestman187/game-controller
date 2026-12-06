@@ -296,7 +296,7 @@ void main() {
     });
 
     test(
-      'the hello lists seven capabilities, metrics and rating among them, the device kind and the screen size',
+      'the hello lists the app and library capabilities, metrics and rating among them, the device kind and the screen size',
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
@@ -309,6 +309,8 @@ void main() {
           Capability.status,
           Capability.view,
           Capability.choices,
+          Capability.opening,
+          Capability.city,
           // The client library adds the capabilities it implements itself (M16
           // identity, M16 bugs4 night), after the app's own list.
           Capability.identity,
