@@ -26,7 +26,13 @@ Future<String> copiedReport(WidgetTester tester) async {
     return null;
   });
   addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
-  await openDiagnostics(tester);
+  // Without the floating dots (no pairing, or the host is gone) the Connect screen's Diagnostics button opens it.
+  if (find.byKey(const Key('floatingDots')).evaluate().isEmpty) {
+    await tester.tap(find.byTooltip('Diagnostics'));
+    await settleMenuRoute(tester);
+  } else {
+    await openDiagnostics(tester);
+  }
   await tester.tap(find.byTooltip('Copy report'));
   await settle(tester);
   return copied ?? fail('Nothing was copied');
@@ -46,7 +52,9 @@ void main() {
       ),
     );
     await tester.pump();
-    await openDiagnostics(tester);
+    // An unpaired launch has no floating dots: its Connect screen has the Diagnostics button.
+    await tester.tap(find.byTooltip('Diagnostics'));
+    await settleMenuRoute(tester);
 
     expect(find.text('Diagnostics'), findsOneWidget);
     expect(find.text('Probably denied'), findsOneWidget);
