@@ -27,6 +27,8 @@ bool mapHomeRevealEnded(MapHomeRevealProgress? progress, List<RevealStep>? steps
 // lower right (picture T2-3), and an overtake callout to the left of the passer's tile.
 const _tilePill = Size(190, 56);
 const _gatePill = Rect.fromLTWH(1160, 655, 460, 56);
+// The road crew's lines stand under the gate result's room, one under the other.
+const _crewPill = Rect.fromLTWH(1160, 725, 460, 56);
 const _calloutGap = 75.0;
 const _calloutLift = 35.0;
 const _calloutMinRight = 440.0;
@@ -48,8 +50,12 @@ class MapHomeReveal extends StatefulWidget {
     required this.showPills,
     required this.pixelRatio,
     this.gateText,
+    this.crewLines = const [],
     this.onStep,
   });
+
+  /// The road crew's lines ("Road crew! Sam built a tile"), one pill each under the gate's place, all through the reveal.
+  final List<String> crewLines;
 
   /// The stage the overlays are placed on.
   final CityStage stage;
@@ -201,6 +207,25 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
         ),
       );
       if (gate != null) leaders.add((room.topCenter, layout.tileCenter(gate.roadId, gate.tileIndex)));
+    }
+
+    for (final (i, text) in widget.crewLines.indexed) {
+      pieces.add(
+        Positioned.fromRect(
+          key: ValueKey('crew$i'),
+          rect: mapHomePlace(stage, _crewPill.shift(Offset(0, i * (_crewPill.height + 10)))),
+          child: IgnorePointer(
+            child: MapHomeRevealPill(
+              pillKey: const Key('mapHomeRoadCrew'),
+              stage: stage,
+              color: const Color(0xFFFFE8A3),
+              fontPx: pillPx,
+              text: text,
+              dot: const Color(0xFFE08A00),
+            ),
+          ),
+        ),
+      );
     }
 
     return Stack(

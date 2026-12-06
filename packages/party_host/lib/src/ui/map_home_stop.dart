@@ -13,6 +13,13 @@ Set<String> revealSavers(List<StopReveal>? reveal) => {
     if (r.saved) r.playerId,
 };
 
+/// The players whose road crew built a tile at [reveal], in the reveal's order, each with whether Roadworks was their
+/// default pick (none while the stop is open).
+Map<String, bool> revealRoadCrew(List<StopReveal>? reveal) => {
+  for (final r in reveal ?? const <StopReveal>[])
+    if (r.roadCrew) r.playerId: r.byDefault,
+};
+
 /// What the gate did at the reveal of [stop], named with [nameOf]: who opened whose bridge, where it was put when nobody
 /// opened it, or that no gate was picked; null while the stop is open or when no gate pick ran.
 String? revealGateText(CityStopState stop, String Function(String id) nameOf) {
@@ -45,7 +52,24 @@ class MapHomeStop {
     this.banner,
     this.saverIds = const {},
     this.gateText,
+    this.roadCrew = const {},
   });
+
+  /// The players whose road crew built a tile at the reveal, each with whether Roadworks was their default pick.
+  final Map<String, bool> roadCrew;
+
+  /// The road crew's lines at the reveal, one per player, named with [nameOf].
+  List<String> crewLines(String Function(String id) nameOf) => [
+    for (final id in roadCrew.keys) ShopText.roadCrewBanner(nameOf(id)),
+  ];
+
+  /// The note on each line once the tiles are down: a saver's Bolts, a road crew player's Roadworks (and that it was the
+  /// default).
+  Map<String, String> revealNotes(int saveBonus) => {
+    for (final id in saverIds) id: MapHomeText.plusBolts(saveBonus),
+    for (final MapEntry(key: id, value: isDefault) in roadCrew.entries)
+      id: ShopText.roadworks + (isDefault ? ShopText.byDefault : ''),
+  };
 
   /// The players who saved at the reveal: their lines say what the save paid once the tiles are down.
   final Set<String> saverIds;

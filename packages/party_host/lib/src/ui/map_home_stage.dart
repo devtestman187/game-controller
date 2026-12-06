@@ -156,6 +156,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           showPills: stop.seatCount <= _pillSeats,
                           pixelRatio: pixelRatio,
                           gateText: stop.gateText,
+                          crewLines: stop.crewLines(nameOf),
                           onStep: stop.onRevealStep,
                         ),
                       )
@@ -178,10 +179,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                       lines: lines,
                       pixelRatio: pixelRatio,
                       isFinal: isFinal,
-                      notes: {
-                        if (tilesDown)
-                          for (final id in stop.saverIds) id: MapHomeText.plusBolts(night.rules.saveBonus),
-                      },
+                      notes: tilesDown ? stop.revealNotes(night.rules.saveBonus) : const {},
                     ),
                     MapHomeHeader(
                       stage: stage,

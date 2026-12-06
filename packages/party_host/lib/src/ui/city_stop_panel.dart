@@ -163,6 +163,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         onRevealStep: (step) => audio.onEvents(cityStepEvents(step)),
         banner: banner,
         saverIds: revealSavers(stop.reveal),
+        roadCrew: revealRoadCrew(stop.reveal),
         // A gate winner who sits at the host screen just picked the rival: their own view has no line (as before).
         gateText: isOnHostScreen(players[stop.controller.gateWinner]) ? null : revealGateText(stop, nameOf),
       ),

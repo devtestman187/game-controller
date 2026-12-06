@@ -170,6 +170,25 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: _folder == null);
 
+  systestWidgets('T2: the reveal where the road crew built a tile: its line under the gate result\'s place', (
+    tester,
+  ) async {
+    final rig = await openTv(tester, 4, picker: NightPicker.shuffle, overrides: gameScreenOverrides());
+    final seats = rig.seats;
+    // The last two seats tie for last place, so both are offered Roadworks; the last one takes it.
+    await rig.play(rig.solo({for (final (i, id) in seats.indexed) id: i < 2 ? 9 - i : 1}));
+    final round = rig.container.read(cityStopProvider)!.controller.round!;
+    for (final id in seats) {
+      await rig.pickCard(id, 1, id == seats.last ? stopRoadworksId : stopSaveId);
+    }
+    await rig.t.until(() => round.lockedIds.length == seats.length);
+    round.close();
+    await rig.t.until(() => rig.container.read(cityStopProvider)?.reveal != null);
+    await tester.pump(const Duration(milliseconds: revealStartMs + 100));
+    await _shot(tester, 't2_roadcrew');
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: _folder == null);
+
   systestWidgets('T2-8p: the reveal at 8 players', (tester) async {
     await _atReveal(tester, 8);
     await _shot(tester, 't2_8');
