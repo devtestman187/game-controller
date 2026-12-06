@@ -35,9 +35,6 @@ const mapHomeTilePlus = 'mapHomeTilePlus';
 const mapHomeGateLine = 'mapHomeGateLine';
 const mapHomeStartGame = 'mapHomeStartGame';
 
-/// The skips the red run (recorded in the B1 commit message) lifts as the slices land.
-const _b7 = 'map-home Part B: built in B7';
-
 /// Whether [finder] holds [text] (on the widget itself or inside it).
 Finder _hasText(Finder finder, String text) => find.descendant(of: finder, matching: find.text(text), matchRoot: true);
 
@@ -394,6 +391,6 @@ void main() {
       expect(tester.getSize(find.byType(ThumbySlot)), Size.zero, reason: 'and draws nothing');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
-    }, skip: _b7);
+    });
   }
 }

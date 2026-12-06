@@ -28,6 +28,7 @@ import 'map_home_lines.dart';
 import 'map_home_locked_pill.dart';
 import 'map_home_reveal.dart';
 import 'map_home_stop.dart';
+import 'map_home_thumby.dart';
 import 'map_home_vote_strip.dart';
 import 'night_widgets.dart';
 import 'stop_countdown_overlay.dart';
@@ -106,92 +107,94 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final steps = stop?.revealSteps;
     final results = open == null ? null : _winners(party, roster);
     final pixelRatio = (HostFrameInfo.maybeOf(context)?.scale ?? 1.0) * View.of(context).devicePixelRatio;
-    return KeyedSubtree(
-      key: stop == null ? const Key('mapHomeMap') : const Key('stopMap'),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final stage = CityStage.fit(constraints.biggest);
-          return ValueListenableBuilder<MapHomeRevealProgress?>(
-            valueListenable: _progress,
-            builder: (context, progress, _) {
-              // The tiles are going down until the last one has held; a saver's pill and the gate come after.
-              final tilesDown = stop != null && stop.isReveal && mapHomeRevealEnded(progress, steps);
-              final String line;
-              if (outcome != null) {
-                line = outcome.reason ?? MapHomeText.closestLeads;
-              } else if (open != null) {
-                line = open.seatCount <= _pillSeats
-                    ? MapHomeText.shopOnPhone
-                    : MapHomeText.lockedIn(open.lockedIds.length, open.seatCount);
-              } else if (stop != null && stop.isReveal && !tilesDown) {
-                line = MapHomeText.tilesGoingDown;
-              } else if (isVoting && party.isNextRoundTheLast) {
-                line = NightText.lastRoundBanner;
-              } else {
-                line = MapHomeText.closestLeads;
-              }
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (stop != null && stop.isReveal && beforeMap != null && steps != null)
-                    Positioned.fill(
-                      child: MapHomeReveal(
-                        stage: stage,
-                        before: beforeMap,
-                        steps: steps,
-                        nameOf: nameOf,
-                        colorOf: colorOf,
-                        progress: _progress,
-                        showPills: stop.seatCount <= _pillSeats,
-                        pixelRatio: pixelRatio,
-                        gateText: stop.gateText,
-                        onStep: stop.onRevealStep,
+    return MapHomeThumbyRoom(
+      child: KeyedSubtree(
+        key: stop == null ? const Key('mapHomeMap') : const Key('stopMap'),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stage = CityStage.fit(constraints.biggest);
+            return ValueListenableBuilder<MapHomeRevealProgress?>(
+              valueListenable: _progress,
+              builder: (context, progress, _) {
+                // The tiles are going down until the last one has held; a saver's pill and the gate come after.
+                final tilesDown = stop != null && stop.isReveal && mapHomeRevealEnded(progress, steps);
+                final String line;
+                if (outcome != null) {
+                  line = outcome.reason ?? MapHomeText.closestLeads;
+                } else if (open != null) {
+                  line = open.seatCount <= _pillSeats
+                      ? MapHomeText.shopOnPhone
+                      : MapHomeText.lockedIn(open.lockedIds.length, open.seatCount);
+                } else if (stop != null && stop.isReveal && !tilesDown) {
+                  line = MapHomeText.tilesGoingDown;
+                } else if (isVoting && party.isNextRoundTheLast) {
+                  line = NightText.lastRoundBanner;
+                } else {
+                  line = MapHomeText.closestLeads;
+                }
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (stop != null && stop.isReveal && beforeMap != null && steps != null)
+                      Positioned.fill(
+                        child: MapHomeReveal(
+                          stage: stage,
+                          before: beforeMap,
+                          steps: steps,
+                          nameOf: nameOf,
+                          colorOf: colorOf,
+                          progress: _progress,
+                          showPills: stop.seatCount <= _pillSeats,
+                          pixelRatio: pixelRatio,
+                          gateText: stop.gateText,
+                          onStep: stop.onRevealStep,
+                        ),
+                      )
+                    else
+                      Positioned.fill(
+                        child: FrameRateGate(
+                          child: CityMapView(snapshot: snapshot, colorOf: colorOf),
+                        ),
                       ),
-                    )
-                  else
-                    Positioned.fill(
-                      child: FrameRateGate(
-                        child: CityMapView(snapshot: snapshot, colorOf: colorOf),
+                    if (isFinal)
+                      const Positioned.fill(
+                        child: IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
                       ),
-                    ),
-                  if (isFinal)
-                    const Positioned.fill(
-                      child: IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
-                    ),
-                  MapHomeLines(
-                    stage: stage,
-                    lines: lines,
-                    pixelRatio: pixelRatio,
-                    isFinal: isFinal,
-                    notes: {
-                      if (tilesDown)
-                        for (final id in stop.saverIds) id: MapHomeText.plusBolts(night.rules.saveBonus),
-                    },
-                  ),
-                  MapHomeHeader(
-                    stage: stage,
-                    title: isFinal
-                        ? NightText.finalScores
-                        : MapHomeText.afterGame(stop?.game ?? party.round, night.rules.nightGames),
-                    line: line,
-                    lineKey: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
-                    pixelRatio: pixelRatio,
-                  ),
-                  if (!isVoting)
-                    MapHomeChip(
+                    MapHomeLines(
                       stage: stage,
-                      isLastRound: party.isNextRoundTheLast,
-                      results: results,
+                      lines: lines,
+                      pixelRatio: pixelRatio,
+                      isFinal: isFinal,
+                      notes: {
+                        if (tilesDown)
+                          for (final id in stop.saverIds) id: MapHomeText.plusBolts(night.rules.saveBonus),
+                      },
+                    ),
+                    MapHomeHeader(
+                      stage: stage,
+                      title: isFinal
+                          ? NightText.finalScores
+                          : MapHomeText.afterGame(stop?.game ?? party.round, night.rules.nightGames),
+                      line: line,
+                      lineKey: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
                       pixelRatio: pixelRatio,
                     ),
-                  if (widget.hasVote) MapHomeVoteStrip(stage: stage, pixelRatio: pixelRatio),
-                  if (stop != null) ..._stopPieces(stage, stop, pixelRatio, constraints.maxHeight),
-                  if (stop == null && widget.wayOn != null) widget.wayOn!(stage, pixelRatio),
-                ],
-              );
-            },
-          );
-        },
+                    if (!isVoting)
+                      MapHomeChip(
+                        stage: stage,
+                        isLastRound: party.isNextRoundTheLast,
+                        results: results,
+                        pixelRatio: pixelRatio,
+                      ),
+                    if (widget.hasVote) MapHomeVoteStrip(stage: stage, pixelRatio: pixelRatio),
+                    if (stop != null) ..._stopPieces(stage, stop, pixelRatio, constraints.maxHeight),
+                    if (stop == null && widget.wayOn != null) widget.wayOn!(stage, pixelRatio),
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
