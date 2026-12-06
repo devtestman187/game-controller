@@ -45,7 +45,21 @@ class MapHomeWayOnSlot extends StatelessWidget {
   );
 }
 
-/// Builds the way on only while [flow] is at a how-to card: never before the stop has ended (a way on there would skip
+/// Whether the way on shows: at a how-to card, or while the flow still has a round "in play" and this screen is the one
+/// on top (no game covers it), which is a game that ended abandoned (the host was away): without a way on there the host
+/// could not play the slot again. Never before the stop has ended (a way on there would skip the stop) and not while a
+/// pause holds the stop.
+bool mapHomeWaysOn(NightFlowController? flow, {required bool isOnTop}) {
+  final stage = flow?.flow.stage;
+  return stage == NightStage.howTo || (stage == NightStage.round && isOnTop);
+}
+
+/// How long the wait bar fills over: only the how-to card waits (6 s, then the game starts by itself); an abandoned
+/// game's slot waits for the host, and a zero wait draws no bar.
+Duration mapHomeWaitOf(NightFlowController? flow) =>
+    flow?.flow.stage == NightStage.howTo ? flow!.pacing.howTo : Duration.zero;
+
+/// Builds the way on only while [mapHomeWaysOn] says so: never before the stop has ended (a way on there would skip
 /// the stop) and not while the stop is held by a pause (Start would do nothing, and the game would open anyway). It reads
 /// the flow and never changes it; the controller has no change signal, so it looks again every [_pollEvery].
 class MapHomeAtHowTo extends StatefulWidget {
@@ -66,13 +80,13 @@ class _MapHomeAtHowToState extends State<MapHomeAtHowTo> {
   Timer? _poll;
   bool _shown = false;
 
-  bool get _isHowTo => widget.flow?.flow.stage == NightStage.howTo;
+  bool _looksShown() => mapHomeWaysOn(widget.flow, isOnTop: ModalRoute.of(context)?.isCurrent ?? false);
 
   @override
   void initState() {
     super.initState();
     _poll = Timer.periodic(_pollEvery, (_) {
-      if (mounted && _isHowTo != _shown) setState(() {});
+      if (mounted && _looksShown() != _shown) setState(() {});
     });
   }
 
@@ -84,7 +98,7 @@ class _MapHomeAtHowToState extends State<MapHomeAtHowTo> {
 
   @override
   Widget build(BuildContext context) {
-    _shown = _isHowTo;
+    _shown = _looksShown();
     return _shown ? widget.builder(context) : const SizedBox.shrink();
   }
 }
@@ -198,6 +212,7 @@ class _WaitBarState extends State<MapHomeWaitBar> with SingleTickerProviderState
 
   @override
   Widget build(BuildContext context) {
+    if (widget.wait == Duration.zero) return const SizedBox.shrink();
     final height = math.max(8 * widget.unit, 3.0);
     final label = widget.secondsLabel;
     final bar = _bar(height);

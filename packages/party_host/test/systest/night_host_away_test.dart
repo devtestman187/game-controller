@@ -104,10 +104,29 @@ Override _countingVotes(List<int> rounds) => voteStarterProvider.overrideWithVal
   return null;
 });
 
-/// Taps [key] (the start card's vote start or the scoreboard's Start now), lets the vote settle, readies the phones and
+/// Lets the time run in whole seconds until [key] is on screen. Between games the way on (Start game N, or the two game
+/// buttons) shows only at the how-to card, once the stop has ended (map-home B5), so the stop is waited out first; the
+/// start card's buttons are there at once. The how-to card's own wait is 6 s, so a second's step finds the button early.
+Future<void> _untilShown(WidgetTester tester, Key key) async {
+  for (var waited = 0; waited < 180 && find.byKey(key).evaluate().isEmpty; waited++) {
+    await tester.pump(const Duration(seconds: 1));
+  }
+  expect(find.byKey(key), findsOneWidget, reason: 'the button for the next game is on screen');
+}
+
+/// Taps [key] (the start card's vote start or the map home's Start game), lets the vote settle, readies the phones and
 /// runs the game in.
 Future<void> _startVoted(WidgetTester tester, _Rig rig, Key key) async {
-  await tapVisible(tester, find.byKey(key));
+  await _untilShown(tester, key);
+  if (find.byKey(const Key('lastRoundBeat')).evaluate().isNotEmpty) {
+    // The last round's beat covers the frame and absorbs taps while the night picks: the card's own wait starts it.
+    await tester.pump(const Duration(seconds: 7));
+  } else if (key == const Key('mapHomeStartGame')) {
+    // No settling first: the how-to card's wait bar animates for 6 s, and the game would start by itself meanwhile.
+    await tester.tap(find.byKey(key));
+  } else {
+    await tapVisible(tester, find.byKey(key));
+  }
   await tester.pump();
   await tester.pump(const Duration(seconds: nightVoteShowResultS + 1));
   await tester.pump(const Duration(milliseconds: 500));
@@ -128,6 +147,7 @@ Future<void> _skipOpening(WidgetTester tester) async {
 
 /// The start card's Bumper Round and its waiting card, ready and under way.
 Future<void> _startBumper(WidgetTester tester, _Rig rig) async {
+  await _untilShown(tester, const Key('nightBumper'));
   await tapVisible(tester, find.byKey(const Key('nightBumper')));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
@@ -264,7 +284,7 @@ void main() {
       await _next(tester);
       expect(find.byType(NightScoreboardScreen), findsOneWidget);
       expect(votes, [1, 2], reason: 'one vote for round 1 and one for round 2');
-      await _startVoted(tester, rig, const Key('nightStartNow'));
+      await _startVoted(tester, rig, const Key('mapHomeStartGame'));
       expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'game 2 is playing');
 
       await _hostAway(tester, rig);
@@ -276,7 +296,7 @@ void main() {
       expect(votes, [1, 2], reason: 'the replayed slot keeps its vote: no second vote is run');
 
       // The replayed game is abandoned too: the slot still has its one vote.
-      await _startVoted(tester, rig, const Key('nightStartNow'));
+      await _startVoted(tester, rig, const Key('mapHomeStartGame'));
       expect(find.byKey(const Key('arena')), findsOneWidget, reason: 'the slot is replayed');
       await _hostAway(tester, rig);
       expect(find.byType(NightScoreboardScreen), findsOneWidget);
@@ -285,7 +305,7 @@ void main() {
       expect(votes, [1, 2], reason: 'one vote per slot, however often the slot is replayed');
 
       for (var played = 1; played < 5; played++) {
-        await _startVoted(tester, rig, const Key('nightStartNow'));
+        await _startVoted(tester, rig, const Key('mapHomeStartGame'));
         await _playArenaOut(tester);
         await _next(tester);
         expect(_app(tester).read(partyNightProvider)!.round, played + 1, reason: 'game ${played + 1} counted');

@@ -10,6 +10,7 @@ import '../night/city_stop_provider.dart';
 import '../night/night_final.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
+import '../night/night_settings.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
 import '../text/night_text.dart';
@@ -56,9 +57,17 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || !mounted) return false;
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return false;
-    if (ref.read(nightFlowControllerProvider)?.lastRoundBeat.value != null) return false;
+    if (_beatShows(ref.read(nightFlowControllerProvider))) return false;
     unawaited(Navigator.of(context).maybePop());
     return true;
+  }
+
+  /// Whether the last round's beat covers the frame: only where the night picks the game. Where the host picks, the two
+  /// game buttons are the way on at the last how-to card, and the card never starts by itself, so a beat that absorbs
+  /// taps would leave the host with no way to play the last game.
+  bool _beatShows(NightFlowController? flow) {
+    final picker = ref.read(nightSettingsProvider).picker;
+    return flow?.lastRoundBeat.value != null && picker != NightPicker.host && picker != NightPicker.rotating;
   }
 
   @override
@@ -95,7 +104,7 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
         ),
       ),
     );
-    return beat == null ? frame : withBeat(frame, beat);
+    return beat == null || !nightPicksNext ? frame : withBeat(frame, beat);
   }
 
   /// The way on in the host phone's rail (P3, P3b), or null for none: the same cases as [_wayOn], waiting for the same
@@ -112,12 +121,8 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
     final line = nextGameLine(next);
     return MapHomeAtHowTo(
       flow: flow,
-      builder: (_) => HostHomeNext(
-        round: next,
-        nextText: line,
-        wait: flow?.pacing.howTo ?? Duration.zero,
-        onStart: () => startPicked(next),
-      ),
+      builder: (_) =>
+          HostHomeNext(round: next, nextText: line, wait: mapHomeWaitOf(flow), onStart: () => startPicked(next)),
     );
   }
 
@@ -141,7 +146,7 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
       builder: (_) => MapHomeWayOn(
         stage: stage,
         pixelRatio: pixelRatio,
-        wait: flow?.pacing.howTo ?? Duration.zero,
+        wait: mapHomeWaitOf(flow),
         round: next,
         nextText: line,
         onStart: () => startPicked(next),
