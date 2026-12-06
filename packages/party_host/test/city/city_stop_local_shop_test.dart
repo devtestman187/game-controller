@@ -111,7 +111,8 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('mapShopRail')), findsOneWidget);
       expect(find.byKey(const Key('railBolts')), findsOneWidget, reason: 'the balance is shown');
-      // The road strip and its "Up to here" chip moved to the map: opening1b_map_camera_test keeps the plan's assertions.
+      // The road strip and its "Up to here" chip moved to the map: the road-strip assertions (cells, studs, token,
+      // Free, Up to here) live in local_road_strip_test.dart.
 
       await tester.tap(find.byKey(const Key('railBuild')));
       await tester.pump();
