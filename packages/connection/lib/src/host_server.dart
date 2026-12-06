@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:protocol/protocol.dart';
 
 import 'game_types.dart';
+import 'host_capability_gate.dart';
 import 'host_connection.dart';
 import 'host_pairings.dart';
 import 'host_types.dart';
@@ -209,7 +210,7 @@ class HostServer {
   /// once and handing the same text to each (a frame at 60 Hz to several
   /// viewers is the reason, m12 §2). Returns how many it went to.
   int sendToAll(Message message) {
-    final paired = _sessions.where((s) => s.paired && _accepts(s, message)).toList();
+    final paired = _sessions.where((s) => s.paired && hostAccepts(s, message)).toList();
     return _sendToAll(this, paired, message);
   }
 
@@ -218,34 +219,13 @@ class HostServer {
   /// host never sends a message the controller didn't list, PRD v2 P2).
   bool send(String controllerId, Message message) {
     final s = _sessions.where((s) => s.paired && s.hello?.controllerId == controllerId).firstOrNull;
-    if (s == null || !_accepts(s, message)) return false;
+    if (s == null || !hostAccepts(s, message)) return false;
     s.send(_forSession(s, message));
     return true;
   }
 
   /// The capability a host message needs, or null for the v1 messages every controller takes.
-  static String? capabilityFor(Message message) => switch (message) {
-    MetricsAckMessage() => Capability.metrics,
-    RatingAskMessage() => Capability.rating,
-    PlayersMessage() => Capability.identity,
-    NightEndMessage() => Capability.night,
-    ChoicesMessage() || ChoicesEndMessage() => Capability.choices,
-    GameLayoutMessage() => Capability.layout,
-    StatusMessage() => Capability.status,
-    ViewStartMessage() ||
-    FrameMessage() ||
-    ViewEndMessage() ||
-    HostAwayMessage() ||
-    HostBackMessage() ||
-    PlayerAwayMessage() ||
-    PlayerBackMessage() => Capability.view,
-    _ => null,
-  };
-
-  bool _accepts(HostConnection s, Message message) {
-    final needed = capabilityFor(message);
-    return needed == null || (s.hello?.supports(needed) ?? false);
-  }
+  static String? capabilityFor(Message message) => hostCapabilityFor(message);
 
   int get _now => _clock.elapsedMilliseconds;
 
