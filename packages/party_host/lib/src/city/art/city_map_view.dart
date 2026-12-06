@@ -14,6 +14,7 @@ import 'city_opening_layer.dart';
 import 'city_overlay_painter.dart';
 import 'city_paint_spec.dart';
 import 'city_painter.dart';
+import 'city_plan.dart';
 import 'city_scene.dart';
 
 /// The smallest a token's head may be across, in real dp (device logical px): a thumb-sized mark that
@@ -32,7 +33,7 @@ const cityPhoneTileMaxPx = 60.0;
 /// parent must give it a bounded width and height.
 class CityMapView extends StatefulWidget {
   /// Creates a view of [snapshot].
-  const CityMapView({required this.snapshot, this.colorOf, this.opening, super.key});
+  const CityMapView({required this.snapshot, this.colorOf, this.opening, this.camera, this.plan, super.key});
 
   /// What to draw.
   final CitySnapshot snapshot;
@@ -44,15 +45,32 @@ class CityMapView extends StatefulWidget {
   /// What the opening draws over the map: name tags, landing rings, lit roads. Null is the map as it is.
   final CityOpeningMarks? opening;
 
+  /// Where the stage sits on the screen. Null fits the whole board to the room, as the TV and the host phone draw it.
+  final CityCamera? camera;
+
+  /// The tiles the phone has planned. Null draws none.
+  final CityPlan? plan;
+
   @override
   State<CityMapView> createState() => _CityMapViewState();
 }
 
 class _CityMapViewState extends State<CityMapView> {
-  final CityStaticCache _cache = CityStaticCache();
+  CityStaticCache _cache = CityStaticCache();
+  CityCamera? _cacheCamera;
   CityLayout? _layout;
   Board? _layoutBoard;
   CityRules? _layoutRules;
+
+  /// The static image is for one placement of the stage: a new camera gets a new cache.
+  void _keepCacheFor(CityCamera? camera) {
+    if (camera == _cacheCamera) return;
+    final old = _cache;
+    _cache = CityStaticCache();
+    _cacheCamera = camera;
+    // The painter that listens to the old cache is replaced in this build; the old image goes after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
 
   @override
   void dispose() {
@@ -65,11 +83,12 @@ class _CityMapViewState extends State<CityMapView> {
     final kept = _layout;
     if (kept != null &&
         kept.size == size &&
+        kept.camera == widget.camera &&
         identical(_layoutBoard, snapshot.board) &&
         identical(_layoutRules, snapshot.rules)) {
       return kept;
     }
-    final layout = CityLayout.compute(size: size, board: snapshot.board, rules: snapshot.rules);
+    final layout = CityLayout.compute(size: size, board: snapshot.board, rules: snapshot.rules, camera: widget.camera);
     _layout = layout;
     _layoutBoard = snapshot.board;
     _layoutRules = snapshot.rules;
@@ -80,6 +99,7 @@ class _CityMapViewState extends State<CityMapView> {
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final snapshot = widget.snapshot;
+    _keepCacheFor(widget.camera);
     // Device dp per frame px; the layout and the painter work in frame px, the thresholds are in dp.
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     // The frame's MediaQuery says 1.0, so the real device ratio comes from the view itself.
@@ -115,6 +135,7 @@ class _CityMapViewState extends State<CityMapView> {
                     look: look,
                     colorOf: widget.colorOf,
                     opening: widget.opening,
+                    plan: widget.plan,
                     paint: CityPaintSpec(
                       minTokenDiameter: cityMinTokenDiameterDp / scale,
                       phone: cityTileDesignUnits * CityStage.fit(size).unit * pixelRatio < cityPhoneTileMaxPx,

@@ -18,8 +18,16 @@ const ob1bSizes = {'852x393': Size(852, 393), '640x360': Size(640, 360)};
 
 const _roads = {'b': 'candy-harbour', 'c': 'pepper-park', 'd': 'lantern-ridge'};
 
-/// A city of [players] with this phone ([me]) on the first road (cog-hill), [built] tiles built on every road.
-CityStateMessage ob1bCity(String me, {int players = 2, int built = 2, CityGateState? gate, int bolts = 7}) {
+/// A city of [players] with this phone ([me]) on the first road (cog-hill), [built] tiles built on every road. The tokens
+/// stand on tile [tokenAt] (the last built tile, as real play leaves them, when a test gives it) or else on [built].
+CityStateMessage ob1bCity(
+  String me, {
+  int players = 2,
+  int built = 2,
+  CityGateState? gate,
+  int bolts = 7,
+  int? tokenAt,
+}) {
   final ids = [me, ...['b', 'c', 'd'].take(players - 1)];
   final roads = {me: 'cog-hill', ..._roads};
   return CityStateMessage(
@@ -29,7 +37,7 @@ CityStateMessage ob1bCity(String me, {int players = 2, int built = 2, CityGateSt
     gate: gate,
     tilesBuilt: {for (final id in ids) roads[id]!: built},
     tokens: [
-      for (final id in ids) CityTokenState(playerId: id, roadId: roads[id]!, tilePosition: built, absent: false),
+      for (final id in ids) CityTokenState(playerId: id, roadId: roads[id]!, tilePosition: tokenAt ?? built, absent: false),
     ],
     bolts: {for (final id in ids) id: bolts},
     roadworks: false,
@@ -112,4 +120,16 @@ Future<String> ob1bPng(WidgetTester tester, String name) async {
   final file = File('${dir.path}/$name.png');
   await tester.runAsync(() => file.writeAsBytes(bytes!));
   return file.path;
+}
+
+/// The screen as raw RGBA bytes at its true size, with its width, to compare two renders pixel by pixel.
+Future<({Uint8List bytes, int width})> ob1bPixels(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.ancestor(of: find.byType(ControllerScreen), matching: find.byType(RepaintBoundary)).last,
+  );
+  return (await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final data = (await image.toByteData())!.buffer.asUint8List();
+    return (bytes: data, width: image.width);
+  }))!;
 }

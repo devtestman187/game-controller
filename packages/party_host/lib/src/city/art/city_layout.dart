@@ -33,14 +33,20 @@ Rect cityScreenRect(CityStage stage, Rect room) =>
 /// The geometry of one board on one screen size. Build it with [CityLayout.compute]; it is
 /// immutable, so a painter can keep it and compare it by identity.
 final class CityLayout {
-  CityLayout._(this.size, this.stage, this._blockOf);
+  CityLayout._(this.size, this.stage, this.camera, this._blockOf);
 
   /// Lays [board] out inside [size] on the isometric stage. Each road's tiles come from
-  /// [cityRoadCells]; each district's house block from [cityDistrictBlocks].
+  /// [cityRoadCells]; each district's house block from [cityDistrictBlocks]. A [camera] places the stage on a part of
+  /// the board; without one it is fitted to the whole of [size].
   ///
   /// Throws [ArgumentError] when a district is neither a corner nor a lane of [rules], or when
   /// a road isn't [CityRules.roadLength] tiles long.
-  factory CityLayout.compute({required Size size, required Board board, required CityRules rules}) {
+  factory CityLayout.compute({
+    required Size size,
+    required Board board,
+    required CityRules rules,
+    CityCamera? camera,
+  }) {
     final blockOf = <String, CityCell>{};
     for (final district in board.districts) {
       if (district.road.length != rules.roadLength) {
@@ -53,14 +59,17 @@ final class CityLayout {
       }
       blockOf[district.id] = block;
     }
-    return CityLayout._(size, CityStage.fit(size), blockOf);
+    return CityLayout._(size, CityStage.fit(size, camera: camera), camera, blockOf);
   }
 
   /// The screen size this layout was made for.
   final Size size;
 
-  /// The isometric stage fitted to [size].
+  /// The isometric stage fitted to [size], or placed by [camera].
   final CityStage stage;
+
+  /// The camera the stage was placed by, or null when it is fitted to [size] (the TV and the host phone).
+  final CityCamera? camera;
 
   final Map<String, CityCell> _blockOf;
 

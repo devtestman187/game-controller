@@ -7,6 +7,9 @@ import 'support/test_font.dart';
 
 Finder _k(String key) => find.byKey(Key(key));
 
+/// The gate of the A4d picture: a closed broken bridge on the player's next tile (tile 2, after the 2 built).
+const _gate = CityGateState(roadId: 'cog-hill', tileIndex: 2, kind: 'brokenBridge', open: false);
+
 /// True-size pictures of the joined phone's screens (opening1b B6 review: compared by eye with the accepted mock-ups
 /// 4 and A1d to A6d). One file per state and size, written to `build/opening1b-renders` of this package, or to the
 /// folder `OB1B_RENDER_DIR` names; no golden is compared, so no machine can fail on a pixel.
@@ -35,14 +38,24 @@ void main() {
 
     testWidgets('A1d stop, Build 2 picked at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12), round: ob1bRound(
-        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 2), picked: 'build', count: 2));
+      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(
+        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1), picked: 'build', count: 2));
       await shoot(tester, 'A1d-stop');
+    });
+
+    testWidgets('A2d whole city at $size', (tester) async {
+      final app = await pumpOb1b(tester, screen);
+      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(
+        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1), picked: 'build', count: 2));
+      await tester.tap(_k('mapZoomToggle'));
+      await tester.pump();
+      await shoot(tester, 'A2d-whole');
     });
 
     testWidgets('A3d locked at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, round: ob1bRound(picked: 'build', count: 2, locked: true));
+      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(
+        shop: const ChoiceShop(bolts: 12, tilesBuilt: 2, roadLength: 6, tokenIndex: 1), picked: 'build', count: 2, locked: true));
       await shoot(tester, 'A3d-locked');
     });
 
@@ -51,9 +64,10 @@ void main() {
       await ob1bStop(
         tester,
         app,
+        city: ob1bCity(ob1bMe(tester), players: 4, tokenAt: 1, gate: _gate),
         round: ob1bRound(
           cards: const [ob1bGate, ob1bSave],
-          shop: const ChoiceShop(bolts: 7, tilesBuilt: 2, roadLength: 6, tokenIndex: 2, nextTileGated: true),
+          shop: const ChoiceShop(bolts: 7, tilesBuilt: 2, roadLength: 6, tokenIndex: 1, nextTileGated: true),
         ),
       );
       await shoot(tester, 'A4d-gated');
@@ -64,9 +78,10 @@ void main() {
       await ob1bStop(
         tester,
         app,
+        city: ob1bCity(ob1bMe(tester), players: 4, bolts: 1, tokenAt: 1),
         round: ob1bRound(
           cards: const [ob1bPoorBuild, ob1bSave],
-          shop: const ChoiceShop(bolts: 1, tilesBuilt: 2, roadLength: 6, tokenIndex: 2),
+          shop: const ChoiceShop(bolts: 1, tilesBuilt: 2, roadLength: 6, tokenIndex: 1),
           picked: 'save',
         ),
       );
@@ -75,7 +90,7 @@ void main() {
 
     testWidgets('A6d menu at $size', (tester) async {
       final app = await pumpOb1b(tester, screen);
-      await ob1bStop(tester, app, round: ob1bRound(picked: 'build', count: 2));
+      await ob1bStop(tester, app, city: ob1bCity(ob1bMe(tester), players: 4, bolts: 12, tokenAt: 1), round: ob1bRound(picked: 'build', count: 2));
       await tester.tap(_k('railDots'));
       await tester.pump();
       await tester.pump();

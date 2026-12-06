@@ -13,8 +13,10 @@ import 'city_gate.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_marks.dart';
+import 'city_opening_label.dart' show paintCityPlazaLabel;
 import 'city_opening_layer.dart';
 import 'city_paint_spec.dart';
+import 'city_plan.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
 
@@ -45,6 +47,7 @@ final class CityOverlayPainter extends CustomPainter {
     CityPaintSpec paint = const CityPaintSpec(),
     this.colorOf,
     this.opening,
+    this.plan,
   }) : spec = paint;
 
   /// The size the stage is fitted to.
@@ -67,15 +70,20 @@ final class CityOverlayPainter extends CustomPainter {
   /// What the opening adds over the map (name tags, landing rings, lit roads). Null paints the map as it is.
   final CityOpeningMarks? opening;
 
+  /// The tiles the phone has planned, tinted under the tokens, with their chip over them. Null paints none.
+  final CityPlan? plan;
+
   /// The radius of a token's head: its share of the stage, but never under half the spec's minimum diameter.
-  double get tokenRadius => _headRadiusOn(CityStage.fit(layout.size));
+  double get tokenRadius => _headRadiusOn(layout.stage);
 
   double _headRadiusOn(CityStage stage) => math.max(cityTokenHeadUnits * stage.unit, spec.minTokenDiameter / 2);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stage = CityStage.fit(layout.size);
+    final stage = layout.stage;
     _paintTiles(canvas, stage);
+    final planned = plan;
+    if (planned != null) paintCityPlanTiles(canvas, stage, planned, _roadColour(planned.roadId));
     final gate = scene.gate;
     if (gate != null) {
       paintCityGate(canvas, stage, look, roadId: gate.roadId, tileIndex: gate.tileIndex, open: gate.isOpen);
@@ -83,8 +91,22 @@ final class CityOverlayPainter extends CustomPainter {
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
     // On the opening's lit-road frames the Plaza name is drawn by the opening, after the roads.
     final plazaName = (opening?.litProgress ?? 0) <= 0;
-    paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio, plaza: plazaName);
+    // A camera view (the joined phone's) names the Plaza with the opening's label and pointer, which stays with the
+    // Plaza however the map is placed; the fitted maps keep their own pill.
+    final pointed = layout.camera != null && plazaName;
+    paintCityNames(
+      canvas,
+      stage,
+      look,
+      phone: spec.phone,
+      pixelRatio: spec.pixelRatio,
+      plaza: plazaName && !pointed,
+    );
+    if (pointed) paintCityPlazaLabel(canvas, stage, look);
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
+    if (planned != null) {
+      paintCityPlanChip(canvas, stage, look, planned, avoid: _tokenBoxes(stage), bounds: layout.camera?.visible);
+    }
     paintCityStrip(canvas, stage, look, scene.strip, phone: spec.phone, pixelRatio: spec.pixelRatio, colorOf: colorOf);
     if (gate != null) {
       paintCityGateMarker(
@@ -127,6 +149,26 @@ final class CityOverlayPainter extends CustomPainter {
         stud: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
       );
     }
+  }
+
+  /// The color of the road [roadId]'s owner: the one its built tiles' studs have.
+  Color _roadColour(String roadId) {
+    final owner = scene.tokens.where((token) => token.roadId == roadId).firstOrNull;
+    return (owner == null ? null : colorOf?.call(owner.playerId)) ?? cityPlayerColour(citySeatOf(roadId));
+  }
+
+  /// The boxes the tokens fill on the screen (head and foot), so a chip keeps clear of them.
+  List<Rect> _tokenBoxes(CityStage stage) {
+    final radius = _headRadiusOn(stage);
+    return [
+      for (final token in scene.tokens)
+        if (cityRoadCells[token.roadId] case final cells?)
+          Rect.fromCenter(
+            center: stage.centreOf(cells[token.tilePosition.clamp(0, cityPlazaTileIndex)]) - Offset(0, radius * 1.1),
+            width: radius * 2.4,
+            height: radius * 3.4,
+          ),
+    ];
   }
 
   /// Paints each token's character on its tile centre, back to front.
@@ -190,5 +232,6 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.look != look ||
       oldDelegate.spec != spec ||
       oldDelegate.opening != opening ||
+      oldDelegate.plan != plan ||
       _colorsChangedFrom(oldDelegate);
 }

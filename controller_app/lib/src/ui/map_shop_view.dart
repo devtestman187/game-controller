@@ -7,6 +7,7 @@ import 'package:protocol/protocol.dart' show ChoiceShop;
 import '../providers.dart';
 import 'choices_result.dart';
 import 'joined_menu.dart';
+import 'map_shop_camera.dart';
 import 'map_shop_rail.dart';
 import 'map_shop_text.dart';
 import 'phone_city.dart';
@@ -55,6 +56,9 @@ class MapShopView extends ConsumerStatefulWidget {
 class _MapShopViewState extends ConsumerState<MapShopView> {
   bool _menuOpen = false;
 
+  /// Whether the map shows the whole city; false is zoomed on this player's own road.
+  bool _isWhole = false;
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
@@ -74,10 +78,23 @@ class _MapShopViewState extends ConsumerState<MapShopView> {
           final edge = compact ? _edgeCompactPx : _edgePx;
           final bottom = compact ? _bottomCompactPx : _edgePx;
           final railWidth = compact ? railWidthCompactPx : railWidthPx;
+          final camera = mapCamera(
+            map: map,
+            me: me,
+            size: box.biggest,
+            railLeft: box.maxWidth - edge - railWidth,
+            whole: _isWhole,
+            compact: compact,
+          );
           return Stack(
             children: [
               Positioned.fill(
-                child: CityMapView(snapshot: phoneCitySnapshot(map.city), colorOf: (id) => id == me ? ownColor : null),
+                child: CityMapView(
+                  snapshot: phoneCitySnapshot(map.city),
+                  colorOf: (id) => id == me ? ownColor : null,
+                  camera: camera,
+                  plan: end == null ? mapPlan(map: map, me: me) : null,
+                ),
               ),
               Positioned(
                 top: _edgePx,
@@ -87,6 +104,11 @@ class _MapShopViewState extends ConsumerState<MapShopView> {
                   alignment: Alignment.centerLeft,
                   child: NamePill(text: MapShopText.afterGame(name, state.message.round, games)),
                 ),
+              ),
+              Positioned(
+                top: zoomButtonTopPx,
+                left: edge,
+                child: MapZoomButton(isWhole: _isWhole, onTap: () => setState(() => _isWhole = !_isWhole)),
               ),
               if (end == null)
                 Positioned(
@@ -148,7 +170,7 @@ class NamePill extends StatelessWidget {
     return DecoratedBox(
       key: const Key('namePill'),
       decoration: BoxDecoration(
-        color: look.colors.caution,
+        color: look.colors.star,
         borderRadius: BorderRadius.circular(ToySizes.cardCorner * 2),
         border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
       ),
