@@ -424,17 +424,17 @@ void main() {
   });
 
   group('late join', () {
-    test('a late player starts on the slowest present position, with no Bolts, on a free road', () {
+    test('a late player starts on the slowest present position, level with the fewest Bolts, on a free road', () {
       final night = CityNight.start(playerIds: _players(2));
       night.moveToken('p1', 3);
       night.moveToken('p2', 4);
-
+      ['p1', 'p2'].forEach(night.saveBolts);
       final road = night.lateJoin('p3');
 
       expect(road, corners[2]);
       expect(night.tokenOf('p3')?.roadId, corners[2]);
       expect(night.tokenOf('p3')?.tilePosition, 3);
-      expect(night.bolts('p3'), 0);
+      expect(night.bolts('p3'), 2);
     });
 
     test('an absent player is left out of the slowest position', () {

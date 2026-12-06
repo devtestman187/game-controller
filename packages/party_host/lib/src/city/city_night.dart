@@ -254,8 +254,8 @@ final class CityNight {
   /// Whether [playerId] is away. False for a player with no token.
   bool isAbsent(String playerId) => _tokens[playerId]?.absent ?? false;
 
-  /// Adds [playerId] mid-night on the first start road no player owns, with no Bolts. The token starts at the
-  /// slowest present player's tile ([lateJoinTilePosition]), or the slowest of all when nobody is present.
+  /// Adds [playerId] mid-night on the first start road no player owns. The token starts at the slowest present player's tile
+  /// ([lateJoinTilePosition]) with the fewest Bolts any present player holds; with nobody present, all players count.
   /// Returns the road's id. Throws [StateError] when the id is already in the night or every road is owned.
   String lateJoin(String playerId) {
     if (_tokens.containsKey(playerId)) {
@@ -272,7 +272,7 @@ final class CityNight {
     final fewestBuilt = [for (final token in judged) tilesBuilt(token.playerId)].reduce((a, b) => a < b ? a : b);
     _tokens[playerId] = Token(playerId: playerId, roadId: freeRoads.first, tilePosition: slowest);
     _playerIds.add(playerId);
-    _bolts[playerId] = 0;
+    _bolts[playerId] = [for (final token in judged) bolts(token.playerId)].reduce((a, b) => a < b ? a : b);
     _built[playerId] = fewestBuilt;
     return freeRoads.first;
   }

@@ -11,7 +11,7 @@ import 'opening_support.dart';
 /// opening1a system cases OP7-OP13 (docs/test/system-test-plan.md); OP1-OP6 are in opening_night_test.dart. The same
 /// contract and rig: the real start card, the fake host's phones, fake time.
 ///
-/// OP11 is a control that passes before and after the opening exists; the others fail until it is wired in.
+/// OP11 was a control; latejoin updated it: a phone joining during the opening enters at game 1. The others failed until the opening was wired in.
 void main() {
   group('opening1a: music, away, picker and route cases', () {
     testWidgets('OP7: the lobby loop is silent, the City theme plays, and the lobby is back at the end', (
@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Shape Race pays 5'), findsOneWidget, reason: 'solo beat 4');
     });
 
-    testWidgets('OP11 (control): a phone that joins is not seated, a phone that drops does not stall it', (
+    testWidgets('OP11: a phone that joins during the opening is not seated then, a dropped phone does not stall it', (
       tester,
     ) async {
       final rig = await openOpeningNight(tester);
@@ -129,7 +129,7 @@ void main() {
 
       await elapseS(tester, openingLongS);
       expectGameOneOpen(tester);
-      expect(app(tester).read(cityNightProvider)!.playerIds, seats, reason: 'still the frozen roster at game 1');
+      expect(app(tester).read(cityNightProvider)!.playerIds, [...seats, 'p5'], reason: 'p5 enters at game 1, p3 stays');
     });
 
     testWidgets('OP12: a rotating picker (game 1 unknown) shows no pay box and no "Game 1" line', (tester) async {
