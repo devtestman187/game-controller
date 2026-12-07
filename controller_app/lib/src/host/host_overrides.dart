@@ -10,6 +10,7 @@ import '../sticks.dart';
 import '../ui/corner_insets.dart';
 import '../ui/joined_view.dart';
 import '../ui/party_menu.dart';
+import '../ui/pill_obstruction.dart';
 import 'host_monitor.dart';
 import 'hosting.dart';
 import 'hosting_frame_rate.dart';
@@ -83,10 +84,12 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
     }
     final mode = ref.watch(gyroProvider.select((g) => g.mode));
     final sticks = ref.watch(stickSettingsProvider);
+    // The status pill at the top center, while it shows: the HUD keeps out of it as out of the corner.
+    final pill = ref.watch(pillObstructionProvider);
     return (
       pxPerMm: mm,
       rects: (Size box) => _hostPadRects(box, mode: mode, mm: mm, sticks: sticks),
-      hudRects: (Size box) => _hostHudRects(box, mode: mode, mm: mm, sticks: sticks),
+      hudRects: (Size box) => withPill(_hostHudRects(box, mode: mode, mm: mm, sticks: sticks), box, pill),
     );
   }),
 ];

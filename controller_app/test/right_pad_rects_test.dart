@@ -3,6 +3,7 @@ import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/sticks.dart';
 import 'package:controller/src/ui/joined_view.dart';
+import 'package:controller/src/ui/pill_obstruction.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -74,7 +75,10 @@ void main() {
       final mode = hostContainer(tester).read(gyroProvider).mode;
       final sticks = hostContainer(tester).read(stickSettingsProvider);
       // No bar, so the room is the box itself, as _hostHudRects does for the right hand.
-      final expected = rightPadRects(hostRoom, mode: mode, mm: pad.pxPerMm, sticks: sticks);
+      // The status pill at the top center is one of them while it shows (topbar1 pill slice).
+      final pill = hostContainer(tester).read(pillObstructionProvider);
+      expect(pill, isNotNull, reason: 'the round shows the pill');
+      final expected = withPill(rightPadRects(hostRoom, mode: mode, mm: pad.pxPerMm, sticks: sticks), hostRoom, pill);
       expect(pad.hudRects(hostRoom), expected);
       await tester.runAsync(host.dispose);
     });

@@ -11,6 +11,7 @@ import '../providers.dart';
 import '../sticks.dart';
 import 'lobby_players.dart';
 import 'pad_widgets.dart';
+import 'pill_obstruction.dart';
 
 /// Where the game [JoinedView] draws must keep clear, in a screen of [box]: the
 /// left hand's controls as [mode] draws them, in the screen's px, passed to the
@@ -160,7 +161,12 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
               wholeMatch: ref.watch(isTabletProvider),
               padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
               // The right hand's controls: the clock area keeps clear of them (B-044).
-              hudRects: rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
+              // The status pill at the top center is one of them while it shows.
+              hudRects: withPill(
+                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
+                window.biggest,
+                ref.watch(pillObstructionProvider),
+              ),
               // The screen's own density: the game keeps the other side's
               // mirror's marks at a physical size by it (rule 7).
               pxPerMm: mm,
