@@ -9,7 +9,7 @@ FAIL k6 (rc 1, last: refusals: 13 stop 10 counted 3)
   mutation: s/git (apply|add/git (add/ in tools/brief-check-workers.sh
   caught by tools/tests/brief-check-workers-test.sh: FAIL git-apply (rc 0)
 
-## Mutations by main at 3de2a6ac (stage 3, g2e) and 8b24af48 (g2f), in scratch copies of HEAD, output in E:/AI/m17-scoping/evidence-main/
+## Mutations by main at 3de2a6ac (stage 3, g2e) and 8b24af48 (g2f), in scratch copies of HEAD, output in the scoping folder/evidence-main/
 | mutation | test | result |
 |---|---|---|
 | 1 STOP not parking | run-wave-refusals-test.sh | caught (3 of 4 cases) |

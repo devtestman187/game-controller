@@ -52,7 +52,7 @@ limit_stop and idle_stop call it, guarded for stand-in workers, before park.
 run-wave-refusals4-test.sh gets a limit case and an idle case; both failed
 on the old code and pass now. The park and the run's end state are unchanged.
 
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row — one line for the milestone's STATUS.md: what is now done, and what is open.
 

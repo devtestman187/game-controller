@@ -7,7 +7,7 @@ Background: project-notes.md line 72 says the look-and-sound milestone is "brigh
 What to do:
 1. (Claude reads the session logs itself.) Search handoff_history.md, the inbox and the repository's docs for: Toy Box Toon, game-controller-shaders, DESIGN.md, toon, cel shad, look-and-sound, cartoon. Pull any text that holds more than the project-notes line (the design's content, the owner's wishes about the look, colour or style choices, mock-ups, reference games).
 3. thumb-party-audio: the 3 extra sounds (lobby, countdown, player_joined): names, lengths, intended use, looping notes.
-4. E:\AI\thumbparty-demo\graphics: list what's there (one line per file or folder), and say if anything shows a planned in-game look (not the demo video's own graphics).
+4. the AI folder/thumbparty-demo\graphics: list what's there (one line per file or folder), and say if anything shows a planned in-game look (not the demo video's own graphics).
 
 in the report: (a) the Toy Box Toon design as far as it can be rebuilt: every concrete detail found (colours, outline widths, shading bands, lighting, textures, shadows, motion, which screens), each with its source file and the quoted line; mark clearly what's the owner's words vs an AI's suggestion; (b) the owner's wishes about the look, quoted; (c) the audio facts; (d) the graphics folder list; (e) what's missing. Keep the report under 250 lines.
 rules: change no file but the report.

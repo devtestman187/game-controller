@@ -21,7 +21,7 @@ fail() { echo "FAIL $1: $2"; failures=$((failures + 1)); }
 
 mkdir -p "$repo" "$outdir" || exit 2
 git -C "$repo" init -q || exit 2
-git -C "$repo" config user.email "fmt-test@example.invalid"
+git -C "$repo" config user.email "fmt-test-address"
 git -C "$repo" config user.name "fmt-test"
 printf 'void main(){print(1);}\n' >"$repo/bad.dart"
 printf 'void main(){print(2);}\n' >"$victim"

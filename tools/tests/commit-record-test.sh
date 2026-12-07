@@ -11,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0 cases=0 r="" o="" out="" code=0 before=""
 SCRIPT=tools/commit-record.sh
 ID_LINE="devtestman187 <347253452+devtestman187@users.noreply.github.com>"
-git_t() { git -c user.name=gate-test -c user.email=gate-test@example.invalid "$@"; }
+git_t() { git -c user.name=gate-test -c user.email=gate-test-address "$@"; }
 # put <path> <text>: writes a file in the current test repo, one trailing newline added.
 put() { mkdir -p "$r/$(dirname "$1")" && printf '%s\n' "$2" > "$r/$1"; }
 # new_repo <name>: a repo with a bare origin; its base commit holds notes.txt and the script (when it exists) and is
@@ -22,7 +22,7 @@ new_repo() {
   git init -q --bare "$o" || exit 2
   git -C "$r" remote add origin "$o" || exit 2
   git -C "$r" config user.name other-person || exit 2
-  git -C "$r" config user.email other@example.invalid || exit 2
+  git -C "$r" config user.email other-address || exit 2
   put notes.txt "notes" || exit 2
   git -C "$r" add notes.txt || exit 2
   if [ -f "$SCRIPT" ]; then

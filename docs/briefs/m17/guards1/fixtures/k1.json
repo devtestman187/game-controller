@@ -53,7 +53,7 @@
   {
    "tool_name": "Bash",
    "tool_input": {
-    "command": "grep -E \"\\[E\\]$\" k1run.tmp | sed 's/^[0-9:]* +[0-9]* -[0-9]*: //; s#E:/AI/[^ ]*/test/##' | cut -c1-200 | sort -u; grep -n \"setUpAll\" k1run.tmp | head -3"
+    "command": "grep -E \"\\[E\\]$\" k1run.tmp | sed 's/^[0-9:]* +[0-9]* -[0-9]*: //; s#/work/[^ ]*/test/##' | cut -c1-200 | sort -u; grep -n \"setUpAll\" k1run.tmp | head -3"
    }
   },
   {

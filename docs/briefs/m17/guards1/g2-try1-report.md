@@ -40,7 +40,7 @@ Decisions (one line each why):
 
 `bash tools/tests/run-refusals-test.sh` before the code:
 ```
-tools/tests/run-refusals-test.sh: line 27: E:/AI/game-controller-m17-jobs/flash-20261201-085835-1062927/tools/run-refusals.sh: No such file or directory
+tools/tests/run-refusals-test.sh: line 27: the run worktree/tools/run-refusals.sh: No such file or directory
 ```
 `bash tools/tests/verify-batch-test.sh` before the code: 19 PASS (old cases) and 11 FAIL, all the new ones:
 ```

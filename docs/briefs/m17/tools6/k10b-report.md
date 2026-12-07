@@ -19,7 +19,7 @@
 
 - Red (temporary mutant, run once): `RESULT: FAILED: 6 of 30 case(s) failed`; see Summary for the four lines shown.
 - Green, run-refusals-test.sh (after the fixes): `RESULT: ok: 30 case(s) passed`. The new tree case reads `PASS refusal_tree with FLASH_WORKTREES unset is the -jobs folder next to the repository`.
-- Computed values for the tree case: with FLASH_WORKTREES empty, refusal_tree gave `/e/AI/game-controller-m17-jobs/flash-20261201-223115-3168469-jobs/a`; the expectation is `$(dirname "$PWD")/$(basename "$PWD")-jobs/a`, the same as the file's default rule.
+- Computed values for the tree case: with FLASH_WORKTREES empty, refusal_tree gave `/e/AI/game-controller-m17-jobs/the run/a`; the expectation is `$(dirname "$PWD")/$(basename "$PWD")-jobs/a`, the same as the file's default rule.
 - run-wave-refusals3-test.sh: `RESULT: ok: 2 case(s) passed` (both PASS lines seen).
 - run-wave-refusals4-test.sh: `RESULT: ok: 4 case(s) passed` (the renamed case's PASS line was above the tail window; the RESULT line covers it).
 - Seconds: not timed, since the brief did not ask for it and none of the runs was near the 30 s or 120 s limit.
@@ -61,7 +61,7 @@ run-refusals tests: real stops, tree default, per-case stops file
 - run-wave-refusals3 header says what it tests now; run-wave-refusals4 case name says "not tracked at HEAD".
 - No behaviour change in tools/*.sh.
 
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

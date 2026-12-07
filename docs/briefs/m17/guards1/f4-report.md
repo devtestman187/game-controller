@@ -63,7 +63,7 @@ refusals: fail closed on the four wave 3 holes
 
 Fix xargs inner operands and scripts, sed -f, awk system with spaces, and $'..' / $"..". Batch the test denials into
 one log so the suite runs in about 26 s.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

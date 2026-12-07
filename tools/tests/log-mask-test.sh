@@ -24,11 +24,17 @@ same() { # same <case> <a> <b>: the two files are equal
 }
 
 # (a) the names and paths are masked; the placeholders and ordinary lines are not touched
-printf '%s\n' '/c/Users/someone/x' 'C:\Users\someone\x' 'E:/AI/wt-jobs/flash-00000000-000000-0000/run.dart' \
+# The inputs are real values of this machine: the home folder in Unix and Windows form, a drive path with a worktree name.
+homeu="$(cygpath -u "$HOME" 2> /dev/null || echo "$HOME")/x"
+homew="$(cygpath -w "$HOME" 2> /dev/null || echo "$HOME")\\x"
+user="${HOME##*/}"
+wtn="flash-$(date +%Y%m%d-%H%M%S)-$$"
+wtpath="$(cygpath -m "$tmp" 2> /dev/null || echo "$tmp")/wt-jobs/$wtn/run.dart"
+printf '%s\n' "$homeu" "$homew" "$wtpath" \
   'left flash-k1.log here' > "$tmp/a-in.txt"
 bash tools/log-mask.sh < "$tmp/a-in.txt" > "$tmp/a-out.txt" 2>&1
-absent mask-home-drive-and-flash-names "$tmp/a-out.txt" '/c/Users/someone/x' 'C:\Users\someone\x' 'someone' \
-  'flash-00000000-000000-0000' 'flash-k1.log'
+absent mask-home-drive-and-flash-names "$tmp/a-out.txt" "$homeu" "$homew" "$user" \
+  "$wtn" 'flash-k1.log'
 printf '%s\n' 'flash-<job>.log docs/flash-digest.md start at abc1234 on m16' > "$tmp/k-in.txt"
 bash tools/log-mask.sh < "$tmp/k-in.txt" > "$tmp/k-out.txt" 2>&1
 same mask-keeps-placeholders-and-ordinary-lines "$tmp/k-in.txt" "$tmp/k-out.txt"
@@ -36,20 +42,20 @@ same mask-keeps-placeholders-and-ordinary-lines "$tmp/k-in.txt" "$tmp/k-out.txt"
 # (b) note() and result() of tools/run-jobs.sh, copied as they are, write masked lines into run.log
 B="$tmp/batch"; mkdir -p "$B"
 eval "$(grep -E '^(note|result)\(\)' tools/run-jobs.sh)"
-note "stopped at /c/Users/someone/x in flash-00000000-000000-0000 (flash-k1.log)" > /dev/null
-result "STOPPED: C:\Users\someone\x" > /dev/null
-absent note-result-mask-run-log "$B/run.log" '/c/Users/someone/x' 'C:\Users\someone\x' 'someone' \
-  'flash-00000000-000000-0000' 'flash-k1.log'
+note "stopped at $homeu in $wtn (flash-k1.log)" > /dev/null
+result "STOPPED: $homew" > /dev/null
+absent note-result-mask-run-log "$B/run.log" "$homeu" "$homew" "$user" \
+  "$wtn" 'flash-k1.log'
 if grep -qF 'RESULT: STOPPED: [masked]' "$B/run.log"; then report note-result-keep-the-line 0; else report note-result-keep-the-line 1; fi
 
 # (c) run-stop.sh writes its STOP.md through the filter: a cause with a home path and a log name leaves neither
 sb="$tmp/stop/batch"; sw="$tmp/stop/work"; mkdir -p "$sb" "$sw"
 seq 1 3 | sed 's/^/2026-12-03 00:00:00 log line /' > "$sb/run.log"
 rc=0
-bash tools/run-stop.sh "$sb" "$sw" "the job wrote /c/Users/someone/x and flash-k1.log; nothing of this wave is committed" \
+bash tools/run-stop.sh "$sb" "$sw" "the job wrote $homeu and flash-k1.log; nothing of this wave is committed" \
   > "$tmp/c-out.txt" 2>&1 || rc=$?
 if [ "$rc" = 0 ] && [ -f "$sb/STOP.md" ]; then
-  absent stop-md-mask-home-and-log-name "$sb/STOP.md" '/c/Users/someone/x' 'someone' 'flash-k1.log'
+  absent stop-md-mask-home-and-log-name "$sb/STOP.md" "$homeu" "$user" 'flash-k1.log'
 else
   report stop-md-mask-home-and-log-name 1
   sed 's/^/    | /' "$tmp/c-out.txt"

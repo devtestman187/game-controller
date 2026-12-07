@@ -6,4 +6,4 @@
 - Step 3 (tree as it stands, 120 s cap each): process3-fix1 FAIL 2/4 · run-base FAIL 4/4 · run-gate FAIL 4/8 · run-limits-wire FAIL 4/4 · run-stops TIMEOUT. Every failure ends `record commit refused (see run-commit.log): tools/commit-record.sh`.
 - Risk: run-stops-test.sh took 262 s in the failing combined run, and selftest allows 120 s per script (tools/selftest.sh:79). Its green time is unknown; if it passes 120 s, f1 parks.
 - Restart (after the waves.txt line; one call, run_in_background, `date +%s` taken before it for since=):
-  `cd E:/AI/game-controller-m17 && test -e tools.frozen/run-jobs.sh && F=<scratchpad>/exclude-frozen && export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0="$F" && WORKER=claude NO_PUSH=1 RUN_PAUSE_AFTER_WAVE=1 MAX_JOBS=3 nohup bash tools.frozen/run-jobs.sh docs/briefs/m17/rec1 > /dev/null 2>&1`
+  `cd the main checkout && test -e tools.frozen/run-jobs.sh && F=<scratchpad>/exclude-frozen && export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0="$F" && WORKER=claude NO_PUSH=1 RUN_PAUSE_AFTER_WAVE=1 MAX_JOBS=3 nohup bash tools.frozen/run-jobs.sh docs/briefs/m17/rec1 > /dev/null 2>&1`

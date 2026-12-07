@@ -89,7 +89,7 @@ report "a refused record commit stops the run with the stop text, one call, job 
 ex="$tmp/extras"
 mkdir -p "$ex/src"
 git -C "$ex" init -q
-git -C "$ex" config user.email t@example.com
+git -C "$ex" config user.email t-address
 git -C "$ex" config user.name t
 printf 'base\n' > "$ex/src/base.txt"
 git -C "$ex" add -A && git -C "$ex" commit -q -m base

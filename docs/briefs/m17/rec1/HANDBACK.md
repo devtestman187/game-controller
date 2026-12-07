@@ -27,7 +27,7 @@ tip: 62cf66c1 | range: f0fc47ac..62cf66c1 | RESULT: DONE: 11 jobs, 7 min | full 
 - Command main runs last, as one call, after the trial PASS (Q44 part 2):
   `tools/commit-record.sh docs/briefs/m17/rec1/DRIVER-NOTES.md docs/briefs/m17/rec1/HANDBACK.md docs/briefs/m17/rec1/PRE-RESTART.md docs/briefs/m17/rec1/RELEASE-NOTES.md docs/briefs/m17/rec1/REVIEW-VERDICTS.md docs/briefs/m17/rec1/waves.txt docs/briefs/m17/rec1/run.log docs/briefs/m17/rec1/REPORT.md docs/briefs/m17/STATUS.md docs/code-health.md`
 - Release note for testers: "No change you will notice."
-- Left in place: the backup E:/AI/backups/rec1-REPORT-owner-lines.md, the parked `report` job's worktree, f1's kept worktree, and scratchpad temp copies (proofs/).
+- Left in place: the backup the backups folder/rec1-REPORT-owner-lines.md, the parked `report` job's worktree, f1's kept worktree, and scratchpad temp copies (proofs/).
 
 no background command of mine is still running
 
@@ -38,7 +38,7 @@ tip: 0571cc67 | range: f0fc47ac..0571cc67 | RESULT: STOPPED: jobs that failed or
   - Its command was exactly `bash tools/selftest.sh -j 4`, with no env override.
   - `RESULT: ok: 70` matches the 70 *-test.sh files at 1ca541f5.
   - The full list is in DRIVER-NOTES.md, with no FAIL and no timeout.
-- B1: the backup E:/AI/backups/rec1-REPORT-owner-lines.md matched the working REPORT.md (sha256 b3c4773f..., git 51f30aa0). B2/B3/B4: the brief was written, brief-check ok, committed as 3ac200a0.
+- B1: the backup the backups folder/rec1-REPORT-owner-lines.md matched the working REPORT.md (sha256 b3c4773f..., git 51f30aa0). B2/B3/B4: the brief was written, brief-check ok, committed as 3ac200a0.
 - DRIVER FAULT: I named the job `report`, so its brief is `docs/briefs/m17/rec1/report.md`.
   - This checkout has `core.ignorecase` true (NTFS), so report.md and REPORT.md are the same file.
   - My Write of the brief at 15:50 replaced the working REPORT.md that held the three owner: lines. The Write tool said "updated", and I did not stop on it.
@@ -186,7 +186,7 @@ tip: a8284fe5 (unchanged) | no git write | apply-job.sh not run for real | runne
 - T1 done (owner's words in DRIVER-NOTES.md). T2 done: verify-batch.sh reads `^owner:` lines from REVIEW.md and REPORT.md (:136), and a killed row needs one naming the job (:157-159, :168). The f1 line is appended to REPORT.md.
 - T3 dry run (full output in DRIVER-NOTES.md):
   - Without --tree it refused: flash-f1.log has no "the worktree is kept:" line.
-  - With `--tree E:/AI/game-controller-m17-jobs/flash-20261203-120625-563525 --dry` it would apply 5 files: f1-report.md, process3-fix1, run-gate, run-limits-wire and run-stops tests.
+  - With `--tree the run worktree --dry` it would apply 5 files: f1-report.md, process3-fix1, run-gate, run-limits-wire and run-stops tests.
   - It also printed 20 `SKIPPED outside allow:` lines: the kept tree's copies of records and of c3-c5's output.
   - And `SKIPPED churn: tools/tests/run-base-test.sh`.
 - The stop: the list misses run-base-test.sh, and there are SKIPPED lines. The owner's "must equal ... exactly" makes both a stop.
@@ -197,7 +197,7 @@ tip: a8284fe5 (unchanged) | no git write | apply-job.sh not run for real | runne
 tip: a8284fe5 (runner commits only: 3170d224 removal of the last stop's STOP.md, then a8284fe5 log and STOP.md at the stop) | range: f0fc47ac..a8284fe5 | RESULT: STOPPED | no git write by me | tools.frozen/ left in place (not an end-of-batch hand-back)
 - Restart at 12:04:53 (`start at 5fa734dd`), the PRE-RESTART.md:8 command unchanged, since 1796321086; c1 and c2 skipped as done; `start f1` 12:06:24.
 - 12:21:51 `job f1 hung: no file of its worktree or log changed for 10 min (RUN_JOB_IDLE_MIN) (parked, siblings continue)`; REFUSALS.md row `| f1 | killed | UNKNOWN | UNKNOWN | UNKNOWN |`; RESULT `STOPPED: jobs that failed or passed their limit (parked, not committed): f1`.
-- What f1 did (its kept worktree /e/AI/game-controller-m17-jobs/flash-20261203-120625-563525, read only, nothing copied): it wrote the stub into all five tests (12:11:09-12:11:14). Then it ran them and stopped itself, as its brief says (f1.md:9), because run-stops-test.sh took about 240 s against the brief's 120 s. Its report (f1-report.md in that worktree, mtime 12:21:51, the minute of the kill) says "STOPPED on the time cap". The idle guard killed the worker while it was between its last file change and the end.
+- What f1 did (its kept worktree /e/AI/game-controller-m17-jobs/the run, read only, nothing copied): it wrote the stub into all five tests (12:11:09-12:11:14). Then it ran them and stopped itself, as its brief says (f1.md:9), because run-stops-test.sh took about 240 s against the brief's 120 s. Its report (f1-report.md in that worktree, mtime 12:21:51, the minute of the kill) says "STOPPED on the time cap". The idle guard killed the worker while it was between its last file change and the end.
 - Class: brief/gate. f1.md:9's 120 s line predates the Q36 ruling (run-stops has 420 s committed); the brief text was written in stage 1, before the ruling. Not repaired: the kept worktree and its patch are untouched and nothing is applied.
 - To decide (main and owner): how f1 goes on. For example a brief change to the Q36 limits (run-stops 420 s) and a re-run, or applying the kept result through the runner's route. The second check (64 frozen hashes, S5) was not reached.
 

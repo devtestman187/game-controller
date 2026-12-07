@@ -11,9 +11,9 @@
 2026-11-25 13:28:36 start a2
 2026-11-25 13:38:30 a2 finished: result 0 (36 turns, 6 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 50/956496/42337/20499
 2026-11-25 13:44:01 a1s finished: result 0 (95 turns, 13 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 98/2673829/83326/25155
-2026-11-25 13:44:01 job a1s kept /e/AI/game-controller-m16-jobs/flash-20261125-132746-1866 (apply: no; worker result 0, 95 turns, 13 min)
+2026-11-25 13:44:01 job a1s kept /e/AI/game-controller-m16-jobs/the run (apply: no; worker result 0, 95 turns, 13 min)
 2026-11-25 13:46:02 a1h finished: result 4 (119 turns, 14 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 140/6367530/124089/67300
-2026-11-25 13:46:02 job a1h kept /e/AI/game-controller-m16-jobs/flash-20261125-132811-2123 (apply: no; worker result 4, 119 turns, 14 min)
+2026-11-25 13:46:02 job a1h kept /e/AI/game-controller-m16-jobs/the run (apply: no; worker result 4, 119 turns, 14 min)
 2026-11-25 13:46:03 phase: tests-first (worker took 1099s)
 2026-11-25 13:47:17 tests-first ok: controller_app/test/result_card_pad_test.dart fails on the old code
 2026-11-25 13:47:31 phase: check (tests-first took 88s)
@@ -70,9 +70,9 @@ H2H a1s won over a1h: applied by tools/h2h.sh (loser patch: docs/briefs/m16/m165
 2026-11-25 14:04:06 start b2h
 2026-11-25 14:07:52 c0a finished: result 0 (35 turns, 3 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 52/884674/39111/16695
 2026-11-25 14:09:49 b2s finished: result 0 (24 turns, 4 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 22/262860/24270/8222
-2026-11-25 14:09:50 job b2s kept /e/AI/game-controller-m16-jobs/flash-20261125-140240-3594 (apply: no; worker result 0, 24 turns, 4 min)
+2026-11-25 14:09:50 job b2s kept /e/AI/game-controller-m16-jobs/the run (apply: no; worker result 0, 24 turns, 4 min)
 2026-11-25 14:13:47 b2h finished: result 0 (37 turns, 7 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 46/929990/54629/28568
-2026-11-25 14:13:48 job b2h kept /e/AI/game-controller-m16-jobs/flash-20261125-140407-4760 (apply: no; worker result 0, 37 turns, 7 min)
+2026-11-25 14:13:48 job b2h kept /e/AI/game-controller-m16-jobs/the run (apply: no; worker result 0, 37 turns, 7 min)
 2026-11-25 14:13:48 phase: tests-first (worker took 697s)
 2026-11-25 14:14:03 tests-first ok: packages/puzzle_game/test/hud_rects_plumbing_test.dart fails on the old code
 2026-11-25 14:14:08 phase: check (tests-first took 20s)
@@ -143,9 +143,9 @@ RESULT: DONE: 7 jobs, 16 min
 2026-11-25 14:43:24 start b1s
 2026-11-25 14:43:50 start b1h
 2026-11-25 14:53:25 b1s finished: result 0 (49 turns, 5 min) model claude-sonnet-5-5, ladder 1, tokens in/read/write/out 62/1297023/50499/18022
-2026-11-25 14:53:26 job b1s kept /e/AI/game-controller-m16-jobs/flash-20261125-144325-2945 (apply: no; worker result 0, 49 turns, 5 min)
+2026-11-25 14:53:26 job b1s kept /e/AI/game-controller-m16-jobs/the run (apply: no; worker result 0, 49 turns, 5 min)
 2026-11-25 14:57:25 b1h finished: result 0 (59 turns, 9 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 96/3355253/94873/47323
-2026-11-25 14:57:25 job b1h kept /e/AI/game-controller-m16-jobs/flash-20261125-144351-3227 (apply: no; worker result 0, 59 turns, 9 min)
+2026-11-25 14:57:25 job b1h kept /e/AI/game-controller-m16-jobs/the run (apply: no; worker result 0, 59 turns, 9 min)
 METRICS b1h worker=claude model=claude-haiku-5-5 turns=59 in=96 out=47323 cache=3450126 min=8.5 wall=13.6 result=0
 METRICS b1s worker=claude model=claude-sonnet-5-5 turns=49 in=62 out=18022 cache=1347522 min=4.9 wall=10.0 result=0
 2026-11-25 14:57:31 DONE: every job is committed. Claude reads the Summary of docs/briefs/m16/m165/REVIEW.md, verifies its findings and writes one fix brief

@@ -30,7 +30,7 @@ Hand commit: f48034ab (flash.sh prompt sentences; owner, stage 2 answer "1A, 2A"
 ## Corrections to the stage 1 text below
 - Class line: it counts 45 refused commands by the old reading ("only f1 had a stop-class refusal in a job"). The checker that the owner approved counts them in the raw logs (docs/briefs/m17/guards1/flash-*.log, the log of the last try for f4 and g2 only): f1 1, f2 3, f4 1, g1 4, g2b 2, g2c 1, g2d 4, g3 1 STOP in jobs (17); wave1 1, wave2 3, wave3 3, wave5 2, wave6 1, wave7 4, wave8 1 STOP in reviews (15; 32 in all); f1 1, f2 4, f3 1, f4 1, g1 1, g2 2, g3 1, x1 1 and reviews (run-review 2, wave1 2, wave2 1, wave4 1, wave8 2, wave9 1) COUNTED (21). The earlier tries of f4 and g2 are not in it (only the last try's log is kept as the wrapper log), so these are minimums. They replace the class line of stage 1.
 - Missed timeouts: tries 1 and 2 of g2 also ended with `TIMEOUT tools/tests/run-wave-test.sh (120s)` in their checks (tools.log of 09:28 and 09:37 for try 1, 10:18 and 10:27 for try 2); the report named only run-jobs-split-test and run-affected-test.
-- The run review of stage 1 ran after all (REVIEW.md, range cbf0e612..54e970f8) and was billed over 100k tokens ($0.0829 against $0.0537 at the under-100k rates, raw log /tmp/flash-20261201-130916-1799489.log). A run review 2 was done by two Haiku readers for main (REVIEW-VERDICTS.md).
+- The run review of stage 1 ran after all (REVIEW.md, range cbf0e612..54e970f8) and was billed over 100k tokens (a higher rate than the under-100k one, raw log the run log). A run review 2 was done by two Haiku readers for main (REVIEW-VERDICTS.md).
 
 ## Check
 The full check (`tools/check.sh --no-cache -j 4`) runs after main's hand edits; its line goes to run.log. Release notes: no tester-visible change (RELEASE-NOTES.md).
@@ -63,7 +63,7 @@ owner: 5d754b36 (main's hand edits): hand commit accepted: "All your picks" (hel
 owner: a8f2ff69 (git grep denies and the search sentence): hand commit accepted: "All your picks" (held-push report 2A, Dec 1 18:15)
 
 ## Not done
-Main's hand edits (tools/flash.sh deny, agent files, driver kit), the live probe, thumb-verify and the held-push report: see the batch log in E:/AI/m17-scoping.
+Main's hand edits (tools/flash.sh deny, agent files, driver kit), the live probe, thumb-verify and the held-push report: see the batch log in the scoping folder.
 
 ---
 (stage 1 report, kept as it was)

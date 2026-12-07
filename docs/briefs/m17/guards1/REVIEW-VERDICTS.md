@@ -74,7 +74,7 @@ Per job vs evidence: g2c case bodies verified byte-identical to 039fc63d by the 
 - could items - code-health
 
 ## Wave 10 (g2e)
-- must refusals2-test.sh:71 no red control - answered: main's red control in scratch copies, output in E:/AI/m17-scoping/evidence-main/red2-full.txt (case 1 fails on the old review script, cases 1 and 2 on the runner before the wiring; case 3 passes on both by design, and mutation E7 makes it fail)
+- must refusals2-test.sh:71 no red control - answered: main's red control in scratch copies, output in the scoping folder/evidence-main/red2-full.txt (case 1 fails on the old review script, cases 1 and 2 on the runner before the wiring; case 3 passes on both by design, and mutation E7 makes it fail)
 - should refusals2-test.sh:61, :72 prefix compare - kept: exact copy of the evidence (accepted) - code-health
 - should g2e-report.md:11 no part A self-check - code-health. could items - code-health
 

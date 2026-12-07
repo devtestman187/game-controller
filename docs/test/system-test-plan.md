@@ -33,7 +33,7 @@ State of each item (update state, commit and batch folder as work lands):
 | S2 layout matrix tests | not started | - | - |
 | S3 device checklist file | done | f4077333 | - (docs/test/device-checklist.md) |
 | Emulator probe (roadmap 2) | done: WHPX works; AVDs m7_android12 and m8_pixel_tablet boot headless in ~32-37 s; 10.0.2.2 reachable. Gotcha: run `adb shell wm size reset` and `adb shell wm density reset` first (a leftover 75% override was found) | 865b74c2 | - (docs/test/emulator-probe-2026-11-27.md) |
-| Old-build APKs (Dec 20 dated action) | done Nov 27: m16.3 (0.14.0, build 1429) and m16.6 (0.16.6, build 1737) phone+TV APKs attached to those GitHub releases, debug-key signed ("-testsigned", not Play-installable), archived at E:/AI/old-builds/<tag>/ | - | - |
+| Old-build APKs (Dec 20 dated action) | done Nov 27: m16.3 (0.14.0, build 1429) and m16.6 (0.16.6, build 1737) phone+TV APKs attached to those GitHub releases, debug-key signed ("-testsigned", not Play-installable), archived at the AI folder/old-builds/<tag>/ | - | - |
 | iPad landscape lock (code item) | not started | - | - |
 | L1a golden harness + 5-8 stable screens | not started | - | - |
 | L1b City Rush map goldens | not started | - | - |
@@ -474,7 +474,7 @@ OWNER marks items that need an owner answer. VERIFY marks dependencies still to 
 | 18 | Golden diffs: the agent triages first; owner time is only for real changes, batched (guess: a few minutes per batch). No per-build owner time is assumed anywhere in this plan | decided |
 | 19 | Emulator to real TV on the LAN: VERIFY whether an Android emulator (NAT) can reach a TV on the home network. It may need emulator-to-emulator, the Windows dev TV on the same PC (10.0.2.2, as `tools/emulator.sh connect` uses), or port forwarding | VERIFY (part of the probe) |
 | 20 | Fonts: toy_look bundles fonts (`packages/toy_look/pubspec.yaml:31`); VERIFY the other packages and both apps use only bundled or system default fonts and nothing fetched at runtime (no google_fonts found in a pubspec grep) | VERIFY |
-| 21 | The uncached check takes about 14 minutes (826 s at m17.1); the full suite adds to that | measured earlier, see `E:/AI/m17-scoping/RESUME.md` |
+| 21 | The uncached check takes about 14 minutes (826 s at m17.1); the full suite adds to that | measured earlier, see `the scoping folder/RESUME.md` |
 
 ## 8. Questions and answers (owner, 2026-11-27)
 

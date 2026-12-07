@@ -126,7 +126,7 @@ if [ "$(refusal_worker_log "$tmp/two.log")" = "/second.log" ] && [ -z "$(refusal
 report "refusal_worker_log takes the last worker exit line's log, without a carriage return" "$r"
 
 # 11. The job's worktree: flash.sh's rule (FLASH_WORKTREES, then the log's name without .log).
-if [ "$(refusal_tree /some/dir/flash-20260101-job.log)" = "$tmp/trees/flash-20260101-job" ]; then r=0; else r=1; fi
+if [ "$(refusal_tree /some/dir/flash-job.log)" = "$tmp/trees/flash-job" ]; then r=0; else r=1; fi
 report "refusal_tree is FLASH_WORKTREES plus the worker log's name without .log" "$r"
 
 # 12. The owner-decision text: every line of refusal-stops.txt, the preflight excluded, and cut at 600 characters.

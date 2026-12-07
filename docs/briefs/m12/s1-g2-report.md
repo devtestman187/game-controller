@@ -48,7 +48,7 @@ G2 is complete. Here is the report.
 8. `BonsoirAdvertiser`'s constructor is real and empty (only its method bodies throw), so a test could construct it by mistake; say the word if you want the constructor to throw too.
 ---- flash usage: 104 turns, 498 s, input 80547 + cache read 6397440 + cache write 0, output 69452 tokens
 
----- flash: worker exit 0, model deepseek-v4-flash, log /tmp/flash-20261106-142118.log
+---- flash: worker exit 0, model deepseek-v4-flash, log /tmp/the run.log
 ---- files this run changed (27)
   packages/party_host/lib/party_host.dart
   packages/party_host/lib/src/advertiser.dart

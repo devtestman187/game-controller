@@ -13,8 +13,8 @@
 2026-12-02 19:43:14 start k3
 2026-12-02 19:44:05 start k4
 2026-12-02 19:44:07 k1 finished: result 0 (7 turns, 0 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 12/94408/12505/3673
-2026-12-02 19:44:09 REFUSAL STOP k1: Write E:\AI\game-controller-m17-jobs\[masked]\.claude\agents\fable-review.md
-2026-12-02 19:44:09 REFUSAL STOP k1: Edit E:\AI\game-controller-m17-jobs\[masked]\.claude\agents\fable-review.md
+2026-12-02 19:44:09 REFUSAL STOP k1: Write an older checkout\[masked]\.claude\agents\fable-review.md
+2026-12-02 19:44:09 REFUSAL STOP k1: Edit an older checkout\[masked]\.claude\agents\fable-review.md
 2026-12-02 19:44:09 job k1 parked: refused commands (owner decision)
 2026-12-02 19:44:11 job k1 parked: its files are saved in .dart_tool/run-jobs/docs_briefs_m17_kit1/parked-k1.patch and out of the tree (the siblings' check does not see them)
 2026-12-02 19:48:56 k3 finished: result 0 (23 turns, 5 min) model claude-haiku-5-5, ladder 1, tokens in/read/write/out 40/523553/32739/13543
@@ -30,9 +30,9 @@
 2026-12-02 19:53:14 committed k3: 903c2c6e Ban dart run and dart format in worker do: lines
 2026-12-02 19:53:16 committed k4: e7645647 brief-check: FAIL test-imports when a test imports an unnamed lib file
 2026-12-02 19:53:17 phase: review (apply took 5s)
-2026-12-02 19:53:18 STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/kit1/flash-<job>.log) owner decision: refused commands: k1: Write E:\AI\game-controller-m17-jobs\[masked]\.claude\agents\fable-review.md; k1: Edit E:\AI\game-controller-m17-jobs\[masked]\.claude\agents\fable-review.md
+2026-12-02 19:53:18 STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/kit1/flash-<job>.log) owner decision: refused commands: k1: Write an older checkout\[masked]\.claude\agents\fable-review.md; k1: Edit an older checkout\[masked]\.claude\agents\fable-review.md
 2026-12-02 19:55:59 reviewed wave1: 13 finding(s)
-RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/kit1/flash-<job>.log) owner decision: refused commands: k1: Write E:\AI\game-controller-m17-jobs\[masked]\.claude\agents\fable-review.md; k1: Edit E:\AI\game-controller-m17-jobs\[masked]\.claude\agents\fable-review.md
+RESULT: STOPPED: jobs that failed or passed their limit (parked, not committed): k1 (their logs: docs/briefs/m17/kit1/flash-<job>.log) owner decision: refused commands: k1: Write an older checkout\[masked]\.claude\agents\fable-review.md; k1: Edit an older checkout\[masked]\.claude\agents\fable-review.md
 2026-12-02 20:15:38 RUN_MAX_MIN=257 min (computed backstop of the jobs still to do)
 2026-12-02 20:15:39 start at 6e5cc4fc on m17
 2026-12-02 20:15:39 worker: claude

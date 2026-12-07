@@ -24,7 +24,7 @@ run-review claude claude-haiku-5-5    24 20 21385 366048     1.6    - 0 (subtype
 ## Driver additions (docs1)
 - Release notes: no change (docs only).
 - Jobs d1, d2, d3: Haiku, ladder 1, 15/9/11 turns, about 1 min each, all committed by the runner (8aa82a20, 712e165d, 5bae3b88). No failures, no hand-fixes except one trivial STATUS.md edit (z9c prefix removed, should 3).
-- Scoping edits s1-s4 (helper, outside git, backups in E:/AI/backups/docs1-20261202/): s1 1 line, s2 3 lines (note + "Still open" heading tagged stale), s3 note + 2 SUPERSEDED tags (road-length 6 vs 5 not present in text: not tagged; Roadworks 1 Bolt already tagged at its later line; late-join old row tagged), s4 1 line (kept "(STALE: ...)" wrapper).
+- Scoping edits s1-s4 (helper, outside git, backups in the backups folder/docs1-20261202/): s1 1 line, s2 3 lines (note + "Still open" heading tagged stale), s3 note + 2 SUPERSEDED tags (road-length 6 vs 5 not present in text: not tagged; Roadworks 1 Bolt already tagged at its later line; late-join old row tagged), s4 1 line (kept "(STALE: ...)" wrapper).
 - Review: must 0, should 3 (1 and 2 invalid per spec, 3 fixed), could 4 (minor). Verdicts in REVIEW-VERDICTS.md. Open owner question: is the Dec 20 old-build APK rebuild done (roadmap 3b ticked per the state table).
 - Note: STATUS.md citations in the new rows (:156, :159, :163-167) were taken before the Resume line for this batch was inserted at the top (+2 lines now).
 - Proposed lessons: 0. Tracker: none. Wall time about 25 min.

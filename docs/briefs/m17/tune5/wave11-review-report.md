@@ -53,7 +53,7 @@ musts (f3) against the guidelines, the review rules and their briefs. Writes
 the findings to wave11-review-report.md; changes no code. Fixes are listed
 there as one must and eight shoulds for the workers to take.
 
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

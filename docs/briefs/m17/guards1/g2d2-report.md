@@ -42,7 +42,7 @@ refusals_start. Add the "Refusals (guards1)" bullet to docs/driver-kit.md after
 the two-lines bullet. Both are the g2-try3 evidence hunks copied as they are;
 run-review.sh is 171 lines (pin under 250). Case (e), (f), (f2) tests follow in g2e.
 
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row — one line for the milestone's STATUS.md: what is now done, and what is open.
 

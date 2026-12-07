@@ -69,7 +69,7 @@ cross-screen inconsistencies versus the other screens
 - Read the pulled PNG with the `read_image` tool.
 - Write screenshots only under `%USERPROFILE%\AppData\Local\Temp\ux-pilot\`. Never
   into the repo, except that your findings text file goes under
-  `E:\AI\game-controller-m16\docs\briefs\m16\ux-review\findings\`.
+  `an older checkout\docs\briefs\m16\ux-review\findings\`.
 
 ### Devices
 
@@ -108,10 +108,10 @@ the same), so layout facts carry across; Night contrast is already asserted by t
 ## 6. Output
 
 - Findings text: one file per worker under
-  `E:\AI\game-controller-m16\docs\briefs\m16\ux-review\findings\<name>.md`, named as
+  `an older checkout\docs\briefs\m16\ux-review\findings\<name>.md`, named as
   your brief says.
 - Research: one digest per game under
-  `E:\AI\game-controller-m16\docs\briefs\m16\ux-review\research\<game>.md`.
+  `an older checkout\docs\briefs\m16\ux-review\research\<game>.md`.
 - End your reply with: the file you wrote, the screens/sizes you actually captured,
   and any `unmeasured` items.
 

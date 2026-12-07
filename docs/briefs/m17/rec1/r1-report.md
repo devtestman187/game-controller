@@ -38,7 +38,7 @@ jobs with turns and minutes, failure classes, reviews, refusals, the
 selftest result and the proposed improvements.
 The three owner: lines are kept verbatim at the top.
 Only docs/briefs/m17/rec1/REPORT.md and r1-report.md change; no tool file.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

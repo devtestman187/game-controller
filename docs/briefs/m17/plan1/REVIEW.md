@@ -68,7 +68,7 @@ C11 and C19 say "file not located" though keep_awake.dart and last_round_beat.da
 exist; "emu1" and "the gate" are undefined. No plan or code changed by this review;
 the fixes go to one new docs brief.
 
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

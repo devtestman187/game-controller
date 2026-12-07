@@ -47,14 +47,14 @@ tools/tests/brief-check-workers-test.sh: line 73: tools/brief-check-workers.sh: 
 All 39 checks PASS (the three real briefs give `FAIL worker k1`, `k2`, `k6`). The false-hit corpus prints these hits (nothing fails on them):
 
 ```
-HIT docs/briefs/m17/remoteshop1a/r1.md:1 ... asks for E:/AI/m17-scoping/remoteshop1a-renders)
+HIT docs/briefs/m17/remoteshop1a/r1.md:1 ... asks for the scoping folder/remoteshop1a-renders)
 HIT docs/briefs/m17/remoteshop1a/r1.md:4 ... asks for RS1A_SIDE=a
 corpus: done
 ```
 
 Hit review (every hit of the corpus):
 
-- `r1.md:1` — true hit. The do: line sends the render output to `E:/AI/m17-scoping/...`, outside the worktree, and the brief has no `read:` line that grants that folder. The FAIL is right; the brief needs a `read:` line or a repo-relative path. (The `what` text keeps the trailing `)`; cosmetic, not changed.)
+- `r1.md:1` — true hit. The do: line sends the render output to `the scoping folder/...`, outside the worktree, and the brief has no `read:` line that grants that folder. The FAIL is right; the brief needs a `read:` line or a repo-relative path. (The `what` text keeps the trailing `)`; cosmetic, not changed.)
 - `r1.md:4` — true hit. "Run it with RS1A_SIDE=after (PowerShell or bash env prefix)" asks the worker for a VAR=value prefix.
 - Two false hits found in the first corpus run were fixed in the rule, not in the brief: `f1.md:3` and `hud4c/f2.md:2` matched `export` used as a noun ("remove the RouteHandoff/followRoute export from"). The `export` rule now needs an upper-case name after it (`export K1_DIR`), which is case-sensitive, like the VAR=value rule.
 

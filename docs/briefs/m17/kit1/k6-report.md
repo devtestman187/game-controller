@@ -22,7 +22,7 @@ Red run (old script, before the change), FAIL lines:
 FAIL skills-copy-exit
 FAIL skills-copy
 FAIL skills-check-in-sync
-tools/tests/sync-agents-test.sh: line 39: C:\Users\[masked]\AppData\Local\Temp/sync-agents-test-ffU5tr/s/running-thumb-batch/SKILL.md: No such file or directory
+tools/tests/sync-agents-test.sh: line 39: the user profile folder\AppData\Local\Temp/sync-agents-test-ffU5tr/s/running-thumb-batch/SKILL.md: No such file or directory
 FAIL skills-check-differs
 ```
 

@@ -27,7 +27,7 @@ Checked: STATUS.md:158 and :161 hold the quoted texts; the Old-build APKs row ex
 ## Could not check
 
 - docs/briefs/m17/docs1/run-findings.md: does not exist (Read failed), so there is no runner evidence to compare with the reports.
-- The facts behind the Old-build APKs row (the Nov 27 date, the GitHub release assets, the archive at E:/AI/old-builds/) and the release.yml line citations (:125-129) were not verified against GitHub, the archive or the workflow file.
+- The facts behind the Old-build APKs row (the Nov 27 date, the GitHub release assets, the archive at the AI folder/old-builds/) and the release.yml line citations (:125-129) were not verified against GitHub, the archive or the workflow file.
 - The check outputs claimed in d4-report.md and d5-report.md (tools/mine.sh RESULT ok) were not re-run; this review ran no checks.
 - The full git diff of system-test-plan.md was too large to read in one call; I read the changed lines in the current file, not the whole diff.
 - Lines outside the changed hunks of system-test-plan.md were not reviewed.

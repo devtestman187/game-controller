@@ -15,7 +15,7 @@
 - **must** tools/refusals_parse.dart:300 `-e`/`-E` consumes the pattern word but leaves `scriptSeen` false (line 304), so the next operand is exempt as the script: `grep -e foo /etc/passwd` is COUNTED although `/etc/passwd` is outside the tree → when a `-e` value is consumed set `scriptSeen = true`, and add refusals-test cases `grep -e x /etc/passwd` (STOP) and `grep -e x lib/a.dart` (COUNTED).
 - **should** tools/brief-check-workers.sh:12 `\.\.` matches any two dots, not only `../` as the brief's step 3 says, so `1 Add the field ...` FAILs with "asks for ..." (no such line is in the four-batch corpus, so the corpus does not show it) → use `\.\./` here (and in the path test on line 28), and add a PASS case with an ellipsis.
 - **should** tools/refusals.dart:211 and :265 `-fls FILE` writes a file the way `-fprint` does, but it is in neither `_findBanned` nor the `-fprint` prefix test, so `find lib -fls out.txt` is COUNTED → ban `-fls` (`a == '-fls'`) and add a refusals-test case; g1-report decision 7 gives the same reason for `-fprint*`.
-- **should** tools/brief-check-workers.sh:24 and :29 `grep -ob` returns byte offsets, but `${masked:off}` (line 29) and `${masked:0:off}` (line 27) index characters; after a non-ASCII character (a dash or quote in a brief) the token starts 1–2 characters late. `1 — look at D:/AI/other/x.png` with `read: E:/AI/other` gives tok `/AI/other/x.png`, whose folder text is in the read line, so it PASSes. Not run here; depends on the shell locale → compute offsets in characters, or run the check under `LC_ALL=C`, and add a case with a non-ASCII prefix.
+- **should** tools/brief-check-workers.sh:24 and :29 `grep -ob` returns byte offsets, but `${masked:off}` (line 29) and `${masked:0:off}` (line 27) index characters; after a non-ASCII character (a dash or quote in a brief) the token starts 1–2 characters late. `1 — look at the AI folder/other/x.png` with `read: the AI folder/other` gives tok `/AI/other/x.png`, whose folder text is in the read line, so it PASSes. Not run here; depends on the shell locale → compute offsets in characters, or run the check under `LC_ALL=C`, and add a case with a non-ASCII prefix.
 - **should** tools/brief-check-workers.sh:12 the brief's step 3 lists `patch` as a command word; the code matches only `patch -…` (`(^|[[:space:]])patch[[:space:]]+-`), so `1 patch the draft` PASSes. g3-report.md does not list this narrowing → match `patch` as a command word, or list the narrowing under the report's decisions.
 - **should** tools/brief-check-workers.sh:27 a negation word anywhere earlier on the line exempts a later banned term, so `1 Don't stop. Run git commit the change` PASSes (the prefix holds "Don't"); g3-report.md:64 raises this as a question → split the line at `.` and `;` before the negation test, and add a case.
 - **should** docs/briefs/m17/guards1/g3-report.md:83 the Status row says "30 tests green", but the test prints 34 PASS lines (g3-report.md:37 and :54; re-run here). The report also has no `## Summary` block; its first section is at line 3 → correct the row to 34 and add a Summary block.
@@ -52,7 +52,7 @@ Must: refusals_parse.dart exempts the file operand after grep -e or sed -e.
 Should: find -fls is not banned; the worker rule's \.\. matches an ellipsis,
 mixes byte and character offsets, narrows patch and lets an earlier negation
 exempt a later term; g3's status row says 30 tests where the run prints 34.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

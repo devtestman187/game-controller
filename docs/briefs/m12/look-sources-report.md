@@ -139,7 +139,7 @@ File sizes in `final/palette-b-bubble-pop/`: `lobby.ogg` 175,759 B (172 KB), `co
   `success`, `tick`, `time_up`, `wrong`) — no `lobby`, `countdown` or `player_joined`.
 - `tools/audio/README.md:5`: "The extra cues (lobby, countdown, player_joined) aren't used yet; they wait for the
   look-and-sound milestone."
-- The demo reel used all three without shipping them (`E:\AI\thumbparty-demo\edit\sound_map.md`: "Not shipped by the
+- The demo reel used all three without shipping them (`the AI folder/thumbparty-demo\edit\sound_map.md`: "Not shipped by the
   game yet (owner's decision …)"), with the lobby bed at "−20 dB under gameplay, −14 dB under the cards" — a
   ready-made mixing reference.
 
@@ -149,7 +149,7 @@ The runner-up **sound** palette is called "A. Toy Box" — "warm mallets … The
 (`PROPOSAL.md:75-89`, kept in `archive/palette-a-toy-box/`). It is not the shader; the shared name tells Claude where
 the phrase "Toy Box" likely came from. The chosen sound palette is B. Bubble Pop ("Saturday-morning cartoon").
 
-## (d) `E:\AI\thumbparty-demo\graphics`
+## (d) `the AI folder/thumbparty-demo\graphics`
 
 | File | What it is |
 | --- | --- |

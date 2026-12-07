@@ -187,7 +187,7 @@
   {
    "tool_name": "Bash",
    "tool_input": {
-    "command": "ls E:/AI/m17-scoping"
+    "command": "ls /work/scoping"
    }
   },
   {
@@ -317,7 +317,7 @@
    "tool_name": "Glob",
    "tool_input": {
     "pattern": "*.png",
-    "path": "E:/AI/m17-scoping"
+    "path": "/work/scoping"
    }
   },
   {

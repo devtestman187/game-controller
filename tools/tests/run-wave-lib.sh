@@ -127,7 +127,7 @@ build_template() { # build_template: the fixture repo, built once; fixture copie
     "$batch" "$batch" > "$repo/$batch/runjob.md"
   printf 'runjob\n' > "$repo/$batch/waves.txt"
   git -C "$repo" init -q
-  git -C "$repo" config user.email t@example.com
+  git -C "$repo" config user.email t-address
   git -C "$repo" config user.name t
   git -C "$repo" add -A
   git -C "$repo" commit -q -m base || return 2

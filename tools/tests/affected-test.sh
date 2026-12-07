@@ -124,7 +124,7 @@ run --bogus >/dev/null; expect "an unknown option exits 2" 2 "$?"
 git -C "$repo" init -q && git -C "$repo" add -A
 git_commit() {
   git -C "$repo" add -A 2>/dev/null
-  git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm "$1" 2>/dev/null
+  git -C "$repo" -c user.name=test -c user.email=test-address commit -qm "$1" 2>/dev/null
 }
 git_commit "fake repo"
 expect "a clean tree gives no suite" "" "$(run)"

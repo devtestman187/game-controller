@@ -132,7 +132,7 @@ steps_repo() { # steps_repo <name>: a fresh repo with a committed tools/ folder;
   printf '. "$(dirname "$0")/w-lib.sh" # fixture test that sources the library\n' > "$repo/tools/tests/c-test.sh"
   git -C "$repo" init -q
   git -C "$repo" add tools
-  git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm base
+  git -C "$repo" -c user.name=test -c user.email=test-address commit -qm base
 }
 
 run_checks() { # run_checks <repo>: sources run-steps.sh there and runs checks; sets rc, out, skip_log, notes

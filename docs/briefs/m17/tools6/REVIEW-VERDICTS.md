@@ -1,6 +1,6 @@
 # tools6 verdicts on the stage A run review (REVIEW.md @7d4cca62), Dec 1 (main; Fable reviewed the plan)
 
-Taken into stage B (E:/AI/m17-scoping/tools6-spec.md waves 4-6):
+Taken into stage B (the scoping folder/tools6-spec.md waves 4-6):
 - must run-turn-cap-test.sh:55, :62 pass on the old code -> fx3 labels them regression guards.
 - must refusals-test.sh:168-171 pass on the old checker -> k10a labels them regression guards.
 - should brief-check-rules.sh:17 non-digit turns; brief-check-rules-test.sh:33 no-model turns 36; could :17 named 35 -> fx1.

@@ -41,7 +41,7 @@ Only the owner can answer: whether the Dec 20 old-build APK rebuild is done (Q1)
 
 ## Could not check
 - not read: the gap-audit file cited by docs/test/device-checklist.md:40-53; no file with that name exists in the working folder (Glob `**/*gap-audit*`).
-- not read: E:/AI/m17-scoping decisions-log and RESUME.md cited by docs/briefs/m17/STATUS.md:170-174 (outside the working folder).
+- not read: the scoping folder decisions-log and RESUME.md cited by docs/briefs/m17/STATUS.md:170-174 (outside the working folder).
 - Old-build APKs on the GitHub releases (the state-table claim behind finding 2): not checked; no network use.
 - docs/briefs/m17/docs1/REFUSALS.md preflight row reads UNKNOWN (no worker log line): run tooling, not judged.
 - Tests-first proofs: none exist and none are needed; d1 to d3 are docs-only and say so.
@@ -53,7 +53,7 @@ docs(m17): run review of docs1 (findings only, no code)
 Read the three docs1 commits as one change against the review rules.
 Writes docs/briefs/m17/docs1/REVIEW.md: 0 must, 3 should, 4 could.
 Nothing changed but the report; no per-job review or verdict file existed.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row — one line for the milestone's STATUS.md: what is now done, and what is open.
 

@@ -69,7 +69,7 @@ writes killed in the kind column, so every killed job FAILed and its owner check
 Both awk tests now read the kind column (field 2). The killed fixture has the runner's row.
 run-refusals.sh's counted note printed "stop 0" for every job; it prints the real stop count.
 Tests: the killed fixture, and a STOP plus COUNTED case in run-refusals-test.sh.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

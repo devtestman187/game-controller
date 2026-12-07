@@ -19,7 +19,7 @@ Tests (computed values: cap 30 from the brief's `turns: 30` line; the usage row 
   `PASS one turn over the cap with result 1 and a report is over-cap applied` (31, rc 1, RETURN 0, APPLIED 1),
   `PASS at the cap with result 1 and a report is over-cap applied` (30, rc 1, RETURN 0, APPLIED 1).
   `RESULT: ok: 3 case(s) passed`
-- Before the red run I found a harness problem of my own: mktemp gave a Windows path, and usage's awk `index($10, b)`
+- Before the red run I found a harness problem of my own: mktemp gave a Windows path, and usage's awk `index of column 10 in b`
   did not match it, so every case returned early. The fix is `tmp="$(cd "$tmp" && pwd)"` (the same trick as
   run-affected-test.sh). The red above comes after that fix.
 - `bash tools/tests/run-jobs-split-test.sh`: `RESULT: ok: 13 case(s) passed`; it prints `the sizes hold (runner 380 <= 380, wave 243, steps 249 and review 171 < 250)`.

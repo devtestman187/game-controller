@@ -17,7 +17,7 @@
 - **should** docs/briefs/m17/guards1/refusals-rules.md:20 rule 4 lists only `-fprint` for find and no sed write, sort or uniq limit; :22 rule 6 says any word after `-e`/`-E` is exempt, which the code no longer does for the next plain word → Claude to update the rules file (the brief said no change, so this is for Claude to decide).
 - **could** docs/briefs/m17/guards1/f1-report.md:21 says refusals.dart is 308 lines and refusals_files.dart 108; `wc -l` gives 309 and 111 → correct the two counts.
 - **could** tools/brief-check-workers.sh:43 `${text:0:120}` now slices bytes inside the C-locale function, so the FAIL text can end in half a UTF-8 character (f2 Question 4) → cut characters outside the `LC_ALL=C` scope, or accept and say so.
-- **could** tools/brief-check-workers.sh:37 `grep -qF -- "$folder"` is a substring test, so `read: D:/AI/other-game` grants `D:/AI/other/x.png` → match the folder as a whole path segment (may predate this wave).
+- **could** tools/brief-check-workers.sh:37 `grep -qF -- "$folder"` is a substring test, so `read: the AI folder/other-game` grants `the AI folder/other/x.png` → match the folder as a whole path segment (may predate this wave).
 
 ## Decisions to confirm
 

@@ -58,7 +58,7 @@ printf '# base\n' > "$base/README.md"
 printf '.dart_tool/\n' > "$base/.gitignore" # mine.sh keeps its lock there, as in the real repository
 git init -q "$base" || exit 2
 git -C "$base" add -A || exit 2
-git -C "$base" -c user.name=sim-steps-test -c user.email=sim-steps-test@example.com commit -qm base || exit 2
+git -C "$base" -c user.name=sim-steps-test -c user.email=sim-steps-test-address commit -qm base || exit 2
 
 out="$tmp/out.txt"
 rc=0
@@ -105,7 +105,7 @@ tf_run() {
   mkdir -p "$repo/tools/sim" && git -C "$repo" init -q || return 1
   printf 'base\n' > "$repo/README.md"
   git -C "$repo" add -A || return 1
-  git -C "$repo" -c user.name=sim-steps-test -c user.email=sim-steps-test@example.com commit -qm base || return 1
+  git -C "$repo" -c user.name=sim-steps-test -c user.email=sim-steps-test-address commit -qm base || return 1
   printf 'void main() {}\n' > "$repo/tools/sim/x_test.dart"
   : > "$stub/log"
   : > "$notes"

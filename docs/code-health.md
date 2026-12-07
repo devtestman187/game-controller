@@ -64,7 +64,7 @@ Every known code change that isn't a feature: review findings and tech debt, gro
 | What | Risk | Benefit | Rec. |
 | --- | --- | --- | --- |
 | The advertising log line still tags `[tv]` on a phone host. | None | Clear logs | when touched |
-| `tv_test_app/flutter_*.log` crash files pile up (git-ignored); a leftover job folder `E:\AI\game-controller-m12-jobs\flash-20261107-090106-3357`; one stray `E:\game-controller-m12-jobs`. | None | Tidy disk | leave until a cleanup |
+| `tv_test_app/flutter_*.log` crash files pile up (git-ignored); a leftover job folder `the run worktree`; one stray `E:\game-controller-m12-jobs`. | None | Tidy disk | leave until a cleanup |
 | The PRD M12 acceptance tests aren't copied into the checklist. | None | One list for the owner | before M12 closes |
 
 ### M14 bugs1

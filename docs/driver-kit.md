@@ -139,7 +139,7 @@ https://claude.ai/artifact/8vDcqYR8QghaGfVPdQDvQR, collection `bugs`, via Artifa
 - Records are committed only by `tools/commit-record.sh`, called exactly so from the repo root: never `bash tools/...`, never an absolute path, no chain with other commands. It refuses absolute and `./` forms; `bash tools/commit-record.sh` it cannot tell apart, so this rule and the allow rule's prefix guard that form. Its allowed paths are the batch folder plus docs/briefs/m17/STATUS.md, docs/flash-lessons.md and docs/code-health.md.
 - A refused record commit PARKs the batch; the owner decides a script or permission fix; no re-run by gates or main.
 - Commit as `devtestman187 <347253452+devtestman187@users.noreply.github.com>`.
-- Never touch the frozen `E:\AI\game-controller`, other sessions' branches, or processes you did not start. Keep each foreground call under 170 s.
+- Never touch the frozen `the main checkout`, other sessions' branches, or processes you did not start. Keep each foreground call under 170 s.
 - Compat policy (owner, Nov 27): do no new backwards-compatibility work before a public release. An old app simply lacks the feature, and old apps get no Roadworks. Keep the existing button fallback. Protocol bumps and wire changes are allowed ONLY as a same-day TV+Android+iOS release, and only after the mismatch message says plainly which app to update. This replaces the old "no protocolVersion bump" rule.
 
 ## 12. Report and hand-back (owner, Nov 24: the main session's context is the scarce one)

@@ -11,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0 cases=0 r="" out="" code=0 before="" index_before=""
 SCRIPT=tools/commit-record.sh
 ID_LINE="devtestman187 <347253452+devtestman187@users.noreply.github.com>"
-git_t() { git -c user.name=gate-test -c user.email=gate-test@example.invalid "$@"; }
+git_t() { git -c user.name=gate-test -c user.email=gate-test-address "$@"; }
 # put <path> <text>: writes a file in the current test repo, one trailing newline added.
 put() { mkdir -p "$r/$(dirname "$1")" && printf '%s\n' "$2" > "$r/$1"; }
 # new_repo <name>: a repo whose base commit holds notes.txt, a .gitignore with *.log (as the real repo has) and the
@@ -20,7 +20,7 @@ new_repo() {
   r="$tmp/$1"
   git init -q "$r" || exit 2
   git -C "$r" config user.name other-person || exit 2
-  git -C "$r" config user.email other@example.invalid || exit 2
+  git -C "$r" config user.email other-address || exit 2
   put notes.txt "notes" || exit 2
   put .gitignore "*.log" || exit 2
   mkdir -p "$r/tools" && cp "$SCRIPT" "$r/tools/" && chmod +x "$r/tools/commit-record.sh" || exit 2

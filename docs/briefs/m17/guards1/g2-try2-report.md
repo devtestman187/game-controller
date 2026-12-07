@@ -47,7 +47,7 @@ Decisions (one line each, why):
 
 `bash tools/tests/run-refusals-test.sh` before the code (the file is new, so the sourcing fails first):
 ```
-tools/tests/run-refusals-test.sh: line 32: E:/AI/game-controller-m17-jobs/flash-20261201-094847-1252986/tools/run-refusals.sh: No such file or directory
+tools/tests/run-refusals-test.sh: line 32: the run worktree/tools/run-refusals.sh: No such file or directory
 ```
 
 `bash tools/tests/run-wave-test.sh` before the code, the FAIL and RESULT lines (4 old cases PASS):

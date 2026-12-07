@@ -44,7 +44,7 @@ Records the review of guards1 g2e (commit aba48978) against the coding guideline
 and its brief. Verdict: needs Claude. Must: cases (e), (f) and (f2) have no red control, and (f2)
 passes on the unwired runner by design. Should: cases (f) and (f2) check only a prefix of the
 RESULT line; the g2e report has no part A self-check.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 

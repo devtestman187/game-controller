@@ -18,7 +18,7 @@
 ## Files changed
 
 - `tools/brief-check-workers.sh`: `WORKER_WORDS` path alternative `\.\.` becomes `\.\./`; the negation test reads only `${before##*. }` where `before` has `;` turned into `. `; `local LC_ALL=C` with a comment; the header comment wraps and says a negation counts in its sentence.
-- `tools/tests/brief-check-workers-test.sh`: five `case_` lines after `standing-sentence`: `dots-ellipsis` (PASS), `parent-path` (FAIL), `non-ascii-no-read` (FAIL), `non-ascii-read` (PASS, `read: D:/AI/other`), `sentence-break` (FAIL).
+- `tools/tests/brief-check-workers-test.sh`: five `case_` lines after `standing-sentence`: `dots-ellipsis` (PASS), `parent-path` (FAIL), `non-ascii-no-read` (FAIL), `non-ascii-read` (PASS, `read: the AI folder/other`), `sentence-break` (FAIL).
 - `docs/briefs/m17/guards1/g3-report.md`: a `## Summary` block as the first section; the Status row says 39 checks (the 34 of g3 plus 5 from f2).
 - `docs/briefs/m17/guards1/f2-report.md`: this file.
 
@@ -50,7 +50,7 @@ Finding 3: a negation counts only after the last ". " or ";" before the term, so
 exempt a later "git commit".
 Tests: five new cases in brief-check-workers-test.sh (39 checks); the sentence-break case failed before the fix.
 Two real corpus briefs (cityS1/s1phone, hud4c/r) now HIT through the sentence rule; left as they are.
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Haiku 5.5 <the noreply address>
 
 ## Status row
 
