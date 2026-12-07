@@ -1,6 +1,5 @@
 import 'package:controller/src/host/host_start_sheet.dart';
-import 'package:controller/src/ui/bar_modes.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,13 +9,15 @@ import 'package:puzzle_game/puzzle_game.dart';
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
 
-/// The parts of the phone's own bar: the host's chip and code, the mode's
-/// three labels and the More menu (m12-host-touch rule 1).
-List<(String, Finder)> barParts() => [
-  ('the host chip', find.byKey(const Key('hostChip'))),
-  ('the mode labels', find.byType(BarModes)),
-  ('the More menu', find.byKey(const Key('moreMenu'))),
-];
+/// The floating corner as it is drawn (topbar1): the three dots, and Pause
+/// where it shows (a host phone shows Pause only while its own round runs).
+/// Measured from the rendered buttons, not from [cornerRect]'s default.
+Rect cornerOf(WidgetTester tester) {
+  var corner = tester.getRect(find.byKey(const Key('floatingDots')));
+  final pause = find.byKey(const Key('floatingPause'));
+  if (pause.evaluate().isNotEmpty) corner = corner.expandToInclude(tester.getRect(pause));
+  return corner;
+}
 
 /// [screen]'s title bar, the one [party.HostScreen] draws.
 Finder titleBarOf(Type screen) =>
@@ -39,25 +40,25 @@ void expectRect(WidgetTester tester, Finder finder, Rect expected) {
   expect(rect.bottom, closeTo(expected.bottom, 1e-6));
 }
 
-/// Checks that [screen]'s title bar starts below the phone's bar and meets none
-/// of its parts (m12 bug 1107f rule C): its title ran into the bar's mode
-/// labels, and its back arrow hid under the player's chip.
-///
-/// The screens here are still on the old `HostScreen`, which keeps the phone
-/// bar's height above its title bar. Inside the host's frame (M16 phonehost2
-/// wph) the frame itself already starts under the bar, and the gate gives the
-/// frame's screens no bar of their own (fstart), so the title bar starts at the
-/// frame's top: `topBarHeightPx` on the device.
-void expectRoomBelowTheBar(WidgetTester tester, Type screen) {
-  final bar = tester.getRect(titleBarOf(screen));
-  expect(
-    bar.top,
-    closeTo(topBarHeightPx, 1e-6),
-    reason: 'the title bar starts at the frame\'s top, below the phone bar',
-  );
-  for (final (name, part) in barParts()) {
-    if (part.evaluate().isEmpty) continue;
-    expect(bar.overlaps(tester.getRect(part)), isFalse, reason: 'the title bar meets $name');
+/// Checks that [screen]'s title bar starts at the frame's top (there is no
+/// phone bar any more) and that no label of it, nor its back arrow, meets the
+/// floating corner (m12 bug 1107f rule C): its title ran into the corner's
+/// buttons, and its back arrow hid under them.
+void expectRoomClearOfTheCorner(WidgetTester tester, Type screen) {
+  expect(tester.getRect(titleBarOf(screen)).top, closeTo(0, 1e-6), reason: 'the title bar starts at the frame\'s top');
+  final corner = cornerOf(tester);
+  final labels = find.descendant(of: titleBarOf(screen), matching: find.byType(Text));
+  for (var i = 0; i < labels.evaluate().length; i++) {
+    final label = tester.getRect(labels.at(i));
+    expect(
+      corner.overlaps(label),
+      isFalse,
+      reason: 'a title bar label "${tester.widget<Text>(labels.at(i)).data}" at $label meets the corner $corner',
+    );
+  }
+  final back = find.descendant(of: titleBarOf(screen), matching: find.byKey(const Key('hostTitleBarBack')));
+  if (back.evaluate().isNotEmpty) {
+    expect(corner.overlaps(tester.getRect(back)), isFalse, reason: 'the back arrow meets the corner');
   }
 }
 
@@ -65,18 +66,16 @@ void main() {
   // The puzzle files are read once, before any test runs (s9g).
   setUpAll(loadPuzzles);
 
-  testWidgets('the picker starts under the bar, and the level list and the join screen keep their titles', (
-    tester,
-  ) async {
+  testWidgets('the picker starts at the top, and the level list and the join screen keep their titles', (tester) async {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester);
 
     // The picker is a frame screen (S8p), so it has the frame's 64 px header
-    // at the frame's top, under the phone's bar (M16 phonehost2 wph). It has
-    // nothing to go back to, so no back arrow (m12 bug 1107f rule D).
+    // at the frame's top (M16 phonehost2 wph). It has nothing to go back to,
+    // so no back arrow (m12 bug 1107f rule D).
     final pickerBar = titleBarOf(party.GamesScreen);
     expect(pickerBar, findsOneWidget);
-    expect(tester.getRect(pickerBar).top, closeTo(topBarHeightPx, 1e-6));
+    expect(tester.getRect(pickerBar).top, closeTo(0, 1e-6));
     expect(
       find.descendant(of: find.byType(party.GamesScreen), matching: find.byKey(const Key('hostTitleBarBack'))),
       findsNothing,
@@ -87,12 +86,12 @@ void main() {
     await tester.tap(find.byKey(const Key('pickShapeRace')));
     await untilShown(tester, find.byType(party.ShapeRaceScreen), 'The Shape Race screen');
     await settle(tester);
-    expectRoomBelowTheBar(tester, party.ShapeRaceScreen);
+    expectRoomClearOfTheCorner(tester, party.ShapeRaceScreen);
     final title = find.descendant(of: find.byType(party.ShapeRaceScreen), matching: find.text('Shape Race'));
-    expect(tester.getRect(title).top, greaterThanOrEqualTo(topBarHeightPx), reason: 'the title is below the bar');
+    expect(cornerOf(tester).overlaps(tester.getRect(title)), isFalse, reason: 'the title is clear of the corner');
     // What the room costs the menus, in the frame's px: the frame's height,
     // less the title bar the old screen keeps in it (m12 bug 1107f rule C's
-    // height cost). The frame starts under the bar and the gate gives its
+    // height cost). The frame starts at the top and the gate gives its
     // screens no bar of their own (fstart), so no inset is taken twice. A size
     // inside the frame is frame px; only its rect is drawn at the frame's
     // scale.
@@ -102,7 +101,7 @@ void main() {
     await tester.tap(find.byKey(const Key('random-easy')));
     await untilShown(tester, find.byType(party.JoinScreen), 'The join screen');
     await settle(tester);
-    expectRoomBelowTheBar(tester, party.JoinScreen);
+    expectRoomClearOfTheCorner(tester, party.JoinScreen);
 
     await tester.runAsync(host.dispose);
   });
@@ -121,7 +120,7 @@ void main() {
       matching: find.byKey(const Key('hostTitleBarBack')),
     );
     expect(back, findsOneWidget);
-    expect(tester.getRect(back).top, greaterThanOrEqualTo(topBarHeightPx), reason: 'the arrow is not under the bar');
+    expect(cornerOf(tester).overlaps(tester.getRect(back)), isFalse, reason: 'the arrow is not under the corner');
     await tester.tap(back);
     await settle(tester);
     expect(find.byType(party.ShapeRaceScreen), findsNothing);
@@ -134,10 +133,10 @@ void main() {
   testWidgets('"Show on this device" loses the picker\'s back arrow too', (tester) async {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester, choice: HostChoice.onDevice);
-    // The frame is under the bar here too, and the picker is still the route
+    // The frame starts at the top here too, and the picker is still the route
     // with nothing to go back to (rule D): its header stays, its arrow does not.
     final pickerBar = titleBarOf(party.GamesScreen);
-    expect(tester.getRect(pickerBar).top, closeTo(topBarHeightPx, 1e-6));
+    expect(tester.getRect(pickerBar).top, closeTo(0, 1e-6));
     expect(
       find.descendant(of: find.byType(party.GamesScreen), matching: find.byKey(const Key('hostTitleBarBack'))),
       findsNothing,
@@ -166,16 +165,16 @@ void main() {
     await tester.runAsync(host.dispose);
   });
 
-  testWidgets('the round fills the frame below the bar', (tester) async {
+  testWidgets('the round fills the frame from the top', (tester) async {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
 
     // Only the menus have a title bar; the round is the frame's whole picture
-    // (M16 phonehost2 wph), which starts under the bar, so the board keeps
-    // every pixel the host's frame has (m12 §5).
+    // (M16 phonehost2 wph), which starts at the top, so the board keeps every
+    // pixel the host's frame has (m12 §5).
     expect(find.byKey(const Key('hostTitleBar')), findsNothing);
-    expectRect(tester, find.byType(party.PuzzleScreen), const Rect.fromLTRB(0, topBarHeightPx, 852, 393));
-    expectRect(tester, find.byType(PuzzlePlayView), const Rect.fromLTRB(0, topBarHeightPx, 852, 393));
+    expectRect(tester, find.byType(party.PuzzleScreen), const Rect.fromLTRB(0, 0, 852, 393));
+    expectRect(tester, find.byType(PuzzlePlayView), const Rect.fromLTRB(0, 0, 852, 393));
 
     await tester.runAsync(host.dispose);
   });
