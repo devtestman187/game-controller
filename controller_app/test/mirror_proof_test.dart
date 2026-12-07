@@ -4,9 +4,8 @@ import 'dart:math';
 
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
-import 'package:controller/src/sticks.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/ui/joined_view.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
@@ -102,12 +101,10 @@ void measure(String label, Puzzle puzzle, Size box) {
   final smallest = puzzle.pieces.map((p) => p.shape.size).reduce(min);
   final smallestPx = smallest * world.scale;
   final floorPx = floorWidthPxOf(puzzle, layout);
-  // Start/Pause is in the game bar since Nov 26, so rightPadRects no longer has it: it is read off the
-  // stick layout here, under the bar, as the right hand's layout draws it.
-  final start = stickLayout(
-    Size(box.width, box.height - topBarHeightPx),
-    buttonSize: const StickSettings().buttonSize,
-  ).start.shift(const Offset(0, topBarHeightPx));
+  // Pause is the floating corner's left button now (topbar1), not a bar button: its 50 px square is the corner
+  // rect's left edge, read off the whole box, which is the screen (there is no bar strip any more).
+  final corner = cornerRect(box);
+  final pause = Rect.fromLTWH(corner.left, corner.top, cornerButtonPx, cornerButtonPx);
   // The strip's free height: from the box's top down to the highest right-hand rect in its x range.
   final tops = right.where((r) => r.right > stripLeft).map((r) => r.top);
   final stripRoomPx = tops.isEmpty ? box.height : tops.reduce(min);
@@ -131,7 +128,7 @@ void measure(String label, Puzzle puzzle, Size box) {
     'strip fits floor ${stripPx >= floorPx}',
   );
   stdout.writeln(
-    '$label start ${rectText(start)} overlaps board ${start.overlaps(board)} gap ${px(gapBetween(start, board))} px',
+    '$label pause ${rectText(pause)} overlaps board ${pause.overlaps(board)} gap ${px(gapBetween(pause, board))} px',
   );
 }
 
