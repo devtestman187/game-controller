@@ -141,3 +141,28 @@ MirrorPlacement? _overCornerStrip(
   if (s == null) return null;
   return (rect: _stripRect(box, board, s, hudRects, underCorner: false), scale: s, hud: hud);
 }
+
+/// [_overCornerStrip] at [cap], or else at [floor]: the mirror's last place.
+MirrorPlacement? _overCornerStripFirst(
+  Size box,
+  Size board,
+  double maxScale,
+  double cap,
+  double floor,
+  List<Rect> obstacles,
+  List<Rect> hudRects,
+  ({Rect rect, HudForm form}) hud,
+) =>
+    _overCornerStrip(box, board, maxScale, cap, obstacles, hudRects, hud) ??
+    _overCornerStrip(box, board, maxScale, floor, obstacles, hudRects, hud);
+
+/// The short-form clock area beside the world: its right edge [PuzzleCamera.hudWorldGapPx] left of [worldLeft].
+Rect _besideHud(double worldLeft, double unit, ({String score, List<String> short}) text) {
+  final shortForm = PuzzleCamera._hudSize(HudForm.short, text);
+  return Rect.fromLTWH(
+    worldLeft - PuzzleCamera.hudWorldGapPx - unit * shortForm.width,
+    unit * PuzzleCamera.hudTopFraction,
+    unit * shortForm.width,
+    unit * shortForm.height,
+  );
+}
