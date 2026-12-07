@@ -4,8 +4,8 @@ import 'dart:math';
 
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/ui/joined_view.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
@@ -36,12 +36,9 @@ Map<String, Puzzle> loadPuzzles() {
   return (score: 'You 0/$n · Right 0/$n', short: ['You 0/$n', 'Right 0/$n']);
 }
 
-/// The game's box on a phone: the screen less the bar band at the top, which puzzle_module.dart
-/// leaves clear for the controller's top bar.
-Size gameBoxOf(Size screen) => Size(screen.width, screen.height - topBarHeightPx);
-
-/// [rects] moved up by the bar band, as puzzle_module.dart shifts the pad and the HUD rects.
-List<Rect> shiftedUp(List<Rect> rects) => [for (final r in rects) r.shift(const Offset(0, -topBarHeightPx))];
+/// The game's box on a phone: the whole screen. There is no top bar any more (topbar1), so the
+/// game starts at y = 0 and the floating corner sits over it.
+Size gameBoxOf(Size screen) => screen;
 
 /// [rect] of [layout]'s own world as [box] draws it, in the box's px.
 Rect onScreen(SplitLayout layout, Size box, Rect rect) {
@@ -74,38 +71,48 @@ double gapBetween(Rect a, Rect b) {
 bool insideBox(Rect rect, Size box) =>
     rect.left >= 0 && rect.top >= 0 && rect.right <= box.width + 1e-9 && rect.bottom <= box.height + 1e-9;
 
-/// The strip at the game box's top right: from the tray's right edge plus the mirror's gap to the
-/// box's right edge, and from the box's top down to the highest right-hand rect past its left edge,
-/// less the mirror's gap.
-Rect stripOf(SplitLayout layout, Size box, List<Rect> right) {
+/// The strip at the game box's top right, below the floating corner (topbar1): from the tray's right edge plus the
+/// mirror's gap to the box's right edge, and from the corner's bottom plus the mirror's gap down to the highest
+/// right-hand rect past its left edge, less the mirror's gap.
+Rect stripOf(SplitLayout layout, Size box, List<Rect> right, Rect corner) {
   final tray = onScreen(layout, box, layout.left.tray);
   final left = tray.right + PuzzleCamera.mirrorGapPx;
+  final top = corner.bottom + PuzzleCamera.mirrorGapPx;
   final tops = right.where((r) => r.right > left).map((r) => r.top);
   final bottom = tops.isEmpty ? box.height : tops.reduce(min) - PuzzleCamera.mirrorGapPx;
-  return Rect.fromLTWH(left, 0, max(0.0, box.width - left), max(0.0, bottom));
+  return Rect.fromLTWH(left, top, max(0.0, box.width - left), max(0.0, bottom - top));
 }
 
-/// The mirror's floor in px: the board's size at the scale that draws the puzzle's smallest piece
-/// at mirrorMinPieceMm (the same floor scale PuzzleCamera.mirrorPlace uses).
+/// The mirror's floor in px: the board's size at the scale that draws the puzzle's smallest piece at
+/// mirrorMinPieceMm (the same floor scale PuzzleCamera.mirrorPlace uses).
 Size floorOf(Puzzle puzzle, SplitLayout layout) {
   final smallest = puzzle.pieces.map((p) => p.shape.size).reduce(min);
   final floorScale = mirrorMinPieceMm * phonePxPerMm / smallest;
   return Size(layout.left.board.width * floorScale, layout.left.board.height * floorScale);
 }
 
-/// One puzzle at one screen: the strip, its floor, whether it fits, today's mirror, and the stick
-/// controls against the board.
-typedef StripRow = ({String line, List<Rect> outside, bool fits, bool mirrorNull, bool stickOverlapsBoard});
+/// One puzzle at one screen: the strip, its floor, whether it fits under the corner, today's mirror, whether that
+/// mirror is clear of the corner (or the strip has no room under it, the overlap fallback), and the stick controls
+/// against the board.
+typedef StripRow = ({
+  String line,
+  List<Rect> outside,
+  bool fits,
+  bool mirrorNull,
+  bool mirrorClear,
+  bool stickOverlapsBoard,
+});
 
 /// Measures [puzzle] at [screen] and writes nothing; the caller prints [StripRow.line].
 StripRow measureStrip(String id, Puzzle puzzle, Size screen) {
   final box = gameBoxOf(screen);
   final layout = SplitLayout.of(puzzle, 1, target: LayoutTarget.phones);
-  final pad = shiftedUp(leftPadRects(screen, mode: proofMode, mm: phonePxPerMm));
-  final right = shiftedUp(rightPadRects(screen, mode: proofMode, mm: phonePxPerMm));
+  final pad = leftPadRects(screen, mode: proofMode, mm: phonePxPerMm);
+  final right = rightPadRects(screen, mode: proofMode, mm: phonePxPerMm);
+  final corner = cornerRect(box);
   final board = onScreen(layout, box, layout.left.board);
   final tray = onScreen(layout, box, layout.left.tray);
-  final strip = stripOf(layout, box, right);
+  final strip = stripOf(layout, box, right, corner);
   final floor = floorOf(puzzle, layout);
   final fits = strip.width >= floor.width && strip.height >= floor.height;
   final mirror = PuzzleCamera.mirrorPlace(
@@ -116,25 +123,29 @@ StripRow measureStrip(String id, Puzzle puzzle, Size screen) {
     split: true,
     text: raceText(puzzle),
     padRects: pad,
-    hudRects: right,
+    hudRects: [...right, corner],
   );
+  // Owner, Dec 6: "Move it, never drop it". A mirror that meets the corner is only the overlap fallback, which is
+  // allowed only where no clear spot fits under the corner.
+  final mirrorClear = mirror == null || !mirror.rect.overlaps(corner.inflate(PuzzleCamera.mirrorGapPx)) || !fits;
   final sticks = stickLayout(box);
   final select = sticks.select;
   final start = sticks.start;
   final overlaps = select.overlaps(board) || start.overlaps(board);
   final line =
-      '$id tray right ${px(tray.right)} board ${rectText(board)} '
-      'strip x ${px(strip.left)}..${px(strip.right)} width ${px(strip.width)} px = ${mmOf(strip.width)} mm, '
-      'height ${px(strip.height)} px = ${mmOf(strip.height)} mm '
+      '$id tray right ${px(tray.right)} board ${rectText(board)} corner ${rectText(corner)} '
+      'strip x ${px(strip.left)}..${px(strip.right)} top ${px(strip.top)} width ${px(strip.width)} px = '
+      '${mmOf(strip.width)} mm, height ${px(strip.height)} px = ${mmOf(strip.height)} mm '
       'floor ${px(floor.width)}x${px(floor.height)} px fits $fits '
-      'mirror ${mirror == null ? 'null' : 'placed'} '
+      'mirror ${mirror == null ? 'null' : 'placed at ${rectText(mirror.rect)}'} clear $mirrorClear '
       'select ${rectText(select)} gap ${px(gapBetween(select, board))} '
       'start ${rectText(start)} gap ${px(gapBetween(start, board))} overlap $overlaps';
   return (
     line: line,
-    outside: [...pad, ...right].where((r) => !insideBox(r, box)).toList(),
+    outside: [...pad, ...right, corner].where((r) => !insideBox(r, box)).toList(),
     fits: fits,
     mirrorNull: mirror == null,
+    mirrorClear: mirrorClear,
     stickOverlapsBoard: overlaps,
   );
 }
@@ -146,10 +157,17 @@ void main() {
     for (final screen in const [wideScreen, narrowScreen]) {
       final label = '${screen.width}x${screen.height}';
 
-      test('$label: every pad and right-hand rect lies inside the game box, for every puzzle', () {
+      test('$label: every pad, right-hand rect and the corner lies inside the game box, for every puzzle', () {
         for (final MapEntry(key: id, value: puzzle) in puzzles.entries) {
           final row = measureStrip(id, puzzle, screen);
           expect(row.outside, isEmpty, reason: '$id: ${row.outside.map(rectText).join(' | ')}');
+        }
+      });
+
+      test('$label: the mirror is clear of the corner, or no spot fits under it (the overlap fallback)', () {
+        for (final MapEntry(key: id, value: puzzle) in puzzles.entries) {
+          final row = measureStrip(id, puzzle, screen);
+          expect(row.mirrorClear, isTrue, reason: '$id: the mirror meets the corner though a spot under it fits');
         }
       });
 
@@ -166,8 +184,8 @@ void main() {
         final fitsWhereNull = rows.where((r) => r.fits && r.mirrorNull).length;
         final overlaps = rows.where((r) => r.stickOverlapsBoard).length;
         stdout.writeln(
-          '$label totals: strip fits both dims $fits of $n; today mirror null $mirrorNull of $n; '
-          'fits where today is null $fitsWhereNull; select or start overlaps the board $overlaps of $n',
+          '$label totals: strip fits both dims $fits of $n under the corner; mirror null $mirrorNull of $n; '
+          'fits where mirror is null $fitsWhereNull; select or start overlaps the board $overlaps of $n',
         );
       });
     }
