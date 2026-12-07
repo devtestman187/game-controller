@@ -250,8 +250,16 @@ Future<TestApp> pumpPhone(
   app.client.emit(connected);
   await settle(tester);
   if (mode != PadMode.dpad) {
-    // The bar's own mode labels, before the round's layout takes the bar over.
-    await tester.tap(find.text(party.PhoneText.modeName(mode.name)));
+    // The mode is picked from the corner's menu (the dots, then its mode row), before the
+    // round's layout is sent; the menu is closed again so the pad shows with nothing over it.
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await settle(tester);
+    await tester.tap(find.byKey(Key('partyMenuMode-${mode.name}')));
+    await settle(tester);
+    if (find.byKey(const Key('partyMenu')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('partyMenuScrim')));
+      await settle(tester);
+    }
     await tester.pump();
     if (mode == PadMode.gyro) {
       app.motion.hold(steeringPose, samples: 50);
