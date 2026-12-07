@@ -185,7 +185,7 @@ void main() {
   });
 
   group('TB10 the host phone\'s link to its TV drops', () {
-    testWidgets('"TV link lost" with no button, Pause still works, and it clears when the link is back', (
+    testWidgets('"Thumb Party TV link lost" with no button, Pause still works, and it clears when the link is back', (
       tester,
     ) async {
       await pumpHostApp(tester, extra: [clientStateProvider.overrideWith(_HeldLink.new)]);
@@ -196,7 +196,7 @@ void main() {
       await settle(tester);
 
       expect(_k('linkBanner'), findsOneWidget);
-      expect(find.textContaining('TV link lost'), findsOneWidget);
+      expect(find.textContaining('Thumb Party TV link lost'), findsOneWidget);
       expect(_k('linkRetryNow'), findsNothing, reason: 'a host phone\'s banner has no button');
       expect(find.text('Retry now'), findsNothing);
       expect(_k('linkDownDot'), findsOneWidget);

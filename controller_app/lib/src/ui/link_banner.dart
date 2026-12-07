@@ -15,7 +15,7 @@ import 'round_strip_slot.dart';
 
 /// The words of the link banner (topbar1 pictures B1 and B1h).
 const linkLostWords = 'Connection lost. Trying again';
-const linkLostHostWords = 'TV link lost. Trying again';
+const linkLostHostWords = 'Thumb Party TV link lost. Trying again';
 const linkRetryWord = 'Retry now';
 
 /// The banner's height, the round strip's.

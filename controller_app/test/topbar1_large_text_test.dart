@@ -118,14 +118,14 @@ void main() {
         expect(find.textContaining('Connection lost'), findsOneWidget);
       });
 
-      testWidgets('the host phone\'s "TV link lost" banner', (tester) async {
+      testWidgets('the host phone\'s "Thumb Party TV link lost" banner', (tester) async {
         _scaleText(tester, scale);
         await pumpHostApp(tester, extra: [clientStateProvider.overrideWith(_HeldLink.new)]);
         final host = await soloRound(tester);
         _HeldLink.last!.hold(connected.reconnecting(attempt: 2));
         await settle(tester);
         _expectOnScreen(tester, ['linkBanner']);
-        expect(find.textContaining('TV link lost'), findsOneWidget);
+        expect(find.textContaining('Thumb Party TV link lost'), findsOneWidget);
         _HeldLink.last!.hold(null);
         await settle(tester);
         await tester.runAsync(host.dispose);

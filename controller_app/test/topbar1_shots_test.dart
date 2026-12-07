@@ -15,7 +15,7 @@ import 'support/test_font.dart';
 
 /// The pictures of topbar1 (the phone app with no top bar), true size (pixel ratio 1) at 852x393, 640x360 and 1180x820:
 /// a round with the D-pad, a round with the Sticks, the joined phone's menu open, the host's start card with the code, the
-/// joined phone's link banner and the host's "TV link lost" banner. They are written only when the environment variable
+/// joined phone's link banner and the host's "Thumb Party TV link lost" banner. They are written only when the environment variable
 /// [_folderVariable] names a folder; a normal run skips this file.
 const _folderVariable = 'TOPBAR1_SHOTS_DIR';
 
@@ -142,7 +142,7 @@ void main() {
       await tester.runAsync(host.dispose);
     }, skip: _folder == null);
 
-    testWidgets('host TV link lost banner, $label', (tester) async {
+    testWidgets('host Thumb Party TV link lost banner, $label', (tester) async {
       await pumpHostApp(
         tester,
         screen: s.device,
