@@ -6,7 +6,6 @@
 //
 // Skipped, with the reason, because importing the file would not be right:
 //   lib/src/ui/controller_parts.dart - part of another library
-//   lib/src/ui/controller_top_bar.dart - part of another library
 //   lib/src/ui/diagnostics_screen_widgets.dart - part of another library
 //   lib/src/ui/face_buttons.dart - part of another library
 //   lib/src/ui/settings_profile_section.dart - part of another library
@@ -67,7 +66,6 @@ import 'package:controller/src/ui/controls_layer.dart';
 import 'package:controller/src/ui/diagnostics_screen.dart';
 import 'package:controller/src/ui/diagnostics_view_section.dart';
 import 'package:controller/src/ui/gyro_dialog.dart';
-import 'package:controller/src/ui/host_chip.dart';
 import 'package:controller/src/ui/joined_view.dart';
 import 'package:controller/src/ui/labels.dart';
 import 'package:controller/src/ui/pad_drawing.dart';
@@ -82,7 +80,6 @@ import 'package:controller/src/ui/stick_dialog.dart';
 import 'package:controller/src/ui/stick_widgets.dart';
 import 'package:controller/src/ui/taken_notice.dart';
 import 'package:controller/src/ui/tilt_view.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:controller/src/ui/waiting_card.dart';
 
 void main() {
