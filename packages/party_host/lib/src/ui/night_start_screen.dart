@@ -34,6 +34,7 @@ import 'lobby_music.dart';
 import 'night_footer_buttons.dart';
 import 'night_pick_open.dart';
 import 'night_setup_screen.dart';
+import 'night_start_code.dart';
 import 'night_start_names.dart';
 import 'night_vote_screen.dart';
 import 'night_widgets.dart';
@@ -171,18 +172,21 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightText.partyNight,
-        trailing: cityRush
-            ? const CityRushLength()
-            : RoundSegment(
-                value: length.rounds,
-                // A night already under way keeps its length, so its chips show the
-                // night's count but pick nothing (M14 r5 12).
-                onChanged: running == null ? _pickRounds : null,
-                options: [
-                  for (final option in NightLength.values)
-                    RoundOption(value: option.rounds, label: _roundsLabel(option)),
-                ],
-              ),
+        // The code pill stands left of the chips; the header ends the chips before the phone's corner buttons (topbar1).
+        trailing: NightStartHeaderTrailing(
+          lengthChips: cityRush
+              ? const CityRushLength()
+              : RoundSegment(
+                  value: length.rounds,
+                  // A night already under way keeps its length, so its chips show the
+                  // night's count but pick nothing (M14 r5 12).
+                  onChanged: running == null ? _pickRounds : null,
+                  options: [
+                    for (final option in NightLength.values)
+                      RoundOption(value: option.rounds, label: _roundsLabel(option)),
+                  ],
+                ),
+        ),
         body: LobbyHold(
           child: _StartColumn(
             awards: running?.awards ?? _awards,

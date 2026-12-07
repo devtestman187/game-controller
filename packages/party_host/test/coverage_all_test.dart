@@ -106,6 +106,7 @@ import 'package:party_host/src/ui/look_and_sound_screen.dart';
 import 'package:party_host/src/ui/look_and_sound_section.dart';
 import 'package:party_host/src/ui/night_reveal_screen.dart';
 import 'package:party_host/src/ui/night_scoreboard_screen.dart';
+import 'package:party_host/src/ui/night_start_code.dart';
 import 'package:party_host/src/ui/night_start_screen.dart';
 import 'package:party_host/src/ui/night_widgets.dart';
 import 'package:party_host/src/ui/pause_menu.dart';
