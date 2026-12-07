@@ -75,11 +75,18 @@ void main() {
       app.client.emit(connected);
       await settle(tester);
       expect(find.text('Connect to a screen'), findsNothing);
-      expect(find.text('Android TV · 9 ms'), findsOneWidget);
-      expect(find.text('30 s: min 5 · avg 22 · max 130 ms'), findsOneWidget);
+      // topbar1: the bar's ping line is gone from the controller; the ping and the 30 s stats live on Diagnostics.
+      await openDiagnostics(tester);
+      expect(find.text('Ping'), findsOneWidget);
+      expect(find.text('9 ms'), findsOneWidget);
+      expect(find.text('Ping, last 30 s'), findsOneWidget);
+      expect(find.textContaining('min 5 · avg 22 · max 130 ms'), findsOneWidget);
+      await closeSettings(tester);
 
-      // The chip opens the Connect screen again, where Disconnect lives.
-      await tester.tap(find.byKey(const Key('connectionChip')));
+      // The menu's connection row opens the Connect screen again, where Disconnect lives.
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuTv')));
       await settle(tester);
       expect(find.text('Connected to Android TV'), findsOneWidget);
       await tester.tap(find.text('Disconnect'));
