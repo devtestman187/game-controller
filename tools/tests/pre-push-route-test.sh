@@ -10,8 +10,7 @@ tmp="$(mktemp -d)" || exit 2; trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/hk"; cp "$hook" "$tmp/hk/pre-push"
 printf '#!/usr/bin/env bash\ncat >/dev/null; exit 0\n' > "$tmp/hk/privacy-scan.sh"; chmod +x "$tmp/hk/privacy-scan.sh" "$tmp/hk/pre-push"
 repo="$tmp/repo"; mkdir "$repo"; cd "$repo" || exit 2
-mail="route-test""@""example.invalid"   # built from parts: no address-like text in the file
-g() { git -c user.name=route-test -c "user.email=$mail" "$@"; }
+g() { git -c user.name=route-test -c user.email=route-test "$@"; }
 g init -q . 2>/dev/null; git config core.autocrlf false
 mkdir tools; printf '#!/usr/bin/env bash\nexit 0\n' > tools/check.sh; chmod +x tools/check.sh
 g add --chmod=+x tools/check.sh; g commit -qm base; c0="$(git rev-parse HEAD)"

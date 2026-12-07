@@ -12,8 +12,9 @@ case_() { # want tool key value [key value]
     if [ "$got" = "$w" ]; then echo "PASS $w $*"; else echo "FAIL want $w got $got: $*"; fi; } > "$out/$(printf '%04d' "$n")" &
   while [ "$(jobs -rp | wc -l)" -ge "$par" ]; do wait -n; done; }
 D=2; A=0
-dr="E:"   # drive and folders are built from parts so the privacy scan sees no home-path text
-M="$dr/AI/game-controller-m17"; MW="$dr\\AI\\game-controller-m17"
+M="$(git -C "$(dirname "$0")" worktree list --porcelain | awk '/^worktree /{p=substr($0,10)} /^branch refs\/heads\/m17$/{print p; exit}')"
+[ -n "$M" ] || { echo "no worktree has branch m17 checked out" >&2; exit 2; }
+MW="${M//\//\\}"
 N='Phones and tablets now use the whole screen: the top bar is gone, with floating Pause and menu buttons in the corner. One menu on every screen for the code, connection, controller mode and settings. The host start card shows the join code and fits 7-8 long names. A Connection lost banner offers Retry now. Between games the city map is home on every phone, with tap-for-details on tokens and gates. The puzzle mirror clears the new buttons.'
 R="bash tools/release.sh m17.6 \"$N\" --yes"
 # Allowed
@@ -29,7 +30,7 @@ for c in 'git push origin main' 'git push origin HEAD:main' 'git push origin HEA
 for c in "$R; rm -rf x" "$R && echo x" "$R | tee x" "$R"$'\n'"echo x" "bash tools/release.sh m17.6 \"$N\"" \
   "bash tools/release.sh m17.6 --yes \"$N\"" "bash tools/release.sh x1 \"$N\" --yes" 'bash tools/release.sh m17.6 "a $(date) b" --yes' \
   'bash tools/release.sh m17.6 "a `date` b" --yes' 'bash tools/release.sh m17.6 "a \"b\" c" --yes' 'bash tools/release.sh m17.6 "a/b" --yes' \
-  "bash tools/release.sh m17.6 'notes' --yes" "cd $dr/AI/other && $R" "bash $M/tools/release.sh m17.6 \"$N\" --yes" \
+  "bash tools/release.sh m17.6 'notes' --yes" "cd $(dirname "$M")/other && $R" "bash $M/tools/release.sh m17.6 \"$N\" --yes" \
   'bash tools/release.sh --status' 'cat tools/release.sh' 'git tag -a m17.6 -m x' 'gh release create m17.6'; do case_ $D Bash command "$c"; done
 case_ $D PowerShell command "$R"
 case_ $D mcp__terminal__run_in_terminal command "$R" cwd "$MW"
