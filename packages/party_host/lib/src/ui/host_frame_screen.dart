@@ -143,6 +143,12 @@ class _FrameHeader extends ConsumerWidget {
     final colors = ToyLookScope.of(context).colors;
     final trailing = this.trailing;
     final afterTitle = this.afterTitle;
+    final titleText = Text(
+      title,
+      style: ToyType.frame.title.copyWith(color: colors.onBackground),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
     // The phone's floating buttons stand over the header's right end: the chip ends before them (topbar1).
     final right = math.max(hostFrameGutterPx, hostCornerInsetIn(context, ref));
     return Padding(
@@ -155,16 +161,17 @@ class _FrameHeader extends ConsumerWidget {
             const SizedBox(width: ToySizes.space8),
           ],
           // With a widget after the title it stands right against the title's end, and the room is left after it.
-          Flexible(
-            fit: afterTitle == null ? FlexFit.tight : FlexFit.loose,
-            child: Text(
-              title,
-              style: ToyType.frame.title.copyWith(color: colors.onBackground),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          Expanded(
+            child: afterTitle == null
+                ? titleText
+                : Row(
+                    children: [
+                      Flexible(child: titleText),
+                      const SizedBox(width: ToySizes.space8),
+                      afterTitle,
+                    ],
+                  ),
           ),
-          if (afterTitle != null) ...[const SizedBox(width: ToySizes.space8), afterTitle, const Spacer()],
           if (trailing != null) ...[const SizedBox(width: ToySizes.space16), trailing],
         ],
       ),

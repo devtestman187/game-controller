@@ -46,6 +46,11 @@ void main() {
       // ignore: avoid_print
       print('RECTS $name code=$code pill=$pill chips=$chips corner=$corner titleRight=$titleRight');
 
+      expect(
+        tester.renderObject<RenderParagraph>(find.text('Party night')).didExceedMaxLines,
+        isFalse,
+        reason: 'the title is whole at $name, not cut with an ellipsis',
+      );
       expect(code.left, greaterThanOrEqualTo(titleRight), reason: 'the code pill follows the title');
       expect(code.left - titleRight, lessThan(40), reason: 'right after the title, as in picture S1');
       expect(code.overlaps(pill), isFalse, reason: 'code $code vs status pill $pill at $name');
