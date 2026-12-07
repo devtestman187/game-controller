@@ -45,15 +45,35 @@ const sideLeft = PuzzleCamera.side(PuzzleSide.left);
 
 /// The mirror [box] draws for [puzzle]'s race with [pad] over the game, or
 /// null.
-MirrorPlacement? mirrorWith(Puzzle puzzle, Size box, List<Rect> pad) {
+MirrorPlacement? mirrorWith(Puzzle puzzle, Size box, List<Rect> pad, {List<Rect> hud = const []}) {
   final layout = SplitLayout.of(puzzle, 1, target: LayoutTarget.phones);
-  return PuzzleCamera.mirrorPlace(puzzle, layout, sideLeft, box, split: true, text: raceText(puzzle), padRects: pad);
+  return PuzzleCamera.mirrorPlace(
+    puzzle,
+    layout,
+    sideLeft,
+    box,
+    split: true,
+    text: raceText(puzzle),
+    padRects: pad,
+    hudRects: hud,
+  );
 }
 
 /// The mirror [box] draws for [puzzle]'s race with the app's [mode] pad on the
 /// screen, or null.
 MirrorPlacement? mirrorOf(Puzzle puzzle, Size box, PadMode mode) =>
     mirrorWith(puzzle, box, leftPadRects(box, mode: mode, mm: phonePxPerMm));
+
+/// The mirror as the app really asks for it (JoinedView): the left pad as
+/// [mirrorOf] has it, and the right hand's controls with the floating corner as
+/// the game's [FrameView.hudRects]. [mirrorOf] models the game with no right
+/// hand's controls, which is where the placement rules above are checked.
+MirrorPlacement? mirrorInApp(Puzzle puzzle, Size box, PadMode mode) => mirrorWith(
+  puzzle,
+  box,
+  leftPadRects(box, mode: mode, mm: phonePxPerMm),
+  hud: rightPadRects(box, mode: mode, mm: phonePxPerMm),
+);
 
 /// [rect] of [layout]'s own world as [box] draws it, in the box's px.
 Rect onScreen(SplitLayout layout, Size box, Rect rect) {
@@ -220,28 +240,43 @@ void main() {
       const pinned = ['house', 'rocket', 'tree', 'boat'];
       List<String> kept(Size box, PadMode mode) => [
         for (final id in pinned)
-          if (mirrorOf(puzzles[id]!, box, mode) != null) id,
+          if (mirrorInApp(puzzles[id]!, box, mode) != null) id,
       ];
-      // The D-pad leaves the corner free, so the mirror is the board's top left
-      // as it is with no pad, and the clock area's room decides the rest (the
-      // table s11 pinned). With the 1.5 mm floor (owner option a, Nov 26) the boat fits the 15 too, and the
-      // 16:9 phone keeps the house and the tree.
+      // Asked as the app asks it (mirrorInApp): the right hand's controls and the
+      // floating corner are passed too, and the owner's rule (Dec 6) is "Move it,
+      // never drop it". The pinned four keep their mirror on every phone in the
+      // D-pad and stick modes: under the corner where the old spots are taken,
+      // so the table is the pre-topbar1 one or better (the 16:9 phone kept only
+      // the house and the tree with the D-pad, and not the boat with the stick).
       expect(kept(iphone, PadMode.dpad), ['house', 'rocket', 'tree', 'boat']);
       expect(kept(phone15, PadMode.dpad), ['house', 'rocket', 'tree', 'boat']);
-      expect(kept(phone169, PadMode.dpad), ['house', 'tree']);
-      // The stick's disc takes the corner and the clock area keeps its place,
-      // so the mirror must fit the gap under it: the boat's board is too close
-      // to the disc on the 852 phone, and the tree's and the boat's on the 15.
-      // (topbar1: the pad is laid out in the whole 393 px now, not under the
-      // bar, so the stick's disc sits differently and the boat's mirror no
-      // longer fits the gap on the 852 phone or the 15, and the 16:9 phone
-      // keeps only the rocket's.)
-      expect(kept(iphone, PadMode.sticks), ['house', 'rocket', 'tree']);
-      expect(kept(phone15, PadMode.sticks), ['house', 'rocket', 'tree']);
-      expect(kept(phone169, PadMode.sticks), ['rocket']);
+      expect(kept(phone169, PadMode.dpad), ['house', 'rocket', 'tree', 'boat']);
+      expect(kept(iphone, PadMode.sticks), ['house', 'rocket', 'tree', 'boat']);
+      expect(kept(phone15, PadMode.sticks), ['house', 'rocket', 'tree', 'boat']);
+      expect(kept(phone169, PadMode.sticks), ['house', 'rocket', 'tree', 'boat']);
       // The tilt view fills the left area, corner and gap alike.
+      // With no right hand's controls passed (mirrorOf), no place is clear of it.
       for (final box in const [iphone, phone15, phone169]) {
-        expect(kept(box, PadMode.gyro), isEmpty, reason: 'the tilt view covers both places at $box');
+        expect(
+          [
+            for (final id in pinned)
+              if (mirrorOf(puzzles[id]!, box, PadMode.gyro) != null) id,
+          ],
+          isEmpty,
+          reason: 'the tilt view covers both places at $box',
+        );
+        // As the app asks, the strip under the floating corner is right of the tilt view: nothing is dropped.
+        expect(kept(box, PadMode.gyro), pinned, reason: 'the strip under the corner is clear of the tilt view at $box');
+      }
+    });
+
+    test('no puzzle loses its mirror in the app, on any phone or mode (Move it, never drop it)', () {
+      for (final box in const [iphone, phone15, phone169]) {
+        for (final mode in PadMode.values) {
+          for (final MapEntry(key: id, value: puzzle) in puzzles.entries) {
+            expect(mirrorInApp(puzzle, box, mode), isNotNull, reason: '$id, $mode, $box');
+          }
+        }
       }
     });
 
