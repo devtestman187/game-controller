@@ -9,11 +9,14 @@ import 'package:protocol/protocol.dart';
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 void main() {
   // The puzzle files are read once, before any test runs: no test here waits
   // on their real reads while it runs (s9g).
   setUpAll(loadPuzzles);
+  // The menu is laid out in the look's own fonts; the box font is wider and would overflow.
+  setUpAll(loadHostFonts);
 
   testWidgets('a host with no Wi-Fi address tells the host to turn Wi-Fi on (bug 1107b)', (tester) async {
     // A phone hosting on mobile data: its only address is cellular, which is
@@ -21,11 +24,19 @@ void main() {
     await pumpHostApp(tester, extra: [_hostState(_stateWith(const []))]);
     final host = await enterHostMode(tester);
 
-    await tester.tap(find.byKey(const Key('hostChip')));
+    await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
-    expect(find.byKey(const Key('hostNoWifi')), findsOneWidget);
-    expect(find.text('Turn on Wi-Fi so other phones can join'), findsOneWidget);
-    expect(find.byKey(const Key('hostAddress')), findsNothing);
+    final code = find.byKey(const Key('partyMenuCode'));
+    expect(code, findsOneWidget);
+    expect(find.descendant(of: code, matching: find.text('Turn on Wi-Fi so other phones can join')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: code,
+        matching: find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d+\.\d+\.\d+\.\d+$').hasMatch(w.data ?? '')),
+      ),
+      findsNothing,
+      reason: 'no address line when there is no Wi-Fi address',
+    );
 
     await tester.runAsync(host.dispose);
   });
@@ -40,10 +51,11 @@ void main() {
     await pumpHostApp(tester, extra: [_hostState(_stateWith(addresses))]);
     final host = await enterHostMode(tester);
 
-    await tester.tap(find.byKey(const Key('hostChip')));
+    await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
-    expect(tester.widget<Text>(find.byKey(const Key('hostAddress'))).data, '192.168.50.193');
-    expect(find.byKey(const Key('hostNoWifi')), findsNothing);
+    final code = find.byKey(const Key('partyMenuCode'));
+    expect(find.descendant(of: code, matching: find.text('192.168.50.193')), findsOneWidget);
+    expect(find.descendant(of: code, matching: find.text('Turn on Wi-Fi so other phones can join')), findsNothing);
 
     await tester.runAsync(host.dispose);
   });
