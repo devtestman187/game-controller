@@ -91,8 +91,11 @@ Future<(Color, ToyLook)> _tiltDot(WidgetTester tester, PlayerCharacter? characte
     ),
   );
   await tester.pump();
-  await tester.tap(find.text('Gyro'));
-  await tester.pump();
+  // The mode tabs are in the menu now: the floating dots open it, then its Gyro segment.
+  await tester.tap(find.byKey(const Key('floatingDots')));
+  await settle(tester);
+  await tester.tap(find.byKey(const Key('partyMenuMode-gyro')));
+  await settle(tester);
   app.motion.hold(const Vec3(1, 0, 0), samples: 50);
   await tester.pump(const Duration(milliseconds: 100));
   final look = ToyLookScope.of(tester.element(find.byType(TiltDot)));
