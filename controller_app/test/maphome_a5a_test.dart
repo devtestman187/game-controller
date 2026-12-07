@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:controller/src/ui/diagnostics_screen.dart';
-import 'package:controller/src/ui/host_menu.dart';
+import 'package:controller/src/ui/party_menu.dart';
 import 'package:controller/src/ui/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +25,7 @@ Future<void> _push(WidgetTester tester, Widget screen) async {
 
 /// The menu on a plain page, closed by popping it.
 Widget _menu() => Scaffold(
-  body: Builder(builder: (context) => HostMenu(onClose: () => Navigator.of(context).pop())),
+  body: Builder(builder: (context) => PartyMenu(onClose: () => Navigator.of(context).pop())),
 );
 
 /// map-home slice A5a: what A5 needs that does not wait for the shared rail. `mapScreenProvider` and its mark, the strip
@@ -48,55 +48,52 @@ void main() {
     await tester.runAsync(host.dispose);
   });
 
-  testWidgets('the strip over the frame and the phone\'s bar are gone while a map screen is mounted, and come back', (
-    tester,
-  ) async {
+  testWidgets('the corner dots are gone while a map screen is mounted, and come back', (tester) async {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester);
-    expect(_k('hostFrameBarStrip'), findsOneWidget);
-    expect(_k('moreMenu'), findsOneWidget);
+    expect(_k('floatingDots'), findsOneWidget);
     await _push(tester, const party.MapScreenMark(child: Scaffold()));
-    expect(_k('hostFrameBarStrip'), findsNothing, reason: 'no strip over a map screen');
-    expect(_k('moreMenu'), findsNothing, reason: 'and no bar');
+    expect(_k('floatingDots'), findsNothing, reason: 'no corner over a map screen: the rail has the dots');
     final frame = tester.getRect(find.byType(party.HostFrame));
     expect(frame.top, 0, reason: 'the frame starts at the top of the screen');
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));
-    expect(_k('hostFrameBarStrip'), findsOneWidget);
-    expect(_k('moreMenu'), findsOneWidget);
+    expect(_k('floatingDots'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.runAsync(host.dispose);
   });
 
   testWidgets('the host menu has its rows, the pairing code, and no Pause row', (tester) async {
     await pumpHostApp(tester);
-    final host = await enterHostMode(tester);
+    final host = await hostAtStop(tester);
     await _push(tester, _menu());
-    expect(_k('hostMenu'), findsOneWidget);
+    expect(_k('partyMenu'), findsOneWidget);
     for (final row in [
-      'hostMenuCode',
-      'hostMenuTv',
-      'hostMenuMode',
-      'hostMenuSettings',
-      'hostMenuDiagnostics',
-      'hostMenuEndNight',
-      'hostMenuStopHosting',
+      'partyMenuCode',
+      'partyMenuTv',
+      'partyMenuMode',
+      'partyMenuSettings',
+      'partyMenuDiagnostics',
+      'partyMenuEndNight',
+      'partyMenuStopHosting',
     ]) {
       expect(_k(row), findsOneWidget, reason: row);
     }
     expect(
       find.descendant(
-        of: _k('hostMenuCode'),
+        of: _k('partyMenuCode'),
         matching: find.textContaining(hostContainer(tester).read(party.hostStateProvider).host.pairingCode),
       ),
       findsOneWidget,
     );
-    expect(_k('hostMenuPause'), findsNothing, reason: 'Start does nothing at a stop (see the next case)');
-    for (final row in ['hostMenuSettings', 'hostMenuDiagnostics', 'hostMenuEndNight', 'hostMenuStopHosting']) {
+    expect(_k('partyMenuPause'), findsNothing, reason: 'Start does nothing at a stop (see the next case)');
+    for (final row in ['partyMenuSettings', 'partyMenuDiagnostics', 'partyMenuEndNight', 'partyMenuStopHosting']) {
       expect(tester.getRect(_k(row)).height, greaterThan(47.9), reason: '$row is a thumb-sized target');
     }
     expect(tester.takeException(), isNull);
+    hostContainer(tester).read(party.partyNightProvider.notifier).end();
+    await settle(tester);
     await tester.runAsync(host.dispose);
   });
 
@@ -104,13 +101,13 @@ void main() {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester);
     await _push(tester, _menu());
-    await tester.tap(_k('hostMenuSettings'));
+    await tester.tap(_k('partyMenuSettings'));
     await settle(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
     Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
     await settle(tester);
     await _push(tester, _menu());
-    await tester.tap(_k('hostMenuDiagnostics'));
+    await tester.tap(_k('partyMenuDiagnostics'));
     await settle(tester);
     expect(find.byType(DiagnosticsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -121,7 +118,7 @@ void main() {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester);
     await _push(tester, _menu());
-    await tester.tap(_k('hostMenuStopHosting'));
+    await tester.tap(_k('partyMenuStopHosting'));
     await until(tester, () => !host.live, () => 'The host did not stop');
     await settle(tester);
     expect(host.live, isFalse);
@@ -133,7 +130,7 @@ void main() {
     final host = await hostAtStop(tester);
     final container = hostContainer(tester);
     await _push(tester, _menu());
-    await tester.tap(_k('hostMenuEndNight'));
+    await tester.tap(_k('partyMenuEndNight'));
     await settle(tester);
     expect(_k('endNightDialog'), findsOneWidget, reason: 'it asks');
     expect(container.read(party.partyNightProvider), isNotNull);
@@ -141,7 +138,7 @@ void main() {
     await settle(tester);
     expect(_k('endNightDialog'), findsNothing);
     expect(container.read(party.partyNightProvider), isNotNull, reason: 'No keeps the night');
-    await tester.tap(_k('hostMenuEndNight'));
+    await tester.tap(_k('partyMenuEndNight'));
     await settle(tester);
     await tester.tap(_k('endNightYes'));
     await settle(tester);
@@ -154,7 +151,7 @@ void main() {
   ) async {
     await pumpHostApp(tester);
     final host = await hostAtStop(tester);
-    expect(_k('barStart'), findsNothing, reason: 'the bar at a stop has no Start');
+    expect(_k('floatingPause'), findsNothing, reason: 'the corner at a stop has no Start');
     final round = ProviderScope.containerOf(tester.element(find.byType(party.NightScoreboardScreen)));
     final client = ownClientOf(host);
     client.sendInput({ControllerButton.start});
