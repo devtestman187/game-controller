@@ -12,6 +12,7 @@ import 'package:party_host/party_host.dart' as party;
 import 'support/fakes.dart';
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 /// Opens Diagnostics and copies its report, with the clipboard mocked: the
 /// copied text is what "Copy report" shares.
@@ -39,6 +40,9 @@ Future<String> copiedReport(WidgetTester tester) async {
 }
 
 void main() {
+  // The menu the dots open is laid out in the look's own fonts; the box font is wider and overflows its code row.
+  setUpAll(loadHostFonts);
+
   testWidgets('Diagnostics shows the connection, permission, haptics and log', (tester) async {
     final log = LogBuffer()..add('client', 'Connecting to ws://192.168.1.50:45780/ws');
     final app = await pumpApp(tester, isIOS: true, log: log);

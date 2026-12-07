@@ -8,6 +8,7 @@ import 'package:party_host/party_host.dart' as party;
 import 'support/host_app.dart';
 import 'support/joined.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 /// The two palettes the phone can be set to.
 const _palettes = ['sunny', 'night'];
@@ -26,6 +27,8 @@ Future<void> _pump(WidgetTester tester, {required bool tv, required String palet
 
 void main() {
   setUpAll(loadPuzzles);
+  // The menu the dots open is laid out in the look's own fonts; the box font is wider and overflows its code row.
+  setUpAll(loadHostFonts);
 
   for (final tv in [false, true]) {
     for (final palette in _palettes) {

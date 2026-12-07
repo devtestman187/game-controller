@@ -6,6 +6,7 @@ import 'package:party_host/party_host.dart' as party;
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 /// An uploader that takes what it is sent, as a store build's does.
 class _FakeUploader implements party.SessionUploader {
@@ -15,6 +16,8 @@ class _FakeUploader implements party.SessionUploader {
 
 void main() {
   setUpAll(loadPuzzles);
+  // The menu the dots open is laid out in the look's own fonts; the box font is wider and overflows its code row.
+  setUpAll(loadHostFonts);
 
   group('a phone that hosts sends its stats (M14 r5 8)', () {
     test('a build with a Firestore project set uploads, and one without keeps its sessions', () {
