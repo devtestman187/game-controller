@@ -6,9 +6,12 @@ import 'package:party_host/testing.dart' as party_test;
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 void main() {
   setUpAll(loadPuzzles);
+  // The menu the dots open is laid out in the look's own fonts; the box font is wider and overflows its code row.
+  setUpAll(loadHostFonts);
 
   group('the host Stats row says what sharing is doing (B-023)', () {
     testWidgets('the row has one status line per state, and Tap to choose before the answer', (tester) async {
