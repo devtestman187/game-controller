@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:controller/src/layout.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
@@ -11,12 +10,16 @@ import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
 import 'layout_test.dart' as layouts;
 
 /// The smallest supported phone's screen, an iPhone SE (m12-phone-layout
-/// §0.2): no insets, so a shown game fills all of it behind the top bar.
+/// §0.2): no insets, so a shown game fills all of it.
 const seScreen = Size(667, 375);
 
-/// The layout table rows whose body is shorter than their phone's safe area
-/// over a [topBarHeightPx] bar: the iPhone SE's row is 300 high (a 75 px bar),
-/// while its safe area is its whole [seScreen].
+/// The top bar the layout table's rows were measured under, in px. topbar1
+/// removed the bar, but the phones' safe areas did not shrink.
+const _oldBarPx = 52.0;
+
+/// The layout table rows whose body is shorter than their phone's safe area:
+/// the iPhone SE's row is 300 high, 75 px short of its safe area, which is its
+/// whole [seScreen].
 const rowScreens = {'iPhone SE': seScreen};
 
 /// The shipped puzzle files, read from the puzzle package next door (the app
@@ -37,13 +40,14 @@ Map<String, Puzzle> loadPuzzles() {
     puzzle.pieces.map((p) => (piece: p, diameter: p.shape.size)).reduce((a, b) => b.diameter < a.diameter ? b : a);
 
 /// The phone screens to check, each as the safe area a shown game fills: the
-/// layout table's body (below the top bar) plus [topBarHeightPx], the bar this
-/// app draws, or the phone's own screen where [rowScreens] has it.
+/// layout table's rows are bodies measured under the old 52 px top bar
+/// (topbar1 removed it), and a phone's safe area, all of which a shown game
+/// fills, is that body plus 52, or the phone's own screen where [rowScreens]
+/// has it.
 ///
-/// The table's rows are bodies under a bar of 52 to 54 px, so body + bar is
-/// the safe area a phone gives the game. The iPhone SE's row can't be read
-/// that way (its 352-high box would put the rocket's window at 8.43 mm, under
-/// the floor §0.3 worked out from the screen's 8.99), so it gets [seScreen].
+/// The iPhone SE's row can't be read as body + 52 (its 300-high box would put
+/// the rocket's window at 8.43 mm, under the floor §0.3 worked out from the
+/// screen's 8.99), so it gets [seScreen].
 ///
 /// The `phones` rows are the non-tablet ones (the `tablets` rows draw the whole
 /// match instead), and the 540 x 250 "smallest window" is left out because it
@@ -51,7 +55,7 @@ Map<String, Puzzle> loadPuzzles() {
 Map<String, Size> phoneSafeAreas() => {
   for (final MapEntry(key: name, value: screen) in layouts.phones.entries)
     if (screen.body != minBodySize)
-      name: rowScreens[name] ?? Size(screen.body.width, screen.body.height + topBarHeightPx),
+      name: rowScreens[name] ?? Size(screen.body.width, screen.body.height + _oldBarPx),
 };
 
 /// The seeds checked: seed 1, which the layout and camera tests pin, and 20
