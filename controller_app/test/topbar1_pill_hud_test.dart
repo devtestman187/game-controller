@@ -23,9 +23,8 @@ import 'support/test_font.dart';
 
 Finder _k(String key) => find.byKey(Key(key));
 
-bool _holds(List<Rect> rects, Rect inner) => rects.any(
-  (r) => r.left <= inner.left && r.right >= inner.right && r.top <= inner.top && r.bottom >= inner.bottom,
-);
+bool _holds(List<Rect> rects, Rect inner) =>
+    rects.any((r) => r.left <= inner.left && r.right >= inner.right && r.top <= inner.top && r.bottom >= inner.bottom);
 
 /// Every puzzle the library ships.
 Map<String, Puzzle> _puzzles() {
@@ -43,7 +42,9 @@ void main() {
   setUpAll(loadIconFont);
 
   group('TB7b the pill: a game\'s HUD keeps out of it', () {
-    testWidgets('joined phone: the pill over the drawn game is inside one of the FrameView\'s HUD rects', (tester) async {
+    testWidgets('joined phone: the pill over the drawn game is inside one of the FrameView\'s HUD rects', (
+      tester,
+    ) async {
       final app = await joined(tester);
       // The host names this phone player 1: the badge, and so the pill, shows over the game.
       app.client.emit(connected.copyWith(player: 1));
@@ -68,27 +69,30 @@ void main() {
     final puzzles = _puzzles();
     for (final screen in const [Size(852, 393), Size(667, 375), Size(956, 440)]) {
       for (final mode in const [PadMode.dpad, PadMode.sticks]) {
-        test('${screen.width.toInt()}x${screen.height.toInt()} ${mode.name}: every mirror and HUD place clears the pill', () {
-          final pill = Rect.fromLTWH((screen.width - pillBadgeOnlyPx) / 2, 4, pillBadgeOnlyPx, pillHeightPx);
-          final hudRects = [...rightPadRects(screen, mode: mode, mm: phonePxPerMm), pill];
-          for (final MapEntry(key: id, value: puzzle) in puzzles.entries) {
-            final layout = SplitLayout.of(puzzle, 1, target: LayoutTarget.phones);
-            final n = puzzle.pieces.length;
-            final place = PuzzleCamera.mirrorPlace(
-              puzzle,
-              layout,
-              const PuzzleCamera.side(PuzzleSide.left),
-              screen,
-              split: true,
-              text: (score: 'You 0/$n · Right 0/$n', short: ['You 0/$n', 'Right 0/$n']),
-              padRects: leftPadRects(screen, mode: mode, mm: phonePxPerMm),
-              hudRects: hudRects,
-            );
-            expect(place, isNotNull, reason: '$id: no room left for the mirror');
-            expect(place!.rect.overlaps(pill), isFalse, reason: '$id: the mirror ${place.rect} meets the pill');
-            expect(place.hud.rect.overlaps(pill), isFalse, reason: '$id: the HUD ${place.hud.rect} meets the pill');
-          }
-        });
+        test(
+          '${screen.width.toInt()}x${screen.height.toInt()} ${mode.name}: every mirror and HUD place clears the pill',
+          () {
+            final pill = Rect.fromLTWH((screen.width - pillBadgeOnlyPx) / 2, 4, pillBadgeOnlyPx, pillHeightPx);
+            final hudRects = [...rightPadRects(screen, mode: mode, mm: phonePxPerMm), pill];
+            for (final MapEntry(key: id, value: puzzle) in puzzles.entries) {
+              final layout = SplitLayout.of(puzzle, 1, target: LayoutTarget.phones);
+              final n = puzzle.pieces.length;
+              final place = PuzzleCamera.mirrorPlace(
+                puzzle,
+                layout,
+                const PuzzleCamera.side(PuzzleSide.left),
+                screen,
+                split: true,
+                text: (score: 'You 0/$n · Right 0/$n', short: ['You 0/$n', 'Right 0/$n']),
+                padRects: leftPadRects(screen, mode: mode, mm: phonePxPerMm),
+                hudRects: hudRects,
+              );
+              expect(place, isNotNull, reason: '$id: no room left for the mirror');
+              expect(place!.rect.overlaps(pill), isFalse, reason: '$id: the mirror ${place.rect} meets the pill');
+              expect(place.hud.rect.overlaps(pill), isFalse, reason: '$id: the HUD ${place.hud.rect} meets the pill');
+            }
+          },
+        );
       }
     }
   });

@@ -54,8 +54,7 @@ Map<String, Puzzle> loadPuzzles() {
 /// is a split screen case (m12-phone-layout §5).
 Map<String, Size> phoneSafeAreas() => {
   for (final MapEntry(key: name, value: screen) in layouts.phones.entries)
-    if (screen.body != minBodySize)
-      name: rowScreens[name] ?? Size(screen.body.width, screen.body.height + _oldBarPx),
+    if (screen.body != minBodySize) name: rowScreens[name] ?? Size(screen.body.width, screen.body.height + _oldBarPx),
 };
 
 /// The seeds checked: seed 1, which the layout and camera tests pin, and 20
