@@ -4,7 +4,6 @@ import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/host/phone_host.dart';
 import 'package:controller/src/providers.dart';
 import 'package:controller/src/tilt.dart';
-import 'package:controller/src/ui/bar_modes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -13,6 +12,7 @@ import 'package:protocol/protocol.dart';
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 /// The phone held upright with its top on the left, turned like a steering
 /// wheel by [deg] degrees: gyro mode turns this into a positive x tilt
@@ -23,6 +23,9 @@ void main() {
   // The puzzle files are read once, before any test runs: no test here waits
   // on their real reads while it runs (s9g).
   setUpAll(loadPuzzles);
+  // The menu's rows are measured in the host's own fonts: in the test's box
+  // font its text runs wider than on any phone (test_font.dart).
+  setUpAll(loadHostFonts);
 
   group('a hosting phone and the app lifecycle (m12 §2.10)', () {
     testWidgets('coming back to the app leaves the search off and the own player paired', (tester) async {
@@ -70,11 +73,14 @@ void main() {
       // A hosting phone still has no TV to look for.
       expect(app.discovery.restarts, restarts);
       await settle(tester);
-      // The bar came back with the app, and the host is still up under it: the
-      // full bar over the picker keeps the code to join it, and the mode's
-      // labels with it (m12-host-touch rule 1, s7d2 Q1).
-      expect(find.byType(BarModes), findsOneWidget);
-      expect(find.byKey(const Key('hostChip')), findsOneWidget);
+      // The corner came back with the app, and the host is still up under it:
+      // the three dots over the picker keep the code to join it, and the mode's
+      // labels with it, in the one menu (m12-host-touch rule 1, s7d2 Q1).
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(find.byKey(const Key('partyMenuCode')), findsOneWidget);
+      expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
       expect(hostOf(tester), same(host));
       await tester.runAsync(host.dispose);
     });
@@ -134,6 +140,8 @@ void main() {
       await tester.tap(find.byKey(const Key('random-easy')));
       await untilShown(tester, find.byType(party.JoinScreen), 'The join screen');
       await untilShown(tester, ownPlayerOn('left'), 'The own player on the left');
+      // The join route slides in from the right: let it land so Start is where a finger is (topbar1_join_footer_test).
+      await settle(tester);
       await tester.tap(find.byKey(const Key('joinStart')));
       await untilShown(tester, find.byType(party.PuzzleScreen), 'The puzzle screen');
       await until(tester, () => hostPhase(tester) != party.RoundPhase.none, () => 'The round did not start');
@@ -210,6 +218,8 @@ void main() {
       await tester.tap(find.byKey(const Key('random-easy')));
       await untilShown(tester, find.byType(party.JoinScreen), 'The join screen');
       await untilShown(tester, ownPlayerOn('left'), 'The own player on the left');
+      // The join route slides in from the right: let it land so Start is where a finger is (topbar1_join_footer_test).
+      await settle(tester);
       await tester.tap(find.byKey(const Key('joinStart')));
       await untilShown(tester, find.byType(party.PuzzleScreen), 'The puzzle screen');
       expect(find.byType(party.PuzzleScreen), findsOneWidget);
