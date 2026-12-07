@@ -21,9 +21,25 @@ void main() {
     split: true,
     text: raceText(p),
     padRects: s.pad,
-    hudRects: s.circles,
+    hudRects: s.hudRects,
     pxPerMm: mm,
   );
+
+  bool atStrip(MirrorPlacement m, MirrorScene s) =>
+      (m.rect.right - (s.box.width - PuzzleCamera.mirrorGapPx)).abs() < 1e-6;
+
+  /// [now] is [before], except where the floating corner takes room from the strip (owner, Dec 6: the mirror moves
+  /// out of the corner, never dropped): a mirror with the mirror's gap of air from the corner replaces one that met the
+  /// corner, and a strip under the corner that only fits at the lower floor replaces an older fallback spot.
+  void expectUnchangedOrCornerStrip(MirrorPlacement? now, MirrorPlacement before, MirrorScene s, String where) {
+    expect(now, isNotNull, reason: where);
+    bool meetsCorner(MirrorPlacement m) => m.rect.overlaps(s.corner.inflate(PuzzleCamera.mirrorGapPx));
+    if (!meetsCorner(now!) && (meetsCorner(before) || (atStrip(now, s) && !atStrip(before, s)))) return;
+    expect(now.scale, closeTo(before.scale, 1e-9), reason: where);
+    expect(now.rect.left, closeTo(before.rect.left, 1e-6), reason: where);
+    expect(now.rect.right, closeTo(before.rect.right, 1e-6), reason: where);
+    expect(now.rect.bottom, closeTo(before.rect.bottom, 1e-6), reason: where);
+  }
 
   test('the cap stays at 2.2 mm and the floor is 1.5 mm', () {
     expect(mirrorMinPieceMm, 2.2);
@@ -57,12 +73,8 @@ void main() {
         final s = MirrorScene(e.value, wideScreen, mode);
         final now = placeWith(s, e.value);
         final before = placeWith(s, e.value, mm: oldFloorMm);
-        expect(now, isNotNull, reason: '${e.key} ${mode.name}');
         expect(before, isNotNull, reason: '${e.key} ${mode.name}');
-        expect(now!.rect.left, closeTo(before!.rect.left, 1e-6), reason: '${e.key} ${mode.name}');
-        expect(now.rect.right, closeTo(before.rect.right, 1e-6), reason: '${e.key} ${mode.name}');
-        expect(now.rect.bottom, closeTo(before.rect.bottom, 1e-6), reason: '${e.key} ${mode.name}');
-        expect(now.scale, closeTo(before.scale, 1e-9), reason: '${e.key} ${mode.name}');
+        expectUnchangedOrCornerStrip(now, before!, s, '${e.key} ${mode.name}');
       }
     }
   });
@@ -76,8 +88,7 @@ void main() {
           final before = placeWith(s, e.value, mm: oldFloorMm);
           if (before == null) continue;
           final now = placeWith(s, e.value);
-          expect(now?.scale, closeTo(before.scale, 1e-9), reason: '${e.key} ${mode.name} $screen');
-          expect(now?.rect.left, closeTo(before.rect.left, 1e-6), reason: '${e.key} ${mode.name} $screen');
+          expectUnchangedOrCornerStrip(now, before, s, '${e.key} ${mode.name} $screen');
         }
       }
     }

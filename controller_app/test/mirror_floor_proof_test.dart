@@ -39,7 +39,7 @@ void main() {
               split: true,
               text: raceText(e.value),
               padRects: scene.pad,
-              hudRects: scene.circles,
+              hudRects: scene.hudRects,
               pxPerMm: phonePxPerMm * mm / mirrorFloorPieceMm,
             );
             if (m == null) {
@@ -48,8 +48,8 @@ void main() {
               continue;
             }
             placed++;
-            if ((m.rect.right - (scene.box.width - PuzzleCamera.mirrorGapPx)).abs() < 1e-6 &&
-                (m.rect.top - PuzzleCamera.mirrorGapPx).abs() < 1e-6) {
+            // The strip: at the box's right edge, below the corner or (the overlap fallback) at the box's top.
+            if ((m.rect.right - (scene.box.width - PuzzleCamera.mirrorGapPx)).abs() < 1e-6) {
               strip++;
             }
           }

@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
@@ -13,7 +12,7 @@ import '../../packages/puzzle_game/test/support/match_helpers.dart' as helpers;
 import 'mirror_corner_proof_test.dart' hide main;
 
 /// Screenshots of a Shape Race phone with the other side's mirror (option a, Nov 26): the game as the
-/// controller passes it its pad rects, the controls drawn as plain shapes over it, a bar band on top.
+/// controller passes it its pad rects, the controls drawn as plain shapes over it, the floating corner as a plain rect.
 /// Writes docs/briefs/m16/tail/shots/. Only a picture: nothing is asserted but the file's size.
 void main() {
   final puzzles = loadPuzzles();
@@ -32,7 +31,7 @@ void main() {
         split: true,
         text: raceText(e.value),
         padRects: s.pad,
-        hudRects: s.circles,
+        hudRects: s.hudRects,
       );
       if (m == null) continue;
       final mm = m.scale * e.value.pieces.map((p) => p.shape.size).reduce(min) / phonePxPerMm;
@@ -70,14 +69,14 @@ void main() {
         split: true,
         text: raceText(puzzle),
         padRects: scene.pad,
-        hudRects: scene.circles,
+        hudRects: scene.hudRects,
       );
       final smallest = puzzle.pieces.map((p) => p.shape.size).reduce(min);
       stdout.writeln(
         'SHOT $id ${screen.width.toInt()}x${screen.height.toInt()}: mirror ${mirror == null ? 'none' : '${mirror.rect} scale ${mirror.scale.toStringAsFixed(3)}, smallest piece ${(mirror.scale * smallest / phonePxPerMm).toStringAsFixed(2)} mm'}',
       );
       Widget control(Rect r, {bool round = true}) => Positioned.fromRect(
-        rect: r.shift(const Offset(0, topBarHeightPx)),
+        rect: r,
         child: IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -94,7 +93,7 @@ void main() {
           children: [
             Positioned(
               left: 0,
-              top: topBarHeightPx,
+              top: 0,
               width: scene.box.width,
               height: scene.box.height,
               child: MatchView(
@@ -104,18 +103,12 @@ void main() {
                 target: LayoutTarget.phones,
                 camera: sideLeft,
                 padRects: scene.pad,
-                hudRects: scene.circles,
+                hudRects: scene.hudRects,
               ),
-            ),
-            Positioned(
-              left: 0,
-              top: 0,
-              width: screen.width,
-              height: topBarHeightPx,
-              child: const ColoredBox(color: Color(0xFFCCCCCC)),
             ),
             for (final r in scene.pad) control(r),
             for (final r in scene.circles) control(r),
+            control(scene.corner, round: false),
           ],
         ),
         window: screen,

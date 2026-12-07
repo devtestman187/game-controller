@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/ui/joined_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,13 +85,17 @@ double gapToCircle(Rect rect, Rect circle) {
   return (centre - nearest).distance - circle.width / 2;
 }
 
-/// One puzzle on one screen and pad mode, with the corner spot (option A) to measure.
+/// One puzzle on one screen and pad mode, with the mirror's top-right strip to measure under the owner's rule of
+/// Dec 6, "Move it, never drop it": the floating corner (Pause and the dots) is an obstacle, so the strip's first spot
+/// is just below it, [PuzzleCamera.mirrorGapPx] of air; where no clear scale fits there, the strip stays where it
+/// was, the box's top, with the buttons over its top edge (the overlap fallback).
 final class MirrorScene {
   MirrorScene(this.puzzle, this.screen, this.mode)
     : box = gameBoxOf(screen),
       layout = SplitLayout.of(puzzle, 1, target: LayoutTarget.phones),
       pad = leftPadRects(screen, mode: mode, mm: phonePxPerMm),
-      circles = rightCircles(gameBoxOf(screen), mode);
+      circles = rightCircles(gameBoxOf(screen), mode),
+      corner = cornerRect(gameBoxOf(screen));
 
   final Puzzle puzzle;
   final Size screen;
@@ -105,6 +110,12 @@ final class MirrorScene {
 
   /// The right hand's circles' squares, in the box.
   final List<Rect> circles;
+
+  /// The floating corner, in the box: the Pause and dots group, top right.
+  final Rect corner;
+
+  /// What the app passes the game as the right hand's rects: the circles and the corner.
+  List<Rect> get hudRects => [...circles, corner];
 
   /// The tray and the board, which the spot must not meet: the board grown by the mirror's gap.
   List<Rect> get blocked => [
@@ -121,35 +132,43 @@ final class MirrorScene {
   /// The largest scale the spot may take: the world's scale times [PuzzleCamera.mirrorFraction].
   double get maxScale => PuzzleCamera.place(layout, sideLeft, box, PuzzleSide.left).scale * PuzzleCamera.mirrorFraction;
 
-  /// The spot at scale [s] (px per layout unit): the board's size times [s], in the top-right
-  /// corner, inset by the mirror's gap from the box's top and right edges.
-  Rect rectAt(double s) {
+  /// The strip's top at the first spot: just below the corner, with the mirror's gap of air.
+  double get underCornerTop => corner.bottom + PuzzleCamera.mirrorGapPx;
+
+  /// The spot at scale [s] (px per layout unit): the board's size times [s], at the box's right edge inset by the
+  /// mirror's gap. Its top is [underCornerTop] when [underCorner], else the old place, the gap from the box's top.
+  Rect rectAt(double s, {bool underCorner = true}) {
     final w = layout.left.board.width * s;
     final h = layout.left.board.height * s;
-    return Rect.fromLTWH(box.width - PuzzleCamera.mirrorGapPx - w, PuzzleCamera.mirrorGapPx, w, h);
+    final top = underCorner ? underCornerTop : PuzzleCamera.mirrorGapPx;
+    return Rect.fromLTWH(box.width - PuzzleCamera.mirrorGapPx - w, top, w, h);
   }
 
   /// Whether [rect] is a clear spot: inside the box, clear of the tray and board, of every pad
-  /// rect, and at least the mirror's gap from every right-hand circle.
-  bool clear(Rect rect) {
+  /// rect, and at least the mirror's gap from every right-hand circle. With [underCorner] it keeps the mirror's
+  /// gap from the floating corner as well; the overlap fallback does not.
+  bool clear(Rect rect, {bool underCorner = true}) {
     if (!insideBox(rect, box)) return false;
     if (blocked.any(rect.overlaps)) return false;
     if (pad.any(rect.overlaps)) return false;
+    if (underCorner && rect.overlaps(corner.inflate(PuzzleCamera.mirrorGapPx))) return false;
     return circles.every((c) => gapToCircle(rect, c) >= PuzzleCamera.mirrorGapPx);
   }
 
   /// The largest clear scale between the floor and the maximum, or null when the floor is not
-  /// clear. Clear is monotone in the scale, so this bisects.
-  double? largestClear() {
+  /// clear. Clear is monotone in the scale, so this bisects. [underCorner] picks the spot below the corner (true)
+  /// or the overlap fallback (false).
+  double? largestClear({bool underCorner = true}) {
     final floor = floorScale;
     final top = maxScale;
-    if (floor > top || !clear(rectAt(floor))) return null;
-    if (clear(rectAt(top))) return top;
+    bool ok(double s) => clear(rectAt(s, underCorner: underCorner), underCorner: underCorner);
+    if (floor > top || !ok(floor)) return null;
+    if (ok(top)) return top;
     var lo = floor;
     var hi = top;
     for (var i = 0; i < bisectSteps; i++) {
       final mid = (lo + hi) / 2;
-      if (clear(rectAt(mid))) {
+      if (ok(mid)) {
         lo = mid;
       } else {
         hi = mid;
@@ -157,16 +176,27 @@ final class MirrorScene {
     }
     return lo;
   }
+
+  /// Where the strip goes under the rule: below the corner where a clear scale fits, else the overlap fallback, else
+  /// null (the strip spot fits nowhere; the game's other spots may still place the mirror).
+  ({Rect rect, double scale, bool overCorner})? placement() {
+    final under = largestClear();
+    if (under != null) return (rect: rectAt(under), scale: under, overCorner: false);
+    final over = largestClear(underCorner: false);
+    if (over != null) return (rect: rectAt(over, underCorner: false), scale: over, overCorner: true);
+    return null;
+  }
 }
 
-/// One puzzle's corner measurement: its ID, the table line, whether option A fits, its largest
-/// spot, and whether today's mirrorPlace places it.
-typedef CornerRow = ({String id, String line, bool fits, Rect? rect, bool todayPlaced});
+/// One puzzle's corner measurement: its ID, the table line, whether the strip fits (under the corner or
+/// over it), its largest spot, and whether today's mirrorPlace places it.
+typedef CornerRow = ({String id, String line, bool fits, Rect? rect, bool overCorner, bool todayPlaced});
 
 /// Measures [puzzle] at [screen] and [mode]; writes nothing.
 CornerRow measureCorner(String id, Puzzle puzzle, Size screen, PadMode mode) {
   final scene = MirrorScene(puzzle, screen, mode);
-  final largest = scene.largestClear();
+  final spot = scene.placement();
+  final largest = spot?.scale;
   final today = PuzzleCamera.mirrorPlace(
     puzzle,
     scene.layout,
@@ -175,15 +205,22 @@ CornerRow measureCorner(String id, Puzzle puzzle, Size screen, PadMode mode) {
     split: true,
     text: raceText(puzzle),
     padRects: scene.pad,
-    hudRects: scene.circles,
+    hudRects: scene.hudRects,
   );
-  final rect = largest == null ? null : scene.rectAt(largest);
+  final rect = spot?.rect;
   final ratio = largest == null ? 'none' : (largest / scene.floorScale).toStringAsFixed(2);
   final line =
       '$id fits ${largest != null} s/floor $ratio '
-      'rect ${rect == null ? 'none' : rectText(rect)} '
+      'rect ${rect == null ? 'none' : rectText(rect)} ${spot?.overCorner == true ? 'over-corner ' : ''}'
       'today ${today == null ? 'null' : 'placed'}';
-  return (id: id, line: line, fits: largest != null, rect: rect, todayPlaced: today != null);
+  return (
+    id: id,
+    line: line,
+    fits: largest != null,
+    rect: rect,
+    overCorner: spot?.overCorner ?? false,
+    todayPlaced: today != null,
+  );
 }
 
 /// Whether today's mirrorPlace places [puzzle] when the whole screen is the box and the pad and
@@ -225,7 +262,19 @@ void main() {
             final rect = row.rect;
             if (rect != null) {
               expect(insideBox(rect, box), isTrue, reason: '${row.id}: ${rectText(rect)} outside the box');
+              if (!row.overCorner) {
+                final corner = cornerRect(box);
+                expect(
+                  rect.overlaps(corner.inflate(PuzzleCamera.mirrorGapPx)),
+                  isFalse,
+                  reason: '${row.id}: ${rectText(rect)} meets the corner',
+                );
+              }
             }
+          }
+          // Owner, Dec 6: "Move it, never drop it". The game places every puzzle's mirror.
+          for (final row in rows) {
+            expect(row.todayPlaced, isTrue, reason: '${row.id} lost its mirror');
           }
           final n = rows.length;
           final fits = rows.where((r) => r.fits).length;
