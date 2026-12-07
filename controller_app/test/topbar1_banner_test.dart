@@ -4,6 +4,7 @@ import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/party_host.dart' as party;
 import 'package:protocol/protocol.dart';
 import 'package:test_game/test_game.dart';
 
@@ -159,6 +160,12 @@ void main() {
       await settle(tester);
       expect(_k('linkBanner'), findsNothing);
       expect(_k('linkDownDot'), findsNothing);
+      // The round's numbers are dropped with the link and the host sends them again once the phone is back.
+      app.client.nowMs = 3000;
+      app.client.viewStart(_roundStart());
+      await settle(tester);
+      app.client.viewFrame(FrameMessage(n: 2, atMs: 4000, snapshot: arena.toJson(), timeLeftMs: 40000));
+      await settle(tester);
       expect(_k('roundStrip'), findsOneWidget, reason: 'the strip is back');
       expect(find.text('Round 2 of 5'), findsOneWidget);
       await tester.tap(_k('floatingPause'));
@@ -196,7 +203,8 @@ void main() {
       final pause = tester.widget<Opacity>(
         find.ancestor(of: _k('floatingPause'), matching: find.byType(Opacity)).first,
       );
-      expect(pause.opacity, 1, reason: 'the host still runs the game: Pause is not greyed');
+      final dots = tester.widget<Opacity>(find.ancestor(of: _k('floatingDots'), matching: find.byType(Opacity)).first);
+      expect(pause.opacity, dots.opacity, reason: 'the host still runs the game: Pause is not greyed');
 
       await pressStart(tester);
       await untilShown(tester, _k('pauseMenu'), 'The pause menu');
@@ -205,6 +213,11 @@ void main() {
       await settle(tester);
       expect(_k('linkBanner'), findsNothing);
       expect(_k('linkDownDot'), findsNothing);
+
+      // Resume, as the pause tests do, so the round is up when the test ends.
+      await tester.tap(_k('pauseResume'));
+      await until(tester, () => hostPhase(tester) == party.RoundPhase.playing, () => 'The phase did not go on');
+      await settle(tester);
       await tester.runAsync(host.dispose);
     });
   });

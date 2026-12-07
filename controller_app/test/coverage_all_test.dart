@@ -68,6 +68,7 @@ import 'package:controller/src/ui/diagnostics_view_section.dart';
 import 'package:controller/src/ui/gyro_dialog.dart';
 import 'package:controller/src/ui/joined_view.dart';
 import 'package:controller/src/ui/labels.dart';
+import 'package:controller/src/ui/link_banner.dart';
 import 'package:controller/src/ui/pad_drawing.dart';
 import 'package:controller/src/ui/pad_mode_view.dart';
 import 'package:controller/src/ui/pad_widgets.dart';

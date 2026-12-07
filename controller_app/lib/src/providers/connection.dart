@@ -174,6 +174,10 @@ class ConnectionActions {
 
   void submitCode(String code) => _client.submitCode(code);
 
+  /// Tries a pending reconnect now instead of waiting for its timer (the link banner's Retry now). Never [connect]:
+  /// that tears the link down and starts the attempt count again.
+  void retryNow() => _client.retryNow();
+
   /// Disconnects and forgets the last TV, so the next launch doesn't
   /// reconnect on its own.
   void disconnect() {

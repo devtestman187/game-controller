@@ -1,4 +1,3 @@
-import 'package:connection/connection.dart' show ClientStatus;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -8,6 +7,7 @@ import 'package:protocol/protocol.dart' show ControllerButton;
 import '../layout_corner.dart';
 import '../providers.dart';
 import 'corner_insets.dart';
+import 'link_banner.dart';
 import 'map_shop_view.dart' show joinedMapProvider;
 import 'party_menu.dart';
 import 'status_pill.dart';
@@ -35,13 +35,17 @@ class _FloatingCornerState extends ConsumerState<FloatingCorner> {
     final covered = ref.watch(viewResultProvider) != null;
     if (onMap || covered) return const SizedBox.shrink();
     final pause = ref.watch(cornerInsetsProvider).pause;
-    final linkDown = ref.watch(clientStateProvider.select((s) => s.status == ClientStatus.reconnecting));
+    // The link is down: a red dot on the dots, the pill gives way to the banner, and a joined phone's Pause is greyed (a
+    // host phone still runs the game, so its Pause stays live).
+    final loss = ref.watch(linkLossProvider);
+    final linkDown = loss != null;
+    final pauseLive = loss == null || loss.hosting;
     // Over a game the controls take the saved opacity, and these two buttons follow them.
     final opacity = ref.watch(showsGameProvider) ? ref.watch(controlsSettingsProvider).opacity : 1.0;
     return Stack(
       children: [
         // The badge and the game's status, between the buttons and the pad's squares; the menu covers it.
-        const Positioned.fill(child: StatusPill()),
+        if (!linkDown) const Positioned.fill(child: StatusPill()),
         if (_open) Positioned.fill(child: PartyMenu(onClose: _close)),
         Positioned(
           top: cornerTopPx,
@@ -52,7 +56,7 @@ class _FloatingCornerState extends ConsumerState<FloatingCorner> {
               key: const Key('floatingCorner'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (pause) ...[const _PauseButton(), const SizedBox(width: cornerGapPx)],
+                if (pause) ...[_PauseButton(live: pauseLive), const SizedBox(width: cornerGapPx)],
                 _DotsButton(linkDown: linkDown, onTap: () => setState(() => _open = !_open)),
               ],
             ),
@@ -92,13 +96,16 @@ class _CornerButton extends StatelessWidget {
 /// Start, which the game calls Pause, as a floating button: the pad's own Start press, so the game decides what it does.
 /// Its label is the game's own word for Start.
 class _PauseButton extends ConsumerWidget {
-  const _PauseButton();
+  const _PauseButton({required this.live});
+
+  /// False greys the button and takes no touch: a joined phone with no link has nobody to pause.
+  final bool live;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pad = ref.read(padProvider.notifier);
     final label = ref.watch(gameLayoutProvider).labels[ControllerButton.start] ?? 'Pause';
-    return SizedBox(
+    final button = SizedBox(
       key: const Key('floatingPause'),
       width: cornerButtonPx,
       height: cornerButtonPx,
@@ -110,6 +117,7 @@ class _PauseButton extends ConsumerWidget {
         child: _CornerButton(icon: Icons.pause, label: label),
       ),
     );
+    return live ? button : Opacity(opacity: 0.4, child: IgnorePointer(child: button));
   }
 }
 

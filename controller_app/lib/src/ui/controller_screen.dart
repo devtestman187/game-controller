@@ -17,11 +17,11 @@ import 'abandoned_notice.dart';
 import 'controls_layer.dart';
 import 'floating_corner.dart';
 import 'joined_view.dart';
+import 'link_banner.dart';
 import 'opening_overlay.dart';
 import 'rating_prompt.dart';
 import 'result_card.dart';
 import 'round_strip.dart';
-import 'round_strip_slot.dart';
 import 'taken_notice.dart';
 import 'waiting_card.dart';
 
@@ -231,8 +231,8 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
         Positioned.fill(child: widget.background ?? const party.ToyStillSky(child: JoinedView())),
         Positioned.fill(child: _pad(mode, window.biggest, resultShown)),
         // The round's number and clock (M16 item 1): at the left edge, ending 8 px before the status pill, clear of the
-        // game's own HUD below it, and holding its touches.
-        const Positioned.fill(child: RoundStripSlot(child: RoundStrip())),
+        // game's own HUD below it, and holding its touches. While the link is down the link banner takes its slot.
+        const Positioned.fill(child: LinkBannerSlot()),
         // The host was away too long (m12 §0.5): said over the controls for a
         // moment, which stay usable under it.
         const Positioned.fill(child: AbandonedNotice()),
