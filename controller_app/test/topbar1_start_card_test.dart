@@ -1,6 +1,8 @@
+import 'package:connection/connection.dart' show HostSnapshot;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
+import 'package:party_host/testing.dart' as party_test;
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
@@ -61,5 +63,67 @@ void main() {
 
       await tester.runAsync(host.dispose);
     });
+
+    // The code is random, so the pill's width must not depend on which digits it holds (a full check once failed by
+    // 0.1 px with a wide code): every code that is one digit four times, each digit being the widest or narrowest of its
+    // kind in some face, and a few mixed ones, with at least 2 px between the pill and the code.
+    testWidgets('start card at $name: no 4-digit code makes the code pill meet the status pill', (tester) async {
+      await pumpHostApp(
+        tester,
+        screen: size,
+        tablet: tablet,
+        extra: [party.hostStateProvider.overrideWith(_CodeState.new)],
+      );
+      final host = await enterHostMode(tester);
+      await tester.tap(_k('pickPartyNight'));
+      await untilShown(tester, _k('nightStartCode'), 'The start card\'s code pill');
+      await settle(tester);
+
+      final shown = hostContainer(tester).read(party.hostStateProvider.notifier) as _CodeState;
+      final codes = [for (var d = 0; d < 10; d++) '$d$d$d$d', '0123', '9876', '1111', '8080', '0880'];
+      final widths = <String, double>{};
+      final tooClose = <String>[];
+      var widest = 0.0;
+      for (final code in codes) {
+        shown.show(code);
+        await tester.pump();
+        final rect = tester.getRect(_k('nightStartCode'));
+        final pill = tester.getRect(_k('statusPill'));
+        widths[code] = rect.width;
+        widest = rect.width > widest ? rect.width : widest;
+        // ignore: avoid_print
+        print('CODE $name $code code=$rect pill=$pill');
+        if (pill.left - rect.right < 2) tooClose.add('code $code $rect vs status pill $pill');
+        if (rect.overlaps(tester.getRect(find.byType(party.RoundSegment)))) {
+          tooClose.add('code $code vs chips at $name');
+        }
+      }
+      expect(tooClose, isEmpty, reason: 'at least 2 px between the code pill and the status pill at $name');
+      final narrowest = widths.values.reduce((a, b) => a < b ? a : b);
+      expect(widest - narrowest, lessThan(0.01), reason: 'the pill is as wide for every code at $name: $widths');
+
+      await tester.runAsync(host.dispose);
+    });
+  }
+}
+
+/// The host state with the pairing code the test sets: the sample state, so the start card shows what it shows with
+/// any host, and [show] changes the code the pill reads.
+class _CodeState extends party.HostStateNotifier {
+  @override
+  party.HostViewState build() => _with('0427');
+
+  /// Shows [code] in the start card.
+  void show(String code) => state = _with(code);
+
+  static party.HostViewState _with(String code) {
+    final sample = party_test.sampleState();
+    return party.HostViewState(
+      hostName: sample.hostName,
+      host: HostSnapshot(running: true, port: sample.host.port, pairingCode: code, controllers: const []),
+      addresses: sample.addresses,
+      advertise: sample.advertise,
+      advertisedName: sample.advertisedName,
+    );
   }
 }

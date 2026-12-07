@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
@@ -16,23 +18,40 @@ class NightStartCode extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final look = ToyLookScope.of(context);
     final code = ref.watch(hostStateProvider.select((s) => s.host.pairingCode));
+    final style = look.type.button.copyWith(color: look.colors.ink, fontFeatures: const [FontFeature.tabularFigures()]);
     return ToyCard(
       key: const Key('nightStartCode'),
-      padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space8),
+      padding: const EdgeInsets.symmetric(horizontal: ToySizes.space8, vertical: ToySizes.space8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(HostText.code, style: look.type.body.copyWith(color: look.colors.inkSoft)),
           const SizedBox(width: ToySizes.space8),
-          Text(
-            code,
-            style: look.type.button.copyWith(
-              color: look.colors.ink,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+          // The look's face has no tabular figures (the feature above is only asked for), so its digits differ in width
+          // and a random code made the pill up to 27 px wider or narrower. The figures stand in a box as wide as the
+          // widest digit takes, so the pill is the same for every code and its clearance of the status pill is too.
+          SizedBox(
+            width: code.length * _widestDigit(context, style),
+            child: Text(code, style: style, textAlign: TextAlign.center, maxLines: 1, softWrap: false),
           ),
         ],
       ),
     );
+  }
+
+  /// The width of the widest of the ten digits in [style], at the screen's text scale.
+  static double _widestDigit(BuildContext context, TextStyle style) {
+    final scaler = MediaQuery.textScalerOf(context);
+    var widest = 0.0;
+    for (var digit = 0; digit < 10; digit++) {
+      final painter = TextPainter(
+        text: TextSpan(text: '$digit', style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return widest;
   }
 }
