@@ -1,5 +1,6 @@
 import 'package:connection/connection.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
+import 'package:controller/src/ui/bar_connection.dart' show ConnectionDot;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -19,7 +20,9 @@ void main() {
   setUpAll(loadPuzzles);
   setUpAll(loadHostFonts);
 
-  testWidgets('the compact bar over a "Show on this device" round has the code and no link dot', (tester) async {
+  testWidgets('the corner over a "Show on this device" round has the code in its menu and no link-down dot', (
+    tester,
+  ) async {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester, choice: HostChoice.onDevice);
 
@@ -49,22 +52,36 @@ void main() {
     await untilShown(tester, find.byType(party.PuzzleScreen), 'The puzzle screen');
     await settle(tester);
 
-    // The compact bar: no dot, because the dot is the way into Connect and
-    // this phone has no link of its own; the code to join stays (Q1).
-    expect(find.byKey(const Key('connectionDot')), findsNothing);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
-    expect(find.textContaining(host.service.state.host.pairingCode), findsOneWidget);
+    // The corner: no red link-down dot, because this phone has no link of its own that could be down; the menu behind the
+    // dots has the code to join (Q1).
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('partyMenuCode')),
+        matching: find.textContaining(host.service.state.host.pairingCode),
+      ),
+      findsOneWidget,
+    );
     await tester.runAsync(host.dispose);
   });
 
-  testWidgets('the compact bar over a "Play on this phone" round keeps the link dot', (tester) async {
+  testWidgets('the corner over a "Play on this phone" round keeps the link dot in the menu row', (tester) async {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
 
-    // This phone's own player is on the link, so the dot and its way into
-    // Connect stay, as they were (Q1).
-    expect(find.byKey(const Key('connectionDot')), findsOneWidget);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
+    // This phone's own player is on the link, so the corner is there and the menu's connection row keeps its link dot
+    // (Q1). The link is up, so no red dot sits on the three dots.
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await settle(tester);
+    expect(
+      find.descendant(of: find.byKey(const Key('partyMenuTv')), matching: find.byType(ConnectionDot)),
+      findsOneWidget,
+    );
     await tester.runAsync(host.dispose);
   });
 }
