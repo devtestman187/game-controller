@@ -42,6 +42,9 @@ void main() {
   Future<void> closeStop(WidgetTester tester, Route<void> route) async {
     navigator(tester).removeRoute(route);
     await tester.pumpAndSettle();
+    // The lobby loop waits for the city music's 300 ms fade-out, then starts on the next frame.
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
   }
 
   ProviderContainer containerOf(WidgetTester tester) =>

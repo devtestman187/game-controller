@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -139,11 +141,29 @@ class HostMusic {
   }
 
   /// A [holdSilent] ended: with no other left, what is wanted plays again, the lobby's loop from the top.
-  void release() {
+  ///
+  /// With [after], the hold ends only once that long has passed: the screen's own music is still fading out then,
+  /// and the host's loop must not sound over it.
+  void release({Duration after = Duration.zero}) {
     if (_disposed) return;
+    if (after > Duration.zero) {
+      late final Timer timer;
+      timer = Timer(after, () {
+        _releases.remove(timer);
+        release();
+      });
+      _releases.add(timer);
+      return;
+    }
     if (_silent > 0) _silent--;
     settle();
   }
+
+  /// Whether the next [release] ends the last hold: the screen going then is the one whose music should stop.
+  bool get lastHold => _silent - _releases.length <= 1;
+
+  /// Releases waiting on a fade ([release] with `after`).
+  final _releases = <Timer>[];
 
   /// A round opened: the lobby's music stops, and the round's may start at its
   /// "go".
@@ -227,6 +247,10 @@ class HostMusic {
   /// than waiting on the engine's own teardown (M13 design section 8).
   void dispose() {
     _disposed = true;
+    for (final timer in _releases) {
+      timer.cancel();
+    }
+    _releases.clear();
     _phase.removeListener(_onPhase);
     _lifecycle.dispose();
     _playingOn?.stopLoop();

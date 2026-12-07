@@ -29,6 +29,9 @@ import 'stop_hold_ticker.dart';
 /// How often the countdown is read again, in seconds: the view shows whole seconds.
 const _countdownTick = Duration(seconds: 1);
 
+/// How long the stop's music fades out when the panel goes or the stop is over.
+const _musicFade = Duration(milliseconds: 300);
+
 /// The stop on the TV (M17 stop3a): the map stage fed from [cityStopProvider], the night's city and the roster.
 /// Shows nothing while no stop or no night runs.
 class CityStopPanel extends ConsumerStatefulWidget {
@@ -82,13 +85,18 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   void dispose() {
     _ticker?.cancel();
     _hold.dispose();
-    try {
-      _audio?.stop(fade: const Duration(milliseconds: 300));
-    } catch (e) {
-      // The sound engine restarted under the stop: its old handles are gone, and the panel must still let go.
-      _log('Map stop music not stopped: $e');
+    // A panel that replaces this one in the same frame keeps the stop's music going (stopping it would restart the
+    // same song over its own fade). The last one fades it out, and the host's loop waits for the fade to end.
+    final last = _music.lastHold;
+    if (last) {
+      try {
+        _audio?.stop(fade: _musicFade);
+      } catch (e) {
+        // The sound engine restarted under the stop: its old handles are gone, and the panel must still let go.
+        _log('Map stop music not stopped: $e');
+      }
     }
-    _music.release();
+    _music.release(after: last ? _musicFade : Duration.zero);
     _log('Map stop closed');
     super.dispose();
   }
@@ -173,7 +181,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   /// Hands the stop's state to the music: the build loop while the picks are open, the theme (its lead swelling near
   /// the Plaza) and the reveal's sounds once they are shown, silence when the stop is over.
   void _sound(CityAudio audio, CityStopState? next) {
-    if (next == null) return audio.stop(fade: const Duration(milliseconds: 300));
+    if (next == null) return audio.stop(fade: _musicFade);
     final reveal = next.reveal;
     if (reveal == null) {
       _heardReveal = null;

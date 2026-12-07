@@ -350,6 +350,15 @@ The start card's code, the link banner and the greyed Pause. Written first; the 
 | TB10 | B | A host phone's link to its TV drops mid-round, then returns | "TV link lost" banner with no button, Pause still works, red dot on the dots; the banner clears when the link returns | written first | `controller_app/test/topbar1_banner_test.dart` |
 | TB11 | B | A tablet round at 1180x820, joined, with the link lost | The same corner (dots at top 4, right 8) and the same menu; the banner takes the strip's slot and ends before the corner | written first | `controller_app/test/topbar1_banner_test.dart` |
 
+### playbugs cases (added Dec 7)
+
+The music switched back and forth between the menu song and the City Rush map song (B1): the stop panel faded its city song over 300 ms while the lobby loop started a frame later, so both sounded. The city engine in these tests keeps a faded voice audible until its fade ends.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-music | City Rush night on a TV host: night start, a stop with its reveal, the stop closes, map home | At most one song audible at each step; the lobby loop is silent for the whole of the stop and starts again only after the city song has faded out, once | playbugs | `packages/party_host/test/systest/music_switch_test.dart` (widget cases: `packages/party_host/test/music_switch_test.dart`) |
+| S-dots | A map stop or a result card closes on a joined phone | The menu dots return | playbugs | another coder writes this test in `controller_app` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
