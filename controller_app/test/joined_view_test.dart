@@ -1,11 +1,11 @@
 import 'package:controller/src/controls_settings.dart';
 import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/layout.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/providers.dart';
 import 'package:controller/src/storage.dart';
 import 'package:controller/src/ui/connect_screen.dart';
 import 'package:controller/src/ui/controls_layer.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +19,7 @@ import 'support/fakes.dart';
 import 'support/joined.dart';
 import 'support/pump_app.dart';
 
-/// The opacity the bar draws an item with (m12-phone-layout §0.7b): the
+/// The opacity the floating corner draws an item with (m12-phone-layout §0.7b): the
 /// control's opacity while a game shows behind it.
 double barOpacity(WidgetTester tester, Key key) =>
     tester.widget<Opacity>(find.ancestor(of: find.byKey(key), matching: find.byType(Opacity)).first).opacity;
@@ -98,7 +98,7 @@ void main() {
       expect(sounds.played, hasLength(2), reason: 'a frame\'s sounds play once, however many ticks draw it');
     });
 
-    testWidgets('the game fills the safe area while the controls and their metrics keep the body below the bar', (
+    testWidgets('the game and the controls both fill the safe area, and the controls\' metrics measure all of it', (
       tester,
     ) async {
       // A notch: 48 + 48 across and 24 down are not ours to draw on.
@@ -108,15 +108,15 @@ void main() {
       // The screen is 852 × 393; inside the safe area it is 756 × 369, and
       // the game takes all of it, from the very top.
       expect(tester.getRect(find.byType(FrameView)), const Rect.fromLTWH(48, 24, 756, 369));
-      // The bar is its 4 px top padding plus the 48-high row, so the controls
-      // and their touch map keep 369 − 52 = 317 px below it.
-      expect(tester.getRect(find.byType(ControlsLayer)), const Rect.fromLTWH(48, 76, 756, 317));
+      // There is no bar strip: the controls and their touch map take the whole
+      // 369 px, and keep clear of the floating corner themselves.
+      expect(tester.getRect(find.byType(ControlsLayer)), const Rect.fromLTWH(48, 24, 756, 369));
       final container = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer)));
       final metrics = container.read(phoneMetricsProvider);
       expect(metrics.active, isTrue, reason: 'connected, so the touch metrics record');
       final map = metrics.segment?.map;
       expect(map?.widthMm, closeTo(756 / phonePxPerMm, 1e-9), reason: 'the body\'s width, not the screen\'s');
-      expect(map?.heightMm, closeTo(317 / phonePxPerMm, 1e-9), reason: 'the body\'s height, not the safe area\'s');
+      expect(map?.heightMm, closeTo(369 / phonePxPerMm, 1e-9), reason: 'the body\'s height: all of the safe area');
     });
 
     testWidgets('a new client starts with no view, as when this phone starts hosting', (tester) async {
@@ -154,17 +154,18 @@ void main() {
     });
   });
 
-  group('the bar over a game (m12-phone-layout §0.7b)', () {
-    testWidgets('the full bar goes compact: the badge, the dot and three icons at the controls\' opacity', (
+  group('the corner over a game (m12-phone-layout §0.7b, topbar1)', () {
+    testWidgets('over a game the corner shows Pause and the dots, and the badge, at the controls\' opacity', (
       tester,
     ) async {
       final app = await pumpApp(tester, paired: true, saved: {'controlsOpacity': 0.6});
       app.client.emit(connected.copyWith(player: 1));
       await settle(tester);
-      // Controller mode has the full bar: the host's name, the ping, the labels.
-      expect(find.byKey(const Key('connectionChip')), findsOneWidget);
-      expect(find.textContaining('Android TV'), findsOneWidget);
-      expect(find.byKey(const Key('modeMenu')), findsNothing);
+      // Controller mode: the dots alone, and the host's name waits in the menu.
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+      expect(find.byKey(const Key('floatingPause')), findsNothing);
+      expect(find.byKey(const Key('partyMenu')), findsNothing);
+      expect(find.textContaining('Android TV'), findsNothing);
 
       app.client.nowMs = 1000;
       app.client.viewStart(arenaStart());
@@ -172,79 +173,76 @@ void main() {
       app.client.viewFrame(arenaFrame(0));
       await settle(tester);
 
-      // Over the game: the player's badge and the link's dot on the left, the
-      // mode, Settings and Diagnostics as icons on the right.
+      // Over the game: the player's badge, and Pause and the dots at the corner.
       expect(find.byKey(const Key('playerBadge')), findsOneWidget);
       // The look's badge, wearing player 1's character (M13 step 8, rule 7).
       final badge = tester.widget<party.ToyBadge>(find.byType(party.ToyBadge));
       expect(badge.number, 1);
       expect(badge.character, party.ToyCharacter.forPlayer(1));
-      expect(find.byKey(const Key('connectionDot')), findsOneWidget);
-      expect(find.byKey(const Key('modeMenu')), findsOneWidget);
-      expect(find.byKey(const Key('moreMenu')), findsOneWidget);
-      // Nothing in the middle: no host name, no ping, no status panel.
-      expect(find.byKey(const Key('connectionChip')), findsNothing);
+      expect(find.byKey(const Key('linkDownDot')), findsNothing, reason: 'the link is up');
+      expect(find.byKey(const Key('floatingPause')), findsOneWidget);
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+      // Nothing else: no host name, no ping, no status panel.
       expect(find.textContaining('Android TV'), findsNothing);
       expect(find.byKey(const Key('pingStats')), findsNothing);
       expect(find.byKey(const Key('statusPanel')), findsNothing);
       // Drawn at the controls' opacity, the saved one.
-      expect(barOpacity(tester, const Key('modeMenu')), 0.6);
+      expect(barOpacity(tester, const Key('floatingDots')), 0.6);
+      expect(barOpacity(tester, const Key('floatingPause')), 0.6);
+      // The player's badge (comes back with the pill slice: this line stays as it was).
       expect(barOpacity(tester, const Key('playerBadge')), 0.6);
-      expect(barOpacity(tester, const Key('connectionDot')), 0.6);
     });
 
-    testWidgets('the dot is a button to the Connect screen, so a joined game can always be left', (tester) async {
+    testWidgets('the menu\'s connection row opens the Connect screen, so a joined game can always be left', (
+      tester,
+    ) async {
       await joined(tester);
-      expect(find.byKey(const Key('connectionChip')), findsNothing, reason: 'the compact bar draws the dot');
-      expect(tester.getSize(find.byKey(const Key('connectionButton'))), const Size(48, 48));
+      expect(tester.getSize(find.byKey(const Key('floatingDots'))), const Size(50, 50));
 
-      await tester.tap(find.byTooltip('Connection'));
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(tester.getSize(find.byKey(const Key('partyMenuTv'))).height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const Key('partyMenuTv')));
       await settle(tester);
       expect(find.byType(ConnectScreen), findsOneWidget);
       expect(find.text('Connect to a screen'), findsOneWidget);
     });
 
-    testWidgets('the one mode icon opens the three modes, and picking one switches the pad', (tester) async {
+    testWidgets('the menu holds the three modes, and picking one switches the pad', (tester) async {
       await joined(tester);
       expect(find.byKey(const Key('inputSummary')), findsOneWidget, reason: 'the D-pad mode is on');
 
-      await tester.tap(find.byKey(const Key('modeMenu')));
+      await tester.tap(find.byKey(const Key('floatingDots')));
       await settle(tester);
       expect(find.text('D-pad'), findsOneWidget);
       expect(find.text('Gyro'), findsOneWidget);
       expect(find.text('Sticks'), findsOneWidget);
 
-      await tester.tap(find.text('Sticks'));
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
       await settle(tester);
       expect(find.byKey(const Key('leftStick')), findsOneWidget);
       expect(find.byKey(const Key('inputSummary')), findsNothing);
 
       // Back again, the same way.
-      await tester.tap(find.byKey(const Key('modeMenu')));
-      await settle(tester);
-      await tester.tap(find.text('D-pad'));
+      await tester.tap(find.byKey(const Key('partyMenuMode-dpad')));
       await settle(tester);
       expect(find.byKey(const Key('inputSummary')), findsOneWidget);
     });
 
-    testWidgets('the mode menu holds the mode in use\'s settings, which open the full bar\'s dialog', (tester) async {
+    testWidgets('the menu holds the mode in use\'s settings, which open the dialog', (tester) async {
       await joined(tester);
 
       // D-pad has nothing to tune: the menu is the three modes alone.
-      await tester.tap(find.byKey(const Key('modeMenu')));
+      await tester.tap(find.byKey(const Key('floatingDots')));
       await settle(tester);
-      expect(find.text('Stick settings'), findsNothing);
-      expect(find.text('Gyro settings'), findsNothing);
-      await tester.tap(find.text('Sticks'));
+      expect(find.byKey(const Key('partyMenuTune')), findsNothing);
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
       await settle(tester);
 
-      // Sticks adds "Stick settings" below a divider (s7d2 Q4), and it opens
-      // the dialog the full bar's tune button opens.
-      await tester.tap(find.byKey(const Key('modeMenu')));
-      await settle(tester);
+      // Sticks adds "Stick settings" under the modes, and it opens the dialog.
+      expect(find.byKey(const Key('partyMenuTune')), findsOneWidget);
       expect(find.text('Stick settings'), findsOneWidget);
-      expect(find.byType(Divider), findsOneWidget);
-      await tester.tap(find.text('Stick settings'));
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
       await settle(tester);
       expect(find.byKey(const Key('stickFloating')), findsOneWidget);
 
@@ -254,14 +252,16 @@ void main() {
       expect(find.byKey(const Key('leftStick')), findsOneWidget);
     });
 
-    testWidgets('the compact bar keeps the full bar\'s touch sizes and the pad\'s body below it (C14 to C16)', (
+    testWidgets('the corner keeps its touch sizes over a game, and the pad\'s body is the whole screen (C14 to C16)', (
       tester,
     ) async {
       final app = await pumpApp(tester, paired: true);
       app.client.emit(connected.copyWith(player: 1));
       await settle(tester);
-      // The full bar's More button: the size the compact bar must keep.
-      final more = tester.getSize(find.byKey(const Key('moreMenu')));
+      // The dots before the game: the size the corner must keep.
+      final dots = tester.getSize(find.byKey(const Key('floatingDots')));
+      expect(dots.width, greaterThanOrEqualTo(48));
+      expect(dots.height, greaterThanOrEqualTo(48));
 
       app.client.nowMs = 1000;
       app.client.viewStart(arenaStart());
@@ -269,31 +269,41 @@ void main() {
       app.client.viewFrame(arenaFrame(0));
       await settle(tester);
 
-      expect(tester.getSize(find.byKey(const Key('moreMenu'))), more);
-      final mode = tester.getSize(find.byKey(const Key('modeMenu')));
-      expect(mode.width, greaterThanOrEqualTo(more.width), reason: 'the one mode icon is no smaller');
-      expect(mode.height, greaterThanOrEqualTo(more.height), reason: 'the one mode icon is no smaller');
-      // The bar draws the pad's body below its own height: the bar's padding
-      // and its 48-high row are [topBarHeightPx], the constant `leftPadRects`
-      // measures the controls from.
+      expect(tester.getSize(find.byKey(const Key('floatingDots'))), dots);
+      final pause = tester.getSize(find.byKey(const Key('floatingPause')));
+      expect(pause.width, greaterThanOrEqualTo(48));
+      expect(pause.height, greaterThanOrEqualTo(48));
+      // The corner is the 106 x 50 group at the top right, and Pause does not overlap the dots.
+      final group = cornerRect(const Size(852, 393));
       expect(
-        tester.getRect(find.byType(ControlsLayer)),
-        const Rect.fromLTWH(0, topBarHeightPx, 852, 393 - topBarHeightPx),
+        tester
+            .getRect(find.byKey(const Key('floatingPause')))
+            .overlaps(tester.getRect(find.byKey(const Key('floatingDots')))),
+        isFalse,
       );
+      expect(tester.getRect(find.byKey(const Key('floatingCorner'))), group);
+      // No bar strip: the body `leftPadRects` measures the controls in is the whole screen.
+      expect(tester.getRect(find.byType(ControlsLayer)), const Rect.fromLTWH(0, 0, 852, 393));
     });
 
-    testWidgets('the full bar comes back when the game ends', (tester) async {
+    testWidgets('the corner goes back to the dots alone when the game ends', (tester) async {
       final app = await joined(tester);
-      expect(find.byKey(const Key('modeMenu')), findsOneWidget);
+      expect(find.byKey(const Key('floatingPause')), findsOneWidget);
 
       app.client.viewEnd(const ViewEndMessage(reason: ViewEndReason.finished));
       await settle(tester);
 
-      expect(find.byKey(const Key('connectionChip')), findsOneWidget);
-      expect(find.textContaining('Android TV'), findsOneWidget);
-      expect(find.text('D-pad'), findsOneWidget, reason: 'the mode labels are back');
-      expect(find.byKey(const Key('modeMenu')), findsNothing);
-      expect(find.byKey(const Key('connectionDot')), findsNothing);
+      expect(find.byKey(const Key('floatingPause')), findsNothing);
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+      expect(find.byKey(const Key('linkDownDot')), findsNothing);
+      // The host's name and the mode labels are in the menu.
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(
+        find.descendant(of: find.byKey(const Key('partyMenuTv')), matching: find.textContaining('Android TV')),
+        findsOneWidget,
+      );
+      expect(find.text('D-pad'), findsOneWidget, reason: 'the mode labels are in the menu');
     });
   });
 
