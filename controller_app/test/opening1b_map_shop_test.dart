@@ -318,7 +318,13 @@ void main() {
         await tester.pump();
         expect(_k('partyMenu'), findsOneWidget);
         expect(find.descendant(of: _k('partyMenuTv'), matching: find.text('Android TV')), findsOneWidget);
-        expect(find.descendant(of: _k('partyMenuTv'), matching: find.text('Connected')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: _k('partyMenuTv'),
+            matching: find.byWidgetPredicate((w) => w is Text && RegExp(r'^Connected, \d+ ms$').hasMatch(w.data ?? '')),
+          ),
+          findsOneWidget,
+        );
         for (final mode in ['D-pad', 'Gyro', 'Sticks']) {
           expect(find.descendant(of: _k('partyMenu'), matching: find.text(mode)), findsOneWidget);
         }
