@@ -51,7 +51,9 @@ void main() {
     await launch(tester);
     await answerBoth(tester);
 
-    await tester.tap(find.byKey(const Key('connectionChip')));
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('partyMenuTv')));
     await settle(tester);
     expect(find.byType(ConnectScreen), findsOneWidget);
     expect(find.byKey(const Key('crashConsentDialog')), findsNothing);
