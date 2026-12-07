@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('the corner over a "Play on this phone" round keeps the link dot in the menu row', (tester) async {
-    await pumpHostApp(tester);
+    final app = await pumpHostApp(tester);
     final host = await soloRound(tester);
 
     // This phone's own player is on the link, so the corner is there and the menu's connection row keeps its link dot
@@ -78,6 +78,15 @@ void main() {
     expect(find.byKey(const Key('linkDownDot')), findsNothing);
     await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
+    // The host menu's row shows the live ping as the approved picture does ("Connected, 24 ms"); this phone's own link
+    // is the loopback one, so only the form is fixed.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('partyMenuTv')),
+        matching: find.byWidgetPredicate((w) => w is Text && RegExp(r'^Connected, \d+ ms$').hasMatch(w.data ?? '')),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: find.byKey(const Key('partyMenuTv')), matching: find.byType(ConnectionDot)),
       findsOneWidget,

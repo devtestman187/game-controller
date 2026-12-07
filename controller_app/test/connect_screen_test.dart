@@ -75,7 +75,16 @@ void main() {
       app.client.emit(connected);
       await settle(tester);
       expect(find.text('Connect to a screen'), findsNothing);
-      // topbar1: the bar's ping line is gone from the controller; the ping and the 30 s stats live on Diagnostics.
+      // topbar1: the bar's ping line is gone; the menu's connection row carries the live ping ("Connected, 9 ms", the
+      // approved picture's form), and the ping and the 30 s stats also live on Diagnostics.
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(
+        find.descendant(of: find.byKey(const Key('partyMenuTv')), matching: find.text('Connected, 9 ms')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
       await openDiagnostics(tester);
       expect(find.text('Ping'), findsOneWidget);
       expect(find.text('9 ms'), findsOneWidget);

@@ -64,6 +64,10 @@ class PartyCodeRow extends ConsumerWidget {
   }
 }
 
+/// The connection row's second line as the approved picture has it: "Connected, 24 ms" (just "Connected" before the
+/// first round trip is measured).
+String menuLinkLine(int? rttMs) => rttMs == null ? MapShopText.connected : '${MapShopText.connected}, $rttMs ms';
+
 /// The link's row: its dot, the host's name and under it whether it is connected. On a joined phone a tap on it is the
 /// way into Connect; on a host phone it only says how the TV link is.
 class PartyTvRow extends ConsumerWidget {
@@ -103,7 +107,7 @@ class PartyTvRow extends ConsumerWidget {
                         style: look.type.button.copyWith(fontSize: menuPx(context, 16), color: look.colors.ink),
                       ),
                       Text(
-                        client.isConnected ? MapShopText.connected : statusLabel(client),
+                        client.isConnected ? menuLinkLine(client.rttMs) : statusLabel(client),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
