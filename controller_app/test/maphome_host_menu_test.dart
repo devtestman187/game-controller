@@ -12,18 +12,18 @@ Finder _k(String key) => find.byKey(Key(key));
 /// The rows of the host menu (P1m), by key. Pause is left out: it is shown only if the pause does something at a stop, which
 /// A5 finds out first.
 const _menuRows = [
-  'hostMenuCode',
-  'hostMenuTv',
-  'hostMenuMode',
-  'hostMenuSettings',
-  'hostMenuDiagnostics',
-  'hostMenuEndNight',
-  'hostMenuStopHosting',
+  'partyMenuCode',
+  'partyMenuTv',
+  'partyMenuMode',
+  'partyMenuSettings',
+  'partyMenuDiagnostics',
+  'partyMenuEndNight',
+  'partyMenuStopHosting',
 ];
 
 /// map-home Part A, MH2 on a phone host (docs/test/system-test-plan.md): on a map screen there is no top bar strip and the
 /// three dots open the host menu with its rows; End night asks first; Back asks; the strip is back on a screen that is not
-/// a map. The menu's keys are `hostMenu` and the rows in [_menuRows]. Written before A5, so every case but the last fails
+/// a map. The menu's keys are `partyMenu` and the rows in [_menuRows]. Written before A5, so every case but the last fails
 /// until then.
 void main() {
   setUpAll(loadHostFonts);
@@ -37,10 +37,10 @@ void main() {
     final host = await hostAtStop(tester);
     expect(_k('mapShopRail'), findsOneWidget, reason: 'the host phone\'s stop is the map screen');
     expect(_k('hostFrameBarStrip'), findsNothing, reason: 'no strip over a map screen');
-    expect(_k('moreMenu').hitTestable(), findsNothing, reason: 'and no top bar');
+    expect(_k('floatingDots'), findsNothing, reason: 'and no corner: the rail has the dots');
     await tester.tap(_k('railDots'));
     await settle(tester);
-    expect(_k('hostMenu'), findsOneWidget);
+    expect(_k('partyMenu'), findsOneWidget);
     for (final row in _menuRows) {
       expect(_k(row), findsOneWidget, reason: row);
     }
@@ -60,15 +60,15 @@ void main() {
       final dots = tester.getRect(_k('railDots'));
       await tester.tap(_k('railDots'));
       await settle(tester);
-      final card = tester.getRect(_k('hostMenu'));
+      final card = tester.getRect(_k('partyMenu'));
       expect(card.height, lessThan(screen.height * 0.8), reason: 'not full height: $card');
       expect(card.width, lessThan(screen.width * 0.5), reason: 'the map shows on its left: $card');
       expect(card.top, greaterThanOrEqualTo(dots.bottom), reason: 'under the dots button');
       expect(card.right, closeTo(dots.right, 2), reason: 'lined up with the dots button');
       expect(card.bottom, lessThanOrEqualTo(screen.height), reason: 'inside the screen');
-      expect(_k('hostMenuPointer'), findsOneWidget, reason: 'a small pointer up to the dots');
-      expect(tester.getCenter(_k('hostMenuPointer')).dx, closeTo(dots.center.dx, 2), reason: 'under the dots');
-      expect(tester.getRect(_k('hostMenuStopHosting')).height, greaterThan(47.9));
+      expect(_k('partyMenuPointer'), findsOneWidget, reason: 'a small pointer up to the dots');
+      expect(tester.getCenter(_k('partyMenuPointer')).dx, closeTo(dots.center.dx, 2), reason: 'under the dots');
+      expect(tester.getRect(_k('partyMenuStopHosting')).height, greaterThan(47.9));
       expect(tester.takeException(), isNull);
       hostContainer(tester).read(party.partyNightProvider.notifier).end();
       await settle(tester);
@@ -81,7 +81,7 @@ void main() {
     final host = await hostAtStop(tester);
     await tester.tap(_k('railDots'));
     await settle(tester);
-    await tester.tap(_k('hostMenuEndNight'));
+    await tester.tap(_k('partyMenuEndNight'));
     await settle(tester);
     expect(find.byType(party.NightLeaveDialog), findsOneWidget, reason: 'End night asks');
     expect(hostContainer(tester).read(party.partyNightProvider), isNotNull, reason: 'the night still runs');
@@ -104,7 +104,7 @@ void main() {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester);
     expect(find.byType(party.GamesScreen), findsOneWidget);
-    expect(_k('hostFrameBarStrip'), findsOneWidget, reason: 'the picker is not a map screen');
+    expect(_k('floatingDots'), findsOneWidget, reason: 'the picker is not a map screen: the corner is back');
     expect(tester.takeException(), isNull);
     await tester.runAsync(host.dispose);
   });
