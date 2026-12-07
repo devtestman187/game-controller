@@ -339,6 +339,17 @@ No top bar on any phone: two floating 50x50 buttons, 4 px from the top and 8 px 
 | TB7c | A | Window 540x301, 540x302, 539 wide, and a map screen at 540x250 | TooSmallView under 302 tall or 540 wide; the pad at 540x302; the map still shows at 540x250 | written first, the map half runs today | `controller_app/test/topbar1_corner_test.dart` |
 | TB7d | A | A layout that hides Start; a game's label for Start | No Pause when the game hides Start; the game's label is the button's semantics label and the menu row's text | written first | `controller_app/test/topbar1_corner_test.dart` |
 
+### TB topbar1 cases, Part B (added Dec 6)
+
+The start card's code, the link banner and the greyed Pause. Written first; the red run of each is in the commit message. TB8's card half is a host test, the rest are phone-app widget tests.
+
+| Id | Part | Setup | Expected | Result | Automated? |
+|---|---|---|---|---|---|
+| TB8 | B | The night's start card on a host phone at 852x393, then New code from the menu | The header shows a code pill with the pairing code, left of the rounds chips; the chips end before the corner; New code changes the pill to the new code | written first | `packages/party_host/test/systest/topbar1_b_test.dart`, `controller_app/test/topbar1_banner_test.dart` |
+| TB9 | B | A joined phone in a timed round loses the link (attempt 3), taps Retry now, then reconnects | Amber banner "Connection lost. Trying again (3)" with a Retry now button in the round strip's slot (the strip is hidden), ending 8 px before the corner and clear of the face buttons' touch areas; Pause greyed and not tappable; red dot on the dots; Retry now calls the client's `retryNow()` and never `connect()`, so the count stays 3; on reconnect the banner goes and the strip is back | written first | `controller_app/test/topbar1_banner_test.dart` |
+| TB10 | B | A host phone's link to its TV drops mid-round, then returns | "TV link lost" banner with no button, Pause still works, red dot on the dots; the banner clears when the link returns | written first | `controller_app/test/topbar1_banner_test.dart` |
+| TB11 | B | A tablet round at 1180x820, joined, with the link lost | The same corner (dots at top 4, right 8) and the same menu; the banner takes the strip's slot and ends before the corner | written first | `controller_app/test/topbar1_banner_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.

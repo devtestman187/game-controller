@@ -68,6 +68,9 @@ class FakeClient extends ControllerClient {
   @override
   void resume() => calls.add('resume');
 
+  @override
+  void retryNow() => calls.add('retryNow');
+
   int sent = 0;
 
   @override
