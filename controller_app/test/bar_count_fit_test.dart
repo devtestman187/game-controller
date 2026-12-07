@@ -1,23 +1,12 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:controller/src/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:puzzle_game/puzzle_game.dart';
 
+import 'mirror_corner_proof_test.dart' show loadPuzzles;
 import 'support/pump_app.dart';
-
-/// The shipped puzzles, read the way the mirror proofs read them (the piece counts only).
-Map<String, Puzzle> loadPuzzles() {
-  const dir = '../packages/puzzle_game/puzzles';
-  final index = jsonDecode(File('$dir/index.json').readAsStringSync()) as Map<String, Object?>;
-  return {
-    for (final id in (index['puzzles'] as List).cast<String>())
-      id: Puzzle.parse(File('$dir/$id.json').readAsStringSync()),
-  };
-}
 
 /// Whether a short "5/9" count of the other side's progress fits in the top strip between the player's badge
 /// and the floating Pause button, keeping the 8 dp gaps (measurement only). The bar is gone (topbar1): the Pause
