@@ -9,8 +9,10 @@
 # The numbers are exact because tools/coverage_imports.dart first writes one
 # test per package that imports every file in its lib/: a file nothing imports
 # is otherwise missing from coverage/lcov.info instead of counting as 0%
-# (M14 bugs15). `flutter test --coverage` is used everywhere, also for the pure
-# Dart packages, which it runs in this workspace. The table comes from
+# (M14 bugs15). `flutter test --reporter expanded --coverage` is used everywhere,
+# also for the pure Dart packages, which it runs in this workspace. A failed
+# package prints an excerpt of its log: each failing test by name, its reason and
+# the [E] lines; the sound-engine lines are left out. The table comes from
 # tools/coverage_summary.dart, also written to coverage/summary.txt at the
 # repository root.
 #
@@ -49,7 +51,7 @@ for arg in "$@"; do
       exit 0
       ;;
     -h | --help)
-      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -*)
@@ -105,7 +107,7 @@ for c in "${packages[@]}"; do
   log="$logs/${folder//\//-}.log"
   rm -rf "$folder/coverage"
   start=$(date +%s)
-  (cd "$root/$folder" && flutter test --coverage) > "$log" 2>&1
+  (cd "$root/$folder" && flutter test --reporter expanded --coverage) > "$log" 2>&1
   rc=$?
   secs=$(($(date +%s) - start))
   # "+262: All tests passed!" → 262 tests. Progress lines use \r, so split on it.
@@ -118,7 +120,12 @@ for c in "${packages[@]}"; do
     failed+=("$folder")
     [ -n "$count" ] && detail="$count passed, "
     printf 'FAIL  %-22s (%sexit %s, %ss)  log: %s\n' "$folder" "$detail" "$rc" "$secs" "$log"
-    tr '\r' '\n' < "$log" | grep -E "$interesting" | grep -vE '^\s+(dart:|package:)' | awk '!seen[$0]++' | head -40 | sed 's/^/      /'
+    # Sound-engine lines (the game logs one per run without audio) are dropped before the head,
+    # and the line after each "Which:" and "The test description was:" is kept with the match.
+    tr '\r' '\n' < "$log" | grep -vF '[sound] ' | PAT="$interesting" awk '
+      { hit = ($0 ~ ENVIRON["PAT"]) || (prev ~ /Which:|The test description was:/) }
+      hit && !/^[[:space:]]+(dart:|package:)/ && !seen[$0]++ { print }
+      { prev = $0 }' | head -40 | sed 's/^/      /'
   fi
 done
 
