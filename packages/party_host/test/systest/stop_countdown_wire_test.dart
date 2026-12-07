@@ -108,10 +108,15 @@ void main() {
     final before = {for (final p in rig.t.phones) p.id: p.offers.length};
     final saveAt = phone1.offers.last.cards.indexWhere((c) => c.id == stopSaveId);
 
+    // Before the votes p1 holds no pick; once the undo is handled it holds Save, unlocked. That proves the host got both.
+    bool undoHandled() => stopRound.heldPicks[p1]?.cardId == stopSaveId && !stopRound.lockedIds.contains(p1);
+    expect(stopRound.heldPicks[p1], isNull, reason: 'phone 1 holds no pick before its votes');
+
     // The host may handle the two frames in one turn or in two: then the lock is never acted on, and no offer is due.
     phone1.vote(saveAt);
     phone1.vote(saveAt, locked: false);
-    await tryUntil(rig, () => !stopRound.lockedIds.contains(p1));
+    await tryUntil(rig, undoHandled);
+    expect(undoHandled(), isTrue, reason: 'the host handled the lock and the undo: phone 1 holds Save, unlocked');
     await rig.t.elapse(const Duration(seconds: 1));
 
     for (final phone in rig.t.phones) {
