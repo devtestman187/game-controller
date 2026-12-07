@@ -5,10 +5,10 @@ import 'dart:math';
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/layout.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/sticks.dart';
 import 'package:controller/src/ui/joined_view.dart';
 import 'package:controller/src/ui/pad_widgets.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -69,21 +69,19 @@ Rect onScreen(SplitLayout layout, Size box, Rect rect) {
 /// The left hand's controls as the app draws them in [box], in the shapes
 /// [ControlShape] measures overlap with: the same geometry [leftPadRects]
 /// reports, worked out here from the layouts instead, so the two check each
-/// other. The bar the game shows through is at the screen's top.
+/// other. The pad is laid out in the whole screen, clear of the floating corner.
 List<ControlShape> drawnLeft(Size box, PadMode mode) {
-  final body = Size(box.width, box.height - topBarHeightPx);
-  final bar = const Offset(0, topBarHeightPx);
   List<ControlShape> arms(Rect dpad) => [
-    for (final (_, arm) in dpadArms(dpad.width)) ControlShape.rect(arm.shift(dpad.topLeft + bar)),
+    for (final (_, arm) in dpadArms(dpad.width)) ControlShape.rect(arm.shift(dpad.topLeft)),
   ];
   switch (mode) {
     case PadMode.dpad:
-      return arms(padLayout(body).dpad);
+      return arms(padLayoutClear(box).dpad);
     case PadMode.sticks:
-      final layout = stickLayout(body);
-      return [ControlShape.circle(layout.leftStick.shift(bar)), ...arms(layout.dpad)];
+      final layout = stickLayoutClear(box);
+      return [ControlShape.circle(layout.leftStick), ...arms(layout.dpad)];
     case PadMode.gyro:
-      return [ControlShape.rect(padLayout(body).leftArea.shift(bar))];
+      return [ControlShape.rect(padLayoutClear(box).leftArea)];
   }
 }
 
@@ -91,34 +89,33 @@ void main() {
   final puzzles = loadPuzzles();
 
   group('the pad the app passes the game', () {
-    test('is where the left hand\'s controls are drawn, per mode, under the bar', () {
-      final body = Size(iphone.width, iphone.height - topBarHeightPx);
-      final bar = const Offset(0, topBarHeightPx);
-      // D-pad mode: the D-pad's four arms, inside its square at the body's
+    test('is where the left hand\'s controls are drawn, per mode, in the whole screen', () {
+      // D-pad mode: the D-pad's four arms, inside its square at the screen's
       // bottom left.
-      final dpad = padLayout(body).dpad;
+      final dpad = padLayoutClear(iphone).dpad;
       expect(leftPadRects(iphone, mode: PadMode.dpad, mm: phonePxPerMm), [
-        for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft + bar),
+        for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft),
       ], reason: 'the drawn arms alone: the square\'s corners are empty');
       // Stick mode: the left stick's disc (its square holds it) and the D-pad's
       // arms below it; a floating stick may start anywhere in its zone.
-      final sticks = stickLayout(body);
+      final sticks = stickLayoutClear(iphone);
       expect(leftPadRects(iphone, mode: PadMode.sticks, mm: phonePxPerMm), [
-        sticks.leftStick.shift(bar),
-        for (final (_, arm) in dpadArms(sticks.dpad.width)) arm.shift(sticks.dpad.topLeft + bar),
+        sticks.leftStick,
+        for (final (_, arm) in dpadArms(sticks.dpad.width)) arm.shift(sticks.dpad.topLeft),
       ]);
       expect(
         leftPadRects(iphone, mode: PadMode.sticks, mm: phonePxPerMm, sticks: const StickSettings(floating: true)).first,
-        sticks.leftZone.shift(bar),
+        sticks.leftZone,
         reason: 'a floating stick may be anywhere in its zone',
       );
       // Gyro mode: the area the tilt view fills.
-      expect(leftPadRects(iphone, mode: PadMode.gyro, mm: phonePxPerMm), [padLayout(body).leftArea.shift(bar)]);
-      // A screen too short for a body has no pad to keep clear of.
-      expect(leftPadRects(const Size(852, 40), mode: PadMode.dpad, mm: phonePxPerMm), isEmpty);
+      expect(leftPadRects(iphone, mode: PadMode.gyro, mm: phonePxPerMm), [padLayoutClear(iphone).leftArea]);
+      // A screen with no height has no pad to keep clear of (the bar's 52 px
+      // are gone, so "too short for a body" is now no room at all).
+      expect(leftPadRects(const Size(852, 0), mode: PadMode.dpad, mm: phonePxPerMm), isEmpty);
     });
 
-    testWidgets('puts the D-pad exactly where the app says it is, under the bar', (tester) async {
+    testWidgets('puts the D-pad exactly where the app says it is, clear of the corner', (tester) async {
       // A joined phone at 852 x 393: the same size the test's layout uses.
       await joined(tester);
       final dpad = tester.getRect(find.byKey(const Key('dpad')));
@@ -129,8 +126,8 @@ void main() {
       expect(rects.map((r) => r.bottom).reduce(max), dpad.bottom);
       expect(
         dpad.top,
-        greaterThanOrEqualTo(topBarHeightPx),
-        reason: 'the bar\'s 52 px are the game\'s, not the pad\'s',
+        greaterThanOrEqualTo(cornerRect(iphone).bottom),
+        reason: 'the floating corner is the game\'s, not the pad\'s',
       );
     });
   });
@@ -235,9 +232,13 @@ void main() {
       // The stick's disc takes the corner and the clock area keeps its place,
       // so the mirror must fit the gap under it: the boat's board is too close
       // to the disc on the 852 phone, and the tree's and the boat's on the 15.
-      expect(kept(iphone, PadMode.sticks), ['house', 'rocket', 'tree', 'boat']);
-      expect(kept(phone15, PadMode.sticks), ['house', 'rocket', 'tree', 'boat']);
-      expect(kept(phone169, PadMode.sticks), ['house', 'rocket', 'tree']);
+      // (topbar1: the pad is laid out in the whole 393 px now, not under the
+      // bar, so the stick's disc sits differently and the boat's mirror no
+      // longer fits the gap on the 852 phone or the 15, and the 16:9 phone
+      // keeps only the rocket's.)
+      expect(kept(iphone, PadMode.sticks), ['house', 'rocket', 'tree']);
+      expect(kept(phone15, PadMode.sticks), ['house', 'rocket', 'tree']);
+      expect(kept(phone169, PadMode.sticks), ['rocket']);
       // The tilt view fills the left area, corner and gap alike.
       for (final box in const [iphone, phone15, phone169]) {
         expect(kept(box, PadMode.gyro), isEmpty, reason: 'the tilt view covers both places at $box');
@@ -332,19 +333,9 @@ void main() {
       // is in frame px: the pad's device figures are divided by s.
       final s = party.HostFrameInfo.of(tester.element(find.byType(MatchView))).scale;
       expect(view.pxPerMm, closeTo(phonePxPerMm / s, 1e-9));
-      // The board's box is the room below this phone's bar, in device px, and
-      // `leftPadRects` lays the pad out for a whole screen: it takes the bar off
-      // the box and shifts its rects down by it, so the pad's answer for the
-      // board is its answer for the room plus the bar, moved back up by the bar
-      // (M16 phonehost3 f1).
-      final device = [
-        for (final rect in leftPadRects(
-          Size(box.width * s, box.height * s + topBarHeightPx),
-          mode: PadMode.dpad,
-          mm: phonePxPerMm,
-        ))
-          rect.translate(0, -topBarHeightPx),
-      ];
+      // There is no bar strip: the board's box is the whole frame, in device
+      // px, and `leftPadRects` lays the pad out for it (M16 phonehost3 f1).
+      final device = leftPadRects(Size(box.width * s, box.height * s), mode: PadMode.dpad, mm: phonePxPerMm);
       expect(view.padRects.length, device.length);
       for (var i = 0; i < device.length; i++) {
         expect(view.padRects[i].left, closeTo(device[i].left / s, 1e-6));
