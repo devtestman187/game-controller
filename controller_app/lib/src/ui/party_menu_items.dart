@@ -50,6 +50,8 @@ class PartyCodeRow extends ConsumerWidget {
         children: [
           Text(
             '$partyMenuCodeWord ${state.host.pairingCode}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: look.type.title.copyWith(fontSize: menuPx(context, 21), color: look.colors.ink),
           ),
           Text(
