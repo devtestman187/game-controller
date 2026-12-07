@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('the corner over a "Play on this phone" round keeps the link dot in the menu row', (tester) async {
-    final app = await pumpHostApp(tester);
+    await pumpHostApp(tester);
     final host = await soloRound(tester);
 
     // This phone's own player is on the link, so the corner is there and the menu's connection row keeps its link dot
