@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # tools/githooks/pre-push. stdin: <local ref> <local sha> <remote ref> <remote sha>.
-# Allowed: branch m17 and feature/*, fast-forward, tip = HEAD, privacy clean, verify marker present, fast check green.
+# Allowed refs: m17 and feature/* (fast-forward); main only as a fast-forward to exactly origin/m17's tip; a NEW tag
+# named like m17.6 or v1.0 (tools/release.sh's pattern) whose commit is exactly origin/main's tip (ownerroute, owner,
+# 2026-12-07). Every ref also needs: tip = HEAD, privacy clean, verify marker present, fast check green.
+# Deletes, moved tags and any other ref are refused.
 # Installed via an absolute core.hooksPath, so it also guards other worktrees and branches without tools/githooks.
 # Order: env refusal (CHECK_*, MACHINE_LOCK_SKIP set) first, then privacy scan (so a privacy refusal shows before the marker one), then the verify marker.
 # The FULL check is tools/mark-verified.sh's job (it re-runs tools/check.sh and writes the marker). This hook runs only the
@@ -11,20 +14,36 @@ no() { echo "pre-push REFUSED: $1" >&2; exit 1; }
 bad="$(env | cut -d= -f1 | grep -E '^(CHECK_|MACHINE_LOCK_SKIP$)' | tr '\n' ' ')"
 [ -z "$bad" ] || no "environment variable(s) set that narrow or skip the check: $bad(unset them)"
 head="$(git rev-parse HEAD)"; seen=0
+tagre='^[mv][0-9]+(\.[0-9]+)*$'
 while read -r lref lsha rref rsha; do
   seen=1
-  case "$rref" in refs/heads/m17|refs/heads/feature/*) ;; *) no "$rref: only m17 and feature/* (tags, main, deletes are the owner's)";; esac
-  [ "$lsha" != "$zero" ] || no "branch delete"
-  [ "$lsha" = "$head" ] || no "push the checked-out tip only"
+  [ "$lsha" != "$zero" ] || no "$rref: delete"
+  case "$rref" in
+    refs/heads/m17|refs/heads/feature/*) commit="$lsha" ;;
+    refs/heads/main)
+      want="$(git rev-parse -q --verify 'refs/remotes/origin/m17^{commit}')" || no "main: origin/m17 unknown (fetch first)"
+      [ "$lsha" = "$want" ] || no "main: only a fast-forward to origin/m17's tip ($want)"
+      commit="$lsha" ;;
+    refs/tags/*)
+      t="${rref#refs/tags/}"
+      [[ $t =~ $tagre ]] || no "tag $t: only names like m17.6 or v1.0"
+      [ "$rsha" = "$zero" ] || no "tag $t is already on the remote; tags never move"
+      commit="$(git rev-parse -q --verify "$lsha^{commit}")" || no "tag $t: does not point at a commit"
+      want="$(git rev-parse -q --verify 'refs/remotes/origin/main^{commit}')" || no "tag $t: origin/main unknown (fetch first)"
+      [ "$commit" = "$want" ] || no "tag $t: only on origin/main's tip ($want)"
+      ;;
+    *) no "$rref: only m17, feature/*, main (to origin/m17's tip) and new release tags (on origin/main's tip)" ;;
+  esac
+  [ "$commit" = "$head" ] || no "push the checked-out tip only"
   if [ "$rsha" = "$zero" ]; then
-    base="$(git merge-base "$lsha" origin/m17 2>/dev/null || git rev-list --max-parents=0 "$lsha" | tail -n 1)"
+    base="$(git merge-base "$commit" origin/m17 2>/dev/null || git rev-list --max-parents=0 "$commit" | tail -n 1)"
   else
     git cat-file -e "$rsha^{commit}" 2>/dev/null || no "fetch first ($rsha unknown)"
-    git merge-base --is-ancestor "$rsha" "$lsha" || no "not a fast-forward"
+    git merge-base --is-ancestor "$rsha" "$commit" || no "not a fast-forward"
     base="$rsha"
   fi
-  git diff "$base" "$lsha" -- . ':(exclude)tools/githooks' ':(exclude)tools/claude-hooks' | grep '^+' | grep -v '^+++' | sed 's/^+//' | "$here/privacy-scan.sh" || no "privacy scan"
-  [ -f "$common/verify-pass/$lsha" ] || no "no verify PASS marker for $lsha (tools/mark-verified.sh)"
+  git diff "$base" "$commit" -- . ':(exclude)tools/githooks' ':(exclude)tools/claude-hooks' | grep '^+' | grep -v '^+++' | sed 's/^+//' | "$here/privacy-scan.sh" || no "privacy scan"
+  [ -f "$common/verify-pass/$commit" ] || no "no verify PASS marker for $commit (tools/mark-verified.sh)"
 done
 [ "$seen" = 1 ] || exit 0
 [ -z "$(git status --porcelain --untracked-files=no)" ] || no "tracked files have uncommitted changes"

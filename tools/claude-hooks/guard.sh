@@ -14,7 +14,7 @@ sys.stdout.reconfigure(encoding="utf-8",errors="replace")
 d=json.loads(sys.stdin.buffer.read()); t=d.get("tool_name",""); i=d.get("tool_input",{})
 if not isinstance(i,dict): i={"v":i}
 print(t)
-pk={"Read":["file_path"],"Edit":["file_path"],"Write":["file_path"],"NotebookEdit":["notebook_path"],"Grep":["path","glob"],"Glob":["path","pattern"]}.get(t,list(i.keys())) if isinstance(d.get("tool_input",{}),dict) else ["v"]
+pk={"Read":["file_path"],"Edit":["file_path"],"Write":["file_path"],"NotebookEdit":["notebook_path"],"Grep":["path","glob"],"Glob":["path","pattern"],"Bash":["command"]}.get(t,list(i.keys())) if isinstance(d.get("tool_input",{}),dict) else ["v"]
 print(" ".join(str(i.get(k,"")) for k in pk).replace("\r"," ").replace("\n"," "))
 def f(v):
     if isinstance(v,dict):
@@ -57,12 +57,14 @@ for t in "$g" "$gw"; do
   [[ $t =~ $pf ]] && deny "force/delete/tags push"
   [[ $t =~ $pr ]] && deny "forced or delete refspec"
 done
-okref='^(feature/[a-z0-9._/-]+|m17|head)(:(refs/heads/)?(feature/[a-z0-9._/-]+|m17))?$'
+# ownerroute (owner, 2026-12-07): main may take exactly m17's tip (m17:refs/heads/main); the repo pre-push hook then
+# allows it only as a fast-forward to origin/m17's tip. Tags are pushed only by the release command below.
+okref='^((feature/[a-z0-9._/-]+|m17|head)(:(refs/heads/)?(feature/[a-z0-9._/-]+|m17))?|m17:refs/heads/main)$'
 while read -r seg; do
   set -f; set -- ${seg#git push}; set +f; args=()
   for a; do case "$a" in -*) ;; *) args+=("$a");; esac; done
   [ "${args[0]:-}" = origin ] && [ "${#args[@]}" -ge 2 ] || deny "git push must name origin and a branch"
-  for a in "${args[@]:1}"; do [[ $a =~ $okref ]] || deny "push of '$a' (only m17 and feature/*; main and tags are the owner's)"; done
+  for a in "${args[@]:1}"; do [[ $a =~ $okref ]] || deny "push of '$a' (only m17, feature/* and m17:refs/heads/main; tags only through the release command)"; done
 done < <(grep -oE 'git push[^;&|]*' <<<"$gw")
 
 has 'git tag' && ! has 'git tag +(-l|--list|-n)' && deny "git tag (owner only)"
@@ -70,7 +72,14 @@ has '(^|[ ;&|(])gh(\.exe)? +(release|repo +(edit|delete|rename)|secret|auth|rule
 # hooksPath and GIT_CONFIG: any mention in a shell command is denied, reads included, on the raw text (before
 # git options are stripped). Narrower patterns were defeated by quoting, escaping, aliases and indirection.
 [[ $low =~ hookspath|core\.hooks|git_config ]] && deny "hooksPath or GIT_CONFIG in a shell command (owner only; reads too)"
-has 'release\.sh|thumb-release|codemagic|testflight|fastlane' && deny "release or build path (owner only)"
+# ownerroute (owner, 2026-12-07): the one release command main may run, on the owner's typed word (CLAUDE.md):
+# Bash only, the whole command and nothing else (no chaining, no newline), from the main checkout, a tag like m17.6,
+# notes in double quotes without quotes, $, backticks or slashes, and --yes. Any other mention stays denied.
+cmd="$(tr -s ' \t' ' ' <<<"$plow")"
+relok='^ ?(cd e:/ai/game-controller-m17 && )?bash tools/release\.sh [mv][0-9]+(\.[0-9]+)* "[^"$`/]*" --yes ?$'
+if ! { [ "$tool" = Bash ] && [[ $cmd =~ $relok ]]; }; then
+  has 'release\.sh|thumb-release|codemagic|testflight|fastlane' && deny "release or build path (owner only)"
+fi
 has 'check_[a-z_]*=|machine_lock_skip' && has 'mark-verified|check\.sh|git push' && deny "CHECK_* or MACHINE_LOCK_SKIP set on a check, mark-verified or push (narrows the gate)"
 has '--no-verify|--no-gpg-sign|hookspath|core\.hooks|husky|git_dir=|--no-hooks' && deny "bypass of hooks"
 # git config: every `git config` segment must start with a read flag (--get*, --list, -l); anything else is denied.
