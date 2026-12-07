@@ -44,7 +44,7 @@ void main() {
         expect(map.snapshot.tokens.map((t) => t.playerId), [ob1bMe(tester)], reason: 'only this phone\'s token');
         expect(map.opening!.litProgress, 1, reason: 'the own road is lit');
         expect(find.textContaining('Skip'), findsNothing);
-        expect(find.byKey(const Key('moreMenu')), findsOneWidget, reason: 'today\'s top bar stays');
+        expect(find.byKey(const Key('floatingDots')), findsOneWidget, reason: 'the corner\'s three dots stay');
         expect(tester.takeException(), isNull);
       });
 
