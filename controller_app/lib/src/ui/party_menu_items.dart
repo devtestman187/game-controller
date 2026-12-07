@@ -32,6 +32,10 @@ void pressStartFromMenu(WidgetRef ref) {
 /// The Pause row's text: the game's own label for Start, or "Pause".
 String pauseLabel(WidgetRef ref) => ref.watch(gameLayoutProvider).labels[ControllerButton.start] ?? partyMenuPauseWord;
 
+/// A menu row is a fixed 52 menu px tall, so its two lines of type keep the look's size under a larger system text
+/// scale (the row would otherwise overflow at 1.3 and more).
+Widget _fixedRowText({required Widget child}) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1, child: child);
+
 /// The pairing code and the address to type in, as the host chip's menu showed them.
 class PartyCodeRow extends ConsumerWidget {
   const PartyCodeRow({super.key});
@@ -44,23 +48,25 @@ class PartyCodeRow extends ConsumerWidget {
     return SizedBox(
       key: const Key('partyMenuCode'),
       height: menuPx(context, 52),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$partyMenuCodeWord ${state.host.pairingCode}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: look.type.title.copyWith(fontSize: menuPx(context, 21), color: look.colors.ink),
-          ),
-          Text(
-            address ?? PhoneText.noWifi,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
-          ),
-        ],
+      child: _fixedRowText(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$partyMenuCodeWord ${state.host.pairingCode}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: look.type.title.copyWith(fontSize: menuPx(context, 21), color: look.colors.ink),
+            ),
+            Text(
+              address ?? PhoneText.noWifi,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -86,39 +92,41 @@ class PartyTvRow extends ConsumerWidget {
     final row = SizedBox(
       key: const Key('partyMenuTv'),
       height: menuPx(context, 52),
-      child: Row(
-        children: [
-          const ConnectionDot(),
-          const SizedBox(width: ToySizes.space8),
-          Expanded(
-            child: demo
-                ? Text(
-                    PhoneText.demoLink,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: look.type.button.copyWith(fontSize: menuPx(context, 14), color: look.colors.ink),
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        client.isConnected ? client.hostLabel : PhoneText.status(client.status),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: look.type.button.copyWith(fontSize: menuPx(context, 16), color: look.colors.ink),
-                      ),
-                      Text(
-                        client.isConnected ? menuLinkLine(client.rttMs) : statusLabel(client),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
-                      ),
-                    ],
-                  ),
-          ),
-          if (onTap != null) Icon(Icons.chevron_right, size: menuPx(context, 22), color: look.colors.ink),
-        ],
+      child: _fixedRowText(
+        child: Row(
+          children: [
+            const ConnectionDot(),
+            const SizedBox(width: ToySizes.space8),
+            Expanded(
+              child: demo
+                  ? Text(
+                      PhoneText.demoLink,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: look.type.button.copyWith(fontSize: menuPx(context, 14), color: look.colors.ink),
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          client.isConnected ? client.hostLabel : PhoneText.status(client.status),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: look.type.button.copyWith(fontSize: menuPx(context, 16), color: look.colors.ink),
+                        ),
+                        Text(
+                          client.isConnected ? menuLinkLine(client.rttMs) : statusLabel(client),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
+                        ),
+                      ],
+                    ),
+            ),
+            if (onTap != null) Icon(Icons.chevron_right, size: menuPx(context, 22), color: look.colors.ink),
+          ],
+        ),
       ),
     );
     return onTap == null ? row : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: row);

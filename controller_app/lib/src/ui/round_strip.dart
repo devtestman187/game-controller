@@ -51,30 +51,34 @@ class RoundStrip extends ConsumerWidget {
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: party.ToySizes.space12),
-        child: Row(
-          children: [
-            if (label != null) Text(_roundLabel(label, round.rounds), style: style),
-            if (label != null && timeLeftMs != null) const SizedBox(width: party.ToySizes.space12),
-            if (timeLeftMs != null) _ClockChip(timeLeftMs: timeLeftMs),
-            if (coins != null) ...[
-              const SizedBox(width: party.ToySizes.space12),
-              const ArenaCoinIcon(size: _roundCoinSize),
-              const SizedBox(width: party.ToySizes.space4),
-              Text('$coins', key: const Key('roundCoins'), style: style),
-            ],
-            // The place takes what is left of the strip and ends it; a narrow strip cuts it, it never overflows.
-            if (place != null)
-              Expanded(
-                child: Text(
-                  party.PhoneText.place(place),
-                  key: const Key('roundPlace'),
-                  style: style,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        // The strip is a fixed 48 px, 568 wide at the least: the type grows with the system's text up to 1.3 times.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: Row(
+            children: [
+              if (label != null) Text(_roundLabel(label, round.rounds), style: style),
+              if (label != null && timeLeftMs != null) const SizedBox(width: party.ToySizes.space12),
+              if (timeLeftMs != null) _ClockChip(timeLeftMs: timeLeftMs),
+              if (coins != null) ...[
+                const SizedBox(width: party.ToySizes.space12),
+                const ArenaCoinIcon(size: _roundCoinSize),
+                const SizedBox(width: party.ToySizes.space4),
+                Text('$coins', key: const Key('roundCoins'), style: style),
+              ],
+              // The place takes what is left of the strip and ends it; a narrow strip cuts it, it never overflows.
+              if (place != null)
+                Expanded(
+                  child: Text(
+                    party.PhoneText.place(place),
+                    key: const Key('roundPlace'),
+                    style: style,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
