@@ -8,10 +8,15 @@ import 'package:test_game/test_game.dart';
 
 import 'support/joined.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 /// The round's number and clock on the joined phone's top strip (M16 item 1,
 /// mock-up frame 0 of docs/briefs/m16/ux-review/mockups/proposal-mockups.html).
 void main() {
+  // The strip now ends 8 px before the status pill (topbar1 pill slice): its words are laid out in the look's own fonts;
+  // the box font is wider and would overflow it.
+  setUpAll(loadHostFonts);
+
   /// The view a host that names its round sends: round 1 of 3 unless told
   /// otherwise.
   ViewStartMessage roundStart({int round = 1, int? rounds = 3}) => ViewStartMessage(

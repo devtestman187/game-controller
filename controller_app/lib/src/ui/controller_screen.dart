@@ -4,7 +4,6 @@ import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart' as party;
-import 'package:test_game/test_game.dart' show ArenaCoinIcon;
 
 import '../controls_settings.dart';
 import '../gyro.dart';
@@ -16,12 +15,13 @@ import '../phone_metrics.dart';
 import '../providers.dart';
 import 'abandoned_notice.dart';
 import 'controls_layer.dart';
-import 'corner_insets.dart';
 import 'floating_corner.dart';
 import 'joined_view.dart';
 import 'opening_overlay.dart';
 import 'rating_prompt.dart';
 import 'result_card.dart';
+import 'round_strip.dart';
+import 'round_strip_slot.dart';
 import 'taken_notice.dart';
 import 'waiting_card.dart';
 
@@ -198,11 +198,10 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     // M13 9 review): a drifting background under a thumb only costs the phone
     // its battery, while the Connect screen, the host's picker, join screens
     // and stats are menus and drift as the TV's do.
-    final corner = ref.watch(cornerInsetsProvider);
     final onMap = ref.watch(party.mapScreenProvider);
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, corner, onMap)),
+        child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap)),
       ),
     );
   }
@@ -215,7 +214,7 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
 
   /// The screen's contents in the pad's window: the game behind the controls,
   /// with the waiting cards over them and the floating corner on top.
-  Widget _body(BoxConstraints window, PadMode mode, bool resultShown, CornerInsets corner, bool onMap) {
+  Widget _body(BoxConstraints window, PadMode mode, bool resultShown, bool onMap) {
     // Too small for the controls (a phone in split screen, a small window on a
     // tablet): only the message (v2 C32). The floor is the window's, as it was
     // with the bar: 302 tall, or 250 on a map screen, which never had a bar.
@@ -227,10 +226,9 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
         // The game fills the whole safe area (m12 §5, phone layout §0.7).
         Positioned.fill(child: widget.background ?? const party.ToyStillSky(child: JoinedView())),
         Positioned.fill(child: _pad(mode, window.biggest, resultShown)),
-        // The round's number and clock (M16 item 1): it ends 8 px before the
-        // floating corner, stays clear of the game's own HUD below it, and
-        // holds its touches.
-        Positioned(top: 0, left: 0, right: corner.fromRight + cornerRightPx, child: const _RoundStrip()),
+        // The round's number and clock (M16 item 1): at the left edge, ending 8 px before the status pill, clear of the
+        // game's own HUD below it, and holding its touches.
+        const Positioned.fill(child: RoundStripSlot(child: RoundStrip())),
         // The host was away too long (m12 §0.5): said over the controls for a
         // moment, which stay usable under it.
         const Positioned.fill(child: AbandonedNotice()),
@@ -245,7 +243,7 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
             child: Align(
               alignment: Alignment.topCenter,
               child: Padding(
-                padding: EdgeInsets.only(top: cornerTopPx + _roundStripHeightPx + party.ToySizes.space8),
+                padding: EdgeInsets.only(top: cornerTopPx + roundStripHeightPx + party.ToySizes.space8),
                 child: TakenNotice(),
               ),
             ),
@@ -260,100 +258,6 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
         // Pause and the three dots, over everything but a result card and a map screen (topbar1).
         const Positioned.fill(child: FloatingCorner()),
       ],
-    );
-  }
-}
-
-/// The strip's height, in logical pixels: the mock-up's 48 px paper strip
-/// across the top of a joined phone (M16 item 1, `proposal-mockups.html` frame
-/// 0), [cornerTopPx] below the top like the corner's buttons.
-const _roundStripHeightPx = 48.0;
-
-/// The strip's coin, a little smaller than the bar's own picture of the coin
-/// (M16 item 1, mock-up frame 0).
-const _roundCoinSize = 16.0;
-
-/// The round's number and clock over a joined phone's pad (M16 item 1, mock-up
-/// frame 0): on the look's paper strip, with the ink line under it, drawn only
-/// while the view names a round or carries a clock. It holds no state and no
-/// timer: every frame the host sends moves the clock.
-class _RoundStrip extends ConsumerWidget {
-  const _RoundStrip();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final round = ref.watch(roundStateProvider);
-    if (round == null || (round.round == null && round.timeLeftMs == null)) return const SizedBox.shrink();
-    // This phone's own coins and place (M16 item 1): the last frame the game
-    // drew names every player's coins, and this phone reads its own by the
-    // player the host gave it. Nothing for a game that counts no coins, or a
-    // phone that plays none.
-    final drawn = ref.watch(viewDrawnProvider);
-    final me = ref.watch(identityProvider).controllerId;
-    final coins = drawn?.frame.coinsOf(me);
-    final place = drawn?.frame.placeOf(me);
-    final look = party.ToyLookScope.of(context);
-    final style = look.type.button.copyWith(color: look.colors.ink);
-    final label = round.round;
-    final timeLeftMs = round.timeLeftMs;
-    return Padding(
-      padding: const EdgeInsets.only(top: cornerTopPx),
-      child: Container(
-        key: const Key('roundStrip'),
-        height: _roundStripHeightPx,
-        color: look.colors.paper,
-        foregroundDecoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: look.colors.ink, width: look.sizes.outlineWidth),
-          ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: party.ToySizes.space12),
-        child: Row(
-          children: [
-            if (label != null) Text(_roundLabel(label, round.rounds), style: style),
-            if (label != null && timeLeftMs != null) const SizedBox(width: party.ToySizes.space12),
-            if (timeLeftMs != null) _ClockChip(timeLeftMs: timeLeftMs),
-            if (coins != null) ...[
-              const SizedBox(width: party.ToySizes.space12),
-              const ArenaCoinIcon(size: _roundCoinSize),
-              const SizedBox(width: party.ToySizes.space4),
-              Text('$coins', key: const Key('roundCoins'), style: style),
-            ],
-            if (place != null) ...[
-              const Spacer(),
-              Text(party.PhoneText.place(place), key: const Key('roundPlace'), style: style),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A round's label: "Round N of M", or "Round N" for a host that names no
-/// series (M16 item 1, mock-up frame 0).
-String _roundLabel(int round, int? rounds) => rounds == null ? 'Round $round' : 'Round $round of $rounds';
-
-/// The strip's clock chip: the round's time left as `m:ss`, e.g. "0:42", from
-/// the milliseconds each frame carries (M16 item 1, mock-up frame 0).
-class _ClockChip extends StatelessWidget {
-  const _ClockChip({required this.timeLeftMs});
-
-  final int timeLeftMs;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = party.ToyLookScope.of(context);
-    final style = look.type.button.copyWith(color: look.colors.ink, fontFeatures: const [FontFeature.tabularFigures()]);
-    final minutes = timeLeftMs ~/ Duration.millisecondsPerMinute;
-    final seconds = (timeLeftMs ~/ Duration.millisecondsPerSecond) % Duration.secondsPerMinute;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: party.ToySizes.space12, vertical: party.ToySizes.space4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(party.ToySizes.cardCorner),
-        border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
-      ),
-      child: Text(party.PhoneText.clock(minutes, seconds), style: style),
     );
   }
 }

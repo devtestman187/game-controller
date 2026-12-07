@@ -10,11 +10,13 @@ import '../providers.dart';
 import 'corner_insets.dart';
 import 'map_shop_view.dart' show joinedMapProvider;
 import 'party_menu.dart';
+import 'status_pill.dart';
 
 /// The two buttons that replace the top bar (topbar1): Pause, only over a game, and the three dots that open the one menu
 /// ([PartyMenu]). Both are 50 by 50, 4 px from the top and 8 px from the right of the safe area, on every screen and on
-/// the tablet. A red dot on the three dots says the link is down. Nothing is drawn on a map screen, which has its own
-/// rail and dots, or under a result card, which covers the screen.
+/// the tablet. A red dot on the three dots says the link is down. The status pill (badge and game status) stands at the
+/// top center with them. Nothing is drawn on a map screen, which has its own rail and dots, or under a result card,
+/// which covers the screen.
 class FloatingCorner extends ConsumerStatefulWidget {
   const FloatingCorner({super.key});
 
@@ -38,6 +40,8 @@ class _FloatingCornerState extends ConsumerState<FloatingCorner> {
     final opacity = ref.watch(showsGameProvider) ? ref.watch(controlsSettingsProvider).opacity : 1.0;
     return Stack(
       children: [
+        // The badge and the game's status, between the buttons and the pad's squares; the menu covers it.
+        const Positioned.fill(child: StatusPill()),
         if (_open) Positioned.fill(child: PartyMenu(onClose: _close)),
         Positioned(
           top: cornerTopPx,

@@ -17,14 +17,18 @@ const statusProgressWidthShare = 1.5;
 /// The shape's size in the panel, in shares of the panel's height.
 const statusShapeShare = 0.75;
 
-/// The game's status panel (PRD v2 P6), in the top bar so no control gets
-/// smaller (C24): one shape at its angle, a short text and a progress bar, on
-/// paper with the look's ink edge, and filled with bad while
-/// [StatusMessage.warning] is on (M13 3c, rule 4: a warning's text stays ink).
+/// The game's status panel (PRD v2 P6), the right part of the status pill (topbar1) so no control gets smaller (C24): one
+/// shape at its angle, a short text and a progress bar. The pill draws the paper and the look's ink edge round it and the
+/// badge; the panel only fills with bad while [StatusMessage.warning] is on (M13 3c, rule 4: a warning's text stays ink).
+///
+/// The bar is as wide as the text, but at least [barMinWidth]; a short pill passes 0, so the bar is cut to the text.
 class StatusPanel extends StatelessWidget {
-  const StatusPanel({super.key, required this.status});
+  const StatusPanel({super.key, required this.status, this.barMinWidth});
 
   final StatusMessage status;
+
+  /// The bar's least width; null is the look's usual [statusProgressWidthShare] of its button height.
+  final double? barMinWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -34,14 +38,7 @@ class StatusPanel extends StatelessWidget {
     return Container(
       key: const Key('statusPanel'),
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: ToySizes.space8),
-      decoration: ShapeDecoration(
-        color: status.warning ? colors.bad : colors.paper,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ToySizes.space8),
-          side: BorderSide(color: colors.ink, width: look.sizes.outlineWidth),
-        ),
-      ),
+      decoration: ShapeDecoration(color: status.warning ? colors.bad : null, shape: const StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -64,36 +61,39 @@ class StatusPanel extends StatelessWidget {
     final colors = look.colors;
     final text = status.text;
     final progress = status.progress;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (text != null)
-          Text(
-            text,
-            key: const Key('statusText'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: look.type.body.copyWith(color: colors.ink),
-          ),
-        if (progress != null) ...[
-          const SizedBox(height: ToySizes.space4 / 2),
-          SizedBox(
-            width: look.sizes.buttonHeight * statusProgressWidthShare,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(ToySizes.space4 / 2),
-              child: LinearProgressIndicator(
-                key: const Key('statusProgress'),
-                value: progress,
-                minHeight: ToySizes.space4,
-                color: status.warning ? colors.ink : colors.good,
-                backgroundColor: colors.ink.withValues(alpha: toyShadowAlpha),
+    // The column is as wide as its text, and the bar stretches to it.
+    return IntrinsicWidth(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (text != null)
+            Text(
+              text,
+              key: const Key('statusText'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: look.type.body.copyWith(color: colors.ink),
+            ),
+          if (progress != null) ...[
+            const SizedBox(height: ToySizes.space4 / 2),
+            ConstrainedBox(
+              constraints: BoxConstraints(minWidth: barMinWidth ?? look.sizes.buttonHeight * statusProgressWidthShare),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(ToySizes.space4 / 2),
+                child: LinearProgressIndicator(
+                  key: const Key('statusProgress'),
+                  value: progress,
+                  minHeight: ToySizes.space4,
+                  color: status.warning ? colors.ink : colors.good,
+                  backgroundColor: colors.ink.withValues(alpha: toyShadowAlpha),
+                ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
