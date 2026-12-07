@@ -12,7 +12,15 @@ void main() {
       await tester.tap(find.byKey(const Key('tryWithoutTv')));
       await settle(tester);
       expect(find.text('Connect to a screen'), findsNothing);
-      expect(find.textContaining('Demo, no screen'), findsOneWidget);
+      // The bar's chip said "Demo, no screen" before: the menu's connection row says it now.
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(
+        find.descendant(of: find.byKey(const Key('partyMenuTv')), matching: find.textContaining('Demo, no screen')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('partyMenuScrim')));
+      await settle(tester);
       expect(find.text('Demo: a screen would get nothing pressed'), findsOneWidget);
 
       final a = await tester.startGesture(at(tester, const Key('faceButtons'), const Offset(0.5, 0.81)));
@@ -34,6 +42,18 @@ void main() {
       app.client.emit(connected);
       await tester.pump();
       expect(find.byKey(const Key('demoReadout')), findsNothing);
+    });
+
+    testWidgets('the demo row in the menu opens Connect, so a demo can always be left', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('tryWithoutTv')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(tester.getSize(find.byKey(const Key('partyMenuTv'))).height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const Key('partyMenuTv')));
+      await settle(tester);
+      expect(find.text('Connect to a screen'), findsOneWidget);
     });
 
     testWidgets('Settings shows the version and links to the privacy policy and tester guide', (tester) async {

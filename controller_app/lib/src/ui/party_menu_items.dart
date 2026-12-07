@@ -75,6 +75,8 @@ class PartyTvRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final look = ToyLookScope.of(context);
     final client = ref.watch(clientStateProvider);
+    // "Try without a screen": no TV, and the row says so in the words the bar's chip had; a tap on it opens Connect.
+    final demo = ref.watch(demoProvider) && !client.isConnected;
     final row = SizedBox(
       key: const Key('partyMenuTv'),
       height: menuPx(context, 52),
@@ -83,24 +85,31 @@ class PartyTvRow extends ConsumerWidget {
           const ConnectionDot(),
           const SizedBox(width: ToySizes.space8),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  client.isConnected ? client.hostLabel : PhoneText.status(client.status),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: look.type.button.copyWith(fontSize: menuPx(context, 16), color: look.colors.ink),
-                ),
-                Text(
-                  client.isConnected ? MapShopText.connected : statusLabel(client),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
-                ),
-              ],
-            ),
+            child: demo
+                ? Text(
+                    PhoneText.demoLink,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: look.type.button.copyWith(fontSize: menuPx(context, 14), color: look.colors.ink),
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        client.isConnected ? client.hostLabel : PhoneText.status(client.status),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: look.type.button.copyWith(fontSize: menuPx(context, 16), color: look.colors.ink),
+                      ),
+                      Text(
+                        client.isConnected ? MapShopText.connected : statusLabel(client),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: look.type.body.copyWith(fontSize: menuPx(context, 14), color: look.colors.inkSoft),
+                      ),
+                    ],
+                  ),
           ),
           if (onTap != null) Icon(Icons.chevron_right, size: menuPx(context, 22), color: look.colors.ink),
         ],
