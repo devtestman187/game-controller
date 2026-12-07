@@ -6,7 +6,6 @@ import 'package:controller/src/layout.dart';
 import 'package:controller/src/providers.dart';
 import 'package:controller/src/ui/choices_screen.dart';
 import 'package:controller/src/ui/settings_screen.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -269,14 +268,25 @@ void main() {
         await _unmount(tester);
       });
 
-      testWidgets('the round sits below the top bar, which still takes a tap and opens Settings', (tester) async {
+      testWidgets('the round keeps clear of the corner, which still takes a tap and opens Settings', (tester) async {
         await _pumpRound(tester, _round(), tv: tv);
         final roundTop = tester.getTopLeft(find.byType(ChoicesScreen)).dy;
-        expect(roundTop, topBarHeightPx, reason: 'the round starts where the bar ends');
-        await tester.tap(find.byKey(const Key('moreMenu')));
+        expect(roundTop, 0, reason: 'no bar strip: the round starts at the top of the screen');
+        expect(
+          tester
+              .getRect(find.byKey(const Key('choicesColumn')))
+              .overlaps(tester.getRect(find.byKey(const Key('floatingDots')))),
+          isFalse,
+          reason: 'the round\'s column does not sit under the dots',
+        );
+        await tester.tap(find.byKey(const Key('floatingDots')));
         await settle(tester);
-        expect(find.byKey(const Key('moreSettings')), findsOneWidget, reason: 'the bar took the tap in a round');
-        await tester.tap(find.byKey(const Key('moreSettings')));
+        expect(
+          find.byKey(const Key('partyMenuSettings')),
+          findsOneWidget,
+          reason: 'the corner took the tap in a round',
+        );
+        await tester.tap(find.byKey(const Key('partyMenuSettings')));
         await settle(tester);
         await settle(tester);
         expect(find.byType(SettingsScreen), findsOneWidget, reason: 'the way out of the round to Settings works');
