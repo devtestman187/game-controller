@@ -3,7 +3,6 @@ import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/sticks.dart';
 import 'package:controller/src/ui/joined_view.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -16,7 +15,7 @@ import 'support/host_app.dart';
 const portrait = Size(1640, 2360);
 const landscape = Size(852, 393);
 
-/// The room a host screen lays its pad out in, below its bar, in device px.
+/// The room a host screen lays its pad out in, in device px (no bar any more, so it is the whole screen).
 const hostRoom = Size(852, 340);
 
 const fixedSticks = StickSettings();
@@ -26,23 +25,20 @@ const floatingSticks = StickSettings(floating: true);
 bool inside(Rect rect, Size box) =>
     rect.left >= 0 && rect.top >= 0 && rect.right <= box.width && rect.bottom <= box.height;
 
-/// The Start button as the right hand's layout draws it in [box], under the bar.
-Rect startOf(Size box, PadMode mode, StickSettings sticks) {
-  final body = Size(box.width, box.height - topBarHeightPx);
-  final bar = const Offset(0, topBarHeightPx);
-  final start = mode == PadMode.sticks ? stickLayout(body, buttonSize: sticks.buttonSize).start : padLayout(body).start;
-  return start.shift(bar);
-}
+/// The Start button as the right hand's layout draws it in [box]. There is no bar, so the pad starts at the top.
+Rect startOf(Size box, PadMode mode, StickSettings sticks) =>
+    mode == PadMode.sticks ? stickLayout(box, buttonSize: sticks.buttonSize).start : padLayout(box).start;
 
 void main() {
   // The modes, each with how many rects its right hand has: the face buttons,
-  // and the right stick (or its zone when floating) in stick mode. Start is in
-  // the game bar since Nov 26, so it is not one of them.
+  // the right stick (or its zone when floating) in stick mode, and the floating
+  // corner's group (topbar1: rightPadRects always adds cornerRect). Start is
+  // not one of them.
   const cases = [
-    ('D-pad', PadMode.dpad, StickSettings(), 1),
-    ('fixed sticks', PadMode.sticks, fixedSticks, 2),
-    ('floating sticks', PadMode.sticks, floatingSticks, 2),
-    ('gyro', PadMode.gyro, StickSettings(), 1),
+    ('D-pad', PadMode.dpad, StickSettings(), 2),
+    ('fixed sticks', PadMode.sticks, fixedSticks, 3),
+    ('floating sticks', PadMode.sticks, floatingSticks, 3),
+    ('gyro', PadMode.gyro, StickSettings(), 2),
   ];
 
   group('rightPadRects: the right hand\'s controls, which the HUD keeps clear of (B-044)', () {
@@ -71,25 +67,14 @@ void main() {
   });
 
   group('the host phone\'s HUD rects (B-044)', () {
-    testWidgets('"Play on this phone" gives the right hand\'s rects, moved up into the room as the pad\'s are', (
-      tester,
-    ) async {
+    testWidgets('"Play on this phone" gives the right hand\'s rects for the room, as the pad\'s are', (tester) async {
       await pumpHostApp(tester);
       final host = await soloRound(tester);
       final pad = hostContainer(tester).read(party.hostPadProvider);
       final mode = hostContainer(tester).read(gyroProvider).mode;
       final sticks = hostContainer(tester).read(stickSettingsProvider);
-      // The room's rects are asked for the room plus the bar, then moved back
-      // up by the bar, as _hostPadRects does for the left hand.
-      final expected = [
-        for (final rect in rightPadRects(
-          Size(hostRoom.width, hostRoom.height + topBarHeightPx),
-          mode: mode,
-          mm: pad.pxPerMm,
-          sticks: sticks,
-        ))
-          rect.translate(0, -topBarHeightPx),
-      ];
+      // No bar, so the room is the box itself, as _hostHudRects does for the right hand.
+      final expected = rightPadRects(hostRoom, mode: mode, mm: pad.pxPerMm, sticks: sticks);
       expect(pad.hudRects(hostRoom), expected);
       await tester.runAsync(host.dispose);
     });
