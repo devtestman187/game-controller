@@ -221,7 +221,7 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
       return const Stack(
         children: [
           Positioned.fill(child: TooSmallView()),
-          Positioned.fill(child: FloatingCorner()),
+          Positioned.fill(child: FloatingCorner(tooSmall: true)),
         ],
       );
     }

@@ -18,7 +18,11 @@ import 'status_pill.dart';
 /// top center with them. Nothing is drawn on a map screen, which has its own rail and dots, or under a result card,
 /// which covers the screen.
 class FloatingCorner extends ConsumerStatefulWidget {
-  const FloatingCorner({super.key});
+  const FloatingCorner({super.key, this.tooSmall = false});
+
+  /// The window is too small for the screen, so only the message is drawn: no map and no result card stand there to
+  /// explain a missing corner, and the menu must stay reachable.
+  final bool tooSmall;
 
   @override
   ConsumerState<FloatingCorner> createState() => _FloatingCornerState();
@@ -33,7 +37,8 @@ class _FloatingCornerState extends ConsumerState<FloatingCorner> {
   Widget build(BuildContext context) {
     final onMap = ref.watch(party.mapScreenProvider) || ref.watch(joinedMapProvider) != null;
     final covered = ref.watch(viewResultProvider) != null;
-    if (onMap || covered) return const SizedBox.shrink();
+    // In the too-small window neither is drawn, though the providers may still hold a map or a result.
+    if (!widget.tooSmall && (onMap || covered)) return const SizedBox.shrink();
     final pause = ref.watch(cornerInsetsProvider).pause;
     // The link is down: a red dot on the dots, the pill gives way to the banner, and a joined phone's Pause is greyed (a
     // host phone still runs the game, so its Pause stays live).
