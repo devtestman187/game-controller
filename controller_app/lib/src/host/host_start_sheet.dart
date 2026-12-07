@@ -38,37 +38,40 @@ class _HostStartSheet extends ConsumerWidget {
       // The paper, the band and the ink edge are the card's and the theme's.
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: look.sizes.buttonHeight * _widthShare),
-        child: ToyCard(
-          header: PhoneText.hostAGame,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Choice(
-                buttonKey: const Key('hostOnPhone'),
-                icon: Icons.sports_esports,
-                title: PhoneText.playOnThisPhone,
-                why: PhoneText.playOnThisPhoneWhy,
-                onPressed: () => choose(HostChoice.onPhone),
-              ),
-              const SizedBox(height: ToySizes.space12),
-              _Choice(
-                buttonKey: const Key('hostOnDevice'),
-                icon: Icons.tv,
-                title: PhoneText.showOnThisDevice,
-                why: PhoneText.showOnThisDeviceWhy,
-                onPressed: () => choose(HostChoice.onDevice),
-              ),
-              const SizedBox(height: ToySizes.space8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const Key('hostCancel'),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text(PhoneText.cancel),
+        // The sheet scrolls when a short screen (568x320 in the look's fonts) leaves it less height than it has.
+        child: SingleChildScrollView(
+          child: ToyCard(
+            header: PhoneText.hostAGame,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Choice(
+                  buttonKey: const Key('hostOnPhone'),
+                  icon: Icons.sports_esports,
+                  title: PhoneText.playOnThisPhone,
+                  why: PhoneText.playOnThisPhoneWhy,
+                  onPressed: () => choose(HostChoice.onPhone),
                 ),
-              ),
-            ],
+                const SizedBox(height: ToySizes.space12),
+                _Choice(
+                  buttonKey: const Key('hostOnDevice'),
+                  icon: Icons.tv,
+                  title: PhoneText.showOnThisDevice,
+                  why: PhoneText.showOnThisDeviceWhy,
+                  onPressed: () => choose(HostChoice.onDevice),
+                ),
+                const SizedBox(height: ToySizes.space8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const Key('hostCancel'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text(PhoneText.cancel),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

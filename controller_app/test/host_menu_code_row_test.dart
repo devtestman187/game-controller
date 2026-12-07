@@ -14,7 +14,7 @@ void main() {
   testWidgets('the host menu at 568x320: the code row fits its box with no overflow', (tester) async {
     await pumpHostApp(tester, screen: const Size(568, 320));
     final host = await enterHostMode(tester);
-    expect(tester.takeException(), isNull, reason: 'the game picker fits 568x320 before any menu opens');
+    expect(tester.takeException(), isNull, reason: 'the start sheet and the picker fit 568x320 before any menu opens');
     await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
     final row = find.byKey(const Key('partyMenuCode'));
@@ -33,7 +33,7 @@ void main() {
   testWidgets('the code line is one line cut with an ellipsis, as the address line is', (tester) async {
     await pumpHostApp(tester, screen: const Size(568, 320));
     final host = await enterHostMode(tester);
-    expect(tester.takeException(), isNull, reason: 'the game picker fits 568x320 before any menu opens');
+    expect(tester.takeException(), isNull, reason: 'the start sheet and the picker fit 568x320 before any menu opens');
     await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
     final text = tester.widget<Text>(
