@@ -184,6 +184,14 @@ Lines: at most two at once (main m17, one side line m17side); full checks never 
 - Map home, host phone without the bar (map-home Part B): fixed, unverified (device check in the next build): on a phone host the stop and the home between games have no top bar strip; the three dots open the host menu (code, TV, controller mode, Settings, Diagnostics, End night, Stop hosting; no Pause row, a pause does nothing at a stop); Back asks before the night ends; the strip comes back on a screen that is not a map.
 - Map home, host phone between games (map-home Part B): fixed, unverified (device check in the next build): between games the phone host's map is home (rank chips, the rail with Bolts, the next game with its wait bar and "Start game N", or the two game buttons where the host picks); after a game that ended because the host was away the way on is there to play the slot again; with the host as picker the last round has no full-screen beat over the game buttons.
 
+- Top bar removed (topbar1 Part A and B): fixed, unverified (device check in the next build): no top bar on a phone or a tablet; Pause floats over a game or round and the three dots float at the top right, 4 px from the top and 8 px from the right.
+- Shared menu (topbar1 Part A): fixed, unverified (device check in the next build): the same menu on the phone and the host, with the ping.
+- Start card code (topbar1 Part B): fixed, unverified (device check in the next build): the host phone's start card shows the pairing code in a pill.
+- Connection banner (topbar1 Part B): fixed, unverified (device check in the next build): a joined phone shows the amber "Connection lost. Trying again (N)" banner with Retry now; Pause is greyed without a link.
+- TV link lost (topbar1 Part B): fixed, unverified (device check in the next build): a host phone whose TV link drops shows "TV link lost" with no button.
+- Large system text (topbar1 Part B): fixed, unverified (device check in the next build): on a real phone with large system text, the menu code, the connection rows and the round strip hold their size.
+- Host start sheet at 568x320 (topbar1 Part B): fixed, unverified (device check in the next build): the host start sheet scrolls and no longer overflows by 8 px.
+
 ## Build 2 device checks (opening1a)
 - The opening's music starts within about 1 s on the TV box.
 - Skip works with the TV remote's Enter and Back.
