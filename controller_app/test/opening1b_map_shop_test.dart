@@ -32,7 +32,7 @@ void main() {
         expect(_k('railLess'), findsNothing, reason: 'nothing to take back before Build is picked');
         expect(_k('railTimer'), findsOneWidget);
         expect(_k('railDots'), findsOneWidget);
-        expect(_k('moreMenu').hitTestable(), findsNothing, reason: 'the map shop covers the top bar');
+        expect(_k('floatingDots').hitTestable(), findsNothing, reason: 'the map shop has its own dots, not the corner');
         expect(_k('roundStrip'), findsNothing);
         expect(tester.takeException(), isNull);
       });
@@ -294,11 +294,7 @@ void main() {
         expect(_k('mapShop'), findsNothing);
         expect(_k('choicesColumn'), findsOneWidget);
         expect(_k('choiceCard_build'), findsOneWidget);
-        expect(
-          _k('moreMenu').hitTestable(),
-          findsOneWidget,
-          reason: 'the plain screen sits under the top bar as before',
-        );
+        expect(_k('floatingDots').hitTestable(), findsOneWidget, reason: 'the plain screen keeps the floating corner');
       });
 
       testWidgets('a city without a shop block keeps today\'s plain screen', (tester) async {
@@ -316,25 +312,25 @@ void main() {
       ) async {
         final app = await pumpOb1b(tester, size);
         await ob1bStop(tester, app);
-        expect(_k('joinedMenu'), findsNothing);
+        expect(_k('partyMenu'), findsNothing);
         await tester.tap(_k('railDots'));
         await tester.pump();
         await tester.pump();
-        expect(_k('joinedMenu'), findsOneWidget);
-        expect(find.descendant(of: _k('menuTv'), matching: find.text('Android TV')), findsOneWidget);
-        expect(find.descendant(of: _k('menuTv'), matching: find.text('Connected')), findsOneWidget);
+        expect(_k('partyMenu'), findsOneWidget);
+        expect(find.descendant(of: _k('partyMenuTv'), matching: find.text('Android TV')), findsOneWidget);
+        expect(find.descendant(of: _k('partyMenuTv'), matching: find.text('Connected')), findsOneWidget);
         for (final mode in ['D-pad', 'Gyro', 'Sticks']) {
-          expect(find.descendant(of: _k('joinedMenu'), matching: find.text(mode)), findsOneWidget);
+          expect(find.descendant(of: _k('partyMenu'), matching: find.text(mode)), findsOneWidget);
         }
-        expect(find.descendant(of: _k('joinedMenu'), matching: find.text('Settings')), findsOneWidget);
-        final menu = tester.getRect(_k('joinedMenu'));
+        expect(find.descendant(of: _k('partyMenu'), matching: find.text('Settings')), findsOneWidget);
+        final menu = tester.getRect(_k('partyMenu'));
         expect(menu.right, lessThanOrEqualTo(size.width - 8));
         expect(menu.bottom, lessThanOrEqualTo(size.height));
-        await tester.tap(_k('menuMode-sticks'));
+        await tester.tap(_k('partyMenuMode-sticks'));
         await tester.pump();
         await tester.pump();
         expect(ob1bContainer(tester).read(gyroProvider).mode, PadMode.sticks);
-        await tester.tap(_k('menuMode-dpad'));
+        await tester.tap(_k('partyMenuMode-dpad'));
         await tester.pump();
         await tester.pump();
         expect(ob1bContainer(tester).read(gyroProvider).mode, PadMode.dpad);
@@ -342,7 +338,7 @@ void main() {
         // A tap outside closes it.
         await tester.tapAt(const Offset(20, 200));
         await tester.pump();
-        expect(_k('joinedMenu'), findsNothing);
+        expect(_k('partyMenu'), findsNothing);
       });
 
       testWidgets('the menu\'s Settings row opens Settings', (tester) async {
@@ -350,11 +346,11 @@ void main() {
         await ob1bStop(tester, app);
         await tester.tap(_k('railDots'));
         await tester.pump();
-        await tester.tap(_k('menuSettings'));
+        await tester.tap(_k('partyMenuSettings'));
         await settle(tester);
         await settle(tester);
         expect(find.text('Settings'), findsWidgets);
-        expect(_k('joinedMenu'), findsNothing);
+        expect(_k('partyMenu'), findsNothing);
       });
     });
   }
