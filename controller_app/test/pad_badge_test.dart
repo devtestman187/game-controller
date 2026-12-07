@@ -5,8 +5,8 @@ import 'package:party_host/party_host.dart' show PhoneText, ToyBadge, ToyCharact
 
 import 'support/pump_app.dart';
 
-/// The old bar's row height (48 px), kept only as the ceiling the badge's disc must fit.
-const _oldChipPx = 48.0;
+/// The most height the badge's disc and its accessory headroom may take: 48 px, what the old bar's row gave it.
+const _badgeCeilingPx = 48.0;
 
 void main() {
   group('the bar\'s badge (M13 step 8, rule 7)', () {
@@ -20,7 +20,7 @@ void main() {
       expect(badge.diameter, playerBadgeDiameter);
       final box = tester.getSize(find.byKey(const Key('playerBadge')));
       expect(box.height, closeTo(playerBadgeDiameter + toyAccessoryHeadroom(playerBadgeDiameter), 0.01));
-      expect(box.height, lessThanOrEqualTo(_oldChipPx), reason: 'the disc and its headroom fit the old 48 px chip');
+      expect(box.height, lessThanOrEqualTo(_badgeCeilingPx), reason: 'the disc and its headroom fit 48 px');
     });
 
     testWidgets('its tooltip still says whose it is', (tester) async {

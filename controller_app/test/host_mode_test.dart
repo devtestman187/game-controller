@@ -247,25 +247,6 @@ void main() {
     await tester.runAsync(host.dispose);
   });
 
-  // The same checks as above and in the first test, without the player's
-  // badge (which comes back with the pill slice), so they run meanwhile.
-  testWidgets('over the host route\'s menus the corner is the dots, and the menu holds the code and the modes', (
-    tester,
-  ) async {
-    await pumpHostApp(tester);
-    final host = await enterHostMode(tester);
-    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
-    expect(find.byKey(const Key('floatingPause')), findsNothing);
-    expect(find.byKey(const Key('linkDownDot')), findsNothing);
-    await openMenu(tester);
-    expectCodeRow(host.service.state.host.pairingCode);
-    expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
-    expect(find.byKey(const Key('partyMenuSettings')), findsOneWidget);
-    expect(find.byKey(const Key('partyMenuDiagnostics')), findsOneWidget);
-    await closeMenu(tester);
-    await tester.runAsync(host.dispose);
-  });
-
   testWidgets('in a round the corner gains Pause before the dots, both easy to hit, and the menu stays', (
     tester,
   ) async {

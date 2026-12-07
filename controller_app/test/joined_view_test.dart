@@ -189,7 +189,7 @@ void main() {
       // Drawn at the controls' opacity, the saved one.
       expect(barOpacity(tester, const Key('floatingDots')), 0.6);
       expect(barOpacity(tester, const Key('floatingPause')), 0.6);
-      // The player's badge (comes back with the pill slice: this line stays as it was).
+      // The player's badge, in the status pill, follows the same opacity.
       expect(barOpacity(tester, const Key('playerBadge')), 0.6);
     });
 
