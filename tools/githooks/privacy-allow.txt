@@ -3,3 +3,5 @@ run.log
 # deny-rule patterns in .claude/settings.json (exact rule strings, not the whole file)
 Read(**/tvmem/**)
 Edit(**/tvmem/**)
+# tools/refusals_files.dart tokenizer character set: a dollar sign before the digits, not a cost
+;,!~+\$0123456789$_singleQuotedDollar
