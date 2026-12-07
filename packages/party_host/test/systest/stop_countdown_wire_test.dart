@@ -124,6 +124,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  systestWidgets('CD10b a lock and its undo handled in one event-loop turn: every phone is still sent an offer', (
+    tester,
+  ) async {
+    final rig = await openAtStop(tester);
+    final [local, p1, p2] = rig.seats;
+    final stopRound = stopControllerOf(rig).round!;
+    await rig.pickCard(local, 1, stopSaveId);
+    await rig.pickCard(p2, 1, stopSaveId);
+    await rig.t.until(() => stopRound.lockedIds.containsAll([local, p2]));
+    final phone1 = phoneById(rig, p1);
+    await rig.t.until(() => phone1.offers.isNotEmpty);
+    final before = {for (final p in rig.t.phones) p.id: p.offers.length};
+
+    // Both frames reach the host in one turn (as when one socket read holds both): no event-loop turn between them.
+    stopRound.pick(p1, pickId: stopSaveId, locked: true);
+    stopRound.pick(p1, pickId: stopSaveId);
+    await tryUntil(rig, () => rig.t.phones.every((p) => p.offers.length > before[p.id]!));
+    await rig.t.elapse(const Duration(seconds: 1));
+
+    for (final phone in rig.t.phones) {
+      expect(phone.offers.length, greaterThan(before[phone.id]!), reason: '${phone.id} was sent an offer for the lock');
+    }
+  });
+
   for (final look in HostLook.values) {
     final kind = look == HostLook.tv ? 'TV host with a keyboard seat' : 'phone host';
     systestWidgets(
