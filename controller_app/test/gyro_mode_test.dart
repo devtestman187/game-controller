@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:controller/src/gyro.dart';
 import 'package:controller/src/tilt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,11 +18,29 @@ double lastTiltX(FakeClient client) =>
 
 void main() {
   group('gyro mode', () {
+    // The mode lives in the party menu (the floating dots), not in a bar.
+    // Picking a mode leaves the menu open, so it is closed by a tap on its scrim.
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+    }
+
+    Future<void> pickMode(WidgetTester tester, String mode) async {
+      await openMenu(tester);
+      await tester.tap(find.byKey(Key('partyMenuMode-$mode')));
+      await settle(tester);
+      if (find.byKey(const Key('partyMenu')).evaluate().isNotEmpty) {
+        final scrim = find.byKey(const Key('partyMenuScrim'));
+        await tester.tapAt(tester.getTopLeft(scrim) + const Offset(2, 2));
+        await settle(tester);
+      }
+    }
+
     Future<TestApp> intoGyro(WidgetTester tester, {FakeMotionSensors? motion}) async {
       final app = await pumpApp(tester, paired: true, motion: motion);
       app.client.emit(connected);
       await tester.pump();
-      await tester.tap(find.text('Gyro'));
+      await pickMode(tester, 'gyro');
       await tester.pump();
       app.motion.hold(uprightSteering(0), samples: 50);
       await tester.pump(const Duration(milliseconds: 100));
@@ -48,7 +65,7 @@ void main() {
       expect(app.client.inputs.last, '0,0 tilt 0.0,0.0');
 
       // Back to the D-pad: the tilt fields go away, still connected.
-      await tester.tap(find.text('D-pad'));
+      await pickMode(tester, 'dpad');
       await tester.pump(const Duration(milliseconds: 100));
       expect(app.client.inputs.last, '0,0');
       expect(find.byKey(const Key('dpad')), findsOneWidget);
@@ -69,15 +86,20 @@ void main() {
 
     testWidgets('a phone without a gyroscope stays on the D-pad with a message', (tester) async {
       final app = await pumpApp(tester, paired: true, motion: FakeMotionSensors()..noGyroscope = true);
-      await tester.tap(find.text('Gyro'));
-      await tester.pump();
+      await openMenu(tester);
+      await tester.tap(find.byKey(const Key('partyMenuMode-gyro')));
+      await settle(tester);
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('no usable gyroscope'), findsOneWidget);
       expect(find.byKey(const Key('dpad')), findsOneWidget);
-      final modes = tester.widget<SegmentedButton<PadMode>>(find.byType(SegmentedButton<PadMode>));
-      expect(modes.selected, {PadMode.dpad});
-      expect(modes.segments.firstWhere((s) => s.value == PadMode.gyro).enabled, isFalse);
-      expect(modes.segments.firstWhere((s) => s.value == PadMode.sticks).enabled, isTrue);
+      // The selected segment is the D-pad; Gyro is greyed out (no tap), Sticks is enabled.
+      final selected = find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true);
+      expect(find.ancestor(of: find.byKey(const Key('partyMenuMode-dpad')), matching: selected), findsOneWidget);
+      expect(tester.widget<GestureDetector>(find.byKey(const Key('partyMenuMode-gyro'))).onTap, isNull);
+      expect(tester.widget<GestureDetector>(find.byKey(const Key('partyMenuMode-sticks'))).onTap, isNotNull);
+      final scrim = find.byKey(const Key('partyMenuScrim'));
+      await tester.tapAt(tester.getTopLeft(scrim) + const Offset(2, 2));
+      await settle(tester);
       await tester.tap(find.text('Start'));
       await tester.pump();
       expect(app.client.inputs, ['START 0,0', '0,0']);
@@ -125,13 +147,13 @@ void main() {
       testWidgets('locks the screen to the side it is held in, without turning it ($platform)', (tester) async {
         final locks = recordOrientationLocks(tester);
         final app = await pumpApp(tester, paired: true, isIOS: isIOS);
-        await tester.tap(find.text('Gyro'));
+        await pickMode(tester, 'gyro');
         await tester.pump();
         app.motion.hold(uprightSteering(0), samples: 50);
         await tester.pump(const Duration(milliseconds: 100));
         expect(locks.last, [expected]);
 
-        await tester.tap(find.text('D-pad'));
+        await pickMode(tester, 'dpad');
         await tester.pump(const Duration(milliseconds: 100));
         expect(locks.last, ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight']);
       });
@@ -144,7 +166,7 @@ void main() {
       app.motion.hold(const Vec3(-1, 0, 0), samples: 5);
       await tester.pump(const Duration(milliseconds: 50));
       // ...then laid flat and switched to gyro: the side can't be read now.
-      await tester.tap(find.text('Gyro'));
+      await pickMode(tester, 'gyro');
       await tester.pump();
       app.motion.hold(const Vec3(0, 0, 1), samples: 50);
       await tester.pump(const Duration(milliseconds: 100));
@@ -153,12 +175,12 @@ void main() {
 
     testWidgets('restarting gyro mode after the phone moved starts centered, with no drift', (tester) async {
       final app = await intoGyro(tester); // Held upright.
-      await tester.tap(find.text('D-pad'));
+      await pickMode(tester, 'dpad');
       await tester.pump(const Duration(milliseconds: 100));
 
       // Laid flat on a table while in D-pad mode, then back to gyro.
       app.motion.hold(const Vec3(0, 0, 1), samples: 10);
-      await tester.tap(find.text('Gyro'));
+      await pickMode(tester, 'gyro');
       await tester.pump();
       for (var i = 0; i < 20; i++) {
         app.motion.hold(const Vec3(0, 0, 1), samples: 10); // Still, flat: 2 s in all.
@@ -174,7 +196,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       app.motion.hold(const Vec3(-1, 0, 0), samples: 2); // A short flip the other way...
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.text('Gyro')); // ...then laid flat and switched to gyro.
+      await pickMode(tester, 'gyro'); // ...then laid flat and switched to gyro.
       await tester.pump();
       app.motion.hold(const Vec3(0, 0, 1), samples: 50);
       await tester.pump(const Duration(milliseconds: 100));
@@ -183,7 +205,8 @@ void main() {
 
     testWidgets('the gyro settings are saved', (tester) async {
       final app = await intoGyro(tester);
-      await tester.tap(find.byTooltip('Gyro settings'));
+      await openMenu(tester);
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.drag(find.byKey(const Key('gyroSensitivity')), const Offset(200, 0));
       await tester.pump();
