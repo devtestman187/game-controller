@@ -134,6 +134,9 @@ final _tappables = <Finder>[
   find.byType(ChoiceChip),
   find.byType(ListTile),
   find.byType(InkWell),
+  // The floating corner's dots and Pause are a GestureDetector and a Listener, not the types above: found by key.
+  find.byKey(const Key('floatingDots')),
+  find.byKey(const Key('floatingPause')),
 ];
 
 /// Every tappable on screen as `'<screen> <name>'` to the smallest size found for that name.
