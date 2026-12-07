@@ -3,8 +3,8 @@ import 'dart:math';
 
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
+import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/ui/joined_view.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
@@ -91,11 +91,11 @@ void main() {
       expect(parts.world.width / size.width, greaterThanOrEqualTo(1.5 * today), reason: where);
       expect(parts.world.width / size.width, closeTo(expected.scale, 1e-6), reason: where);
       expectRect(parts.world, expected.world, reason: where);
-      // The app's top bar is over the game: the tray row starts below it, at
-      // the clock area's band.
+      // The app's floating corner (Pause + dots) is over the game: the tray row
+      // starts at the clock area's band and keeps out of the corner rect.
       final band = PuzzleCamera.hudUnit(box) * PuzzleCamera.hudTopFraction;
       expect(parts.tray.top, closeTo(band, 1e-9), reason: where);
-      expect(parts.tray.top, greaterThanOrEqualTo(topBarHeightPx), reason: where);
+      expect(cornerRect(box).overlaps(parts.tray), isFalse, reason: where);
       expectClear(parts.board, pad, '$where: the board');
       expectClear(parts.tray, pad, '$where: the tray');
       // The clock area is placed by s16's rules: beside the world at the band,
@@ -103,7 +103,7 @@ void main() {
       final area = PuzzleCamera.hudPlace(layout, const PuzzleCamera.whole(), box, hudText(boat), padRects: pad);
       expect(area.form, isNot(HudForm.corner), reason: where);
       expect(area.rect.top, closeTo(band, 1e-9), reason: where);
-      expect(area.rect.top, greaterThanOrEqualTo(topBarHeightPx), reason: where);
+      expect(cornerRect(box).overlaps(area.rect), isFalse, reason: where);
       expect(area.rect.right, lessThanOrEqualTo(parts.world.left - PuzzleCamera.hudWorldGapPx + 1e-9), reason: where);
       for (final other in [parts.world, parts.board, parts.tray]) {
         expect(area.rect.overlaps(other), isFalse, reason: '$where: the clock area meets $other');
@@ -120,7 +120,7 @@ void main() {
     final parts = drawn(boat, box, pad);
     // 1024 / 91.348: the world is the box's whole width.
     expect(parts.world.width, closeTo(box.width, 1e-9));
-    expect(parts.tray.top, greaterThanOrEqualTo(topBarHeightPx));
+    expect(cornerRect(box).overlaps(parts.tray), isFalse, reason: 'the tray meets the corner');
     expectClear(parts.board, pad, 'the board');
     expectClear(parts.tray, pad, 'the tray');
     // Under the world, one line, right of the left stick's disc with the air
