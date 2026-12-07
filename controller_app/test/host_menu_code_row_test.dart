@@ -14,9 +14,7 @@ void main() {
   testWidgets('the host menu at 568x320: the code row fits its box with no overflow', (tester) async {
     await pumpHostApp(tester, screen: const Size(568, 320));
     final host = await enterHostMode(tester);
-    // The game picker behind the menu overflows by 8 px at this size on its own, before any menu (not this test's
-    // subject: reported separately); drop that one so only what opening the menu adds is checked.
-    tester.takeException();
+    expect(tester.takeException(), isNull, reason: 'the game picker fits 568x320 before any menu opens');
     await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
     final row = find.byKey(const Key('partyMenuCode'));
@@ -35,8 +33,7 @@ void main() {
   testWidgets('the code line is one line cut with an ellipsis, as the address line is', (tester) async {
     await pumpHostApp(tester, screen: const Size(568, 320));
     final host = await enterHostMode(tester);
-    // The picker's own 8 px overflow at this size (see the test above) is not this test's subject.
-    tester.takeException();
+    expect(tester.takeException(), isNull, reason: 'the game picker fits 568x320 before any menu opens');
     await tester.tap(find.byKey(const Key('floatingDots')));
     await settle(tester);
     final text = tester.widget<Text>(
