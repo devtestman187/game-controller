@@ -27,15 +27,18 @@ void main() {
     expect(own.controllerId, identity.controllerId);
   });
 
-  testWidgets('OB11 (what exists today): the bar\'s mode labels change the controller mode', (tester) async {
+  testWidgets('OB11 (what exists today): the menu\'s mode rows change the controller mode', (tester) async {
     final app = await pumpApp(tester, paired: true);
     app.client.emit(connected);
     await tester.pump();
     expect(find.byKey(const Key('leftStick')), findsNothing, reason: 'the D-pad is the mode a phone starts in');
-    await tester.tap(find.text('Sticks'));
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await tester.pump(const Duration(milliseconds: 500));
+    // The menu stays open after a pick, so the second pick needs no second tap on the dots.
+    await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('leftStick')), findsOneWidget);
-    await tester.tap(find.text('D-pad'));
+    await tester.tap(find.byKey(const Key('partyMenuMode-dpad')));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('leftStick')), findsNothing, reason: 'back to the D-pad');
   });
