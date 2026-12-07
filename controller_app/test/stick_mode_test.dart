@@ -5,12 +5,31 @@ import 'support/pump_app.dart';
 
 void main() {
   group('stick mode', () {
+    // The mode lives in the party menu (the floating dots), not in a bar.
+    // Picking a mode leaves the menu open, so it is closed by a tap on its scrim.
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+    }
+
+    Future<void> closeMenu(WidgetTester tester) async {
+      final scrim = find.byKey(const Key('partyMenuScrim'));
+      await tester.tapAt(tester.getTopLeft(scrim) + const Offset(2, 2));
+      await settle(tester);
+    }
+
+    Future<void> pickMode(WidgetTester tester, String mode) async {
+      await openMenu(tester);
+      await tester.tap(find.byKey(Key('partyMenuMode-$mode')));
+      await settle(tester);
+      await closeMenu(tester);
+    }
+
     Future<TestApp> intoSticks(WidgetTester tester) async {
       final app = await pumpApp(tester, paired: true);
       app.client.emit(connected);
       await tester.pump();
-      await tester.tap(find.text('Sticks'));
-      await tester.pump(const Duration(milliseconds: 50));
+      await pickMode(tester, 'sticks');
       return app;
     }
 
@@ -91,7 +110,8 @@ void main() {
 
     testWidgets('floating sticks start where the thumb lands', (tester) async {
       final app = await intoSticks(tester);
-      await tester.tap(find.byTooltip('Stick settings'));
+      await openMenu(tester);
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const Key('stickFloating')));
       await tester.pump();
@@ -171,7 +191,7 @@ void main() {
       // Hold B, then switch to the D-pad: B is let go and the sticks drop out.
       final b = await tester.startGesture(tester.getCenter(find.byKey(const Key('faceButtons'))) + const Offset(30, 0));
       await tester.pump(const Duration(milliseconds: 20));
-      await tester.tap(find.text('D-pad'));
+      await pickMode(tester, 'dpad');
       await tester.pump(const Duration(milliseconds: 20));
       expect(app.client.inputs.last, '0,0');
       await b.up();
