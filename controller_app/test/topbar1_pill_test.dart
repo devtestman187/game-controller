@@ -6,8 +6,10 @@ import 'package:controller/src/providers.dart';
 import 'package:controller/src/tilt.dart';
 import 'package:controller/src/ui/controls_layer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/party_host.dart' show ToyLookScope;
 import 'package:protocol/protocol.dart';
 import 'package:test_game/test_game.dart';
 
@@ -225,6 +227,18 @@ void main() {
       final text = tester.widget<Text>(_k('statusText'));
       expect(text.overflow, TextOverflow.ellipsis);
       expect(text.maxLines, 1);
+      // Rendered: the paragraph is narrower than the same text laid out without a limit, and it says it ran out of room.
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: _k('statusText'), matching: find.byType(RichText)),
+      );
+      final whole = TextPainter(
+        text: paragraph.text,
+        textDirection: TextDirection.ltr,
+        textScaler: paragraph.textScaler,
+        maxLines: 1,
+      )..layout();
+      expect(paragraph.size.width, lessThan(whole.width - 1), reason: 'the text is really cut short');
+      expect(paragraph.didExceedMaxLines, isTrue, reason: 'the paragraph ellipsized its text');
       expect(tester.takeException(), isNull);
     });
 
@@ -254,25 +268,47 @@ void main() {
       app.client.emit(connected.copyWith(player: 1));
       app.client.setStatus(StatusMessage(text: '0:08 left', progress: 0.05, warning: true));
       await settle(tester);
-      final pill = tester.widget<Container>(_k('statusPill'));
-      final fill = (pill.decoration! as ShapeDecoration).color;
-      final panel = tester.widget<Container>(_k('statusPanel'));
-      expect(
-        (panel.decoration! as ShapeDecoration).color,
-        fill,
-        reason: 'the panel and the pill share the warning fill',
-      );
-      expect(fill, isNot(const Color(0x00000000)));
+      final bad = ToyLookScope.of(tester.element(_k('statusPill'))).colors.bad;
+      final paper = ToyLookScope.of(tester.element(_k('statusPill'))).colors.paper;
+      Color? pillFill() => (tester.widget<Container>(_k('statusPill')).decoration! as ShapeDecoration).color;
+      Color? panelFill() => (tester.widget<Container>(_k('statusPanel')).decoration! as ShapeDecoration).color;
+      expect(pillFill(), bad, reason: 'the pill fills with the look\'s bad colour while the status warns');
+      expect(panelFill(), bad, reason: 'and so does the panel in it');
+      // Calm again: the paper pill, and the panel adds no fill of its own.
+      app.client.setStatus(StatusMessage(text: '0:20 left', progress: 0.5));
+      await settle(tester);
+      expect(pillFill(), paper);
+      expect(panelFill(), isNull);
     });
 
-    testWidgets('the pill gives no touch to the pad under it: a tap beside it still reaches the dots', (tester) async {
-      final app = await pumpApp(tester, paired: true);
-      app.client.emit(connected.copyWith(player: 1));
-      await settle(tester);
-      await tester.tap(_k('floatingDots'));
-      await settle(tester);
-      expect(_k('partyMenu'), findsOneWidget);
-    });
+    testWidgets(
+      'the pill takes touch only where it is drawn: RB beside it still presses, the pill itself sends nothing',
+      (tester) async {
+        final app = await pumpPill(
+          tester,
+          screen: const Size(640, 360),
+          mode: PadMode.sticks,
+          tablet: false,
+          status: _widest,
+        );
+        final pill = tester.getRect(_k('statusPill'));
+        final rb = stickLayoutClear(const Size(640, 360)).rb;
+        expect(rb.left - pill.right, greaterThan(0), reason: 'RB is the control nearest the widest pill');
+        final before = app.client.inputs.length;
+        final onPill = await tester.startGesture(pill.center);
+        await tester.pump();
+        await onPill.up();
+        await tester.pump();
+        expect(app.client.inputs.length, before, reason: 'a touch on the pill reaches no control');
+        // The point of RB nearest the pill, one px inside its touch area: the pill must not be in the way.
+        final beside = await tester.startGesture(Offset(rb.left + 1, rb.center.dy));
+        await tester.pump();
+        expect(app.client.inputs.skip(before).any((i) => i.startsWith('RB')), isTrue, reason: 'RB took the press');
+        await beside.up();
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('640x360: the narrow strip holds the round, the clock, the coins and the place with no overflow', (
       tester,
