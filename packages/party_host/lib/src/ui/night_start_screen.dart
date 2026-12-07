@@ -172,21 +172,21 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightText.partyNight,
-        // The code pill stands left of the chips; the header ends the chips before the phone's corner buttons (topbar1).
-        trailing: NightStartHeaderTrailing(
-          lengthChips: cityRush
-              ? const CityRushLength()
-              : RoundSegment(
-                  value: length.rounds,
-                  // A night already under way keeps its length, so its chips show the
-                  // night's count but pick nothing (M14 r5 12).
-                  onChanged: running == null ? _pickRounds : null,
-                  options: [
-                    for (final option in NightLength.values)
-                      RoundOption(value: option.rounds, label: _roundsLabel(option)),
-                  ],
-                ),
-        ),
+        // The code pill stands right after the title (picture S1); the header ends the chips before the phone's corner
+        // buttons (topbar1).
+        afterTitle: const NightStartCode(),
+        trailing: cityRush
+            ? const CityRushLength()
+            : RoundSegment(
+                value: length.rounds,
+                // A night already under way keeps its length, so its chips show the
+                // night's count but pick nothing (M14 r5 12).
+                onChanged: running == null ? _pickRounds : null,
+                options: [
+                  for (final option in NightLength.values)
+                    RoundOption(value: option.rounds, label: _roundsLabel(option)),
+                ],
+              ),
         body: LobbyHold(
           child: _StartColumn(
             awards: running?.awards ?? _awards,

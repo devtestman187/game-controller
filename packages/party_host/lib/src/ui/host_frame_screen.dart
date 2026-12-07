@@ -59,6 +59,7 @@ class HostFrameScreen extends StatelessWidget {
   const HostFrameScreen({
     super.key,
     required this.title,
+    this.afterTitle,
     this.trailing,
     required this.body,
     this.footer = const [],
@@ -67,6 +68,10 @@ class HostFrameScreen extends StatelessWidget {
 
   /// The screen's title, at the header's left in the frame's title type.
   final String title;
+
+  /// A small widget right after the title (the start card's code pill), or null for none. The title then takes only the
+  /// room its letters need, and the chip at the right end stays where it was.
+  final Widget? afterTitle;
 
   /// The chip at the header's right end (a `RoundSegment`, a status pill), or
   /// null for a screen with nothing to say there.
@@ -98,7 +103,7 @@ class HostFrameScreen extends StatelessWidget {
             SizedBox(
               key: const Key('hostFrameHeader'),
               height: full ? 0 : hostFrameHeaderHeightPx,
-              child: full ? null : _FrameHeader(title: title, trailing: trailing),
+              child: full ? null : _FrameHeader(title: title, afterTitle: afterTitle, trailing: trailing),
             ),
             Expanded(
               key: const Key('hostFrameBody'),
@@ -127,15 +132,17 @@ class HostFrameScreen extends StatelessWidget {
 /// The row keeps the title bar's key, so a finder that looked for the old
 /// title bar's row finds this one on a screen the frame now draws.
 class _FrameHeader extends ConsumerWidget {
-  const _FrameHeader({required this.title, this.trailing});
+  const _FrameHeader({required this.title, this.afterTitle, this.trailing});
 
   final String title;
+  final Widget? afterTitle;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ToyLookScope.of(context).colors;
     final trailing = this.trailing;
+    final afterTitle = this.afterTitle;
     // The phone's floating buttons stand over the header's right end: the chip ends before them (topbar1).
     final right = math.max(hostFrameGutterPx, hostCornerInsetIn(context, ref));
     return Padding(
@@ -147,7 +154,9 @@ class _FrameHeader extends ConsumerWidget {
             _FrameBackButton(color: colors.onBackground),
             const SizedBox(width: ToySizes.space8),
           ],
-          Expanded(
+          // With a widget after the title it stands right against the title's end, and the room is left after it.
+          Flexible(
+            fit: afterTitle == null ? FlexFit.tight : FlexFit.loose,
             child: Text(
               title,
               style: ToyType.frame.title.copyWith(color: colors.onBackground),
@@ -155,6 +164,7 @@ class _FrameHeader extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (afterTitle != null) ...[const SizedBox(width: ToySizes.space8), afterTitle, const Spacer()],
           if (trailing != null) ...[const SizedBox(width: ToySizes.space16), trailing],
         ],
       ),

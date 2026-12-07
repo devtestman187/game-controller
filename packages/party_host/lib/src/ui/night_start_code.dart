@@ -36,21 +36,3 @@ class NightStartCode extends ConsumerWidget {
     );
   }
 }
-
-/// The header's right end on the start card: the code pill, then [lengthChips] (the rounds chips, or the City Rush
-/// line), so the chips stay next to the phone's floating buttons and the code stands left of them.
-class NightStartHeaderTrailing extends StatelessWidget {
-  const NightStartHeaderTrailing({super.key, required this.lengthChips});
-
-  final Widget lengthChips;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const NightStartCode(),
-      const SizedBox(width: ToySizes.space16),
-      lengthChips,
-    ],
-  );
-}
