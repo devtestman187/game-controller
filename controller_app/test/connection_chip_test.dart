@@ -4,15 +4,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
 
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 import 'touch_targets_test.dart' show minTargetDp, targetScreens;
 
 /// The landscape phone the owner measured the pill's label at.
 const _landscape = Size(667, 375);
 
+/// topbar1: the bar's connection chip is the menu's connection row (`partyMenuTv`) on a joined phone. The row is opened
+/// from the three dots.
 void main() {
+  // The menu is laid out in the look's own fonts; the box font is wider and would overflow.
+  setUpAll(loadHostFonts);
+
+  Future<void> openMenu(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await settle(tester);
+  }
+
   for (final tv in [false, true]) {
     final look = tv ? 'TV' : 'menu';
-    testWidgets('the connected chip is at least 48 dp square and its label is not cut at 667x375 in the $look look', (
+    testWidgets('the connected row is at least 48 dp square and its label is not cut at 667x375 in the $look look', (
       tester,
     ) async {
       final app = await pumpApp(
@@ -23,24 +34,23 @@ void main() {
       );
       app.client.emit(connected);
       await settle(tester);
-      final size = tester.getSize(find.byKey(const Key('connectionChip')));
-      expect(size.width, greaterThanOrEqualTo(minTargetDp), reason: 'chip width $size');
-      expect(size.height, greaterThanOrEqualTo(minTargetDp), reason: 'chip height $size');
-      final label = find.descendant(of: find.byKey(const Key('connectionChip')), matching: find.byType(Text));
-      // The dot alone (the room is under the threshold) has no label to cut: its tooltip carries the label.
-      if (label.evaluate().isEmpty) {
-        final tooltip = find.ancestor(of: find.byKey(const Key('connectionChip')), matching: find.byType(Tooltip));
-        expect(tooltip, findsOneWidget, reason: 'the dot-only chip has no tooltip');
-      } else {
-        final paragraph = tester.renderObject<RenderParagraph>(label);
-        expect(paragraph.didExceedMaxLines, isFalse, reason: 'the chip label "${paragraph.text.toPlainText()}" is cut');
+      await openMenu(tester);
+      final row = find.byKey(const Key('partyMenuTv'));
+      final size = tester.getSize(row);
+      expect(size.width, greaterThanOrEqualTo(minTargetDp), reason: 'row width $size');
+      expect(size.height, greaterThanOrEqualTo(minTargetDp), reason: 'row height $size');
+      final labels = find.descendant(of: row, matching: find.byType(Text));
+      expect(labels, findsWidgets, reason: 'the connection row has its labels');
+      for (final label in labels.evaluate()) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.byWidget(label.widget));
+        expect(paragraph.didExceedMaxLines, isFalse, reason: 'the row label "${paragraph.text.toPlainText()}" is cut');
       }
     });
   }
 
   for (final entry in targetScreens.entries) {
     for (final tv in [false, true]) {
-      testWidgets('the connected chip is at least 48 dp square at ${entry.key} in the ${tv ? 'TV' : 'menu'} look', (
+      testWidgets('the connected row is at least 48 dp square at ${entry.key} in the ${tv ? 'TV' : 'menu'} look', (
         tester,
       ) async {
         final app = await pumpApp(
@@ -51,14 +61,15 @@ void main() {
         );
         app.client.emit(connected);
         await settle(tester);
-        final chip = find.byKey(const Key('connectionChip'));
-        // The portrait phone asks to be turned and shows no bar chip.
-        if (entry.value.height > entry.value.width && chip.evaluate().isEmpty) return;
-        final size = tester.getSize(chip);
-        expect(size.width, greaterThanOrEqualTo(minTargetDp), reason: 'chip width $size');
-        expect(size.height, greaterThanOrEqualTo(minTargetDp), reason: 'chip height $size');
-        // B-044 control: at 568x320 in the TV look the connected chip is 35.9x48, below 48 dp wide.
-      }, skip: tv && entry.key == '568x320');
+        // The portrait phone asks to be turned and shows no corner, so no menu.
+        if (entry.value.height > entry.value.width && find.byKey(const Key('floatingDots')).evaluate().isEmpty) return;
+        await openMenu(tester);
+        final row = find.byKey(const Key('partyMenuTv'));
+        final size = tester.getSize(row);
+        expect(size.width, greaterThanOrEqualTo(minTargetDp), reason: 'row width $size');
+        expect(size.height, greaterThanOrEqualTo(minTargetDp), reason: 'row height $size');
+        // B-044 control: at 568x320 in the TV look the old chip was 35.9x48, below 48 dp wide.
+      });
     }
   }
 }
