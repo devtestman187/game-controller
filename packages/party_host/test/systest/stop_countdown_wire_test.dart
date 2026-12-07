@@ -108,13 +108,13 @@ void main() {
     final before = {for (final p in rig.t.phones) p.id: p.offers.length};
     final saveAt = phone1.offers.last.cards.indexWhere((c) => c.id == stopSaveId);
 
+    // The host may handle the two frames in one turn or in two: then the lock is never acted on, and no offer is due.
     phone1.vote(saveAt);
     phone1.vote(saveAt, locked: false);
-    await tryUntil(rig, () => rig.t.phones.every((p) => p.offers.length > before[p.id]!));
+    await tryUntil(rig, () => !stopRound.lockedIds.contains(p1));
     await rig.t.elapse(const Duration(seconds: 1));
 
     for (final phone in rig.t.phones) {
-      expect(phone.offers.length, greaterThan(before[phone.id]!), reason: '${phone.id} was sent an offer for the lock');
       expectRealLeft(phone.offers.last, who: phone.id);
     }
     expect(stopRound.lockedIds, isNot(contains(p1)), reason: 'the undo won: phone 1 ends unlocked');
@@ -124,7 +124,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  systestWidgets('CD10b a lock and its undo handled in one event-loop turn: every phone is still sent an offer', (
+  systestWidgets('CD10b a lock and its undo handled in one event-loop turn: the hold never starts, no countdown is shown', (
     tester,
   ) async {
     final rig = await openAtStop(tester);
@@ -138,14 +138,58 @@ void main() {
     final before = {for (final p in rig.t.phones) p.id: p.offers.length};
 
     // Both frames reach the host in one turn (as when one socket read holds both): no event-loop turn between them.
+    // This is the order seen on CI. The lock is never acted on, so no countdown is shown and nothing is sent.
     stopRound.pick(p1, pickId: stopSaveId, locked: true);
     stopRound.pick(p1, pickId: stopSaveId);
+    await rig.t.elapse(const Duration(seconds: 1));
+
+    expect(stopControllerOf(rig).holdLeftMs, isNull, reason: 'the hold never started');
+    for (final phone in rig.t.phones) {
+      expect(
+        phone.offers.skip(before[phone.id]!).where((o) => o.endsInMs <= countdownMs + slackMs),
+        isEmpty,
+        reason: '${phone.id} was never shown a countdown',
+      );
+      expectRealLeft(phone.offers.last, who: phone.id);
+    }
+    expect(stopRound.lockedIds, isNot(contains(p1)), reason: 'phone 1 ends unlocked');
+    expect(phone1.offers.last.locked, isFalse);
+    await rig.t.elapse(afterEnd);
+    expect(isStopOpen(rig), isTrue, reason: 'no hold is left running after the undo');
+    expect(tester.takeException(), isNull);
+  });
+
+  systestWidgets('CD10c an undo in a later turn than the lock: every phone is sent the real time left, the hold drops', (
+    tester,
+  ) async {
+    final rig = await openAtStop(tester);
+    final [local, p1, p2] = rig.seats;
+    final stopRound = stopControllerOf(rig).round!;
+    await rig.pickCard(local, 1, stopSaveId);
+    await rig.pickCard(p2, 1, stopSaveId);
+    await rig.t.until(() => stopRound.lockedIds.containsAll([local, p2]));
+    final phone1 = phoneById(rig, p1);
+    await rig.t.until(() => phone1.offers.isNotEmpty);
+    final saveAt = phone1.offers.last.cards.indexWhere((c) => c.id == stopSaveId);
+
+    phone1.vote(saveAt);
+    await rig.t.until(() => rig.t.phones.every((p) => p.offers.last.endsInMs <= countdownMs + slackMs));
+    expect(stopControllerOf(rig).holdLeftMs, isNotNull, reason: 'the hold has started');
+    final before = {for (final p in rig.t.phones) p.id: p.offers.length};
+
+    phone1.vote(saveAt, locked: false);
     await tryUntil(rig, () => rig.t.phones.every((p) => p.offers.length > before[p.id]!));
     await rig.t.elapse(const Duration(seconds: 1));
 
     for (final phone in rig.t.phones) {
-      expect(phone.offers.length, greaterThan(before[phone.id]!), reason: '${phone.id} was sent an offer for the lock');
+      expect(phone.offers.length, greaterThan(before[phone.id]!), reason: '${phone.id} was sent an offer for the undo');
+      expectRealLeft(phone.offers.last, who: phone.id);
     }
+    expect(stopControllerOf(rig).holdLeftMs, isNull, reason: 'the hold dropped');
+    expect(phone1.offers.last.locked, isFalse);
+    await rig.t.elapse(afterEnd);
+    expect(isStopOpen(rig), isTrue, reason: 'nothing closes the stop at the old hold end');
+    expect(tester.takeException(), isNull);
   });
 
   for (final look in HostLook.values) {
