@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/ui/joined_view.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
@@ -39,12 +38,9 @@ Map<String, Puzzle> loadPuzzles() {
   return (score: 'You 0/$n · Right 0/$n', short: ['You 0/$n', 'Right 0/$n']);
 }
 
-/// The game's box on a phone: the screen less the bar band at the top, which puzzle_module.dart
-/// leaves clear for the controller's top bar.
-Size gameBoxOf(Size screen) => Size(screen.width, screen.height - topBarHeightPx);
-
-/// [rects] moved up by the bar band, as puzzle_module.dart shifts the pad and the HUD rects.
-List<Rect> shiftedUp(List<Rect> rects) => [for (final r in rects) r.shift(const Offset(0, -topBarHeightPx))];
+/// The game's box on a phone: the whole screen. There is no top bar any more (topbar1), so the
+/// game starts at y = 0 and the floating corner sits over it.
+Size gameBoxOf(Size screen) => screen;
 
 /// [rect] of [layout]'s own world as [box] draws it, in the box's px.
 Rect onScreen(SplitLayout layout, Size box, Rect rect) {
@@ -93,7 +89,7 @@ final class MirrorScene {
   MirrorScene(this.puzzle, this.screen, this.mode)
     : box = gameBoxOf(screen),
       layout = SplitLayout.of(puzzle, 1, target: LayoutTarget.phones),
-      pad = shiftedUp(leftPadRects(screen, mode: mode, mm: phonePxPerMm)),
+      pad = leftPadRects(screen, mode: mode, mm: phonePxPerMm),
       circles = rightCircles(gameBoxOf(screen), mode);
 
   final Puzzle puzzle;
@@ -104,7 +100,7 @@ final class MirrorScene {
   final Size box;
   final SplitLayout layout;
 
-  /// The left hand's pad rects, shifted into the box.
+  /// The left hand's pad rects, in the box.
   final List<Rect> pad;
 
   /// The right hand's circles' squares, in the box.
