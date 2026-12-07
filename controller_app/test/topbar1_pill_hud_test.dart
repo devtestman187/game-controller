@@ -12,7 +12,6 @@ import 'package:party_host/party_host.dart' as party;
 import 'package:puzzle_game/puzzle_game.dart' hide phonePxPerMm;
 
 import 'support/host_app.dart';
-import 'support/host_stop.dart';
 import 'support/joined.dart';
 import 'support/pump_app.dart';
 import 'support/test_font.dart';

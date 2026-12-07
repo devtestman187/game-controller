@@ -3,7 +3,6 @@ import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/providers.dart';
-import 'package:controller/src/sticks.dart';
 import 'package:controller/src/ui/joined_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,7 +69,7 @@ void main() {
   group('TB2 a joined phone', () {
     testWidgets('lobby: no top bar, the dots in the corner, no Pause', (tester) async {
       const screen = Size(852, 393);
-      final app = await pumpApp(tester, paired: true, screen: screen);
+      final app = await pumpApp(tester, paired: true);
       app.client.emit(connected);
       await settle(tester);
       _noBar();
@@ -81,7 +80,7 @@ void main() {
 
     testWidgets('round: Pause sits left of the dots, 6 apart, and a tap sends Start', (tester) async {
       const screen = Size(852, 393);
-      final app = await joined(tester, screen: screen);
+      final app = await joined(tester);
       _noBar();
       _dotsInCorner(tester, screen);
       expect(tester.getRect(_k('floatingPause')), Rect.fromLTWH(screen.width - 8 - 106, 4, 50, 50));
@@ -94,7 +93,7 @@ void main() {
       tester,
     ) async {
       const screen = Size(852, 393);
-      final app = await pumpApp(tester, paired: true, screen: screen);
+      final app = await pumpApp(tester, paired: true);
       app.client.emit(connected);
       await settle(tester);
       app.client.nowMs = 1000;
@@ -166,7 +165,7 @@ void main() {
     test('joined phone: the right hand\'s rects hold the whole corner group in every mode', () {
       const box = Size(852, 393);
       for (final mode in PadMode.values) {
-        final rects = rightPadRects(box, mode: mode, mm: phonePxPerMm, sticks: const StickSettings());
+        final rects = rightPadRects(box, mode: mode, mm: phonePxPerMm);
         final corner = cornerRect(box);
         expect(
           rects.any(

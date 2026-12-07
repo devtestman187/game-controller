@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
-import 'package:puzzle_game/puzzle_game.dart' show Level, PuzzleChoice;
+import 'package:puzzle_game/puzzle_game.dart' show Level;
 
 import '../support/host_harness.dart';
 

@@ -1,8 +1,8 @@
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/ui/controller_screen.dart' show ControllerScreen;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
 import 'package:protocol/protocol.dart' show GameLayoutMessage;
