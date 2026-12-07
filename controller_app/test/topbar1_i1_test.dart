@@ -6,7 +6,9 @@ import 'package:controller/src/ui/controller_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart' as party;
+import 'package:party_host/src/night/night_flow_provider.dart';
 
 import 'support/host_app.dart';
 import 'support/host_stop.dart';
@@ -16,7 +18,8 @@ import 'support/test_font.dart';
 
 /// topbar1 I1 (docs/test/system-test-plan.md): a play test of the whole phone app, host phone plus one joined phone, with
 /// the real host in it. At every step no top bar is drawn and the three dots open the menu: the picker, the night's
-/// start card (the code shows), a Shape Race round in the D-pad and then in Sticks, a City stop. The joined
+/// start card (the code shows), a Shape Race round in the D-pad and then in Sticks, a City stop, and the night's results
+/// (the final scoreboard with the crown). The joined
 /// phone's own screen is walked through a round in each mode as well. The party_host package cannot draw the phone app's
 /// corner buttons, so the system test lives here with the rigs that start the real host.
 
@@ -126,8 +129,8 @@ void main() {
     expect(_k('leftStick'), findsOneWidget, reason: 'the Sticks round');
     await _step(tester, 'the round, Sticks');
 
-    // The back goes up from the round to the game's levels, as host_mode_test does, so the host stops clean. The round's
-    // own results screen is not reached here: the test clock does not run the puzzle's time out.
+    // The back goes up from the round to the game's levels, as host_mode_test does, so the host stops clean. The night's
+    // results screen is reached in the test below: the test clock does not run the puzzle's time out.
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byType(party.ShapeRaceScreen), findsOneWidget);
@@ -145,6 +148,42 @@ void main() {
     expect(find.byType(party.NightScoreboardScreen), findsOneWidget, reason: 'the stop is on the night screen');
     await _step(tester, 'the City stop', dots: 'railDots');
     hostContainer(tester).read(party.partyNightProvider.notifier).end();
+    await settle(tester);
+    await tester.runAsync(phone.dispose);
+    await tester.runAsync(host.dispose);
+  });
+
+  testWidgets('I1: the host phone and a joined phone at the night\'s results', (tester) async {
+    await pumpHostApp(tester);
+    final host = await enterHostMode(tester);
+    final phone = await joinPhone(tester, host, 'phone-2');
+    await settle(tester);
+    final container = hostContainer(tester);
+    final players = container.read(party.gamePlayersProvider).map((p) => p.id).toList();
+    container
+        .read(party.partyNightProvider.notifier)
+        .start(
+          length: party.NightLength.three,
+          awards: const [party.NightAward.bestHelper, party.NightAward.comeback, party.NightAward.sharpshooter],
+        );
+    final flow = container.read(nightFlowControllerProvider)!;
+    for (var round = 1; round <= 3; round++) {
+      flow.startNow();
+      container
+          .read(party.partyNightProvider.notifier)
+          .recordRound(RoundResult(game: 'puzzle', winners: {players.first}, points: {players.first: 1}));
+      flow.roundEnded();
+      flow.next();
+    }
+    // The picker's night card opens the night's scoreboard, which is the final one now: the crown shows.
+    await tester.ensureVisible(_k('pickPartyNight'));
+    await settle(tester);
+    await tester.tap(_k('pickPartyNight'));
+    await settle(tester);
+    expect(find.byType(party.NightScoreboardScreen), findsOneWidget, reason: 'the night\'s results screen');
+    expect(_k('nightCrown-${players.first}'), findsOneWidget, reason: 'the winner wears the crown');
+    await _step(tester, 'the night\'s results');
+    container.read(party.partyNightProvider.notifier).end();
     await settle(tester);
     await tester.runAsync(phone.dispose);
     await tester.runAsync(host.dispose);
