@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:controller/src/ui/pad_widgets.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -10,18 +9,17 @@ import 'package:puzzle_game/puzzle_game.dart';
 import 'support/host_app.dart';
 import 'support/test_font.dart';
 
-/// The frame's scale at [screen] on the phone host: the room below its bar,
-/// `s = min(W/960, (H - bar)/540)` (host_frame_gate.dart), 0.63148148 at
-/// 852x393 and 0.57037037 at 640x360.
-double frameScaleAt(Size screen) => math.min(screen.width / 960, (screen.height - topBarHeightPx) / 540);
+/// The frame's scale at [screen] on the phone host: the whole screen, with no
+/// bar strip, `s = min(W/960, H/540)` (host_frame_gate.dart), 0.72777778 at
+/// 852x393 and 0.66666667 at 640x360.
+double frameScaleAt(Size screen) => math.min(screen.width / 960, screen.height / 540);
 
 /// The arms of the D-pad the phone draws over the round it hosts, in the
 /// board's own box: the square the screen shows, cut by [dpadArms] as the pad
-/// draws it, moved up by the bar the board's box starts under (M16 phonehost3
-/// f1).
+/// draws it. The board's box starts at the screen's top (no bar any more).
 List<Rect> drawnArmsInBoardBox(WidgetTester tester) {
   final dpad = tester.getRect(find.byKey(const Key('dpad')));
-  return [for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft).translate(0, -topBarHeightPx)];
+  return [for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft)];
 }
 
 void main() {
@@ -29,9 +27,10 @@ void main() {
   setUpAll(loadPuzzles);
 
   // The two phone sizes the board was wrong at, and the D-pad's drawn side
-  // each gets from `padLayout`: 317 device px at 852x393 and 213 at 640x360
-  // (the width caps at the room's half less its insets, the height at 58 mm).
-  const cases = [(size: Size(852, 393), dpadSidePx: 317.0), (size: Size(640, 360), dpadSidePx: 213.0)];
+  // each gets from `padLayout` with no bar above it: 319 device px at 852x393
+  // (was 317 under the 52 px bar) and 213 at 640x360 (the width caps at the
+  // room's half less its insets, the height at 58 mm).
+  const cases = [(size: Size(852, 393), dpadSidePx: 319.0), (size: Size(640, 360), dpadSidePx: 213.0)];
 
   for (final (:size, :dpadSidePx) in cases) {
     testWidgets('a board played on this phone keeps clear of the pad\'s drawn arms at '
@@ -39,8 +38,8 @@ void main() {
       await pumpHostApp(tester, screen: size);
       final host = await soloRound(tester);
 
-      // The board draws in the frame the gate lays out in the room below the
-      // bar: 1349.21x540 frame px at 852x393, 1122.1x540 at 640x360.
+      // The board draws in the frame the gate lays out in the whole screen:
+      // 1170.7x540 frame px at 852x393, 960x540 at 640x360.
       final s = frameScaleAt(size);
       final info = find.byType(party.HostFrameInfo);
       expect(tester.widget<party.HostFrameInfo>(info.first).scale, closeTo(s, 1e-9));

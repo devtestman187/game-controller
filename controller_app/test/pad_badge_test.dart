@@ -1,14 +1,16 @@
 import 'package:controller/src/ui/bar_connection.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show PhoneText, ToyBadge, ToyCharacter, toyAccessoryHeadroom;
 
 import 'support/pump_app.dart';
 
+/// The old bar's row height (48 px), kept only as the ceiling the badge's disc must fit.
+const _oldChipPx = 48.0;
+
 void main() {
   group('the bar\'s badge (M13 step 8, rule 7)', () {
-    testWidgets('it is the look\'s badge wearing P3\'s character, in the bar\'s own height', (tester) async {
+    testWidgets('it is the look\'s badge wearing P3\'s character, at the disc\'s own height', (tester) async {
       final app = await pumpApp(tester, paired: true);
       app.client.emit(connected.copyWith(player: 3));
       await settle(tester);
@@ -18,10 +20,7 @@ void main() {
       expect(badge.diameter, playerBadgeDiameter);
       final box = tester.getSize(find.byKey(const Key('playerBadge')));
       expect(box.height, closeTo(playerBadgeDiameter + toyAccessoryHeadroom(playerBadgeDiameter), 0.01));
-      expect(box.height, lessThanOrEqualTo(barRowHeightPx), reason: 'the disc and its headroom fit the chip');
-      // The row the bar draws is the height it always was.
-      expect(tester.getSize(find.byKey(const Key('connectionChip'))).height, barRowHeightPx);
-      expect(topBarHeightPx, barTopPaddingPx + barRowHeightPx);
+      expect(box.height, lessThanOrEqualTo(_oldChipPx), reason: 'the disc and its headroom fit the old 48 px chip');
     });
 
     testWidgets('its tooltip still says whose it is', (tester) async {

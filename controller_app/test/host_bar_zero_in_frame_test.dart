@@ -1,5 +1,4 @@
 import 'package:controller/src/ui/controller_screen.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +10,7 @@ import 'support/pump_app.dart';
 void main() {
   setUpAll(loadPuzzles);
 
-  testWidgets('the level list\'s title bar starts at the frame\'s top, under the phone\'s bar', (tester) async {
+  testWidgets('the level list\'s title bar starts at the frame\'s top, with no phone bar above it', (tester) async {
     await pumpHostApp(tester);
     await reachConnect(tester);
     final host = await enterHostMode(tester);
@@ -19,24 +18,24 @@ void main() {
     await untilShown(tester, find.byType(party.ShapeRaceScreen), 'The Shape Race screen');
     await settle(tester);
 
-    // The frame starts at the bar (M16 phonehost2 wph), and the level list is
-    // still on the old `HostScreen`: its title bar would keep the bar's 52
-    // frame px again, drawn on top of the bar's own 52 device px, putting the
-    // bar at 84.84 device px at 852x393 (wph question 2). The gate zeroes the
-    // provider inside the frame, so the bar stays at the frame's top: 52.
+    // The bar is gone (topbar1): the frame starts at the screen's top, and the
+    // level list's title bar starts there too. The gate zeroes the provider
+    // inside the frame, so no strip is reserved above it: 0.
     final bar = tester.getRect(
       find.descendant(of: find.byType(party.ShapeRaceScreen), matching: find.byKey(const Key('hostTitleBar'))),
     );
     expect(
       bar.top,
-      closeTo(topBarHeightPx, 1e-6),
-      reason: 'the title bar starts at the frame\'s top (52), not at 84.84 where the bar was added twice',
+      closeTo(0, 1e-6),
+      reason: 'the title bar starts at the frame\'s top (0), with no phone bar strip above it',
     );
 
     await tester.runAsync(host.dispose);
   });
 
-  testWidgets('the bar\'s height reads 0 inside the frame and 52 outside it', (tester) async {
+  testWidgets('the bar\'s height reads 0 inside the frame and outside it, and the corner keeps its room', (
+    tester,
+  ) async {
     await pumpHostApp(tester);
     await reachConnect(tester);
     final host = await enterHostMode(tester);
@@ -53,10 +52,11 @@ void main() {
     final picker = ProviderScope.containerOf(tester.element(find.byType(party.GamesScreen, skipOffstage: false)));
     expect(picker.read(party.hostBarHeightProvider), 0, reason: 'every host screen in the frame reads no bar');
     final outside = ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first));
+    expect(outside.read(party.hostBarHeightProvider), 0, reason: 'there is no bar strip over the frame either');
     expect(
-      outside.read(party.hostBarHeightProvider),
-      topBarHeightPx,
-      reason: 'the bar over the frame is still this phone\'s own height',
+      outside.read(party.hostCornerInsetProvider),
+      greaterThan(0),
+      reason: 'the floating corner over the frame still takes its room (the header keeps clear of it)',
     );
 
     await tester.runAsync(host.dispose);

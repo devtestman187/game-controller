@@ -2,8 +2,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:controller/src/providers.dart';
-import 'package:controller/src/ui/bar_modes.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -26,21 +24,16 @@ class _ShownGame extends GameShownNotifier {
   bool build() => true;
 }
 
-/// The compact bar's measures in dp, read off the laid-out widgets: where the left group ends, where the right group
-/// starts, and the height of the bar's row.
+/// The top strip's measures in dp, read off the laid-out widgets (the bar is gone, topbar1): where the left group
+/// ends (the player's badge, or the screen's edge), where the floating Pause starts, and the height of the dots.
 ({double leftRight, double rightLeft, double rowHeight}) _measureBar(WidgetTester tester) {
-  final connection = tester.getRect(find.byKey(const Key('connectionButton')));
-  var leftRight = connection.right;
+  var leftRight = 0.0;
   final badge = find.byKey(const Key('playerBadge'));
   if (badge.evaluate().isNotEmpty) leftRight = math.max(leftRight, tester.getRect(badge).right);
 
-  final mode = tester.getRect(find.byType(ModeMenuButton));
-  final more = tester.getRect(find.byKey(const Key('moreMenu')));
-  final rightLeft = math.min(mode.left, more.left);
-
-  final bar = find.byWidgetPredicate((w) => w is Padding && w.padding == barPadding);
-  final row = find.descendant(of: bar, matching: find.byType(Row)).first;
-  return (leftRight: leftRight, rightLeft: rightLeft, rowHeight: tester.getRect(row).height);
+  final pause = tester.getRect(find.byKey(const Key('floatingPause')));
+  final dots = tester.getRect(find.byKey(const Key('floatingDots')));
+  return (leftRight: leftRight, rightLeft: pause.left, rowHeight: dots.height);
 }
 
 String _dp(double value) => value.toStringAsFixed(1);
@@ -52,7 +45,9 @@ void main() {
         final look = tv ? 'TV' : 'menu';
         final badge = withPlayer ? 'yes' : 'no';
         final where = '${screen.key} in the $look look, player badge $badge';
-        testWidgets('the compact game bar is measured for Start and Select at $where', (tester) async {
+        testWidgets('the top strip left of the floating Pause is measured for Start and Select at $where', (
+          tester,
+        ) async {
           final app = await pumpApp(
             tester,
             paired: true,
@@ -65,7 +60,7 @@ void main() {
           app.client.emit(withPlayer ? connected.copyWith(player: 1) : connected);
           await settle(tester);
           expect(tester.takeException(), isNull, reason: 'a layout error was thrown at $where');
-          expect(find.byKey(const Key('connectionButton')), findsOneWidget, reason: 'no compact bar at $where');
+          expect(find.byKey(const Key('floatingPause')), findsOneWidget, reason: 'no floating Pause at $where');
 
           final m = _measureBar(tester);
           final free = m.rightLeft - m.leftRight;
