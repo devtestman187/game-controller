@@ -28,6 +28,10 @@ final class ArenaModule implements GameModule {
 /// The one Arena module the apps put in their registry (m12 §0).
 const arenaModule = ArenaModule();
 
+/// How far from the top a readout of the app must start to count as sitting over the counters bar (the bar is one
+/// line, 20 px, on a phone's short box).
+const _appBarTopPx = 24.0;
+
 /// Draws the arena on a phone showing the game: the same bar and field the TV
 /// draws, from the frame's roster.
 final class ArenaViewer implements GameViewer {
@@ -49,11 +53,14 @@ final class ArenaViewer implements GameViewer {
     // The characters a host chose for the players (M16 identity) come with the
     // frame, as `ViewContext.characters`: a player with none wears the number's
     // default.
+    // The app's readouts at the top (a phone's round strip, status pill and corner buttons, topbar1) take the bar's
+    // place: the bar spans the whole width, so it is not drawn under them and its space stays.
+    final appBarAtTop = view.hudRects.any((rect) => rect.top < _appBarTopPx);
     return ArenaBoard(
       snapshot: snapshot,
       roster: arenaRosterFor(snapshot, view.roster),
       characters: view.characters,
-      options: ArenaBoardOptions(ownId: view.playerId),
+      options: ArenaBoardOptions(ownId: view.playerId, showHud: !appBarAtTop),
     );
   }
 }
