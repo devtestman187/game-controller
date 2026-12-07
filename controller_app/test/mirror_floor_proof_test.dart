@@ -48,8 +48,11 @@ void main() {
               continue;
             }
             placed++;
-            // The strip: at the box's right edge, below the corner or (the overlap fallback) at the box's top.
-            if ((m.rect.right - (scene.box.width - PuzzleCamera.mirrorGapPx)).abs() < 1e-6) {
+            // The strip: at the box's right edge, and either just below the corner (its first spot) or one gap from the
+            // box's top (the old spot, the overlap fallback).
+            if ((m.rect.right - (scene.box.width - PuzzleCamera.mirrorGapPx)).abs() < 1e-6 &&
+                ((m.rect.top - scene.underCornerTop).abs() < 1e-6 ||
+                    (m.rect.top - PuzzleCamera.mirrorGapPx).abs() < 1e-6)) {
               strip++;
             }
           }

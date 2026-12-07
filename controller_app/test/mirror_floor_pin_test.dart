@@ -30,12 +30,20 @@ void main() {
 
   /// [now] is [before], except where the floating corner takes room from the strip (owner, Dec 6: the mirror moves
   /// out of the corner, never dropped): a mirror with the mirror's gap of air from the corner replaces one that met the
-  /// corner, and a strip under the corner that only fits at the lower floor replaces an older fallback spot.
+  /// corner, and a strip under the corner replaces an older spot only when it fits at the lower floor alone (its scale
+  /// is under the old floor's, so the old floor could not have drawn it). Any other move to the strip fails.
   void expectUnchangedOrCornerStrip(MirrorPlacement? now, MirrorPlacement before, MirrorScene s, String where) {
     expect(now, isNotNull, reason: where);
     bool meetsCorner(MirrorPlacement m) => m.rect.overlaps(s.corner.inflate(PuzzleCamera.mirrorGapPx));
-    if (!meetsCorner(now!) && (meetsCorner(before) || (atStrip(now, s) && !atStrip(before, s)))) return;
-    expect(now.scale, closeTo(before.scale, 1e-9), reason: where);
+    // The old floor, as a scale: the smallest scale `before` was allowed to take. A strip under it needs the lower floor.
+    final oldFloorScale = s.floorScale * mirrorMinPieceMm / mirrorFloorPieceMm;
+    final onlyFitsAtLowerFloor = atStrip(now!, s) && !atStrip(before, s) && now.scale < oldFloorScale - 1e-9;
+    if (!meetsCorner(now) && (meetsCorner(before) || onlyFitsAtLowerFloor)) return;
+    expect(
+      now.scale,
+      closeTo(before.scale, 1e-9),
+      reason: '$where now ${now.rect} before ${before.rect} corner ${s.corner} floorScale ${s.floorScale} box ${s.box}',
+    );
     expect(now.rect.left, closeTo(before.rect.left, 1e-6), reason: where);
     expect(now.rect.right, closeTo(before.rect.right, 1e-6), reason: where);
     expect(now.rect.bottom, closeTo(before.rect.bottom, 1e-6), reason: where);
