@@ -259,9 +259,11 @@ final class PuzzleCamera {
     final hud = hudPlace(layout, camera, box, text, padRects: padRects, split: split, hudRects: hudRects);
     MirrorPlacement? at(double floor) {
       // First place (owner, Nov 26): the top-right strip over the empty corner of
-      // the right hand's button ring; the mirror takes no touch.
+      // the right hand's button ring; the mirror takes no touch. With the floating
+      // corner (a non-square control top right) it sits just below the corner
+      // (owner, Dec 6: "Move it, never drop it").
       final strip = _stripFitting(box, board.size, maxScale, floor, [...boardAndTray, hud.rect], hudRects);
-      if (strip != null) return (rect: _stripRect(box, board.size, strip), scale: strip, hud: hud);
+      if (strip != null) return (rect: _stripRect(box, board.size, strip, hudRects), scale: strip, hud: hud);
       // The corner, with the clock area to its right in its short form, clear of
       // the world: its left edge is where the mirror's right must stop.
       final unit = hudUnit(box);
@@ -286,13 +288,20 @@ final class PuzzleCamera {
         if (pad.top < top + board.height * maxScale && pad.bottom > top) left = max(left, pad.right + mirrorGapPx);
       }
       final gap = _fitting(box, board.size, Offset(left, top), maxScale, floor, [...boardAndTray, hud.rect]);
-      if (gap == null) return null;
-      return (rect: Rect.fromLTWH(left, top, board.width * gap, board.height * gap), scale: gap, hud: hud);
+      if (gap != null) {
+        return (rect: Rect.fromLTWH(left, top, board.width * gap, board.height * gap), scale: gap, hud: hud);
+      }
+      return null;
     }
 
+    // Last, where no clear place fits at any scale: the strip where it always was ([_overCornerStrip]).
     // The 2.2 mm cap is tried first in every place; only where none fits does the mirror
     // shrink toward the 1.5 mm floor (owner option a), so a roomy phone is unchanged.
-    return at(mirrorMinPieceMm * pxPerMm / smallest) ?? at(floor);
+    final cap = mirrorMinPieceMm * pxPerMm / smallest;
+    return at(cap) ??
+        at(floor) ??
+        _overCornerStrip(box, board.size, maxScale, cap, [...boardAndTray, hud.rect], hudRects, hud) ??
+        _overCornerStrip(box, board.size, maxScale, floor, [...boardAndTray, hud.rect], hudRects, hud);
   }
 
   /// Where the clock area goes in [box] and which form it takes

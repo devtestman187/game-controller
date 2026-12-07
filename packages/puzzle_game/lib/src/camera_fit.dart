@@ -53,12 +53,25 @@ bool _meetsControls(Rect rect, List<Rect> controls) =>
 
 /// The mirror's rect at scale [s]: [board]'s shape, [PuzzleCamera.mirrorGapPx]
 /// from the box's top and right edges.
-Rect _stripRect(Size box, Size board, double s) => Rect.fromLTWH(
+Rect _stripRect(Size box, Size board, double s, List<Rect> hudRects, {bool underCorner = true}) => Rect.fromLTWH(
   box.width - PuzzleCamera.mirrorGapPx - board.width * s,
-  PuzzleCamera.mirrorGapPx,
+  underCorner ? _stripTop(box, hudRects) : PuzzleCamera.mirrorGapPx,
   board.width * s,
   board.height * s,
 );
+
+/// The strip's top (with [underCorner] false, always the box's top, as before the corner): [PuzzleCamera.mirrorGapPx] from the box's top, or under a non-square control in the box's
+/// top-right corner (the floating corner's group) with the gap of air.
+double _stripTop(Size box, List<Rect> hudRects) {
+  var top = PuzzleCamera.mirrorGapPx;
+  for (final r in hudRects) {
+    final square = (r.width - r.height).abs() < 1e-6;
+    if (!square && r.top < 60 && r.right >= box.width - 2 * PuzzleCamera.mirrorGapPx) {
+      top = max(top, r.bottom + PuzzleCamera.mirrorGapPx);
+    }
+  }
+  return top;
+}
 
 /// The largest scale, up to [maxScale], at which the top-right strip's mirror
 /// is inside [box], keeps [PuzzleCamera.mirrorGapPx] from every one of
@@ -66,14 +79,22 @@ Rect _stripRect(Size box, Size board, double s) => Rect.fromLTWH(
 /// face buttons and the right stick; a floating stick's zone is no circle and
 /// takes no look from the mirror), or null when that is under [floor]. Null too
 /// where [hudRects] holds no circle: there is no ring whose corner to take.
-double? _stripFitting(Size box, Size board, double maxScale, double floor, List<Rect> obstacles, List<Rect> hudRects) {
+double? _stripFitting(
+  Size box,
+  Size board,
+  double maxScale,
+  double floor,
+  List<Rect> obstacles,
+  List<Rect> hudRects, {
+  bool underCorner = true,
+}) {
   final circles = [
     for (final r in hudRects)
       if ((r.width - r.height).abs() < 1e-6) r,
   ];
   if (circles.isEmpty || floor > maxScale) return null;
   bool clear(double s) {
-    final rect = _stripRect(box, board, s);
+    final rect = _stripRect(box, board, s, hudRects, underCorner: underCorner);
     if (rect.left < 0 || rect.bottom > box.height + PuzzleCamera._floorSlack) return false;
     if (obstacles.any((o) => o.inflate(PuzzleCamera.mirrorGapPx).overlaps(rect))) return false;
     for (final c in circles) {
@@ -102,4 +123,21 @@ double? _stripFitting(Size box, Size board, double maxScale, double floor, List<
     }
   }
   return lo;
+}
+
+/// The mirror where it sat before the floating corner, its top [PuzzleCamera.mirrorGapPx] from the box's top, so the
+/// corner's buttons draw over its top edge. Tried only where no clear place fits with the corner counted: the owner
+/// (Dec 6) picked "Move it, never drop it", so every puzzle keeps its mirror. Null where even this strip does not fit.
+MirrorPlacement? _overCornerStrip(
+  Size box,
+  Size board,
+  double maxScale,
+  double floor,
+  List<Rect> obstacles,
+  List<Rect> hudRects,
+  ({Rect rect, HudForm form}) hud,
+) {
+  final s = _stripFitting(box, board, maxScale, floor, obstacles, hudRects, underCorner: false);
+  if (s == null) return null;
+  return (rect: _stripRect(box, board, s, hudRects, underCorner: false), scale: s, hud: hud);
 }
