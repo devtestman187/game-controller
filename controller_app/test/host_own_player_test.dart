@@ -23,15 +23,19 @@ void main() {
     final host = await enterHostMode(tester, choice: HostChoice.onDevice);
 
     // Nothing pairs on the in-process link: the host's only players are the
-    // phones that join from now on (rule A). The bar keeps what it shows
-    // without a player: the chip with the code, and Diagnostics (rule B).
+    // phones that join from now on (rule A). The corner menu keeps what it shows
+    // without a player: the code, and Diagnostics (rule B).
     expect(host.client, isNull, reason: 'no own player, so no client to pair one with');
     expect(host.listener, isNull);
     expect(host.service.state.host.controllers, isEmpty);
     expect(host.service.gameHost.players, isEmpty);
     expect(find.byKey(const Key('playerBadge')), findsNothing);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
-    expect(find.byTooltip('Diagnostics'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('floatingDots')));
+    await settle(tester);
+    expect(find.byKey(const Key('partyMenuCode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuDiagnostics')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('partyMenuScrim')));
+    await settle(tester);
 
     // The join screen lists no player of its own (no "Not joined: P1 …"), and
     // asks for a phone to join instead of a tap on a side.

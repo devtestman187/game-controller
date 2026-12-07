@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/testing.dart' as party_test;
 
 import 'support/host_app.dart';
+import 'support/test_font.dart';
 
 /// m12 bug 1108a fix2 (Q2): a phone keeps its screen on for the whole time it
 /// hosts, in both modes, so a phone waiting for players cannot dim or lock
@@ -11,6 +12,9 @@ import 'support/host_app.dart';
 void main() {
   // The puzzle files are read once, before any test runs (s9g).
   setUpAll(loadPuzzles);
+  // The corner menu is laid out with the look's fonts, not the test box's
+  // wider ones, so it fits the screen as it does on a phone.
+  setUpAll(loadHostFonts);
 
   testWidgets('a "Show on this device" host keeps the screen on with no controller, and lets it sleep when it stops', (
     tester,

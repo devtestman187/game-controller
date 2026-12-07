@@ -5,11 +5,15 @@ import 'package:party_host/party_host.dart' as party;
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 void main() {
   // The puzzle files are read once, before any test runs: no test here waits
   // on their real reads while it runs (s9g).
   setUpAll(loadPuzzles);
+  // The corner menu is laid out with the look's fonts, not the test box's
+  // wider ones, so it fits the screen as it does on a phone.
+  setUpAll(loadHostFonts);
 
   group('the first host asks about sharing stats (B-023)', () {
     testWidgets('"Host a game" asks the host\'s consent once, over the host route\'s first frame', (tester) async {

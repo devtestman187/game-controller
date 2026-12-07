@@ -268,12 +268,13 @@ Future<ControllerClient> joinPhone(WidgetTester tester, PhoneHost host, String i
   return client;
 }
 
-/// Stops the host from its chip, as a player does (s7d2 Q1): "Stop hosting",
-/// then the host route pops and the Connect screen is back under it.
+/// Stops the host from the corner menu, as a player does (s7d2 Q1): the three
+/// dots, then "Stop hosting", then the host route pops and the Connect screen
+/// is back under it.
 Future<void> stopHosting(WidgetTester tester, PhoneHost host) async {
-  await tester.tap(find.byKey(const Key('hostChip')));
+  await tester.tap(find.byKey(const Key('floatingDots')));
   await settle(tester);
-  await tester.tap(find.byKey(const Key('stopHosting')));
+  await tester.tap(find.byKey(const Key('partyMenuStopHosting')));
   await until(tester, () => !host.live, () => 'The host did not stop');
   await settle(tester);
 }
