@@ -127,8 +127,9 @@ workflows:
     # No changeset filter: every milestone tag (and every manual start) goes to TestFlight.
     scripts:
       - *pub_get
-      - *analyze
-      - *test
+      # No Analyze or Test here (Dec 7, 2026): a release tag sits only on main's tip, which already
+      # passed the full check and the pre-push gates, and flutter test runs on the Dart VM, not iOS.
+      # ios-check-main still runs both when started by hand.
       - name: Use the signing profile
         script: xcode-project use-profiles
       - name: Release notes (TestFlight "What to Test")
