@@ -142,8 +142,10 @@ void main() {
       expect(find.byKey(const Key('leftStick')), findsNothing);
       expect(find.byKey(const Key('dpad')), findsOneWidget);
       expect(app.prefs.getString('padMode'), 'sticks', reason: 'the player\'s own choice stays saved');
-      // Sticks can't be picked while the game says no.
-      await tester.tap(find.text('Sticks'));
+      // Sticks can't be picked while the game says no: open the menu from the dots and tap the greyed row.
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
       await settle(tester);
       expect(find.byKey(const Key('leftStick')), findsNothing);
 
