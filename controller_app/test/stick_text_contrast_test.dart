@@ -43,11 +43,14 @@ void main() {
       final app = await pumpApp(tester, paired: true, clock: clock);
       app.client.emit(connected);
       await tester.pump();
-      // The stick settings' own way into the dialog, in Sticks mode.
-      await tester.tap(find.text('Sticks'));
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.byTooltip('Stick settings'));
-      await tester.pump(const Duration(milliseconds: 300));
+      // The stick settings' own way into the dialog, in Sticks mode: the menu
+      // (floating dots) picks Sticks, then its Tune row opens the dialog.
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuMode-sticks')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('partyMenuTune')));
+      await settle(tester);
     }
 
     Future<void> openSticksSection(WidgetTester tester, DateTime Function() clock) async {
