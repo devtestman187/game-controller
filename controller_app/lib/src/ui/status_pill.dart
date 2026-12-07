@@ -41,7 +41,11 @@ final pillPartsProvider = Provider<PillParts>((ref) {
   final connected = ref.watch(clientStateProvider.select((s) => s.isConnected));
   final status = ref.watch(gameStatusProvider);
   final gameShown = ref.watch(showsGameProvider);
-  return PillParts(player: player, character: character, status: connected && !gameShown && !status.isHidden ? status : null);
+  return PillParts(
+    player: player,
+    character: character,
+    status: connected && !gameShown && !status.isHidden ? status : null,
+  );
 });
 
 /// The disc's inset in the pill: the badge's disc is 33 in a 42 capsule.
@@ -109,7 +113,9 @@ class _PillBody extends StatelessWidget {
       ),
       decoration: ShapeDecoration(
         color: warning ? look.colors.bad : look.colors.paper,
-        shape: StadiumBorder(side: BorderSide(color: look.colors.ink, width: look.sizes.outlineWidth)),
+        shape: StadiumBorder(
+          side: BorderSide(color: look.colors.ink, width: look.sizes.outlineWidth),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

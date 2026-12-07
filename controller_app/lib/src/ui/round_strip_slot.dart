@@ -33,7 +33,10 @@ class RoundStripSlot extends ConsumerWidget {
           alignment: Alignment.topLeft,
           child: Padding(
             padding: const EdgeInsets.only(left: stripLeftPx),
-            child: SizedBox(width: stripWidth(box.biggest, pillWidth: pill), child: child),
+            child: SizedBox(
+              width: stripWidth(box.biggest, pillWidth: pill),
+              child: child,
+            ),
           ),
         );
       },

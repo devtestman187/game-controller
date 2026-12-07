@@ -200,9 +200,7 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     // and stats are menus and drift as the TV's do.
     final onMap = ref.watch(party.mapScreenProvider);
     return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap)),
-      ),
+      body: SafeArea(child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap))),
     );
   }
 
@@ -219,7 +217,13 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     // tablet): only the message (v2 C32). The floor is the window's, as it was
     // with the bar: 302 tall, or 250 on a map screen, which never had a bar.
     if (window.maxWidth < minWindowWidth || window.maxHeight < (onMap ? minBodyHeight : minWindowHeightPx)) {
-      return const TooSmallView();
+      // The corner stays over the message, so the menu can still be reached.
+      return const Stack(
+        children: [
+          Positioned.fill(child: TooSmallView()),
+          Positioned.fill(child: FloatingCorner()),
+        ],
+      );
     }
     return Stack(
       children: [

@@ -157,9 +157,14 @@ void main() {
       expect(find.byKey(const Key('faceButtons')), findsOneWidget);
     });
 
-    testWidgets('a short window asks for a bigger window', (tester) async {
+    testWidgets('a short window keeps the corner and asks for a bigger window', (tester) async {
       await pumpApp(tester, paired: true, screen: const Size(852, 280));
       expect(find.text('Make the window bigger'), findsOneWidget);
+      // The dots stay over the message, so the menu (and the Sticks row it holds) can still be reached.
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('floatingDots')));
+      await settle(tester);
+      expect(find.text('Sticks'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

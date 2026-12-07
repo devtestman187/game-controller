@@ -61,8 +61,12 @@ Map<String, ControlShape> _padShapes(Size box, PadMode mode, double mm) {
     final layout = stickLayoutClear(box, mm: mm);
     return {
       ...layout.controls,
-      'left stick touch': ControlShape.circle(Rect.fromCircle(center: layout.leftStick.center, radius: layout.leftStick.width / 2 * stickTouch)),
-      'right stick touch': ControlShape.circle(Rect.fromCircle(center: layout.rightStick.center, radius: layout.rightStick.width / 2 * stickTouch)),
+      'left stick touch': ControlShape.circle(
+        Rect.fromCircle(center: layout.leftStick.center, radius: layout.leftStick.width / 2 * stickTouch),
+      ),
+      'right stick touch': ControlShape.circle(
+        Rect.fromCircle(center: layout.rightStick.center, radius: layout.rightStick.width / 2 * stickTouch),
+      ),
     };
   }
   final layout = padLayoutClear(box, mm: mm);
@@ -94,16 +98,26 @@ void main() {
             }
           }
           // ignore: avoid_print
-          print('PILL $name ${mode.name}: width ${pill.bounds.width.toStringAsFixed(1)}, smallest pad gap ${smallest.toStringAsFixed(1)} ($who)');
+          print(
+            'PILL $name ${mode.name}: width ${pill.bounds.width.toStringAsFixed(1)}, smallest pad gap ${smallest.toStringAsFixed(1)} ($who)',
+          );
           expect(smallest, greaterThan(0), reason: 'pill vs $who at $name in $mode');
           final group = cornerRect(box);
-          expect(group.left - pill.bounds.right, greaterThanOrEqualTo(8 - 1e-6), reason: 'the pill ends 8 before Pause');
+          expect(
+            group.left - pill.bounds.right,
+            greaterThanOrEqualTo(8 - 1e-6),
+            reason: 'the pill ends 8 before Pause',
+          );
           expect(pill.bounds.width, greaterThanOrEqualTo(pillHeightPx), reason: 'never narrower than the badge alone');
           final strip = stripWidth(box, pillWidth: pill.bounds.width);
           if (mode != PadMode.sticks) {
             expect(strip, greaterThanOrEqualTo(stripMinPx), reason: 'the strip keeps room for the round and the clock');
           }
-          expect(pill.bounds.left - (stripLeftPx + strip), greaterThanOrEqualTo(8 - 1e-6), reason: 'the strip ends 8 before the pill');
+          expect(
+            pill.bounds.left - (stripLeftPx + strip),
+            greaterThanOrEqualTo(8 - 1e-6),
+            reason: 'the strip ends 8 before the pill',
+          );
         });
       }
     }
@@ -243,7 +257,11 @@ void main() {
       final pill = tester.widget<Container>(_k('statusPill'));
       final fill = (pill.decoration! as ShapeDecoration).color;
       final panel = tester.widget<Container>(_k('statusPanel'));
-      expect((panel.decoration! as ShapeDecoration).color, fill, reason: 'the panel and the pill share the warning fill');
+      expect(
+        (panel.decoration! as ShapeDecoration).color,
+        fill,
+        reason: 'the panel and the pill share the warning fill',
+      );
       expect(fill, isNot(const Color(0x00000000)));
     });
 
@@ -262,7 +280,9 @@ void main() {
       final app = await pumpApp(tester, paired: true, screen: const Size(640, 360));
       app.client.emit(connected.copyWith(player: 2));
       await settle(tester);
-      final me = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer))).read(identityProvider).controllerId;
+      final me = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer)))
+          .read(identityProvider)
+          .controllerId;
       app.client.nowMs = 1000;
       app.client.viewStart(
         ViewStartMessage(
@@ -300,34 +320,35 @@ void main() {
     });
 
     for (final (size, wanted) in [(const Size(852, 393), 300.0), (const Size(640, 360), 279.0)]) {
-      testWidgets('a timed round at ${size.width.toInt()}: the strip sits at the left edge, 12 in, and ends 8 before the pill', (
-        tester,
-      ) async {
-        final app = await pumpApp(tester, paired: true, screen: size);
-        app.client.emit(connected.copyWith(player: 2));
-        await settle(tester);
-        app.client.nowMs = 1000;
-        app.client.viewStart(
-          ViewStartMessage(
-            game: arenaModule.id,
-            snapshotVersion: arenaModule.snapshotVersion,
-            setup: arenaSetup,
-            hz: 60,
-            round: 2,
-            rounds: 5,
-          ),
-        );
-        await settle(tester);
-        app.client.viewFrame(arenaFrame(1, atMs: 2000));
-        await settle(tester);
-        final strip = tester.getRect(_k('roundStrip'));
-        final pill = tester.getRect(_k('statusPill'));
-        expect(strip.left, stripLeftPx, reason: 'moved to the left edge (P1j)');
-        expect(strip.width, closeTo(wanted, 0.01), reason: 'a badge alone leaves the strip its room, 300 at most');
-        expect(pill.left - strip.right, greaterThanOrEqualTo(8 - 1e-6), reason: 'the strip ends 8 before the pill');
-        expect(find.text('Round 2 of 5'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        'a timed round at ${size.width.toInt()}: the strip sits at the left edge, 12 in, and ends 8 before the pill',
+        (tester) async {
+          final app = await pumpApp(tester, paired: true, screen: size);
+          app.client.emit(connected.copyWith(player: 2));
+          await settle(tester);
+          app.client.nowMs = 1000;
+          app.client.viewStart(
+            ViewStartMessage(
+              game: arenaModule.id,
+              snapshotVersion: arenaModule.snapshotVersion,
+              setup: arenaSetup,
+              hz: 60,
+              round: 2,
+              rounds: 5,
+            ),
+          );
+          await settle(tester);
+          app.client.viewFrame(arenaFrame(1, atMs: 2000));
+          await settle(tester);
+          final strip = tester.getRect(_k('roundStrip'));
+          final pill = tester.getRect(_k('statusPill'));
+          expect(strip.left, stripLeftPx, reason: 'moved to the left edge (P1j)');
+          expect(strip.width, closeTo(wanted, 0.01), reason: 'a badge alone leaves the strip its room, 300 at most');
+          expect(pill.left - strip.right, greaterThanOrEqualTo(8 - 1e-6), reason: 'the strip ends 8 before the pill');
+          expect(find.text('Round 2 of 5'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   });
 }
