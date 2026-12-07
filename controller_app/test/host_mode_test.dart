@@ -2,10 +2,8 @@ import 'package:connection/connection.dart';
 import 'package:controller/src/host/host_screen.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/providers.dart';
-import 'package:controller/src/ui/bar_modes.dart';
 import 'package:controller/src/ui/connect_screen.dart';
 import 'package:controller/src/ui/controls_layer.dart';
-import 'package:controller/src/ui/top_bar_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
@@ -14,6 +12,30 @@ import 'package:puzzle_game/puzzle_game.dart';
 
 import 'support/host_app.dart';
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
+
+/// Opens the party menu with the corner's dots.
+Future<void> openMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('floatingDots')));
+  await settle(tester);
+  expect(find.byKey(const Key('partyMenu')), findsOneWidget);
+}
+
+/// Closes the party menu with the corner's dots again.
+Future<void> closeMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('floatingDots')));
+  await settle(tester);
+  expect(find.byKey(const Key('partyMenu')), findsNothing);
+}
+
+/// The menu's code row shows the host's pairing [code].
+void expectCodeRow(String code) {
+  expect(find.byKey(const Key('partyMenuCode')), findsOneWidget);
+  expect(
+    find.descendant(of: find.byKey(const Key('partyMenuCode')), matching: find.textContaining(code)),
+    findsOneWidget,
+  );
+}
 
 /// Expects [finder]'s rect to be [expected] to within a rounding of the
 /// frame's transform (M16 phonehost2 wph: a host screen's device rect is its
@@ -30,10 +52,13 @@ void main() {
   // The puzzle files are read once, before any test runs: no test here waits
   // on their real reads while it runs (s9g).
   setUpAll(loadPuzzles);
+  // The menu's rows are measured in the host's own fonts: in the test's box
+  // font its text runs wider than on any phone (test_font.dart).
+  setUpAll(loadHostFonts);
 
   testWidgets('a phone hosting plays its own game: the pad, the menus, and a solo Shape Race', (tester) async {
-    // A landscape phone: the host's screens get the 341-high body under this
-    // app's bar, and the join screen's sides scroll to fit it.
+    // A landscape phone: the host's screens get the whole 393-high screen (no
+    // bar), and the join screen's sides scroll to fit it.
     await pumpHostApp(tester);
     // No TV answered, so the app is on the Connect screen.
     expect(find.byType(ConnectScreen), findsOneWidget);
@@ -53,24 +78,25 @@ void main() {
     await hostReady(tester, host);
     await settle(tester);
 
-    // The picker fills the host's frame, which starts under the phone's bar
-    // (M16 phonehost2 wph), with no pad over it: outside a round the host's
-    // screens are touch screens (m12-host-touch rule 1).
+    // The picker fills the host's frame, which starts at the top of the screen
+    // (M16 phonehost2 wph, no bar strip), with no pad over it: outside a round
+    // the host's screens are touch screens (m12-host-touch rule 1).
     expect(find.byType(party.GamesScreen), findsOneWidget);
-    expectRect(tester, find.byType(party.GamesScreen), const Rect.fromLTRB(0, topBarHeightPx, 852, 393));
+    expectRect(tester, find.byType(party.GamesScreen), const Rect.fromLTRB(0, 0, 852, 393));
     expect(find.byKey(const Key('pickShapeRace')), findsOneWidget);
     expect(find.byType(ControlsLayer), findsNothing);
     expect(find.byKey(const Key('faceButtons')), findsNothing);
     expect(hostPhase(tester), party.RoundPhase.none);
-    // The bar over the menus is the full one (rule 1): the host's chip and
-    // its code on the left, the mode's three labels, Settings and Diagnostics
-    // on the right. The compact one waits for the round.
-    expect(find.byType(BarModes), findsOneWidget);
-    expect(find.byKey(const Key('moreMenu')), findsOneWidget);
-    expect(find.byKey(const Key('modeMenu')), findsNothing);
-    expect(find.byKey(const Key('connectionDot')), findsNothing);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
-    expect(find.textContaining(host.service.state.host.pairingCode), findsOneWidget);
+    // Over the menus the corner is the dots alone (rule 1): Pause waits for
+    // the round, and the host's code and the mode are in the menu.
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('floatingPause')), findsNothing);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    await openMenu(tester);
+    expectCodeRow(host.service.state.host.pairingCode);
+    expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuStopHosting')), findsOneWidget);
+    await closeMenu(tester);
 
     // The own player paired on the link alone, and it is player 1.
     final controllers = host.service.state.host.controllers;
@@ -99,14 +125,15 @@ void main() {
     await untilShown(tester, find.byType(party.JoinScreen), 'The join screen');
     await settle(tester);
     expect(find.byType(party.JoinScreen), findsOneWidget);
-    expectRect(tester, find.byType(party.JoinScreen), const Rect.fromLTRB(0, topBarHeightPx, 852, 393));
+    expectRect(tester, find.byType(party.JoinScreen), const Rect.fromLTRB(0, 0, 852, 393));
     expect(find.byType(ControlsLayer), findsNothing);
     expect(find.byKey(const Key('faceButtons')), findsNothing);
-    expect(find.byType(BarModes), findsOneWidget, reason: 'the join screen is outside the round too');
+    expect(find.byKey(const Key('floatingPause')), findsNothing, reason: 'the join screen is outside the round too');
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
     expect(hostPhase(tester), party.RoundPhase.none);
-    // Inside the frame no bar takes the join screen's room, so it lays out as
+    // Inside the frame nothing takes the join screen's room, so it lays out as
     // the TV's does and keeps the keyboard hint beside the side hint (fstart:
-    // the gate's strip is the bar's room, `hostBarHeightProvider` is 0 there).
+    // the corner's inset is `hostCornerInsetProvider`, a double).
     expect(find.textContaining('Tap a side to play; press A on a phone to join.'), findsOneWidget);
     await untilShown(tester, ownPlayerOn('left'), 'The own player on the left');
     await tester.tap(find.byKey(const Key('joinStart')));
@@ -115,7 +142,7 @@ void main() {
     expect(puzzle.teams.keys, [ownClientOf(host).identity.controllerId]);
     expect(puzzle.teams.values.map((s) => s.name), ['left']);
     await settle(tester);
-    expectRect(tester, find.byType(party.PuzzleScreen), const Rect.fromLTRB(0, topBarHeightPx, 852, 393));
+    expectRect(tester, find.byType(party.PuzzleScreen), const Rect.fromLTRB(0, 0, 852, 393));
 
     // The round starts with the "Get ready" beat (rule 3): the pad is already
     // up under the card, so thumbs find it before the clock runs.
@@ -124,26 +151,28 @@ void main() {
     expect(find.byKey(const Key('faceButtons')), findsOneWidget);
     await untilPlaying(tester);
 
-    // The round: the pad is up and the bar goes compact (rule 2), the mode,
-    // Settings and Diagnostics as icons, and the host's code in a compact chip
-    // right after the dot, so players can still join and the host can stop
-    // from here (s7d2 Q1). The compact chip is as easy to hit as the bar's
-    // Settings button (C14).
+    // The round: the pad is up and the corner gains Pause beside the dots
+    // (rule 2); the mode, the host's code and Stop hosting stay in the menu, so
+    // players can still join and the host can stop from here (s7d2 Q1). Both
+    // buttons are as easy to hit as the old bar's Settings button (C14).
     expect(hostPhase(tester), party.RoundPhase.playing);
     expect(find.byKey(const Key('getReady')), findsNothing);
     expect(find.byKey(const Key('faceButtons')), findsOneWidget);
-    expect(find.byType(BarModes), findsNothing);
-    expect(find.byKey(const Key('modeMenu')), findsOneWidget);
-    expect(find.byKey(const Key('moreMenu')), findsOneWidget);
-    expect(find.byKey(const Key('connectionDot')), findsOneWidget);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
-    expect(find.textContaining(host.service.state.host.pairingCode), findsOneWidget);
-    expect(
-      tester.getRect(find.byKey(const Key('hostChip'))).left,
-      greaterThan(tester.getRect(find.byKey(const Key('connectionDot'))).right),
-    );
-    final more = tester.getSize(find.byKey(const Key('moreMenu')));
-    expect(tester.getSize(find.byKey(const Key('hostChip'))).height, greaterThanOrEqualTo(more.height));
+    expect(find.byKey(const Key('floatingPause')), findsOneWidget);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    final pauseRect = tester.getRect(find.byKey(const Key('floatingPause')));
+    final dotsRect = tester.getRect(find.byKey(const Key('floatingDots')));
+    expect(pauseRect.right, lessThan(dotsRect.left), reason: 'Pause sits before the dots');
+    expect(pauseRect.width, greaterThanOrEqualTo(48));
+    expect(pauseRect.height, greaterThanOrEqualTo(48));
+    expect(dotsRect.width, greaterThanOrEqualTo(48));
+    expect(dotsRect.height, greaterThanOrEqualTo(48));
+    await openMenu(tester);
+    expectCodeRow(host.service.state.host.pairingCode);
+    expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuStopHosting')), findsOneWidget);
+    await closeMenu(tester);
     await until(
       tester,
       () => faceLabels(tester).contains('A Pick up'),
@@ -173,45 +202,92 @@ void main() {
     expect(find.byType(ControlsLayer), findsNothing);
     expect(find.byKey(const Key('faceButtons')), findsNothing);
     expect(find.byKey(const Key('dpad')), findsNothing);
-    expect(find.byType(BarModes), findsNothing);
-    expect(find.byKey(const Key('moreMenu')), findsNothing);
-    // It takes the whole frame under the bar (M16 phonehost2 wph): unlike
+    expect(find.byKey(const Key('floatingPause')), findsNothing);
+    // It takes the whole frame (M16 phonehost2 wph, no bar strip): unlike
     // "Play on this phone", nothing sits beside the game (C34).
-    expectRect(tester, find.byType(party.GamesScreen), const Rect.fromLTRB(0, topBarHeightPx, 852, 393));
+    expectRect(tester, find.byType(party.GamesScreen), const Rect.fromLTRB(0, 0, 852, 393));
 
-    // The bar over the picker is the full one on this route too
-    // (m12-host-touch rule 1, both host routes): the host's chip with its code
-    // and Diagnostics. With no pad there is nothing to configure, so no mode
-    // and no Settings (C34), and no player badge: this phone is the screen,
-    // not a player (m12 bug 1108a rule B).
+    // The corner over the picker is the dots on this route too
+    // (m12-host-touch rule 1, both host routes): the menu holds the host's
+    // code and Diagnostics. With no pad there is nothing to configure, so no
+    // mode (C34), and no player badge: this phone is the screen, not a player
+    // (m12 bug 1108a rule B). The one menu now always holds Settings.
     expect(find.byKey(const Key('playerBadge')), findsNothing);
     expect(find.text('P1'), findsNothing);
-    expect(find.byTooltip('Diagnostics'), findsOneWidget);
-    expect(find.byKey(const Key('modeMenu')), findsNothing);
-    expect(find.byKey(const Key('connectionDot')), findsNothing);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
-    expect(find.textContaining('Hosting · '), findsOneWidget);
-    expect(find.textContaining(host.service.state.host.pairingCode), findsOneWidget);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    await openMenu(tester);
+    expect(find.byKey(const Key('partyMenuDiagnostics')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuMode')), findsNothing);
+    expect(find.byKey(const Key('partyMenuSettings')), findsOneWidget);
+    expectCodeRow(host.service.state.host.pairingCode);
+    await closeMenu(tester);
 
     await tester.runAsync(host.dispose);
   });
 
-  testWidgets('the host route gets the full bar over its menus (m12-host-touch rule 1)', (tester) async {
+  testWidgets('the host route gets the dots over its menus (m12-host-touch rule 1)', (tester) async {
     await pumpHostApp(tester);
     final host = await enterHostMode(tester);
 
-    // "Play on this phone": the own player's badge and the host's code on the
-    // left, the mode's three labels, Settings and Diagnostics on the right.
+    // "Play on this phone": the own player's badge, and the dots; the host's
+    // code, the mode, Settings and Diagnostics are in the menu.
     expect(find.byKey(const Key('playerBadge')), findsOneWidget);
-    expect(find.byType(BarModes), findsOneWidget);
-    expect(find.byKey(const Key('moreMenu')), findsOneWidget);
-    expect(find.byKey(const Key('hostChip')), findsOneWidget);
-    expect(find.textContaining('Hosting · '), findsOneWidget);
-    expect(find.textContaining(host.service.state.host.pairingCode), findsOneWidget);
-    // The compact bar's own widgets are not here: they come with the round.
-    expect(find.byKey(const Key('modeMenu')), findsNothing);
-    expect(find.byKey(const Key('connectionDot')), findsNothing);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    // Pause comes with the round.
+    expect(find.byKey(const Key('floatingPause')), findsNothing);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    await openMenu(tester);
+    expectCodeRow(host.service.state.host.pairingCode);
+    expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuSettings')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuDiagnostics')), findsOneWidget);
+    await closeMenu(tester);
 
+    await tester.runAsync(host.dispose);
+  });
+
+  // The same checks as above and in the first test, without the player's
+  // badge (which comes back with the pill slice), so they run meanwhile.
+  testWidgets('over the host route\'s menus the corner is the dots, and the menu holds the code and the modes', (
+    tester,
+  ) async {
+    await pumpHostApp(tester);
+    final host = await enterHostMode(tester);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('floatingPause')), findsNothing);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    await openMenu(tester);
+    expectCodeRow(host.service.state.host.pairingCode);
+    expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuSettings')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuDiagnostics')), findsOneWidget);
+    await closeMenu(tester);
+    await tester.runAsync(host.dispose);
+  });
+
+  testWidgets('in a round the corner gains Pause before the dots, both easy to hit, and the menu stays', (
+    tester,
+  ) async {
+    await pumpHostApp(tester);
+    final host = await soloRound(tester);
+    expect(hostPhase(tester), party.RoundPhase.playing);
+    expect(find.byKey(const Key('faceButtons')), findsOneWidget);
+    expect(find.byKey(const Key('floatingPause')), findsOneWidget);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
+    expect(find.byKey(const Key('linkDownDot')), findsNothing);
+    final pauseRect = tester.getRect(find.byKey(const Key('floatingPause')));
+    final dotsRect = tester.getRect(find.byKey(const Key('floatingDots')));
+    expect(pauseRect.right, lessThan(dotsRect.left), reason: 'Pause sits before the dots');
+    expect(pauseRect.width, greaterThanOrEqualTo(48));
+    expect(pauseRect.height, greaterThanOrEqualTo(48));
+    expect(dotsRect.width, greaterThanOrEqualTo(48));
+    expect(dotsRect.height, greaterThanOrEqualTo(48));
+    await openMenu(tester);
+    expectCodeRow(host.service.state.host.pairingCode);
+    expect(find.byKey(const Key('partyMenuMode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuStopHosting')), findsOneWidget);
+    await closeMenu(tester);
     await tester.runAsync(host.dispose);
   });
 
@@ -231,19 +307,17 @@ void main() {
     });
   });
 
-  testWidgets('Stop hosting in the chip stops the host, and a second "Host a game" works', (tester) async {
+  testWidgets('Stop hosting in the menu stops the host, and a second "Host a game" works', (tester) async {
     final app = await pumpHostApp(tester);
     final host = await enterHostMode(tester);
     final restarts = app.discovery.restarts;
 
-    // The chip in the bar over the picker opens the same menu as the compact
-    // one over a round, so the host can still stop from its own screens
-    // (s7d2 Q1).
-    await tester.tap(find.byKey(const Key('hostChip')));
-    await settle(tester);
-    expect(find.byKey(const Key('newCode')), findsOneWidget);
-    expect(find.byKey(const Key('stopHosting')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('stopHosting')));
+    // The dots over the picker open the same menu as over a round, so the host
+    // can still stop from its own screens (s7d2 Q1).
+    await openMenu(tester);
+    expect(find.byKey(const Key('partyMenuNewCode')), findsOneWidget);
+    expect(find.byKey(const Key('partyMenuStopHosting')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('partyMenuStopHosting')));
     await until(tester, () => !host.live, () => 'The host did not stop');
     await settle(tester);
 
@@ -322,6 +396,7 @@ void main() {
     // The own player joined by itself (m12-host-touch rule 5): Start on the
     // screen begins the round, with no pad there.
     await untilShown(tester, ownPlayerOn('left'), 'The own player on the left');
+    await settle(tester); // the route is still sliding in
     await tester.tap(find.byKey(const Key('joinStart')));
     await untilShown(tester, find.byType(party.PuzzleScreen), 'The puzzle screen');
     // The round starts with the "Get ready" beat (rule 3): it has to end before
@@ -342,7 +417,8 @@ void main() {
     await until(tester, () => hostPhase(tester) == party.RoundPhase.none, () => 'The phase did not stop');
     await settle(tester);
     expect(find.byKey(const Key('faceButtons')), findsNothing);
-    expect(find.byType(BarModes), findsOneWidget);
+    expect(find.byKey(const Key('floatingPause')), findsNothing);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await settle(tester);
@@ -367,8 +443,8 @@ void main() {
     // Paused: nothing is playing, so the pad is gone and the bar is full
     // again (rules 1, 2, 4).
     expect(find.byKey(const Key('faceButtons')), findsNothing);
-    expect(find.byType(BarModes), findsOneWidget);
-    expect(find.byKey(const Key('modeMenu')), findsNothing);
+    expect(find.byKey(const Key('floatingPause')), findsNothing);
+    expect(find.byKey(const Key('floatingDots')), findsOneWidget);
 
     // Resume is a touch button, and the pad comes back with the round.
     await tester.tap(find.byKey(const Key('pauseResume')));
@@ -376,7 +452,7 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key('pauseMenu')), findsNothing);
     expect(find.byKey(const Key('faceButtons')), findsOneWidget);
-    expect(find.byType(BarModes), findsNothing);
+    expect(find.byKey(const Key('floatingPause')), findsOneWidget);
 
     await tester.runAsync(host.dispose);
   });
@@ -392,6 +468,7 @@ void main() {
     await tester.tap(find.byKey(const Key('random-easy')));
     await untilShown(tester, find.byType(party.JoinScreen), 'The join screen');
     await untilShown(tester, ownPlayerOn('left'), 'The own player on the left');
+    await settle(tester); // the route is still sliding in
     await tester.tap(find.byKey(const Key('joinStart')));
     await untilShown(tester, find.byType(party.PuzzleScreen), 'The puzzle screen');
     await settle(tester);

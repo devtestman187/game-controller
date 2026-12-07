@@ -7,7 +7,6 @@ import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/host/phone_host.dart';
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/ui/controller_screen.dart';
-import 'package:controller/src/ui/pad_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -319,16 +318,13 @@ Future<void> pressB(WidgetTester tester) async {
   await settle(tester);
 }
 
-/// Presses Start on the pad, where a finger would: how the host phone pauses
-/// its round (m12-host-touch rule 4), whatever the game labels the button.
+/// Presses Start where a finger would: the corner's Pause button, which is the
+/// pad's own Start press (topbar1). How the host phone pauses its round
+/// (m12-host-touch rule 4), whatever the game labels the button.
 Future<void> pressStart(WidgetTester tester) async {
-  await tester.tap(_startButton);
+  await tester.tap(find.byKey(const Key('floatingPause')));
   await _afterPress(tester);
 }
-
-/// The pad's Start pill: the one [SmallButton] drawn for
-/// [ControllerButton.start].
-Finder get _startButton => find.byWidgetPredicate((w) => w is SmallButton && w.button == ControllerButton.start);
 
 /// Where a finger presses [button] on the pad.
 Offset atFace(WidgetTester tester, ControllerButton button) {
