@@ -84,7 +84,9 @@ void main() {
       await settle(tester);
       expect(find.byKey(const Key('waitingCard')), findsNothing);
       expect(find.byKey(const Key('arena')), findsNothing, reason: 'a round that ended must not stay on screen');
-      expect(find.byKey(const Key('connectionChip')), findsOneWidget, reason: 'the full bar is back');
+      // topbar1: the bar is the corner; with no game there is no Pause, only the dots.
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget, reason: 'the corner is back');
+      expect(find.byKey(const Key('floatingPause')), findsNothing, reason: 'no game, no Pause');
     });
 
     testWidgets('a link that comes back with a view_start keeps the round on screen', (tester) async {
@@ -103,8 +105,9 @@ void main() {
       await settle(tester);
       expect(find.byKey(const Key('arena')), findsOneWidget);
       expect(find.byKey(const Key('waitingCard')), findsNothing);
-      expect(find.byKey(const Key('connectionChip')), findsNothing, reason: 'the compact bar is back');
-      expect(find.byKey(const Key('connectionButton')), findsOneWidget);
+      // topbar1: over a game the corner is the dots plus Pause.
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget, reason: 'the corner is back');
+      expect(find.byKey(const Key('floatingPause')), findsOneWidget, reason: 'a game is on, so Pause shows');
     });
 
     testWidgets('a host that comes back after the grace takes the card away', (tester) async {
@@ -131,7 +134,8 @@ void main() {
 
       expect(find.byKey(const Key('waitingCard')), findsNothing);
       expect(find.byKey(const Key('arena')), findsNothing);
-      expect(find.byKey(const Key('connectionChip')), findsOneWidget, reason: 'the full bar is back');
+      expect(find.byKey(const Key('floatingDots')), findsOneWidget, reason: 'the corner is back');
+      expect(find.byKey(const Key('floatingPause')), findsNothing, reason: 'no game, no Pause');
       expect(layerOpacity(tester), ControlsSettings.maxOpacity);
     });
 
