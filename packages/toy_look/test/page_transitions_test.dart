@@ -85,22 +85,20 @@ void main() {
     expect(_backgroundBehind('second page'), findsOneWidget);
   });
 
-  testWidgets('android: a crossfade, the whole pushed page fades with its sky, and the page below stays under it', (
-    tester,
-  ) async {
+  testWidgets('android: the sky is never faded, only the page content', (tester) async {
     await tester.pumpWidget(_app());
     await tester.tap(find.text('push'));
     await tester.pump();
     // Half-way through the push: the page below is still there, painted under the new page.
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('first page'), findsOneWidget);
-    // The fade is an ancestor of the new page's own sky, so the sky fades too.
-    final skyFades = tester
-        .widgetList<FadeTransition>(
-          find.ancestor(of: _backgroundBehind('second page'), matching: find.byType(FadeTransition)),
-        )
+    // No fade is an ancestor of the new page's sky: the sky is drawn opaque at once.
+    expect(find.ancestor(of: _backgroundBehind('second page'), matching: find.byType(FadeTransition)), findsNothing);
+    // The page's own content does fade, partly transparent mid-push.
+    final contentFades = tester
+        .widgetList<FadeTransition>(find.ancestor(of: find.text('second page'), matching: find.byType(FadeTransition)))
         .map((fade) => fade.opacity.value);
-    expect(skyFades.where((o) => o > 0 && o < 1), isNotEmpty);
+    expect(contentFades.where((o) => o > 0 && o < 1), isNotEmpty);
   });
 
   testWidgets('android: a pushed page fades in with a slight scale, and settles fully shown', (tester) async {
