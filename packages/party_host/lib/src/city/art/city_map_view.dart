@@ -2,14 +2,18 @@
 /// it, fitted to whatever room it is given, from a phone to a TV. It only draws the snapshot.
 library;
 
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:toy_look/toy_look.dart';
 
+import '../../providers.dart' show cityLifeProvider;
 import '../../ui/host_frame.dart';
 import '../board.dart';
 import '../rules.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_painter.dart';
 import 'city_opening_layer.dart';
 import 'city_overlay_painter.dart';
 import 'city_paint_spec.dart';
@@ -55,7 +59,12 @@ class CityMapView extends StatefulWidget {
   State<CityMapView> createState() => _CityMapViewState();
 }
 
-class _CityMapViewState extends State<CityMapView> {
+class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin {
+  /// The map clock, present only while the corners live: [cityLifeProvider] is on and the system does not ask
+  /// for less animation. It and its ticker go together.
+  CityLifeClock? _clock;
+  Ticker? _ticker;
+
   CityStaticCache _cache = CityStaticCache();
   CityCamera? _cacheCamera;
   CityLayout? _layout;
@@ -73,7 +82,41 @@ class _CityMapViewState extends State<CityMapView> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A map outside any ProviderScope (a plain widget test) has no life, as with the provider's default.
+    final alive = _lifeSwitchOn(context);
+    final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (alive && !calm) {
+      if (_ticker == null) {
+        final clock = CityLifeClock();
+        _clock = clock;
+        _ticker = createTicker(clock.tick)..start();
+      }
+    } else {
+      _stopLife();
+    }
+  }
+
+  /// The life switch; the switch is fixed for the life of a scope, so it is read once, not watched.
+  bool _lifeSwitchOn(BuildContext context) {
+    try {
+      return ProviderScope.containerOf(context, listen: false).read(cityLifeProvider);
+    } on StateError {
+      return false;
+    }
+  }
+
+  void _stopLife() {
+    _ticker?.dispose();
+    _ticker = null;
+    _clock?.dispose();
+    _clock = null;
+  }
+
+  @override
   void dispose() {
+    _stopLife();
     _cache.dispose();
     super.dispose();
   }
@@ -99,6 +142,7 @@ class _CityMapViewState extends State<CityMapView> {
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final snapshot = widget.snapshot;
+    final clock = _clock;
     _keepCacheFor(widget.camera);
     // Device dp per frame px; the layout and the painter work in frame px, the thresholds are in dp.
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
@@ -127,6 +171,12 @@ class _CityMapViewState extends State<CityMapView> {
                   pixelRatio: pixelRatio,
                 ),
               ),
+              if (clock != null)
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: CityLifePainter(layout: layout, clock: clock),
+                  ),
+                ),
               RepaintBoundary(
                 child: CustomPaint(
                   painter: CityOverlayPainter(

@@ -41,6 +41,8 @@ Future<void> main() async {
         // The host package's settings and consent answers are these prefs.
         party.prefsProvider.overrideWith((ref) => ref.watch(prefsProvider)),
         party.toyShadersProvider.overrideWithValue(shaders),
+        // The map's corners live: window lights, walkers and chimney smoke.
+        party.cityLifeProvider.overrideWithValue(true),
         // The sessions this phone hosts go to the stats store, with the adult's
         // yes at the Stats screen, as the TV's do (M14 r5 8). A build with no
         // Firestore project set has none, and the sessions stay on the phone.

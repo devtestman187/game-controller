@@ -75,6 +75,11 @@ final sessionUploaderProvider = Provider<SessionUploader?>((ref) => null);
 /// the smoke check keep their viewers.
 final shareViewProvider = Provider<bool>((ref) => false);
 
+/// Whether the City Rush map's corners live: window lights, tiny lantern walkers and chimney smoke on one map
+/// clock. Off by default, so tests, systests and pumpAndSettle never see a forever-running clock; the app roots
+/// turn it on.
+final cityLifeProvider = Provider<bool>((ref) => false);
+
 /// How this host runs a game (m12 §3): the frame rate its rounds send frames
 /// at. A debug build's start option decides it; the phone app overrides it
 /// with its saved "Frame rate (test)" setting.

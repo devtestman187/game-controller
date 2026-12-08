@@ -46,6 +46,8 @@ Future<void> main() async {
         // it, so a measuring run needs only the TV and a joined phone (m12
         // §2.9).
         shareViewProvider.overrideWithValue(shareViewEnabled()),
+        // The map's corners live: window lights, walkers and chimney smoke.
+        cityLifeProvider.overrideWithValue(true),
         // The TV's away state, so the phones that show the game say it is
         // waiting for the host while the app is hidden (M16 item 2).
         hostAwayProvider.overrideWith((ref) => ref.watch(tvHostPresenceProvider).away),
