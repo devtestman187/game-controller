@@ -51,11 +51,10 @@ void main() {
     }
     await done;
     expect(lobbyWhileCity, isFalse, reason: 'the lobby loop never sounds over the city song: $trace');
-    expect(
-      backend.starts.map((t) => t.first.name),
-      ['city_build', 'city_theme_groove'],
-      reason: 'the build loop while the picks are open, the theme at the reveal',
-    );
+    expect(backend.starts.map((t) => t.first.name), [
+      'city_build',
+      'city_theme_groove',
+    ], reason: 'the build loop while the picks are open, the theme at the reveal');
 
     // The stop is over: the panel closes, the city song fades out over 300 ms, and only then the lobby loop returns.
     await run('stop closed', 100);

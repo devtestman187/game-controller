@@ -73,9 +73,8 @@ void main() {
     record();
   }
 
-  CityAudio audioOf(WidgetTester tester) => ProviderScope.containerOf(
-    tester.element(find.byType(Scaffold).last),
-  ).read(cityAudioProvider);
+  CityAudio audioOf(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).last)).read(cityAudioProvider);
 
   void expectClean({bool checkRepeats = true}) {
     for (var i = 0; i < heard.length; i++) {
@@ -116,7 +115,11 @@ void main() {
     await closeStop(tester, again);
     await run(tester, 800);
     expectClean();
-    expect(startOrder.where((s) => s.startsWith('city:')), ['city:city_build', 'city:city_theme_groove', 'city:city_build']);
+    expect(startOrder.where((s) => s.startsWith('city:')), [
+      'city:city_build',
+      'city:city_theme_groove',
+      'city:city_build',
+    ]);
     expect(sounds.loop, 'lobby');
   });
 
