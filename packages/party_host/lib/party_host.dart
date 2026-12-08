@@ -78,6 +78,8 @@ export 'src/text/phone_text.dart';
 export 'src/text/record_text.dart';
 export 'src/text/settings_text.dart';
 export 'src/text/shop_text.dart';
+// The start sequence's title scene (startseq): the map under the app name, day or dusk by the look.
+export 'src/title/title_scene.dart' show TitleScene, TitleStage;
 export 'src/ui/arena_results.dart';
 export 'src/ui/award_tile.dart';
 export 'src/ui/best_times_screen.dart';
