@@ -146,4 +146,22 @@ void main() {
       expect(File('$_dir/$name').existsSync(), isTrue, reason: name);
     }
   });
+
+  testWidgets('critters-t5.png: the map at t = 5 s with the rabbits, the cat and the flock', (tester) async {
+    const size = Size(1920, 1080);
+    final board = standardBoard();
+    final layout = CityLayout.compute(size: size, board: board, rules: CityRules.standard);
+    final painter = CityPainter(layout: layout, board: board, look: _look, cache: CityStaticCache());
+    final clock = CityLifeClock()..tick(const Duration(seconds: 5));
+    expect(clock.value, 5.0);
+
+    await tester.runAsync(() async {
+      final five = await _render((canvas) {
+        painter.paintStatic(canvas);
+        CityLifePainter(layout: layout, look: _look, clock: clock).paint(canvas, size);
+      });
+      await _save(five, 'critters-t5.png');
+    });
+    expect(File('$_dir/critters-t5.png').existsSync(), isTrue);
+  });
 }

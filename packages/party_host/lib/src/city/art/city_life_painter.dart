@@ -1,6 +1,7 @@
 /// The living corners of the City Rush map: window lights that warm up and flicker, tiny people carrying
 /// lanterns on a short path, chimney smoke, (city_life_lamps.dart) the street lamps beside the built road
-/// tiles, and (city_life_plants.dart) the swaying trees and bushes. [lifeFrame] is a pure function of time; [CityLifePainter]
+/// tiles, (city_life_plants.dart) the swaying trees and bushes, and (city_life_critters.dart) the rabbits, cat and
+/// birds. [lifeFrame] is a pure function of time; [CityLifePainter]
 /// paints it on top of the static map and repaints from one [CityLifeClock].
 ///
 /// Everything is small, warm and low in contrast, for a TV seen from the couch. The colors are the map's
@@ -16,6 +17,7 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
 
@@ -299,8 +301,24 @@ class CityLifePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock?.value ?? 0.0;
-    // The trees and bushes first, back to front, so the lamps and the rest of the life stay above them.
-    paintCityPlants(canvas, layout, look ?? _fallbackLook, cityPlantFrame(t, layout));
+    // The trees and bushes first, back to front, with the ground critters sorted in among them by gx + gy, so the
+    // lamps and the rest of the life stay above them. The flying birds come last of all.
+    final plants = cityPlantFrame(t, layout);
+    final critters = cityCritterFrame(t, layout);
+    final ground = [
+      for (final c in critters)
+        if (!cityCritterFlies(c.critter)) c,
+    ]..sort((a, b) => cityCritterDepth(a.critter).compareTo(cityCritterDepth(b.critter)));
+    final plantLook = look ?? _fallbackLook;
+    var next = 0;
+    for (final plant in plants) {
+      final depth = plant.plant.gx + plant.plant.gy;
+      while (next < ground.length && cityCritterDepth(ground[next].critter) < depth) {
+        paintCityCritters(canvas, layout, [ground[next++]]);
+      }
+      paintCityPlants(canvas, layout, plantLook, [plant]);
+    }
+    paintCityCritters(canvas, layout, ground.sublist(next));
     paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince));
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
@@ -335,6 +353,10 @@ class CityLifePainter extends CustomPainter {
         canvas.drawCircle(puff.pos, puff.radius, paint);
       }
     }
+    paintCityCritters(canvas, layout, [
+      for (final c in critters)
+        if (cityCritterFlies(c.critter)) c,
+    ]);
   }
 
   @override
