@@ -53,10 +53,18 @@ const _starPoints = 4;
 /// Draws one tile of the board at [cell]: its slab, then its top. A built tile is cream with a
 /// dashed tan centre line along the gx direction and, when [stud] is given, a stud of that colour at
 /// its centre. An unbuilt tile is in the tray with a dashed lavender inset diamond and no stud.
-void paintCityTile(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, {required bool built, Color? stud}) {
+void paintCityTile(
+  Canvas canvas,
+  CityStage stage,
+  CityCell cell,
+  ToyLook look, {
+  required bool built,
+  Color? stud,
+  bool daylight = false,
+}) {
   if (!built) {
-    _paintSlab(canvas, stage, cell, look, CityPalette.tray);
-    _paintTrayInset(canvas, stage, cell, look);
+    _paintSlab(canvas, stage, cell, look, daylight ? CityDayPalette.road : CityPalette.tray);
+    _paintTrayInset(canvas, stage, cell, look, daylight ? CityDayPalette.roadInset : CityPalette.lavender);
     return;
   }
   _paintSlab(canvas, stage, cell, look, CityPalette.cream);
@@ -160,11 +168,11 @@ void _paintCentreLine(Canvas canvas, CityStage stage, CityCell cell, ToyLook loo
 }
 
 /// Draws the dashed lavender inset diamond on an unbuilt tile.
-void _paintTrayInset(Canvas canvas, CityStage stage, CityCell cell, ToyLook look) {
+void _paintTrayInset(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, Color dash) {
   final centre = stage.centreOf(cell);
   final scale = 1 - 2 * _trayInsetShare;
   final corners = [for (final corner in stage.diamond(cell)) centre + (corner - centre) * scale];
-  paintDashedEdge(canvas, _polygon(corners), _stroke(CityPalette.lavender, _style(stage, look).outlineWidth));
+  paintDashedEdge(canvas, _polygon(corners), _stroke(dash, _style(stage, look).outlineWidth));
 }
 
 /// Draws a stud of [colour] on a built tile's centre.

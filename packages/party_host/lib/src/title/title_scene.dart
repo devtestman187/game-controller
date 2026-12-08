@@ -39,11 +39,23 @@ const titleText = 'Thumb Party';
 const titleStageSeconds = 0.4;
 const titleHomeScale = 0.6;
 
-/// The camera drift's loop, in seconds, how far the map moves as a share of the frame, and how much larger than the
-/// frame the map is drawn so the drift never shows its edge.
+/// The key of the soft backing behind the title: clear at the intro, about half opaque at home.
+const titleBackingKey = ValueKey<String>('title-backing');
+
+/// The backing's strongest alpha, at home.
+const _backingAlpha = 0.5;
+
+/// The camera drift's loop, in seconds, and how far the map moves as a share of the frame.
 const _driftSeconds = 60.0;
 const _driftShare = 0.05;
-const _mapOversize = 1 + 2 * 0.06;
+
+/// How much larger than the frame the canvas is drawn, so the drift never shows its edge.
+const _canvasOversize = 1 + 2 * 0.06;
+
+/// How many times the map is zoomed past a fit to the frame's width. The board is a diamond: its width is 13 tiles but
+/// its middle band is 6.5 tiles high, so a diamond covers the whole 16:9 frame, drift included, only at about this zoom.
+/// The district names are hidden, so the cropped corner districts are fine.
+const _mapZoom = 3.0;
 
 /// The title's bob: its loop in seconds and its height as a share of the frame's height.
 const _bobSeconds = 4.0;
@@ -164,8 +176,9 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
 
   /// The map, drawn a little larger than the frame and moved in a slow loop.
   Widget _map(Size size, bool night) {
-    final big = size * _mapOversize;
-    final unit = math.max(big.width / cityStageWidth, big.height / cityStageHeight);
+    // The canvas is a little larger than the frame, so the drift never shows its edge; the zoom is of the frame's fit.
+    final big = size * _canvasOversize;
+    final unit = math.max(size.width / cityStageWidth, size.height / cityStageHeight) * _mapZoom;
     final camera = CityCamera(
       tileWidth: unit * cityTileUnits,
       focus: const Offset(cityStageWidth / 2, cityStageHeight / 2),
@@ -176,7 +189,14 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
       maxWidth: big.width,
       minHeight: big.height,
       maxHeight: big.height,
-      child: CityMapView(snapshot: _emptyBoard, camera: camera, dusk: night, lampLit: night ? _lampLit : null),
+      child: CityMapView(
+        snapshot: _emptyBoard,
+        camera: camera,
+        dusk: night,
+        lampLit: night ? _lampLit : null,
+        daylight: !night,
+        showNames: false,
+      ),
     );
     return ValueListenableBuilder<double>(
       valueListenable: _time,
@@ -206,42 +226,58 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
       ..strokeJoin = StrokeJoin.round
       ..color = look.colors.ink;
     final fill = night ? CityPalette.gold : CityPalette.paper;
+    final lines = IntrinsicWidth(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Transform.translate(
+            offset: Offset(0, -rise * _bobShare * size.height),
+            child: Semantics(
+              header: true,
+              label: titleText,
+              child: ExcludeSemantics(
+                child: Stack(
+                  children: [
+                    Text(titleText, style: style.copyWith(foreground: outline)),
+                    Text(titleText, style: style.copyWith(color: fill)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: fontSize * 0.08),
+          FractionallySizedBox(
+            widthFactor: 0.62 - 0.12 * rise,
+            child: Container(
+              height: fontSize * 0.1,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(fontSize),
+                color: CityPalette.shadow.withValues(alpha: 0.3 - 0.1 * rise),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    // A soft rounded backing in the look's sky (the dusk navy at night), clear at the intro and about half opaque at home,
+    // so the title reads over the busy art it sits on there.
+    final sky = night ? cityDuskTint.withValues(alpha: 1) : CityPalette.sky;
+    final backing = sky.withValues(alpha: _backingAlpha * home);
     return Align(
       alignment: Alignment(0, 2 * middle - 1),
       child: Transform.scale(
         key: titleScaleKey,
         scale: scale,
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Transform.translate(
-                offset: Offset(0, -rise * _bobShare * size.height),
-                child: Semantics(
-                  header: true,
-                  label: titleText,
-                  child: ExcludeSemantics(
-                    child: Stack(
-                      children: [
-                        Text(titleText, style: style.copyWith(foreground: outline)),
-                        Text(titleText, style: style.copyWith(color: fill)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: fontSize * 0.08),
-              FractionallySizedBox(
-                widthFactor: 0.62 - 0.12 * rise,
-                child: Container(
-                  height: fontSize * 0.1,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(fontSize),
-                    color: CityPalette.shadow.withValues(alpha: 0.3 - 0.1 * rise),
-                  ),
-                ),
-              ),
-            ],
+        child: DecoratedBox(
+          key: titleBackingKey,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(fontSize),
+            color: backing,
+            boxShadow: [BoxShadow(color: backing, blurRadius: fontSize * 0.6, spreadRadius: fontSize * 0.05)],
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: fontSize * 0.5, vertical: fontSize * 0.2),
+            child: lines,
           ),
         ),
       ),

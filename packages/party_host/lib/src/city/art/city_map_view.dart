@@ -50,8 +50,17 @@ class CityMapView extends StatefulWidget {
     this.plan,
     this.dusk = false,
     this.lampLit,
+    this.daylight = false,
+    this.showNames = true,
     super.key,
   });
+
+  /// Whether the ground is the sunny palette: sky-blue backdrop, green grass, light grey roads, window lights off.
+  /// Off draws the night map as it is.
+  final bool daylight;
+
+  /// Whether the district and Center Plaza name pills are drawn. Off draws the map without names.
+  final bool showNames;
 
   /// Whether a navy dusk tint lies over the static map, under the lamps, windows and the rest of the life. Off draws the
   /// map as it is.
@@ -113,6 +122,12 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   @override
   void didUpdateWidget(CityMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.daylight != widget.daylight) {
+      // The static image holds the ground colors: build a new one.
+      final old = _cache;
+      _cache = CityStaticCache();
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
     final now = _tilesOf(widget.snapshot);
     final clock = _clock;
     if (clock != null) {
@@ -256,6 +271,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   look: look,
                   cache: _cache,
                   pixelRatio: pixelRatio,
+                  daylight: widget.daylight,
                 ),
               ),
               // Dusk: the navy tint sits over the static map and under the life layer, so lamps and windows glow on it.
@@ -274,6 +290,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     litSince: _litSince,
                     look: look,
                     lampLit: widget.lampLit,
+                    daylight: widget.daylight,
                   ),
                 ),
               ),
@@ -286,6 +303,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     colorOf: widget.colorOf,
                     opening: widget.opening,
                     plan: widget.plan,
+                    daylight: widget.daylight,
+                    showNames: widget.showNames,
                     clock: clock,
                     happySince: _happySince,
                     paint: CityPaintSpec(

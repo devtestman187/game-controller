@@ -286,7 +286,11 @@ class CityLifePainter extends CustomPainter {
     this.litSince = const {},
     this.look,
     this.lampLit,
+    this.daylight = false,
   }) : super(repaint: clock);
+
+  /// Whether it is day: the window lights stay off.
+  final bool daylight;
 
   /// How lit each lamp is (0 to 1), in place of the built-count rule; null keeps the rule.
   final CityLampLit? lampLit;
@@ -332,7 +336,7 @@ class CityLifePainter extends CustomPainter {
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
-      for (final window in life.windows) {
+      for (final window in daylight ? const <CityLifeWindow>[] : life.windows) {
         final light = cityMix(CityPalette.warn, CityPalette.paper, window.warmth * 0.5);
         canvas.drawCircle(window.center, tile * 0.06, Paint()..color = light.withValues(alpha: 0.1 * window.warmth));
         final path = Path()..addPolygon([window.p0, window.p1, window.p2, window.p3], true);
@@ -374,6 +378,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.look != look ||
       oldDelegate.clock != clock ||
       oldDelegate.lampLit != lampLit ||
+      oldDelegate.daylight != daylight ||
       !mapEquals(oldDelegate.built, built) ||
       !mapEquals(oldDelegate.litSince, litSince);
 }

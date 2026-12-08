@@ -52,8 +52,16 @@ final class CityOverlayPainter extends CustomPainter {
     this.plan,
     this.clock,
     this.happySince = const {},
+    this.daylight = false,
+    this.showNames = true,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// Whether the unbuilt road tiles are the sunny light grey. Off is the night tray.
+  final bool daylight;
+
+  /// Whether the district and Center Plaza name pills are drawn.
+  final bool showNames;
 
   /// The size the stage is fitted to.
   final CityLayout layout;
@@ -114,8 +122,10 @@ final class CityOverlayPainter extends CustomPainter {
     // A camera view (the joined phone's) names the Plaza with the opening's label and pointer, which stays with the
     // Plaza however the map is placed; the fitted maps keep their own pill.
     final pointed = layout.camera != null && plazaName;
-    paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio, plaza: plazaName && !pointed);
-    if (pointed) paintCityPlazaLabel(canvas, stage, look);
+    if (showNames) {
+      paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio, plaza: plazaName && !pointed);
+      if (pointed) paintCityPlazaLabel(canvas, stage, look);
+    }
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
     if (planned != null) {
       paintCityPlanChip(canvas, stage, look, planned, avoid: _tokenBoxes(stage), bounds: layout.camera?.visible);
@@ -159,6 +169,7 @@ final class CityOverlayPainter extends CustomPainter {
         tile.cell,
         look,
         built: tile.built,
+        daylight: daylight,
         stud: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
       );
     }
@@ -249,6 +260,8 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.spec != spec ||
       oldDelegate.opening != opening ||
       oldDelegate.plan != plan ||
+      oldDelegate.daylight != daylight ||
+      oldDelegate.showNames != showNames ||
       !identical(oldDelegate.clock, clock) ||
       !mapEquals(oldDelegate.happySince, happySince) ||
       _colorsChangedFrom(oldDelegate);

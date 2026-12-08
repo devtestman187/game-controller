@@ -7,6 +7,7 @@ import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/title/title_clock.dart';
 import 'package:party_host/src/title/title_scene.dart';
 import 'package:party_host/src/title/title_sky.dart';
+import 'package:toy_look/toy_look.dart' show CityPalette;
 
 import '../support/all_looks.dart';
 import '../support/toy_fonts.dart';
@@ -70,6 +71,8 @@ void main() {
       expect(_skies(tester), hasLength(1));
       expect(_map(tester).dusk, isFalse);
       expect(_map(tester).lampLit, isNull);
+      expect(_map(tester).daylight, isTrue);
+      expect(_map(tester).showNames, isFalse);
       expect(find.text('Thumb Party'), findsWidgets);
     });
 
@@ -78,6 +81,8 @@ void main() {
       expect(_skies(tester), isEmpty);
       expect(_map(tester).dusk, isTrue);
       expect(_map(tester).lampLit, isNotNull);
+      expect(_map(tester).daylight, isFalse);
+      expect(_map(tester).showNames, isFalse);
     });
 
     testWidgets('the title map has no tokens', (tester) async {
@@ -123,6 +128,45 @@ void main() {
       expect(_titleScale(tester), inExclusiveRange(0.6, 1.0));
       await tester.pump(const Duration(milliseconds: 400));
       expect(_titleScale(tester), closeTo(0.6, 1e-6));
+    });
+
+    double backingAlpha(WidgetTester tester) {
+      final box = tester.widget<DecoratedBox>(find.byKey(titleBackingKey));
+      return ((box.decoration as BoxDecoration).color ?? const Color(0x00000000)).a;
+    }
+
+    testWidgets('at home the title has a soft backing at about 0.5 alpha, in the sky color by day', (tester) async {
+      await _pump(tester, const TitleScene(stage: TitleStage.home));
+      await _run(tester, 0.1);
+      expect(backingAlpha(tester), closeTo(0.5, 0.05));
+      final color = ((tester.widget<DecoratedBox>(find.byKey(titleBackingKey))).decoration as BoxDecoration).color!;
+      expect(color.withValues(alpha: 1), CityPalette.sky);
+    });
+
+    testWidgets('at the intro the backing is clear, and it fades in as the title goes home', (tester) async {
+      final stage = ValueNotifier(TitleStage.intro);
+      await _pump(
+        tester,
+        ValueListenableBuilder<TitleStage>(
+          valueListenable: stage,
+          builder: (_, value, _) => TitleScene(stage: value),
+        ),
+      );
+      await _run(tester, 0.5);
+      expect(backingAlpha(tester), 0.0);
+      stage.value = TitleStage.home;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(backingAlpha(tester), closeTo(0.5, 0.05));
+    });
+
+    testWidgets('at home the title sits in the top 25 percent of the frame, leaving the lower 60 percent clear', (
+      tester,
+    ) async {
+      await _pump(tester, const TitleScene(stage: TitleStage.home));
+      await _run(tester, 0.1);
+      final box = tester.getRect(find.byKey(titleBackingKey));
+      expect(box.bottom, lessThan(0.4 * 720));
     });
 
     testWidgets('built at home it starts at 0.6', (tester) async {

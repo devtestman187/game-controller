@@ -56,7 +56,11 @@ final class CityPainter extends CustomPainter {
     required this.look,
     required this.cache,
     this.pixelRatio = 1.0,
+    this.daylight = false,
   }) : super(repaint: cache);
+
+  /// Whether the ground is the sunny palette ([CityDayPalette]): a sky backdrop and a green checker. Off is the night board.
+  final bool daylight;
 
   /// Where everything sits.
   final CityLayout layout;
@@ -114,17 +118,21 @@ final class CityPainter extends CustomPainter {
   /// Fills the whole [canvas] with the backdrop, then the glow over the stage only, so the spare bands stay
   /// backdrop: a radial gradient from the glow at the stage's centre to the backdrop at [_glowRadiusShare].
   void _paintBackdrop(Canvas canvas, CityStage stage) {
-    canvas.drawRect(Offset.zero & layout.size, Paint()..color = CityPalette.backdrop);
+    final backdrop = daylight ? CityDayPalette.backdrop : CityPalette.backdrop;
+    final glowColour = daylight ? CityDayPalette.backdropGlow : CityPalette.backdropGlow;
+    canvas.drawRect(Offset.zero & layout.size, Paint()..color = backdrop);
     final rect = stage.rect;
     final halfDiagonal = math.sqrt(rect.width * rect.width + rect.height * rect.height) / 2;
     final radius = halfDiagonal * _glowRadiusShare;
-    final glow = ui.Gradient.radial(rect.center, radius, [CityPalette.backdropGlow, CityPalette.backdrop]);
+    final glow = ui.Gradient.radial(rect.center, radius, [glowColour, backdrop]);
     canvas.drawRect(rect, Paint()..shader = glow);
   }
 
   /// Draws the board's slab: the two side faces hanging from its bottom edges, then the top as a checker of
   /// board and tray tiles by the parity of gx + gy, outlined in ink.
   void _paintBoard(Canvas canvas, CityStage stage) {
+    final boardColour = daylight ? CityDayPalette.grassLight : CityPalette.board;
+    final trayColour = daylight ? CityDayPalette.grassDark : CityPalette.tray;
     final depthTiles = _boardDepthUnits / cityTileUnits;
     final upper = _boardCorners(stage, 0);
     final lower = _boardCorners(stage, -depthTiles);
@@ -136,13 +144,13 @@ final class CityPainter extends CustomPainter {
     _fillOutlined(
       canvas,
       Path()..addPolygon([upper[3], upper[2], lower[2], lower[3]], true),
-      cityDarken(CityPalette.board, _leftFaceDarkenShare),
+      cityDarken(boardColour, _leftFaceDarkenShare),
       ink,
     );
     _fillOutlined(
       canvas,
       Path()..addPolygon([upper[2], upper[1], lower[1], lower[2]], true),
-      cityDarken(CityPalette.board, _rightFaceDarkenShare),
+      cityDarken(boardColour, _rightFaceDarkenShare),
       ink,
     );
     final boardTiles = Path();
@@ -153,8 +161,8 @@ final class CityPainter extends CustomPainter {
         tiles.addPolygon(stage.diamond((gx: gx, gy: gy)), true);
       }
     }
-    canvas.drawPath(boardTiles, Paint()..color = CityPalette.board);
-    canvas.drawPath(trayTiles, Paint()..color = CityPalette.tray);
+    canvas.drawPath(boardTiles, Paint()..color = boardColour);
+    canvas.drawPath(trayTiles, Paint()..color = trayColour);
     canvas.drawPath(Path()..addPolygon(upper, true), ink);
   }
 
@@ -182,7 +190,8 @@ final class CityPainter extends CustomPainter {
       oldDelegate.board != board ||
       oldDelegate.look != look ||
       oldDelegate.cache != cache ||
-      oldDelegate.pixelRatio != pixelRatio;
+      oldDelegate.pixelRatio != pixelRatio ||
+      oldDelegate.daylight != daylight;
 }
 
 /// Renders the board's static layer once per size into a [ui.Image] and keeps it.

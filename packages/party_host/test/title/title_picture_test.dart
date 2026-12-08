@@ -65,6 +65,19 @@ Future<void> _shoot(
     final rgba = (await image.toByteData())!.buffer.asUint32List();
     expect(image.width, 1920, reason: name);
     expect(rgba.toSet().length, greaterThan(1), reason: '$name is blank');
+    // The map fills the frame: no corner shows the look's bare backdrop color (the clouds and the sky rays are over it,
+    // so a corner is compared on the map's green or road, never to the backdrop blue/navy within a small distance).
+    // By day only: at night the navy board and the navy backdrop are too close in color to tell apart by a pixel.
+    final backdrop = const Color(0xFF9ED8F5);
+    for (final corner in night ? <(int, int)>[] : [(4, 4), (1915, 4), (4, 1075), (1915, 1075)]) {
+      final px = rgba[corner.$2 * 1920 + corner.$1];
+      final r = px & 0xFF, g = (px >> 8) & 0xFF, b = (px >> 16) & 0xFF;
+      final distance =
+          (r - (backdrop.r * 255).round()).abs() +
+          (g - (backdrop.g * 255).round()).abs() +
+          (b - (backdrop.b * 255).round()).abs();
+      expect(distance, greaterThan(40), reason: '$name corner $corner shows the backdrop');
+    }
   });
 }
 
@@ -81,5 +94,22 @@ void main() {
   testWidgets(
     't1-home.png',
     (tester) => _shoot(tester, 't1-home.png', night: false, stage: TitleStage.home, seconds: 3),
+  );
+  testWidgets(
+    't2-home.png',
+    (tester) => _shoot(tester, 't2-home.png', night: true, stage: TitleStage.home, seconds: 3),
+  );
+  // The drift's extremes (x at a quarter of its 60 s loop, y at 2.6 s): the corners must still be map.
+  testWidgets(
+    't1-drift-x.png',
+    (tester) => _shoot(tester, 't1-drift-x.png', night: false, stage: TitleStage.intro, seconds: 15),
+  );
+  testWidgets(
+    't1-drift-y.png',
+    (tester) => _shoot(tester, 't1-drift-y.png', night: false, stage: TitleStage.intro, seconds: 2.6),
+  );
+  testWidgets(
+    't1-drift-xneg.png',
+    (tester) => _shoot(tester, 't1-drift-xneg.png', night: false, stage: TitleStage.intro, seconds: 45),
   );
 }

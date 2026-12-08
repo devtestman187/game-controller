@@ -55,6 +55,22 @@ abstract final class CityPalette {
   }
 }
 
+/// The sunny variant of the map's ground colors (the title's T1): a sky-blue backdrop, fresh green grass in a light and a
+/// dark checker, and warm light grey roads. Everything else (district buildings, the Plaza, the props) keeps [CityPalette].
+abstract final class CityDayPalette {
+  /// The backdrop behind the board, and the glow at its centre.
+  static const backdrop = Color(0xFF9ED8F5);
+  static const backdropGlow = Color(0xFFC4E9FA);
+
+  /// The light and dark squares of the grass checker.
+  static const grassLight = Color(0xFF7ACB5A);
+  static const grassDark = Color(0xFF63B94A);
+
+  /// An unbuilt road tile, and the dashed inset drawn on it.
+  static const road = Color(0xFFDDD7CD);
+  static const roadInset = Color(0xFFB3AB9E);
+}
+
 /// The six player colours, in seat order: Blue, Orange, Purple, Teal, Pink, Yellow. The protocol keeps six
 /// colour slots, so seats 6 and 7 repeat Blue and Orange.
 const _playerColours = <Color>[

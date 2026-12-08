@@ -55,6 +55,34 @@ void main() {
       }
     });
 
+    test('are small: none wider than an eighth of the stage, or taller than a twentieth of it', () {
+      for (var t = 0.0; t <= 120; t += 5) {
+        for (final cloud in titleClouds(t, _stage)) {
+          expect(cloud.width, lessThanOrEqualTo(_stage.width / 8), reason: 't=$t');
+          expect(cloud.height, lessThanOrEqualTo(_stage.height / 20), reason: 't=$t');
+        }
+      }
+    });
+
+    test('are white at about 0.85 alpha, and their shadow is a faint darkening', () {
+      for (final cloud in titleClouds(5, _stage)) {
+        expect(cloud.alpha, closeTo(0.85, 0.02));
+        expect(cloud.shadowAlpha, inInclusiveRange(0.04, 0.14));
+      }
+    });
+
+    test('at most one cloud overlaps the title band (28 to 52 percent of the height) at any 0.5 s step of 120 s', () {
+      final top = 0.28 * _stage.height;
+      final bottom = 0.52 * _stage.height;
+      for (var t = 0.0; t <= 120; t += 0.5) {
+        final inBand = titleClouds(t, _stage).where((c) {
+          final onScreen = c.center.dx + c.width / 2 > 0 && c.center.dx - c.width / 2 < _stage.width;
+          return onScreen && c.center.dy + c.height / 2 > top && c.center.dy - c.height / 2 < bottom;
+        });
+        expect(inBand.length, lessThanOrEqualTo(1), reason: 't=$t');
+      }
+    });
+
     test('are staggered: no two share a column at the start', () {
       final xs = titleClouds(0, _stage).map((c) => c.center.dx).toList()..sort();
       for (var i = 1; i < xs.length; i++) {

@@ -4,7 +4,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Gradient, MaskFilter, BlurStyle, Offset, Paint, Path, Rect, Size;
+import 'dart:ui' show BlurStyle, Canvas, Color, Gradient, MaskFilter, Offset, Paint, Path, Rect, Size;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart' show CustomPainter;
@@ -31,12 +31,16 @@ typedef TitleRay = ({double angle, double halfWidth, double alpha, double length
 /// share of the stage's width, and where on its crossing it is at t = 0.
 const _periods = [44.0, 52.0, 58.0, 48.0];
 const _rows = [0.14, 0.60, 0.30, 0.84];
-const _widths = [0.19, 0.15, 0.22, 0.14];
+const _widths = [0.062, 0.05, 0.07, 0.046];
 const _starts = [0.10, 0.37, 0.64, 0.88];
 
-const _cloudHeightShare = 0.42;
-const _cloudAlpha = 0.8;
-const _shadowAlpha = 0.16;
+const _cloudHeightShare = 0.38;
+const _cloudAlpha = 0.85;
+const _shadowAlpha = 0.10;
+
+/// The blur of a cloud's soft edge and of its shadow, in px.
+const _edgeBlur = 4.0;
+const _shadowBlur = 7.0;
 
 /// The three or four clouds at time [t] on [stage]. A cloud's center travels from one width left of the stage to one
 /// width right of it, then starts again; it bobs a little as it goes. A pure function.
@@ -52,7 +56,7 @@ List<TitleCloud> titleClouds(double t, Size stage) => [
         width: width,
         height: width * _cloudHeightShare,
         alpha: _cloudAlpha,
-        shadowOffset: Offset(width * 0.16, width * 0.34),
+        shadowOffset: Offset(width * 0.14, width * 0.26),
         shadowAlpha: _shadowAlpha,
       );
     }(),
@@ -115,15 +119,15 @@ class TitleSkyPainter extends CustomPainter {
     }
     final clouds = titleClouds(t, size);
     final shadow = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, _shadowBlur)
       ..color = CityPalette.ink;
     for (final cloud in clouds) {
       shadow.color = CityPalette.ink.withValues(alpha: cloud.shadowAlpha);
       canvas.drawPath(_cloudPath(cloud, cloud.shadowOffset), shadow);
     }
-    final body = Paint();
+    final body = Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, _edgeBlur);
     for (final cloud in clouds) {
-      body.color = CityPalette.paper.withValues(alpha: cloud.alpha);
+      body.color = const Color(0xFFFFFFFF).withValues(alpha: cloud.alpha);
       canvas.drawPath(_cloudPath(cloud, Offset.zero), body);
     }
   }
