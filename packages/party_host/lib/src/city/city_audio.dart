@@ -120,6 +120,12 @@ class CityAudio {
   double _music = 1;
   double _sound = 1;
   bool _near = false;
+
+  /// Whether the lead stem sounds at all (up until a screen says otherwise, as the opening plays it).
+  bool _leadUp = true;
+
+  /// How long the next theme start comes in over; read by [_reconcile] when the start happens.
+  Duration _fadeIn = Duration.zero;
   bool _speaking = false;
   bool _loaded = false;
   bool _loading = false;
@@ -177,11 +183,22 @@ class CityAudio {
     _applyVolumes(Duration.zero);
   }
 
-  /// The theme, three stems in step: for the stop's reveal and the map between stops.
-  void startTheme() {
+  /// The theme, three stems in step: for the map home and the stop on it. Does nothing while the theme already plays
+  /// (the voices are never restarted); a new start comes in over [fadeIn].
+  void startTheme({Duration fadeIn = Duration.zero}) {
     _wanted = 'theme';
     _retryLoad();
+    if (_playing == 'theme') return;
+    _fadeIn = fadeIn;
     _reconcile();
+  }
+
+  /// Raises the lead stem (to its proximity level, see [setNearPlaza]) or takes it out: the map home plays the theme
+  /// with the lead off and the stop's reveal brings it in. A lead that is up when the theme starts is up from the start.
+  void setLeadUp(bool up) {
+    if (_leadUp == up) return;
+    _leadUp = up;
+    _applyVolumes(cityLeadFade);
   }
 
   /// The 15 s build loop: for a stop while its picks are open.
@@ -255,8 +272,10 @@ class CityAudio {
     final wanted = _wanted;
     if (wanted == null) return;
     try {
+      final coming = _fadeIn > Duration.zero;
       _voices = backend.startSynced([
-        for (var i = 0; i < _names(wanted).length; i++) (name: _names(wanted)[i], volume: _volume(wanted, i)),
+        for (var i = 0; i < _names(wanted).length; i++)
+          (name: _names(wanted)[i], volume: coming ? 0.0 : _volume(wanted, i)),
       ]);
       _playing = wanted;
     } catch (_) {
@@ -267,12 +286,19 @@ class CityAudio {
     if (wanted == 'theme') {
       _watch = Timer.periodic(cityDriftCheckEvery, (_) => checkSync());
     }
+    if (_fadeIn > Duration.zero) {
+      // Start silent and rise to the levels, so nothing begins with a click.
+      final fade = _fadeIn;
+      _fadeIn = Duration.zero;
+      _applyVolumes(fade);
+    }
   }
 
   List<String> _names(String what) => what == 'theme' ? cityStemNames : const [cityBuildName];
 
   double _volume(String what, int index) {
-    final lead = what == 'theme' && index == _leadIndex && !_near ? cityLeadFar : 1.0;
+    final isLead = what == 'theme' && index == _leadIndex;
+    final lead = !isLead ? 1.0 : (!_leadUp ? 0.0 : (_near ? 1.0 : cityLeadFar));
     return _music * lead * (_speaking ? cityDuckLevel : 1.0);
   }
 

@@ -356,7 +356,7 @@ The music switched back and forth between the menu song and the City Rush map so
 
 | Id | Play | Must see | From batch | Automated? |
 |---|---|---|---|---|
-| S-music | City Rush night on a TV host: night start, a stop with its reveal, the stop closes, map home | At most one song audible at each step; the lobby loop is silent for the whole of the stop and starts again only after the city song has faded out, once | playbugs | `packages/party_host/test/systest/music_switch_test.dart` (widget cases: `packages/party_host/test/music_switch_test.dart`) |
+| S-music | City Rush night on a TV host: results close, map home, stop picks, reveal, stop end, next game starts | One song at a time and it is the city theme: it fades in over 1.5 s on the map home (lead off), plays on through the picks, the lead rises at the reveal and falls after, the theme is never restarted and the build song never plays, the menu song never sounds on the map, and the theme fades out over 1 s when the next game opens. A dialog over the map does not cut it; a hidden app stops it and a shown app brings it back; the night's final reveal keeps it with the lead up and the menu song returns only on leaving the night | playbugs, citymusic | `packages/party_host/test/systest/music_switch_test.dart`, `city_music_flow_test.dart` (the whole order) and `city_music_cases_test.dart` (dialog, round, hidden app, sliders, opening, night end); widget cases: `packages/party_host/test/music_switch_test.dart` |
 | S-dots | A map stop or a result card closes on a joined phone | The menu dots return | playbugs | another coder writes this test in `controller_app` |
 
 ### transitions cases (added Dec 7)

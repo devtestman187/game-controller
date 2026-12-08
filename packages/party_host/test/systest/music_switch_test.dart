@@ -8,9 +8,12 @@ import 'maphome_tv_support.dart';
 import 'systest_support.dart';
 
 /// S-music (docs/test/system-test-plan.md): the host's music over a City Rush night. At most one song sounds at every
-/// step, and the lobby loop is back only once the city song has faded out.
+/// step: the city theme plays on the map from the start, through the stop's picks and its reveal, and the lobby loop
+/// never sounds on the map. The whole way to the next game is walked in city_music_flow_test.dart.
 void main() {
-  systestWidgets('S-music: night start, a stop with its reveal, map home: one song at a time', (tester) async {
+  systestWidgets('S-music: night start, a stop with its reveal, map home: one song at a time, the theme throughout', (
+    tester,
+  ) async {
     final sounds = FakeSoundPlayer();
     final backend = FadingCityAudioBackend();
     final rig = await openTv(
@@ -23,6 +26,7 @@ void main() {
       final songs = backend.audibleSongs.length + (sounds.loop == null ? 0 : 1);
       trace.add('$step: lobby=${sounds.loop} city=${backend.audibleSongs}');
       expect(songs, lessThanOrEqualTo(1), reason: 'two songs at once at "$step": $trace');
+      expect(sounds.loop, isNull, reason: 'the lobby loop sounded on the map at "$step": $trace');
     }
 
     Future<void> run(String step, int ms) async {
@@ -33,35 +37,26 @@ void main() {
     }
 
     await run('night start', 400);
-    expect(sounds.loop, 'lobby', reason: 'map home plays the lobby loop');
-    expect(backend.audibleSongs, isEmpty);
+    expect(backend.audibleSongs, hasLength(1), reason: 'map home plays the city theme');
+    expect(backend.starts.single.first.name, 'city_theme_groove');
 
     await playGame(rig, 1);
     await run('stop open', 400);
-    expect(sounds.loop, isNull, reason: 'the lobby loop is silent while the stop is up');
-    expect(backend.audibleSongs, hasLength(1), reason: 'the stop build loop plays');
+    expect(backend.audibleSongs, hasLength(1), reason: 'the theme plays on through the stop picks');
 
-    var lobbyWhileCity = false;
     final done = rig.finishStop(1, picks: everyoneSaves(rig));
-    for (var i = 0; i < 400; i++) {
+    for (var i = 0; i < 100; i++) {
       await tester.pump(const Duration(milliseconds: 50));
       listen('reveal');
-      if (sounds.loop != null && backend.audibleSongs.isNotEmpty) lobbyWhileCity = true;
-      if (sounds.loop != null) break;
     }
     await done;
-    expect(lobbyWhileCity, isFalse, reason: 'the lobby loop never sounds over the city song: $trace');
-    expect(backend.starts.map((t) => t.first.name), [
-      'city_build',
-      'city_theme_groove',
-    ], reason: 'the build loop while the picks are open, the theme at the reveal');
 
-    // The stop is over: the panel closes, the city song fades out over 300 ms, and only then the lobby loop returns.
-    await run('stop closed', 100);
-    await run('map home', 1000);
-    expect(backend.audibleSongs, isEmpty, reason: 'the city song has faded out');
-    expect(sounds.loop, 'lobby', reason: 'back on map home, the lobby loop plays');
-    final lobbyStarts = sounds.loopStarts.where((s) => s == 'lobby').length;
-    expect(lobbyStarts, 2, reason: 'once at night start, once after the stop: $trace');
+    // The stop is over: the theme carries on, calm again, on the map home.
+    await run('map home', 1500);
+    expect(backend.audibleSongs, hasLength(1), reason: 'the theme still plays on the map home');
+    expect(backend.starts.map((t) => t.first.name), [
+      'city_theme_groove',
+    ], reason: 'one start all night, no build song');
+    expect(sounds.loopStarts, isEmpty, reason: 'the lobby loop never started: $trace');
   });
 }

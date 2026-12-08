@@ -44,6 +44,7 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
     try {
       final CityAudio audio = ref.read(cityAudioProvider);
       _audio = audio;
+      audio.setLeadUp(true);
       audio.startTheme();
     } catch (e) {
       // The sound engine is not up: the opening still plays, without its music.
@@ -53,12 +54,19 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
 
   @override
   void dispose() {
+    // A map under the opening that holds the city theme takes it over as it is: nothing stops and nothing restarts.
+    // Without one (game 1 follows), the theme fades out over 1 s, and the lobby's loop waits for the fade to end.
+    final handOver = _music.cityHolds > 0;
     try {
-      _audio?.stop(fade: const Duration(milliseconds: 300));
+      if (handOver) {
+        _audio?.setLeadUp(false);
+      } else {
+        _audio?.stop(fade: cityThemeFadeOut);
+      }
     } catch (e) {
       _log('Opening music not stopped: $e');
     }
-    _music.release();
+    _music.release(after: handOver ? Duration.zero : cityThemeFadeOut);
     super.dispose();
   }
 

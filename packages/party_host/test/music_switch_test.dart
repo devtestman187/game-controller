@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/city_audio.dart';
 import 'package:party_host/src/night/city_audio_provider.dart';
 import 'package:party_host/src/ui/city_stop_panel.dart';
+import 'package:party_host/src/ui/lobby_music.dart';
 
 import 'support/fading_city_audio_backend.dart';
 import 'support/host_harness.dart';
@@ -56,7 +57,10 @@ void main() {
 
   NavigatorState navigator(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator).first);
 
-  Route<void> newRoute() => MaterialPageRoute<void>(builder: (_) => const Scaffold(body: CityStopPanel()));
+  // The stop's panel under the map's city hold, as the map home mounts them.
+  Route<void> newRoute() => MaterialPageRoute<void>(
+    builder: (_) => const Scaffold(body: CityThemeHold(child: CityStopPanel())),
+  );
 
   Future<Route<void>> openStop(WidgetTester tester) async {
     final route = newRoute();
@@ -91,7 +95,7 @@ void main() {
   testWidgets('a closing stop panel: the lobby loop starts only once the city song has faded out', (tester) async {
     await pumpPicker(tester);
     final route = await openStop(tester);
-    audioOf(tester).startTheme();
+    expect(backend.audibleSongs, hasLength(1), reason: 'the map hold plays the theme');
     await run(tester, 200);
     await closeStop(tester, route);
     await run(tester, 600);
@@ -100,45 +104,43 @@ void main() {
     expect(backend.audibleSongs, isEmpty);
   });
 
-  testWidgets('map home, a stop without reveal, the reveal, close, map home: never two songs', (tester) async {
+  testWidgets('map home, a stop with its reveal, close, map home again: the theme only, never two songs', (
+    tester,
+  ) async {
     await pumpPicker(tester);
     final route = await openStop(tester);
-    audioOf(tester).startBuild();
+    audioOf(tester).setLeadUp(true);
     await run(tester, 500);
-    audioOf(tester).startTheme();
+    audioOf(tester).setLeadUp(false);
     await run(tester, 500);
     await closeStop(tester, route);
     await run(tester, 800);
     final again = await openStop(tester);
-    audioOf(tester).startBuild();
     await run(tester, 300);
     await closeStop(tester, again);
     await run(tester, 800);
     expectClean();
     expect(startOrder.where((s) => s.startsWith('city:')), [
-      'city:city_build',
       'city:city_theme_groove',
-      'city:city_build',
-    ]);
+      'city:city_theme_groove',
+    ], reason: 'one theme start per map visit, no build song');
     expect(sounds.loop, 'lobby');
   });
 
-  testWidgets('one panel closing and a new one opening in the same frame: the lobby never sounds', (tester) async {
+  testWidgets('one panel closing and a new one opening in the same frame: the lobby never sounds, no restart', (
+    tester,
+  ) async {
     await pumpPicker(tester);
     final first = await openStop(tester);
-    audioOf(tester).startBuild();
     await run(tester, 300);
     final second = newRoute();
     navigator(tester).removeRoute(first);
     unawaited(navigator(tester).push(second));
     await run(tester, 800);
-    audioOf(tester).startBuild();
-    await run(tester, 800);
     await closeStop(tester, second);
     await run(tester, 600);
-    // The new panel's own first frame stops the music (this test sets no stop state), so a rebuild after it is a real
-    // restart; the repeat check is left to the other scenarios.
-    expectClean(checkRepeats: false);
+    expectClean();
+    expect(startOrder.where((s) => s.startsWith('city:')), ['city:city_theme_groove'], reason: 'one start in all');
     expect(sounds.loop, 'lobby');
   });
 
@@ -157,13 +159,12 @@ void main() {
     await tester.pumpAndSettle();
     record();
     final route = await openStop(tester);
-    audioOf(tester).startBuild();
     await run(tester, 100);
     await sounds.restart();
     await run(tester, 100);
     gate.complete();
     await run(tester, 500);
-    expect(backend.starts, hasLength(1), reason: 'the build loop starts once, after the load');
+    expect(backend.starts, hasLength(1), reason: 'the theme starts once, after the load');
     expect(backend.audibleSongs, hasLength(1));
     await closeStop(tester, route);
     await run(tester, 600);

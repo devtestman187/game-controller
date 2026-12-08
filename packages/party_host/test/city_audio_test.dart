@@ -42,6 +42,52 @@ void main() {
     expect(backend.starts, hasLength(1));
   });
 
+  test('a theme asked for again while it plays leaves its voices alone, whatever the fade asked', () {
+    audio.startTheme();
+    audio.startTheme(fadeIn: const Duration(milliseconds: 1500));
+    expect(backend.starts, hasLength(1));
+    expect(backend.stopped, isEmpty, reason: 'no voice is stopped to start again');
+    expect(backend.fades, isEmpty, reason: 'and none is faded');
+  });
+
+  test('a theme started with a fade-in begins silent and rises to its levels over that time', () {
+    audio.setLeadUp(false);
+    audio.startTheme(fadeIn: const Duration(milliseconds: 1500));
+    expect(backend.starts.single.map((t) => t.volume), [0.0, 0.0, 0.0], reason: 'every stem starts silent');
+    expect(backend.fades.map((f) => (f.voice, f.to, f.time.inMilliseconds)), [
+      (1, 1.0, 1500),
+      (2, 1.0, 1500),
+      (3, 0.0, 1500),
+    ], reason: 'groove and harmony rise to the music level, the lead stays off');
+  });
+
+  test('a fade-in at music level 0 (slider at 0 or muted) rises to silence', () {
+    audio.setLevels(music: 0, sound: 1);
+    audio.startTheme(fadeIn: const Duration(milliseconds: 1500));
+    expect(backend.fades.map((f) => f.to), [0.0, 0.0, 0.0]);
+  });
+
+  test('the lead is off while the theme plays without it, and comes in and goes out over 800 ms', () {
+    audio.setLeadUp(false);
+    audio.startTheme();
+    expect(backend.starts.single.map((t) => t.volume), [1.0, 1.0, 0.0], reason: 'the lead starts off');
+    audio.setLeadUp(true);
+    expect(backend.fades.last.to, cityLeadFar, reason: 'up to the far level while no one is near the Plaza');
+    expect(backend.fades.last.time, cityLeadFade);
+    audio.setNearPlaza(true);
+    expect(backend.fades.last.to, 1.0, reason: 'a token near the Plaza brings it fully in');
+    audio.setLeadUp(false);
+    expect(backend.fades.last.to, 0.0);
+    expect(backend.fades.last.time, cityLeadFade);
+    expect(backend.starts, hasLength(1), reason: 'the same voices all along');
+  });
+
+  test('a lead that is up when the theme starts is up from the start', () {
+    audio.setLeadUp(true);
+    audio.startTheme();
+    expect(backend.starts.single.map((t) => t.volume), [1.0, 1.0, cityLeadFar]);
+  });
+
   test('a theme asked for before the files load starts once they are in', () async {
     final early = CityAudio(backend: backend, sounds: sounds);
     early.startTheme();

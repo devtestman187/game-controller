@@ -1,4 +1,4 @@
-// The lobby loop is silent while a map stop is up (the owner heard both at once). Two tests below are regression guards: they also pass without the hold (HostMusic.dispose and CityAudio already swallow those cases) and stay so no later change breaks them.
+// The lobby loop is silent while a map stop is up (the owner heard both at once): the map's city hold keeps it off and plays the theme under the panel. Two tests below are regression guards: they also pass without the hold (HostMusic.dispose and CityAudio already swallow those cases) and stay so no later change breaks them.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -33,7 +33,9 @@ void main() {
 
   /// Pushes a route holding a [CityStopPanel], as the stop's own screen does, and returns it so a test can pop it.
   Future<Route<void>> openStop(WidgetTester tester) async {
-    final route = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: CityStopPanel()));
+    final route = MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: CityThemeHold(child: CityStopPanel())),
+    );
     unawaited(navigator(tester).push(route));
     await tester.pumpAndSettle();
     return route;
@@ -55,11 +57,10 @@ void main() {
   ) async {
     await pumpPicker(tester);
     final route = await openStop(tester);
-    containerOf(tester).read(cityAudioProvider).startBuild();
     await tester.pump();
 
     expect(sounds.loop, isNull, reason: 'the lobby loop is silent while the stop is up');
-    expect(backend.starts, hasLength(1), reason: 'the city music plays');
+    expect(backend.starts, hasLength(1), reason: 'the city theme plays');
 
     await closeStop(tester, route);
     expect(sounds.loop, 'lobby');
@@ -97,7 +98,9 @@ void main() {
   testWidgets('two panels alive in a transition keep the lobby silent, then it is back once', (tester) async {
     await pumpPicker(tester);
     final first = await openStop(tester);
-    final second = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: CityStopPanel()));
+    final second = MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: CityThemeHold(child: CityStopPanel())),
+    );
     unawaited(navigator(tester).push(second));
     await tester.pumpAndSettle();
     await closeStop(tester, first);
@@ -120,7 +123,6 @@ void main() {
   testWidgets('guard: a panel disposed after the sound engine restarted never throws', (tester) async {
     await pumpPicker(tester);
     final route = await openStop(tester);
-    containerOf(tester).read(cityAudioProvider).startBuild();
     backend.stopThrows = true;
     await sounds.restart();
     await closeStop(tester, route);

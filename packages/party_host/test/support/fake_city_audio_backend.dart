@@ -93,9 +93,13 @@ class FakeCityAudioBackend implements CityAudioBackend {
     positions[voice] = to;
   }
 
+  /// The fade of each stop asked, in order (zero for a hard stop).
+  final stopFades = <Duration>[];
+
   @override
   void stop(List<int> voices, {Duration fade = Duration.zero}) {
     if (stopThrows) throw StateError('the engine restarted: the handles are old');
+    stopFades.add(fade);
     stopped.addAll(voices);
     for (final v in voices) {
       volumes.remove(v);

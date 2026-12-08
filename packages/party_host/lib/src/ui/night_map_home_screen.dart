@@ -80,7 +80,10 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
     final frame = HostFrameScreen(
       title: NightText.partyNight,
       isFullBleed: true,
-      body: LobbyHold(
+      // The map home is a City Rush night's screen, so the city theme plays here (the lead up only on the final map);
+      // the lobby's loop never does.
+      body: CityThemeHold(
+        leadUp: isFinal,
         child: PopScope(
           // Back asks first: only its Yes clears the night.
           canPop: false,

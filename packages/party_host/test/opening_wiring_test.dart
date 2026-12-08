@@ -38,6 +38,7 @@ void main() {
       await elapseS(tester, openingLongS);
       expectGameOneOpen(tester);
       expect(rig.backend.stopped, isNotEmpty, reason: 'the theme is stopped (with its fade) when the opening ends');
+      expect(rig.backend.stopFades.last, const Duration(seconds: 1), reason: 'with no map under it, over 1 s');
       await backOutToStartCard(tester);
       expect(sounds.loop, 'lobby', reason: 'the opening let go of its hold, once');
     });

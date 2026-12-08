@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../city/city_audio.dart';
 import '../music_loop.dart';
+import '../night/city_audio_provider.dart';
 import '../providers.dart';
 import '../sound.dart';
 import '../sound_settings.dart';
@@ -59,6 +61,7 @@ part 'lobby_music_widgets.dart';
 class HostMusic {
   HostMusic(this._ref) {
     _shown = _isShown(WidgetsBinding.instance.lifecycleState);
+    appShown = ValueNotifier<bool>(_shown);
     _lifecycle = AppLifecycleListener(onStateChange: _onState);
     _phase = _ref.read(roundPhaseProvider)..addListener(_onPhase);
   }
@@ -140,6 +143,44 @@ class HostMusic {
     settle();
   }
 
+  /// A City Rush night's map (or its final reveal) is up and plays the city theme, so the lobby's loop stays off
+  /// under it. A round still plays its own loop over it ([CityThemeHold] steps the theme aside for the round).
+  void openCity() {
+    if (_disposed) return;
+    _city++;
+    settle();
+  }
+
+  /// A [openCity] ended. With [after] it ends only once that long has passed: the theme is still fading out then, and
+  /// the lobby's loop must not sound over it.
+  void closeCity({Duration after = Duration.zero}) {
+    if (_disposed) return;
+    if (after > Duration.zero) {
+      late final Timer timer;
+      timer = Timer(after, () {
+        _cityCloses.remove(timer);
+        closeCity();
+      });
+      _cityCloses.add(timer);
+      return;
+    }
+    if (_city > 0) _city--;
+    settle();
+  }
+
+  /// How many city holds are up and not on their way out.
+  int get cityHolds => _city - _cityCloses.length;
+
+  /// How many city holds are up ([openCity]) and the closes waiting on a fade.
+  int _city = 0;
+  final _cityCloses = <Timer>[];
+
+  /// Whether a round is open (its screen is up, results included): the city theme steps aside while it is.
+  final roundOpen = ValueNotifier<bool>(false);
+
+  /// Whether the app is shown: the city theme is paused (stopped) while it is hidden.
+  late final ValueNotifier<bool> appShown;
+
   /// A [holdSilent] ended: with no other left, what is wanted plays again, the lobby's loop from the top.
   ///
   /// With [after], the hold ends only once that long has passed: the screen's own music is still fading out then,
@@ -170,6 +211,7 @@ class HostMusic {
   void openRound() {
     if (_disposed) return;
     _rounds++;
+    roundOpen.value = true;
     settle();
   }
 
@@ -177,6 +219,7 @@ class HostMusic {
   void closeRound() {
     if (_disposed) return;
     if (_rounds > 0) _rounds--;
+    roundOpen.value = _rounds > 0;
     settle();
   }
 
@@ -251,6 +294,12 @@ class HostMusic {
       timer.cancel();
     }
     _releases.clear();
+    for (final timer in _cityCloses) {
+      timer.cancel();
+    }
+    _cityCloses.clear();
+    roundOpen.dispose();
+    appShown.dispose();
     _phase.removeListener(_onPhase);
     _lifecycle.dispose();
     _playingOn?.stopLoop();
@@ -276,7 +325,8 @@ class HostMusic {
   MusicLoop? get _wanted {
     if (_silent > 0) return null;
     if (_rounds > 0 && !_waiting) return _roundEnded || !_isPlayingRound ? null : _roundLoop;
-    return _lobbies > 0 ? MusicLoop.lobby : null;
+    // A City Rush night's map has the city theme instead of the lobby's loop.
+    return _lobbies > 0 && _city == 0 ? MusicLoop.lobby : null;
   }
 
   /// Whether the round runs: from its "go" ([RoundPhase.playing]) until the
@@ -371,6 +421,7 @@ class HostMusic {
     final shown = _isShown(state);
     if (shown == _shown) return;
     _shown = shown;
+    appShown.value = shown;
     if (shown) {
       settle();
       return;

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_assets/asset_manifest.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../night/city_night_provider.dart';
 import '../night/night_award_results.dart';
 import '../night/night_end.dart';
 import '../night/night_state.dart';
@@ -114,6 +115,11 @@ class _NightRevealScreenState extends ConsumerState<NightRevealScreen> {
     Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const NightScoreboardScreen()));
   }
 
+  /// The reveal's music: a City Rush night keeps its city theme, the lead up, until the players leave the night; any
+  /// other night plays the lobby's loop as before.
+  Widget _musicHold(Widget child) =>
+      ref.watch(cityNightProvider) != null ? CityThemeHold(leadUp: true, child: child) : LobbyHold(child: child);
+
   @override
   Widget build(BuildContext context) {
     final night = ref.watch(partyNightProvider);
@@ -141,8 +147,8 @@ class _NightRevealScreenState extends ConsumerState<NightRevealScreen> {
           autofocus: true,
           child: HostFrameScreen(
             title: NightText.partyNight,
-            body: LobbyHold(
-              child: outcome == null || night == null
+            body: _musicHold(
+              outcome == null || night == null
                   ? const SizedBox.shrink()
                   : _RevealCard(
                       outcome: outcome,

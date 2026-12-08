@@ -204,6 +204,9 @@ void expectNightKept(WidgetTester tester) {
 Future<void> backOutToStartCard(WidgetTester tester) async {
   await escapeKey(tester);
   await tester.pumpAndSettle();
+  // The opening's theme fades out over 1 s, and the lobby's loop waits for the fade to end.
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump();
   expect(find.byType(NightStartScreen), findsOneWidget, reason: 'back on the start card');
   expect(app(tester).read(partyNightProvider), isNull, reason: 'the unplayed night is dropped (B-032)');
 }
