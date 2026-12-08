@@ -58,25 +58,22 @@ void main() {
       expect(lifeFrame(3.7, layout), lifeFrame(3.7, layout));
     });
 
-    test('has all four districts, each with windows, one or two walkers and smoke', () {
+    test('has all four districts, each with windows, two walkers and smoke', () {
       final frame = lifeFrame(5, _layout());
       expect(frame.districts.keys.toSet(), cityDistrictBlocks.keys.toSet());
       for (final life in frame.districts.values) {
         expect(life.windows, isNotEmpty);
-        expect(life.walkers.length, inInclusiveRange(1, 2));
+        expect(life.walkers.length, 2);
         expect(life.puffs, isNotEmpty);
       }
     });
 
-    test('walkers stay inside their district block and windows near it', () {
+    test('windows stay near their district block', () {
       final layout = _layout();
       for (var t = 0.0; t < 60; t += 1.3) {
         final frame = lifeFrame(t, layout);
         for (final entry in frame.districts.entries) {
           final block = layout.districtRect(entry.key);
-          for (final walker in entry.value.walkers) {
-            expect(block.contains(walker.pos), isTrue, reason: '${entry.key} walker ${walker.pos} at $t in $block');
-          }
           final near = block.inflate(layout.tileSize * 0.5);
           for (final window in entry.value.windows) {
             expect(near.contains(window.center), isTrue, reason: '${entry.key} window at $t');
@@ -85,17 +82,17 @@ void main() {
       }
     });
 
-    test('smoke loops: the frame one period later has the same puffs', () {
+    test('smoke loops: one period later the plain puffs have the same height, size and fade (the wind moves them sideways)', () {
       final layout = _layout();
       for (final t in [0.4, 1.9, 7.25]) {
         final a = lifeFrame(t, layout);
         final b = lifeFrame(t + _smokePeriod, layout);
         for (final key in a.districts.keys) {
-          final pa = a.districts[key]!.puffs;
-          final pb = b.districts[key]!.puffs;
+          final pa = a.districts[key]!.puffs.where((p) => !p.ring).toList();
+          final pb = b.districts[key]!.puffs.where((p) => !p.ring).toList();
           expect(pb.length, pa.length);
           for (var i = 0; i < pa.length; i++) {
-            expect((pb[i].pos - pa[i].pos).distance, lessThan(1e-6));
+            expect(pb[i].pos.dy, closeTo(pa[i].pos.dy, 1e-6));
             expect(pb[i].radius, closeTo(pa[i].radius, 1e-6));
             expect(pb[i].alpha, closeTo(pa[i].alpha, 1e-6));
           }
@@ -127,10 +124,10 @@ void main() {
       expect(seen.length, greaterThan(10));
     });
 
-    test('windows warm up from dark at time zero', () {
+    test('windows are already warm at time zero', () {
       for (final life in lifeFrame(0, _layout()).districts.values) {
         for (final window in life.windows) {
-          expect(window.warmth, 0.0);
+          expect(window.warmth, greaterThan(0.5));
         }
       }
     });

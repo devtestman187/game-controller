@@ -8,7 +8,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Offset, Paint, Path, Size;
+import 'dart:ui' show Canvas, Offset, Paint, PaintingStyle, Path, Size;
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, mapEquals;
 import 'package:flutter/rendering.dart' show CustomPainter;
@@ -50,13 +50,16 @@ class CityLifeClock extends ChangeNotifier implements ValueListenable<double> {
 }
 
 /// One lit window slit: its four corners and middle on the screen, and how warm its light is, 0 (dark) to 1.
-typedef CityLifeWindow = ({Offset center, Offset p0, Offset p1, Offset p2, Offset p3, double warmth});
+/// [alpha] is the slit's opacity, [warmth] times [cityLifeWindowMaxAlpha].
+typedef CityLifeWindow = ({Offset center, Offset p0, Offset p1, Offset p2, Offset p3, double warmth, double alpha});
 
-/// A tiny person on the ground, with the glow of their lantern from 0 to 1.
-typedef CityLifeWalker = ({Offset pos, double glow});
+/// A tiny person on the ground, with the glow of their lantern from 0 to 1. [size] is the body's radius in px;
+/// [gx] and [gy] are the place on the board grid (a tile is one unit), for checks that it is on a sidewalk.
+typedef CityLifeWalker = ({Offset pos, double glow, double size, double gx, double gy});
 
-/// A puff of smoke: where it is, its radius in px and its opacity from 0 to 1.
-typedef CityLifePuff = ({Offset pos, double radius, double alpha});
+/// A puff of smoke: where it is, its radius in px and its opacity from 0 to 1. [source] is the house (0 to 3) whose
+/// chimney it comes from; a [ring] is the occasional smoke ring (drawn as an outline) rather than a plain puff.
+typedef CityLifePuff = ({Offset pos, double radius, double alpha, bool ring, int source});
 
 /// What lives in one corner district at one moment.
 final class CityDistrictLife {
@@ -119,10 +122,8 @@ const _slitHalfWidth = 0.08;
 const _slitBottomShare = 0.35;
 const _slitTopShare = 0.65;
 
-/// Windows light one after another: each starts between 1 and 5 s in and takes 3 s to warm.
-const _warmStartBase = 1.0;
-const _warmStartSpread = 4.0;
-const _warmRampSeconds = 3.0;
+/// The brightest a window slit gets (its alpha at full warmth). Windows are warm from the first frame.
+const cityLifeWindowMaxAlpha = 0.85;
 
 /// The flicker: the light swings between 0.56 and 1 of its warmth, once every 5 to 8 s.
 const _flickerDepth = 0.22;
@@ -130,20 +131,41 @@ const _flickerBase = 0.78;
 const _flickerPeriodBase = 5.0;
 const _flickerPeriodSpread = 3.0;
 
-/// The walkers: a to-and-fro walk of this many seconds, along the block's front edges, inset from them.
+/// The walkers: two a district, a to-and-fro walk of this many seconds on the sidewalk beside the district's own
+/// road (its first two tiles), on the side of the district. [_walkAlongFrom] and [_walkAlongTo] are the ends in
+/// tiles from the road's first tile centre along the road; [_walkSidewalk] is the distance across, with the two
+/// walkers a little to each side of it.
 const _walkPeriod = 36.0;
-const _walkNear = 0.15;
-const _walkFar = 1.85;
+const _walkAlongFrom = -0.3;
+const _walkAlongTo = 1.3;
+const _walkSidewalk = 1.0;
+const _walkLane = 0.15;
+const _walkersPerDistrict = 2;
 
-/// The chimney sits on the roof of the house at index [_chimneyHouse], this far into its tile.
-const _chimneyHouse = 2;
+/// A walker is twice what it was: body radius in tile widths (was 0.026), lantern dot and glow likewise.
+const _walkerBodyTiles = 0.052;
+
+/// Every house has a chimney, this far into its tile.
 const _chimneyInset = 0.3;
 const _puffCount = 3;
 const _puffRiseTiles = 0.55;
-const _puffSwayTiles = 0.05;
-const _puffMinRadiusTiles = 0.04;
-const _puffGrowRadiusTiles = 0.07;
+const _puffMinRadiusTiles = 0.06;
+const _puffGrowRadiusTiles = 0.105;
 const _puffMaxAlpha = 0.3;
+
+/// The wind pushes the smoke sideways, by up to this many tiles at the end of a puff's life, with the sign of the
+/// shared [cityBreeze] of the chimney's seed.
+const _puffDriftTiles = 0.18;
+
+/// Each chimney blows a smoke ring once every [cityLifeSmokeRingPeriod] seconds; the ring lives as long as a puff.
+const cityLifeSmokeRingPeriod = 12.0;
+const _ringMinRadiusTiles = 0.05;
+const _ringGrowRadiusTiles = 0.1;
+const _ringOffsetSeconds = 2.9;
+const _ringStrokeTiles = 0.012;
+
+/// The seed of the breeze that drives chimney [source] of district number [districtIndex].
+int cityLifeSmokeBreezeSeed(int districtIndex, int source) => 40 + districtIndex * _houseOffsets.length + source;
 
 const _golden = 0.6180339887498949;
 
@@ -169,49 +191,80 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
         final phase = _fract((seed + h * 2 + s + 1) * _golden);
         Offset on(double u, double up) => stage.project(gx + 1, gy + u, height * up);
         final (u0, u1) = (_slitCentres[s] - _slitHalfWidth, _slitCentres[s] + _slitHalfWidth);
-        final ramp = _clamp01((t - (_warmStartBase + _warmStartSpread * phase)) / _warmRampSeconds);
         final period = _flickerPeriodBase + _flickerPeriodSpread * _fract(phase * 7);
         final flicker = _flickerBase + _flickerDepth * math.sin(2 * math.pi * (t / period + phase));
+        final warmth = _clamp01(flicker);
         windows.add((
           center: on(_slitCentres[s], (_slitBottomShare + _slitTopShare) / 2),
           p0: on(u0, _slitBottomShare),
           p1: on(u1, _slitBottomShare),
           p2: on(u1, _slitTopShare),
           p3: on(u0, _slitTopShare),
-          warmth: _clamp01(ramp * flicker),
+          warmth: warmth,
+          alpha: cityLifeWindowMaxAlpha * warmth,
         ));
       }
     }
-    // One walker in the districts at even index, two in the others, on the right and front edges.
+    // Two walkers on the sidewalk beside the district's own road: along its first two tiles, on the district's side.
+    final tile = layout.tileSize;
+    final road = cityRoadCells[entry.key]!;
+    final from = (gx: road[0].gx + 0.5, gy: road[0].gy + 0.5);
+    final along = (dx: (road[1].gx - road[0].gx).toDouble(), dy: (road[1].gy - road[0].gy).toDouble());
+    final across = (dx: -along.dy, dy: along.dx);
+    final toward = across.dx * (block.gx + 1 - from.gx) + across.dy * (block.gy + 1 - from.gy);
+    final side = toward < 0 ? -1.0 : 1.0;
     final walkers = <CityLifeWalker>[];
-    for (var w = 0; w < (index.isEven ? 1 : 2); w++) {
+    for (var w = 0; w < _walkersPerDistrict; w++) {
       final phase = _fract((seed + 5 + w) * _golden);
       final s = _fract(t / _walkPeriod + phase);
       final to = s < 0.5 ? 2 * s : 2 - 2 * s;
       final u = to * to * (3 - 2 * to);
-      final along = _walkNear + (_walkFar - _walkNear) * u;
-      final ground = w == 0
-          ? stage.project(block.gx + _walkFar, block.gy + along)
-          : stage.project(block.gx + along, block.gy + _walkFar);
-      walkers.add((pos: ground, glow: 0.7 + 0.3 * math.sin(t * 2.1 + phase * 2 * math.pi)));
+      final run = _walkAlongFrom + (_walkAlongTo - _walkAlongFrom) * u;
+      final lane = _walkSidewalk + (w == 0 ? -_walkLane : _walkLane);
+      final gx = from.gx + along.dx * run + across.dx * side * lane;
+      final gy = from.gy + along.dy * run + across.dy * side * lane;
+      walkers.add((
+        pos: stage.project(gx, gy),
+        glow: 0.7 + 0.3 * math.sin(t * 2.1 + phase * 2 * math.pi),
+        size: _walkerBodyTiles * tile,
+        gx: gx,
+        gy: gy,
+      ));
     }
-    final house = (gx: block.gx + _houseOffsets[_chimneyHouse].dx, gy: block.gy + _houseOffsets[_chimneyHouse].dy);
-    final roof = _houseHeightsTw[_chimneyHouse] * _houseScale;
-    final chimney = stage.project(house.gx + _chimneyInset, house.gy + _chimneyInset, roof);
-    final sway = _fract((seed + 3) * _golden) * 2 * math.pi;
-    final tile = layout.tileSize;
-    final puffs = <CityLifePuff>[
-      for (var k = 0; k < _puffCount; k++)
-        () {
-          final age = _fract(t / cityLifeSmokePeriod + k / _puffCount);
-          final drift = math.sin(age * 2 * math.pi + sway + k) * _puffSwayTiles * tile * age;
-          return (
-            pos: chimney + Offset(drift, -age * _puffRiseTiles * tile),
-            radius: (_puffMinRadiusTiles + _puffGrowRadiusTiles * age) * tile,
-            alpha: _puffMaxAlpha * (1 - age) * _clamp01(age * 8),
-          );
-        }(),
-    ];
+    // Every house smokes: three puffs a chimney, and now and then a ring.
+    final puffs = <CityLifePuff>[];
+    for (var h = 0; h < _houseOffsets.length; h++) {
+      final roof = _houseHeightsTw[h] * _houseScale;
+      final chimney = stage.project(
+        block.gx + _houseOffsets[h].dx + _chimneyInset,
+        block.gy + _houseOffsets[h].dy + _chimneyInset,
+        roof,
+      );
+      final breeze = cityBreeze(t, cityLifeSmokeBreezeSeed(index, h));
+      Offset at(double age) => chimney + Offset(breeze * _puffDriftTiles * tile * age, -age * _puffRiseTiles * tile);
+      final shift = _fract((seed + h + 1) * _golden) * cityLifeSmokePeriod;
+      for (var k = 0; k < _puffCount; k++) {
+        final age = _fract((t + shift) / cityLifeSmokePeriod + k / _puffCount);
+        puffs.add((
+          pos: at(age),
+          radius: (_puffMinRadiusTiles + _puffGrowRadiusTiles * age) * tile,
+          alpha: _puffMaxAlpha * (1 - age) * _clamp01(age * 8),
+          ring: false,
+          source: h,
+        ));
+      }
+      final local = (t + _ringOffsetSeconds * (index * _houseOffsets.length + h)) % cityLifeSmokeRingPeriod;
+      if (local < cityLifeSmokePeriod) {
+        final age = local / cityLifeSmokePeriod;
+        puffs.add((
+          pos: at(age),
+          radius: (_ringMinRadiusTiles + _ringGrowRadiusTiles * age) * tile,
+          alpha: _puffMaxAlpha * (1 - age) * _clamp01(age * 8),
+          ring: true,
+          source: h,
+        ));
+      }
+    }
     result[entry.key] = CityDistrictLife(windows: windows, walkers: walkers, puffs: puffs);
     index++;
   }
@@ -256,24 +309,30 @@ class CityLifePainter extends CustomPainter {
         final light = cityMix(CityPalette.warn, CityPalette.paper, window.warmth * 0.5);
         canvas.drawCircle(window.center, tile * 0.06, Paint()..color = light.withValues(alpha: 0.1 * window.warmth));
         final path = Path()..addPolygon([window.p0, window.p1, window.p2, window.p3], true);
-        canvas.drawPath(path, Paint()..color = light.withValues(alpha: 0.6 * window.warmth));
+        canvas.drawPath(path, Paint()..color = light.withValues(alpha: window.alpha));
       }
       for (final walker in life.walkers) {
-        final lantern = walker.pos + Offset(tile * 0.035, -tile * 0.05);
+        final lantern = walker.pos + Offset(tile * 0.07, -tile * 0.1);
         canvas.drawCircle(
           lantern,
-          tile * 0.07,
+          tile * 0.14,
           Paint()..color = CityPalette.gold.withValues(alpha: 0.18 * walker.glow),
         );
-        canvas.drawCircle(lantern, tile * 0.02, Paint()..color = CityPalette.gold.withValues(alpha: 0.8 * walker.glow));
+        canvas.drawCircle(lantern, tile * 0.04, Paint()..color = CityPalette.gold.withValues(alpha: 0.8 * walker.glow));
         canvas.drawCircle(
-          walker.pos + Offset(0, -tile * 0.035),
-          tile * 0.026,
+          walker.pos + Offset(0, -tile * 0.07),
+          walker.size,
           Paint()..color = CityPalette.ink.withValues(alpha: 0.75),
         );
       }
       for (final puff in life.puffs) {
-        canvas.drawCircle(puff.pos, puff.radius, Paint()..color = CityPalette.paper.withValues(alpha: puff.alpha));
+        final paint = Paint()..color = CityPalette.paper.withValues(alpha: puff.alpha);
+        if (puff.ring) {
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = tile * _ringStrokeTiles;
+        }
+        canvas.drawCircle(puff.pos, puff.radius, paint);
       }
     }
   }

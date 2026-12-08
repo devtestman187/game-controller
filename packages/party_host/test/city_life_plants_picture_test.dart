@@ -112,4 +112,38 @@ void main() {
     expect(File('$_dir/trees-before.png').existsSync(), isTrue);
     expect(File('$_dir/trees-after.png').existsSync(), isTrue);
   });
+
+  testWidgets('life-none.png, life-still.png and life-t2.png: the stronger life, off, still and at t = 2 s', (
+    tester,
+  ) async {
+    const size = Size(1920, 1080);
+    final board = standardBoard();
+    final layout = CityLayout.compute(size: size, board: board, rules: CityRules.standard);
+    final painter = CityPainter(layout: layout, board: board, look: _look, cache: CityStaticCache());
+    final clock = CityLifeClock()..tick(const Duration(seconds: 2));
+    expect(clock.value, 2.0);
+
+    await tester.runAsync(() async {
+      final none = await _render((canvas) {
+        painter.paintStatic(canvas);
+        for (final cell in cityLifeTreeCells()) {
+          paintCityTree(canvas, layout.stage, cell, _look);
+        }
+      });
+      final still = await _render((canvas) {
+        painter.paintStatic(canvas);
+        CityLifePainter(layout: layout, look: _look).paint(canvas, size);
+      });
+      final two = await _render((canvas) {
+        painter.paintStatic(canvas);
+        CityLifePainter(layout: layout, look: _look, clock: clock).paint(canvas, size);
+      });
+      await _save(none, 'life-none.png');
+      await _save(still, 'life-still.png');
+      await _save(two, 'life-t2.png');
+    });
+    for (final name in ['life-none.png', 'life-still.png', 'life-t2.png']) {
+      expect(File('$_dir/$name').existsSync(), isTrue, reason: name);
+    }
+  });
 }
