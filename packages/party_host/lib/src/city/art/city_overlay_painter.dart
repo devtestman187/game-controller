@@ -5,10 +5,12 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable, mapEquals;
 import 'package:flutter/rendering.dart';
 import 'package:toy_look/toy_look.dart';
 
 import 'city_character.dart';
+import 'city_character_look.dart';
 import 'city_gate.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
@@ -48,7 +50,10 @@ final class CityOverlayPainter extends CustomPainter {
     this.colorOf,
     this.opening,
     this.plan,
-  }) : spec = paint;
+    this.clock,
+    this.happySince = const {},
+  }) : spec = paint,
+       super(repaint: clock);
 
   /// The size the stage is fitted to.
   final CityLayout layout;
@@ -72,6 +77,21 @@ final class CityOverlayPainter extends CustomPainter {
 
   /// The tiles the phone has planned, tinted under the tokens, with their chip over them. Null paints none.
   final CityPlan? plan;
+
+  /// The map clock, in seconds, that moves the characters' faces and bob; it is also what repaints this painter.
+  /// Null (life off) paints the characters still, with a smile.
+  final ValueListenable<double>? clock;
+
+  /// The clock time at which each player's tile last went up, by player id: that player cheers for a second.
+  final Map<String, double> happySince;
+
+  /// What [token]'s character shows now: from the clock, or the still smile without one.
+  CityCharacterLook lookOf(CityTokenScene token) => cityCharacterLook(
+    t: clock?.value,
+    seat: token.seat,
+    absent: token.absent,
+    happySince: happySince[token.playerId],
+  );
 
   /// The radius of a token's head: its share of the stage, but never under half the spec's minimum diameter.
   double get tokenRadius => _headRadiusOn(layout.stage);
@@ -175,6 +195,7 @@ final class CityOverlayPainter extends CustomPainter {
     standing.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
     final headRadius = _headRadiusOn(stage);
     for (final entry in standing) {
+      final moment = lookOf(entry.token);
       paintCityCharacter(
         canvas,
         foot: stage.centreOf(entry.cell),
@@ -184,6 +205,8 @@ final class CityOverlayPainter extends CustomPainter {
         absent: entry.token.absent,
         pixelRatio: spec.pixelRatio,
         color: colorOf?.call(entry.token.playerId),
+        face: moment.face,
+        bob: moment.bob * headRadius,
       );
     }
   }
@@ -226,5 +249,7 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.spec != spec ||
       oldDelegate.opening != opening ||
       oldDelegate.plan != plan ||
+      !identical(oldDelegate.clock, clock) ||
+      !mapEquals(oldDelegate.happySince, happySince) ||
       _colorsChangedFrom(oldDelegate);
 }

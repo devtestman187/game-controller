@@ -367,6 +367,14 @@ Every page push and pop now fades in with a slight scale (iOS keeps the Cupertin
 |---|---|---|---|---|
 | S-route | City Rush night on a TV host: map home -> a game round -> back to map home with the new page transition | The round starts, plays and returns to the map; no page is left half faded | transitions | `packages/party_host/test/systest/route_transition_test.dart` |
 
+### maplife cases (added Dec 7)
+
+The City Rush map's characters now blink, bob and cheer from the map clock, which runs only while the map life is on. The case plays a stop whose reveal lifts a token a tile.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-map-life | City Rush night on a TV host with the map life on: map home, a city stop flow finishes, back on the map | The stop flow finishes and returns; the map clock runs only on the map; a character whose tile was built shows the happy face | maplife | `packages/party_host/test/systest/map_life_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.

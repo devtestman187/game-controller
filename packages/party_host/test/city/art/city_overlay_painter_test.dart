@@ -319,7 +319,8 @@ void main() {
 
         int head(CityTokenScene token) {
           final foot = stage.centreOf(cityRoadCells[token.roadId]![token.tilePosition]);
-          final centre = foot.translate(0, -headRadius * 0.9);
+          // Left of the middle, clear of the face drawn on the head.
+          final centre = foot.translate(-headRadius * 0.7, -headRadius * 0.9);
           return pixels.at(centre.dx.round(), centre.dy.round());
         }
 

@@ -27,6 +27,9 @@ const _colourTolerance = 24;
 /// How far above the foot, in head radii, the head probe sits: inside the head, clear of the body.
 const _headProbeShare = 0.9;
 
+/// How far left of the head's middle, in head radii, the head probe sits: clear of the face drawn on the head.
+const _headSideShare = 0.7;
+
 /// A two-player night after two stub rounds: p1 holds 10 Bolts and p2 holds 6, enough for p1 to build two tiles.
 CityNight _nightWithBolts() {
   final night = CityNight.start(playerIds: const ['p1', 'p2']);
@@ -170,7 +173,7 @@ void main() {
 
           int headAt(int tile) {
             final foot = stage.centreOf(cityRoadCells[roadId]![tile.clamp(0, cityPlazaTileIndex)]);
-            final head = foot.translate(0, -painter.tokenRadius * _headProbeShare);
+            final head = foot.translate(-painter.tokenRadius * _headSideShare, -painter.tokenRadius * _headProbeShare);
             return pixels.at(head.dx.round(), head.dy.round());
           }
 

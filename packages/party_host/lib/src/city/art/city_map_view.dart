@@ -65,6 +65,38 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   CityLifeClock? _clock;
   Ticker? _ticker;
 
+  /// Where each player's token stood at the last snapshot, and the clock time at which a player's token last
+  /// moved up a tile (their character cheers for a second). The map is replaced, never changed in place, so the
+  /// painter can compare it with the last one.
+  Map<String, int> _tiles = {};
+  Map<String, double> _happySince = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _tiles = _tilesOf(widget.snapshot);
+  }
+
+  @override
+  void didUpdateWidget(CityMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final now = _tilesOf(widget.snapshot);
+    final clock = _clock;
+    if (clock != null) {
+      Map<String, double>? cheered;
+      for (final MapEntry(key: id, value: tile) in now.entries) {
+        final before = _tiles[id];
+        if (before != null && tile > before) (cheered ??= {..._happySince})[id] = clock.value;
+      }
+      if (cheered != null) _happySince = cheered;
+    }
+    _tiles = now;
+  }
+
+  Map<String, int> _tilesOf(CitySnapshot snapshot) => {
+    for (final token in snapshot.tokens) token.playerId: token.tilePosition,
+  };
+
   CityStaticCache _cache = CityStaticCache();
   CityCamera? _cacheCamera;
   CityLayout? _layout;
@@ -112,6 +144,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _ticker = null;
     _clock?.dispose();
     _clock = null;
+    _happySince = const {};
   }
 
   @override
@@ -186,6 +219,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     colorOf: widget.colorOf,
                     opening: widget.opening,
                     plan: widget.plan,
+                    clock: clock,
+                    happySince: _happySince,
                     paint: CityPaintSpec(
                       minTokenDiameter: cityMinTokenDiameterDp / scale,
                       phone: cityTileDesignUnits * CityStage.fit(size).unit * pixelRatio < cityPhoneTileMaxPx,

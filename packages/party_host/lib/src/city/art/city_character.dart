@@ -82,7 +82,9 @@ CityRing cityRingFor(int seat) {
 /// toy head in the player's colour with three bands of shading and an ink outline, the seat's accessory,
 /// and the seat's number badge. [headRadius] is in canvas units. An [absent] player's body is mixed toward
 /// the board colour. With a [pixelRatio] the badge digit is kept at least 12 physical pixels. A [color] is the
-/// player's chosen color and replaces the seat's own; the ring, accessory and badge stay by seat.
+/// player's chosen color and replaces the seat's own; the ring, accessory and badge stay by seat. The head
+/// wears [face] and, with the ring, accessory and badge, sits [bob] canvas units lower (negative is higher); the
+/// shadow stays on the ground.
 void paintCityCharacter(
   Canvas canvas, {
   required Offset foot,
@@ -92,13 +94,16 @@ void paintCityCharacter(
   bool absent = false,
   double? pixelRatio,
   Color? color,
+  ToyFace face = ToyFace.smile,
+  double bob = 0,
 }) {
-  final headCentre = foot.translate(0, -headRadius * cityHeadRaiseShare);
+  final headCentre = foot.translate(0, -headRadius * cityHeadRaiseShare + bob);
   final own = color ?? cityPlayerColour(seat);
   final body = absent ? cityMix(own, CityPalette.board, cityAbsentMixShare) : own;
   _paintShadow(canvas, foot, headRadius);
   _paintRing(canvas, headCentre, headRadius, cityRingFor(seat), look);
   _paintHead(canvas, headCentre, headRadius, body, look);
+  paintToyFace(canvas, face, headCentre, headRadius, look.sizes.outlineWidth, look.colors);
   final accessory = ToyAccessory.values[seat % ToyAccessory.values.length];
   paintAccessory(canvas, accessory, headCentre, headRadius, body, look);
   _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
