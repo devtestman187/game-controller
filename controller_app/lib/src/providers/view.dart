@@ -142,7 +142,10 @@ class ViewResultNotifier extends Notifier<ViewResult?> {
           state = null;
         case ViewEnded(:final end):
           state = end.result;
-        case ViewFrame() || HostAway() || HostBack() || PlayerAway() || PlayerBack():
+        case HostAway():
+          // The TV has gone: its result card goes with it, and the menu dots come back.
+          state = null;
+        case ViewFrame() || HostBack() || PlayerAway() || PlayerBack():
           break;
       }
     });
