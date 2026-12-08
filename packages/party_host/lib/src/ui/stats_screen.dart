@@ -146,7 +146,7 @@ class SessionView extends StatelessWidget {
     final rows = rowsOf(summary)..sort((a, b) => a.install.compareTo(b.install));
     final players = {
       for (final p in (summary['players'] as List?) ?? const [])
-        if (p is Map) p['install'] as String?: p,
+        if (p is Map && (p['install'] == null || p['install'] is String)) p['install'] as String?: p,
     };
     return ToyCard(
       padding: const EdgeInsets.all(ToySizes.space24),

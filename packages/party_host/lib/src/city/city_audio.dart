@@ -8,6 +8,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:game_assets/asset_manifest.dart';
 
 import '../sound.dart';
@@ -142,7 +143,10 @@ class CityAudio {
     var loaded = false;
     try {
       loaded = await backend.load([...cityStemNames, cityBuildName]);
-    } catch (_) {}
+    } catch (e) {
+      // The error type only: a message can carry file names or paths.
+      debugPrint('City Rush music did not load: ${e.runtimeType}');
+    }
     if (epoch != _epoch) return;
     _loaded = loaded;
     _loading = false;

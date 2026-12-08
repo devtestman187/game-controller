@@ -97,7 +97,12 @@ class ConnectionStore {
     final raw = _prefs.getString(_tokensKey);
     if (raw == null) return {};
     try {
-      return (jsonDecode(raw) as Map).cast<String, String>();
+      // Copied eagerly here, inside the guard: a wrong-typed entry is dropped, not thrown at the caller.
+      final decoded = jsonDecode(raw) as Map;
+      return {
+        for (final entry in decoded.entries)
+          if (entry.key is String && entry.value is String) entry.key as String: entry.value as String,
+      };
     } catch (_) {
       return {};
     }
