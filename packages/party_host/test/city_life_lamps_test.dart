@@ -8,6 +8,7 @@ import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_lamps.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/city/art/city_props.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
@@ -276,6 +277,56 @@ void main() {
     test('is a pure function of its arguments', () {
       expect(cityLampGlow(t: 7.7, litSince: 7.1, seed: 5), cityLampGlow(t: 7.7, litSince: 7.1, seed: 5));
     });
+  });
+
+  group('road lamps and name pills', () {
+    // The lamp painter's pole width and head radius, in tile widths (city_life_lamps.dart, lines 43 to 46). They are
+    // private there, so the same numbers are kept here. The pole's height, the head's place and the peak glow come
+    // from the lamp frame and cityLampPeakTiles.
+    const poleWidthTiles = 0.04;
+    const headRadiusTiles = 0.085;
+    const poleSamples = 10;
+    const frames = [
+      (name: 'TV', size: ui.Size(960, 540), pixelRatio: 2.0),
+      (name: 'tablet', size: ui.Size(960, 600), pixelRatio: 1.333),
+    ];
+
+    // The point on [rect] nearest to [point]; [point] itself when it lies inside the rectangle.
+    double clampTo(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v);
+    double gapTo(ui.Offset point, ui.Rect rect) {
+      final nearest = ui.Offset(clampTo(point.dx, rect.left, rect.right), clampTo(point.dy, rect.top, rect.bottom));
+      return (point - nearest).distance;
+    }
+
+    for (final frame in frames) {
+      test('keeps every road lamp clear of every name pill on the ${frame.name}', () {
+        final layout = CityLayout.compute(size: frame.size, board: standardBoard(), rules: CityRules.standard);
+        final pills = cityNamePillRects(layout.stage, phone: false, pixelRatio: frame.pixelRatio);
+        expect(pills, hasLength(5), reason: 'the Plaza and the four districts');
+        final tile = layout.tileSize;
+        final poleHalfWidth = poleWidthTiles * tile / 2;
+        final headRadius = headRadiusTiles * tile;
+        final glowRadius = cityLampPeakTiles * tile / 2;
+        // Every road full built, so every lamp is in the frame whatever its state.
+        final built = {for (final road in cityRoadCells.keys) road: 6};
+        final lamps = cityLampFrame(0, layout, built, const {});
+        expect(lamps, isNotEmpty);
+        final overlaps = <String>[];
+        for (final lamp in lamps) {
+          final name = '${lamp.roadId} tile ${lamp.tileIndex}';
+          for (var i = 0; i < pills.length; i++) {
+            final pill = pills[i];
+            for (var step = 0; step <= poleSamples; step++) {
+              final point = lamp.base + (lamp.head - lamp.base) * (step / poleSamples);
+              if (gapTo(point, pill) <= poleHalfWidth) overlaps.add('$name pole vs pill $i');
+            }
+            if (gapTo(lamp.head, pill) <= headRadius) overlaps.add('$name head vs pill $i');
+            if (gapTo(lamp.head, pill) <= glowRadius) overlaps.add('$name glow vs pill $i');
+          }
+        }
+        expect(overlaps, isEmpty, reason: 'on the ${frame.name} frame, pill 0 is the Plaza: $overlaps');
+      });
+    }
   });
 
   group('the life painter on screen', () {

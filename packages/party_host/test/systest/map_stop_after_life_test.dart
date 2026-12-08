@@ -9,7 +9,8 @@ import 'systest_support.dart';
 /// locks the phones' picks (seen in the map life 2 work as a closed-subscription state error in CityStopPanel; that
 /// error is only the teardown of the failed test, the panel is still mounted when the rig closes the container).
 /// Measured: the same failure on the code before the map life 2 work, and with the life switched off, so it is neither
-/// new nor caused by the life painter; a 30 s pump passes, a 60 s pump fails, with the phones not away and their picks
+/// new nor caused by the life painter; it was also reproduced on the code at 9706f567 (the commit before this branch)
+/// with the map life switched off. A 30 s pump passes, a 60 s pump fails, with the phones not away and their picks
 /// sent. Remove [skip] to run it (about 50 s).
 void main() {
   systestWidgets('a stop flow after 60 s of pumped map life finishes with no error', (tester) async {
