@@ -98,6 +98,16 @@ Future<Uint8List> paintScene(WidgetTester tester, Scene scene) async {
   return data.buffer.asUint8List();
 }
 
+/// Position-weighted hash of every byte: each byte is weighted by its 1-based
+/// index, so moving a pixel changes the hash even when the colors are the same.
+int pixelHash(Uint8List rgba) {
+  var h = 0;
+  for (var i = 0; i < rgba.length; i++) {
+    h = (h * 31 + (i + 1) * rgba[i]) & 0x7fffffff;
+  }
+  return h;
+}
+
 void main() {
   testWidgets('each worker face draws its own non-empty picture', (tester) async {
     final scenes = {
@@ -128,5 +138,29 @@ void main() {
         expect(pictures[names[i]], isNot(equals(pictures[names[j]])), reason: '${names[i]} and ${names[j]} differ');
       }
     }
+  });
+
+  testWidgets('each worker face matches its pinned picture', (tester) async {
+    final scenes = {
+      'smile': smileScene(),
+      'blink': blinkScene(),
+      'happy': happyScene(),
+      'oops': oopsScene(),
+      'call': callScene(),
+      'effort': effortScene(),
+    };
+    const pinned = {
+      'smile': 192007587,
+      'blink': 445345720,
+      'happy': 1303809578,
+      'oops': 1752202610,
+      'call': 1013944975,
+      'effort': 578417733,
+    };
+    final actual = <String, int>{};
+    for (final entry in scenes.entries) {
+      actual[entry.key] = pixelHash(await paintScene(tester, entry.value));
+    }
+    expect(actual, pinned);
   });
 }
