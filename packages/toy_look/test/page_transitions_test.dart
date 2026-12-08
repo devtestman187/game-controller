@@ -133,7 +133,9 @@ void main() {
     expect(_backgroundBehind('second page'), findsOneWidget);
   });
 
-  testWidgets('ios: the push hands over to the Cupertino transition, with no fade or scale of the look', (tester) async {
+  testWidgets('ios: the push hands over to the Cupertino transition, with no fade or scale of the look', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(platform: TargetPlatform.iOS));
     await tester.tap(find.text('push'));
     await tester.pump();
