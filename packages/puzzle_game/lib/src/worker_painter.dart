@@ -17,19 +17,8 @@ const _standShare = PuzzleGame.workerStandShare;
 const _inkShare = 2.5;
 
 /// How thick a thin mark of a worker's is against the look's ink: the edge of a
-/// sweat drop and of the open mouth, which an outline's own width would swamp.
+/// sweat drop, which an outline's own width would swamp.
 const _thinInkShare = 0.75;
-
-/// The face's shares of the body's radius: where and how big its eyes are, its
-/// pupil and how far it looks, where its mouth is and how wide.
-const _eyeOffsetShare = 0.34;
-const _eyeRiseShare = -0.3;
-const _eyeWideShare = 0.19;
-const _eyeTallShare = 0.25;
-const _pupilShare = 0.1;
-const _pupilLookShare = 0.07;
-const _mouthRiseShare = 0.12;
-const _mouthWideShare = 0.2;
 
 /// The arms' shares of the body's radius: how thick their ink edge is, how
 /// thick the player's colour inside it is, how big a mitten hand is, how far it
@@ -120,7 +109,7 @@ void _worker(
     ToyShapeStyle(ink: colours.ink, outlineWidth: ink, shadowOffset: ToySizes.shadowOffset / px),
     shade: look.shade,
   );
-  _workerFace(canvas, pose, radius, ink, colours);
+  paintToyFace(canvas, pose.face, Offset.zero, radius, ink, colours, look: pose.look);
   // The accessory is drawn inside the body's own turn, squash and hop, so it
   // moves with the body, and tilts with the bob it lags behind (design 5b, 5a).
   paintAccessory(canvas, character.accessory, Offset.zero, radius, colour, look, tiltDeg: pose.tiltDeg);
@@ -176,144 +165,6 @@ void _workerArms(Canvas canvas, WorkerHands hands, double radius, double ink, Co
   }
 }
 
-/// What a worker's face is drawn from: where its eyes are, how wide and how low
-/// its mouth is, the stroke width, and the look it gives (design 5a).
-final class _Face {
-  _Face(this.radius, this.ink, this.look, this.colours)
-    : eyes = [
-        const Offset(-_eyeOffsetShare, _eyeRiseShare) * radius,
-        const Offset(_eyeOffsetShare, _eyeRiseShare) * radius,
-      ],
-      mouth = radius * _mouthRiseShare,
-      wide = radius * _mouthWideShare;
-
-  final double radius;
-  final double ink;
-  final Offset look;
-  final ToyColors colours;
-
-  /// The two eyes' middles, its left then its right.
-  final List<Offset> eyes;
-
-  /// How far the mouth sits below the body's middle, and how wide its features
-  /// are.
-  final double mouth;
-  final double wide;
-}
-
-/// The worker's face (design 5a): eyes open with a pupil that looks where
-/// [WorkerPose.look] points, screwed shut in effort, shut in a grin, or shut
-/// and flat; and a mouth to match.
-void _workerFace(Canvas canvas, WorkerPose pose, double radius, double ink, ToyColors colours) {
-  final face = _Face(radius, ink, pose.look, colours);
-  switch (pose.face) {
-    case WorkerFace.smile:
-      _workerSmile(canvas, face, open: true);
-    case WorkerFace.blink:
-      _workerSmile(canvas, face, open: false);
-    case WorkerFace.effort:
-      _workerEffort(canvas, face);
-    case WorkerFace.call:
-      _workerCall(canvas, face);
-    case WorkerFace.oops:
-      _workerOops(canvas, face);
-    case WorkerFace.happy:
-      _workerHappy(canvas, face);
-  }
-}
-
-/// A soft smile, its eyes open ([open]) or shut in a blink.
-void _workerSmile(Canvas canvas, _Face face, {required bool open}) {
-  for (final eye in face.eyes) {
-    if (open) {
-      _workerEye(canvas, eye, face.radius, face.look, face.colours);
-    } else {
-      final shut = [Offset(eye.dx - face.wide, eye.dy), Offset(eye.dx + face.wide, eye.dy)];
-      _workerLine(canvas, shut, face.ink, face.colours.ink);
-    }
-  }
-  _workerCurve(
-    canvas,
-    Offset(-face.wide, face.mouth),
-    Offset(0, face.mouth * 2.3),
-    Offset(face.wide, face.mouth),
-    face.ink,
-    face.colours.ink,
-  );
-}
-
-/// Eyes screwed shut and a flat mouth.
-void _workerEffort(Canvas canvas, _Face face) {
-  final (left, right) = (face.eyes.first, face.eyes.last);
-  final w = face.wide;
-  final ink = face.colours.ink;
-  _workerLine(
-    canvas,
-    [Offset(left.dx - w, left.dy - w), Offset(left.dx + w, left.dy), Offset(left.dx - w, left.dy + w)],
-    face.ink,
-    ink,
-  );
-  _workerLine(
-    canvas,
-    [Offset(right.dx + w, right.dy - w), Offset(right.dx - w, right.dy), Offset(right.dx + w, right.dy + w)],
-    face.ink,
-    ink,
-  );
-  _workerLine(canvas, [Offset(-w, face.mouth), Offset(w, face.mouth)], face.ink, ink);
-}
-
-/// Eyes open and a mouth open wide, calling.
-void _workerCall(Canvas canvas, _Face face) {
-  for (final eye in face.eyes) {
-    _workerEye(canvas, eye, face.radius, face.look, face.colours);
-  }
-  final mouth = Rect.fromCenter(center: Offset(0, face.mouth * 1.6), width: face.wide * 1.3, height: face.wide * 1.6);
-  canvas
-    ..drawOval(mouth, Paint()..color = face.colours.paper)
-    ..drawOval(mouth, _stroke(face.ink * _thinInkShare, face.colours.ink));
-}
-
-/// Eyes shut in a wince, curved down, and a small flat mouth.
-void _workerOops(Canvas canvas, _Face face) {
-  for (final eye in face.eyes) {
-    final from = Offset(eye.dx - face.wide, eye.dy);
-    final to = Offset(eye.dx + face.wide, eye.dy);
-    _workerCurve(canvas, from, Offset(eye.dx, eye.dy + face.wide), to, face.ink, face.colours.ink);
-  }
-  final brow = [Offset(-face.wide * 0.7, face.mouth * 1.5), Offset(face.wide * 0.7, face.mouth * 1.5)];
-  _workerLine(canvas, brow, face.ink, face.colours.ink);
-}
-
-/// Eyes shut in a happy curve and a wide grin.
-void _workerHappy(Canvas canvas, _Face face) {
-  for (final eye in face.eyes) {
-    final shut = [
-      Offset(eye.dx - face.wide, eye.dy + face.wide),
-      Offset(eye.dx, eye.dy - face.wide),
-      Offset(eye.dx + face.wide, eye.dy + face.wide),
-    ];
-    _workerLine(canvas, shut, face.ink, face.colours.ink);
-  }
-  _workerCurve(
-    canvas,
-    Offset(-face.wide * 1.4, face.mouth * 0.5),
-    Offset(0, face.mouth * 3),
-    Offset(face.wide * 1.4, face.mouth * 0.5),
-    face.ink,
-    face.colours.ink,
-  );
-}
-
-/// A worker's eye: the look's paper with an ink pupil looking [look]'s way.
-void _workerEye(Canvas canvas, Offset at, double radius, Offset look, ToyColors colours) {
-  final wide = radius * _eyeWideShare;
-  final tall = radius * _eyeTallShare;
-  final pupil = look.distance > 1 ? look / look.distance : look;
-  canvas
-    ..drawOval(Rect.fromCenter(center: at, width: wide * 2, height: tall * 2), Paint()..color = colours.paper)
-    ..drawCircle(at + pupil * radius * _pupilLookShare, radius * _pupilShare, Paint()..color = colours.ink);
-}
-
 /// A stroke of [width] in [colour], its ends and corners round.
 Paint _stroke(double width, Color colour) => Paint()
   ..style = PaintingStyle.stroke
@@ -321,20 +172,3 @@ Paint _stroke(double width, Color colour) => Paint()
   ..strokeJoin = StrokeJoin.round
   ..strokeWidth = width
   ..color = colour;
-
-/// A polyline of [width] in [colour] through [points].
-void _workerLine(Canvas canvas, List<Offset> points, double width, Color colour) {
-  final path = Path()..moveTo(points.first.dx, points.first.dy);
-  for (final point in points.skip(1)) {
-    path.lineTo(point.dx, point.dy);
-  }
-  canvas.drawPath(path, _stroke(width, colour));
-}
-
-/// A curve of [width] in [colour] from [from] to [to], bent through [control].
-void _workerCurve(Canvas canvas, Offset from, Offset control, Offset to, double width, Color colour) {
-  final path = Path()
-    ..moveTo(from.dx, from.dy)
-    ..quadraticBezierTo(control.dx, control.dy, to.dx, to.dy);
-  canvas.drawPath(path, _stroke(width, colour));
-}

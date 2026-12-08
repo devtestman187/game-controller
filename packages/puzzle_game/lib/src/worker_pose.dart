@@ -1,26 +1,9 @@
 import 'dart:ui';
 
-/// Which face a worker shows (design 5a).
-enum WorkerFace {
-  /// A soft smile, eyes open: standing, walking, carrying with a teammate.
-  smile,
+import 'package:toy_look/toy_look.dart' show ToyFace;
 
-  /// Eyes screwed shut and a gritted mouth: shoving, dragging or turning a
-  /// piece, or holding a big one alone.
-  effort,
-
-  /// A wide open mouth and a waving hand: calling a teammate to a big piece.
-  call,
-
-  /// Eyes shut and a flat mouth: a wrong drop, or a round lost.
-  oops,
-
-  /// Eyes shut and a wide grin: a right drop, or a round won.
-  happy,
-
-  /// Eyes shut and a soft smile for a moment: a standing worker's blink.
-  blink,
-}
+/// Which face a worker shows (design 5a): the toy look's face (toy_face.dart).
+typedef WorkerFace = ToyFace;
 
 /// Where a worker's mitten hands reach, in body radii from its middle.
 typedef WorkerHands = ({Offset left, Offset right});
