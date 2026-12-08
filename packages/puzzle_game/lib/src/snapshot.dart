@@ -334,13 +334,20 @@ final class MatchSnapshot implements GameSnapshot {
 
   static MatchSnapshot fromJson(Map<String, Object?> j) {
     if (j['v'] != version) throw FormatException('Match snapshot version ${j['v']}, expected $version');
-    return MatchSnapshot(
-      boards: [for (final b in (j['b'] as List).cast<Map<String, Object?>>()) PuzzleSnapshot.fromJson(b)],
-      seed: j['sd'] as int?,
-      cat: j['cat'] == null ? null : CatView.fromJson((j['cat'] as List).cast<Object?>()),
-      present: j['pr'] == null ? null : PresentState.fromJson((j['pr'] as List).cast<Object?>()),
-      golden: j['gd'] as int?,
-    );
+    try {
+      return MatchSnapshot(
+        boards: [for (final b in (j['b'] as List).cast<Map<String, Object?>>()) PuzzleSnapshot.fromJson(b)],
+        seed: j['sd'] as int?,
+        cat: j['cat'] == null ? null : CatView.fromJson(j['cat']),
+        present: j['pr'] == null ? null : PresentState.fromJson(j['pr']),
+        golden: j['gd'] as int?,
+      );
+    } on TypeError catch (_) {
+      // A field of the wrong type is a snapshot this app can't read, the same as a wrong version.
+      throw const FormatException('Match snapshot has a field of the wrong type');
+    } on RangeError catch (_) {
+      throw const FormatException('Match snapshot has a value out of range');
+    }
   }
 
   /// The match at [t] between this snapshot (0) and [next] (1) (m12 §4): each

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'puzzle_values.dart';
+import 'wire_read.dart';
 
 /// The cat's rules and the values they share with the view (PRD v2 G3).
 abstract final class CatRules {
@@ -68,13 +69,17 @@ final class CatView {
   /// unit, the warning left in ms and the piece, -1 when it is after none.
   List<Object> toJson() => [state.index, side.index, _tenths(at.dx), _tenths(at.dy), warningMs, target ?? -1];
 
-  static CatView fromJson(List<Object?> j) => CatView(
-    state: CatState.values[j[0] as int],
-    side: PuzzleSide.values[j[1] as int],
-    at: Offset((j[2] as num) / 10, (j[3] as num) / 10),
-    warningMs: j[4] as int,
-    target: j[5] == -1 ? null : j[5] as int,
-  );
+  static CatView fromJson(Object? json) {
+    final j = wireList(json, 6, 'The cat');
+    final target = wireInt(j, 5, 'The cat', min: -1);
+    return CatView(
+      state: CatState.values[wireInt(j, 0, 'The cat', min: 0, max: CatState.values.length - 1)],
+      side: PuzzleSide.values[wireInt(j, 1, 'The cat', min: 0, max: PuzzleSide.values.length - 1)],
+      at: Offset(wireNum(j, 2, 'The cat') / 10, wireNum(j, 3, 'The cat') / 10),
+      warningMs: wireInt(j, 4, 'The cat', min: 0),
+      target: target == -1 ? null : target,
+    );
+  }
 
   /// The cat [t] of the way from this frame's place to [next]'s, its state and
   /// its piece as this frame had them: it moves, but it doesn't change its

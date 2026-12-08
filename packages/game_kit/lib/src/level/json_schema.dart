@@ -100,9 +100,13 @@ final class JsonSchema {
     if (!ref.startsWith('#/')) throw FormatException('Only local references are supported, got $ref');
     Object? node = schema;
     for (final part in ref.substring(2).split('/')) {
-      node = (node as Map<String, Object?>)[part.replaceAll('~1', '/').replaceAll('~0', '~')];
+      if (node is! Map<String, Object?>) {
+        throw FormatException('The reference $ref goes through something that is not an object');
+      }
+      node = node[part.replaceAll('~1', '/').replaceAll('~0', '~')];
     }
-    return node as Map<String, Object?>;
+    if (node is! Map<String, Object?>) throw FormatException('The reference $ref does not end on an object');
+    return node;
   }
 
   static bool _isType(String type, Object? value) => switch (type) {

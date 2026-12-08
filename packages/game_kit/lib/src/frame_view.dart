@@ -154,9 +154,22 @@ class _FrameViewState extends State<FrameView> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  void _listen() => _subscription = widget.views.listen(_onEvent);
+  void _listen() => _subscription = widget.views.listen(_onEvent, onError: _onStreamError);
+
+  /// An error event on the stream is logged by its type alone (never its text, which may hold what a peer sent) and
+  /// the subscription goes on.
+  void _onStreamError(Object error, StackTrace stack) => debugPrint('View stream error: ${error.runtimeType}');
 
   void _onEvent(ViewEvent event) {
+    try {
+      _handle(event);
+    } on Object catch (e) {
+      // Whatever a malformed message does in here ends with that message, not the receive path.
+      debugPrint('View event dropped: ${e.runtimeType}');
+    }
+  }
+
+  void _handle(ViewEvent event) {
     switch (event) {
       case ViewStarted(:final start):
         _start(start);
@@ -179,8 +192,9 @@ class _FrameViewState extends State<FrameView> with SingleTickerProviderStateMix
     if (module != null && module.snapshotVersion == start.snapshotVersion) {
       try {
         viewer = module.createViewer(start.setup);
-      } on FormatException {
+      } on Object catch (e) {
         // A setup this viewer can't read is a game it can't draw either.
+        debugPrint('Setup dropped: ${e.runtimeType}');
         viewer = null;
       }
     }
@@ -217,9 +231,11 @@ class _FrameViewState extends State<FrameView> with SingleTickerProviderStateMix
     final GameSnapshot snapshot;
     try {
       snapshot = viewer.decode(frame.snapshot);
-    } on FormatException {
-      // The frame doesn't fit this app version's snapshots: drop it and keep
-      // drawing the ones that do. The next start says "update the app".
+    } on Object catch (e) {
+      // The frame doesn't fit this app version's snapshots (a FormatException, or a TypeError or RangeError from a
+      // decoder that didn't check): drop it, log its error type only, and keep drawing the ones that do. The next
+      // start says "update the app".
+      debugPrint('Frame dropped: ${e.runtimeType}');
       return;
     }
     buffer.add((frame: frame, snapshot: snapshot), frame.atMs);

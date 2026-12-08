@@ -80,6 +80,11 @@ class MessageCodec {
       return decoder(json);
     } on FormatException catch (e) {
       throw ProtocolFormatException('Bad "$type" message: ${e.message}');
+    } on TypeError {
+      // A field of the wrong type that a decoder cast without checking.
+      throw ProtocolFormatException('Bad "$type" message: a field has the wrong type');
+    } on RangeError {
+      throw ProtocolFormatException('Bad "$type" message: a value is out of range');
     }
   }
 }

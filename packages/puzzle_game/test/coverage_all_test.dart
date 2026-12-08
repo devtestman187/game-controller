@@ -69,6 +69,7 @@ import 'package:puzzle_game/src/split_layout.dart';
 import 'package:puzzle_game/src/start_angles.dart';
 import 'package:puzzle_game/src/tray.dart';
 import 'package:puzzle_game/src/view.dart';
+import 'package:puzzle_game/src/wire_read.dart';
 import 'package:puzzle_game/src/worker_moments.dart';
 import 'package:puzzle_game/src/worker_pose.dart';
 
