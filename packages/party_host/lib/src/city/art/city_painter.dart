@@ -16,6 +16,7 @@ import 'package:toy_look/toy_look.dart';
 import '../board.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_plants.dart' show cityStaticTreeCells;
 import 'city_props.dart';
 import 'city_tiles.dart';
 
@@ -103,7 +104,8 @@ final class CityPainter extends CustomPainter {
     for (final district in districts) {
       paintCityDistrict(canvas, stage, district.key, look);
     }
-    for (final cell in cityTreeCells()) {
+    // The swaying trees are in the life layer; only a tree the Plaza was painted over stays here.
+    for (final cell in cityStaticTreeCells()) {
       paintCityTree(canvas, stage, cell, look);
     }
     paintCityPlaza(canvas, stage, look);

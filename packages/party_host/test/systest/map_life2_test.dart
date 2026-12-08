@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
+import 'package:party_host/src/city/art/city_life_plants.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
+import 'package:party_host/src/city/art/city_props.dart';
 import 'package:party_host/src/providers.dart';
 
 import 'maphome_tv_support.dart';
@@ -12,8 +15,8 @@ const _samples = 120;
 const _sampleMs = 500;
 
 /// S-map-life2 (docs/test/system-test-plan.md): map home with the life on, sampled every 0.5 s over 60 s of pumped
-/// time, and a stop flow that still finishes. Slice 1 holds the clock, the lamps and the stop flow; slices 2 and 3
-/// add their parts here: the trees' crowns sway between samples, and every critter stays in an open cell.
+/// time, and a stop flow that still finishes. Slice 1 holds the clock, the lamps and the stop flow; slice 2 adds the
+/// trees' crowns that sway between samples; slice 3 adds that every critter stays in an open cell.
 void main() {
   systestWidgets('S-map-life2: 60 s of life sampled every 0.5 s, and the stop flow still finishes', (tester) async {
     final rig = await openTv(tester, 3, overrides: [cityLifeProvider.overrideWithValue(true)]);
@@ -41,6 +44,7 @@ void main() {
     var last = life().clock!.value;
     final start = last;
     var warmest = 0.0;
+    final crowns = <CityCell, Set<Offset>>{};
     for (var sample = 0; sample < _samples; sample++) {
       await tester.pump(const Duration(milliseconds: _sampleMs));
       final painter = life();
@@ -48,6 +52,12 @@ void main() {
       expect(clock, isNotNull, reason: 'the map clock runs on map home at sample $sample');
       expect(clock!.value, greaterThan(last), reason: 'time moves on at sample $sample');
       last = clock.value;
+      // Every tree's crown, by its cell, as drawn at this sample.
+      for (final shape in cityPlantFrame(clock.value, painter.layout)) {
+        if (shape.plant.kind == CityPlantKind.tree) {
+          crowns.putIfAbsent(shape.plant.cell, () => <Offset>{}).add(shape.crown);
+        }
+      }
       for (final district in lifeFrame(clock.value, painter.layout).districts.values) {
         for (final window in district.windows) {
           if (window.warmth > warmest) warmest = window.warmth;
@@ -56,6 +66,12 @@ void main() {
     }
     expect(last - start, greaterThanOrEqualTo(_samples * _sampleMs / 1000 - 0.5), reason: '60 s of pumped time');
     expect(warmest, greaterThan(0.3), reason: 'the windows lit up during the minute');
+    // Slice 2: the trees sway. Crown positions differ between the 0.5 s samples: a crown is at a new place in most
+    // samples (a sine only repeats a place twice a period, so well over half of the 120 are distinct).
+    expect(crowns.length, cityTreeCells().length, reason: 'every tree is in the life layer');
+    for (final entry in crowns.entries) {
+      expect(entry.value.length, greaterThan(_samples ~/ 2), reason: 'the tree on ${entry.key} sways between samples');
+    }
     expect(tester.takeException(), isNull);
   });
 }

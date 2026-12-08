@@ -236,7 +236,13 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
               // Always mounted: with no clock it paints one still frame (lamps lit from the built counts).
               RepaintBoundary(
                 child: CustomPaint(
-                  painter: CityLifePainter(layout: layout, clock: clock, built: _built, litSince: _litSince),
+                  painter: CityLifePainter(
+                    layout: layout,
+                    clock: clock,
+                    built: _built,
+                    litSince: _litSince,
+                    look: look,
+                  ),
                 ),
               ),
               RepaintBoundary(

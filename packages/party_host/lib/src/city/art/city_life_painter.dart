@@ -1,6 +1,6 @@
 /// The living corners of the City Rush map: window lights that warm up and flicker, tiny people carrying
-/// lanterns on a short path, chimney smoke, and (city_life_lamps.dart) the street lamps beside the built road
-/// tiles. [lifeFrame] is a pure function of time; [CityLifePainter]
+/// lanterns on a short path, chimney smoke, (city_life_lamps.dart) the street lamps beside the built road
+/// tiles, and (city_life_plants.dart) the swaying trees and bushes. [lifeFrame] is a pure function of time; [CityLifePainter]
 /// paints it on top of the static map and repaints from one [CityLifeClock].
 ///
 /// Everything is small, warm and low in contrast, for a TV seen from the couch. The colors are the map's
@@ -17,6 +17,10 @@ import 'package:toy_look/toy_look.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_lamps.dart';
+import 'city_life_plants.dart';
+
+/// The look the trees are drawn in when the painter is given none.
+final ToyLook _fallbackLook = ToyLook.build(palette: ToyPalette.sunny, tv: true);
 
 /// How often the map clock tells its listeners the time: about 20 Hz.
 const cityLifeMinNotifyGap = Duration(milliseconds: 50);
@@ -220,11 +224,14 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
 class CityLifePainter extends CustomPainter {
   /// Creates a painter that repaints each time [clock] notifies, or never when [clock] is null. [built] is each
   /// road's drawn built count ([cityLampBuilt]); [litSince] is the clock time each lamp turned lit, by [cityLampKey].
-  CityLifePainter({required this.layout, this.clock, this.built = const {}, this.litSince = const {}})
+  CityLifePainter({required this.layout, this.clock, this.built = const {}, this.litSince = const {}, this.look})
     : super(repaint: clock);
 
   /// The geometry the static map was drawn with.
   final CityLayout layout;
+
+  /// The look the trees are drawn in (their ink); null draws them in the sunny TV look.
+  final ToyLook? look;
 
   /// The map clock; its value is the time in seconds. Null paints the still frame at t = 0.
   final CityLifeClock? clock;
@@ -239,6 +246,8 @@ class CityLifePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock?.value ?? 0.0;
+    // The trees and bushes first, back to front, so the lamps and the rest of the life stay above them.
+    paintCityPlants(canvas, layout, look ?? _fallbackLook, cityPlantFrame(t, layout));
     paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince));
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
@@ -272,6 +281,7 @@ class CityLifePainter extends CustomPainter {
   @override
   bool shouldRepaint(CityLifePainter oldDelegate) =>
       oldDelegate.layout != layout ||
+      oldDelegate.look != look ||
       oldDelegate.clock != clock ||
       !mapEquals(oldDelegate.built, built) ||
       !mapEquals(oldDelegate.litSince, litSince);

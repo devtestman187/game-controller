@@ -1,5 +1,6 @@
 /// The props of the city map (M17 map3 p2): the four coloured corner districts, each a 2x2 block of houses,
-/// and the eighteen seeded trees on the open ground.
+/// and the eighteen seeded trees on the open ground (the trees themselves are drawn by the life layer, which
+/// sways them; see city_life_plants.dart).
 ///
 /// Each painter takes the [CityStage] it is laid out on and draws in screen pixels through its projection, so
 /// the same props sit on the TV and on every phone. Nothing here paints the roads, the Plaza or the tokens.
@@ -52,6 +53,11 @@ const _treeTrunkUnits = 4.0;
 const _crownRadiusUnits = 12.0;
 const _glintRadiusUnits = 3.0;
 const _glintOffsetUnits = 4.0;
+
+/// The tree's crown radius in design units and the crown's height above the ground in tile widths, for the life
+/// layer that sways the crown (city_life_plants.dart).
+const cityTreeCrownRadiusUnits = _crownRadiusUnits;
+const cityTreeCrownHeightTiles = _treeTrunkHeightTiles;
 
 /// The linear congruential generator the tree placement uses: a fixed multiplier, increment and modulus (2^31),
 /// so the same seed gives the same trees on every run. The high bits are read, the low bits of a power-of-two
@@ -185,14 +191,22 @@ void _fillOutlined(Canvas canvas, Path path, Color colour, Paint outline) {
 }
 
 /// Paints one tree on [cell]: an ink trunk up to the crown, the good-green crown with its outline, and a
-/// white glint on its upper left so it reads as a round crown.
-void paintCityTree(Canvas canvas, CityStage stage, CityCell cell, ToyLook look) {
+/// white glint on its upper left so it reads as a round crown. [crownShift] moves the crown and its glint on the
+/// screen (the life layer's sway); the trunk stays where it is, and a zero shift draws the tree at rest.
+void paintCityTree(
+  Canvas canvas,
+  CityStage stage,
+  CityCell cell,
+  ToyLook look, {
+  Offset crownShift = Offset.zero,
+}) {
   final base = stage.centreOf(cell);
-  final crown = stage.project(cell.gx + 0.5, cell.gy + 0.5, _treeTrunkHeightTiles);
+  final rest = stage.project(cell.gx + 0.5, cell.gy + 0.5, _treeTrunkHeightTiles);
+  final crown = rest + crownShift;
   final unit = stage.unit;
   canvas.drawLine(
     base,
-    crown,
+    rest,
     Paint()
       ..color = look.colors.ink
       ..strokeWidth = _treeTrunkUnits * unit
