@@ -145,7 +145,9 @@ void main() {
     });
 
     test('stand only on open cells, never on a lamp spot, and inside their cell', () {
-      final lampCells = {for (final spot in cityLampSpots()) ...[spot.cell, spot.open]};
+      final lampCells = {
+        for (final spot in cityLampSpots()) ...[spot.cell, spot.open],
+      };
       for (final bush in cityBushes()) {
         expect(_isOpen(bush.cell), isTrue, reason: 'bush on ${bush.cell}');
         expect(lampCells, isNot(contains(bush.cell)), reason: 'bush on a lamp spot ${bush.cell}');
@@ -224,7 +226,10 @@ void main() {
       // Houses are painted before every tree in the static layer, so a moved tree covers no house it did not cover
       // before. The Plaza was painted after the trees, so a tree that touches it would cover it once it moved.
       final plaza = _plazaPath();
-      final touching = [for (final cell in cityTreeCells()) if (_touchesPlaza(cell, plaza)) cell];
+      final touching = [
+        for (final cell in cityTreeCells())
+          if (_touchesPlaza(cell, plaza)) cell,
+      ];
       expect(cityStaticTreeCells(), unorderedEquals(touching));
     });
   });

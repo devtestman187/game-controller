@@ -149,12 +149,7 @@ CityLampGlow cityLampGlow({required double t, required double? litSince, require
 
 /// Every lamp at clock time [t] on [layout]: lit when its road's built count in [built] is above its tile, with the
 /// flare started at its entry in [litSince] (by [cityLampKey]) if it has one. A pure function.
-List<CityLampShape> cityLampFrame(
-  double t,
-  CityLayout layout,
-  Map<String, int> built,
-  Map<String, double> litSince,
-) {
+List<CityLampShape> cityLampFrame(double t, CityLayout layout, Map<String, int> built, Map<String, double> litSince) {
   final stage = layout.stage;
   return [
     for (final spot in _spots)

@@ -209,7 +209,9 @@ List<CityCell> _buildStaticTrees() {
   final hull = Path()..addPolygon([top, right, right + down, bottom + down, left + down, left], true);
   final c = stage.centreOf(cityPlazaFountainCell);
   final fountain = Path()
-    ..addRect(Rect.fromLTRB(c.dx - _fountainHalfWidth, c.dy - _fountainUp, c.dx + _fountainHalfWidth, c.dy + _fountainDown));
+    ..addRect(
+      Rect.fromLTRB(c.dx - _fountainHalfWidth, c.dy - _fountainUp, c.dx + _fountainHalfWidth, c.dy + _fountainDown),
+    );
   final plaza = Path.combine(PathOperation.union, hull, fountain);
   return List.unmodifiable([
     for (final cell in cityTreeCells())

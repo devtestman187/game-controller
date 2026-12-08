@@ -93,7 +93,9 @@ void main() {
       await _save(before, 'tree-district-before.png', crop: crop);
       await _save(after, 'tree-district-after.png', crop: crop);
       // ignore: avoid_print
-      print('crop tree on $next, ${_gapToDistrict(next)} tiles from a district; static trees: ${cityStaticTreeCells()}');
+      print(
+        'crop tree on $next, ${_gapToDistrict(next)} tiles from a district; static trees: ${cityStaticTreeCells()}',
+      );
 
       final beforeBytes = (await before.toByteData())!;
       final afterBytes = (await after.toByteData())!;

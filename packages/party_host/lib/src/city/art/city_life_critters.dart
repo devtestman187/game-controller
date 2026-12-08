@@ -206,13 +206,7 @@ final ({List<_Route> rabbits, _Route cat}) _routes = _buildRoutes();
     for (var r = 0; r < cityRabbitCount; r++)
       build(10 + r, _rabbitWalkCells, _rabbitPauseMin, _rabbitPauseMax, (a, b) => cityRabbitHopSeconds),
   ];
-  final cat = build(
-    20,
-    _catWalkCells,
-    _catSitMin,
-    _catSitMax,
-    (a, b) => (b - a).distance / cityCatSpeedTilesPerSecond,
-  );
+  final cat = build(20, _catWalkCells, _catSitMin, _catSitMax, (a, b) => (b - a).distance / cityCatSpeedTilesPerSecond);
   return (rabbits: rabbits, cat: cat);
 }
 
@@ -232,7 +226,7 @@ List<CityCritter> _birds(double t) {
   // The heading is across the screen, left to right or right to left, turned a little by a seeded angle.
   final turn = (_rand(k, 2) - 0.5) * 0.7;
   final sign = _rand(k, 1) < 0.5 ? 1.0 : -1.0;
-  final base = Offset(math.sqrt1_2, -math.sqrt1_2) * sign;
+  final base = const Offset(math.sqrt1_2, -math.sqrt1_2) * sign;
   final dir = Offset(
     base.dx * math.cos(turn) - base.dy * math.sin(turn),
     base.dx * math.sin(turn) + base.dy * math.cos(turn),
@@ -361,10 +355,18 @@ void paintCityCritters(Canvas canvas, CityLayout layout, List<CityCritterShape> 
       case CityCritterKind.rabbit:
         final stretch = c.height > 0 ? 1.12 : 1.0;
         final body = Path()
-          ..addOval(Rect.fromCenter(center: p + Offset(0, -0.07 * tile), width: 0.2 * tile * stretch, height: 0.13 * tile))
-          ..addOval(Rect.fromCenter(center: p + Offset(f * 0.1 * tile, -0.125 * tile), width: 0.1 * tile, height: 0.09 * tile))
-          ..addOval(Rect.fromCenter(center: p + Offset(f * 0.085 * tile, -0.2 * tile), width: 0.03 * tile, height: 0.1 * tile))
-          ..addOval(Rect.fromCenter(center: p + Offset(f * 0.12 * tile, -0.195 * tile), width: 0.03 * tile, height: 0.1 * tile));
+          ..addOval(
+            Rect.fromCenter(center: p + Offset(0, -0.07 * tile), width: 0.2 * tile * stretch, height: 0.13 * tile),
+          )
+          ..addOval(
+            Rect.fromCenter(center: p + Offset(f * 0.1 * tile, -0.125 * tile), width: 0.1 * tile, height: 0.09 * tile),
+          )
+          ..addOval(
+            Rect.fromCenter(center: p + Offset(f * 0.085 * tile, -0.2 * tile), width: 0.03 * tile, height: 0.1 * tile),
+          )
+          ..addOval(
+            Rect.fromCenter(center: p + Offset(f * 0.12 * tile, -0.195 * tile), width: 0.03 * tile, height: 0.1 * tile),
+          );
         canvas.drawPath(body, rabbitFill);
         canvas.drawPath(body, line);
         canvas.drawCircle(p + Offset(-f * 0.1 * tile, -0.085 * tile), 0.032 * tile, tailFill);
@@ -378,7 +380,13 @@ void paintCityCritters(Canvas canvas, CityLayout layout, List<CityCritterShape> 
               height: (sitting ? 0.17 : 0.13) * tile,
             ),
           )
-          ..addOval(Rect.fromCenter(center: p + Offset(f * (sitting ? 0.03 : 0.15) * tile, -0.17 * tile), width: 0.11 * tile, height: 0.09 * tile));
+          ..addOval(
+            Rect.fromCenter(
+              center: p + Offset(f * (sitting ? 0.03 : 0.15) * tile, -0.17 * tile),
+              width: 0.11 * tile,
+              height: 0.09 * tile,
+            ),
+          );
         final headX = f * (sitting ? 0.03 : 0.15) * tile;
         for (final side in const [-1.0, 1.0]) {
           final ear = p + Offset(headX + side * 0.035 * tile, -0.2 * tile);
@@ -393,7 +401,12 @@ void paintCityCritters(Canvas canvas, CityLayout layout, List<CityCritterShape> 
         final tailBase = p + Offset(-f * (sitting ? 0.08 : 0.14) * tile, -0.07 * tile);
         final tail = Path()
           ..moveTo(tailBase.dx, tailBase.dy)
-          ..quadraticBezierTo(tailBase.dx - f * 0.08 * tile, tailBase.dy - 0.02 * tile, tailBase.dx - f * 0.1 * tile, tailBase.dy - 0.11 * tile);
+          ..quadraticBezierTo(
+            tailBase.dx - f * 0.08 * tile,
+            tailBase.dy - 0.02 * tile,
+            tailBase.dx - f * 0.1 * tile,
+            tailBase.dy - 0.11 * tile,
+          );
         canvas.drawPath(tail, _stroke(0.03 * tile)..color = cityDarken(CityPalette.gold, 0.1));
       case CityCritterKind.bird:
         final wing = c.flap * 0.07 * tile;

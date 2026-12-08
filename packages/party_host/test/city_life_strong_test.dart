@@ -5,7 +5,6 @@ import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
 import 'package:party_host/src/city/art/city_life_plants.dart';
-import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 
 import 'city/art/city_art_support.dart';
@@ -137,7 +136,10 @@ void main() {
         var seen = false;
         var gap = false;
         for (var t = 0.0; t < cityLifeSmokeRingPeriod; t += 0.25) {
-          final rings = lifeFrame(t, layout).districts['candy-harbour']!.puffs.where((p) => p.ring && p.source == source);
+          final rings = lifeFrame(
+            t,
+            layout,
+          ).districts['candy-harbour']!.puffs.where((p) => p.ring && p.source == source);
           if (rings.isNotEmpty) {
             seen = true;
           } else {

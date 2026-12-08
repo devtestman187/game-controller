@@ -193,13 +193,7 @@ void _fillOutlined(Canvas canvas, Path path, Color colour, Paint outline) {
 /// Paints one tree on [cell]: an ink trunk up to the crown, the good-green crown with its outline, and a
 /// white glint on its upper left so it reads as a round crown. [crownShift] moves the crown and its glint on the
 /// screen (the life layer's sway); the trunk stays where it is, and a zero shift draws the tree at rest.
-void paintCityTree(
-  Canvas canvas,
-  CityStage stage,
-  CityCell cell,
-  ToyLook look, {
-  Offset crownShift = Offset.zero,
-}) {
+void paintCityTree(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, {Offset crownShift = Offset.zero}) {
   final base = stage.centreOf(cell);
   final rest = stage.project(cell.gx + 0.5, cell.gy + 0.5, _treeTrunkHeightTiles);
   final crown = rest + crownShift;

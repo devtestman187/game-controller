@@ -59,7 +59,8 @@ CitySnapshot _snapshot(Map<String, int> built, {bool seated = true}) {
     tokens: seated
         ? [
             for (final district in board.districts)
-              if (cityRoadCells.containsKey(district.id)) Token(playerId: 'p${district.id}', roadId: district.id, tilePosition: 0),
+              if (cityRoadCells.containsKey(district.id))
+                Token(playerId: 'p${district.id}', roadId: district.id, tilePosition: 0),
           ]
         : const [],
     bolts: const Bolts({}),
@@ -174,8 +175,7 @@ void main() {
       final tiles = {
         for (final n in [1, 3, 5])
           n: {
-            for (final key in litKeys({'pepper-park': n}))
-              int.parse(key.split(':').last),
+            for (final key in litKeys({'pepper-park': n})) int.parse(key.split(':').last),
           },
       };
       final all = {for (final s in cityLampSpots().where((s) => s.roadId == 'pepper-park')) s.tileIndex};
@@ -295,7 +295,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('under reduced motion there is no ticker and the still frame still draws the lit lamps', (tester) async {
+    testWidgets('under reduced motion there is no ticker and the still frame still draws the lit lamps', (
+      tester,
+    ) async {
       await _pumpMap(tester, _snapshot({'lantern-ridge': 3}), life: true, disableAnimations: true);
       final painter = _lifePainter(tester);
       expect(painter.clock, isNull);
@@ -383,8 +385,10 @@ void main() {
       final mean = times.reduce((a, b) => a + b) / times.length;
       final worst = times.reduce((a, b) => a > b ? a : b);
       // ignore: avoid_print
-      print('life paint 200 frames at 1920x1080: mean ${(mean / 1000).toStringAsFixed(3)} ms, '
-          'worst ${(worst / 1000).toStringAsFixed(3)} ms');
+      print(
+        'life paint 200 frames at 1920x1080: mean ${(mean / 1000).toStringAsFixed(3)} ms, '
+        'worst ${(worst / 1000).toStringAsFixed(3)} ms',
+      );
     });
   });
 }

@@ -148,7 +148,9 @@ void main() {
   });
 
   group('CityMapView life', () {
-    testWidgets('off by default: the still life painter has no clock, no ticker, pumpAndSettle returns', (tester) async {
+    testWidgets('off by default: the still life painter has no clock, no ticker, pumpAndSettle returns', (
+      tester,
+    ) async {
       await _pump(tester, life: false);
       expect(_lifePaint, findsOneWidget);
       expect((tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter).clock, isNull);

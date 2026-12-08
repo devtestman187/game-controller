@@ -83,7 +83,11 @@ void main() {
     for (final entry in crowns.entries) {
       expect(entry.value.length, greaterThan(_samples ~/ 2), reason: 'the tree on ${entry.key} sways between samples');
     }
-    expect(critters, greaterThanOrEqualTo(_samples * 4), reason: 'the rabbits and the cat were checked at every sample');
+    expect(
+      critters,
+      greaterThanOrEqualTo(_samples * 4),
+      reason: 'the rabbits and the cat were checked at every sample',
+    );
     expect(tester.takeException(), isNull);
   });
 }
