@@ -13,6 +13,7 @@ import '../board.dart';
 import '../rules.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_lamps.dart';
 import 'city_life_painter.dart';
 import 'city_opening_layer.dart';
 import 'city_overlay_painter.dart';
@@ -71,10 +72,21 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   Map<String, int> _tiles = {};
   Map<String, double> _happySince = const {};
 
+  /// The scene of the last snapshot, the drawn built count of each road ([cityLampBuilt]), which lamps were lit
+  /// at the last snapshot, and the clock time at which a lamp turned lit after the map appeared (its flare starts
+  /// then; lamps lit at mount have no entry). Replaced, never changed in place, like [_happySince].
+  late CityScene _scene;
+  Map<String, int> _built = const {};
+  Set<String> _litLamps = const {};
+  Map<String, double> _litSince = const {};
+
   @override
   void initState() {
     super.initState();
     _tiles = _tilesOf(widget.snapshot);
+    _scene = CityScene.from(widget.snapshot);
+    _built = cityLampBuilt(_scene);
+    _litLamps = _litLampsOf(_built);
   }
 
   @override
@@ -91,7 +103,23 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
       if (cheered != null) _happySince = cheered;
     }
     _tiles = now;
+    _scene = CityScene.from(widget.snapshot);
+    _built = cityLampBuilt(_scene);
+    final lit = _litLampsOf(_built);
+    if (clock != null) {
+      Map<String, double>? flaring;
+      for (final key in lit) {
+        if (!_litLamps.contains(key)) (flaring ??= {..._litSince})[key] = clock.value;
+      }
+      if (flaring != null) _litSince = flaring;
+    }
+    _litLamps = lit;
   }
+
+  Set<String> _litLampsOf(Map<String, int> built) => {
+    for (final spot in cityLampSpots())
+      if ((built[spot.roadId] ?? 0) > spot.tileIndex) cityLampKey(spot.roadId, spot.tileIndex),
+  };
 
   Map<String, int> _tilesOf(CitySnapshot snapshot) => {
     for (final token in snapshot.tokens) token.playerId: token.tilePosition,
@@ -145,6 +173,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _clock?.dispose();
     _clock = null;
     _happySince = const {};
+    _litSince = const {};
   }
 
   @override
@@ -204,17 +233,17 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   pixelRatio: pixelRatio,
                 ),
               ),
-              if (clock != null)
-                RepaintBoundary(
-                  child: CustomPaint(
-                    painter: CityLifePainter(layout: layout, clock: clock),
-                  ),
+              // Always mounted: with no clock it paints one still frame (lamps lit from the built counts).
+              RepaintBoundary(
+                child: CustomPaint(
+                  painter: CityLifePainter(layout: layout, clock: clock, built: _built, litSince: _litSince),
                 ),
+              ),
               RepaintBoundary(
                 child: CustomPaint(
                   painter: CityOverlayPainter(
                     layout: layout,
-                    scene: CityScene.from(snapshot),
+                    scene: _scene,
                     look: look,
                     colorOf: widget.colorOf,
                     opening: widget.opening,

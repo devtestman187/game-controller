@@ -375,6 +375,15 @@ The City Rush map's characters now blink, bob and cheer from the map clock, whic
 |---|---|---|---|---|
 | S-map-life | City Rush night on a TV host with the map life on: map home, a city stop flow finishes, back on the map | The stop flow finishes and returns; the map clock runs only on the map; a character whose tile was built shows the happy face | maplife | `packages/party_host/test/systest/map_life_test.dart` |
 
+### maplife2 cases (added Dec 8)
+
+The map's life layer is always drawn: street lamps along the roads that light when the road tile beside them is built, and (slices 2 and 3) swaying trees and bushes and hopping critters. With the life off or "remove animations" set, it draws one still frame and nothing moves.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-map-lamps | City Rush night on a TV host with the map life on: map home, a stop's reveal builds a road tile | Every lamp is dark before the build; the lamp beside the built tile turns lit with a flare (the glow climbs above its resting width and settles), then glows steadily on map home; lamps of unbuilt tiles and roads stay dark | maplife2 | `packages/party_host/test/systest/map_lamps_test.dart` |
+| S-map-life2 | City Rush night on a TV host with the map life on: a stop flow finishes, then map home sampled every 0.5 s over 60 s of pumped time | The stop flow finishes and returns; the map clock advances at every sample and the windows warm up. Slice 2 adds: tree crowns differ between samples. Slice 3 adds: every critter stays in an open cell | maplife2 | `packages/party_host/test/systest/map_life2_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.

@@ -1,5 +1,6 @@
 /// The living corners of the City Rush map: window lights that warm up and flicker, tiny people carrying
-/// lanterns on a short path, and chimney smoke. [lifeFrame] is a pure function of time; [CityLifePainter]
+/// lanterns on a short path, chimney smoke, and (city_life_lamps.dart) the street lamps beside the built road
+/// tiles. [lifeFrame] is a pure function of time; [CityLifePainter]
 /// paints it on top of the static map and repaints from one [CityLifeClock].
 ///
 /// Everything is small, warm and low in contrast, for a TV seen from the couch. The colors are the map's
@@ -9,12 +10,13 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Canvas, Offset, Paint, Path, Size;
 
-import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable;
+import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, mapEquals;
 import 'package:flutter/rendering.dart' show CustomPainter;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_lamps.dart';
 
 /// How often the map clock tells its listeners the time: about 20 Hz.
 const cityLifeMinNotifyGap = Duration(milliseconds: 50);
@@ -212,20 +214,33 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
   return CityLifeFrame(result);
 }
 
-/// Paints [lifeFrame] at the time [clock] says, over the static map, on the same [layout].
+/// Paints the map's life at the time [clock] says, over the static map, on the same [layout]: the street lamps
+/// ([cityLampFrame], lit by [built]) and [lifeFrame]. With no [clock] (the life switch off, or reduced motion) it
+/// paints one still frame at t = 0: lamps lit from the built counts with no flare or flicker, nothing moving.
 class CityLifePainter extends CustomPainter {
-  /// Creates a painter that repaints each time [clock] notifies.
-  CityLifePainter({required this.layout, required this.clock}) : super(repaint: clock);
+  /// Creates a painter that repaints each time [clock] notifies, or never when [clock] is null. [built] is each
+  /// road's drawn built count ([cityLampBuilt]); [litSince] is the clock time each lamp turned lit, by [cityLampKey].
+  CityLifePainter({required this.layout, this.clock, this.built = const {}, this.litSince = const {}})
+    : super(repaint: clock);
 
   /// The geometry the static map was drawn with.
   final CityLayout layout;
 
-  /// The map clock; its value is the time in seconds.
-  final CityLifeClock clock;
+  /// The map clock; its value is the time in seconds. Null paints the still frame at t = 0.
+  final CityLifeClock? clock;
+
+  /// The built tile count of each road: tile i is built, and its lamp lit, when i is below the count.
+  final Map<String, int> built;
+
+  /// The clock time at which each lamp turned lit after the map appeared, by [cityLampKey]; a lamp with no entry
+  /// shows no flare.
+  final Map<String, double> litSince;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final frame = lifeFrame(clock.value, layout);
+    final t = clock?.value ?? 0.0;
+    paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince));
+    final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
       for (final window in life.windows) {
@@ -255,5 +270,9 @@ class CityLifePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CityLifePainter oldDelegate) => oldDelegate.layout != layout || oldDelegate.clock != clock;
+  bool shouldRepaint(CityLifePainter oldDelegate) =>
+      oldDelegate.layout != layout ||
+      oldDelegate.clock != clock ||
+      !mapEquals(oldDelegate.built, built) ||
+      !mapEquals(oldDelegate.litSince, litSince);
 }

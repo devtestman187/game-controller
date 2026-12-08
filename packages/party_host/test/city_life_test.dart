@@ -151,9 +151,10 @@ void main() {
   });
 
   group('CityMapView life', () {
-    testWidgets('off by default: no life painter, no ticker, pumpAndSettle returns', (tester) async {
+    testWidgets('off by default: the still life painter has no clock, no ticker, pumpAndSettle returns', (tester) async {
       await _pump(tester, life: false);
-      expect(_lifePaint, findsNothing);
+      expect(_lifePaint, findsOneWidget);
+      expect((tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter).clock, isNull);
       await tester.pumpAndSettle();
       expect(tester.binding.transientCallbackCount, 0, reason: 'no ticker runs');
       expect(tester.takeException(), isNull);
@@ -164,7 +165,7 @@ void main() {
       expect(_lifePaint, findsOneWidget);
       final painter = tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter;
       var count = 0;
-      painter.clock.addListener(() => count++);
+      painter.clock!.addListener(() => count++);
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
@@ -173,9 +174,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('on but the system asks for no animation: no life painter', (tester) async {
+    testWidgets('on but the system asks for no animation: the still life painter, no clock, no ticker', (tester) async {
       await _pump(tester, life: true, disableAnimations: true);
-      expect(_lifePaint, findsNothing);
+      expect(_lifePaint, findsOneWidget);
+      expect((tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter).clock, isNull);
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
     });

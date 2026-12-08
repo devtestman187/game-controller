@@ -1,0 +1,210 @@
+/// The street lamps of the City Rush map (maplife2 slice 1): one beside road tiles 0, 2 and 4 of every road, on the
+/// tile's open side. A lamp is dark until the road tile beside it is built, then flares warm gold for about 0.8 s
+/// and keeps a soft glow with a slight flicker.
+///
+/// [cityLampSpots] is a pure list, [cityLampGlow] and [cityLampFrame] are pure functions of time, layout and the
+/// built counts, and [paintCityLamps] draws a frame. The life painter composes them with the other life.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show Canvas, Color, Gradient, Offset, Paint, StrokeCap;
+
+import 'package:toy_look/toy_look.dart';
+
+import 'city_grid.dart';
+import 'city_layout.dart';
+import 'city_props.dart';
+import 'city_scene.dart';
+
+/// The road tiles that get a lamp: every other tile from the first, never the Plaza tile.
+const cityLampTileIndices = [0, 2, 4];
+
+/// How long a lamp's flare lasts after it turns lit, in seconds.
+const cityLampFlareSeconds = 0.8;
+
+/// The glow's width in tile widths at the top of the flare and at rest.
+const cityLampPeakTiles = 0.35;
+const cityLampSteadyTiles = 0.2;
+
+/// The flare climbs from nothing to its peak in this many seconds, then falls to rest by [cityLampFlareSeconds].
+const _attackSeconds = 0.1;
+
+/// The resting glow flickers by this share of its width, on a seeded period of [_flickerBaseSeconds] plus up to
+/// [_flickerSpreadSeconds]. The sine starts at zero, so the still frame at t = 0 has no flicker.
+const _flickerShare = 0.05;
+const _flickerBaseSeconds = 1.6;
+const _flickerSpreadSeconds = 1.5;
+
+/// The glow's centre opacity at rest and at the top of the flare.
+const _steadyAlpha = 0.4;
+const _peakAlpha = 0.75;
+
+/// The lamp's pole height in tiles, the pole width and the head radius in tile widths.
+const _poleHeightTiles = 0.4;
+const _poleWidthTiles = 0.04;
+const _headRadiusTiles = 0.085;
+const _centreRadiusTiles = 0.045;
+
+const _golden = 0.6180339887498949;
+
+/// Which side of a road tile a lamp prefers, back sides first so the pole rises over open ground, not the road.
+const _sides = [(dx: -1, dy: 0), (dx: 0, dy: -1), (dx: 1, dy: 0), (dx: 0, dy: 1)];
+
+/// Where one lamp stands: the road and tile it lights beside, that tile's cell, the open cell it stands next to, and
+/// its foot on the edge between the two, in tile coordinates.
+typedef CityLampSpot = ({String roadId, int tileIndex, CityCell cell, CityCell open, double gx, double gy});
+
+/// One lamp at one moment: its foot and head on the screen, whether it is lit, and its glow radius in px and the
+/// opacity at the glow's centre (both 0 while dark).
+typedef CityLampShape = ({
+  String roadId,
+  int tileIndex,
+  Offset base,
+  Offset head,
+  bool lit,
+  double glowRadius,
+  double glowAlpha,
+});
+
+/// The glow of a lit lamp: its diameter in tile widths and its centre opacity.
+typedef CityLampGlow = ({double diameterTiles, double alpha});
+
+/// The key of the lamp beside [roadId]'s tile [tileIndex], for maps from lamp to value.
+String cityLampKey(String roadId, int tileIndex) => '$roadId:$tileIndex';
+
+/// The built count of every road on [scene], as the overlay draws it: a road nobody stands on is all unbuilt, and
+/// tile i is built when i is below the count. The lamps are lit by the same count.
+Map<String, int> cityLampBuilt(CityScene scene) => {
+  for (final road in scene.roads) road.roadId: road.isSeated ? road.builtTiles : 0,
+};
+
+bool _isOpen(CityCell cell, Set<CityCell> closed) =>
+    cell.gx >= 0 && cell.gy >= 0 && cell.gx < cityGridSide && cell.gy < cityGridSide && !closed.contains(cell);
+
+final List<CityLampSpot> _spots = _buildSpots();
+
+List<CityLampSpot> _buildSpots() {
+  final closed = <CityCell>{
+    for (final road in cityRoadCells.values) ...road,
+    for (final block in cityDistrictBlocks.values)
+      for (var dy = 0; dy < 2; dy++)
+        for (var dx = 0; dx < 2; dx++) (gx: block.gx + dx, gy: block.gy + dy),
+    for (var gx = 0; gx < cityGridSide; gx++)
+      for (var gy = 0; gy < cityGridSide; gy++)
+        if (isCityPlazaCell((gx: gx, gy: gy))) (gx: gx, gy: gy),
+    ...cityTreeCells(),
+  };
+  final spots = <CityLampSpot>[];
+  for (final entry in cityRoadCells.entries) {
+    for (final index in cityLampTileIndices) {
+      final tile = entry.value[index];
+      for (final side in _sides) {
+        final open = (gx: tile.gx + side.dx, gy: tile.gy + side.dy);
+        if (!_isOpen(open, closed)) continue;
+        spots.add((
+          roadId: entry.key,
+          tileIndex: index,
+          cell: tile,
+          open: open,
+          gx: (tile.gx + open.gx + 1) / 2,
+          gy: (tile.gy + open.gy + 1) / 2,
+        ));
+        break;
+      }
+    }
+  }
+  // Back to front, so a painter that draws the list in order stacks the lamps correctly.
+  spots.sort((a, b) => (a.gx + a.gy).compareTo(b.gx + b.gy));
+  return List.unmodifiable(spots);
+}
+
+/// Every lamp of the map, back to front: the same list on every call. A road tile with no open side has none.
+List<CityLampSpot> cityLampSpots() => _spots;
+
+double _fract(double x) => x - x.floorToDouble();
+
+double _smooth(double u) => u * u * (3 - 2 * u);
+
+/// The glow of a lit lamp at clock time [t] that turned lit at [litSince], or null for a lamp that was lit when the
+/// map appeared (no flare). It climbs to [cityLampPeakTiles] in 0.1 s, falls to [cityLampSteadyTiles] by
+/// [cityLampFlareSeconds], then flickers by 5 percent on a period seeded by [seed]. A pure function.
+CityLampGlow cityLampGlow({required double t, required double? litSince, required int seed}) {
+  final age = litSince == null ? double.infinity : math.max(t - litSince, 0.0);
+  final period = _flickerBaseSeconds + _flickerSpreadSeconds * _fract((seed + 1) * _golden);
+  final sway = math.sin(2 * math.pi * t / period);
+  double diameter;
+  if (age < _attackSeconds) {
+    diameter = cityLampPeakTiles * (age / _attackSeconds);
+  } else if (age < cityLampFlareSeconds) {
+    final u = (age - _attackSeconds) / (cityLampFlareSeconds - _attackSeconds);
+    final fall = cityLampPeakTiles + (cityLampSteadyTiles - cityLampPeakTiles) * _smooth(u);
+    diameter = fall * (1 + _flickerShare * sway * u);
+  } else {
+    diameter = cityLampSteadyTiles * (1 + _flickerShare * sway);
+  }
+  final lift = (diameter - cityLampSteadyTiles) / (cityLampPeakTiles - cityLampSteadyTiles);
+  final alpha = (_steadyAlpha + (_peakAlpha - _steadyAlpha) * lift).clamp(0.0, _peakAlpha);
+  return (diameterTiles: diameter, alpha: alpha);
+}
+
+/// Every lamp at clock time [t] on [layout]: lit when its road's built count in [built] is above its tile, with the
+/// flare started at its entry in [litSince] (by [cityLampKey]) if it has one. A pure function.
+List<CityLampShape> cityLampFrame(
+  double t,
+  CityLayout layout,
+  Map<String, int> built,
+  Map<String, double> litSince,
+) {
+  final stage = layout.stage;
+  return [
+    for (final spot in _spots)
+      () {
+        final lit = (built[spot.roadId] ?? 0) > spot.tileIndex;
+        final glow = lit
+            ? cityLampGlow(
+                t: t,
+                litSince: litSince[cityLampKey(spot.roadId, spot.tileIndex)],
+                seed: citySeatOf(spot.roadId) * 3 + spot.tileIndex ~/ 2,
+              )
+            : null;
+        return (
+          roadId: spot.roadId,
+          tileIndex: spot.tileIndex,
+          base: stage.project(spot.gx, spot.gy),
+          head: stage.project(spot.gx, spot.gy, _poleHeightTiles),
+          lit: lit,
+          glowRadius: glow == null ? 0.0 : glow.diameterTiles * layout.tileSize / 2,
+          glowAlpha: glow?.alpha ?? 0.0,
+        );
+      }(),
+  ];
+}
+
+/// Draws [lamps] on [canvas] in order: for each, its glow if lit, the ink pole, the paper head, and a head centre
+/// that is gold when lit and dim when dark. Four shapes at most per lamp.
+void paintCityLamps(Canvas canvas, CityLayout layout, List<CityLampShape> lamps) {
+  final tile = layout.tileSize;
+  final dim = cityMix(CityPalette.ink, CityPalette.paper, 0.35);
+  final pole = Paint()
+    ..color = CityPalette.ink
+    ..strokeWidth = _poleWidthTiles * tile
+    ..strokeCap = StrokeCap.round;
+  final head = Paint()..color = CityPalette.paper;
+  for (final lamp in lamps) {
+    if (lamp.lit && lamp.glowRadius > 0) {
+      final Color gold = CityPalette.gold;
+      canvas.drawCircle(
+        lamp.head,
+        lamp.glowRadius,
+        Paint()
+          ..shader = Gradient.radial(lamp.head, lamp.glowRadius, [
+            gold.withValues(alpha: lamp.glowAlpha),
+            gold.withValues(alpha: 0),
+          ]),
+      );
+    }
+    canvas.drawLine(lamp.base, lamp.head, pole);
+    canvas.drawCircle(lamp.head, _headRadiusTiles * tile, head);
+    canvas.drawCircle(lamp.head, _centreRadiusTiles * tile, Paint()..color = lamp.lit ? CityPalette.gold : dim);
+  }
+}

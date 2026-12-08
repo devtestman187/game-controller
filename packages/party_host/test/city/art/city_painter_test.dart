@@ -364,7 +364,7 @@ void main() {
 
     testWidgets('the Cog Hill back house roof is its district colour lightened', (tester) async {
       final stage = CityStage.fit(_boardSize);
-      // Off the roof centre: the district's lamp pole stands on the board's top corner and crosses the centre.
+      // Off the roof centre, as before the corner lamp moved to the roads.
       final roof = stage.project(0.75, 0.25, _backHouseHeightTiles);
       final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
       final roofColour = cityLighten(CityPalette.districtColour('cog-hill'), _roofLightenShare);

@@ -1,5 +1,5 @@
-/// The props of the city map (M17 map3 p2): the four coloured corner districts, each a 2x2 block of houses
-/// with a lamp at the board's outer corner, and the eighteen seeded trees on the open ground.
+/// The props of the city map (M17 map3 p2): the four coloured corner districts, each a 2x2 block of houses,
+/// and the eighteen seeded trees on the open ground.
 ///
 /// Each painter takes the [CityStage] it is laid out on and draws in screen pixels through its projection, so
 /// the same props sit on the TV and on every phone. Nothing here paints the roads, the Plaza or the tokens.
@@ -41,13 +41,6 @@ const _slitHalfWidth = 0.08;
 const _slitBottomShare = 0.35;
 const _slitTopShare = 0.65;
 
-/// The lamp's geometry: the pole height in tiles, the pole width and the disc radius in design units. The pole
-/// is half a tile, so the disc clears the district name pills on the TV and tablet; a taller pole runs into them.
-const cityLampSpec = (heightTiles: 0.5, poleUnits: 6.0, discUnits: 14.0);
-
-/// The gold centre of the lamp's disc, in design units.
-const _lampCentreUnits = 6.0;
-
 /// The width of every outline on the props, in design units (the ink line of the map).
 const _outlineUnits = 1.4;
 
@@ -88,8 +81,8 @@ Iterable<CityCell> _blockCells(CityCell block) sync* {
 /// One house's height in tile widths and its district colour, so a house takes one style, not two arguments.
 typedef _HouseStyle = ({double heightTiles, Color colour});
 
-/// Paints the district at [cornerId]: its ground slab, its four houses back to front, and its lamp at the
-/// board's outer corner. Throws an [ArgumentError] for a corner that is not a district.
+/// Paints the district at [cornerId]: its ground slab and its four houses back to front. The street lamps are in
+/// the life layer (city_life_lamps.dart). Throws an [ArgumentError] for a corner that is not a district.
 void paintCityDistrict(Canvas canvas, CityStage stage, String cornerId, ToyLook look) {
   final block = cityDistrictBlocks[cornerId];
   if (block == null) throw ArgumentError.value(cornerId, 'cornerId', 'is not a district corner');
@@ -105,7 +98,6 @@ void paintCityDistrict(Canvas canvas, CityStage stage, String cornerId, ToyLook 
     final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
     _paintHouse(canvas, stage, house, (heightTiles: _houseHeightsTw[i] * _houseScale, colour: colour), outline);
   }
-  _paintLamp(canvas, stage, block, look, outline);
 }
 
 /// One house on [cell], [heightTiles] tall: its two visible walls, the roof band under its top, the top,
@@ -152,23 +144,6 @@ Offset _along(CityStage stage, (double, double) a, (double, double) b, double sh
   final gx = a.$1 + (b.$1 - a.$1) * share;
   final gy = a.$2 + (b.$2 - a.$2) * share;
   return stage.project(gx, gy, heightTiles);
-}
-
-/// The lamp at the board's outer corner of [block]: an ink pole on the ground corner, a paper disc on top
-/// with a gold centre. The outer corner is the block's corner that lies on the board's edge.
-void _paintLamp(Canvas canvas, CityStage stage, CityCell block, ToyLook look, Paint outline) {
-  final cornerGx = block.gx == 0 ? 0.0 : block.gx + _blockTiles.toDouble();
-  final cornerGy = block.gy == 0 ? 0.0 : block.gy + _blockTiles.toDouble();
-  final base = stage.project(cornerGx, cornerGy);
-  final top = stage.project(cornerGx, cornerGy, cityLampSpec.heightTiles);
-  final pole = Paint()
-    ..color = look.colors.ink
-    ..strokeWidth = cityLampSpec.poleUnits * stage.unit
-    ..strokeCap = StrokeCap.round;
-  canvas.drawLine(base, top, pole);
-  final disc = Path()..addOval(Rect.fromCircle(center: top, radius: cityLampSpec.discUnits * stage.unit));
-  _fillOutlined(canvas, disc, CityPalette.paper, outline);
-  canvas.drawCircle(top, _lampCentreUnits * stage.unit, Paint()..color = CityPalette.gold);
 }
 
 /// The square of [sizeTiles] from [cell]'s top-left tile, [heightTiles] up, as a path on the screen.

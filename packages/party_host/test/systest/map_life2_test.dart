@@ -1,0 +1,61 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_life_painter.dart';
+import 'package:party_host/src/city/art/city_overlay_painter.dart';
+import 'package:party_host/src/providers.dart';
+
+import 'maphome_tv_support.dart';
+import 'systest_support.dart';
+
+/// How many 0.5 s samples the map's life is watched for: 60 s of pumped time.
+const _samples = 120;
+const _sampleMs = 500;
+
+/// S-map-life2 (docs/test/system-test-plan.md): map home with the life on, sampled every 0.5 s over 60 s of pumped
+/// time, and a stop flow that still finishes. Slice 1 holds the clock, the lamps and the stop flow; slices 2 and 3
+/// add their parts here: the trees' crowns sway between samples, and every critter stays in an open cell.
+void main() {
+  systestWidgets('S-map-life2: 60 s of life sampled every 0.5 s, and the stop flow still finishes', (tester) async {
+    final rig = await openTv(tester, 3, overrides: [cityLifeProvider.overrideWithValue(true)]);
+
+    CityLifePainter life() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<CityLifePainter>()
+        .single;
+
+    // The stop flow first, as S-map-life does, so the minute that follows is a living map home after a stop.
+    await playGame(rig, 1);
+    await rig.finishStop(1, picks: everyoneSaves(rig));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final back = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<CityOverlayPainter>()
+        .single;
+    expect(back.clock, isNotNull, reason: 'back on map home the clock runs');
+
+    // Never pumpAndSettle with the life on: the clock never stops.
+    var last = life().clock!.value;
+    final start = last;
+    var warmest = 0.0;
+    for (var sample = 0; sample < _samples; sample++) {
+      await tester.pump(const Duration(milliseconds: _sampleMs));
+      final painter = life();
+      final clock = painter.clock;
+      expect(clock, isNotNull, reason: 'the map clock runs on map home at sample $sample');
+      expect(clock!.value, greaterThan(last), reason: 'time moves on at sample $sample');
+      last = clock.value;
+      for (final district in lifeFrame(clock.value, painter.layout).districts.values) {
+        for (final window in district.windows) {
+          if (window.warmth > warmest) warmest = window.warmth;
+        }
+      }
+    }
+    expect(last - start, greaterThanOrEqualTo(_samples * _sampleMs / 1000 - 0.5), reason: '60 s of pumped time');
+    expect(warmest, greaterThan(0.3), reason: 'the windows lit up during the minute');
+    expect(tester.takeException(), isNull);
+  });
+}
