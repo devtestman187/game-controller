@@ -39,23 +39,23 @@ const titleText = 'Thumb Party';
 const titleStageSeconds = 0.4;
 const titleHomeScale = 0.6;
 
-/// The key of the soft backing behind the title: clear at the intro, about half opaque at home.
+/// The key of the soft backing behind the title: clear at the intro, about a third opaque at home.
 const titleBackingKey = ValueKey<String>('title-backing');
 
-/// The backing's strongest alpha, at home.
-const _backingAlpha = 0.5;
+/// The backing's strongest alpha, at home: low enough that the map shows through as a soft glow.
+const _backingAlpha = 0.3;
 
 /// The camera drift's loop, in seconds, and how far the map moves as a share of the frame.
 const _driftSeconds = 60.0;
-const _driftShare = 0.05;
+const titleDriftShare = 0.05;
 
 /// How much larger than the frame the canvas is drawn, so the drift never shows its edge.
 const _canvasOversize = 1 + 2 * 0.06;
 
-/// How many times the map is zoomed past a fit to the frame's width. The board is a diamond: its width is 13 tiles but
-/// its middle band is 6.5 tiles high, so a diamond covers the whole 16:9 frame, drift included, only at about this zoom.
-/// The district names are hidden, so the cropped corner districts are fine.
-const _mapZoom = 3.0;
+/// How many times the map is zoomed past a fit to the frame. At this zoom the whole board shows: the four corner
+/// districts (their trees and houses) stay inside the frame at every drift extreme, and only the outer edge of the
+/// diamond is cropped. Past about 1.21 the north-east and south-west districts would leave the frame sideways.
+const titleMapZoom = 1.2;
 
 /// The title's bob: its loop in seconds and its height as a share of the frame's height.
 const _bobSeconds = 4.0;
@@ -178,7 +178,7 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
   Widget _map(Size size, bool night) {
     // The canvas is a little larger than the frame, so the drift never shows its edge; the zoom is of the frame's fit.
     final big = size * _canvasOversize;
-    final unit = math.max(size.width / cityStageWidth, size.height / cityStageHeight) * _mapZoom;
+    final unit = math.max(size.width / cityStageWidth, size.height / cityStageHeight) * titleMapZoom;
     final camera = CityCamera(
       tileWidth: unit * cityTileUnits,
       focus: const Offset(cityStageWidth / 2, cityStageHeight / 2),
@@ -205,7 +205,10 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
         final turn = 2 * math.pi * t / _driftSeconds;
         final offset = _calm
             ? Offset.zero
-            : Offset(math.sin(turn) * _driftShare * size.width, math.sin(turn + 1.3) * _driftShare * size.height);
+            : Offset(
+                math.sin(turn) * titleDriftShare * size.width,
+                math.sin(turn + 1.3) * titleDriftShare * size.height,
+              );
         return Transform.translate(offset: offset, child: child);
       },
     );

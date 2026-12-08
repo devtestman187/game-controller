@@ -135,10 +135,10 @@ void main() {
       return ((box.decoration as BoxDecoration).color ?? const Color(0x00000000)).a;
     }
 
-    testWidgets('at home the title has a soft backing at about 0.5 alpha, in the sky color by day', (tester) async {
+    testWidgets('at home the title has a soft backing at about 0.3 alpha, in the sky color by day', (tester) async {
       await _pump(tester, const TitleScene(stage: TitleStage.home));
       await _run(tester, 0.1);
-      expect(backingAlpha(tester), closeTo(0.5, 0.05));
+      expect(backingAlpha(tester), closeTo(0.3, 0.05));
       final color = ((tester.widget<DecoratedBox>(find.byKey(titleBackingKey))).decoration as BoxDecoration).color!;
       expect(color.withValues(alpha: 1), CityPalette.sky);
     });
@@ -157,7 +157,7 @@ void main() {
       stage.value = TitleStage.home;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(backingAlpha(tester), closeTo(0.5, 0.05));
+      expect(backingAlpha(tester), closeTo(0.3, 0.05));
     });
 
     testWidgets('at home the title sits in the top 25 percent of the frame, leaving the lower 60 percent clear', (

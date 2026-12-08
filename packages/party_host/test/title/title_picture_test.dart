@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show TitleScene, TitleStage;
+import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/title/title_clock.dart';
+import 'package:party_host/src/title/title_scene.dart' show titleDriftShare, titleMapZoom;
 
 import '../city/art/city_art_support.dart';
 import '../support/all_looks.dart';
@@ -65,24 +67,35 @@ Future<void> _shoot(
     final rgba = (await image.toByteData())!.buffer.asUint32List();
     expect(image.width, 1920, reason: name);
     expect(rgba.toSet().length, greaterThan(1), reason: '$name is blank');
-    // The map fills the frame: no corner shows the look's bare backdrop color (the clouds and the sky rays are over it,
-    // so a corner is compared on the map's green or road, never to the backdrop blue/navy within a small distance).
-    // By day only: at night the navy board and the navy backdrop are too close in color to tell apart by a pixel.
-    final backdrop = const Color(0xFF9ED8F5);
-    for (final corner in night ? <(int, int)>[] : [(4, 4), (1915, 4), (4, 1075), (1915, 1075)]) {
-      final px = rgba[corner.$2 * 1920 + corner.$1];
-      final r = px & 0xFF, g = (px >> 8) & 0xFF, b = (px >> 16) & 0xFF;
-      final distance =
-          (r - (backdrop.r * 255).round()).abs() +
-          (g - (backdrop.g * 255).round()).abs() +
-          (b - (backdrop.b * 255).round()).abs();
-      expect(distance, greaterThan(40), reason: '$name corner $corner shows the backdrop');
-    }
   });
+}
+
+/// The four corner districts (their 2x2 blocks) must stay inside the frame at every drift extreme. This uses the same
+/// camera and stage math as TitleScene's map: the zoom and the drift share are the scene's own constants.
+void _expectDistrictsInFrame() {
+  const frame = Size(1920, 1080);
+  final camera = CityCamera(
+    tileWidth: titleMapZoom * cityTileUnits,
+    focus: const Offset(cityStageWidth / 2, cityStageHeight / 2),
+    at: frame.center(Offset.zero),
+  );
+  final stage = CityStage.fit(frame, camera: camera);
+  final inFrame = ui.Rect.fromLTWH(0, 0, frame.width, frame.height);
+  for (final sx in [-1.0, 1.0]) {
+    for (final sy in [-1.0, 1.0]) {
+      final drift = Offset(sx * titleDriftShare * frame.width, sy * titleDriftShare * frame.height);
+      for (final block in cityDistrictBlocks.entries) {
+        final centre = stage.project(block.value.gx + 1.0, block.value.gy + 1.0) + drift;
+        expect(inFrame.contains(centre), isTrue, reason: '${block.key} centre $centre at drift $drift');
+      }
+    }
+  }
 }
 
 void main() {
   setUpAll(loadLookFonts);
+
+  test('the four corner districts stay in the frame at the drift extremes', _expectDistrictsInFrame);
 
   testWidgets('t1-t0.png', (tester) => _shoot(tester, 't1-t0.png', night: false, stage: TitleStage.intro, seconds: 0));
   testWidgets('t1-t3.png', (tester) => _shoot(tester, 't1-t3.png', night: false, stage: TitleStage.intro, seconds: 3));
