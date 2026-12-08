@@ -69,6 +69,10 @@ typedef CityLampShape = ({
 /// The glow of a lit lamp: its diameter in tile widths and its centre opacity.
 typedef CityLampGlow = ({double diameterTiles, double alpha});
 
+/// How lit the lamp beside tile [tileIndex] of road [roadId] is, from 0 (dark) to 1 (lit); a fraction is dim. It
+/// replaces the built-count rule when the map is given one.
+typedef CityLampLit = double Function(String roadId, int tileIndex);
+
 /// The key of the lamp beside [roadId]'s tile [tileIndex], for maps from lamp to value.
 String cityLampKey(String roadId, int tileIndex) => '$roadId:$tileIndex';
 
@@ -148,13 +152,23 @@ CityLampGlow cityLampGlow({required double t, required double? litSince, require
 }
 
 /// Every lamp at clock time [t] on [layout]: lit when its road's built count in [built] is above its tile, with the
-/// flare started at its entry in [litSince] (by [cityLampKey]) if it has one. A pure function.
-List<CityLampShape> cityLampFrame(double t, CityLayout layout, Map<String, int> built, Map<String, double> litSince) {
+/// flare started at its entry in [litSince] (by [cityLampKey]) if it has one. With [lampLit], that level (0 to 1) of each
+/// lamp replaces the built-count rule: above 0 is lit, and a fraction scales the glow's opacity down. A pure function.
+List<CityLampShape> cityLampFrame(
+  double t,
+  CityLayout layout,
+  Map<String, int> built,
+  Map<String, double> litSince, {
+  CityLampLit? lampLit,
+}) {
   final stage = layout.stage;
   return [
     for (final spot in _spots)
       () {
-        final lit = (built[spot.roadId] ?? 0) > spot.tileIndex;
+        final level = lampLit == null
+            ? ((built[spot.roadId] ?? 0) > spot.tileIndex ? 1.0 : 0.0)
+            : lampLit(spot.roadId, spot.tileIndex).clamp(0.0, 1.0);
+        final lit = level > 0;
         final glow = lit
             ? cityLampGlow(
                 t: t,
@@ -169,7 +183,7 @@ List<CityLampShape> cityLampFrame(double t, CityLayout layout, Map<String, int> 
           head: stage.project(spot.gx, spot.gy, _poleHeightTiles),
           lit: lit,
           glowRadius: glow == null ? 0.0 : glow.diameterTiles * layout.tileSize / 2,
-          glowAlpha: glow?.alpha ?? 0.0,
+          glowAlpha: (glow?.alpha ?? 0.0) * level,
         );
       }(),
   ];

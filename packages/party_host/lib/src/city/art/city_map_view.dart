@@ -30,6 +30,10 @@ const cityMinTokenDiameterDp = 24.0;
 /// How wide one tile is in stage units: what the stage's unit scales to a tile's width on screen.
 const cityTileDesignUnits = 120.0;
 
+/// The dusk tint's key and color: navy at half opacity, dark enough to read as evening, light enough to keep the map.
+const cityDuskTintKey = ValueKey<String>('city-dusk-tint');
+const cityDuskTint = Color.fromRGBO(18, 30, 78, 0.5);
+
 /// A tile narrower than this, in physical px, means the phone host: the TV is 120 px wide, a tablet 80 and
 /// a phone 40, and only the phone has no room for the four district names.
 const cityPhoneTileMaxPx = 60.0;
@@ -38,7 +42,24 @@ const cityPhoneTileMaxPx = 60.0;
 /// parent must give it a bounded width and height.
 class CityMapView extends StatefulWidget {
   /// Creates a view of [snapshot].
-  const CityMapView({required this.snapshot, this.colorOf, this.opening, this.camera, this.plan, super.key});
+  const CityMapView({
+    required this.snapshot,
+    this.colorOf,
+    this.opening,
+    this.camera,
+    this.plan,
+    this.dusk = false,
+    this.lampLit,
+    super.key,
+  });
+
+  /// Whether a navy dusk tint lies over the static map, under the lamps, windows and the rest of the life. Off draws the
+  /// map as it is.
+  final bool dusk;
+
+  /// How lit each street lamp is (0 to 1, fractions dim), in place of the built-count rule. The flare still plays when
+  /// a lamp goes from 0 to lit. Null keeps the rule.
+  final CityLampLit? lampLit;
 
   /// What to draw.
   final CitySnapshot snapshot;
@@ -116,10 +137,14 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _litLamps = lit;
   }
 
-  Set<String> _litLampsOf(Map<String, int> built) => {
-    for (final spot in cityLampSpots())
-      if ((built[spot.roadId] ?? 0) > spot.tileIndex) cityLampKey(spot.roadId, spot.tileIndex),
-  };
+  Set<String> _litLampsOf(Map<String, int> built) {
+    final override = widget.lampLit;
+    return {
+      for (final spot in cityLampSpots())
+        if (override == null ? (built[spot.roadId] ?? 0) > spot.tileIndex : override(spot.roadId, spot.tileIndex) > 0)
+          cityLampKey(spot.roadId, spot.tileIndex),
+    };
+  }
 
   Map<String, int> _tilesOf(CitySnapshot snapshot) => {
     for (final token in snapshot.tokens) token.playerId: token.tilePosition,
@@ -233,6 +258,12 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   pixelRatio: pixelRatio,
                 ),
               ),
+              // Dusk: the navy tint sits over the static map and under the life layer, so lamps and windows glow on it.
+              if (widget.dusk)
+                const IgnorePointer(
+                  key: cityDuskTintKey,
+                  child: ColoredBox(color: cityDuskTint),
+                ),
               // Always mounted: with no clock it paints one still frame (lamps lit from the built counts).
               RepaintBoundary(
                 child: CustomPaint(
@@ -242,6 +273,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     built: _built,
                     litSince: _litSince,
                     look: look,
+                    lampLit: widget.lampLit,
                   ),
                 ),
               ),

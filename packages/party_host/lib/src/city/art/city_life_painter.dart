@@ -279,8 +279,17 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
 class CityLifePainter extends CustomPainter {
   /// Creates a painter that repaints each time [clock] notifies, or never when [clock] is null. [built] is each
   /// road's drawn built count ([cityLampBuilt]); [litSince] is the clock time each lamp turned lit, by [cityLampKey].
-  CityLifePainter({required this.layout, this.clock, this.built = const {}, this.litSince = const {}, this.look})
-    : super(repaint: clock);
+  CityLifePainter({
+    required this.layout,
+    this.clock,
+    this.built = const {},
+    this.litSince = const {},
+    this.look,
+    this.lampLit,
+  }) : super(repaint: clock);
+
+  /// How lit each lamp is (0 to 1), in place of the built-count rule; null keeps the rule.
+  final CityLampLit? lampLit;
 
   /// The geometry the static map was drawn with.
   final CityLayout layout;
@@ -319,7 +328,7 @@ class CityLifePainter extends CustomPainter {
       paintCityPlants(canvas, layout, plantLook, [plant]);
     }
     paintCityCritters(canvas, layout, ground.sublist(next));
-    paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince));
+    paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince, lampLit: lampLit));
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
@@ -364,6 +373,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.layout != layout ||
       oldDelegate.look != look ||
       oldDelegate.clock != clock ||
+      oldDelegate.lampLit != lampLit ||
       !mapEquals(oldDelegate.built, built) ||
       !mapEquals(oldDelegate.litSince, litSince);
 }
