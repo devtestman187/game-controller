@@ -130,8 +130,12 @@ final class Systest {
     if (_closed) return;
     _closed = true;
     // The tree goes first: a mounted widget that reads a provider on a frame would otherwise read a disposed container.
-    await tester.pumpWidget(const SizedBox.shrink());
-    container.dispose();
+    try {
+      await tester.pumpWidget(const SizedBox.shrink());
+    } finally {
+      // Even if the pump throws, the container must still be disposed.
+      container.dispose();
+    }
     await tester.runAsync(() async {
       for (final sub in _subs) {
         await sub.cancel();

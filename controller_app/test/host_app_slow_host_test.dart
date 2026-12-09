@@ -183,7 +183,7 @@ void main() {
     await tester.runAsync(host.dispose);
   });
 
-  testWidgets('B3: Start on the pad, delivered 16 s late in real time (a loaded PC), still shows the pause menu', (
+  testWidgets('B3: the floating Pause, delivered 16 s late in real time (a loaded PC), still shows the pause menu', (
     tester,
   ) async {
     await pumpHostApp(tester);
@@ -211,7 +211,7 @@ void main() {
     await until(tester, () => ready, () => 'The 20 s of real time did not pass within the wait');
   });
 
-  testWidgets('B2: Start on the pad, delivered 4 s late in real time, still shows the pause menu', (tester) async {
+  testWidgets('B2: the floating Pause, delivered 4 s late in real time, still shows the pause menu', (tester) async {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
