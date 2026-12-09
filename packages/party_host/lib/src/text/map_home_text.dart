@@ -34,6 +34,9 @@ abstract final class MapHomeText {
   /// The way on between games: pressing it starts the game of round [round].
   static String startGame(int round) => 'Start game $round';
 
+  /// The small line over the next game's name on its title card.
+  static String roundLine(int round) => 'Round $round';
+
   /// The host phone's next-game card: how long until the game starts by itself.
   static String startsIn(int seconds) => 'Starts in $seconds s';
 

@@ -139,7 +139,6 @@ class MapHomeWayOn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = stage.unit;
-    final style = mapHomeStyle(math.max(34 * unit, 12 / pixelRatio));
     final label = MapHomeText.startGame(round);
     return MapHomeWayOnSlot(
       stage: stage,
@@ -150,18 +149,30 @@ class MapHomeWayOn extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DecoratedBox(
+              key: const Key('howToTitleCard'),
               decoration: mapHomeSticker(stage, CityPalette.paper, 28),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16 * unit, vertical: 4 * unit),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    nextText ?? MapHomeText.nextVoteWinner,
-                    key: const Key('mapHomeNext'),
-                    style: style,
-                    maxLines: 1,
-                    softWrap: false,
-                  ),
+                padding: EdgeInsets.symmetric(horizontal: 16 * unit, vertical: 12 * unit),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      MapHomeText.roundLine(round),
+                      style: mapHomeStyle(math.max(26 * unit, 12 / pixelRatio)),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        nextText ?? MapHomeText.nextVoteWinner,
+                        key: const Key('mapHomeNext'),
+                        style: mapHomeStyle(math.max(52 * unit, 12 / pixelRatio)),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
