@@ -127,7 +127,7 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> with NightS
   Future<void> _startPicked() => startNight(
     () {
       final pick = ref.read(nightPickProvider.notifier).pickFor(1);
-      return pick == null ? null : openNightPick(context, ref, pick);
+      return pick == null ? null : openNightPick(context, ref, pick, wipe: true);
     },
     // Game 1 as the picker has it by now (the pick is kept for round 1); null when the picker names none.
     gameOne: () => ref.read(nightPickProvider.notifier).pickFor(1)?.variant.game,

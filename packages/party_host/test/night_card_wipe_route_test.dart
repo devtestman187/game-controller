@@ -47,4 +47,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(_wipeStripes, findsWidgets, reason: 'the night should open with a ToyWipeRoute');
   });
+
+  testWidgets('night card: the picked start opens the night through the wipe', (tester) async {
+    await _openCardWithPlayer(tester, picker: NightPicker.shuffle);
+    expect(_wipeStripes, findsNothing);
+    await tester.tap(find.byKey(const Key('nightStartPick')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_wipeStripes, findsWidgets, reason: 'the picked start should open with a ToyWipeRoute');
+  });
 }

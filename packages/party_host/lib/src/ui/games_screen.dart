@@ -174,7 +174,8 @@ class ShapeRaceScreen extends ConsumerWidget {
 /// Players join and pick sides first (M11), unless a night's only player is
 /// alone: then the round starts on a solo board (B-002). A phone that joins
 /// during that round waits for the next one, which gets the join screen again.
-Future<Object?> openShapeRacePuzzle(BuildContext context, WidgetRef ref, PuzzleChoice choice) {
+/// With [wipe] the screen opens through the toy wipe instead of the plain fade.
+Future<Object?> openShapeRacePuzzle(BuildContext context, WidgetRef ref, PuzzleChoice choice, {bool wipe = false}) {
   // The join screen's own-player rule: the host device's player counts only
   // when the host plays on this device.
   final own = ref.read(hostServiceProvider).shareView ? null : ref.read(ownPlayerIdProvider);
@@ -194,5 +195,8 @@ Future<Object?> openShapeRacePuzzle(BuildContext context, WidgetRef ref, PuzzleC
   final screen = solo
       ? PuzzleScreen(choice: picked, teams: {players.single.id: PuzzleSide.left})
       : JoinScreen(choice: picked);
-  return Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
+  final navigator = Navigator.of(context);
+  return wipe
+      ? navigator.push<Object?>(ToyWipeRoute<Object?>(builder: (_) => screen))
+      : navigator.push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
 }
