@@ -121,8 +121,15 @@ PhoneHost hostOf(WidgetTester tester) {
 
 /// The longest a wait on the host's own work may take: the puzzle library
 /// loads, the server starts and the own player pairs outside the test's clock,
-/// and a busy PC slows them all down (s9c).
+/// and a busy PC slows them all down (s9c). It is the test's clock the wait
+/// steps through; [_realWaitLimit] is the real time it also gets.
 const _waitLimit = Duration(seconds: 5);
+
+/// The real time a wait on the host's own work gets, whatever the steps count:
+/// each step costs a few ms of real time, so [_waitLimit]'s steps alone end
+/// after about two seconds on a fast PC, and sooner than the host's work on a
+/// slow one.
+const _realWaitLimit = Duration(seconds: 15);
 
 /// This phone's own player of a host that plays here: a host in "Show on this
 /// device" has none (m12 bug 1108a rule A), and asking this one for it fails
@@ -142,10 +149,13 @@ const _hostWorkStep = Duration(milliseconds: 5);
 /// Lets the real time the host needs pass in small steps until [done] is
 /// true: its file work, its socket and its own player's link run outside the
 /// test's clock, so every wait in the real event loop is followed by a pump
-/// that hands the result back to the test's zone. Fails after [_waitLimit]
+/// that hands the result back to the test's zone. The wait goes on until both
+/// [_waitLimit] of the test's clock and [_realWaitLimit] of real time are used
+/// up, so a slow PC gets the time a fast one's steps would have; then it fails
 /// with [why]'s message.
 Future<void> until(WidgetTester tester, bool Function() done, String Function() why) async {
-  for (var waited = Duration.zero; waited < _waitLimit; waited += _frameStep) {
+  final real = Stopwatch()..start();
+  for (var waited = Duration.zero; waited < _waitLimit || real.elapsed < _realWaitLimit; waited += _frameStep) {
     if (done()) return;
     await tester.runAsync(() => Future<void>.delayed(_hostWorkStep));
     await tester.pump(_frameStep);
