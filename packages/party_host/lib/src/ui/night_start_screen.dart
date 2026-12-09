@@ -114,13 +114,13 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> with NightS
   };
 
   /// Starts the night and its first round's Shape Race.
-  Future<void> _start() => startNight(() => _open(const ShapeRaceScreen()), gameOne: () => VariantGame.shapeRace);
+  Future<void> _start() => startNight(() => _openNight(const ShapeRaceScreen()), gameOne: () => VariantGame.shapeRace);
 
   /// Starts the night and its first round, the Bumper Round: the Arena's
   /// waiting card follows, with one player or more (design section 2 N6, M14
   /// bugs B-020), as Shape Race's join screen does for two or more.
   Future<void> _startBumperRound() =>
-      startNight(() => _open(const GameScreen()), gameOne: () => VariantGame.bumperRound);
+      startNight(() => _openNight(const GameScreen()), gameOne: () => VariantGame.bumperRound);
 
   /// Starts the night and opens round 1 as the night's picker picked it (the director, the Shuffle or the Playlist);
   /// nothing opens when the pool has no game to pick.
@@ -133,8 +133,13 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> with NightS
     gameOne: () => ref.read(nightPickProvider.notifier).pickFor(1)?.variant.game,
   );
 
+  /// Opens the setup screen on a plain page route.
   Future<Object?> _open(Widget screen) =>
       Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
+
+  /// Opens the night from the card through the toy wipe.
+  Future<Object?> _openNight(Widget screen) =>
+      Navigator.of(context).push<Object?>(ToyWipeRoute<Object?>(builder: (_) => screen));
 
   /// The phones in the night that do not list [Capability.choices]: old apps, which
   /// play the rounds with simple buttons (M17 y0e). The host's own player has no
