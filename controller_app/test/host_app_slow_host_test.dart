@@ -202,6 +202,15 @@ void main() {
     await tester.runAsync(host.dispose);
   });
 
+  testWidgets('C: the wait gives real time its 30 s budget even when each step is cheap (a fast PC)', (tester) async {
+    await pumpHostApp(tester);
+    // Something that comes true 20 s of real time from now. A wait that only counts 16 ms steps reaches its 29 s test
+    // clock cap after about 1813 cheap steps (13 s of real time here) and gives up before it.
+    var ready = false;
+    Zone.root.createTimer(const Duration(seconds: 20), () => ready = true);
+    await until(tester, () => ready, () => 'The 20 s of real time did not pass within the wait');
+  });
+
   testWidgets('B2: Start on the pad, delivered 4 s late in real time, still shows the pause menu', (tester) async {
     await pumpHostApp(tester);
     final host = await soloRound(tester);

@@ -150,6 +150,11 @@ ControllerClient ownClientOf(PhoneHost host) {
 const _frameStep = Duration(milliseconds: 16);
 const _hostWorkStep = Duration(milliseconds: 5);
 
+/// The real time a step costs once the wait is past [_waitLimit]: at least this much per [_frameStep] of test clock, so
+/// the [_realWaitLimit] of real time (30 s) is used up before the [_fakeWaitCap] (29 s of test clock is 1813 steps, which
+/// need 16.5 ms of real time each to reach 30 s) even on a fast PC, where a 5 ms step plus its pump costs less.
+const _extensionStep = Duration(milliseconds: 20);
+
 /// Lets the real time the host needs pass in small steps until [done] is
 /// true: its file work, its socket and its own player's link run outside the
 /// test's clock, so every wait in the real event loop is followed by a pump
@@ -163,7 +168,7 @@ Future<void> until(WidgetTester tester, bool Function() done, String Function() 
   var waited = Duration.zero;
   while (waited < _waitLimit || (real.elapsed < _realWaitLimit && waited < _fakeWaitCap)) {
     if (done()) return;
-    await tester.runAsync(() => Future<void>.delayed(_hostWorkStep));
+    await tester.runAsync(() => Future<void>.delayed(waited < _waitLimit ? _hostWorkStep : _extensionStep));
     await tester.pump(_frameStep);
     steps++;
     waited += _frameStep;
@@ -181,7 +186,7 @@ Future<void> until(WidgetTester tester, bool Function() done, String Function() 
 /// the host's menus, the own player's pairing — which a fixed number of pumps
 /// can race (s9c). [what] names it in the failure.
 Future<void> untilShown(WidgetTester tester, Finder finder, String what) =>
-    until(tester, () => finder.evaluate().isNotEmpty, () => '$what did not show within ${_waitLimit.inSeconds} s');
+    until(tester, () => finder.evaluate().isNotEmpty, () => '$what did not show');
 
 /// Waits until this phone's own player has paired on its host's link; a host
 /// that shows the game on this device pairs none (m12 bug 1108a rule A), so
