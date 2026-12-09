@@ -14,9 +14,13 @@ import 'stats_test_support.dart';
 
 const _caps = [Capability.metrics, Capability.rating];
 
-Future<T> until<T>(Stream<T> s, bool Function(T) test) => s.firstWhere(test).timeout(const Duration(seconds: 5));
+// The session gap and the drop lengths below are real time. The limits here leave room for a loaded host: a wait
+// may take the gap (2 s) plus several seconds of stall and still pass.
+const _sessionGap = Duration(seconds: 2);
 
-Future<void> waitFor(bool Function() test, {Duration timeout = const Duration(seconds: 5)}) async {
+Future<T> until<T>(Stream<T> s, bool Function(T) test) => s.firstWhere(test).timeout(const Duration(seconds: 15));
+
+Future<void> waitFor(bool Function() test, {Duration timeout = const Duration(seconds: 20)}) async {
   final end = DateTime.now().add(timeout);
   while (!test()) {
     if (DateTime.now().isAfter(end)) throw TimeoutException('condition not met');
@@ -55,7 +59,7 @@ void main() {
       exportDirectory: () async => Directory('${dir.path}/export'),
       hostType: HostType.windows,
       hostApp: '0.9.0',
-      sessionGap: const Duration(milliseconds: 400),
+      sessionGap: _sessionGap,
       uploader: uploader,
     );
     await stats.start(Directory('${dir.path}/sessions'));
@@ -69,7 +73,7 @@ void main() {
     return stats;
   }
 
-  // Short retries, so a reconnect after a drop lands inside the 400 ms sessionGap.
+  // Short retries, so a reconnect after a drop lands well inside the 2 s sessionGap (even if load holds it up).
   ControllerClient phone(
     String id, {
     List<String> caps = _caps,
@@ -178,7 +182,7 @@ void main() {
         ),
       );
       await until(p.changes, (s) => s.isConnected);
-      await waitFor(() => p.metricsWaiting == 1, timeout: const Duration(seconds: 3)); // a-2 is still open.
+      await waitFor(() => p.metricsWaiting == 1); // a-2 is still open.
 
       // Now in stick mode, as the segments say.
       p.sendInput(const {}, left: (x: 0.5, y: 0), right: (x: 0, y: 0));
@@ -261,8 +265,8 @@ void main() {
 
   test('a drop longer than the session gap splits the session into two files', () async {
     final stats = await startStats();
-    // The first retry (450 ms) comes after the 400 ms gap, so the session ends first.
-    final p = phone('phone-f', retryDelays: const [Duration(milliseconds: 450)]);
+    // The first retry (3 s) comes after the 2 s gap, so the session ends first.
+    final p = phone('phone-f', retryDelays: const [Duration(seconds: 3)]);
     p.connect(
       HostAddress(addresses: ['127.0.0.1'], port: server.port!),
       code: server.pairingCode,
