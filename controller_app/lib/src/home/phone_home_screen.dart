@@ -4,6 +4,7 @@ import 'package:connection/connection.dart' show ClientStatus;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:party_host/party_host.dart' show TitleScene, TitleStage;
 
 import '../host/host_launch.dart';
 import '../host/host_start_sheet.dart';
@@ -48,8 +49,16 @@ class PhoneHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<PhoneHomeScreen> createState() => _PhoneHomeScreenState();
 }
 
-class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
+class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> with SingleTickerProviderStateMixin {
   final _anchors = HomeAnchors();
+
+  /// The buttons' slide-in (about 0.3 s) at a launch's Home; held at its end otherwise and under reduced motion.
+  late final AnimationController _entrance = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+
+  /// Where the title scene behind Home is: a launch's Home starts where the splash title stood and rises on its first
+  /// frame; any other Home opens with it up.
+  late TitleStage _stage = widget.fromLaunch ? TitleStage.intro : TitleStage.home;
+  bool _entranceStarted = false;
   Timer? _searchTimer;
 
   /// True once [homeSearchWait] passed since the latest search started.
@@ -71,12 +80,34 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _entrance.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _markAnchorsReady();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _startSearchWait();
-      if (_allAnchorsLaidOut()) setState(() => _anchorsReady = true);
+      if (_stage == TitleStage.intro) setState(() => _stage = TitleStage.home);
+      _markAnchorsReady();
       unawaited(askLaunchConsent(context, ref).whenComplete(_afterConsent));
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entranceStarted) return;
+    _entranceStarted = true;
+    if (widget.fromLaunch && !MediaQuery.disableAnimationsOf(context)) {
+      unawaited(_entrance.forward());
+    } else {
+      _entrance.value = 1;
+    }
+  }
+
+  /// The marks point at the buttons where they stand, so they wait for the slide-in to end.
+  void _markAnchorsReady() {
+    if (!mounted || _anchorsReady || !_entrance.isCompleted || !_allAnchorsLaidOut()) return;
+    setState(() => _anchorsReady = true);
   }
 
   /// Starts the wait before "No screen found", again on every new search: Search
@@ -102,6 +133,7 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
   @override
   void dispose() {
     _searchTimer?.cancel();
+    _entrance.dispose();
     super.dispose();
   }
 
@@ -170,8 +202,11 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
       child: Scaffold(
         body: Stack(
           children: [
+            // The start sequence's scene: the title rises and shrinks to leave the buttons the lower part (startseq).
+            Positioned.fill(child: TitleScene(stage: _stage)),
             SafeArea(
               child: HomeView(
+                entrance: _entrance,
                 find: _find(),
                 nickname: profile.nickname,
                 character: profile.character,

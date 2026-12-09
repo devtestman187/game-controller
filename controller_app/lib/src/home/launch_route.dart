@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../host/hosting.dart';
 import '../providers.dart';
 import 'launch_consent.dart';
+import 'launch_title.dart';
 import 'phone_home_screen.dart';
 
 /// Where a launch of a phone that does not host goes first (owner decisions Q4,
@@ -13,20 +14,42 @@ import 'phone_home_screen.dart';
 ///
 /// A phone that stays on the pad never opens Home or Connect, which put this
 /// launch's own two questions (design sentry-consent.md): it asks them here.
-Future<void> routeLaunch(BuildContext context, WidgetRef ref) async {
+///
+/// While the [beat] runs, the title is up over the pad: the choice below waits for
+/// the reconnect's answer and for the beat's minimum, whichever is later. Home
+/// then covers the title with no transition (its own background is the title
+/// scene, which rises from where the title stood); a paired phone fades the
+/// title to the pad first, so the consent questions are never hidden by it.
+Future<void> routeLaunch(BuildContext context, WidgetRef ref, {LaunchBeat? beat}) async {
   final paired = await ref.read(connectionActionsProvider).reconnectToLastHost();
   if (!context.mounted) return;
+  if (beat != null) {
+    await beat.held;
+    if (!context.mounted) return;
+  }
   if (!paired) {
-    await Navigator.of(context).push(launchHomeRoute(fromLaunch: true));
+    final home = Navigator.of(context).push(launchHomeRoute(fromLaunch: true));
+    beat?.end();
+    await home;
     return;
+  }
+  if (beat != null) {
+    await beat.fadeOut(MediaQuery.disableAnimationsOf(context) ? Duration.zero : launchTitleFadeOut);
+    if (!context.mounted) return;
   }
   await askLaunchConsent(context, ref);
 }
 
 /// The route to [PhoneHomeScreen]: a launch's first Home ([fromLaunch], Back
-/// exits) or the one a failed connect returns to.
-Route<void> launchHomeRoute({required bool fromLaunch}) =>
-    MaterialPageRoute<void>(builder: (_) => PhoneHomeScreen(fromLaunch: fromLaunch));
+/// exits, and no page transition: the title scene is already on screen) or the
+/// one a failed connect returns to.
+Route<void> launchHomeRoute({required bool fromLaunch}) => fromLaunch
+    ? PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => const PhoneHomeScreen(fromLaunch: true),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      )
+    : MaterialPageRoute<void>(builder: (_) => PhoneHomeScreen(fromLaunch: fromLaunch));
 
 /// Listens, from the pad's build, for a connection attempt that ends without
 /// ever connecting, and then returns to Home once. The attempt ended when the

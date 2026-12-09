@@ -6,7 +6,7 @@
 here="$(cd "$(dirname "$0")" && pwd)"
 names="${PRIVACY_NAMES:-$(git rev-parse --git-common-dir 2>/dev/null)/privacy-names.txt}"
 re='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'                  # email
-re="$re"'|[A-Za-z]:[\/]+(Users|AI)[\/]|/Users/[A-Za-z]|/home/[a-z]'                  # home paths
+re="$re"'|[A-Za-z]:[\/]+(Users|AI)[\/]|/Users/[A-Za-z]|(^|[^A-Za-z0-9_.-])/home/[a-z]'                  # home paths
 re="$re"'|pairing[ _-]?code[^A-Za-z0-9]{0,5}[A-Z0-9]{4,}'                              # pairing codes
 re="$re"'|flash-[0-9]{8}|tvmem/|phone-log'                                              # run-specific logs, ids
 re="$re"'|\$[0-9]+\.[0-9]{2}|\$[0-9]{2,}|\$[0-9]{1,3}(,[0-9]{3})+|[0-9]+(\.[0-9]+)? ?(USD|dollars)'  # costs; shell $0 $1 ${1} do not match

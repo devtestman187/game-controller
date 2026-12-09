@@ -237,4 +237,27 @@ void main() {
       expect(_skies(tester).single.time.value, closeTo(30, 0.05));
     });
   });
+
+  group('a narrow frame', () {
+    for (final stage in TitleStage.values) {
+      testWidgets('a portrait phone frame lays the ${stage.name} title out without overflow', (tester) async {
+        await pumpHostLook(
+          tester,
+          HostLook.tv,
+          size: const Size(393, 852),
+          clock: () => _midday,
+          screen: TitleScene(stage: stage),
+          stillSky: false,
+          overrides: [
+            titleClockProvider.overrideWithValue(() => _atZero),
+            titleClockOriginProvider.overrideWithValue(_origin),
+          ],
+        );
+        await _run(tester, 0.5);
+        expect(tester.takeException(), isNull);
+        // The text is one line: it is no taller than a single line of its font at the frame's width.
+        expect(tester.getSize(find.byKey(titleBackingKey)).height, lessThan(393 * 0.3));
+      });
+    }
+  });
 }

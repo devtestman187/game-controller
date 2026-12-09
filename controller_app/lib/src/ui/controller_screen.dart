@@ -8,6 +8,7 @@ import 'package:party_host/party_host.dart' as party;
 import '../controls_settings.dart';
 import '../gyro.dart';
 import '../home/launch_route.dart';
+import '../home/launch_title.dart';
 import '../host/hosting.dart';
 import '../layout.dart';
 import '../layout_corner.dart';
@@ -57,11 +58,17 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
   party.RoundPhaseSignal? _phase;
   VoidCallback? _phaseChanged;
 
+  /// The launch's title beat, while one runs (null for a host, and when the minimum is zero).
+  LaunchBeat? _beat;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final hosting = _hosting;
+    // A launch of a phone that does not host puts the title over the pad until the route is chosen (startseq).
+    final minimum = ref.read(launchTitleMinimum);
+    if (!hosting && minimum > Duration.zero) _beat = LaunchBeat(minimum);
     if (hosting) {
       // A plain notifier in a provider, so it is read here and dropped in
       // dispose, as the host away signal is (m12 §2.10).
@@ -78,12 +85,13 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
       if (!hosting) ref.read(sessionMonitorProvider).start();
       // Back to the last TV if it is found live, otherwise Home. A hosting
       // phone has no TV to find: its own player is already connecting.
-      if (!hosting) await routeLaunch(context, ref);
+      if (!hosting) await routeLaunch(context, ref, beat: _beat);
     });
   }
 
   @override
   void dispose() {
+    _beat?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     final changed = _phaseChanged;
     if (changed != null) _phase?.removeListener(changed);
@@ -199,8 +207,13 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     // its battery, while the Connect screen, the host's picker, join screens
     // and stats are menus and drift as the TV's do.
     final onMap = ref.watch(party.mapScreenProvider);
+    final screen = SafeArea(child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap)));
+    final beat = _beat;
+    // The title covers the whole screen, the safe area too, as the native splash does.
     return Scaffold(
-      body: SafeArea(child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap))),
+      body: beat == null
+          ? screen
+          : Stack(fit: StackFit.expand, children: [screen, LaunchTitleLayer(beat: beat)]),
     );
   }
 
