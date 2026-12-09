@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:connection/connection.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -128,6 +129,8 @@ final class Systest {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    // The tree goes first: a mounted widget that reads a provider on a frame would otherwise read a disposed container.
+    await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
     await tester.runAsync(() async {
       for (final sub in _subs) {
