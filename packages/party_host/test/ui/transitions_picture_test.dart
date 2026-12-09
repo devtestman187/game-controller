@@ -67,20 +67,22 @@ void main() {
     );
     await tester.pump();
 
-    navigatorKey.currentState!.push<void>(
-      ToyWipeRoute<void>(
-        builder: (_) => const Scaffold(
-          backgroundColor: Color(0xFFFFC107),
-          body: Center(
-            child: Text('NEXT', style: TextStyle(fontSize: 96, color: Colors.black)),
-          ),
+    final route = ToyWipeRoute<void>(
+      builder: (_) => const Scaffold(
+        backgroundColor: Color(0xFFFFC107),
+        body: Center(
+          child: Text('NEXT', style: TextStyle(fontSize: 96, color: Colors.black)),
         ),
       ),
     );
+    navigatorKey.currentState!.push<void>(route);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
+    expect(route.animation!.value, closeTo(0.24, 0.05));
     await _capture(tester, boundaryKey, 'wipe_0_12s.png');
 
     await tester.pump(const Duration(milliseconds: 250));
+    expect(route.animation!.value, closeTo(0.74, 0.05));
     await _capture(tester, boundaryKey, 'wipe_0_37s.png');
   });
 
