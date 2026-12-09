@@ -12,21 +12,26 @@ import '../text/host_text.dart';
 /// before the night starts. It only says the code: a tap does nothing and it takes no focus. It follows the host's
 /// state, so a new code from the menu shows at once.
 class NightStartCode extends ConsumerWidget {
-  const NightStartCode({super.key});
+  const NightStartCode({super.key, this.scale = 1});
+
+  /// How much larger than the start card's pill the code is drawn: its type, padding and gaps all grow by this.
+  final double scale;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final look = ToyLookScope.of(context);
     final code = ref.watch(hostStateProvider.select((s) => s.host.pairingCode));
-    final style = look.type.button.copyWith(color: look.colors.ink, fontFeatures: const [FontFeature.tabularFigures()]);
+    final buttonType = look.type.button.copyWith(fontSize: look.type.button.fontSize! * scale);
+    final bodyType = look.type.body.copyWith(fontSize: look.type.body.fontSize! * scale);
+    final style = buttonType.copyWith(color: look.colors.ink, fontFeatures: const [FontFeature.tabularFigures()]);
     return ToyCard(
       key: const Key('nightStartCode'),
-      padding: const EdgeInsets.symmetric(horizontal: ToySizes.space8, vertical: ToySizes.space8),
+      padding: EdgeInsets.symmetric(horizontal: ToySizes.space8 * scale, vertical: ToySizes.space8 * scale),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(HostText.code, style: look.type.body.copyWith(color: look.colors.inkSoft)),
-          const SizedBox(width: ToySizes.space8),
+          Text(HostText.code, style: bodyType.copyWith(color: look.colors.inkSoft)),
+          SizedBox(width: ToySizes.space8 * scale),
           // The look's face has no tabular figures (the feature above is only asked for), so its digits differ in width
           // and a random code made the pill up to 27 px wider or narrower. The figures stand in a box as wide as the
           // widest digit takes, so the pill is the same for every code and its clearance of the status pill is too.

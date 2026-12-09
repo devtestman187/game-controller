@@ -38,6 +38,10 @@ const nightLobbyMaxPlayers = 8;
 const _chipBadgePx = 28.0;
 const _chipNameMaxPx = 120.0;
 
+/// The join code in the lobby's strip is drawn at this many times the start card's pill (slice 4b fix: no QR, so the code
+/// is the large thing on the lobby; it was 1.6 times before slice 4b).
+const _codeScale = 1.6;
+
 /// The City Rush night's lobby (startseq slice 4a): the city map with a token on the Plaza for each player who joined,
 /// the join code large on the map, the players' row, and three footer buttons: Other games, Settings and Start night.
 /// Start night runs the same start as the night card's ([NightStartFlow]): the vote if the picker is Vote, the night's
@@ -190,7 +194,7 @@ class _LobbyBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(ToySizes.space8, ToySizes.space8, ToySizes.space8, ToySizes.space4),
           child: Row(
             children: [
-              const NightStartCode(),
+              const NightStartCode(scale: _codeScale),
               const SizedBox(width: ToySizes.space12),
               Expanded(
                 child: KeyedSubtree(

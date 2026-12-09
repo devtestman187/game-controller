@@ -49,4 +49,18 @@ void main() {
       });
     }
   }
+
+  // startseq slice 4b fix: the owner has no QR this round, so the join code is large in the strip, at least 1.6 times the
+  // height of a player chip (the chip's row is its tallest part, measured as the first Row under the players' row).
+  for (final size in const [Size(844, 390), Size(1280, 800)]) {
+    testWidgets('the code pill is at least 1.6 times a player chip tall at ${size.width.toInt()}x${size.height.toInt()}', (
+      tester,
+    ) async {
+      await pumpLobby(tester, players: 3, size: size);
+      await tester.pump(const Duration(seconds: 1));
+      final pill = tester.getSize(find.byKey(const Key('nightStartCode')));
+      final chip = tester.getSize(find.descendant(of: find.byKey(lobbyPlayersKey), matching: find.byType(Row)).first);
+      expect(pill.height, greaterThanOrEqualTo(1.6 * chip.height), reason: 'pill ${pill.height} chip ${chip.height}');
+    });
+  }
 }
