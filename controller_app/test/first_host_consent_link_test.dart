@@ -21,7 +21,9 @@ Future<ControllerClient> joinPhone(WidgetTester tester, PhoneHost host, String i
     identity: ControllerIdentity(controllerId: id, name: id, platform: 'android', appVersion: 't'),
     connector: WebSocketConnector(),
     heartbeatInterval: const Duration(milliseconds: 100),
-    heartbeatTimeout: const Duration(seconds: 2),
+    // The quiet time is measured on the real clock while a test pumps a fake one, so a loaded machine can pass
+    // seconds between two pumps with no socket event handled. No test here needs the phone to give up on the host.
+    heartbeatTimeout: const Duration(minutes: 5),
     retryDelays: const [Duration(milliseconds: 50)],
   );
   client.connect(
