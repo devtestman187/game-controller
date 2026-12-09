@@ -212,6 +212,9 @@ final class NightSettingsStore {
 
   final SharedPreferences _prefs;
 
+  /// Whether any settings are saved: false on a host that has never saved a choice (a first run).
+  bool get hasSaved => _prefs.containsKey(_key);
+
   /// The saved settings, or the defaults when none is saved. A saved value that is broken is removed, and the
   /// defaults are used: a host has no use for a broken save.
   NightSettings load() {
@@ -250,6 +253,17 @@ class NightSettingsNotifier extends Notifier<NightSettings> {
   void update(NightSettings settings) {
     state = settings;
     unawaited(NightSettingsStore(ref.read(prefsProvider)).save(settings));
+  }
+
+  /// Whether the host has saved night settings. A host that has not is on its first run (startseq).
+  bool get hasSaved => NightSettingsStore(ref.read(prefsProvider)).hasSaved;
+
+  /// On a first run, takes City Rush as on (five rounds) for the map lobby, and saves nothing: the stored default
+  /// stays off for every other reader, and the first change the host makes saves whatever is then showing. A host
+  /// with saved settings is left as it is.
+  void useFirstRunDefault() {
+    if (hasSaved || state.cityRush) return;
+    state = state.copyWith(cityRush: true);
   }
 
   /// Sets the Kids preset and saves it. The night type stays as it is: a City Rush night stays City Rush (five games,

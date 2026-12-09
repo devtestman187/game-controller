@@ -35,7 +35,9 @@ class _HostGamesState extends ConsumerState<HostGames> {
       onGenerateRoute: (_) => MaterialPageRoute<void>(
         // The name is what Quit and an abandoned round pop back to.
         settings: const RouteSettings(name: party.gamesRouteName),
-        builder: (_) => const party.GamesScreen(),
+        // The first route is the night's home: the map lobby, the night card or the running night (startseq 4a); the
+        // game list opens from it.
+        builder: (_) => const party.NightHomeRoute(),
       ),
     ),
   );

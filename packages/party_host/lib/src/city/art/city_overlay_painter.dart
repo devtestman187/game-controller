@@ -54,8 +54,13 @@ final class CityOverlayPainter extends CustomPainter {
     this.happySince = const {},
     this.daylight = false,
     this.showNames = true,
+    this.tokenRise = const {},
   }) : spec = paint,
        super(repaint: clock);
+
+  /// How high above its tile each token's character is drawn, by player id, in head radii. A player not listed stands
+  /// on the tile. The map lobby uses it to drop a joining token in and lift a leaving one away.
+  final Map<String, double> tokenRise;
 
   /// Whether the unbuilt road tiles are the sunny light grey. Off is the night tray.
   final bool daylight;
@@ -209,7 +214,7 @@ final class CityOverlayPainter extends CustomPainter {
       final moment = lookOf(entry.token);
       paintCityCharacter(
         canvas,
-        foot: stage.centreOf(entry.cell),
+        foot: stage.centreOf(entry.cell) - Offset(0, (tokenRise[entry.token.playerId] ?? 0) * headRadius),
         headRadius: headRadius,
         seat: entry.token.seat,
         look: look,
@@ -264,5 +269,6 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.showNames != showNames ||
       !identical(oldDelegate.clock, clock) ||
       !mapEquals(oldDelegate.happySince, happySince) ||
+      !mapEquals(oldDelegate.tokenRise, tokenRise) ||
       _colorsChangedFrom(oldDelegate);
 }

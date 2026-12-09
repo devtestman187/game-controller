@@ -52,8 +52,13 @@ class CityMapView extends StatefulWidget {
     this.lampLit,
     this.daylight = false,
     this.showNames = true,
+    this.tokenRise = const {},
     super.key,
   });
+
+  /// How high above its tile each token's character is drawn, by player id, in head radii; a player not listed stands on
+  /// the tile. Empty draws the map as it is.
+  final Map<String, double> tokenRise;
 
   /// Whether the ground is the sunny palette: sky-blue backdrop, green grass, light grey roads, window lights off.
   /// Off draws the night map as it is.
@@ -305,6 +310,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     plan: widget.plan,
                     daylight: widget.daylight,
                     showNames: widget.showNames,
+                    tokenRise: widget.tokenRise,
                     clock: clock,
                     happySince: _happySince,
                     paint: CityPaintSpec(

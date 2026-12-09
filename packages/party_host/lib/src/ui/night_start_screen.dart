@@ -7,20 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protocol/protocol.dart';
 import 'package:toy_look/toy_look.dart';
 
-import '../abandon_signal.dart';
-import '../city/city_night.dart';
-import '../city/city_snapshot.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_awards.dart';
-import '../night/night_flow_provider.dart';
 import '../night/night_pick_provider.dart';
 import '../night/night_settings.dart';
 import '../night/night_state.dart';
-import '../night/opening_broadcaster.dart';
-import '../night/opening_plan.dart';
 import '../night/party_night.dart';
+import '../night/pick_night_awards.dart';
 import '../night/variant.dart';
-import '../opening_seen_setting.dart';
 import '../providers.dart';
 import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
@@ -35,15 +29,10 @@ import 'night_footer_buttons.dart';
 import 'night_pick_open.dart';
 import 'night_setup_screen.dart';
 import 'night_start_code.dart';
+import 'night_start_flow.dart';
 import 'night_start_names.dart';
-import 'night_vote_screen.dart';
 import 'night_widgets.dart';
-import 'opening_screen.dart' show OpeningResult;
-import 'opening_stage.dart';
 import 'round_segment.dart';
-import 'route_handoff.dart';
-
-part 'night_start_flow.dart';
 
 /// The night's start card (design section 4, as the frame draws it since M16
 /// phonehost2 S3): how many rounds the night plays (3, or 5) in the header's
@@ -67,23 +56,23 @@ class NightStartScreen extends ConsumerStatefulWidget {
   ConsumerState<NightStartScreen> createState() => _NightStartScreenState();
 }
 
-class _NightStartScreenState extends ConsumerState<NightStartScreen> {
+class _NightStartScreenState extends ConsumerState<NightStartScreen> with NightStartFlow<NightStartScreen> {
   /// The night's randomness, made once at the edge like a round's (S8): the
   /// three awards come from it, and a test can fix them by fixing the seed.
   late final _random = Random(widget.seed);
 
-  /// The games tonight may play: Shape Race always, and the Bumper Round while
-  /// the Arena can host one. The awards are drawn from these alone, so the
-  /// card never names an award the night can't win (M14 f1, r5 finding 3).
-  static const _games = {NightAwardGame.puzzle, if (nightBumperRoundReady) NightAwardGame.bumper};
-  late final List<NightAward> _awards = drawAwards(_random, games: _games);
+  /// The three awards the card names, drawn by the rule the map lobby shares ([pickNightAwards]).
+  late final List<NightAward> _awards = pickNightAwards(_random);
 
   /// The length the night starts with: the saved setting's, which the header's segment and the setup screen write.
   /// [initState] sets it from the saved setting before the first build; the default here is only its placeholder.
   NightLength _length = NightLength.three;
 
-  /// Whether a start is running: set at its entry and cleared when it ends, however it ends.
-  bool _isStarting = false;
+  @override
+  NightLength get startLength => _length;
+
+  @override
+  List<NightAward> get startAwards => _awards;
 
   /// Writes a line to the host's log: counts only, no names and no codes.
   void _log(String line) => ref.read(logProvider).sink('host')(line);
@@ -125,17 +114,17 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> {
   };
 
   /// Starts the night and its first round's Shape Race.
-  Future<void> _start() => _startNight(() => _open(const ShapeRaceScreen()), gameOne: () => VariantGame.shapeRace);
+  Future<void> _start() => startNight(() => _open(const ShapeRaceScreen()), gameOne: () => VariantGame.shapeRace);
 
   /// Starts the night and its first round, the Bumper Round: the Arena's
   /// waiting card follows, with one player or more (design section 2 N6, M14
   /// bugs B-020), as Shape Race's join screen does for two or more.
   Future<void> _startBumperRound() =>
-      _startNight(() => _open(const GameScreen()), gameOne: () => VariantGame.bumperRound);
+      startNight(() => _open(const GameScreen()), gameOne: () => VariantGame.bumperRound);
 
   /// Starts the night and opens round 1 as the night's picker picked it (the director, the Shuffle or the Playlist);
   /// nothing opens when the pool has no game to pick.
-  Future<void> _startPicked() => _startNight(
+  Future<void> _startPicked() => startNight(
     () {
       final pick = ref.read(nightPickProvider.notifier).pickFor(1);
       return pick == null ? null : openNightPick(context, ref, pick);

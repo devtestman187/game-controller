@@ -107,6 +107,8 @@ export 'src/ui/map_shop/map_shop_body.dart' show MapShopBody, MapShopMenuBuilder
 export 'src/ui/map_shop/map_shop_cards.dart' show choiceCardLabel;
 export 'src/ui/map_shop/map_shop_round.dart' show MapShopActions, MapShopRound;
 export 'src/ui/map_shop/map_shop_text.dart' show MapShopText;
+export 'src/ui/night/night_home_route.dart' show NightHomeRoute;
+export 'src/ui/night/night_lobby_screen.dart' show NightLobbyScreen;
 export 'src/ui/night_end_ask.dart' show askToEndNight;
 export 'src/ui/night_footer_buttons.dart';
 export 'src/ui/night_reveal_screen.dart';

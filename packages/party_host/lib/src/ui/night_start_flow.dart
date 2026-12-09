@@ -1,9 +1,38 @@
-part of 'night_start_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The start card's way into a night: the vote for round 1 if the picker is the vote, the night's start, the opening
-/// (City Rush only), and round 1's route with the way back to this card. Split from the state class to keep its file
-/// short; the behavior is the card's.
-extension _NightStartFlow on _NightStartScreenState {
+import '../abandon_signal.dart';
+import '../city/city_night.dart';
+import '../city/city_snapshot.dart';
+import '../night/city_night_provider.dart';
+import '../night/night_awards.dart';
+import '../night/night_flow_provider.dart';
+import '../night/night_settings.dart';
+import '../night/night_state.dart';
+import '../night/opening_broadcaster.dart';
+import '../night/opening_plan.dart';
+import '../night/party_night.dart';
+import '../night/variant.dart';
+import '../opening_seen_setting.dart';
+import '../providers.dart';
+import 'night_vote_screen.dart';
+import 'opening_screen.dart' show OpeningResult;
+import 'opening_stage.dart';
+import 'route_handoff.dart';
+
+/// The way into a night shared by the start card and the map lobby: the vote for round 1 if the picker is the vote, the
+/// night's start, the opening (City Rush only), and round 1's route with the way back to the screen. A mixin on the
+/// screen's state, which names the night's length and awards.
+mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  /// The length the night starts with.
+  NightLength get startLength;
+
+  /// The three awards the night plays for.
+  List<NightAward> get startAwards;
+
+  /// Whether a start is running: set at its entry and cleared when it ends, however it ends.
+  bool isStarting = false;
+
   /// Starts the night and runs [openFirst], which opens its round 1 and returns that route's future, or null when
   /// nothing opens. A host who comes back to this card with no round recorded has left the night unplayed, so it is
   /// dropped and the chips pick again (B-032), unless the host's long absence abandoned the first game (the abandon
@@ -15,10 +44,10 @@ extension _NightStartFlow on _NightStartScreenState {
   /// A City Rush night shows its opening between the night's start and the flow's, so the flow stays at its setup and
   /// no round is on while it plays. [gameOne] names game 1 for the opening, or null when it is not known yet.
   ///
-  /// A second press while the first start runs does nothing ([_isStarting]); every way out releases it.
-  Future<void> _startNight(Future<Object?>? Function() openFirst, {VariantGame? Function()? gameOne}) async {
-    if (_isStarting) return;
-    _isStarting = true;
+  /// A second press while the first start runs does nothing ([isStarting]); every way out releases it.
+  Future<void> startNight(Future<Object?>? Function() openFirst, {VariantGame? Function()? gameOne}) async {
+    if (isStarting) return;
+    isStarting = true;
     try {
       if (ref.read(nightSettingsProvider).picker == NightPicker.vote) {
         final voted = await Navigator.of(context)
@@ -26,11 +55,13 @@ extension _NightStartFlow on _NightStartScreenState {
         if (voted != true || !mounted) return;
       }
       final night = ref.read(partyNightProvider.notifier);
-      night.start(length: _length, awards: _awards);
-      _log(
-        'Start the night: roster ${ref.read(gamePlayersProvider).length}, '
-        'city created ${ref.read(cityNightProvider) == null ? 'no' : 'yes'}',
-      );
+      night.start(length: startLength, awards: startAwards);
+      ref
+          .read(logProvider)
+          .sink('host')(
+            'Start the night: roster ${ref.read(gamePlayersProvider).length}, '
+            'city created ${ref.read(cityNightProvider) == null ? 'no' : 'yes'}',
+          );
       final city = ref.read(cityNightProvider);
       if (city != null) {
         await _showOpening(city, gameOne?.call());
@@ -56,7 +87,7 @@ extension _NightStartFlow on _NightStartScreenState {
       }
       if (result == null && !abandoned) night.dropIfUnplayed();
     } finally {
-      _isStarting = false;
+      isStarting = false;
     }
   }
 
