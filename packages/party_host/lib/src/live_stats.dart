@@ -144,6 +144,9 @@ class LiveStats implements StatsService {
   /// Set by [dispose]: nothing new may start or be scheduled after it (B-019).
   bool _disposed = false;
 
+  /// True from [pause] until [resume]: no session starts while the app is hidden.
+  bool _paused = false;
+
   /// The live session's collector, for tests.
   SessionCollector? get session => _session ?? _ending;
 
@@ -177,7 +180,7 @@ class LiveStats implements StatsService {
   }
 
   void _checkPlayers() {
-    if (_disposed) return;
+    if (_disposed || _paused) return;
     final now = host.nowMs;
     final connected = <String, ControllerInfo>{for (final c in server.snapshot.connected) c.controllerId: c};
     final locals = {for (final p in host.players.where((p) => p.local)) p.id: p};
@@ -261,7 +264,12 @@ class LiveStats implements StatsService {
   /// so the session gap would never run out and the record would wait on disk
   /// until the next start.
   @override
-  Future<void> pause() => endSession();
+  Future<void> pause() {
+    // A player change while the file is written must not start a session in
+    // the hidden app: its timers are stopped, so that session would never end.
+    _paused = true;
+    return endSession();
+  }
 
   /// The host app is back in front: retries the sessions [pause] left queued,
   /// then starts a session again for the players who stayed paired, since
@@ -269,6 +277,7 @@ class LiveStats implements StatsService {
   @override
   Future<void> resume() async {
     await uploadNow();
+    _paused = false;
     _checkPlayers();
   }
 

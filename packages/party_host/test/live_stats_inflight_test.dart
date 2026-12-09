@@ -118,14 +118,14 @@ void main() {
     final first = stats.session!.id;
 
     // Session 1 is saved and its upload is held at the gate: a run is in flight.
-    await stats.pause();
+    await stats.endSession();
     await uploader.started.future;
 
     // Session 2 is saved while that run is still going.
     host.addLocalPlayer();
     await waitFor(() => stats.session != null && stats.session!.id != first);
     final second = stats.session!.id;
-    await stats.pause();
+    await stats.endSession();
 
     final resumed = stats.resume();
     uploader.release();
@@ -161,7 +161,7 @@ void main() {
     final first = stats.session!.id;
 
     // Session 1 is saved and its upload is held at the gate: a run is in flight.
-    await stats.pause();
+    await stats.endSession();
     await uploader.started.future;
 
     // Session 2 is running while that run is still going.

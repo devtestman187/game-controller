@@ -246,13 +246,13 @@ void main() {
       expect(running, isNotNull, reason: 'the player who joined has a session');
       final first = running!.id;
 
-      final firstEnd = stats.pause();
+      final firstEnd = stats.endSession();
       host.addLocalPlayer();
       await Future<void>.microtask(() {});
       final second = stats.session;
       expect(second, isNotNull, reason: 'the player who joined starts a new session');
       expect(second!.id, isNot(first));
-      final secondEnd = stats.pause();
+      final secondEnd = stats.endSession();
 
       await firstEnd;
       await secondEnd;

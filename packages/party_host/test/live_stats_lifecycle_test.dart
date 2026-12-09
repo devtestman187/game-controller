@@ -193,15 +193,15 @@ void main() {
     expect(stats.state.waiting, 0);
   });
 
-  test('a session ended by pause() starts a new one when a player changes afterwards', () async {
+  test('a session ended by endSession() starts a new one when a player changes afterwards', () async {
     final link = InProcessListener();
     final stats = await startStats(consent: false, ownPlayer: link);
     final own = await connectOwnPlayer(link);
     await waitFor(() => stats.session != null);
     final first = stats.session!.id;
 
-    await stats.pause();
-    expect(await stats.sessions(), hasLength(1), reason: 'pause() ended and saved that session');
+    await stats.endSession();
+    expect(await stats.sessions(), hasLength(1), reason: 'endSession() ended and saved that session');
     final local = host.addLocalPlayer();
     await waitFor(() {
       final s = stats.session;

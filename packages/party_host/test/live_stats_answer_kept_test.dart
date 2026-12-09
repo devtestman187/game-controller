@@ -133,6 +133,27 @@ void main() {
     expect(playerOf(stats, 'phone-no')?['share'], isFalse, reason: 'a no stays a no after the pause');
   });
 
+  test('a player who joins while the pause saves does not start a session in the hidden app', () async {
+    final stats = await startStats();
+    final yes = phone('phone-yes')..setStatsShare(true);
+    yes.connect(
+      HostAddress(addresses: ['127.0.0.1'], port: server.port!),
+      code: server.pairingCode,
+    );
+    await waitFor(() => host.players.length == 1);
+    await waitFor(() => playerOf(stats, 'phone-yes')?['share'] == true);
+
+    final paused = stats.pause();
+    // The change reaches the stats while the file is being written.
+    host.addLocalPlayer();
+    await paused;
+    await Future<void>.delayed(Duration.zero);
+    expect(stats.session, isNull, reason: 'the app is hidden: no session may start until resume');
+
+    await stats.resume();
+    expect(stats.session, isNotNull, reason: 'resume starts a session for the players who are here');
+  });
+
   test('the last answer a phone gave is the one that holds after the pause', () async {
     final stats = await startStats();
     final changed = phone('phone-changed')..setStatsShare(false);
