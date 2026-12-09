@@ -27,7 +27,12 @@ Future<Map<String, String>> _lockPhones(CityRig rig, int round, {Map<String, Str
   }
   for (final id in rig.phoneIds) {
     final phone = rig.t.phones.firstWhere((p) => p.id == id);
-    await rig.t.until(() => phone.offers.isNotEmpty && phone.offers.last.round == round);
+    // The gate round shares its number with the build round after it, so the round alone can still name the gate offer:
+    // wait for the offer that holds the card, as the rig's pickCard does.
+    await rig.t.until(() {
+      final offer = phone.offers.lastOrNull;
+      return offer != null && offer.round == round && offer.cards.any((c) => c.id == chosen[id]);
+    });
     phone.vote(phone.offers.last.cards.indexWhere((c) => c.id == chosen[id]));
     await rig.t.until(() => stopRound.lockedIds.contains(id));
   }
