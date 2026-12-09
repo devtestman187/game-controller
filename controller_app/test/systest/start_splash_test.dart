@@ -26,10 +26,7 @@ Future<TestApp> _launch(WidgetTester tester, {required bool paired, Duration rec
   toConnect: false,
   reconnectWait: reconnect,
   launchTitle: _beat,
-  extra: [
-    launchConsentAskProvider.overrideWithValue(true),
-    party.crashAvailableProvider.overrideWithValue(true),
-  ],
+  extra: [launchConsentAskProvider.overrideWithValue(true), party.crashAvailableProvider.overrideWithValue(true)],
 );
 
 void main() {

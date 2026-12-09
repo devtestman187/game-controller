@@ -83,7 +83,7 @@ void main() {
         length: party.NightLength.five,
         awards: const [party.NightAward.bestHelper, party.NightAward.comeback, party.NightAward.sharpshooter],
       )
-      ..recordRound(RoundResult(game: 'puzzle', winners: {'p1'}, points: {'p1': 3, 'p2': 2}, stats: const {}));
+      ..recordRound(RoundResult(game: 'puzzle', winners: {'p1'}, points: {'p1': 3, 'p2': 2}));
     await settle(tester);
 
     expect(find.byKey(const Key('nightMapHome')), findsOneWidget, reason: 'the running City Rush night\'s map');

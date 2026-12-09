@@ -51,10 +51,7 @@ void main() {
     expect(launchSplashColor, const Color(0xFF7ACB5A));
     const res = 'android/app/src/main/res';
     expect(File('$res/values/launch_colors.xml').readAsStringSync(), contains('#7ACB5A'));
-    for (final file in [
-      '$res/drawable/launch_background.xml',
-      '$res/drawable-v21/launch_background.xml',
-    ]) {
+    for (final file in ['$res/drawable/launch_background.xml', '$res/drawable-v21/launch_background.xml']) {
       final xml = File(file).readAsStringSync();
       expect(xml, contains('@color/launch_splash'), reason: file);
       expect(xml, isNot(contains('white')), reason: file);
@@ -77,16 +74,12 @@ void main() {
     expect(title, findsNothing);
   });
 
-  for (final (name, hour, palette) in [
-    ('sunny', 12, party.ToyPalette.sunny),
-    ('night', 22, party.ToyPalette.night),
-  ]) {
+  for (final (name, hour, palette) in [('sunny', 12, party.ToyPalette.sunny), ('night', 22, party.ToyPalette.night)]) {
     testWidgets('Home\'s background is the title scene at home, in the $name look', (tester) async {
       await pumpApp(tester, paired: true, saved: const {'showTips': false}, clock: () => DateTime(2026, 11, 8, hour));
       unawaited(
-        Navigator.of(
-          tester.element(find.byType(ControllerScreen, skipOffstage: false).first),
-        ).push(MaterialPageRoute<void>(builder: (_) => const PhoneHomeScreen(fromLaunch: false))),
+        Navigator.of(tester.element(find.byType(ControllerScreen, skipOffstage: false).first))
+            .push(MaterialPageRoute<void>(builder: (_) => const PhoneHomeScreen(fromLaunch: false))),
       );
       await settle(tester);
       expect(find.text(HomeText.joinGame), findsOneWidget);

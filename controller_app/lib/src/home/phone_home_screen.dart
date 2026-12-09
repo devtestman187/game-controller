@@ -53,7 +53,10 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> with SingleTi
   final _anchors = HomeAnchors();
 
   /// The buttons' slide-in (about 0.3 s) at a launch's Home; held at its end otherwise and under reduced motion.
-  late final AnimationController _entrance = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  );
 
   /// Where the title scene behind Home is: a launch's Home starts where the splash title stood and rises on its first
   /// frame; any other Home opens with it up.

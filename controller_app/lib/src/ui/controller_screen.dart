@@ -207,13 +207,21 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     // its battery, while the Connect screen, the host's picker, join screens
     // and stats are menus and drift as the TV's do.
     final onMap = ref.watch(party.mapScreenProvider);
-    final screen = SafeArea(child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap)));
+    final screen = SafeArea(
+      child: LayoutBuilder(builder: (context, window) => _body(window, mode, resultShown, onMap)),
+    );
     final beat = _beat;
     // The title covers the whole screen, the safe area too, as the native splash does.
     return Scaffold(
       body: beat == null
           ? screen
-          : Stack(fit: StackFit.expand, children: [screen, LaunchTitleLayer(beat: beat)]),
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                screen,
+                LaunchTitleLayer(beat: beat),
+              ],
+            ),
     );
   }
 

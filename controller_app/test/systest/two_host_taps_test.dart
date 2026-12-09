@@ -46,7 +46,11 @@ void main() {
     final host = hostOf(tester);
     await until(tester, () => host.started, () => 'The host did not start');
     await settle(tester);
-    expect(find.byKey(const Key('nightLobby')), findsOneWidget, reason: 'City Rush saved on: Play here opens the map lobby');
+    expect(
+      find.byKey(const Key('nightLobby')),
+      findsOneWidget,
+      reason: 'City Rush saved on: Play here opens the map lobby',
+    );
 
     // A phone joins (the phone's tap, not the host's). Show on this device has no own player, so Start needs a joined one.
     final p1 = await joinPhone(tester, host, 'p1');

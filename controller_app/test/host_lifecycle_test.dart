@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:controller/src/gyro.dart';
-import 'package:controller/src/pad.dart';
 import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/host/phone_host.dart';
 import 'package:controller/src/providers.dart';
