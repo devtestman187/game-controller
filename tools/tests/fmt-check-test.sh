@@ -43,6 +43,7 @@ cat > "$tmp/bin/dart" <<'STUB'
   echo "LEN $len"
   for a in "$@"; do echo "$a"; done
 } >> "${STUB_LOG:?}"
+# The file name is cut with ${a##*/}, not basename: a fork per argument took about 12 s for 450 files.
 rc=0
 for a in "$@"; do
   case "$a" in
@@ -51,7 +52,7 @@ for a in "$@"; do
   if [ -d "$a" ]; then
     while IFS= read -r f; do echo "Changed $f"; rc=1; done < <(find "$a" -type f -name '*unformatted*')
   else
-    case "$(basename "$a")" in *unformatted*) echo "Changed $a"; rc=1 ;; esac
+    case "${a##*/}" in *unformatted*) echo "Changed $a"; rc=1 ;; esac
   fi
 done
 exit "$rc"
