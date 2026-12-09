@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:party_host/party_host.dart' show ToyWipeRoute;
 
 import 'host_screen.dart';
 import 'host_start_sheet.dart';
@@ -18,7 +19,7 @@ Future<void> launchHosting(BuildContext context, WidgetRef ref, HostChoice choic
   // an answer: the start points this phone's client at its own
   // player, and the panel is rebuilt away under the prompt.
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    ToyWipeRoute<void>(
       builder: (_) => HostScreen(host: host, choice: choice),
     ),
   );
