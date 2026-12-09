@@ -370,6 +370,10 @@ void main() {
     );
     await until(p.changes, (s) => s.isConnected);
     await waitFor(() => stats.session != null && host.players.isNotEmpty);
+    // Let the host's clock sync land, then send an input state: the host then
+    // also files a sent_to_received sample (host_connection.dart, _onInput).
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    p.sendInput(const {});
 
     Map<String, Object?>? player() =>
         (stats.session!.summary(host.nowMs)['players'] as List<Object?>).cast<Map<String, Object?>?>().firstOrNull;
@@ -388,9 +392,10 @@ void main() {
     await waitFor(() => samples() == 3);
 
     final record = player()!;
-    expect(record['stages'], {
-      'touch_to_frame': {'n': 3, 'median': 30, 'p95': 40, 'max': 40},
-    });
+    final stages = record['stages'] as Map;
+    expect(stages['touch_to_frame'], {'n': 3, 'median': 30, 'p95': 40, 'max': 40});
+    // Input delay may also be filed (sent_to_received); only the view's stage is pinned.
+    expect(stages.keys.where((k) => k != 'touch_to_frame' && k != 'sent_to_received'), isEmpty);
     expect(record['stagesByHz'], {
       '60': {
         'touch_to_frame': {'n': 1, 'median': 30, 'p95': 30, 'max': 30},
