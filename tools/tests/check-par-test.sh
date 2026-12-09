@@ -2,8 +2,8 @@
 # Tests tools/check.sh's parallel suites: -j N, -jN, --jobs N and CHECK_JOBS=N run format and
 # analyze first, serially, then the suites N at a time (tools/check-par.sh). The PASS and FAIL
 # lines print in the fixed check order after the run; the default (serial) run needs no check-par.sh.
-# Every suite is a stub that sleeps 1 s, so the timing case compares real elapsed seconds: the
-# serial run of eight suites takes at least 8 s, the -j 4 run well under half of that.
+# Every suite is a stub that sleeps 1 s. The overlap case reads each stub's start and end times
+# (STUB_SPAN_LOG) and checks how many suites ran at the same moment, not how long the run took.
 #
 #   bash tools/tests/check-par-test.sh
 #
@@ -54,7 +54,9 @@ case "${1:-}" in
   format) rc="${STUB_FORMAT_RC:-0}" ;;
   analyze) rc="${STUB_ANALYZE_RC:-0}" ;;
   *)
+    if [ -n "${STUB_SPAN_LOG:-}" ]; then echo "S $(basename "$PWD") $(date +%s%N)" >> "$STUB_SPAN_LOG"; fi
     sleep "${STUB_SLEEP:-1}"
+    if [ -n "${STUB_SPAN_LOG:-}" ]; then echo "E $(basename "$PWD") $(date +%s%N)" >> "$STUB_SPAN_LOG"; fi
     if [ "$(basename "$PWD")" = "${STUB_FAIL_SUITE:-none}" ]; then
       echo "+1 -1: Some tests failed."
       echo "  Expected: the stub's rule"
@@ -74,7 +76,7 @@ done
 
 set_env() { # set_env [NAME=value ...]: a fresh stub environment, then these overrides
   unset CHECK_JOBS CHECK_FAIL_FAST CHECK_SKIP CHECK_HEARTBEAT_S STUB_SLEEP
-  export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter"
+  export STUB_LOG="$tmp/calls.txt" STUB_SPAN_LOG="$tmp/spans.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter"
   export STUB_FORMAT_RC=0 STUB_ANALYZE_RC=0 STUB_FAIL_SUITE=none
   for assignment in "$@"; do export "$assignment"; done
 }
@@ -83,6 +85,7 @@ rc=0
 secs=0
 run() { # run <check.sh args>: runs the copy on the stubs, storing rc, out and the seconds it took
   : > "$STUB_LOG"
+  : > "$STUB_SPAN_LOG"
   local start
   start=$(date +%s)
   rc=0
@@ -93,6 +96,22 @@ calls() { wc -l < "$STUB_LOG" | tr -d ' '; } # how many stub calls ran
 names() { # <file>: the case name of each PASS, FAIL or SKIPPED line, in printed order
   grep -E '^(PASS|FAIL|SKIPPED) ' "$1" | sed -E 's/ +\(.*//' | awk '{print $1, $2}'
 }
+# max_conc <spans file>: the most suites running at once. A suite is [start, end): an end at the
+# same nanosecond as a start has already finished, so back-to-back suites do not count as overlapping.
+max_conc() {
+  local kind suite ns s e n m best=0
+  local -a starts=() ends=()
+  while read -r kind suite ns; do
+    if [ "$kind" = S ]; then starts+=("$ns"); else ends+=("$ns"); fi
+  done < "$1"
+  for s in "${starts[@]}"; do
+    n=0; m=0
+    for e in "${starts[@]}"; do [ "$e" -le "$s" ] && n=$((n + 1)); done
+    for e in "${ends[@]}"; do [ "$e" -le "$s" ] && m=$((m + 1)); done
+    [ $((n - m)) -gt "$best" ] && best=$((n - m))
+  done
+  echo "$best"
+}
 
 # Cases 1 and 2: the eight suites run serially, then at -j 4.
 set_env
@@ -100,16 +119,17 @@ run $SUITES
 cp "$out" "$tmp/serial.txt"
 serial_rc=$rc
 serial_secs=$secs
+serial_conc=$(max_conc "$tmp/spans.txt")
 set_env
 run -j 4 $SUITES
 cp "$out" "$tmp/par4.txt"
 par_rc=$rc
 par_secs=$secs
-echo "INFO serial ${serial_secs}s, -j 4 ${par_secs}s"
+par_conc=$(max_conc "$tmp/spans.txt")
+echo "INFO serial ${serial_secs}s, -j 4 ${par_secs}s; most suites at once: serial $serial_conc, -j 4 $par_conc"
 
-if [ "$serial_rc" = 0 ] && [ "$par_rc" = 0 ] && [ "$serial_secs" -ge 8 ] &&
-  [ $((par_secs * 2)) -lt "$serial_secs" ]; then r=0; else r=1; fi
-report "-j 4 runs the eight stub suites in under half the serial time (serial takes at least 8 s)" "$r"
+if [ "$serial_rc" = 0 ] && [ "$par_rc" = 0 ] && [ "$par_conc" -ge 3 ] && [ "$serial_conc" -le 1 ]; then r=0; else r=1; fi
+report "-j 4 runs at least 3 of the eight stub suites at the same moment; serial runs at most 1" "$r"
 
 if [ "$par_rc" = 0 ] && [ "$(names "$tmp/par4.txt")" = "$EXPECTED_PASS" ] &&
   [ "$(names "$tmp/serial.txt")" = "$EXPECTED_PASS" ]; then r=0; else r=1; fi
