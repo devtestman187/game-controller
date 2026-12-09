@@ -12,8 +12,9 @@
 # has finished, so the lines and the RESULT line match a run with -j 1.
 # SELFTEST_TIMEOUT: seconds allowed per script (default 120).
 # SELFTEST_TIMEOUTS: per-script limits as basename=seconds pairs, comma separated
-# (default run-wire-test.sh=240,run-wire2-test.sh=240: their runner cases are the slow ones). A script not named
-# there gets SELFTEST_TIMEOUT.
+# (default run-wire-test.sh=240,run-wire2-test.sh=240: their runner cases are the slow ones;
+# check-cache-keys-test.sh=240,check-cache-par-test.sh=240: near the 120 s cap under a full check's load (check-load, Dec 9)).
+# A script not named there gets SELFTEST_TIMEOUT.
 # SELFTEST_ONLY: comma-separated test file names (e.g. a-test.sh,b-test.sh); when set, only those scripts
 # run. The runner's combined check sets it for the wave's changed tools/ files; a direct check runs them all.
 # SELFTEST_SKIP: comma-separated test file names to leave out (the mirror of SELFTEST_ONLY).
@@ -90,7 +91,7 @@ esac
 
 # The per-script limits: basename=seconds pairs, comma separated. A script the
 # list doesn't name runs under SELFTEST_TIMEOUT.
-timeouts="${SELFTEST_TIMEOUTS:-run-wire-test.sh=240,run-wire2-test.sh=240}"
+timeouts="${SELFTEST_TIMEOUTS:-run-wire-test.sh=240,run-wire2-test.sh=240,check-cache-keys-test.sh=240,check-cache-par-test.sh=240}"
 IFS=',' read -ra limits <<< "$timeouts"
 for entry in "${limits[@]}"; do
   case "$entry" in
