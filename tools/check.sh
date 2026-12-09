@@ -15,6 +15,8 @@
 # (tools/flash.sh sets it for a job from the job's own files; the runner runs the whole workspace).
 # CHECK_FAIL_FAST=1 (the same as --fail-fast): when format or analyze fails, every check
 # after it is printed as SKIPPED and none of them runs; off by default.
+# CHECK_TEST_CONCURRENCY=N: every flutter test suite runs with --concurrency=N (a whole number of at least 1);
+# unset or empty (the default) adds nothing.
 # -j N (or -jN, --jobs N, CHECK_JOBS=N): the suites run N at a time, in tools/check-par.sh; format and
 # analyze still run first, serially. The lines print in check order after the run; 1 (the default) is serial.
 # CHECK_SKIP="tools" (names separated by a space or a comma): each named check prints
@@ -48,6 +50,16 @@ case "${CHECK_FAIL_FAST:-0}" in
     ;;
 esac
 
+# CHECK_TEST_CONCURRENCY=N: every `flutter test` suite gets --concurrency=N; unset or empty adds nothing.
+test_concurrency="${CHECK_TEST_CONCURRENCY:-}"
+case "$test_concurrency" in
+  '') ;;
+  *[!0-9]* | 0*)
+    echo "CHECK_TEST_CONCURRENCY must be a whole number of at least 1, got '$test_concurrency'" >&2
+    exit 2
+    ;;
+esac
+
 # name | folder | command | what it covers
 checks=(
   "format|.|bash tools/fmt-check.sh|code formatting (120 columns, from analysis_options.yaml)"
@@ -70,6 +82,7 @@ checks=(
 run_cmd() { # <the check's command>
   case "$1" in
     dart\ *) eval "\"$dart_cmd\" ${1#dart }" ;;
+    flutter\ test*) eval "\"$flutter_cmd\" ${1#flutter }${test_concurrency:+ --concurrency=$test_concurrency}" ;;
     flutter\ *) eval "\"$flutter_cmd\" ${1#flutter }" ;;
     # The format step: under the self-test stub (CHECK_DART set) the stub gets the plain folder form.
     "bash tools/fmt-check.sh")
