@@ -16,8 +16,12 @@ class FirestoreUploader implements SessionUploader {
   /// [project] and [apiKey] come from the shell's own build-time constants,
   /// so `party_host` holds no project or key of its own (S-e). [client] lets
   /// a test point it at a local server instead of Google.
-  FirestoreUploader({required this.project, this.apiKey = '', HttpClient Function()? client})
-    : _client = client ?? HttpClient.new;
+  FirestoreUploader({
+    required this.project,
+    this.apiKey = '',
+    HttpClient Function()? client,
+    this.responseWait = responseTimeout,
+  }) : _client = client ?? HttpClient.new;
 
   /// The Firebase project the stats go to.
   final String project;
@@ -27,11 +31,15 @@ class FirestoreUploader implements SessionUploader {
   final String apiKey;
   final HttpClient Function() _client;
 
+  /// How long the upload waits for the store's answer (defaults to
+  /// [responseTimeout]; a test can shorten it).
+  final Duration responseWait;
+
   /// How long the upload may take to connect (M9: a phone's summary is
   /// small, so a slow network is a failure worth retrying later).
   static const connectTimeout = Duration(seconds: 10);
 
-  /// How long the upload waits for the store's answer.
+  /// How long the upload waits for the store's answer, and again for its body.
   static const responseTimeout = Duration(seconds: 20);
 
   @override
@@ -56,15 +64,15 @@ class FirestoreUploader implements SessionUploader {
       final request = await client.postUrl(uri);
       request.headers.contentType = ContentType.json;
       request.write(body);
-      final response = await request.close().timeout(responseTimeout);
-      final text = await response.transform(utf8.decoder).join();
+      final response = await request.close().timeout(responseWait);
+      final text = await response.transform(utf8.decoder).join().timeout(responseWait);
       if (response.statusCode == 200) return null;
       if (response.statusCode == 409) return null; // Already uploaded.
       return 'HTTP ${response.statusCode}: ${text.length > 200 ? text.substring(0, 200) : text}';
     } catch (e) {
       return '$e';
     } finally {
-      client.close();
+      client.close(force: true);
     }
   }
 }

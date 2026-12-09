@@ -32,6 +32,33 @@ void main() {
     final sent = (fields['json'] as Map<String, Object?>)['stringValue'] as String;
     expect((jsonDecode(sent) as Map<String, Object?>)['id'], 'abc');
   });
+
+  test('a response whose body stalls fails within the wait instead of hanging', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((r) async {
+      await utf8.decodeStream(r);
+      r.response.statusCode = 200;
+      // Part of a body, flushed, and the response is never closed.
+      r.response.write('{"partial":');
+      await r.response.flush();
+    });
+    final up = FirestoreUploader(
+      project: 'p',
+      responseWait: const Duration(milliseconds: 300),
+      client: () => _Redirect(server.port),
+    );
+    final result = await up
+        .upload({
+          'schema': 1,
+          'id': 'stall',
+          'date': '2026-10-31',
+          'host': {'type': 'windows', 'app': '0.9.0'},
+        })
+        .timeout(const Duration(seconds: 5), onTimeout: () => 'STILL WAITING');
+    expect(result, isNotNull);
+    expect(result, isNot('STILL WAITING'));
+  });
 }
 
 /// An HttpClient that sends every request to localhost:[port] over plain HTTP.
