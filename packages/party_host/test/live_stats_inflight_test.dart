@@ -134,4 +134,54 @@ void main() {
     expect(uploader.uploadedIds, unorderedEquals([first, second]), reason: 'both saved sessions are uploaded');
     expect(stats.state.waiting, 0, reason: 'nothing is left queued once resume() is done');
   });
+
+  test('dispose() while an upload is in flight still uploads the session it ended', () async {
+    final uploader = _GatedUploader();
+    final link = InProcessListener();
+    final stats = await startStats(link, uploader);
+    final client = ControllerClient(
+      identity: const ControllerIdentity(
+        controllerId: 'own-player',
+        name: 'This phone',
+        platform: 'ios',
+        appVersion: '0.11.0',
+        capabilities: _caps,
+      ),
+      connector: InProcessConnector(link),
+      heartbeatInterval: _quietLink,
+      heartbeatTimeout: _quietLink,
+    );
+    addTearDown(client.dispose);
+    client.connect(
+      HostAddress.local(hostId: server.hostId, name: 'Test phone'),
+      code: server.pairingCode,
+    );
+    await until(client.changes, (s) => s.isConnected);
+    await waitFor(() => stats.session != null);
+    final first = stats.session!.id;
+
+    // Session 1 is saved and its upload is held at the gate: a run is in flight.
+    await stats.pause();
+    await uploader.started.future;
+
+    // Session 2 is running while that run is still going.
+    host.addLocalPlayer();
+    await waitFor(() => stats.session != null && stats.session!.id != first);
+    final second = stats.session!.id;
+
+    // dispose() ends session 2 and asks for an upload; it does not wait for uploads.
+    await stats.dispose();
+    uploader.release();
+    try {
+      await waitFor(() => uploader.uploadedIds.length >= 2);
+    } on TimeoutException {
+      // The expect below shows what was uploaded.
+    }
+
+    expect(
+      uploader.uploadedIds,
+      unorderedEquals([first, second]),
+      reason: 'the session dispose() ended is uploaded after the held run',
+    );
+  });
 }

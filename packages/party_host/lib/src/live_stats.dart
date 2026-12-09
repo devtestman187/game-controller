@@ -327,7 +327,9 @@ class LiveStats implements StatsService {
       do {
         _again = false;
         await _uploadPass();
-      } while (_again && !_disposed && _state.consent == true);
+        // `_again` is set only by calls made before dispose(), since uploadNow()
+        // refuses after it: a rerun after dispose() uploads what dispose() saved.
+      } while (_again && _state.consent == true);
     } finally {
       _again = false;
       _running = null;
