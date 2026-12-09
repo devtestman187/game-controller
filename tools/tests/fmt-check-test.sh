@@ -155,6 +155,34 @@ if [ "$rc" = 0 ] && [ "$maxlen" -lt 8000 ] && [ "$seen" = 120 ]; then r=0; else 
 echo "INFO f: $calls calls, longest command $maxlen characters, $seen of 120 files seen"
 report "120 long-path files: every dart command line is under 8000 characters, all 120 seen, exit 0" "$r"
 
+# Case (g): a tracked file deleted from disk but not staged is not passed to dart; the step passes.
+fresh_repo g
+: > packages/x/lib/gone.dart
+: > packages/x/lib/kept.dart
+git add packages/x/lib/gone.dart packages/x/lib/kept.dart > /dev/null 2>&1
+rm packages/x/lib/gone.dart
+run_fmt
+if [ "$rc" = 0 ] && ! grep -qxF 'packages/x/lib/gone.dart' "$STUB_LOG" && grep -qxF 'packages/x/lib/kept.dart' "$STUB_LOG"; then r=0; else r=1; fi
+report "a tracked .dart file deleted from disk but not staged is not passed to dart, and the step passes" "$r"
+
+# Case (h): no .dart files at all: the step passes and dart is never called.
+fresh_repo h
+: > packages/x/lib/notes.txt
+run_fmt
+if [ "$rc" = 0 ] && ! grep -q '^CALL$' "$STUB_LOG"; then r=0; else r=1; fi
+report "no .dart files at all: the step passes and dart is never called" "$r"
+
+# Case (i): git ls-files fails (a stub git that exits 1): the step fails with a clear message, dart never called.
+fresh_repo i
+: > packages/x/lib/fine.dart
+mkdir -p "$tmp/gitfail"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/gitfail/git"
+chmod +x "$tmp/gitfail/git"
+rc=0
+PATH="$tmp/gitfail:$PATH" bash tools/fmt-check.sh > "$out" 2>&1 || rc=$?
+if [ "$rc" != 0 ] && grep -q 'git ls-files failed' "$out" && ! grep -q '^CALL$' "$STUB_LOG"; then r=0; else r=1; fi
+report "git ls-files failing makes the step FAIL with a clear message, and dart is never called" "$r"
+
 cd "$src" || exit 2
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
