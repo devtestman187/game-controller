@@ -27,7 +27,9 @@
 # The summary's play-test count is a static count of systestWidgets(, testWidgets( and test( calls in the systest folder
 # (CHECK_SYSTEST_DIR names another folder for tools/tests/check-summary-test.sh; a missing one says
 # "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
-# Checks: format analyze protocol connection metrics kit look arena puzzle host phone tv tools
+# The tools suite runs the shell self-tests outside tools/tests/runner-suite.txt (SELFTEST_SUITE=rest); the runner
+# suite runs the ones listed there (SELFTEST_SUITE=runner). Its cache key covers tools/ and the check files only.
+# Checks: format analyze protocol connection metrics kit look arena puzzle host phone tv tools runner
 # Exit code: 0 if every check passed, 1 if any failed, 2 for bad arguments
 # or a missing tool. Works in Git Bash on Windows and bash on macOS/Linux.
 set -u
@@ -74,7 +76,8 @@ checks=(
   "host|packages/party_host|flutter test|the host service, host screens, sound and stats"
   "phone|controller_app|flutter test|the phone app's widget tests"
   "tv|tv_test_app|flutter test|the TV app's widget tests"
-  "tools|.|bash tools/selftest.sh -j 4|shell tool self-tests (tools/tests/*-test.sh), four at once"
+  "tools|.|SELFTEST_SUITE=rest bash tools/selftest.sh -j 4|shell tool self-tests (tools/tests/*-test.sh) outside the runner list, four at once"
+  "runner|.|SELFTEST_SUITE=runner bash tools/selftest.sh -j 4|frozen-runner script self-tests (tools/tests/runner-suite.txt)"
 )
 
 # Runs one check's command, with the toolchain hooks swapped in for the commands

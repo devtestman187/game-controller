@@ -41,7 +41,7 @@ while read -r name dir _; do
   esac
   names+=("$name")
   # The tools suite runs from "." in the table; its folder is tools/.
-  if [ "$name" = tools ]; then folders+=(tools); else folders+=("$dir"); fi
+  if [ "$name" = tools ] || [ "$name" = runner ]; then folders+=(tools); else folders+=("$dir"); fi
 done <<< "$table"
 n=${#names[@]}
 
@@ -127,14 +127,16 @@ mark() {
       return
       ;;
   esac
+  local hit=0
   for ((i = 0; i < n; i++)); do
     case "$p" in
       "${folders[i]}" | "${folders[i]}"/*)
         select_dependents "$i"
-        return
+        hit=1 # no early return: the tools and runner suites share the folder tools/
         ;;
     esac
   done
+  [ "$hit" = 1 ] && return
   case "$p" in
     docs/*) return ;;
     */*) ;;

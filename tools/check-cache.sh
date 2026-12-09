@@ -7,6 +7,8 @@
 # The tools suite's tests read repo files outside tools/, so its key covers the whole repo: the path and content
 # of every file `git ls-files -co --exclude-standard` lists (tracked, changed and new untracked files; a deleted
 # file is left out), plus the same four files. Any change anywhere reruns it; only a same-tree run is skipped.
+# The runner suite (the frozen runner's script self-tests) keys on tools/ only: the path and content of every
+# file under tools/, plus the same four files; an edit outside tools/ does not rerun it.
 # format and analyze are never cached. A key is complete over repo files only: git-ignored files, the date,
 # installed tool versions, HOME and the machine lock are outside every key.
 # Race: a suite is recorded only when its key, taken again after it passed, equals the key taken before the
@@ -42,6 +44,8 @@ suite_key() {
   local -a folders=()
   if [ "$1" = tools ]; then
     folders=(.) # the whole repo
+  elif [ "$1" = runner ]; then
+    folders=(tools) # the runner scripts and their tests only, plus the four files below
   else
     load_suite_folders
     var="cache_deps_$1"
