@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Tests tools/fmt-check.sh, the format step of tools/check.sh: it checks the formatting of the Dart files git
 # knows (tracked, changed and new untracked ones, never gitignored folders such as build/probe), in batches of
-# at most 200 files, and fails when any batch fails.
+# at most 200 files and under 8000 characters of command line (Windows cmd.exe limit is 8191), and fails when
+# any batch fails.
 #
 #   bash tools/tests/fmt-check-test.sh
 #
-# A stub `dart` first on PATH logs each call to STUB_LOG (a "CALL" line, then one line per argument). It
+# A stub `dart` first on PATH logs each call to STUB_LOG: a "CALL" line, a "LEN <n>" line (the command length:
+# "dart" plus every argument, one space between words), then one line per argument. It
 # prints "Changed <file>" and exits 1 when a file named *unformatted* is among the arguments; a folder
 # argument counts every *unformatted* file under it, like the real formatter walking the folder. The old
 # command line of check.sh runs against the same stub as a control.
@@ -36,6 +38,9 @@ cat > "$tmp/bin/dart" <<'STUB'
 #!/usr/bin/env bash
 {
   echo CALL
+  len=4
+  for a in "$@"; do len=$((len + 1 + ${#a})); done
+  echo "LEN $len"
   for a in "$@"; do echo "$a"; done
 } >> "${STUB_LOG:?}"
 rc=0
@@ -111,7 +116,7 @@ done
 run_fmt
 calls="$(grep -c '^CALL$' "$STUB_LOG")"
 # Per call: the lines after CALL minus the three option words (format, --output=none, --set-exit-if-changed).
-max_args="$(awk '/^CALL$/ { if (n > m) m = n; n = 0; next } { n++ } END { if (n > m) m = n; print m - 3 }' "$STUB_LOG")"
+max_args="$(awk '/^CALL$/ { if (n > m) m = n; n = 0; next } /^LEN / { next } { n++ } END { if (n > m) m = n; print m - 3 }' "$STUB_LOG")"
 seen="$(grep -c '^packages/x/lib/f[0-9]*\.dart$' "$STUB_LOG")"
 if [ "$rc" = 0 ] && [ "$calls" -ge 3 ] && [ "$max_args" -le 200 ] && [ "$seen" = 450 ]; then r=0; else r=1; fi
 echo "INFO d: $calls calls, at most $max_args files per call, $seen files seen"
@@ -130,6 +135,24 @@ done
 run_fmt
 if [ "$rc" != 0 ] && grep -q 'Changed packages/x/lib/g30_unformatted.dart' "$out"; then r=0; else r=1; fi
 report "a failing batch in the middle makes the script exit non-zero and its Changed line prints" "$r"
+
+# Case (f): 120 files under one long folder (about 64 characters): one call with all of them would be over 8000.
+# Before the -s cap this case was red (one call of 10737 characters).
+fresh_repo f
+dn=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab
+mkdir -p "packages/x/lib/$dn"
+i=0
+while [ "$i" -lt 120 ]; do
+  : > "packages/x/lib/$dn/f$i.dart"
+  i=$((i + 1))
+done
+run_fmt
+calls="$(grep -c '^CALL$' "$STUB_LOG")"
+maxlen="$(awk '/^LEN / { if ($2 + 0 > m) m = $2 + 0 } END { print m + 0 }' "$STUB_LOG")"
+seen="$(grep -c "^packages/x/lib/$dn/f[0-9]*\.dart$" "$STUB_LOG")"
+if [ "$rc" = 0 ] && [ "$maxlen" -lt 8000 ] && [ "$seen" = 120 ]; then r=0; else r=1; fi
+echo "INFO f: $calls calls, longest command $maxlen characters, $seen of 120 files seen"
+report "120 long-path files: every dart command line is under 8000 characters, all 120 seen, exit 0" "$r"
 
 cd "$src" || exit 2
 if [ "$fails" -gt 0 ]; then

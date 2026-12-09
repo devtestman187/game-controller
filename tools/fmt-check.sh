@@ -5,12 +5,13 @@
 #
 #   bash tools/fmt-check.sh
 #
-# The files go to `dart format --output=none --set-exit-if-changed` in batches of 200. A failing batch
+# The files go to `dart format --output=none --set-exit-if-changed` in batches of at most 200 files and
+# 7000 characters of command line (Windows runs dart through cmd.exe, whose limit is 8191). A failing batch
 # does not stop the others, so every "Changed <file>" line prints; the script then exits 1.
 set -u
 
 git ls-files -co --exclude-standard -z -- 'controller_app/*.dart' 'tv_test_app/*.dart' 'packages/*.dart' 'assets/*.dart' |
-  xargs -0 -n 200 dart format --output=none --set-exit-if-changed
+  xargs -0 -n 200 -s 7000 dart format --output=none --set-exit-if-changed
 rc=$?
 # xargs exits 123 when any batch failed (1-125 on other trouble); no files at all is a pass.
 [ "$rc" = 0 ] && exit 0
