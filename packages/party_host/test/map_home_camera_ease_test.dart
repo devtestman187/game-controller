@@ -9,7 +9,6 @@ import 'package:party_host/src/city/city_night.dart' show boardOf;
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/ui/map_shop/map_shop_body.dart';
 import 'package:party_host/src/ui/map_shop/map_shop_round.dart';
-import 'package:toy_look/toy_look.dart';
 
 import 'support/all_looks.dart';
 
@@ -65,9 +64,22 @@ CityCamera _camera(WidgetTester tester) => tester.widget<CityMapView>(find.byTyp
 
 void main() {
   test('CityCamera.lerp gives a at 0, b at 1 and the middle halfway, taking visible from b', () {
-    const a = CityCamera(tileWidth: 40, focus: Offset(10, 20), at: Offset(100, 200), visible: Rect.fromLTWH(0, 0, 1, 1));
-    const b = CityCamera(tileWidth: 80, focus: Offset(30, 60), at: Offset(300, 400), visible: Rect.fromLTWH(0, 0, 9, 9));
-    expect(CityCamera.lerp(a, b, 0), const CityCamera(tileWidth: 40, focus: Offset(10, 20), at: Offset(100, 200), visible: Rect.fromLTWH(0, 0, 9, 9)));
+    const a = CityCamera(
+      tileWidth: 40,
+      focus: Offset(10, 20),
+      at: Offset(100, 200),
+      visible: Rect.fromLTWH(0, 0, 1, 1),
+    );
+    const b = CityCamera(
+      tileWidth: 80,
+      focus: Offset(30, 60),
+      at: Offset(300, 400),
+      visible: Rect.fromLTWH(0, 0, 9, 9),
+    );
+    expect(
+      CityCamera.lerp(a, b, 0),
+      const CityCamera(tileWidth: 40, focus: Offset(10, 20), at: Offset(100, 200), visible: Rect.fromLTWH(0, 0, 9, 9)),
+    );
     expect(CityCamera.lerp(a, b, 1), b);
     final mid = CityCamera.lerp(a, b, 0.5);
     expect(mid.tileWidth, 60);
@@ -88,7 +100,13 @@ void main() {
     expect(start, isNot(end), reason: 'the first frame is the wider shot');
     expect(middle, isNot(start));
     expect(middle, isNot(end));
-    expect(middle.tileWidth, inExclusiveRange(start.tileWidth < end.tileWidth ? start.tileWidth : end.tileWidth, start.tileWidth < end.tileWidth ? end.tileWidth : start.tileWidth));
+    expect(
+      middle.tileWidth,
+      inExclusiveRange(
+        start.tileWidth < end.tileWidth ? start.tileWidth : end.tileWidth,
+        start.tileWidth < end.tileWidth ? end.tileWidth : start.tileWidth,
+      ),
+    );
     // The road camera at 960 wide is 80 px tiles (joined-mockups, section 2); the start is the whole-city 46.
     expect(end.tileWidth, 80);
     expect(start.tileWidth, 46);

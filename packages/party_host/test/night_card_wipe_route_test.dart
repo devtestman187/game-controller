@@ -1,6 +1,4 @@
-import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_settings.dart';
@@ -15,12 +13,7 @@ const _tvSize = Size(1920, 1080);
 /// The wipe's stripes, keyed in ToyWipeRoute; they show while the wipe runs.
 final _wipeStripes = find.byKey(const Key('toyWipeStripes'));
 
-NightSettings _settings({required NightPicker picker}) => NightSettings(
-  picker: picker,
-  cityRush: false,
-  length: NightLength.three,
-  difficultyMax: Level.easy,
-);
+NightSettings _settings({required NightPicker picker}) => NightSettings(picker: picker, difficultyMax: Level.easy);
 
 /// The start card in the TV look with one phone in the roster, so Start is live.
 Future<void> _openCardWithPlayer(WidgetTester tester, {required NightPicker picker}) async {

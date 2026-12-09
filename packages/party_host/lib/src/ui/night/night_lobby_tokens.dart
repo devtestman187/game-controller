@@ -113,10 +113,7 @@ class _LobbyMapState extends State<LobbyMap> with SingleTickerProviderStateMixin
       moved = true;
     }
     // Everyone keeps their seat; the leaving stay in theirs until the lift ends, and the joined take the next seats.
-    _shown = [
-      for (final player in _shown) nowById[player.id] ?? player,
-      ...joined,
-    ];
+    _shown = [for (final player in _shown) nowById[player.id] ?? player, ...joined];
     if (moved) {
       _clock.animateTo(at + lobbyTokenSeconds, duration: const Duration(milliseconds: 400));
     }

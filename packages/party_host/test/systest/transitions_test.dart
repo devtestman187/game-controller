@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_flow.dart';
-import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
-import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/map_home_way_on.dart';
 
 import '../support/host_harness.dart';
 import '../support/lobby_harness.dart';
-import 'city_rig.dart';
 import 'maphome_tv_support.dart';
 import 'opening_support.dart';
 import 'systest_support.dart';
@@ -47,9 +44,7 @@ void main() {
   });
 
   testWidgets('S-transitions: under reduced motion the wipe is a cut', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-      disableAnimations: true,
-    );
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await _openOtherGames(tester);
 

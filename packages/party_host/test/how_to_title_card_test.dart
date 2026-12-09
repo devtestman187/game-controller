@@ -20,24 +20,24 @@ Future<void> _pump(WidgetTester tester, {required Duration wait, required void F
   await tester.pumpWidget(
     ProviderScope(
       child: ToyLookScope(
-      look: _tvLook,
-      child: MaterialApp(
-        home: Scaffold(
-          body: Stack(
-            children: [
-              MapHomeWayOn(
-                stage: stage,
-                pixelRatio: 1,
-                wait: wait,
-                round: 3,
-                nextText: 'Next: Shape Race',
-                onStart: started,
-              ),
-            ],
+        look: _tvLook,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                MapHomeWayOn(
+                  stage: stage,
+                  pixelRatio: 1,
+                  wait: wait,
+                  round: 3,
+                  nextText: 'Next: Shape Race',
+                  onStart: started,
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     ),
   );
   await tester.pump();
@@ -47,7 +47,10 @@ void main() {
   testWidgets('the next game is a title card with its name and the round line', (tester) async {
     await _pump(tester, wait: const NightPacing().howTo, started: () {});
     expect(find.byKey(const Key('howToTitleCard')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('howToTitleCard')), matching: find.text('Round 3')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('howToTitleCard')), matching: find.text('Round 3')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('mapHomeNext')), findsOneWidget);
     expect(find.byKey(const Key('mapHomeStartGame')), findsOneWidget);
   });
