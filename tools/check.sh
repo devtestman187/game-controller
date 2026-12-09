@@ -275,6 +275,24 @@ if [ -f "$root/tools/machine-lock.sh" ]; then . "$root/tools/machine-lock.sh"; m
 # are kept, so the failing script and case show here and in STOP.md.
 interesting='\[E\]|Expected:|Actual:|Which:|Error:|error -|warning -|info -|Changed |Some tests failed|Failed to load|Exception|Test failed|^ *FAIL[ :]|^ *TIMEOUT[ :]'
 
+# merge_due: 0 when one full run would execute both the tools and the runner suite (no check names given, neither
+# skipped, no cache hit for either; --no-cache counts as no hit). Then one selftest over every script runs under the
+# tools name (SELFTEST_SUITE unset): two pools one after the other lose the tail of each. Sets runner_key.
+merged_cmd="env -u SELFTEST_SUITE SELFTEST_LOCK_WAIT=1800 bash tools/selftest.sh -j 4"
+runner_key=""
+merge=0
+merge_due() {
+  [ ${#wanted[@]} = 0 ] && [ -z "$skip_reason" ] || return 1
+  skipped_by_env tools && return 1
+  skipped_by_env runner && return 1
+  if [ "$cache" = 1 ]; then
+    cache_lookup tools && return 1
+    cache_lookup runner && return 1
+    runner_key="$cache_key"
+  fi
+  return 0
+}
+
 failed=()
 skip_reason=""
 deferred=() # the suites that check-par.sh runs at once after format and analyze (-j above 1)
@@ -282,6 +300,13 @@ start_all=$(date +%s)
 for c in "${checks[@]}"; do
   IFS='|' read -r name dir cmd about <<< "$c"
   selected "$name" || continue
+  if [ "$name" = tools ] && merge_due; then
+    merge=1
+    cmd="$merged_cmd"
+    c="$name|$dir|$cmd|$about"
+  fi
+  # The runner suite is covered by the merged tools run: no line yet, no slot (its line prints after the run).
+  if [ "$name" = runner ] && [ $merge = 1 ]; then continue; fi
   if [ "$jobs" -gt 1 ] && [ "$name" != format ] && [ "$name" != analyze ]; then
     deferred+=("$c")
     continue
@@ -294,6 +319,17 @@ for c in "${checks[@]}"; do
 done
 if [ "$jobs" -gt 1 ]; then
   run_parallel_suites
+fi
+# The runner suite's line after a merged run: it passed with tools (its key is recorded on its own), or tools failed.
+if [ $merge = 1 ]; then
+  tools_failed=0
+  for f in ${failed[@]+"${failed[@]}"}; do [ "$f" = tools ] && tools_failed=1; done
+  if [ $tools_failed = 1 ]; then
+    echo "SKIPPED runner (run with tools, which failed)"
+  else
+    printf 'PASS  %-11s (run with tools)\n' runner
+    if [ "$cache" = 1 ]; then cache_record_if_same runner "$runner_key"; fi
+  fi
 fi
 
 total=$(($(date +%s) - start_all))

@@ -47,6 +47,10 @@ echo "a test" > "$repo/tools/tests/some-test.sh"
 cat > "$repo/tools/selftest.sh" << 'EOF'
 #!/usr/bin/env bash
 echo "selftest ${SELFTEST_SUITE:-none} $* wait=${SELFTEST_LOCK_WAIT:-unset}" >> "${STUB_LOG:?}"
+if [ -n "${STUB_FAIL:-}" ]; then
+  echo "FAIL  stub-script-test.sh"
+  exit 1
+fi
 echo "RESULT: ok: stub"
 EOF
 echo ".dart_tool/" > "$repo/.gitignore"
@@ -118,6 +122,58 @@ if grep -qxF 'SKIPPED runner (CHECK_SKIP)' "$out" && [ "$(runner_runs)" = 0 ] &&
   if grep -qxF 'SKIPPED runner (CHECK_SKIP)' "$out" && [ "$(runner_runs)" = 0 ]; then r=0; else r=1; fi
 else r=1; fi
 report "CHECK_SKIP=runner skips the runner suite (serial and -j 2)" "$r"
+
+# Cases 9-13: a full run (no check names) where both tools and runner are due runs ONE selftest over every script
+# (SELFTEST_SUITE unset) under the tools name; runner is reported as run with tools and takes no suite slot.
+# The other suites are skipped (CHECK_SKIP) so the stubs of the toolchain checks stay out of the way.
+others="format analyze protocol connection metrics kit look arena puzzle host phone tv"
+all_calls() { grep -c '^selftest none -j 4 wait=[1-9][0-9]*$' "$STUB_LOG"; }
+total_calls() { grep -c '^selftest ' "$STUB_LOG"; }
+cache_rows() { # tools/runner rows in the cache file; 0 when the file is missing
+  [ -f "$repo/.dart_tool/check-cache.tsv" ] || { echo 0; return 0; }
+  grep -cE "^(tools|runner)[[:space:]]" "$repo/.dart_tool/check-cache.tsv" || true
+}
+
+# Case 9: serial, both due: one call over all scripts, a "run with tools" line, and both keys recorded.
+rm -f "$repo/.dart_tool/check-cache.tsv"
+CHECK_SKIP="$others" run
+if [ "$(total_calls)" = 1 ] && [ "$(all_calls)" = 1 ] && grep -qE '^PASS  tools' "$out" &&
+  grep -qE '^PASS  runner +\(run with tools' "$out"; then
+  CHECK_SKIP="$others" run
+  if [ "$(total_calls)" = 0 ] && cached tools && cached runner; then r=0; else r=1; fi
+else r=1; fi
+report "both due runs one selftest over all scripts and records both keys (serial)" "$r"
+
+# Case 10: -j 2, both due: the same, and runner never gets a suite slot (no runner log in the run's folder).
+rm -f "$repo/.dart_tool/check-cache.tsv"
+CHECK_SKIP="$others" run -j 2
+newest="$(ls -d "$TMPDIR"/thumbparty-check-* | sort | tail -1)"
+if [ "$(total_calls)" = 1 ] && [ "$(all_calls)" = 1 ] && grep -qE '^PASS  runner +\(run with tools' "$out" &&
+  [ ! -e "$newest/runner.log" ] && [ -e "$newest/tools.log" ] && [ "$(cache_rows)" = 2 ]; then r=0; else r=1; fi
+report "both due runs as one pool with no runner slot (-j 2)" "$r"
+
+# Case 11: the merged run fails: the failure shows under tools, and neither key is recorded.
+rm -f "$repo/.dart_tool/check-cache.tsv"
+STUB_FAIL=1 CHECK_SKIP="$others" run
+if [ "$(total_calls)" = 1 ] && grep -qE '^FAIL  tools' "$out" && ! grep -qE '^PASS  runner' "$out" &&
+  grep -q 'stub-script-test.sh' "$out" && [ "$(cache_rows)" = 0 ]; then
+  CHECK_SKIP="$others" run
+  if [ "$(all_calls)" = 1 ] && [ "$(total_calls)" = 1 ]; then r=0; else r=1; fi
+else r=1; fi
+report "a failed merged run shows under tools and records neither key" "$r"
+
+# Case 12: only tools is due (runner cached): today's filtered run, SELFTEST_SUITE=rest.
+rm -f "$repo/.dart_tool/check-cache.tsv"
+CHECK_SKIP="$others" run
+touch_file docs/guide.md
+CHECK_SKIP="$others" run
+if [ "$(total_calls)" = 1 ] && [ "$(rest_runs)" = 1 ] && cached runner && ! cached tools; then r=0; else r=1; fi
+report "only tools due keeps the filtered rest run" "$r"
+
+# Case 13: --no-cache, both due: one call over all scripts.
+CHECK_SKIP="$others" run --no-cache
+if [ "$(total_calls)" = 1 ] && [ "$(all_calls)" = 1 ] && grep -qE '^PASS  runner +\(run with tools' "$out"; then r=0; else r=1; fi
+report "--no-cache with both due runs one selftest over all scripts" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
