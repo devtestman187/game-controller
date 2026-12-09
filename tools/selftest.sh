@@ -123,6 +123,8 @@ scripts=()
 only="${SELFTEST_ONLY:-}" # a comma list of file names: the scripts not named there are left out
 skip="${SELFTEST_SKIP:-}" # a comma list of file names: the scripts named there are left out
 suite="${SELFTEST_SUITE:-}"
+# The filters are this run's own: unset them so the test scripts (and any selftest.sh they start) don't inherit them.
+unset SELFTEST_ONLY SELFTEST_SKIP SELFTEST_SUITE
 suite_names=","
 case "$suite" in
   '' | rest) ;;

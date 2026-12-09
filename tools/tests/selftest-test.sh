@@ -117,22 +117,25 @@ report "a stale lock is replaced and removed" "$r"
 
 # Default lock per suite: with no SELFTEST_LOCK, runner and rest runs (as tools/check.sh starts them side by
 # side) take different locks and both finish; two runs of the same suite still refuse each other. The default
-# lock files live under .dart_tool in the repository root.
+# lock files live under .dart_tool in the repository root, so a copy of selftest.sh in a temp tree gets its own
+# (the real ones may be held by the run that is running this file).
 lock_dir="$tmp/locks"
-mkdir -p "$lock_dir"
+mkdir -p "$lock_dir" "$tmp/copy/tools"
+cp "$selftest" "$tmp/copy/tools/selftest.sh"
+selftest_copy="$tmp/copy/tools/selftest.sh"
 printf '#!/usr/bin/env bash\nsleep 2\necho "PASS the slow runner fixture"\n' > "$lock_dir/r-test.sh"
 printf '#!/usr/bin/env bash\nsleep 2\necho "PASS the slow rest fixture"\n' > "$lock_dir/s-test.sh"
 printf 'r-test.sh\n' > "$lock_dir/runner-suite.txt"
 run_one="$tmp/lock-one.txt"
 run_two="$tmp/lock-two.txt"
 run_three="$tmp/lock-three.txt"
-env -u SELFTEST_LOCK SELFTEST_SUITE=runner bash "$selftest" "$lock_dir" > "$run_one" 2>&1 &
+env -u SELFTEST_LOCK SELFTEST_SUITE=runner bash "$selftest_copy" "$lock_dir" > "$run_one" 2>&1 &
 pid_one=$!
 sleep 0.7
 rc_three=0
-env -u SELFTEST_LOCK SELFTEST_SUITE=runner bash "$selftest" "$lock_dir" > "$run_three" 2>&1 || rc_three=$?
+env -u SELFTEST_LOCK SELFTEST_SUITE=runner bash "$selftest_copy" "$lock_dir" > "$run_three" 2>&1 || rc_three=$?
 rc_two=0
-env -u SELFTEST_LOCK SELFTEST_SUITE=rest bash "$selftest" "$lock_dir" > "$run_two" 2>&1 || rc_two=$?
+env -u SELFTEST_LOCK SELFTEST_SUITE=rest bash "$selftest_copy" "$lock_dir" > "$run_two" 2>&1 || rc_two=$?
 rc_one=0
 wait "$pid_one" || rc_one=$?
 cat "$run_one" "$run_two" "$run_three" > "$out"
