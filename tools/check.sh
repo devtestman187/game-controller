@@ -50,7 +50,7 @@ esac
 
 # name | folder | command | what it covers
 checks=(
-  "format|.|dart format --output=none --set-exit-if-changed controller_app tv_test_app packages assets|code formatting (120 columns, from analysis_options.yaml)"
+  "format|.|bash tools/fmt-check.sh|code formatting (120 columns, from analysis_options.yaml)"
   "analyze|.|dart analyze --fatal-infos ${CHECK_ANALYZE_PKGS:-}|static analysis of the whole workspace (infos fail, as on CI); CHECK_ANALYZE_PKGS limits it to some folders"
   "protocol|packages/protocol|dart test|messages and codec"
   "connection|packages/connection|dart test|server, client, game host (real sockets on localhost)"
@@ -71,6 +71,14 @@ run_cmd() { # <the check's command>
   case "$1" in
     dart\ *) eval "\"$dart_cmd\" ${1#dart }" ;;
     flutter\ *) eval "\"$flutter_cmd\" ${1#flutter }" ;;
+    # The format step: under the self-test stub (CHECK_DART set) the stub gets the plain folder form.
+    "bash tools/fmt-check.sh")
+      if [ -n "${CHECK_DART:-}" ]; then
+        eval "\"$dart_cmd\" format --output=none --set-exit-if-changed controller_app tv_test_app packages assets"
+      else
+        eval "$1"
+      fi
+      ;;
     *) eval "$1" ;;
   esac
 }
