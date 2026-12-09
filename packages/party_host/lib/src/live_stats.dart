@@ -272,12 +272,12 @@ class LiveStats implements StatsService {
   }
 
   /// The host app is back in front: retries the sessions [pause] left queued,
-  /// then starts a session again for the players who stayed paired, since
-  /// [pause] ended theirs (B-019).
+  /// then starts a session again for the players who stayed paired, unless a
+  /// new [pause] ran during the upload (B-019).
   @override
   Future<void> resume() async {
-    await uploadNow();
     _paused = false;
+    await uploadNow();
     _checkPlayers();
   }
 

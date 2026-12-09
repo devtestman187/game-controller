@@ -154,6 +154,26 @@ void main() {
     expect(stats.session, isNotNull, reason: 'resume starts a session for the players who are here');
   });
 
+  test("a pause during resume's upload keeps the hidden app without a session", () async {
+    final stats = await startStats();
+    final yes = phone('phone-yes')..setStatsShare(true);
+    final no = phone('phone-no')..setStatsShare(false);
+    for (final p in [yes, no]) {
+      p.connect(
+        HostAddress(addresses: ['127.0.0.1'], port: server.port!),
+        code: server.pairingCode,
+      );
+    }
+    await waitFor(() => host.players.length == 2);
+    await waitFor(() => playerOf(stats, 'phone-yes')?['share'] == true);
+
+    await stats.pause();
+    final r = stats.resume();
+    await stats.pause();
+    await r;
+    expect(stats.session, isNull, reason: 'a pause during resume\'s upload keeps the hidden app without a session');
+  });
+
   test('the last answer a phone gave is the one that holds after the pause', () async {
     final stats = await startStats();
     final changed = phone('phone-changed')..setStatsShare(false);
