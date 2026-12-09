@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The one plain splash color for both looks: the day grass green of the city (CityDayPalette.grassLight). -->
+    <color name="launch_splash">#7ACB5A</color>
+</resources>

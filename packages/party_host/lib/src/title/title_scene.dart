@@ -64,6 +64,9 @@ const _bobShare = 0.008;
 /// The title's size as a share of the frame's height, and where its middle is (the share of the frame's height) at
 /// each stage.
 const _fontShare = 0.16;
+
+/// The most the title's size may be, as a share of the frame's width, so "Thumb Party" stays on one line.
+const _fontWidthShare = 0.11;
 const _introMiddle = 0.40;
 const _homeMiddle = 0.12;
 
@@ -221,7 +224,9 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
     final scale = 1 + (titleHomeScale - 1) * home;
     final middle = _introMiddle + (_homeMiddle - _introMiddle) * home;
     final rise = _calm ? 0.0 : (math.sin(2 * math.pi * t / _bobSeconds) + 1) / 2;
-    final fontSize = size.height * _fontShare;
+    // Never wider than the frame can hold on one line: a landscape frame is limited by its height as before, a narrow
+    // one (a portrait test frame, a split-screen window) by its width.
+    final fontSize = math.min(size.height * _fontShare, size.width * _fontWidthShare);
     final style = look.type.title.copyWith(fontSize: fontSize, height: 1.1, decoration: TextDecoration.none);
     final outline = Paint()
       ..style = PaintingStyle.stroke

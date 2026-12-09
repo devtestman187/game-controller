@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:controller/main.dart';
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/haptics.dart';
+import 'package:controller/src/home/launch_title.dart';
 import 'package:controller/src/host/host_overrides.dart';
 import 'package:controller/src/providers.dart';
 import 'package:controller/src/ui/controller_screen.dart';
@@ -62,6 +63,7 @@ Future<TestApp> pumpRealRoot(WidgetTester tester, {bool paired = false, Map<Stri
         party.soundPlayerProvider.overrideWithValue(party_test.FakeSoundPlayer()),
         party.screenAwakeProvider.overrideWithValue(party_test.FakeScreenAwake()),
         party.puzzleLibraryProvider.overrideWith((ref) => _puzzles),
+        launchTitleMinimum.overrideWithValue(Duration.zero),
       ],
       child: const party.ToyStillSky(child: ControllerApp()),
     ),

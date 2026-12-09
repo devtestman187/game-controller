@@ -6,6 +6,7 @@ import 'package:controller/src/discovery.dart';
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/haptics.dart';
 import 'package:controller/src/home/home_text.dart';
+import 'package:controller/src/home/launch_title.dart';
 import 'package:controller/src/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,6 +71,10 @@ Future<TestApp> pumpApp(
   /// [reachConnect]), as every test written before Home existed expects. The tests
   /// about Home itself pass false.
   bool toConnect = true,
+
+  /// The least time the launch's title stays up. Zero by default, which means no title beat, so every other test
+  /// starts on the pad or Home as before; the tests about the beat pass the real 0.8 s (startseq slice 3).
+  Duration launchTitle = Duration.zero,
 }) async {
   // A landscape phone (iPhone 15-ish) unless the test picks another screen.
   // [padding] is its safe area: a notch, the home indicator.
@@ -98,6 +103,7 @@ Future<TestApp> pumpApp(
     extra: [...extra, reconnectDiscoveryWaitProvider.overrideWithValue(reconnectWait)],
     stillSky: stillSky,
     clock: clock,
+    launchTitle: launchTitle,
   );
   await settle(tester);
   if (!paired && toConnect) await reachConnect(tester);
@@ -120,6 +126,7 @@ Future<void> pumpFaked(
   List<Override> extra = const [],
   bool stillSky = true,
   DateTime Function()? clock,
+  Duration launchTitle = Duration.zero,
 }) => tester.pumpWidget(
   ProviderScope(
     overrides: [
@@ -146,6 +153,7 @@ Future<void> pumpFaked(
       clickSoundProvider.overrideWithValue(click ?? () {}),
       deviceStatusSourceProvider.overrideWithValue(device ?? FakeDeviceStatus()),
       if (log != null) logProvider.overrideWithValue(log),
+      launchTitleMinimum.overrideWithValue(launchTitle),
       ...extra,
     ],
     child: stillSky ? party.ToyStillSky(child: child) : child,
@@ -167,8 +175,10 @@ Future<void> settle(WidgetTester tester) async {
 Future<void> reachConnect(WidgetTester tester) async {
   final joinGame = find.text(HomeText.joinGame);
   if (joinGame.evaluate().isEmpty) return;
-  // The marks come a frame after Home's first (they wait for laid-out anchors).
+  // The marks come a frame after Home's first (they wait for laid-out anchors), and after a launch's buttons have
+  // slid in (startseq: one more frame for the marks to build once the slide ends).
   await settle(tester);
+  await tester.pump();
   final skip = find.text(HomeText.skip);
   if (skip.evaluate().isNotEmpty) {
     await tester.tap(skip);

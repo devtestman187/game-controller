@@ -26,7 +26,12 @@ class HomeView extends StatelessWidget {
     required this.onSettings,
     required this.onEditName,
     required this.onSearchAgain,
+    this.entrance,
   });
+
+  /// The slide-in as Home opens at a launch: 0 to 1 over about 0.3 s, the name row first, then the three roles one by
+  /// one, then the find row. Null shows everything at once (and under reduced motion the caller holds it at 1).
+  final Animation<double>? entrance;
 
   /// What discovery has found so far.
   final HomeFind find;
@@ -80,14 +85,32 @@ class HomeView extends StatelessWidget {
       role(HomeRole.play, anchors.play, HomeText.playHere, onPlay),
       role(HomeRole.display, anchors.display, HomeText.displayHere, onDisplay),
     ];
-    final name = _NameRow(nickname: nickname, character: character, onTap: onEditName);
+    final name = _rise(_NameRow(nickname: nickname, character: character, onTap: onEditName), 0, 0.6);
     final settings = ToyButton(
       label: HomeText.settings,
       icon: Icons.settings,
       color: look.colors.paper,
       onPressed: onSettings,
     );
-    return LayoutBuilder(builder: (context, constraints) => _layout(constraints, look, name, roles, settings));
+    return LayoutBuilder(
+      builder: (context, constraints) => _layout(constraints, look, name, [
+        for (final (index, button) in roles.indexed) _rise(button, 0.15 + 0.1 * index, 0.65 + 0.1 * index),
+      ], settings),
+    );
+  }
+
+  /// [child] sliding up and fading in over the slice [begin] to [end] of the entrance.
+  Widget _rise(Widget child, double begin, double end) {
+    final animation = entrance;
+    if (animation == null) return child;
+    final eased = animation.drive(CurveTween(curve: Interval(begin, end, curve: Curves.easeOut)));
+    return FadeTransition(
+      opacity: eased,
+      child: SlideTransition(
+        position: eased.drive(Tween(begin: const Offset(0, 0.5), end: Offset.zero)),
+        child: child,
+      ),
+    );
   }
 
   /// Lays the name row, the roles and the find row out for [constraints]:
@@ -110,12 +133,12 @@ class HomeView extends StatelessWidget {
                   children: [
                     Expanded(child: name),
                     const SizedBox(width: ToySizes.space8),
-                    settings,
+                    _rise(settings, 0, 0.6),
                   ],
                 ),
               const SizedBox(height: ToySizes.space16),
               if (stacked) ...[
-                for (final button in [...roles, settings])
+                for (final button in [...roles, _rise(settings, 0.45, 0.95)])
                   Padding(
                     padding: const EdgeInsets.only(bottom: ToySizes.space8),
                     child: button,
@@ -130,7 +153,7 @@ class HomeView extends StatelessWidget {
                   ],
                 ),
               const SizedBox(height: ToySizes.space8),
-              _FindRow(find: find, onSearchAgain: onSearchAgain, look: look),
+              _rise(_FindRow(find: find, onSearchAgain: onSearchAgain, look: look), 0.4, 1),
             ],
           ),
         ),
