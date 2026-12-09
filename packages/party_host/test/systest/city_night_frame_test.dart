@@ -138,8 +138,7 @@ final class _Rig {
       return;
     }
     final phone = t.phones.firstWhere((p) => p.id == id);
-    await t.until(() => phone.offers.isNotEmpty && phone.offers.last.round == round);
-    phone.vote(phone.offers.last.cards.indexWhere((c) => c.id == cardId));
+    await t.voteWhenOffered(phone, round, cardId);
   }
 
   /// The gate winner, the host phone's player, picks [rival] in the pick round and the build round follows.

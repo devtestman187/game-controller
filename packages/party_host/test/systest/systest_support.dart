@@ -59,8 +59,23 @@ final class SystestPhone {
   /// Votes for the [index]th offered card of the latest round, as a tap on that card does.
   void vote(int index, {bool locked = true}) {
     final offer = offers.last;
+    if (index < 0 || index >= offer.cards.length) {
+      fail('no card $index in the latest offer; the phone was offered ${_offered()}');
+    }
     client.sendChoicePick(ChoicePickMessage(round: offer.round, pick: offer.cards[index].id, locked: locked));
   }
+
+  /// Votes for card [cardId] of [offer], the offer a wait matched, whatever the phone was offered since. Fails, naming
+  /// every offer the phone holds, when [offer] lacks the card.
+  void voteCard(ChoicesMessage offer, String cardId, {bool locked = true}) {
+    if (!offer.cards.any((c) => c.id == cardId)) {
+      fail('card $cardId is not in the offer voted on (round ${offer.round}); the phone was offered ${_offered()}');
+    }
+    client.sendChoicePick(ChoicePickMessage(round: offer.round, pick: cardId, locked: locked));
+  }
+
+  /// Every offer the phone holds, oldest first, as `round N: card ids`.
+  String _offered() => [for (final o in offers) 'round ${o.round}: ${o.cards.map((c) => c.id).join(', ')}'].join('; ');
 }
 
 /// A phone of an old build that lists no [Capability.choices]: raw frames, as the connection tests' WirePhone.
@@ -182,6 +197,27 @@ final class Systest {
       if (spent > limit) fail('the state was not reached in $limit');
       await settle(done: done);
     }
+  }
+
+  /// Waits until [phone]'s latest offer is of [round] and holds card [cardId], then votes for that card on the offer
+  /// the wait matched, not on whatever the phone holds last by then. [afterMatch] runs between the wait and the vote
+  /// (a test seam: it lets a test land a later offer at that instant).
+  Future<void> voteWhenOffered(
+    SystestPhone phone,
+    int round,
+    String cardId, {
+    bool locked = true,
+    void Function()? afterMatch,
+  }) async {
+    ChoicesMessage? matched;
+    await until(() {
+      final offer = phone.offers.lastOrNull;
+      final isMatch = offer != null && offer.round == round && offer.cards.any((c) => c.id == cardId);
+      if (isMatch) matched = offer;
+      return isMatch;
+    });
+    afterMatch?.call();
+    phone.voteCard(matched!, cardId, locked: locked);
   }
 
   /// Adds a phone with the vote capability that connects and pairs; it returns once the host lists it. With [reuse]
