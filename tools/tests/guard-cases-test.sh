@@ -17,7 +17,9 @@ if ! python -c 1 >/dev/null 2>&1; then
   exit 1
 fi
 
-bash tools/claude-hooks/guard-cases.sh >"$tmp/out" 2>&1
+# 12 rows at a time keeps the table (about 220 rows after guard3) under the check's 120 s limit;
+# at the table's default of 4 it took about 170 s.
+GUARD_CASES_JOBS="${GUARD_CASES_JOBS:-12}" bash tools/claude-hooks/guard-cases.sh >"$tmp/out" 2>&1
 rc=$?
 passes="$(grep -c '^PASS' "$tmp/out")"
 fails="$(grep -c '^FAIL' "$tmp/out")"
