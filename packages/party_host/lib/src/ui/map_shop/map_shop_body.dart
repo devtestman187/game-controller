@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:protocol/protocol.dart' show ChoiceShop;
 import 'package:toy_look/toy_look.dart';
 
+import '../../city/art/city_grid.dart' show CityCamera;
 import '../../city/art/city_map_view.dart';
 import '../../city/art/city_scene.dart' show CitySnapshot;
 import '../map_tap_card.dart';
@@ -9,6 +10,9 @@ import 'map_shop_camera.dart';
 import 'map_shop_rail.dart';
 import 'map_shop_round.dart';
 import 'map_shop_text.dart';
+
+/// How long the map home's camera takes to ease back to the map.
+const mapEaseDuration = Duration(milliseconds: 600);
 
 /// The rail's width at 852 and in the compact layout below [compactBelowPx], in logical pixels (joined-mockups).
 const railWidthPx = 104.0;
@@ -53,7 +57,12 @@ class MapShopBody extends StatefulWidget {
     this.standingCity,
     this.railBuilder,
     this.extras = const [],
+    this.easeIn = false,
   });
+
+  /// Whether the camera eases in from the whole-city shot over [mapEaseDuration] when this body first builds (the host
+  /// phone's map home coming back); a cut under reduced motion. False draws the computed camera at once.
+  final bool easeIn;
 
   /// Pieces drawn over the map and the pills but under the menu (the host phone's rank chips): [Positioned] children of the
   /// screen's stack.
@@ -89,11 +98,38 @@ class MapShopBody extends StatefulWidget {
   State<MapShopBody> createState() => _MapShopBodyState();
 }
 
-class _MapShopBodyState extends State<MapShopBody> {
+class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStateMixin {
   bool _menuOpen = false;
 
   /// Whether the map shows the whole city; false is zoomed on this player's own road.
   bool _isWhole = false;
+
+  /// The ease of the first camera: 0 is the whole-city shot, 1 the computed camera.
+  late final AnimationController _ease = AnimationController(
+    vsync: this,
+    duration: mapEaseDuration,
+    value: widget.easeIn ? 0 : 1,
+  );
+  bool _easeStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_easeStarted) return;
+    _easeStarted = true;
+    if (!widget.easeIn) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ease.value = 1;
+    } else {
+      _ease.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ease.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,19 +157,35 @@ class _MapShopBodyState extends State<MapShopBody> {
           return Stack(
             children: [
               Positioned.fill(
-                child: CityMapView(
-                  snapshot: widget.snapshot,
-                  colorOf: (id) => id == me ? widget.ownColor : null,
-                  camera: camera,
-                  plan: result == null
-                      ? mapPlan(
-                          city: widget.snapshot,
-                          shop: widget.shop,
-                          pickedId: widget.round.pickedId,
-                          count: widget.round.count,
-                          me: me,
-                        )
-                      : null,
+                child: AnimatedBuilder(
+                  animation: _ease,
+                  builder: (context, _) => CityMapView(
+                    snapshot: widget.snapshot,
+                    colorOf: (id) => id == me ? widget.ownColor : null,
+                    camera: _ease.isCompleted
+                        ? camera
+                        : CityCamera.lerp(
+                            mapCamera(
+                              city: widget.snapshot,
+                              me: me,
+                              size: box.biggest,
+                              railLeft: box.maxWidth - edge - railWidth,
+                              whole: true,
+                              compact: compact,
+                            ),
+                            camera,
+                            Curves.easeOutCubic.transform(_ease.value),
+                          ),
+                    plan: result == null
+                        ? mapPlan(
+                            city: widget.snapshot,
+                            shop: widget.shop,
+                            pickedId: widget.round.pickedId,
+                            count: widget.round.count,
+                            me: me,
+                          )
+                        : null,
+                  ),
                 ),
               ),
               if (!_isWhole)

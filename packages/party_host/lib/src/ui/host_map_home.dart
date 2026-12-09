@@ -77,6 +77,7 @@ class HostMapHome extends ConsumerWidget {
             ownColor: me == null ? null : stopPickerColor(me, ToyLookScope.of(context).colors),
             pillText: pill,
             round: _idle,
+            easeIn: true,
             shop: null,
             actions: _noActions,
             menuBuilder: ref.watch(hostMapMenuProvider),

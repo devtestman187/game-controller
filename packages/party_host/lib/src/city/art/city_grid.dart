@@ -132,6 +132,17 @@ final class CityCamera {
   /// The screen part free of buttons, or null for the whole screen.
   final Rect? visible;
 
+  /// The camera [t] of the way from [a] to [b] (0 is [a], 1 is [b]); [visible] is [b]'s.
+  static CityCamera lerp(CityCamera a, CityCamera b, double t) {
+    if (t >= 1) return b;
+    return CityCamera(
+      tileWidth: a.tileWidth + (b.tileWidth - a.tileWidth) * t,
+      focus: Offset.lerp(a.focus, b.focus, t)!,
+      at: Offset.lerp(a.at, b.at, t)!,
+      visible: b.visible,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is CityCamera &&
