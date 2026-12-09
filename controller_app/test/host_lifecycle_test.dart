@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:controller/src/gyro.dart';
+import 'package:controller/src/pad.dart';
 import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/host/phone_host.dart';
 import 'package:controller/src/providers.dart';
@@ -134,6 +137,16 @@ void main() {
       // sends go to the fake from here, so what it sends is counted.
       final host = await enterHostMode(tester);
       hostContainer(tester).read(ownClientProvider.notifier).set(app.client);
+      // The saved mode comes back when the host screen is first built, and it waits for the sensors' first reading. The
+      // night's home sits before the games now, so that wait ran out before the round while no reading came (startseq
+      // 4d): the sensors speak from here until the mode is back, as a phone's do.
+      final gyro = hostContainer(tester).read(gyroProvider.notifier);
+      unawaited(gyro.restoreMode(gyroDelay: Duration.zero));
+      for (var i = 0; i < 20 && hostContainer(tester).read(gyroProvider).mode != PadMode.gyro; i++) {
+        app.motion.hold(tilted(0), samples: 5);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(hostContainer(tester).read(gyroProvider).mode, PadMode.gyro, reason: 'the saved mode is back');
       await tester.tap(find.byKey(const Key('pickShapeRace')));
       await untilShown(tester, find.byType(party.ShapeRaceScreen), 'The Shape Race screen');
       await untilShown(tester, find.byKey(const Key('random-easy')), 'The puzzle list');
