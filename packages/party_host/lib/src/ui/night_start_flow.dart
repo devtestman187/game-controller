@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../abandon_signal.dart';
+import '../city/art/city_token_glide.dart';
 import '../city/city_night.dart';
 import '../city/city_snapshot.dart';
 import '../night/city_night_provider.dart';
@@ -30,6 +31,10 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// The three awards the night plays for.
   List<NightAward> get startAwards;
 
+  /// The tiles the players' tokens stand on before the opening, by player id, when the screen shows them on the map (the
+  /// lobby's Plaza spots); the opening glides them to their start roads. Empty for a screen with no map.
+  Map<String, CityTokenSpot> get startGlideFrom => const {};
+
   /// Whether a start is running: set at its entry and cleared when it ends, however it ends.
   bool isStarting = false;
 
@@ -56,12 +61,10 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       }
       final night = ref.read(partyNightProvider.notifier);
       night.start(length: startLength, awards: startAwards);
-      ref
-          .read(logProvider)
-          .sink('host')(
-            'Start the night: roster ${ref.read(gamePlayersProvider).length}, '
-            'city created ${ref.read(cityNightProvider) == null ? 'no' : 'yes'}',
-          );
+      ref.read(logProvider).sink('host')(
+        'Start the night: roster ${ref.read(gamePlayersProvider).length}, '
+        'city created ${ref.read(cityNightProvider) == null ? 'no' : 'yes'}',
+      );
       final city = ref.read(cityNightProvider);
       if (city != null) {
         await _showOpening(city, gameOne?.call());
@@ -107,7 +110,7 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     try {
       final result = await Navigator.of(context).push<OpeningResult>(
         MaterialPageRoute(
-          builder: (_) => OpeningStage(plan: plan, snapshot: snapshot),
+          builder: (_) => OpeningStage(plan: plan, snapshot: snapshot, glideFrom: startGlideFrom),
         ),
       );
       if (result == OpeningResult.ranToEnd) seen.set(true);

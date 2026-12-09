@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../../city/art/city_grid.dart' show cityRoadIds;
+import '../../city/art/city_overlay_painter.dart' show cityPlazaTileIndex;
+import '../../city/art/city_token_glide.dart';
 import '../../night/night_awards.dart';
 import '../../night/night_pick_provider.dart';
 import '../../night/night_settings.dart';
@@ -25,14 +28,15 @@ import '../night_scoreboard_screen.dart';
 import '../night_setup_screen.dart';
 import '../night_start_code.dart';
 import '../night_start_flow.dart';
-import '../night_start_names.dart';
+import '../player_badge.dart';
 import 'night_lobby_tokens.dart';
 
 /// The most players a City Rush night seats; Start is off above it.
 const nightLobbyMaxPlayers = 8;
 
-/// How much bigger than the start card's the join code stands on the lobby's map.
-const _codeScale = 1.6;
+/// How wide a player's badge is in the lobby's strip, and the most a name there takes, in frame px.
+const _chipBadgePx = 28.0;
+const _chipNameMaxPx = 120.0;
 
 /// The City Rush night's lobby (startseq slice 4a): the city map with a token on the Plaza for each player who joined,
 /// the join code large on the map, the players' row, and three footer buttons: Other games, Settings and Start night.
@@ -58,6 +62,16 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
 
   @override
   List<NightAward> get startAwards => _awards;
+
+  /// The Plaza spot of each player the map shows: seat i stands on road i's Plaza tile, as [cityDemoSnapshot] draws it.
+  @override
+  Map<String, CityTokenSpot> get startGlideFrom {
+    final players = ref.read(gamePlayersProvider);
+    return {
+      for (var seat = 0; seat < min(players.length, cityRoadIds.length); seat++)
+        players[seat].id: (roadId: cityRoadIds[seat], tile: cityPlazaTileIndex),
+    };
+  }
 
   Future<Object?> _open(Widget screen) =>
       Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
@@ -161,7 +175,8 @@ double _smallWidth(BuildContext context, String label) {
   return (nightFooterButtonPaddingPx + width + nightFooterButtonSlackPx).ceilToDouble();
 }
 
-/// The map with the join code on it and the players' row under it.
+/// The lobby's body: one slim strip on top with the join code and the players' chips, and the map under it, fitted to all
+/// the room that is left. Nothing lies over the map, so no road or the Plaza is ever covered.
 class _LobbyBody extends StatelessWidget {
   const _LobbyBody({required this.players});
 
@@ -169,27 +184,58 @@ class _LobbyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    return Column(
       children: [
-        Positioned.fill(child: LobbyMap(players: players)),
-        Positioned(
-          left: ToySizes.space8,
-          top: ToySizes.space8,
-          child: Transform.scale(scale: _codeScale, alignment: Alignment.topLeft, child: const NightStartCode()),
-        ),
-        if (players.isNotEmpty)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: ToySizes.space8,
-            child: Center(
-              child: ToyCard(
-                key: const Key('lobbyPlayers'),
-                padding: const EdgeInsets.all(ToySizes.space8),
-                child: NightStartNames(players: players),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(ToySizes.space8, ToySizes.space8, ToySizes.space8, ToySizes.space4),
+          child: Row(
+            children: [
+              const NightStartCode(),
+              const SizedBox(width: ToySizes.space12),
+              Expanded(
+                child: KeyedSubtree(
+                  key: const Key('lobbyPlayers'),
+                  child: Wrap(
+                    spacing: ToySizes.space12,
+                    runSpacing: ToySizes.space4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [for (final player in players) _PlayerChip(player: player)],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
+        ),
+        Expanded(child: LobbyMap(players: players)),
+      ],
+    );
+  }
+}
+
+/// One joined player in the strip: a small badge and the short name.
+class _PlayerChip extends StatelessWidget {
+  const _PlayerChip({required this.player});
+
+  final GamePlayer player;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ToyLookScope.of(context).colors;
+    final style = ToyType.frame.body.copyWith(color: colors.onBackground);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PlayerBadge(number: player.number, size: _chipBadgePx, character: player.character),
+        const SizedBox(width: ToySizes.space4),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _chipNameMaxPx),
+          child: Text(
+            NightText.playerName(player.nickname, player.number),
+            style: style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

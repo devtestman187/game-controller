@@ -5,6 +5,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/foundation.dart' show ValueListenable, mapEquals;
 import 'package:flutter/rendering.dart';
 import 'package:toy_look/toy_look.dart';
@@ -21,6 +22,7 @@ import 'city_paint_spec.dart';
 import 'city_plan.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
+import 'city_token_glide.dart';
 
 /// How many tiles of a road are drawn as road tiles: the five before the Center Plaza, which the static
 /// layer draws.
@@ -55,8 +57,12 @@ final class CityOverlayPainter extends CustomPainter {
     this.daylight = false,
     this.showNames = true,
     this.tokenRise = const {},
+    this.tokenGlide,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// Tokens gliding from the tiles they stood on to their own. Null leaves every token on its tile.
+  final CityTokenGlide? tokenGlide;
 
   /// How high above its tile each token's character is drawn, by player id, in head radii. A player not listed stands
   /// on the tile. The map lobby uses it to drop a joining token in and lift a leaving one away.
@@ -200,6 +206,24 @@ final class CityOverlayPainter extends CustomPainter {
     ];
   }
 
+  /// Where [token]'s foot is on the screen now: on its tile's centre, or, while it glides, on the way there from the
+  /// tile it came from, eased in and out.
+  Offset tokenFoot(CityTokenScene token) {
+    final cells = cityRoadCells[token.roadId];
+    if (cells == null) throw ArgumentError.value(token.roadId, 'token', 'no such road');
+    return _footOf(layout.stage, token, cells[token.tilePosition.clamp(0, cityPlazaTileIndex)]);
+  }
+
+  Offset _footOf(CityStage stage, CityTokenScene token, CityCell cell) {
+    final home = stage.centreOf(cell);
+    final glide = tokenGlide;
+    final from = glide?.from[token.playerId];
+    final fromCells = from == null ? null : cityRoadCells[from.roadId];
+    if (glide == null || from == null || fromCells == null || glide.progress >= 1) return home;
+    final start = stage.centreOf(fromCells[from.tile.clamp(0, cityPlazaTileIndex)]);
+    return Offset.lerp(start, home, Curves.easeInOut.transform(glide.progress.clamp(0.0, 1.0)))!;
+  }
+
   /// Paints each token's character on its tile centre, back to front.
   void _paintTokens(Canvas canvas, CityStage stage) {
     final standing = <({CityTokenScene token, CityCell cell})>[];
@@ -214,7 +238,7 @@ final class CityOverlayPainter extends CustomPainter {
       final moment = lookOf(entry.token);
       paintCityCharacter(
         canvas,
-        foot: stage.centreOf(entry.cell) - Offset(0, (tokenRise[entry.token.playerId] ?? 0) * headRadius),
+        foot: _footOf(stage, entry.token, entry.cell) - Offset(0, (tokenRise[entry.token.playerId] ?? 0) * headRadius),
         headRadius: headRadius,
         seat: entry.token.seat,
         look: look,
@@ -270,5 +294,6 @@ final class CityOverlayPainter extends CustomPainter {
       !identical(oldDelegate.clock, clock) ||
       !mapEquals(oldDelegate.happySince, happySince) ||
       !mapEquals(oldDelegate.tokenRise, tokenRise) ||
+      oldDelegate.tokenGlide != tokenGlide ||
       _colorsChangedFrom(oldDelegate);
 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_scene.dart';
+import '../city/art/city_token_glide.dart';
 import '../host_presence.dart';
 import '../night/opening_clock.dart';
 import '../night/opening_plan.dart';
@@ -47,7 +48,12 @@ class OpeningScreen extends ConsumerStatefulWidget {
     required this.nameOf,
     this.colorOf,
     this.boltsBeat = openingBoltsCard,
+    this.glideFrom = const {},
   });
+
+  /// The tiles the tokens stood on before the opening, by player id (the map lobby's Plaza spots): the tokens glide
+  /// from there to their start roads over the opening's first half second. Empty leaves them on their start roads.
+  final Map<String, CityTokenSpot> glideFrom;
 
   /// What to show and for how long, frozen when the night started.
   final OpeningPlan plan;
@@ -171,6 +177,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                   phone: phone,
                   nameOf: widget.nameOf,
                   colorOf: widget.colorOf,
+                  glideFrom: widget.glideFrom,
                 )
               : OpeningMapBeat(
                   plan: plan,
@@ -180,6 +187,8 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                   phone: phone,
                   nameOf: widget.nameOf,
                   colorOf: widget.colorOf,
+                  glideFrom: widget.glideFrom,
+                  glideMs: _clock.elapsedMs,
                 ),
         ),
         Positioned(

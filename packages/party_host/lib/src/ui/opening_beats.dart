@@ -6,6 +6,7 @@ import 'package:toy_look/toy_look.dart';
 import '../city/art/city_map_view.dart';
 import '../city/art/city_opening_layer.dart';
 import '../city/art/city_scene.dart';
+import '../city/art/city_token_glide.dart';
 import '../night/opening_plan.dart';
 import '../text/opening_text.dart';
 import 'opening_cards.dart';
@@ -68,7 +69,17 @@ class OpeningMapBeat extends StatelessWidget {
     required this.nameOf,
     this.colorOf,
     this.captionEndPx = openingEdgePx,
+    this.glideFrom = const {},
+    this.glideMs = 0,
   });
+
+  /// The tiles the tokens stood on before the opening, by player id (the map lobby's Plaza spots). Each token that
+  /// stands elsewhere glides from there to its own tile over the opening's first [cityTokenGlideMs] ms; empty leaves
+  /// them where they are. Under reduced motion they are on their own tiles at once.
+  final Map<String, CityTokenSpot> glideFrom;
+
+  /// The milliseconds the opening has run, which times the glide.
+  final int glideMs;
 
   final OpeningPlan plan;
   final CitySnapshot snapshot;
@@ -92,12 +103,18 @@ class OpeningMapBeat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final marks = openingMarks(plan: plan, beat: beat, beatMs: beatMs, nameOf: nameOf);
+    final gliding = glideFrom.isNotEmpty && glideMs < cityTokenGlideMs && !MediaQuery.disableAnimationsOf(context);
     return Stack(
       children: [
         Positioned.fill(
           child: Padding(
             padding: EdgeInsets.only(bottom: phone ? 0 : openingTvBottomPx),
-            child: CityMapView(snapshot: snapshot, colorOf: colorOf, opening: marks),
+            child: CityMapView(
+              snapshot: snapshot,
+              colorOf: colorOf,
+              opening: marks,
+              tokenGlide: gliding ? CityTokenGlide(from: glideFrom, progress: glideMs / cityTokenGlideMs) : null,
+            ),
           ),
         ),
         if (beat == 1) _cards(marks) else _caption(context),

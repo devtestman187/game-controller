@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_scene.dart';
+import '../city/art/city_token_glide.dart';
 import '../night/opening_plan.dart';
 import '../text/opening_text.dart';
 import 'opening_beats.dart';
@@ -24,7 +25,11 @@ class OpeningShort extends StatelessWidget {
     required this.phone,
     required this.nameOf,
     this.colorOf,
+    this.glideFrom = const {},
   });
+
+  /// The tiles the tokens stood on before the opening ([OpeningMapBeat.glideFrom]); the frame's [beatMs] times the glide.
+  final Map<String, CityTokenSpot> glideFrom;
 
   final OpeningPlan plan;
   final CitySnapshot snapshot;
@@ -54,6 +59,8 @@ class OpeningShort extends StatelessWidget {
             phone: phone,
             nameOf: nameOf,
             colorOf: colorOf,
+            glideFrom: glideFrom,
+            glideMs: beatMs,
             captionEndPx: openingEdgePx * 2 + _tvColumnPx,
           ),
         ),

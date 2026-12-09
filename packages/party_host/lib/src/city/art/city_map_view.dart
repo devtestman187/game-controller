@@ -21,6 +21,7 @@ import 'city_paint_spec.dart';
 import 'city_painter.dart';
 import 'city_plan.dart';
 import 'city_scene.dart';
+import 'city_token_glide.dart';
 
 /// The smallest a token's head may be across, in real dp (device logical px): a thumb-sized mark that
 /// stays readable on a phone where eight players crowd the board. The view converts it to frame px with
@@ -53,8 +54,13 @@ class CityMapView extends StatefulWidget {
     this.daylight = false,
     this.showNames = true,
     this.tokenRise = const {},
+    this.tokenGlide,
     super.key,
   });
+
+  /// Tokens gliding from the tiles they stood on to their own (the opening's start from the map lobby). Null leaves
+  /// every token on its tile.
+  final CityTokenGlide? tokenGlide;
 
   /// How high above its tile each token's character is drawn, by player id, in head radii; a player not listed stands on
   /// the tile. Empty draws the map as it is.
@@ -311,6 +317,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     daylight: widget.daylight,
                     showNames: widget.showNames,
                     tokenRise: widget.tokenRise,
+                    tokenGlide: widget.tokenGlide,
                     clock: clock,
                     happySince: _happySince,
                     paint: CityPaintSpec(

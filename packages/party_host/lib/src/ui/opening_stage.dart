@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_scene.dart';
+import '../city/art/city_token_glide.dart';
 import '../city/city_audio.dart';
 import '../night/city_audio_provider.dart';
 import '../night/opening_plan.dart';
@@ -18,7 +19,10 @@ import 'opening_screen.dart';
 /// On the way out the theme fades for 300 ms and the hold is released once, however the opening ended (its end,
 /// Skip, or its route being removed).
 class OpeningStage extends ConsumerStatefulWidget {
-  const OpeningStage({super.key, required this.plan, required this.snapshot});
+  const OpeningStage({super.key, required this.plan, required this.snapshot, this.glideFrom = const {}});
+
+  /// The tiles the tokens stood on before the opening (the map lobby's Plaza spots); they glide to their start roads.
+  final Map<String, CityTokenSpot> glideFrom;
 
   /// What the opening shows, frozen when the night started.
   final OpeningPlan plan;
@@ -85,6 +89,7 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
     return OpeningScreen(
       plan: widget.plan,
       snapshot: widget.snapshot,
+      glideFrom: widget.glideFrom,
       nameOf: (id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0),
       colorOf: (id) => _colorOf(players[id], colors),
     );

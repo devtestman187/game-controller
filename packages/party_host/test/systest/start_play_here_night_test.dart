@@ -12,7 +12,7 @@ import 'opening_support.dart';
 
 /// S-play-here-night (docs/test/system-test-plan.md, startseq cases): Play here on a host opens the map lobby when City
 /// Rush is saved or nothing is, and the night card when City Rush is saved off. The lobby is the host's first route.
-/// What party_host can drive is here; the controller app's two taps from Home are slice 4b's.
+/// What party_host can drive is here; the controller app's two taps from Home are slice 4c's.
 const _cityOff = NightSettings();
 
 List<String> _lobbyTokenIds(WidgetTester tester) => [
@@ -39,7 +39,11 @@ void main() {
     final footer = tester.getRect(find.byKey(const Key('hostFrameFooterBand')));
     final left = tester.getRect(find.byKey(lobbyOtherGamesKey)).left;
     final right = tester.getRect(find.byKey(lobbyStartKey)).right;
-    expect(right - left, lessThanOrEqualTo(640), reason: 'the three buttons stay out of the corner (frame px: 640 wide)');
+    expect(
+      right - left,
+      lessThanOrEqualTo(640),
+      reason: 'the three buttons stay out of the corner (frame px: 640 wide)',
+    );
     expect(footer.right, greaterThanOrEqualTo(right));
   });
 
@@ -126,5 +130,5 @@ void main() {
     expect(find.byKey(const Key('nightMapHome')), findsOneWidget, reason: 'the running City Rush night\'s map');
   });
 
-  test('S-play-here-night: 2 host taps from Home reach the opening', () {}, skip: 'startseq slice 4b (controller app)');
+  test('S-play-here-night: 2 host taps from Home reach the opening', () {}, skip: 'startseq slice 4c (controller app)');
 }
