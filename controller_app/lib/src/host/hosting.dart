@@ -81,7 +81,12 @@ PhoneHostInputs _inputs(Ref ref) => (
   // (M14 r5 8): the sessions are kept on the phone either way.
   uploader: ref.read(party.sessionUploaderProvider),
   start: ref.read(party.hostStartLogProvider),
+  heartbeatTimeout: ref.read(hostHeartbeatTimeoutProvider),
 );
+
+/// How long the host waits in silence before it drops a phone: null in the
+/// app, which keeps the server's own 4 s; a test overrides it.
+final hostHeartbeatTimeoutProvider = Provider<Duration?>((ref) => null);
 
 /// What the host phone draws itself, so its own player never lists it.
 const _hostDrawn = {Capability.view, Capability.choices, Capability.opening, Capability.city};

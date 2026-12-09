@@ -106,6 +106,7 @@ Future<PhoneHost> _startPhoneHost() async {
     monitor: const party.NoHostDeviceMonitor(),
     uploader: null,
     start: party.HostStartLog(log.sink('start')),
+    heartbeatTimeout: null,
   ), playsHere: true);
   addTearDown(host.dispose);
   await host.start();

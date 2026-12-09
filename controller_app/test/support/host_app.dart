@@ -78,6 +78,10 @@ Future<TestApp> pumpHostApp(
       // The ready library, not a load: the screens' puzzle lists show on their
       // first frame, with nothing to wait for (s9g).
       party.puzzleLibraryProvider.overrideWith((ref) => puzzles),
+      // The heartbeat clocks of host and phone are real Stopwatches while their timers run on the test's fake clock, so a
+      // slow synchronous pump (a cold build on a loaded machine) reads as seconds of silence and drops the phone, which
+      // never retries (retryDelays). Only a hung test can reach this long a timeout.
+      hostHeartbeatTimeoutProvider.overrideWithValue(const Duration(minutes: 5)),
       ...extra,
     ],
     stillSky: stillSky,

@@ -25,6 +25,7 @@ typedef PhoneHostInputs = ({
   party.HostDeviceMonitor monitor,
   party.SessionUploader? uploader,
   party.HostStartLog start,
+  Duration? heartbeatTimeout,
 });
 
 /// Builds the host this app runs; a test overrides it with its own inputs.
@@ -67,6 +68,7 @@ class PhoneHost {
       inProcess: listener,
       monitor: inputs.monitor,
       uploader: inputs.uploader,
+      heartbeatTimeout: inputs.heartbeatTimeout,
     );
     final client = playsHere
         ? ControllerClient(

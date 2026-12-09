@@ -104,7 +104,10 @@ class LiveHostService implements HostService {
   /// [shareView] is false by default: this host's own screen shows the game
   /// unless the shell says the phones do (m12-joined-view §0.1).
   /// [monitor] reads the device's battery and heat (m12 §0.8); without one
-  /// the summary records neither.
+  /// the summary records neither. [heartbeatTimeout] is how long the server
+  /// waits in silence before it drops a phone; null keeps the server's own
+  /// default (packages/connection/lib/src/host_server.dart:33, 4 s), which is
+  /// what the apps use. Only a test passes one.
   LiveHostService({
     required SharedPreferences prefs,
     required LogBuffer log,
@@ -115,6 +118,7 @@ class LiveHostService implements HostService {
     SessionUploader? uploader,
     HostDeviceMonitor? monitor,
     bool shareView = false,
+    Duration? heartbeatTimeout,
   }) : _log = log.sink('host'),
        _logBuffer = log,
        _identity = identity,
@@ -126,6 +130,9 @@ class LiveHostService implements HostService {
     _hostId = id;
     final saved = loadPairings(prefs);
     _server = HostServer(
+      // The same 4 s as the server's default (host_server.dart:33), spelled out
+      // because a named argument cannot be left out on a null.
+      heartbeatTimeout: heartbeatTimeout ?? const Duration(seconds: 4),
       hostId: id,
       hostName: identity.defaultHostName,
       appVersion: identity.appVersion,
