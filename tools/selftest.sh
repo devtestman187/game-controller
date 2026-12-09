@@ -21,8 +21,9 @@
 # Unset runs all. Any other value is bad input, as is a list entry with no script (a stale list), or runner with
 # no list file. It combines with SELFTEST_ONLY and SELFTEST_SKIP: a script must pass every filter.
 # SELFTEST_LOCK: lock file, from the repository root (default
-# .dart_tool/selftest.lock). A second copy on the same lock is refused; a stale
-# lock (its pid no longer alive) is replaced.
+# .dart_tool/selftest.lock, or .dart_tool/selftest-<suite>.lock when SELFTEST_SUITE is set, so the
+# runner and rest suites can run side by side). A second copy on the same lock is refused; a stale
+# lock (its pid no longer alive) is replaced. An explicit SELFTEST_LOCK always wins.
 #
 # Output: one PASS|FAIL|TIMEOUT <script> (<n>s) line per script, the failing
 # script's FAIL lines indented under it, and a RESULT line last.
@@ -52,7 +53,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -167,7 +168,9 @@ done
 [ ${#scripts[@]} -gt 0 ] || bad_input "no *-test.sh scripts in $dir"
 
 # One lock per script: two copies on the same lock folder can't run at once.
-lock="${SELFTEST_LOCK:-.dart_tool/selftest.lock}"
+default_lock=".dart_tool/selftest.lock"
+[ -z "$suite" ] || default_lock=".dart_tool/selftest-$suite.lock"
+lock="${SELFTEST_LOCK:-$default_lock}"
 mkdir -p "$(dirname "$lock")" || bad_input "can't create the folder for the lock: $(dirname "$lock")"
 if [ -f "$lock" ]; then
   holder="$(cat "$lock" 2> /dev/null)"
