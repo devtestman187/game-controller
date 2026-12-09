@@ -109,7 +109,10 @@ void main() {
       heartbeatTimeout: _quietLink,
     );
     addTearDown(client.dispose);
-    client.connect(HostAddress.local(hostId: server.hostId, name: 'Test phone'), code: server.pairingCode);
+    client.connect(
+      HostAddress.local(hostId: server.hostId, name: 'Test phone'),
+      code: server.pairingCode,
+    );
     await until(client.changes, (s) => s.isConnected);
     await waitFor(() => stats.session != null);
     final first = stats.session!.id;
