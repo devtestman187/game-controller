@@ -98,6 +98,47 @@ for c in 'git push origin main 2>&1 | tail' 'git push origin m17 > out.txt' 'git
   'git -C E:/AI/game-controller-m13 mv a b' "git mv $W/a.dart x && rm -rf $W" "git -C $W mv .claude/settings.json x" \
   "git -C $W mv tools/githooks/pre-push x" "rm $W/packages/party_host/test/zz_scratch_test.dart" "mv $W/a.dart $W/b.dart"; do case_ $D Bash command "$c"; done
 case_ $D PowerShell command "Remove-Item $W/a.dart"
+# guard3 (owner, 2026-12-08: "Approve all of guard3 script"): read-only stash list/show and tag listing are allowed, per
+# segment; any second command, nesting, write flag or output file stays denied. Grep and Glob may not be rooted above a
+# private folder (drive root, E:/AI, E:/AI/backups, a missing root when the session folder is one of those).
+for c in 'git stash list' 'git stash show' 'git stash show -p stash@{0}' 'git -C . stash list' 'git stash list 2>&1 | tail -5' \
+  "git tag -l 'm17.*'" 'git tag -n foo' 'git tag --list --sort=-creatordate' 'git describe --tags' 'git -C . tag -l' 'git tag -l 2>&1' \
+  'git --no-optional-locks tag -l' 'git tag -n5'; do case_ $A Bash command "$c"; done
+for c in 'git stash pop' 'git stash drop' 'git stash apply' 'git stash push -m x' 'git stash list; git stash drop' 'git stash show --output=x' \
+  'git stash show --out=x' 'git stash list $(git stash drop)' 'git stash list `git stash drop`' 'git stash list && git stash pop' 'git stash show | git stash pop' \
+  'git stash branch x' 'git stash clear' 'git stash create'; do case_ $D Bash command "$c"; done
+for c in 'git tag x' 'git tag -l; git tag x' 'git -C . tag x' 'git tag -l $(git tag v1)' 'git tag -l `git tag v1`' 'git --no-optional-locks tag v1' \
+  'git --literal-pathspecs tag v1' 'git tag -l -d x' 'git tag -l -a x' 'git tag -l -f x' 'git tag -l -s x' 'git tag -l -m x' 'git tag --list --delete x' \
+  'git tag --list --forc x' 'git tag -ld x' 'git tag -l && git tag x' 'git tag -l | git tag x' 'git tag -n; git tag x' 'git tag' 'git tag -a v1 -m x' \
+  'git -C . tag -l; git -C . tag x'; do case_ $D Bash command "$c"; done
+for c in 'git stash drop' 'git --no-optional-locks tag v1' 'git tag -l; git tag x'; do case_ $D PowerShell command "$c"; done
+case_ $D Grep pattern 'x' path 'E:\AI'
+case_ $D Grep pattern 'x' path 'E:/AI/'
+case_ $D Grep pattern 'x' path 'e:/ai'
+case_ $D Grep pattern 'x' path 'E:/'
+case_ $D Grep pattern 'x' path 'E:\'
+case_ $D Grep pattern 'x' path 'E:\AI\backups'
+case_ $D Grep pattern 'x' path 'E:\AI\m17-scoping\..'
+case_ $D Glob pattern '*.md' path 'E:\AI'
+case_ $D Glob pattern '**/*.txt' path 'E:/'
+case_ $D Glob pattern 'E:/AI/**/*.md'
+case_ $A Grep pattern 'x' path 'E:\AI\game-controller-m17-x\lib'
+case_ $A Grep pattern 'x' path 'E:\AI\m17-scoping'
+case_ $A Glob pattern '**/*.md' path 'E:\AI\m17-scoping'
+case_ $A Glob pattern 'E:/AI/m17-scoping/**/*.md'
+# Missing root: the session folder (cwd in the hook input) decides. These rows need a top-level cwd, so they are written as JSON.
+jcase_() { # want label json
+  printf '%s' "$3" | bash "$g" >/dev/null 2>&1; got=$?
+  if [ "$got" = "$1" ]; then echo "PASS $1 $2"; else echo "FAIL want $1 got $got: $2"; bad=1; fi; }
+jcase_ 2 'Grep no root, session folder E:/AI' '{"tool_name":"Grep","tool_input":{"pattern":"x"},"cwd":"E:/AI"}'
+jcase_ 2 'Grep dot root, session folder E:/AI' '{"tool_name":"Grep","tool_input":{"pattern":"x","path":"."},"cwd":"E:/AI"}'
+jcase_ 2 'Glob no root, session folder E:\AI' '{"tool_name":"Glob","tool_input":{"pattern":"*.md"},"cwd":"E:\\AI"}'
+jcase_ 2 'Grep no root, session folder drive root' '{"tool_name":"Grep","tool_input":{"pattern":"x"},"cwd":"E:/"}'
+jcase_ 2 'Grep no root, session folder backups' '{"tool_name":"Grep","tool_input":{"pattern":"x"},"cwd":"E:/AI/backups"}'
+jcase_ 0 'Grep no root, session folder a worktree' '{"tool_name":"Grep","tool_input":{"pattern":"x"},"cwd":"E:/AI/game-controller-m17-x"}'
+jcase_ 0 'Grep no root, session folder m17-scoping' '{"tool_name":"Grep","tool_input":{"pattern":"x"},"cwd":"E:/AI/m17-scoping"}'
+jcase_ 0 'Grep worktree root, session folder E:/AI' '{"tool_name":"Grep","tool_input":{"pattern":"x","path":"E:/AI/game-controller-m17-x"},"cwd":"E:/AI"}'
+jcase_ 0 'Grep no root, no cwd in the input' '{"tool_name":"Grep","tool_input":{"pattern":"x"}}'
 wait
 cat "$out"/*
 ! grep -q '^FAIL' "$out"/* || bad=1
