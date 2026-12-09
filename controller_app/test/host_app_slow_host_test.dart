@@ -91,16 +91,39 @@ class _SlowInputClient extends ControllerClient {
     ({double x, double y})? right,
   }) {
     final held = Set<ControllerButton>.of(buttons);
-    Zone.root.createTimer(delay, () => real.sendInput(held, dx: dx, dy: dy, ax: ax, ay: ay, left: left, right: right));
+    heldQueuedMs ??= _clock.elapsedMilliseconds;
+    Zone.root.createTimer(delay, () {
+      heldSentMs ??= _clock.elapsedMilliseconds;
+      real.sendInput(held, dx: dx, dy: dy, ax: ax, ay: ay, left: left, right: right);
+    });
   }
+
+  /// Real ms (on [_clock]) when the first input was queued, and when its held copy was sent on; null before.
+  int? heldQueuedMs;
+  int? heldSentMs;
 }
 
-/// Puts the slow client in the pad's place; returns the real one, to put back before the host stops.
-ControllerClient _slowPad(WidgetTester tester) {
+/// The real clock the diagnostics count on.
+final _clock = Stopwatch()..start();
+
+/// What happened to the held input, for a failure's message: real ms from the tap to the wait's start, when the held
+/// input was sent, when the host logged the pause (it received the input), and the host's phase now.
+String _diag(WidgetTester tester, _SlowInputClient slow, int tapMs, int waitStartMs) {
+  final now = _clock.elapsedMilliseconds;
+  final paused = hostContainer(tester).read(logProvider).lines.where((l) => l.message.contains('Round paused'));
+  final receivedMs = paused.isEmpty ? null : now - DateTime.now().difference(paused.last.time).inMilliseconds;
+  return 'tap to wait start ${waitStartMs - tapMs} ms; input queued at ${slow.heldQueuedMs}, sent at ${slow.heldSentMs}, '
+      'host received at $receivedMs (all real ms on one clock; tap at $tapMs, wait start at $waitStartMs, give-up at $now); '
+      'host phase ${hostPhase(tester)}';
+}
+
+/// Puts the slow client in the pad's place; returns it and the real one, to put back before the host stops.
+({_SlowInputClient slow, ControllerClient real}) _slowPad(WidgetTester tester, [Duration delay = _slow]) {
   final notifier = hostContainer(tester).read(ownClientProvider.notifier);
   final real = hostContainer(tester).read(ownClientProvider)!;
-  notifier.set(_SlowInputClient(real, _slow));
-  return real;
+  final slow = _SlowInputClient(real, delay);
+  notifier.set(slow);
+  return (slow: slow, real: real);
 }
 
 void main() {
@@ -118,10 +141,16 @@ void main() {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
-    final real = _slowPad(tester);
+    final pad = _slowPad(tester);
+    final tapMs = _clock.elapsedMilliseconds;
     await tester.tap(find.byKey(const Key('floatingPause')));
-    await until(tester, () => hostPhase(tester) == party.RoundPhase.none, () => 'The floating Pause did not pause');
-    hostContainer(tester).read(ownClientProvider.notifier).set(real);
+    final waitStartMs = _clock.elapsedMilliseconds;
+    await until(
+      tester,
+      () => hostPhase(tester) == party.RoundPhase.none,
+      () => 'The floating Pause did not pause: ${_diag(tester, pad.slow, tapMs, waitStartMs)}',
+    );
+    hostContainer(tester).read(ownClientProvider.notifier).set(pad.real);
     await tester.runAsync(host.dispose);
   });
 
@@ -131,11 +160,16 @@ void main() {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
-    final real = hostContainer(tester).read(ownClientProvider)!;
-    hostContainer(tester).read(ownClientProvider.notifier).set(_SlowInputClient(real, _stall));
+    final pad = _slowPad(tester, _stall);
+    final tapMs = _clock.elapsedMilliseconds;
     await pressStart(tester);
-    await untilShown(tester, find.byKey(const Key('pauseMenu')), 'The pause menu');
-    hostContainer(tester).read(ownClientProvider.notifier).set(real);
+    final waitStartMs = _clock.elapsedMilliseconds;
+    await until(
+      tester,
+      () => find.byKey(const Key('pauseMenu')).evaluate().isNotEmpty,
+      () => 'The pause menu did not show: ${_diag(tester, pad.slow, tapMs, waitStartMs)}',
+    );
+    hostContainer(tester).read(ownClientProvider.notifier).set(pad.real);
     await tester.runAsync(host.dispose);
   });
 
@@ -143,10 +177,16 @@ void main() {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
-    final real = _slowPad(tester);
+    final pad = _slowPad(tester);
+    final tapMs = _clock.elapsedMilliseconds;
     await pressStart(tester);
-    await untilShown(tester, find.byKey(const Key('pauseMenu')), 'The pause menu');
-    hostContainer(tester).read(ownClientProvider.notifier).set(real);
+    final waitStartMs = _clock.elapsedMilliseconds;
+    await until(
+      tester,
+      () => find.byKey(const Key('pauseMenu')).evaluate().isNotEmpty,
+      () => 'The pause menu did not show: ${_diag(tester, pad.slow, tapMs, waitStartMs)}',
+    );
+    hostContainer(tester).read(ownClientProvider.notifier).set(pad.real);
     await tester.runAsync(host.dispose);
   });
 }

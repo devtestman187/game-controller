@@ -159,17 +159,21 @@ const _hostWorkStep = Duration(milliseconds: 5);
 /// with [why]'s message.
 Future<void> until(WidgetTester tester, bool Function() done, String Function() why) async {
   final real = Stopwatch()..start();
-  for (
-    var waited = Duration.zero;
-    waited < _waitLimit || (real.elapsed < _realWaitLimit && waited < _fakeWaitCap);
-    waited += _frameStep
-  ) {
+  var steps = 0;
+  var waited = Duration.zero;
+  while (waited < _waitLimit || (real.elapsed < _realWaitLimit && waited < _fakeWaitCap)) {
     if (done()) return;
     await tester.runAsync(() => Future<void>.delayed(_hostWorkStep));
     await tester.pump(_frameStep);
+    steps++;
+    waited += _frameStep;
   }
   if (done()) return;
-  fail(why());
+  final limit = real.elapsed >= _realWaitLimit ? 'real budget' : 'fake cap';
+  fail(
+    '${why()} (waited ${real.elapsedMilliseconds} ms real, ${waited.inMilliseconds} ms test clock, $steps steps; '
+    'ended by the $limit)',
+  );
 }
 
 /// Pumps in small steps until [finder] matches: for a screen that is up only
