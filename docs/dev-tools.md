@@ -111,6 +111,8 @@ FAIL  puzzle      (24 passed, exit 1, 6s)  log: /tmp/thumbparty-check-.../puzzle
 
 Run it before every commit that changes code, and always before a release.
 
+The shell tools' self-tests run as two suites. `tools` runs every `tools/tests` script not listed in `tools/tests/runner-suite.txt`; its cache key covers the whole repo, because those tests read files outside `tools/`. `runner` runs the 37 listed scripts, which test the frozen runner tools; its cache key covers only `tools/` and the check files. A change outside `tools/` reruns `tools` and leaves `runner` cached. Both run on `--no-cache` and on release-tip checks. `SELFTEST_SUITE=runner` or `SELFTEST_SUITE=rest` and `SELFTEST_SKIP` select them in `tools/selftest.sh`; unset, it runs all. A script goes on the list only if neither it nor any tool it drives reads repo files outside `tools/`. The format step now skips git-ignored folders (`tools/fmt-check.sh`), and `CHECK_TEST_CONCURRENCY=N` adds `--concurrency=N` to each `flutter test` suite (unset by default). The load reproduction is a documented recipe, not a test, because it needs the full check, far over the 120 s test limit: seed the cache with one cached `tools/check.sh -j 4`; make an uncommitted one-line comment edit to one `party_host` Dart file (a dirty tree counts in the key); run a cached `tools/check.sh -j 4` and watch host, phone, tv and tools run together. Before the runner split, it timed out `check-cache-par` and `guard-cases` (120 s caps) and failed a wall-clock case in `check-par`. Then undo the edit with `git checkout HEAD -- <file>`. The comment line itself fails the format step, which is expected.
+
 ## Coverage: tools/coverage.sh
 
 ```bash
