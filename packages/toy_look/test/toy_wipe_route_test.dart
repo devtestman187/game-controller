@@ -66,6 +66,18 @@ void main() {
     expect(find.text('NEXT'), findsOneWidget);
   });
 
+  testWidgets('once settled the wiped page stands on exactly one ToyBackground of its own', (tester) async {
+    await _push(tester);
+    await tester.pumpAndSettle();
+    expect(find.ancestor(of: find.text('NEXT'), matching: find.byType(ToyBackground)), findsOneWidget);
+  });
+
+  testWidgets('with disable-animations the wiped page also stands on exactly one ToyBackground', (tester) async {
+    await _push(tester, disableAnimations: true);
+    await tester.pumpAndSettle();
+    expect(find.ancestor(of: find.text('NEXT'), matching: find.byType(ToyBackground)), findsOneWidget);
+  });
+
   testWidgets('with disable-animations the page is a plain cut with no stripes', (tester) async {
     await _push(tester, disableAnimations: true);
     await tester.pump();

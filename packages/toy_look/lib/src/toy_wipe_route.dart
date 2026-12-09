@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'toy_background.dart';
 import 'toy_look_scope.dart';
 
 /// How many stripes the wipe has, one per player color.
@@ -46,12 +47,14 @@ class ToyWipeRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
+    // Every page stands on its own sky, as with the fade route; the sky is
+    // never faded. It stays hidden with the page until the stripes cover it.
+    if (MediaQuery.disableAnimationsOf(context)) return ToyBackground(child: child);
     final colors = ToyLookScope.of(context).colors;
     final stripeColors = [for (var n = 1; n <= _stripeCount; n++) colors.player(n)];
     return AnimatedBuilder(
       animation: animation,
-      child: child,
+      child: ToyBackground(child: child),
       builder: (context, child) {
         final t = animation.value;
         // 0 to 1 while covering, then 1 back to 0 while revealing.
