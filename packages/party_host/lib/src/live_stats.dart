@@ -135,6 +135,7 @@ class LiveStats implements StatsService {
   Timer? _endTimer;
   Timer? _checkpointTimer;
   final _present = <String>{};
+
   /// The upload run in flight, if any, and whether another call came meanwhile.
   Future<void>? _running;
   bool _again = false;
