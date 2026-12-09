@@ -16,6 +16,10 @@
 # there gets SELFTEST_TIMEOUT.
 # SELFTEST_ONLY: comma-separated test file names (e.g. a-test.sh,b-test.sh); when set, only those scripts
 # run. The runner's combined check sets it for the wave's changed tools/ files; a direct check runs them all.
+# SELFTEST_SKIP: comma-separated test file names to leave out (the mirror of SELFTEST_ONLY).
+# SELFTEST_SUITE: runner = only the scripts named in <dir>/runner-suite.txt; rest = every script not named there.
+# Unset runs all. Any other value is bad input, as is a list entry with no script (a stale list), or runner with
+# no list file. It combines with SELFTEST_ONLY and SELFTEST_SKIP: a script must pass every filter.
 # SELFTEST_LOCK: lock file, from the repository root (default
 # .dart_tool/selftest.lock). A second copy on the same lock is refused; a stale
 # lock (its pid no longer alive) is replaced.
@@ -48,7 +52,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -116,12 +120,46 @@ command -v timeout > /dev/null 2>&1 || bad_input "timeout isn't on the PATH (it 
 [ -d "$dir" ] || bad_input "no such folder: $dir"
 scripts=()
 only="${SELFTEST_ONLY:-}" # a comma list of file names: the scripts not named there are left out
+skip="${SELFTEST_SKIP:-}" # a comma list of file names: the scripts named there are left out
+suite="${SELFTEST_SUITE:-}"
+suite_names=","
+case "$suite" in
+  '' | rest) ;;
+  runner) ;;
+  *) bad_input "SELFTEST_SUITE must be runner or rest, got '$suite'" ;;
+esac
+suite_list="$dir/runner-suite.txt"
+if [ -n "$suite" ] && [ -f "$suite_list" ]; then
+  while IFS= read -r name || [ -n "$name" ]; do
+    name="${name%$'\r'}"
+    [ -n "$name" ] || continue
+    [ -f "$dir/$name" ] || bad_input "$suite_list names $name, which is not in $dir"
+    suite_names="$suite_names$name,"
+  done < "$suite_list"
+elif [ "$suite" = runner ]; then
+  bad_input "SELFTEST_SUITE=runner needs $suite_list"
+fi
 for f in "$dir"/*-test.sh; do
   [ -f "$f" ] || continue
   if [ -n "$only" ]; then
     case ",$only," in
       *",${f##*/},"*) ;;
       *) continue ;;
+    esac
+  fi
+  if [ -n "$skip" ]; then
+    case ",$skip," in
+      *",${f##*/},"*) continue ;;
+    esac
+  fi
+  if [ "$suite" = runner ]; then
+    case "$suite_names" in
+      *",${f##*/},"*) ;;
+      *) continue ;;
+    esac
+  elif [ "$suite" = rest ]; then
+    case "$suite_names" in
+      *",${f##*/},"*) continue ;;
     esac
   fi
   scripts+=("$f")
