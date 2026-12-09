@@ -165,6 +165,8 @@ class NightVoteNotifier extends Notifier<NightVoteState?> {
     state = NightVoteState(round: round, offered: offered, secondsLeft: duration.inSeconds);
     _tick = Timer.periodic(_countdownTick, (_) => _onTick());
     final outcomes = await handle.done;
+    // The container may have been disposed while the vote was open; then there is no state left to settle.
+    if (!ref.mounted) return;
     final open = state;
     if (_handle == handle && open != null && open.isOpen) _finish(open, outcomes);
   }

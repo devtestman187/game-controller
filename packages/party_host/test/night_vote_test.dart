@@ -214,6 +214,27 @@ void main() {
     expect(handle.isDisposed, isTrue);
   });
 
+  test('a vote whose container is disposed while it is open ends quietly when its round closes', () async {
+    final handle = _FakeHandle();
+    final container = ProviderContainer(
+      overrides: [
+        prefsProvider.overrideWithValue(FakePrefs()),
+        gamePlayersProvider.overrideWith(TestRoster.new),
+        arenaMapLibraryProvider.overrideWith((ref) => testMaps()),
+        nightRandomProvider.overrideWithValue(Random(_seed)),
+        voteStarterProvider.overrideWithValue((setup, duration) => handle),
+      ],
+    );
+    container.read(nightSettingsProvider.notifier).update(const NightSettings(picker: NightPicker.vote));
+    final run = container.read(nightVoteProvider.notifier).run(1);
+
+    container.dispose();
+    handle.finish(const {});
+
+    await expectLater(run, completes);
+    expect(handle.isDisposed, isTrue);
+  });
+
   group('ServerVoteHandle', () {
     Future<({ServerVoteHandle handle, ChoiceRound round})> setup({
       Duration duration = const Duration(minutes: 5),
