@@ -250,10 +250,8 @@ void main() {
 
   group('TB8 New code from the menu', () {
     testWidgets('the start card\'s code pill shows the new code', (tester) async {
-      await pumpHostApp(tester);
+      await pumpHostApp(tester, saved: savedCityRushOff());
       final host = await enterHostMode(tester);
-      await tester.tap(_k('pickPartyNight'));
-      await settle(tester);
       final pill = _k('nightStartCode');
       expect(pill, findsOneWidget);
       final first = host.service.state.host.pairingCode;

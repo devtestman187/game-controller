@@ -1,7 +1,6 @@
 // The host phone's night is started and run to a City stop through the host's own providers, as party_host's rig does.
 // ignore_for_file: implementation_imports
 import 'package:controller/src/host/phone_host.dart' show PhoneHost;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart' as party;
@@ -12,11 +11,9 @@ import 'package:party_host/src/night/night_settings.dart';
 import 'host_app.dart';
 import 'pump_app.dart';
 
-Finder _k(String key) => find.byKey(Key(key));
-
 /// Hosts on this phone, starts a one-player City Rush night, plays game 1 and opens the stop on the night screen.
 Future<PhoneHost> hostAtStop(WidgetTester tester) async {
-  final host = await enterHostMode(tester);
+  final host = await enterHostMode(tester, gameList: false);
   final container = hostContainer(tester);
   final me = container.read(party.gamePlayersProvider).single.id;
   const settings = NightSettings(length: party.NightLength.five, cityRush: true, picker: NightPicker.host);
@@ -37,8 +34,7 @@ Future<PhoneHost> hostAtStop(WidgetTester tester) async {
     ..next()
     ..next();
   await until(tester, () => container.read(cityStopProvider) != null, () => 'The stop did not open');
-  await settle(tester);
-  await tester.tap(_k('pickPartyNight'));
+  // The host's first route is the running night's screen now, so the stop is on it with no tap on the game list.
   await settle(tester);
   return host;
 }

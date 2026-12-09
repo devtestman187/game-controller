@@ -111,6 +111,10 @@ void main() {
     expect(find.byKey(const Key('consentDialog')), findsNothing);
     await _frames(tester);
 
+    // The first route is the map lobby (startseq 4a), whose A is Start night: the game picker is one touch away.
+    await tester.tap(find.byKey(const Key('lobbyOtherGames')));
+    await settle(tester);
+
     // The menus read the phone again: its A presses the picker's card, and its
     // B goes back to the picker.
     await _pressPad(tester, host, phone, 'phone-b', GamepadButton.a);

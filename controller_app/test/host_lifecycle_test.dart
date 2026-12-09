@@ -238,10 +238,10 @@ void main() {
       await until(tester, () => fired > 0, () => 'The round was not abandoned');
       await settle(tester);
 
-      // The views heard the signal, and the round is back at the picker.
+      // The views heard the signal, and the round is back at the host's first route (the lobby since startseq 4a).
       expect(fired, 1);
       expect(find.byType(party.PuzzleScreen), findsNothing);
-      expect(find.byType(party.GamesScreen), findsOneWidget);
+      expect(find.byType(party.NightLobbyScreen), findsOneWidget);
       expect(host.live, isTrue);
       await tester.runAsync(host.dispose);
     });

@@ -1,3 +1,5 @@
+// ignore_for_file: implementation_imports
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:connection/connection.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' as party;
+import 'package:party_host/src/night/night_settings.dart' show NightSettings;
 import 'package:party_host/testing.dart' as party_test;
 import 'package:protocol/protocol.dart';
 import 'package:puzzle_game/puzzle_game.dart';
@@ -31,6 +34,10 @@ Future<void> loadPuzzles() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   _puzzles = await PuzzleLibrary.load();
 }
+
+/// Saved prefs that keep City Rush off: the host's first route then shows the night card, not the map lobby (startseq 4a).
+/// The key is the night settings' own prefs key; the body is the default settings, which have City Rush off.
+Map<String, Object> savedCityRushOff() => {'party_night_settings_v1': jsonEncode(const NightSettings().toJson())};
 
 /// The app with a real host in it (m12 §3): the fakes the other tests use,
 /// the host's own inputs, its folders in a temp folder, and fakes for the
@@ -210,6 +217,7 @@ Future<PhoneHost> enterHostMode(
   HostChoice choice = HostChoice.onPhone,
   ConsentAnswer consent = ConsentAnswer.dontShare,
   bool mayBeAbsent = false,
+  bool gameList = true,
 }) async {
   final key = switch (choice) {
     HostChoice.onPhone => const Key('hostOnPhone'),
@@ -232,6 +240,9 @@ Future<PhoneHost> enterHostMode(
     await until(tester, () => host.started, () => 'The host did not start');
   }
   await settle(tester);
+  // The first route is the night's home now (startseq 4a). Most tests want the game list they always started on: it is
+  // one tap on the lobby's "Other games". [gameList] false stays on the first route, as the lobby tests need.
+  if (gameList) await openGameList(tester);
   return host;
 }
 
@@ -282,6 +293,15 @@ Future<void> stopHosting(WidgetTester tester, PhoneHost host) async {
 /// says "(you)" (m12-host-touch rule 5).
 Finder ownPlayerOn(String side) =>
     find.descendant(of: find.byKey(Key('side-$side')), matching: find.textContaining('(you)'));
+
+/// Opens the game list from the host's first route: the map lobby's "Other games" (startseq 4a). A first route that is
+/// already the game list, or has no such button, is left as it is.
+Future<void> openGameList(WidgetTester tester) async {
+  final other = find.byKey(const Key('lobbyOtherGames'));
+  if (other.evaluate().isEmpty) return;
+  await tester.tap(other);
+  await settle(tester);
+}
 
 /// Hosts on this phone and opens a solo Shape Race round: a tap on the
 /// picker's card and on a random easy puzzle, then Start on the join screen,

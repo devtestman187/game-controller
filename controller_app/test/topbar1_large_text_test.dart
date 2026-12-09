@@ -133,9 +133,8 @@ void main() {
 
       testWidgets('the start card\'s code pill', (tester) async {
         _scaleText(tester, scale);
-        await pumpHostApp(tester);
+        await pumpHostApp(tester, saved: savedCityRushOff());
         final host = await enterHostMode(tester);
-        await tester.tap(_k('pickPartyNight'));
         await untilShown(tester, _k('nightStartCode'), 'The start card\'s code pill');
         await settle(tester);
         _expectOnScreen(tester, ['nightStartCode']);

@@ -84,12 +84,15 @@ void main() {
 
   testWidgets('I1: host phone and a joined phone, the picker, the start card and a round in each mode', (tester) async {
     await pumpHostApp(tester);
-    final host = await enterHostMode(tester);
+    final host = await enterHostMode(tester, gameList: false);
     final phone = await joinPhone(tester, host, 'phone-2');
     expect(host.service.gameHost.players.map((p) => p.id), contains('phone-2'), reason: 'the second phone is in');
-    await _step(tester, 'the picker');
+    await _step(tester, 'the lobby');
 
-    // The night's start card: the code shows, and the menu is there.
+    // Other games opens the picker; the night's start card is its Party night card: the code shows, and the menu is there.
+    await tester.tap(_k('lobbyOtherGames'));
+    await settle(tester);
+    await _step(tester, 'the picker');
     await tester.tap(_k('pickPartyNight'));
     await untilShown(tester, _k('nightStartCode'), 'The start card\'s code pill');
     await settle(tester);
@@ -154,7 +157,8 @@ void main() {
   });
 
   testWidgets('I1: the host phone and a joined phone at the night\'s results', (tester) async {
-    await pumpHostApp(tester);
+    // A Quick night (City Rush saved off), whose final scoreboard wears the crown.
+    await pumpHostApp(tester, saved: savedCityRushOff());
     final host = await enterHostMode(tester);
     final phone = await joinPhone(tester, host, 'phone-2');
     await settle(tester);
@@ -175,10 +179,7 @@ void main() {
       flow.roundEnded();
       flow.next();
     }
-    // The picker's night card opens the night's scoreboard, which is the final one now: the crown shows.
-    await tester.ensureVisible(_k('pickPartyNight'));
-    await settle(tester);
-    await tester.tap(_k('pickPartyNight'));
+    // The host's first route shows the night's scoreboard, which is the final one now: the crown shows.
     await settle(tester);
     expect(find.byType(party.NightScoreboardScreen), findsOneWidget, reason: 'the night\'s results screen');
     expect(_k('nightCrown-${players.first}'), findsOneWidget, reason: 'the winner wears the crown');

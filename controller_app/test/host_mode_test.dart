@@ -77,6 +77,7 @@ void main() {
     final host = hostOf(tester);
     await hostReady(tester, host);
     await settle(tester);
+    await openGameList(tester);
 
     // The picker fills the host's frame, which starts at the top of the screen
     // (M16 phonehost2 wph, no bar strip), with no pad over it: outside a round
@@ -319,10 +320,10 @@ void main() {
 
   testWidgets('a stopped host lets a second "Host a game" start on the same providers', (tester) async {
     final app = await pumpHostApp(tester);
-    final host = await enterHostMode(tester);
+    final host = await enterHostMode(tester, gameList: false);
     final restarts = app.discovery.restarts;
 
-    // The back press is the host route's other way out than the chip's "Stop
+    // The back press, on the host's first route, is the host route's other way out than the chip's "Stop
     // hosting", and it stops the server the same way (m12 §3).
     await tester.binding.handlePopRoute();
     await until(tester, () => !host.live, () => 'The host did not stop');
@@ -403,10 +404,11 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.byKey(const Key('pickShapeRace')), findsOneWidget);
+    // Up to the host's first route, the lobby since startseq 4a, whose "Other games" is the picker.
+    expect(find.byKey(const Key('nightLobby')), findsOneWidget);
     expect(find.byType(party.PuzzleScreen), findsNothing);
     expect(find.byType(HostScreen), findsOneWidget);
-    expect(host.live, isTrue, reason: 'the back went up to the picker, not out of the host');
+    expect(host.live, isTrue, reason: 'the back went up to the first route, not out of the host');
     await tester.runAsync(host.dispose);
   });
 
@@ -522,7 +524,7 @@ void main() {
 
   testWidgets('the system back press stops hosting rather than leaving the server behind it', (tester) async {
     await pumpHostApp(tester);
-    final host = await enterHostMode(tester);
+    final host = await enterHostMode(tester, gameList: false);
 
     await tester.binding.handlePopRoute();
     await until(tester, () => !host.live, () => 'The back press did not stop the host');

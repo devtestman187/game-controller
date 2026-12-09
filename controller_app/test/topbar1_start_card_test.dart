@@ -34,9 +34,9 @@ void main() {
 
   for (final (name, size, tablet) in _screens) {
     testWidgets('start card at $name: the code pill follows the title and meets nothing', (tester) async {
-      await pumpHostApp(tester, screen: size, tablet: tablet);
+      // City Rush saved off: the first route is the night card.
+      await pumpHostApp(tester, screen: size, tablet: tablet, saved: savedCityRushOff());
       final host = await enterHostMode(tester);
-      await tester.tap(_k('pickPartyNight'));
       await untilShown(tester, _k('nightStartCode'), 'The start card\'s code pill');
       await settle(tester);
 
@@ -72,10 +72,10 @@ void main() {
         tester,
         screen: size,
         tablet: tablet,
+        saved: savedCityRushOff(),
         extra: [party.hostStateProvider.overrideWith(_CodeState.new)],
       );
       final host = await enterHostMode(tester);
-      await tester.tap(_k('pickPartyNight'));
       await untilShown(tester, _k('nightStartCode'), 'The start card\'s code pill');
       await settle(tester);
 

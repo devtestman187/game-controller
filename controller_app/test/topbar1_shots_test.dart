@@ -133,9 +133,8 @@ void main() {
     }, skip: _folder == null);
 
     testWidgets('host start card with the code, $label', (tester) async {
-      await pumpHostApp(tester, screen: s.device, tablet: s.tablet);
+      await pumpHostApp(tester, screen: s.device, tablet: s.tablet, saved: savedCityRushOff());
       final host = await enterHostMode(tester);
-      await tester.tap(_k('pickPartyNight'));
       await untilShown(tester, _k('nightStartCode'), 'The start card\'s code pill');
       await settle(tester);
       await _shot(tester, s.device, s.suffix, 'host-start-card');

@@ -68,6 +68,15 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     await party.askConsent(context, ref, touchOnly: true);
   }
 
+  /// Back goes up inside the games first. The first route is the night's home (startseq 4a), which can ask first itself
+  /// (a running night's "End the night?"), so the games' own Back is tried before the host stops: it handles the press
+  /// when a route pops or asks, and passes it on only from a first route with nothing to ask.
+  Future<void> _back() async {
+    final games = widget.host.gamesKey.currentState;
+    if (games != null && await games.maybePop()) return;
+    if (mounted) unawaited(ref.read(hostingProvider.notifier).stop());
+  }
+
   @override
   void dispose() {
     _lifecycle.dispose();
@@ -89,12 +98,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final games = widget.host.gamesKey.currentState;
-        if (games != null && games.canPop()) {
-          unawaited(games.maybePop());
-        } else {
-          unawaited(ref.read(hostingProvider.notifier).stop());
-        }
+        unawaited(_back());
       },
       child: party.ControllerMenus(
         child: ControllerScreen(

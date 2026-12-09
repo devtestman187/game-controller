@@ -68,17 +68,26 @@ void main() {
 
   testWidgets('the picker starts at the top, and the level list and the join screen keep their titles', (tester) async {
     await pumpHostApp(tester);
-    final host = await enterHostMode(tester);
+    final host = await enterHostMode(tester, gameList: false);
 
-    // The picker is a frame screen (S8p), so it has the frame's 64 px header
+    // The first route is a frame screen (S8p), so it has the frame's 64 px header
     // at the frame's top (M16 phonehost2 wph). It has nothing to go back to,
-    // so no back arrow (m12 bug 1107f rule D).
+    // so no back arrow (m12 bug 1107f rule D). Since startseq 4a that route is the
+    // map lobby; the picker opens above it from "Other games".
+    final lobbyBar = titleBarOf(party.NightLobbyScreen);
+    expect(tester.getRect(lobbyBar).top, closeTo(0, 1e-6));
+    expect(
+      find.descendant(of: find.byType(party.NightLobbyScreen), matching: find.byKey(const Key('hostTitleBarBack'))),
+      findsNothing,
+    );
+    await openGameList(tester);
+    // The picker above the lobby has a way back, so its arrow shows.
     final pickerBar = titleBarOf(party.GamesScreen);
     expect(pickerBar, findsOneWidget);
     expect(tester.getRect(pickerBar).top, closeTo(0, 1e-6));
     expect(
       find.descendant(of: find.byType(party.GamesScreen), matching: find.byKey(const Key('hostTitleBarBack'))),
-      findsNothing,
+      findsOneWidget,
     );
 
     // The level list, where "Shape Race" was almost cut off by the bar (bug
@@ -132,14 +141,20 @@ void main() {
 
   testWidgets('"Show on this device" loses the picker\'s back arrow too', (tester) async {
     await pumpHostApp(tester);
-    final host = await enterHostMode(tester, choice: HostChoice.onDevice);
-    // The frame starts at the top here too, and the picker is still the route
-    // with nothing to go back to (rule D): its header stays, its arrow does not.
-    final pickerBar = titleBarOf(party.GamesScreen);
-    expect(tester.getRect(pickerBar).top, closeTo(0, 1e-6));
+    final host = await enterHostMode(tester, choice: HostChoice.onDevice, gameList: false);
+    // The frame starts at the top here too, and the first route (the lobby since startseq 4a) is the route with
+    // nothing to go back to (rule D): its header stays, its arrow does not. The picker above it has the arrow.
+    final lobbyBar = titleBarOf(party.NightLobbyScreen);
+    expect(tester.getRect(lobbyBar).top, closeTo(0, 1e-6));
+    expect(
+      find.descendant(of: find.byType(party.NightLobbyScreen), matching: find.byKey(const Key('hostTitleBarBack'))),
+      findsNothing,
+    );
+    await openGameList(tester);
+    expect(tester.getRect(titleBarOf(party.GamesScreen)).top, closeTo(0, 1e-6));
     expect(
       find.descendant(of: find.byType(party.GamesScreen), matching: find.byKey(const Key('hostTitleBarBack'))),
-      findsNothing,
+      findsOneWidget,
     );
     await tester.runAsync(host.dispose);
   });
