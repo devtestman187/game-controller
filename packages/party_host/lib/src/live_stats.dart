@@ -135,7 +135,9 @@ class LiveStats implements StatsService {
   Timer? _endTimer;
   Timer? _checkpointTimer;
   final _present = <String>{};
-  bool _uploading = false;
+  /// The upload run in flight, if any, and whether another call came meanwhile.
+  Future<void>? _running;
+  bool _again = false;
   Timer? _retry;
 
   /// Set by [dispose]: nothing new may start or be scheduled after it (B-019).
@@ -305,10 +307,35 @@ class LiveStats implements StatsService {
   }
 
   @override
-  Future<void> uploadNow() async {
+  Future<void> uploadNow() {
+    if (_disposed || uploader == null || _state.consent != true) return Future<void>.value();
+    final running = _running;
+    if (running != null) {
+      // A run is in flight and may have listed the files before the newest was
+      // saved: it runs once more when it ends, however many calls came meanwhile,
+      // and this call's future completes after that rerun.
+      _again = true;
+      return running;
+    }
+    return _running = _drain();
+  }
+
+  /// Runs the upload pass, and once more if [uploadNow] was called meanwhile.
+  Future<void> _drain() async {
+    try {
+      do {
+        _again = false;
+        await _uploadPass();
+      } while (_again && !_disposed && _state.consent == true);
+    } finally {
+      _again = false;
+      _running = null;
+    }
+  }
+
+  Future<void> _uploadPass() async {
     final up = uploader;
-    if (_disposed || up == null || _state.consent != true || _uploading) return;
-    _uploading = true;
+    if (up == null) return;
     _retry?.cancel();
     try {
       final done = _uploadedIds;
@@ -337,7 +364,6 @@ class LiveStats implements StatsService {
         _set(_state.copyWith(lastError: null));
       }
     } finally {
-      _uploading = false;
       await _refreshCounts();
     }
   }
