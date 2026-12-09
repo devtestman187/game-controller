@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_flow.dart';
@@ -5,13 +7,14 @@ import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/night_vote.dart';
+import 'package:protocol/protocol.dart';
 
 import 'city_rig.dart';
 
 /// The card the first two phones vote for in every test; the third phone votes for card 0 or never votes.
 const _winningCard = 1;
 
-/// How long the phones' votes get to reach the host on the fake clock, in s (under the 5 s vote).
+/// How long the phones' votes get to reach the host on the fake clock, in s (under the 5 s vote); the wait fails after.
 const _arriveS = 2;
 
 /// A test on a host with three remote phones and the vote as picker, at the start card of a City Rush night. The
@@ -35,12 +38,24 @@ Future<({Future<void> run})> _runVote(CityRig rig, int round) async {
   return (run: run);
 }
 
-/// Phones 1 and 2 vote for [_winningCard]; phone 3 votes for card 0 when [thirdVotes], else never.
+/// Phones 1 and 2 vote for [_winningCard]; phone 3 votes for card 0 when [thirdVotes], else never. Returns once the
+/// host received every vote (the vote round is subscribed to the same stream before this listener, so it has stored
+/// them by then); a vote that never arrives fails the wait after its limit.
 Future<void> _vote(CityRig rig, {required bool thirdVotes}) async {
-  rig.t.phones[0].vote(_winningCard);
-  rig.t.phones[1].vote(_winningCard);
-  if (thirdVotes) rig.t.phones[2].vote(0);
-  await rig.t.elapse(const Duration(seconds: _arriveS));
+  final voters = [rig.t.phones[0], rig.t.phones[1], if (thirdVotes) rig.t.phones[2]];
+  final received = <String>{};
+  final sub = rig.t.server.messages.listen((m) {
+    if (m.message is ChoicePickMessage) received.add(m.controllerId);
+  });
+  try {
+    rig.t.phones[0].vote(_winningCard);
+    rig.t.phones[1].vote(_winningCard);
+    if (thirdVotes) rig.t.phones[2].vote(0);
+    await rig.t.until(() => voters.every((p) => received.contains(p.id)), limit: const Duration(seconds: _arriveS));
+  } finally {
+    // Not awaited: awaiting the cancel of a socket stream never completes in the test's fake zone.
+    unawaited(sub.cancel());
+  }
 }
 
 void _expectCounted(CityRig rig, int round) {
