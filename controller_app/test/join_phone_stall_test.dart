@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/host_app.dart';
-import 'support/host_stop.dart';
 import 'support/pump_app.dart';
 import 'support/test_font.dart';
 
