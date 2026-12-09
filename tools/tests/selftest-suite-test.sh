@@ -124,6 +124,19 @@ ENV_SEEN="$tmp/env-seen.txt" SELFTEST_SUITE=rest SELFTEST_SKIP=zz-test.sh SELFTE
 if [ "$rc" = 0 ] && [ "$(ran)" = 1 ] && [ "$(cat "$tmp/env-seen.txt" 2> /dev/null)" = "suite= skip= only=" ]; then r=0; else r=1; fi
 report "the scripts selftest.sh starts do not inherit SELFTEST_SUITE, SELFTEST_SKIP or SELFTEST_ONLY" "$r"
 
+# SELFTEST_LOCK_WAIT is read by selftest.sh and must not reach the scripts it starts either, or a nested run waits.
+waitdir="$tmp/waitdir"
+mkdir -p "$waitdir"
+cat > "$waitdir/wait-test.sh" <<'FIXTURE'
+#!/usr/bin/env bash
+if [ "${SELFTEST_LOCK_WAIT+x}" ]; then state=set; else state=unset; fi
+echo "$state" > "$WAIT_SEEN"
+echo "PASS the fixture ran"
+FIXTURE
+WAIT_SEEN="$tmp/wait-seen.txt" SELFTEST_LOCK_WAIT=5 run "$waitdir"
+if [ "$rc" = 0 ] && [ "$(ran)" = 1 ] && [ "$(cat "$tmp/wait-seen.txt" 2> /dev/null)" = unset ]; then r=0; else r=1; fi
+report "the scripts selftest.sh starts do not inherit SELFTEST_LOCK_WAIT" "$r"
+
 # The real list: sorted, no duplicates, every name is a script in tools/tests.
 list="$root/tools/tests/runner-suite.txt"
 problems=""

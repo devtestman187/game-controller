@@ -124,7 +124,8 @@ scripts=()
 only="${SELFTEST_ONLY:-}" # a comma list of file names: the scripts not named there are left out
 skip="${SELFTEST_SKIP:-}" # a comma list of file names: the scripts named there are left out
 suite="${SELFTEST_SUITE:-}"
-# The filters are this run's own: unset them so the test scripts (and any selftest.sh they start) don't inherit them.
+# The filters and the lock wait are this run's own: unset them so the test scripts (and any selftest.sh they start)
+# don't inherit them. SELFTEST_LOCK_WAIT is read at the lock below, before it is unset after that read.
 unset SELFTEST_ONLY SELFTEST_SKIP SELFTEST_SUITE
 suite_names=","
 case "$suite" in
@@ -174,6 +175,7 @@ done
 # a second copy polls once a second for that long before it refuses.
 lock="${SELFTEST_LOCK:-.dart_tool/selftest.lock}"
 lock_wait="${SELFTEST_LOCK_WAIT:-0}"
+unset SELFTEST_LOCK_WAIT # read above; the scripts started below must not inherit it
 case "$lock_wait" in
   '' | *[!0-9]*) bad_input "SELFTEST_LOCK_WAIT must be a whole number of seconds" ;;
 esac
