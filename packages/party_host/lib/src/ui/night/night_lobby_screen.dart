@@ -80,6 +80,10 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
   Future<Object?> _open(Widget screen) =>
       Navigator.of(context).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => screen));
 
+  /// Opens [screen] through the toy wipe, for Other games and Settings.
+  Future<Object?> _openWipe(Widget screen) =>
+      Navigator.of(context).push<Object?>(ToyWipeRoute<Object?>(builder: (_) => screen));
+
   /// Starts the night as the card's picked start does. When the host picks each game, the night's map opens and the
   /// host picks there; the card's two game buttons are not on the lobby.
   Future<void> _start() => startNight(
@@ -132,7 +136,7 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
               key: const Key('lobbyOtherGames'),
               label: NightLobbyText.otherGames,
               compact: true,
-              onPressed: () => _open(const GamesScreen()),
+              onPressed: () => _openWipe(const GamesScreen()),
             ),
           ),
           const SizedBox(width: nightFooterButtonGapPx),
@@ -142,7 +146,7 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
               key: const Key('lobbySettings'),
               label: NightLobbyText.settings,
               compact: true,
-              onPressed: () => _open(const NightSetupScreen()),
+              onPressed: () => _openWipe(const NightSetupScreen()),
             ),
           ),
           const SizedBox(width: nightFooterButtonGapPx),
