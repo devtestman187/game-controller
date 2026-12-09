@@ -20,10 +20,11 @@
 # SELFTEST_SUITE: runner = only the scripts named in <dir>/runner-suite.txt; rest = every script not named there.
 # Unset runs all. Any other value is bad input, as is a list entry with no script (a stale list), or runner with
 # no list file. It combines with SELFTEST_ONLY and SELFTEST_SKIP: a script must pass every filter.
-# SELFTEST_LOCK: lock file, from the repository root (default
-# .dart_tool/selftest.lock, or .dart_tool/selftest-<suite>.lock when SELFTEST_SUITE is set, so the
-# runner and rest suites can run side by side). A second copy on the same lock is refused; a stale
-# lock (its pid no longer alive) is replaced. An explicit SELFTEST_LOCK always wins.
+# SELFTEST_LOCK: lock file, from the repository root (default .dart_tool/selftest.lock, shared by every
+# suite, so the runner and rest suites never run at the same time). A second copy on the same lock is refused
+# (exit 3); a stale lock (its pid no longer alive) is replaced.
+# SELFTEST_LOCK_WAIT: seconds a second copy waits (polling every second) for a live lock before it refuses
+# as above. Unset or 0 refuses at once. tools/check.sh sets it so its two suites run one after the other.
 #
 # Output: one PASS|FAIL|TIMEOUT <script> (<n>s) line per script, the failing
 # script's FAIL lines indented under it, and a RESULT line last.
@@ -53,7 +54,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -169,18 +170,27 @@ for f in "$dir"/*-test.sh; do
 done
 [ ${#scripts[@]} -gt 0 ] || bad_input "no *-test.sh scripts in $dir"
 
-# One lock per script: two copies on the same lock folder can't run at once.
-default_lock=".dart_tool/selftest.lock"
-[ -z "$suite" ] || default_lock=".dart_tool/selftest-$suite.lock"
-lock="${SELFTEST_LOCK:-$default_lock}"
+# One lock for every suite: two copies on the same lock file can't run at once. With SELFTEST_LOCK_WAIT=<seconds>
+# a second copy polls once a second for that long before it refuses.
+lock="${SELFTEST_LOCK:-.dart_tool/selftest.lock}"
+lock_wait="${SELFTEST_LOCK_WAIT:-0}"
+case "$lock_wait" in
+  '' | *[!0-9]*) bad_input "SELFTEST_LOCK_WAIT must be a whole number of seconds" ;;
+esac
 mkdir -p "$(dirname "$lock")" || bad_input "can't create the folder for the lock: $(dirname "$lock")"
-if [ -f "$lock" ]; then
+waited=0
+while [ -f "$lock" ]; do
   holder="$(cat "$lock" 2> /dev/null)"
   case "$holder" in
-    '' | *[!0-9]*) ;; # no usable pid recorded: stale, replace it below
-    *) kill -0 "$holder" 2> /dev/null && bad_input "another selftest.sh is running (pid $holder, lock $lock)" ;;
+    '' | *[!0-9]*) break ;; # no usable pid recorded: stale, replace it below
+    *)
+      kill -0 "$holder" 2> /dev/null || break # holder is dead: stale
+      [ "$waited" -lt "$lock_wait" ] || bad_input "another selftest.sh is running (pid $holder, lock $lock)"
+      sleep 1
+      waited=$((waited + 1))
+      ;;
   esac
-fi
+done
 printf '%s\n' "$$" > "$lock" || bad_input "can't write the lock: $lock"
 
 tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/thumbparty-selftest-XXXXXX")" || {

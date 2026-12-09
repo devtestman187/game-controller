@@ -46,7 +46,7 @@ echo "runner script" > "$repo/tools/run-jobs.sh"
 echo "a test" > "$repo/tools/tests/some-test.sh"
 cat > "$repo/tools/selftest.sh" << 'EOF'
 #!/usr/bin/env bash
-echo "selftest ${SELFTEST_SUITE:-none} $*" >> "${STUB_LOG:?}"
+echo "selftest ${SELFTEST_SUITE:-none} $* wait=${SELFTEST_LOCK_WAIT:-unset}" >> "${STUB_LOG:?}"
 echo "RESULT: ok: stub"
 EOF
 echo ".dart_tool/" > "$repo/.gitignore"
@@ -74,6 +74,10 @@ report "--list shows the tools and the runner suite" "$r"
 run tools runner
 if [ "$(rest_runs)" = 1 ] && [ "$(runner_runs)" = 1 ] && grep -q '^PASS  runner' "$out"; then r=0; else r=1; fi
 report "tools runs SELFTEST_SUITE=rest and runner runs SELFTEST_SUITE=runner" "$r"
+
+# Case 2b: both suites get a lock wait, so they run one after the other instead of side by side.
+if grep -qE '^selftest rest .* wait=[1-9][0-9]*$' "$STUB_LOG" && grep -qE '^selftest runner .* wait=[1-9][0-9]*$' "$STUB_LOG"; then r=0; else r=1; fi
+report "tools and runner both run with SELFTEST_LOCK_WAIT set" "$r"
 
 # Case 3: the same tree again: both CACHED.
 run tools runner

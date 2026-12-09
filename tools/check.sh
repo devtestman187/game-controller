@@ -76,8 +76,8 @@ checks=(
   "host|packages/party_host|flutter test|the host service, host screens, sound and stats"
   "phone|controller_app|flutter test|the phone app's widget tests"
   "tv|tv_test_app|flutter test|the TV app's widget tests"
-  "tools|.|SELFTEST_SUITE=rest bash tools/selftest.sh -j 4|shell tool self-tests (tools/tests/*-test.sh) outside the runner list, four at once"
-  "runner|.|SELFTEST_SUITE=runner bash tools/selftest.sh -j 4|frozen-runner script self-tests (tools/tests/runner-suite.txt)"
+  "tools|.|SELFTEST_LOCK_WAIT=1800 SELFTEST_SUITE=rest bash tools/selftest.sh -j 4|shell tool self-tests (tools/tests/*-test.sh) outside the runner list, four at once"
+  "runner|.|SELFTEST_LOCK_WAIT=1800 SELFTEST_SUITE=runner bash tools/selftest.sh -j 4|frozen-runner script self-tests (tools/tests/runner-suite.txt)"
 )
 
 # Runs one check's command, with the toolchain hooks swapped in for the commands
