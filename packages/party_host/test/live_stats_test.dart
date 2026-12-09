@@ -265,17 +265,17 @@ void main() {
 
   test('a drop longer than the session gap splits the session into two files', () async {
     final stats = await startStats();
-    // The first retry (3 s) comes after the 2 s gap, so the session ends first.
-    final p = phone('phone-f', retryDelays: const [Duration(seconds: 3)]);
-    p.connect(
-      HostAddress(addresses: ['127.0.0.1'], port: server.port!),
-      code: server.pairingCode,
-    );
+    // No automatic retry (the delay is far longer than the test): the phone
+    // reconnects by hand once the session has ended, however long that takes.
+    final p = phone('phone-f', retryDelays: const [Duration(minutes: 10)]);
+    final address = HostAddress(addresses: ['127.0.0.1'], port: server.port!);
+    p.connect(address, code: server.pairingCode);
     await until(p.changes, (s) => s.isConnected);
     await waitFor(() => stats.session != null && host.players.isNotEmpty);
 
     server.dropAllConnections();
     await waitFor(() => stats.session == null);
+    p.connect(address, code: server.pairingCode);
     await until(p.changes, (s) => s.isConnected);
     await waitFor(() => stats.session != null && host.players.isNotEmpty);
     p.disconnect();
