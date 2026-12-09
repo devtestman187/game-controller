@@ -69,7 +69,16 @@ void main() {
     return stats;
   }
 
-  ControllerClient phone(String id, {List<String> caps = _caps}) {
+  // Short retries, so a reconnect after a drop lands inside the 400 ms sessionGap.
+  ControllerClient phone(
+    String id, {
+    List<String> caps = _caps,
+    List<Duration> retryDelays = const [
+      Duration(milliseconds: 50),
+      Duration(milliseconds: 100),
+      Duration(milliseconds: 200),
+    ],
+  }) {
     final c = ControllerClient(
       identity: ControllerIdentity(
         controllerId: id,
@@ -88,7 +97,7 @@ void main() {
       connector: WebSocketConnector(),
       heartbeatInterval: const Duration(milliseconds: 100),
       heartbeatTimeout: const Duration(milliseconds: 1500),
-      retryDelays: const [Duration(milliseconds: 50)],
+      retryDelays: retryDelays,
     );
     addTearDown(c.dispose);
     return c;
@@ -249,6 +258,28 @@ void main() {
       expect(prefs.getBool('statsConsent'), isTrue);
     },
   );
+
+  test('a drop longer than the session gap splits the session into two files', () async {
+    final stats = await startStats();
+    // The first retry (450 ms) comes after the 400 ms gap, so the session ends first.
+    final p = phone('phone-f', retryDelays: const [Duration(milliseconds: 450)]);
+    p.connect(
+      HostAddress(addresses: ['127.0.0.1'], port: server.port!),
+      code: server.pairingCode,
+    );
+    await until(p.changes, (s) => s.isConnected);
+    await waitFor(() => stats.session != null && host.players.isNotEmpty);
+
+    server.dropAllConnections();
+    await waitFor(() => stats.session == null);
+    await until(p.changes, (s) => s.isConnected);
+    await waitFor(() => stats.session != null && host.players.isNotEmpty);
+    p.disconnect();
+    await waitFor(() => stats.session == null);
+
+    final files = await stats.sessions();
+    expect(files, hasLength(2));
+  });
 
   test('with consent, a failed upload waits in the queue and goes later', () async {
     final stats = await startStats(consent: true);
