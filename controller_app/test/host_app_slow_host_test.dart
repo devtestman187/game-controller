@@ -20,6 +20,9 @@ import 'support/test_font.dart';
 /// How long the probes hold the host's work back, in real time.
 const _slow = Duration(seconds: 4);
 
+/// A stall past the wait's old 15 s real budget: a press that lands after 16 s on a heavily loaded PC.
+const _stall = Duration(seconds: 16);
+
 /// Waits [d] of real time: a timer of the root zone, which the test's fake clock never moves.
 Future<void> _realDelay(Duration d) {
   final done = Completer<void>();
@@ -118,6 +121,20 @@ void main() {
     final real = _slowPad(tester);
     await tester.tap(find.byKey(const Key('floatingPause')));
     await until(tester, () => hostPhase(tester) == party.RoundPhase.none, () => 'The floating Pause did not pause');
+    hostContainer(tester).read(ownClientProvider.notifier).set(real);
+    await tester.runAsync(host.dispose);
+  });
+
+  testWidgets('B3: Start on the pad, delivered 16 s late in real time (a loaded PC), still shows the pause menu', (
+    tester,
+  ) async {
+    await pumpHostApp(tester);
+    final host = await soloRound(tester);
+    expect(hostPhase(tester), party.RoundPhase.playing);
+    final real = hostContainer(tester).read(ownClientProvider)!;
+    hostContainer(tester).read(ownClientProvider.notifier).set(_SlowInputClient(real, _stall));
+    await pressStart(tester);
+    await untilShown(tester, find.byKey(const Key('pauseMenu')), 'The pause menu');
     hostContainer(tester).read(ownClientProvider.notifier).set(real);
     await tester.runAsync(host.dispose);
   });

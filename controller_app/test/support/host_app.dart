@@ -129,7 +129,11 @@ const _waitLimit = Duration(seconds: 5);
 /// each step costs a few ms of real time, so [_waitLimit]'s steps alone end
 /// after about two seconds on a fast PC, and sooner than the host's work on a
 /// slow one.
-const _realWaitLimit = Duration(seconds: 15);
+const _realWaitLimit = Duration(seconds: 30);
+
+/// The most test-clock time the real-time extension may add: it stays below the game's 30 s timers (stop, away grace,
+/// latency log), so a long real wait never lets one of them fire and stand in for the condition.
+const _fakeWaitCap = Duration(seconds: 29);
 
 /// This phone's own player of a host that plays here: a host in "Show on this
 /// device" has none (m12 bug 1108a rule A), and asking this one for it fails
@@ -155,7 +159,11 @@ const _hostWorkStep = Duration(milliseconds: 5);
 /// with [why]'s message.
 Future<void> until(WidgetTester tester, bool Function() done, String Function() why) async {
   final real = Stopwatch()..start();
-  for (var waited = Duration.zero; waited < _waitLimit || real.elapsed < _realWaitLimit; waited += _frameStep) {
+  for (
+    var waited = Duration.zero;
+    waited < _waitLimit || (real.elapsed < _realWaitLimit && waited < _fakeWaitCap);
+    waited += _frameStep
+  ) {
     if (done()) return;
     await tester.runAsync(() => Future<void>.delayed(_hostWorkStep));
     await tester.pump(_frameStep);
