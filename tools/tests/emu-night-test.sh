@@ -51,4 +51,50 @@ ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: test file missing' "$out" && ok=1
 verdict phone-test-file-missing "$ok"
 
+# Fake adb, flutter and emulator launcher: no real device is needed. FAKE_AVD is the AVD name the one
+# running "emulator-5554" reports; FAKE_FLUTTER_RC is the exit code and FAKE_FLUTTER_OUT the log text of flutter.
+fake="$(pwd)/$dir/fakebin"
+mkdir -p "$fake"
+cat >"$fake/adb" <<'EOF'
+#!/usr/bin/env bash
+if [ "$1" = devices ]; then printf 'List of devices attached\nemulator-5554\tdevice\n'; exit 0; fi
+if [ "$1" = -s ] && [ "$3" = emu ]; then printf '%s\nOK\n' "$FAKE_AVD"; exit 0; fi
+exit 0
+EOF
+cat >"$fake/flutter" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$FAKE_FLUTTER_OUT"
+exit "${FAKE_FLUTTER_RC:-0}"
+EOF
+cat >"$fake/emulator-launcher" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$fake/adb" "$fake/flutter" "$fake/emulator-launcher"
+phone_ok=$'EMU PHONE first stop\nEMU LATCH ok L1 L2 L3 L4\n00:30 +2: All tests passed!'
+
+# A failing device test must make the script exit non-zero and print FAIL (phone mode, matching AVD).
+FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=1 FAKE_FLUTTER_OUT=$'EMU PHONE first stop\n00:30 +1 -1: Some tests failed.' \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: ' "$out" && ok=1
+verdict phone-test-failure-exits-nonzero "$ok"
+
+# The same fakes with a good log pass on a matching AVD.
+FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 0 ] && grep -q '^PASS emulator night' "$out" && ok=1
+verdict phone-matching-avd-passes "$ok"
+
+# A running emulator of another AVD is not used: no match, the (fake) launcher starts nothing, so "no device".
+FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device' "$out" && ok=1
+verdict wrong-avd-not-used "$ok"
+
 [ "$fails" = 0 ] || exit 1

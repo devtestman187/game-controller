@@ -152,12 +152,17 @@ fail() { echo "FAIL emulator night: $1 (log $log)"; exit 1; }
 # Before any adb or emulator step.
 if [ "$phone" = 1 ]; then [ -e "$test_file" ] || fail "test file missing"; else [ -f "$test_file" ] || fail "test file missing"; fi
 
-find_serial() { # the first emulator-* serial that is ready
-  adb devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1; exit }'
+find_serial() { # the first ready emulator-* serial whose AVD name is the requested one (others are left alone)
+  local s name
+  for s in $(adb devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'); do
+    name="$(adb -s "$s" emu avd name 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+    if [ "$name" = "$avd" ]; then echo "$s"; return 0; fi
+  done
+  return 0
 }
 serial="$(find_serial || true)"
 if [ -z "$serial" ]; then
-  tools/emulator.sh start "$avd" >/dev/null 2>&1 || true
+  "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" start "$avd" >/dev/null 2>&1 || true
   serial="$(find_serial || true)"
 fi
 [ -n "$serial" ] || fail "no device"
