@@ -19,8 +19,13 @@ const _lineWidth = 570.0;
 const _lineHeight = 60.0;
 
 /// A TV line's width where the stage is under 1 px per unit (1280x800): room for the longest name, "5 to go" and "Choosing"
-/// or a "+2 Bolts" note at the TV text floor without shrinking.
-const _tvSmallLineWidth = 780.0;
+/// or a "+2 Bolts" note at the TV text floor without shrinking. The right column keeps its right edge, so this is also how
+/// far its left edge may reach toward the road.
+const _tvSmallLineWidth = 670.0;
+
+/// How far a widened right column moves toward the screen's edge (stage units), so its left edge stays clear of the road
+/// tiles beside the second row.
+const _tvSmallRightShift = 34.0;
 const _leftX = 96.0;
 const _rightX = 1256.0;
 const _rowGap = 10.0;
@@ -39,7 +44,7 @@ const _cornerBottomY = 892.0;
 /// A small TV screen widens each line to [lineWidth] (stage units) so its words keep the TV floor instead of shrinking to
 /// fit; the right column keeps its right edge and grows inward.
 List<Rect> mapHomeLineRects(int count, {double lineHeight = _lineHeight, double lineWidth = _lineWidth}) {
-  final rightX = _rightX + _lineWidth - lineWidth;
+  final rightX = _rightX + _lineWidth - lineWidth + (lineWidth > _lineWidth ? _tvSmallRightShift : 0);
   Rect at(double x, double y) => Rect.fromLTWH(x, y, lineWidth, lineHeight);
   final step = lineHeight + _rowGap;
   const bottomEdge = _cornerBottomY + 2 * _lineHeight + _rowGap;

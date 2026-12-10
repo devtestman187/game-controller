@@ -71,9 +71,6 @@ const knownFailures = <String>{
   'stop-rail-8|1280x800|5 to go|#8',
   'stop-rail-8|1280x800|0|#7',
   'stop-rail-8|1280x800|Choosing|#8',
-  // The countdown's "Building in" overlay stands over the 2 of the middle lines (known overlap, not fixed here).
-  'stop-countdown|1280x800|2|#2',
-  'stop-countdown|1280x800|2|#3',
   // 4b exposed: the map's canvas texts (place pills, Bolts numbers) are measured now, and what they overlap shows too.
   'home-8|1280x800|4|#5',
   'home-8|1280x800|Pepper Park',
