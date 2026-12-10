@@ -310,7 +310,7 @@ class _TimerTileState extends State<_TimerTile> {
               child: Center(
                 child: Text(
                   '$seconds',
-                  style: look.type.button.copyWith(fontSize: 14.4, color: look.colors.ink, height: 1),
+                  style: look.type.button.copyWith(fontSize: railSmallTextPx, color: look.colors.ink, height: 1),
                 ),
               ),
             ),

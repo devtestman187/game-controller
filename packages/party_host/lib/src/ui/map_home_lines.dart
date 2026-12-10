@@ -150,7 +150,8 @@ class _Line extends StatelessWidget {
       fontSize: fontPx,
       decoration: TextDecoration.none,
     );
-    final muted = style.copyWith(color: CityPalette.ink.withValues(alpha: 0.7));
+    // Every word of the TV line is full ink: grey on the cream is too faint for a child across the room.
+    final muted = style;
     final locked = line.isLocked;
     return DecoratedBox(
       key: Key('mapHomeLine-$id'),

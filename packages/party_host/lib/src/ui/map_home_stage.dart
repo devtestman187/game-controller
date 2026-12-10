@@ -34,6 +34,9 @@ import 'map_home_vote_strip.dart';
 import 'night_widgets.dart';
 import 'stop_countdown_overlay.dart';
 
+/// The narrowest screen, in logical px, that counts as a TV for the text floor.
+const _tvMinWidthLp = 1280.0;
+
 /// The City Rush night's map as the TV's home (map-home B4): the whole frame is the map, with the title pill, the chip
 /// and results banner, the timer dial, the lock count and the legend while a [stop] runs, the rank or corner lines, and
 /// the stop's "Building in" overlay. At the reveal the map shows the new tiles, the overtake and the gate's result (B6).
@@ -115,7 +118,12 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final steps = stop?.revealSteps;
     final results = open == null ? null : _winners(party, roster);
     // Device dp per frame px, for the text floors: they are in logical px, so the device's pixel ratio stays out.
-    final pixelRatio = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
+    final frameInfo = HostFrameInfo.maybeOf(context);
+    final pixelRatio = frameInfo?.scale ?? 1.0;
+    // On a TV (1280 logical px wide and up) the text floor is 2.5 percent of the screen's height, in logical px.
+    final tvFloorLp = frameInfo != null && frameInfo.frame.width * frameInfo.scale >= _tvMinWidthLp
+        ? 0.025 * frameInfo.frame.height * frameInfo.scale
+        : null;
     return MapHomeThumbyRoom(
       rail: widget.seatRail,
       child: KeyedSubtree(
@@ -199,7 +207,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                         pixelRatio: pixelRatio,
                       ),
                     if (widget.hasVote) MapHomeVoteStrip(stage: stage, pixelRatio: pixelRatio),
-                    if (stop != null) ..._stopPieces(stage, stop, pixelRatio, constraints.maxHeight),
+                    if (stop != null) ..._stopPieces(stage, stop, pixelRatio, constraints.maxHeight, tvFloorLp),
                     if (stop == null && widget.wayOn != null) widget.wayOn!(stage, pixelRatio),
                   ],
                 );
@@ -213,8 +221,10 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
 
   /// The pieces only a running stop has: the gate banner, the dial, the lock count, the legend and the "Building in"
   /// overlay.
-  List<Widget> _stopPieces(CityStage stage, MapHomeStop stop, double pixelRatio, double bodyPx) {
+  List<Widget> _stopPieces(CityStage stage, MapHomeStop stop, double pixelRatio, double bodyPx, double? tvFloorLp) {
     final unit = stage.unit;
+    // The text floor the pieces grow to: the phone's 14, or the TV's with a hair to spare.
+    final floorLp = tvFloorLp == null ? 14.0 : tvFloorLp * 1.02;
     final dial = mapHomeDialRect(stage);
     final digitsPx = math.max(44 * unit, 24 / pixelRatio);
     final isOpen = !stop.isReveal;
@@ -243,7 +253,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
       if (isOpen && fewSeats)
         _grownAtFloor(
           rect: mapHomePlace(stage, const Rect.fromLTWH(1445, 940, 377, 80)),
-          grow: _floorGrow(36 * unit, pixelRatio),
+          grow: _floorGrow(36 * unit, pixelRatio, floorLp),
           fromRight: true,
           child: MapHomeLockedPill(
             stage: stage,
@@ -255,7 +265,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
       if (isOpen && fewSeats)
         _grownAtFloor(
           rect: mapHomePlace(stage, const Rect.fromLTWH(96, 880, 360, 146)),
-          grow: _floorGrow(34 * unit, pixelRatio),
+          grow: _floorGrow(34 * unit, pixelRatio, floorLp),
           fromRight: false,
           child: CityHudLegend(stage: stage, fontPx: 34 * unit),
         ),
@@ -276,9 +286,11 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     ];
   }
 
-  /// How much a piece drawn with [designFontPx] text (frame px) must grow so its text reaches the phone's 14 logical px
-  /// floor; 1 when it already does. The piece keeps its shape, so the words keep the room they had in the picture.
-  static double _floorGrow(double designFontPx, double pixelRatio) => math.max(1.0, (14 / pixelRatio) / designFontPx);
+  /// How much a piece drawn with [designFontPx] text (frame px) must grow so its text reaches [floorLp] logical px (the
+  /// phone's 14, or the TV's); 1 when it already does. The piece keeps its shape, so the words keep the room they had in the
+  /// picture.
+  static double _floorGrow(double designFontPx, double pixelRatio, double floorLp) =>
+      math.max(1.0, (floorLp / pixelRatio) / designFontPx);
 
   /// [child], drawn for [rect] and scaled up by [grow] with its bottom edge kept, and its right edge kept when
   /// [fromRight] (else its left edge): it grows up and inward, away from the screen's corner.

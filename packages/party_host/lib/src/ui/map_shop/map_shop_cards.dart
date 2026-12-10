@@ -15,7 +15,7 @@ const railTallTileHeightPx = 56.0;
 
 /// The text sizes of the rail: 17 for the Bolts row, 14.5 for the small lines (no text under 14.4 in the mock-ups).
 const railBigTextPx = 17.0;
-const railSmallTextPx = 14.5;
+const railSmallTextPx = 15.2;
 
 /// How strong the picked tile's green tint is over the paper.
 const _pickedTintAlpha = 0.35;
