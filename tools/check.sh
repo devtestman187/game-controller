@@ -29,7 +29,7 @@
 # "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
 # The tools suite runs the shell self-tests outside tools/tests/runner-suite.txt (SELFTEST_SUITE=rest); the runner
 # suite runs the ones listed there (SELFTEST_SUITE=runner). Its cache key covers tools/ and the check files only.
-# Checks: format analyze protocol connection metrics kit look arena puzzle host phone tv tools runner
+# Checks: format analyze waits protocol connection metrics kit look arena puzzle host phone tv tools runner
 # Exit code: 0 if every check passed, 1 if any failed, 2 for bad arguments
 # or a missing tool. Works in Git Bash on Windows and bash on macOS/Linux.
 set -u
@@ -66,6 +66,7 @@ esac
 checks=(
   "format|.|bash tools/fmt-check.sh|code formatting (120 columns, from analysis_options.yaml)"
   "analyze|.|dart analyze --fatal-infos ${CHECK_ANALYZE_PKGS:-}|static analysis of the whole workspace (infos fail, as on CI); CHECK_ANALYZE_PKGS limits it to some folders"
+  "waits|.|bash tools/test-waits-lint.sh|real-time waits in Dart tests, counted per file against tools/test-waits-baseline.txt"
   "protocol|packages/protocol|dart test|messages and codec"
   "connection|packages/connection|dart test|server, client, game host (real sockets on localhost)"
   "metrics|packages/metrics|dart test|analytics counters, sessions, report"

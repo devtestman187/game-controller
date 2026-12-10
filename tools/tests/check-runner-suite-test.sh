@@ -126,7 +126,7 @@ report "CHECK_SKIP=runner skips the runner suite (serial and -j 2)" "$r"
 # Cases 9-13: a full run (no check names) where both tools and runner are due runs ONE selftest over every script
 # (SELFTEST_SUITE unset) under the tools name; runner is reported as run with tools and takes no suite slot.
 # The other suites are skipped (CHECK_SKIP) so the stubs of the toolchain checks stay out of the way.
-others="format analyze protocol connection metrics kit look arena puzzle host phone tv"
+others="format analyze waits protocol connection metrics kit look arena puzzle host phone tv"
 all_calls() { grep -c '^selftest none -j 4 wait=[1-9][0-9]*$' "$STUB_LOG"; }
 total_calls() { grep -c '^selftest ' "$STUB_LOG"; }
 cache_rows() { # tools/runner rows in the cache file; 0 when the file is missing
