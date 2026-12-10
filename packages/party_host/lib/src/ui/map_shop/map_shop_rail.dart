@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:protocol/protocol.dart' show ChoiceShop;
 import 'package:toy_look/toy_look.dart';
 
-import '../../city/stop_cards.dart' show stopBuildId, stopRoadworksId;
+import '../../city/stop_cards.dart' show stopBuildId, stopRoadworksId, stopSaveId;
 import '../../text/phone_text.dart';
+import '../opening_scrim.dart' show openingScrimColor;
 import 'map_shop_cards.dart';
 import 'map_shop_round.dart';
 import 'map_shop_text.dart';
@@ -29,10 +30,33 @@ class MapShopRail extends StatelessWidget {
     required this.isMenuOpen,
     required this.onDots,
     this.saveBonus = 2,
+    this.fixedLeftMs,
+    this.litTiles,
   });
 
   /// The night's save bonus, shown on the Save coin.
   final int saveBonus;
+
+  /// A fixed time left, in milliseconds, for the timer tile: it draws its ring from this value and starts no timer.
+  /// Null (every real shop) means the tile reads the round's clock once a second.
+  final int? fixedLeftMs;
+
+  /// The ids of the tiles left lit (the tiles' key names, such as `railBolts`). Every other tile gets the night scrim
+  /// laid over it, and the lit ones a focus ring. Null (every real shop) dims nothing.
+  final Set<String>? litTiles;
+
+  Widget _dress(String id, Widget tile) {
+    final lit = litTiles;
+    if (lit == null) return tile;
+    return _DressedTile(id: id, isLit: lit.contains(id), child: tile);
+  }
+
+  static String _cardTileId(String cardId) => switch (cardId) {
+    stopBuildId => 'railBuild',
+    stopSaveId => 'railSave',
+    stopRoadworksId => 'railRoadworks',
+    _ => 'railCard-$cardId',
+  };
 
   final MapShopRound round;
   final MapShopActions actions;
@@ -51,10 +75,13 @@ class MapShopRail extends StatelessWidget {
     final gated = shop?.nextTileGated ?? false;
     final picked = round.pickedId;
     final tiles = <Widget>[
-      if (shop != null) RailBoltsTile(bolts: shop!.bolts),
+      if (shop != null) _dress('railBolts', RailBoltsTile(bolts: shop!.bolts)),
       for (final card in round.cards)
         if (!(gated && card.id == stopRoadworksId)) ...[
-          CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions, saveBonus: saveBonus),
+          _dress(
+            _cardTileId(card.id),
+            CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions, saveBonus: saveBonus),
+          ),
           if (card.id == stopBuildId && picked == stopBuildId && !gated && !locked) _lessTile(),
         ],
     ];
@@ -64,11 +91,13 @@ class MapShopRail extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _TimerTile(round: round)),
+            Expanded(
+              child: _dress('railTimer', _TimerTile(round: round, fixedLeftMs: fixedLeftMs)),
+            ),
             if (onDots != null) ...[
               const SizedBox(width: _gapPx),
               Expanded(
-                child: RailDotsTile(isOpen: isMenuOpen, onTap: onDots!),
+                child: _dress('railDots', RailDotsTile(isOpen: isMenuOpen, onTap: onDots!)),
               ),
             ],
           ],
@@ -85,16 +114,19 @@ class MapShopRail extends StatelessWidget {
           ),
         ),
         if (locked) ...[
-          const _LockedTag(),
+          _dress('railLockedTag', const _LockedTag()),
           const SizedBox(height: _gapPx),
-          RailTile(
-            key: const Key('railUndo'),
-            height: railTallTileHeightPx,
-            onTap: actions.onUndo,
-            child: const Center(child: RailText(MapShopText.undo, size: railBigTextPx)),
+          _dress(
+            'railUndo',
+            RailTile(
+              key: const Key('railUndo'),
+              height: railTallTileHeightPx,
+              onTap: actions.onUndo,
+              child: const Center(child: RailText(MapShopText.undo, size: railBigTextPx)),
+            ),
           ),
         ] else
-          _LockTile(onTap: actions.onLock),
+          _dress('railLock', _LockTile(onTap: actions.onLock)),
       ],
     );
   }
@@ -102,21 +134,61 @@ class MapShopRail extends StatelessWidget {
   /// Less: takes one Build back, and at one Build clears the pick.
   Widget _lessTile() => Padding(
     padding: const EdgeInsets.only(top: _gapPx),
-    child: RailTile(
-      key: const Key('railLess'),
-      height: railTileHeightPx,
-      onTap: () => round.count > 1 ? actions.onStep(stopBuildId, -1) : actions.onPick(stopBuildId),
-      child: const Row(
-        children: [
-          SizedBox(width: ToySizes.space8),
-          Icon(Icons.remove, size: 20),
-          Expanded(
-            child: Center(child: RailText(MapShopText.less, size: railBigTextPx)),
-          ),
-        ],
+    child: _dress(
+      'railLess',
+      RailTile(
+        key: const Key('railLess'),
+        height: railTileHeightPx,
+        onTap: () => round.count > 1 ? actions.onStep(stopBuildId, -1) : actions.onPick(stopBuildId),
+        child: const Row(
+          children: [
+            SizedBox(width: ToySizes.space8),
+            Icon(Icons.remove, size: 20),
+            Expanded(
+              child: Center(child: RailText(MapShopText.less, size: railBigTextPx)),
+            ),
+          ],
+        ),
       ),
     ),
   );
+}
+
+/// A tile of a rail with [MapShopRail.litTiles]: an unlit one gets the night scrim over it, a lit one a focus ring.
+/// Both overlays ignore taps and are keyed `railScrim-<id>` and `railRing-<id>`.
+class _DressedTile extends StatelessWidget {
+  const _DressedTile({required this.id, required this.isLit, required this.child});
+
+  final String id;
+  final bool isLit;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(ToySizes.cardCorner);
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: isLit
+                ? DecoratedBox(
+                    key: Key('railRing-$id'),
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      border: Border.all(color: ToyLookScope.of(context).colors.focus, width: ToySizes.focusRing),
+                    ),
+                  )
+                : ClipRRect(
+                    key: Key('railScrim-$id'),
+                    borderRadius: radius,
+                    child: const ColoredBox(color: openingScrimColor),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// The Bolts the seat holds, as the rail's first tile.
@@ -185,9 +257,12 @@ class _LockTile extends StatelessWidget {
 
 /// The time left, counted on the phone's own clock, in a ring over its label.
 class _TimerTile extends StatefulWidget {
-  const _TimerTile({required this.round});
+  const _TimerTile({required this.round, this.fixedLeftMs});
 
   final MapShopRound round;
+
+  /// The time left to draw, with no timer started, or null to tick on the round's clock.
+  final int? fixedLeftMs;
 
   @override
   State<_TimerTile> createState() => _TimerTileState();
@@ -199,6 +274,7 @@ class _TimerTileState extends State<_TimerTile> {
   @override
   void initState() {
     super.initState();
+    if (widget.fixedLeftMs != null) return;
     _tick = Timer.periodic(const Duration(milliseconds: _tickMs), (_) => setState(() {}));
   }
 
@@ -211,7 +287,7 @@ class _TimerTileState extends State<_TimerTile> {
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    final leftMs = widget.round.leftMs();
+    final leftMs = widget.fixedLeftMs ?? widget.round.leftMs();
     final seconds = (leftMs / _tickMs).ceil();
     return RailTile(
       key: const Key('railTimer'),
