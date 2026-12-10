@@ -14,8 +14,6 @@ const knownFailures = <String>{
   'home-shuffle|1920x1080|Round 2',
   'home-8|1280x800|Round 2',
   'home-8|1920x1080|Round 2',
-  'stop-countdown|1280x800|Building in',
-  'stop-countdown|1920x1080|Building in',
   'stop-last-round-banner|1280x800|Last round: double points!',
   'stop-last-round-banner|1280x800|Mia, Maximilian, Ava and Leo won the round',
   'stop-last-round-banner|1920x1080|Last round: double points!',
@@ -24,8 +22,7 @@ const knownFailures = <String>{
   'stop-banner-gate-pick|1920x1080|Mia picks who gets the gate!',
   'stop-banner-gate-pick|1920x1080|Mia won game 3. A gate blocks one rival\'s next tile.',
   // s2c exposed: the second and later copies of a text that fail (each copy is its own row now; `|#n` is copy n).
-  'stop-countdown|1280x800|Building in|#2',
-  'stop-countdown|1920x1080|Building in|#2',
+  // The big countdown digit stands over the Center Plaza pill (centered on the map; the pill is not to be changed).
   'stop-countdown|1280x800|5|#2',
   'stop-countdown|1280x800|5|#3',
   'stop-countdown|1920x1080|5|#2',

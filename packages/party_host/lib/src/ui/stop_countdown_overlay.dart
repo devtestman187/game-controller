@@ -31,12 +31,15 @@ const _maxWidthShare = 0.9;
 const _labelShare = 0.21;
 const _gapShare = 0.07;
 
-/// On phones the label's and digit's text boxes would overlap at the picture's gap, so the gap is wider there. Tablets
-/// and TVs keep the picture's gap.
-const _phoneGapShare = 0.46;
+/// The label's and digit's text boxes would overlap at the picture's gap on phones and on the big TV sizes, so the gap
+/// is wider there. Screens between the phone limit and the widest picture (the 960 and 1200 px TV pictures pin the
+/// digit's place) keep the picture's gap.
+const _wideGapShare = 0.46;
 const _phoneMaxWidth = 852.0;
+const _pictureMaxWidth = 1200.0;
 
-double _gapShareFor(double screenWidth) => screenWidth <= _phoneMaxWidth ? _phoneGapShare : _gapShare;
+double _gapShareFor(double screenWidth) =>
+    screenWidth <= _phoneMaxWidth || screenWidth > _pictureMaxWidth ? _wideGapShare : _gapShare;
 const _digitOutlineShare = 0.083;
 
 /// The label's outline width as a share of the label's font size.
