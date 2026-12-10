@@ -65,6 +65,11 @@ List<double> _drawnSizes(WidgetTester tester, Element root, {Set<Key> skipKeys =
   return sizes;
 }
 
+/// How many lines [paragraph] draws: one selection box per line of a single-style text.
+int _lines(RenderParagraph paragraph) => paragraph
+    .getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: paragraph.text.toPlainText().length))
+    .length;
+
 double _smallest(List<double> sizes) => sizes.reduce((a, b) => a < b ? a : b);
 
 /// The smallest text size, as drawn, that cards 1 to 3 put on the phone host's screen: their own words, not the map,
@@ -103,7 +108,7 @@ void main() {
       expect(_in(_calloutBolts, 'Shape Race pays'), findsOneWidget);
       expect(_in(const Key('openingPayWinning'), '3 each'), findsOneWidget);
       expect(_in(const Key('openingPayOther'), '1 each'), findsOneWidget);
-      expect(_in(_calloutBolts, 'The last game pays x2'), findsOneWidget);
+      expect(find.text('The last game pays x2'), findsNothing, reason: 'the x2 pill is dropped from card 4');
       expect(_in(_calloutBuild, 'Bolts build your road.'), findsOneWidget);
       expect(_in(_calloutBuild, '3 Bolts a tile'), findsOneWidget);
       expect(_in(const Key('openingBoltsBanner'), 'Game 1: Shape Race'), findsOneWidget);
@@ -125,7 +130,7 @@ void main() {
       expect(find.byKey(const Key('openingPaySolo')), findsNothing);
       expect(find.text('Shape Race pays'), findsNothing);
       expect(_in(_calloutBolts, 'Every game pays Bolts.'), findsOneWidget);
-      expect(_in(_calloutBolts, 'The last game pays x2'), findsOneWidget);
+      expect(find.textContaining('x2'), findsNothing, reason: 'the x2 pill is dropped from card 4');
       expect(_in(_calloutBuild, '3 Bolts a tile'), findsOneWidget);
       expect(find.byKey(_rail), findsOneWidget);
     });
@@ -259,6 +264,58 @@ void main() {
         }
       });
     }
+  });
+
+  group('the callout words are drawn at full frame size, never scaled down', () {
+    final sizes = [
+      (label: '1280x800 TV', size: _tv, phone: false),
+      (label: '844x390 phone host', size: _phoneHost, phone: true),
+    ];
+    final plans = [
+      (label: 'a team night', players: 4, game: VariantGame.shapeRace),
+      (label: 'a solo night', players: 1, game: VariantGame.shapeRace),
+      (label: 'a night with no pay boxes', players: 4, game: VariantGame.bumperRound),
+      (label: 'eight players', players: 8, game: VariantGame.shapeRace),
+    ];
+    for (final s in sizes) {
+      for (final p in plans) {
+        testWidgets('${s.label}, ${p.label}', (tester) async {
+          await _card4(tester, p.players, size: s.size, phone: s.phone, game: p.game);
+          expect(tester.takeException(), isNull, reason: 'no overflow');
+          // The host frame is 960x540 and scales to the device by the smaller of the two ratios.
+          final frameScale = s.size.width / 960 < s.size.height / 540 ? s.size.width / 960 : s.size.height / 540;
+          for (final key in [_calloutBolts, _calloutBuild]) {
+            final paragraphs = tester.renderObjectList<RenderParagraph>(
+              find.descendant(of: find.byKey(key), matching: find.byType(RichText)),
+            );
+            expect(paragraphs, isNotEmpty, reason: '$key has words');
+            for (final paragraph in paragraphs) {
+              final words = paragraph.text.toPlainText();
+              final fontSize = paragraph.text.style!.fontSize!;
+              final drawn = fontSize * paragraph.getTransformTo(null).getColumn(0).length;
+              expect(fontSize, greaterThanOrEqualTo(20), reason: '"$words" is at least 20 frame px');
+              expect(drawn, greaterThanOrEqualTo(20 * frameScale - 0.01), reason: '"$words" drawn at $drawn');
+              expect(drawn / frameScale / fontSize, closeTo(1.0, 0.001), reason: '"$words" is not scaled down');
+              final lines = _lines(paragraph);
+              expect(lines, lessThanOrEqualTo(2), reason: '"$words" takes $lines lines');
+            }
+          }
+          for (final words in ['Winning team', 'Other team', 'Bolts build your road.', 'Every game pays Bolts.']) {
+            final inner = find.descendant(of: find.text(words), matching: find.byType(RichText));
+            for (final paragraph in tester.renderObjectList<RenderParagraph>(inner)) {
+              expect(_lines(paragraph), 1, reason: '"$words" is not wrapped mid-phrase');
+            }
+          }
+        });
+      }
+    }
+
+    testWidgets('"Shape Race pays" is drawn in full ink, not faded', (tester) async {
+      await _card4(tester, 4);
+      final label = tester.widget<Text>(_in(_calloutBolts, 'Shape Race pays'));
+      expect(label.style!.color!.a, 1.0);
+      expect((label.style!.color!.a * 255).round(), 0xFF);
+    });
   });
 
   group('nothing lands on what must stay clear', () {

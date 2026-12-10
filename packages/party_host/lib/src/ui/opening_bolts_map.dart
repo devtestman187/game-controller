@@ -78,8 +78,8 @@ class OpeningBoltsMap extends StatelessWidget {
           // enough to hold their words at the size cards 1 to 3 draw theirs: no scaling down.
           final boltsH = phone ? _phoneBoltsHeightPx : 250.0;
           final buildH = phone ? _phoneBuildHeightPx : 90.0;
-          final boltsW = (phone ? _phoneBoltsBoxWidthPx(plan.pay) : 440.0).clamp(0.0, boltsRight - openingEdgePx);
-          final buildW = (phone ? _phoneBuildNaturalPx + 2 * ToySizes.space12 : 340.0).clamp(0.0, room);
+          final boltsW = (phone ? _phoneBoltsBoxWidthPx(plan.pay) : 450.0).clamp(0.0, boltsRight - openingEdgePx);
+          final buildW = (phone ? _phoneBuildNaturalPx + 2 * ToySizes.space12 : 350.0).clamp(0.0, room);
           final boltsTop = bodyTop;
           final boltsCentre = boltsTop + boltsH - _boltsCalloutBelowPx;
           final buildTop = boltsTop + boltsH + _calloutGapPx;
@@ -367,8 +367,8 @@ class _BuildContent extends StatelessWidget {
   }
 }
 
-/// Beside Bolts: what every game pays, the pay boxes of the plan's [OpeningPay], and the last game's multiplier. On the
-/// phone host the pay boxes share a row with the words.
+/// Beside Bolts: what every game pays and the pay boxes of the plan's [OpeningPay]. On the phone host the pay boxes share
+/// a row with the words.
 class _BoltsContent extends StatelessWidget {
   const _BoltsContent({required this.plan, required this.phone});
 
@@ -384,7 +384,6 @@ class _BoltsContent extends StatelessWidget {
       Text(OpeningText.everyGamePays, style: head),
       if (!plan.solo) Text(OpeningText.winEarnMore, style: body),
     ];
-    final pill = _LastGamePill(multiplier: plan.lastGameMultiplier);
     final pay = _pay(look);
     if (phone) {
       return Row(
@@ -394,11 +393,7 @@ class _BoltsContent extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ...words,
-                const SizedBox(height: ToySizes.space8),
-                pill,
-              ],
+              children: words,
             ),
           ),
           if (pay != null) ...[
@@ -413,16 +408,14 @@ class _BoltsContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ...words,
-        const SizedBox(height: ToySizes.space8),
-        if (pay != null) ...[pay, const SizedBox(height: ToySizes.space8)],
-        pill,
+        if (pay != null) ...[const SizedBox(height: ToySizes.space8), pay],
       ],
     );
   }
 
   /// The pay boxes, or null when game 1 pays nothing to show.
   Widget? _pay(ToyLook look) {
-    final label = ToyType.frameSmall.copyWith(color: look.colors.ink.withValues(alpha: 0.7), height: 1.2);
+    final label = ToyType.frameSmall.copyWith(color: look.colors.ink, height: 1.2);
     switch (plan.pay) {
       case OpeningPay.team:
         return Column(
@@ -527,41 +520,6 @@ class _SoloBox extends StatelessWidget {
               child: Text(OpeningText.soloLine(bolts), style: look.type.button.copyWith(color: look.colors.ink)),
             ),
             const OpeningBolt(size: 26),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The red pill: "The last game pays x2".
-class _LastGamePill extends StatelessWidget {
-  const _LastGamePill({required this.multiplier});
-
-  final int multiplier;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = ToyLookScope.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: look.colors.bad,
-        borderRadius: BorderRadius.circular(ToySizes.cardCorner * 2),
-        border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space4),
-        child: Row(
-          children: [
-            const OpeningBolt(size: 24),
-            Expanded(
-              child: Text(
-                OpeningText.lastGamePays(multiplier),
-                textAlign: TextAlign.center,
-                style: look.type.body.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(width: 30),
           ],
         ),
       ),

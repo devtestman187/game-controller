@@ -65,7 +65,7 @@ void main() {
       expect(_in(_otherKey, 'Other team'), findsOneWidget);
       expect(_in(_otherKey, '1 each'), findsOneWidget);
       expect(find.byKey(_soloKey), findsNothing);
-      expect(find.text('The last game pays x2'), findsOneWidget);
+      expect(find.text('The last game pays x2'), findsNothing, reason: 'the x2 pill is dropped from card 4');
       expect(find.text('Bolts build your road.'), findsOneWidget);
       expect(find.text('3 Bolts a tile'), findsOneWidget);
       expect(_in(_bannerKey, 'Game 1: Shape Race'), findsOneWidget);
@@ -90,7 +90,7 @@ void main() {
       expect(find.byKey(_soloKey), findsNothing);
       expect(find.text('Shape Race pays'), findsNothing);
       expect(find.text('Every game pays Bolts.'), findsOneWidget);
-      expect(find.text('The last game pays x2'), findsOneWidget);
+      expect(find.textContaining('x2'), findsNothing, reason: 'the x2 pill is dropped from card 4');
       expect(_in(_bannerKey, 'Game 1: ${pump.plan.gameName}'), findsOneWidget);
     });
 
@@ -121,10 +121,11 @@ void main() {
       expect(find.text('Shape Race pays'), findsOneWidget);
     });
 
-    testWidgets('the last game multiplier is the plan\'s', (tester) async {
+    testWidgets('card 4 does not mention the last game\'s multiplier', (tester) async {
       final pump = await _bolts(tester, 4);
       expect(pump.plan.lastGameMultiplier, 2);
-      expect(find.text('The last game pays x${pump.plan.lastGameMultiplier}'), findsOneWidget);
+      expect(find.textContaining('last game'), findsNothing);
+      expect(find.textContaining('x2'), findsNothing);
     });
 
     testWidgets('a Kids night says the same words as any other night', (tester) async {

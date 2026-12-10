@@ -38,7 +38,6 @@ void main() {
     expect(OpeningText.paysEach(plan.winnerBolts!), '3 each');
     expect(OpeningText.paysEach(plan.loserBolts!), '1 each');
     expect(OpeningText.soloPays(_plan(1).soloBolts!), '5');
-    expect(OpeningText.lastGamePays(plan.lastGameMultiplier), 'The last game pays x2');
     expect(OpeningText.boltsBuild, 'Bolts build your road.');
     expect(OpeningText.boltsATile(plan.price), '3 Bolts a tile');
     expect(OpeningText.boltsATile(_plan(8).price), '2 Bolts a tile');

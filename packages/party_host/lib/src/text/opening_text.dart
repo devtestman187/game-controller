@@ -47,11 +47,6 @@ abstract final class OpeningText {
   /// provisional (tune5, seating)
   static String soloLine(int bolts) => '$shapeRacePays ${soloPays(bolts)}';
 
-  /// The last game's line: "The last game pays x2".
-  ///
-  /// provisional (tune5, seating)
-  static String lastGamePays(int multiplier) => 'The last game pays x$multiplier';
-
   static const boltsBuild = 'Bolts build your road.';
 
   /// The price line: "3 Bolts a tile".
