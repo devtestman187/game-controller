@@ -216,6 +216,10 @@ Future<double> _record(WidgetTester tester, Directory? folder, _Frame f, String 
   final digit = tester.getRect(find.byKey(const Key('stopCountdownNumber')));
   final isInside = _isInside(block, panel) && _isInside(label, panel) && _isInside(digit, panel);
   expect(isInside, isTrue, reason: '$file: block $block label $label number $digit leave the panel $panel');
+  // The TV sizes (wider than the phone's 852): the label's box and the digit's box never overlap.
+  if (f.device.width > 852) {
+    expect(label.overlaps(digit), isFalse, reason: '$file: the label $label overlaps the digit $digit');
+  }
   final shot = await _shoot(tester, f.device);
   final pad = digit.height * _inkPadShare;
   final inkRect = _inkBox(
