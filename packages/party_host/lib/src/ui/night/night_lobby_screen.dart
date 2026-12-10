@@ -237,11 +237,17 @@ class _LobbyBody extends StatelessWidget {
               Expanded(
                 child: KeyedSubtree(
                   key: const Key('lobbyPlayers'),
-                  child: Wrap(
-                    spacing: ToySizes.space12,
-                    runSpacing: ToySizes.space4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [for (final player in players) _PlayerChip(player: player)],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Badges only when the name chips would not fit on one line in the room the row has.
+                      final badgesOnly = !_chipsFitOneLine(context, players, constraints.maxWidth);
+                      return Wrap(
+                        spacing: ToySizes.space12,
+                        runSpacing: ToySizes.space4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [for (final player in players) _PlayerChip(player: player, badgeOnly: badgesOnly)],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -254,14 +260,43 @@ class _LobbyBody extends StatelessWidget {
   }
 }
 
-/// One joined player in the strip: a small badge and the short name.
+/// Whether every player's name chip (badge, gap and the name, at most [_chipNameMaxPx] wide) fits on one line of [width]
+/// with the row's spacing between them.
+bool _chipsFitOneLine(BuildContext context, List<GamePlayer> players, double width) {
+  final style = ToyType.frame.body.copyWith(color: _lobbyInk);
+  final direction = Directionality.of(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  var total = ToySizes.space12 * (players.length - 1);
+  for (final player in players) {
+    final painter = TextPainter(
+      text: TextSpan(text: NightText.playerName(player.nickname, player.number), style: style),
+      textDirection: direction,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    total += _chipBadgePx + ToySizes.space4 + min(painter.width, _chipNameMaxPx);
+    painter.dispose();
+  }
+  return total <= width;
+}
+
+/// One joined player in the strip: a small badge and the short name, or, when [badgeOnly], the badge alone with the name
+/// kept for accessibility.
 class _PlayerChip extends StatelessWidget {
-  const _PlayerChip({required this.player});
+  const _PlayerChip({required this.player, this.badgeOnly = false});
 
   final GamePlayer player;
+  final bool badgeOnly;
 
   @override
   Widget build(BuildContext context) {
+    if (badgeOnly) {
+      return Semantics(
+        label: NightText.playerName(player.nickname, player.number),
+        excludeSemantics: true,
+        child: PlayerBadge(number: player.number, size: _chipBadgePx, character: player.character),
+      );
+    }
     final style = ToyType.frame.body.copyWith(color: _lobbyInk);
     return Row(
       mainAxisSize: MainAxisSize.min,

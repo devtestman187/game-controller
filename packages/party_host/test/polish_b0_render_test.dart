@@ -85,8 +85,14 @@ void main() {
 
   // The lobby shots run with the city life switch on so the map drift shows. Life never settles, so the lobby is opened
   // with fixed pumps instead of pumpAndSettle, and the two pictures are asserted to differ.
-  Future<void> openLobbyWithLife(WidgetTester tester, Size size) async {
-    await pumpLobby(tester, size: size, open: false, overrides: [cityLifeProvider.overrideWithValue(true)]);
+  Future<void> openLobbyWithLife(WidgetTester tester, Size size, {int players = 3}) async {
+    await pumpLobby(
+      tester,
+      players: players,
+      size: size,
+      open: false,
+      overrides: [cityLifeProvider.overrideWithValue(true)],
+    );
     await tapVisible(tester, find.byKey(const Key('openPlay')));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -97,6 +103,15 @@ void main() {
     await openLobbyWithLife(tester, const Size(844, 390));
     expect(find.byKey(lobbyKey), findsOneWidget);
     await _shot(tester, 'lobby-map-phone', folder: _folderC);
+  });
+
+  testWidgets('the crowded map lobby on a phone host at 844x390 with 8 players shows badges only, pictured', (
+    tester,
+  ) async {
+    await openLobbyWithLife(tester, const Size(844, 390), players: 8);
+    expect(find.byKey(lobbyKey), findsOneWidget);
+    expect(find.text('Phone 1'), findsNothing, reason: 'badges only');
+    await _shot(tester, 'lobby-map-phone-8', folder: _folderC);
   });
 
   testWidgets('the map lobby at 1280x800: its three buttons are on screen, pictured at two moments', (tester) async {
