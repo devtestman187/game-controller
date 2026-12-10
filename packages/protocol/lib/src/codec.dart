@@ -42,6 +42,7 @@ class MessageCodec {
     ChoicePickMessage.wireType: ChoicePickMessage.fromPayload,
     ChoicesEndMessage.wireType: ChoicesEndMessage.fromPayload,
     OpeningMessage.wireType: OpeningMessage.fromPayload,
+    OpeningNextMessage.wireType: OpeningNextMessage.fromPayload,
     CityStateMessage.wireType: CityStateMessage.fromPayload,
   };
 

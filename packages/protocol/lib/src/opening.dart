@@ -1,5 +1,22 @@
 part of 'messages.dart';
 
+/// Controller → host (polish B1, needs [Capability.opening]): the player taps Next on the opening's guide cards. It
+/// carries no fields; the host knows who sent it. A host that did not list the capability, or an older one, ignores it.
+final class OpeningNextMessage extends Message {
+  const OpeningNextMessage();
+
+  static const String wireType = 'openingNext';
+
+  @override
+  String get type => wireType;
+
+  @override
+  Map<String, Object?> toPayload() => const {};
+
+  /// The message [p] holds. Any extra field is ignored.
+  static OpeningNextMessage fromPayload(Map<String, Object?> p) => const OpeningNextMessage();
+}
+
 /// Host → controller (opening1b, needs [Capability.opening]): the opening of a City Rush night is on, or over. An
 /// active one tells the phone its own spot and the night's goal for the opening frame; [OpeningMessage.ended] ends it.
 ///

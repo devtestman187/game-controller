@@ -222,6 +222,8 @@ final class HostConnection {
         _host.characterChosen(this, message.character);
       case ChoicePickMessage():
         if (paired && hello!.supports(Capability.choices)) _forward(message, _host.nowMs);
+      case OpeningNextMessage():
+        if (paired && hello!.supports(Capability.opening)) _forward(message, _host.nowMs);
       case WelcomeMessage() ||
           PairResultMessage() ||
           HapticEventMessage() ||

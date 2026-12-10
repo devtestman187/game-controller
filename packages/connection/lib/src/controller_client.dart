@@ -192,6 +192,12 @@ class ControllerClient {
     if (_snap.isConnected && _snap.hostCapabilities.contains(Capability.choices)) _send(pick);
   }
 
+  /// Tells the host this player tapped Next on the opening's guide cards (polish B1). Sent only if connected and
+  /// this phone listed [Capability.opening]; each call sends one message.
+  void sendOpeningNext() {
+    if (_snap.isConnected && identity.capabilities.contains(Capability.opening)) _send(const OpeningNextMessage());
+  }
+
   /// Whether this phone's player shares their stats (sentry1 stats option B),
   /// or null until the app has an answer: nothing is sent then, and the host
   /// counts the player as not sharing.

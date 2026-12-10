@@ -73,7 +73,8 @@ final class ClientMessages {
           RatingMessage() ||
           StatsShareMessage() ||
           SetCharacterMessage() ||
-          ChoicePickMessage():
+          ChoicePickMessage() ||
+          OpeningNextMessage():
         _host.log('Ignoring unexpected ${message.type} from the screen');
     }
   }
