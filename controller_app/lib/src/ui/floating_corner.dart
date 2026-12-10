@@ -36,6 +36,7 @@ class _FloatingCornerState extends ConsumerState<FloatingCorner> {
   @override
   Widget build(BuildContext context) {
     final onMap = ref.watch(party.mapScreenProvider) || ref.watch(joinedMapProvider) != null;
+    final onLobby = ref.watch(party.lobbyScreenProvider);
     final covered = ref.watch(viewResultProvider) != null;
     // In the too-small window neither is drawn, though the providers may still hold a map or a result.
     if (!widget.tooSmall && (onMap || covered)) return const SizedBox.shrink();
@@ -49,8 +50,9 @@ class _FloatingCornerState extends ConsumerState<FloatingCorner> {
     final opacity = ref.watch(showsGameProvider) ? ref.watch(controlsSettingsProvider).opacity : 1.0;
     return Stack(
       children: [
-        // The badge and the game's status, between the buttons and the pad's squares; the menu covers it.
-        if (!linkDown) const Positioned.fill(child: StatusPill()),
+        // The badge and the game's status, between the buttons and the pad's squares; the menu covers it. The host's
+        // lobby shows the player as the chip beside the code, so the pill is not drawn over it.
+        if (!linkDown && !onLobby) const Positioned.fill(child: StatusPill()),
         if (_open) Positioned.fill(child: PartyMenu(onClose: _close)),
         Positioned(
           top: cornerTopPx,

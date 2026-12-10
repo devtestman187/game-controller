@@ -22,6 +22,7 @@ import '../games_screen.dart';
 import '../host_button.dart';
 import '../host_frame_screen.dart';
 import '../lobby_music.dart';
+import '../map_screen_provider.dart' show LobbyScreenMark;
 import '../night_footer_buttons.dart';
 import '../night_pick_open.dart';
 import '../night_scoreboard_screen.dart';
@@ -103,33 +104,35 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
     final waiting = players.isEmpty;
     final canStart = !waiting && players.length <= nightLobbyMaxPlayers;
     final startLabel = waiting ? NightText.waitingForPlayer : NightSetupText.startTheNight;
-    return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
-      child: HostFrameScreen(
-        title: NightText.partyNight,
-        // The map fills the whole screen behind the header, the strip and the footer; the board is fitted to the room
-        // between the strip and the footer.
-        background: LobbyMap(
-          key: const Key('lobbyMapArea'),
-          players: players,
-          keepClear: const EdgeInsets.only(
-            top: hostFrameHeaderHeightPx + lobbyStripPx,
-            bottom: hostFrameFooterHeightPx,
+    return LobbyScreenMark(
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
+        child: HostFrameScreen(
+          title: NightText.partyNight,
+          // The map fills the whole screen behind the header, the strip and the footer; the board is fitted to the room
+          // between the strip and the footer.
+          background: LobbyMap(
+            key: const Key('lobbyMapArea'),
+            players: players,
+            keepClear: const EdgeInsets.only(
+              top: hostFrameHeaderHeightPx + lobbyStripPx,
+              bottom: hostFrameFooterHeightPx,
+            ),
           ),
+          body: LobbyHold(
+            child: KeyedSubtree(
+              key: const Key('nightLobby'),
+              child: _LobbyBody(players: players),
+            ),
+          ),
+          // Measured from inside the footer, so the labels are sized in the footer's own text style (its letter spacing
+          // is not the screen's).
+          footer: [
+            Builder(
+              builder: (footerContext) => _footerButtons(footerContext, startLabel: startLabel, canStart: canStart),
+            ),
+          ],
         ),
-        body: LobbyHold(
-          child: KeyedSubtree(
-            key: const Key('nightLobby'),
-            child: _LobbyBody(players: players),
-          ),
-        ),
-        // Measured from inside the footer, so the labels are sized in the footer's own text style (its letter spacing
-        // is not the screen's).
-        footer: [
-          Builder(
-            builder: (footerContext) => _footerButtons(footerContext, startLabel: startLabel, canStart: canStart),
-          ),
-        ],
       ),
     );
   }

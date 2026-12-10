@@ -102,7 +102,7 @@ export 'src/ui/join_screen.dart';
 export 'src/ui/lobby_music.dart';
 export 'src/ui/look_and_sound_screen.dart';
 export 'src/ui/look_and_sound_section.dart';
-export 'src/ui/map_screen_provider.dart' show MapScreenMark, mapScreenProvider;
+export 'src/ui/map_screen_provider.dart' show LobbyScreenMark, MapScreenMark, lobbyScreenProvider, mapScreenProvider;
 export 'src/ui/map_shop/map_shop_body.dart' show MapShopBody, MapShopMenuBuilder, NamePill, WaitingPill;
 export 'src/ui/map_shop/map_shop_cards.dart' show choiceCardLabel;
 export 'src/ui/map_shop/map_shop_round.dart' show MapShopActions, MapShopRound;
