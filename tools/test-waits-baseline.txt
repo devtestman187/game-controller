@@ -111,6 +111,7 @@ packages/party_host/test/city/art/city_marks_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_overlay_painter_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_painter_test.dart	runAsync(	9
 packages/party_host/test/city/art/city_props_test.dart	runAsync(	1
+packages/party_host/test/city/art/city_structures_paint_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_render_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_static_cache_ratio_test.dart	runAsync(	3
 packages/party_host/test/city/art/city_tiles_test.dart	runAsync(	1

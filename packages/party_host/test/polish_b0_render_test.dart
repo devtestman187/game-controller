@@ -1,9 +1,13 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/city/art/city_grid.dart' show CityCell, cityRoadIds;
+import 'package:party_host/src/city/city_demo_snapshot.dart';
+import 'package:party_host/src/city/structures.dart';
 
 import 'support/host_harness.dart';
 import 'support/lobby_harness.dart';
@@ -150,6 +154,39 @@ void main() {
     await pump.open(tester, size: const Size(844, 390));
     expect(find.descendant(of: find.byKey(const Key('openingCounter')), matching: find.text('1 of 4')), findsOneWidget);
     await _shot(tester, 'guide-card-1-phone');
+  });
+
+  testWidgets('the night map at 1280x800 with several structures of every kind', (tester) async {
+    final demo = cityDemoSnapshot(builtPerRoad: {for (var seat = 0; seat < 8; seat++) seat: 4});
+    const kinds = StructureKind.values;
+    final taken = <CityCell>{};
+    final structures = <CityStructure>[];
+    for (var i = 0; i < kinds.length * 2; i++) {
+      final cell = structureCell(roadId: cityRoadIds[i % cityRoadIds.length], built: 2 + i ~/ 4, taken: taken)!;
+      taken.add(cell);
+      structures.add(CityStructure(ownerId: 'p${i % 4}', kind: kinds[i % kinds.length], cell: cell, round: 1 + i));
+    }
+    await pumpHost(
+      tester,
+      size: const Size(1280, 800),
+      overrides: [cityLifeProvider.overrideWithValue(false)],
+      screen: CityMapView(
+        dusk: true,
+        snapshot: CitySnapshot(
+          board: demo.board,
+          rules: demo.rules,
+          tilesBuilt: demo.tilesBuilt,
+          tokens: demo.tokens,
+          bolts: demo.bolts,
+          hasRoadworks: demo.hasRoadworks,
+          structures: structures,
+        ),
+        colorOf: (id) =>
+            id.length == 2 ? [Colors.red, Colors.blue, Colors.green, Colors.orange][int.parse(id[1])] : null,
+      ),
+    );
+    expect(find.byType(CityMapView), findsOneWidget);
+    await _shot(tester, 'structures-on-map');
   });
 
   testWidgets('the Bumper Round results on the TV: Next and End night, End night on the far side of the bar', (

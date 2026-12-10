@@ -21,6 +21,7 @@ import 'city_paint_spec.dart';
 import 'city_painter.dart';
 import 'city_plan.dart';
 import 'city_scene.dart';
+import 'city_structures_paint.dart' show CityStructureMark;
 import 'city_token_glide.dart';
 
 /// The smallest a token's head may be across, in real dp (device logical px): a thumb-sized mark that
@@ -251,6 +252,22 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     return layout;
   }
 
+  /// Each structure with its winner's color: the chosen color, else the seat color of the road their token stands on.
+  List<CityStructureMark> _structureMarks(CitySnapshot snapshot) => [
+    for (final structure in snapshot.structures)
+      (
+        structure: structure,
+        color:
+            widget.colorOf?.call(structure.ownerId) ??
+            cityPlayerColour(
+              citySeatOf(
+                snapshot.tokens.where((token) => token.playerId == structure.ownerId).firstOrNull?.roadId ??
+                    cityRoadIds.first,
+              ),
+            ),
+      ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
@@ -302,6 +319,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     look: look,
                     lampLit: widget.lampLit,
                     daylight: widget.daylight,
+                    structures: _structureMarks(snapshot),
                   ),
                 ),
               ),

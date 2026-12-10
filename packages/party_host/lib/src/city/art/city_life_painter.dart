@@ -11,7 +11,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Canvas, Offset, Paint, PaintingStyle, Path, Size;
 
-import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, mapEquals;
+import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, listEquals, mapEquals;
 import 'package:flutter/rendering.dart' show CustomPainter;
 import 'package:toy_look/toy_look.dart';
 
@@ -20,6 +20,7 @@ import 'city_layout.dart';
 import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
+import 'city_structures_paint.dart';
 
 /// The look the trees are drawn in when the painter is given none.
 final ToyLook _fallbackLook = ToyLook.build(palette: ToyPalette.sunny, tv: true);
@@ -287,7 +288,18 @@ class CityLifePainter extends CustomPainter {
     this.look,
     this.lampLit,
     this.daylight = false,
+    this.structures = const [],
   }) : super(repaint: clock);
+
+  /// The winner structures to draw, each with its color: they stand among the trees and bushes by depth, still.
+  final List<CityStructureMark> structures;
+
+  /// [structures] built once for this painter's layout and look, back to front.
+  late final List<CityStructureDrawing> _structureDrawings = cityStructureDrawings(
+    layout,
+    look ?? _fallbackLook,
+    structures,
+  );
 
   /// Whether it is day: the window lights stay off.
   final bool daylight;
@@ -324,14 +336,21 @@ class CityLifePainter extends CustomPainter {
     ]..sort((a, b) => cityCritterDepth(a.critter).compareTo(cityCritterDepth(b.critter)));
     final plantLook = look ?? _fallbackLook;
     var next = 0;
+    var nextStructure = 0;
     for (final plant in plants) {
       final depth = plant.plant.gx + plant.plant.gy;
       while (next < ground.length && cityCritterDepth(ground[next].critter) < depth) {
         paintCityCritters(canvas, layout, [ground[next++]]);
       }
+      while (nextStructure < _structureDrawings.length && _structureDrawings[nextStructure].depth < depth) {
+        _structureDrawings[nextStructure++].paint(canvas);
+      }
       paintCityPlants(canvas, layout, plantLook, [plant]);
     }
     paintCityCritters(canvas, layout, ground.sublist(next));
+    for (var i = nextStructure; i < _structureDrawings.length; i++) {
+      _structureDrawings[i].paint(canvas);
+    }
     paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince, lampLit: lampLit));
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
@@ -379,6 +398,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.clock != clock ||
       oldDelegate.lampLit != lampLit ||
       oldDelegate.daylight != daylight ||
+      !listEquals(oldDelegate.structures, structures) ||
       !mapEquals(oldDelegate.built, built) ||
       !mapEquals(oldDelegate.litSince, litSince);
 }
