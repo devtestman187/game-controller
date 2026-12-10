@@ -26,6 +26,13 @@ const _msPerS = 1000;
 /// bites from 512 dp of screen width (480 + 2 x 16; M17 phone1b).
 const choicesColumnMaxWidthPx = 480.0;
 
+/// A window shorter than this, in logical pixels, lays the cards two across (when the column is wide enough).
+const _twoAcrossBelowHeightPx = 480.0;
+
+/// The narrowest column that holds two cards across, in logical pixels: each card keeps about 215 for its text and
+/// the plus and minus buttons.
+const _twoAcrossMinWidthPx = 440.0;
+
 /// How much of a disabled card's look is left, as an opacity share: greyed, but still readable.
 const _disabledOpacity = 0.5;
 
@@ -86,9 +93,21 @@ class ChoicesScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          title,
-                          const SizedBox(height: ToySizes.space8),
-                          _Countdown(state: state),
+                          if (MediaQuery.sizeOf(context).height < _twoAcrossBelowHeightPx)
+                            // A short window puts the title and the time on one row to save a line's height.
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(child: title),
+                                const SizedBox(width: ToySizes.space16),
+                                _Countdown(state: state),
+                              ],
+                            )
+                          else ...[
+                            title,
+                            const SizedBox(height: ToySizes.space8),
+                            _Countdown(state: state),
+                          ],
                           const SizedBox(height: ToySizes.space8),
                           _Cards(state: state),
                         ],
@@ -181,16 +200,39 @@ class _Cards extends StatelessWidget {
   final ChoicesState state;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final card in state.message.cards)
-        Padding(
-          padding: const EdgeInsets.only(bottom: ToySizes.space8),
-          child: _CardTile(card: card, state: state),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    // A short, wide window (a phone on its side) lays the cards two across, so all of them and the lock button
+    // stay on screen at once; any other window keeps one column.
+    final isShort = MediaQuery.sizeOf(context).height < _twoAcrossBelowHeightPx;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!isShort || constraints.maxWidth < _twoAcrossMinWidthPx) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final card in state.message.cards)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: ToySizes.space4),
+                  child: _CardTile(card: card, state: state),
+                ),
+            ],
+          );
+        }
+        final width = (constraints.maxWidth - ToySizes.space8) / 2;
+        return Wrap(
+          spacing: ToySizes.space8,
+          runSpacing: ToySizes.space4,
+          children: [
+            for (final card in state.message.cards)
+              SizedBox(
+                width: width,
+                child: _CardTile(card: card, state: state),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _CardTile extends ConsumerWidget {
@@ -206,11 +248,12 @@ class _CardTile extends ConsumerWidget {
     final isPicked = state.picked == card.id;
     final detail = card.detail;
     final cost = card.cost;
-    final lines = [
-      ?detail,
+    // The cost and the default mark share one line, so a card stays two lines tall.
+    final costLine = [
       if (cost != null) PhoneText.choicesCostEach(cost, state.message.currency),
       if (card.id == state.message.defaultId) PhoneText.choicesDefault,
-    ];
+    ].join(' ');
+    final lines = [?detail, if (costLine.isNotEmpty) costLine];
     return Opacity(
       opacity: card.enabled ? 1 : _disabledOpacity,
       child: GestureDetector(
@@ -221,7 +264,7 @@ class _CardTile extends ConsumerWidget {
           popIn: false,
           header: choiceCardLabel(card, isPicked ? state.count : 1),
           headerColor: isPicked ? look.colors.good : null,
-          padding: const EdgeInsets.all(ToySizes.space12),
+          padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space4),
           child: Row(
             children: [
               Expanded(

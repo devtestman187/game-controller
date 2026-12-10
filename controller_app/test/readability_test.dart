@@ -29,14 +29,7 @@ const notCovered = <String>[
 ];
 
 /// Exact keys (screen|size|text) of the rows that fail today.
-const knownFailures = <String>{
-  'phone-shop|640x360|Keep the Bolts 0 Bolts each Default',
-  'phone-shop|640x360|A tower 3 Bolts each',
-  'phone-shop|640x360|Lock in',
-  'phone-shop|844x390|Keep the Bolts 0 Bolts each Default',
-  'phone-shop|844x390|A tower 3 Bolts each',
-  'phone-shop|844x390|Lock in',
-};
+const knownFailures = <String>{};
 
 const _sizes = <({Size device, String label})>[
   (device: Size(640, 360), label: '640x360'),
