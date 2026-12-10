@@ -38,4 +38,17 @@ ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: test file missing' "$out" && ok=1
 verdict test-file-missing "$ok"
 
+# The --phone-host verdict cases on canned logs, then a missing phone-host test file.
+bash tools/emu-night.sh --self-test --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 0 ] && ! grep -q '^FAIL' "$out" && [ "$(grep -c '^PASS self-test' "$out")" -ge 7 ] && ok=1
+verdict phone-self-test "$ok"
+
+EMU_NIGHT_TEST_FILE="$dir/no-such-test.dart" PATH="$dir/nobin:$PATH" bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: test file missing' "$out" && ok=1
+verdict phone-test-file-missing "$ok"
+
 [ "$fails" = 0 ] || exit 1
