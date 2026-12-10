@@ -501,19 +501,20 @@ void registerReadabilityScenes({required String group, required List<Readability
       writeReadabilityFile('build/readability/table-red-$group.md', table);
       writeReadabilityFile('build/readability/failing-keys-$group.txt', readabilityKeyLiterals(rows));
     }
-    final unlisted = [
+    final unlistedRows = [
       for (final r in failing)
-        if (!known.contains(r.key)) r.key,
+        if (!known.contains(r.key)) r,
     ];
-    writeReadabilityFile(
-      'build/readability/unlisted-keys-$group.txt',
-      readabilityKeyLiterals([
-        for (final r in failing)
-          if (!known.contains(r.key)) r,
-      ]),
-    );
+    final unlisted = [for (final r in unlistedRows) r.key];
+    writeReadabilityFile('build/readability/unlisted-keys-$group.txt', readabilityKeyLiterals(unlistedRows));
     writeReadabilityFile('build/readability/stale-keys-$group.txt', staleKnownKeys(rows, known).join('\n'));
-    expect(unlisted, isEmpty, reason: '${unlisted.length} of ${rows.length} rows fail and are not in knownFailures');
+    expect(
+      unlisted,
+      isEmpty,
+      reason:
+          '${unlisted.length} of ${rows.length} rows fail and are not in knownFailures\n'
+          '${unlistedRows.map((r) => '${r.key}  px ${r.px.toStringAsFixed(1)}  lines ${r.lines}  ${r.failure}').join('\n')}',
+    );
     final stale = staleKnownKeys(rows, known);
     expect(stale, isEmpty, reason: stale.map((k) => 'remove $k').join('\n'));
   });
