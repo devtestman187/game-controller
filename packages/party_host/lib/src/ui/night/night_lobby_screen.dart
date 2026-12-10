@@ -113,14 +113,21 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
             child: _LobbyBody(players: players),
           ),
         ),
-        footer: [_footerButtons(context, startLabel: startLabel, canStart: canStart)],
+        // Measured from inside the footer, so the labels are sized in the footer's own text style (its letter spacing
+        // is not the screen's).
+        footer: [
+          Builder(
+            builder: (footerContext) => _footerButtons(footerContext, startLabel: startLabel, canStart: canStart),
+          ),
+        ],
       ),
     );
   }
 
   /// The three buttons as one group no wider than [nightFooterButtonsWidthPx], the room the footer keeps for them (the
-  /// rest is the corner's). The two side buttons are the small kind without an icon. Each shares the room in step with
-  /// its own width, so a group the room is too small for shrinks every label's room instead of overflowing.
+  /// rest is the corner's). The two side buttons are the small kind without an icon and keep their measured width. The
+  /// start button takes the room that is left; only when that is less than its own width is it scaled down whole (the
+  /// label with it, so it is drawn whole rather than ellipsized).
   Widget _footerButtons(BuildContext context, {required String startLabel, required bool canStart}) {
     final otherWidth = _smallWidth(context, NightLobbyText.otherGames);
     final settingsWidth = _smallWidth(context, NightLobbyText.settings);
@@ -130,8 +137,8 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
       width: min(wanted, nightFooterButtonsWidthPx),
       child: Row(
         children: [
-          Expanded(
-            flex: otherWidth.round(),
+          SizedBox(
+            width: otherWidth,
             child: HostButton(
               key: const Key('lobbyOtherGames'),
               label: NightLobbyText.otherGames,
@@ -140,8 +147,8 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
             ),
           ),
           const SizedBox(width: nightFooterButtonGapPx),
-          Expanded(
-            flex: settingsWidth.round(),
+          SizedBox(
+            width: settingsWidth,
             child: HostButton(
               key: const Key('lobbySettings'),
               label: NightLobbyText.settings,
@@ -151,13 +158,18 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
           ),
           const SizedBox(width: nightFooterButtonGapPx),
           Expanded(
-            flex: startWidth.round(),
-            child: HostButton(
-              key: const Key('lobbyStart'),
-              label: startLabel,
-              icon: Icons.play_arrow,
-              autofocus: true,
-              onPressed: canStart ? _start : null,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: startWidth,
+                child: HostButton(
+                  key: const Key('lobbyStart'),
+                  label: startLabel,
+                  icon: Icons.play_arrow,
+                  autofocus: true,
+                  onPressed: canStart ? _start : null,
+                ),
+              ),
             ),
           ),
         ],
