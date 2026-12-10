@@ -28,7 +28,7 @@ void main() {
         expect(find.descendant(of: _k('railBuild'), matching: find.text('Build')), findsOneWidget);
         expect(find.descendant(of: _k('railBuild'), matching: find.text('3 Bolts')), findsOneWidget);
         expect(find.descendant(of: _k('railSave'), matching: find.text('Save')), findsOneWidget);
-        expect(find.descendant(of: _k('railLock'), matching: find.text('Lock in')), findsOneWidget);
+        expect(find.descendant(of: _k('railLock'), matching: find.text('Ready')), findsOneWidget);
         expect(_k('railLess'), findsNothing, reason: 'nothing to take back before Build is picked');
         expect(_k('railTimer'), findsOneWidget);
         expect(_k('railDots'), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
         final app = await pumpOb1b(tester, size);
         await ob1bStop(tester, app, round: ob1bRound(picked: 'build', count: 2, locked: true));
         expect(find.text('Waiting for the others'), findsOneWidget);
-        expect(find.text('Locked in'), findsOneWidget);
+        expect(find.text('Ready'), findsOneWidget);
         expect(_k('railUndo'), findsOneWidget);
         expect(_k('railLock'), findsNothing);
         expect(_k('railLess'), findsNothing);
@@ -139,7 +139,7 @@ void main() {
             shop: const ChoiceShop(bolts: 7, tilesBuilt: 2, roadLength: 6, tokenIndex: 2, nextTileGated: true),
           ),
         );
-        expect(find.descendant(of: _k('railBuild'), matching: find.text('Open gate')), findsOneWidget);
+        expect(find.descendant(of: _k('railBuild'), matching: find.text('Open bridge')), findsOneWidget);
         expect(find.descendant(of: _k('railBuild'), matching: find.text('No tile')), findsOneWidget);
         expect(_k('railSave'), findsOneWidget);
         expect(_k('railRoadworks'), findsNothing, reason: 'the rule never offers Roadworks at a gate');

@@ -17,7 +17,7 @@ abstract final class MapHomeText {
   static String toGo(int tiles) => tiles <= 0 ? 'At the Plaza' : '$tiles to go';
 
   /// A line's status while the stop is open and the player has not locked in.
-  static const choosing = 'Choosing';
+  static const choosing = 'Picking';
 
   /// The header's second line while the reveal puts the tiles down (T2).
   static const tilesGoingDown = 'Tiles are going down';
@@ -29,7 +29,7 @@ abstract final class MapHomeText {
   static String plusBolts(int bolts) => '+$bolts Bolts';
 
   /// The gate result: [opener] paid to open the bridge [placer] put on their road (T2-3).
-  static String gateOpened(String opener, String placer) => '$opener opened $placer\'s bridge';
+  static String gateOpened(String opener, String placer) => '$opener opened the bridge';
 
   /// The way on between games: pressing it starts the game of round [round].
   static String startGame(int round) => 'Start game $round';

@@ -49,7 +49,7 @@ CityStateMessage ob1bCity(
 }
 
 const ob1bBuild = ChoiceCard(id: 'build', title: 'Build', cost: 3, maxCount: 3);
-const ob1bGate = ChoiceCard(id: 'build', title: 'Open gate', detail: 'One Build, no tile', cost: 3);
+const ob1bGate = ChoiceCard(id: 'build', title: 'Open bridge', detail: 'One Build opens it. No tile.', cost: 3);
 const ob1bPoorBuild = ChoiceCard(id: 'build', title: 'Build', cost: 3, enabled: false);
 const ob1bSave = ChoiceCard(id: 'save', title: 'Save +2');
 const ob1bRoadworks = ChoiceCard(id: 'roadworks', title: 'Roadworks', detail: 'Road crew builds your next tile, free');

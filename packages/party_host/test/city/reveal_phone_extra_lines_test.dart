@@ -7,7 +7,7 @@ import '../systest/systest_support.dart' show systestWidgets;
 
 /// Owner's Q2 answer (Dec 10, "Drop extra lines"): on an 8-seat reveal and final screen at 667 px wide or less, the
 /// gate sentence and the "Closest to the Plaza, most Bolts" subtitle are hidden. A wider phone keeps both.
-const _gateSentence = 'put a gate on';
+const _gateSentence = '\'s bridge';
 const _crownSubtitle = 'Closest to the Plaza, most Bolts';
 
 void main() {

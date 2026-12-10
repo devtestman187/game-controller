@@ -168,12 +168,12 @@ void main() {
       ) async {
         final rig = await _pumpDemo(tester, look);
         expect(find.text('Spend your Bolts'), findsWidgets);
-        expect(find.text('Ann: choosing...'), findsOneWidget);
-        expect(find.text('Bea: choosing...'), findsOneWidget);
+        expect(find.text('Ann: picking...'), findsOneWidget);
+        expect(find.text('Bea: picking...'), findsOneWidget);
 
         rig.phones[0].sendChoicePick(const ChoicePickMessage(round: _shopRound, pick: 'build', count: 2, locked: true));
-        await _until(tester, () => find.text('Ann: locked in').evaluate().isNotEmpty);
-        expect(find.text('Bea: choosing...'), findsOneWidget, reason: 'only the locked player is marked');
+        await _until(tester, () => find.text('Ann: ready').evaluate().isNotEmpty);
+        expect(find.text('Bea: picking...'), findsOneWidget, reason: 'only the ready player is marked');
 
         await tester.pump(_roundLength);
         expect(find.text('Time is up'), findsOneWidget);

@@ -265,6 +265,9 @@ abstract final class PhoneText {
   // The choice round's screen (M17 phone1b).
   static const choicesPaused = 'Paused';
   static const choicesLockIn = 'Lock in';
+
+  /// The City rail's lock button once pressed ("Ready"). The shared choice screen keeps [choicesLockIn].
+  static const railReady = 'Ready';
   static const choicesLocked = 'Locked';
   static const choicesDefault = 'Default';
   static const choicesNoChoice = 'No choice';

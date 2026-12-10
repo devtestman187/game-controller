@@ -253,7 +253,7 @@ class _LockTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.lock, size: 20),
-          RailText(PhoneText.choicesLockIn, size: railBigTextPx),
+          RailText(PhoneText.railReady, size: railBigTextPx),
         ],
       ),
     );

@@ -97,12 +97,12 @@ void main() {
             round: ob1bRound(cards: const [ob1bGate, ob1bSave, ob1bRoadworks], shop: _gatedShop),
           );
           expect(_k('railRoadworks'), findsNothing, reason: 'Roadworks is never offered on a gated tile');
-          expect(find.descendant(of: _k('railBuild'), matching: find.text('Open gate')), findsOneWidget);
+          expect(find.descendant(of: _k('railBuild'), matching: find.text('Open bridge')), findsOneWidget);
           await tester.tapAt(_tileAt(_camera(tester), 'cog-hill', 2));
           await tester.pump();
           expect(_k('mapTapCard'), findsOneWidget);
           expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('Bridge')), findsOneWidget);
-          expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('Build')), findsOneWidget);
+          expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('to open it')), findsOneWidget);
           expect(
             find.descendant(of: _k('mapTapCard'), matching: find.textContaining('Placed by')),
             findsNothing,
@@ -155,8 +155,8 @@ void main() {
         await tester.tapAt(tile);
         await tester.pump();
         expectPlaced(tester, tile, tile);
-        expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('It lays no tile')), findsOneWidget);
-        expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('one Build')), findsOneWidget);
+        expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('No new tile')), findsOneWidget);
+        expect(find.descendant(of: _k('mapTapCard'), matching: find.textContaining('to open it')), findsOneWidget);
         expect(_k('mapTapPointer'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

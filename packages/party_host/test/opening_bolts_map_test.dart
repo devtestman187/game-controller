@@ -176,7 +176,7 @@ void main() {
     testWidgets('no semantics node for the demo rail', (tester) async {
       final handle = tester.ensureSemantics();
       await _card4(tester, 4);
-      for (final label in ['Lock in', 'Less', 'Save', 'Build', 'Time']) {
+      for (final label in ['Ready', 'Less', 'Save', 'Build', 'Time']) {
         expect(find.bySemanticsLabel(RegExp(label)), findsNothing, reason: label);
       }
       handle.dispose();

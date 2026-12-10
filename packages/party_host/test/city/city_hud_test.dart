@@ -141,7 +141,7 @@ void main() {
       await _pump(tester, look, _frames.first);
       expect(tester.widget<Text>(find.byKey(const Key('cityHudTitle'))).data, 'Build stop · game 2 of 5');
       expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, '14');
-      expect(find.text('5 of 8 locked in'), findsOneWidget);
+      expect(find.text('5 of 8 ready'), findsOneWidget);
       expect(find.byKey(const Key('cityHudLocked')), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const Key('cityHudLegendBuilt'))).data, 'Built road');
       expect(tester.widget<Text>(find.byKey(const Key('cityHudLegendUnbuilt'))).data, 'Not built yet');

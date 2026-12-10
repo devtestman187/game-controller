@@ -16,7 +16,7 @@ abstract final class MapShopText {
   static String saveBonus(int bonus) => '+$bonus';
   static const free = 'Free';
   static const noTile = 'No tile';
-  static const lockedIn = 'Locked in';
+  static const lockedIn = 'Ready';
   static const undo = 'Undo';
   static const waiting = 'Waiting for the others';
 
@@ -64,10 +64,10 @@ abstract final class MapShopText {
   /// How a gate opens: its road's owner builds the tile it stands on (the Open gate card), or it is open already.
   static const gateOpen = 'Open';
 
-  /// "Sam opens it with one Build (3 Bolts). It lays no tile.", or "You open it ..." when [owner] is null (the player's own
-  /// road). It never says who placed the gate: the wire does not carry that.
+  /// "Sam pays 3 Bolts to open it. No new tile.", or "You pay ..." when [owner] is null (the player's own road). It never
+  /// says who placed the gate: the wire does not carry that.
   static String gateOpens({required String? owner, required int cost}) =>
-      '${owner == null ? 'You open' : '$owner opens'} it with one Build (${bolts(cost)}). It lays no tile.';
+      '${owner == null ? 'You pay' : '$owner pays'} ${bolts(cost)} to open it. No new tile.';
   static const close = 'Close';
 
   // The dots' menu.
