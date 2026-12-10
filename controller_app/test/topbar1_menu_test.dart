@@ -192,7 +192,7 @@ void main() {
       await pumpHostApp(tester);
       final host = await soloRound(tester);
       expect(hostPhase(tester), party.RoundPhase.playing);
-      await tester.tap(_k('floatingPause'));
+      await pressStart(tester);
       await until(tester, () => hostPhase(tester) == party.RoundPhase.none, () => 'The floating Pause did not pause');
       await untilShown(tester, _k('pauseMenu'), 'The pause menu');
       await tester.tap(_k('pauseResume'));

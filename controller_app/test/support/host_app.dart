@@ -374,9 +374,48 @@ Future<void> pressB(WidgetTester tester) async {
 /// Presses Start where a finger would: the corner's Pause button, which is the
 /// pad's own Start press (topbar1). How the host phone pauses its round
 /// (m12-host-touch rule 4), whatever the game labels the button.
+///
+/// The finger stays down until the host has the press ([holdPause]), as a press is kept for a frame to read and a plain
+/// tap can be gone before the pause menu's 16 ms tick sees it on a loaded PC.
 Future<void> pressStart(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('floatingPause')));
+  await holdPause(tester, hostOf(tester));
   await _afterPress(tester);
+}
+
+/// How much real time past [holdPause]'s `delay` the host gets to show it has the press, before the test gives up.
+const _heldSlack = Duration(seconds: 14);
+
+/// Presses the corner's Pause with the finger kept down until the host has the press, then lifts it.
+///
+/// The pause menu reads Start as a level on a 16 ms tick of the test's clock and acts only on the change from up to
+/// down. A tap sends press and release together, and a press the host has not yet read can be lost to a pump that is
+/// held up (a loaded PC): no edge. The wait for the press is in real time, with the test's clock still, so the next
+/// pump's tick finds Start down. [delay] is how late the press is expected to arrive (a slowed pad); [diagnostics]
+/// adds to the failure message when the host never gets it.
+Future<void> holdPause(
+  WidgetTester tester,
+  PhoneHost host, {
+  Duration delay = Duration.zero,
+  String Function()? diagnostics,
+}) async {
+  final id = ownClientOf(host).identity.controllerId;
+  final gesture = await tester.startGesture(tester.getCenter(find.byKey(const Key('floatingPause'))));
+  final real = Stopwatch()..start();
+  bool received() =>
+      host.service.gameHost.gamepad(id).pressed(GamepadButton.start) || hostPhase(tester) != party.RoundPhase.playing;
+  while (!received()) {
+    if (real.elapsed > delay + _heldSlack) {
+      fail('The host never got the held press${diagnostics == null ? '' : ': ${diagnostics()}'}');
+    }
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+  }
+  // A pump held up for longer than the host keeps a short press: what a loaded PC does. The finger is still down, so
+  // the tick that follows finds Start down; a tap's press would have gone by now. The pumps are made with the finger
+  // still down, so the tick reads the level and not a release that has already reached the host.
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(const Duration(milliseconds: 16));
+  await gesture.up();
 }
 
 /// Where a finger presses [button] on the pad.

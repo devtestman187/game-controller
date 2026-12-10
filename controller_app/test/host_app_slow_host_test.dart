@@ -146,32 +146,9 @@ String _diag(WidgetTester tester, _SlowInputClient slow, int tapMs, int waitStar
       'host phase ${hostPhase(tester)}';
 }
 
-/// How much real time past the held input's delay the host gets to show it has the press, before the test gives up.
-const _heldSlack = Duration(seconds: 14);
-
-/// Presses the corner's Pause with the finger kept down until the host has the press, then lifts it.
-///
-/// The pause menu reads Start as a level on a 16 ms tick of the test's clock and acts only on the change from up to
-/// down. A tap sends press and release together, and the host keeps a press for only [GameHost.minPressMs] (50 ms) of
-/// real time, so a tap that lands in a real-time window the tick doesn't see into (a loaded PC) is gone: no edge. The
-/// wait for the press is in real time, with the test's clock still, so the next pump's tick finds Start down.
-Future<void> _holdPause(WidgetTester tester, PhoneHost host, _SlowInputClient slow, Duration delay, int tapMs) async {
-  final id = ownClientOf(host).identity.controllerId;
-  final gesture = await tester.startGesture(tester.getCenter(find.byKey(const Key('floatingPause'))));
-  final real = Stopwatch()..start();
-  bool received() =>
-      host.service.gameHost.gamepad(id).pressed(GamepadButton.start) || hostPhase(tester) != party.RoundPhase.playing;
-  while (!received()) {
-    if (real.elapsed > delay + _heldSlack) {
-      fail('The host never got the held press: ${_diag(tester, slow, tapMs, _clock.elapsedMilliseconds)}');
-    }
-    await tester.runAsync(() => _realDelay(const Duration(milliseconds: 5)));
-  }
-  // A pump held up for longer than the host keeps a short press: what a loaded PC does. The finger is still down, so
-  // the tick that follows finds Start down; a tap's press would have gone by now.
-  await tester.runAsync(() => _realDelay(const Duration(milliseconds: 200)));
-  await gesture.up();
-}
+/// The shared [holdPause], with this file's diagnostics added to the failure message.
+Future<void> _holdPause(WidgetTester tester, PhoneHost host, _SlowInputClient slow, Duration delay, int tapMs) =>
+    holdPause(tester, host, delay: delay, diagnostics: () => _diag(tester, slow, tapMs, _clock.elapsedMilliseconds));
 
 /// Puts the slow client in the pad's place; returns it and the real one, to put back before the host stops.
 ({_SlowInputClient slow, ControllerClient real}) _slowPad(
