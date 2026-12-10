@@ -19,7 +19,7 @@ const _room = Rect.fromLTWH(1100, 52, 580, 122);
 ///
 /// Place it in a [Stack] over the stage; it takes no touches. Its key `mapHomeVoteStrip` is on the box that keeps the size.
 class MapHomeVoteStrip extends ConsumerWidget {
-  /// Creates the strip on [stage]; [pixelRatio] is physical px per frame px, for the text floor.
+  /// Creates the strip on [stage]; [pixelRatio] is device dp per frame px, for the text floor in logical px.
   const MapHomeVoteStrip({super.key, required this.stage, required this.pixelRatio});
 
   /// The stage the strip is placed on.

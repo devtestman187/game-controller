@@ -50,7 +50,7 @@ List<Rect> mapHomeLineRects(int count) {
 /// the Plaza and Bolts, no points. Each line stands in its seat's room (see [mapHomeLineRects]); the crown stands on every
 /// first place. Drawn over the map in the rooms of [mapHomeLineRects], on [stage], and takes no touches.
 class MapHomeLines extends StatelessWidget {
-  /// Creates the lines of [lines] on [stage]; [pixelRatio] is physical px per frame px, for the text floor.
+  /// Creates the lines of [lines] on [stage]; [pixelRatio] is device dp per frame px, for the text floor in logical px.
   const MapHomeLines({
     super.key,
     required this.stage,

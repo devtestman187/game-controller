@@ -36,7 +36,7 @@ const _lockedWidth = 420.0;
 const _lockedWidthPhone = 460.0;
 const _lockedHeight = 64.0;
 
-// The text sizes in stage units (TV and tablet, phone host); the floors are in physical px.
+// The text sizes in stage units (TV and tablet, phone host); the floors are in logical px.
 const _titleUnits = 38.0;
 const _lockedUnits = 32.0;
 const _lockedUnitsPhone = 40.0;
@@ -64,9 +64,11 @@ const _legendTileLeftUnits = 22.0;
 const _legendRowHeightUnits = 50.0;
 const _legendRightPadUnits = 12.0;
 
-/// The font size in stage units: [baseUnits], or more when that would draw under [minPx] physical px.
-double _fontUnits(CityStage stage, double baseUnits, double minPx, double pixelRatio) =>
-    math.max(baseUnits, minPx / (stage.unit * pixelRatio));
+/// The font size in stage units: [baseUnits], or more when that would draw under [minPx] logical px on the screen.
+/// [frameScale] is the device dp per frame px (the pixel ratio plays no part: a floor in physical px would be a
+/// third as big on a 3x phone).
+double _fontUnits(CityStage stage, double baseUnits, double minPx, double frameScale) =>
+    math.max(baseUnits, minPx / (stage.unit * frameScale));
 
 /// The screen rectangles of the HUD's pieces on [stage]: stage units times its scale plus its origin.
 ///
@@ -108,7 +110,7 @@ class CityHud extends StatelessWidget {
         builder: (context, constraints) {
           final stage = CityStage.fit(constraints.biggest);
           final phone = cityTileDesignUnits * stage.unit * pixelRatio < cityPhoneTileMaxPx;
-          return _HudPieces(stage: stage, phone: phone, pixelRatio: pixelRatio, info: info);
+          return _HudPieces(stage: stage, phone: phone, frameScale: scale, info: info);
         },
       ),
     );
@@ -118,17 +120,19 @@ class CityHud extends StatelessWidget {
 /// The pieces of the HUD on [stage], each placed by [cityHudRects]: the title, the dial, the locked-in pill (hidden
 /// in the reveal) and the legend card.
 class _HudPieces extends StatelessWidget {
-  const _HudPieces({required this.stage, required this.phone, required this.pixelRatio, required this.info});
+  const _HudPieces({required this.stage, required this.phone, required this.frameScale, required this.info});
 
   final CityStage stage;
   final bool phone;
-  final double pixelRatio;
+
+  /// Device dp per frame px: what turns a frame px into a logical px on the screen.
+  final double frameScale;
   final CityHudInfo info;
 
   @override
   Widget build(BuildContext context) {
     final rects = cityHudRects(stage: stage, phone: phone);
-    double units(double base, double minPx) => _fontUnits(stage, base, minPx, pixelRatio) * stage.unit;
+    double units(double base, double minPx) => _fontUnits(stage, base, minPx, frameScale) * stage.unit;
     final digitsPx = units(phone ? _digitsUnitsPhone : _digitsUnits, _minDigitsPx);
     return Stack(
       children: [

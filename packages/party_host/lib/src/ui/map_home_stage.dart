@@ -114,7 +114,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final beforeMap = stop?.before?.withoutBolts();
     final steps = stop?.revealSteps;
     final results = open == null ? null : _winners(party, roster);
-    final pixelRatio = (HostFrameInfo.maybeOf(context)?.scale ?? 1.0) * View.of(context).devicePixelRatio;
+    // Device dp per frame px, for the text floors: they are in logical px, so the device's pixel ratio stays out.
+    final pixelRatio = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     return MapHomeThumbyRoom(
       rail: widget.seatRail,
       child: KeyedSubtree(
