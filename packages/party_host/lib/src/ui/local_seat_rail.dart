@@ -71,6 +71,7 @@ class LocalSeatRail extends ConsumerWidget {
       actions: pick.actions(round, me, onChanged),
       isMenuOpen: false,
       onDots: null,
+      saveBonus: night.rules.saveBonus,
     );
   }
 }

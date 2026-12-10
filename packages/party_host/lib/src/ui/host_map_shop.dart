@@ -152,6 +152,7 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                 // card each player's.
                 snapshot: citySnapshot(night, showBolts: false),
                 standingCity: citySnapshot(night),
+                saveBonus: night.rules.saveBonus,
                 me: _me,
                 ownColor: widget.ownColor,
                 pillText: widget.pillText,

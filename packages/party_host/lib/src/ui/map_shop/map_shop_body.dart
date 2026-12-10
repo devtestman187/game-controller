@@ -58,7 +58,11 @@ class MapShopBody extends StatefulWidget {
     this.railBuilder,
     this.extras = const [],
     this.easeIn = false,
+    this.saveBonus = 2,
   });
+
+  /// The night's save bonus, for the shop rail's Save coin.
+  final int saveBonus;
 
   /// Whether the camera eases in from the whole-city shot over [mapEaseDuration] when this body first builds (the host
   /// phone's map home coming back); a cut under reduced motion. False draws the computed camera at once.
@@ -240,6 +244,7 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
                           actions: widget.actions,
                           isMenuOpen: _menuOpen,
                           onDots: toggle,
+                          saveBonus: widget.saveBonus,
                         );
                   }(),
                 )

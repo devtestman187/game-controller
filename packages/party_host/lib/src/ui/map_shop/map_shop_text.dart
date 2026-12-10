@@ -11,7 +11,9 @@ abstract final class MapShopText {
   static const paused = 'Paused';
   static const less = 'Less';
   static const save = 'Save';
-  static const saveBonus = '+2';
+
+  /// The Save coin's text: "+2", or the night's own bonus ("+3").
+  static String saveBonus(int bonus) => '+$bonus';
   static const free = 'Free';
   static const noTile = 'No tile';
   static const lockedIn = 'Locked in';

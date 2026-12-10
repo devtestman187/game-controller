@@ -28,7 +28,11 @@ class MapShopRail extends StatelessWidget {
     required this.actions,
     required this.isMenuOpen,
     required this.onDots,
+    this.saveBonus = 2,
   });
+
+  /// The night's save bonus, shown on the Save coin.
+  final int saveBonus;
 
   final MapShopRound round;
   final MapShopActions actions;
@@ -50,7 +54,7 @@ class MapShopRail extends StatelessWidget {
       if (shop != null) RailBoltsTile(bolts: shop!.bolts),
       for (final card in round.cards)
         if (!(gated && card.id == stopRoadworksId)) ...[
-          CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions),
+          CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions, saveBonus: saveBonus),
           if (card.id == stopBuildId && picked == stopBuildId && !gated && !locked) _lessTile(),
         ],
     ];
