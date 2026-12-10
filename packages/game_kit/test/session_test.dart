@@ -69,6 +69,15 @@ void main() {
     expect(session.stepCount, 1);
   });
 
+  test('resuming drops the taps latched before the resume time, with the host clock', () {
+    final clock = Clock();
+    final session = CounterSession(host: clock.host)..paused = true;
+    expect(clock.host.latchClears, isEmpty, reason: 'pausing clears nothing');
+    clock.nowMs = 1234;
+    session.paused = false;
+    expect(clock.host.latchClears, [1234]);
+  });
+
   // m12-host-touch rule 3: a phone draws nothing until the round's first
   // frame, so a round held for the "Get ready" beat sends the board at once.
   test('a session that starts paused sends the round\'s first frame at once', () {

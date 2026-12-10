@@ -219,6 +219,13 @@ class ServerGameHost implements GameHost {
   }
 
   @override
+  void clearLatchedBefore(int ms) {
+    for (final presses in _pressedAtMs.values) {
+      presses.removeWhere((_, p) => p.at < ms);
+    }
+  }
+
+  @override
   int? inputArrivedAtMs(String playerId) => _info(playerId)?.inputAtMs;
 
   @override

@@ -24,6 +24,13 @@ abstract interface class GameHost {
   /// The player's controls, neutral if they're gone.
   GamepadState gamepad(String playerId);
 
+  /// Drops the taps held for the frames (a press that was released and no
+  /// frame read yet) that arrived before [ms], on [nowMs]'s clock. A session
+  /// calls it on resume, so a tap made during a pause (the "Get ready" beat)
+  /// is not a press in the first frame. A button still held stays down, and a
+  /// tap at or after [ms] stays.
+  void clearLatchedBefore(int ms);
+
   /// When the player's current input arrived, on [nowMs], or null for a
   /// local player or before any input.
   int? inputArrivedAtMs(String playerId);

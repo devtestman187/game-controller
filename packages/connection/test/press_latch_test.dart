@@ -106,6 +106,46 @@ void main() {
     expect(aDown(), isFalse, reason: 'the release takes effect once it was read and 50 ms passed');
   });
 
+  test('a tap made before the resume time is dropped at resume', () async {
+    clock = 100;
+    await send([
+      {ControllerButton.a},
+      {},
+    ]);
+
+    clock = 500;
+    host.clearLatchedBefore(500);
+    expect(aDown(), isFalse, reason: 'a tap from the paused beat is no press in the first frame');
+  });
+
+  test('a tap made after the resume time and read late is still seen', () async {
+    clock = 500;
+    host.clearLatchedBefore(500);
+    clock = 520;
+    await send([
+      {ControllerButton.a},
+      {},
+    ]);
+
+    clock = 600;
+    expect(aDown(), isTrue, reason: 'a frame 80 ms after the tap still sees it');
+    clock = 650;
+    expect(aDown(), isFalse, reason: '50 ms after the first read it is gone');
+  });
+
+  test('a button held across the resume stays down', () async {
+    clock = 100;
+    await send([
+      {ControllerButton.a},
+    ]);
+
+    clock = 500;
+    host.clearLatchedBefore(500);
+    expect(aDown(), isTrue, reason: 'the live input still holds A');
+    clock = 5000;
+    expect(aDown(), isTrue, reason: 'held until released');
+  });
+
   test('a button that was never pressed is not down', () async {
     clock = 1000;
     expect(aDown(), isFalse);

@@ -194,6 +194,8 @@ abstract class GameSession {
       return;
     }
     _resumedAtMs = host.nowMs;
+    // A tap made during the pause is no press in the first frame.
+    host.clearLatchedBefore(_resumedAtMs!);
     _reanchor = true;
     resumed();
   }

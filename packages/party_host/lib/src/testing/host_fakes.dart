@@ -264,6 +264,9 @@ class FakeGameHost implements GameHost {
   void hostAway(int? secondsLeft) => hostAways.add(secondsLeft);
 
   @override
+  void clearLatchedBefore(int ms) {}
+
+  @override
   void goOnWithout(String playerId) {
     goOnWithouts.add(playerId);
     // The round goes on without them: the phone leaves the roster.

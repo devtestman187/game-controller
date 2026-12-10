@@ -92,6 +92,13 @@ class MemoryGameHost implements GameHost {
   @override
   GamepadState gamepad(String playerId) => _locals[playerId]?.state ?? _pads[playerId] ?? GamepadState.neutral;
 
+  /// Every [clearLatchedBefore] call, in order: the ms it was given. This host
+  /// holds no latch, so the call changes nothing.
+  final latchClears = <int>[];
+
+  @override
+  void clearLatchedBefore(int ms) => latchClears.add(ms);
+
   @override
   int? inputArrivedAtMs(String playerId) => _arrived[playerId];
 
