@@ -17,6 +17,10 @@ typedef MapHomeLine = ({CityStanding standing, String name, int number, PlayerCh
 // or more in the four corners, two to a corner, so the middle of the screen stays the map's.
 const _lineWidth = 570.0;
 const _lineHeight = 60.0;
+
+/// A TV line's width where the stage is under 1 px per unit (1280x800): room for the longest name, "5 to go" and "Choosing"
+/// or a "+2 Bolts" note at the TV text floor without shrinking.
+const _tvSmallLineWidth = 780.0;
 const _leftX = 96.0;
 const _rightX = 1256.0;
 const _rowGap = 10.0;
@@ -31,22 +35,27 @@ const _cornerBottomY = 892.0;
 ///
 /// A phone grows each line to [lineHeight] (stage units) so two rows of words fit at the 14 px floor; the bottom corners keep
 /// their lower edge and grow upward.
-List<Rect> mapHomeLineRects(int count, {double lineHeight = _lineHeight}) {
-  Rect at(double x, double y) => Rect.fromLTWH(x, y, _lineWidth, lineHeight);
+///
+/// A small TV screen widens each line to [lineWidth] (stage units) so its words keep the TV floor instead of shrinking to
+/// fit; the right column keeps its right edge and grows inward.
+List<Rect> mapHomeLineRects(int count, {double lineHeight = _lineHeight, double lineWidth = _lineWidth}) {
+  final rightX = _rightX + _lineWidth - lineWidth;
+  Rect at(double x, double y) => Rect.fromLTWH(x, y, lineWidth, lineHeight);
   final step = lineHeight + _rowGap;
   const bottomEdge = _cornerBottomY + 2 * _lineHeight + _rowGap;
   final bottomY = bottomEdge - 2 * lineHeight - _rowGap;
   final slots = count <= 4
-      ? [at(_leftX, _pairTop), at(_leftX, _pairTop + step), at(_rightX, _pairTop), at(_rightX, _pairTop + step)]
+      ? [at(_leftX, _pairTop), at(_leftX, _pairTop + step), at(rightX, _pairTop), at(rightX, _pairTop + step)]
       : [
           at(_leftX, _cornerTopY),
           at(_leftX, _cornerTopY + step),
-          at(_leftX, bottomY),
-          at(_leftX, bottomY + step),
-          at(_rightX, _cornerTopY),
-          at(_rightX, _cornerTopY + step),
-          at(_rightX, bottomY),
-          at(_rightX, bottomY + step),
+          Rect.fromLTWH(_leftX, bottomY, _lineWidth, lineHeight),
+          Rect.fromLTWH(_leftX, bottomY + step, _lineWidth, lineHeight),
+          // Seats 5 to 8 keep the picture's room: a wider line would stand over the Pepper Park pill.
+          Rect.fromLTWH(_rightX, _cornerTopY, _lineWidth, lineHeight),
+          Rect.fromLTWH(_rightX, _cornerTopY + step, _lineWidth, lineHeight),
+          Rect.fromLTWH(_rightX, bottomY, _lineWidth, lineHeight),
+          Rect.fromLTWH(_rightX, bottomY + step, _lineWidth, lineHeight),
         ];
   return slots.take(count).toList();
 }
@@ -67,9 +76,13 @@ class MapHomeLines extends StatelessWidget {
     required this.stage,
     required this.lines,
     required this.pixelRatio,
+    this.tvFloorLp,
     this.isFinal = false,
     this.notes = const {},
   });
+
+  /// The TV's text floor in logical px, or null off a TV: the lines' words never draw under it.
+  final double? tvFloorLp;
 
   /// The stage the lines are placed on.
   final CityStage stage;
@@ -93,6 +106,7 @@ class MapHomeLines extends StatelessWidget {
     final rects = mapHomeLineRects(
       lines.length,
       lineHeight: phone ? _phoneLineLp / pixelRatio / stage.unit : _lineHeight,
+      lineWidth: phone || stage.unit >= 1 ? _lineWidth : _tvSmallLineWidth,
     );
     final bySeat = [...lines]..sort((a, b) => a.number.compareTo(b.number));
     return IgnorePointer(
@@ -111,6 +125,8 @@ class MapHomeLines extends StatelessWidget {
                 note: notes[bySeat[i].standing.playerId],
                 unit: stage.unit,
                 pixelRatio: pixelRatio,
+                // Eight seats keep the picture's rooms and sizes (the corners are tight under the Pepper Park pill).
+                floorPx: tvFloorLp == null || lines.length > 4 ? 0 : tvFloorLp! / pixelRatio,
                 isFinal: isFinal,
               ),
             ),
@@ -130,9 +146,13 @@ class _Line extends StatelessWidget {
     required this.unit,
     required this.pixelRatio,
     required this.isFinal,
+    this.floorPx = 0,
   });
 
   final bool isFinal;
+
+  /// The TV's text floor in frame px (0 off a TV).
+  final double floorPx;
 
   final String? note;
   final MapHomeLine line;
@@ -144,7 +164,7 @@ class _Line extends StatelessWidget {
     final id = line.standing.playerId;
     if (_isPhone(unit, pixelRatio)) return _phone(context, id);
     // 34 stage units of text, but never under 12 physical px.
-    final fontPx = math.max(34.0 * unit, 12.0 / pixelRatio);
+    final fontPx = math.max(34.0 * unit, math.max(12.0 / pixelRatio, floorPx));
     final style = ToyType.frame.button.copyWith(
       color: CityPalette.ink,
       fontSize: fontPx,

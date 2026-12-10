@@ -19,6 +19,8 @@ const _chipWidth = 560.0;
 const _chipTop = 52.0;
 const _bannerTop = 118.0;
 const _bannerHeight = 56.0;
+// On a small TV the chip is wider so the winners' line keeps the TV text floor.
+const _tvChipWidth = 900.0;
 
 /// The timer dial's square on [stage]: the room the chip and banner keep clear of.
 Rect mapHomeDialRect(CityStage stage) => mapHomePlace(stage, Rect.fromCircle(center: _dialCentre, radius: _dialRadius));
@@ -133,7 +135,12 @@ class MapHomeChip extends StatelessWidget {
     required this.isLastRound,
     required this.results,
     required this.pixelRatio,
+    this.tvFloorLp,
   });
+
+  /// The TV's text floor in logical px, or null off a TV. On a TV the chip's words never draw under it: the chip gets more
+  /// room (wider) before its words would shrink.
+  final double? tvFloorLp;
 
   /// The stage the chip is placed on.
   final CityStage stage;
@@ -151,10 +158,15 @@ class MapHomeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final unit = stage.unit;
     final words = results;
+    final floorLp = tvFloorLp;
+    // A small TV (under 1 px per stage unit) gives the chip room for its words at the TV floor.
+    final roomy = floorLp != null && unit < 1;
+    final chipWidth = roomy ? _tvChipWidth : _chipWidth;
+    const chipTop = _chipTop;
     return Positioned.fromRect(
       rect: mapHomePlace(
         stage,
-        const Rect.fromLTWH(_chipRight - _chipWidth, _chipTop, _chipWidth, _bannerTop + _bannerHeight - _chipTop),
+        Rect.fromLTWH(_chipRight - chipWidth, chipTop, chipWidth, _bannerTop + _bannerHeight - chipTop),
       ),
       child: IgnorePointer(
         child: Column(
@@ -162,7 +174,7 @@ class MapHomeChip extends StatelessWidget {
           children: [
             SizedBox(
               key: const Key('nightScoreChip'),
-              height: _bannerTop * unit - _chipTop * unit - 4 * unit,
+              height: _bannerTop * unit - chipTop * unit - 4 * unit,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
@@ -183,7 +195,11 @@ class MapHomeChip extends StatelessWidget {
                     decoration: mapHomeSticker(stage, CityPalette.paper, 28),
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20 * unit, vertical: 6 * unit),
-                      child: Text(words, style: mapHomeStyle(math.max(34 * unit, 14.0 / pixelRatio)), maxLines: 1),
+                      child: Text(
+                        words,
+                        style: mapHomeStyle(math.max(34 * unit, (floorLp ?? 14.0) / pixelRatio)),
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ),
