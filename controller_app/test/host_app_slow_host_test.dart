@@ -102,19 +102,47 @@ class _SlowInputClient extends ControllerClient {
   /// Real ms (on [_clock]) when the first input was queued, and when its held copy was sent on; null before.
   int? heldQueuedMs;
   int? heldSentMs;
+
+  /// Real ms (on [_clock]) when the host's server first took an input from the pad; null before.
+  ///
+  /// Clock base: the same as [heldSentMs] ([_clock]). The host's server clock (`gameHost.nowMs`, which stamps
+  /// `inputArrivedAtMs`) is a different base, so the stamp is converted: [_clock] now minus the input's age on the
+  /// server clock (nowMs - arrivedAt). The host has no stream of its messages that a test can reach, so a root-zone
+  /// timer (outside the test's fake clock) looks every 2 ms; the stamp is good to about that.
+  int? heldReceivedMs;
+  Timer? _watch;
+
+  /// Starts watching [host] for the pad's first input after now; cancelled by [stopWatching] or at the test's end.
+  void watchHost(PhoneHost host) {
+    final gh = host.service.gameHost;
+    final id = real.identity.controllerId;
+    final before = gh.inputArrivedAtMs(id);
+    _watch = Zone.root.createPeriodicTimer(const Duration(milliseconds: 2), (_) {
+      final at = gh.inputArrivedAtMs(id);
+      if (at == null || at == before) return;
+      heldReceivedMs ??= _clock.elapsedMilliseconds - (gh.nowMs - at);
+      stopWatching();
+    });
+    addTearDown(stopWatching);
+  }
+
+  void stopWatching() {
+    _watch?.cancel();
+    _watch = null;
+  }
 }
 
 /// The real clock the diagnostics count on.
 final _clock = Stopwatch()..start();
 
 /// What happened to the held input, for a failure's message: real ms from the tap to the wait's start, when the held
-/// input was sent, when the host logged the pause (it received the input), and the host's phase now.
+/// input was sent, when the host's server received it, when the host logged the pause, and the host's phase now.
 String _diag(WidgetTester tester, _SlowInputClient slow, int tapMs, int waitStartMs) {
   final now = _clock.elapsedMilliseconds;
   final paused = hostContainer(tester).read(logProvider).lines.where((l) => l.message.contains('Round paused'));
-  final receivedMs = paused.isEmpty ? null : now - DateTime.now().difference(paused.last.time).inMilliseconds;
+  final pausedMs = paused.isEmpty ? null : now - DateTime.now().difference(paused.last.time).inMilliseconds;
   return 'tap to wait start ${waitStartMs - tapMs} ms; input queued at ${slow.heldQueuedMs}, sent at ${slow.heldSentMs}, '
-      'host received at $receivedMs (all real ms on one clock; tap at $tapMs, wait start at $waitStartMs, give-up at $now); '
+      'host received at ${slow.heldReceivedMs}, host paused at $pausedMs (all real ms on one clock; tap at $tapMs, wait start at $waitStartMs, give-up at $now); '
       'host phase ${hostPhase(tester)}';
 }
 
@@ -146,10 +174,14 @@ Future<void> _holdPause(WidgetTester tester, PhoneHost host, _SlowInputClient sl
 }
 
 /// Puts the slow client in the pad's place; returns it and the real one, to put back before the host stops.
-({_SlowInputClient slow, ControllerClient real}) _slowPad(WidgetTester tester, [Duration delay = _slow]) {
+({_SlowInputClient slow, ControllerClient real}) _slowPad(
+  WidgetTester tester,
+  PhoneHost host, [
+  Duration delay = _slow,
+]) {
   final notifier = hostContainer(tester).read(ownClientProvider.notifier);
   final real = hostContainer(tester).read(ownClientProvider)!;
-  final slow = _SlowInputClient(real, delay);
+  final slow = _SlowInputClient(real, delay)..watchHost(host);
   notifier.set(slow);
   return (slow: slow, real: real);
 }
@@ -169,7 +201,7 @@ void main() {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
-    final pad = _slowPad(tester);
+    final pad = _slowPad(tester, host);
     final tapMs = _clock.elapsedMilliseconds;
     await _holdPause(tester, host, pad.slow, _slow, tapMs);
     final waitStartMs = _clock.elapsedMilliseconds;
@@ -189,7 +221,7 @@ void main() {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
-    final pad = _slowPad(tester, _stall);
+    final pad = _slowPad(tester, host, _stall);
     final tapMs = _clock.elapsedMilliseconds;
     await _holdPause(tester, host, pad.slow, _stall, tapMs);
     final waitStartMs = _clock.elapsedMilliseconds;
@@ -215,7 +247,7 @@ void main() {
     await pumpHostApp(tester);
     final host = await soloRound(tester);
     expect(hostPhase(tester), party.RoundPhase.playing);
-    final pad = _slowPad(tester);
+    final pad = _slowPad(tester, host);
     final tapMs = _clock.elapsedMilliseconds;
     await _holdPause(tester, host, pad.slow, _slow, tapMs);
     final waitStartMs = _clock.elapsedMilliseconds;
