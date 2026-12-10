@@ -404,6 +404,16 @@ Device-only cases, run by `tools/emu-night.sh --phone-host` on the phone emulato
 | S-play-here-emu | Fresh install; Play here; the map lobby; Start night; Skip; the first stop | The lobby opens with the hosting phone's own player; Start night opens the night; Skip reaches the first stop, printed as `EMU PHONE first stop`. Status: passed on the emulator, 2026-12-10 (3 runs) | phonehost | device only: tools/emu-night.sh --phone-host; `controller_app/integration_test/play_here_night_emu_test.dart` |
 | S-latch-emu | Scripted socket taps on the phone emulator: a press and release back to back (L1); 20 taps 250 ms apart (L2); taps while paused, then resume (L3); a 300 ms hold (L4) | Exactly one edge per tap in every case; no drops or doubles; the frame gap stays under 100 ms; printed as `EMU LATCH ok L1 L2 L3 L4`. Status: passed on the emulator, 2026-12-10 (3 runs) | phonehost | device only: tools/emu-night.sh --phone-host; `controller_app/integration_test/press_latch_emu_test.dart` |
 
+### polish cases (added Dec 10)
+
+The host's Settings carry a Bolts section (build cost, Bolts per finishing place 1 to 8, save bonus, Reset to defaults). A night reads the values once, when it starts.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-bolts-tunable | Host Settings: build cost 2 and +1 on every place (6, 4, 3, 2, 2, 2, 2, 2), then start a night and play one stop; then Reset to defaults and start a new night with one stop | The section shows 2 and 6, 4, 3...; the night's tile cost is 2; round 1 pays the three players 6, 4 and 3; the Build card (host panel and phone offers) shows cost 2 with up to 3, 2 and 1 builds; after a build each holds 4, 2 and 1. After Reset the section shows 3, 5 and 2, a new night costs 3, pays 5, 3 and 2, and the card shows up to 1, 1 and a greyed 1 | polish A5 | `packages/party_host/test/systest/bolts_tunable_test.dart` |
+
+Note: a night saved and restored after a host restart rebuilds its rules from the standard rules (`city_night_restore.dart`), so custom Bolts values are lost on restore. Known gap from A5a, not covered by this case.
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
