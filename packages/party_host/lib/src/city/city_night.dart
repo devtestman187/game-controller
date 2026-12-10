@@ -25,13 +25,15 @@ final class CityNight {
        _built = {for (final id in playerIds) id: 0};
 
   /// Starts a night for [playerIds], in slot order, each on their own start road at tile 0 with no Bolts.
-  /// Throws [ArgumentError] when there are no players, more players than starts, or a duplicate id.
+  /// Throws [ArgumentError] when there are no players, more players than starts, or a duplicate id. The night plays
+  /// by [baseRules] (the standard rules, or the host's Bolts settings on them), priced for the player count.
   factory CityNight.start({
     required List<String> playerIds,
     bool kids = false,
     ChampionDecider decider = const StubChampionDecider(),
+    CityRules baseRules = CityRules.standard,
   }) {
-    final rules = forNight(players: playerIds.length, kids: kids);
+    final rules = baseRules.forPlayers(playerIds.length, kids: kids);
     final distinctIds = _distinctIds(playerIds);
     final starts = assignStarts(distinctIds);
     return CityNight._(

@@ -12,6 +12,7 @@ import 'package:game_kit/game_kit.dart' show RoundResult;
 import '../night/champion.dart';
 import '../night/night_settings.dart';
 import 'city_night.dart';
+import 'rules.dart';
 import 'stubs.dart';
 
 /// Places the players of one round from the placing the round recorded: each
@@ -85,10 +86,16 @@ final class NightChampionDecider implements ChampionDecider {
 
 /// Starts the City Rush night for [playerIds] from the host's [settings]: a Kids night when
 /// [NightSettings.isKids], with the real champion chain. Throws [StateError] when the settings
-/// are not City Rush, since a Quick night plays no City Rush night.
-CityNight cityNightFor(NightSettings settings, List<String> playerIds) {
+/// are not City Rush, since a Quick night plays no City Rush night. The night plays by [baseRules], the standard rules
+/// unless the host's Bolts settings are given.
+CityNight cityNightFor(NightSettings settings, List<String> playerIds, {CityRules baseRules = CityRules.standard}) {
   if (!settings.cityRush) {
     throw StateError('only a City Rush night starts a City night; these settings are not City Rush');
   }
-  return CityNight.start(playerIds: playerIds, kids: settings.isKids, decider: NightChampionDecider());
+  return CityNight.start(
+    playerIds: playerIds,
+    kids: settings.isKids,
+    decider: NightChampionDecider(),
+    baseRules: baseRules,
+  );
 }

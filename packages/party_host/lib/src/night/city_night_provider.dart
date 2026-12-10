@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 
+import '../bolts_setting.dart';
 import '../city/city_night.dart';
 import '../city/city_night_save.dart';
 import '../city/night_adapter.dart';
@@ -24,7 +25,7 @@ class CityNightNotifier extends Notifier<CityNight?> {
   /// Starts a City Rush night for [playerIds] under [settings], and saves it. Throws [StateError] when
   /// [settings] are not City Rush (see cityNightFor).
   void start(NightSettings settings, List<String> playerIds) {
-    final night = cityNightFor(settings, playerIds);
+    final night = cityNightFor(settings, playerIds, baseRules: ref.read(boltsRulesProvider));
     state = night;
     unawaited(_saveOnHost().save(night));
   }
