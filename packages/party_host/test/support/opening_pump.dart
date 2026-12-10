@@ -15,6 +15,7 @@ import 'all_looks.dart';
 /// The opening's root, its Skip button and the short version's key, as the system cases name them.
 const openingRootKey = Key('openingScreen');
 const openingSkipButtonKey = Key('openingSkip');
+const openingNextButtonKey = Key('openingNext');
 const openingShortFrameKey = Key('openingShort');
 
 const _names = ['MW', 'Sam', 'Ava', 'Leo', 'Zoe', 'Max', 'Ivy', 'Ben'];
@@ -95,6 +96,12 @@ class OpeningPump {
     final target = (seconds * 1000).round();
     if (target > _ms) await tester.pump(Duration(milliseconds: target - _ms));
     _ms = target;
+  }
+
+  /// Presses Next (a tap) and draws one frame. Nothing else moves a card on.
+  Future<void> next(WidgetTester tester) async {
+    await tester.tap(find.byKey(openingNextButtonKey));
+    await tester.pump();
   }
 
   /// Lets the route's pop animation finish.

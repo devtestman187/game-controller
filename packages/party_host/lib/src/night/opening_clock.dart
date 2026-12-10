@@ -9,8 +9,12 @@ import 'opening_plan.dart';
 /// real time and on a fake [NightSchedule].
 const openingTickMs = 100;
 
-/// The opening's beat timer. It starts when built, moves through the plan's beats, and calls [onDone] once: when the
-/// last beat ends (`ranToEnd` true) or at [skip] (false). The seen flag needs that difference.
+/// The opening's card clock. It starts when built and shows the plan's beats as cards, one at a time. No time ends a
+/// card: [next] moves to the next one, and [next] on the last card ends the opening (`ranToEnd` true); [skip] ends it
+/// too (false). The seen flag needs that difference. [onDone] is called once.
+///
+/// The clock still ticks every [openingTickMs] so a card's city animation loops as its demo ([beatMs] wraps at the
+/// beat's own length) and the tokens' glide runs from the opening's start ([elapsedMs]).
 ///
 /// It freezes while [away] says the host app is hidden and resumes from the frozen point when shown, however long
 /// that took: an opening is not a round, so a long absence ends nothing. Its timers run on [schedule], the same
@@ -34,24 +38,37 @@ class OpeningClock extends ChangeNotifier {
   final NightSchedule _schedule;
   Timer? _timer;
   int _elapsedMs = 0;
+  int _beat = 0;
+  int _beatStartMs = 0;
   bool _done = false;
   bool _ranToEnd = false;
   bool _disposed = false;
 
-  /// The whole opening's length in milliseconds.
+  /// The opening's length if every card played once, in milliseconds. Nothing ends on it.
   int get totalMs => plan.totalSeconds * 1000;
 
-  /// How much of the opening has played, in milliseconds; it does not move while the host is away.
+  /// How long the opening has been showing, in milliseconds, from its start; it keeps counting past [totalMs] and
+  /// does not move while the host is away.
   int get elapsedMs => _elapsedMs;
 
-  /// The index of the beat showing, in [OpeningPlan.beats]; the last one once the opening is done.
-  int get beat {
-    var end = 0;
-    for (var index = 0; index < plan.beats.length; index++) {
-      end += plan.beats[index].seconds * 1000;
-      if (_elapsedMs < end) return index;
+  /// The index of the card showing, in [OpeningPlan.beats]; set by [next], the last one once the opening is done.
+  int get beat => _beat;
+
+  /// How far into the showing card's demo loop it is, in milliseconds: counted from when the card appeared and
+  /// wrapped at the beat's own length ([OpeningBeat.seconds]).
+  int get beatMs => (_elapsedMs - _beatStartMs) % (plan.beats[_beat].seconds * 1000);
+
+  /// Moves to the next card; on the last card it ends the opening and calls [onDone] with `ranToEnd` true. Does
+  /// nothing once it is done.
+  void next() {
+    if (_done || _disposed) return;
+    if (_beat >= plan.beats.length - 1) {
+      _finish(ranToEnd: true);
+      return;
     }
-    return plan.beats.length - 1;
+    _beat++;
+    _beatStartMs = _elapsedMs;
+    notifyListeners();
   }
 
   /// Whether the opening has ended, by its end or by [skip].
@@ -82,11 +99,6 @@ class OpeningClock extends ChangeNotifier {
     _timer = null;
     if (_done || _disposed || _away.value) return;
     _elapsedMs += openingTickMs;
-    if (_elapsedMs >= totalMs) {
-      _elapsedMs = totalMs;
-      _finish(ranToEnd: true);
-      return;
-    }
     notifyListeners();
     _arm();
   }

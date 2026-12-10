@@ -17,6 +17,8 @@ import 'support/toy_fonts.dart';
 
 const _rootKey = Key('openingScreen');
 const _skipKey = Key('openingSkip');
+const _nextKey = Key('openingNext');
+const _counterKey = Key('openingCounter');
 const _names = ['MW', 'Sam', 'Ava', 'Leo', 'Zoe', 'Max', 'Ivy', 'Ben'];
 
 /// A home route with one button. It pushes a middle route and then the opening over it, and records every result the
@@ -46,17 +48,18 @@ class _Launcher extends StatelessWidget {
 
 /// One test's opening: how many players, which host, and the time it has run on the fake clock.
 class _Rig {
-  _Rig(this.players, {this.phone = false});
+  _Rig(this.players, {this.phone = false, this.long = true});
 
   final int players;
   final bool phone;
+  final bool long;
   final results = <Object?>[];
   final away = ValueNotifier<bool>(false);
   int _ms = 0;
 
   late final night = CityNight.start(playerIds: [for (var i = 1; i <= players; i++) 'p$i']);
 
-  OpeningPlan get plan => OpeningPlan.from(night: night, kids: false, long: true, gameOne: VariantGame.shapeRace);
+  OpeningPlan get plan => OpeningPlan.from(night: night, kids: false, long: long, gameOne: VariantGame.shapeRace);
 
   Future<void> open(WidgetTester tester, {Size size = const Size(960, 540)}) async {
     await pumpHostLook(
@@ -103,8 +106,13 @@ Future<void> _expectSkippedOnce(WidgetTester tester, _Rig rig) async {
 
 CityMapView _map(WidgetTester tester) => tester.widget<CityMapView>(find.byType(CityMapView));
 
-double _barFactor(WidgetTester tester) =>
-    tester.widget<FractionallySizedBox>(find.byKey(const Key('openingTimeFill'))).widthFactor!;
+/// Presses Next [times] times (taps, one frame each).
+Future<void> _nextTimes(WidgetTester tester, int times) async {
+  for (var i = 0; i < times; i++) {
+    await tester.tap(find.byKey(_nextKey));
+    await tester.pump();
+  }
+}
 
 Finder get _cards => find.byWidgetPredicate((w) {
   final key = w.key;
@@ -114,99 +122,142 @@ Finder get _cards => find.byWidgetPredicate((w) {
 void main() {
   setUpAll(loadLookFonts);
 
-  group('beats and the time bar', () {
-    testWidgets('the beat title changes at 4, 10 and 15 s', (tester) async {
+  group('step-through cards and the counter', () {
+    testWidgets('the card changes only on Next: nothing moves on after 30 s and 120 s', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
       expect(find.text('Meet the city'), findsOneWidget);
-      await rig.at(tester, 3.9);
+      await rig.at(tester, 30);
       expect(find.text('Meet the city'), findsOneWidget);
-      await rig.at(tester, 4.0);
+      await rig.at(tester, 120);
+      expect(find.text('Meet the city'), findsOneWidget);
+      expect(rig.results, isEmpty);
+      expect(find.byKey(_rootKey), findsOneWidget);
+    });
+
+    testWidgets('the counter says 1 of 4, then 2 of 4, and Next steps the titles', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      expect(find.descendant(of: find.byKey(_counterKey), matching: find.text('1 of 4')), findsOneWidget);
+      await tester.tap(find.byKey(_nextKey));
+      await tester.pump();
+      expect(find.descendant(of: find.byKey(_counterKey), matching: find.text('2 of 4')), findsOneWidget);
       expect(find.text('Find your spot'), findsOneWidget);
       expect(find.text('Meet the city'), findsNothing);
-      await rig.at(tester, 9.9);
-      expect(find.text('Find your spot'), findsOneWidget);
-      await rig.at(tester, 10.0);
+      await tester.tap(find.byKey(_nextKey));
+      await tester.pump();
       expect(find.text('The goal'), findsOneWidget);
-      await rig.at(tester, 14.9);
-      expect(find.text('The goal'), findsOneWidget);
-      await rig.at(tester, 15.0);
+      expect(find.text('3 of 4'), findsOneWidget);
+      await tester.tap(find.byKey(_nextKey));
+      await tester.pump();
       expect(find.text('How Bolts work'), findsOneWidget);
+      expect(find.text('4 of 4'), findsOneWidget);
       expect(rig.results, isEmpty);
-      await rig.at(tester, 19.9);
-      expect(find.byKey(_rootKey), findsOneWidget, reason: 'the opening runs all 20 s');
+    });
+
+    testWidgets('the Next on the fourth card ends the opening once, ran to its end', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.byKey(_nextKey));
+        await tester.pump();
+      }
+      await rig.settle(tester);
+      expect(rig.results, [OpeningResult.ranToEnd]);
+      expect(find.byKey(_rootKey), findsNothing);
+      expect(find.byKey(const Key('mid')), findsOneWidget, reason: 'one pop only');
+    });
+
+    testWidgets('the short opening shows one card, no counter, and Next ends it', (tester) async {
+      final rig = _Rig(4, long: false);
+      await rig.open(tester);
+      expect(find.byKey(_counterKey), findsNothing);
+      expect(find.byKey(const Key('openingShort')), findsOneWidget);
+      await rig.at(tester, 60);
+      expect(rig.results, isEmpty);
+      await tester.tap(find.byKey(_nextKey));
+      await rig.settle(tester);
+      expect(rig.results, [OpeningResult.ranToEnd]);
+    });
+
+    testWidgets('the time bar is gone', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      expect(find.byKey(const Key('openingTimeBar')), findsNothing);
+      expect(find.byKey(const Key('openingTimeFill')), findsNothing);
     });
 
     testWidgets('the captions are the mockup words, solo and party', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
       expect(find.text('Four corners. One Center Plaza in the middle.'), findsOneWidget);
-      await rig.at(tester, 11);
+      await _nextTimes(tester, 2);
       expect(find.text('Build your road.'), findsOneWidget);
       expect(find.text('Closest to the Plaza after 5 games wins.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       final solo = _Rig(1);
       await solo.open(tester);
-      await solo.at(tester, 11);
+      await _nextTimes(tester, 2);
       expect(find.text('Build your road.'), findsOneWidget);
       expect(find.text('Reach the Plaza in 5 games.'), findsOneWidget);
       expect(find.textContaining('Closest'), findsNothing);
     });
 
-    testWidgets('the time bar grows with the clock', (tester) async {
+    testWidgets('card 2 loops: tokens land one by one, then the demo starts over', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
-      final start = _barFactor(tester);
-      await rig.at(tester, 10);
-      expect(_barFactor(tester), closeTo(0.5, 0.01));
-      expect(_barFactor(tester), greaterThan(start));
-      await rig.at(tester, 15);
-      expect(_barFactor(tester), closeTo(0.75, 0.01));
-    });
-
-    testWidgets('tokens land one by one in beat 2, and every one has landed from beat 3', (tester) async {
-      final rig = _Rig(4);
-      await rig.open(tester);
-      expect(_map(tester).opening!.landing, isEmpty, reason: 'beat 1: nobody has landed');
-      await rig.at(tester, 4.5);
+      expect(_map(tester).opening!.landing, isEmpty, reason: 'card 1: nobody has landed');
+      await _nextTimes(tester, 1);
+      await tester.pump(const Duration(milliseconds: 500));
       final early = _map(tester).opening!.landing;
       expect(early['p1'], greaterThan(0));
       expect(early.containsKey('p4'), isFalse, reason: 'the last player has not started to land');
-      await rig.at(tester, 7);
+      await tester.pump(const Duration(milliseconds: 2500));
       final mid = _map(tester).opening!.landing;
       expect(mid.length, inInclusiveRange(2, 3));
-      await rig.at(tester, 9.9);
-      expect(_map(tester).opening!.landing.values, [1.0, 1.0, 1.0, 1.0]);
-      await rig.at(tester, 10);
-      final goal = _map(tester).opening!;
-      expect(goal.landing.length, 4);
-      expect(goal.landing.values.every((v) => v == 1.0), isTrue, reason: 'beat 3 passes landing 1.0 for everyone');
-      expect(goal.litProgress, 0);
-      await rig.at(tester, 12);
-      expect(_map(tester).opening!.litProgress, inExclusiveRange(0, 1));
-      await rig.at(tester, 14);
-      expect(_map(tester).opening!.litProgress, 1);
+      await tester.pump(const Duration(milliseconds: 2900));
+      expect(_map(tester).opening!.landing.values, [1.0, 1.0, 1.0, 1.0], reason: 'all landed near the end of the loop');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_map(tester).opening!.landing.containsKey('p4'), isFalse, reason: 'the 6 s loop wrapped');
+      expect(find.text('Find your spot'), findsOneWidget, reason: 'and the card stayed');
     });
 
-    testWidgets('a hidden host freezes the beat, the bar and the map until it is shown again', (tester) async {
+    testWidgets('card 3 passes landing 1.0 and lights the roads in, looping at 5 s', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
-      await rig.at(tester, 3);
-      final bar = _barFactor(tester);
+      await _nextTimes(tester, 2);
+      final goal = _map(tester).opening!;
+      expect(goal.landing.length, 4);
+      expect(goal.landing.values.every((v) => v == 1.0), isTrue);
+      expect(goal.litProgress, 0);
+      await tester.pump(const Duration(seconds: 2));
+      expect(_map(tester).opening!.litProgress, inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(_map(tester).opening!.litProgress, 1);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(_map(tester).opening!.litProgress, lessThan(1), reason: 'the 5 s loop wrapped');
+    });
+
+    testWidgets('a hidden host freezes the loop until it is shown again', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await _nextTimes(tester, 2);
+      await tester.pump(const Duration(seconds: 2));
+      final lit = _map(tester).opening!.litProgress;
       rig.away.value = true;
       await tester.pump();
       await tester.pump(const Duration(seconds: 30));
-      expect(find.text('Meet the city'), findsOneWidget, reason: 'still beat 1 after 30 s hidden');
-      expect(_barFactor(tester), bar);
+      expect(find.text('The goal'), findsOneWidget, reason: 'still card 3 after 30 s hidden');
+      expect(_map(tester).opening!.litProgress, lit);
       expect(rig.results, isEmpty);
       rig.away.value = false;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1100));
-      expect(find.text('Find your spot'), findsOneWidget, reason: 'it resumes from the frozen point');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(_map(tester).opening!.litProgress, greaterThan(lit), reason: 'it resumes from the frozen point');
     });
   });
 
-  group('skip and the end', () {
+  group('skip, Next keys and the end', () {
     testWidgets('a tap on Skip pops once with skipped', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
@@ -215,17 +266,57 @@ void main() {
       await _expectSkippedOnce(tester, rig);
     });
 
-    testWidgets('Enter presses the autofocused Skip', (tester) async {
+    testWidgets('Enter presses the autofocused Next, not Skip', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await _expectSkippedOnce(tester, rig);
+      await tester.pump();
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect(rig.results, isEmpty);
     });
 
-    testWidgets('Select (the remote) presses Skip too', (tester) async {
+    testWidgets('Space presses the focused Next', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect(rig.results, isEmpty);
+    });
+
+    testWidgets('Select (the remote) presses Next too, once per press', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      expect(find.text('2 of 4'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      expect(find.text('3 of 4'), findsOneWidget);
+    });
+
+    testWidgets('a tap on the card background advances one card', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      final frame = tester.getRect(find.byKey(_rootKey));
+      await tester.tapAt(frame.center);
+      await tester.pump();
+      expect(find.text('2 of 4'), findsOneWidget);
+      expect(rig.results, isEmpty);
+    });
+
+    testWidgets('a tap on Skip does not also advance, and is not counted as seen', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await tester.tap(find.byKey(_skipKey));
+      await _expectSkippedOnce(tester, rig);
+    });
+
+    testWidgets('moving the focus right reaches Skip, and Enter there skips', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await _expectSkippedOnce(tester, rig);
     });
 
@@ -245,16 +336,6 @@ void main() {
       await _expectSkippedOnce(tester, rig);
     });
 
-    testWidgets('running to 20 s pops once with ranToEnd, and Skip after that does nothing', (tester) async {
-      final rig = _Rig(4);
-      await rig.open(tester);
-      await rig.at(tester, 20.5);
-      await rig.settle(tester);
-      expect(rig.results, [OpeningResult.ranToEnd]);
-      expect(find.byKey(_rootKey), findsNothing);
-      expect(find.byKey(const Key('mid')), findsOneWidget, reason: 'one pop only');
-    });
-
     testWidgets('a skip while hidden still ends the opening', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
@@ -267,29 +348,27 @@ void main() {
   });
 
   group('the frame', () {
-    testWidgets('the TV says "Host: Skip" top right and the autofocused button is the only focus', (tester) async {
+    testWidgets('the TV says "Host: Skip" top right, and the focus starts on Next beside it', (tester) async {
       final rig = _Rig(4);
       await rig.open(tester);
       expect(find.descendant(of: find.byKey(_skipKey), matching: find.text('Host: Skip')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(_nextKey), matching: find.text('Next')), findsOneWidget);
       final frame = tester.getRect(find.byKey(_rootKey));
       final skip = tester.getRect(find.byKey(_skipKey));
+      final next = tester.getRect(find.byKey(_nextKey));
       expect(skip.right, greaterThan(frame.right - 60));
       expect(skip.top, lessThan(frame.top + 90));
+      expect(next.right, lessThanOrEqualTo(skip.left), reason: 'Next sits beside Skip, to its left');
+      expect((next.center.dy - skip.center.dy).abs(), lessThan(4));
       final primary = FocusManager.instance.primaryFocus!;
       expect(
         find.descendant(
-          of: find.byKey(_skipKey),
+          of: find.byKey(_nextKey),
           matching: find.byElementPredicate((element) => identical(element, primary.context)),
         ),
         findsOneWidget,
-        reason: 'the focus starts on Skip',
+        reason: 'the focus starts on Next',
       );
-      final all = find.descendant(of: find.byKey(_rootKey), matching: find.byType(Focus)).evaluate();
-      final inSkip = find.descendant(of: find.byKey(_skipKey), matching: find.byType(Focus)).evaluate().toSet();
-      for (final element in all.where((e) => !inSkip.contains(e))) {
-        final focus = element.widget as Focus;
-        expect(focus.canRequestFocus && (focus.focusNode?.canRequestFocus ?? true), isFalse, reason: 'no other focus');
-      }
     });
 
     testWidgets('the phone host says "Skip" bottom right, and shows one card', (tester) async {
@@ -302,7 +381,8 @@ void main() {
       expect(skip.right, greaterThan(frame.right - 60));
       expect(skip.bottom, greaterThan(frame.bottom - 90));
       expect(_cards, findsNothing, reason: 'no card in beat 1');
-      await rig.at(tester, 7);
+      await _nextTimes(tester, 1);
+      await tester.pump(const Duration(milliseconds: 3000));
       expect(_cards, findsOneWidget);
       expect(find.descendant(of: _cards, matching: find.text('MW')), findsOneWidget);
       expect(find.descendant(of: _cards, matching: find.text('Cog Hill')), findsOneWidget);
@@ -312,9 +392,10 @@ void main() {
       final rig = _Rig(4);
       await rig.open(tester);
       expect(_cards, findsNothing);
-      await rig.at(tester, 7);
+      await _nextTimes(tester, 1);
+      await tester.pump(const Duration(milliseconds: 3000));
       expect(_cards.evaluate().length, inInclusiveRange(2, 3));
-      await rig.at(tester, 9.9);
+      await tester.pump(const Duration(milliseconds: 2800));
       expect(_cards, findsNWidgets(4));
       expect(find.descendant(of: _cards, matching: find.text('Candy Harbor')), findsOneWidget);
       final frame = tester.getRect(find.byKey(_rootKey));
@@ -335,12 +416,23 @@ void main() {
         testWidgets('${c.label}, $count players', (tester) async {
           final rig = _Rig(count, phone: c.phone);
           await rig.open(tester, size: c.size);
-          for (final second in [2.0, 5.0, 7.0, 9.9, 11.0, 14.0]) {
-            await rig.at(tester, second);
-            expect(tester.takeException(), isNull, reason: 'at $second s');
-            final frame = tester.getRect(find.byKey(_rootKey));
-            final skip = tester.getRect(find.byKey(_skipKey));
-            expect(frame.contains(skip.topLeft) && frame.contains(skip.bottomRight), isTrue, reason: 'Skip in frame');
+          for (final card in [0, 1, 2]) {
+            for (final ms in [500, 2000, 3000]) {
+              await tester.pump(Duration(milliseconds: ms));
+              expect(tester.takeException(), isNull, reason: 'card $card at +$ms ms');
+              final frame = tester.getRect(find.byKey(_rootKey));
+              for (final key in [_skipKey, _nextKey]) {
+                final rect = tester.getRect(find.byKey(key));
+                expect(
+                  frame.contains(rect.topLeft) && frame.contains(rect.bottomRight),
+                  isTrue,
+                  reason: '$key in frame',
+                );
+              }
+              final counter = tester.getRect(find.byKey(_counterKey));
+              expect(frame.contains(counter.topLeft) && frame.contains(counter.bottomRight), isTrue);
+            }
+            await _nextTimes(tester, 1);
           }
         });
       }

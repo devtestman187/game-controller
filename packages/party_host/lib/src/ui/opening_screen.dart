@@ -30,16 +30,16 @@ enum OpeningResult {
 /// The map's night: a dark blue the tokens, roads and tags stand out from, as the mockups draw it.
 const _nightSky = Color(0xFF211A55);
 
-/// The time bar's height, in frame px.
-const _barPx = 6.0;
-
-/// The opening of a City Rush night (opening1a, "Meet the city"): beats 1 to 3 over the whole map, then beat 4's
-/// body from [boltsBeat]. It is a route's whole screen: push it, and it pops once with an [OpeningResult] when it
-/// ends. It owns an [OpeningClock] on the night's own away signal, so a hidden host freezes it.
+/// The opening of a City Rush night (opening1a, "Meet the city"): cards 1 to 3 over the whole map, then card 4's
+/// body from [boltsBeat]; the short opening is one recap card. It is a route's whole screen: push it, and it pops once
+/// with an [OpeningResult] when it ends. It owns an [OpeningClock] on the night's own away signal, so a hidden host
+/// freezes it. No timer moves a card on: each one loops its city demo until the host presses Next.
 ///
-/// Skip is the only control: a [HostButton] that has the focus, so Enter and Select press it; a tap does too, and so
-/// do Escape and a system back, so nothing but Skip ever leaves the opening early and the route never pops with null.
-/// The TV names the host's button ("Host: Skip", top right); a touch-first host just says "Skip", bottom right.
+/// Next is a [HostButton] that has the focus, so Enter, Space and Select press it; a tap on it or on the card does too,
+/// and Next on the last card ends the opening as seen. Skip sits beside it (Escape and a system back are Skip as
+/// well) and ends it as not seen, so the route never pops with null. A pill beside the title counts the cards
+/// ("2 of 4") when there is more than one. The TV names the host's button ("Host: Skip", top right); a touch-first
+/// host just says "Skip", bottom right.
 class OpeningScreen extends ConsumerStatefulWidget {
   const OpeningScreen({
     super.key,
@@ -104,10 +104,6 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
     OpeningBeat.shortFrame => OpeningText.shortTitle,
   };
 
-  /// The milliseconds the beats before [index] last.
-  int _beatStartMs(int index) =>
-      [for (final beat in widget.plan.beats.take(index)) beat.seconds * 1000].fold(0, (a, b) => a + b);
-
   @override
   Widget build(BuildContext context) {
     final phone = ref.watch(hostTouchFirstProvider);
@@ -143,7 +139,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
     final plan = widget.plan;
     final index = _clock.beat;
     final beat = plan.beats[index];
-    final beatMs = _clock.elapsedMs - _beatStartMs(index);
+    final beatMs = _clock.beatMs;
     final skipLabel = phone ? OpeningText.skipPhone : OpeningText.skipTv;
     final skip = SizedBox(
       width: nightFooterButtonWidthFor(context, skipLabel),
@@ -152,88 +148,112 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
         key: const Key('openingSkip'),
         label: skipLabel,
         icon: Icons.skip_next_rounded,
-        autofocus: true,
         onPressed: _clock.skip,
       ),
     );
+    final next = SizedBox(
+      width: nightFooterButtonWidthFor(context, OpeningText.next),
+      height: look.sizes.buttonHeight,
+      child: HostButton(
+        key: const Key('openingNext'),
+        label: OpeningText.next,
+        icon: Icons.arrow_forward_rounded,
+        autofocus: true,
+        onPressed: _clock.next,
+      ),
+    );
+    final cards = plan.beats.length;
     return Stack(
       children: [
+        // A tap anywhere on the card steps to the next one; the buttons above it take their own taps.
         Positioned.fill(
-          child: beat == OpeningBeat.howBolts
-              ? Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    openingEdgePx,
-                    look.sizes.buttonHeight + 2 * ToySizes.space16,
-                    openingEdgePx,
-                    phone ? look.sizes.buttonHeight + 2 * ToySizes.space16 : openingEdgePx,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _clock.next,
+            child: beat == OpeningBeat.howBolts
+                ? Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      openingEdgePx,
+                      look.sizes.buttonHeight + 2 * ToySizes.space16,
+                      openingEdgePx,
+                      phone ? look.sizes.buttonHeight + 2 * ToySizes.space16 : openingEdgePx,
+                    ),
+                    child: widget.boltsBeat(context, plan, phone: phone),
+                  )
+                : beat == OpeningBeat.shortFrame
+                ? OpeningShort(
+                    plan: plan,
+                    snapshot: widget.snapshot,
+                    beatMs: beatMs,
+                    phone: phone,
+                    nameOf: widget.nameOf,
+                    colorOf: widget.colorOf,
+                    glideFrom: widget.glideFrom,
+                  )
+                : OpeningMapBeat(
+                    plan: plan,
+                    snapshot: widget.snapshot,
+                    beat: math.min(index, 2),
+                    beatMs: beatMs,
+                    phone: phone,
+                    nameOf: widget.nameOf,
+                    colorOf: widget.colorOf,
+                    glideFrom: widget.glideFrom,
+                    glideMs: _clock.elapsedMs,
                   ),
-                  child: widget.boltsBeat(context, plan, phone: phone),
-                )
-              : beat == OpeningBeat.shortFrame
-              ? OpeningShort(
-                  plan: plan,
-                  snapshot: widget.snapshot,
-                  beatMs: beatMs,
-                  phone: phone,
-                  nameOf: widget.nameOf,
-                  colorOf: widget.colorOf,
-                  glideFrom: widget.glideFrom,
-                )
-              : OpeningMapBeat(
-                  plan: plan,
-                  snapshot: widget.snapshot,
-                  beat: math.min(index, 2),
-                  beatMs: beatMs,
-                  phone: phone,
-                  nameOf: widget.nameOf,
-                  colorOf: widget.colorOf,
-                  glideFrom: widget.glideFrom,
-                  glideMs: _clock.elapsedMs,
-                ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: _barPx,
-          child: _TimeBar(progress: _clock.elapsedMs / _clock.totalMs),
+          ),
         ),
         Positioned(
           left: openingEdgePx,
           top: ToySizes.space16,
-          child: _TitlePill(title: _title(beat)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _TitlePill(title: _title(beat)),
+              if (cards > 1) ...[
+                const SizedBox(width: ToySizes.space8),
+                _CounterPill(text: OpeningText.cardCounter(index + 1, cards)),
+              ],
+            ],
+          ),
         ),
         Positioned(
           right: openingEdgePx,
           top: phone ? null : ToySizes.space16,
           bottom: phone ? ToySizes.space16 : null,
-          child: skip,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              next,
+              const SizedBox(width: ToySizes.space16),
+              skip,
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-/// The thin bar along the top: how much of the whole opening has played.
-class _TimeBar extends StatelessWidget {
-  const _TimeBar({required this.progress});
+/// The card counter, "2 of 4", a small pill beside the title.
+class _CounterPill extends StatelessWidget {
+  const _CounterPill({required this.text});
 
-  final double progress;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
-    return ColoredBox(
-      key: const Key('openingTimeBar'),
-      color: look.colors.paper.withValues(alpha: 0.25),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          key: const Key('openingTimeFill'),
-          widthFactor: progress.clamp(0.0, 1.0),
-          heightFactor: 1,
-          child: ColoredBox(color: look.colors.focus),
-        ),
+    return DecoratedBox(
+      key: const Key('openingCounter'),
+      decoration: BoxDecoration(
+        color: look.colors.paper,
+        borderRadius: BorderRadius.circular(ToySizes.cardCorner * 2),
+        border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ToySizes.space16, vertical: ToySizes.space4),
+        child: Text(text, style: look.type.button.copyWith(color: look.colors.ink)),
       ),
     );
   }

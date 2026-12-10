@@ -18,8 +18,16 @@ const _soloKey = Key('openingPaySolo');
 Finder get _priceBolts =>
     find.descendant(of: find.byKey(const Key('openingPriceBolts')), matching: find.byType(OpeningBolt));
 
-/// Beat 4 runs from 15 s; 16 s is well inside it.
-const _inBolts = 16.0;
+/// Card 4 comes after three Next presses; one second into it is well inside its 5 s demo loop.
+const _inBolts = 1.0;
+
+/// Presses Next three times (to card 4) and lets [_inBolts] seconds of its demo pass.
+Future<void> _toBoltsCard(WidgetTester tester, OpeningPump pump) async {
+  for (var i = 0; i < 3; i++) {
+    await pump.next(tester);
+  }
+  await tester.pump(Duration(milliseconds: (_inBolts * 1000).round()));
+}
 
 /// The short version's frame time, well inside its 8 s.
 const _inShort = 4.0;
@@ -34,7 +42,7 @@ Future<OpeningPump> _bolts(
 }) async {
   final pump = OpeningPump(players, phone: phone, game: game, kids: kids);
   await pump.open(tester, size: size);
-  await pump.at(tester, _inBolts);
+  await _toBoltsCard(tester, pump);
   return pump;
 }
 
@@ -182,13 +190,13 @@ void main() {
       expect(find.textContaining('Closest'), findsNothing);
     });
 
-    testWidgets('it is done at 8 s with ranToEnd, and not before', (tester) async {
+    testWidgets('it ends on Next with ranToEnd, never on time', (tester) async {
       final pump = OpeningPump(4, long: false);
       await pump.open(tester);
-      await pump.at(tester, 7.8);
+      await pump.at(tester, 60);
       expect(pump.results, isEmpty);
       expect(find.byKey(openingShortFrameKey), findsOneWidget);
-      await pump.at(tester, 8.3);
+      await pump.next(tester);
       await pump.settle(tester);
       expect(pump.results, [OpeningResult.ranToEnd]);
       expect(find.byKey(openingShortFrameKey), findsNothing);
@@ -217,7 +225,11 @@ void main() {
           testWidgets('${c.label}, $count players, ${long ? 'beat 4' : 'short'}', (tester) async {
             final pump = OpeningPump(count, phone: c.phone, long: long);
             await pump.open(tester, size: c.size);
-            await pump.at(tester, long ? _inBolts : _inShort);
+            if (long) {
+              await _toBoltsCard(tester, pump);
+            } else {
+              await pump.at(tester, _inShort);
+            }
             expect(tester.takeException(), isNull, reason: 'no overflow');
             final frame = tester.getRect(find.byKey(openingRootKey));
             bool inside(Rect r) => frame.inflate(0.5).contains(r.topLeft) && frame.inflate(0.5).contains(r.bottomRight);

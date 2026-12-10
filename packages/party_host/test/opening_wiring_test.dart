@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/city_snapshot.dart';
 import 'package:party_host/src/night/city_audio_provider.dart';
@@ -7,6 +8,15 @@ import 'package:party_host/src/night/city_night_provider.dart';
 
 import 'support/host_harness.dart';
 import 'systest/opening_support.dart';
+
+/// Presses Next on the four cards of the long opening, which ends it as seen; time alone never does.
+Future<void> _nextThroughAllCards(WidgetTester tester) async {
+  for (var card = 0; card < 4; card++) {
+    await tester.tap(find.byKey(const Key('openingNext')));
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+  await elapseS(tester, 1);
+}
 
 /// opening1a slice 7: what the wiring around the opening does that the system cases do not name: the City music on
 /// the opening (and only from "Start the night"), a slow sound load, the lobby hold, and the night's own state.
@@ -35,7 +45,7 @@ void main() {
       expect(sounds.loop, isNull, reason: 'the lobby loop is held silent');
       expect(rig.backend.stopped, isEmpty, reason: 'the theme plays through the opening');
 
-      await elapseS(tester, openingLongS);
+      await _nextThroughAllCards(tester);
       expectGameOneOpen(tester);
       expect(rig.backend.stopped, isNotEmpty, reason: 'the theme is stopped (with its fade) when the opening ends');
       expect(rig.backend.stopFades.last, const Duration(seconds: 1), reason: 'with no map under it, over 1 s');
@@ -60,7 +70,7 @@ void main() {
       final rig = await openOpeningNight(tester);
       rig.backend.loadGate = gate.future;
       await startAndSeeOpening(tester);
-      await elapseS(tester, openingLongS + 1);
+      await _nextThroughAllCards(tester);
 
       expect(tester.takeException(), isNull, reason: 'a load still running when the opening ends is not an error');
       expectGameOneOpen(tester);
@@ -80,7 +90,7 @@ void main() {
       final before = citySnapshot(night);
       final json = night.toJson().toString();
 
-      await elapseS(tester, openingLongS + 1);
+      await _nextThroughAllCards(tester);
       expectGameOneOpen(tester);
 
       final after = citySnapshot(app(tester).read(cityNightProvider)!);

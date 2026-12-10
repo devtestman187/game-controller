@@ -21,11 +21,12 @@ const _renderDir = 'build/opening-renders';
 /// The pixel ratio of every picture.
 const _ratio = 2.0;
 
-/// A second in each beat of the long opening: the end of beat 1's caption, everyone landed, the roads lit, Bolts.
-const _beatTimes = [3.0, 9.5, 14.5, 18.0];
+/// The seconds each card of the long opening has been showing when it is drawn (the demo loops on a card, nothing
+/// moves it on): the end of card 1's caption, everyone landed, the roads lit, Bolts.
+const _beatSeconds = [3.0, 5.5, 4.5, 3.0];
 
-/// A second of the short opening, after the roads have lit.
-const _shortTime = 5.0;
+/// The seconds the short card has been showing when it is drawn, after the roads have lit.
+const _shortSeconds = 5.0;
 
 /// One device the opening is drawn on.
 typedef _Device = ({String name, Size size, bool phone});
@@ -82,8 +83,13 @@ void _longCase(_Device device, int players, List<int> beats) {
     final pump = OpeningPump(players, phone: device.phone);
     await pump.open(tester, size: device.size, ratio: _ratio);
     await _untilMapBuilt(tester);
+    var card = 1;
     for (final beat in beats) {
-      await pump.at(tester, _beatTimes[beat - 1]);
+      while (card < beat) {
+        await pump.next(tester);
+        card++;
+      }
+      await tester.pump(Duration(milliseconds: (_beatSeconds[beat - 1] * 1000).round()));
       _expectFits(tester, '$label beat $beat');
       await _write(tester, '$label-beat$beat');
     }
@@ -106,7 +112,7 @@ void main() {
       final pump = OpeningPump(players, long: false);
       await pump.open(tester, size: _tv.size, ratio: _ratio);
       await _untilMapBuilt(tester);
-      await pump.at(tester, _shortTime);
+      await tester.pump(Duration(milliseconds: (_shortSeconds * 1000).round()));
       _expectFits(tester, 'short ${_tv.name}-${players}p');
       await _write(tester, 'short-${_tv.name}-${players}p');
     });

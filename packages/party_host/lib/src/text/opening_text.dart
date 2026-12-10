@@ -66,6 +66,12 @@ abstract final class OpeningText {
   static const skipTv = 'Host: Skip';
   static const skipPhone = 'Skip';
 
+  /// The button that steps to the next card (and ends the opening on the last one).
+  static const next = 'Next';
+
+  /// The card counter pill: "2 of 4".
+  static String cardCounter(int number, int total) => '$number of $total';
+
   static const _districtNames = {
     'cog-hill': 'Cog Hill',
     'candy-harbour': 'Candy Harbor',
