@@ -354,7 +354,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 onNext: _next,
                 onEndNight: _endNight,
                 // The phone host's party menu ends the night; the TV has no other route.
-                showEndNight: !ref.read(hostServiceProvider).shareView,
+                showEndNight: !ref.read(endNightInMenuProvider),
               ),
           ],
         );

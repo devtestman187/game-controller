@@ -72,6 +72,9 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
     (railRight, onClose) =>
         PartyMenu(onClose: onClose, top: _railMenuTopPx, right: railRight, pointerRight: railRight + _railDotsMiddlePx),
   ),
+  // This phone's party menu is over the game it hosts, in Play here and Display here alike, and it ends the night
+  // (partyMenuEndNight), so a night's result bar leaves End night out. The TV has no menu and keeps the bar's.
+  party.endNightInMenuProvider.overrideWithValue(true),
   // The pad this phone draws over the game it hosts, and its density, so a
   // round it plays keeps the other side's mirror clear of the thumb, as a
   // joined phone's game does (m12-opponent-mirror rules 3, 7 and 8). "Show on

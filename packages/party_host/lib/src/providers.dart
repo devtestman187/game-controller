@@ -75,6 +75,11 @@ final sessionUploaderProvider = Provider<SessionUploader?>((ref) => null);
 /// the smoke check keep their viewers.
 final shareViewProvider = Provider<bool>((ref) => false);
 
+/// Whether this host has another route to End night, so a night's result bar leaves it out: the phone's party menu
+/// (m12, map-home A5). False by default, the TV, where the bar's End night (B-021) is the only route. The phone app
+/// overrides it with true wherever its party menu is mounted over the game, in both Play here and Display here.
+final endNightInMenuProvider = Provider<bool>((ref) => false);
+
 /// Whether the City Rush map's corners live: window lights, tiny lantern walkers and chimney smoke on one map
 /// clock. Off by default, so tests, systests and pumpAndSettle never see a forever-running clock; the app roots
 /// turn it on.

@@ -289,6 +289,23 @@ void main() {
     });
   });
 
+  group('End night lives in the party menu in both host modes', () {
+    testWidgets('"Play on this phone" leaves End night to the menu, off the result bar', (tester) async {
+      await pumpHostApp(tester);
+      final host = await enterHostMode(tester);
+      expect(hostContainer(tester).read(party.endNightInMenuProvider), isTrue);
+      await tester.runAsync(host.dispose);
+    });
+
+    testWidgets('"Show on this device" leaves End night to the menu too, though it shares no view', (tester) async {
+      await pumpHostApp(tester);
+      final host = await enterHostMode(tester, choice: HostChoice.onDevice);
+      expect(host.service.shareView, isFalse);
+      expect(hostContainer(tester).read(party.endNightInMenuProvider), isTrue);
+      await tester.runAsync(host.dispose);
+    });
+  });
+
   testWidgets('Stop hosting in the menu stops the host, and a second "Host a game" works', (tester) async {
     final app = await pumpHostApp(tester);
     final host = await enterHostMode(tester);

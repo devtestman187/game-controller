@@ -15,10 +15,20 @@ import 'support/night_harness.dart';
 void main() {
   /// Home → Play → Party night → its Shape Race round, played out to its
   /// results card: a 3-round night with [roundsPlayed] rounds already recorded.
-  /// A phone host shows the card too when [phoneHost] is set.
-  Future<FakeHostService> nightRoundResults(WidgetTester tester, {int roundsPlayed = 0, bool phoneHost = false}) async {
-    final fake = await pumpHost(tester, screen: const StubHome());
-    if (phoneHost) fake.shareView = true;
+  /// A phone host (its party menu ends the night) is [phoneHost]; [shareView]
+  /// is what the host shares, which does not decide where End night lives.
+  Future<FakeHostService> nightRoundResults(
+    WidgetTester tester, {
+    int roundsPlayed = 0,
+    bool phoneHost = false,
+    bool shareView = false,
+  }) async {
+    final fake = await pumpHost(
+      tester,
+      screen: const StubHome(),
+      overrides: [if (phoneHost) endNightInMenuProvider.overrideWithValue(true)],
+    );
+    fake.shareView = shareView;
     await neutral(tester, fake, ['p1']);
     await openNight(tester);
     final night = appContainer(tester).read(partyNightProvider.notifier)
@@ -107,10 +117,23 @@ void main() {
     expect(find.byKey(const Key('endNight')), findsNothing, reason: 'there is nothing to end early');
   });
 
-  testWidgets('a phone host\'s results card keeps Next alone: its menu ends the night', (tester) async {
-    await nightRoundResults(tester, phoneHost: true);
+  testWidgets('a phone host that plays here keeps Next alone: its menu ends the night', (tester) async {
+    await nightRoundResults(tester, phoneHost: true, shareView: true);
 
     expect(find.byKey(const Key('next')), findsOneWidget);
     expect(find.byKey(const Key('endNight')), findsNothing, reason: 'the phone host\'s party menu has End night');
+  });
+
+  testWidgets('a phone host that only displays keeps Next alone too: its menu ends the night', (tester) async {
+    await nightRoundResults(tester, phoneHost: true);
+
+    expect(find.byKey(const Key('next')), findsOneWidget);
+    expect(find.byKey(const Key('endNight')), findsNothing, reason: 'Display here has the same party menu');
+  });
+
+  testWidgets('a TV that shares its view keeps End night on the card: it has no menu route', (tester) async {
+    await nightRoundResults(tester, shareView: true);
+
+    expect(find.byKey(const Key('endNight')), findsOneWidget, reason: 'the TV\'s only route to End night');
   });
 }
