@@ -60,6 +60,7 @@ class ArenaResults extends ConsumerWidget {
     required this.onChangeMode,
     required this.onNext,
     required this.onEndNight,
+    this.showEndNight = true,
   });
 
   /// The round's result, as the rules left it: the players' lines carry their
@@ -90,6 +91,10 @@ class ArenaResults extends ConsumerWidget {
   /// A night's End night: the round is recorded and the night ends on it, so
   /// the awards' reveal and then the final scores follow.
   final VoidCallback onEndNight;
+
+  /// Whether the footer offers End night: false on the phone host, whose party
+  /// menu ends the night; the TV and a display-only host have no other route.
+  final bool showEndNight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -136,7 +141,7 @@ class ArenaResults extends ConsumerWidget {
         // The host may end the night on the round just played; it sits at the
         // far side of the footer from Next, so the two are not side by side.
         // The night's last round needs no button for it, since Next ends it (B-021).
-        if (!lastRound)
+        if (!lastRound && showEndNight)
           HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
         HostButton(
           key: const Key('next'),

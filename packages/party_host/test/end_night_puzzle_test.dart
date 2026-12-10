@@ -107,10 +107,10 @@ void main() {
     expect(find.byKey(const Key('endNight')), findsNothing, reason: 'there is nothing to end early');
   });
 
-  testWidgets('a phone host\'s results card offers End night too', (tester) async {
+  testWidgets('a phone host\'s results card keeps Next alone: its menu ends the night', (tester) async {
     await nightRoundResults(tester, phoneHost: true);
 
     expect(find.byKey(const Key('next')), findsOneWidget);
-    expect(find.byKey(const Key('endNight')), findsOneWidget, reason: 'a phone host ends the night the same way');
+    expect(find.byKey(const Key('endNight')), findsNothing, reason: 'the phone host\'s party menu has End night');
   });
 }

@@ -33,6 +33,7 @@ class _Results extends ConsumerWidget {
     required this.night,
     required this.lastRound,
     required this.onEndNight,
+    this.showEndNight = true,
     required this.puzzle,
     required this.match,
     required this.times,
@@ -65,6 +66,10 @@ class _Results extends ConsumerWidget {
   /// A night's End night: the host ends the night on the round just played
   /// (B-021), before the night's last round.
   final VoidCallback onEndNight;
+
+  /// Whether the footer offers End night: false on the phone host, whose party
+  /// menu ends the night; the TV and a display-only host have no other route.
+  final bool showEndNight;
 
   /// What this round did to each finished side's best time (T15): the chip
   /// says which boards beat theirs.
@@ -172,7 +177,7 @@ class _Results extends ConsumerWidget {
       return [
         // At the far side of the footer from Next (B-021); the night's last
         // round needs no button for it, since Next ends it.
-        if (!lastRound)
+        if (!lastRound && showEndNight)
           HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
         HostButton(
           key: Key(again.key),
