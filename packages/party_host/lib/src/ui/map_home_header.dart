@@ -25,6 +25,10 @@ const _tvChipWidth = 900.0;
 /// The timer dial's square on [stage]: the room the chip and banner keep clear of.
 Rect mapHomeDialRect(CityStage stage) => mapHomePlace(stage, Rect.fromCircle(center: _dialCentre, radius: _dialRadius));
 
+/// Whether the screen is a small TV (the 1280x800 class): [tvFloorLp] is set and the frame is scaled up by under 1.7 to the
+/// screen ([pixelRatio]; 1.33 at 1280x800); the 1920x1080 TV (scale 2) and the phones are not.
+bool mapHomeIsSmallTv(double? tvFloorLp, double pixelRatio) => tvFloorLp != null && pixelRatio < 1.7;
+
 /// [units] (stage units) on the screen of [stage].
 Rect mapHomePlace(CityStage stage, Rect units) => Rect.fromLTWH(
   stage.origin.dx + units.left * stage.unit,

@@ -38,6 +38,10 @@ import 'stop_countdown_overlay.dart';
 /// The narrowest screen, in logical px, that counts as a TV for the text floor.
 const _tvMinWidthLp = 1280.0;
 
+/// The gate banner's width in stage units on a small TV (else 520), and the stage unit its bottom edge stands at there.
+const _tvBannerUnits = 800.0;
+const _tvBannerBottomUnits = 845.0;
+
 /// The City Rush night's map as the TV's home (map-home B4): the whole frame is the map, with the title pill, the chip
 /// and results banner, the timer dial, the lock count and the legend while a [stop] runs, the rank or corner lines, and
 /// the stop's "Building in" overlay. At the reveal the map shows the new tiles, the overtake and the gate's result (B6).
@@ -234,13 +238,18 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final digitsPx = math.max(44 * unit, 24 / pixelRatio);
     final isOpen = !stop.isReveal;
     final fewSeats = stop.seatCount <= _pillSeats;
+    // A small TV gives the gate's words a wider box that grows upward from a fixed bottom edge (above the Pepper Park
+    // pill), so each of them stays within two lines at the TV floor and the banner never reaches the lock count's pill.
+    final smallTv = mapHomeIsSmallTv(tvFloorLp, pixelRatio);
+    final bannerUnits = smallTv ? _tvBannerUnits : 520.0;
     return [
       // The gate's words stand where picture T2-3 puts the gate result, at the lower right clear of the road.
       if (stop.banner != null)
         Positioned(
-          left: stage.origin.dx + 1300 * unit,
-          width: 520 * unit,
-          top: stage.origin.dy + 655 * unit,
+          left: stage.origin.dx + (1820 - bannerUnits) * unit,
+          width: bannerUnits * unit,
+          top: smallTv ? null : stage.origin.dy + 655 * unit,
+          bottom: smallTv ? bodyPx - (stage.origin.dy + _tvBannerBottomUnits * unit) : null,
           child: IgnorePointer(child: stop.banner!),
         ),
       Positioned.fromRect(

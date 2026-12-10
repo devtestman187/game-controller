@@ -256,7 +256,9 @@ void main() {
           if (look == HostLook.tv) {
             expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');
           }
-          final isLeftColumn = look == HostLook.tv;
+          // A small TV (1280 to 1599 px wide) gives the banner a wider box where both lines wrap to two rows instead.
+          final isSmallTv = look == HostLook.tv && f.device.width >= 1280 && f.device.width < 1600;
+          final isLeftColumn = look == HostLook.tv && !isSmallTv;
           expect(
             banner.maxWhyLines,
             isLeftColumn ? 1 : isNull,

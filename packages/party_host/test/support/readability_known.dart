@@ -17,8 +17,6 @@ const knownFailures = <String>{
   'stop-last-round-banner|1280x800|Last round: double points!',
   'stop-last-round-banner|1280x800|Mia, Maximilian, Ava and Leo won the round',
   'stop-last-round-banner|1920x1080|Last round: double points!',
-  'stop-banner-gate-pick|1280x800|Mia picks who gets the gate!',
-  'stop-banner-gate-pick|1280x800|Mia won game 3. A gate blocks one rival\'s next tile.',
   'stop-banner-gate-pick|1920x1080|Mia picks who gets the gate!',
   'stop-banner-gate-pick|1920x1080|Mia won game 3. A gate blocks one rival\'s next tile.',
   // s2c exposed: the second and later copies of a text that fail (each copy is its own row now; `|#n` is copy n).
