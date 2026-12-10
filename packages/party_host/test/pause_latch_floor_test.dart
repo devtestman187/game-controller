@@ -77,6 +77,34 @@ void main() {
     expect(host.latchFloorMs, lessThan(100000), reason: 'the night resume, not the menu close, sets the floor');
   });
 
+  testWidgets('the night resume after a menu closed during the pause raises the floor to the resume time', (
+    tester,
+  ) async {
+    final controller = NightFlowController(rounds: 3)..begin();
+    controller.startNow();
+    controller.startNow();
+    addTearDown(controller.dispose);
+    final fake = await openRace(tester, overrides: [nightFlowControllerProvider.overrideWithValue(controller)]);
+    final host = fake.gameHost;
+    host.clockMs = 100000;
+    await openMenu(tester, fake);
+
+    expect(controller.pause(), isTrue);
+    host.clockMs = 200000;
+    await press(tester, fake, 'p1', GamepadButton.start);
+    await navigated(tester);
+    expect(find.byKey(const Key('pauseMenu')), findsNothing);
+    expect(controller.isPaused, isTrue, reason: 'the night still holds the round');
+
+    host.clockMs = 300000;
+    controller.resume();
+    expect(controller.isPaused, isFalse);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(host.latchFloorMs, greaterThanOrEqualTo(300000), reason: 'the night resume is the real resume');
+  });
+
   testWidgets('the menu closing with nothing else holding the round raises the floor at once', (tester) async {
     final fake = await openRace(tester);
     final host = fake.gameHost;
