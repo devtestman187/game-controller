@@ -25,7 +25,11 @@ class OpeningStage extends ConsumerStatefulWidget {
     required this.snapshot,
     this.glideFrom = const {},
     this.nexts = const Stream<String>.empty(),
+    this.skips = const Stream<String>.empty(),
   });
+
+  /// A Skip from a joined phone (the sending controller's id); each ends the opening as a host Skip does. Default: none.
+  final Stream<String> skips;
 
   /// A Next from a joined phone (the sending controller's id); each steps the opening one card. Default: none.
   final Stream<String> nexts;
@@ -100,6 +104,7 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
       snapshot: widget.snapshot,
       glideFrom: widget.glideFrom,
       nexts: widget.nexts,
+      skips: widget.skips,
       nameOf: (id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0),
       colorOf: (id) => _colorOf(players[id], colors),
     );

@@ -58,6 +58,9 @@ class _Rig {
 
   /// What a joined phone's Next arrives as: the sending controller's id.
   final nexts = StreamController<String>.broadcast();
+
+  /// What a joined phone's Skip arrives as: the sending controller's id.
+  final skips = StreamController<String>.broadcast();
   int _ms = 0;
 
   late final night = CityNight.start(playerIds: [for (var i = 1; i <= players; i++) 'p$i']);
@@ -78,6 +81,7 @@ class _Rig {
           snapshot: citySnapshot(night),
           nameOf: (id) => _names[int.parse(id.substring(1)) - 1],
           nexts: nexts.stream,
+          skips: skips.stream,
         ),
       ),
     );
@@ -97,6 +101,13 @@ class _Rig {
   /// A Next arrives from a joined phone; the event is delivered and the frame it caused is drawn.
   Future<void> phoneNext(WidgetTester tester) async {
     nexts.add('p2');
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// A Skip arrives from a joined phone; the event is delivered and the frame it caused is drawn.
+  Future<void> phoneSkip(WidgetTester tester) async {
+    skips.add('p2');
     await tester.pump();
     await tester.pump();
   }
@@ -394,6 +405,49 @@ void main() {
       await rig.settle(tester);
       await rig.phoneNext(tester);
       expect(rig.results, [OpeningResult.skipped]);
+    });
+  });
+
+  group('a joined phone\'s Skip', () {
+    testWidgets('a phone Skip pops once with skipped, and a second one changes nothing', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await rig.at(tester, 3);
+      await rig.phoneSkip(tester);
+      await _expectSkippedOnce(tester, rig);
+      await rig.phoneSkip(tester);
+      await rig.settle(tester);
+      expect(rig.results, [OpeningResult.skipped]);
+      expect(find.byKey(const Key('mid')), findsOneWidget);
+    });
+
+    testWidgets('a Skip while the host is hidden is ignored, and counts again once shown', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      rig.away.value = true;
+      await tester.pump();
+      await rig.phoneSkip(tester);
+      await rig.settle(tester);
+      expect(rig.results, isEmpty);
+      expect(find.byKey(_rootKey), findsOneWidget);
+      rig.away.value = false;
+      await tester.pump();
+      await rig.phoneSkip(tester);
+      await _expectSkippedOnce(tester, rig);
+    });
+
+    testWidgets('a Skip after the opening ended does nothing', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      for (var i = 0; i < 4; i++) {
+        await rig.phoneNext(tester);
+      }
+      await rig.settle(tester);
+      expect(rig.results, [OpeningResult.ranToEnd]);
+      await rig.phoneSkip(tester);
+      await rig.settle(tester);
+      expect(rig.results, [OpeningResult.ranToEnd], reason: 'no second pop, and not turned into skipped');
+      expect(find.byKey(const Key('mid')), findsOneWidget);
     });
   });
 

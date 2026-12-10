@@ -52,7 +52,12 @@ class OpeningScreen extends ConsumerStatefulWidget {
     this.boltsBeat = openingBoltsCard,
     this.glideFrom = const {},
     this.nexts = const Stream<String>.empty(),
+    this.skips = const Stream<String>.empty(),
   });
+
+  /// A Skip from a joined phone (the sending controller's id): each ends the opening as the host's Skip does, so it
+  /// does not count as seen. Ignored while the host app is hidden. Default: none.
+  final Stream<String> skips;
 
   /// A Next from a joined phone (the sending controller's id): each event steps one card, as a host Next press does.
   /// Ignored while the host app is hidden. Default: none.
@@ -84,6 +89,7 @@ class OpeningScreen extends ConsumerStatefulWidget {
 class _OpeningScreenState extends ConsumerState<OpeningScreen> {
   late final OpeningClock _clock;
   late final StreamSubscription<String> _phoneNexts;
+  late final StreamSubscription<String> _phoneSkips;
   late final ValueListenable<bool> _away;
   bool _popped = false;
 
@@ -95,11 +101,15 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
     _phoneNexts = widget.nexts.listen((_) {
       if (!_away.value) _clock.next();
     });
+    _phoneSkips = widget.skips.listen((_) {
+      if (!_away.value) _clock.skip();
+    });
   }
 
   @override
   void dispose() {
     unawaited(_phoneNexts.cancel());
+    unawaited(_phoneSkips.cancel());
     _clock.dispose();
     super.dispose();
   }

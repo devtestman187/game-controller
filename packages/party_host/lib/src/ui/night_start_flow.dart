@@ -115,6 +115,7 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             snapshot: snapshot,
             glideFrom: startGlideFrom,
             nexts: phones?.nexts ?? const Stream<String>.empty(),
+            skips: phones?.skips ?? const Stream<String>.empty(),
           ),
         ),
       );

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/party_host.dart';
 
 import 'ob_start_card.dart';
 import 'opening_support.dart';
@@ -48,6 +49,38 @@ void main() {
       await card.settle();
       await card.settle();
     }
+    expect(openingScreen, findsOneWidget, reason: 'the opening is still up');
+    expect(_counter(), '1 of 4', reason: 'and still on its first card');
+    expect(tester.takeException(), isNull);
+  });
+
+  systestWidgets('S-guide-skip: a Skip from a phone of the new build ends the opening, opens game one, is not seen', (
+    tester,
+  ) async {
+    final card = await ObStartCard.open(tester, newPhones: 1);
+    final phone = card.newOnes.single;
+    await startAndSeeOpening(tester);
+    await card.settle();
+    expect(_counter(), '1 of 4');
+
+    phone.sendOpeningSkip();
+    await card.t.until(() => openingScreen.evaluate().isEmpty);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expectGameOneOpen(tester);
+    expect(card.container.read(prefsProvider).getBool(openingSeenKey), isNot(true), reason: 'a skip is not "seen"');
+    expect(tester.takeException(), isNull);
+  });
+
+  systestWidgets('S-guide-skip: a phone that did not list the opening sends Skip and nothing changes', (tester) async {
+    final card = await ObStartCard.open(tester, newPhones: 0, oldPhones: 1);
+    final phone = card.oldOnes.single;
+    await startAndSeeOpening(tester);
+    await card.settle();
+
+    phone.sendOpeningSkip();
+    await card.settle();
+    await card.settle();
     expect(openingScreen, findsOneWidget, reason: 'the opening is still up');
     expect(_counter(), '1 of 4', reason: 'and still on its first card');
     expect(tester.takeException(), isNull);

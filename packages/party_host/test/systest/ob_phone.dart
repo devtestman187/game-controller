@@ -57,6 +57,9 @@ final class ObPhone {
   /// Sends the opening's Next as a raw frame, as a phone's Next button does.
   void sendOpeningNext() => _send(const OpeningNextMessage());
 
+  /// Sends the opening's Skip as a raw frame, as a phone's Skip button does.
+  void sendOpeningSkip() => _send(const OpeningSkipMessage());
+
   /// Cuts the connection as a dropped network does.
   Future<void> drop() async {
     final channel = _channel;
