@@ -47,6 +47,7 @@ class CityNightNotifier extends Notifier<CityNight?> {
       teamWinners: isTeamRound ? teamWinners : null,
       teamDraw: isTeamRound && result.draw,
     );
+    night.placeStructures(result);
     unawaited(_saveOnHost().save(night));
   }
 

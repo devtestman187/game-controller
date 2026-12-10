@@ -17,5 +17,6 @@ CitySnapshot citySnapshot(CityNight night, {bool showBolts = true, bool hasRoadw
     tokens: tokens,
     bolts: showBolts ? Bolts({for (final playerId in night.playerIds) playerId: night.bolts(playerId)}) : null,
     hasRoadworks: hasRoadworks,
+    structures: night.structures,
   );
 }

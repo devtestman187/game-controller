@@ -313,6 +313,8 @@ class PuzzleMatch {
         'carries': player?.carries ?? 0,
         'catsShooed': player?.catsShooed ?? 0,
         'tryAgains': player?.tryAgains ?? 0,
+        // The shape the side built last, for the night's winner structure; absent while the side placed nothing.
+        'shape': ?game.lastBuiltShape,
       };
     }
 

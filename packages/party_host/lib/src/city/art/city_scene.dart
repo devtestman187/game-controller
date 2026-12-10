@@ -9,6 +9,7 @@ import 'dart:ui' show Color;
 
 import '../board.dart';
 import '../rules.dart';
+import '../structures.dart' show CityStructure;
 import 'city_grid.dart';
 
 /// Looks up the color a player chose for their character, by player id. A null answer (or no lookup at all)
@@ -26,6 +27,7 @@ final class CitySnapshot {
     required this.tokens,
     required this.bolts,
     required this.hasRoadworks,
+    this.structures = const [],
   });
 
   /// The districts and the gate.
@@ -46,6 +48,9 @@ final class CitySnapshot {
   /// Whether a roadworks cone stands on the board this frame.
   final bool hasRoadworks;
 
+  /// The winner structures to draw, oldest first (cosmetic; empty on a phone's wire snapshot).
+  final List<CityStructure> structures;
+
   /// This board with no Bolts strip, for a screen that tells each player's Bolts in its own lines.
   CitySnapshot withoutBolts() => CitySnapshot(
     board: board,
@@ -54,6 +59,7 @@ final class CitySnapshot {
     tokens: tokens,
     bolts: null,
     hasRoadworks: hasRoadworks,
+    structures: structures,
   );
 }
 

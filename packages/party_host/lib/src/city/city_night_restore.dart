@@ -47,6 +47,7 @@ CityNight? _restoreNight(Object? json, ChampionDecider decider) {
   night._bolts.addAll(bolts);
   night._built.addAll(built);
   night._lastPlaces = lastPlacesFromJson(json['lastPlaces'], owners);
+  night._structures.addAll(structuresFromJson(json['structures'], owners));
   final stopDone = json['stopDone'];
   if (stopDone is int && stopDone >= 0 && stopDone <= rules.nightGames) night._stopDone = stopDone;
   // A gate saved on the Plaza is dropped alone: a gate is never on the Plaza, and that does not reject the save.

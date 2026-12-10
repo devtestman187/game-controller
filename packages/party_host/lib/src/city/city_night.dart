@@ -3,11 +3,14 @@
 /// here; this class holds the state and applies `rules.dart` to it, importing only the City files.
 library;
 
+import 'package:game_kit/game_kit.dart' show RoundResult;
+
 import '../bolts_setting.dart' show withBoltsValues;
 import '../night/champion.dart' show ChampionResult;
 import 'board.dart';
 import 'city_night_json.dart';
 import 'rules.dart';
+import 'structures.dart';
 import 'stubs.dart';
 
 part 'city_night_restore.dart';
@@ -68,6 +71,23 @@ final class CityNight {
   int get startPlayers => _startPlayers;
   int _gamesPlayed = 0;
   Map<String, int> _lastPlaces = const {};
+  final List<CityStructure> _structures = [];
+
+  /// The winner structures so far, oldest first. They are cosmetic: no rule reads them.
+  List<CityStructure> get structures => List.unmodifiable(_structures);
+
+  /// Gives each winner of [result] (only a player of the night) one structure on a free ground tile, after
+  /// [applyRound] has counted the game; the kind follows [structureKindOf]. A round with no winner adds none, and a
+  /// full board adds none. Winners go in sorted order, so the same night and result give the same tiles.
+  void placeStructures(RoundResult result) {
+    final taken = {for (final structure in _structures) structure.cell};
+    for (final id in result.winners.where(_tokens.containsKey).toList()..sort()) {
+      final cell = structureCell(roadId: _tokens[id]!.roadId, built: tilesBuilt(id), taken: taken);
+      if (cell == null) continue;
+      taken.add(cell);
+      _structures.add(CityStructure(ownerId: id, kind: structureKindOf(result, id), cell: cell, round: _gamesPlayed));
+    }
+  }
 
   /// The game number whose stop is committed (its builds are applied and saved); 0 when none is.
   int _stopDone = 0;
@@ -318,6 +338,7 @@ final class CityNight {
     'built': Map<String, int>.of(_built),
     'lastPlaces': Map<String, int>.of(_lastPlaces),
     'stopDone': _stopDone,
+    'structures': [for (final structure in _structures) structureJson(structure)],
     'gate': gateJson(board),
   };
 

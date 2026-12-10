@@ -104,6 +104,19 @@ class PuzzleGame {
 
   int get placed => pieces.where((p) => p.state == PieceState.locked).length;
 
+  /// The shape of the piece this side placed last (the latest snap; the higher index on a tie), as a code the night
+  /// reads for a winner structure: 0 for a circle, else the piece's corner count. Null while nothing is placed.
+  int? get lastBuiltShape {
+    PieceRuntime? last;
+    for (final piece in pieces) {
+      if (piece.state != PieceState.locked) continue;
+      if (last == null || piece.placedAtS >= last.placedAtS) last = piece;
+    }
+    if (last == null) return null;
+    final shape = puzzle.pieces[last.index].shape;
+    return shape.circle ? 0 : shape.points.length;
+  }
+
   /// What this side's play has earned this round (M14 a1), scaled for the
   /// night. It never goes down.
   int points = 0;

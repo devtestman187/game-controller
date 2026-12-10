@@ -18,10 +18,32 @@ void main() {
     expect(round.winners, {'p1'});
     expect(round.draw, isFalse);
     expect(round.points, {'p1': 2 * PuzzlePoints.snap + PuzzlePoints.finish, 'p2': 0});
-    expect(round.stats['p1'], {'snaps': 2, 'wrongDrops': 0, 'carries': 0, 'catsShooed': 0, 'tryAgains': 0});
+    // The last piece p1's side placed was a square: four corners. p2's side placed none, so it has no shape.
+    expect(round.stats['p1'], {'snaps': 2, 'wrongDrops': 0, 'carries': 0, 'catsShooed': 0, 'tryAgains': 0, 'shape': 4});
     expect(round.stats['p2'], {'snaps': 0, 'wrongDrops': 0, 'carries': 0, 'catsShooed': 0, 'tryAgains': 0});
     expect(round.lines['p1'], const RoundLine(outcome: RoundOutcome.win, count: 2, countOf: RoundCount.pieces));
     expect(round.lines['p2'], const RoundLine(outcome: RoundOutcome.loss, count: 0, countOf: RoundCount.pieces));
+  });
+
+  test('the shape stat is the last piece the side placed: a circle is 0, and a teammate shares it', () {
+    final puzzle = Puzzle.parse('''
+{"id": "sq-ball", "name": "sq-ball", "level": "easy", "pieces": [
+  {"id": "square", "shape": {"rect": [10, 10]}, "color": "#FF0000", "at": [20, 20]},
+  {"id": "ball", "shape": {"circle": 5}, "color": "#00FF00", "at": [60, 20]}
+]}''');
+    final m = begin(puzzle, const {
+      'p1': PuzzleSide.left,
+      'p2': PuzzleSide.left,
+      'p3': PuzzleSide.right,
+      'p4': PuzzleSide.right,
+    });
+    place(m, m.gameOf(PuzzleSide.left), 'p1', 0);
+    place(m, m.gameOf(PuzzleSide.left), 'p1', 1);
+    final round = m.result!.round;
+    expect(round.winners, {'p1', 'p2'});
+    expect(round.stats['p1']!['shape'], 0, reason: 'the ball went in last');
+    expect(round.stats['p2']!['shape'], 0, reason: 'a teammate who placed nothing still built it together');
+    expect(round.stats['p3']!.containsKey('shape'), isFalse);
   });
 
   test('a 1v1 that ran out of time even is a draw: no winners, and both lines say draw', () {
