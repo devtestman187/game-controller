@@ -55,6 +55,9 @@ class _Rig {
   final bool long;
   final results = <Object?>[];
   final away = ValueNotifier<bool>(false);
+
+  /// What a joined phone's Next arrives as: the sending controller's id.
+  final nexts = StreamController<String>.broadcast();
   int _ms = 0;
 
   late final night = CityNight.start(playerIds: [for (var i = 1; i <= players; i++) 'p$i']);
@@ -74,6 +77,7 @@ class _Rig {
           plan: plan,
           snapshot: citySnapshot(night),
           nameOf: (id) => _names[int.parse(id.substring(1)) - 1],
+          nexts: nexts.stream,
         ),
       ),
     );
@@ -88,6 +92,13 @@ class _Rig {
     final target = (seconds * 1000).round();
     if (target > _ms) await tester.pump(Duration(milliseconds: target - _ms));
     _ms = target;
+  }
+
+  /// A Next arrives from a joined phone; the event is delivered and the frame it caused is drawn.
+  Future<void> phoneNext(WidgetTester tester) async {
+    nexts.add('p2');
+    await tester.pump();
+    await tester.pump();
   }
 
   /// Lets the route's pop animation finish.
@@ -344,6 +355,45 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(_skipKey));
       await _expectSkippedOnce(tester, rig);
+    });
+  });
+
+  group('a joined phone\'s Next', () {
+    testWidgets('three Nexts reach "4 of 4", the fourth ends the opening, and time never does', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await rig.at(tester, 120);
+      expect(rig.results, isEmpty, reason: 'no time ends it');
+      for (var i = 0; i < 3; i++) {
+        await rig.phoneNext(tester);
+      }
+      expect(find.text('4 of 4'), findsOneWidget);
+      expect(rig.results, isEmpty);
+      await rig.phoneNext(tester);
+      await rig.settle(tester);
+      expect(rig.results, [OpeningResult.ranToEnd]);
+    });
+
+    testWidgets('a Next while the host is hidden is ignored', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      rig.away.value = true;
+      await tester.pump();
+      await rig.phoneNext(tester);
+      expect(find.text('1 of 4'), findsOneWidget);
+      rig.away.value = false;
+      await tester.pump();
+      await rig.phoneNext(tester);
+      expect(find.text('2 of 4'), findsOneWidget);
+    });
+
+    testWidgets('a Next after the opening ended does nothing', (tester) async {
+      final rig = _Rig(4);
+      await rig.open(tester);
+      await tester.tap(find.byKey(_skipKey));
+      await rig.settle(tester);
+      await rig.phoneNext(tester);
+      expect(rig.results, [OpeningResult.skipped]);
     });
   });
 

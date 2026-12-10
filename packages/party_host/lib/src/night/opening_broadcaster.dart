@@ -37,6 +37,10 @@ final class OpeningBroadcaster {
   /// The seats on the host phone itself, which are never sent to.
   final Set<String> localIds;
 
+  /// The Next presses that arrive from joined phones (each the sending controller's id): only seated phones that
+  /// listed `opening` count, and a seat on the host phone itself is never sent to.
+  Stream<String> get nexts => server.openingNexts.where((id) => !localIds.contains(id));
+
   final CityBroadcaster _cities;
   StreamSubscription<void>? _arrivals;
   bool _isEnded = false;

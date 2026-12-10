@@ -19,7 +19,16 @@ import 'opening_screen.dart';
 /// On the way out the theme fades for 300 ms and the hold is released once, however the opening ended (its end,
 /// Skip, or its route being removed).
 class OpeningStage extends ConsumerStatefulWidget {
-  const OpeningStage({super.key, required this.plan, required this.snapshot, this.glideFrom = const {}});
+  const OpeningStage({
+    super.key,
+    required this.plan,
+    required this.snapshot,
+    this.glideFrom = const {},
+    this.nexts = const Stream<String>.empty(),
+  });
+
+  /// A Next from a joined phone (the sending controller's id); each steps the opening one card. Default: none.
+  final Stream<String> nexts;
 
   /// The tiles the tokens stood on before the opening (the map lobby's Plaza spots); they glide to their start roads.
   final Map<String, CityTokenSpot> glideFrom;
@@ -90,6 +99,7 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
       plan: widget.plan,
       snapshot: widget.snapshot,
       glideFrom: widget.glideFrom,
+      nexts: widget.nexts,
       nameOf: (id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0),
       colorOf: (id) => _colorOf(players[id], colors),
     );

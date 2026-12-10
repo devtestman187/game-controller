@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +51,12 @@ class OpeningScreen extends ConsumerStatefulWidget {
     this.colorOf,
     this.boltsBeat = openingBoltsCard,
     this.glideFrom = const {},
+    this.nexts = const Stream<String>.empty(),
   });
+
+  /// A Next from a joined phone (the sending controller's id): each event steps one card, as a host Next press does.
+  /// Ignored while the host app is hidden. Default: none.
+  final Stream<String> nexts;
 
   /// The tiles the tokens stood on before the opening, by player id (the map lobby's Plaza spots): the tokens glide
   /// from there to their start roads over the opening's first half second. Empty leaves them on their start roads.
@@ -76,16 +83,23 @@ class OpeningScreen extends ConsumerStatefulWidget {
 
 class _OpeningScreenState extends ConsumerState<OpeningScreen> {
   late final OpeningClock _clock;
+  late final StreamSubscription<String> _phoneNexts;
+  late final ValueListenable<bool> _away;
   bool _popped = false;
 
   @override
   void initState() {
     super.initState();
-    _clock = OpeningClock(plan: widget.plan, away: ref.read(hostAwayProvider), onDone: _onDone);
+    _away = ref.read(hostAwayProvider);
+    _clock = OpeningClock(plan: widget.plan, away: _away, onDone: _onDone);
+    _phoneNexts = widget.nexts.listen((_) {
+      if (!_away.value) _clock.next();
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_phoneNexts.cancel());
     _clock.dispose();
     super.dispose();
   }

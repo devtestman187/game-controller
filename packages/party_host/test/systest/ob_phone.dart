@@ -54,6 +54,9 @@ final class ObPhone {
   void pick(int round, String pick, {int count = 1, bool locked = true}) =>
       _send(ChoicePickMessage(round: round, pick: pick, count: count, locked: locked));
 
+  /// Sends the opening's Next as a raw frame, as a phone's Next button does.
+  void sendOpeningNext() => _send(const OpeningNextMessage());
+
   /// Cuts the connection as a dropped network does.
   Future<void> drop() async {
     final channel = _channel;

@@ -110,7 +110,12 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     try {
       final result = await Navigator.of(context).push<OpeningResult>(
         MaterialPageRoute(
-          builder: (_) => OpeningStage(plan: plan, snapshot: snapshot, glideFrom: startGlideFrom),
+          builder: (_) => OpeningStage(
+            plan: plan,
+            snapshot: snapshot,
+            glideFrom: startGlideFrom,
+            nexts: phones?.nexts ?? const Stream<String>.empty(),
+          ),
         ),
       );
       if (result == OpeningResult.ranToEnd) seen.set(true);
