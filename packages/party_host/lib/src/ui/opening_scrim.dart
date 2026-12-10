@@ -49,9 +49,14 @@ Iterable<CityCell> _plaza() sync* {
   }
 }
 
-/// Dims the whole [stage] area except the [lit] tiles' diamonds. Pass the same [CityStage] the map is drawn with
-/// (`CityStage.fit(size)` of the map's own box) so the holes line up. The path is built once per painter, so build a
-/// new painter per beat and not per frame.
+/// The tallest house of a district, in tiles: city_props' tallest entry of `_houseHeightsTw` (0.62 tile widths) times its
+/// `_houseScale` (0.6). Keep it in step with city_props.
+const _tallestHouseTiles = 0.62 * 0.6;
+
+/// Dims the whole [stage] area except the [lit] tiles. A lit road or Plaza tile is its flat diamond; a lit district
+/// tile is the whole column its house rises through, so the houses stay as bright as the ground (polish C4). Pass the
+/// same [CityStage] the map is drawn with (`CityStage.fit(size)` of the map's own box) so the holes line up. The path
+/// is built once per painter, so build a new painter per beat and not per frame.
 class OpeningScrimPainter extends CustomPainter {
   OpeningScrimPainter({required this.stage, required this.lit, this.color = openingScrimColor});
 
@@ -64,8 +69,16 @@ class OpeningScrimPainter extends CustomPainter {
 
   Path _build() {
     final holes = Path();
+    final districtCells = {for (final corner in cityDistrictBlocks.keys) ..._district(corner)};
     for (final cell in lit) {
-      holes.addPolygon(stage.diamond(cell), true);
+      final ground = stage.diamond(cell);
+      if (!districtCells.contains(cell)) {
+        holes.addPolygon(ground, true);
+        continue;
+      }
+      // The diamond swept up to the tallest house: top, right and left raised; right, bottom, left on the ground.
+      final top = stage.diamond(cell, _tallestHouseTiles);
+      holes.addPolygon([top[0], top[1], ground[1], ground[2], ground[3], top[3]], true);
     }
     return Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & stage.size), holes);
   }

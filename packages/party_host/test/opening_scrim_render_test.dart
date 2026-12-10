@@ -144,6 +144,48 @@ void main() {
     expect(_brightness(on, grass), lessThan(_brightness(off, grass)), reason: 'grass is not described: dimmed');
   });
 
+  // The back house of cog-hill: its roof centre, 0.3 tile (0.5 * 0.6) above the ground, as the map draws it.
+  Offset backHouseRoof(WidgetTester tester) {
+    final box = _mapBox(tester);
+    final block = cityDistrictBlocks['cog-hill']!;
+    return box.localToGlobal(CityStage.fit(box.size).project(block.gx + 0.5, block.gy + 0.5, 0.3));
+  }
+
+  /// Whether [at] (on screen) is inside a flat ground diamond of [lit].
+  bool groundLit(WidgetTester tester, Set<CityCell> lit, Offset at) {
+    final box = _mapBox(tester);
+    final stage = CityStage.fit(box.size);
+    final holes = Path();
+    for (final cell in lit) {
+      holes.addPolygon(stage.diamond(cell), true);
+    }
+    return holes.contains(box.globalToLocal(at));
+  }
+
+  testWidgets('card 1: a lit district house roof, above its ground diamond, stays bright', (tester) async {
+    final off = await _render(tester, card: 1, spotlight: false, seconds: 1);
+    final roof = backHouseRoof(tester);
+    expect(groundLit(tester, openingLitCells(0, const []), roof), isFalse, reason: 'the roof is above the diamond');
+    final on = await _render(tester, card: 1, spotlight: true, seconds: 1);
+    expect(_brightness(on, roof), _brightness(off, roof), reason: 'a lit district house is described: bright');
+  });
+
+  testWidgets('card 2: a seated players house roof stays bright', (tester) async {
+    final off = await _render(tester, card: 2, spotlight: false);
+    final roof = backHouseRoof(tester);
+    final seated = openingLitCells(1, ['cog-hill', 'candy-harbour', 'pepper-park', 'lantern-ridge']);
+    expect(groundLit(tester, seated, roof), isFalse, reason: 'the roof is above the diamond');
+    final on = await _render(tester, card: 2, spotlight: true);
+    expect(_brightness(on, roof), _brightness(off, roof), reason: 'a seated district house is described: bright');
+  });
+
+  testWidgets('card 3: a district house roof is dimmed, the districts are not described', (tester) async {
+    final off = await _render(tester, card: 3, spotlight: false);
+    final roof = backHouseRoof(tester);
+    final on = await _render(tester, card: 3, spotlight: true);
+    expect(_brightness(on, roof), lessThan(_brightness(off, roof)), reason: 'an unlit house is dimmed');
+  });
+
   testWidgets('card 4 draws no map and no scrim; the recap draws the map with no scrim', (tester) async {
     await _render(tester, card: 4, spotlight: true, name: 'guide-card-4');
     expect(find.byType(CityMapView), findsNothing);

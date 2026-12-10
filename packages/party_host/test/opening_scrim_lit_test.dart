@@ -63,6 +63,14 @@ void main() {
     expect(identical(painter.scrimPath, path), isTrue);
   });
 
+  test('the scrim path leaves a district house column open but dims the same height over a lane', () {
+    final stage = CityStage.fit(const Size(1920, 1080));
+    final path = OpeningScrimPainter(stage: stage, lit: openingLitCells(0, const [])).scrimPath;
+    // 0.3 tile above the middle of the back house tile, and above a lane tile.
+    expect(path.contains(stage.project(0.5, 0.5, 0.3)), isFalse);
+    expect(path.contains(stage.project(3.5, 6.5, 0.3)), isTrue);
+  });
+
   test('shouldRepaint follows the stage and the lit set', () {
     final stage = CityStage.fit(const Size(1920, 1080));
     final a = OpeningScrimPainter(stage: stage, lit: openingLitCells(0, const []));
