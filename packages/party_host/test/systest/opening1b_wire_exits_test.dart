@@ -8,7 +8,7 @@ import 'systest_support.dart';
 /// How long the cases let the clock run after a start, in s: past the opening's first beats, short of its end.
 const _beatsS = 3;
 
-/// The long opening's length plus a margin, so it has run to its end.
+/// The old long length plus a margin: the opening must still be up after it, since no card ends by time.
 const _pastEndS = openingLongS + 4;
 
 /// opening1b: the opening's messages on every way in and out of `_showOpening` (the broadcaster's exits), and a phone
@@ -59,6 +59,12 @@ void main() {
     final card = await ObStartCard.open(tester);
     await startAndSeeOpening(tester);
     await elapseS(tester, _pastEndS);
+    await card.settle();
+    for (final phone in card.newOnes) {
+      expect(phone.last<OpeningMessage>()!.active, isTrue, reason: '${phone.id}: no card ends by time');
+    }
+
+    await nextThroughCards(tester);
     await card.settle();
 
     for (final phone in card.newOnes) {
