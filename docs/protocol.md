@@ -290,6 +290,8 @@ Two optional host → controller messages that let a joined phone show the City 
 
 `openingNext` (controller → host, needs `opening` on the sending controller; polish B1): the player tapped Next on the opening's guide cards. It has no fields beyond the envelope, and any extra field is ignored. The host takes it only from a paired controller that listed `opening`; from any other sender it is ignored and the link stays up. A phone sends it only while connected and only if it listed `opening`. A host one build older ignores it as an unknown type (§2).
 
+`openingSkip` (controller → host, needs `opening` on the sending controller; polish F1): the player tapped Skip on the opening's guide. It has no fields beyond the envelope, and any extra field is ignored. The same rules as `openingNext` apply: the host takes it only from a paired controller that listed `opening`; from any other sender it is ignored and the link stays up. A phone sends it only while connected and only if it listed `opening`. A Skip does not count the night as seen. A host one build older ignores it as an unknown type (§2).
+
 `city` (needs `city`): the state of the city map. Fields: `startPlayers` 1 to 8 and `kids` bool (they rebuild the board's rules, which are the same every time); `roadLength` 2 to 12 (a cross-check); `gate` optional, `{"roadId", "tileIndex", "kind", "open"}` or missing while no gate is placed; `tilesBuilt` `{roadId: count}`; `tokens` a list of up to 8 `{"playerId", "roadId", "tilePosition", "absent"}`; `bolts` `{playerId: count}` (0 to 9999); `roadworks` bool. Colors and characters come from `players` (§8d). About 1.2 to 1.6 KB for 8 players.
 
 Rules:
@@ -393,6 +395,7 @@ The host closes with 4003 if a controller sends one of these view messages.
 | `city` | host → controller | controller listed `city` |
 | `choice_pick` | controller → host | host listed `choices` |
 | `openingNext` | controller → host | controller listed `opening` |
+| `openingSkip` | controller → host | controller listed `opening` |
 
 A host that receives a host-only message (or the reverse) closes with 4003; a controller ignores it.
 

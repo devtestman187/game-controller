@@ -74,7 +74,8 @@ final class ClientMessages {
           StatsShareMessage() ||
           SetCharacterMessage() ||
           ChoicePickMessage() ||
-          OpeningNextMessage():
+          OpeningNextMessage() ||
+          OpeningSkipMessage():
         _host.log('Ignoring unexpected ${message.type} from the screen');
     }
   }

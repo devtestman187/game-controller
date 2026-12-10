@@ -198,6 +198,12 @@ class ControllerClient {
     if (_snap.isConnected && identity.capabilities.contains(Capability.opening)) _send(const OpeningNextMessage());
   }
 
+  /// Tells the host this player tapped Skip on the opening's guide (polish F1). Sent only if connected and this phone
+  /// listed [Capability.opening]; each call sends one message.
+  void sendOpeningSkip() {
+    if (_snap.isConnected && identity.capabilities.contains(Capability.opening)) _send(const OpeningSkipMessage());
+  }
+
   /// Whether this phone's player shares their stats (sentry1 stats option B),
   /// or null until the app has an answer: nothing is sent then, and the host
   /// counts the player as not sharing.

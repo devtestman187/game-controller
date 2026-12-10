@@ -17,6 +17,23 @@ final class OpeningNextMessage extends Message {
   static OpeningNextMessage fromPayload(Map<String, Object?> p) => const OpeningNextMessage();
 }
 
+/// Controller → host (polish F1, needs [Capability.opening]): the player taps Skip on the opening's guide. It carries
+/// no fields; the host knows who sent it. A host that did not list the capability, or an older one, ignores it.
+final class OpeningSkipMessage extends Message {
+  const OpeningSkipMessage();
+
+  static const String wireType = 'openingSkip';
+
+  @override
+  String get type => wireType;
+
+  @override
+  Map<String, Object?> toPayload() => const {};
+
+  /// The message [p] holds. Any extra field is ignored.
+  static OpeningSkipMessage fromPayload(Map<String, Object?> p) => const OpeningSkipMessage();
+}
+
 /// Host → controller (opening1b, needs [Capability.opening]): the opening of a City Rush night is on, or over. An
 /// active one tells the phone its own spot and the night's goal for the opening frame; [OpeningMessage.ended] ends it.
 ///
