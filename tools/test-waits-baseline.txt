@@ -16,7 +16,7 @@ controller_app/test/host_gyro_test.dart	runAsync(	1
 controller_app/test/host_lifecycle_test.dart	runAsync(	5
 controller_app/test/host_menu_code_row_test.dart	runAsync(	2
 controller_app/test/host_menu_fit_test.dart	runAsync(	2
-controller_app/test/host_mode_test.dart	runAsync(	13
+controller_app/test/host_mode_test.dart	runAsync(	15
 controller_app/test/host_own_player_test.dart	runAsync(	4
 controller_app/test/host_start_log_test.dart	runAsync(	3
 controller_app/test/host_stats_test.dart	runAsync(	4
@@ -26,6 +26,7 @@ controller_app/test/join_badge_test.dart	runAsync(	2
 controller_app/test/join_phone_stall_test.dart	runAsync(	2
 controller_app/test/join_phone_stall_test.dart	sleep(	1
 controller_app/test/launch_home_test.dart	runAsync(	4
+controller_app/test/lobby_pill_test.dart	runAsync(	2
 controller_app/test/look_prefs_test.dart	runAsync(	1
 controller_app/test/maphome_a5a_test.dart	runAsync(	7
 controller_app/test/maphome_host_menu_test.dart	runAsync(	4
