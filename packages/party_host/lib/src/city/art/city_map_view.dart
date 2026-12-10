@@ -9,6 +9,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../../providers.dart' show cityLifeProvider;
 import '../../ui/host_frame.dart';
+import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
 import '../board.dart';
 import '../rules.dart';
 import 'city_grid.dart';
@@ -56,8 +57,13 @@ class CityMapView extends StatefulWidget {
     this.showNames = true,
     this.tokenRise = const {},
     this.tokenGlide,
+    this.spotlight,
     super.key,
   });
+
+  /// The tiles a night scrim leaves lit (polish C2): the map is dimmed everywhere else, under the tokens, tags and lit
+  /// roads, which stay at full brightness. Null draws no scrim.
+  final Set<CityCell>? spotlight;
 
   /// Tokens gliding from the tiles they stood on to their own (the opening's start from the map lobby). Null leaves
   /// every token on its tile.
@@ -235,6 +241,22 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     super.dispose();
   }
 
+  OpeningScrimPainter? _scrim;
+
+  /// The scrim painter for [stage] and [lit], kept while both are the same so its path is built once per beat.
+  OpeningScrimPainter _scrimFor(CityStage stage, Set<CityCell> lit) {
+    final kept = _scrim;
+    if (kept != null &&
+        kept.stage.size == stage.size &&
+        kept.stage.unit == stage.unit &&
+        kept.stage.origin == stage.origin &&
+        kept.lit.length == lit.length &&
+        kept.lit.containsAll(lit)) {
+      return kept;
+    }
+    return _scrim = OpeningScrimPainter(stage: stage, lit: lit);
+  }
+
   /// The layout for [size], kept while the size, board and rules are the same.
   CityLayout _layoutFor(Size size, CitySnapshot snapshot) {
     final kept = _layout;
@@ -336,6 +358,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     showNames: widget.showNames,
                     tokenRise: widget.tokenRise,
                     tokenGlide: widget.tokenGlide,
+                    scrim: widget.spotlight == null ? null : _scrimFor(layout.stage, widget.spotlight!),
                     clock: clock,
                     happySince: _happySince,
                     paint: CityPaintSpec(

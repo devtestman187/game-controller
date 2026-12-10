@@ -10,6 +10,7 @@ import '../city/art/city_token_glide.dart';
 import '../night/opening_plan.dart';
 import '../text/opening_text.dart';
 import 'opening_cards.dart';
+import 'opening_scrim.dart' show openingLitCells;
 
 /// What beat 4 draws in the body: the plan and whether the host is a phone. The screen's default is the Bolts card
 /// ([openingBoltsCard]).
@@ -71,7 +72,12 @@ class OpeningMapBeat extends StatelessWidget {
     this.captionEndPx = openingEdgePx,
     this.glideFrom = const {},
     this.glideMs = 0,
+    this.spotlight = false,
   });
+
+  /// Whether a night scrim dims the map but the tiles this beat describes ([openingLitCells]), under the tokens, tags
+  /// and lit roads. The recap leaves it off.
+  final bool spotlight;
 
   /// The tiles the tokens stood on before the opening, by player id (the map lobby's Plaza spots). Each token that
   /// stands elsewhere glides from there to its own tile over the opening's first [cityTokenGlideMs] ms; empty leaves
@@ -113,6 +119,7 @@ class OpeningMapBeat extends StatelessWidget {
               snapshot: snapshot,
               colorOf: colorOf,
               opening: marks,
+              spotlight: spotlight ? openingLitCells(beat, [for (final player in plan.players) player.roadId]) : null,
               tokenGlide: gliding ? CityTokenGlide(from: glideFrom, progress: glideMs / cityTokenGlideMs) : null,
             ),
           ),

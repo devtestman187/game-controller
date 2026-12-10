@@ -53,7 +53,11 @@ class OpeningScreen extends ConsumerStatefulWidget {
     this.glideFrom = const {},
     this.nexts = const Stream<String>.empty(),
     this.skips = const Stream<String>.empty(),
+    this.spotlight = true,
   });
+
+  /// Whether cards 1 to 3 dim the map but what they describe. On by default; the recap never dims. A test switch.
+  final bool spotlight;
 
   /// A Skip from a joined phone (the sending controller's id): each ends the opening as the host's Skip does, so it
   /// does not count as seen. Ignored while the host app is hidden. Default: none.
@@ -224,6 +228,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     colorOf: widget.colorOf,
                     glideFrom: widget.glideFrom,
                     glideMs: _clock.elapsedMs,
+                    spotlight: widget.spotlight,
                   ),
           ),
         ),

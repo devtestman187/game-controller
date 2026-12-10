@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show ValueListenable, mapEquals;
 import 'package:flutter/rendering.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
 import 'city_character.dart';
 import 'city_character_look.dart';
 import 'city_gate.dart';
@@ -58,8 +59,13 @@ final class CityOverlayPainter extends CustomPainter {
     this.showNames = true,
     this.tokenRise = const {},
     this.tokenGlide,
+    this.scrim,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// A night scrim drawn after the road tiles, gate and cone and before the names, the opening's marks and the
+  /// tokens: the tiles it leaves lit show at full brightness, the rest of the map is dimmed. Null draws none.
+  final OpeningScrimPainter? scrim;
 
   /// Tokens gliding from the tiles they stood on to their own. Null leaves every token on its tile.
   final CityTokenGlide? tokenGlide;
@@ -128,6 +134,7 @@ final class CityOverlayPainter extends CustomPainter {
       paintCityGate(canvas, stage, look, roadId: gate.roadId, tileIndex: gate.tileIndex, open: gate.isOpen);
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
+    scrim?.paint(canvas, size);
     // On the opening's lit-road frames the Plaza name is drawn by the opening, after the roads.
     final plazaName = (opening?.litProgress ?? 0) <= 0;
     // A camera view (the joined phone's) names the Plaza with the opening's label and pointer, which stays with the
@@ -295,5 +302,6 @@ final class CityOverlayPainter extends CustomPainter {
       !mapEquals(oldDelegate.happySince, happySince) ||
       !mapEquals(oldDelegate.tokenRise, tokenRise) ||
       oldDelegate.tokenGlide != tokenGlide ||
+      oldDelegate.scrim != scrim ||
       _colorsChangedFrom(oldDelegate);
 }

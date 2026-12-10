@@ -53,8 +53,11 @@ class OpeningPump {
     this.long = true,
     this.game = VariantGame.shapeRace,
     this.kids = false,
+    this.spotlight = true,
   });
 
+  /// Whether cards 1 to 3 dim the map but what they describe (the screen's default).
+  final bool spotlight;
   final int players;
   final bool phone;
   final bool long;
@@ -80,6 +83,7 @@ class OpeningPump {
         results: results,
         screen: () => OpeningScreen(
           plan: plan,
+          spotlight: spotlight,
           snapshot: citySnapshot(night),
           nameOf: (id) => _names[int.parse(id.substring(1)) - 1],
         ),
