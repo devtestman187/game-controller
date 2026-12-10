@@ -132,6 +132,8 @@ class MapHomeLines extends StatelessWidget {
                 pixelRatio: pixelRatio,
                 // Eight seats keep the picture's rooms and sizes (the corners are tight under the Pepper Park pill).
                 floorPx: tvFloorLp == null || lines.length > 4 ? 0 : tvFloorLp! / pixelRatio,
+                // "Picking" alone keeps the TV floor at eight seats: it is the one corner word that has room to grow.
+                pickingFloorPx: tvFloorLp == null ? 0 : tvFloorLp! / pixelRatio,
                 isFinal: isFinal,
               ),
             ),
@@ -152,9 +154,13 @@ class _Line extends StatelessWidget {
     required this.pixelRatio,
     required this.isFinal,
     this.floorPx = 0,
+    this.pickingFloorPx = 0,
   });
 
   final bool isFinal;
+
+  /// The TV's text floor in frame px for the "Picking" word (0 off a TV).
+  final double pickingFloorPx;
 
   /// The TV's text floor in frame px (0 off a TV).
   final double floorPx;
@@ -227,7 +233,12 @@ class _Line extends StatelessWidget {
                   color: const Color(0xFF2E9E4F),
                 )
               else if (locked == false)
-                Text(MapHomeText.choosing, key: Key('mapHomeChoosing-$id'), style: muted, maxLines: 1)
+                Text(
+                  MapHomeText.choosing,
+                  key: Key('mapHomeChoosing-$id'),
+                  style: muted.copyWith(fontSize: math.max(fontPx, pickingFloorPx)),
+                  maxLines: 1,
+                )
               else if (note != null)
                 DecoratedBox(
                   key: Key('mapHomeNote-$id'),
