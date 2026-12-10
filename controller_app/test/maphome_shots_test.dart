@@ -34,7 +34,7 @@ void main() {
       final host = await hostAtStop(tester);
       await tester.tap(find.byKey(const Key('railDots')));
       await settle(tester);
-      expect(find.byKey(const Key('hostMenu')), findsOneWidget);
+      expect(find.byKey(const Key('partyMenu')), findsOneWidget);
       final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
       await tester.runAsync(() async {
         final image = await layer.toImage(Offset.zero & size.device);
