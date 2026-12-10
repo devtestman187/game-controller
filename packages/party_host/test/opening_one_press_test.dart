@@ -137,4 +137,13 @@ void main() {
       await _checkOnePressEachTime(tester, (t, rig) => rig.phoneNext(t));
     });
   });
+
+  group('guide card footer', () {
+    testWidgets('Next and Skip sit 16 px apart', (tester) async {
+      await _Rig(4).open(tester);
+      final next = tester.getRect(find.byKey(_nextKey));
+      final skip = tester.getRect(find.byKey(const Key('openingSkip')));
+      expect(skip.left - next.right, 16.0, reason: 'the gap between Next and Skip is space16');
+    });
+  });
 }
