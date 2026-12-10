@@ -94,6 +94,9 @@ final class CityStateMessage extends Message {
     required this.bolts,
     required this.roadworks,
     this.gate,
+    this.tileCost,
+    this.placeBolts,
+    this.saveBonus,
   });
 
   static const String wireType = 'city';
@@ -126,6 +129,18 @@ final class CityStateMessage extends Message {
   /// Whether the roadworks cone stands on the board.
   final bool roadworks;
 
+  /// What a built tile costs in Bolts: the host's Bolts values this night started with; null on an older host means
+  /// the standard rules.
+  final int? tileCost;
+
+  /// The Bolts each finishing place earns, first place first: the host's Bolts values this night started with; null
+  /// on an older host means the standard rules.
+  final List<int>? placeBolts;
+
+  /// The Bolts a save adds: the host's Bolts values this night started with; null on an older host means the standard
+  /// rules.
+  final int? saveBonus;
+
   @override
   String get type => wireType;
 
@@ -139,6 +154,9 @@ final class CityStateMessage extends Message {
     'tokens': [for (final t in tokens) t.toJson()],
     'bolts': bolts,
     'roadworks': roadworks,
+    'tileCost': ?tileCost,
+    'placeBolts': ?placeBolts,
+    'saveBonus': ?saveBonus,
   };
 
   /// The message [p] holds, or null when it is not a usable one. Never throws.
@@ -171,7 +189,24 @@ final class CityStateMessage extends Message {
       tokens: tokens,
       bolts: bolts,
       roadworks: roadworks,
+      tileCost: _plainInt(p['tileCost']),
+      placeBolts: _plainInts(p['placeBolts']),
+      saveBonus: _plainInt(p['saveBonus']),
     );
+  }
+
+  /// [json] when it is an int (no range check, the host clamps), else null.
+  static int? _plainInt(Object? json) => json is int ? json : null;
+
+  /// The list [json] holds when every item is an int, else null.
+  static List<int>? _plainInts(Object? json) {
+    if (json is! List<Object?>) return null;
+    final ints = <int>[];
+    for (final item in json) {
+      if (item is! int) return null;
+      ints.add(item);
+    }
+    return ints;
   }
 
   /// The map of counts [json] holds (each 0 to [max]), or null when it is not one.

@@ -240,6 +240,59 @@ void main() {
       expect(decoded, noGate);
     });
 
+    test('the night\'s own Bolts values round-trip', () {
+      const withRules = CityStateMessage(
+        startPlayers: 2,
+        kids: false,
+        roadLength: 6,
+        tilesBuilt: {},
+        tokens: [],
+        bolts: {},
+        roadworks: false,
+        tileCost: 4,
+        placeBolts: [5, 3, 2, 1],
+        saveBonus: 3,
+      );
+      final decoded = _codec.decode(_codec.encode(withRules)) as CityStateMessage;
+      expect(decoded.tileCost, 4);
+      expect(decoded.placeBolts, [5, 3, 2, 1]);
+      expect(decoded.saveBonus, 3);
+      expect(decoded, withRules);
+    });
+
+    test('an old host\'s city without the new keys decodes with three nulls', () {
+      final decoded = _codec.decode(_frame('city', _cityJson())) as CityStateMessage;
+      expect(decoded.tileCost, isNull);
+      expect(decoded.placeBolts, isNull);
+      expect(decoded.saveBonus, isNull);
+    });
+
+    test('wrong-typed Bolts values decode to null fields and the message still decodes', () {
+      final decoded = _codec.decode(
+        _frame('city', {
+          ..._cityJson(),
+          'tileCost': 'four',
+          'placeBolts': [5, 'x', 2],
+          'saveBonus': 2.5,
+        }),
+      ) as CityStateMessage?;
+      expect(decoded, isNotNull);
+      expect(decoded!.tileCost, isNull);
+      expect(decoded.placeBolts, isNull);
+      expect(decoded.saveBonus, isNull);
+      expect(decoded.startPlayers, 2);
+      final notAList = _codec.decode(_frame('city', {..._cityJson(), 'placeBolts': 7})) as CityStateMessage?;
+      expect(notAList, isNotNull);
+      expect(notAList!.placeBolts, isNull);
+    });
+
+    test('a city with null Bolts values omits the keys', () {
+      final payload = _payload(_city);
+      expect(payload.containsKey('tileCost'), isFalse);
+      expect(payload.containsKey('placeBolts'), isFalse);
+      expect(payload.containsKey('saveBonus'), isFalse);
+    });
+
     test('an explicit null gate decodes like a missing one', () {
       final decoded = _codec.decode(_frame('city', {..._cityJson(), 'gate': null})) as CityStateMessage;
       expect(decoded.gate, isNull);
