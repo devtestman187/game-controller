@@ -39,6 +39,9 @@ const nightLobbyMaxPlayers = 8;
 const _chipBadgePx = 28.0;
 const _chipNameMaxPx = 120.0;
 
+/// The ink of the lobby's title and the players' names: white, as they lie straight on the dark-navy map.
+const _lobbyInk = Color(0xFFFFFFFF);
+
 /// The join code in the lobby's strip is drawn at this many times the start card's pill (slice 4b fix: no QR, so the code
 /// is the large thing on the lobby; it was 1.6 times before slice 4b).
 const _codeScale = 1.6;
@@ -109,6 +112,7 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
         child: HostFrameScreen(
           title: NightText.partyNight,
+          headerInk: _lobbyInk,
           // The map fills the whole screen behind the header, the strip and the footer; the board is fitted to the room
           // between the strip and the footer.
           background: LobbyMap(
@@ -258,8 +262,7 @@ class _PlayerChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ToyLookScope.of(context).colors;
-    final style = ToyType.frame.body.copyWith(color: colors.onBackground);
+    final style = ToyType.frame.body.copyWith(color: _lobbyInk);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

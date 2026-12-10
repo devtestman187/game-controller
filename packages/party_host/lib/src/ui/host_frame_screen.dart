@@ -66,7 +66,12 @@ class HostFrameScreen extends StatelessWidget {
     this.footerStart,
     this.isFullBleed = false,
     this.background,
+    this.headerInk,
   });
+
+  /// The ink of the header's title and back arrow, or null for the look's ink on the background. A screen whose
+  /// [background] is dark under the header (the lobby's map) sets a light one.
+  final Color? headerInk;
 
   /// A layer drawn over the whole screen under the header, body and footer (the lobby's map), or null for none.
   final Widget? background;
@@ -113,7 +118,7 @@ class HostFrameScreen extends StatelessWidget {
           SizedBox(
             key: const Key('hostFrameHeader'),
             height: full ? 0 : hostFrameHeaderHeightPx,
-            child: full ? null : _FrameHeader(title: title, afterTitle: afterTitle, trailing: trailing),
+            child: full ? null : _FrameHeader(title: title, afterTitle: afterTitle, trailing: trailing, ink: headerInk),
           ),
           Expanded(
             key: const Key('hostFrameBody'),
@@ -145,8 +150,9 @@ class HostFrameScreen extends StatelessWidget {
 /// The row keeps the title bar's key, so a finder that looked for the old
 /// title bar's row finds this one on a screen the frame now draws.
 class _FrameHeader extends ConsumerWidget {
-  const _FrameHeader({required this.title, this.afterTitle, this.trailing});
+  const _FrameHeader({required this.title, this.afterTitle, this.trailing, this.ink});
 
+  final Color? ink;
   final String title;
   final Widget? afterTitle;
   final Widget? trailing;
@@ -156,9 +162,10 @@ class _FrameHeader extends ConsumerWidget {
     final colors = ToyLookScope.of(context).colors;
     final trailing = this.trailing;
     final afterTitle = this.afterTitle;
+    final inkColor = ink ?? colors.onBackground;
     final titleText = Text(
       title,
-      style: ToyType.frame.title.copyWith(color: colors.onBackground),
+      style: ToyType.frame.title.copyWith(color: inkColor),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -170,7 +177,7 @@ class _FrameHeader extends ConsumerWidget {
         key: const Key('hostTitleBar'),
         children: [
           if (Navigator.of(context).canPop()) ...[
-            _FrameBackButton(color: colors.onBackground),
+            _FrameBackButton(color: inkColor),
             const SizedBox(width: ToySizes.space8),
           ],
           // With a widget after the title it stands right against the title's end, and the room is left after it.
