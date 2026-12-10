@@ -20,9 +20,12 @@ import 'support/toy_fonts.dart';
 /// compared pixel by pixel.
 const _folder = 'build/polish-b';
 
+/// Where the lobby shots (life switch on) go.
+const _folderC = 'build/polish-c';
+
 /// The whole view as it is drawn, at pixel ratio 1, as PNG bytes; also written to `build/polish-b/<name>.png`. The PNG
 /// encode and the file write need the real event loop, so they run inside [WidgetTester.runAsync].
-Future<List<int>> _shot(WidgetTester tester, String name) async {
+Future<List<int>> _shot(WidgetTester tester, String name, {String folder = _folder}) async {
   await tester.pump();
   final view = tester.view;
   final size = view.physicalSize / view.devicePixelRatio;
@@ -30,12 +33,12 @@ Future<List<int>> _shot(WidgetTester tester, String name) async {
   final bytes = await tester.runAsync(() async {
     final image = await layer.toImage(Offset.zero & size);
     final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
-    final file = File('$_folder/$name.png');
+    final file = File('$folder/$name.png');
     await file.parent.create(recursive: true);
     await file.writeAsBytes(png);
     return png;
   });
-  expect(File('$_folder/$name.png').lengthSync(), greaterThan(1000), reason: name);
+  expect(File('$folder/$name.png').lengthSync(), greaterThan(1000), reason: name);
   return bytes!;
 }
 
@@ -80,21 +83,36 @@ void main() {
   setUpAll(loadLookFonts);
   setUpAll(loadMaterialIcons);
 
-  // The title drift is not asserted: with the map's life switch on, pumpLobby's pumpAndSettle never settles, and with it off
-  // no drift ticker runs, so the two pictures are expected to match in this harness.
+  // The lobby shots run with the city life switch on so the map drift shows. Life never settles, so the lobby is opened
+  // with fixed pumps instead of pumpAndSettle, and the two pictures are asserted to differ.
+  Future<void> openLobbyWithLife(WidgetTester tester, Size size) async {
+    await pumpLobby(tester, size: size, open: false, overrides: [cityLifeProvider.overrideWithValue(true)]);
+    await tapVisible(tester, find.byKey(const Key('openPlay')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('the map lobby on a phone host at 844x390, pictured with life on', (tester) async {
+    await openLobbyWithLife(tester, const Size(844, 390));
+    expect(find.byKey(lobbyKey), findsOneWidget);
+    await _shot(tester, 'lobby-map-phone', folder: _folderC);
+  });
+
   testWidgets('the map lobby at 1280x800: its three buttons are on screen, pictured at two moments', (tester) async {
-    await pumpLobby(tester, size: const Size(1280, 800));
+    await openLobbyWithLife(tester, const Size(1280, 800));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(lobbyKey), findsOneWidget);
     for (final key in [lobbyStartKey, lobbySettingsKey, lobbyOtherGamesKey]) {
       expect(find.byKey(key), findsOneWidget);
       expectInsideView(tester, find.byKey(key));
     }
-    await _shot(tester, 'lobby-map-t0');
+    final t0 = await _shot(tester, 'lobby-map-t0', folder: _folderC);
     for (var second = 0; second < 20; second++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    await _shot(tester, 'lobby-map-t1');
+    final t1 = await _shot(tester, 'lobby-map-t1', folder: _folderC);
+    expect(t1, isNot(equals(t0)), reason: 'the map drifts, so the two moments differ');
   });
 
   testWidgets('the lobby footer at 1920x1080 with no player: the waiting label', (tester) async {
