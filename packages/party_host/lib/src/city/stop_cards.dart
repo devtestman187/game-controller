@@ -20,7 +20,8 @@ const stopRoadworksId = 'roadworks';
 /// tile to lay, is greyed out and sent with a [ChoiceCard.maxCount] of 1 (the wire needs at least 1).
 ///
 /// With [roadworks] (M17 stop3b) a third card, free Roadworks, is added: the road crew builds the next tile and it
-/// replaces one Build. The caller decides who is offered it.
+/// replaces one Build. The caller decides who is offered it. The Save card reads "Save +[saveBonus]", the night's own
+/// bonus (2 on the standard rules).
 List<ChoiceCard> stopCards({
   required int bolts,
   required int tileCost,
@@ -28,13 +29,14 @@ List<ChoiceCard> stopCards({
   required int tilesLeft,
   required bool nextTileGated,
   bool roadworks = false,
+  int saveBonus = 2,
 }) {
   final build = nextTileGated
       ? _openGateBuild(bolts: bolts, tileCost: tileCost)
       : _tileBuild(bolts: bolts, tileCost: tileCost, buildCap: buildCap, tilesLeft: tilesLeft);
   return [
     build,
-    const ChoiceCard(id: stopSaveId, title: ShopText.save),
+    ChoiceCard(id: stopSaveId, title: ShopText.saveTitle(saveBonus)),
     if (roadworks) const ChoiceCard(id: stopRoadworksId, title: ShopText.roadworks, detail: ShopText.roadworksDetail),
   ];
 }

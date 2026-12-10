@@ -258,6 +258,7 @@ final class StopController {
     tilesLeft: night.tilesLeft(playerId),
     nextTileGated: night.nextTileGated(playerId),
     roadworks: rounds.listsChoices(playerId) && night.roadworksFor(playerId),
+    saveBonus: night.rules.saveBonus,
   );
 
   void _onRoundChange(void _) {

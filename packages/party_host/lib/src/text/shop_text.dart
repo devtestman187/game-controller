@@ -10,6 +10,9 @@ abstract final class ShopText {
   // The cards.
   static const build = 'Build';
   static const save = 'Save +2';
+
+  /// The Save card for a night whose save bonus is [bonus]: "Save +3". [save] is the standard night's.
+  static String saveTitle(int bonus) => 'Save +$bonus';
   static const roadworks = 'Roadworks';
 
   // The Build card when the next tile is gated: one Build pays the gate, no tile is laid (M17 stop3a).
