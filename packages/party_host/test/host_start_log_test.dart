@@ -40,6 +40,16 @@ void main() {
     ]);
   });
 
+  test('the tap row reads 0 ms even when the clock moves on every read', () {
+    final lines = <String>[];
+    var t = 0;
+    final log = HostStartLog(lines.add, nowMs: () => t++);
+
+    log.tap();
+
+    expect(lines, ['Host start: tap 0 ms']);
+  });
+
   test('a second start counts from its own tap, not from the first', () {
     final lines = <String>[];
     var nowMs = 0;

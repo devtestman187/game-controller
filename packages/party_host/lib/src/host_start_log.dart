@@ -55,7 +55,9 @@ final class HostStartLog {
   void tap() {
     _tapMs = _nowMs();
     _started = true;
-    step(HostStartStep.tap);
+    // The tap row is 0 by construction: a second clock read could differ by a
+    // ms under load.
+    _sink('Host start: ${HostStartStep.tap.label} 0 ms');
   }
 
   /// Logs [step] with the ms since [tap].
