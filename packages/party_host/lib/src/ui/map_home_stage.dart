@@ -35,9 +35,6 @@ import 'night_widgets.dart';
 import 'phone_extra_lines.dart';
 import 'stop_countdown_overlay.dart';
 
-/// The narrowest screen, in logical px, that counts as a TV for the text floor.
-const _tvMinWidthLp = 1280.0;
-
 /// The gate banner's width in stage units on a small TV (else 520), and the stage unit its bottom edge stands at there.
 const _tvBannerUnits = 800.0;
 const _tvBannerBottomUnits = 845.0;
@@ -126,9 +123,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final frameInfo = HostFrameInfo.maybeOf(context);
     final pixelRatio = frameInfo?.scale ?? 1.0;
     // On a TV (1280 logical px wide and up) the text floor is 2.5 percent of the screen's height, in logical px.
-    final tvFloorLp = frameInfo != null && frameInfo.frame.width * frameInfo.scale >= _tvMinWidthLp
-        ? 0.025 * frameInfo.frame.height * frameInfo.scale
-        : null;
+    final tvFloorLp = mapHomeTvFloorLp(context);
     // A full night on a narrow phone drops the reveal's gate sentence (owner, Dec 10).
     final dropsExtras = hidesExtraLines(context, lines.length);
     return MapHomeThumbyRoom(

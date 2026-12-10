@@ -24,10 +24,16 @@ const _roomRight = 96.0;
 const _roomBottom = 200.0;
 const _roomHeight = 200.0;
 
+/// The room's height on a TV: the round line at the TV text floor makes the stack taller, and the slot must not shrink it.
+const _tvRoomHeight = 300.0;
+
 /// Where a way-on widget stands: the lower right, in [stage]'s units, aligned to the corner.
 class MapHomeWayOnSlot extends StatelessWidget {
   /// Puts [child] in the slot.
-  const MapHomeWayOnSlot({super.key, required this.stage, required this.child});
+  const MapHomeWayOnSlot({super.key, required this.stage, required this.child, this.heightUnits = _roomHeight});
+
+  /// How tall the slot is in stage units (the bottom edge stays; a taller slot grows upward).
+  final double heightUnits;
 
   /// The stage the slot is placed on.
   final CityStage stage;
@@ -40,7 +46,7 @@ class MapHomeWayOnSlot extends StatelessWidget {
     left: stage.origin.dx + _roomLeft * stage.unit,
     right: stage.origin.dx + _roomRight * stage.unit,
     bottom: stage.origin.dy + _roomBottom * stage.unit,
-    height: _roomHeight * stage.unit,
+    height: heightUnits * stage.unit,
     child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomRight, child: child),
   );
 }
@@ -140,8 +146,11 @@ class MapHomeWayOn extends StatelessWidget {
   Widget build(BuildContext context) {
     final unit = stage.unit;
     final label = MapHomeText.startGame(round);
+    // On a TV the round line keeps the TV text floor (with a hair to spare); elsewhere the old 12 px floor.
+    final tvFloorLp = mapHomeTvFloorLp(context);
     return MapHomeWayOnSlot(
       stage: stage,
+      heightUnits: tvFloorLp == null ? _roomHeight : _tvRoomHeight,
       child: SizedBox(
         width: nightFooterButtonWidthFor(context, label),
         child: Column(
@@ -158,7 +167,9 @@ class MapHomeWayOn extends StatelessWidget {
                   children: [
                     Text(
                       MapHomeText.roundLine(round),
-                      style: mapHomeStyle(math.max(26 * unit, 12 / pixelRatio)),
+                      style: mapHomeStyle(
+                        math.max(26 * unit, (tvFloorLp == null ? 12 : tvFloorLp * 1.02) / pixelRatio),
+                      ),
                       maxLines: 1,
                       softWrap: false,
                     ),

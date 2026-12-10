@@ -10,12 +10,7 @@ const notCovered = <String>[
 
 /// Exact keys (screen|size|text) of the rows that fail today.
 const knownFailures = <String>{
-  'home-shuffle|1280x800|Round 2',
-  'home-shuffle|1920x1080|Round 2',
-  'home-8|1280x800|Round 2',
-  'home-8|1920x1080|Round 2',
   'stop-last-round-banner|1280x800|Last round: double points!',
-  'stop-last-round-banner|1280x800|Mia, Maximilian, Ava and Leo won the round',
   'stop-last-round-banner|1920x1080|Last round: double points!',
   'stop-banner-gate-pick|1920x1080|Mia picks who gets the gate!',
   'stop-banner-gate-pick|1920x1080|Mia won game 3. A gate blocks one rival\'s next tile.',

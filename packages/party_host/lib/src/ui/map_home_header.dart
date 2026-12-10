@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_grid.dart';
+import 'host_frame.dart';
 import 'night_widgets.dart';
+
+/// The narrowest screen, in logical px, that counts as a TV for the text floor.
+const _tvMinWidthLp = 1280.0;
 
 // The header's rooms in stage units (T1, 1920x1080): the title pill at the top left, the dial at the top right, and the
 // chip and the results banner between the district name and the dial, ending 20 units before it.
@@ -20,7 +24,15 @@ const _chipTop = 52.0;
 const _bannerTop = 118.0;
 const _bannerHeight = 56.0;
 // On a small TV the chip is wider so the winners' line keeps the TV text floor.
-const _tvChipWidth = 900.0;
+const _tvChipWidth = 1000.0;
+
+/// The TV's text floor in logical px at [context] (2.5 percent of the screen's height), or null off a TV (under 1280
+/// logical px wide, or no frame).
+double? mapHomeTvFloorLp(BuildContext context) {
+  final info = HostFrameInfo.maybeOf(context);
+  if (info == null || info.frame.width * info.scale < _tvMinWidthLp) return null;
+  return 0.025 * info.frame.height * info.scale;
+}
 
 /// The timer dial's square on [stage]: the room the chip and banner keep clear of.
 Rect mapHomeDialRect(CityStage stage) => mapHomePlace(stage, Rect.fromCircle(center: _dialCentre, radius: _dialRadius));
@@ -167,10 +179,14 @@ class MapHomeChip extends StatelessWidget {
     final roomy = floorLp != null && unit < 1;
     final chipWidth = roomy ? _tvChipWidth : _chipWidth;
     const chipTop = _chipTop;
+    final wordsPx = math.max(34 * unit, (floorLp ?? 14.0) / pixelRatio);
+    // On a TV the banner is as tall as its words at the floor need (line, padding and outline), growing downward, so the
+    // words are never scaled down to fit the picture's 56 units.
+    final bannerPx = floorLp == null ? _bannerHeight * unit : math.max(_bannerHeight * unit, wordsPx * 1.6 + 12 * unit);
     return Positioned.fromRect(
       rect: mapHomePlace(
         stage,
-        Rect.fromLTWH(_chipRight - chipWidth, chipTop, chipWidth, _bannerTop + _bannerHeight - chipTop),
+        Rect.fromLTWH(_chipRight - chipWidth, chipTop, chipWidth, _bannerTop - chipTop + bannerPx / unit),
       ),
       child: IgnorePointer(
         child: Column(
@@ -190,7 +206,7 @@ class MapHomeChip extends StatelessWidget {
             ),
             if (words != null)
               SizedBox(
-                height: _bannerHeight * unit,
+                height: bannerPx,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
@@ -199,11 +215,7 @@ class MapHomeChip extends StatelessWidget {
                     decoration: mapHomeSticker(stage, CityPalette.paper, 28),
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20 * unit, vertical: 6 * unit),
-                      child: Text(
-                        words,
-                        style: mapHomeStyle(math.max(34 * unit, (floorLp ?? 14.0) / pixelRatio)),
-                        maxLines: 1,
-                      ),
+                      child: Text(words, style: mapHomeStyle(wordsPx), maxLines: 1),
                     ),
                   ),
                 ),
