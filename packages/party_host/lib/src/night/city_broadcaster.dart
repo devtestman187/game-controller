@@ -43,6 +43,9 @@ CityStateMessage? cityStateOf(CityNight night) {
     'tokens': [for (final t in tokens) tokenJson(t)],
     'bolts': {for (final t in tokens) t.playerId: night.bolts(t.playerId).clamp(0, CityStateMessage.maxBolts)},
     'roadworks': false,
+    'tileCost': night.rules.tileCost,
+    'placeBolts': night.rules.placementBolts,
+    'saveBonus': night.rules.saveBonus,
   });
 }
 

@@ -4,6 +4,7 @@ library;
 
 import 'package:protocol/protocol.dart';
 
+import '../../bolts_setting.dart';
 import '../board.dart';
 import '../city_night.dart' show boardOf;
 import '../rules.dart';
@@ -14,13 +15,19 @@ import 'city_scene.dart';
 /// (or of a kind this build does not know) is left off, so a surprise costs a picture part, never an error. The Bolts
 /// strip is shown, as the message always carries every seat's Bolts.
 CitySnapshot? citySnapshotOfMessage(CityStateMessage message) {
-  final CityRules rules;
+  final CityRules standardRules;
   try {
-    rules = forNight(players: message.startPlayers, kids: message.kids);
+    standardRules = forNight(players: message.startPlayers, kids: message.kids);
   } on ArgumentError {
     return null;
   }
-  if (rules.roadLength != message.roadLength) return null;
+  if (standardRules.roadLength != message.roadLength) return null;
+  final rules = withBoltsValues(
+    standardRules,
+    tileCost: message.tileCost,
+    placeBolts: message.placeBolts,
+    saveBonus: message.saveBonus,
+  );
   final board = boardOf(rules);
   final roads = {for (final district in board.districts) district.id};
   final gate = message.gate;
