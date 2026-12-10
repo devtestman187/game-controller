@@ -32,7 +32,7 @@ class MapShopRail extends StatelessWidget {
     required this.actions,
     required this.isMenuOpen,
     required this.onDots,
-    this.saveBonus = 2,
+    required this.saveBonus,
     this.fixedLeftMs,
     this.litTiles,
   });

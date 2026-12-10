@@ -40,6 +40,7 @@ Widget _rail(MapShopRound round, {int? fixedLeftMs, Set<String>? litTiles, doubl
             actions: _actions,
             isMenuOpen: false,
             onDots: _noop,
+            saveBonus: 2,
             fixedLeftMs: fixedLeftMs,
             litTiles: litTiles,
           ),
