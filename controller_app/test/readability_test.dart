@@ -18,8 +18,10 @@ import 'support/test_font.dart';
 /// Screens used: the remote phone's shop (three cards, one sold out, as remoteshop1a_phone_render_test.dart), the host
 /// phone's City stop (the rail, before its menu opens) and the host menu (key partyMenu, as maphome_shots_test.dart).
 ///
-/// [knownFailures] lists today's failing rows; the test fails on any failing row not listed. A later slice that fixes a
-/// row removes its key; a listed row that now passes shows "now passes" in the table.
+/// [knownFailures] lists today's failing rows; the test fails on any failing row not listed, and on any listed key that
+/// now passes (or has no row) with the message "remove KEY". A later slice that fixes a row removes its key; a listed row
+/// that now passes shows "now passes" in the table. Each drawn copy of a text is its own row: copy n >= 2 of a text on one
+/// screen and size ends in `|#n`. A text whose font size nothing resolves is a failing row with reason "font".
 const notCovered = <String>[
   'the 1280x800 and 1920x1080 TV screens (party_host only)',
   'phone pixel ratio above 1 (the screens run at ratio 1)',
@@ -31,11 +33,9 @@ const knownFailures = <String>{
   'phone-shop|640x360|Keep the Bolts 0 Bolts each Default',
   'phone-shop|640x360|A tower 3 Bolts each',
   'phone-shop|640x360|Lock in',
-  'host-stop|640x360|+2',
   'phone-shop|844x390|Keep the Bolts 0 Bolts each Default',
   'phone-shop|844x390|A tower 3 Bolts each',
   'phone-shop|844x390|Lock in',
-  'host-stop|844x390|+2',
 };
 
 const _sizes = <({Size device, String label})>[
@@ -130,6 +130,15 @@ void main() {
         if (!r.passes && !knownFailures.contains(r.key)) r.key,
     ];
     expect(rows, isNotEmpty);
+    writeReadabilityFile(
+      'build/readability/unlisted-keys.txt',
+      readabilityKeyLiterals([
+        for (final r in rows)
+          if (!r.passes && !knownFailures.contains(r.key)) r,
+      ]),
+    );
     expect(unlisted, isEmpty, reason: '${unlisted.length} of ${rows.length} rows fail and are not in knownFailures');
+    final stale = staleKnownKeys(rows, knownFailures);
+    expect(stale, isEmpty, reason: stale.map((k) => 'remove $k').join('\n'));
   });
 }

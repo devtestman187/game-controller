@@ -5,14 +5,20 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The readability probe, phone half (City Rush readability for age 6, slice 2b). A trimmed copy of party_host's
-/// test/support/readability_probe.dart (a test file of one package cannot be imported by another): it walks the render
-/// tree of a pumped screen and records, for every drawn text (every [RenderParagraph]), the size it is drawn at in logical
-/// screen px (font size x the paragraph's own text scaler x the whole transform to the screen, so a FittedBox scale counts),
-/// the lines, whether any of it is cut off, and whether it overlaps another text.
+/// The readability probe, phone half (City Rush readability for age 6, slice 2b, checks ported in 2c-2). A trimmed copy of
+/// party_host's test/support/readability_probe.dart (a test file of one package cannot be imported by another): it walks
+/// the render tree of a pumped screen and records, for every drawn text (every [RenderParagraph]), the size it is drawn at
+/// in logical screen px (font size x the paragraph's own text scaler, then x the on-screen scale of the whole transform, so
+/// a FittedBox scale counts), the lines, whether any of it is cut off, and whether it overlaps another text.
 ///
 /// Place label or player text: a text with a `*Badge*` widget among its ancestors is a "seat badge" and gets the smaller
 /// floor; every other text is "player text". Phone floors only: 14 px player text, 12 px badges.
+///
+/// Font size: the size the paragraph actually draws at, from its own span chain, then the nearest DefaultTextStyle above
+/// the widget that made it. A text where neither says is recorded as an unknown font and its row fails with "font".
+///
+/// Repeated texts: each drawn copy of a text is its own row. The first copy keeps the plain key `screen|size|text`; copy n
+/// (n >= 2) ends in `|#n`.
 
 /// How far a text's ink box may stick out of a clip or the screen before it counts as cut off, in px.
 const _clipTolerance = 1.0;
@@ -26,7 +32,7 @@ const maxLines = 2;
 /// The phone floor in logical px for a [badge] text or a player text.
 double readabilityFloor({required bool badge}) => badge ? 12 : 14;
 
-/// One distinct text on one screen at one size.
+/// One drawn copy of a text on one screen at one size.
 final class ReadabilityRow {
   ReadabilityRow({
     required this.screen,
@@ -37,10 +43,19 @@ final class ReadabilityRow {
     required this.lines,
     required this.clipped,
     required this.overlaps,
+    required this.isBadge,
+    this.occurrence = 1,
+    this.fontUnknown = false,
   });
 
   final String screen;
   final String size;
+
+  /// Which copy of this text on its screen and size this row is (1 = the first; the key of copy n >= 2 ends in `|#n`).
+  final int occurrence;
+
+  /// True when no size could be found for the text (no span size, no inherited style says): the row fails.
+  final bool fontUnknown;
 
   /// The text, whitespace folded, at most 60 characters.
   final String text;
@@ -49,7 +64,7 @@ final class ReadabilityRow {
   double px;
   final double floor;
 
-  /// The most lines any copy of the text takes.
+  /// The lines this copy takes.
   int lines;
 
   /// Why a copy is cut off, or empty.
@@ -58,13 +73,16 @@ final class ReadabilityRow {
   /// The other texts it overlaps (at most three), or empty.
   String overlaps;
 
+  /// Whether it sits in a badge (the smaller floor).
+  final bool isBadge;
+
   /// The row's identity: what `knownFailures` lists.
-  String get key => '$screen|$size|$text';
+  String get key => occurrence > 1 ? '$screen|$size|$text|#$occurrence' : '$screen|$size|$text';
 
   /// Why the row fails, or empty when it passes.
   String get failure {
     final why = <String>[
-      if (px < floor - 0.01) 'size',
+      if (fontUnknown) 'font' else if (px < floor - 0.01) 'size',
       if (lines > maxLines) 'lines',
       if (clipped.isNotEmpty) 'clipped',
       if (overlaps.isNotEmpty) 'overlap',
@@ -76,10 +94,11 @@ final class ReadabilityRow {
 }
 
 final class _Seen {
-  _Seen(this.text, this.px, this.rect, this.lines, this.clipped, this.isBadge);
+  _Seen(this.text, this.px, this.rect, this.lines, this.clipped, this.isBadge, this.fontUnknown);
 
   final String text;
   final double px;
+  final bool fontUnknown;
   final Rect rect;
   final int lines;
   final String clipped;
@@ -116,38 +135,38 @@ List<ReadabilityRow> probeReadability(
   view.visitChildren(walk);
 
   final rows = <String, ReadabilityRow>{};
+  final copies = <String, int>{};
   for (var i = 0; i < seen.length; i++) {
     final a = seen[i];
     final overlaps = <String>[];
     for (var j = 0; j < seen.length; j++) {
       if (i == j) continue;
       final b = seen[j];
+      // The same words drawn twice (an outline under its fill) are one text.
       if (a.text == b.text) continue;
       final shared = a.rect.intersect(b.rect);
       if (shared.width > 1 && shared.height > 1 && shared.width * shared.height > _overlapMinArea) {
         overlaps.add(b.text);
       }
     }
-    final key = '$screen|$size|${a.text}';
-    final overText = overlaps.take(3).join(' , ');
-    final row = rows[key];
-    if (row == null) {
-      rows[key] = ReadabilityRow(
-        screen: screen,
-        size: size,
-        text: a.text,
-        px: a.px,
-        floor: readabilityFloor(badge: a.isBadge),
-        lines: a.lines,
-        clipped: a.clipped,
-        overlaps: overText,
-      );
-    } else {
-      row.px = math.min(row.px, a.px);
-      row.lines = math.max(row.lines, a.lines);
-      if (row.clipped.isEmpty) row.clipped = a.clipped;
-      if (row.overlaps.isEmpty) row.overlaps = overText;
-    }
+    // Each drawn copy of a text is its own row; the first keeps the plain key, copy n >= 2 gets `|#n`.
+    final base = '$screen|$size|${a.text}';
+    final occurrence = (copies[base] ?? 0) + 1;
+    copies[base] = occurrence;
+    final row = ReadabilityRow(
+      screen: screen,
+      size: size,
+      text: a.text,
+      px: a.px,
+      floor: readabilityFloor(badge: a.isBadge),
+      lines: a.lines,
+      clipped: a.clipped,
+      overlaps: overlaps.take(3).join(' , '),
+      isBadge: a.isBadge,
+      occurrence: occurrence,
+      fontUnknown: a.fontUnknown,
+    );
+    rows[row.key] = row;
   }
   for (var e = tester.takeException(); e != null; e = tester.takeException()) {
     final overflow = e.toString().contains('overflowed');
@@ -161,11 +180,13 @@ List<ReadabilityRow> probeReadability(
       lines: 0,
       clipped: overflow ? 'overflow' : 'exception',
       overlaps: '',
+      isBadge: false,
     );
   }
   return rows.values.toList();
 }
 
+/// One paragraph as the eye gets it, or null when it is not drawn (empty, hidden, or wholly off the screen or its clip).
 _Seen? _read(RenderParagraph p, Rect screenRect) {
   if (!p.hasSize || !p.attached) return null;
   final plain = p.text.toPlainText(includeSemanticsLabels: false);
@@ -177,7 +198,8 @@ _Seen? _read(RenderParagraph p, Rect screenRect) {
 
   final toScreen = p.getTransformTo(null);
   final scale = math.sqrt(toScreen.entry(0, 0) * toScreen.entry(0, 0) + toScreen.entry(1, 0) * toScreen.entry(1, 0));
-  final px = p.textScaler.scale(_smallestFont(p.text)) * scale;
+  final font = _smallestFont(p.text, _inheritedFontSize(p));
+  final px = font == null ? 0.0 : p.textScaler.scale(font) * scale;
 
   final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: plain.length));
   var local = boxes.isEmpty
@@ -225,7 +247,16 @@ _Seen? _read(RenderParagraph p, Rect screenRect) {
     _lineCount(boxes),
     why.toSet().join('+'),
     _inBadge(p),
+    font == null,
   );
+}
+
+/// The font size the paragraph's surroundings give a span that says none: the nearest DefaultTextStyle above the
+/// widget that made it, or null when there is none with a size.
+double? _inheritedFontSize(RenderParagraph p) {
+  final creator = p.debugCreator;
+  if (creator is! DebugCreator) return null;
+  return creator.element.getInheritedWidgetOfExactType<DefaultTextStyle>()?.style.fontSize;
 }
 
 int _lineCount(List<TextBox> boxes) {
@@ -247,13 +278,19 @@ int _lineCount(List<TextBox> boxes) {
   return math.max(rows.length, 1);
 }
 
-/// The smallest font size any text run of [span] has, with styles inherited down the spans; 14 when none says.
-double _smallestFont(InlineSpan span) {
+/// The smallest font size any text run of [span] has, with styles inherited down the spans and then from [fallback]
+/// (the surrounding default style). Null (unknown) when a text run has no size from either: never a guessed 14.
+double? _smallestFont(InlineSpan span, double? fallback) {
   var smallest = double.infinity;
+  var unknown = false;
   void visit(InlineSpan s, double? inherited) {
     final size = s.style?.fontSize ?? inherited;
     if (s is TextSpan && (s.text ?? '').trim().isNotEmpty) {
-      smallest = math.min(smallest, size ?? 14);
+      if (size == null) {
+        unknown = true;
+      } else {
+        smallest = math.min(smallest, size);
+      }
     }
     if (s is TextSpan) {
       for (final child in s.children ?? const <InlineSpan>[]) {
@@ -262,8 +299,18 @@ double _smallestFont(InlineSpan span) {
     }
   }
 
-  visit(span, null);
-  return smallest.isFinite ? smallest : (span.style?.fontSize ?? 14);
+  visit(span, fallback);
+  if (unknown) return null;
+  return smallest.isFinite ? smallest : (span.style?.fontSize ?? fallback);
+}
+
+/// The keys in [known] that are stale: the row now passes, or there is no such row any more. Each must be removed.
+List<String> staleKnownKeys(List<ReadabilityRow> rows, Set<String> known) {
+  final byKey = {for (final r in rows) r.key: r};
+  return [
+    for (final k in known)
+      if (byKey[k] == null || byKey[k]!.passes) k,
+  ];
 }
 
 bool _hidden(RenderObject p) {
@@ -289,8 +336,9 @@ bool _inBadge(RenderParagraph p) {
   return found;
 }
 
-/// The table: a summary on top, then one row per text. [known] are the keys listed as today's failures; one that now
-/// passes is marked "now passes", one that fails and is not listed is marked "FAIL" (no "known").
+/// The table: a summary on top, then one row per drawn text. [known] are the keys listed as today's failures; one that now
+/// passes is marked "now passes", one that fails and is listed is marked "FAIL (known)", one that fails and is not listed
+/// is marked "FAIL".
 String readabilityTable(List<ReadabilityRow> rows, Set<String> known, List<String> notCovered) {
   final sizes = <String>[];
   for (final r in rows) {
@@ -318,7 +366,7 @@ String readabilityTable(List<ReadabilityRow> rows, Set<String> known, List<Strin
         ? (listed ? 'now passes' : 'pass')
         : (listed ? 'FAIL (known) ${r.failure}' : 'FAIL ${r.failure}');
     out.writeln(
-      '| ${cell(r.screen)} | ${r.size} | ${cell(r.text)} | ${r.px.toStringAsFixed(1)} | ${r.floor.toStringAsFixed(1)} | '
+      '| ${cell(r.screen)} | ${r.size} | ${cell(r.text)}${r.occurrence > 1 ? ' #${r.occurrence}' : ''} | ${r.px.toStringAsFixed(1)} | ${r.floor.toStringAsFixed(1)} | '
       '${r.lines} | ${cell(r.clipped)} | ${cell(r.overlaps)} | $result |',
     );
   }
