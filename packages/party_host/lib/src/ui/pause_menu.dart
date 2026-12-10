@@ -11,6 +11,7 @@ import 'package:toy_look/toy_look.dart';
 import '../away_log.dart';
 import '../controls.dart';
 import '../host_presence.dart';
+import '../night/night_flow_provider.dart';
 import '../players_away.dart';
 import '../providers.dart';
 import '../sound.dart';
@@ -349,8 +350,10 @@ class _PausableState extends ConsumerState<Pausable> {
     // a phone still holds the round: the round resumes later, when that ends,
     // and a tap made before then is no press either, so the session sets the
     // floor at that resume (a floor set now would be mistaken for its cutoff).
+    // The night's pause holds the round the same way.
     final host = ref.read(gameHostProvider);
-    final held = ref.read(hostAwayProvider).value || _awayInRound.isNotEmpty;
+    final nightPaused = ref.read(nightFlowControllerProvider)?.isPaused ?? false;
+    final held = ref.read(hostAwayProvider).value || _awayInRound.isNotEmpty || nightPaused;
     if (!held) host.setLatchFloor(host.nowMs);
     setState(() => _pausedBy = null);
     _publish();

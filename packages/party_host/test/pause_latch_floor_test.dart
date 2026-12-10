@@ -2,6 +2,8 @@ import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/night/night_flow_controller.dart';
+import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/testing.dart';
 
 import 'support/host_harness.dart';
@@ -55,6 +57,25 @@ void main() {
       );
     },
   );
+
+  testWidgets('a menu closed while the night is paused leaves the floor for the real resume', (tester) async {
+    final controller = NightFlowController(rounds: 3)..begin();
+    controller.startNow();
+    controller.startNow();
+    addTearDown(controller.dispose);
+    final fake = await openRace(tester, overrides: [nightFlowControllerProvider.overrideWithValue(controller)]);
+    final host = fake.gameHost;
+    host.clockMs = 100000;
+    await openMenu(tester, fake);
+
+    expect(controller.pause(), isTrue);
+    host.clockMs = 200000;
+    await press(tester, fake, 'p1', GamepadButton.start);
+    await navigated(tester);
+    expect(find.byKey(const Key('pauseMenu')), findsNothing);
+    expect(controller.isPaused, isTrue, reason: 'the night still holds the round');
+    expect(host.latchFloorMs, lessThan(100000), reason: 'the night resume, not the menu close, sets the floor');
+  });
 
   testWidgets('the menu closing with nothing else holding the round raises the floor at once', (tester) async {
     final fake = await openRace(tester);
