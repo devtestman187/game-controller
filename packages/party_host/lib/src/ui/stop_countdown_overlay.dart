@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../text/shop_text.dart';
+import 'host_frame.dart';
 
 /// The digit's ink height as a share of the stop view's body height (`body.maxHeight` of its layout). One share
 /// gives the digit heights of the pictures (countdown-mockups round 2, "Measured": 137 px at 960x540, 100 at 852x393,
@@ -29,6 +30,13 @@ const _maxWidthShare = 0.9;
 // The picture's own proportions, all as shares of the digit's ink height.
 const _labelShare = 0.21;
 const _gapShare = 0.07;
+
+/// On phones the label's and digit's text boxes would overlap at the picture's gap, so the gap is wider there. Tablets
+/// and TVs keep the picture's gap.
+const _phoneGapShare = 0.46;
+const _phoneMaxWidth = 852.0;
+
+double _gapShareFor(double screenWidth) => screenWidth <= _phoneMaxWidth ? _phoneGapShare : _gapShare;
 const _digitOutlineShare = 0.083;
 
 /// The label's outline width as a share of the label's font size.
@@ -77,7 +85,12 @@ class StopCountdownOverlay extends StatelessWidget {
         excludeSemantics: true,
         child: LayoutBuilder(
           builder: (context, panel) {
-            final m = _Metrics.of(seconds, type, digitStyle);
+            // The device's width in logical px: the frame's width times the frame's scale (a map screen is laid out in
+            // device px, and says so with a scale of 1).
+            final info = HostFrameInfo.maybeOf(context);
+            final deviceWidth = info == null ? MediaQuery.sizeOf(context).width : info.frame.width * info.scale;
+            final gapShare = _gapShareFor(deviceWidth);
+            final m = _Metrics.of(seconds, type, digitStyle, gapShare);
             // The ink height, held so the block fits the panel.
             final ink = math.min(
               stopCountdownBodyShare * bodyPx,
@@ -86,17 +99,17 @@ class StopCountdownOverlay extends StatelessWidget {
                 _maxWidthShare * panel.maxWidth / m.blockWidthPerInk,
               ),
             );
-            return _paint(m, ink, type, digitStyle);
+            return _paint(m, ink, type, digitStyle, gapShare);
           },
         ),
       ),
     );
   }
 
-  Widget _paint(_Metrics m, double ink, TextStyle type, TextStyle digitStyle) {
+  Widget _paint(_Metrics m, double ink, TextStyle type, TextStyle digitStyle, double gapShare) {
     final labelPx = _labelShare * ink;
     final labelInk = labelPx * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
-    final gap = _gapShare * ink;
+    final gap = gapShare * ink;
     final width = m.blockWidthPerInk * ink;
     final height = m.blockHeightPerInk * ink;
     final digitPx = ink / stopCountdownInkRatio;
@@ -209,7 +222,7 @@ final class _Metrics {
   /// The block's height (the label's ink, the gap, the digit's ink) per px of ink.
   final double blockHeightPerInk;
 
-  static _Metrics of(int seconds, TextStyle label, TextStyle digit) {
+  static _Metrics of(int seconds, TextStyle label, TextStyle digit, double gapShare) {
     const ink = _measurePx;
     final labelPainter = TextPainter(
       text: TextSpan(
@@ -232,7 +245,7 @@ final class _Metrics {
     const labelInkShare = _labelShare * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
     return _Metrics(
       blockWidthPerInk: math.max(labelWidth, digitWidth) / ink,
-      blockHeightPerInk: labelInkShare + _gapShare + 1,
+      blockHeightPerInk: labelInkShare + gapShare + 1,
     );
   }
 }
