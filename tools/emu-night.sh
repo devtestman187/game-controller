@@ -19,9 +19,9 @@
 #                 (with --phone-host: the phone-host verdict cases instead)
 #
 # EMU_NIGHT_CAP_SECS is the hard cap for the whole run: default 420 (twice the measured cold time of
-# 210 s) for the TV night; default 600 with --phone-host. The 600 is provisional, to be set from the
-# first measured phone-host run. EMU_NIGHT_TEST_FILE names the test file (default: the real one; the
-# tools test points it elsewhere).
+# 210 s) for the TV night; default 600 with --phone-host (measured phone-host runs took 83-112 s with a
+# warm Gradle; a build after a clean is not yet timed). EMU_NIGHT_TEST_FILE names the test file (default:
+# the real one; the tools test points it elsewhere).
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with
 # --phone-host; untracked, overwritten each run).
 # Prints PASS emulator night (<s>s, <serial>) or FAIL emulator night: <reason> (log <path>). Never SKIP.
@@ -70,6 +70,14 @@ verdict_phone() {
   return 1
 }
 
+# uninstall_ok <adb uninstall output>: Success, or DELETE_FAILED_INTERNAL_ERROR (the app is absent on this image).
+uninstall_ok() {
+  case "$1" in
+    *Success* | *DELETE_FAILED_INTERNAL_ERROR*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 self_test() {
   local d="$emu_dir/selftest" bad=0
   mkdir -p "$d"
@@ -111,6 +119,14 @@ self_test_phone() {
     IFS='|' read -r name file code want <<<"$c"
     got="$(verdict "$d/$file" "$code" || true)"
     if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
+  done
+  # uninstall_ok cases: case name | canned adb output | expected (ok or fail).
+  local u uname out want_u got_u
+  for u in "uninstall-success|Success|ok" "uninstall-absent-app|Failure [DELETE_FAILED_INTERNAL_ERROR]|ok" \
+    "uninstall-device-offline|adb.exe: device offline|fail" "uninstall-empty||fail"; do
+    IFS='|' read -r uname out want_u <<<"$u"
+    if uninstall_ok "$out"; then got_u=ok; else got_u=fail; fi
+    if [ "$got_u" = "$want_u" ]; then echo "PASS self-test $uname"; else echo "FAIL self-test $uname (got: $got_u)"; bad=1; fi
   done
   return "$bad"
 }
@@ -160,13 +176,38 @@ find_serial() { # the first ready emulator-* serial whose AVD name is the reques
   done
   return 0
 }
+serial_listed() { # <serial>: true while adb still lists that serial
+  adb devices 2>/dev/null | tr -d '\r' | awk -v s="$1" '$1 == s { f = 1 } END { exit !f }'
+}
 serial="$(find_serial || true)"
+if [ "$phone" = 1 ] && [ -n "$serial" ]; then # phone-host: stop this AVD's emulator first, then boot it fresh
+  adb -s "$serial" emu kill >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do
+    serial_listed "$serial" || break
+    sleep 2
+  done
+  serial_listed "$serial" && fail "emulator did not stop"
+  serial=""
+fi
 if [ -z "$serial" ]; then
   "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" start "$avd" >/dev/null 2>&1 || true
   serial="$(find_serial || true)"
 fi
 [ -n "$serial" ] || fail "no device"
 
+if [ "$phone" = 1 ]; then # phone-host: wait for the boot, then clear the app's data so no old install or asset is left
+  booted=0
+  for _ in $(seq 1 60); do
+    if [ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | head -n 1 || true)" = 1 ]; then
+      booted=1
+      break
+    fi
+    sleep 2
+  done
+  [ "$booted" = 1 ] || fail "emulator not booted"
+  out="$(adb -s "$serial" uninstall com.thumbparty.app 2>&1 || true)"
+  uninstall_ok "$out" || fail "app uninstall failed: $(printf '%s\n' "$out" | tr -d '\r' | head -n 1)"
+fi
 adb -s "$serial" shell wm size reset >/dev/null
 adb -s "$serial" shell wm density reset >/dev/null
 

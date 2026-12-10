@@ -53,12 +53,23 @@ verdict phone-test-file-missing "$ok"
 
 # Fake adb, flutter and emulator launcher: no real device is needed. FAKE_AVD is the AVD name the one
 # running "emulator-5554" reports; FAKE_FLUTTER_RC is the exit code and FAKE_FLUTTER_OUT the log text of flutter.
+# The fake device is on while $fake/state says on: the launcher turns it on, "emu kill" turns it off.
+# "getprop sys.boot_completed" prints 1; "uninstall" prints FAKE_UNINSTALL_OUT (default Success), exit FAKE_UNINSTALL_RC (default 0).
 fake="$(pwd)/$dir/fakebin"
 mkdir -p "$fake"
+echo on >"$fake/state"
 cat >"$fake/adb" <<'EOF'
 #!/usr/bin/env bash
-if [ "$1" = devices ]; then printf 'List of devices attached\nemulator-5554\tdevice\n'; exit 0; fi
+state="$(dirname "$0")/state"
+if [ "$1" = devices ]; then
+  printf 'List of devices attached\n'
+  if [ "$(cat "$state")" = on ]; then printf 'emulator-5554\tdevice\n'; fi
+  exit 0
+fi
+if [ "$1" = -s ] && [ "$3" = emu ] && [ "$4" = kill ]; then echo off >"$state"; exit 0; fi
 if [ "$1" = -s ] && [ "$3" = emu ]; then printf '%s\nOK\n' "$FAKE_AVD"; exit 0; fi
+if [ "$1" = -s ] && [ "$3" = shell ] && [ "$4" = getprop ]; then echo 1; exit 0; fi
+if [ "$1" = -s ] && [ "$3" = uninstall ]; then printf '%s\n' "${FAKE_UNINSTALL_OUT:-Success}"; exit "${FAKE_UNINSTALL_RC:-0}"; fi
 exit 0
 EOF
 cat >"$fake/flutter" <<'EOF'
@@ -68,6 +79,7 @@ exit "${FAKE_FLUTTER_RC:-0}"
 EOF
 cat >"$fake/emulator-launcher" <<'EOF'
 #!/usr/bin/env bash
+echo on >"$(dirname "$0")/state"
 exit 0
 EOF
 chmod +x "$fake/adb" "$fake/flutter" "$fake/emulator-launcher"
@@ -96,5 +108,13 @@ rc=$?
 ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device' "$out" && ok=1
 verdict wrong-avd-not-used "$ok"
+
+# A failed app uninstall (adb's device-offline text) fails the run before flutter, with its reason.
+FAKE_AVD=m7_android12 FAKE_UNINSTALL_RC=1 FAKE_UNINSTALL_OUT='adb.exe: device offline' FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: app uninstall failed' "$out" && ok=1
+verdict phone-uninstall-failure-exits-nonzero "$ok"
 
 [ "$fails" = 0 ] || exit 1

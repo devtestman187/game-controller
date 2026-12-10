@@ -438,6 +438,7 @@ One command that boots the real TV app on the Android emulator and then plays a 
 
 **The phone-host mode: `tools/emu-night.sh --phone-host`** runs the phone path on the phone emulator instead of the TV night.
 
+- **Fresh start.** It stops a running emulator on its AVD, boots it fresh and uninstalls the app (`com.thumbparty.app`) before the test. Cold with the default flags; `EMULATOR_FLAGS` replaces them.
 - **What it runs.** `flutter test integration_test/` in controller_app, on the phone AVD `m7_android12` (`--avd NAME` overrides it). Two files: `integration_test/play_here_night_emu_test.dart` (a fresh install, Play here, the map lobby, Start night, Skip, the first stop; it prints `EMU PHONE first stop`) and `integration_test/press_latch_emu_test.dart` (the tap latch cases L1-L4 with scripted socket taps; it prints `EMU LATCH ok L1 L2 L3 L4`).
 - **The cap.** 600 s by default (`EMU_NIGHT_CAP_SECS` overrides it). This is provisional until the first run is measured.
 - **The log.** controller_app/build/emu/emu-night.log (build/ is not tracked).
