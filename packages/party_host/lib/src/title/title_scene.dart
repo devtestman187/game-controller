@@ -16,6 +16,7 @@ import '../city/art/city_map_view.dart';
 import '../city/art/map_drift.dart';
 import '../city/city_demo_snapshot.dart';
 import '../look_providers.dart';
+import '../ui/lobby_music.dart';
 import 'title_clock.dart';
 import 'title_lamps.dart';
 import 'title_sky.dart';
@@ -155,23 +156,26 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
   Widget build(BuildContext context) {
     final look = ref.watch(toyLookProvider);
     final night = look.palette == ToyPalette.night;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = constraints.biggest;
-        return ClipRect(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _map(size, night),
-              if (!night)
-                IgnorePointer(
-                  child: CustomPaint(painter: TitleSkyPainter(time: _time)),
-                ),
-              AnimatedBuilder(animation: _time, builder: (context, _) => _title(size, look, night)),
-            ],
-          ),
-        );
-      },
+    // The title plays the lobby's loop (polish A4): a hold, so the lobby that follows carries on the same loop.
+    return LobbyHold(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          return ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _map(size, night),
+                if (!night)
+                  IgnorePointer(
+                    child: CustomPaint(painter: TitleSkyPainter(time: _time)),
+                  ),
+                AnimatedBuilder(animation: _time, builder: (context, _) => _title(size, look, night)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
