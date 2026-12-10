@@ -400,11 +400,48 @@ void main() {
     expect(stages['touch_to_frame'], {'n': 3, 'median': 30, 'p95': 40, 'max': 40});
     // Input delay may also be filed (sent_to_received); only the view's stage is pinned.
     expect(stages.keys.where((k) => k != 'touch_to_frame' && k != 'sent_to_received'), isEmpty);
-    expect(record['stagesByHz'], {
-      '60': {
-        'touch_to_frame': {'n': 1, 'median': 30, 'p95': 30, 'max': 30},
-      },
-    });
+    // Input delay may land in any bucket (its arrival decides the rate it reads); only each bucket's touch_to_frame is pinned.
+    final byHz = record['stagesByHz'] as Map;
+    expect(byHz.keys, ['60']);
+    expect((byHz['60'] as Map)['touch_to_frame'], {'n': 1, 'median': 30, 'p95': 30, 'max': 30});
+    expect(record['watched'], 'host_screen', reason: 'the phone drew no frames');
+  });
+
+  test('a stage sample filed after the view starts reads the view rate, with input delay in any bucket', () async {
+    final stats = await startStats(consent: false);
+    final p = phone('phone-g');
+    p.connect(
+      HostAddress(addresses: ['127.0.0.1'], port: server.port!),
+      code: server.pairingCode,
+    );
+    await until(p.changes, (s) => s.isConnected);
+    await waitFor(() => stats.session != null && host.players.isNotEmpty);
+    // Clock sync lands first, as in the test above; then the view starts before the input state arrives (forced order).
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    Map<String, Object?>? player() =>
+        (stats.session!.summary(host.nowMs)['players'] as List<Object?>).cast<Map<String, Object?>?>().firstOrNull;
+    int samples() => (((player()?['stages'] as Map?)?['touch_to_frame'] as Map?)?['n'] as int?) ?? 0;
+
+    host.reportStage('phone-g', LatencyStage.touchToFrame, 40);
+    await waitFor(() => samples() == 1);
+    host.startView(const ViewStartMessage(game: 'shape_race', snapshotVersion: 1, setup: {}, hz: 60));
+    p.sendInput(const {});
+    await waitFor(() => ((player()?['stages'] as Map?)?.containsKey('sent_to_received') ?? false));
+    host.reportStage('phone-g', LatencyStage.touchToFrame, 30);
+    await waitFor(() => samples() == 2);
+    host.endView(const ViewEndMessage(reason: ViewEndReason.finished));
+    host.reportStage('phone-g', LatencyStage.touchToFrame, 20);
+    await waitFor(() => samples() == 3);
+
+    final record = player()!;
+    final stages = record['stages'] as Map;
+    expect(stages['touch_to_frame'], {'n': 3, 'median': 30, 'p95': 40, 'max': 40});
+    expect(stages.keys.where((k) => k != 'touch_to_frame' && k != 'sent_to_received'), isEmpty);
+    // Input delay may land in any bucket (its arrival decides the rate it reads); only each bucket's touch_to_frame is pinned.
+    final byHz = record['stagesByHz'] as Map;
+    expect(byHz.keys, ['60']);
+    expect((byHz['60'] as Map)['touch_to_frame'], {'n': 1, 'median': 30, 'p95': 30, 'max': 30});
     expect(record['watched'], 'host_screen', reason: 'the phone drew no frames');
   });
 
