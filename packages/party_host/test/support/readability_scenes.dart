@@ -460,6 +460,11 @@ final Map<String, _Mount> _scenes = {
   'night-reveal': _nightRevealScene,
 };
 
+/// Mounts the readability scene named [scene] on a [device] and returns what tears it down (for tests that look at one
+/// scene's widgets, not at the probe's rows).
+Future<Future<void> Function()> mountReadabilityScene(String scene, WidgetTester tester, Size device) =>
+    _scenes[scene]!(tester, device);
+
 /// Registers the scene tests for [sizes] and the table test for [group] (`phone` or `tv`). The table test checks the rows
 /// of these sizes against the known failures of these sizes, and writes its files under build/readability/ with the group
 /// name in them (table-GROUP.md, unlisted-keys-GROUP.txt, stale-keys-GROUP.txt).

@@ -32,6 +32,7 @@ import 'map_home_stop.dart';
 import 'map_home_thumby.dart';
 import 'map_home_vote_strip.dart';
 import 'night_widgets.dart';
+import 'phone_extra_lines.dart';
 import 'stop_countdown_overlay.dart';
 
 /// The narrowest screen, in logical px, that counts as a TV for the text floor.
@@ -124,6 +125,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final tvFloorLp = frameInfo != null && frameInfo.frame.width * frameInfo.scale >= _tvMinWidthLp
         ? 0.025 * frameInfo.frame.height * frameInfo.scale
         : null;
+    // A full night on a narrow phone drops the reveal's gate sentence (owner, Dec 10).
+    final dropsExtras = hidesExtraLines(context, lines.length);
     return MapHomeThumbyRoom(
       rail: widget.seatRail,
       child: KeyedSubtree(
@@ -164,7 +167,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           progress: _progress,
                           showPills: stop.seatCount <= _pillSeats,
                           pixelRatio: pixelRatio,
-                          gateText: stop.gateText,
+                          gateText: dropsExtras ? null : stop.gateText,
                           crewLines: stop.crewLines(nameOf),
                           onStep: stop.onRevealStep,
                         ),

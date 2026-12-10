@@ -20,6 +20,7 @@ import 'map_screen_provider.dart';
 import 'map_shop/map_shop_body.dart';
 import 'map_shop/map_shop_round.dart';
 import 'night_widgets.dart' show NightConfetti;
+import 'phone_extra_lines.dart';
 
 /// Nothing is chosen between games: an idle round, so the shared body draws no plan and no waiting pill.
 final _idle = MapShopRound(cards: const [], pickedId: null, count: 1, locked: false, isPaused: false, leftMs: () => 0);
@@ -95,10 +96,16 @@ class HostMapHome extends ConsumerWidget {
                   child: IgnorePointer(child: NightConfetti(key: Key('nightConfetti'))),
                 ),
               Positioned.fill(
-                child: HostRankChips(
-                  chips: chips,
-                  isFinal: isFinal,
-                  reason: isFinal ? outcome?.reason ?? MapHomeText.closestLeads : null,
+                // A full night on a narrow phone drops the reason line (owner, Dec 10); the Builder reads the width
+                // from inside DevicePixels.
+                child: Builder(
+                  builder: (context) => HostRankChips(
+                    chips: chips,
+                    isFinal: isFinal,
+                    reason: isFinal && !hidesExtraLines(context, chips.length)
+                        ? outcome?.reason ?? MapHomeText.closestLeads
+                        : null,
+                  ),
                 ),
               ),
             ],
