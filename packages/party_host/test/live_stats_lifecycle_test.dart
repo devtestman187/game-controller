@@ -21,6 +21,22 @@ const _gap = Duration(milliseconds: 400);
 /// lost timer would have fired.
 const _twoGaps = Duration(milliseconds: 800);
 
+/// Reports an error at first (the session stays queued), and throws once
+/// [throwOnUpload] is set.
+class _ThrowingUploader implements SessionUploader {
+  bool throwOnUpload = false;
+  int throwCalls = 0;
+
+  @override
+  Future<String?> upload(Map<String, Object?> summary) async {
+    if (throwOnUpload) {
+      throwCalls++;
+      throw StateError('upload broke');
+    }
+    return 'offline';
+  }
+}
+
 Future<T> until<T>(Stream<T> s, bool Function(T) test) => s.firstWhere(test).timeout(const Duration(seconds: 5));
 
 Future<void> waitFor(bool Function() test, {Duration timeout = const Duration(seconds: 5)}) async {
@@ -44,7 +60,7 @@ void main() {
 
   /// A phone host playing its own player over [ownPlayer], or, without one, a
   /// TV host with a WebSocket for phones.
-  Future<LiveStats> startStats({bool? consent, InProcessListener? ownPlayer}) async {
+  Future<LiveStats> startStats({bool? consent, InProcessListener? ownPlayer, SessionUploader? withUploader}) async {
     SharedPreferences.setMockInitialValues({'statsConsent': ?consent});
     prefs = await SharedPreferences.getInstance();
     dir = await Directory.systemTemp.createTemp('tp-stats-life-');
@@ -75,7 +91,7 @@ void main() {
       hostType: ownPlayer == null ? HostType.windows : HostType.phone,
       hostApp: '0.11.0',
       sessionGap: _gap,
-      uploader: uploader,
+      uploader: withUploader ?? uploader,
       clock: () => now,
     );
     await stats.start(Directory('${dir.path}/sessions'));
@@ -191,6 +207,29 @@ void main() {
 
     expect(uploader.uploaded, hasLength(1), reason: 'resume() uploads what is queued');
     expect(stats.state.waiting, 0);
+  });
+
+  test('resume() starts the session for the paired players even when the upload throws', () async {
+    final link = InProcessListener();
+    final flaky = _ThrowingUploader();
+    final stats = await startStats(consent: true, ownPlayer: link, withUploader: flaky);
+    await connectOwnPlayer(link);
+    await waitFor(() => stats.session != null);
+
+    // The paused session stays queued: the upload reports an error, not a throw.
+    await stats.pause();
+    await waitFor(() => stats.state.lastError != null);
+    expect(stats.state.waiting, 1);
+    expect(host.players, hasLength(1), reason: 'the own player stays paired');
+
+    flaky.throwOnUpload = true;
+    await expectLater(stats.resume(), throwsA(isA<StateError>()));
+
+    expect(flaky.throwCalls, 1, reason: 'resume() reached the throwing upload');
+    expect(stats.session, isNotNull, reason: 'the paired player gets a session though the upload threw');
+    expect(host.players, hasLength(1));
+    // The teardown ends the new session and uploads it: that must not throw.
+    flaky.throwOnUpload = false;
   });
 
   test('a session ended by endSession() starts a new one when a player changes afterwards', () async {

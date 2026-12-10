@@ -277,8 +277,12 @@ class LiveStats implements StatsService {
   @override
   Future<void> resume() async {
     _paused = false;
-    await uploadNow();
-    _checkPlayers();
+    try {
+      await uploadNow();
+    } finally {
+      // A throwing upload must not leave the paired players without a session.
+      _checkPlayers();
+    }
   }
 
   Future<void> _save() async {
