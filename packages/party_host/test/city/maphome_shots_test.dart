@@ -20,16 +20,19 @@ import '../systest/city_rig.dart';
 import '../systest/maphome_tv_support.dart' show everyoneSaves, gameScreenOverrides, mountInDevice, playGame;
 import '../systest/systest_support.dart' show systestWidgets;
 
-/// The pictures of the map-home Part A close-out (A7): the host phone's stop on the shared rail at 852x393 and 640x360,
+/// The pictures of the map-home Part A close-out (A7): the host phone's stop on the shared rail at 844x390 and 640x360,
 /// true size (pixel ratio 1), for comparing with the maphome mockups. The pictures are written only when the environment
 /// variable [_folderVariable] names a folder; a normal run skips this file.
 const _folderVariable = 'MAPHOME_SHOTS_DIR';
 
 /// The two phone sizes and the suffix their file names carry.
 const _sizes = <({Size device, String suffix})>[
-  (device: Size(852, 393), suffix: ''),
+  (device: Size(844, 390), suffix: ''),
   (device: Size(640, 360), suffix: '-640'),
 ];
+
+/// The seats' names in the pictures: short child-like names, and one 10-letter name (the longest a nickname keeps).
+const _crewNames = ['Mia', 'Maximilian', 'Ava', 'Leo', 'Zed', 'Kim', 'Ivy', 'Tess'];
 
 /// The Bolts the host seat holds in the pictures (the mockups' 12).
 const _bolts = 12;
@@ -89,6 +92,7 @@ void main() {
         look: HostLook.menu,
         host: HostSeat.phone,
         prepare: _fund,
+        names: _crewNames,
       );
       await tester.tap(find.byKey(const Key('railBuild')));
       await tester.pump();
@@ -105,6 +109,7 @@ void main() {
         players: 8,
         host: HostSeat.phone,
         prepare: _fund,
+        names: _crewNames,
       );
       await tester.tap(find.byKey(const Key('railBuild')));
       await tester.pump();
@@ -123,6 +128,7 @@ void main() {
         look: HostLook.menu,
         host: HostSeat.phone,
         prepare: (night) => _fund(night, built: _built),
+        names: _crewNames,
       );
       final token = rig.container.read(cityNightProvider)!.tokenOf('p1')!;
       await tester.tapAt(_at(tester, token.roadId, token.tilePosition, lift: 1.2));
@@ -143,6 +149,7 @@ void main() {
             Gate(roadId: token.roadId, tileIndex: night.tilesBuilt('p1'), kind: GateKind.brokenBridge),
           );
         },
+        names: _crewNames,
       );
       final gate = rig.container.read(cityNightProvider)!.board.gate!;
       await tester.tapAt(_at(tester, gate.roadId, gate.tileIndex));
@@ -172,7 +179,13 @@ void main() {
     }
 
     testWidgets('the stop countdown digit on the host phone, at ${device.width.toInt()}', (tester) async {
-      final rig = await mountCountdown(tester, device: device, look: HostLook.menu, host: HostSeat.phone);
+      final rig = await mountCountdown(
+        tester,
+        device: device,
+        look: HostLook.menu,
+        host: HostSeat.phone,
+        names: _crewNames,
+      );
       await rig.lockEveryone(tester);
       await _shot(tester, device, 'P1-host-countdown-digit$suffix');
       await rig.unmount(tester);

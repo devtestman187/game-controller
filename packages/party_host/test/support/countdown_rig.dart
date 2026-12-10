@@ -160,6 +160,7 @@ Future<CountdownRig> mountCountdown(
   bool isFunded = false,
   void Function(CityNight night)? prepare,
   List<Override> overrides = const [],
+  List<String> names = countdownNames,
 }) async {
   CountdownRig.clockMs = _startMs;
   final server = HostServer(
@@ -204,11 +205,11 @@ Future<CountdownRig> mountCountdown(
           ? GamePlayer(
               id: 'p1',
               number: 1,
-              nickname: countdownNames[0],
+              nickname: names[0],
               local: host == HostSeat.tv,
               ownPlayer: host == HostSeat.phone,
             )
-          : nightPlayer(ids[i], i + 1, countdownNames[i]),
+          : nightPlayer(ids[i], i + 1, names[i]),
   ]);
   container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
   container.read(cityNightProvider.notifier).start(const NightSettings(length: NightLength.five, cityRush: true), ids);
