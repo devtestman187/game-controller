@@ -13,7 +13,19 @@ CityNight? _restoreNight(Object? json, ChampionDecider decider) {
   if (owners.isEmpty || owners.length > CityRules.standard.corners.length * 2) return null;
   if (owners.toSet().length != owners.length) return null;
   if (startPlayers < 1 || startPlayers > owners.length) return null;
-  final rules = forNight(players: startPlayers, kids: kids);
+  // The night's own Bolts values, when the save has them; an older save keeps the standard ones. The settings are
+  // never read here: they may have changed since the night started.
+  final savedCost = json['tileCost'];
+  final savedPlaces = json['placeBolts'];
+  final savedBonus = json['saveBonus'];
+  final rules = withBoltsValues(
+    forNight(players: startPlayers, kids: kids),
+    tileCost: savedCost is int ? savedCost : null,
+    placeBolts: savedPlaces is List<Object?> && savedPlaces.every((e) => e is int)
+        ? List<int>.of(savedPlaces.cast<int>())
+        : null,
+    saveBonus: savedBonus is int ? savedBonus : null,
+  );
   final starts = _allStarts(rules);
   final tokens = tokensFromJson(json['tokens'], owners, rules, starts);
   final bolts = boltsFromJson(json['bolts'], owners);

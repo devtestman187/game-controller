@@ -3,6 +3,7 @@
 /// here; this class holds the state and applies `rules.dart` to it, importing only the City files.
 library;
 
+import '../bolts_setting.dart' show withBoltsValues;
 import '../night/champion.dart' show ChampionResult;
 import 'board.dart';
 import 'city_night_json.dart';
@@ -308,6 +309,9 @@ final class CityNight {
     'gamesPlayed': _gamesPlayed,
     'kids': rules.kidsPreset,
     'startPlayers': _startPlayers,
+    'tileCost': rules.tileCost,
+    'placeBolts': List<int>.of(rules.placementBolts),
+    'saveBonus': rules.saveBonus,
     'owners': List<String>.of(_playerIds),
     'tokens': [for (final token in _tokens.values) tokenJson(token)],
     'bolts': Map<String, int>.of(_bolts),

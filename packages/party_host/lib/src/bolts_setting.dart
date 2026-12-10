@@ -35,6 +35,33 @@ const boltsSaveBonusMin = 0;
 /// The highest save bonus the setting allows.
 const boltsSaveBonusMax = 5;
 
+/// [base] with a night's own Bolts values in place, each clamped to the setting's bounds. [tileCost] sets the build
+/// cost on every night size (the value a night already priced for its player count); [placeBolts] counts only when
+/// it has as many places as [base]; [saveBonus] is the save bonus. A null or unfit value leaves [base]'s own.
+CityRules withBoltsValues(CityRules base, {int? tileCost, List<int>? placeBolts, int? saveBonus}) {
+  final cost = tileCost?.clamp(boltsBuildCostMin, boltsBuildCostMax);
+  final fitsPlaces = placeBolts != null && placeBolts.length == base.placementBolts.length;
+  return CityRules(
+    tileCost: cost ?? base.tileCost,
+    tileCostSmallNight: cost ?? base.tileCostSmallNight,
+    tileCostLargeNight: cost ?? base.tileCostLargeNight,
+    largeNightFrom: base.largeNightFrom,
+    placementBolts: fitsPlaces
+        ? List.unmodifiable([for (final bolts in placeBolts) bolts.clamp(boltsPlaceMin, boltsPlaceMax)])
+        : base.placementBolts,
+    lastGameMultiplier: base.lastGameMultiplier,
+    saveBonus: saveBonus?.clamp(boltsSaveBonusMin, boltsSaveBonusMax) ?? base.saveBonus,
+    buildCap: base.buildCap,
+    roadLength: base.roadLength,
+    nightGames: base.nightGames,
+    gateGame: base.gateGame,
+    gatePickSeconds: base.gatePickSeconds,
+    corners: base.corners,
+    laneSuffix: base.laneSuffix,
+    kidsPreset: base.kidsPreset,
+  );
+}
+
 /// The three tunable Bolts values of a night: the build cost, the Bolts per finishing place, and the save bonus.
 /// A value never touched equals today's [CityRules.standard], so a host that never opens the settings sees no change.
 final class BoltsSettings {
