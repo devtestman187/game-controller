@@ -183,10 +183,10 @@ void main() {
     });
   }
 
-  test('the words: who won the round, and a distance of none', () {
-    expect(MapHomeText.roundWon(['Sam']), 'Sam won the round');
-    expect(MapHomeText.roundWon(['Sam', 'Leo']), 'Sam and Leo won the round');
-    expect(MapHomeText.roundWon(['Sam', 'Leo', 'Ava']), 'Sam, Leo and Ava won the round');
+  test('the words: who won this game, and a distance of none', () {
+    expect(MapHomeText.roundWon(['Sam']), 'Sam won this game');
+    expect(MapHomeText.roundWon(['Sam', 'Leo']), 'Sam and Leo won this game');
+    expect(MapHomeText.roundWon(['Sam', 'Leo', 'Ava']), 'Sam, Leo and Ava won this game');
     expect(MapHomeText.toGo(1), '1 to go');
     expect(MapHomeText.toGo(0), 'At the Plaza');
   });

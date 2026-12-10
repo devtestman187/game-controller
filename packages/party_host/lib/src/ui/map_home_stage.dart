@@ -148,7 +148,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                 } else if (stop != null && stop.isReveal && !tilesDown) {
                   line = MapHomeText.tilesGoingDown;
                 } else if (isVoting && party.isNextRoundTheLast) {
-                  line = NightText.lastRoundBanner;
+                  line = NightText.lastGameBanner;
                 } else {
                   line = MapHomeText.closestLeads;
                 }

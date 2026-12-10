@@ -8,10 +8,13 @@ import '../text/night_text.dart';
 /// of the scoreboard under it works while the director picks.
 class LastRoundBeat extends StatelessWidget {
   /// The beat of the night's last round, number [rounds] of [rounds].
-  const LastRoundBeat({required this.rounds, super.key = const Key('lastRoundBeat')});
+  const LastRoundBeat({required this.rounds, this.cityRush = false, super.key = const Key('lastRoundBeat')});
 
   /// How many games the night has; the beat is for the last one.
   final int rounds;
+
+  /// Whether this beat is City Rush's (its words say "game" and "double Bolts"); a party night keeps "round".
+  final bool cityRush;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,10 @@ class LastRoundBeat extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(NightText.lastRoundBanner, style: look.type.title.copyWith(color: colors.onBackground)),
+                  Text(
+                    cityRush ? NightText.lastGameBanner : NightText.lastRoundBanner,
+                    style: look.type.title.copyWith(color: colors.onBackground),
+                  ),
                   const SizedBox(height: ToySizes.space16),
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -42,7 +48,10 @@ class LastRoundBeat extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: ToySizes.space16),
-                  Text(NightText.roundOf(rounds, rounds), style: look.type.button.copyWith(color: colors.onBackground)),
+                  Text(
+                    cityRush ? NightText.gameOf(rounds, rounds) : NightText.roundOf(rounds, rounds),
+                    style: look.type.button.copyWith(color: colors.onBackground),
+                  ),
                 ],
               ),
             ),

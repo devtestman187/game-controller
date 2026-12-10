@@ -26,18 +26,18 @@ void main() {
   test('one road crew reveal gives one banner line and a Roadworks note, other lines unchanged', () {
     final stop = _stop([_crew, _saver]);
     expect(stop.crewLines(_name), ['Road crew! Name1 built a tile']);
-    expect(stop.revealNotes(2), {'p1': 'Roadworks', 'p2': '+2 Bolts'});
+    expect(stop.revealNotes(2), {'p1': 'Road crew', 'p2': '+2 Bolts'});
   });
 
-  test('a road crew reveal chosen by default keeps the by-default suffix on the Roadworks note', () {
-    expect(_stop([_crewByDefault]).revealNotes(2), {'p0': 'Roadworks (by default)'});
+  test('a road crew reveal chosen by default keeps the no-pick suffix on the Road crew note', () {
+    expect(_stop([_crewByDefault]).revealNotes(2), {'p0': 'Road crew (no pick)'});
   });
 
   test('two road crew reveals give one banner line per name, in the order of the reveal', () {
     const second = StopReveal(playerId: 'p4', builds: 1, saved: false, byDefault: false, roadCrew: true);
     final stop = _stop([_crew, second]);
     expect(stop.crewLines(_name), ['Road crew! Name1 built a tile', 'Road crew! Name4 built a tile']);
-    expect(stop.revealNotes(2), {'p1': 'Roadworks', 'p4': 'Roadworks'});
+    expect(stop.revealNotes(2), {'p1': 'Road crew', 'p4': 'Road crew'});
   });
 
   test('no road crew reveal and no reveal at all give no banner line', () {

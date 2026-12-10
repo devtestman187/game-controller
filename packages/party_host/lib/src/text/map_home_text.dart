@@ -20,7 +20,7 @@ abstract final class MapHomeText {
   static const choosing = 'Picking';
 
   /// The header's second line while the reveal puts the tiles down (T2).
-  static const tilesGoingDown = 'Tiles are going down';
+  static const tilesGoingDown = 'Building the roads';
 
   /// The pill on a new tile at the reveal, at four players or fewer.
   static const plusTile = '+1 tile';
@@ -35,7 +35,7 @@ abstract final class MapHomeText {
   static String startGame(int round) => 'Start game $round';
 
   /// The small line over the next game's name on its title card.
-  static String roundLine(int round) => 'Round $round';
+  static String roundLine(int round) => 'Game $round';
 
   /// The host phone's next-game card: how long until the game starts by itself.
   static String startsIn(int seconds) => 'Starts in $seconds s';
@@ -45,8 +45,8 @@ abstract final class MapHomeText {
 
   /// The banner of the round just played: who won it, from the points it paid.
   static String roundWon(List<String> names) => switch (names.length) {
-    1 => '${names.first} won the round',
-    2 => '${names.first} and ${names.last} won the round',
-    _ => '${names.take(names.length - 1).join(', ')} and ${names.last} won the round',
+    1 => '${names.first} won this game',
+    2 => '${names.first} and ${names.last} won this game',
+    _ => '${names.take(names.length - 1).join(', ')} and ${names.last} won this game',
   };
 }

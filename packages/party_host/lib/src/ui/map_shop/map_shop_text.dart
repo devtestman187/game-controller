@@ -28,12 +28,8 @@ abstract final class MapShopText {
   /// The Bolts a player holds or a card costs: "1 Bolt", "7 Bolts".
   static String bolts(int count) => count == 1 ? '1 Bolt' : '$count Bolts';
 
-  /// A greyed card's two lines: "Need 3" over "have 1".
-  static String need(int cost) => 'Need $cost';
-  static String have(int bolts) => 'have $bolts';
-
-  /// The same on one line for the wider compact rail: "Need 3, have 1".
-  static String needHave(int cost, int bolts) => '${need(cost)}, ${have(bolts)}';
+  /// A greyed card's reason, on one line at every rail width: "Need 3 Bolts". The balance is on the rail's Bolts tile.
+  static String needBolts(int cost) => 'Need ${bolts(cost)}';
 
   /// The pill's text: "Sam · After game 1 of 5", or "Sam · After game 1" when the total is not known.
   static String afterGame(String name, int game, int? games) =>

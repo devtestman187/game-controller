@@ -139,7 +139,7 @@ void main() {
   ) async {
     await forEachLook(tester, (look) async {
       await _pump(tester, look, _frames.first);
-      expect(tester.widget<Text>(find.byKey(const Key('cityHudTitle'))).data, 'Build stop · game 2 of 5');
+      expect(tester.widget<Text>(find.byKey(const Key('cityHudTitle'))).data, 'Build time · game 2 of 5');
       expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, '14');
       expect(find.text('5 of 8 ready'), findsOneWidget);
       expect(find.byKey(const Key('cityHudLocked')), findsOneWidget);
@@ -159,7 +159,7 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('stopTimer'))).data, '0');
       expect(find.text(ShopText.timeUp), findsNothing);
       expect(find.byKey(const Key('cityHudLocked')), findsNothing);
-      expect(find.text('Build stop · game 2 of 5'), findsOneWidget);
+      expect(find.text('Build time · game 2 of 5'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '$look');
     });
   });

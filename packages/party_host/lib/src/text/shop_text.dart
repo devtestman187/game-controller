@@ -13,7 +13,7 @@ abstract final class ShopText {
 
   /// The Save card for a night whose save bonus is [bonus]: "Save +3". [save] is the standard night's.
   static String saveTitle(int bonus) => 'Save +$bonus';
-  static const roadworks = 'Roadworks';
+  static const roadworks = 'Road crew';
 
   // The Build card when the next tile is gated: one Build pays the gate, no tile is laid (M17 stop3a).
   static const openGate = 'Open bridge';
@@ -65,10 +65,10 @@ abstract final class ShopText {
   static const choosing = 'picking...';
   static const timeUp = 'Time is up';
   static const nothing = 'Nothing';
-  static const byDefault = ' (by default)';
+  static const byDefault = ' (no pick)';
 
-  /// The build stop's title: "Build stop · game 2 of 5".
-  static String stopTitle(int game, int games) => 'Build stop · game $game of $games';
+  /// The build stop's title: "Build time · game 2 of 5".
+  static String stopTitle(int game, int games) => 'Build time · game $game of $games';
 
   /// The HUD legend's two rows: a tile the stop's players built, and one not built yet.
   static const legendBuilt = 'Built road';

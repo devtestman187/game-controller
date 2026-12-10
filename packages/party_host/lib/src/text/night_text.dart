@@ -48,7 +48,10 @@ abstract final class NightText {
 
   // The scoreboard.
   static String roundOf(int round, int of) => 'Round $round of $of';
+  static String gameOf(int game, int of) => 'Game $game of $of';
   static const lastRoundBanner = 'Last round: double points!';
+  // City Rush's last game: the bonus is Bolts, not points (rules.dart doubles them).
+  static const lastGameBanner = 'Last game: double Bolts!';
 
   /// The red chip under the last-round banner: the points multiplier the last round pays.
   static const lastRoundChip = 'x2';

@@ -178,7 +178,7 @@ void main() {
         await tester.pump(_roundLength);
         expect(find.text('Time is up'), findsOneWidget);
         expect(find.text('Ann: Build 2 = 6 Bolts'), findsOneWidget, reason: '2 Builds at 3 Bolts each');
-        expect(find.text('Bea: Save +2 (by default)'), findsOneWidget, reason: 'nothing chosen is Save +2');
+        expect(find.text('Bea: Save +2 (no pick)'), findsOneWidget, reason: 'nothing chosen is Save +2');
         await _until(tester, () => rig.ends.every((e) => e.isNotEmpty));
       });
 
@@ -219,8 +219,8 @@ void main() {
 
         await tester.pump(_roundLength);
 
-        expect(find.text('Ann: Save +2 (by default)'), findsOneWidget);
-        expect(find.text('Bea: Save +2 (by default)'), findsOneWidget);
+        expect(find.text('Ann: Save +2 (no pick)'), findsOneWidget);
+        expect(find.text('Bea: Save +2 (no pick)'), findsOneWidget);
         await _until(tester, () => rig.ends.every((e) => e.isNotEmpty));
         expect(rig.ends.map((e) => (e.single.result, e.single.byDefault)), [('save', true), ('save', true)]);
       });

@@ -25,12 +25,6 @@ const _pickedTintAlpha = 0.35;
 const _inertTintAlpha = 0.45;
 const _inertInkAlpha = 0.5;
 
-/// A tile narrower than this splits "Need 3, have 1" in two lines; the compact rail (116) keeps it on one.
-const _oneLineNeedPx = 112.0;
-
-/// How much of the ink the red of "Need 3" is mixed with, so it reads on the muted lavender.
-const _needInkShare = 0.45;
-
 /// The colors of a tile that takes no tap (locked in, or too poor): all opaque.
 class _Inert {
   _Inert(ToyLook look)
@@ -154,14 +148,9 @@ class CardTile extends StatelessWidget {
     final tint = isPicked && card.id != stopSaveId;
     return SizedBox(
       key: _key,
-      // The compact rail is wider (116) and keeps the need on one line; the narrow one splits it in two.
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final (body, height) = _body(
-            look,
-            isMuted ? _Inert(look).ink : null,
-            isNarrow: box.maxWidth < _oneLineNeedPx,
-          );
+      child: Builder(
+        builder: (context) {
+          final (body, height) = _body(look, isMuted ? _Inert(look).ink : null);
           return RailTile(
             height: height,
             fill: tint
@@ -178,7 +167,7 @@ class CardTile extends StatelessWidget {
   }
 
   /// The tile's contents and its height; [muted] is the text color of an inert tile.
-  (Widget, double) _body(ToyLook look, Color? muted, {required bool isNarrow}) {
+  (Widget, double) _body(ToyLook look, Color? muted) {
     final cost = card.cost;
     final isPicked = round.pickedId == card.id;
     final bolts = shop?.bolts;
@@ -189,8 +178,8 @@ class CardTile extends StatelessWidget {
     if (card.id == stopBuildId && shop?.nextTileGated == true) {
       lines.addAll([MapShopText.noTile, if (cost != null) MapShopText.bolts(cost)]);
     } else if (!card.enabled && cost != null && bolts != null && card.id == stopBuildId) {
-      lines.addAll(isNarrow ? [MapShopText.need(cost), MapShopText.have(bolts)] : [MapShopText.needHave(cost, bolts)]);
-      needColor = Color.lerp(look.colors.bad, look.colors.ink, _needInkShare);
+      lines.add(MapShopText.needBolts(cost));
+      needColor = look.colors.ink;
     } else if (card.id == stopRoadworksId) {
       lines.add(MapShopText.free);
     } else if (cost != null) {

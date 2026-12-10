@@ -86,6 +86,6 @@ class _MapHomeBeatState extends State<MapHomeBeat> {
   @override
   Widget build(BuildContext context) {
     final round = _round;
-    return round == null || _lifted ? const SizedBox.shrink() : LastRoundBeat(rounds: round);
+    return round == null || _lifted ? const SizedBox.shrink() : LastRoundBeat(rounds: round, cityRush: true);
   }
 }

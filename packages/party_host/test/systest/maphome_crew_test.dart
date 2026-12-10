@@ -53,7 +53,7 @@ void main() {
 
       // Once the tiles are down the crew's own line says Roadworks, the savers' lines their Bolts, as the old rows did.
       await tester.pump(const Duration(seconds: 5));
-      expect(find.descendant(of: key('mapHomeNote-$who'), matching: find.text('Roadworks')), findsOneWidget);
+      expect(find.descendant(of: key('mapHomeNote-$who'), matching: find.text('Road crew')), findsOneWidget);
       expect(
         find.descendant(of: key('mapHomeNote-${rig.seats.first}'), matching: find.text('+2 Bolts')),
         findsOneWidget,
