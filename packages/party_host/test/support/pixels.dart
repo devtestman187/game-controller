@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,10 +8,19 @@ import 'package:toy_look/toy_look.dart';
 /// A frame's pixels, as the tests read them back: the red, green and blue of
 /// each one, 0xRRGGBB.
 final class Pixels {
-  const Pixels(this._bytes, this._width);
+  const Pixels(this._bytes, this._width, {int? height, this.png}) : height = height ?? 0;
 
   final Uint8List _bytes;
   final int _width;
+
+  /// The frame's width in pixels.
+  int get width => _width;
+
+  /// The frame's height in pixels (0 when the frame was built without it).
+  final int height;
+
+  /// The frame as a PNG, when [screenPixels] was asked for it.
+  final Uint8List? png;
 
   /// The colour of the pixel at ([x], [y]), 0xRRGGBB.
   int at(int x, int y) {
@@ -31,12 +41,17 @@ int colourGap(int a, int b) => [
 
 /// The whole test screen as the harness drew it, so a test can say what a
 /// screen paints outside its widgets' boxes — a badge's accessory does.
-Future<Pixels> screenPixels(WidgetTester tester) async {
+///
+/// With [png] true the frame is also encoded as a PNG, in [Pixels.png].
+Future<Pixels> screenPixels(WidgetTester tester, {bool png = false}) async {
   final size = tester.view.physicalSize / tester.view.devicePixelRatio;
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-  final image = (await tester.runAsync(() => layer.toImage(Offset.zero & size)))!;
-  final data = (await tester.runAsync(() => image.toByteData()))!;
-  return Pixels(data.buffer.asUint8List(), image.width);
+  return (await tester.runAsync(() async {
+    final image = await layer.toImage(Offset.zero & size);
+    final raw = (await image.toByteData())!;
+    final encoded = png ? (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List() : null;
+    return Pixels(raw.buffer.asUint8List(), image.width, height: image.height, png: encoded);
+  }))!;
 }
 
 /// How many pixels of [ink] a badge's accessory paints in the room its row

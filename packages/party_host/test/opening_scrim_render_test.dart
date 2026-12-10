@@ -1,9 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
@@ -13,41 +10,32 @@ import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/ui/opening_scrim.dart';
 
 import 'support/opening_pump.dart';
+import 'support/pixels.dart';
 import 'support/toy_fonts.dart';
 
 /// Polish C2: the guide cards dim everything but what they describe. Each test renders a card twice in one test, the
 /// scrim on and off, and compares pixels. The pictures go to build/polish-c/ for a person to look at.
 const _folder = 'build/polish-c';
 
-typedef _Shot = ({Uint8List rgba, int width, int height});
-
 /// The whole view as it is drawn at pixel ratio 1; with a [name] also written as `build/polish-c/<name>.png`.
-Future<_Shot> _shot(WidgetTester tester, {String? name}) async {
+Future<Pixels> _shot(WidgetTester tester, {String? name}) async {
   await tester.pump();
-  final view = tester.view;
-  final size = view.physicalSize / view.devicePixelRatio;
-  final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-  final shot = await tester.runAsync(() async {
-    final image = await layer.toImage(Offset.zero & size);
-    final raw = (await image.toByteData())!;
-    if (name != null) {
-      final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
-      final file = File('$_folder/$name.png');
-      await file.parent.create(recursive: true);
-      await file.writeAsBytes(png);
-    }
-    return (rgba: raw.buffer.asUint8List(), width: image.width, height: image.height);
-  });
-  if (name != null) expect(File('$_folder/$name.png').lengthSync(), greaterThan(1000), reason: name);
-  return shot!;
+  final shot = await screenPixels(tester, png: name != null);
+  if (name != null) {
+    final file = File('$_folder/$name.png');
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(shot.png!);
+    expect(file.lengthSync(), greaterThan(1000), reason: name);
+  }
+  return shot;
 }
 
 /// The red, green and blue of the pixel at [at], summed.
-int _brightness(_Shot shot, Offset at) {
+int _brightness(Pixels shot, Offset at) {
   final x = at.dx.round().clamp(0, shot.width - 1);
   final y = at.dy.round().clamp(0, shot.height - 1);
-  final i = (y * shot.width + x) * 4;
-  return shot.rgba[i] + shot.rgba[i + 1] + shot.rgba[i + 2];
+  final rgb = shot.at(x, y);
+  return (rgb >> 16 & 0xFF) + (rgb >> 8 & 0xFF) + (rgb & 0xFF);
 }
 
 RenderBox _mapBox(WidgetTester tester) => tester.renderObject<RenderBox>(find.byType(CityMapView));
@@ -68,7 +56,7 @@ bool _scrimDrawn(WidgetTester tester) => find
 
 /// Opens the guide for [players] and steps to card [card] (1 to 4, or the recap when [long] is false), lets that card
 /// run [seconds], and returns the picture. The tree is taken down first so two renders can follow in one test.
-Future<_Shot> _render(
+Future<Pixels> _render(
   WidgetTester tester, {
   required int card,
   required bool spotlight,
