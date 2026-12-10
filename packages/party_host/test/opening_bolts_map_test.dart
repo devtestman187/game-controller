@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/night/opening_plan.dart';
+import 'package:party_host/src/night/variant.dart';
+import 'package:party_host/src/ui/host_button.dart';
+import 'package:party_host/src/ui/opening_screen.dart';
+import 'package:party_host/src/ui/opening_scrim.dart' show openingScrimColor;
+
+import 'support/opening_pump.dart';
+import 'support/toy_fonts.dart';
+
+const _tv = Size(1280, 800);
+const _phoneHost = Size(844, 390);
+
+const _bolts = Key('railBolts');
+const _build = Key('railBuild');
+const _rail = Key('mapShopRail');
+const _calloutBolts = Key('openingCalloutBolts');
+const _calloutBuild = Key('openingCalloutBuild');
+const _titleRow = Key('openingTitleRow');
+const _tag = Key('openingShopTag');
+
+const _unlit = ['railTimer', 'railDots', 'railLess', 'railSave', 'railLock'];
+
+/// Opens the guide, steps to card 4 with three Next presses and lets one second of it run.
+Future<OpeningPump> _card4(
+  WidgetTester tester,
+  int players, {
+  Size size = _tv,
+  bool phone = false,
+  VariantGame? game = VariantGame.shapeRace,
+}) async {
+  final pump = OpeningPump(players, phone: phone, game: game);
+  await pump.open(tester, size: size);
+  for (var i = 0; i < 3; i++) {
+    await pump.next(tester);
+  }
+  await tester.pump(const Duration(seconds: 1));
+  return pump;
+}
+
+Finder _in(Key key, String text) => find.descendant(of: find.byKey(key), matching: find.text(text));
+
+void main() {
+  setUpAll(loadLookFonts);
+  setUpAll(loadMaterialIcons);
+
+  group('card 4 shows the real shop rail on the dimmed map', () {
+    testWidgets('a team night: the rail, its Bolts and Build numbers, and the callout words', (tester) async {
+      final pump = await _card4(tester, 4);
+      expect(pump.plan.price, 3);
+      expect(find.byType(CityMapView), findsOneWidget);
+      expect(find.byKey(_rail), findsOneWidget);
+      expect(_in(_bolts, '3 Bolts'), findsOneWidget, reason: 'one tile of Bolts held');
+      expect(_in(_build, 'Build'), findsOneWidget);
+      expect(_in(_build, '3 Bolts'), findsOneWidget, reason: 'one Build costs the price');
+      expect(_in(_calloutBolts, 'Every game pays Bolts.'), findsOneWidget);
+      expect(_in(_calloutBolts, 'Win, earn more Bolts.'), findsOneWidget);
+      expect(_in(_calloutBolts, 'Shape Race pays'), findsOneWidget);
+      expect(_in(const Key('openingPayWinning'), '3 each'), findsOneWidget);
+      expect(_in(const Key('openingPayOther'), '1 each'), findsOneWidget);
+      expect(_in(_calloutBolts, 'The last game pays x2'), findsOneWidget);
+      expect(_in(_calloutBuild, 'Bolts build your road.'), findsOneWidget);
+      expect(_in(_calloutBuild, '3 Bolts a tile'), findsOneWidget);
+      expect(_in(const Key('openingBoltsBanner'), 'Game 1: Shape Race'), findsOneWidget);
+    });
+
+    testWidgets('a solo night: the one box, no "Win, earn more Bolts."', (tester) async {
+      await _card4(tester, 1);
+      expect(_in(const Key('openingPaySolo'), 'Shape Race pays 5'), findsOneWidget);
+      expect(find.text('Win, earn more Bolts.'), findsNothing);
+      expect(find.byKey(const Key('openingPayWinning')), findsNothing);
+      expect(find.byKey(_rail), findsOneWidget);
+      expect(_in(_bolts, '3 Bolts'), findsOneWidget);
+    });
+
+    testWidgets('a night with no pay boxes keeps the rail and the callouts', (tester) async {
+      final pump = await _card4(tester, 4, game: VariantGame.bumperRound);
+      expect(pump.plan.pay, OpeningPay.none);
+      expect(find.byKey(const Key('openingPayWinning')), findsNothing);
+      expect(find.byKey(const Key('openingPaySolo')), findsNothing);
+      expect(find.text('Shape Race pays'), findsNothing);
+      expect(_in(_calloutBolts, 'Every game pays Bolts.'), findsOneWidget);
+      expect(_in(_calloutBolts, 'The last game pays x2'), findsOneWidget);
+      expect(_in(_calloutBuild, '3 Bolts a tile'), findsOneWidget);
+      expect(find.byKey(_rail), findsOneWidget);
+    });
+
+    testWidgets('the unlit tiles wear the night scrim, the two lit ones do not', (tester) async {
+      await _card4(tester, 4);
+      for (final id in _unlit) {
+        final scrim = find.byKey(Key('railScrim-$id'));
+        expect(scrim, findsOneWidget, reason: id);
+        final fill = tester.widget<ColoredBox>(find.descendant(of: scrim, matching: find.byType(ColoredBox)));
+        expect(fill.color, openingScrimColor, reason: id);
+      }
+      for (final id in ['railBolts', 'railBuild']) {
+        expect(find.byKey(Key('railScrim-$id')), findsNothing, reason: id);
+        expect(find.byKey(Key('railRing-$id')), findsOneWidget, reason: id);
+      }
+    });
+
+    testWidgets('the map is dimmed whole and the rail stays out of reach', (tester) async {
+      await _card4(tester, 4);
+      final view = tester.widget<CityMapView>(find.byType(CityMapView));
+      expect(view.spotlight, isNotNull, reason: 'a null set would draw no scrim');
+      expect(view.spotlight, isEmpty, reason: 'the whole stage is dimmed');
+      expect(find.ancestor(of: find.byKey(_rail), matching: find.byType(IgnorePointer)), findsWidgets);
+    });
+
+    testWidgets('Next keeps the focus', (tester) async {
+      await _card4(tester, 4);
+      final context = FocusManager.instance.primaryFocus!.context!;
+      expect(context.findAncestorWidgetOfExactType<HostButton>()?.key, openingNextButtonKey);
+    });
+
+    testWidgets('a tap on the rail steps the card, as a tap anywhere does', (tester) async {
+      final pump = await _card4(tester, 4);
+      expect(find.text('How Bolts work'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('railLock')), warnIfMissed: false);
+      await pump.settle(tester);
+      expect(pump.results, [OpeningResult.ranToEnd], reason: 'card 4 is the last card: a tap ends it as seen');
+    });
+
+    testWidgets('no semantics node for the demo rail', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _card4(tester, 4);
+      for (final label in ['Lock in', 'Less', 'Save', 'Build', 'Time']) {
+        expect(find.bySemanticsLabel(RegExp(label)), findsNothing, reason: label);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('no timer is left pending and pumpAndSettle completes on card 4', (tester) async {
+      await _card4(tester, 4);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(_rail), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('the demo timer shows the round\'s full 30 seconds and never ticks', (tester) async {
+      await _card4(tester, 4);
+      String seconds() => tester
+          .widget<Text>(find.descendant(of: find.byKey(const Key('railTimer')), matching: find.byType(Text)).first)
+          .data!;
+      expect(seconds(), '30');
+      await tester.pump(const Duration(seconds: 3));
+      expect(seconds(), '30');
+    });
+
+    testWidgets('the TV names where the shop is, the phone host does not', (tester) async {
+      await _card4(tester, 4);
+      expect(_in(_tag, 'Shop: on your phone'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _card4(tester, 4, phone: true, size: _phoneHost);
+      expect(find.byKey(_tag), findsNothing);
+      expect(find.text('Shop: on your phone'), findsNothing);
+    });
+  });
+
+  group('nothing lands on what must stay clear', () {
+    final cases = [
+      (label: '1280x800 TV', size: _tv, phone: false),
+      (label: '844x390 phone host', size: _phoneHost, phone: true),
+    ];
+    for (final c in cases) {
+      for (final players in [1, 4, 8]) {
+        testWidgets('${c.label}, $players players', (tester) async {
+          await _card4(tester, players, size: c.size, phone: c.phone);
+          expect(tester.takeException(), isNull, reason: 'no overflow');
+          final frame = tester.getRect(find.byKey(openingRootKey));
+          final callouts = {
+            'bolts callout': tester.getRect(find.byKey(_calloutBolts)),
+            'build callout': tester.getRect(find.byKey(_calloutBuild)),
+          };
+          final lit = {
+            'Bolts tile': tester.getRect(find.byKey(_bolts)),
+            'Build tile': tester.getRect(find.byKey(_build)),
+          };
+          final clear = {
+            ...lit,
+            'Next': tester.getRect(find.byKey(openingNextButtonKey)),
+            'Skip': tester.getRect(find.byKey(openingSkipButtonKey)),
+            'title row': tester.getRect(find.byKey(_titleRow)),
+            'rail': tester.getRect(find.byKey(_rail)),
+            if (!c.phone) 'shop tag': tester.getRect(find.byKey(_tag)),
+          };
+          for (final callout in callouts.entries) {
+            expect(frame.inflate(0.5).expandToInclude(callout.value), frame.inflate(0.5), reason: callout.key);
+            for (final other in clear.entries) {
+              expect(
+                callout.value.overlaps(other.value),
+                isFalse,
+                reason: '${callout.key} ${callout.value} on ${other.key} ${other.value}',
+              );
+            }
+          }
+          expect(callouts['bolts callout']!.overlaps(callouts['build callout']!), isFalse, reason: 'callouts');
+          for (final tile in lit.entries) {
+            expect(
+              tester.getRect(find.byKey(_rail)).contains(tile.value.center),
+              isTrue,
+              reason: '${tile.key} in the rail',
+            );
+            for (final other in ['Next', 'Skip']) {
+              expect(tile.value.overlaps(clear[other]!), isFalse, reason: '${tile.key} on $other');
+            }
+          }
+          final banner = tester.getRect(find.byKey(const Key('openingBoltsBanner')));
+          for (final other in [...clear.entries, ...callouts.entries]) {
+            expect(banner.overlaps(other.value), isFalse, reason: 'banner on ${other.key}');
+          }
+        });
+      }
+    }
+  });
+}

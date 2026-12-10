@@ -13,6 +13,9 @@ import 'map_shop_text.dart';
 
 const _gapPx = 2.0;
 
+/// The gap between the rail's tiles, for a layout that points at one of them.
+const railGapPx = _gapPx;
+
 /// The Bolts and the countdown tick: the rail reads the clock again once a second.
 const _tickMs = 1000;
 

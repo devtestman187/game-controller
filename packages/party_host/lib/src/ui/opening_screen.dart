@@ -17,7 +17,7 @@ import '../text/opening_text.dart';
 import 'host_button.dart';
 import 'night_footer_buttons.dart' show nightFooterButtonWidthFor;
 import 'opening_beats.dart';
-import 'opening_bolts_card.dart';
+import 'opening_bolts_map.dart';
 import 'opening_short.dart';
 
 /// How the opening ended: what its route pops with. A null pop never happens, so the night is never dropped by it.
@@ -49,7 +49,7 @@ class OpeningScreen extends ConsumerStatefulWidget {
     required this.snapshot,
     required this.nameOf,
     this.colorOf,
-    this.boltsBeat = openingBoltsCard,
+    this.boltsBeat = openingBoltsMap,
     this.glideFrom = const {},
     this.nexts = const Stream<String>.empty(),
     this.skips = const Stream<String>.empty(),
@@ -199,15 +199,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
             behavior: HitTestBehavior.opaque,
             onTap: _clock.next,
             child: beat == OpeningBeat.howBolts
-                ? Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      openingEdgePx,
-                      look.sizes.buttonHeight + 2 * ToySizes.space16,
-                      openingEdgePx,
-                      phone ? look.sizes.buttonHeight + 2 * ToySizes.space16 : openingEdgePx,
-                    ),
-                    child: widget.boltsBeat(context, plan, phone: phone),
-                  )
+                ? widget.boltsBeat(context, plan, phone: phone, snapshot: widget.snapshot, colorOf: widget.colorOf)
                 : beat == OpeningBeat.shortFrame
                 ? OpeningShort(
                     plan: plan,
@@ -236,6 +228,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
           left: openingEdgePx,
           top: ToySizes.space16,
           child: Row(
+            key: const Key('openingTitleRow'),
             mainAxisSize: MainAxisSize.min,
             children: [
               _TitlePill(title: _title(beat)),

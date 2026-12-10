@@ -12,9 +12,15 @@ import '../text/opening_text.dart';
 import 'opening_cards.dart';
 import 'opening_scrim.dart' show openingLitCells;
 
-/// What beat 4 draws in the body: the plan and whether the host is a phone. The screen's default is the Bolts card
-/// ([openingBoltsCard]).
-typedef OpeningBeatBuilder = Widget Function(BuildContext context, OpeningPlan plan, {required bool phone});
+/// What beat 4 draws over the whole frame: the plan, whether the host is a phone, and the city with its player colors.
+/// The screen's default is the Bolts map ([openingBoltsMap]).
+typedef OpeningBeatBuilder = Widget Function(
+  BuildContext context,
+  OpeningPlan plan, {
+  required bool phone,
+  required CitySnapshot snapshot,
+  CityColorOf? colorOf,
+});
 
 /// How long one token takes to land in beat 2, and the time in the beat by which the last one has started.
 const _landMs = 800;

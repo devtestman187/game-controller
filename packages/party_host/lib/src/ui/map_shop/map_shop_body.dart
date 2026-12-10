@@ -32,6 +32,18 @@ const _zoomButtonPx = 48.0;
 const _zoomRoomPx = 180.0;
 const _pillRoomPx = 280.0;
 
+/// Where the floating rail stands in a window [windowWidth] wide: its distance from the right edge ([edge]) and from the
+/// bottom ([bottom]), and its [width]. The top is always 8 from the edge of the window.
+({double edge, double bottom, double width, double top}) mapShopRailPlace(double windowWidth) {
+  final compact = windowWidth < compactBelowPx;
+  return (
+    edge: compact ? _edgeCompactPx : _edgePx,
+    bottom: compact ? _bottomCompactPx : _edgePx,
+    width: compact ? railWidthCompactPx : railWidthPx,
+    top: _edgePx,
+  );
+}
+
 String? _noName(String playerId) => null;
 
 /// The dots' menu, drawn over the whole screen: [railRight] is the rail's distance from the right edge, [onClose] closes it.
@@ -147,9 +159,10 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
       child: LayoutBuilder(
         builder: (context, box) {
           final compact = box.maxWidth < compactBelowPx;
-          final edge = compact ? _edgeCompactPx : _edgePx;
-          final bottom = compact ? _bottomCompactPx : _edgePx;
-          final railWidth = compact ? railWidthCompactPx : railWidthPx;
+          final place = mapShopRailPlace(box.maxWidth);
+          final edge = place.edge;
+          final bottom = place.bottom;
+          final railWidth = place.width;
           final camera = mapCamera(
             city: widget.snapshot,
             me: me,

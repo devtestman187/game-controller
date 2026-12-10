@@ -2,21 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/night/opening_plan.dart';
 import 'package:party_host/src/night/variant.dart';
-import 'package:party_host/src/ui/opening_bolts_card.dart' show OpeningBolt;
 import 'package:party_host/src/ui/opening_screen.dart';
 
 import 'support/opening_pump.dart';
 import 'support/toy_fonts.dart';
 
-const _panelKey = Key('openingBoltsPanel');
+const _calloutKeys = [Key('openingCalloutBolts'), Key('openingCalloutBuild')];
 const _bannerKey = Key('openingBoltsBanner');
 const _winningKey = Key('openingPayWinning');
 const _otherKey = Key('openingPayOther');
 const _soloKey = Key('openingPaySolo');
-
-/// The bolts drawn in "bolts = a tile": as many as the price.
-Finder get _priceBolts =>
-    find.descendant(of: find.byKey(const Key('openingPriceBolts')), matching: find.byType(OpeningBolt));
 
 /// Card 4 comes after three Next presses; one second into it is well inside its 5 s demo loop.
 const _inBolts = 1.0;
@@ -111,16 +106,16 @@ void main() {
       expect(find.text('3 Bolts a tile'), findsOneWidget);
     });
 
-    testWidgets('the price is 3 Bolts at 4 players and 2 at 8, with that many bolts drawn', (tester) async {
+    testWidgets('the price is 3 Bolts at 4 players and 2 at 8, on the line and on the rail', (tester) async {
       await _bolts(tester, 4);
       expect(find.text('3 Bolts a tile'), findsOneWidget);
-      expect(_priceBolts, findsNWidgets(3));
+      expect(_in(const Key('railBolts'), '3 Bolts'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       final eight = await _bolts(tester, 8);
       expect(eight.plan.price, 2);
       expect(find.text('2 Bolts a tile'), findsOneWidget);
       expect(find.text('3 Bolts a tile'), findsNothing);
-      expect(_priceBolts, findsNWidgets(2));
+      expect(_in(const Key('railBolts'), '2 Bolts'), findsOneWidget);
       expect(find.byKey(_winningKey), findsOneWidget, reason: '5 to 8 players seat everyone: two teams, as at 2 to 4');
       expect(find.byKey(_otherKey), findsOneWidget);
       expect(find.text('Shape Race pays'), findsOneWidget);
@@ -143,7 +138,9 @@ void main() {
     testWidgets('on the phone host the card and the banner stay clear of Skip', (tester) async {
       await _bolts(tester, 1, phone: true, size: const Size(852, 393));
       final skip = tester.getRect(find.byKey(openingSkipButtonKey));
-      expect(tester.getRect(find.byKey(_panelKey)).overlaps(skip), isFalse, reason: 'panel and Skip');
+      for (final key in _calloutKeys) {
+        expect(tester.getRect(find.byKey(key)).overlaps(skip), isFalse, reason: 'callout $key and Skip');
+      }
       expect(tester.getRect(find.byKey(_bannerKey)).overlaps(skip), isFalse, reason: 'banner and Skip');
     });
   });

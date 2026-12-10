@@ -186,10 +186,10 @@ void main() {
     expect(_brightness(on, roof), lessThan(_brightness(off, roof)), reason: 'an unlit house is dimmed');
   });
 
-  testWidgets('card 4 draws no map and no scrim; the recap draws the map with no scrim', (tester) async {
+  testWidgets('card 4 draws the map whole under the scrim; the recap draws the map with no scrim', (tester) async {
     await _render(tester, card: 4, spotlight: true, name: 'guide-card-4');
-    expect(find.byType(CityMapView), findsNothing);
-    expect(_scrimDrawn(tester), isFalse);
+    expect(find.byType(CityMapView), findsOneWidget);
+    expect(_scrimDrawn(tester), isTrue);
     await _render(tester, card: 1, spotlight: true, long: false, name: 'guide-recap');
     expect(find.byType(CityMapView), findsOneWidget);
     expect(_scrimDrawn(tester), isFalse);
