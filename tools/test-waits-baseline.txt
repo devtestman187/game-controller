@@ -150,6 +150,7 @@ packages/party_host/test/night_vote_test.dart	Stopwatch(	1
 packages/party_host/test/opening_render_test.dart	runAsync(	1
 packages/party_host/test/phone_fit_option_c_test.dart	runAsync(	5
 packages/party_host/test/polish1_render_test.dart	runAsync(	1
+packages/party_host/test/polish_b0_render_test.dart	runAsync(	1
 packages/party_host/test/score_row_reason_render_test.dart	runAsync(	2
 packages/party_host/test/shop_demo_test.dart	runAsync(	2
 packages/party_host/test/stats_test_support.dart	DateTime.now(	2
