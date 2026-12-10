@@ -206,4 +206,17 @@ void main() {
     );
     expect(_scrimDrawn(tester), isTrue);
   });
+
+  testWidgets('card 4 on a phone host at 844x390 is pictured with the scrim', (tester) async {
+    await _render(
+      tester,
+      card: 4,
+      spotlight: true,
+      phone: true,
+      size: const Size(844, 390),
+      name: 'guide-card-4-phone',
+    );
+    expect(find.byType(CityMapView), findsOneWidget);
+    expect(_scrimDrawn(tester), isTrue);
+  });
 }
