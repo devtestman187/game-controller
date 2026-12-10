@@ -18,6 +18,7 @@ import 'package:party_host/src/night/night_settings.dart';
 
 import '../support/all_looks.dart';
 import '../support/night_harness.dart';
+import '../support/toy_fonts.dart';
 
 /// The environment variable that names the folder the PNGs and the overlap lines go to, and the folder used without it.
 const _renderDirVariable = 'FLOW4AFIX_RENDER_DIR';
@@ -131,6 +132,10 @@ Future<Uint8List> _png(WidgetTester tester) async {
 }
 
 void main() {
+  // The pictures need the real look fonts and icon font; without them every word is drawn as a bar.
+  setUpAll(loadLookFonts);
+  setUpAll(loadMaterialIcons);
+
   testWidgets('renders the stop panel with the gate banner at three frames and measures banner against timer', (
     tester,
   ) async {
