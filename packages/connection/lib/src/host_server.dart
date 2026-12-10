@@ -116,12 +116,12 @@ class HostServer {
   /// Messages from paired controllers only.
   Stream<ControllerMessage> get messages => _messages.stream;
 
-  /// The controller id of each Next (polish B1) a seated phone that listed [Capability.opening] sends during the
-  /// opening. A Next from an unseated phone or one that did not list opening never gets here.
+  /// The controller id of each Next (polish B1) a paired phone that listed [Capability.opening] sends during the
+  /// opening; a seat is not required. A Next from an unpaired phone or one that did not list opening never gets here.
   Stream<String> get openingNexts => messages.where((m) => m.message is OpeningNextMessage).map((m) => m.controllerId);
 
-  /// The controller id of each Skip (polish F1) a seated phone that listed [Capability.opening] sends during the
-  /// opening. A Skip from an unseated phone or one that did not list opening never gets here.
+  /// The controller id of each Skip (polish F1) a paired phone that listed [Capability.opening] sends during the
+  /// opening; a seat is not required. A Skip from an unpaired phone or one that did not list opening never gets here.
   Stream<String> get openingSkips => messages.where((m) => m.message is OpeningSkipMessage).map((m) => m.controllerId);
 
   HostSnapshot get snapshot =>
