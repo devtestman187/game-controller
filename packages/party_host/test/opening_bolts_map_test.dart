@@ -258,6 +258,22 @@ void main() {
     });
   });
 
+  group('the TV tag is drawn at least 2.5% of the screen height', () {
+    final sizes = [(label: '1280x800 TV', size: _tv), (label: '1920x1080 TV', size: const Size(1920, 1080))];
+    for (final s in sizes) {
+      testWidgets(s.label, (tester) async {
+        await _card4(tester, 4, size: s.size);
+        expect(tester.takeException(), isNull, reason: 'no overflow');
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.byKey(_tag), matching: find.byType(RichText)),
+        );
+        final drawn = paragraph.text.style!.fontSize! * paragraph.getTransformTo(null).getColumn(0).length;
+        expect(drawn, greaterThanOrEqualTo(0.025 * s.size.height - 0.01), reason: 'tag drawn at $drawn');
+        expect(_lines(paragraph), lessThanOrEqualTo(1), reason: 'the tag stays on one line');
+      });
+    }
+  });
+
   group('the demo rail keeps its full height: every tile is whole, inside the rail and clear of the others', () {
     const ids = ['railTimer', 'railDots', 'railBolts', 'railBuild', 'railSave', 'railLess', 'railLock'];
     final cases = [
