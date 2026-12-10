@@ -114,13 +114,28 @@ void main() {
     ]);
 
     clock = 500;
-    host.clearLatchedBefore(500);
+    host.setLatchFloor(500);
     expect(aDown(), isFalse, reason: 'a tap from the paused beat is no press in the first frame');
+  });
+
+  test('a tap received before the floor but noted after the floor is set is dropped', () async {
+    clock = 500;
+    host.setLatchFloor(500);
+    // The tap's receive time (400) is below the floor, yet it reaches the latch
+    // only now.
+    clock = 400;
+    await send([
+      {ControllerButton.a},
+      {},
+    ]);
+
+    clock = 600;
+    expect(aDown(), isFalse, reason: 'a tap from before the floor never becomes a press');
   });
 
   test('a tap made after the resume time and read late is still seen', () async {
     clock = 500;
-    host.clearLatchedBefore(500);
+    host.setLatchFloor(500);
     clock = 520;
     await send([
       {ControllerButton.a},
@@ -140,10 +155,23 @@ void main() {
     ]);
 
     clock = 500;
-    host.clearLatchedBefore(500);
+    host.setLatchFloor(500);
     expect(aDown(), isTrue, reason: 'the live input still holds A');
     clock = 5000;
     expect(aDown(), isTrue, reason: 'held until released');
+  });
+
+  test('the floor never moves back', () async {
+    host.setLatchFloor(500);
+    host.setLatchFloor(300);
+    expect(host.latchFloorMs, 500);
+    clock = 400;
+    await send([
+      {ControllerButton.a},
+      {},
+    ]);
+    clock = 450;
+    expect(aDown(), isFalse, reason: 'a tap at 400 is still below the floor of 500');
   });
 
   test('a button that was never pressed is not down', () async {

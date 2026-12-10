@@ -213,7 +213,13 @@ class _PausableState extends ConsumerState<Pausable> {
     // The beat ran out on its "go": the countdown is this round's no longer, so
     // nothing later stops it by name, not even a Play again's new countdown as
     // this screen is disposed (owner's test of m13.3).
-    if (next <= 0) _countdownOn = false;
+    if (next <= 0) {
+      _countdownOn = false;
+      // The beat's scheduled end, on the host's clock: a tap made after it is
+      // the round's, even if the game learns it was resumed a frame or a lag
+      // later; one made during the beat is not.
+      ref.read(gameHostProvider).setLatchFloor(ref.read(gameHostProvider).nowMs);
+    }
   }
 
   /// Plays the 3-2-1 countdown when the beat is at its top, the moment the card
@@ -338,6 +344,10 @@ class _PausableState extends ConsumerState<Pausable> {
     );
     _menuContext = null;
     if (!mounted) return;
+    // The menu closed now: a tap made while it was open is no press in the
+    // round's first frame, and one made from here on is.
+    final host = ref.read(gameHostProvider);
+    host.setLatchFloor(host.nowMs);
     setState(() => _pausedBy = null);
     _publish();
     if (quit == true) {

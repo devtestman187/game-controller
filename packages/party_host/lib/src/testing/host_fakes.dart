@@ -264,7 +264,12 @@ class FakeGameHost implements GameHost {
   void hostAway(int? secondsLeft) => hostAways.add(secondsLeft);
 
   @override
-  void clearLatchedBefore(int ms) {}
+  void setLatchFloor(int ms) {
+    if (ms > latchFloorMs) latchFloorMs = ms;
+  }
+
+  @override
+  int latchFloorMs = -(1 << 40);
 
   @override
   void goOnWithout(String playerId) {

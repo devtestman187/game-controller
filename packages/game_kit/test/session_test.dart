@@ -72,10 +72,10 @@ void main() {
   test('resuming drops the taps latched before the resume time, with the host clock', () {
     final clock = Clock();
     final session = CounterSession(host: clock.host)..paused = true;
-    expect(clock.host.latchClears, isEmpty, reason: 'pausing clears nothing');
+    expect(clock.host.latchFloors, [0], reason: 'the floor is set at creation; pausing sets none');
     clock.nowMs = 1234;
     session.paused = false;
-    expect(clock.host.latchClears, [1234]);
+    expect(clock.host.latchFloors, [0, 1234]);
   });
 
   // m12-host-touch rule 3: a phone draws nothing until the round's first

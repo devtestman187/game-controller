@@ -71,10 +71,17 @@ class ServerGameHost implements GameHost {
   /// still sees a tap, and a second reader sees it too.
   final _pressedAtMs = <String, Map<ControllerButton, ({int at, int? readAt})>>{};
 
+  /// No press received before this is latched ([setLatchFloor]). One floor for
+  /// every player: a round pauses and resumes for all of them at once.
+  int _latchFloorMs = -(1 << 40);
+
   void _notePresses(String id, InputStateMessage input, int atMs) {
     final before = _buttonsBefore[id] ?? const {};
+    final at = latchClock?.call() ?? atMs;
     for (final b in input.buttons) {
-      if (!before.contains(b)) (_pressedAtMs[id] ??= {})[b] = (at: latchClock?.call() ?? atMs, readAt: null);
+      // A held button stays in the live input and in _buttonsBefore below; only
+      // the edge from before the floor is not latched.
+      if (!before.contains(b) && at >= _latchFloorMs) (_pressedAtMs[id] ??= {})[b] = (at: at, readAt: null);
     }
     _buttonsBefore[id] = input.buttons.toSet();
   }
@@ -219,7 +226,12 @@ class ServerGameHost implements GameHost {
   }
 
   @override
-  void clearLatchedBefore(int ms) {
+  int get latchFloorMs => _latchFloorMs;
+
+  @override
+  void setLatchFloor(int ms) {
+    if (ms <= _latchFloorMs) return;
+    _latchFloorMs = ms;
     for (final presses in _pressedAtMs.values) {
       presses.removeWhere((_, p) => p.at < ms);
     }

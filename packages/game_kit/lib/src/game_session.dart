@@ -44,6 +44,9 @@ abstract class GameSession {
         rounds: rounds,
       ),
     );
+    // A tap made before the round exists (a menu's A) is no press in its first
+    // frame, whether it starts paused or not.
+    host.setLatchFloor(host.nowMs);
   }
 
   /// This round's view: its end is for it alone, so a rematch that started
@@ -93,6 +96,10 @@ abstract class GameSession {
   /// that arrived before it waited out the pause, not for the host, so it is
   /// no received_to_drawn sample (m12 bug 1107e).
   int? _resumedAtMs;
+
+  /// The host's latch floor when the round last paused: a higher one at resume
+  /// was set for this resume.
+  int _floorAtPause = 0;
 
   // The step clock: the host time of step [_anchorStep], and whether the next
   // step anchors again (a resume). A frame's `at` is the anchor plus the steps
@@ -190,12 +197,16 @@ abstract class GameSession {
     if (_paused == value) return;
     _paused = value;
     if (value) {
+      _floorAtPause = host.latchFloorMs;
       _publishFirstFrame();
       return;
     }
     _resumedAtMs = host.nowMs;
-    // A tap made during the pause is no press in the first frame.
-    host.clearLatchedBefore(_resumedAtMs!);
+    // A tap made during the pause is no press in the first frame. A floor the
+    // host's owner raised during the pause (the "Get ready" beat's scheduled
+    // end) is the cutoff: a resume applied late must not drop a tap made after
+    // the beat really ended. Otherwise the cutoff is now.
+    if (host.latchFloorMs <= _floorAtPause) host.setLatchFloor(_resumedAtMs!);
     _reanchor = true;
     resumed();
   }
