@@ -2,10 +2,15 @@ import 'dart:math' as math;
 
 import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:toy_look/toy_look.dart';
 
+import '../../city/art/city_grid.dart';
 import '../../city/art/city_map_view.dart';
+import '../../city/art/map_drift.dart';
 import '../../city/city_demo_snapshot.dart';
+import '../../providers.dart' show cityLifeProvider;
 
 /// How long a token takes to drop in or lift away, in seconds.
 const lobbyTokenSeconds = 0.4;
@@ -38,7 +43,11 @@ double lobbyLiftRise(double t) => _lobbyTokenHeight * t * t;
 /// motion they appear and vanish at once. It needs no night: the map is [cityDemoSnapshot], and the fall is the map's
 /// `tokenRise`.
 class LobbyMap extends StatefulWidget {
-  const LobbyMap({super.key, required this.players});
+  const LobbyMap({super.key, required this.players, this.keepClear = EdgeInsets.zero});
+
+  /// The edges of the map's room that the lobby's overlays (header, code card, chips, footer) cover: the board is fitted
+  /// into what is left, but the map itself is drawn over the whole room.
+  final EdgeInsets keepClear;
 
   /// The players waiting in the lobby, in their numbers' order. A player past the eighth has no seat and is not shown.
   final List<GamePlayer> players;
@@ -47,7 +56,13 @@ class LobbyMap extends StatefulWidget {
   State<LobbyMap> createState() => _LobbyMapState();
 }
 
-class _LobbyMapState extends State<LobbyMap> with SingleTickerProviderStateMixin {
+class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
+  /// The camera drift's time in seconds (the title's slow drift, [mapDriftOffset]). It runs only while the map's life
+  /// switch is on and the system does not ask for less motion, so a test's pumpAndSettle never sees a forever ticker.
+  final ValueNotifier<double> _drift = ValueNotifier<double>(0);
+  Ticker? _driftTicker;
+  bool get _drifting => _driftTicker != null;
+
   /// The motion clock in seconds. It moves only while a token moves: each join or leave runs it on by 0.4 s, and a
   /// token's progress is the clock minus the second its motion began.
   late final AnimationController _clock = AnimationController.unbounded(vsync: this);
@@ -76,6 +91,14 @@ class _LobbyMapState extends State<LobbyMap> with SingleTickerProviderStateMixin
   void didChangeDependencies() {
     super.didChangeDependencies();
     _calm = MediaQuery.disableAnimationsOf(context);
+    final drift = !_calm && _lifeSwitchOn(context);
+    if (drift && _driftTicker == null) {
+      _driftTicker = createTicker((elapsed) => _drift.value = elapsed.inMicroseconds / 1e6)..start();
+    } else if (!drift && _driftTicker != null) {
+      _driftTicker!.dispose();
+      _driftTicker = null;
+      _drift.value = 0;
+    }
     if (_calm) {
       _joinedAt.clear();
       _leftAt.clear();
@@ -126,8 +149,19 @@ class _LobbyMapState extends State<LobbyMap> with SingleTickerProviderStateMixin
     if (mounted) setState(() => _shown = _seated(widget.players));
   }
 
+  /// The map's life switch, read as [CityMapView] reads it; a map outside any scope has none.
+  static bool _lifeSwitchOn(BuildContext context) {
+    try {
+      return ProviderScope.containerOf(context, listen: false).read(cityLifeProvider);
+    } on StateError {
+      return false;
+    }
+  }
+
   @override
   void dispose() {
+    _driftTicker?.dispose();
+    _drift.dispose();
     _clock.dispose();
     super.dispose();
   }
@@ -155,14 +189,47 @@ class _LobbyMapState extends State<LobbyMap> with SingleTickerProviderStateMixin
     }
 
     final snapshot = cityDemoSnapshot(lobbyPlayerIds: [for (final player in _shown) player.id]);
-    return AnimatedBuilder(
-      animation: _clock,
-      builder: (context, _) => CityMapView(
-        key: const Key('lobbyMap'),
-        snapshot: snapshot,
-        colorOf: colorOf,
-        tokenRise: _calm ? const {} : _rises(),
-      ),
+    final keep = widget.keepClear + MediaQuery.paddingOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        // The canvas is a little larger than the screen so the drift never shows its edge; the board is fitted to the room
+        // the overlays leave, so no road or the Plaza lies under the code card, the chips or the footer.
+        final big = size * mapCanvasOversize;
+        final room = Rect.fromLTRB(keep.left, keep.top, size.width - keep.right, size.height - keep.bottom);
+        final unit = math.min(room.width / cityStageWidth, room.height / cityStageHeight);
+        final camera = CityCamera(
+          tileWidth: unit * cityTileUnits,
+          focus: const Offset(cityStageWidth / 2, cityStageHeight / 2),
+          at: room.center + Offset((big.width - size.width) / 2, (big.height - size.height) / 2),
+        );
+        final map = AnimatedBuilder(
+          animation: _clock,
+          builder: (context, _) => OverflowBox(
+            minWidth: big.width,
+            maxWidth: big.width,
+            minHeight: big.height,
+            maxHeight: big.height,
+            child: CityMapView(
+              key: const Key('lobbyMap'),
+              snapshot: snapshot,
+              camera: camera,
+              colorOf: colorOf,
+              tokenRise: _calm ? const {} : _rises(),
+            ),
+          ),
+        );
+        return ClipRect(
+          child: ValueListenableBuilder<double>(
+            valueListenable: _drift,
+            child: map,
+            builder: (context, seconds, child) => Transform.translate(
+              offset: mapDriftOffset(seconds: seconds, size: size, calm: !_drifting),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

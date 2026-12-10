@@ -13,6 +13,7 @@ import 'package:toy_look/toy_look.dart';
 import '../city/art/city_grid.dart';
 import '../city/art/city_life_lamps.dart' show CityLampLit;
 import '../city/art/city_map_view.dart';
+import '../city/art/map_drift.dart';
 import '../city/city_demo_snapshot.dart';
 import '../look_providers.dart';
 import 'title_clock.dart';
@@ -46,11 +47,8 @@ const titleBackingKey = ValueKey<String>('title-backing');
 const _backingAlpha = 0.3;
 
 /// The camera drift's loop, in seconds, and how far the map moves as a share of the frame.
-const _driftSeconds = 60.0;
-const titleDriftShare = 0.05;
-
-/// How much larger than the frame the canvas is drawn, so the drift never shows its edge.
-const _canvasOversize = 1 + 2 * 0.06;
+/// (Shared with the lobby's map: map_drift.dart.)
+const titleDriftShare = mapDriftShare;
 
 /// How many times the map is zoomed past a fit to the frame. At this zoom the whole board shows: the four corner
 /// districts (their trees and houses) stay inside the frame at every drift extreme, and only the outer edge of the
@@ -180,7 +178,7 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
   /// The map, drawn a little larger than the frame and moved in a slow loop.
   Widget _map(Size size, bool night) {
     // The canvas is a little larger than the frame, so the drift never shows its edge; the zoom is of the frame's fit.
-    final big = size * _canvasOversize;
+    final big = size * mapCanvasOversize;
     final unit = math.max(size.width / cityStageWidth, size.height / cityStageHeight) * titleMapZoom;
     final camera = CityCamera(
       tileWidth: unit * cityTileUnits,
@@ -205,14 +203,10 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
       valueListenable: _time,
       child: map,
       builder: (context, t, child) {
-        final turn = 2 * math.pi * t / _driftSeconds;
-        final offset = _calm
-            ? Offset.zero
-            : Offset(
-                math.sin(turn) * titleDriftShare * size.width,
-                math.sin(turn + 1.3) * titleDriftShare * size.height,
-              );
-        return Transform.translate(offset: offset, child: child);
+        return Transform.translate(
+          offset: mapDriftOffset(seconds: t, size: size, calm: _calm),
+          child: child,
+        );
       },
     );
   }

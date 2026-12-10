@@ -107,6 +107,16 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: HostFrameScreen(
         title: NightText.partyNight,
+        // The map fills the whole screen behind the header, the strip and the footer; the board is fitted to the room
+        // between the strip and the footer.
+        background: LobbyMap(
+          key: const Key('lobbyMapArea'),
+          players: players,
+          keepClear: const EdgeInsets.only(
+            top: hostFrameHeaderHeightPx + lobbyStripPx,
+            bottom: hostFrameFooterHeightPx,
+          ),
+        ),
         body: LobbyHold(
           child: KeyedSubtree(
             key: const Key('nightLobby'),
@@ -195,8 +205,13 @@ double _smallWidth(BuildContext context, String label) {
   return (nightFooterButtonPaddingPx + width + nightFooterButtonSlackPx).ceilToDouble();
 }
 
-/// The lobby's body: one slim strip on top with the join code and the players' chips, and the map under it, fitted to all
-/// the room that is left. Nothing lies over the map, so no road or the Plaza is ever covered.
+/// The room the strip with the join code and the chips keeps under the header, in frame px: the map's board is fitted
+/// below it. The strip is one row of the code card and a wrapping row of chips.
+const lobbyStripPx = 120.0;
+
+/// The lobby's body: one slim strip on top with the join code and the players' chips, over the map that fills the
+/// screen behind (the screen's `background`). The board is fitted below the strip and above the footer, so no road or the
+/// Plaza is ever covered.
 class _LobbyBody extends StatelessWidget {
   const _LobbyBody({required this.players});
 
@@ -226,7 +241,7 @@ class _LobbyBody extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(child: LobbyMap(players: players)),
+        const Spacer(),
       ],
     );
   }

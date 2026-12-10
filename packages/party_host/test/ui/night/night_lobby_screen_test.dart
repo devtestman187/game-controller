@@ -14,7 +14,12 @@ void main() {
     final map = find.byKey(const Key('lobbyMap'));
     final view = tester.widget<CityMapView>(map);
     final box = tester.renderObject<RenderBox>(map);
-    final layout = CityLayout.compute(size: box.size, board: view.snapshot.board, rules: view.snapshot.rules);
+    final layout = CityLayout.compute(
+      size: box.size,
+      board: view.snapshot.board,
+      rules: view.snapshot.rules,
+      camera: view.camera,
+    );
     final tiles = <Rect>[];
     for (final road in cityRoadIds) {
       for (var i = 0; i < view.snapshot.rules.roadLength; i++) {

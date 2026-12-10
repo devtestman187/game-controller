@@ -64,7 +64,11 @@ class HostFrameScreen extends StatelessWidget {
     required this.body,
     this.footer = const [],
     this.isFullBleed = false,
+    this.background,
   });
+
+  /// A layer drawn over the whole screen under the header, body and footer (the lobby's map), or null for none.
+  final Widget? background;
 
   /// The screen's title, at the header's left in the frame's title type.
   final String title;
@@ -92,34 +96,37 @@ class HostFrameScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // A full-bleed body keeps its place in the tree (and so its state): the header, gutter, footer and insets go to zero.
     final full = isFullBleed;
-    return Scaffold(
-      body: SafeArea(
-        top: !full,
-        bottom: !full,
-        left: !full,
-        right: !full,
-        child: Column(
-          children: [
-            SizedBox(
-              key: const Key('hostFrameHeader'),
-              height: full ? 0 : hostFrameHeaderHeightPx,
-              child: full ? null : _FrameHeader(title: title, afterTitle: afterTitle, trailing: trailing),
+    final background = this.background;
+    final content = SafeArea(
+      top: !full,
+      bottom: !full,
+      left: !full,
+      right: !full,
+      child: Column(
+        children: [
+          SizedBox(
+            key: const Key('hostFrameHeader'),
+            height: full ? 0 : hostFrameHeaderHeightPx,
+            child: full ? null : _FrameHeader(title: title, afterTitle: afterTitle, trailing: trailing),
+          ),
+          Expanded(
+            key: const Key('hostFrameBody'),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: full ? 0 : hostFrameGutterPx),
+              child: body,
             ),
-            Expanded(
-              key: const Key('hostFrameBody'),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: full ? 0 : hostFrameGutterPx),
-                child: body,
-              ),
-            ),
-            SizedBox(
-              key: const Key('hostFrameFooter'),
-              height: full ? 0 : hostFrameFooterHeightPx,
-              child: full ? null : _FrameFooter(buttons: footer),
-            ),
-          ],
-        ),
+          ),
+          SizedBox(
+            key: const Key('hostFrameFooter'),
+            height: full ? 0 : hostFrameFooterHeightPx,
+            child: full ? null : _FrameFooter(buttons: footer),
+          ),
+        ],
       ),
+    );
+    // A background is the screen's bottom layer, under the header, the body and the footer, over the whole screen.
+    return Scaffold(
+      body: background == null ? content : Stack(fit: StackFit.expand, children: [background, content]),
     );
   }
 }
