@@ -11,6 +11,7 @@ import '../night/night_setup_options.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
 import '../text/night_setup_text.dart';
+import 'bolts_section.dart';
 import 'city_rush_length.dart';
 import 'host_button.dart';
 import 'host_frame_screen.dart';
@@ -66,6 +67,7 @@ class NightSetupScreen extends ConsumerWidget {
               // so a row below the fold cannot be found (or focused) without scrolling to it first.
               const ShowIntroRow(),
               ..._rows(settings, edit, tier),
+              const BoltsSection(),
               Text(NightSetupText.catNote, style: text),
               const SizedBox(height: ToySizes.space24),
             ],

@@ -157,8 +157,12 @@ void main() {
       expect(rect.top, greaterThan(tester.getRect(find.byKey(const Key('hostFrameHeader'))).bottom));
       expect(tester.takeException(), isNull);
 
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
+      // A lazy list's extent is an estimate until its last row is built, and the Bolts section is a long row block at
+      // its end: jump again until the end stops moving.
+      for (var i = 0; i < 6; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+      }
       expect(arrow, findsNothing, reason: 'at the end of the list there is no more below');
       position.jumpTo(0);
       await tester.pumpAndSettle();

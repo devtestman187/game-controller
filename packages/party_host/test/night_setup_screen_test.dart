@@ -128,7 +128,9 @@ void main() {
         final corners = [tester.getTopLeft(done), tester.getBottomRight(done), tester.getCenter(done)];
         expect(corners.every(screen.contains), isTrue, reason: 'Done is inside the screen, rect $rect');
 
-        final vote = await _reach(tester, const Key('setupPicker-vote'));
+        // The Bolts section is under the rows, so from the list's end the last row is reached by scrolling up.
+        final vote = find.byKey(const Key('setupPicker-vote'));
+        await tester.scrollUntilVisible(vote, -_dragPx, scrollable: _list());
         await tester.tap(vote);
         await tester.pumpAndSettle();
         expect(_settings(tester).picker, NightPicker.vote, reason: 'the last row was tapped');
