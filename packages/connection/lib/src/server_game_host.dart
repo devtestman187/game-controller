@@ -16,7 +16,7 @@ part 'server_game_frames.dart';
 /// The [GameHost] of the TV and Windows apps: the phones connected to a
 /// [HostServer], plus local players.
 class ServerGameHost implements GameHost {
-  ServerGameHost(this.server, {this.awayGrace = defaultAwayGrace}) {
+  ServerGameHost(this.server, {this.awayGrace = defaultAwayGrace, this.latchClock}) {
     _away = AwaySlots(
       server: server,
       grace: awayGrace,
@@ -60,13 +60,20 @@ class ServerGameHost implements GameHost {
   /// How long a dropped player keeps their slot (a test runs with less).
   final Duration awayGrace;
 
+  /// A test seam: the clock, in ms, the press latch uses for when a press
+  /// arrived and when a frame reads it. Null: the server's clock.
+  final int Function()? latchClock;
   final _buttonsBefore = <String, Set<ControllerButton>>{};
-  final _pressedAtMs = <String, Map<ControllerButton, int>>{};
+
+  /// The presses held for the frames: when each arrived, and whether a frame
+  /// has read it yet. One goes when a frame has read it and [minPressMs] has
+  /// passed, so a frame that comes late still sees a tap.
+  final _pressedAtMs = <String, Map<ControllerButton, ({int at, bool read})>>{};
 
   void _notePresses(String id, InputStateMessage input, int atMs) {
     final before = _buttonsBefore[id] ?? const {};
     for (final b in input.buttons) {
-      if (!before.contains(b)) (_pressedAtMs[id] ??= {})[b] = atMs;
+      if (!before.contains(b)) (_pressedAtMs[id] ??= {})[b] = (at: latchClock?.call() ?? atMs, read: false);
     }
     _buttonsBefore[id] = input.buttons.toSet();
   }
@@ -200,9 +207,11 @@ class ServerGameHost implements GameHost {
     final state = GamepadState.fromInput(_info(playerId)?.input);
     final presses = _pressedAtMs[playerId];
     if (presses == null || presses.isEmpty) return state;
-    final now = server.nowMs;
-    presses.removeWhere((_, at) => now - at >= minPressMs);
-    return state.withButtons({for (final b in presses.keys) GamepadState.buttonOf(b)});
+    final now = latchClock?.call() ?? server.nowMs;
+    presses.removeWhere((_, p) => p.read && now - p.at >= minPressMs);
+    final seen = {for (final b in presses.keys) GamepadState.buttonOf(b)};
+    presses.updateAll((_, p) => (at: p.at, read: true));
+    return state.withButtons(seen);
   }
 
   @override
