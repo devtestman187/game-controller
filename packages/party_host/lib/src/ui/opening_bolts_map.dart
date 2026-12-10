@@ -68,13 +68,18 @@ class OpeningBoltsMap extends StatelessWidget {
           final bodyTop = look.sizes.buttonHeight + 2 * ToySizes.space16;
           final railLeft = box.maxWidth - place.edge - place.width;
           final calloutRight = railLeft - _pointerGapPx;
+          // The TV's tag is one line, right-aligned over the rail and wider than it: the Bolts callout stands left of
+          // the tag's far end, and its pointer reaches across to the rail.
+          final tagWidth = phone ? 0.0 : _tagWidth(context, look, box.maxWidth - place.edge - openingEdgePx);
+          final boltsRight = calloutRight - (tagWidth - place.width).clamp(0.0, double.infinity);
           final room = calloutRight - openingEdgePx;
           // The Bolts callout stands first; its bottom edge sets where the rail's Bolts tile is, and the Build callout
-          // follows it beside the Build tile (the tiles are one gap apart).
-          final boltsH = phone ? 112.0 : 250.0;
-          final buildH = phone ? 64.0 : 90.0;
-          final boltsW = (phone ? (plan.pay == OpeningPay.none ? 270.0 : 600.0) : 440.0).clamp(0.0, room);
-          final buildW = (phone ? 270.0 : 340.0).clamp(0.0, room);
+          // follows it beside the Build tile (the tiles are one gap apart). The phone's callouts are tall and wide
+          // enough to hold their words at the size cards 1 to 3 draw theirs: no scaling down.
+          final boltsH = phone ? _phoneBoltsHeightPx : 250.0;
+          final buildH = phone ? _phoneBuildHeightPx : 90.0;
+          final boltsW = (phone ? _phoneBoltsBoxWidthPx(plan.pay) : 440.0).clamp(0.0, boltsRight - openingEdgePx);
+          final buildW = (phone ? _phoneBuildNaturalPx + 2 * ToySizes.space12 : 340.0).clamp(0.0, room);
           final boltsTop = bodyTop;
           final boltsCentre = boltsTop + boltsH - _boltsCalloutBelowPx;
           final buildTop = boltsTop + boltsH + _calloutGapPx;
@@ -101,27 +106,28 @@ class OpeningBoltsMap extends StatelessWidget {
               ),
               if (!phone)
                 Positioned(
-                  top: railTop - _tagHeightPx - 4,
                   right: place.edge,
-                  width: place.width,
-                  height: _tagHeightPx,
-                  child: const _ShopTag(),
+                  bottom: box.maxHeight - railTop + _tagGapPx,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth - place.edge - openingEdgePx),
+                    child: const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: _ShopTag()),
+                  ),
                 ),
               Positioned(
-                left: calloutRight - boltsW,
+                left: boltsRight - boltsW,
                 top: boltsTop,
                 width: boltsW,
                 height: boltsH,
                 child: _Callout(
                   key: const Key('openingCalloutBolts'),
-                  naturalWidth: phone ? (plan.pay == OpeningPay.none ? 250 : 576) : 420,
+                  naturalWidth: phone ? _phoneBoltsNaturalPx(plan.pay) : 420,
                   child: _BoltsContent(plan: plan, phone: phone),
                 ),
               ),
               Positioned(
-                left: calloutRight,
+                left: boltsRight,
                 top: boltsCentre - _pointerHeightPx / 2,
-                width: _pointerGapPx,
+                width: calloutRight - boltsRight + _pointerGapPx,
                 height: _pointerHeightPx,
                 child: const _Pointer(),
               ),
@@ -132,7 +138,7 @@ class OpeningBoltsMap extends StatelessWidget {
                 height: buildH,
                 child: _Callout(
                   key: const Key('openingCalloutBuild'),
-                  naturalWidth: phone ? 250 : 320,
+                  naturalWidth: phone ? _phoneBuildNaturalPx : 320,
                   child: _BuildContent(plan: plan),
                 ),
               ),
@@ -211,13 +217,48 @@ void _noop() {}
 void _noPick(String id) {}
 void _noStep(String id, int delta) {}
 
-/// The tag's height over the TV's rail.
-const _tagHeightPx = 52.0;
+/// The gap between the TV's tag and the rail's top (the Time tile), in frame px.
+const _tagGapPx = 4.0;
 
 /// The height of a callout's pointer.
 const _pointerHeightPx = 22.0;
 
-/// "Shop: on your phone": over the TV's rail, which is the one on the players' phones.
+/// The phone host's callouts are cut so their words keep their natural size on the screen (cards 1 to 3 draw theirs at
+/// about 14 px): the Bolts words, the Build words and the pay boxes lay out at these widths and heights in frame px.
+const _phoneBoltsHeightPx = 128.0;
+const _phoneBuildHeightPx = 84.0;
+const _phoneBuildNaturalPx = 340.0;
+const _phoneWordsNaturalPx = 340.0;
+const _phonePayNaturalPx = 420.0;
+
+/// The width the Bolts content lays out at on the phone host: the words, and with pay boxes the boxes beside them.
+double _phoneBoltsNaturalPx(OpeningPay pay) =>
+    pay == OpeningPay.none ? _phoneWordsNaturalPx : _phoneWordsNaturalPx + ToySizes.space12 + _phonePayNaturalPx;
+
+/// The Bolts callout's width on the phone host: its content and the paper's padding.
+double _phoneBoltsBoxWidthPx(OpeningPay pay) => _phoneBoltsNaturalPx(pay) + 2 * ToySizes.space12;
+
+/// The text style of the TV's tag.
+TextStyle _tagStyle(ToyLook look) =>
+    look.type.body.copyWith(color: look.colors.ink, fontWeight: FontWeight.w800, height: 1.1);
+
+/// The tag's padding inside its outline.
+const _tagPadding = EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space4);
+
+/// How wide the one-line tag draws, at most [limit].
+double _tagWidth(BuildContext context, ToyLook look, double limit) {
+  final painter = TextPainter(
+    text: TextSpan(text: MapHomeText.shopOnPhone, style: _tagStyle(look)),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width + _tagPadding.horizontal + 2 * look.sizes.outlineWidth;
+  painter.dispose();
+  return width < limit ? width : limit;
+}
+
+/// "Shop: on your phone": one line over the TV's rail, which is the one on the players' phones.
 class _ShopTag extends StatelessWidget {
   const _ShopTag();
 
@@ -232,17 +273,13 @@ class _ShopTag extends StatelessWidget {
         border: Border.all(color: look.colors.ink, width: look.sizes.outlineWidth),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(ToySizes.space4),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: 92,
-            child: Text(
-              MapHomeText.shopOnPhone,
-              textAlign: TextAlign.center,
-              style: look.type.body.copyWith(color: look.colors.ink, fontWeight: FontWeight.w800, height: 1.1),
-            ),
-          ),
+        padding: _tagPadding,
+        child: Text(
+          MapHomeText.shopOnPhone,
+          maxLines: 1,
+          softWrap: false,
+          textAlign: TextAlign.center,
+          style: _tagStyle(look),
         ),
       ),
     );
@@ -353,7 +390,7 @@ class _BoltsContent extends StatelessWidget {
       return Row(
         children: [
           SizedBox(
-            width: 250,
+            width: _phoneWordsNaturalPx,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,7 +401,10 @@ class _BoltsContent extends StatelessWidget {
               ],
             ),
           ),
-          if (pay != null) ...[const SizedBox(width: ToySizes.space12), SizedBox(width: 314, child: pay)],
+          if (pay != null) ...[
+            const SizedBox(width: ToySizes.space12),
+            SizedBox(width: _phonePayNaturalPx, child: pay),
+          ],
         ],
       );
     }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/night/opening_plan.dart';
 import 'package:party_host/src/night/variant.dart';
 import 'package:party_host/src/ui/host_button.dart';
+import 'package:party_host/src/ui/map_shop/map_shop_rail.dart' show railGapPx;
 import 'package:party_host/src/ui/opening_screen.dart';
 import 'package:party_host/src/ui/opening_scrim.dart' show openingScrimColor;
 
@@ -41,6 +43,47 @@ Future<OpeningPump> _card4(
 }
 
 Finder _in(Key key, String text) => find.descendant(of: find.byKey(key), matching: find.text(text));
+
+/// The size each paragraph under [root] is drawn at, in logical pixels on the screen: its font size times the scales
+/// above it (the frame and any FittedBox). Subtrees of [skip] widgets and of the keys in [skipKeys] are left out.
+List<double> _drawnSizes(WidgetTester tester, Element root, {Set<Key> skipKeys = const {}, bool skipMap = false}) {
+  final sizes = <double>[];
+  void visit(Element e) {
+    if (skipMap && e.widget is CityMapView) return;
+    if (e.widget.key != null && skipKeys.contains(e.widget.key)) return;
+    final box = e.renderObject;
+    if (e.widget is RichText && box is RenderParagraph) {
+      final fontSize = box.text.style?.fontSize;
+      if (fontSize != null && box.text.toPlainText().trim().isNotEmpty) {
+        sizes.add(fontSize * box.getTransformTo(null).getColumn(0).length);
+      }
+    }
+    e.visitChildren(visit);
+  }
+
+  visit(root);
+  return sizes;
+}
+
+double _smallest(List<double> sizes) => sizes.reduce((a, b) => a < b ? a : b);
+
+/// The smallest text size, as drawn, that cards 1 to 3 put on the phone host's screen: their own words, not the map,
+/// the title row, Next or Skip.
+Future<double> _cardsOneToThreeFloor(WidgetTester tester) async {
+  final pump = OpeningPump(4, phone: true);
+  await pump.open(tester, size: _phoneHost);
+  final skip = {const Key('openingTitleRow'), openingNextButtonKey, openingSkipButtonKey};
+  var floor = double.infinity;
+  for (var card = 0; card < 3; card++) {
+    await tester.pump(const Duration(seconds: 1));
+    final sizes = _drawnSizes(tester, tester.element(find.byKey(openingRootKey)), skipKeys: skip, skipMap: true);
+    expect(sizes, isNotEmpty, reason: 'card ${card + 1} has words');
+    floor = floor < _smallest(sizes) ? floor : _smallest(sizes);
+    if (card < 2) await pump.next(tester);
+  }
+  await tester.pumpWidget(const SizedBox.shrink());
+  return floor;
+}
 
 void main() {
   setUpAll(loadLookFonts);
@@ -158,6 +201,64 @@ void main() {
       expect(find.byKey(_tag), findsNothing);
       expect(find.text('Shop: on your phone'), findsNothing);
     });
+  });
+
+  group('the TV tag is one line above the rail', () {
+    testWidgets('one line, right-aligned over the rail, clear of the Time tile, the buttons and the callouts', (
+      tester,
+    ) async {
+      await _card4(tester, 4);
+      expect(tester.takeException(), isNull);
+      final tag = tester.getRect(find.byKey(_tag));
+      final rail = tester.getRect(find.byKey(_rail));
+      final timer = tester.getRect(find.byKey(const Key('railTimer')));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.byKey(_tag), matching: find.byType(RichText)),
+      );
+      final fontSize = paragraph.text.style!.fontSize! * paragraph.getTransformTo(null).getColumn(0).length;
+      expect(
+        paragraph.size.height * paragraph.getTransformTo(null).getColumn(0).length,
+        lessThan(fontSize * 1.5),
+        reason: 'the words stand on one line: two lines would be at least 2.0 font sizes tall',
+      );
+      expect(tag.right, closeTo(rail.right, 1), reason: 'right-aligned with the rail');
+      expect(tag.bottom, lessThanOrEqualTo(timer.top - railGapPx), reason: 'a gap above the Time tile');
+      final frame = tester.getRect(find.byKey(openingRootKey));
+      expect(frame.inflate(0.5).expandToInclude(tag), frame.inflate(0.5), reason: 'inside the frame');
+      final others = {
+        'Next': tester.getRect(find.byKey(openingNextButtonKey)),
+        'Skip': tester.getRect(find.byKey(openingSkipButtonKey)),
+        'title row': tester.getRect(find.byKey(_titleRow)),
+        'Bolts callout': tester.getRect(find.byKey(_calloutBolts)),
+        'Build callout': tester.getRect(find.byKey(_calloutBuild)),
+        'Bolts tile': tester.getRect(find.byKey(_bolts)),
+        'Build tile': tester.getRect(find.byKey(_build)),
+      };
+      for (final other in others.entries) {
+        expect(tag.overlaps(other.value), isFalse, reason: 'tag $tag on ${other.key} ${other.value}');
+      }
+    });
+  });
+
+  group('the phone host keeps the callout text as big as cards 1 to 3 draw theirs', () {
+    final variants = [
+      (label: 'a team night', players: 4, game: VariantGame.shapeRace),
+      (label: 'a solo night', players: 1, game: VariantGame.shapeRace),
+      (label: 'a night with no pay boxes', players: 4, game: VariantGame.bumperRound),
+      (label: 'eight players', players: 8, game: VariantGame.shapeRace),
+    ];
+    for (final v in variants) {
+      testWidgets('${v.label}: no callout word is drawn smaller than the cards\' smallest', (tester) async {
+        final floor = await _cardsOneToThreeFloor(tester);
+        expect(floor, greaterThan(14), reason: 'the cards\' own smallest text is a readable size');
+        await _card4(tester, v.players, size: _phoneHost, phone: true, game: v.game);
+        for (final key in [_calloutBolts, _calloutBuild]) {
+          final sizes = _drawnSizes(tester, tester.element(find.byKey(key)));
+          expect(sizes, isNotEmpty, reason: '$key has words');
+          expect(_smallest(sizes), greaterThanOrEqualTo(floor - 0.01), reason: '$key smallest word vs floor $floor');
+        }
+      });
+    }
   });
 
   group('nothing lands on what must stay clear', () {
