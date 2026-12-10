@@ -416,8 +416,8 @@ void main() {
     );
     await until(p.changes, (s) => s.isConnected);
     await waitFor(() => stats.session != null && host.players.isNotEmpty);
-    // Clock sync lands first, as in the test above; then the view starts before the input state arrives (forced order).
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    // The view starts before any input state (forced order). An input sent before the clock sync lands files nothing,
+    // so the input is resent until one files.
 
     Map<String, Object?>? player() =>
         (stats.session!.summary(host.nowMs)['players'] as List<Object?>).cast<Map<String, Object?>?>().firstOrNull;
@@ -426,8 +426,11 @@ void main() {
     host.reportStage('phone-g', LatencyStage.touchToFrame, 40);
     await waitFor(() => samples() == 1);
     host.startView(const ViewStartMessage(game: 'shape_race', snapshotVersion: 1, setup: {}, hz: 60));
-    p.sendInput(const {});
-    await waitFor(() => ((player()?['stages'] as Map?)?.containsKey('sent_to_received') ?? false));
+    await waitFor(() {
+      if ((player()?['stages'] as Map?)?.containsKey('sent_to_received') ?? false) return true;
+      p.sendInput(const {});
+      return false;
+    });
     host.reportStage('phone-g', LatencyStage.touchToFrame, 30);
     await waitFor(() => samples() == 2);
     host.endView(const ViewEndMessage(reason: ViewEndReason.finished));
