@@ -132,18 +132,19 @@ class HostHomeNext extends StatelessWidget {
           key: const Key('mapHomeNextCard'),
           height: railTileHeightPx,
           child: Padding(
-            padding: const EdgeInsets.all(ToySizes.space8),
+            padding: const EdgeInsets.symmetric(horizontal: ToySizes.space4, vertical: ToySizes.space8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Two lines at most, at the small text size: "Next: Bumper" / "Round" fits the rail's width at 14.5.
                 Text(
                   nextText ?? MapHomeText.nextVoteWinner,
                   key: const Key('mapHomeNext'),
-                  maxLines: 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: look.type.button.copyWith(fontSize: railBigTextPx, color: look.colors.ink, height: 1.1),
+                  style: look.type.button.copyWith(fontSize: railSmallTextPx, color: look.colors.ink, height: 1.1),
                 ),
                 const SizedBox(height: ToySizes.space4),
                 MapHomeWaitBar(key: ValueKey(round), wait: wait, unit: 0.75, secondsLabel: MapHomeText.startsIn),

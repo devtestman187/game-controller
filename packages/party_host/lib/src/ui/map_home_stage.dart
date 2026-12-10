@@ -241,23 +241,23 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
         ),
       ),
       if (isOpen && fewSeats)
-        Positioned.fromRect(
+        _grownAtFloor(
           rect: mapHomePlace(stage, const Rect.fromLTWH(1445, 940, 377, 80)),
-          child: IgnorePointer(
-            child: MapHomeLockedPill(
-              stage: stage,
-              text: ShopText.lockedCount(stop.lockedIds.length, stop.seatCount),
-              fontPx: math.max(36 * unit, 12 / pixelRatio),
-            ),
+          grow: _floorGrow(36 * unit, pixelRatio),
+          fromRight: true,
+          child: MapHomeLockedPill(
+            stage: stage,
+            text: ShopText.lockedCount(stop.lockedIds.length, stop.seatCount),
+            fontPx: 36 * unit,
           ),
         ),
       // The legend, at the lower left where picture T1a puts it, while the picks are open at four players or fewer.
       if (isOpen && fewSeats)
-        Positioned.fromRect(
+        _grownAtFloor(
           rect: mapHomePlace(stage, const Rect.fromLTWH(96, 880, 360, 146)),
-          child: IgnorePointer(
-            child: CityHudLegend(stage: stage, fontPx: math.max(34 * unit, 12 / pixelRatio)),
-          ),
+          grow: _floorGrow(34 * unit, pixelRatio),
+          fromRight: false,
+          child: CityHudLegend(stage: stage, fontPx: 34 * unit),
         ),
       // Drawn last and outside the frame-rate gate: nothing covers it, and it repaints each second. Its size follows the
       // body the stop had under the old header and footer, so the digit keeps the pictures' share of the frame.
@@ -274,6 +274,34 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
           ),
         ),
     ];
+  }
+
+  /// How much a piece drawn with [designFontPx] text (frame px) must grow so its text reaches the phone's 14 logical px
+  /// floor; 1 when it already does. The piece keeps its shape, so the words keep the room they had in the picture.
+  static double _floorGrow(double designFontPx, double pixelRatio) => math.max(1.0, (14 / pixelRatio) / designFontPx);
+
+  /// [child], drawn for [rect] and scaled up by [grow] with its bottom edge kept, and its right edge kept when
+  /// [fromRight] (else its left edge): it grows up and inward, away from the screen's corner.
+  static Widget _grownAtFloor({
+    required Rect rect,
+    required double grow,
+    required bool fromRight,
+    required Widget child,
+  }) {
+    final width = rect.width * grow;
+    final height = rect.height * grow;
+    return Positioned(
+      left: fromRight ? rect.right - width : rect.left,
+      top: rect.bottom - height,
+      width: width,
+      height: height,
+      child: IgnorePointer(
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox(width: rect.width, height: rect.height, child: child),
+        ),
+      ),
+    );
   }
 
   /// The players who won the round just played, from the points it paid, or null when it paid nobody.

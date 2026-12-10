@@ -74,35 +74,45 @@ class MapHomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = stage.unit;
-    final floor = 12.0 / pixelRatio;
-    return Positioned.fromRect(
-      rect: mapHomePlace(stage, const Rect.fromLTWH(_titleLeft, _titleTop, _titleWidth, _titleHeight)),
+    final floor = 14.0 / pixelRatio;
+    // The pill is at least its picture room; at the floor's size the words may need more, so it grows (to the right, to the
+    // chip's room at most) instead of shrinking the words below the floor.
+    return Positioned(
+      left: stage.origin.dx + _titleLeft * unit,
+      top: stage.origin.dy + _titleTop * unit,
       child: IgnorePointer(
-        child: DecoratedBox(
-          key: const Key('mapHomeHeader'),
-          decoration: mapHomeSticker(stage, ToyLookScope.of(context).colors.focus, 36),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16 * unit),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    key: const Key('mapHomeTitle'),
-                    style: mapHomeStyle(math.max(52 * unit, floor)),
-                    maxLines: 1,
-                    softWrap: false,
-                  ),
-                  Text(
-                    line,
-                    key: lineKey,
-                    style: mapHomeStyle(math.max(38 * unit, floor)),
-                    maxLines: 1,
-                    softWrap: false,
-                  ),
-                ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: _titleWidth * unit,
+            maxWidth: (_chipRight - _chipWidth - _titleLeft) * unit,
+            minHeight: _titleHeight * unit,
+          ),
+          child: DecoratedBox(
+            key: const Key('mapHomeHeader'),
+            decoration: mapHomeSticker(stage, ToyLookScope.of(context).colors.focus, 36),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16 * unit, vertical: 2 * unit),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      key: const Key('mapHomeTitle'),
+                      style: mapHomeStyle(math.max(52 * unit, floor)),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                    Text(
+                      line,
+                      key: lineKey,
+                      style: mapHomeStyle(math.max(38 * unit, floor)),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -173,7 +183,7 @@ class MapHomeChip extends StatelessWidget {
                     decoration: mapHomeSticker(stage, CityPalette.paper, 28),
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20 * unit, vertical: 6 * unit),
-                      child: Text(words, style: mapHomeStyle(math.max(34 * unit, 12.0 / pixelRatio)), maxLines: 1),
+                      child: Text(words, style: mapHomeStyle(math.max(34 * unit, 14.0 / pixelRatio)), maxLines: 1),
                     ),
                   ),
                 ),

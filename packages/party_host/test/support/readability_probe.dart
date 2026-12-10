@@ -120,7 +120,25 @@ final class _Seen {
   final int lines;
   final String clipped;
   final bool isBadge;
+
+  /// Where the text stands in the paint order of the walk (later paints over earlier).
+  int order = 0;
 }
+
+/// Whether [node] is a solid-colored [ColoredBox] (what a full-frame beat or card is made of): nothing shows through it.
+bool _isOpaqueCover(RenderBox node) {
+  final creator = node.debugCreator;
+  if (creator is! DebugCreator) return false;
+  final widget = creator.element.widget;
+  return widget is ColoredBox && widget.color.a >= 1.0 && node.size.width > 1 && node.size.height > 1;
+}
+
+/// Whether [inner] lies inside [outer], give or take the clip tolerance.
+bool _within(Rect inner, Rect outer) =>
+    inner.left >= outer.left - _clipTolerance &&
+    inner.top >= outer.top - _clipTolerance &&
+    inner.right <= outer.right + _clipTolerance &&
+    inner.bottom <= outer.bottom + _clipTolerance;
 
 /// Reads every visible text of the screen in [tester]'s tree. [screen] and [size] label the rows; [screenSize] is the
 /// view's logical size. Exceptions the build or layout reported (a RenderFlex overflow) become one failing row each
@@ -129,23 +147,36 @@ List<ReadabilityRow> probeReadability(WidgetTester tester, {required String scre
   final view = tester.binding.renderViews.first;
   final screenSize = view.size;
   final screenRect = Offset.zero & screenSize;
-  final seen = <_Seen>[];
-  final canvases = <RenderCustomPaint>[];
+  final allSeen = <_Seen>[];
+  final canvases = <(RenderCustomPaint, int)>[];
+  // Paint order: the walk is depth first, so a node later in it paints over every earlier node that is not its parent.
+  var order = 0;
+  // Opaque boxes (a ColoredBox with a solid color) and the order they paint at: a text under one, wholly inside it, is
+  // covered, not shown to the player.
+  final covers = <({int order, Rect rect})>[];
   void walk(RenderObject node) {
+    order++;
     if (node is RenderParagraph) {
       final one = _read(node, screenRect);
-      if (one != null) seen.add(one);
+      if (one != null) allSeen.add(one..order = order);
     }
-    if (node is RenderCustomPaint && node.painter is CityOverlayPainter) canvases.add(node);
+    if (node is RenderCustomPaint && node.painter is CityOverlayPainter) canvases.add((node, order));
+    if (node is RenderBox && node.hasSize && _isOpaqueCover(node) && !_hidden(node)) {
+      covers.add((order: order, rect: MatrixUtils.transformRect(node.getTransformTo(null), Offset.zero & node.size)));
+    }
     node.visitChildren(walk);
   }
 
   view.visitChildren(walk);
   // The map paints its place pills and Bolts numbers on a canvas: ask the painter to paint once more on a throwaway
   // canvas with the marks' test seam set, and read what it reports.
-  for (final canvas in canvases) {
-    seen.addAll(_readCanvas(canvas, screenRect));
+  for (final (canvas, at) in canvases) {
+    allSeen.addAll(_readCanvas(canvas, screenRect).map((s) => s..order = at));
   }
+  final seen = [
+    for (final s in allSeen)
+      if (!covers.any((c) => s.order < c.order && _within(s.rect, c.rect))) s,
+  ];
 
   final rows = <String, ReadabilityRow>{};
   final copies = <String, int>{};
