@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:protocol/protocol.dart';
 
 import 'support/pump_app.dart';
+import 'support/test_font.dart';
 
 /// The environment variables that name the folder the PNG goes to and the side (before or after) in its file name.
 const _renderDirVariable = 'RS1A_RENDER_DIR';
@@ -39,6 +40,10 @@ Directory? _renderDir() {
 }
 
 void main() {
+  // The picture draws with the real fonts, not the test bundle's bars (S1c).
+  setUpAll(loadHostFonts);
+  setUpAll(loadIconFont);
+
   testWidgets('renders the remote phone stop shop card to a PNG with no exception', (tester) async {
     final directory = _renderDir();
     final side = Platform.environment[_sideVariable] ?? _defaultSide;
