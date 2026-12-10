@@ -95,12 +95,36 @@ void main() {
     await press(tester, fake, 'p1', GamepadButton.a);
     expect(pressed, ['next', 'next'], reason: 'Next keeps the card\'s first focus');
 
-    // Right walks to End night beside it, as the brief pins the walk (B-021).
-    await press(tester, fake, 'p1', GamepadButton.dpadRight);
-    expect(focused(tester, 'endNight'), isTrue, reason: 'Right reaches End night');
+    // End night sits at the far side of the footer from Next, so Left walks to it (B-021, far side).
+    await press(tester, fake, 'p1', GamepadButton.dpadLeft);
+    expect(focused(tester, 'endNight'), isTrue, reason: 'Left reaches End night');
     await press(tester, fake, 'p1', GamepadButton.a);
     await press(tester, fake, 'p1', GamepadButton.a);
     expect(pressed, ['next', 'next', 'endNight', 'endNight'], reason: 'End night takes A on every press too');
+  });
+
+  testWidgets('a night\'s End night is at the far side of the footer from Next (B-021)', (tester) async {
+    final next = FocusNode(debugLabel: 'arenaNext');
+    addTearDown(next.dispose);
+    await pumpHost(
+      tester,
+      screen: ArenaResults(
+        result: RoundResult(game: 'arena', winners: {'p1'}, lines: {'p1': _coin(RoundOutcome.win, 3)}),
+        night: true,
+        lastRound: false,
+        againFocus: next,
+        onAgain: () {},
+        onChangeMode: () {},
+        onNext: () {},
+        onEndNight: () {},
+      ),
+      overrides: [gamePlayersProvider.overrideWith(TestRoster.new)],
+    );
+    await tester.pump();
+
+    final endNightLeft = tester.getTopLeft(find.byKey(const Key('endNight'))).dx;
+    final nextLeft = tester.getTopLeft(find.byKey(const Key('next'))).dx;
+    expect(endNightLeft, lessThan(nextLeft), reason: 'End night is left of Next, not beside its corner');
   });
 }
 

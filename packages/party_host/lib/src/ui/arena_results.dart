@@ -133,6 +133,11 @@ class ArenaResults extends ConsumerWidget {
   List<Widget> _footer() {
     if (night) {
       return [
+        // The host may end the night on the round just played; it sits at the
+        // far side of the footer from Next, so the two are not side by side.
+        // The night's last round needs no button for it, since Next ends it (B-021).
+        if (!lastRound)
+          HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
         HostButton(
           key: const Key('next'),
           label: NightText.next,
@@ -140,10 +145,6 @@ class ArenaResults extends ConsumerWidget {
           focusNode: againFocus,
           onPressed: onNext,
         ),
-        // The host may end the night on the round just played; the night's
-        // last round needs no button for it, since Next ends it (B-021).
-        if (!lastRound)
-          HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
       ];
     }
     // No icons on these two: with them the pair wants 487 px, 7 px more than

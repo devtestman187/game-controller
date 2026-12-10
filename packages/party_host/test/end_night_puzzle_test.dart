@@ -49,6 +49,16 @@ void main() {
     return match.result!.round.points['p1']!;
   }
 
+  testWidgets('a night\'s Shape Race results put End night at the far side of the footer from Next (B-021)', (
+    tester,
+  ) async {
+    await nightRoundResults(tester);
+
+    final endNightLeft = tester.getTopLeft(find.byKey(const Key('endNight'))).dx;
+    final nextLeft = tester.getTopLeft(find.byKey(const Key('next'))).dx;
+    expect(endNightLeft, lessThan(nextLeft), reason: 'End night is left of Next, not beside its corner');
+  });
+
   testWidgets('a night\'s Shape Race results offer End night beside Next', (tester) async {
     await nightRoundResults(tester);
 

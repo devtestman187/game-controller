@@ -170,6 +170,10 @@ class _Results extends ConsumerWidget {
     final again = menu.again;
     if (night) {
       return [
+        // At the far side of the footer from Next (B-021); the night's last
+        // round needs no button for it, since Next ends it.
+        if (!lastRound)
+          HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
         HostButton(
           key: Key(again.key),
           label: again.label,
@@ -177,9 +181,6 @@ class _Results extends ConsumerWidget {
           focusNode: again.focusNode,
           onPressed: again.onPressed,
         ),
-        // The night's last round needs no button for it, since Next ends it.
-        if (!lastRound)
-          HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
       ];
     }
     return [
