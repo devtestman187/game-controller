@@ -177,6 +177,7 @@ class OpeningBoltsMap extends StatelessWidget {
       isMenuOpen: false,
       onDots: _noop,
       fixedLeftMs: stopDuration.inMilliseconds,
+      saveBonus: plan.saveBonus,
       litTiles: const {'railBolts', 'railBuild'},
     );
   }

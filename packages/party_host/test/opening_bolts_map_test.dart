@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/bolts_setting.dart' show withBoltsValues;
 import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/night/opening_plan.dart';
 import 'package:party_host/src/night/variant.dart';
 import 'package:party_host/src/ui/host_button.dart';
@@ -205,6 +207,17 @@ void main() {
       await _card4(tester, 4, phone: true, size: _phoneHost);
       expect(find.byKey(_tag), findsNothing);
       expect(find.text('Shop: on your phone'), findsNothing);
+    });
+
+    testWidgets('the Save coin shows the night\'s save bonus: +4 on a night set to 4', (tester) async {
+      final pump = OpeningPump(4, baseRules: withBoltsValues(CityRules.standard, saveBonus: 4));
+      await pump.open(tester, size: _tv);
+      for (var i = 0; i < 3; i++) {
+        await pump.next(tester);
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(_in(const Key('railSave'), '+4'), findsOneWidget, reason: 'the shop\'s "Save +4" on this night');
+      expect(_in(const Key('railSave'), '+2'), findsNothing, reason: 'not the standard night\'s +2');
     });
   });
 

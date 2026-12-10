@@ -56,6 +56,7 @@ final class OpeningPlan {
     required this.players,
     required this.hasLanes,
     required this.price,
+    required this.saveBonus,
     required this.games,
     required this.lastGameMultiplier,
     required this.gameName,
@@ -99,6 +100,7 @@ final class OpeningPlan {
       players: List.unmodifiable(players),
       hasLanes: count > rules.corners.length,
       price: rules.tileCost,
+      saveBonus: rules.saveBonus,
       games: rules.nightGames,
       lastGameMultiplier: rules.lastGameMultiplier,
       gameName: gameOne == null ? null : NightSetupText.gameName(gameOne),
@@ -124,6 +126,9 @@ final class OpeningPlan {
 
   /// The Bolts one tile costs, from the rules for this roster size.
   final int price;
+
+  /// The Bolts a Save gives, from the rules: the night's own save bonus.
+  final int saveBonus;
 
   /// The games in the night, from the rules.
   final int games;

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/city/city_snapshot.dart';
+import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/host_presence.dart';
 import 'package:party_host/src/night/opening_plan.dart';
 import 'package:party_host/src/night/variant.dart';
@@ -54,7 +55,11 @@ class OpeningPump {
     this.game = VariantGame.shapeRace,
     this.kids = false,
     this.spotlight = true,
+    this.baseRules,
   });
+
+  /// The night's rules before its own changes: null is the standard night (a save bonus of 2 and so on).
+  final CityRules? baseRules;
 
   /// Whether cards 1 to 3 dim the map but what they describe (the screen's default).
   final bool spotlight;
@@ -67,7 +72,11 @@ class OpeningPump {
   final away = ValueNotifier<bool>(false);
   int _ms = 0;
 
-  late final night = CityNight.start(playerIds: [for (var i = 1; i <= players; i++) 'p$i'], kids: kids);
+  late final night = CityNight.start(
+    playerIds: [for (var i = 1; i <= players; i++) 'p$i'],
+    kids: kids,
+    baseRules: baseRules ?? CityRules.standard,
+  );
 
   OpeningPlan get plan => OpeningPlan.from(night: night, kids: kids, long: long, gameOne: game);
 
