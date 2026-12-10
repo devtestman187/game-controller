@@ -133,13 +133,15 @@ final class Systest {
     try {
       await tester.pumpWidget(const SizedBox.shrink());
     } finally {
-      // Even if the pump throws, the container must still be disposed.
+      // Even if the pump throws, the container must still be disposed and the subscriptions cancelled.
       container.dispose();
+      await tester.runAsync(() async {
+        for (final sub in _subs) {
+          await sub.cancel();
+        }
+      });
     }
     await tester.runAsync(() async {
-      for (final sub in _subs) {
-        await sub.cancel();
-      }
       for (final phone in phones) {
         await phone.client.dispose();
       }
