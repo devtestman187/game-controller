@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/city_snapshot.dart';
@@ -16,6 +17,15 @@ Future<void> _nextThroughAllCards(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 250));
   }
   await elapseS(tester, 1);
+}
+
+/// The text the openingCounter pill shows ("1 of 4" on the first card), read from its own Text.
+String _openingCounter(WidgetTester tester) {
+  final texts = tester
+      .widgetList<Text>(find.descendant(of: find.byKey(const Key('openingCounter')), matching: find.byType(Text)))
+      .toList();
+  expect(texts, hasLength(1), reason: 'the counter has one Text');
+  return texts.single.data ?? '';
 }
 
 /// opening1a slice 7: what the wiring around the opening does that the system cases do not name: the City music on
@@ -104,6 +114,25 @@ void main() {
       for (final id in night.playerIds) {
         expect(after.bolts!.of(id), before.bolts!.of(id), reason: 'Bolts of $id');
       }
+    });
+  });
+
+  group('Polish C3: held keys on the guide', () {
+    testWidgets('a held Enter (down, repeats, up) advances exactly one card', (tester) async {
+      await openOpeningNight(tester);
+      await startAndSeeOpening(tester);
+      expect(_openingCounter(tester), '1 of 4', reason: 'the opening starts on card 1');
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      for (var repeat = 0; repeat < 5; repeat++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(_openingCounter(tester), '2 of 4', reason: 'a held Enter moves one card, not one per repeat');
     });
   });
 }
