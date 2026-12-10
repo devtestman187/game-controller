@@ -44,7 +44,7 @@ const _anchors = <String, List<_Anchor>>{
     (standard: Offset(190.0, -130.0), phone: Offset(190.0, -130.0)),
     (standard: Offset(260.0, -130.0), phone: Offset(260.0, -130.0)),
     (standard: Offset(330.0, -130.0), phone: Offset(330.0, -130.0)),
-    (standard: Offset(260.0, -110.0), phone: Offset(260.0, -110.0)),
+    (standard: Offset(130.0, -100.0), phone: Offset(260.0, -110.0)),
   ],
   'candy-harbour-lane': [
     (standard: Offset(0.0, 70.0), phone: Offset(0.0, 70.0)),
@@ -61,7 +61,7 @@ const _anchors = <String, List<_Anchor>>{
     (standard: Offset(-250.0, 70.0), phone: Offset(-250.0, 70.0)),
   ],
   'lantern-ridge-lane': [
-    (standard: Offset(0.0, -110.0), phone: Offset(0.0, -110.0)),
+    (standard: Offset(0.0, -120.0), phone: Offset(0.0, -120.0)),
     (standard: Offset(-50.0, -150.0), phone: Offset(-50.0, -150.0)),
     (standard: Offset(-60.0, -130.0), phone: Offset(-60.0, -130.0)),
     (standard: Offset(-120.0, -110.0), phone: Offset(-120.0, -110.0)),

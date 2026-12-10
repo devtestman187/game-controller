@@ -1,17 +1,21 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show Canvas, PictureRecorder;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_marks.dart' show debugCityTextSink;
+import 'package:party_host/src/city/art/city_overlay_painter.dart' show CityOverlayPainter;
 
 /// The readability probe (City Rush readability for age 6, slice 2): walks the render tree of a pumped screen and records,
 /// for every drawn text (every [RenderParagraph]), what a child's eye gets: the size it is drawn at in logical screen px
 /// (font size x the paragraph's own text scaler x the whole transform to the screen, so a FittedBox, a Transform or the
 /// host frame's scale all count), the lines, whether any of it is cut off, and whether it overlaps another text.
 ///
-/// What it does NOT see: text the map paints straight on a canvas (the place pills such as "Cog Hill" and "Center Plaza",
-/// the Bolts strip numbers) is no RenderParagraph and is not measured here.
+/// Canvas text: the map's place pills ("Cog Hill", "Center Plaza") and Bolts strip numbers are no RenderParagraph. The
+/// probe repaints each CityOverlayPainter once on a throwaway canvas with the seam `debugCityTextSink` (city_marks.dart)
+/// set, and measures what it reports like any text: pills are place labels (the smaller floor), numbers player text.
 ///
 /// Place label or player text, the rule: a text with a `*Badge*` widget (PlayerBadge, ToyBadge, RoboBadge, a reveal
 /// badge) among its ancestors is a "seat badge" and gets the smaller floor; every other text is "player text". Nothing
@@ -106,7 +110,7 @@ final class ReadabilityRow {
 final class _Seen {
   _Seen(this.paragraph, this.text, this.px, this.rect, this.lines, this.clipped, this.isBadge, this.fontUnknown);
 
-  final RenderParagraph paragraph;
+  final RenderObject paragraph;
   final String text;
   final double px;
   final bool fontUnknown;
@@ -126,15 +130,22 @@ List<ReadabilityRow> probeReadability(WidgetTester tester, {required String scre
   final screenSize = view.size;
   final screenRect = Offset.zero & screenSize;
   final seen = <_Seen>[];
+  final canvases = <RenderCustomPaint>[];
   void walk(RenderObject node) {
     if (node is RenderParagraph) {
       final one = _read(node, screenRect);
       if (one != null) seen.add(one);
     }
+    if (node is RenderCustomPaint && node.painter is CityOverlayPainter) canvases.add(node);
     node.visitChildren(walk);
   }
 
   view.visitChildren(walk);
+  // The map paints its place pills and Bolts numbers on a canvas: ask the painter to paint once more on a throwaway
+  // canvas with the marks' test seam set, and read what it reports.
+  for (final canvas in canvases) {
+    seen.addAll(_readCanvas(canvas, screenRect));
+  }
 
   final rows = <String, ReadabilityRow>{};
   final copies = <String, int>{};
@@ -187,6 +198,33 @@ List<ReadabilityRow> probeReadability(WidgetTester tester, {required String scre
     );
   }
   return rows.values.toList();
+}
+
+/// The texts the map painter [node] paints on its canvas: pill names (place labels, the smaller floor) and Bolts numbers
+/// (player text). Size is the drawn size times the transform to the screen, as for a paragraph.
+List<_Seen> _readCanvas(RenderCustomPaint node, Rect screenRect) {
+  if (!node.hasSize || !node.attached || _hidden(node)) return const [];
+  final painter = node.painter;
+  if (painter == null) return const [];
+  final toScreen = node.getTransformTo(null);
+  final scale = math.sqrt(toScreen.entry(0, 0) * toScreen.entry(0, 0) + toScreen.entry(1, 0) * toScreen.entry(1, 0));
+  final found = <_Seen>[];
+  debugCityTextSink = (text, fontPx, box, {required isNumber}) {
+    final rect = MatrixUtils.transformRect(toScreen, box);
+    if (!rect.overlaps(screenRect)) return;
+    final off =
+        rect.left < screenRect.left - _clipTolerance ||
+        rect.top < screenRect.top - _clipTolerance ||
+        rect.right > screenRect.right + _clipTolerance ||
+        rect.bottom > screenRect.bottom + _clipTolerance;
+    found.add(_Seen(node, text, fontPx * scale, rect, 1, off ? 'screen' : '', !isNumber, false));
+  };
+  try {
+    painter.paint(Canvas(PictureRecorder()), node.size);
+  } finally {
+    debugCityTextSink = null;
+  }
+  return found;
 }
 
 /// One paragraph as the eye gets it, or null when it is not drawn (empty, hidden, or wholly off the screen or its clip).

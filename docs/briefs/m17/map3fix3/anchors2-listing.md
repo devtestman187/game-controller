@@ -24,7 +24,7 @@
 - cog-hill-lane 1: standard Offset(190.0, -130.0) (230), phone Offset(190.0, -130.0) (230)
 - cog-hill-lane 2: standard Offset(260.0, -130.0) (291), phone Offset(260.0, -130.0) (291)
 - cog-hill-lane 3: standard Offset(330.0, -130.0) (355), phone Offset(330.0, -130.0) (355) FLAG
-- cog-hill-lane 4: standard Offset(260.0, -110.0) (282), phone Offset(260.0, -110.0) (282)
+- cog-hill-lane 4: standard Offset(130.0, -100.0) (164), phone Offset(260.0, -110.0) (282)
 - candy-harbour-lane 0: standard Offset(0.0, 70.0) (70), phone Offset(0.0, 70.0) (70)
 - candy-harbour-lane 1: standard Offset(70.0, 80.0) (106), phone Offset(70.0, 80.0) (106)
 - candy-harbour-lane 2: standard Offset(70.0, 80.0) (106), phone Offset(70.0, 80.0) (106)
@@ -35,7 +35,7 @@
 - pepper-park-lane 2: standard Offset(-250.0, 80.0) (262), phone Offset(-250.0, 80.0) (262)
 - pepper-park-lane 3: standard Offset(-320.0, 80.0) (330), phone Offset(-320.0, 80.0) (330) FLAG
 - pepper-park-lane 4: standard Offset(-250.0, 70.0) (260), phone Offset(-250.0, 70.0) (260)
-- lantern-ridge-lane 0: standard Offset(0.0, -110.0) (110), phone Offset(0.0, -110.0) (110)
+- lantern-ridge-lane 0: standard Offset(0.0, -120.0) (120), phone Offset(0.0, -120.0) (120)
 - lantern-ridge-lane 1: standard Offset(-50.0, -150.0) (158), phone Offset(-50.0, -150.0) (158)
 - lantern-ridge-lane 2: standard Offset(-60.0, -130.0) (143), phone Offset(-60.0, -130.0) (143)
 - lantern-ridge-lane 3: standard Offset(-120.0, -110.0) (163), phone Offset(-120.0, -110.0) (163)

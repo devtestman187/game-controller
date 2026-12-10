@@ -9,6 +9,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Canvas, Color, Offset, Paint, Path, Radius, RRect, Rect, Size;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
 import 'package:toy_look/toy_look.dart';
 
@@ -16,12 +17,15 @@ import 'city_character.dart';
 import 'city_grid.dart';
 import 'city_scene.dart';
 
-/// The district names' font size in stage units on every frame: 26 units, the TV and tablet base.
-const _districtUnits = 26.0;
+/// The district names' font size in stage units on every frame: 28 units, the TV and tablet base. The map is drawn
+/// at 0.58 screen px per unit at its smallest (a 1280x800 tablet beside the rail), and 28 units is then 16 px, 2
+/// percent of 800: the readability floor for a place label.
+const _districtUnits = 28.0;
 
 /// The "Center Plaza" name's font size in stage units: 15.5 on the TV and tablet, so the pill is smaller than a
 /// district's and about 200 units wide in the test font; 36 on the phone host, where the district names are
-/// dropped and the Plaza name is the only one left.
+/// dropped and the Plaza name is the only one left. On the TV and tablet it is under the readability floor (it would
+/// need 28 units, and a pill that wide puts the cog-hill and lane lamp poles under it); the readability test lists it.
 const _plazaUnits = 15.5;
 const _plazaPhoneUnits = 36.0;
 
@@ -64,7 +68,7 @@ const _plazaPhoneCenter = Offset(672, 890);
 const _districts = [
   (cornerId: 'cog-hill', label: 'Cog Hill', center: Offset(1230, 60)),
   (cornerId: 'candy-harbour', label: 'Candy Harbor', center: Offset(1721, 381)),
-  (cornerId: 'lantern-ridge', label: 'Lantern Ridge', center: Offset(199, 381)),
+  (cornerId: 'lantern-ridge', label: 'Lantern Ridge', center: Offset(206, 381)),
   (cornerId: 'pepper-park', label: 'Pepper Park', center: Offset(1257, 889)),
 ];
 
@@ -248,12 +252,20 @@ Rect _pillRect(CityStage stage, _Pill pill, {TextPainter? label}) {
   return rect;
 }
 
+/// Test seam: when set, every pill name and Bolts number painted here reports its text, its font size in px of the
+/// painting canvas and its ink box in that canvas's coordinates ([isNumber] is true for a Bolts number). It only
+/// reports; it changes no drawing, no layout and no number. The readability probe sets it.
+@visibleForTesting
+void Function(String text, double fontPx, Rect box, {required bool isNumber})? debugCityTextSink;
+
 /// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centered on it.
 void _paintPill(Canvas canvas, CityStage stage, ToyLook look, _Pill pill) {
   final label = _label(pill.text, pill.fontUnits * stage.unit, look.colors.ink);
   final rect = _pillRect(stage, pill, label: label);
   _paintBody(canvas, stage, look, RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)), pill.fill);
-  label.paint(canvas, rect.center - Offset(label.width / 2, label.height / 2));
+  final at = rect.center - Offset(label.width / 2, label.height / 2);
+  label.paint(canvas, at);
+  debugCityTextSink?.call(pill.text, pill.fontUnits * stage.unit, at & label.size, isNumber: false);
   label.dispose();
 }
 
@@ -282,7 +294,9 @@ void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card
   _paintBolt(canvas, stage, look, _stagePoint(stage, Offset(rect.left + _boltOffsetUnits, rect.center.dy)));
   final number = _label('${card.bolts}', slot.numberUnits * stage.unit, look.colors.ink);
   final right = _stagePoint(stage, Offset(rect.right - _cardPadUnits, rect.center.dy));
-  number.paint(canvas, right - Offset(number.width, number.height / 2));
+  final numberAt = right - Offset(number.width, number.height / 2);
+  number.paint(canvas, numberAt);
+  debugCityTextSink?.call('${card.bolts}', slot.numberUnits * stage.unit, numberAt & number.size, isNumber: true);
   number.dispose();
 }
 

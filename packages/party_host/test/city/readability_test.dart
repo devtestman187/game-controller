@@ -11,6 +11,7 @@ import 'package:party_host/src/city/art/city_grid.dart'
     show CityCamera, cityCellCentreUnits, cityRoadCells, cityTileUnits;
 import 'package:party_host/src/city/board.dart' show Gate, GateKind;
 import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/city/city_snapshot.dart' show citySnapshot;
 import 'package:party_host/src/city/gate_round.dart';
 import 'package:party_host/src/city/stop_controller.dart';
 import 'package:party_host/src/city/stubs.dart';
@@ -45,10 +46,13 @@ import '../systest/systest_support.dart' show systestWidgets;
 /// `stop-rail-4|1280x800|2|#2`. A text whose font size nothing resolves (no span size, no inherited default style) is a failing
 /// row with reason "font".
 ///
-/// NOT COVERED (also in the table's header): text the map paints on a canvas (the place pills "Cog Hill" and "Center Plaza",
-/// the Bolts strip numbers) is no RenderParagraph; the HUD at a real phone pixel ratio (the pictures run at ratio 1).
+/// Canvas text: the map's place pills ("Cog Hill", "Center Plaza") and the Bolts strip numbers are measured through the
+/// test seam in city_marks.dart (see the probe); the strip shows only in the map-strip-4 and map-strip-8 scenes.
+///
+/// NOT COVERED (also in the table's header): the HUD at a real phone pixel ratio (the pictures run at ratio 1); canvas text
+/// other than the pills and Bolts numbers (the gate marker, the plan chip, the opening's name tags).
 const notCovered = <String>[
-  'map place pills and Bolts strip numbers (painted on a canvas, not a RenderParagraph)',
+  'canvas text other than place pills and Bolts strip numbers (gate marker, plan chip, opening name tags)',
   'phone pixel ratio above 1 (the pictures run at ratio 1)',
 ];
 
@@ -520,6 +524,69 @@ const knownFailures = <String>{
   'reveal-gate-closed-8|844x390|+2 Bolts|#8',
   'reveal-gate-closed-8|1280x800|5 to go|#2',
   'reveal-gate-closed-8|1280x800|+2 Bolts|#2',
+  // 4b exposed: the map's canvas texts (place pills, Bolts numbers) are measured now, and what they overlap shows too.
+  'home-8|1280x800|4|#5',
+  'home-8|1280x800|Pepper Park',
+  'home-8|1920x1080|4|#5',
+  'home-8|1920x1080|Pepper Park',
+  'home-last-round|1280x800|Last round: double points!|#2',
+  'home-last-round|1280x800|Center Plaza',
+  'home-last-round|1920x1080|Last round: double points!|#2',
+  'home-last-round|1920x1080|Center Plaza',
+  'stop-rail-8|1280x800|Pepper Park',
+  'stop-rail-8|1920x1080|2|#6',
+  'stop-rail-8|1920x1080|Pepper Park',
+  'stop-countdown|1280x800|Center Plaza',
+  'stop-countdown|1920x1080|Center Plaza',
+  'stop-banner-gate-pick|640x360|Mia picks who gets the gate!',
+  'stop-banner-gate-pick|640x360|Center Plaza',
+  'stop-banner-gate-pick|844x390|Mia picks who gets the gate!',
+  'stop-banner-gate-pick|844x390|Center Plaza',
+  'reveal-gate-closed-8|640x360|Center Plaza',
+  'reveal-gate-closed-8|844x390|Center Plaza',
+  'reveal-gate-closed-8|1280x800|4|#5',
+  'reveal-gate-closed-8|1280x800|Pepper Park',
+  'reveal-gate-closed-8|1920x1080|4|#5',
+  'reveal-gate-closed-8|1920x1080|Pepper Park',
+  'final-8|1280x800|2|#7',
+  'final-8|1280x800|Pepper Park',
+  'final-8|1920x1080|2|#7',
+  'final-8|1920x1080|Pepper Park',
+  // 4b exposed, not fixable by size: the TV and tablet Center Plaza pill is 15.5 stage units (12 to 15.5 px, floor 16 and 21.6).
+  'home-shuffle|1280x800|Center Plaza',
+  'home-shuffle|1920x1080|Center Plaza',
+  'home-picker|1280x800|Center Plaza',
+  'home-picker|1920x1080|Center Plaza',
+  'home-8|1280x800|Center Plaza',
+  'home-8|1920x1080|Center Plaza',
+  'home-final|1280x800|Center Plaza',
+  'home-final|1920x1080|Center Plaza',
+  'stop-rail-4|1280x800|Center Plaza',
+  'stop-rail-4|1920x1080|Center Plaza',
+  'stop-rail-8|1280x800|Center Plaza',
+  'stop-rail-8|1920x1080|Center Plaza',
+  'stop-no-seat|1280x800|Center Plaza',
+  'stop-no-seat|1920x1080|Center Plaza',
+  'stop-token-tap|1280x800|Center Plaza',
+  'stop-token-tap|1920x1080|Center Plaza',
+  'stop-gate-tap|1280x800|Center Plaza',
+  'stop-gate-tap|1920x1080|Center Plaza',
+  'stop-last-round-banner|1280x800|Center Plaza',
+  'stop-last-round-banner|1920x1080|Center Plaza',
+  'stop-banner-gate-pick|1280x800|Center Plaza',
+  'stop-banner-gate-pick|1920x1080|Center Plaza',
+  'reveal-gate-opened-4|1280x800|Center Plaza',
+  'reveal-gate-opened-4|1920x1080|Center Plaza',
+  'reveal-gate-closed-8|1280x800|Center Plaza',
+  'reveal-gate-closed-8|1920x1080|Center Plaza',
+  'map-strip-4|1280x800|Center Plaza',
+  'map-strip-4|1920x1080|Center Plaza',
+  'map-strip-8|1280x800|Center Plaza',
+  'map-strip-8|1920x1080|Center Plaza',
+  'final-4|1280x800|Center Plaza',
+  'final-4|1920x1080|Center Plaza',
+  'final-8|1280x800|Center Plaza',
+  'final-8|1920x1080|Center Plaza',
 };
 
 /// The four sizes, as logical px.
@@ -757,6 +824,37 @@ Future<Future<void> Function()> _finalScene(WidgetTester tester, Size device, in
   return () async => tester.pumpWidget(const SizedBox.shrink());
 }
 
+/// The map alone with its Bolts strip (the strip is painted on the map's canvas; the host's own screens hide it), [seatCount]
+/// seats with different Bolts so the numbers differ.
+Future<Future<void> Function()> _stripScene(WidgetTester tester, Size device, int seatCount) async {
+  await pumpHostLook(
+    tester,
+    _lookOf(device),
+    size: device,
+    screen: Consumer(
+      builder: (context, ref, _) {
+        final night = ref.watch(cityNightProvider);
+        return night == null
+            ? const SizedBox.shrink()
+            : SizedBox.expand(child: CityMapView(snapshot: citySnapshot(night)));
+      },
+    ),
+    overrides: [gamePlayersProvider.overrideWith(TestRoster.new)],
+  );
+  final container = appContainer(tester);
+  final seats = [for (var i = 1; i <= seatCount; i++) 'p$i'];
+  (container.read(gamePlayersProvider.notifier) as TestRoster).put(_roster(seatCount, 'p1', isTv: _isTv(device)));
+  container.read(cityNightProvider.notifier).start(_cityRush, seats);
+  final night = container.read(cityNightProvider)!;
+  for (var i = 0; i < seatCount; i++) {
+    for (var n = 0; n < i * 3; n++) {
+      night.saveBolts(seats[i]);
+    }
+  }
+  await tester.pumpAndSettle();
+  return () async => tester.pumpWidget(const SizedBox.shrink());
+}
+
 /// The night reveal screen, as night_reveal_shot_test.dart mounts it.
 Future<Future<void> Function()> _nightRevealScene(WidgetTester tester, Size device) async {
   final look = ToyLook.build(palette: ToyPalette.sunny, tv: _isTv(device));
@@ -885,6 +983,8 @@ final Map<String, _Mount> _scenes = {
   'stop-banner-gate-pick': (t, d) => _gatePickScene(t, d),
   'reveal-gate-opened-4': (t, d) => _revealScene(t, d, 4, isOpened: true),
   'reveal-gate-closed-8': (t, d) => _revealScene(t, d, 8, isOpened: false),
+  'map-strip-4': (t, d) => _stripScene(t, d, 4),
+  'map-strip-8': (t, d) => _stripScene(t, d, 8),
   'final-4': (t, d) => _finalScene(t, d, 4),
   'final-8': (t, d) => _finalScene(t, d, 8),
   'night-reveal': _nightRevealScene,
