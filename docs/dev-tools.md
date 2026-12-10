@@ -436,6 +436,20 @@ One command that boots the real TV app on the Android emulator and then plays a 
 - **Self-test.** `tools/emu-night.sh --self-test` feeds the verdict canned logs, one per case, with no adb, flutter or emulator; tools/tests/emu-night-test.sh runs it in the full check.
 - **What it doesn't prove.** e1b is the systest night: the phones are fake WebSocket clients of a host on the device itself (localhost), its scheduler is fired by hand and its frame size is forced. e1a boots the app with a fake host service, so no real host starts there. Real phones, the network and the controller app stay with smoke and the owner's device test.
 
+**The phone-host mode: `tools/emu-night.sh --phone-host`** runs the phone path on the phone emulator instead of the TV night.
+
+- **What it runs.** `flutter test integration_test/` in controller_app, on the phone AVD `m7_android12` (`--avd NAME` overrides it). Two files: `integration_test/play_here_night_emu_test.dart` (a fresh install, Play here, the map lobby, Start night, Skip, the first stop; it prints `EMU PHONE first stop`) and `integration_test/press_latch_emu_test.dart` (the tap latch cases L1-L4 with scripted socket taps; it prints `EMU LATCH ok L1 L2 L3 L4`).
+- **The cap.** 600 s by default (`EMU_NIGHT_CAP_SECS` overrides it). This is provisional until the first run is measured.
+- **The log.** controller_app/build/emu/emu-night.log (build/ is not tracked).
+- **The verdict.** `PASS emulator night` only when the log has `EMU PHONE first stop`, `EMU LATCH ok`, flutter's `All tests passed!`, and flutter exited 0. Its own fail reasons are `no first stop line` and `no latch line`; the shared ones (`cap reached`, `flutter tool crash`, `tests failed`, `no device`, `test file missing`) also apply.
+- **Self-test.** `tools/emu-night.sh --self-test --phone-host` runs the phone verdict cases on canned logs. tools/tests/emu-night-test.sh covers both modes.
+- **What these tests don't prove.**
+  - The waits lint skips integration_test folders (tools/test-waits-lint.sh:32), so the real-time waits in these device tests are not linted.
+  - Platform services (Sentry and similar plugins) are faked through pumpHostApp, so these tests are not the real app start.
+  - The latch test calls setLatchFloor by hand, so it proves the host's latch method, not the game's pause and resume wiring.
+  - The taps are scripted, not a human tap on a real phone.
+  - The tests are device-only and stay outside check.sh.
+
 ### A whole check, start to finish
 
 ```bash

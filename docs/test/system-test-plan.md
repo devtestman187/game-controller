@@ -395,6 +395,15 @@ The start sequence: a title scene on the phone's cold start (sunny look T1, nigh
 | S-display-here | Display here (`controls: false`): the lobby by touch | With 0 players Start is disabled; 2 phones join and Start works; City Rush off shows the night card; a running night shows its map; the consent prompt is shown above the lobby on first host | startseq | `controller_app/test/systest/display_here_test.dart` |
 | S-transitions | A main-screen change (Home to host, lobby to Settings or Other games, night card to night); then with reduced motion; then the night's how-to stage | The wipe takes 0.5 s; under reduced motion it is a cut; the title card shows at today's timing with no Ready gate | startseq | `packages/party_host/test/systest/transitions_test.dart` |
 
+### phone-host emulator cases (added Dec 9)
+
+Device-only cases, run by `tools/emu-night.sh --phone-host` on the phone emulator (m7_android12). Status is "not yet run" until main fills in the first device run. They are outside check.sh.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-play-here-emu | Fresh install; Play here; the map lobby; Start night; Skip; the first stop | The lobby opens with the hosting phone's own player; Start night opens the night; Skip reaches the first stop, printed as `EMU PHONE first stop`. Status: not yet run | phonehost | device only: tools/emu-night.sh --phone-host; `controller_app/integration_test/play_here_night_emu_test.dart` |
+| S-latch-emu | Scripted socket taps on the phone emulator: a press and release back to back (L1); 20 taps 250 ms apart (L2); taps while paused, then resume (L3); a 300 ms hold (L4) | Exactly one edge per tap in every case; no drops or doubles; the frame gap stays under 100 ms; printed as `EMU LATCH ok L1 L2 L3 L4`. Status: not yet run | phonehost | device only: tools/emu-night.sh --phone-host; `controller_app/integration_test/press_latch_emu_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
