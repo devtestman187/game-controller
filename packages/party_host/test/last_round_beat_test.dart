@@ -9,6 +9,7 @@ import 'package:party_host/src/night/night_flow.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/ui/last_round_beat.dart';
 import 'package:party_host/testing.dart';
 
 import 'support/all_looks.dart';
@@ -41,6 +42,9 @@ final _cityRush = const NightSettings(length: NightLength.five, cityRush: true);
 
 const _beatKey = Key('lastRoundBeat');
 const _backKey = Key('nightBackToGames');
+
+/// The text [text] inside the last round beat (the scoreboard under it has its own banner).
+Finder _inBeat(String text) => find.descendant(of: find.byKey(_beatKey), matching: find.text(text));
 
 /// Moves a controller from its start through round [round]'s how-to card (not yet started).
 void _toHowTo(NightFlowController flow, int round) {
@@ -150,10 +154,24 @@ void main() {
         toNextHowTo(container);
         await tester.pumpAndSettle();
         expect(find.byKey(_beatKey), findsOneWidget);
-        expect(find.text(NightText.lastRoundBanner), findsWidgets);
-        expect(find.text(NightText.lastRoundChip), findsOneWidget);
-        expect(find.text(NightText.roundOf(_cityRounds, _cityRounds)), findsOneWidget);
+        // The scoreboard under the beat has its own banner, so the words are looked for inside the beat only.
+        expect(_inBeat(NightText.lastGameBanner), findsOneWidget, reason: 'the City Rush words');
+        expect(_inBeat(NightText.lastRoundBanner), findsNothing, reason: 'not the party words');
+        expect(_inBeat(NightText.lastRoundChip), findsOneWidget);
+        expect(_inBeat(NightText.gameOf(_cityRounds, _cityRounds)), findsOneWidget, reason: 'the game count');
+        expect(_inBeat(NightText.roundOf(_cityRounds, _cityRounds)), findsNothing, reason: 'not the round count');
         expect(tester.getSize(find.byKey(_beatKey)), tester.getSize(find.byType(NightScoreboardScreen)));
+      });
+
+      testWidgets('a party night\'s beat (not City Rush) shows the party words and the round count', (tester) async {
+        await pumpHostLook(tester, look, screen: const LastRoundBeat(rounds: _quickRounds));
+        await tester.pumpAndSettle();
+        expect(find.byKey(_beatKey), findsOneWidget);
+        expect(_inBeat(NightText.lastRoundBanner), findsOneWidget, reason: 'the party words');
+        expect(_inBeat(NightText.lastGameBanner), findsNothing, reason: 'not the City Rush words');
+        expect(_inBeat(NightText.lastRoundChip), findsOneWidget);
+        expect(_inBeat(NightText.roundOf(_quickRounds, _quickRounds)), findsOneWidget, reason: 'the round count');
+        expect(_inBeat(NightText.gameOf(_quickRounds, _quickRounds)), findsNothing, reason: 'not the game count');
       });
 
       testWidgets('at game 3\'s how-to card of a City night there is no beat', (tester) async {
