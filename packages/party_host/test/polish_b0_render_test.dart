@@ -8,6 +8,7 @@ import 'package:party_host/party_host.dart';
 import 'support/host_harness.dart';
 import 'support/lobby_harness.dart';
 import 'support/night_harness.dart';
+import 'support/opening_pump.dart';
 import 'support/toy_fonts.dart';
 
 /// Polish B0: real-font pictures of batch A's screens, written to build/polish-b/ for a person to look at. Each test asserts
@@ -122,6 +123,33 @@ void main() {
     expect(find.byKey(const Key('next')), findsOneWidget);
     expect(find.byKey(const Key('endNight')), findsNothing);
     await _shot(tester, 'result-bar-phone-host');
+  });
+
+  testWidgets('the guide at 1280x800: card 1 of 4, then card 4 of 4', (tester) async {
+    final pump = OpeningPump(4);
+    await pump.open(tester, size: const Size(1280, 800));
+    expect(find.descendant(of: find.byKey(const Key('openingCounter')), matching: find.text('1 of 4')), findsOneWidget);
+    await _shot(tester, 'guide-card-1');
+    for (var i = 0; i < 3; i++) {
+      await pump.next(tester);
+    }
+    expect(find.descendant(of: find.byKey(const Key('openingCounter')), matching: find.text('4 of 4')), findsOneWidget);
+    await _shot(tester, 'guide-card-4');
+  });
+
+  testWidgets('the short guide (the recap card) at 1280x800', (tester) async {
+    final pump = OpeningPump(4, long: false);
+    await pump.open(tester, size: const Size(1280, 800));
+    expect(find.byKey(openingShortFrameKey), findsOneWidget);
+    expect(find.byKey(const Key('openingCounter')), findsNothing);
+    await _shot(tester, 'guide-recap');
+  });
+
+  testWidgets('the guide on a phone host at 844x390: card 1 of 4', (tester) async {
+    final pump = OpeningPump(4, phone: true);
+    await pump.open(tester, size: const Size(844, 390));
+    expect(find.descendant(of: find.byKey(const Key('openingCounter')), matching: find.text('1 of 4')), findsOneWidget);
+    await _shot(tester, 'guide-card-1-phone');
   });
 
   testWidgets('the Bumper Round results on the TV: Next and End night, End night on the far side of the bar', (

@@ -214,6 +214,12 @@ class FakeClient extends ControllerClient {
   @override
   void sendChoicePick(ChoicePickMessage pick) => choicePicks.add(pick);
 
+  /// How many times the phone sent Next on the opening's cards.
+  int openingNexts = 0;
+
+  @override
+  void sendOpeningNext() => openingNexts++;
+
   /// The host sends a choice round, arriving now (named apart from the [choices] stream).
   void choicesRound(ChoicesMessage round) => _choices.add(round);
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart'
-    show CityMapView, CityOpeningMarks, CitySnapshot, OpeningText, ToyLookScope, ToySizes;
+    show CityMapView, CityOpeningMarks, CitySnapshot, OpeningText, ToyButton, ToyLookScope, ToySizes;
 import 'package:protocol/protocol.dart' show PlayerCharacter;
 
 import '../providers.dart';
@@ -46,7 +46,8 @@ class JoinedOverlays extends ConsumerWidget {
 }
 
 /// The opening on a joined phone (opening1b, mock-up 4): this phone's own spot, the goal, and the city with its own
-/// road lit. Nothing while no opening is set. The map keeps under the floating corner, and there is no Skip: only the host skips.
+/// road lit. Nothing while no opening is set. The map keeps under the floating corner. The phone has a Next button (one
+/// tap sends one Next to the host) and no Skip: only the host skips.
 class OpeningOverlay extends ConsumerWidget {
   const OpeningOverlay({super.key});
 
@@ -85,6 +86,13 @@ class OpeningOverlay extends ConsumerWidget {
                     ],
                     Expanded(
                       child: _GoalCard(players: opening.players, games: opening.games),
+                    ),
+                    const SizedBox(height: _gapPx),
+                    // One tap, one send: the phone does not know which card the host shows, so it is never held back.
+                    ToyButton(
+                      key: const Key('openingNext'),
+                      label: OpeningText.next,
+                      onPressed: ref.read(clientProvider).sendOpeningNext,
                     ),
                   ],
                 ),
