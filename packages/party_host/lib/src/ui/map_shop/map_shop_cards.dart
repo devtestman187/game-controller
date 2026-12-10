@@ -126,10 +126,10 @@ class CardTile extends StatelessWidget {
     required this.shop,
     required this.inert,
     required this.actions,
-    this.saveBonus = 2,
+    required this.saveBonus,
   });
 
-  /// The Bolts the Save coin shows: the running night's own bonus (2 where there are no night rules).
+  /// The Bolts the Save coin shows: the running night's own bonus.
   final int saveBonus;
   final ChoiceCard card;
   final MapShopRound round;
@@ -223,12 +223,12 @@ class CardTile extends StatelessWidget {
           color: muted == null ? look.colors.star : Color.alphaBlend(look.colors.paper.withValues(alpha: 0.35), muted),
           border: Border.all(width: 2, color: muted ?? look.colors.ink),
         ),
-        child: SizedBox.square(
-          dimension: 28,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
           child: Center(
             child: Text(
               MapShopText.saveBonus(saveBonus),
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: muted ?? look.colors.ink),
+              style: look.type.body.copyWith(fontSize: railSmallTextPx, color: muted ?? look.colors.ink),
             ),
           ),
         ),
