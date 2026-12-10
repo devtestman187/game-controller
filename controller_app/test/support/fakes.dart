@@ -220,6 +220,12 @@ class FakeClient extends ControllerClient {
   @override
   void sendOpeningNext() => openingNexts++;
 
+  /// How many times the phone sent Skip on the opening.
+  int openingSkips = 0;
+
+  @override
+  void sendOpeningSkip() => openingSkips++;
+
   /// The host sends a choice round, arriving now (named apart from the [choices] stream).
   void choicesRound(ChoicesMessage round) => _choices.add(round);
 

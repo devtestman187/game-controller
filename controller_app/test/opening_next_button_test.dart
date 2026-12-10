@@ -39,7 +39,35 @@ void main() {
         await tester.tap(next);
         await tester.pump();
         expect(app.client.openingNexts, 2);
+        expect(app.client.openingSkips, 0);
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Skip shows beside Next, and a tap sends one Skip and no Next', (tester) async {
+        final app = await pumpOb1b(tester, entry.value);
+        app.client.city(ob1bCity(ob1bMe(tester)));
+        app.client.opening(_opening);
+        await tester.pump();
+        await tester.pump();
+        final next = find.byKey(const Key('openingNext'));
+        final skip = find.byKey(const Key('openingSkip'));
+        expect(skip, findsOneWidget);
+        expect(find.descendant(of: skip, matching: find.text('Skip')), findsOneWidget);
+        expect(tester.getSize(skip).height, greaterThanOrEqualTo(48));
+        expect(tester.getRect(next).right, lessThanOrEqualTo(tester.getRect(skip).left));
+        expect(tester.getRect(skip).right, lessThanOrEqualTo(entry.value.width));
+        await tester.tap(skip);
+        await tester.pump();
+        expect(app.client.openingSkips, 1);
+        expect(app.client.openingNexts, 0);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('no Skip shows while no opening is set', (tester) async {
+        final app = await pumpOb1b(tester, entry.value);
+        app.client.city(ob1bCity(ob1bMe(tester)));
+        await tester.pump();
+        expect(find.byKey(const Key('openingSkip')), findsNothing);
       });
     });
   }

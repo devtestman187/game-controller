@@ -47,7 +47,7 @@ class JoinedOverlays extends ConsumerWidget {
 
 /// The opening on a joined phone (opening1b, mock-up 4): this phone's own spot, the goal, and the city with its own
 /// road lit. Nothing while no opening is set. The map keeps under the floating corner. The phone has a Next button (one
-/// tap sends one Next to the host) and no Skip: only the host skips.
+/// tap sends one Next to the host) and a Skip button (one tap sends one Skip).
 class OpeningOverlay extends ConsumerWidget {
   const OpeningOverlay({super.key});
 
@@ -89,10 +89,24 @@ class OpeningOverlay extends ConsumerWidget {
                     ),
                     const SizedBox(height: _gapPx),
                     // One tap, one send: the phone does not know which card the host shows, so it is never held back.
-                    ToyButton(
-                      key: const Key('openingNext'),
-                      label: OpeningText.next,
-                      onPressed: ref.read(clientProvider).sendOpeningNext,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ToyButton(
+                            key: const Key('openingNext'),
+                            label: OpeningText.next,
+                            onPressed: ref.read(clientProvider).sendOpeningNext,
+                          ),
+                        ),
+                        const SizedBox(width: _gapPx),
+                        Expanded(
+                          child: ToyButton(
+                            key: const Key('openingSkip'),
+                            label: OpeningText.skipPhone,
+                            onPressed: ref.read(clientProvider).sendOpeningSkip,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

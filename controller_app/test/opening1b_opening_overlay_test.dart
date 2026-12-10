@@ -10,7 +10,7 @@ OpeningMessage _opening({int players = 2}) =>
     OpeningMessage(active: true, seat: 0, players: players, price: 3, games: 5);
 
 /// The joined phone's opening frame (opening1b B4, OB4 on the screen): the spot card, the goal card and the city with the
-/// player's own road lit, under today's top bar, with no Skip.
+/// player's own road lit, under today's top bar, with Next and Skip.
 void main() {
   for (final entry in ob1bSizes.entries) {
     group('at ${entry.key}', () {
@@ -22,7 +22,7 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('the spot card, the goal card and the map show, with no Skip', (tester) async {
+      testWidgets('the spot card, the goal card and the map show, with Skip', (tester) async {
         final app = await pumpOb1b(tester, entry.value);
         app.client.city(ob1bCity(ob1bMe(tester)));
         app.client.opening(_opening());
@@ -43,7 +43,7 @@ void main() {
         final map = tester.widget<CityMapView>(find.byType(CityMapView));
         expect(map.snapshot.tokens.map((t) => t.playerId), [ob1bMe(tester)], reason: 'only this phone\'s token');
         expect(map.opening!.litProgress, 1, reason: 'the own road is lit');
-        expect(find.textContaining('Skip'), findsNothing);
+        expect(find.byKey(const Key('openingSkip')), findsOneWidget, reason: 'the Skip button sits beside Next');
         expect(find.byKey(const Key('floatingDots')), findsOneWidget, reason: 'the corner\'s three dots stay');
         expect(tester.takeException(), isNull);
       });
