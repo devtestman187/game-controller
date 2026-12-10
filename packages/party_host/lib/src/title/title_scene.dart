@@ -51,10 +51,8 @@ const _backingAlpha = 0.3;
 /// (Shared with the lobby's map: map_drift.dart.)
 const titleDriftShare = mapDriftShare;
 
-/// How many times the map is zoomed past a fit to the frame. At this zoom the whole board shows: the four corner
-/// districts (their trees and houses) stay inside the frame at every drift extreme, and only the outer edge of the
-/// diamond is cropped. Past about 1.21 the north-east and south-west districts would leave the frame sideways.
-const titleMapZoom = 1.2;
+/// How many times the map is zoomed past a fit to the frame (shared with the lobby's map: map_drift.dart).
+const titleMapZoom = mapCoverZoom;
 
 /// The title's bob: its loop in seconds and its height as a share of the frame's height.
 const _bobSeconds = 4.0;

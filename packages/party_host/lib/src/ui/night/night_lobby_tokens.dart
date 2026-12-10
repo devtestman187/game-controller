@@ -38,6 +38,27 @@ double lobbyDropRise(double t) {
 /// How high above its Plaza spot a leaving token is [t] (0 to 1) through its lift, in head radii: it eases up and away.
 double lobbyLiftRise(double t) => _lobbyTokenHeight * t * t;
 
+/// Screen pixels per stage unit: a cover fit of the screen [size] at the title's zoom.
+double _lobbyUnit(Size size) => math.max(size.width / cityStageWidth, size.height / cityStageHeight) * mapCoverZoom;
+
+/// The part of the screen the map's stage fills at rest, for a screen of [size] whose overlays cover [keep]: the stage
+/// is centered on the room the overlays leave.
+@visibleForTesting
+Rect lobbyStageRect(Size size, EdgeInsets keep) {
+  final room = Rect.fromLTRB(keep.left, keep.top, size.width - keep.right, size.height - keep.bottom);
+  final unit = _lobbyUnit(size);
+  final stage = Size(cityStageWidth * unit, cityStageHeight * unit);
+  return Rect.fromCenter(center: room.center, width: stage.width, height: stage.height);
+}
+
+/// Where seat [seat]'s token stands on the screen at rest (no drift), for a screen of [size] whose overlays cover [keep].
+@visibleForTesting
+Offset lobbyTokenFoot(Size size, EdgeInsets keep, int seat) {
+  final cell = cityRoadCells[cityRoadIds[seat]]!.last;
+  final stage = lobbyStageRect(size, keep);
+  return stage.topLeft + cityCellCentreUnits(cell) * _lobbyUnit(size);
+}
+
 /// The City Rush map with a token on the Plaza for each of [players], in seat order. A token that joins falls onto its
 /// spot with a small bounce, and one that leaves lifts away and is gone, each in [lobbyTokenSeconds]; under reduced
 /// motion they appear and vanish at once. It needs no night: the map is [cityDemoSnapshot], and the fall is the map's
@@ -193,13 +214,13 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        // The canvas is a little larger than the screen so the drift never shows its edge; the board is fitted to the room
-        // the overlays leave, so no road or the Plaza lies under the code card, the chips or the footer.
+        // The canvas is a little larger than the screen so the drift never shows its edge. The map covers the whole screen
+        // at the title's zoom, and its middle (the Plaza and the tokens) stands in the room the overlays leave, so no token
+        // lies under the code card, the chips or the footer.
         final big = size * mapCanvasOversize;
         final room = Rect.fromLTRB(keep.left, keep.top, size.width - keep.right, size.height - keep.bottom);
-        final unit = math.min(room.width / cityStageWidth, room.height / cityStageHeight);
         final camera = CityCamera(
-          tileWidth: unit * cityTileUnits,
+          tileWidth: _lobbyUnit(size) * cityTileUnits,
           focus: const Offset(cityStageWidth / 2, cityStageHeight / 2),
           at: room.center + Offset((big.width - size.width) / 2, (big.height - size.height) / 2),
         );

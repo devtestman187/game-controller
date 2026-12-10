@@ -13,6 +13,11 @@ const mapDriftShare = 0.05;
 /// How much larger than its room the canvas is drawn, so the drift never shows its edge.
 const mapCanvasOversize = 1 + 2 * 0.06;
 
+/// How many times the map is zoomed past a cover fit of its room (the title's and the lobby's zoom). At this zoom the
+/// whole board shows: the four corner districts stay inside the frame at every drift extreme, and only the outer edge
+/// of the diamond is cropped. Past about 1.21 the north-east and south-west districts would leave the frame sideways.
+const mapCoverZoom = 1.2;
+
 /// Where the map stands [seconds] into the drift in a room of [size]; [Offset.zero] for [calm] (reduced motion).
 Offset mapDriftOffset({required double seconds, required Size size, required bool calm}) {
   if (calm) return Offset.zero;
