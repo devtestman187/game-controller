@@ -17,29 +17,32 @@ import 'opening_support.dart';
 /// OP7 to OP13 are in opening_night_more_test.dart.
 void main() {
   group('opening1a: the opening after Start the night', () {
-    testWidgets('OP1: the opening shows before game 1, the flow waits in setup, game 1 opens after 20 s', (
-      tester,
-    ) async {
-      await openOpeningNight(tester);
-      await tapBumper(tester);
+    testWidgets(
+      'OP1: the opening shows before game 1, the flow waits in setup, game 1 opens after Next through all cards',
+      (tester) async {
+        await openOpeningNight(tester);
+        await tapBumper(tester);
 
-      expect(await waitForOpening(tester), isTrue, reason: 'Start the night shows the opening (Key openingScreen)');
-      expect(find.byKey(openingShortKey), findsNothing, reason: 'a first night on this device is the long version');
-      expect(find.byType(GameScreen), findsNothing, reason: 'game 1 is not open yet');
-      expect(find.byType(JoinScreen), findsNothing);
-      final container = app(tester);
-      expect(
-        container.read(nightFlowControllerProvider)!.flow.stage,
-        NightStage.setup,
-        reason: 'the flow has not started',
-      );
-      expect(container.read(roundPhaseProvider).isOn, isFalse, reason: 'no round is on');
-      expect(container.read(partyNightProvider)!.round, 0, reason: 'no round recorded');
+        expect(await waitForOpening(tester), isTrue, reason: 'Start the night shows the opening (Key openingScreen)');
+        expect(find.byKey(openingShortKey), findsNothing, reason: 'a first night on this device is the long version');
+        expect(find.byType(GameScreen), findsNothing, reason: 'game 1 is not open yet');
+        expect(find.byType(JoinScreen), findsNothing);
+        final container = app(tester);
+        expect(
+          container.read(nightFlowControllerProvider)!.flow.stage,
+          NightStage.setup,
+          reason: 'the flow has not started',
+        );
+        expect(container.read(roundPhaseProvider).isOn, isFalse, reason: 'no round is on');
+        expect(container.read(partyNightProvider)!.round, 0, reason: 'no round recorded');
 
-      await elapseS(tester, openingLongS + 1);
-      expectGameOneOpen(tester);
-      expectNightKept(tester);
-    });
+        await elapseS(tester, 30);
+        expect(openingScreen, findsOneWidget, reason: 'the opening does not end by itself after 30 s');
+        await nextThroughCards(tester);
+        expectGameOneOpen(tester);
+        expectNightKept(tester);
+      },
+    );
 
     testWidgets('OP2: Skip on beat 2 closes the opening at once; game 1 opens and the night is saved', (tester) async {
       await openOpeningNight(tester);
@@ -57,6 +60,14 @@ void main() {
       await openOpeningNight(tester);
       await startAndSeeOpening(tester);
       await elapseS(tester, 5);
+      // Next has the focus at first; the D-pad moves it to Skip.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(
+        Focus.of(tester.element(find.byKey(openingSkipKey))).hasFocus,
+        isTrue,
+        reason: 'the Skip button holds the focus',
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
@@ -88,11 +99,11 @@ void main() {
       expectNightKept(tester);
     });
 
-    testWidgets('OP4: a long version run to its end gives a short one (8 s) the next night', (tester) async {
+    testWidgets('OP4: a long version run to its end gives a one-card short one the next night', (tester) async {
       await openOpeningNight(tester);
       await startAndSeeOpening(tester);
       expect(find.byKey(openingShortKey), findsNothing, reason: 'the first night is the long version');
-      await elapseS(tester, openingLongS + 1);
+      await nextThroughCards(tester);
       expectGameOneOpen(tester);
       expect(
         app(tester).read(prefsProvider).getBool(openingSeenKey),
@@ -107,16 +118,16 @@ void main() {
         findsOneWidget,
         reason: 'the second night on this device is the short version',
       );
-      await elapseS(tester, 6);
-      expect(openingScreen, findsOneWidget, reason: 'the short version is still up at 6 s');
-      await elapseS(tester, 3.5);
+      await elapseS(tester, 30);
+      expect(openingScreen, findsOneWidget, reason: 'the short version does not end by itself after 30 s');
+      await nextThroughCards(tester, cards: openingShortCards);
       expectGameOneOpen(tester);
     });
 
     testWidgets('OP4: with Show the intro on the long version runs again', (tester) async {
       await openOpeningNight(tester);
       await startAndSeeOpening(tester);
-      await elapseS(tester, openingLongS + 1);
+      await nextThroughCards(tester);
       expect(app(tester).read(prefsProvider).getBool(openingSeenKey), isTrue);
       await backOutToStartCard(tester);
 
@@ -190,7 +201,7 @@ void main() {
       for (final id in city.playerIds) {
         expect(app(tester).read(cityNightProvider)!.bolts(id), 0, reason: 'no Bolts are paid by an opening');
       }
-      await elapseS(tester, 3);
+      await nextThroughCards(tester);
       expectGameOneOpen(tester);
     });
   });

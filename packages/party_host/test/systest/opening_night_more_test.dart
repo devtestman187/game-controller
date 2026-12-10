@@ -25,14 +25,16 @@ void main() {
       expect(sounds.loop, isNull, reason: 'the lobby loop is silent during the opening');
       expect(rig.backend.starts, isNotEmpty, reason: 'the City theme starts');
 
-      await elapseS(tester, openingLongS);
+      await nextThroughCards(tester);
       expectGameOneOpen(tester);
       // Hold count back to its value before the opening: backing out to the start card hears the lobby again.
       await backOutToStartCard(tester);
       expect(sounds.loop, 'lobby', reason: 'no silence hold is left behind by the opening');
     });
 
-    testWidgets('OP8: hidden at 5 s the clock freezes, and shown again it resumes from 5 s', (tester) async {
+    testWidgets('OP8: hidden at 5 s the opening stays up, and shown again it goes on until Next ends it', (
+      tester,
+    ) async {
       final rig = await openOpeningNight(tester);
       await startAndSeeOpening(tester);
       await elapseS(tester, 5);
@@ -45,9 +47,9 @@ void main() {
       await rig.presence.shown();
       await tester.pump();
 
-      await elapseS(tester, 14);
-      expect(openingScreen, findsOneWidget, reason: 'still showing at 5 + 14 s of visible time');
-      await elapseS(tester, 2);
+      await elapseS(tester, 30);
+      expect(openingScreen, findsOneWidget, reason: 'still showing 30 s after it is shown again: no card ends by time');
+      await nextThroughCards(tester);
       expectGameOneOpen(tester);
       expectNightKept(tester);
     });
@@ -68,9 +70,9 @@ void main() {
       expectNightKept(tester);
       expect(openingScreen, findsOneWidget, reason: 'the opening is not a round: it resumes');
       expect(rig.fake.gameHost.viewEnds, isEmpty, reason: 'no game was ended');
-      await elapseS(tester, 14);
-      expect(openingScreen, findsOneWidget, reason: 'still showing at 5 + 14 s of visible time');
-      await elapseS(tester, 2);
+      await elapseS(tester, 30);
+      expect(openingScreen, findsOneWidget, reason: 'still showing 30 s after it is shown again: no card ends by time');
+      await nextThroughCards(tester);
       expectGameOneOpen(tester);
     });
 
@@ -83,7 +85,7 @@ void main() {
 
       await elapseS(tester, nightVoteShowResultS + 1);
       expect(await waitForOpening(tester, maxS: 10), isTrue, reason: 'after the vote the opening shows');
-      await elapseS(tester, 17);
+      await nextThroughCards(tester, cards: openingLongCards - 1);
 
       expect(
         find.text('Game 1: ${NightSetupText.bumperRound}'),
@@ -98,9 +100,9 @@ void main() {
       expect(await waitForOpening(tester), isTrue, reason: 'Start the night shows the opening on a phone host');
       expect(find.text('Meet the city'), findsOneWidget, reason: 'beat 1');
 
-      await elapseS(tester, 12);
+      await nextThroughCards(tester, cards: 2);
       expect(find.text('Reach the Plaza in 5 games.'), findsOneWidget, reason: 'solo beat 3');
-      await elapseS(tester, 5);
+      await nextThroughCards(tester, cards: 1);
       expect(find.text('Shape Race pays 5'), findsOneWidget, reason: 'solo beat 4');
     });
 
@@ -127,7 +129,7 @@ void main() {
       expect(during.rules.tileCost, price, reason: 'the price is unchanged');
       expect(during.toJson().toString(), cityAtStart, reason: 'tags, tokens and Bolts are unchanged');
 
-      await elapseS(tester, openingLongS);
+      await nextThroughCards(tester);
       expectGameOneOpen(tester);
       expect(app(tester).read(cityNightProvider)!.playerIds, [...seats, 'p5'], reason: 'p5 enters at game 1, p3 stays');
     });
@@ -137,10 +139,10 @@ void main() {
       await tapStartPick(tester);
       expect(await waitForOpening(tester), isTrue, reason: 'Start the night shows the opening');
 
-      for (var second = 0; second < openingLongS; second += 2) {
-        expect(find.textContaining('Shape Race pays'), findsNothing, reason: 'no pay box at $second s');
-        expect(find.textContaining('Game 1:'), findsNothing, reason: 'no Game 1 banner at $second s');
-        await elapseS(tester, 2);
+      for (var card = 1; card <= openingLongCards; card++) {
+        expect(find.textContaining('Shape Race pays'), findsNothing, reason: 'no pay box on card $card');
+        expect(find.textContaining('Game 1:'), findsNothing, reason: 'no Game 1 banner on card $card');
+        if (card < openingLongCards) await nextThroughCards(tester, cards: 1);
       }
     });
 

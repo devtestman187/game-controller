@@ -27,9 +27,15 @@ const showIntroKey = Key('nightShowIntro');
 /// The prefs key that is true only once the long version ran to its end.
 const openingSeenKey = 'opening.longSeen';
 
-/// The long version's length in seconds (beats 4 + 6 + 5 + 5) and the short one's.
+const openingNextKey = Key('openingNext');
+
+/// The old timed lengths in seconds; kept only for files that still name them (no beat ends by time any more).
 const openingLongS = 20;
 const openingShortS = 8;
+
+/// The long version has 4 cards and the short one 1; no card ends by time, only Next steps (or Skip ends).
+const openingLongCards = 4;
+const openingShortCards = 1;
 
 const cityRushNight = NightSettings(length: NightLength.five, cityRush: true, picker: NightPicker.host);
 const quickNight = NightSettings(picker: NightPicker.host);
@@ -130,6 +136,17 @@ Future<void> elapse(WidgetTester tester, Duration total, {Duration step = const 
 
 Future<void> elapseS(WidgetTester tester, num seconds) =>
     elapse(tester, Duration(milliseconds: (seconds * 1000).round()));
+
+/// Taps Next [cards] times (the long version is [openingLongCards], the short one [openingShortCards]); the last tap
+/// ends the opening (ranToEnd), and the route's pop is let finish.
+Future<void> nextThroughCards(WidgetTester tester, {int cards = openingLongCards}) async {
+  for (var i = 0; i < cards; i++) {
+    await tester.tap(find.byKey(openingNextKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+  await tester.pump(const Duration(milliseconds: 500));
+}
 
 Finder get openingScreen => find.byKey(openingScreenKey);
 

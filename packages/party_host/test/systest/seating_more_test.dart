@@ -33,7 +33,7 @@ Future<OpeningRig> _atBeat4(
   );
   picked ? await tapStartPick(tester) : await tapShapeRace(tester);
   expect(await waitForOpening(tester, maxS: 10), isTrue, reason: 'Start the night shows the opening');
-  await elapseS(tester, 17);
+  await nextThroughCards(tester, cards: openingLongCards - 1);
   expect(find.byKey(const Key('openingBoltsPanel')), findsOneWidget, reason: 'beat 4, the Bolts card, is showing');
   return rig;
 }
