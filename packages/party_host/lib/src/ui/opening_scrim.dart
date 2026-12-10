@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 
 import '../city/art/city_grid.dart';
+import '../city/art/city_props.dart' show cityHouseHeightTiles;
 import '../city/rules.dart';
 
 /// The map's night scrim: navy-black at about 55% opacity.
@@ -49,12 +50,9 @@ Iterable<CityCell> _plaza() sync* {
   }
 }
 
-/// The tallest house of a district, in tiles: city_props' tallest entry of `_houseHeightsTw` (0.62 tile widths) times its
-/// `_houseScale` (0.6). Keep it in step with city_props.
-const _tallestHouseTiles = 0.62 * 0.6;
-
 /// Dims the whole [stage] area except the [lit] tiles. A lit road or Plaza tile is its flat diamond; a lit district
-/// tile is the whole column its house rises through, so the houses stay as bright as the ground (polish C4). Pass the
+/// tile is the column its own house rises through, cut at that house's height (polish C4, C5), so the houses stay as
+/// bright as the ground and no bright band shows above a short one. Pass the
 /// same [CityStage] the map is drawn with (`CityStage.fit(size)` of the map's own box) so the holes line up. The path
 /// is built once per painter, so build a new painter per beat and not per frame.
 class OpeningScrimPainter extends CustomPainter {
@@ -69,15 +67,19 @@ class OpeningScrimPainter extends CustomPainter {
 
   Path _build() {
     final holes = Path();
-    final districtCells = {for (final corner in cityDistrictBlocks.keys) ..._district(corner)};
+    final blockOf = {
+      for (final entry in cityDistrictBlocks.entries)
+        for (final cell in _district(entry.key)) cell: entry.value,
+    };
     for (final cell in lit) {
       final ground = stage.diamond(cell);
-      if (!districtCells.contains(cell)) {
+      final block = blockOf[cell];
+      if (block == null) {
         holes.addPolygon(ground, true);
         continue;
       }
-      // The diamond swept up to the tallest house: top, right and left raised; right, bottom, left on the ground.
-      final top = stage.diamond(cell, _tallestHouseTiles);
+      // The diamond swept up to its own house: top, right and left raised; right, bottom, left on the ground.
+      final top = stage.diamond(cell, cityHouseHeightTiles(block, cell));
       holes.addPolygon([top[0], top[1], ground[1], ground[2], ground[3], top[3]], true);
     }
     return Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & stage.size), holes);

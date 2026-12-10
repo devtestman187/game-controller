@@ -35,6 +35,17 @@ const _houseScale = 0.6;
 /// The top-left tile of each house in a block, back to front: the back house first, the front one last.
 const _houseOffsets = [(dx: 0, dy: 0), (dx: 1, dy: 0), (dx: 0, dy: 1), (dx: 1, dy: 1)];
 
+/// The height in tiles of the house at [cell], a tile of a district whose block starts at [block], as the map draws
+/// it. A cell outside the 2x2 block has no house: its height is 0.
+double cityHouseHeightTiles(CityCell block, CityCell cell) {
+  for (var i = 0; i < _houseOffsets.length; i++) {
+    if (cell.gx == block.gx + _houseOffsets[i].dx && cell.gy == block.gy + _houseOffsets[i].dy) {
+      return _houseHeightsTw[i] * _houseScale;
+    }
+  }
+  return 0;
+}
+
 /// The gold window slits on each house's right wall: their centres across the wall, the slit's half width
 /// across it, and the band of the wall's height they fill, from bottom to top.
 const _slitCentres = [0.3, 0.7];

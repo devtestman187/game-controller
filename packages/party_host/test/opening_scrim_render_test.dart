@@ -170,6 +170,18 @@ void main() {
     expect(_brightness(on, roof), _brightness(off, roof), reason: 'a lit district house is described: bright');
   });
 
+  testWidgets('card 1: above the shortest house of a lit district the map is dimmed', (tester) async {
+    final off = await _render(tester, card: 1, spotlight: false, seconds: 1);
+    // The shortest house of candy-harbour stands on the block's second tile along the top row: 0.38 * 0.6 = 0.228 tile
+    // tall. The point is 0.34 tile up over that tile's back corner: above the house and above its left neighbour's
+    // 0.3 roof, yet under the old cut of 0.372.
+    final box = _mapBox(tester);
+    final block = cityDistrictBlocks['candy-harbour']!;
+    final above = box.localToGlobal(CityStage.fit(box.size).project(block.gx + 1.0, block.gy.toDouble(), 0.34));
+    final on = await _render(tester, card: 1, spotlight: true, seconds: 1);
+    expect(_brightness(on, above), lessThan(_brightness(off, above)), reason: 'above a short roof: not described');
+  });
+
   testWidgets('card 2: a seated players house roof stays bright', (tester) async {
     final off = await _render(tester, card: 2, spotlight: false);
     final roof = backHouseRoof(tester);
