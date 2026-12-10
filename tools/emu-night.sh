@@ -19,7 +19,7 @@
 #                 (with --phone-host: the phone-host verdict cases instead)
 #
 # EMU_NIGHT_CAP_SECS is the hard cap for the whole run: default 420 (twice the measured cold time of
-# 210 s) for the TV night; default 600 with --phone-host (measured phone-host runs took 83-112 s with a
+# 210 s) for the TV night; default 600 with --phone-host (measured phone-host runs took 83-113 s with a
 # warm Gradle; a build after a clean is not yet timed). EMU_NIGHT_TEST_FILE names the test file (default:
 # the real one; the tools test points it elsewhere).
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with

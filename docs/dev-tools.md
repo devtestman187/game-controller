@@ -440,7 +440,7 @@ One command that boots the real TV app on the Android emulator and then plays a 
 
 - **Fresh start.** It stops a running emulator on its AVD, boots it fresh and uninstalls the app (`com.thumbparty.app`) before the test. Cold with the default flags; `EMULATOR_FLAGS` replaces them.
 - **What it runs.** `flutter test integration_test/` in controller_app, on the phone AVD `m7_android12` (`--avd NAME` overrides it). Two files: `integration_test/play_here_night_emu_test.dart` (a fresh install, Play here, the map lobby, Start night, Skip, the first stop; it prints `EMU PHONE first stop`) and `integration_test/press_latch_emu_test.dart` (the tap latch cases L1-L4 with scripted socket taps; it prints `EMU LATCH ok L1 L2 L3 L4`).
-- **The cap.** 600 s by default (`EMU_NIGHT_CAP_SECS` overrides it). This is provisional until the first run is measured.
+- **The cap.** 600 s by default (`EMU_NIGHT_CAP_SECS` overrides it). Measured runs took 83-113 s with a warm Gradle build; a build after a clean is not yet timed.
 - **The log.** controller_app/build/emu/emu-night.log (build/ is not tracked).
 - **The verdict.** `PASS emulator night` only when the log has `EMU PHONE first stop`, `EMU LATCH ok`, flutter's `All tests passed!`, and flutter exited 0. Its own fail reasons are `no first stop line` and `no latch line`; the shared ones (`cap reached`, `flutter tool crash`, `tests failed`, `no device`, `test file missing`) also apply.
 - **Self-test.** `tools/emu-night.sh --self-test --phone-host` runs the phone verdict cases on canned logs. tools/tests/emu-night-test.sh covers both modes.
