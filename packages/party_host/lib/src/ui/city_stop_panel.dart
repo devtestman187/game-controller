@@ -115,7 +115,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         isGatePick: stop.controller.isGatePick,
         leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
         holdSeconds: hold,
-        banner: _banner(stop.controller, players, nameOf),
+        banner: _banner(stop.controller, players, nameOf, wrapWhy: true),
         nameOf: nameOf,
       );
     }
@@ -204,8 +204,12 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
 
   /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed (the build),
   /// else null. The caller leaves it out at the reveal.
-  Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) =>
-      stopBanner(controller, players, nameOf, ToyLookScope.of(context).colors);
+  Widget? _banner(
+    StopController controller,
+    Map<String, GamePlayer> players,
+    String Function(String) nameOf, {
+    bool wrapWhy = false,
+  }) => stopBanner(controller, players, nameOf, ToyLookScope.of(context).colors, wrapWhy: wrapWhy);
 
   /// The player who sits at the host screen while the round is open, or null when none does.
   String? _hostSeat(StopController controller, Map<String, GamePlayer> players) {

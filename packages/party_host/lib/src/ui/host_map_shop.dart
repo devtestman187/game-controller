@@ -13,7 +13,10 @@ import 'map_shop/map_shop_round.dart';
 import 'stop_countdown_overlay.dart';
 
 /// The widest the gate banner is drawn, in device pixels.
-const _bannerMaxPx = 420.0;
+const _bannerMaxPx = 360.0;
+
+/// The gap between the gate banner and the rail, in device pixels.
+const _bannerGapPx = 8.0;
 
 /// The dots' menu of the host phone's map screens: the phone app draws it (its settings, diagnostics and hosting live
 /// there), so it hands the builder in here and party_host never imports the app. Null draws no menu.
@@ -118,7 +121,7 @@ class HostMapShop extends ConsumerStatefulWidget {
   /// The "Building in" number while the lock-in hold runs, else null.
   final int? holdSeconds;
 
-  /// The gate banner (who picks a rival and why, or whose road the gate is on), drawn bottom left over the map; null for none.
+  /// The gate banner (who picks a rival and why, or whose road the gate is on), drawn bottom right, left of the rail, over the map; null for none.
   final Widget? banner;
 
   /// A player's name, for the tap card.
@@ -171,12 +174,22 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
               ),
             ),
             if (banner != null)
-              Positioned(
-                left: 8,
-                bottom: 8,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _bannerMaxPx),
-                  child: banner,
+              // Bottom, just left of the rail: clear of the name pill, the zoom button and the Plaza's name on the left.
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final place = mapShopRailPlace(box.maxWidth);
+                    return Padding(
+                      padding: EdgeInsets.only(right: place.edge + place.width + _bannerGapPx, bottom: place.bottom),
+                      child: Align(
+                        alignment: Alignment.bottomRight,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: _bannerMaxPx),
+                          child: banner,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             if (hold != null)

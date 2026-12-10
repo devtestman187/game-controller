@@ -11,13 +11,14 @@ import 'gate_banner.dart';
 const _wideLeftColumnPx = 900.0;
 
 /// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed (the build),
-/// else null. The caller leaves it out at the reveal.
+/// else null. The caller leaves it out at the reveal. [wrapWhy] lets the why line wrap instead of ending in an ellipsis.
 Widget? stopBanner(
   StopController controller,
   Map<String, GamePlayer> players,
   String Function(String) nameOf,
-  ToyColors colors,
-) {
+  ToyColors colors, {
+  bool wrapWhy = false,
+}) {
   final picker = controller.gatePicker;
   final target = controller.gateTarget;
   final Widget Function(int? maxWhyLines) banner;
@@ -34,8 +35,11 @@ Widget? stopBanner(
   } else {
     return null;
   }
-  // The room the banner gets is what it is cut to, so the why line is one row where that is narrow.
-  return LayoutBuilder(builder: (context, constraints) => banner(constraints.maxWidth < _wideLeftColumnPx ? 1 : null));
+  // The room the banner gets is what it is cut to, so the why line is one row where that is narrow. With [wrapWhy] (the
+  // host phone's banner, a narrow box on the map) the why line wraps to as many rows as it needs and is never cut.
+  return LayoutBuilder(
+    builder: (context, constraints) => banner(!wrapWhy && constraints.maxWidth < _wideLeftColumnPx ? 1 : null),
+  );
 }
 
 /// The picker's badge color: their chosen character's, else the palette color of their number (0 when [player] is

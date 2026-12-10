@@ -251,17 +251,22 @@ void main() {
           final rig = await _mount(tester, look, device: f.device);
           final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
           // The TV's map is the left column; the host phone's map shop is the whole screen, drawn in device px, and its banner
-          // is held to 420 px.
+          // is held to 360 px at the bottom right, and its why line wraps (it is never cut to one row).
           final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
           if (look == HostLook.tv) {
             expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');
           }
-          expect(banner.maxWhyLines, 1, reason: '$look left column ${leftColumnPx.round()} frame px wide');
+          final isLeftColumn = look == HostLook.tv;
+          expect(
+            banner.maxWhyLines,
+            isLeftColumn ? 1 : isNull,
+            reason: '$look left column ${leftColumnPx.round()} frame px wide',
+          );
           final headline = tester
               .widgetList<Text>(find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(Text)))
               .first;
           expect(headline.data, banner.headline, reason: '$look the first text in the banner is the headline');
-          expect(headline.maxLines, 1, reason: '$look the headline is one row, as the why line is');
+          expect(headline.maxLines, isLeftColumn ? 1 : 2, reason: '$look the headline rows');
           await _passPick(tester, rig);
           await rig.finish(tester);
         });
