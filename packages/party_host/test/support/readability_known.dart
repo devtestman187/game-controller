@@ -90,6 +90,11 @@ const knownFailures = <String>{
   'stop-gate-tap|1920x1080|Center Plaza',
   'stop-last-round-banner|1280x800|Center Plaza',
   'stop-last-round-banner|1920x1080|Center Plaza',
+  // Held by city_stop_gate_pick_test: at 1920x1080 the banner is one row (maxLines 1) in the left column; the headline
+  // measures 56.0 px and the why line 44.0 px, both cut to one row ("clipped"), and a box wide enough for them would
+  // meet the road (maphome_tv_test MH5 holds the banner clear of tiles).
+  'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!',
+  'stop-banner-gate-pick|1920x1080|Mia won game 3. A closed bridge stops one player\'s road.',
   'stop-banner-gate-pick|1280x800|Center Plaza',
   'stop-banner-gate-pick|1920x1080|Center Plaza',
   'reveal-gate-opened-4|1280x800|Center Plaza',

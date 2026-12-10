@@ -36,7 +36,7 @@ import 'phone_extra_lines.dart';
 import 'stop_countdown_overlay.dart';
 
 /// The gate banner's width in stage units on a small TV (else 520), and the stage unit its bottom edge stands at there.
-const _tvBannerUnits = 800.0;
+const _tvBannerUnits = 1000.0;
 const _tvBannerBottomUnits = 845.0;
 
 /// The City Rush night's map as the TV's home (map-home B4): the whole frame is the map, with the title pill, the chip
