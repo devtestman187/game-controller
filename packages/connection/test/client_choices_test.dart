@@ -57,7 +57,8 @@ Future<FakeHost> _pairingHost(
       case PingMessage():
         channel.send(_codec.encode(PongMessage.answering(message)));
       default:
-        fromPhone.add(message);
+        // A message can land after the test has closed fromPhone; nothing is left to hear it, so drop it.
+        if (!fromPhone.isClosed) fromPhone.add(message);
     }
   });
   return host;
@@ -139,6 +140,28 @@ void main() {
         await clientUntil(client, (s) => s.players.isNotEmpty);
 
         expect(rounds, isEmpty, reason: 'the round came before the phone was paired');
+      });
+
+      test('a phone message that arrives after the test closed its stream is ignored, not an error', () async {
+        final channels = <MessageChannel>[];
+        final fromPhone = StreamController<Message>.broadcast();
+        addTearDown(fromPhone.close);
+        final host = await _pairingHost(
+          t,
+          capabilities: const [Capability.choices],
+          channels: channels,
+          fromPhone: fromPhone,
+        );
+        final client = newClient(t, connector: host, capabilities: const [Capability.choices]);
+
+        client.connect(host.address, code: '0000');
+        await clientStatus(client, ClientStatus.connected);
+        await fromPhone.close();
+        // A phone message the host takes after the test has closed its stream: the helper must not add to it.
+        client.sendChoicePick(const ChoicePickMessage(round: 1, pick: 'save', locked: true));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+
+        expect(fromPhone.isClosed, isTrue);
       });
 
       test('a pick reaches the host when the host listed choices', () async {
