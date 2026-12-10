@@ -51,7 +51,15 @@ final class ReadabilityRow {
     required this.clipped,
     required this.overlaps,
     required this.isBadge,
+    this.occurrence = 1,
+    this.fontUnknown = false,
   });
+
+  /// Which copy of this text on its screen and size this row is (1 = the first; the key of copy n >= 2 ends in `|#n`).
+  final int occurrence;
+
+  /// True when no size could be found for the text (no span, no inherited style says): the row fails.
+  final bool fontUnknown;
 
   /// The screen's name and the size's label ("640x360").
   final String screen;
@@ -79,12 +87,12 @@ final class ReadabilityRow {
   final bool isBadge;
 
   /// The row's identity: what `knownFailures` lists.
-  String get key => '$screen|$size|$text';
+  String get key => occurrence > 1 ? '$screen|$size|$text|#$occurrence' : '$screen|$size|$text';
 
   /// Why the row fails, or empty when it passes.
   String get failure {
     final why = <String>[
-      if (px < floor - 0.01) 'size',
+      if (fontUnknown) 'font' else if (px < floor - 0.01) 'size',
       if (lines > maxLines) 'lines',
       if (clipped.isNotEmpty) 'clipped',
       if (overlaps.isNotEmpty) 'overlap',
@@ -96,11 +104,12 @@ final class ReadabilityRow {
 }
 
 final class _Seen {
-  _Seen(this.paragraph, this.text, this.px, this.rect, this.lines, this.clipped, this.isBadge);
+  _Seen(this.paragraph, this.text, this.px, this.rect, this.lines, this.clipped, this.isBadge, this.fontUnknown);
 
   final RenderParagraph paragraph;
   final String text;
   final double px;
+  final bool fontUnknown;
 
   /// The ink box in screen px.
   final Rect rect;
@@ -128,6 +137,7 @@ List<ReadabilityRow> probeReadability(WidgetTester tester, {required String scre
   view.visitChildren(walk);
 
   final rows = <String, ReadabilityRow>{};
+  final copies = <String, int>{};
   for (var i = 0; i < seen.length; i++) {
     final a = seen[i];
     final overlaps = <String>[];
@@ -141,28 +151,24 @@ List<ReadabilityRow> probeReadability(WidgetTester tester, {required String scre
         overlaps.add(b.text);
       }
     }
-    final key = '$screen|$size|${a.text}';
-    final floor = readabilityFloor(screenSize, badge: a.isBadge);
-    final row = rows[key];
-    final overText = overlaps.take(3).join(' , ');
-    if (row == null) {
-      rows[key] = ReadabilityRow(
-        screen: screen,
-        size: size,
-        text: a.text,
-        px: a.px,
-        floor: floor,
-        lines: a.lines,
-        clipped: a.clipped,
-        overlaps: overText,
-        isBadge: a.isBadge,
-      );
-    } else {
-      row.px = math.min(row.px, a.px);
-      row.lines = math.max(row.lines, a.lines);
-      if (row.clipped.isEmpty) row.clipped = a.clipped;
-      if (row.overlaps.isEmpty) row.overlaps = overText;
-    }
+    // Each drawn copy of a text is its own row; the first keeps the plain key, copy n >= 2 gets `|#n`.
+    final base = '$screen|$size|${a.text}';
+    final occurrence = (copies[base] ?? 0) + 1;
+    copies[base] = occurrence;
+    final row = ReadabilityRow(
+      screen: screen,
+      size: size,
+      text: a.text,
+      px: a.px,
+      floor: readabilityFloor(screenSize, badge: a.isBadge),
+      lines: a.lines,
+      clipped: a.clipped,
+      overlaps: overlaps.take(3).join(' , '),
+      isBadge: a.isBadge,
+      occurrence: occurrence,
+      fontUnknown: a.fontUnknown,
+    );
+    rows[row.key] = row;
   }
   // A layout exception (a RenderFlex overflow) is a failure of the screen, not of one text.
   for (var e = tester.takeException(); e != null; e = tester.takeException()) {
@@ -195,7 +201,8 @@ _Seen? _read(RenderParagraph p, Rect screenRect) {
 
   final toScreen = p.getTransformTo(null);
   final scale = math.sqrt(toScreen.entry(0, 0) * toScreen.entry(0, 0) + toScreen.entry(1, 0) * toScreen.entry(1, 0));
-  final px = p.textScaler.scale(_smallestFont(p.text)) * scale;
+  final font = _smallestFont(p.text, _inheritedFontSize(p));
+  final px = font == null ? 0.0 : p.textScaler.scale(font) * scale;
 
   final boxes = p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: plain.length));
   var local = boxes.isEmpty
@@ -245,7 +252,16 @@ _Seen? _read(RenderParagraph p, Rect screenRect) {
     _lineCount(boxes),
     why.toSet().join('+'),
     _inBadge(p),
+    font == null,
   );
+}
+
+/// The font size the paragraph's surroundings give a span that says none: the nearest DefaultTextStyle above the
+/// widget that made it, or null when there is none with a size.
+double? _inheritedFontSize(RenderParagraph p) {
+  final creator = p.debugCreator;
+  if (creator is! DebugCreator) return null;
+  return creator.element.getInheritedWidgetOfExactType<DefaultTextStyle>()?.style.fontSize;
 }
 
 /// How many lines the text boxes make: boxes that share more than half of the smaller height are on one line.
@@ -268,13 +284,19 @@ int _lineCount(List<TextBox> boxes) {
   return math.max(rows.length, 1);
 }
 
-/// The smallest font size any text run of [span] has, with styles inherited down the spans; 14 when none says.
-double _smallestFont(InlineSpan span) {
+/// The smallest font size any text run of [span] has, with styles inherited down the spans and then from [fallback]
+/// (the surrounding default style). Null (unknown) when a text run has no size from either: never a guessed 14.
+double? _smallestFont(InlineSpan span, double? fallback) {
   var smallest = double.infinity;
+  var unknown = false;
   void visit(InlineSpan s, double? inherited) {
     final size = s.style?.fontSize ?? inherited;
     if (s is TextSpan && (s.text ?? '').trim().isNotEmpty) {
-      smallest = math.min(smallest, size ?? 14);
+      if (size == null) {
+        unknown = true;
+      } else {
+        smallest = math.min(smallest, size);
+      }
     }
     if (s is TextSpan) {
       for (final child in s.children ?? const <InlineSpan>[]) {
@@ -283,8 +305,18 @@ double _smallestFont(InlineSpan span) {
     }
   }
 
-  visit(span, null);
-  return smallest.isFinite ? smallest : (span.style?.fontSize ?? 14);
+  visit(span, fallback);
+  if (unknown) return null;
+  return smallest.isFinite ? smallest : (span.style?.fontSize ?? fallback);
+}
+
+/// The keys in [known] that are stale: the row now passes, or there is no such row any more. Each must be removed.
+List<String> staleKnownKeys(List<ReadabilityRow> rows, Set<String> known) {
+  final byKey = {for (final r in rows) r.key: r};
+  return [
+    for (final k in known)
+      if (byKey[k] == null || byKey[k]!.passes) k,
+  ];
 }
 
 /// Whether the paragraph is not drawn: under an Offstage subtree or a fully transparent layer.
@@ -341,7 +373,7 @@ String readabilityTable(List<ReadabilityRow> rows, Set<String> known, List<Strin
         ? (listed ? 'now passes' : 'pass')
         : (listed ? 'FAIL (known) ${r.failure}' : 'FAIL ${r.failure}');
     out.writeln(
-      '| ${cell(r.screen)} | ${r.size} | ${cell(r.text)} | ${r.px.toStringAsFixed(1)} | ${r.floor.toStringAsFixed(1)} | '
+      '| ${cell(r.screen)} | ${r.size} | ${cell(r.text)}${r.occurrence > 1 ? ' |#${r.occurrence}'.replaceAll('|', '/') : ''} | ${r.px.toStringAsFixed(1)} | ${r.floor.toStringAsFixed(1)} | '
       '${r.lines} | ${cell(r.clipped)} | ${cell(r.overlaps)} | $result |',
     );
   }
