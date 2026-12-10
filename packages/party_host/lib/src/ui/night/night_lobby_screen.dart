@@ -263,21 +263,30 @@ class _LobbyBody extends StatelessWidget {
 /// Whether every player's name chip (badge, gap and the name, at most [_chipNameMaxPx] wide) fits on one line of [width]
 /// with the row's spacing between them.
 bool _chipsFitOneLine(BuildContext context, List<GamePlayer> players, double width) {
-  final style = ToyType.frame.body.copyWith(color: _lobbyInk);
-  final direction = Directionality.of(context);
-  final scaler = MediaQuery.textScalerOf(context);
   var total = ToySizes.space12 * (players.length - 1);
   for (final player in players) {
-    final painter = TextPainter(
-      text: TextSpan(text: NightText.playerName(player.nickname, player.number), style: style),
-      textDirection: direction,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    total += _chipBadgePx + ToySizes.space4 + min(painter.width, _chipNameMaxPx);
-    painter.dispose();
+    total +=
+        _chipBadgePx +
+        ToySizes.space4 +
+        min(lobbyNameWidth(context, NightText.playerName(player.nickname, player.number)), _chipNameMaxPx);
   }
   return total <= width;
+}
+
+/// How wide [name] is as a chip's Text draws it before its cap: the name style merged over the ambient text style (as
+/// Text merges it) at the screen's text scale.
+@visibleForTesting
+double lobbyNameWidth(BuildContext context, String name) {
+  final style = DefaultTextStyle.of(context).style.merge(ToyType.frame.body.copyWith(color: _lobbyInk));
+  final painter = TextPainter(
+    text: TextSpan(text: name, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 /// One joined player in the strip: a small badge and the short name, or, when [badgeOnly], the badge alone with the name

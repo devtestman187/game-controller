@@ -1,13 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderBox, RenderWrap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/art/city_character.dart' show cityHeadRaiseShare, cityRingRadiusShare;
+import 'package:party_host/src/city/art/city_character_look.dart' show cityBobShare;
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_map_view.dart' show cityMinTokenDiameterDp;
 import 'package:party_host/src/city/art/city_overlay_painter.dart' show cityTokenHeadUnits;
+import 'package:party_host/src/ui/night/night_lobby_screen.dart' show lobbyNameWidth;
+import 'package:party_host/src/ui/night/night_lobby_tokens.dart' show lobbyDropRise;
 import 'package:party_host/testing.dart';
 
 import '../../support/host_harness.dart';
@@ -116,8 +120,14 @@ void main() {
     expect(sign * driftY(tester), greaterThanOrEqualTo(0.05 * height - 0.1), reason: 'the drift reached its extreme');
   }
 
-  /// The last (Plaza) tile of every road and the ring of every token's head, on the screen.
-  ({List<Rect> plaza, List<Rect> heads}) plazaAndHeads(WidgetTester tester) {
+  /// The most a settled head can stand above its rest, in head radii: the top of the join bounce (the drop's own curve at
+  /// the middle of its bounce) plus the bob's reach (the painter's own share). A drop's fall from above is the transient
+  /// first 0.4 s of a join, not a resting height.
+  final settledReach = lobbyDropRise(0.85) + cityBobShare;
+
+  /// The last (Plaza) tile of every road and the box each token's head ring sweeps on the screen: from its rest to
+  /// [reach] head radii higher (the box a head can reach).
+  ({List<Rect> plaza, List<Rect> heads}) plazaAndHeads(WidgetTester tester, {double reach = 0}) {
     final map = find.byKey(const Key('lobbyMap'));
     final view = tester.widget<CityMapView>(map);
     final box = tester.renderObject<RenderBox>(map);
@@ -136,7 +146,9 @@ void main() {
     for (final road in cityRoadIds) {
       plaza.add(global(layout.tileRect(road, last)));
       final head = layout.tileCenter(road, last) - Offset(0, radius * cityHeadRaiseShare);
-      heads.add(global(Rect.fromCircle(center: head, radius: radius * cityRingRadiusShare)));
+      final ring = radius * cityRingRadiusShare;
+      final highest = head - Offset(0, radius * reach);
+      heads.add(global(Rect.fromLTRB(head.dx - ring, highest.dy - ring, head.dx + ring, head.dy + ring)));
     }
     return (plaza: plaza, heads: heads);
   }
@@ -151,7 +163,7 @@ void main() {
         final rect = tester.getRect(row);
         // One line is at most one name chip tall (31 px at this size, the 3-player row's height).
         expect(rect.height, lessThanOrEqualTo(31.5), reason: 'one line at drift $sign: $rect');
-        final found = plazaAndHeads(tester);
+        final found = plazaAndHeads(tester, reach: settledReach);
         expect(found.plaza, hasLength(cityRoadIds.length));
         for (final tile in found.plaza) {
           expect(rect.overlaps(tile), isFalse, reason: 'row $rect covers the Plaza tile $tile at drift $sign');
@@ -185,6 +197,84 @@ void main() {
         }
       });
     }
+  }
+
+  /// Checks that the fit measure's width for each of [names] equals the width a chip's Text gives it. A name that does not
+  /// fit is not drawn in the lobby, so each is drawn as the chip does (the bare name style under the style the players'
+  /// row's own context carries, at its text scale) in a bare tree that replaces the lobby, unconstrained.
+  Future<void> expectMeasureMatchesDrawn(WidgetTester tester, List<String> names) async {
+    final context = tester.element(find.byKey(lobbyPlayersKey));
+    final ambient = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final measured = [for (final name in names) lobbyNameWidth(context, name)];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData(textScaler: scaler),
+          child: DefaultTextStyle(
+            style: ambient,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [for (final name in names) Text(name, style: ToyType.frame.body, maxLines: 1)],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < names.length; i++) {
+      final drawn = tester.getSize(find.text(names[i])).width;
+      expect(measured[i], closeTo(drawn, 0.01), reason: '${names[i]} drawn at $drawn');
+    }
+  }
+
+  testWidgets('the fit check measures the 8 long names as wide as a chip draws them, at 844x390', (tester) async {
+    await openCrowdedLobby(tester, const Size(844, 390), longNames);
+    await expectMeasureMatchesDrawn(tester, longNames);
+  });
+
+  testWidgets('the fit check measures the "Phone n" names as wide as a chip draws them, at 1280x800', (tester) async {
+    await pumpLobby(tester, size: const Size(1280, 800));
+    await tester.pump(const Duration(seconds: 1));
+    await expectMeasureMatchesDrawn(tester, ['Phone 1', 'Phone 2', 'Phone 3']);
+  });
+
+  // The device's text made 1.3 times larger: the row stays one line (names, or badges when the names do not fit) and, at
+  // both drift extremes, clears the Plaza tiles and the heads.
+  for (final names in const [
+    ['Phone 1', 'Phone 2', 'Phone 3'],
+    longNames,
+  ]) {
+    testWidgets(
+      'with text 1.3 times larger at 844x390, ${names.length} players: one line, clear of the Plaza and the heads',
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openCrowdedLobby(tester, const Size(844, 390), names);
+        final row = find.byKey(lobbyPlayersKey);
+        expect(
+          MediaQuery.textScalerOf(tester.element(row)).scale(10),
+          13,
+          reason: 'the lobby draws at the larger text',
+        );
+        for (final sign in const [1.0, -1.0]) {
+          await pumpToDriftExtreme(tester, sign, 390);
+          final rect = tester.getRect(row);
+          var tallest = 0.0;
+          tester.renderObject<RenderWrap>(find.descendant(of: row, matching: find.byType(Wrap))).visitChildren((child) {
+            tallest = math.max(tallest, (child as RenderBox).size.height);
+          });
+          expect(rect.height, lessThanOrEqualTo(tallest + 0.5), reason: 'one line at drift $sign: $rect');
+          final found = plazaAndHeads(tester, reach: settledReach);
+          for (final tile in found.plaza) {
+            expect(rect.overlaps(tile), isFalse, reason: 'row $rect covers the Plaza tile $tile at drift $sign');
+          }
+          for (final head in found.heads) {
+            expect(rect.overlaps(head), isFalse, reason: 'row $rect covers the head $head at drift $sign');
+          }
+        }
+      },
+    );
   }
 
   testWidgets('a badge-only chip carries the player name in its semantics', (tester) async {

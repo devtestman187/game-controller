@@ -8,6 +8,7 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/art/city_grid.dart' show CityCell, cityRoadIds;
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:party_host/src/city/structures.dart';
+import 'package:party_host/testing.dart';
 
 import 'support/host_harness.dart';
 import 'support/lobby_harness.dart';
@@ -112,6 +113,40 @@ void main() {
     expect(find.byKey(lobbyKey), findsOneWidget);
     expect(find.text('Phone 1'), findsNothing, reason: 'badges only');
     await _shot(tester, 'lobby-map-phone-8', folder: _folderC);
+  });
+
+  testWidgets('the crowded map lobby at 1280x800 with the 8 longest names, pictured', (tester) async {
+    const longNames = [
+      'Alexandria',
+      'Nightshade',
+      'Bartholome',
+      'Maximilian',
+      'Dragonfire',
+      'Strawberry',
+      'Bellflower',
+      'Moonstones',
+    ];
+    final fake = await pumpLobby(
+      tester,
+      players: 0,
+      size: const Size(1280, 800),
+      open: false,
+      overrides: [cityLifeProvider.overrideWithValue(true)],
+    );
+    for (var i = 0; i < longNames.length; i++) {
+      fake.state = withController(fake.state, phoneInfo('p${i + 1}', i + 1, name: longNames[i]));
+    }
+    fake.emit();
+    await neutral(tester, fake, [for (var i = 0; i < longNames.length; i++) 'p${i + 1}']);
+    await tapVisible(tester, find.byKey(const Key('openPlay')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(lobbyKey), findsOneWidget);
+    for (final name in longNames) {
+      expect(find.text(name), findsNothing, reason: 'badges only at 1280x800 too: $name');
+    }
+    await _shot(tester, 'lobby-map-tablet-8', folder: _folderC);
   });
 
   testWidgets('the map lobby at 1280x800: its three buttons are on screen, pictured at two moments', (tester) async {
