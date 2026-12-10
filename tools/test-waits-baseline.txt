@@ -157,7 +157,7 @@ packages/party_host/test/shop_demo_test.dart	runAsync(	2
 packages/party_host/test/stats_test_support.dart	DateTime.now(	2
 packages/party_host/test/support/countdown_rig.dart	runAsync(	2
 packages/party_host/test/support/phone_fit_support.dart	runAsync(	2
-packages/party_host/test/support/pixels.dart	runAsync(	2
+packages/party_host/test/support/pixels.dart	runAsync(	1
 packages/party_host/test/systest/city_night_frame_test.dart	runAsync(	1
 packages/party_host/test/systest/late_join_test.dart	runAsync(	1
 packages/party_host/test/systest/night_end_restart_test.dart	runAsync(	1

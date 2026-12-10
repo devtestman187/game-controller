@@ -7,7 +7,8 @@ import 'package:party_host/src/city/art/city_layout.dart';
 import '../../support/lobby_harness.dart';
 
 /// startseq slice 4b, part A: nothing the lobby lays over the map (the code pill, the players' row, the footer) may
-/// cover the Plaza or any start road, at a phone size and at a laptop size, with 3 and with 8 players.
+/// cover the Plaza, at a phone size and at a laptop size, with 3 and with 8 players. The code pill may cover no road
+/// tile at either size; the players' row and footer may cover road tiles only on the phone size (see the loop).
 void main() {
   /// Every road tile of the board, on the screen: the map's own layout carried to the page by the map's transform.
   List<Rect> roadTiles(WidgetTester tester) {
@@ -32,26 +33,31 @@ void main() {
 
   for (final size in const [Size(844, 390), Size(1280, 800)]) {
     for (final count in const [3, 8]) {
-      testWidgets('nothing covers a road or the Plaza at ${size.width.toInt()}x${size.height.toInt()} with $count', (
-        tester,
-      ) async {
-        await pumpLobby(tester, players: count, size: size);
-        await tester.pump(const Duration(seconds: 1));
-        final tiles = roadTiles(tester);
-        expect(tiles, hasLength(cityRoadIds.length * 6), reason: 'eight roads of six tiles');
-        final overlays = {
-          'code pill': find.byKey(const Key('nightStartCode')),
-          'players row': find.byKey(lobbyPlayersKey),
-          'footer': find.byKey(const Key('hostFrameFooterBand')),
-        };
-        for (final MapEntry(key: name, value: finder) in overlays.entries) {
-          expect(finder, findsOneWidget, reason: name);
-          final rect = tester.getRect(finder);
-          for (final tile in tiles) {
-            expect(rect.overlaps(tile), isFalse, reason: '$name $rect covers the road tile $tile');
+      testWidgets(
+        'nothing covers the Plaza, and no road tile except the players row and footer on the phone strip, at ${size.width.toInt()}x${size.height.toInt()} with $count',
+        (tester) async {
+          await pumpLobby(tester, players: count, size: size);
+          await tester.pump(const Duration(seconds: 1));
+          final tiles = roadTiles(tester);
+          expect(tiles, hasLength(cityRoadIds.length * 6), reason: 'eight roads of six tiles');
+          final overlays = {
+            'code pill': find.byKey(const Key('nightStartCode')),
+            'players row': find.byKey(lobbyPlayersKey),
+            'footer': find.byKey(const Key('hostFrameFooterBand')),
+          };
+          for (final MapEntry(key: name, value: finder) in overlays.entries) {
+            expect(finder, findsOneWidget, reason: name);
+            // Owner chose the full-bleed lobby on every size on Dec 10 and accepted the players row and footer over road tiles on short screens, never over the Plaza.
+            final rect = tester.getRect(finder);
+            final shortScreenOverRoads = size == const Size(844, 390) && name != 'code pill';
+            for (var i = 0; i < tiles.length; i++) {
+              final isPlaza = i % 6 == 5;
+              if (shortScreenOverRoads && !isPlaza) continue;
+              expect(rect.overlaps(tiles[i]), isFalse, reason: '$name $rect covers the road tile ${tiles[i]}');
+            }
           }
-        }
-      });
+        },
+      );
     }
   }
 
