@@ -251,7 +251,7 @@ void main() {
           final rig = await _mount(tester, look, device: f.device);
           final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
           // The TV's map is the left column; the host phone's map shop is the whole screen, drawn in device px, and its banner
-          // is held to 360 px at the bottom right, and its why line wraps (it is never cut to one row).
+          // is held to 440 px at the bottom right, and its why line wraps (it is never cut to one row).
           final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
           if (look == HostLook.tv) {
             expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');

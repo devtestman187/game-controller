@@ -13,7 +13,7 @@ import 'map_shop/map_shop_round.dart';
 import 'stop_countdown_overlay.dart';
 
 /// The widest the gate banner is drawn, in device pixels.
-const _bannerMaxPx = 360.0;
+const _bannerMaxPx = 440.0;
 
 /// The gap between the gate banner and the rail, in device pixels.
 const _bannerGapPx = 8.0;

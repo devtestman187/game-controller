@@ -86,9 +86,12 @@ class RailTile extends StatelessWidget {
 
 /// A line of the rail's text in the look's ink, or in [color] when given.
 class RailText extends StatelessWidget {
-  const RailText(this.text, {super.key, required this.size, this.isSoft = false, this.color});
+  const RailText(this.text, {super.key, required this.size, this.isSoft = false, this.color, this.maxLines = 1});
 
   final String text;
+
+  /// The rows the text wraps to before it ends in an ellipsis; a tile taller than its minimum grows to fit them.
+  final int maxLines;
   final double size;
   final bool isSoft;
   final Color? color;
@@ -98,7 +101,8 @@ class RailText extends StatelessWidget {
     final look = ToyLookScope.of(context);
     return Text(
       text,
-      maxLines: 1,
+      maxLines: maxLines,
+      textAlign: TextAlign.center,
       overflow: TextOverflow.ellipsis,
       style: look.type.button.copyWith(
         fontSize: size,
@@ -194,7 +198,7 @@ class CardTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            RailText(title, size: railBigTextPx, color: muted),
+            RailText(title, size: railBigTextPx, color: muted, maxLines: 2),
             for (final line in lines) RailText(line, size: railSmallTextPx, isSoft: true, color: needColor ?? muted),
           ],
         ),
