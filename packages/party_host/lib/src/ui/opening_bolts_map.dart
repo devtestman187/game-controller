@@ -152,11 +152,12 @@ class OpeningBoltsMap extends StatelessWidget {
   }
 
   /// The real shop rail with the demo's numbers: the Bolts for one tile held, a Build of one picked, the round's full time
-  /// standing still, and only Bolts and Build lit.
+  /// standing still, and only Bolts and Build lit. The Build card is cut for a shop that allows more than one Build, so
+  /// its title reads "Build 1" like the real shop's "Build N"; the Bolts tile still shows one tile's worth.
   Widget _rail() {
     final shop = ChoiceShop(bolts: plan.price, tilesBuilt: 0, roadLength: 4, tokenIndex: 0);
     final round = MapShopRound(
-      cards: stopCards(bolts: plan.price, tileCost: plan.price, buildCap: 1, tilesLeft: 1, nextTileGated: false),
+      cards: stopCards(bolts: plan.price * 3, tileCost: plan.price, buildCap: 3, tilesLeft: 3, nextTileGated: false),
       pickedId: stopBuildId,
       count: 1,
       locked: false,

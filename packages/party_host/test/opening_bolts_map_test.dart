@@ -53,7 +53,7 @@ void main() {
       expect(find.byType(CityMapView), findsOneWidget);
       expect(find.byKey(_rail), findsOneWidget);
       expect(_in(_bolts, '3 Bolts'), findsOneWidget, reason: 'one tile of Bolts held');
-      expect(_in(_build, 'Build'), findsOneWidget);
+      expect(_in(_build, 'Build 1'), findsOneWidget, reason: 'the title carries the count, as the real shop does');
       expect(_in(_build, '3 Bolts'), findsOneWidget, reason: 'one Build costs the price');
       expect(_in(_calloutBolts, 'Every game pays Bolts.'), findsOneWidget);
       expect(_in(_calloutBolts, 'Win, earn more Bolts.'), findsOneWidget);

@@ -170,6 +170,8 @@ class _DressedTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(ToySizes.cardCorner);
     return Stack(
+      // Pass the slot's constraints on, so the tile fills it exactly as it does undressed.
+      fit: StackFit.passthrough,
       children: [
         child,
         Positioned.fill(

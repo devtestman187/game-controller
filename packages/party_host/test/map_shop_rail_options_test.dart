@@ -25,7 +25,7 @@ MapShopRound _round(int Function() leftMs) => MapShopRound(
   leftMs: leftMs,
 );
 
-Widget _rail(MapShopRound round, {int? fixedLeftMs, Set<String>? litTiles}) => ToyLookScope(
+Widget _rail(MapShopRound round, {int? fixedLeftMs, Set<String>? litTiles, double height = 700}) => ToyLookScope(
   look: _look,
   child: MaterialApp(
     home: Scaffold(
@@ -33,7 +33,7 @@ Widget _rail(MapShopRound round, {int? fixedLeftMs, Set<String>? litTiles}) => T
         alignment: Alignment.centerRight,
         child: SizedBox(
           width: 140,
-          height: 700,
+          height: height,
           child: MapShopRail(
             round: round,
             shop: _shop,
@@ -101,4 +101,44 @@ void main() {
       expect(find.byKey(Key(id)), findsOneWidget, reason: id);
     }
   });
+
+  const sizes = [Size(1280, 800), Size(844, 390)];
+  const tileIds = ['railTimer', 'railBuild', 'railLock', 'railLess', 'railSave', 'railBolts'];
+  for (final size in sizes) {
+    testWidgets('litTiles keep every tile its full slot width at ${size.width.toInt()}x${size.height.toInt()}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final round = _round(() => 30000);
+
+      await tester.pumpWidget(_rail(round, fixedLeftMs: 30000, height: size.height));
+      final plain = {for (final id in tileIds) id: tester.getRect(find.byKey(Key(id)))};
+      final plainInner = {
+        for (final id in tileIds)
+          id: tester.getRect(find.descendant(of: find.byKey(Key(id)), matching: find.byType(DecoratedBox)).first),
+      };
+      final railRect = tester.getRect(find.byKey(const Key('mapShopRail')));
+      expect(railRect.width, 140);
+      for (final id in ['railBuild', 'railLock', 'railLess', 'railSave', 'railBolts']) {
+        expect(plain[id]!.width, railRect.width, reason: 'plain $id');
+      }
+
+      await tester.pumpWidget(
+        _rail(round, fixedLeftMs: 30000, litTiles: {'railBolts', 'railBuild'}, height: size.height),
+      );
+      for (final id in tileIds) {
+        expect(tester.getRect(find.byKey(Key(id))), plain[id], reason: 'lit $id');
+        final inner = tester.getRect(
+          find.descendant(of: find.byKey(Key(id)), matching: find.byType(DecoratedBox)).first,
+        );
+        expect(inner, plainInner[id], reason: 'lit inner $id');
+        final overlay = find.byKey(Key('railScrim-$id')).evaluate().isNotEmpty
+            ? find.byKey(Key('railScrim-$id'))
+            : find.byKey(Key('railRing-$id'));
+        expect(tester.getRect(overlay), plain[id], reason: 'overlay $id');
+      }
+    });
+  }
 }
