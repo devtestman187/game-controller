@@ -112,7 +112,7 @@ class LaunchTitleLayer extends StatelessWidget {
                   tween: Tween(begin: 0, end: 1),
                   duration: calm ? Duration.zero : launchTitleFadeIn,
                   builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
-                  child: const party.TitleScene(stage: party.TitleStage.intro),
+                  child: const party.TitleScene(stage: party.TitleStage.intro, music: false),
                 ),
               ],
             ),

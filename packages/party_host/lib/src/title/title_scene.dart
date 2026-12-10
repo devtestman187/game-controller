@@ -75,10 +75,13 @@ final _emptyBoard = cityDemoSnapshot();
 /// The title scene: fills the room it is given. See the library comment.
 class TitleScene extends ConsumerStatefulWidget {
   /// Creates the scene at [stage].
-  const TitleScene({required this.stage, super.key});
+  const TitleScene({required this.stage, this.music = true, super.key});
 
   /// Where the title is: center, or up at home.
   final TitleStage stage;
+
+  /// Whether the title plays the lobby's loop. A joined phone's launch splash passes false: joined phones never play it.
+  final bool music;
 
   @override
   ConsumerState<TitleScene> createState() => _TitleSceneState();
@@ -157,26 +160,25 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
     final look = ref.watch(toyLookProvider);
     final night = look.palette == ToyPalette.night;
     // The title plays the lobby's loop (polish A4): a hold, so the lobby that follows carries on the same loop.
-    return LobbyHold(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          return ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _map(size, night),
-                if (!night)
-                  IgnorePointer(
-                    child: CustomPaint(painter: TitleSkyPainter(time: _time)),
-                  ),
-                AnimatedBuilder(animation: _time, builder: (context, _) => _title(size, look, night)),
-              ],
-            ),
-          );
-        },
-      ),
+    final scene = LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        return ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _map(size, night),
+              if (!night)
+                IgnorePointer(
+                  child: CustomPaint(painter: TitleSkyPainter(time: _time)),
+                ),
+              AnimatedBuilder(animation: _time, builder: (context, _) => _title(size, look, night)),
+            ],
+          ),
+        );
+      },
     );
+    return widget.music ? LobbyHold(child: scene) : scene;
   }
 
   /// The map, drawn a little larger than the frame and moved in a slow loop.
