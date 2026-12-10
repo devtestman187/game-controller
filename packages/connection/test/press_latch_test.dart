@@ -52,10 +52,25 @@ void main() {
 
     clock = 200;
     expect(aDown(), isTrue, reason: 'the first frame read after the stall sees the tap');
-    expect(aDown(), isFalse, reason: 'the next frame does not see it again');
+    clock = 250;
+    expect(aDown(), isFalse, reason: 'a frame 50 ms after the first read does not see it again');
   });
 
-  test('a tap read by frames inside 50 ms is one press, then gone at 50 ms', () async {
+  test('a second reader still sees a tap the first reader read', () async {
+    await send([
+      {ControllerButton.a},
+      {},
+    ]);
+
+    clock = 60;
+    expect(aDown(), isTrue, reason: 'reader A sees the tap');
+    clock = 61;
+    expect(aDown(), isTrue, reason: 'reader B must see it too, A did not consume it');
+    clock = 110;
+    expect(aDown(), isFalse, reason: '50 ms after the first read it is gone');
+  });
+
+  test('a tap read by frames inside 50 ms is one press, then gone 50 ms after the first read', () async {
     await send([
       {ControllerButton.a},
       {},
@@ -66,7 +81,7 @@ void main() {
       clock = at;
       reads.add(aDown());
     }
-    expect(reads, [true, true, true, false, false]);
+    expect(reads, [true, true, true, true, false]);
     // Rising edges in what the frames saw: one tap, not two.
     var edges = 0;
     var before = false;

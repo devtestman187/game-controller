@@ -65,15 +65,16 @@ class ServerGameHost implements GameHost {
   final int Function()? latchClock;
   final _buttonsBefore = <String, Set<ControllerButton>>{};
 
-  /// The presses held for the frames: when each arrived, and whether a frame
-  /// has read it yet. One goes when a frame has read it and [minPressMs] has
-  /// passed, so a frame that comes late still sees a tap.
-  final _pressedAtMs = <String, Map<ControllerButton, ({int at, bool read})>>{};
+  /// The presses held for the frames: when each arrived, and when a frame
+  /// first read it (null: not yet). One goes when [minPressMs] has passed
+  /// since it arrived and since the first read, so a frame that comes late
+  /// still sees a tap, and a second reader sees it too.
+  final _pressedAtMs = <String, Map<ControllerButton, ({int at, int? readAt})>>{};
 
   void _notePresses(String id, InputStateMessage input, int atMs) {
     final before = _buttonsBefore[id] ?? const {};
     for (final b in input.buttons) {
-      if (!before.contains(b)) (_pressedAtMs[id] ??= {})[b] = (at: latchClock?.call() ?? atMs, read: false);
+      if (!before.contains(b)) (_pressedAtMs[id] ??= {})[b] = (at: latchClock?.call() ?? atMs, readAt: null);
     }
     _buttonsBefore[id] = input.buttons.toSet();
   }
@@ -208,9 +209,12 @@ class ServerGameHost implements GameHost {
     final presses = _pressedAtMs[playerId];
     if (presses == null || presses.isEmpty) return state;
     final now = latchClock?.call() ?? server.nowMs;
-    presses.removeWhere((_, p) => p.read && now - p.at >= minPressMs);
+    presses.removeWhere((_, p) {
+      final readAt = p.readAt;
+      return readAt != null && now - p.at >= minPressMs && now - readAt >= minPressMs;
+    });
     final seen = {for (final b in presses.keys) GamepadState.buttonOf(b)};
-    presses.updateAll((_, p) => (at: p.at, read: true));
+    presses.updateAll((_, p) => (at: p.at, readAt: p.readAt ?? now));
     return state.withButtons(seen);
   }
 
