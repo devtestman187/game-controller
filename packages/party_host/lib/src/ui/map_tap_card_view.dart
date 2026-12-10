@@ -134,7 +134,7 @@ class TapCardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final title = look.type.button.copyWith(fontSize: 17, color: look.colors.ink);
-    final text = look.type.body.copyWith(fontSize: 15, height: 1.2, color: look.colors.ink);
+    final text = look.type.body.copyWith(fontSize: 15, height: 1.4, color: look.colors.ink);
     final pointer = Positioned(
       left: switch (side) {
         TapSide.above || TapSide.below => along - tapCardGapPx / 2,

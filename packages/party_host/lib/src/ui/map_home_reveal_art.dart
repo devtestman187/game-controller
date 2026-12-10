@@ -16,7 +16,12 @@ class MapHomeRevealPill extends StatelessWidget {
     required this.text,
     this.pillKey,
     this.dot,
+    this.wraps = false,
   });
+
+  /// Whether the words may take two lines at their size and the pill's width (a phone, where one line would have to
+  /// shrink under the floor); else they stay on one line and shrink to the pill.
+  final bool wraps;
 
   /// The stage the pill is drawn on.
   final CityStage stage;
@@ -37,25 +42,38 @@ class MapHomeRevealPill extends StatelessWidget {
   final Color? dot;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    key: pillKey,
-    decoration: mapHomeSticker(stage, color, 28),
-    child: Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14 * stage.unit),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (dot != null) ...[Icon(Icons.circle, size: fontPx * 0.6, color: dot), SizedBox(width: 8 * stage.unit)],
-              Text(text, style: mapHomeStyle(fontPx), maxLines: 1, softWrap: false),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final dotIcon = dot == null ? null : Icon(Icons.circle, size: fontPx * 0.6, color: dot);
+    return DecoratedBox(
+      key: pillKey,
+      decoration: mapHomeSticker(stage, color, 28),
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: wraps ? fontPx * 0.5 : 14 * stage.unit),
+          child: wraps
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (dotIcon != null) ...[dotIcon, SizedBox(width: fontPx * 0.4)],
+                    Flexible(
+                      child: Text(text, style: mapHomeStyle(fontPx), maxLines: 2, textAlign: TextAlign.center),
+                    ),
+                  ],
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (dotIcon != null) ...[dotIcon, SizedBox(width: 8 * stage.unit)],
+                      Text(text, style: mapHomeStyle(fontPx), maxLines: 1, softWrap: false),
+                    ],
+                  ),
+                ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A tile's diamond, stroked in [color] to fill its box.

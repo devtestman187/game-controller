@@ -29,6 +29,9 @@ const _tilePill = Size(190, 56);
 const _gatePill = Rect.fromLTWH(1160, 655, 460, 56);
 // The road crew's lines stand under the gate result's room, one under the other.
 const _crewPill = Rect.fromLTWH(1160, 725, 460, 56);
+// A phone's gate and crew pills stand in the middle column (between the corner lines, 666 to 1256), two lines high.
+const _phoneLeft = 672.0;
+const _phoneWidth = 576.0;
 const _calloutGap = 75.0;
 const _calloutLift = 35.0;
 const _calloutMinRight = 440.0;
@@ -104,6 +107,14 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
     final focus = ToyLookScope.of(context).colors.focus;
     final shown = _ended ? const <RevealStep>[] : steps.take(_shown).toList();
     final pillPx = math.max(34 * unit, 12 / widget.pixelRatio);
+    // The gate result and the crew's lines are player text: on a phone they get the 14 px floor, stand in the middle
+    // column between the corner lines and take two lines instead of shrinking.
+    final lp = 1 / widget.pixelRatio;
+    final phone = 34 * unit < 14 * lp;
+    final wordsPx = math.max(34 * unit, 14 * lp);
+    final wordsHeight = phone ? 50 * lp / unit : _gatePill.height;
+    final gateRoom = phone ? Rect.fromLTWH(_phoneLeft, _gatePill.top, _phoneWidth, wordsHeight) : _gatePill;
+    final crewRoom = phone ? gateRoom.shift(Offset(0, wordsHeight + 10)) : _crewPill;
     final leaders = <(Offset, Offset)>[];
     final pieces = <Widget>[];
 
@@ -189,7 +200,7 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
     final board = (steps.isEmpty ? widget.before : steps.last.frame).board;
     final gate = board.gate;
     if (_ended && gateText != null) {
-      final room = mapHomePlace(stage, _gatePill);
+      final room = mapHomePlace(stage, gateRoom);
       pieces.add(
         Positioned.fromRect(
           key: const ValueKey('gate'),
@@ -199,7 +210,8 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
               pillKey: const Key('mapHomeGateLine'),
               stage: stage,
               color: const Color(0xFFDFF5E0),
-              fontPx: pillPx,
+              fontPx: wordsPx,
+              wraps: phone,
               text: gateText,
               dot: const Color(0xFF2E9E4F),
             ),
@@ -213,13 +225,14 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
       pieces.add(
         Positioned.fromRect(
           key: ValueKey('crew$i'),
-          rect: mapHomePlace(stage, _crewPill.shift(Offset(0, i * (_crewPill.height + 10)))),
+          rect: mapHomePlace(stage, crewRoom.shift(Offset(0, i * (crewRoom.height + 10)))),
           child: IgnorePointer(
             child: MapHomeRevealPill(
               pillKey: const Key('mapHomeRoadCrew'),
               stage: stage,
               color: const Color(0xFFFFE8A3),
-              fontPx: pillPx,
+              fontPx: wordsPx,
+              wraps: phone,
               text: text,
               dot: const Color(0xFFE08A00),
             ),

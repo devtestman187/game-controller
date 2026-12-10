@@ -307,8 +307,9 @@ void main() {
 
         final line = find.text(ShopText.gatePutOn('Mia', _longName));
         expect(line, findsOneWidget, reason: '$device');
-        expect(tester.widget<Text>(line).maxLines, 1, reason: '$device');
-        // The pill shrinks a long line to fit (no ellipsis): it stays on one row inside the screen.
+        // A phone's pill holds the line at the 14 px floor on up to two rows (4d); the tablet and TV pills keep one row.
+        expect(tester.widget<Text>(line).maxLines, device.width <= 852 ? 2 : 1, reason: '$device');
+        // The pill shrinks a long line to fit on a tablet or TV (no ellipsis): it stays inside the screen.
         expect(tester.getRect(line).right, lessThanOrEqualTo(device.width), reason: '$device the line stays on screen');
         expect(tester.getRect(line).left, greaterThanOrEqualTo(0), reason: '$device the line stays on screen');
         expect(tester.takeException(), isNull, reason: '$device no overflow');
