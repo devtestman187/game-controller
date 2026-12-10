@@ -86,6 +86,29 @@ void main() {
     expect(session.seen.first['phone-1'], isNot(contains(GamepadButton.a)));
   });
 
+  test(
+    'a session paused at creation and resumed with no beat, at a time past 0, drops a tap made before the resume',
+    () async {
+      final rig = await _rig();
+      rig.clock.ms = 5000;
+      final session = CounterSession(host: rig.host)..paused = true;
+      addTearDown(session.dispose);
+      final elapsed = [Duration.zero];
+
+      rig.clock.ms = 5100;
+      await _tap(rig.client, rig.server);
+
+      // No beat and no pause menu: nothing raises the floor but the resume itself.
+      rig.clock.ms = 5200;
+      session.paused = false;
+      _frame(session, rig.clock, elapsed);
+      _frame(session, rig.clock, elapsed);
+
+      expect(session.seen, isNotEmpty);
+      expect(session.seen.first['phone-1'], isNot(contains(GamepadButton.a)));
+    },
+  );
+
   test('a beat that ended at T keeps a tap made at T+100 although the resume is applied at T+200', () async {
     final rig = await _rig();
     rig.clock.ms = 1000;

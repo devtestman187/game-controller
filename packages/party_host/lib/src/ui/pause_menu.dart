@@ -215,8 +215,8 @@ class _PausableState extends ConsumerState<Pausable> {
     // this screen is disposed (owner's test of m13.3).
     if (next <= 0) {
       _countdownOn = false;
-      // The beat's scheduled end, on the host's clock: a tap made after it is
-      // the round's, even if the game learns it was resumed a frame or a lag
+      // The host's clock at the tick that ran the beat out: a tap made after it
+      // is the round's, even if the game learns it was resumed a frame or a lag
       // later; one made during the beat is not.
       ref.read(gameHostProvider).setLatchFloor(ref.read(gameHostProvider).nowMs);
     }
@@ -345,9 +345,13 @@ class _PausableState extends ConsumerState<Pausable> {
     _menuContext = null;
     if (!mounted) return;
     // The menu closed now: a tap made while it was open is no press in the
-    // round's first frame, and one made from here on is.
+    // round's first frame, and one made from here on is. Unless the host app or
+    // a phone still holds the round: the round resumes later, when that ends,
+    // and a tap made before then is no press either, so the session sets the
+    // floor at that resume (a floor set now would be mistaken for its cutoff).
     final host = ref.read(gameHostProvider);
-    host.setLatchFloor(host.nowMs);
+    final held = ref.read(hostAwayProvider).value || _awayInRound.isNotEmpty;
+    if (!held) host.setLatchFloor(host.nowMs);
     setState(() => _pausedBy = null);
     _publish();
     if (quit == true) {

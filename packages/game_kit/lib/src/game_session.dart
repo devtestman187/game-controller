@@ -203,8 +203,8 @@ abstract class GameSession {
     }
     _resumedAtMs = host.nowMs;
     // A tap made during the pause is no press in the first frame. A floor the
-    // host's owner raised during the pause (the "Get ready" beat's scheduled
-    // end) is the cutoff: a resume applied late must not drop a tap made after
+    // host's owner raised during the pause (the "Get ready" beat's end, at the
+    // clock of the tick that ran it out) is the cutoff: a resume applied late must not drop a tap made after
     // the beat really ended. Otherwise the cutoff is now.
     if (host.latchFloorMs <= _floorAtPause) host.setLatchFloor(_resumedAtMs!);
     _reanchor = true;
