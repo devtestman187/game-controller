@@ -63,6 +63,7 @@ class HostFrameScreen extends StatelessWidget {
     this.trailing,
     required this.body,
     this.footer = const [],
+    this.footerStart,
     this.isFullBleed = false,
     this.background,
   });
@@ -88,6 +89,11 @@ class HostFrameScreen extends StatelessWidget {
   /// The way-on button(s) at the footer's right end, in the order they show.
   /// They are never in a scrollable, so they are always on screen.
   final List<Widget> footer;
+
+  /// A button at the footer band's left edge, on the far side from [footer]
+  /// (a night's End night), or null for none. It shares the band's width with
+  /// the buttons, each side flexing, so neither can overflow the other.
+  final Widget? footerStart;
 
   /// Whether the body is a map screen, which takes the whole frame: no header, gutter or footer are drawn (map-home).
   final bool isFullBleed;
@@ -119,7 +125,7 @@ class HostFrameScreen extends StatelessWidget {
           SizedBox(
             key: const Key('hostFrameFooter'),
             height: full ? 0 : hostFrameFooterHeightPx,
-            child: full ? null : _FrameFooter(buttons: footer),
+            child: full ? null : _FrameFooter(buttons: footer, start: footerStart),
           ),
         ],
       ),
@@ -234,14 +240,28 @@ class _FrameBackButton extends StatelessWidget {
 /// [hostFrameFooterInsetPx]), so the buttons end at the stage's edge as the
 /// body does.
 class _FrameFooter extends StatelessWidget {
-  const _FrameFooter({required this.buttons});
+  const _FrameFooter({required this.buttons, this.start});
 
   final List<Widget> buttons;
+
+  /// A button at the band's left edge, far from [buttons] (End night), or null.
+  final Widget? start;
 
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     final edge = BorderSide(color: look.colors.ink, width: look.sizes.outlineWidth);
+    final row = Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisSize: start == null ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) const SizedBox(width: ToySizes.space16),
+          Flexible(child: buttons[i]),
+        ],
+      ],
+    );
+    final startButton = start;
     return Padding(
       padding: const EdgeInsets.only(
         left: hostFrameFooterInsetPx,
@@ -257,15 +277,15 @@ class _FrameFooter extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: hostFrameGutterPx - hostFrameFooterInsetPx, vertical: edge.width),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              for (var i = 0; i < buttons.length; i++) ...[
-                if (i > 0) const SizedBox(width: ToySizes.space16),
-                Flexible(child: buttons[i]),
-              ],
-            ],
-          ),
+          child: startButton == null
+              ? row
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(child: startButton),
+                    Flexible(child: row),
+                  ],
+                ),
         ),
       ),
     );

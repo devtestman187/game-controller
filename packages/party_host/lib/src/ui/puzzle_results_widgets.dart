@@ -86,6 +86,14 @@ class _Results extends ConsumerWidget {
       title: HostText.shapeRace,
       body: _card(context, ref, title: title, colour: colour),
       footer: _footer(context),
+      footerStart: night && !lastRound && showEndNight
+          ? HostButton(
+              key: const Key('endNight'),
+              label: NightText.endNightNow,
+              icon: Icons.flag,
+              onPressed: onEndNight,
+            )
+          : null,
     );
   }
 
@@ -166,8 +174,8 @@ class _Results extends ConsumerWidget {
   );
 
   /// The footer's way on (DESIGN section 1, rule 5): the round's first button
-  /// with Back, or a night's Next, with End night before the night's last round
-  /// (B-021). The first button and Back go without their icons: with them the
+  /// with Back, or a night's Next, with End night at the bar's far left edge
+  /// before the night's last round (B-021). The first button and Back go without their icons: with them the
   /// pair wants more than the 480 frame px the footer keeps beside Thumby's
   /// corner, as the Arena results' pair found, and their words say what they
   /// do. A night's two buttons keep theirs.
@@ -175,10 +183,9 @@ class _Results extends ConsumerWidget {
     final again = menu.again;
     if (night) {
       return [
-        // At the far side of the footer from Next (B-021); the night's last
-        // round needs no button for it, since Next ends it.
-        if (!lastRound && showEndNight)
-          HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
+        // End night (B-021) is the frame's footerStart, at the bar's left edge,
+        // far from Next; the night's last round needs no button for it, since
+        // Next ends it.
         HostButton(
           key: Key(again.key),
           label: again.label,

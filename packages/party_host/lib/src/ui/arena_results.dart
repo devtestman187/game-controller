@@ -123,6 +123,20 @@ class ArenaResults extends ConsumerWidget {
       title: '',
       body: _ResultsBody(result: result, rows: rows, waiting: waiting, roboNumber: roboNumber, title: title),
       footer: _footer(),
+      footerStart: _endNight(),
+    );
+  }
+
+  /// The host may end the night on the round just played; it stands at the
+  /// bar's left edge, the far side from Next, so the two are not side by side.
+  /// The night's last round needs no button for it, since Next ends it (B-021).
+  Widget? _endNight() {
+    if (!night || lastRound || !showEndNight) return null;
+    return HostButton(
+      key: const Key('endNight'),
+      label: NightText.endNightNow,
+      icon: Icons.flag,
+      onPressed: onEndNight,
     );
   }
 
@@ -138,11 +152,7 @@ class ArenaResults extends ConsumerWidget {
   List<Widget> _footer() {
     if (night) {
       return [
-        // The host may end the night on the round just played; it sits at the
-        // far side of the footer from Next, so the two are not side by side.
-        // The night's last round needs no button for it, since Next ends it (B-021).
-        if (!lastRound && showEndNight)
-          HostButton(key: const Key('endNight'), label: NightText.endNightNow, icon: Icons.flag, onPressed: onEndNight),
+        // End night is the frame's footerStart, at the bar's left edge.
         HostButton(
           key: const Key('next'),
           label: NightText.next,
