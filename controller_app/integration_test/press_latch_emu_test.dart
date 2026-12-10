@@ -127,13 +127,15 @@ void main() {
         await pause(250);
       }
       await pause(300);
-      expect(edges, 20, reason: 'L2: 20 taps 250 ms apart are 20 edges, no drops and no doubles');
+      // ignore: avoid_print
+      print('EMU LATCH L2 max frame gap $maxGapMs ms');
       expect(
         maxGapMs,
         lessThan(100),
         reason:
             'L2 frame rate, not the latch: the largest gap between frames was $maxGapMs ms (250 ms spacing needs < 100)',
       );
+      expect(edges, 20, reason: 'L2: 20 taps 250 ms apart are 20 edges, no drops and no doubles');
 
       // L3: a tap sent during a pause is dropped by the floor; a tap after the resume counts.
       await reset();
