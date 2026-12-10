@@ -76,7 +76,7 @@ class OpeningBoltsMap extends StatelessWidget {
           // The Bolts callout stands first; its bottom edge sets where the rail's Bolts tile is, and the Build callout
           // follows it beside the Build tile (the tiles are one gap apart). The phone's callouts are tall and wide
           // enough to hold their words at the size cards 1 to 3 draw theirs: no scaling down.
-          final boltsH = phone ? _phoneBoltsHeightPx : 250.0;
+          final boltsH = phone ? _phoneBoltsHeightPx : 176.0;
           final buildH = phone ? _phoneBuildHeightPx : 90.0;
           final boltsW = (phone ? _phoneBoltsBoxWidthPx(plan.pay) : 450.0).clamp(0.0, boltsRight - openingEdgePx);
           final buildW = (phone ? _phoneBuildNaturalPx + 2 * ToySizes.space12 : 350.0).clamp(0.0, room);

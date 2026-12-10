@@ -245,6 +245,42 @@ void main() {
     });
   });
 
+  group('the demo rail keeps its full height: every tile is whole, inside the rail and clear of the others', () {
+    const ids = ['railTimer', 'railDots', 'railBolts', 'railBuild', 'railSave', 'railLess', 'railLock'];
+    final cases = [
+      (label: '1280x800 TV team', size: _tv, phone: false, players: 4),
+      (label: '1280x800 TV solo', size: _tv, phone: false, players: 1),
+      (label: '844x390 phone host team', size: _phoneHost, phone: true, players: 4),
+      (label: '844x390 phone host solo', size: _phoneHost, phone: true, players: 1),
+    ];
+    for (final c in cases) {
+      testWidgets(c.label, (tester) async {
+        await _card4(tester, c.players, size: c.size, phone: c.phone);
+        expect(tester.takeException(), isNull, reason: 'no overflow');
+        final rail = tester.getRect(find.byKey(_rail));
+        final rects = {for (final id in ids) id: tester.getRect(find.byKey(Key(id)))};
+        for (final e in rects.entries) {
+          expect(e.value.height, greaterThan(0), reason: '${e.key} has height');
+          expect(
+            rail.inflate(0.5).expandToInclude(e.value),
+            rail.inflate(0.5),
+            reason: '${e.key} ${e.value} inside the rail $rail',
+          );
+        }
+        final list = rects.entries.toList();
+        for (var i = 0; i < list.length; i++) {
+          for (var j = i + 1; j < list.length; j++) {
+            expect(
+              list[i].value.deflate(0.5).overlaps(list[j].value.deflate(0.5)),
+              isFalse,
+              reason: '${list[i].key} ${list[i].value} on ${list[j].key} ${list[j].value}',
+            );
+          }
+        }
+      });
+    }
+  });
+
   group('the phone host keeps the callout text as big as cards 1 to 3 draw theirs', () {
     final variants = [
       (label: 'a team night', players: 4, game: VariantGame.shapeRace),
