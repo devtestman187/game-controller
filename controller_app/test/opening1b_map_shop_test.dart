@@ -175,12 +175,7 @@ void main() {
           ),
         );
         expect(find.descendant(of: _k('railBolts'), matching: find.text('1 Bolt')), findsOneWidget);
-        if (size.width < 700) {
-          expect(find.descendant(of: _k('railBuild'), matching: find.text('Need 3, have 1')), findsOneWidget);
-        } else {
-          expect(find.descendant(of: _k('railBuild'), matching: find.text('Need 3')), findsOneWidget);
-          expect(find.descendant(of: _k('railBuild'), matching: find.text('have 1')), findsOneWidget);
-        }
+        expect(find.descendant(of: _k('railBuild'), matching: find.text('Need 3 Bolts')), findsOneWidget);
         final before = app.client.choicePicks.length;
         await tester.tap(_k('railBuild'));
         await tester.pump();
