@@ -200,7 +200,9 @@ class MapHomeChip extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [if (isLastRound) const NightLastRoundBanner(key: Key('nightLastRoundBanner'))],
+                  children: [
+                    if (isLastRound) const NightLastRoundBanner(key: Key('nightLastRoundBanner'), cityRush: true),
+                  ],
                 ),
               ),
             ),

@@ -108,9 +108,13 @@ class NightDisc extends StatelessWidget {
 
 /// The banner over the scoreboard before the night's last round (frame 5):
 /// "Last round: double points!", in the look's focus yellow with a star at each
-/// end, so the words are never carried by colour alone (G5).
+/// end, so the words are never carried by colour alone (G5). On a City Rush night
+/// ([cityRush]) the words are "Last game: double Bolts!"; a party night keeps "round".
 class NightLastRoundBanner extends StatelessWidget {
-  const NightLastRoundBanner({super.key});
+  const NightLastRoundBanner({super.key, this.cityRush = false});
+
+  /// Whether this is a City Rush night (only the map home passes true); false is a party night.
+  final bool cityRush;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +133,7 @@ class NightLastRoundBanner extends StatelessWidget {
         children: [
           Icon(Icons.star, size: style.fontSize, color: colors.ink),
           const SizedBox(width: ToySizes.space8),
-          Flexible(child: Text(NightText.lastRoundBanner, style: style)),
+          Flexible(child: Text(cityRush ? NightText.lastGameBanner : NightText.lastRoundBanner, style: style)),
           const SizedBox(width: ToySizes.space8),
           Icon(Icons.star, size: style.fontSize, color: colors.ink),
         ],

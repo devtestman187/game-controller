@@ -11,9 +11,11 @@ const notCovered = <String>[
 /// Exact keys (screen|size|text) of the rows that fail today. Every key has a reason comment (R5): the guard test or
 /// pill that holds it, and its measured size from the TV table (px vs floor).
 const knownFailures = <String>{
-  // Party-night text under a City Rush night (NightLastRoundBanner); the party string is the one that is too small.
-  'stop-last-round-banner|1280x800|Last round: double points!', // 15.8 px vs 20.0, 1 line
-  'stop-last-round-banner|1920x1080|Last round: double points!', // 23.7 px vs 27.0, 1 line
+  // The City Rush last-game banner (NightLastRoundBanner with cityRush, F2): one line scaled down to fit the chip's 62-unit
+  // box in map_home_header.dart. Taller room would push the results banner down (held by maphome_tv_test's clear-of-lines
+  // checks, R2), so the size stays listed for main's layout call.
+  'stop-last-round-banner|1280x800|Last game: double Bolts!', // 15.8 px vs 20.0, 1 line
+  'stop-last-round-banner|1920x1080|Last game: double Bolts!', // 23.7 px vs 27.0, 1 line
   // s2c exposed: the second and later copies of a text that fail (each copy is its own row now; `|#n` is copy n).
   // The big countdown digit stands over the Center Plaza pill (centered on the map; the pill is not to be changed).
   'stop-countdown|1280x800|5|#2', // overlap: digit over the Center Plaza pill; 290.1 px, held by city_overlay_painter_test
