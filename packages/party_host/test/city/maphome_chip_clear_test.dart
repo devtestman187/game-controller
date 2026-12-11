@@ -12,7 +12,7 @@ import '../systest/maphome_tv_support.dart';
 import '../systest/systest_support.dart' show systestWidgets;
 
 /// The map home's "Last game: double Bolts!" chip (key nightLastRoundBanner) at game 4 of 5 stands clear of the "Cog Hill"
-/// name pill (canvas-painted on the map), the timer dial and every player's line, on both TV sizes.
+/// name pill (canvas-painted on the map), the timer dial and every player's line, at each TV size below.
 
 /// A rect given in the map view's own px, as it lies on the screen.
 Rect _onScreen(RenderBox box, Rect local) =>
@@ -22,7 +22,7 @@ void main() {
   setUpAll(loadLookFonts);
   setUpAll(loadMaterialIcons);
 
-  for (final device in const [Size(1280, 800), Size(1920, 1080)]) {
+  for (final device in const [Size(960, 540), Size(960, 600), Size(1200, 540), Size(1280, 800), Size(1920, 1080)]) {
     for (final players in [4, 8]) {
       systestWidgets('the last-game chip is clear of Cog Hill, the dial and the lines, $players players at '
           '${device.width.toInt()}x${device.height.toInt()}', (tester) async {
@@ -62,12 +62,15 @@ void main() {
         expect(chipRect.overlaps(dial), isFalse, reason: 'chip $chipRect covers the dial $dial');
         final title = tester.getRect(find.byKey(const Key('mapHomeHeader')));
         expect(chipRect.overlaps(title), isFalse, reason: 'chip $chipRect covers the title pill $title');
-        for (var i = 1; i <= players; i++) {
-          final finder = find.byKey(Key('mapHomeLine-p$i'));
-          if (finder.evaluate().isEmpty) continue;
+        var linesFound = 0;
+        for (final id in rig.seats) {
+          final finder = find.byKey(Key('mapHomeLine-$id'));
+          expect(finder, findsOneWidget, reason: 'a player line for $id');
+          linesFound++;
           final line = tester.getRect(finder);
-          expect(chipRect.overlaps(line), isFalse, reason: 'chip $chipRect covers line p$i $line');
+          expect(chipRect.overlaps(line), isFalse, reason: 'chip $chipRect covers line $id $line');
         }
+        expect(linesFound, players, reason: 'one player line per player');
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
