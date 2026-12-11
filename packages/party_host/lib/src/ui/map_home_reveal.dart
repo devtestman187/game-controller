@@ -8,7 +8,7 @@ import '../city/art/city_layout.dart';
 import '../city/art/city_scene.dart';
 import '../city/stop_reveal_steps.dart';
 import '../text/map_home_text.dart';
-import '../text/shop_text.dart';
+import 'city_sentence.dart';
 import 'frame_rate_gate.dart';
 import 'map_home_header.dart';
 import 'map_home_reveal_art.dart';
@@ -54,11 +54,16 @@ class MapHomeReveal extends StatefulWidget {
     required this.pixelRatio,
     this.gateText,
     this.crewLines = const [],
+    this.seatOf,
     this.onStep,
   });
 
-  /// The road crew's lines ("Road crew! Sam built a tile"), one pill each under the gate's place, all through the reveal.
-  final List<String> crewLines;
+  /// The road crew's lines ("Road crew! Sam built a tile", the name as a face), one pill each under the gate's place, all
+  /// through the reveal.
+  final List<List<SentencePart>> crewLines;
+
+  /// The seat a player's face is drawn for in the overtake callout; null keeps the names as words.
+  final int? Function(String id)? seatOf;
 
   /// The stage the overlays are placed on.
   final CityStage stage;
@@ -112,6 +117,8 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
     final lp = 1 / widget.pixelRatio;
     final phone = 34 * unit < 14 * lp;
     final wordsPx = math.max(34 * unit, 14 * lp);
+    // A face in a sentence is the lines' face size (46 design px), at least the phone's 28 px floor.
+    final faceSide = math.max(46 * unit, 28 * lp);
     final wordsHeight = phone ? 50 * lp / unit : _gatePill.height;
     final gateRoom = phone ? Rect.fromLTWH(_phoneLeft, _gatePill.top, _phoneWidth, wordsHeight) : _gatePill;
     final crewRoom = phone ? gateRoom.shift(Offset(0, wordsHeight + 10)) : _crewPill;
@@ -184,9 +191,10 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
               child: FractionalTranslation(
                 translation: const Offset(0, -0.5),
                 child: OvertakeCallout(
-                  text: ShopText.passes(widget.nameOf(current.playerId), widget.nameOf(passedId)),
+                  parts: overtakeParts(widget.nameOf, widget.seatOf, current.playerId, passedId),
                   dotColor: widget.colorOf(current.playerId),
                   fontPx: pillPx,
+                  faceSize: faceSide,
                 ),
               ),
             ),
@@ -221,7 +229,7 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
       if (gate != null) leaders.add((room.topCenter, layout.tileCenter(gate.roadId, gate.tileIndex)));
     }
 
-    for (final (i, text) in widget.crewLines.indexed) {
+    for (final (i, line) in widget.crewLines.indexed) {
       pieces.add(
         Positioned.fromRect(
           key: ValueKey('crew$i'),
@@ -233,7 +241,8 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
               color: const Color(0xFFFFE8A3),
               fontPx: wordsPx,
               wraps: phone,
-              text: text,
+              parts: line,
+              faceSize: faceSide,
               dot: const Color(0xFFE08A00),
             ),
           ),

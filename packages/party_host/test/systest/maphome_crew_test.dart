@@ -35,6 +35,16 @@ Future<CityRig> _openAtReveal(WidgetTester tester, int players, {required int cr
 String _name(WidgetTester tester, String id) =>
     tester.widget<CityFace>(find.descendant(of: key('mapHomeLine-$id'), matching: find.byType(CityFace))).name;
 
+/// The words of the crew line [of] with its faces left out, and the names of those faces.
+String _crewWords(WidgetTester tester, Finder of) => tester
+    .widget<Text>(find.descendant(of: of, matching: find.byType(Text)))
+    .textSpan!
+    .toPlainText(includePlaceholders: false);
+
+List<String> _crewFaces(WidgetTester tester, Finder of) => [
+  for (final f in tester.widgetList<CityFace>(find.descendant(of: of, matching: find.byType(CityFace)))) f.name,
+];
+
 void main() {
   for (final players in [4, 8]) {
     systestWidgets('MH15: one road crew player gives one "Road crew! X built a tile" line, at $players players', (
@@ -43,7 +53,8 @@ void main() {
       final rig = await _openAtReveal(tester, players, crew: 1);
       final who = rig.seats.last;
       expect(key(mapHomeRoadCrew), findsOneWidget, reason: 'one line for one player');
-      expect(find.text('Road crew! ${_name(tester, who)} built a tile'), findsOneWidget);
+      expect(_crewWords(tester, key(mapHomeRoadCrew)), 'Road crew!  built a tile');
+      expect(_crewFaces(tester, key(mapHomeRoadCrew)), [_name(tester, who)], reason: 'the name is a face');
 
       // The line keeps clear of the road, the rank or corner lines and the countdown.
       expectNoTileUnder(tester, {'the road crew line': key(mapHomeRoadCrew)});
@@ -72,8 +83,12 @@ void main() {
     final rig = await _openAtReveal(tester, 4, crew: 2);
     expect(key(mapHomeRoadCrew), findsNWidgets(2));
     // The rig's phones all carry the same default name, so the two lines read alike.
-    final line = 'Road crew! ${_name(tester, rig.seats.last)} built a tile';
-    expect(find.text(line), findsNWidgets(2));
+    final name = _name(tester, rig.seats.last);
+    for (final pill in key(mapHomeRoadCrew).evaluate()) {
+      final one = find.byElementPredicate((x) => x == pill);
+      expect(_crewWords(tester, one), 'Road crew!  built a tile');
+      expect(_crewFaces(tester, one), [name]);
+    }
     final lines = [
       for (final e in key(mapHomeRoadCrew).evaluate()) tester.getRect(find.byElementPredicate((x) => x == e)),
     ];

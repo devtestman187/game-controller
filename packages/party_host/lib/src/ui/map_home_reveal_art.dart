@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_grid.dart';
+import 'city_sentence.dart';
 import 'map_home_header.dart';
 
 /// A sticker pill with one line of text, scaled down to fit; [dot] puts a colored dot before the words. The reveal's
@@ -13,11 +14,19 @@ class MapHomeRevealPill extends StatelessWidget {
     required this.stage,
     required this.color,
     required this.fontPx,
-    required this.text,
+    this.text,
+    this.parts,
+    this.faceSize,
     this.pillKey,
     this.dot,
     this.wraps = false,
-  });
+  }) : assert((text == null) != (parts == null), 'give the words or the sentence parts, not both');
+
+  /// The sentence instead of [text]: words with each name as a face.
+  final List<SentencePart>? parts;
+
+  /// The faces' side in logical px, for [parts].
+  final double? faceSize;
 
   /// Whether the words may take two lines at their size and the pill's width (a phone, where one line would have to
   /// shrink under the floor); else they stay on one line and shrink to the pill.
@@ -33,7 +42,7 @@ class MapHomeRevealPill extends StatelessWidget {
   final double fontPx;
 
   /// The words.
-  final String text;
+  final String? text;
 
   /// The key of the pill's box.
   final Key? pillKey;
@@ -43,6 +52,7 @@ class MapHomeRevealPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = parts ?? [SentencePart.words(text!)];
     final dotIcon = dot == null ? null : Icon(Icons.circle, size: fontPx * 0.6, color: dot);
     return DecoratedBox(
       key: pillKey,
@@ -56,7 +66,13 @@ class MapHomeRevealPill extends StatelessWidget {
                   children: [
                     if (dotIcon != null) ...[dotIcon, SizedBox(width: fontPx * 0.4)],
                     Flexible(
-                      child: Text(text, style: mapHomeStyle(fontPx), maxLines: 2, textAlign: TextAlign.center),
+                      child: CitySentence(
+                        parts: words,
+                        style: mapHomeStyle(fontPx),
+                        faceSize: faceSize,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                 )
@@ -66,7 +82,13 @@ class MapHomeRevealPill extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (dotIcon != null) ...[dotIcon, SizedBox(width: 8 * stage.unit)],
-                      Text(text, style: mapHomeStyle(fontPx), maxLines: 1, softWrap: false),
+                      CitySentence(
+                        parts: words,
+                        style: mapHomeStyle(fontPx),
+                        faceSize: faceSize,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ],
                   ),
                 ),

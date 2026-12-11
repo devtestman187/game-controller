@@ -6,6 +6,7 @@ import '../city/stop_reveal_steps.dart';
 import '../night/city_stop_provider.dart';
 import '../text/map_home_text.dart';
 import '../text/shop_text.dart';
+import 'city_sentence.dart';
 
 /// The players who saved at [reveal] (none while the stop is open).
 Set<String> revealSavers(List<StopReveal>? reveal) => {
@@ -61,6 +62,13 @@ class MapHomeStop {
   /// The road crew's lines at the reveal, one per player, named with [nameOf].
   List<String> crewLines(String Function(String id) nameOf) => [
     for (final id in roadCrew.keys) ShopText.roadCrewBanner(nameOf(id)),
+  ];
+
+  /// The same lines as sentence parts: the words of [crewLines] with each name as a face of the seat [seatOf] gives (the
+  /// name stays words for a null seat).
+  List<List<SentencePart>> crewParts(String Function(String id) nameOf, int? Function(String id) seatOf) => [
+    for (final id in roadCrew.keys)
+      sentenceParts([SentenceName(nameOf(id), seatOf(id))], (n) => ShopText.roadCrewBanner(n[0])),
   ];
 
   /// The note on each line once the tiles are down: a saver's Bolts, a road crew player's Roadworks (and that it was the

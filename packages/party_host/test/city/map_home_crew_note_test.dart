@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/stop_cards.dart';
+import 'package:party_host/src/ui/city_sentence.dart';
 import 'package:party_host/src/ui/map_home_stop.dart';
 
 // The road crew at the TV's reveal: which players went road crew, the line naming them and the note on their line. These
@@ -38,6 +39,23 @@ void main() {
     final stop = _stop([_crew, second]);
     expect(stop.crewLines(_name), ['Road crew! Name1 built a tile', 'Road crew! Name4 built a tile']);
     expect(stop.revealNotes(2), {'p1': 'Road crew', 'p4': 'Road crew'});
+  });
+
+  test('the crew line as parts has the same words with each name as a face, in the order of the reveal', () {
+    const second = StopReveal(playerId: 'p4', builds: 1, saved: false, byDefault: false, roadCrew: true);
+    final lines = _stop([_crew, second]).crewParts(_name, (id) => int.parse(id.substring(1)));
+    expect(lines, const [
+      [
+        SentencePart.words('Road crew! '),
+        SentencePart.face(SentenceName('Name1', 1)),
+        SentencePart.words(' built a tile'),
+      ],
+      [
+        SentencePart.words('Road crew! '),
+        SentencePart.face(SentenceName('Name4', 4)),
+        SentencePart.words(' built a tile'),
+      ],
+    ]);
   });
 
   test('no road crew reveal and no reveal at all give no banner line', () {

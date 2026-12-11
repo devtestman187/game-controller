@@ -11,6 +11,7 @@ import '../city/art/city_map_view.dart';
 import '../city/art/city_scene.dart';
 import '../city/stop_reveal_steps.dart';
 import '../text/shop_text.dart';
+import 'city_sentence.dart';
 import 'floored_style.dart';
 
 /// Plays [steps] on the city map: [before] first, the first step's frame after [revealStartMs], then each next frame
@@ -28,7 +29,11 @@ class StopRevealMap extends StatefulWidget {
     this.onDone,
     this.onStep,
     this.showCallout = true,
+    this.seatOf,
   });
+
+  /// The seat a player's face is drawn for in the callout; null (or a null seat) keeps the name as words.
+  final int? Function(String id)? seatOf;
 
   /// Whether the map draws its own overtake callout at the top; false where the caller places an [OvertakeCallout] itself
   /// (the map home).
@@ -113,7 +118,7 @@ class _StopRevealMapState extends State<StopRevealMap> {
             child: Padding(
               padding: const EdgeInsets.only(top: ToySizes.space16),
               child: OvertakeCallout(
-                text: ShopText.passes(widget.nameOf(step.playerId), widget.nameOf(passedId)),
+                parts: overtakeParts(widget.nameOf, widget.seatOf, step.playerId, passedId),
                 dotColor: widget.colorOf(step.playerId),
               ),
             ),
@@ -123,13 +128,28 @@ class _StopRevealMapState extends State<StopRevealMap> {
   }
 }
 
+/// The parts of "Ann passes Bo!" for the passer [passerId] and the player [passedId]: the words of [ShopText.passes] with
+/// each name as a face. [seatOf] gives the seat a face is drawn for; with none (or a null seat) the name stays as words.
+List<SentencePart> overtakeParts(
+  String Function(String id) nameOf,
+  int? Function(String id)? seatOf,
+  String passerId,
+  String passedId,
+) => sentenceParts([
+  SentenceName(nameOf(passerId), seatOf?.call(passerId)),
+  SentenceName(nameOf(passedId), seatOf?.call(passedId)),
+], (n) => ShopText.passes(n[0], n[1]));
+
 /// The pill that says who passes whom: the passer's color dot and the line, on paper with an ink outline.
 class OvertakeCallout extends StatelessWidget {
-  /// Creates the pill: [text] after the passer's [dotColor] dot.
-  const OvertakeCallout({super.key, required this.text, required this.dotColor, this.fontPx});
+  /// Creates the pill: the sentence [parts] after the passer's [dotColor] dot.
+  const OvertakeCallout({super.key, required this.parts, required this.dotColor, this.fontPx, this.faceSize});
 
-  final String text;
+  final List<SentencePart> parts;
   final Color dotColor;
+
+  /// The faces' side in the parent's px when the caller sets it; null keeps the face floor.
+  final double? faceSize;
 
   /// The text's size in the parent's px when the caller sets it in its own units (the map home's stage); null keeps the
   /// frame's button size, raised to the floor.
@@ -163,7 +183,9 @@ class OvertakeCallout extends StatelessWidget {
                 child: SizedBox(width: dotSizePx, height: dotSizePx),
               ),
               const SizedBox(width: ToySizes.space8),
-              Flexible(child: Text(text, style: style)),
+              Flexible(
+                child: CitySentence(parts: parts, style: style, faceSize: faceSize),
+              ),
             ],
           ),
         ),
