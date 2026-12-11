@@ -252,11 +252,15 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     // pill), so each of them stays within two lines at the TV floor and the banner never reaches the lock count's pill.
     final smallTv = mapHomeIsSmallTv(tvFloorLp, pixelRatio);
     final bannerUnits = smallTv ? _tvBannerUnits : 520.0;
+    // On a phone with five or more players the four corner lines (two rows each, grown to the 14 px floor) fill both
+    // columns, so the card stands in the free middle between them, its right edge just left of the right column.
+    final crowdedPhone = tvFloorLp == null && stop.seatCount > _pillSeats;
+    final bannerRightUnits = crowdedPhone ? 1226.0 : 1820.0;
     return [
       // The gate's words stand where picture T2-3 puts the gate result, at the lower right clear of the road.
       if (stop.banner != null)
         Positioned(
-          left: stage.origin.dx + (1820 - bannerUnits) * unit,
+          left: stage.origin.dx + (bannerRightUnits - bannerUnits) * unit,
           width: bannerUnits * unit,
           top: smallTv ? null : stage.origin.dy + 655 * unit,
           bottom: smallTv ? bodyPx - (stage.origin.dy + _tvBannerBottomUnits * unit) : null,

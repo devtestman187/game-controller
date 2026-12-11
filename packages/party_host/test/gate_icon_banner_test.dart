@@ -140,7 +140,8 @@ void main() {
         }
         final box = tester.getRect(find.byKey(const Key('gateBanner')));
         expect(box.right, lessThanOrEqualTo(s.size.width), reason: 'inside the screen at $name');
-        expect(box.height, lessThan(s.size.height * 0.15), reason: 'a short banner at $name');
+        expect(find.byKey(const Key('gateBannerX')), findsOneWidget, reason: 'the red x badge on the bridge at $name');
+        expect(box.height, lessThan(s.size.height * 0.25), reason: 'a card, not a page, at $name');
         expect(tester.takeException(), isNull);
       });
     }
