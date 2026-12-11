@@ -31,7 +31,10 @@ const _rightX = 1256.0;
 const _rowGap = 10.0;
 const _pairTop = 210.0;
 const _cornerTopY = 188.0;
-const _cornerBottomY = 892.0;
+
+/// The bottom corners' top edge: under the Pepper Park pill (centered at y 889, its sticker shadow ends near y 920), and
+/// the lower row still ends inside the stage (924 + 130 = 1054 of 1080).
+const _cornerBottomY = 924.0;
 
 /// The stage-unit rectangle of each line, by seat (pictures T1a and T1ba): the first two seats at the left, the next two
 /// below or beside them, as the picture stands. At four players or fewer the left column is seats 1 and 2 and the right
