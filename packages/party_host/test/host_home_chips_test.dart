@@ -81,6 +81,7 @@ void main() {
         reason: 'no "to go" words',
       );
       final texts = find.descendant(of: chips, matching: find.byType(Text));
+      expect(texts, findsWidgets, reason: 'the chips show text to check');
       for (final element in texts.evaluate()) {
         final text = element.widget as Text;
         expect(text.style?.fontSize, greaterThanOrEqualTo(railSmallTextPx), reason: '"${text.data}" at the floor');
