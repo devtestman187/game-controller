@@ -52,12 +52,16 @@ ui.Rect _gateArtBoxOn(int side) => side == 1
     ? _gateArtBox
     : ui.Rect.fromLTRB(-_gateArtBox.right, _gateArtBox.top, -_gateArtBox.left, _gateArtBox.bottom);
 
-/// The HUD rooms of the spec (a), widest frame variant: title pill, timer dial, legend card, locked-in pill.
+/// The HUD rooms of the spec (a), widest frame variant: title pill, timer dial, legend card, locked-in pill, and the
+/// two columns of player lines on the map home (map_home_lines.dart: rows 188 to 340, the left one from x 96 to 666, the
+/// right one, widened on a small TV, from x 1190 to 1860), so a "Bridge closed" tag never hides under a line.
 const _hudRooms = <ui.Rect>[
   ui.Rect.fromLTWH(48, 36, 720, 82),
   ui.Rect.fromLTRB(1782 - 110, 126 - 110, 1782 + 110, 126 + 110),
   ui.Rect.fromLTWH(48, 780, 470, 150),
   ui.Rect.fromLTWH(1440, 830, 460, 64),
+  ui.Rect.fromLTRB(96, 188, 666, 340),
+  ui.Rect.fromLTRB(1190, 188, 1860, 340),
 ];
 
 /// The farthest a single anchor may sit from its tile before the phone is given its own, in stage units.

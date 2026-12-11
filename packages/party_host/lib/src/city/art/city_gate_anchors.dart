@@ -12,14 +12,14 @@ typedef _Anchor = ({Offset standard, Offset phone});
 /// The pill anchors of the 8 roads, tiles 0 to 4 of each: fixed per road and tile, never per frame.
 const _anchors = <String, List<_Anchor>>{
   'cog-hill': [
-    (standard: Offset(-340.0, 30.0), phone: Offset(-340.0, 30.0)),
-    (standard: Offset(-350.0, 0.0), phone: Offset(-350.0, 0.0)),
-    (standard: Offset(280.0, -130.0), phone: Offset(280.0, -130.0)),
-    (standard: Offset(-190.0, -130.0), phone: Offset(-190.0, -130.0)),
-    (standard: Offset(-120.0, -130.0), phone: Offset(-120.0, -130.0)),
+    (standard: Offset(350.0, -120.0), phone: Offset(350.0, -120.0)),
+    (standard: Offset(410.0, -160.0), phone: Offset(410.0, -160.0)),
+    (standard: Offset(350.0, -190.0), phone: Offset(350.0, -190.0)),
+    (standard: Offset(330.0, 280.0), phone: Offset(330.0, 280.0)),
+    (standard: Offset(-350.0, -250.0), phone: Offset(-350.0, -250.0)),
   ],
   'candy-harbour': [
-    (standard: Offset(70.0, -150.0), phone: Offset(70.0, -150.0)),
+    (standard: Offset(70.0, 150.0), phone: Offset(70.0, 150.0)),
     (standard: Offset(0.0, 150.0), phone: Offset(0.0, 150.0)),
     (standard: Offset(0.0, 180.0), phone: Offset(0.0, 180.0)),
     (standard: Offset(70.0, 150.0), phone: Offset(70.0, 150.0)),
@@ -36,15 +36,15 @@ const _anchors = <String, List<_Anchor>>{
     (standard: Offset(-60.0, 70.0), phone: Offset(-60.0, 70.0)),
     (standard: Offset(-120.0, 100.0), phone: Offset(-120.0, 100.0)),
     (standard: Offset(-190.0, 70.0), phone: Offset(-190.0, 70.0)),
-    (standard: Offset(-60.0, -200.0), phone: Offset(-60.0, -200.0)),
-    (standard: Offset(-120.0, -170.0), phone: Offset(-120.0, -170.0)),
+    (standard: Offset(-250.0, 100.0), phone: Offset(-250.0, 100.0)),
+    (standard: Offset(-210.0, 270.0), phone: Offset(-210.0, 270.0)),
   ],
   'cog-hill-lane': [
-    (standard: Offset(250.0, -110.0), phone: Offset(250.0, -110.0)),
-    (standard: Offset(190.0, -130.0), phone: Offset(190.0, -130.0)),
-    (standard: Offset(260.0, -130.0), phone: Offset(260.0, -130.0)),
-    (standard: Offset(330.0, -130.0), phone: Offset(330.0, -130.0)),
-    (standard: Offset(130.0, -100.0), phone: Offset(260.0, -110.0)),
+    (standard: Offset(280.0, -160.0), phone: Offset(280.0, -160.0)),
+    (standard: Offset(220.0, -190.0), phone: Offset(220.0, -190.0)),
+    (standard: Offset(200.0, 280.0), phone: Offset(200.0, 280.0)),
+    (standard: Offset(260.0, 250.0), phone: Offset(260.0, 250.0)),
+    (standard: Offset(200.0, 210.0), phone: Offset(200.0, 210.0)),
   ],
   'candy-harbour-lane': [
     (standard: Offset(0.0, 70.0), phone: Offset(0.0, 70.0)),
@@ -61,11 +61,11 @@ const _anchors = <String, List<_Anchor>>{
     (standard: Offset(-250.0, 70.0), phone: Offset(-250.0, 70.0)),
   ],
   'lantern-ridge-lane': [
-    (standard: Offset(0.0, -120.0), phone: Offset(0.0, -120.0)),
-    (standard: Offset(-50.0, -150.0), phone: Offset(-50.0, -150.0)),
-    (standard: Offset(-60.0, -130.0), phone: Offset(-60.0, -130.0)),
-    (standard: Offset(-120.0, -110.0), phone: Offset(-120.0, -110.0)),
-    (standard: Offset(-190.0, -130.0), phone: Offset(-190.0, -130.0)),
+    (standard: Offset(-120.0, 160.0), phone: Offset(-120.0, 160.0)),
+    (standard: Offset(-190.0, 130.0), phone: Offset(-190.0, 130.0)),
+    (standard: Offset(-250.0, 160.0), phone: Offset(-250.0, 160.0)),
+    (standard: Offset(-220.0, -250.0), phone: Offset(-220.0, -250.0)),
+    (standard: Offset(-280.0, -280.0), phone: Offset(-280.0, -280.0)),
   ],
 };
 
