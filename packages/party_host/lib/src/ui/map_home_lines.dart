@@ -100,7 +100,7 @@ class MapHomeLines extends StatelessWidget {
   });
 
   /// Each player's seat (0 to 7) from their token on the map, by player id: the row's face is drawn for it, as the map
-  /// and the tap card draw it. A player with no token keeps the line's number less one.
+  /// and the tap card draw it. A player with no token keeps the line's number less one, clamped to 0 to 7 as faceSeatOf does.
   final Map<String, int> seats;
 
   /// The TV's text floor in logical px, or null off a TV: the lines' words never draw under it.
@@ -153,7 +153,7 @@ class MapHomeLines extends StatelessWidget {
                 pickingFloorPx: tvFloorLp == null ? 0 : tvFloorLp! / pixelRatio,
                 isFinal: isFinal,
                 roomWidth: rects[i].width * stage.unit,
-                seat: seats[bySeat[i].standing.playerId] ?? bySeat[i].number - 1,
+                seat: seats[bySeat[i].standing.playerId] ?? (bySeat[i].number - 1).clamp(0, 7),
               ),
             ),
         ],

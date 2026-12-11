@@ -16,8 +16,10 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/city_face.dart';
+import 'package:party_host/src/ui/city_stop_banner.dart';
 import 'package:party_host/src/ui/gate_banner.dart';
 import 'package:party_host/src/ui/host_map_home.dart';
+import 'package:party_host/src/ui/map_home_lines.dart';
 
 import '../support/all_looks.dart';
 import '../support/night_harness.dart';
@@ -49,6 +51,48 @@ Map<String, int> _expectFacesAtTokenSeats(WidgetTester tester, Map<String, int> 
     counts[face.name] = (counts[face.name] ?? 0) + 1;
   }
   return counts;
+}
+
+MapHomeLine _row(String id, int number) => (
+  standing: (playerId: id, rank: number, tilesToGo: 3, bolts: 2),
+  name: 'Name $number',
+  number: number,
+  character: null,
+  isLocked: null,
+);
+
+/// Pumps the map home rows with [tokenSeats] and returns the seat each row's face is drawn for, by player id.
+Future<Map<String, int>> _rowSeats(WidgetTester tester, List<MapHomeLine> lines, Map<String, int> tokenSeats) async {
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetDevicePixelRatio);
+  const frame = Size(960, 540);
+  final stage = CityStage.fit(frame);
+  await pumpHostLook(
+    tester,
+    HostLook.menu,
+    screen: HostFrameInfo(
+      scale: 2,
+      frame: frame,
+      child: SizedBox.fromSize(
+        size: frame,
+        child: Stack(
+          children: [MapHomeLines(stage: stage, lines: lines, pixelRatio: 2, seats: tokenSeats)],
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return {
+    for (final line in lines)
+      line.standing.playerId: tester
+          .widget<CityFace>(
+            find.descendant(
+              of: find.byKey(Key('mapHomeLine-${line.standing.playerId}')),
+              matching: find.byType(CityFace),
+            ),
+          )
+          .seat,
+  };
 }
 
 final class _NoTimer implements Timer {
@@ -181,6 +225,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$look');
     });
+  });
+
+  testWidgets('a row for a player with no token and number 9 draws a seat inside 0 to 7, the one faceSeatOf gives', (
+    tester,
+  ) async {
+    final seats = await _rowSeats(tester, [_row('p9', 9), _row('p1', 1)], const {});
+    expect(faceSeatOf(const GamePlayer(id: 'p9', number: 9), const {}), 7, reason: 'the sentences clamp number 9 to 7');
+    expect(seats['p9'], 7, reason: 'the row agrees with the sentences');
+    expect(seats['p1'], 0);
+    expect(seats.values.every((seat) => seat >= 0 && seat <= 7), isTrue, reason: 'no seat outside 0 to 7');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a late joiner has a token seat, and their row draws it', (tester) async {
+    final night = CityNight.start(playerIds: ['p1', 'p2']);
+    final roadId = night.lateJoin('p3');
+    final tokenSeat = citySeatOf(roadId);
+    final tokenSeats = cityTokenSeats(citySnapshot(night));
+    expect(tokenSeats['p3'], tokenSeat, reason: 'the snapshot holds the late joiner token');
+    // Number 8 would give seat 7 by the number less one; the token sits elsewhere, so the row must follow the token.
+    final seats = await _rowSeats(tester, [_row('p1', 1), _row('p2', 2), _row('p3', 8)], tokenSeats);
+    expect(tokenSeat, isNot(7), reason: 'the setup is not vacuous');
+    expect(seats['p3'], tokenSeat);
+    expect(seats['p3'], faceSeatOf(const GamePlayer(id: 'p3', number: 8), tokenSeats));
   });
 
   testWidgets('the host phone home between games: the header pill and the side chips draw the token seats', (
