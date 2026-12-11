@@ -139,6 +139,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                 // The tiles are going down until the last one has held; a saver's pill and the gate come after.
                 final tilesDown = stop != null && stop.isReveal && mapHomeRevealEnded(progress, steps);
                 final String line;
+                // City Rush's last game gets the bolt and "x2" after its words (lesstext M4).
+                var lastGame = false;
                 if (outcome != null) {
                   line = outcome.reason ?? MapHomeText.closestLeads;
                 } else if (open != null) {
@@ -149,6 +151,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                   line = MapHomeText.tilesGoingDown;
                 } else if (isVoting && party.isNextRoundTheLast) {
                   line = NightText.lastGameBanner;
+                  lastGame = true;
                 } else {
                   line = MapHomeText.closestLeads;
                 }
@@ -199,6 +202,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           ? NightText.finalScores
                           : MapHomeText.afterGame(stop?.game ?? party.round, night.rules.nightGames),
                       line: line,
+                      lastGame: lastGame,
                       lockDots: open != null && open.seatCount > _pillSeats
                           ? MapHomeLockDotsSpec(
                               locked: open.lockedIds.length,

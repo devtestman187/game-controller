@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_grid.dart';
+import '../text/night_text.dart';
 import 'city_face.dart';
 import 'host_frame.dart';
 import 'night_widgets.dart';
@@ -153,6 +154,7 @@ class MapHomeHeader extends StatelessWidget {
     required this.lineKey,
     required this.pixelRatio,
     this.lockDots,
+    this.lastGame = false,
   });
 
   /// The stage the pill is placed on.
@@ -173,10 +175,14 @@ class MapHomeHeader extends StatelessWidget {
   /// Physical px per frame px, for the text floor.
   final double pixelRatio;
 
+  /// Whether the second line is City Rush's last-game line: a bolt and "x2" follow its words (lesstext M4).
+  final bool lastGame;
+
   @override
   Widget build(BuildContext context) {
     final unit = stage.unit;
     final floor = 14.0 / pixelRatio;
+    final lineStyle = mapHomeStyle(math.max(38 * unit, floor));
     // The pill is at least its picture room; at the floor's size the words may need more, so it grows (to the right, to the
     // chip's room at most) instead of shrinking the words below the floor.
     return Positioned(
@@ -216,12 +222,17 @@ class MapHomeHeader extends StatelessWidget {
                         gapPx: 8 * unit,
                       )
                     else
-                      Text(
-                        line,
-                        key: lineKey,
-                        style: mapHomeStyle(math.max(38 * unit, floor)),
-                        maxLines: 1,
-                        softWrap: false,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(line, key: lineKey, style: lineStyle, maxLines: 1, softWrap: false),
+                          if (lastGame) ...[
+                            SizedBox(width: 8 * unit),
+                            CityStatusIcon(kind: CityStatusIconKind.bolt, size: lineStyle.fontSize),
+                            SizedBox(width: 8 * unit),
+                            Text(NightText.lastRoundChip, style: lineStyle, maxLines: 1, softWrap: false),
+                          ],
+                        ],
                       ),
                   ],
                 ),

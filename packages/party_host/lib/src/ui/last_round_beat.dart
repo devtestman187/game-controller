@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../text/night_text.dart';
+import 'city_face.dart';
 
 /// The full-screen beat before a City Rush night's last game (MUSTHAVES item 3): "Last round: double points!", a red
 /// "x2" chip and the game line, over the whole frame while the last how-to card waits. It absorbs taps, so no button
@@ -36,16 +37,26 @@ class LastRoundBeat extends StatelessWidget {
                     style: look.type.title.copyWith(color: colors.onBackground),
                   ),
                   const SizedBox(height: ToySizes.space16),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.bad,
-                      border: Border.all(color: colors.ink, width: look.sizes.outlineWidth),
-                      borderRadius: BorderRadius.circular(ToySizes.cardCorner),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: ToySizes.space16, vertical: ToySizes.space8),
-                      child: Text(NightText.lastRoundChip, style: look.type.clock.copyWith(color: colors.paper)),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // City Rush's bonus is Bolts, so the bolt sits beside the "x2" chip (lesstext M4).
+                      if (cityRush) ...[
+                        CityStatusIcon(kind: CityStatusIconKind.bolt, size: look.type.clock.fontSize),
+                        const SizedBox(width: ToySizes.space8),
+                      ],
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.bad,
+                          border: Border.all(color: colors.ink, width: look.sizes.outlineWidth),
+                          borderRadius: BorderRadius.circular(ToySizes.cardCorner),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: ToySizes.space16, vertical: ToySizes.space8),
+                          child: Text(NightText.lastRoundChip, style: look.type.clock.copyWith(color: colors.paper)),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: ToySizes.space16),
                   Text(
