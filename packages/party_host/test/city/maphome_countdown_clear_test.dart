@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:party_host/src/ui/stop_countdown_overlay.dart';
 
 import '../support/countdown_rig.dart';
 
@@ -36,10 +35,7 @@ void main() {
           expect(block.inflate(_clearPx).overlaps(line), isFalse, reason: 'block $block, line p$i $line');
         }
 
-        // The label stays over the TV floor (2.5 % of the height) and the digit keeps most of its ink.
-        final labelInk = tester.getRect(find.byKey(const Key('stopCountdownLabel'))).height;
-        final labelPx = labelInk / (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
-        expect(labelPx, greaterThanOrEqualTo(device.height * 0.025), reason: 'the label, $labelPx px');
+        // The label is no longer drawn (lesstext M4b), so its 2.5 % floor is gone; the digit keeps most of its ink.
         final digitInk = tester.getRect(find.byKey(const Key('stopCountdownNumber'))).height;
         expect(digitInk, greaterThanOrEqualTo(minInk), reason: 'the digit ink, $digitInk px');
         expect(tester.takeException(), isNull);

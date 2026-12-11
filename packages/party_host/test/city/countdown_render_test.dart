@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:party_host/src/text/shop_text.dart';
 import 'package:party_host/src/ui/stop_countdown_overlay.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -169,12 +168,11 @@ Rect _inkBox(_Shot shot, Rect region) {
   );
 }
 
-/// The centers of the digit's gold ink in the Dec 1 mockups (countdown-mockups c-pick-tv8/852/640, measured on the
-/// pictures), in frame px: the picture's own placement, which the render must match. The TV entry moved with map-home
-/// B4: the map fills the frame now, so the number stands in the frame's middle (it was the middle of the old map panel,
-/// 291.5 x 277.2, beside the seat column); its size is unchanged.
+/// The centers of the digit's gold ink, in frame px: the picture's own placement, which the render must match. The TV
+/// entry moved with map-home B4: the map fills the frame now, so the number stands in the frame's middle. The label
+/// is no longer drawn (lesstext M4b), so the digit alone is centered on that middle.
 const _mockupCenters = <String, Offset>{
-  'cd-tv-960x540': Offset(479.0, 284.8),
+  'cd-tv-960x540': Offset(480.0, 270.0),
   'cd-phone-852x393': Offset(234.2, 145.2),
   'cd-phone-640x360': Offset(214.2, 132.2),
 };
@@ -212,14 +210,10 @@ Future<double> _record(WidgetTester tester, Directory? folder, _Frame f, String 
   expect(_dial(tester), '$number', reason: '$file: the dial reads the number');
   final panel = tester.getRect(find.byKey(const Key('stopMap')));
   final block = tester.getRect(find.byKey(const Key('stopCountdownBlock')));
-  final label = tester.getRect(find.byKey(const Key('stopCountdownLabel')));
   final digit = tester.getRect(find.byKey(const Key('stopCountdownNumber')));
-  final isInside = _isInside(block, panel) && _isInside(label, panel) && _isInside(digit, panel);
-  expect(isInside, isTrue, reason: '$file: block $block label $label number $digit leave the panel $panel');
-  // The TV sizes (wider than the phone's 852): the label's box and the digit's box never overlap.
-  if (f.device.width > 852) {
-    expect(label.overlaps(digit), isFalse, reason: '$file: the label $label overlaps the digit $digit');
-  }
+  // The label is not drawn, so the digit alone is the block: it must sit inside the panel.
+  final isInside = _isInside(block, panel) && _isInside(digit, panel);
+  expect(isInside, isTrue, reason: '$file: block $block number $digit leave the panel $panel');
   final shot = await _shoot(tester, f.device);
   final pad = digit.height * _inkPadShare;
   final inkRect = _inkBox(
@@ -311,23 +305,19 @@ void main() {
   setUpAll(loadLookFonts);
 
   testWidgets('the real Fredoka 700 "5" is stopCountdownInkRatio of its font size high and its ink starts '
-      'stopCountdownDigitInkTop down the line; the label\'s ink spans its constants', (tester) async {
+      'stopCountdownDigitInkTop down the line', (tester) async {
     final base = ToyType.frame.title;
     final digitStyle = base.copyWith(
       fontWeight: FontWeight.w700,
       fontVariations: const [ui.FontVariation('wght', 700)],
     );
     final digit = await _inkSpan(tester, '5', digitStyle);
-    final label = await _inkSpan(tester, ShopText.buildingIn, base);
     _lines.add(
       'ink of "5", Fredoka 700, per font px: top ${digit.top.toStringAsFixed(4)} height '
-      '${(digit.bottom - digit.top).toStringAsFixed(4)}; label: top ${label.top.toStringAsFixed(4)} '
-      'bottom ${label.bottom.toStringAsFixed(4)}',
+      '${(digit.bottom - digit.top).toStringAsFixed(4)}',
     );
     expect(digit.bottom - digit.top, closeTo(stopCountdownInkRatio, _ratioTolerance), reason: 'ink ratio $digit');
     expect(digit.top, closeTo(stopCountdownDigitInkTop, _ratioTolerance), reason: 'digit ink top $digit');
-    expect(label.top, closeTo(stopCountdownLabelInkTop, _ratioTolerance), reason: 'label ink top $label');
-    expect(label.bottom, closeTo(stopCountdownLabelInkBottom, _ratioTolerance), reason: 'label ink bottom $label');
   });
 
   testWidgets('the pictures: ink 137 / 100 / 87, text inside the panel, dial equal to the number', (tester) async {

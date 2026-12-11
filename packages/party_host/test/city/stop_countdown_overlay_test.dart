@@ -37,20 +37,20 @@ bool _isInside(Rect inner, Rect outer) =>
     inner.right <= outer.right + _insideSlackPx &&
     inner.bottom <= outer.bottom + _insideSlackPx;
 
-/// The map panel, the block, the label and the number of the overlay now on screen, in screen px.
-({Rect panel, Rect block, Rect label, Rect number}) _rects(WidgetTester tester) => (
+/// The map panel, the block and the number of the overlay now on screen, in screen px. The label is not drawn (only the
+/// number is visible text), so it has no rect.
+({Rect panel, Rect block, Rect number}) _rects(WidgetTester tester) => (
   panel: tester.getRect(find.byKey(const Key('stopMap'))),
   block: tester.getRect(find.byKey(const Key('stopCountdownBlock'))),
-  label: tester.getRect(find.byKey(const Key('stopCountdownLabel'))),
   number: tester.getRect(find.byKey(const Key('stopCountdownNumber'))),
 );
 
-/// Whether a tap at [at] would reach a paragraph of the overlay (its label or its number).
+/// Whether a tap at [at] would reach a paragraph of the overlay (its number).
 bool _hitsOverlayText(WidgetTester tester, Offset at, String number) {
   final result = tester.hitTestOnBinding(at);
   return result.path.any((entry) {
     final target = entry.target;
-    return target is RenderParagraph && [ShopText.buildingIn, number].contains(target.text.toPlainText());
+    return target is RenderParagraph && target.text.toPlainText() == number;
   });
 }
 
@@ -75,7 +75,6 @@ void main() {
               final why = '${size.width}x${size.height} ${look.name} $players players scale $scale';
               final r = _rects(tester);
               expect(_isInside(r.block, r.panel), isTrue, reason: '$why: block ${r.block} leaves panel ${r.panel}');
-              expect(_isInside(r.label, r.panel), isTrue, reason: '$why: label ${r.label} leaves panel ${r.panel}');
               expect(_isInside(r.number, r.panel), isTrue, reason: '$why: number ${r.number} leaves panel ${r.panel}');
               expect((r.block.center - r.panel.center).distance, lessThan(_centerSlackPx), reason: '$why: centered');
               final digit = find.byKey(const Key('stopCountdownDigit'));
@@ -111,6 +110,21 @@ void main() {
     }
   });
 
+  testWidgets(
+    'the label is not drawn: "Building in" is no visible text, the number is, and the semantics label keeps it',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final rig = await mountCountdown(tester);
+      await rig.lockEveryone(tester);
+      expect(find.text(ShopText.buildingIn), findsNothing, reason: 'the label is not visible text');
+      expect(find.byKey(const Key('stopCountdownNumber')), findsOneWidget, reason: 'the number is drawn');
+      expect(find.text('5'), findsWidgets, reason: 'the number 5 is visible');
+      expect(find.bySemanticsLabel('${ShopText.buildingIn} 5'), findsOneWidget, reason: 'the semantics label keeps it');
+      await rig.unmount(tester);
+      semantics.dispose();
+    },
+  );
+
   for (final host in [HostSeat.phone, HostSeat.tv]) {
     testWidgets('taps pass through: with the ${host.name} host seat locked and the overlay up, Change unlocks it and '
         'the overlay drops, twice', (tester) async {
@@ -127,7 +141,7 @@ void main() {
         expect(rig.round.lockedIds, contains('p1'));
         final r = _rects(tester);
         final number = overlayNumber(tester)!;
-        for (final at in [r.number.center, r.label.center, r.block.center]) {
+        for (final at in [r.number.center, r.block.center]) {
           expect(_hitsOverlayText(tester, at, number), isFalse, reason: 'cycle $cycle: a tap at $at reaches the text');
         }
         await tester.tap(find.byKey(changeKey(host)));
