@@ -416,6 +416,8 @@ The host's Settings carry a Bolts section (build cost, Bolts per finishing place
 
 Note: a night saved and restored after a host restart rebuilds its rules from the standard rules (`city_night_restore.dart`), so custom Bolts values are lost on restore. Known gap from A5a, not covered by this case.
 
+City Rush less-text batch M (Dec 10): no gameplay change, regression only. No new systest cases.
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.

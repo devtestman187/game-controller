@@ -8,8 +8,9 @@ import 'package:toy_look/toy_look.dart';
 
 import 'support/toy_fonts.dart';
 
-// The greyed Build card with 1 Bolt against a cost of 3: its reason is "Need 3 Bolts" on one line, in full ink, on
-// both the narrow tile (under 112 logical px) and the compact rail (116), so the child can read it from the couch.
+// The greyed Build card with 1 Bolt against a cost of 3 or 2: its reason is "Need 3 Bolts" or "Need 2 Bolts" on one line,
+// in full ink, on both the narrow tile (under 112 logical px) and the compact rail (116), so the child can read it from
+// the couch.
 final _look = ToyLook.build(palette: ToyPalette.sunny, tv: false);
 
 const _actions = MapShopActions(onPick: _pick, onStep: _step, onLock: _noop, onUndo: _noop);
@@ -18,17 +19,16 @@ void _step(String id, int delta) {}
 void _noop() {}
 
 const _shop = ChoiceShop(bolts: 1, tilesBuilt: 0, roadLength: 4, tokenIndex: 0);
-const _reason = 'Need 3 Bolts';
 
-ChoiceCard _build() => stopCards(
+ChoiceCard _build(int cost) => stopCards(
   bolts: 1,
-  tileCost: 3,
+  tileCost: cost,
   buildCap: 1,
   tilesLeft: 1,
   nextTileGated: false,
 ).firstWhere((c) => c.id == stopBuildId);
 
-Widget _tile(double width) => ToyLookScope(
+Widget _tile(double width, int cost) => ToyLookScope(
   look: _look,
   child: MaterialApp(
     home: Scaffold(
@@ -36,9 +36,9 @@ Widget _tile(double width) => ToyLookScope(
         child: SizedBox(
           width: width,
           child: CardTile(
-            card: _build(),
+            card: _build(cost),
             round: MapShopRound(
-              cards: [_build()],
+              cards: [_build(cost)],
               pickedId: null,
               count: 0,
               locked: false,
@@ -66,32 +66,35 @@ double _contrast(Color a, Color b) {
 void main() {
   setUpAll(loadLookFonts);
 
-  for (final width in [104.0, 116.0]) {
-    testWidgets(
-      'the greyed reason at ${width.toInt()} px is "Need 3 Bolts" on one line, in full ink, at 4.5:1 or more',
-      (tester) async {
-        await tester.pumpWidget(_tile(width));
-        await tester.pump();
+  for (final cost in [3, 2]) {
+    for (final width in [104.0, 116.0]) {
+      testWidgets(
+        'the greyed reason at ${width.toInt()} px is "Need $cost Bolts" on one line, in full ink, at 4.5:1 or more',
+        (tester) async {
+          await tester.pumpWidget(_tile(width, cost));
+          await tester.pump();
 
-        final reason = find.text(_reason);
-        expect(reason, findsOneWidget);
-        final text = tester.widget<Text>(reason);
+          final label = 'Need $cost Bolts';
+          final reason = find.text(label);
+          expect(reason, findsOneWidget);
+          final text = tester.widget<Text>(reason);
 
-        // One line: the text laid out in the tile's inner width (8 px of padding each side) stays on one line.
-        final painter = TextPainter(
-          text: TextSpan(text: _reason, style: text.style),
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: width - 2 * ToySizes.space4);
-        expect(painter.computeLineMetrics().length, 1, reason: '"$_reason" must not wrap at ${width.toInt()} px');
+          // One line: the text laid out in the tile's inner width (8 px of padding each side) stays on one line.
+          final painter = TextPainter(
+            text: TextSpan(text: label, style: text.style),
+            textDirection: TextDirection.ltr,
+          )..layout(maxWidth: width - 2 * ToySizes.space4);
+          expect(painter.computeLineMetrics().length, 1, reason: '"$label" must not wrap at ${width.toInt()} px');
 
-        // Full ink, not the muted lavender.
-        expect(text.style?.color, _look.colors.ink);
+          // Full ink, not the muted lavender.
+          expect(text.style?.color, _look.colors.ink);
 
-        // Contrast against the tile's own (opaque, muted) fill is at least 4.5:1.
-        final box = tester.widget<DecoratedBox>(find.ancestor(of: reason, matching: find.byType(DecoratedBox)).first);
-        final fill = (box.decoration as BoxDecoration).color!;
-        expect(_contrast(text.style!.color!, fill), greaterThanOrEqualTo(4.5));
-      },
-    );
+          // Contrast against the tile's own (opaque, muted) fill is at least 4.5:1.
+          final box = tester.widget<DecoratedBox>(find.ancestor(of: reason, matching: find.byType(DecoratedBox)).first);
+          final fill = (box.decoration as BoxDecoration).color!;
+          expect(_contrast(text.style!.color!, fill), greaterThanOrEqualTo(4.5));
+        },
+      );
+    }
   }
 }
