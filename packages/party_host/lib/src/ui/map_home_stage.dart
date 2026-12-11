@@ -106,6 +106,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     int? seatOf(String id) => byId[id] == null ? null : stopSeatOf(byId[id]);
     // The lines tell each player's Bolts, so the map draws no strip of them (picture T1ba has none).
     final snapshot = citySnapshot(night, showBolts: false);
+    // Each row's face is the seat of the player's token on the map, as the tap card draws it (not the number less one).
+    final tokenSeats = {for (final token in snapshot.tokens) token.playerId: citySeatOf(token.roadId)};
     final stop = widget.stop;
     // The stop while its choices are still open: the lock marks and the lock count show only then.
     final open = stop != null && !stop.isReveal ? stop : null;
@@ -198,6 +200,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                       pixelRatio: pixelRatio,
                       tvFloorLp: tvFloorLp == null ? null : tvFloorLp * 1.02,
                       isFinal: isFinal,
+                      seats: tokenSeats,
                       notes: tilesDown ? stop.revealNotes(night.rules.saveBonus) : const {},
                     ),
                     MapHomeHeader(

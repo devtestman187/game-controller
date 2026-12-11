@@ -96,7 +96,12 @@ class MapHomeLines extends StatelessWidget {
     this.tvFloorLp,
     this.isFinal = false,
     this.notes = const {},
+    this.seats = const {},
   });
+
+  /// Each player's seat (0 to 7) from their token on the map, by player id: the row's face is drawn for it, as the map
+  /// and the tap card draw it. A player with no token keeps the line's number less one.
+  final Map<String, int> seats;
 
   /// The TV's text floor in logical px, or null off a TV: the lines' words never draw under it.
   final double? tvFloorLp;
@@ -148,6 +153,7 @@ class MapHomeLines extends StatelessWidget {
                 pickingFloorPx: tvFloorLp == null ? 0 : tvFloorLp! / pixelRatio,
                 isFinal: isFinal,
                 roomWidth: rects[i].width * stage.unit,
+                seat: seats[bySeat[i].standing.playerId] ?? bySeat[i].number - 1,
               ),
             ),
         ],
@@ -167,9 +173,13 @@ class _Line extends StatelessWidget {
     required this.pixelRatio,
     required this.isFinal,
     required this.roomWidth,
+    required this.seat,
     this.floorPx = 0,
     this.pickingFloorPx = 0,
   });
+
+  /// The seat the row's face is drawn for (the player's token seat).
+  final int seat;
 
   /// The seat room's width in frame px; the TV row takes [_rowShare] of it.
   final double roomWidth;
@@ -229,7 +239,7 @@ class _Line extends StatelessWidget {
                   SizedBox(width: 8 * unit),
                   // The name is the face: 46 stage units is over the TV face floor (4% of the screen height = 43.2 units).
                   // Screen readers still hear the name from the face's label.
-                  CityFace(seat: line.number - 1, name: line.name, size: 46 * unit),
+                  CityFace(seat: seat, name: line.name, size: 46 * unit),
                   SizedBox(width: 14 * unit),
                   CityStatusIcon(kind: CityStatusIconKind.star, size: fontPx),
                   SizedBox(width: 4 * unit),
@@ -303,7 +313,7 @@ extension on _Line {
               _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal, diameter: badge),
               SizedBox(width: 4 * lp),
               // The name is the face, as on the TV row; the face's label still says the name to screen readers.
-              CityFace(seat: line.number - 1, name: line.name, size: _phoneFaceLp * lp),
+              CityFace(seat: seat, name: line.name, size: _phoneFaceLp * lp),
               SizedBox(width: 6 * lp),
               CityStatusIcon(kind: CityStatusIconKind.star, size: icon),
               SizedBox(width: 2 * lp),
