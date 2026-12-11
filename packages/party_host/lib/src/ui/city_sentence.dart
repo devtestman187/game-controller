@@ -64,6 +64,7 @@ class CitySentence extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.softWrap = true,
+    this.overflow,
   });
 
   final List<SentencePart> parts;
@@ -72,6 +73,7 @@ class CitySentence extends StatelessWidget {
   final TextAlign? textAlign;
   final int? maxLines;
   final bool softWrap;
+  final TextOverflow? overflow;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +95,7 @@ class CitySentence extends StatelessWidget {
       textAlign: textAlign,
       maxLines: maxLines,
       softWrap: softWrap,
+      overflow: overflow,
     );
   }
 }

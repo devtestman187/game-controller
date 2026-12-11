@@ -10,6 +10,7 @@ import '../night/party_night.dart';
 import '../providers.dart';
 import '../text/map_home_text.dart';
 import '../text/night_text.dart';
+import 'city_sentence.dart';
 import 'city_stop_banner.dart' show stopPickerColor;
 import 'device_pixels.dart';
 import 'host_home_chips.dart';
@@ -60,7 +61,10 @@ class HostMapHome extends ConsumerWidget {
     String nameOf(String id) => NightText.playerName(byId[id]?.nickname, byId[id]?.number ?? 0);
     final games = night.rules.nightGames;
     final after = isFinal ? NightText.finalScores : MapHomeText.afterGame(party.round, games);
-    final pill = me == null ? after : '${nameOf(me.id)} · $after';
+    // The pill's name is the player's face, drawn for their seat as the chips draw it.
+    final pill = me == null
+        ? [SentencePart.words(after)]
+        : sentenceParts([SentenceName(nameOf(me.id), me.number - 1)], (n) => '${n[0]} · $after');
     final snapshot = citySnapshot(night);
     final chips = [
       for (final s in cityStandings(snapshot))
@@ -85,7 +89,7 @@ class HostMapHome extends ConsumerWidget {
             standingCity: snapshot,
             me: me?.id ?? '',
             ownColor: me == null ? null : stopPickerColor(me, ToyLookScope.of(context).colors),
-            pillText: pill,
+            pillParts: pill,
             round: _idle,
             easeIn: true,
             shop: null,

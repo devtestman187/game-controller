@@ -17,6 +17,7 @@ import '../night/city_stop_provider.dart';
 import '../night/night_final.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
+import 'city_sentence.dart';
 import 'city_stop_banner.dart';
 import 'host_map_shop.dart';
 import 'host_seat.dart';
@@ -112,7 +113,9 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         key: ValueKey(round),
         round: round,
         me: seat,
-        pillText: MapShopText.afterGame(nameOf(seat), stop.controller.roundNumber, night.rules.nightGames),
+        pillParts: sentenceParts([
+          SentenceName(nameOf(seat), seatOf(seat)),
+        ], (n) => MapShopText.afterGame(n[0], stop.controller.roundNumber, night.rules.nightGames)),
         ownColor: stopPickerColor(players[seat], ToyLookScope.of(context).colors),
         isGatePick: stop.controller.isGatePick,
         leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,

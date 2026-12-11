@@ -5,6 +5,7 @@ import 'package:toy_look/toy_look.dart';
 import '../../city/art/city_grid.dart' show CityCamera;
 import '../../city/art/city_map_view.dart';
 import '../../city/art/city_scene.dart' show CitySnapshot;
+import '../city_sentence.dart';
 import '../map_tap_card.dart';
 import 'map_shop_camera.dart';
 import 'map_shop_rail.dart';
@@ -59,7 +60,8 @@ class MapShopBody extends StatefulWidget {
     required this.snapshot,
     required this.me,
     required this.ownColor,
-    required this.pillText,
+    this.pillText,
+    this.pillParts,
     required this.round,
     required this.shop,
     required this.actions,
@@ -72,7 +74,7 @@ class MapShopBody extends StatefulWidget {
     this.easeIn = false,
     this.saveBonus = 2,
     this.seatOf,
-  });
+  }) : assert(pillText != null || pillParts != null, 'The name pill needs its text or its parts.');
 
   /// The seat a rival's face is drawn for on the gate pick's buttons, or null to keep their names.
   final int? Function(String playerId)? seatOf;
@@ -96,8 +98,11 @@ class MapShopBody extends StatefulWidget {
   final String me;
   final Color? ownColor;
 
-  /// The name pill's text.
-  final String pillText;
+  /// The name pill's text, or null when [pillParts] gives it.
+  final String? pillText;
+
+  /// The name pill's sentence as parts, a player's name as their face; used in place of [pillText].
+  final List<SentencePart>? pillParts;
   final MapShopRound round;
 
   /// The seat's shop block, or null on the gate pick.
@@ -238,7 +243,7 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
                 right: edge + railWidth + _edgePx,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: NamePill(text: widget.pillText),
+                  child: NamePill(parts: widget.pillParts ?? [SentencePart.words(widget.pillText!)]),
                 ),
               ),
               Positioned(
@@ -290,9 +295,10 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
 
 /// The top-left pill: the player's name and the game the stop follows, on the look's yellow.
 class NamePill extends StatelessWidget {
-  const NamePill({super.key, required this.text});
+  const NamePill({super.key, required this.parts});
 
-  final String text;
+  /// The pill's sentence: a player's name as their face, the words as text.
+  final List<SentencePart> parts;
 
   @override
   Widget build(BuildContext context) {
@@ -306,11 +312,11 @@ class NamePill extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: ToySizes.space12, vertical: ToySizes.space4),
-        child: Text(
-          text,
+        child: CitySentence(
+          parts: parts,
+          style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: look.type.button.copyWith(fontSize: 17, color: look.colors.ink),
         ),
       ),
     );

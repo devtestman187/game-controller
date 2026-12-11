@@ -6,6 +6,7 @@ import 'package:protocol/protocol.dart' show ChoiceCard;
 import '../city/city_snapshot.dart';
 import '../city/stop_shop.dart';
 import '../night/city_night_provider.dart';
+import 'city_sentence.dart';
 import 'device_pixels.dart';
 import 'map_screen_provider.dart';
 import 'map_shop/map_shop_body.dart';
@@ -96,7 +97,7 @@ class HostMapShop extends ConsumerStatefulWidget {
     super.key,
     required this.round,
     required this.me,
-    required this.pillText,
+    required this.pillParts,
     required this.ownColor,
     required this.isGatePick,
     required this.leftMs,
@@ -113,7 +114,7 @@ class HostMapShop extends ConsumerStatefulWidget {
 
   /// The id of the player at this screen.
   final String me;
-  final String pillText;
+  final List<SentencePart> pillParts;
   final Color? ownColor;
 
   /// Whether this is the gate pick round, which has no shop block (cards of rivals only).
@@ -162,7 +163,7 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                 saveBonus: night.rules.saveBonus,
                 me: _me,
                 ownColor: widget.ownColor,
-                pillText: widget.pillText,
+                pillParts: widget.pillParts,
                 round: MapShopRound(
                   cards: round.cardsFor(_me),
                   pickedId: _pick.id,
