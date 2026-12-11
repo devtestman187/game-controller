@@ -43,7 +43,7 @@ const cityTokenHeadUnits = 30.0;
 /// Paints one frame of the board's moving layer over the static map: [scene] on the stage that fits [layout].
 final class CityOverlayPainter extends CustomPainter {
   /// Paints [scene] on the stage that fits [layout]'s size, in [look]'s colours and shape, as [paint] says
-  /// (on the phone-host frame only the Center Plaza name shows).
+  /// (a frame with phone-size tiles shows no names).
   CityOverlayPainter({
     required this.layout,
     required this.scene,
@@ -76,7 +76,7 @@ final class CityOverlayPainter extends CustomPainter {
   /// Whether the unbuilt road tiles are the sunny light grey. Off is the night tray.
   final bool daylight;
 
-  /// Whether the district and Center Plaza name pills are drawn.
+  /// Whether the district name pills are drawn (the Center Plaza's name is drawn only by the opening).
   final bool showNames;
 
   /// The size the stage is fitted to.
@@ -134,8 +134,8 @@ final class CityOverlayPainter extends CustomPainter {
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
     scrim?.paint(canvas, size);
-    // No map view draws the Plaza name: the opening's lit-road frames draw it themselves (city_opening_layer.dart),
-    // and a camera view (the phone host's map stop, the shop, the joined phone) names only the districts and seats.
+    // No map view draws the Plaza name: the opening's lit-road frames draw it themselves (city_opening_layer.dart).
+    // A frame with phone-size tiles (city_map_view.dart's `phone`) draws no names; a larger one names the districts.
     if (showNames) paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
     if (planned != null) {
