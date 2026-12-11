@@ -281,7 +281,8 @@ class _Line extends StatelessWidget {
 
 extension on _Line {
   /// The phone's line, the TV row at the phone floors: rank, face, star and the tiles to go, bolt and the Bolts, then a
-  /// check (locked) or an hourglass (picking), or the note. No words.
+  /// check (locked) or an hourglass (picking). With no stop open, the note stands on a second line under them. No words
+  /// but the note.
   Widget _phone(BuildContext context, String id) {
     final lp = 1 / pixelRatio;
     final fontPx = _phoneFontLp * lp;
@@ -303,47 +304,61 @@ extension on _Line {
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 3 * lp),
-        // One row, like the TV's. It only shrinks if a note makes it too long; the measuring test fails a row under the floors.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal, diameter: badge),
-              SizedBox(width: 3 * lp),
-              // The name is the face, as on the TV row; the face's label still says the name to screen readers.
-              CityFace(seat: seat, name: line.name, size: _phoneFaceLp * lp),
-              SizedBox(width: 3 * lp),
-              CityStatusIcon(kind: CityStatusIconKind.star, size: icon),
-              SizedBox(width: 1 * lp),
-              Text('${line.standing.tilesToGo}', key: Key('mapHomeToGo-$id'), style: style, maxLines: 1),
-              SizedBox(width: 2 * lp),
-              CityStatusIcon(kind: CityStatusIconKind.bolt, size: icon),
-              SizedBox(width: 1 * lp),
-              Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
-              SizedBox(width: 3 * lp),
-              if (locked == true)
-                CityStatusIcon(key: Key('mapHomeLocked-$id'), kind: CityStatusIconKind.check, size: icon)
-              else if (locked == false)
-                CityStatusIcon(key: Key('mapHomeChoosing-$id'), kind: CityStatusIconKind.hourglass, size: icon)
-              else if (note != null)
-                DecoratedBox(
-                  key: Key('mapHomeNote-$id'),
-                  decoration: BoxDecoration(
-                    color: ToyLookScope.of(context).colors.focus,
-                    border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
-                    borderRadius: BorderRadius.circular(_phoneLineLp / 2 * lp),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 3 * lp),
-                    child: Text(note!, style: style, maxLines: 1),
-                  ),
+        // The icons row, like the TV's; it may shrink to the row's width. A note is never inside that shrinking box: it stands
+        // on a second line under the icons at the full 14 px floor (map_home_phone_note_test measures it).
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: _phoneIcons(context, id, lp, style, badge, icon),
+              ),
+            ),
+            if (locked == null && note != null)
+              DecoratedBox(
+                key: Key('mapHomeNote-$id'),
+                decoration: BoxDecoration(
+                  color: ToyLookScope.of(context).colors.focus,
+                  border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
+                  borderRadius: BorderRadius.circular(_phoneLineLp / 2 * lp),
                 ),
-            ],
-          ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 3 * lp),
+                  child: Text(note!, style: style, maxLines: 1),
+                ),
+              ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _phoneIcons(BuildContext context, String id, double lp, TextStyle style, double badge, double icon) {
+    final locked = line.isLocked;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal, diameter: badge),
+        SizedBox(width: 3 * lp),
+        // The name is the face, as on the TV row; the face's label still says the name to screen readers.
+        CityFace(seat: seat, name: line.name, size: _phoneFaceLp * lp),
+        SizedBox(width: 3 * lp),
+        CityStatusIcon(kind: CityStatusIconKind.star, size: icon),
+        SizedBox(width: 1 * lp),
+        Text('${line.standing.tilesToGo}', key: Key('mapHomeToGo-$id'), style: style, maxLines: 1),
+        SizedBox(width: 2 * lp),
+        CityStatusIcon(kind: CityStatusIconKind.bolt, size: icon),
+        SizedBox(width: 1 * lp),
+        Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
+        SizedBox(width: 3 * lp),
+        if (locked == true)
+          CityStatusIcon(key: Key('mapHomeLocked-$id'), kind: CityStatusIconKind.check, size: icon)
+        else if (locked == false)
+          CityStatusIcon(key: Key('mapHomeChoosing-$id'), kind: CityStatusIconKind.hourglass, size: icon),
+      ],
     );
   }
 }

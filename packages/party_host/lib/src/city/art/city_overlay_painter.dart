@@ -138,7 +138,7 @@ final class CityOverlayPainter extends CustomPainter {
     // On the opening's lit-road frames the Plaza name is drawn by the opening, after the roads.
     final plazaName = (opening?.litProgress ?? 0) <= 0;
     // A camera view (the joined phone's) names the Plaza with the opening's label and pointer, which stays with the
-    // Plaza however the map is placed; the fitted maps keep their own pill.
+    // Plaza however the map is placed; the fitted maps draw no Plaza name (the Plaza pill is gone).
     final pointed = layout.camera != null && plazaName;
     if (showNames) {
       paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
