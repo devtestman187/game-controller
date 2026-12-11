@@ -36,9 +36,6 @@ const _frames = <_Frame>[
   (device: Size(1920, 1080), frame: Size(960, 540), scale: 2.0),
 ];
 
-/// The left column's width, in frame px, from which the banner's why line stays whole (the panel's switch).
-const _wideLeftColumnPx = 900.0;
-
 /// How far the scale the frame reports may differ from the table's, which is rounded to three places.
 const _scaleToleranceFactor = 0.001;
 
@@ -245,30 +242,22 @@ void main() {
     }
 
     for (final f in _frames) {
-      testWidgets('the banner headline and why line are each one row, as the left column is under 900 px, in the '
+      testWidgets('the banner is the picker face, an arrow and the bridge, with no text, in the '
           '${f.frame} frame at ${f.scale}, in every look', (tester) async {
         await forEachLook(tester, (look) async {
           final rig = await _mount(tester, look, device: f.device);
-          final banner = tester.widget<GateBanner>(find.byKey(const Key('gateBanner')));
-          // The TV's map is the left column; the host phone's map shop is the whole screen, drawn in device px, and its banner
-          // is held to 440 px at the bottom right, and its why line wraps (it is never cut to one row).
-          final leftColumnPx = tester.getRect(find.byKey(const Key('stopMap'))).width / f.scale;
-          if (look == HostLook.tv) {
-            expect(leftColumnPx, lessThan(_wideLeftColumnPx), reason: '$look the map is the left column wide');
-          }
-          // A small TV (1280 to 1599 px wide) gives the banner a wider box where both lines wrap to two rows instead.
-          final isSmallTv = look == HostLook.tv && f.device.width >= 1280 && f.device.width < 1600;
-          final isLeftColumn = look == HostLook.tv && !isSmallTv;
+          final banner = tester.widget<GateIconBanner>(find.byKey(const Key('gateBanner')));
+          expect(banner.isPlaced, isFalse, reason: '$look the pick banner');
+          expect(banner.seat, 0, reason: '$look Mia sits at seat 0');
+          expect(banner.name, 'Mia');
+          expect(find.byKey(const Key('gateBannerFace')), findsOneWidget, reason: '$look');
+          expect(find.byKey(const Key('gateBannerArrow')), findsOneWidget, reason: '$look');
+          expect(find.byKey(const Key('gateBannerBridge')), findsOneWidget, reason: '$look');
           expect(
-            banner.maxWhyLines,
-            isLeftColumn ? 1 : isNull,
-            reason: '$look left column ${leftColumnPx.round()} frame px wide',
+            find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(Text)),
+            findsNothing,
+            reason: '$look no words in the banner',
           );
-          final headline = tester
-              .widgetList<Text>(find.descendant(of: find.byKey(const Key('gateBanner')), matching: find.byType(Text)))
-              .first;
-          expect(headline.data, banner.headline, reason: '$look the first text in the banner is the headline');
-          expect(headline.maxLines, isLeftColumn ? 1 : 2, reason: '$look the headline rows');
           await _passPick(tester, rig);
           await rig.finish(tester);
         });
@@ -297,9 +286,12 @@ void main() {
         await forEachLook(tester, (look) async {
           final rig = await _mount(tester, look, device: _frames.first.device);
           expect(find.byKey(const Key('gateBanner')), findsOneWidget, reason: '$look banner during the pick');
-          expect(find.text(ShopText.gatePickBanner('Mia')), findsOneWidget);
-          expect(find.text(ShopText.gateWhy('Mia', rig.night.rules.gateGame)), findsOneWidget);
-          expect(find.byKey(const Key('gateBannerDot')), findsOneWidget);
+          expect(
+            tester.widget<GateIconBanner>(find.byKey(const Key('gateBanner'))).label,
+            '${ShopText.gatePickBanner('Mia')} ${ShopText.gateWhy('Mia', rig.night.rules.gateGame)}',
+          );
+          expect(find.text(ShopText.gatePickBanner('Mia')), findsNothing, reason: 'the words are only semantics');
+          expect(find.byKey(const Key('gateBannerFace')), findsOneWidget);
           // The rail has no title: the gate pick is its rival cards alone, in every look.
           expect(find.text(ShopText.gatePickTitle), findsNothing, reason: '$look');
           expect(find.text(ShopText.yourShop), findsNothing, reason: '$look not "Your shop" while picking');
@@ -310,9 +302,10 @@ void main() {
           await tester.pump();
           await _passPick(tester, rig);
 
-          expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner after the pick');
-          expect(find.text(ShopText.gatePickBanner('Mia')), findsNothing);
-          expect(find.byKey(const Key('gateBannerDot')), findsNothing);
+          final placed = tester.widget<GateIconBanner>(find.byKey(const Key('gateBanner')));
+          expect(placed.label, ShopText.gatePlaced('Kim'), reason: '$look banner after the pick');
+          expect((placed.isPlaced, placed.seat, placed.name), (true, 2, 'Kim'));
+          expect(find.byKey(const Key('gateBannerArrow')), findsNothing);
           expect(find.text(ShopText.yourShop), findsNothing, reason: '$look the rail has no title');
           expect(tester.takeException(), isNull);
           await rig.finish(tester);

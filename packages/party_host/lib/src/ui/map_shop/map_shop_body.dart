@@ -71,7 +71,11 @@ class MapShopBody extends StatefulWidget {
     this.extras = const [],
     this.easeIn = false,
     this.saveBonus = 2,
+    this.seatOf,
   });
+
+  /// The seat a rival's face is drawn for on the gate pick's buttons, or null to keep their names.
+  final int? Function(String playerId)? seatOf;
 
   /// The night's save bonus, for the shop rail's Save coin.
   final int saveBonus;
@@ -258,6 +262,7 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
                           isMenuOpen: _menuOpen,
                           onDots: toggle,
                           saveBonus: widget.saveBonus,
+                          seatOf: widget.seatOf,
                         );
                   }(),
                 )

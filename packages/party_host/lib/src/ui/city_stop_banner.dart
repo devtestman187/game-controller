@@ -5,58 +5,33 @@ import 'package:toy_look/toy_look.dart';
 import '../city/stop_controller.dart';
 import '../text/shop_text.dart';
 import 'gate_banner.dart';
-import 'host_frame.dart';
 
-/// The left column's width, in frame px, under which the banner's why line is cut to one row so the banner stays
-/// short beside the countdown and the map.
-const _wideLeftColumnPx = 900.0;
+/// The seat (0 to 7) a face is drawn for: the player's number less one, seat 0 for a player not on the roster.
+int stopSeatOf(GamePlayer? player) => ((player?.number ?? 1) - 1).clamp(0, 7);
 
-/// The logical widths between which a screen is a small TV (the 1280x800 class).
-const _smallTvMinWidthLp = 1280.0;
-const _smallTvMaxWidthLp = 1600.0;
-
-/// The gate banner: who picks and why while the pick is open, the rival's name once the gate is placed (the build),
-/// else null. The caller leaves it out at the reveal. [wrapWhy] lets the why line wrap instead of ending in an ellipsis.
-Widget? stopBanner(
-  StopController controller,
-  Map<String, GamePlayer> players,
-  String Function(String) nameOf,
-  ToyColors colors, {
-  bool wrapWhy = false,
-}) {
+/// The gate banner, in pictures: the picker's face, an arrow and the closed bridge while the pick is open; the closed
+/// bridge and the rival's face once the gate is placed (the build); else null. The caller leaves it out at the reveal.
+/// The names and the old words stay in the semantics label.
+Widget? stopBanner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
   final picker = controller.gatePicker;
   final target = controller.gateTarget;
-  final Widget Function(int? maxWhyLines) banner;
   if (picker != null) {
-    banner = (maxWhyLines) => GateBanner(
+    return GateIconBanner.picking(
       key: const Key('gateBanner'),
-      headline: ShopText.gatePickBanner(nameOf(picker)),
-      why: ShopText.gateWhy(nameOf(picker), controller.roundNumber),
-      dotColor: stopPickerColor(players[picker], colors),
-      maxWhyLines: maxWhyLines,
+      label: '${ShopText.gatePickBanner(nameOf(picker))} ${ShopText.gateWhy(nameOf(picker), controller.roundNumber)}',
+      seat: stopSeatOf(players[picker]),
+      name: nameOf(picker),
     );
-  } else if (target != null) {
-    banner = (_) => GateBanner(key: const Key('gateBanner'), headline: ShopText.gatePlaced(nameOf(target)));
-  } else {
-    return null;
   }
-  // The room the banner gets is what it is cut to, so the why line is one row where that is narrow. With [wrapWhy] (the
-  // host phone's banner, a narrow box on the map) the why line wraps to as many rows as it needs and is never cut.
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      final cutToOne = !wrapWhy && constraints.maxWidth < _wideLeftColumnPx && !_isSmallTv(context);
-      return banner(cutToOne ? 1 : null);
-    },
-  );
-}
-
-/// Whether the screen is a small TV (1280 to 1599 logical px wide): its banner box is wide enough at the TV floor for
-/// the words to wrap to two rows, so they are never cut to one.
-bool _isSmallTv(BuildContext context) {
-  final info = HostFrameInfo.maybeOf(context);
-  if (info == null) return false;
-  final widthLp = info.frame.width * info.scale;
-  return widthLp >= _smallTvMinWidthLp && widthLp < _smallTvMaxWidthLp;
+  if (target != null) {
+    return GateIconBanner.placed(
+      key: const Key('gateBanner'),
+      label: ShopText.gatePlaced(nameOf(target)),
+      seat: stopSeatOf(players[target]),
+      name: nameOf(target),
+    );
+  }
+  return null;
 }
 
 /// The picker's badge color: their chosen character's, else the palette color of their number (0 when [player] is

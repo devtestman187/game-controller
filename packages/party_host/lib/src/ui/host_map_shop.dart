@@ -103,7 +103,11 @@ class HostMapShop extends ConsumerStatefulWidget {
     this.holdSeconds,
     this.banner,
     this.nameOf = _noName,
+    this.seatOf,
   });
+
+  /// The seat a rival's face is drawn for on the gate pick's buttons, or null to keep their names.
+  final int? Function(String playerId)? seatOf;
 
   final ChoiceRound round;
 
@@ -171,6 +175,7 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                 actions: _pick.actions(round, _me, () => setState(() {})),
                 menuBuilder: ref.watch(hostMapMenuProvider),
                 nameOf: widget.nameOf,
+                seatOf: widget.seatOf,
               ),
             ),
             if (banner != null)

@@ -11,6 +11,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_character.dart';
 import '../city/art/city_marks.dart' show cityBoltPath;
+import 'host_frame.dart' show HostFrameInfo;
 
 /// A screen shorter than this (logical px, the short side) is a phone; anything bigger is a TV or tablet.
 const _phoneShortSide = 600.0;
@@ -27,6 +28,20 @@ double cityFaceMinSize(Size screen) => _isPhone(screen) ? _phoneFaceMin : screen
 
 /// The smallest a status icon may be on a screen of [screen] logical px.
 double cityIconMinSize(Size screen) => _isPhone(screen) ? _phoneIconMin : screen.height * _tvIconShare;
+
+/// The smallest a face may be, in the px of the layout [context] sits in. Inside the host frame (or the device-pixel
+/// layout of the host phone) one layout px is [HostFrameInfo.scale] screen px, so the floor is worked out on the real
+/// screen and divided back; outside a frame it is the plain floor.
+double cityFaceFramePx(BuildContext context) => _floorInFrame(context, cityFaceMinSize);
+
+/// The smallest a status icon may be, in the px of the layout [context] sits in (see [cityFaceFramePx]).
+double cityIconFramePx(BuildContext context) => _floorInFrame(context, cityIconMinSize);
+
+double _floorInFrame(BuildContext context, double Function(Size screen) floorOf) {
+  final info = HostFrameInfo.maybeOf(context);
+  if (info == null || info.scale <= 0) return floorOf(_screenOf(context));
+  return floorOf(Size(info.frame.width * info.scale, info.frame.height * info.scale)) / info.scale;
+}
 
 Size _screenOf(BuildContext context) {
   final queried = MediaQuery.maybeSizeOf(context);
@@ -217,4 +232,117 @@ class _IconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IconPainter old) => old.kind != kind;
+}
+
+/// A right-pointing arrow with an ink outline, between the picker's face and the bridge. [size] defaults to the icon floor.
+class CityArrowIcon extends StatelessWidget {
+  const CityArrowIcon({super.key, this.size});
+
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size ?? cityIconMinSize(_screenOf(context)),
+      child: const CustomPaint(painter: _ArrowPainter()),
+    ),
+  );
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    Offset at(double x, double y) => Offset(x * s, y * s);
+    final path = Path()
+      ..moveTo(at(0.08, 0.36).dx, at(0.08, 0.36).dy)
+      ..lineTo(at(0.54, 0.36).dx, at(0.54, 0.36).dy)
+      ..lineTo(at(0.54, 0.12).dx, at(0.54, 0.12).dy)
+      ..lineTo(at(0.94, 0.5).dx, at(0.94, 0.5).dy)
+      ..lineTo(at(0.54, 0.88).dx, at(0.54, 0.88).dy)
+      ..lineTo(at(0.54, 0.64).dx, at(0.54, 0.64).dy)
+      ..lineTo(at(0.08, 0.64).dx, at(0.08, 0.64).dy)
+      ..close();
+    canvas.drawPath(path, Paint()..color = CityPalette.gold);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = CityPalette.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(s * 0.08, 1.0)
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => false;
+}
+
+/// A bridge with a red x over it: the gate that closes a road. The x is the city palette's red with an ink outline, so
+/// it keeps 4.5:1 against the ink. [size] defaults to the icon floor; [label] is the semantics label (none: left out).
+class CityClosedBridgeIcon extends StatelessWidget {
+  const CityClosedBridgeIcon({super.key, this.size, this.label});
+
+  final double? size;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = SizedBox.square(
+      dimension: size ?? cityIconMinSize(_screenOf(context)),
+      child: const CustomPaint(painter: _ClosedBridgePainter()),
+    );
+    if (label == null) return ExcludeSemantics(child: icon);
+    return Semantics(
+      label: label,
+      container: true,
+      child: ExcludeSemantics(child: icon),
+    );
+  }
+}
+
+class _ClosedBridgePainter extends CustomPainter {
+  const _ClosedBridgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final width = math.max(s * 0.07, 1.0);
+    Offset at(double x, double y) => Offset(x * s, y * s);
+    final line = Paint()
+      ..color = CityPalette.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    // The deck: a plank with an arch under it.
+    final deck = RRect.fromRectAndRadius(Rect.fromPoints(at(0.06, 0.52), at(0.94, 0.7)), Radius.circular(s * 0.06));
+    final arch = Path()
+      ..moveTo(at(0.18, 0.7).dx, at(0.18, 0.7).dy)
+      ..quadraticBezierTo(at(0.5, 0.4).dx, at(0.5, 0.4).dy, at(0.82, 0.7).dx, at(0.82, 0.7).dy)
+      ..close();
+    canvas.drawPath(arch, Paint()..color = CityPalette.wood);
+    canvas.drawPath(arch, line);
+    canvas.drawRRect(deck, Paint()..color = CityPalette.tan);
+    canvas.drawRRect(deck, line);
+    // The red x on top, with an ink edge: two strokes, the ink one wider.
+    final a = at(0.22, 0.06);
+    final b = at(0.78, 0.62);
+    final c = at(0.78, 0.06);
+    final d = at(0.22, 0.62);
+    Paint stroke(Color color, double w) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(a, b, stroke(CityPalette.ink, s * 0.26));
+    canvas.drawLine(c, d, stroke(CityPalette.ink, s * 0.26));
+    canvas.drawLine(a, b, stroke(CityPalette.bad, s * 0.15));
+    canvas.drawLine(c, d, stroke(CityPalette.bad, s * 0.15));
+  }
+
+  @override
+  bool shouldRepaint(_ClosedBridgePainter old) => false;
 }

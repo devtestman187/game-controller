@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:protocol/protocol.dart' show ChoiceCard, ChoiceShop;
 import 'package:toy_look/toy_look.dart';
 
+import '../../city/gate_round.dart' show gateTargetOfCard;
 import '../../city/stop_cards.dart' show stopBuildId, stopRoadworksId, stopSaveId;
+import '../city_face.dart';
 import 'map_shop_round.dart';
 import 'map_shop_text.dart';
 
@@ -126,7 +128,11 @@ class CardTile extends StatelessWidget {
     required this.inert,
     required this.actions,
     required this.saveBonus,
+    this.seatOf,
   });
+
+  /// The seat a rival's face is drawn for on the gate pick's buttons, or null to keep the name.
+  final int? Function(String playerId)? seatOf;
 
   /// The Bolts the Save coin shows: the running night's own bonus.
   final int saveBonus;
@@ -155,7 +161,7 @@ class CardTile extends StatelessWidget {
       key: _key,
       child: Builder(
         builder: (context) {
-          final (body, height) = _body(look, isMuted ? _Inert(look).ink : null);
+          final (body, height) = _body(context, look, isMuted ? _Inert(look).ink : null);
           return RailTile(
             height: height,
             fill: tint
@@ -172,11 +178,31 @@ class CardTile extends StatelessWidget {
   }
 
   /// The tile's contents and its height; [muted] is the text color of an inert tile.
-  (Widget, double) _body(ToyLook look, Color? muted) {
+  (Widget, double) _body(BuildContext context, ToyLook look, Color? muted) {
     final cost = card.cost;
     final isPicked = round.pickedId == card.id;
     final bolts = shop?.bolts;
     if (card.id == stopSaveId) return (_saveBody(look, muted), railTileHeightPx);
+    final rival = gateTargetOfCard(card.id);
+    final seat = rival == null ? null : seatOf?.call(rival);
+    if (seat != null) {
+      // The rival is the face; the name is only its semantics label.
+      return (
+        Padding(
+          padding: const EdgeInsets.all(ToySizes.space4),
+          child: Center(
+            child: CityFace(
+              key: Key('railFace-${card.id}'),
+              seat: seat,
+              name: card.title,
+              size: cityFaceFramePx(context),
+              absent: muted != null,
+            ),
+          ),
+        ),
+        railTallTileHeightPx,
+      );
+    }
     final lines = <String>[];
     Color? needColor;
     var title = card.title;

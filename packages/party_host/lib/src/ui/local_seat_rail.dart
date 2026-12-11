@@ -34,7 +34,11 @@ class LocalSeatRail extends ConsumerWidget {
     required this.onChanged,
     required this.isGatePick,
     required this.leftMs,
+    this.seatOf,
   });
+
+  /// The seat a rival's face is drawn for on the gate pick's buttons, or null to keep their names.
+  final int? Function(String playerId)? seatOf;
 
   /// The stop's open choice round.
   final ChoiceRound round;
@@ -72,6 +76,7 @@ class LocalSeatRail extends ConsumerWidget {
       isMenuOpen: false,
       onDots: null,
       saveBonus: night.rules.saveBonus,
+      seatOf: seatOf,
     );
   }
 }

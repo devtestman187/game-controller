@@ -35,7 +35,11 @@ class MapShopRail extends StatelessWidget {
     required this.saveBonus,
     this.fixedLeftMs,
     this.litTiles,
+    this.seatOf,
   });
+
+  /// The seat a rival's face is drawn for on the gate pick's buttons, or null (or a null answer) to keep the name.
+  final int? Function(String playerId)? seatOf;
 
   /// The night's save bonus, shown on the Save coin.
   final int saveBonus;
@@ -83,7 +87,15 @@ class MapShopRail extends StatelessWidget {
         if (!(gated && card.id == stopRoadworksId)) ...[
           _dress(
             _cardTileId(card.id),
-            CardTile(card: card, round: round, shop: shop, inert: locked, actions: actions, saveBonus: saveBonus),
+            CardTile(
+              card: card,
+              round: round,
+              shop: shop,
+              inert: locked,
+              actions: actions,
+              saveBonus: saveBonus,
+              seatOf: seatOf,
+            ),
           ),
           if (card.id == stopBuildId && picked == stopBuildId && !gated && !locked) _lessTile(),
         ],

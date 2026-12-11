@@ -16,6 +16,7 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/text/map_home_text.dart';
+import 'package:party_host/src/ui/gate_banner.dart';
 
 import '../support/all_looks.dart';
 import '../support/night_harness.dart';
@@ -203,7 +204,11 @@ void main() {
           final rig = await _mount(tester, look, d.device);
           expect(find.byKey(const Key('gateBanner')), findsOneWidget, reason: '$look banner during the pick');
           await _pickRival(tester, rig, isOpened: true);
-          expect(find.text(ShopText.gatePlaced('Kim')), findsOneWidget, reason: '$look banner during the build');
+          expect(
+            tester.widget<GateIconBanner>(find.byKey(const Key('gateBanner'))).label,
+            ShopText.gatePlaced('Kim'),
+            reason: '$look banner during the build',
+          );
           expect(find.byKey(const Key('mapHomeGateLine')), findsNothing, reason: '$look no line before the reveal');
 
           await rig.showReveal(tester);
