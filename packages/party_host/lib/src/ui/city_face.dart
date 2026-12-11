@@ -50,9 +50,9 @@ Size _screenOf(BuildContext context) {
   return view.physicalSize / view.devicePixelRatio;
 }
 
-/// The head, ring and accessory take this share of the box, so they stay inside it: the seat ring (1.24 head radii) is
-/// the widest part, and the accessory sits on the head.
-const _faceFillShare = 1 / 1.4;
+/// The head, ring and accessory take this share of the box, so they stay inside it: the seat ring (1.24 head radii, plus
+/// half its stroke) is the widest part, and the accessory sits on the head. The head itself is then about 80% of the box.
+const _faceFillShare = 1 / 1.26;
 
 /// A player's character face, painted by seat, at [size] logical px (the floor for the screen when null).
 ///

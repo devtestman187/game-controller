@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:protocol/protocol.dart' show ChoiceCard, ChoiceShop;
 import 'package:toy_look/toy_look.dart';
@@ -18,6 +20,9 @@ const railTallTileHeightPx = 56.0;
 /// The text sizes of the rail: 17 for the Bolts row, 14.5 for the small lines (no text under 14.4 in the mock-ups).
 const railBigTextPx = 17.0;
 const railSmallTextPx = 15.2;
+
+/// The rival's face on a gate-pick button is at least this big (three quarters of the tile), so it fills the button.
+const _pickFaceMinPx = 42.0;
 
 /// How strong the picked tile's green tint is over the paper.
 const _pickedTintAlpha = 0.35;
@@ -195,7 +200,7 @@ class CardTile extends StatelessWidget {
               key: Key('railFace-${card.id}'),
               seat: seat,
               name: card.title,
-              size: cityFaceFramePx(context),
+              size: math.max(cityFaceFramePx(context), _pickFaceMinPx),
               absent: muted != null,
             ),
           ),
