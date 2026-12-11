@@ -75,6 +75,9 @@ List<Rect> mapHomeLineRects(int count, {double lineHeight = _lineHeight, double 
 // badge, name, lock) and the count row (tiles to go, Bolts, Choosing or the note).
 const _phoneFontLp = 14.0;
 const _phoneLineLp = 56.0;
+
+/// A phone row while notes show: the 28 dp face line plus the note on up to two lines at the 14 dp floor.
+const _phoneNotedLineLp = 68.0;
 const _phoneBadgeLp = 24.0;
 
 /// The phone row's face: the city face floor on a phone (28 dp).
@@ -127,7 +130,7 @@ class MapHomeLines extends StatelessWidget {
     final phone = _isPhone(stage.unit, pixelRatio);
     final rects = mapHomeLineRects(
       lines.length,
-      lineHeight: phone ? _phoneLineLp / pixelRatio / stage.unit : _lineHeight,
+      lineHeight: phone ? (notes.isEmpty ? _phoneLineLp : _phoneNotedLineLp) / pixelRatio / stage.unit : _lineHeight,
       lineWidth: phone || stage.unit >= 1 ? _lineWidth : _tvSmallLineWidth,
     );
     final bySeat = [...lines]..sort((a, b) => a.number.compareTo(b.number));
@@ -327,7 +330,7 @@ extension on _Line {
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 3 * lp),
-                  child: Text(note!, style: style, maxLines: 1),
+                  child: Text(note!, style: style, maxLines: 2),
                 ),
               ),
           ],
