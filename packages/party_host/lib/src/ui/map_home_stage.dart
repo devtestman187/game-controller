@@ -199,6 +199,13 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           ? NightText.finalScores
                           : MapHomeText.afterGame(stop?.game ?? party.round, night.rules.nightGames),
                       line: line,
+                      lockDots: open != null && open.seatCount > _pillSeats
+                          ? MapHomeLockDotsSpec(
+                              locked: open.lockedIds.length,
+                              seats: open.seatCount,
+                              floorPx: tvFloorLp == null ? 18.0 : tvFloorLp * 1.02,
+                            )
+                          : null,
                       lineKey: Key(isFinal ? 'mapHomeCrownLine' : 'mapHomeHeaderLine'),
                       pixelRatio: pixelRatio,
                     ),

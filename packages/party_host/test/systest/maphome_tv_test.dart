@@ -10,6 +10,7 @@ import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_final.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart' show NightPicker;
+import 'package:party_host/src/ui/city_face.dart' show CityStatusIcon, CityStatusIconKind;
 import 'package:party_host/testing.dart' show FakeSoundPlayer;
 
 import 'city_rig.dart';
@@ -93,7 +94,55 @@ Future<CityRig> _openAtOvertakeReveal(WidgetTester tester, int players) async {
   return rig;
 }
 
+/// The dots of the header's dot row, in seat order (keys mapHomeLockDot-0, -1, ...).
+Finder _lockDots() => find.descendant(
+  of: key(mapHomeHeaderLine),
+  matching: find.byWidgetPredicate((w) {
+    final k = w.key;
+    return k is ValueKey<String> && k.value.startsWith('mapHomeLockDot-');
+  }),
+);
+
+/// The check dots (a locked-in seat) in the header's dot row.
+Finder _checkDots() => find.descendant(
+  of: key(mapHomeHeaderLine),
+  matching: find.byWidgetPredicate((w) => w is CityStatusIcon && w.kind == CityStatusIconKind.check),
+);
+
 void main() {
+  // The dots meet the icon floor (2.5 percent of the screen's height on a TV) and none overlaps its neighbor.
+  for (final device in [const Size(1280, 800), tvDevice]) {
+    systestWidgets('M4c: the stop\'s lock dots at 8 players on ${device.width.toInt()}x${device.height.toInt()}', (
+      tester,
+    ) async {
+      final rig = await openTv(tester, 8, device: device);
+      await playUpToStop(tester, rig, 1);
+      final round = rig.container.read(cityStopProvider)!.controller.round!;
+      for (final id in rig.seats.take(3)) {
+        await rig.pickCard(id, 1, stopSaveId);
+      }
+      await rig.t.until(() => round.lockedIds.length == 3);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final dots = _lockDots();
+      expect(dots, findsNWidgets(8), reason: 'one dot per seat');
+      expect(_checkDots(), findsNWidgets(3), reason: 'a check for each seat locked in');
+      expect(find.textContaining('locked in'), findsNothing);
+      final handle = tester.ensureSemantics();
+      expect(find.bySemanticsLabel('3 of 8 locked in'), findsOneWidget);
+      handle.dispose();
+      final rects = [for (var i = 0; i < 8; i++) tester.getRect(dots.at(i))];
+      for (final r in rects) {
+        expect(r.shortestSide, greaterThanOrEqualTo(0.025 * device.height - 0.01), reason: 'icon floor: $r');
+      }
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right), reason: 'dot $i overlaps its neighbor');
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   for (final players in [4, 8]) {
     systestWidgets('MH5: the TV stop at $players players shows no points and no line or chip over a road tile', (
       tester,
@@ -111,10 +160,17 @@ void main() {
       expect(anyMapHomeLine, findsNWidgets(players), reason: 'rank lines at 4, corner lines at 5-8: one per player');
       // At the stop the header's second line says where the shop is (4 players) or how many locked in (5-8), as pictures
       // T1a and T1ba draw; "Closest to the Plaza leads" is between games (T1b), checked below.
-      expect(
-        _hasText(key(mapHomeHeaderLine), players <= 4 ? 'Shop: on your phone' : '0 of $players locked in'),
-        findsOneWidget,
-      );
+      if (players <= 4) {
+        expect(_hasText(key(mapHomeHeaderLine), 'Shop: on your phone'), findsOneWidget);
+      } else {
+        // Dots, not words: one per seat, none checked yet; the count stays in the semantics label.
+        expect(find.textContaining('locked in'), findsNothing, reason: 'the count is not drawn as words');
+        expect(_lockDots(), findsNWidgets(players));
+        expect(_checkDots(), findsNothing);
+        final handle = tester.ensureSemantics();
+        expect(find.bySemanticsLabel('0 of $players locked in'), findsOneWidget);
+        handle.dispose();
+      }
       // The legend card (built road, not built yet) is at the lower left at four players only (T1a).
       expect(
         key('cityHudLegend'),

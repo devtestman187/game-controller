@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_grid.dart';
+import 'city_face.dart';
 import 'host_frame.dart';
 import 'night_widgets.dart';
 
@@ -66,6 +67,80 @@ BoxDecoration mapHomeSticker(CityStage stage, Color color, double radiusUnits) =
   boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * stage.unit))],
 );
 
+/// What the header's dots show: [locked] of [seats] seats locked in, each dot at least [floorPx] logical px (the icon floor).
+class MapHomeLockDotsSpec {
+  /// Creates the spec.
+  const MapHomeLockDotsSpec({required this.locked, required this.seats, required this.floorPx});
+
+  /// The seats locked in.
+  final int locked;
+
+  /// The seats in play.
+  final int seats;
+
+  /// The smallest a dot may be on the screen, in logical px.
+  final double floorPx;
+}
+
+/// A row of [seats] dots, the first [locked] a check, each [dotPx] wide; [label] is what a screen reader says.
+class MapHomeLockDots extends StatelessWidget {
+  /// Creates the row.
+  const MapHomeLockDots({
+    super.key,
+    required this.locked,
+    required this.seats,
+    required this.label,
+    required this.dotPx,
+    required this.gapPx,
+  });
+
+  /// The seats locked in.
+  final int locked;
+
+  /// The seats in play.
+  final int seats;
+
+  /// The semantics label (the words are not drawn).
+  final String label;
+
+  /// One dot's side in frame px.
+  final double dotPx;
+
+  /// The space between dots in frame px.
+  final double gapPx;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: label,
+      container: true,
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < seats; i++) ...[
+              if (i > 0) SizedBox(width: gapPx),
+              SizedBox.square(
+                key: Key('mapHomeLockDot-$i'),
+                dimension: dotPx,
+                child: i < locked
+                    ? CityStatusIcon(kind: CityStatusIconKind.check, size: dotPx)
+                    : DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: CityPalette.paper,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: CityPalette.ink, width: math.max(dotPx * 0.08, 1)),
+                        ),
+                      ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The map home's title pill (T1): the first line is [title] ("After game 4 of 5"), the second [line] under it, its text
 /// keyed [lineKey] (`mapHomeHeaderLine` between games and at a stop, `mapHomeCrownLine` on the final map).
 class MapHomeHeader extends StatelessWidget {
@@ -77,6 +152,7 @@ class MapHomeHeader extends StatelessWidget {
     required this.line,
     required this.lineKey,
     required this.pixelRatio,
+    this.lockDots,
   });
 
   /// The stage the pill is placed on.
@@ -85,8 +161,11 @@ class MapHomeHeader extends StatelessWidget {
   /// The first line.
   final String title;
 
-  /// The second line.
+  /// The second line; with [lockDots] it is not drawn but is the dots' semantics label.
   final String line;
+
+  /// When set, the second line is a row of dots (one per seat, a check for each one locked in) instead of [line]'s words.
+  final MapHomeLockDotsSpec? lockDots;
 
   /// The key of the second line's Text.
   final Key lineKey;
@@ -127,13 +206,23 @@ class MapHomeHeader extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                     ),
-                    Text(
-                      line,
-                      key: lineKey,
-                      style: mapHomeStyle(math.max(38 * unit, floor)),
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
+                    if (lockDots != null)
+                      MapHomeLockDots(
+                        key: lineKey,
+                        locked: lockDots!.locked,
+                        seats: lockDots!.seats,
+                        label: line,
+                        dotPx: math.max(38 * unit, lockDots!.floorPx / pixelRatio),
+                        gapPx: 8 * unit,
+                      )
+                    else
+                      Text(
+                        line,
+                        key: lineKey,
+                        style: mapHomeStyle(math.max(38 * unit, floor)),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                   ],
                 ),
               ),
