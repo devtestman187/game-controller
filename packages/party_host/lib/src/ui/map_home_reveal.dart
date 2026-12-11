@@ -38,7 +38,7 @@ const _calloutMinRight = 440.0;
 
 /// The TV's reveal on the map home (T2): the map plays the stop's [steps] tile by tile, as [StopRevealMap] does, and over
 /// it each new tile gets a gold outline, with a "+1 tile" pill at four players or fewer ([showPills]); a tile that takes
-/// the lead gets the overtake callout; when the last tile has held, the gate's result ([gateText]) stands at the lower
+/// the lead gets the overtake callout; when the last tile has held, the gate's result ([gateParts]) stands at the lower
 /// right with a line to the gate. [progress] hears how far the reveal has got.
 class MapHomeReveal extends StatefulWidget {
   /// Creates the reveal on [stage].
@@ -52,7 +52,7 @@ class MapHomeReveal extends StatefulWidget {
     required this.progress,
     required this.showPills,
     required this.pixelRatio,
-    this.gateText,
+    this.gateParts,
     this.crewLines = const [],
     this.seatOf,
     this.onStep,
@@ -87,8 +87,8 @@ class MapHomeReveal extends StatefulWidget {
   /// Physical px per frame px, for the text floor.
   final double pixelRatio;
 
-  /// The gate's result once the tiles are down, or null for none.
-  final String? gateText;
+  /// The gate's result once the tiles are down, as sentence parts with each player a face, or null for none.
+  final List<SentencePart>? gateParts;
 
   /// Called as each tile reaches the map, for its sound.
   final void Function(RevealStep step)? onStep;
@@ -204,10 +204,10 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
       leaders.add((Offset(right, centreY), tile.center));
     }
 
-    final gateText = widget.gateText;
+    final gateParts = widget.gateParts;
     final board = (steps.isEmpty ? widget.before : steps.last.frame).board;
     final gate = board.gate;
-    if (_ended && gateText != null) {
+    if (_ended && gateParts != null) {
       final room = mapHomePlace(stage, gateRoom);
       pieces.add(
         Positioned.fromRect(
@@ -220,7 +220,8 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
               color: const Color(0xFFDFF5E0),
               fontPx: wordsPx,
               wraps: phone,
-              text: gateText,
+              parts: gateParts,
+              faceSize: faceSide,
               dot: const Color(0xFF2E9E4F),
             ),
           ),

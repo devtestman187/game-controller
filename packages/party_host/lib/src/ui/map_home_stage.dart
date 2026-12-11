@@ -172,7 +172,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           progress: _progress,
                           showPills: stop.seatCount <= _pillSeats,
                           pixelRatio: pixelRatio,
-                          gateText: dropsExtras ? null : stop.gateText,
+                          gateParts: dropsExtras ? null : stop.gateParts,
                           crewLines: stop.crewParts(nameOf, seatOf),
                           seatOf: seatOf,
                           onStep: stop.onRevealStep,

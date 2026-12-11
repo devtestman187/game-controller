@@ -16,6 +16,7 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/text/map_home_text.dart';
+import 'package:party_host/src/ui/city_face.dart';
 import 'package:party_host/src/ui/gate_banner.dart';
 
 import '../support/all_looks.dart';
@@ -187,13 +188,28 @@ Future<void> _pickRival(WidgetTester tester, _Rig rig, {required bool isOpened, 
 }
 
 /// The map's one gate line at the reveal (the seat list's gate block moved onto the map, map-home B6); empty when none
-/// shows.
-List<String?> _gateLines(WidgetTester tester) => [
-  for (final t in tester.widgetList<Text>(
-    find.descendant(of: find.byKey(const Key('mapHomeGateLine')), matching: find.byType(Text)),
-  ))
-    t.data,
-];
+/// shows. Each player on the line is a face, so the words come back with each face's name (its semantics label) in
+/// place of the face.
+List<String> _gateLines(WidgetTester tester) {
+  final line = find.byKey(const Key('mapHomeGateLine'));
+  final faces = [
+    for (final f in tester.widgetList<CityFace>(find.descendant(of: line, matching: find.byType(CityFace)))) f.name,
+  ];
+  return [
+    for (final t in tester.widgetList<Text>(find.descendant(of: line, matching: find.byType(Text))))
+      _withFaces(t.data ?? t.textSpan!.toPlainText(), faces),
+  ];
+}
+
+/// [words] with each face placeholder (U+FFFC) replaced by the next name in [faces].
+String _withFaces(String words, List<String> faces) {
+  final pieces = words.split('￼');
+  var out = pieces.first;
+  for (var i = 1; i < pieces.length; i++) {
+    out += faces[i - 1] + pieces[i];
+  }
+  return out;
+}
 
 void main() {
   group('the gate at the reveal', () {
@@ -215,6 +231,11 @@ void main() {
           expect(find.byKey(const Key('gateBanner')), findsNothing, reason: '$look no banner at the reveal');
           // One line now says both what the two lines said: whose bridge it was and that it was opened.
           expect(_gateLines(tester), [MapHomeText.gateOpened('Kim', 'Mia')], reason: '$look');
+          expect(
+            find.descendant(of: find.byKey(const Key('mapHomeGateLine')), matching: find.bySemanticsLabel('Kim')),
+            findsOneWidget,
+            reason: '$look Kim is a face on the gate line',
+          );
           expect(tester.takeException(), isNull, reason: '$look no overflow at the reveal');
           await rig.finish(tester);
         });
@@ -311,7 +332,13 @@ void main() {
         await _pickRival(tester, rig, isOpened: false);
         await rig.showReveal(tester);
 
-        final line = find.text(ShopText.gatePutOn('Mia', _longName));
+        final pill = find.byKey(const Key('mapHomeGateLine'));
+        final line = find.descendant(of: pill, matching: find.byType(Text));
+        expect(
+          find.descendant(of: pill, matching: find.bySemanticsLabel(_longName)),
+          findsOneWidget,
+          reason: '$device',
+        );
         expect(line, findsOneWidget, reason: '$device');
         // A phone's pill holds the line at the 14 px floor on up to two rows (4d); the tablet and TV pills keep one row.
         expect(tester.widget<Text>(line).maxLines, device.width <= 852 ? 2 : 1, reason: '$device');
@@ -338,15 +365,15 @@ void main() {
             await _pickRival(tester, rig, isOpened: false);
             await rig.showReveal(tester);
 
-            final text = ShopText.gatePutOn('Mia', name);
-            final line = find.text(text);
-            expect(line, findsOneWidget, reason: '$device $name');
-            final paragraph = tester.renderObject<RenderParagraph>(line);
-            final start = text.indexOf(name);
-            final boxes = paragraph.getBoxesForSelection(
-              TextSelection(baseOffset: start, extentOffset: start + name.length),
+            final pill = find.byKey(const Key('mapHomeGateLine'));
+            final face = find.descendant(of: pill, matching: find.bySemanticsLabel(name));
+            expect(face, findsOneWidget, reason: '$device $name');
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: pill, matching: find.byType(Text)),
             );
-            // One row top for every box of the name means the name sits on one line, unbroken.
+            // The name is one face: its placeholder's boxes are one row top, so it sits on one line and never breaks.
+            final at = paragraph.text.toPlainText().indexOf('￼');
+            final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + 1));
             expect({for (final box in boxes) box.top}, hasLength(1), reason: '$device $name stays on one line');
             expect(tester.takeException(), isNull, reason: '$device $name no overflow');
             await rig.finish(tester);

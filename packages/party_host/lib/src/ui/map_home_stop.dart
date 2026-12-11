@@ -21,18 +21,30 @@ Map<String, bool> revealRoadCrew(List<StopReveal>? reveal) => {
     if (r.roadCrew) r.playerId: r.byDefault,
 };
 
-/// What the gate did at the reveal of [stop], named with [nameOf]: who opened whose bridge, where it was put when nobody
-/// opened it, or that no gate was picked; null while the stop is open or when no gate pick ran.
-String? revealGateText(CityStopState stop, String Function(String id) nameOf) {
+/// What the gate did at the reveal of [stop] as sentence parts: who opened whose bridge, where it was put when nobody
+/// opened it, or that no gate was picked. Each named player is a face of the seat [seatOf] gives (a name with no seat
+/// stays words). Null while the stop is open or when no gate pick ran.
+List<SentencePart>? revealGateParts(
+  CityStopState stop,
+  String Function(String id) nameOf,
+  int? Function(String id) seatOf,
+) {
   final reveal = stop.reveal;
   final picker = stop.controller.gateWinner;
   if (reveal == null || picker == null) return null;
   final target = stop.controller.gateTarget;
-  if (target == null) return ShopText.noGate;
+  if (target == null) return const [SentencePart.words(ShopText.noGate)];
   final isOpened = reveal.any((r) => r.playerId == target && r.openedGate);
-  return isOpened
-      ? MapHomeText.gateOpened(nameOf(target), nameOf(picker))
-      : ShopText.gatePutOn(nameOf(picker), nameOf(target));
+  // The names come in the order the line says them: the opener alone when opened, else the picker then the target.
+  if (isOpened) {
+    return sentenceParts([
+      SentenceName(nameOf(target), seatOf(target)),
+    ], (n) => MapHomeText.gateOpened(n[0], nameOf(picker)));
+  }
+  return sentenceParts([
+    SentenceName(nameOf(picker), seatOf(picker)),
+    SentenceName(nameOf(target), seatOf(target)),
+  ], (n) => ShopText.gatePutOn(n[0], n[1]));
 }
 
 /// What a running stop adds to the map home: the clock, who has locked in, the lock-in hold and the reveal.
@@ -52,7 +64,7 @@ class MapHomeStop {
     this.onRevealStep,
     this.banner,
     this.saverIds = const {},
-    this.gateText,
+    this.gateParts,
     this.roadCrew = const {},
   });
 
@@ -82,8 +94,8 @@ class MapHomeStop {
   /// The players who saved at the reveal: their lines say what the save paid once the tiles are down.
   final Set<String> saverIds;
 
-  /// What the gate did at the reveal ("Sam opened Ava's bridge"), or null for no gate line.
-  final String? gateText;
+  /// What the gate did at the reveal ("Sam opened Ava's bridge") as sentence parts, or null for no gate line.
+  final List<SentencePart>? gateParts;
 
   /// The stop's game number in the night, from 1.
   final int game;
