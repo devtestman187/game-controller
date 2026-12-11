@@ -141,9 +141,11 @@ class _MapTapLayerState extends State<MapTapLayer> {
       final token = snapshot.tokens.where((t) => t.playerId == id).firstOrNull;
       final foot = token == null ? null : _tileAt(camera, token.roadId, token.tilePosition);
       if (standing == null || token == null || foot == null) return null;
-      final who = id == widget.me ? MapShopText.you : widget.nameOf(id) ?? MapShopText.someone;
+      final named = id == widget.me ? null : widget.nameOf(id);
+      final who = id == widget.me ? MapShopText.you : named ?? MapShopText.someone;
       final lines = TapCardLines.token(
         name: who,
+        face: named == null ? null : (seat: citySeatOf(token.roadId), name: named),
         standing: MapShopText.placeToGo(PhoneText.place(standing.rank), standing.tilesToGo),
         bolts: MapShopText.bolts(standing.bolts),
         dot: widget.colorOf?.call(id) ?? cityPlayerColour(citySeatOf(token.roadId)),
@@ -159,9 +161,17 @@ class _MapTapLayerState extends State<MapTapLayer> {
     // The wire does not say who placed the gate: the card names the road's owner and never the placer.
     final name = isOwn ? null : (owner == null ? null : widget.nameOf(owner)) ?? MapShopText.someone;
     final cost = gateOpenCost(rules: snapshot.rules);
+    final ownerName = isOwn || owner == null ? null : widget.nameOf(owner);
+    final face = ownerName == null ? null : (seat: citySeatOf(gate.roadId), name: ownerName);
     final lines = TapCardLines.gate(
       title: MapShopText.gateOn(gate.kind.name, owner: name),
       body: snapshot.board.gateOpen ? MapShopText.gateOpen : MapShopText.gateOpens(owner: name, cost: cost),
+      titleFace: face,
+      titleAround: face == null ? null : MapShopText.aroundName((n) => MapShopText.gateOn(gate.kind.name, owner: n)),
+      bodyFace: snapshot.board.gateOpen ? null : face,
+      bodyAround: face == null || snapshot.board.gateOpen
+          ? null
+          : MapShopText.aroundName((n) => MapShopText.gateOpens(owner: n, cost: cost)),
     );
     return (lines, Rect.fromCircle(center: tile, radius: _targetPadPx + camera.tileWidth * 0.2));
   }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
+import 'city_face.dart';
 import 'map_shop/map_shop_text.dart';
 
 /// The side of its target a tap card stands on.
@@ -97,27 +98,87 @@ TapPlacement placeTapCard({
   return (side: chosen.side, rect: moved, along: chosen.along);
 }
 
-/// What a token card says: a colored dot and the name, "2nd, 4 to go", and a bolt with the Bolts.
-class TapCardLines {
-  const TapCardLines.token({required this.name, required this.standing, required this.bolts, required this.dot})
-    : title = null,
-      body = null;
+/// A player shown as a face inline on a card line: the seat and the name (the face's semantics label).
+typedef TapFace = ({int seat, String name});
 
-  const TapCardLines.gate({required this.title, required this.body})
-    : name = null,
-      standing = null,
-      bolts = null,
-      dot = null;
+/// The words on each side of an inline face.
+typedef TapAround = ({String before, String after});
+
+/// What a token card says: a colored dot and the name (or the player's face), "2nd, 4 to go", and a bolt with the Bolts.
+class TapCardLines {
+  const TapCardLines.token({
+    required this.name,
+    required this.standing,
+    required this.bolts,
+    required this.dot,
+    this.face,
+  }) : title = null,
+       body = null,
+       titleFace = null,
+       titleAround = null,
+       bodyFace = null,
+       bodyAround = null;
+
+  /// A gate's card. [titleFace] and [bodyFace] stand the owner's face inside [title] and [body] at the place
+  /// [titleAround] and [bodyAround] give; without them the lines are drawn as plain text.
+  const TapCardLines.gate({
+    required this.title,
+    required this.body,
+    this.titleFace,
+    this.titleAround,
+    this.bodyFace,
+    this.bodyAround,
+  }) : name = null,
+       standing = null,
+       bolts = null,
+       dot = null,
+       face = null;
 
   final String? name;
   final String? standing;
   final String? bolts;
   final Color? dot;
+
+  /// A token card's player as a face; when set it stands in place of [name].
+  final TapFace? face;
   final String? title;
   final String? body;
+  final TapFace? titleFace;
+  final TapAround? titleAround;
+  final TapFace? bodyFace;
+  final TapAround? bodyAround;
 
   bool get isGate => title != null;
   int get bodyChars => body?.length ?? 0;
+}
+
+/// A line of card text with an optional inline face between [around]'s words. Without a face it is plain text.
+Widget _cardLine(
+  BuildContext context, {
+  required String text,
+  required TapFace? face,
+  required TapAround? around,
+  required TextStyle style,
+  int? maxLines,
+}) {
+  if (face == null || around == null) {
+    return Text(text, style: style, maxLines: maxLines, overflow: maxLines == null ? null : TextOverflow.ellipsis);
+  }
+  return Text.rich(
+    TextSpan(
+      style: style,
+      children: [
+        TextSpan(text: around.before),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: CityFace(seat: face.seat, name: face.name, size: cityFaceFramePx(context)),
+        ),
+        TextSpan(text: around.after),
+      ],
+    ),
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+  );
 }
 
 /// The card: the look's paper and ink, a pointer on the [side] of its edge toward the target, [lines] at the mockup's sizes
@@ -185,19 +246,30 @@ class TapCardView extends StatelessWidget {
                           const SizedBox(width: ToySizes.space8),
                         ],
                         Expanded(
-                          child: Text(
-                            lines.name ?? lines.title!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: title,
-                          ),
+                          child: lines.face != null
+                              ? _cardLine(
+                                  context,
+                                  text: lines.face!.name,
+                                  face: lines.face,
+                                  around: (before: '', after: ''),
+                                  style: title,
+                                  maxLines: 1,
+                                )
+                              : _cardLine(
+                                  context,
+                                  text: lines.name ?? lines.title!,
+                                  face: lines.titleFace,
+                                  around: lines.titleAround,
+                                  style: title,
+                                  maxLines: 1,
+                                ),
                         ),
                       ],
                     ),
                   ),
                 ),
                 if (lines.isGate)
-                  Text(lines.body!, style: text)
+                  _cardLine(context, text: lines.body!, face: lines.bodyFace, around: lines.bodyAround, style: text)
                 else ...[
                   Text(lines.standing!, style: text),
                   Row(

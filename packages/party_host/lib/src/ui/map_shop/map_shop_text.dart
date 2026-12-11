@@ -64,6 +64,16 @@ abstract final class MapShopText {
   /// says who placed the gate: the wire does not carry that.
   static String gateOpens({required String? owner, required int cost}) =>
       '${owner == null ? 'You pay' : '$owner pays'} ${bolts(cost)} to open it. No new tile.';
+
+  /// The words on each side of a player's name in [line], a sentence built with the name once: the name's face stands
+  /// between them on the card. [line] is called with a private mark standing for the name.
+  static ({String before, String after}) aroundName(String Function(String name) line) {
+    const mark = '';
+    final text = line(mark);
+    final at = text.indexOf(mark);
+    return (before: text.substring(0, at), after: text.substring(at + mark.length));
+  }
+
   static const close = 'Close';
 
   // The dots' menu.
