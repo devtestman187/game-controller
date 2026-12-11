@@ -31,6 +31,11 @@ void main() {
       expect(find.descendant(of: banner, matching: find.text(_cityWords)), findsOneWidget);
       expect(find.descendant(of: banner, matching: find.text(_cityMultiplier)), findsOneWidget);
       expect(find.descendant(of: banner, matching: find.byWidgetPredicate(_isBolt)), findsOneWidget);
+      expect(
+        find.descendant(of: banner, matching: find.byIcon(Icons.star)),
+        findsNothing,
+        reason: 'City Rush drops the decorative stars: ★ means tiles to go',
+      );
       expect(find.text(_partyWords), findsNothing, reason: 'no party words on a City Rush night');
       await finish();
       tester.takeException();
@@ -42,5 +47,6 @@ void main() {
     await tester.pump();
     expect(find.text(_partyWords), findsOneWidget);
     expect(find.text(_cityWords), findsNothing, reason: 'no City Rush words on a party night');
+    expect(find.byIcon(Icons.star), findsNWidgets(2), reason: 'a party night keeps a star at each end');
   });
 }

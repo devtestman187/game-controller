@@ -132,8 +132,10 @@ class NightLastRoundBanner extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.star, size: style.fontSize, color: colors.ink),
-          const SizedBox(width: ToySizes.space8),
+          if (!cityRush) ...[
+            Icon(Icons.star, size: style.fontSize, color: colors.ink),
+            const SizedBox(width: ToySizes.space8),
+          ],
           Flexible(child: Text(cityRush ? NightText.lastGameBanner : NightText.lastRoundBanner, style: style)),
           if (cityRush) ...[
             const SizedBox(width: ToySizes.space8),
@@ -141,8 +143,10 @@ class NightLastRoundBanner extends StatelessWidget {
             const SizedBox(width: ToySizes.space8),
             Text(NightText.lastRoundChip, style: style),
           ],
-          const SizedBox(width: ToySizes.space8),
-          Icon(Icons.star, size: style.fontSize, color: colors.ink),
+          if (!cityRush) ...[
+            const SizedBox(width: ToySizes.space8),
+            Icon(Icons.star, size: style.fontSize, color: colors.ink),
+          ],
         ],
       ),
     );
