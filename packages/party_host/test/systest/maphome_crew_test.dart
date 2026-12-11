@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/stop_reveal_steps.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
+import 'package:party_host/src/ui/city_face.dart';
 
 import 'city_rig.dart';
 import 'maphome_tv_support.dart';
@@ -30,7 +31,9 @@ Future<CityRig> _openAtReveal(WidgetTester tester, int players, {required int cr
   return rig;
 }
 
-String _name(WidgetTester tester, String id) => tester.widget<Text>(key('mapHomeName-$id')).data!;
+/// The player's name, from the semantics label of the face on their line (the line draws no name text).
+String _name(WidgetTester tester, String id) =>
+    tester.widget<CityFace>(find.descendant(of: key('mapHomeLine-$id'), matching: find.byType(CityFace))).name;
 
 void main() {
   for (final players in [4, 8]) {

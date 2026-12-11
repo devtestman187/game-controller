@@ -7,6 +7,7 @@ import 'package:toy_look/toy_look.dart';
 import '../city/art/city_grid.dart';
 import '../city/art/city_standing.dart';
 import '../text/map_home_text.dart';
+import 'city_face.dart';
 import 'night_widgets.dart';
 
 /// One player's line on the map home: who they are ([name], [number], [character]) and where they stand. [isLocked] is
@@ -187,75 +188,65 @@ class _Line extends StatelessWidget {
     // Every word of the TV line is full ink: grey on the cream is too faint for a child across the room.
     final muted = style;
     final locked = line.isLocked;
-    return DecoratedBox(
-      key: Key('mapHomeLine-$id'),
-      decoration: BoxDecoration(
-        color: CityPalette.paper,
-        border: Border.all(color: CityPalette.ink, width: math.max(4 * unit, 1)),
-        borderRadius: BorderRadius.circular(_lineHeight / 2 * unit),
-        boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * unit))],
-      ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10 * unit),
-        // The pieces keep their size and the whole row shrinks to the line, so a long name or "Choosing" never overflows.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal),
-              SizedBox(width: 8 * unit),
-              ToyBadge(
-                number: line.number,
-                diameter: 46 * unit,
-                character: ToyCharacter.of(line.character, line.number),
+    // The row is only as wide as its content, at the left of its room, and keeps the room's height.
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        height: _lineHeight * unit,
+        child: DecoratedBox(
+          key: Key('mapHomeLine-$id'),
+          decoration: BoxDecoration(
+            color: CityPalette.paper,
+            border: Border.all(color: CityPalette.ink, width: math.max(4 * unit, 1)),
+            borderRadius: BorderRadius.circular(_lineHeight / 2 * unit),
+            boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * unit))],
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10 * unit),
+            // The pieces keep their size and the whole row shrinks to the line, so a long name or "Choosing" never overflows.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal),
+                  SizedBox(width: 8 * unit),
+                  // The name is the face: 46 stage units is over the TV face floor (4% of the screen height = 43.2 units).
+                  // Screen readers still hear the name from the face's label.
+                  CityFace(seat: line.number - 1, name: line.name, size: 46 * unit),
+                  SizedBox(width: 14 * unit),
+                  CityStatusIcon(kind: CityStatusIconKind.star, size: fontPx),
+                  SizedBox(width: 4 * unit),
+                  Text('${line.standing.tilesToGo}', key: Key('mapHomeToGo-$id'), style: muted, maxLines: 1),
+                  SizedBox(width: 12 * unit),
+                  Icon(Icons.bolt, size: fontPx, color: CityPalette.ink),
+                  Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
+                  SizedBox(width: 14 * unit),
+                  if (locked == true)
+                    CityStatusIcon(key: Key('mapHomeLocked-$id'), kind: CityStatusIconKind.check, size: fontPx * 1.1)
+                  else if (locked == false)
+                    CityStatusIcon(
+                      key: Key('mapHomeChoosing-$id'),
+                      kind: CityStatusIconKind.hourglass,
+                      size: fontPx * 1.1,
+                    )
+                  else if (note != null)
+                    DecoratedBox(
+                      key: Key('mapHomeNote-$id'),
+                      decoration: BoxDecoration(
+                        color: ToyLookScope.of(context).colors.focus,
+                        border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
+                        borderRadius: BorderRadius.circular(_lineHeight / 2 * unit),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 14 * unit, vertical: 2 * unit),
+                        child: Text(note!, style: style, maxLines: 1),
+                      ),
+                    ),
+                ],
               ),
-              SizedBox(width: 12 * unit),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 200 * unit),
-                child: Text(
-                  line.name,
-                  key: Key('mapHomeName-$id'),
-                  style: style,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              SizedBox(width: 14 * unit),
-              Text(MapHomeText.toGo(line.standing.tilesToGo), key: Key('mapHomeToGo-$id'), style: muted, maxLines: 1),
-              SizedBox(width: 12 * unit),
-              Icon(Icons.bolt, size: fontPx, color: CityPalette.ink),
-              Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
-              SizedBox(width: 14 * unit),
-              if (locked == true)
-                Icon(
-                  Icons.check_circle,
-                  key: Key('mapHomeLocked-$id'),
-                  size: fontPx * 1.1,
-                  color: const Color(0xFF2E9E4F),
-                )
-              else if (locked == false)
-                Text(
-                  MapHomeText.choosing,
-                  key: Key('mapHomeChoosing-$id'),
-                  style: muted.copyWith(fontSize: math.max(fontPx, pickingFloorPx)),
-                  maxLines: 1,
-                )
-              else if (note != null)
-                DecoratedBox(
-                  key: Key('mapHomeNote-$id'),
-                  decoration: BoxDecoration(
-                    color: ToyLookScope.of(context).colors.focus,
-                    border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
-                    borderRadius: BorderRadius.circular(_lineHeight / 2 * unit),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 14 * unit, vertical: 2 * unit),
-                    child: Text(note!, style: style, maxLines: 1),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),

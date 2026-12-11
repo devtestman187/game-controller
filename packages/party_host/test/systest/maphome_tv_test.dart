@@ -295,7 +295,8 @@ void main() {
     expect(callout.left, greaterThanOrEqualTo(screen.left), reason: 'not off the left edge: $callout');
     expect(callout.right, lessThanOrEqualTo(screen.right), reason: 'not off the right edge: $callout');
     final text = tester.widget<Text>(find.descendant(of: key('stopOvertake'), matching: find.byType(Text)));
-    final lineName = tester.widget<Text>(key('mapHomeName-${rig.seats.first}'));
+    // The line's words are its numbers now (the name is a face); the Bolts count has the line's own text size.
+    final lineName = tester.widget<Text>(key('mapHomeBolts-${rig.seats.first}'));
     expect(
       text.style!.fontSize!,
       lessThanOrEqualTo(lineName.style!.fontSize!),

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/text/map_home_text.dart';
+import 'package:party_host/src/ui/city_face.dart';
 import 'package:party_host/src/ui/host_frame.dart';
 import 'package:party_host/src/ui/map_home_header.dart';
 import 'package:party_host/src/ui/map_home_lines.dart';
@@ -118,10 +119,13 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('mapHomeRank-a'))).data, '1');
       expect(tester.widget<Text>(find.byKey(const Key('mapHomeRank-b'))).data, '1', reason: 'tied: the same number');
       expect(tester.widget<Text>(find.byKey(const Key('mapHomeRank-c'))).data, '3', reason: 'the next rank skips');
-      expect(tester.widget<Text>(find.byKey(const Key('mapHomeToGo-a'))).data, MapHomeText.toGo(2));
-      expect(tester.widget<Text>(find.byKey(const Key('mapHomeToGo-c'))).data, 'At the Plaza');
+      expect(tester.widget<Text>(find.byKey(const Key('mapHomeToGo-a'))).data, '2');
+      expect(tester.widget<Text>(find.byKey(const Key('mapHomeToGo-c'))).data, '0');
       expect(tester.widget<Text>(find.byKey(const Key('mapHomeBolts-c'))).data, '7');
-      expect(tester.widget<Text>(find.byKey(const Key('mapHomeName-b'))).data, 'Name 2');
+      expect(find.text('Name 2'), findsNothing, reason: 'the name is not drawn: a face stands for it');
+      expect(find.byKey(const Key('mapHomeName-b')), findsNothing);
+      expect(find.bySemanticsLabel('Name 2'), findsOneWidget, reason: 'screen readers still get the name');
+      expect(find.textContaining('to go'), findsNothing);
       expect(find.textContaining(RegExp('point', caseSensitive: false)), findsNothing);
       expect(find.byKey(const Key('mapHomeCrown-a')), findsOneWidget, reason: 'first place wears the crown');
       expect(find.byKey(const Key('mapHomeCrown-b')), findsOneWidget, reason: 'and so does a tie for it');
@@ -135,8 +139,60 @@ void main() {
       await _pump(tester, look, (stage) => MapHomeLines(stage: stage, lines: lines, pixelRatio: 2));
       expect(find.byKey(const Key('mapHomeLocked-a')), findsOneWidget);
       expect(find.byKey(const Key('mapHomeChoosing-a')), findsNothing);
-      expect(tester.widget<Text>(find.byKey(const Key('mapHomeChoosing-b'))).data, MapHomeText.choosing);
+      expect(tester.widget<CityStatusIcon>(find.byKey(const Key('mapHomeLocked-a'))).kind, CityStatusIconKind.check);
+      expect(
+        tester.widget<CityStatusIcon>(find.byKey(const Key('mapHomeChoosing-b'))).kind,
+        CityStatusIconKind.hourglass,
+      );
       expect(find.byKey(const Key('mapHomeLocked-b')), findsNothing);
+      expect(find.text(MapHomeText.choosing), findsNothing, reason: 'an hourglass, not the word');
+    });
+
+    testWidgets('each row shows its own seat face, rows stay in seat order, a tie shows 1, 1, 3; $look', (
+      tester,
+    ) async {
+      // Listed best first (and out of seat order), with seats 1 and 2 tied for first.
+      final lines = [_line('b', 2, 1, toGo: 2), _line('a', 1, 1, toGo: 2), _line('c', 3, 3, toGo: 5)];
+      await _pump(tester, look, (stage) => MapHomeLines(stage: stage, lines: lines, pixelRatio: 2));
+      int seatOf(String id) => tester
+          .widget<CityFace>(find.descendant(of: find.byKey(Key('mapHomeLine-$id')), matching: find.byType(CityFace)))
+          .seat;
+      expect([seatOf('a'), seatOf('b'), seatOf('c')], [0, 1, 2], reason: 'each face is its own seat');
+      final a = tester.getTopLeft(find.byKey(const Key('mapHomeLine-a')));
+      final b = tester.getTopLeft(find.byKey(const Key('mapHomeLine-b')));
+      expect(a.dy, lessThan(b.dy), reason: 'seat order, not rank order');
+      expect(
+        [
+          for (final id in ['a', 'b', 'c']) tester.widget<Text>(find.byKey(Key('mapHomeRank-$id'))).data,
+        ],
+        ['1', '1', '3'],
+      );
+      expect(find.text('Name 1'), findsNothing);
+    });
+
+    testWidgets('faces and icons meet the icon floor on the TV; the row is narrower than its room; $look', (
+      tester,
+    ) async {
+      final lines = [_line('a', 1, 1, isLocked: true), _line('b', 2, 2, isLocked: false)];
+      await _pump(tester, look, (stage) => MapHomeLines(stage: stage, lines: lines, pixelRatio: 2));
+      // The frame is 960x540 px at 2 logical px per frame px: a 1920x1080 screen. Floors: face 43.2, icon 27.
+      const screen = Size(1920, 1080);
+      for (final id in ['a', 'b']) {
+        final face = tester.getSize(
+          find.descendant(of: find.byKey(Key('mapHomeLine-$id')), matching: find.byType(CityFace)),
+        );
+        expect(face.width * 2, greaterThanOrEqualTo(cityFaceMinSize(screen)), reason: 'face $id');
+        expect(face.height * 2, greaterThanOrEqualTo(43.2), reason: 'face $id');
+        final status = tester.getSize(find.byKey(Key(id == 'a' ? 'mapHomeLocked-a' : 'mapHomeChoosing-b')));
+        expect(status.width * 2, greaterThanOrEqualTo(cityIconMinSize(screen)), reason: 'status icon $id');
+        expect(status.width * 2, greaterThanOrEqualTo(27));
+        final star = tester.getSize(
+          find.descendant(of: find.byKey(Key('mapHomeLine-$id')), matching: find.byType(CityStatusIcon)).first,
+        );
+        expect(star.width * 2, greaterThanOrEqualTo(27), reason: 'star $id');
+        // A row of 570 stage units would be 285 frame px; the content is narrower.
+        expect(tester.getSize(find.byKey(Key('mapHomeLine-$id'))).width, lessThan(570 * 0.5 * 0.8), reason: id);
+      }
     });
 
     testWidgets('the final map wears the night\'s crown; a long name is cut, not overflowed; $look', (tester) async {
