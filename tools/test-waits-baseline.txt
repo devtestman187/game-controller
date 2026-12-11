@@ -137,7 +137,6 @@ packages/party_host/test/city/stop_lock_hold_test.dart	runAsync(	20
 packages/party_host/test/city_life_lamps_test.dart	Stopwatch(	1
 packages/party_host/test/city_life_plants_picture_test.dart	runAsync(	3
 packages/party_host/test/device_sampler_test.dart	DateTime.now(	2
-packages/party_host/test/gate_banner_dot_test.dart	runAsync(	2
 packages/party_host/test/live_stats_answer_kept_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_fixes_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_inflight_test.dart	DateTime.now(	2
