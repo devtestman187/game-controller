@@ -40,6 +40,7 @@ controller_app/test/pad_clearance_screen_test.dart	runAsync(	1
 controller_app/test/pad_look_test.dart	runAsync(	1
 controller_app/test/phone_home_screen_test.dart	runAsync(	3
 controller_app/test/phone_host_stats_lifecycle_test.dart	runAsync(	7
+controller_app/test/readability_test.dart	runAsync(	1
 controller_app/test/remoteshop1a_phone_render_test.dart	runAsync(	1
 controller_app/test/right_pad_rects_test.dart	runAsync(	2
 controller_app/test/round_strip_png_test.dart	runAsync(	2
@@ -108,7 +109,7 @@ packages/party_host/test/city/art/city_gate_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_map_view_day_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_map_view_dusk_lamp_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_marks_test.dart	runAsync(	1
-packages/party_host/test/city/art/city_overlay_painter_test.dart	runAsync(	2
+packages/party_host/test/city/art/city_overlay_painter_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_painter_test.dart	runAsync(	9
 packages/party_host/test/city/art/city_props_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_structures_paint_test.dart	runAsync(	1
@@ -123,9 +124,11 @@ packages/party_host/test/city/city_stop_mount_screen_test.dart	runAsync(	2
 packages/party_host/test/city/city_stop_phone_host_test.dart	runAsync(	2
 packages/party_host/test/city/city_stop_seat_plan_test.dart	runAsync(	2
 packages/party_host/test/city/countdown_render_test.dart	runAsync(	4
+packages/party_host/test/city/face_seat_surfaces_test.dart	runAsync(	2
 packages/party_host/test/city/flow4b_render_test.dart	runAsync(	6
 packages/party_host/test/city/maphome_shots_test.dart	runAsync(	1
 packages/party_host/test/city/maphome_tv_shots_test.dart	runAsync(	1
+packages/party_host/test/city/night_reveal_shot_test.dart	runAsync(	1
 packages/party_host/test/city/remoteshop1a_render_test.dart	runAsync(	6
 packages/party_host/test/city/stop_controller_test.dart	runAsync(	3
 packages/party_host/test/city/stop_countdown_hold_restart_test.dart	runAsync(	1
@@ -134,9 +137,12 @@ packages/party_host/test/city/stop_gate_reveal_test.dart	runAsync(	2
 packages/party_host/test/city/stop_gate_test.dart	runAsync(	1
 packages/party_host/test/city/stop_hold_rig.dart	runAsync(	3
 packages/party_host/test/city/stop_lock_hold_test.dart	runAsync(	20
+packages/party_host/test/city_face_fill_test.dart	runAsync(	2
+packages/party_host/test/city_face_test.dart	runAsync(	4
 packages/party_host/test/city_life_lamps_test.dart	Stopwatch(	1
 packages/party_host/test/city_life_plants_picture_test.dart	runAsync(	3
 packages/party_host/test/device_sampler_test.dart	DateTime.now(	2
+packages/party_host/test/gate_icon_banner_test.dart	runAsync(	2
 packages/party_host/test/live_stats_answer_kept_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_fixes_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_inflight_test.dart	DateTime.now(	2
@@ -157,6 +163,7 @@ packages/party_host/test/stats_test_support.dart	DateTime.now(	2
 packages/party_host/test/support/countdown_rig.dart	runAsync(	2
 packages/party_host/test/support/phone_fit_support.dart	runAsync(	2
 packages/party_host/test/support/pixels.dart	runAsync(	1
+packages/party_host/test/support/readability_scenes.dart	runAsync(	2
 packages/party_host/test/systest/city_night_frame_test.dart	runAsync(	1
 packages/party_host/test/systest/late_join_test.dart	runAsync(	1
 packages/party_host/test/systest/night_end_restart_test.dart	runAsync(	1
