@@ -245,7 +245,7 @@ class _Line extends StatelessWidget {
                   SizedBox(width: 4 * unit),
                   Text('${line.standing.tilesToGo}', key: Key('mapHomeToGo-$id'), style: muted, maxLines: 1),
                   SizedBox(width: 12 * unit),
-                  Icon(Icons.bolt, size: fontPx, color: CityPalette.ink),
+                  CityStatusIcon(kind: CityStatusIconKind.bolt, size: fontPx),
                   Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
                   SizedBox(width: 14 * unit),
                   if (locked == true)

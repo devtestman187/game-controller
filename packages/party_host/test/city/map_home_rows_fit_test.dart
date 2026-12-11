@@ -64,7 +64,10 @@ void main() {
               matching: find.byWidgetPredicate((w) => w is CityStatusIcon && w.kind == CityStatusIconKind.star),
             ),
             'to-go count': find.byKey(Key('mapHomeToGo-$id')),
-            'bolt icon': find.descendant(of: rowFinder, matching: find.byIcon(Icons.bolt)),
+            'bolt icon': find.descendant(
+              of: rowFinder,
+              matching: find.byWidgetPredicate((w) => w is CityStatusIcon && w.kind == CityStatusIconKind.bolt),
+            ),
             'bolt count': find.byKey(Key('mapHomeBolts-$id')),
           };
           for (final entry in parts.entries) {
