@@ -17,7 +17,6 @@ import 'city_gate.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_marks.dart';
-import 'city_opening_label.dart' show paintCityPlazaLabel;
 import 'city_opening_layer.dart';
 import 'city_paint_spec.dart';
 import 'city_plan.dart';
@@ -135,15 +134,9 @@ final class CityOverlayPainter extends CustomPainter {
     }
     if (scene.hasRoadworksCone) _paintCone(canvas, stage);
     scrim?.paint(canvas, size);
-    // On the opening's lit-road frames the Plaza name is drawn by the opening, after the roads.
-    final plazaName = (opening?.litProgress ?? 0) <= 0;
-    // A camera view (the joined phone's) names the Plaza with the opening's label and pointer, which stays with the
-    // Plaza however the map is placed; the fitted maps draw no Plaza name (the Plaza pill is gone).
-    final pointed = layout.camera != null && plazaName;
-    if (showNames) {
-      paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
-      if (pointed) paintCityPlazaLabel(canvas, stage, look);
-    }
+    // No map view draws the Plaza name: the opening's lit-road frames draw it themselves (city_opening_layer.dart),
+    // and a camera view (the phone host's map stop, the shop, the joined phone) names only the districts and seats.
+    if (showNames) paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));
     if (planned != null) {
       paintCityPlanChip(canvas, stage, look, planned, avoid: _tokenBoxes(stage), bounds: layout.camera?.visible);
