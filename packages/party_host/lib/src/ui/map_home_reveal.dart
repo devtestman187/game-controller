@@ -11,6 +11,7 @@ import '../text/map_home_text.dart';
 import 'city_sentence.dart';
 import 'frame_rate_gate.dart';
 import 'map_home_header.dart';
+import 'map_home_lines.dart';
 import 'map_home_reveal_art.dart';
 import 'stop_reveal_map.dart';
 
@@ -30,11 +31,62 @@ const _gatePill = Rect.fromLTWH(1160, 655, 460, 56);
 // The road crew's lines stand under the gate result's room, one under the other.
 const _crewPill = Rect.fromLTWH(1160, 725, 460, 56);
 // A phone's gate and crew pills stand in the middle column (between the corner lines, 666 to 1256), two lines high.
-const _phoneLeft = 672.0;
-const _phoneWidth = 576.0;
+const _phoneGap = 10.0;
+// A phone's crew pill is wide enough for the sentence in 2 lines at the 14 px words and 28 px face (about 636 units at
+// 640x360); the gate's, in the middle column between the corner lines (676 to 1246), needs less.
+const _phoneCrewWidth = 880.0;
+const _phoneGateLeft = 676.0;
+const _phoneGateWidth = 570.0;
+const _phoneStageWidth = 1920.0;
+const _phoneStageHeight = 1080.0;
+const _phoneRowClear = 24.0;
 const _calloutGap = 75.0;
 const _calloutLift = 35.0;
 const _calloutMinRight = 440.0;
+
+/// The rooms of a phone host's gate line and road crew lines in stage units: [wordsHeight] is one pill's height (two rows
+/// of words), [rows] the players' line rects ([mapHomeLineRects] for the phone), [crewCount] how many crew lines want a
+/// room and [hasGate] whether a gate line is shown. Only the crew lines that fit get a room, so `crew.length` can be less
+/// than [crewCount].
+///
+/// Four players or fewer: under the rows, the gate line centered, then up to two crew lines under it, each 880 wide.
+/// Five or more: the free band between the top and bottom corner rows holds up to two crew lines side by side, and the
+/// gate line stands under them in the middle column.
+({Rect gate, List<Rect> crew}) mapHomePhoneRooms({
+  required double wordsHeight,
+  required List<Rect> rows,
+  required int crewCount,
+  bool hasGate = true,
+}) {
+  final centered = (_phoneStageWidth - _phoneCrewWidth) / 2;
+  Rect crewAt(double left, double top) => Rect.fromLTWH(left, top, _phoneCrewWidth, wordsHeight);
+  const half = _phoneStageHeight / 2;
+  final top = rows.where((r) => r.top < half);
+  final bottom = rows.where((r) => r.top >= half);
+  if (rows.length <= 4) {
+    var y = top.fold(0.0, (m, r) => math.max(m, r.bottom)) + _phoneRowClear;
+    final gate = Rect.fromLTWH(centered, y, _phoneCrewWidth, wordsHeight);
+    if (hasGate) y += wordsHeight + _phoneGap;
+    final crew = <Rect>[];
+    for (var i = 0; i < crewCount; i++) {
+      if (y + wordsHeight > _phoneStageHeight - _phoneGap) break;
+      crew.add(crewAt(centered, y));
+      y += wordsHeight + _phoneGap;
+    }
+    return (gate: gate, crew: crew);
+  }
+  final bandTop = top.fold(0.0, (m, r) => math.max(m, r.bottom));
+  final bandBottom = bottom.fold(_phoneStageHeight, (m, r) => math.min(m, r.top));
+  final y = bandTop + (bandBottom - bandTop - wordsHeight) / 2;
+  final placed = math.min(crewCount, 2);
+  final side = (_phoneStageWidth - 2 * _phoneCrewWidth) / 3;
+  final crew = [
+    for (var i = 0; i < placed; i++) crewAt(placed == 1 ? centered : side + i * (_phoneCrewWidth + side), y),
+  ];
+  // The gate line can hold two faces, one on each of its 2 lines, so its pill is half again as high as a words row.
+  final gate = Rect.fromLTWH(_phoneGateLeft, bandBottom + _phoneGap, _phoneGateWidth, wordsHeight * 1.5);
+  return (gate: gate, crew: crew);
+}
 
 /// The TV's reveal on the map home (T2): the map plays the stop's [steps] tile by tile, as [StopRevealMap] does, and over
 /// it each new tile gets a gold outline, with a "+1 tile" pill at four players or fewer ([showPills]); a tile that takes
@@ -54,6 +106,7 @@ class MapHomeReveal extends StatefulWidget {
     required this.pixelRatio,
     this.gateParts,
     this.crewLines = const [],
+    this.seatCount,
     this.seatOf,
     this.onStep,
   });
@@ -61,6 +114,10 @@ class MapHomeReveal extends StatefulWidget {
   /// The road crew's lines ("Road crew! Sam built a tile", the name as a face), one pill each under the gate's place, all
   /// through the reveal.
   final List<List<SentencePart>> crewLines;
+
+  /// How many players stand in the corner lines (decides where a phone's gate and crew pills go); null reads
+  /// [showPills] as 4 or 8.
+  final int? seatCount;
 
   /// The seat a player's face is drawn for in the overtake callout; null keeps the names as words.
   final int? Function(String id)? seatOf;
@@ -120,8 +177,16 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
     // A face in a sentence is the lines' face size (46 design px), at least the phone's 28 px floor.
     final faceSide = math.max(46 * unit, 28 * lp);
     final wordsHeight = phone ? 50 * lp / unit : _gatePill.height;
-    final gateRoom = phone ? Rect.fromLTWH(_phoneLeft, _gatePill.top, _phoneWidth, wordsHeight) : _gatePill;
-    final crewRoom = phone ? gateRoom.shift(Offset(0, wordsHeight + 10)) : _crewPill;
+    final seats = widget.seatCount ?? (widget.showPills ? 4 : 8);
+    final phoneRooms = phone
+        ? mapHomePhoneRooms(
+            wordsHeight: wordsHeight,
+            rows: mapHomeLineRects(seats, lineHeight: 56 * lp / unit),
+            crewCount: widget.crewLines.length,
+            hasGate: widget.gateParts != null,
+          )
+        : null;
+    final gateRoom = phoneRooms?.gate ?? _gatePill;
     final leaders = <(Offset, Offset)>[];
     final pieces = <Widget>[];
 
@@ -230,11 +295,12 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
       if (gate != null) leaders.add((room.topCenter, layout.tileCenter(gate.roadId, gate.tileIndex)));
     }
 
-    for (final (i, line) in widget.crewLines.indexed) {
+    final crewLines = phoneRooms == null ? widget.crewLines : widget.crewLines.take(phoneRooms.crew.length);
+    for (final (i, line) in crewLines.indexed) {
       pieces.add(
         Positioned.fromRect(
           key: ValueKey('crew$i'),
-          rect: mapHomePlace(stage, crewRoom.shift(Offset(0, i * (crewRoom.height + 10)))),
+          rect: mapHomePlace(stage, phoneRooms?.crew[i] ?? _crewPill.shift(Offset(0, i * (_crewPill.height + 10)))),
           child: IgnorePointer(
             child: MapHomeRevealPill(
               pillKey: const Key('mapHomeRoadCrew'),

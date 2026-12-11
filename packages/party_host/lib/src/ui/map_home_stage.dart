@@ -176,6 +176,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           pixelRatio: pixelRatio,
                           gateParts: dropsExtras ? null : stop.gateParts,
                           crewLines: stop.crewParts(nameOf, seatOf),
+                          seatCount: stop.seatCount,
                           seatOf: seatOf,
                           onStep: stop.onRevealStep,
                         ),
