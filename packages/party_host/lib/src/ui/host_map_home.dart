@@ -11,7 +11,7 @@ import '../providers.dart';
 import '../text/map_home_text.dart';
 import '../text/night_text.dart';
 import 'city_sentence.dart';
-import 'city_stop_banner.dart' show stopPickerColor;
+import 'city_stop_banner.dart' show cityTokenSeats, faceSeatOf, stopPickerColor;
 import 'device_pixels.dart';
 import 'host_home_chips.dart';
 import 'host_home_rail.dart';
@@ -61,11 +61,13 @@ class HostMapHome extends ConsumerWidget {
     String nameOf(String id) => NightText.playerName(byId[id]?.nickname, byId[id]?.number ?? 0);
     final games = night.rules.nightGames;
     final after = isFinal ? NightText.finalScores : MapHomeText.afterGame(party.round, games);
+    final snapshot = citySnapshot(night);
+    // Every face is drawn for the seat of the player's token on the map, as the tap card draws it.
+    final tokenSeats = cityTokenSeats(snapshot);
     // The pill's name is the player's face, drawn for their seat as the chips draw it.
     final pill = me == null
         ? [SentencePart.words(after)]
-        : sentenceParts([SentenceName(nameOf(me.id), me.number - 1)], (n) => '${n[0]} · $after');
-    final snapshot = citySnapshot(night);
+        : sentenceParts([SentenceName(nameOf(me.id), faceSeatOf(me, tokenSeats))], (n) => '${n[0]} · $after');
     final chips = [
       for (final s in cityStandings(snapshot))
         (
@@ -73,7 +75,7 @@ class HostMapHome extends ConsumerWidget {
           rank: s.rank,
           name: nameOf(s.playerId),
           tilesToGo: s.tilesToGo,
-          seat: (byId[s.playerId]?.number ?? 1) - 1,
+          seat: faceSeatOf(byId[s.playerId], tokenSeats),
           bolts: s.bolts,
           // The host home is between games: no stop is open, so there is no lock to show.
           isLocked: null,

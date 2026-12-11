@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/city_audio.dart';
+import '../city/city_snapshot.dart';
 import '../city/gate_round.dart';
 import '../city/stop_cards.dart';
 import '../city/stop_controller.dart';
@@ -102,8 +103,10 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
     final players = {for (final p in ref.watch(gamePlayersProvider)) p.id: p};
     final locked = stop.controller.lockedIds;
     String nameOf(String id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0);
-    // The seat a rival's face is drawn for on the gate pick's buttons; null for a player not on the roster (the name).
-    int? seatOf(String id) => players[id] == null ? null : stopSeatOf(players[id]);
+    // The seat a face is drawn for: the seat of the player's token on the map, as the rows and the tap card draw it;
+    // null for a player not on the roster (the name).
+    final tokenSeats = cityTokenSeats(citySnapshot(night, showBolts: false));
+    int? seatOf(String id) => players[id] == null ? null : faceSeatOf(players[id], tokenSeats);
     final hold = _hold.sync(stop.controller);
     final round = stop.controller.round;
     final seat = _hostSeat(stop.controller, players);
@@ -120,14 +123,14 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         isGatePick: stop.controller.isGatePick,
         leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
         holdSeconds: hold,
-        banner: _banner(stop.controller, players, nameOf),
+        banner: _banner(stop.controller, players, nameOf, tokenSeats),
         nameOf: nameOf,
         seatOf: seatOf,
       );
     }
     final totalSeconds = (stop.controller.isGatePick ? gatePickDuration : stopDuration).inSeconds;
     // The banner stands for the pick and the build; at the reveal the map tells what happened instead.
-    final banner = stop.reveal == null ? _banner(stop.controller, players, nameOf) : null;
+    final banner = stop.reveal == null ? _banner(stop.controller, players, nameOf, tokenSeats) : null;
     // Every stop is the map stage. A player who sits at the screen (a TV's keyboard player, the host phone showing the TV
     // look) has the shared shop rail beside it while the round is open (map-home B9).
     if (seat != null && round != null) _pick.sync(round);
@@ -211,8 +214,12 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
 
   /// The gate banner in pictures: who picks while the pick is open, the rival's face once the gate is placed (the build),
   /// else null. The caller leaves it out at the reveal.
-  Widget? _banner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) =>
-      stopBanner(controller, players, nameOf);
+  Widget? _banner(
+    StopController controller,
+    Map<String, GamePlayer> players,
+    String Function(String) nameOf,
+    Map<String, int> tokenSeats,
+  ) => stopBanner(controller, players, nameOf, tokenSeats);
 
   /// The player who sits at the host screen while the round is open, or null when none does.
   String? _hostSeat(StopController controller, Map<String, GamePlayer> players) {

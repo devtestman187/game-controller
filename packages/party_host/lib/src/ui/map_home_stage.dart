@@ -21,7 +21,7 @@ import '../text/night_text.dart';
 import '../text/shop_text.dart';
 import 'city_hud.dart';
 import 'city_hud_dial.dart';
-import 'city_stop_banner.dart' show stopSeatOf;
+import 'city_stop_banner.dart' show cityTokenSeats, faceSeatOf;
 import 'frame_rate_gate.dart';
 import 'host_frame.dart';
 import 'host_frame_screen.dart';
@@ -102,12 +102,12 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     }
 
     String nameOf(String id) => NightText.playerName(byId[id]?.nickname, byId[id]?.number ?? 0);
-    // The seat a player's face is drawn for in a sentence (the lines' own rule: the player number less one).
-    int? seatOf(String id) => byId[id] == null ? null : stopSeatOf(byId[id]);
     // The lines tell each player's Bolts, so the map draws no strip of them (picture T1ba has none).
     final snapshot = citySnapshot(night, showBolts: false);
-    // Each row's face is the seat of the player's token on the map, as the tap card draws it (not the number less one).
-    final tokenSeats = {for (final token in snapshot.tokens) token.playerId: citySeatOf(token.roadId)};
+    // Each face is the seat of the player's token on the map, as the tap card draws it (not the number less one).
+    final tokenSeats = cityTokenSeats(snapshot);
+    // The seat a player's face is drawn for in a sentence: the same token seat as the rows.
+    int? seatOf(String id) => byId[id] == null ? null : faceSeatOf(byId[id], tokenSeats);
     final stop = widget.stop;
     // The stop while its choices are still open: the lock marks and the lock count show only then.
     final open = stop != null && !stop.isReveal ? stop : null;

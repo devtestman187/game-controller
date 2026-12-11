@@ -2,24 +2,41 @@ import 'package:connection/connection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
+import '../city/art/city_grid.dart' show citySeatOf;
+import '../city/art/city_scene.dart' show CitySnapshot;
 import '../city/stop_controller.dart';
 import '../text/shop_text.dart';
 import 'gate_banner.dart';
 
-/// The seat (0 to 7) a face is drawn for: the player's number less one, seat 0 for a player not on the roster.
-int stopSeatOf(GamePlayer? player) => ((player?.number ?? 1) - 1).clamp(0, 7);
+/// The seat (0 to 7) of each player's token on the map [snapshot] shows, by player id.
+Map<String, int> cityTokenSeats(CitySnapshot snapshot) => {
+  for (final token in snapshot.tokens) token.playerId: citySeatOf(token.roadId),
+};
+
+/// The seat (0 to 7) a player's face is drawn for, on every screen: the seat of the player's token on the map
+/// ([tokenSeats], from [cityTokenSeats]), so the face matches the character on the map. Only a player with no token
+/// gets their number less one (clamped), and seat 0 stands for a player not on the roster.
+int faceSeatOf(GamePlayer? player, Map<String, int> tokenSeats) {
+  if (player == null) return 0;
+  return tokenSeats[player.id] ?? (player.number - 1).clamp(0, 7);
+}
 
 /// The gate banner, in pictures: the picker's face, an arrow and the closed bridge while the pick is open; the closed
 /// bridge and the rival's face once the gate is placed (the build); else null. The caller leaves it out at the reveal.
-/// The names and the old words stay in the semantics label.
-Widget? stopBanner(StopController controller, Map<String, GamePlayer> players, String Function(String) nameOf) {
+/// The names and the old words stay in the semantics label. [tokenSeats] gives each face's seat ([cityTokenSeats]).
+Widget? stopBanner(
+  StopController controller,
+  Map<String, GamePlayer> players,
+  String Function(String) nameOf,
+  Map<String, int> tokenSeats,
+) {
   final picker = controller.gatePicker;
   final target = controller.gateTarget;
   if (picker != null) {
     return GateIconBanner.picking(
       key: const Key('gateBanner'),
       label: '${ShopText.gatePickBanner(nameOf(picker))} ${ShopText.gateWhy(nameOf(picker), controller.roundNumber)}',
-      seat: stopSeatOf(players[picker]),
+      seat: faceSeatOf(players[picker], tokenSeats),
       name: nameOf(picker),
     );
   }
@@ -27,7 +44,7 @@ Widget? stopBanner(StopController controller, Map<String, GamePlayer> players, S
     return GateIconBanner.placed(
       key: const Key('gateBanner'),
       label: ShopText.gatePlaced(nameOf(target)),
-      seat: stopSeatOf(players[target]),
+      seat: faceSeatOf(players[target], tokenSeats),
       name: nameOf(target),
     );
   }
