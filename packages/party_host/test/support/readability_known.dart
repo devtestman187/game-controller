@@ -18,10 +18,10 @@ const knownFailures = <String>{
   'stop-last-round-banner|1920x1080|Last game: double Bolts!', // 23.7 px vs 27.0, 1 line
   // s2c exposed: the second and later copies of a text that fail (each copy is its own row now; `|#n` is copy n).
   // The big countdown digit stands over the Center Plaza pill (centered on the map; the pill is not to be changed).
-  'stop-countdown|1280x800|5|#2', // overlap: digit over the Center Plaza pill; 290.1 px, held by city_overlay_painter_test
-  'stop-countdown|1280x800|5|#3', // overlap: digit over the Center Plaza pill; 290.1 px, held by city_overlay_painter_test
-  'stop-countdown|1920x1080|5|#2', // overlap: digit over the Center Plaza pill; 377.4 px vs 27.0, same pill
-  'stop-countdown|1920x1080|5|#3', // overlap: digit over the Center Plaza pill; 377.4 px vs 27.0, same pill
+  'stop-countdown|1280x800|5|#2', // overlap: digit over the Center Plaza pill; 201.6 px vs 20.0, held by city_overlay_painter_test
+  'stop-countdown|1280x800|5|#3', // overlap: digit over the Center Plaza pill; 201.6 px vs 20.0, held by city_overlay_painter_test
+  'stop-countdown|1920x1080|5|#2', // overlap: digit over the Center Plaza pill; 272.2 px vs 27.0, same pill
+  'stop-countdown|1920x1080|5|#3', // overlap: digit over the Center Plaza pill; 272.2 px vs 27.0, same pill
   // 4b exposed: the map's canvas texts (place pills, Bolts numbers) are measured now, and what they overlap shows too.
   // The Center Plaza pill is held by city_overlay_painter_test's width cap (`_maxPlazaPillUnits` 210, pill 15.5 units);
   // growing it to the floor would break that cap, and a gain under 1 px is not made (P1). Sizes are the TV table's px vs floor.
@@ -51,10 +51,12 @@ const knownFailures = <String>{
   // Held by city_stop_gate_pick_test: at 1920x1080 the banner is one row (maxLines 1) in the left column, and a box wide
   // enough for the full-width text would meet the road (maphome_tv_test MH5 holds the banner clear of tiles).
   // The one-row banner (left column under 900 px) shrinks to fit its box in gate_banner.dart (_FitOneRow), never under the 27 px
-  // floor. Both rows still end in an ellipsis: the headline measures 29.1 px vs 27.0 (its width does not scale exactly with
-  // its size), and the why line sits at the floor (27.0 px vs 27.0) and does not fit one row at 27 px (needs shorter words:
-  // owner's call).
-  'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!', // 29.1 px vs 27.0, 1 line (clipped)
+  // floor. Both rows still end in an ellipsis. The banner is 520 units wide at 1920x1080. The TV table measures the headline at
+  // 31.2 px vs 27.0 (its width does not scale exactly with its size), and the why line at the floor (27.0 px vs 27.0), which
+  // does not fit one row at 27 px (needs shorter words: owner's call). A separate frame measure read the why line at 28.8 px;
+  // the table figure is the one used here. A 1000-unit bottom-anchored box would fix both rows but breaks maphome_tv_test MH5
+  // by about 14 units, so both rows stay listed for main's layout call.
+  'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!', // 31.2 px vs 27.0, 1 line (clipped)
   'stop-banner-gate-pick|1920x1080|Mia won game 3. A closed bridge stops one player\'s road.', // 27.0 px vs 27.0, 1 line (clipped at the floor)
   'stop-banner-gate-pick|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
   'stop-banner-gate-pick|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
