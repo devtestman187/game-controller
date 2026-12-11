@@ -31,15 +31,32 @@ const _maxWidthShare = 0.9;
 const _labelShare = 0.21;
 const _gapShare = 0.07;
 
+/// A TV above the pictures (wider than [_pictureMaxWidth]) draws the label smaller, at 0.15 of the digit's ink height,
+/// and holds the whole block to 0.28 of the panel's height instead of [_maxHeightShare], so the digit is smaller too
+/// (about 70 % of its former ink at 1280x800, 1600x900 and 1920x1080). The block then stands at least 4 px clear of the
+/// player lines (map_home_lines.dart) at those sizes with 4 to 8 players, and the label stays over the TV floor (2.5 % of
+/// the screen's height) at all three.
+const _tvLabelShare = 0.15;
+const _tvMaxHeightShare = 0.28;
+
 /// The label's and digit's text boxes would overlap at the picture's gap on phones and on the big TV sizes, so the gap
 /// is wider there. Screens between the phone limit and the widest picture (the 960 and 1200 px TV pictures pin the
-/// digit's place) keep the picture's gap.
+/// digit's place) keep the picture's gap. A phone takes the wide 0.46. A TV above the pictures takes 0.45 of the ink: the
+/// real font's text boxes (the readability probe's rects) stand taller than the ink, the digit's box starting 0.40 of
+/// the ink above its top and the label's ending about 0.96 of its size under its ink top, so they only just clear
+/// each other at 0.436 and the rest is room between them.
 const _wideGapShare = 0.46;
+const _tvGapShare = 0.45;
 const _phoneMaxWidth = 852.0;
 const _pictureMaxWidth = 1200.0;
 
-double _gapShareFor(double screenWidth) =>
-    screenWidth <= _phoneMaxWidth || screenWidth > _pictureMaxWidth ? _wideGapShare : _gapShare;
+double _gapShareFor(double screenWidth) {
+  if (screenWidth <= _phoneMaxWidth) return _wideGapShare;
+  return screenWidth > _pictureMaxWidth ? _tvGapShare : _gapShare;
+}
+
+double _labelShareFor(double screenWidth) => screenWidth > _pictureMaxWidth ? _tvLabelShare : _labelShare;
+
 const _digitOutlineShare = 0.083;
 
 /// The label's outline width as a share of the label's font size.
@@ -66,7 +83,7 @@ const _measurePx = 100.0;
 /// drawn last, and the glow stays inside the panel.
 ///
 /// The digit's ink is [stopCountdownBodyShare] of [bodyPx], held so the whole block takes at most 85 % of the panel's
-/// height and 90 % of its width. The text ignores the system's text scale.
+/// height (28 % on a TV above 1200 px wide) and 90 % of its width. The text ignores the system's text scale.
 class StopCountdownOverlay extends StatelessWidget {
   /// Creates the overlay of [seconds], sized from [bodyPx], the height of the stop view's body.
   const StopCountdownOverlay({super.key, required this.seconds, required this.bodyPx});
@@ -93,24 +110,26 @@ class StopCountdownOverlay extends StatelessWidget {
             final info = HostFrameInfo.maybeOf(context);
             final deviceWidth = info == null ? MediaQuery.sizeOf(context).width : info.frame.width * info.scale;
             final gapShare = _gapShareFor(deviceWidth);
-            final m = _Metrics.of(seconds, type, digitStyle, gapShare);
+            final labelShare = _labelShareFor(deviceWidth);
+            final heightShare = deviceWidth > _pictureMaxWidth ? _tvMaxHeightShare : _maxHeightShare;
+            final m = _Metrics.of(seconds, type, digitStyle, gapShare, labelShare);
             // The ink height, held so the block fits the panel.
             final ink = math.min(
               stopCountdownBodyShare * bodyPx,
               math.min(
-                _maxHeightShare * panel.maxHeight / m.blockHeightPerInk,
+                heightShare * panel.maxHeight / m.blockHeightPerInk,
                 _maxWidthShare * panel.maxWidth / m.blockWidthPerInk,
               ),
             );
-            return _paint(m, ink, type, digitStyle, gapShare);
+            return _paint(m, ink, type, digitStyle, gapShare, labelShare);
           },
         ),
       ),
     );
   }
 
-  Widget _paint(_Metrics m, double ink, TextStyle type, TextStyle digitStyle, double gapShare) {
-    final labelPx = _labelShare * ink;
+  Widget _paint(_Metrics m, double ink, TextStyle type, TextStyle digitStyle, double gapShare, double labelShare) {
+    final labelPx = labelShare * ink;
     final labelInk = labelPx * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
     final gap = gapShare * ink;
     final width = m.blockWidthPerInk * ink;
@@ -225,12 +244,12 @@ final class _Metrics {
   /// The block's height (the label's ink, the gap, the digit's ink) per px of ink.
   final double blockHeightPerInk;
 
-  static _Metrics of(int seconds, TextStyle label, TextStyle digit, double gapShare) {
+  static _Metrics of(int seconds, TextStyle label, TextStyle digit, double gapShare, double labelShare) {
     const ink = _measurePx;
     final labelPainter = TextPainter(
       text: TextSpan(
         text: ShopText.buildingIn,
-        style: label.copyWith(fontSize: _labelShare * ink, height: 1),
+        style: label.copyWith(fontSize: labelShare * ink, height: 1),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -241,11 +260,11 @@ final class _Metrics {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final labelWidth = labelPainter.width + _labelOutlineShare * _labelShare * ink;
+    final labelWidth = labelPainter.width + _labelOutlineShare * labelShare * ink;
     final digitWidth = digitPainter.width + _digitOutlineShare * ink;
     labelPainter.dispose();
     digitPainter.dispose();
-    const labelInkShare = _labelShare * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
+    final labelInkShare = labelShare * (stopCountdownLabelInkBottom - stopCountdownLabelInkTop);
     return _Metrics(
       blockWidthPerInk: math.max(labelWidth, digitWidth) / ink,
       blockHeightPerInk: labelInkShare + gapShare + 1,
