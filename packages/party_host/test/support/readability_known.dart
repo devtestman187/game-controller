@@ -22,40 +22,6 @@ const knownFailures = <String>{
   'stop-countdown|1280x800|5|#3', // overlap: digit over the Center Plaza pill; 290.1 px, held by city_overlay_painter_test
   'stop-countdown|1920x1080|5|#2', // overlap: digit over the Center Plaza pill; 377.4 px vs 27.0, same pill
   'stop-countdown|1920x1080|5|#3', // overlap: digit over the Center Plaza pill; 377.4 px vs 27.0, same pill
-  // Eight seats (stop-rail-8) at 1280x800: P2 (fd14e684) moved the corner lines clear of the Pepper Park pill, so these
-  // rows are size misses only. Each is 19.8 px vs 20.0 floor, 1 line; no guard test holds the size.
-  'stop-rail-8|1280x800|1', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Mia', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|4', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Maximilian', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#2', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2|#2', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Ava', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#3', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0|#2', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2|#3', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Leo', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#4', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0|#3', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2|#4', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Zed', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#5', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0|#4', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2|#5', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Kim', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#6', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0|#5', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2|#6', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Ivy', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#7', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0|#6', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|2|#7', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|Tess', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|5 to go|#8', // 19.8 px vs 20.0
-  'stop-rail-8|1280x800|0|#7', // 19.8 px vs 20.0
   // 4b exposed: the map's canvas texts (place pills, Bolts numbers) are measured now, and what they overlap shows too.
   // The Center Plaza pill is held by city_overlay_painter_test's width cap (`_maxPlazaPillUnits` 210, pill 15.5 units);
   // growing it to the floor would break that cap, and a gain under 1 px is not made (P1). Sizes are the TV table's px vs floor.

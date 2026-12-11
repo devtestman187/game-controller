@@ -133,8 +133,8 @@ class MapHomeLines extends StatelessWidget {
                 note: notes[bySeat[i].standing.playerId],
                 unit: stage.unit,
                 pixelRatio: pixelRatio,
-                // Eight seats keep the picture's rooms and sizes (the corners are tight under the Pepper Park pill).
-                floorPx: tvFloorLp == null || lines.length > 4 ? 0 : tvFloorLp! / pixelRatio,
+                // Eight seats get the TV floor too (G4): the corner words keep their size under the Pepper Park pill.
+                floorPx: tvFloorLp == null ? 0 : tvFloorLp! / pixelRatio,
                 // "Picking" alone keeps the TV floor at eight seats: it is the one corner word that has room to grow.
                 pickingFloorPx: tvFloorLp == null ? 0 : tvFloorLp! / pixelRatio,
                 isFinal: isFinal,
