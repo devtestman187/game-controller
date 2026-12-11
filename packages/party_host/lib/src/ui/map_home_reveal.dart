@@ -181,7 +181,7 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
     final phoneRooms = phone
         ? mapHomePhoneRooms(
             wordsHeight: wordsHeight,
-            rows: mapHomeLineRects(seats, lineHeight: 56 * lp / unit),
+            rows: mapHomePhoneLineRects(seats, unit: unit, pixelRatio: widget.pixelRatio),
             crewCount: widget.crewLines.length,
             hasGate: widget.gateParts != null,
           )

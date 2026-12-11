@@ -72,12 +72,15 @@ List<Rect> mapHomeLineRects(int count, {double lineHeight = _lineHeight, double 
 }
 
 // On a phone (the 14 px floor is more than 34 stage units of text) a line is two rows in logical px: the name row (rank,
-// badge, name, lock) and the count row (tiles to go, Bolts, Choosing or the note).
+// badge, name, lock) and the count row (tiles to go, Bolts, Choosing). A phone row has no note.
 const _phoneFontLp = 14.0;
 const _phoneLineLp = 56.0;
 
-/// A phone row while notes show: the 28 dp face line plus the note on up to two lines at the 14 dp floor.
-const _phoneNotedLineLp = 68.0;
+/// The line rects of a phone host in stage units for [count] players: every row is 56 logical px high (a phone shows no row
+/// note), given the stage's [unit] and the [pixelRatio]. The reveal lays its gate and crew rooms on these same rows.
+List<Rect> mapHomePhoneLineRects(int count, {required double unit, required double pixelRatio}) =>
+    mapHomeLineRects(count, lineHeight: _phoneLineLp / pixelRatio / unit);
+
 const _phoneBadgeLp = 24.0;
 
 /// The phone row's face: the city face floor on a phone (28 dp).
@@ -128,11 +131,9 @@ class MapHomeLines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = _isPhone(stage.unit, pixelRatio);
-    final rects = mapHomeLineRects(
-      lines.length,
-      lineHeight: phone ? (notes.isEmpty ? _phoneLineLp : _phoneNotedLineLp) / pixelRatio / stage.unit : _lineHeight,
-      lineWidth: phone || stage.unit >= 1 ? _lineWidth : _tvSmallLineWidth,
-    );
+    final rects = phone
+        ? mapHomePhoneLineRects(lines.length, unit: stage.unit, pixelRatio: pixelRatio)
+        : mapHomeLineRects(lines.length, lineWidth: stage.unit >= 1 ? _lineWidth : _tvSmallLineWidth);
     final bySeat = [...lines]..sort((a, b) => a.number.compareTo(b.number));
     return IgnorePointer(
       child: Stack(
@@ -147,7 +148,8 @@ class MapHomeLines extends StatelessWidget {
               height: rects[i].height * stage.unit,
               child: _Line(
                 line: bySeat[i],
-                note: notes[bySeat[i].standing.playerId],
+                // The phone shows no row note (owner, Dec 11); the TV and the tablet keep theirs.
+                note: phone ? null : notes[bySeat[i].standing.playerId],
                 unit: stage.unit,
                 pixelRatio: pixelRatio,
                 // Eight seats get the TV floor too (G4): the corner words keep their size under the Pepper Park pill.
@@ -284,8 +286,7 @@ class _Line extends StatelessWidget {
 
 extension on _Line {
   /// The phone's line, the TV row at the phone floors: rank, face, star and the tiles to go, bolt and the Bolts, then a
-  /// check (locked) or an hourglass (picking). With no stop open, the note stands on a second line under them. No words
-  /// but the note.
+  /// check (locked) or an hourglass (picking). No words and no note.
   Widget _phone(BuildContext context, String id) {
     final lp = 1 / pixelRatio;
     final fontPx = _phoneFontLp * lp;
@@ -296,7 +297,6 @@ extension on _Line {
       fontSize: fontPx,
       decoration: TextDecoration.none,
     );
-    final locked = line.isLocked;
     return DecoratedBox(
       key: Key('mapHomeLine-$id'),
       decoration: BoxDecoration(
@@ -307,33 +307,14 @@ extension on _Line {
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 3 * lp),
-        // The icons row, like the TV's; it may shrink to the row's width. A note is never inside that shrinking box: it stands
-        // on a second line under the icons at the full 14 px floor (map_home_phone_note_test measures it).
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: _phoneIcons(context, id, lp, style, badge, icon),
-              ),
-            ),
-            if (locked == null && note != null)
-              DecoratedBox(
-                key: Key('mapHomeNote-$id'),
-                decoration: BoxDecoration(
-                  color: ToyLookScope.of(context).colors.focus,
-                  border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
-                  borderRadius: BorderRadius.circular(_phoneLineLp / 2 * lp),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 3 * lp),
-                  child: Text(note!, style: style, maxLines: 2),
-                ),
-              ),
-          ],
+        // The icons row, like the TV's; it may shrink to the row's width.
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: _phoneIcons(context, id, lp, style, badge, icon),
+          ),
         ),
       ),
     );

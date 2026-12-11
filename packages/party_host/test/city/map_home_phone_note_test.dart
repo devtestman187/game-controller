@@ -1,5 +1,4 @@
-import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/text/shop_text.dart';
@@ -8,18 +7,25 @@ import 'package:party_host/src/ui/host_frame.dart';
 import 'package:party_host/src/ui/map_home_lines.dart';
 
 import '../support/all_looks.dart';
+import '../support/readability_scenes.dart';
+import '../support/toy_fonts.dart';
+import '../systest/systest_support.dart' show systestWidgets;
 
-/// The phone's player text floor in logical px (docs/kid-readability.md: phone player text 14).
-const _textFloor = 14.0;
+// Owner, Dec 11: on the phone host's map home no row note shows ("+2 Bolts", "Road crew", "Road crew (no pick)"), and
+// every phone row is 56 logical px high. The TV and the tablet keep their notes.
 
 /// The phone's face and status icon floors in logical px (docs/kid-readability.md: face 28, status icon 18).
 const _faceFloor = 28.0;
 const _iconFloor = 18.0;
 
-/// The crew note as the lib draws it at the reveal with the default pick (MapHomeStop.revealNotes).
-const _crewNote = ShopText.roadworks + ShopText.byDefault;
+/// A phone row's height in logical px (the spec's row without a note).
+const _rowLp = 56.0;
 
-/// A seat with no stop open (isLocked null), so its note shows.
+const _saverNote = '+2 Bolts';
+const _crewDefaultNote = ShopText.roadworks + ShopText.byDefault;
+const _crewPickedNote = ShopText.roadworks;
+
+/// A seat with no stop open (isLocked null), the case in which a note used to show.
 MapHomeLine _openLine(int number) => (
   standing: (playerId: 'p$number', rank: number, tilesToGo: 5, bolts: 10 + number),
   name: 'Name $number',
@@ -28,140 +34,108 @@ MapHomeLine _openLine(int number) => (
   isLocked: null,
 );
 
+/// The notes the stage passes once the tiles are down: seat 1 saved, seat 2 had the road crew by default, seat 3 picked
+/// the road crew.
+Map<String, String> _notes() => {'p1': _saverNote, 'p2': _crewDefaultNote, 'p3': _crewPickedNote};
+
 Finder _icon(Finder row, CityStatusIconKind kind) =>
     find.descendant(of: row, matching: find.byWidgetPredicate((w) => w is CityStatusIcon && w.kind == kind));
 
-/// The shorter side of a widget's rendered rect, FittedBox scale included.
-double _shortSide(WidgetTester tester, Finder finder) => tester.getRect(finder).shortestSide;
+Future<void> _pump(WidgetTester tester, HostLook look, Size size, List<MapHomeLine> lines) async {
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await pumpHostLook(
+    tester,
+    look,
+    screen: HostFrameInfo(
+      scale: 1,
+      frame: size,
+      child: SizedBox.fromSize(
+        size: size,
+        child: Stack(
+          children: [MapHomeLines(stage: CityStage.fit(size), lines: lines, pixelRatio: 1, notes: _notes())],
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  expect(tester.takeException(), isNull, reason: 'no overflow');
+}
 
 void main() {
+  setUpAll(loadLookFonts);
+  setUpAll(loadMaterialIcons);
+
   for (final look in HostLook.values) {
     for (final size in const [Size(800, 360), Size(640, 360)]) {
       for (final players in const [4, 8]) {
-        testWidgets('the phone row note at ${size.width.toInt()}x${size.height.toInt()}, $players players: '
-            'drawn at the phone floor, inside its row, no overflow; $look', (tester) async {
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetDevicePixelRatio);
+        final tag = '${size.width.toInt()}x${size.height.toInt()}, $players players, $look';
+        testWidgets('on the phone, $tag: no row note shows, every row is 56 lp, face 28 and icons 18', (tester) async {
           final lines = [for (var n = 1; n <= players; n++) _openLine(n)];
-          final notes = {for (final line in lines) line.standing.playerId: _crewNote};
-          final stage = CityStage.fit(size);
-          await pumpHostLook(
-            tester,
-            look,
-            screen: HostFrameInfo(
-              scale: 1,
-              frame: size,
-              child: SizedBox.fromSize(
-                size: size,
-                child: Stack(
-                  children: [MapHomeLines(stage: stage, lines: lines, pixelRatio: 1, notes: notes)],
-                ),
-              ),
-            ),
-          );
-          await tester.pump();
-          expect(tester.takeException(), isNull, reason: 'no overflow');
+          await _pump(tester, look, size, lines);
 
-          final rows = <String, Rect>{};
+          expect(find.byWidgetPredicate((w) => w.key.toString().contains('mapHomeNote-')), findsNothing);
+          for (final note in [_saverNote, _crewDefaultNote, _crewPickedNote]) {
+            expect(find.text(note), findsNothing, reason: 'the note "$note" is not drawn on the phone');
+          }
+          final heights = <String>[];
           for (final line in lines) {
             final id = line.standing.playerId;
-            final rowFinder = find.byKey(Key('mapHomeLine-$id'));
-            final noteFinder = find.byKey(Key('mapHomeNote-$id'));
-            expect(noteFinder, findsOneWidget, reason: '$id: note shown');
-            final row = tester.getRect(rowFinder);
-            rows[id] = row;
-            final note = tester.getRect(noteFinder);
-            expect(
-              row.inflate(0.5).contains(note.topLeft) && row.inflate(0.5).contains(note.bottomRight),
-              isTrue,
-              reason: '$id: note inside the row',
-            );
-            final size0 = '${size.width.toInt()}x${size.height.toInt()}';
-
-            // Face and icons in the same noted row, rendered size (FittedBox scale included).
-            final face = find.descendant(of: rowFinder, matching: find.byType(CityFace));
-            expect(face, findsOneWidget, reason: '$id: one face');
-            final faceH = tester.getRect(face).height;
-            final star = _icon(rowFinder, CityStatusIconKind.star);
-            final bolt = _icon(rowFinder, CityStatusIconKind.bolt);
-            expect(star, findsOneWidget, reason: '$id: star');
-            expect(bolt, findsOneWidget, reason: '$id: bolt');
-            final starS = _shortSide(tester, star);
-            final boltS = _shortSide(tester, bolt);
-            // Any other status icon in the row (check or hourglass); a noted row has none, so the count is printed.
-            final status = find.descendant(
-              of: rowFinder,
-              matching: find.byWidgetPredicate(
-                (w) => w is CityStatusIcon && w.kind != CityStatusIconKind.star && w.kind != CityStatusIconKind.bolt,
-              ),
-            );
-            final statusCount = status.evaluate().length;
-            final statusSides = [for (var i = 0; i < statusCount; i++) _shortSide(tester, status.at(i))];
-
-            // The note text: not cut. Its paragraph did not exceed one line, and its natural width (no width limit)
-            // fits the width it was given.
-            final textFinder = find.descendant(of: noteFinder, matching: find.byType(Text));
-            final text = tester.widget<Text>(textFinder);
-            expect(text.data, _crewNote, reason: '$id: the crew note text');
-            final paragraph = tester.renderObject<RenderParagraph>(textFinder);
-            final noteTextW = paragraph.size.width;
-            final painter = TextPainter(
-              text: TextSpan(text: _crewNote, style: text.style),
-              textDirection: TextDirection.ltr,
-              textScaler: MediaQuery.textScalerOf(tester.element(textFinder)),
-            )..layout();
-            final naturalW = painter.width;
-            painter.dispose();
-
-            // A scaling ancestor (FittedBox) scales the note's rendered height against its layout height.
-            final scale = note.height / tester.getSize(noteFinder).height;
-            final drawnPx = text.style!.fontSize! * scale;
-            final measured =
-                '$id $size0 players=$players face=${faceH.toStringAsFixed(1)} star=${starS.toStringAsFixed(1)} '
-                'bolt=${boltS.toStringAsFixed(1)} status=$statusCount${statusSides.map((s) => ' ${s.toStringAsFixed(1)}').join()} '
-                'note=${drawnPx.toStringAsFixed(2)}px natural=${naturalW.toStringAsFixed(1)} '
-                'shown=${noteTextW.toStringAsFixed(1)} row=${row.height.toStringAsFixed(1)}';
-            debugPrint('mapHomeNote $measured');
-
-            expect(faceH, greaterThanOrEqualTo(_faceFloor), reason: 'face floor: $measured');
-            expect(starS, greaterThanOrEqualTo(_iconFloor), reason: 'star floor: $measured');
-            expect(boltS, greaterThanOrEqualTo(_iconFloor), reason: 'bolt floor: $measured');
-            for (final s in statusSides) {
-              expect(s, greaterThanOrEqualTo(_iconFloor), reason: 'status icon floor: $measured');
-            }
-            // At most two lines, and the whole text is drawn: laid out at the shown width it needs no more than two lines.
-            expect(paragraph.didExceedMaxLines, isFalse, reason: 'note cut by its line limit: $measured');
-            final wrapped = TextPainter(
-              text: TextSpan(text: _crewNote, style: text.style),
-              textDirection: TextDirection.ltr,
-              textScaler: MediaQuery.textScalerOf(tester.element(textFinder)),
-              maxLines: 2,
-            )..layout(maxWidth: noteTextW + 0.5);
-            final wrappedCut = wrapped.didExceedMaxLines;
-            final wrappedLines = wrapped.computeLineMetrics().length;
-            wrapped.dispose();
-            expect(wrappedCut, isFalse, reason: 'note needs more than two lines: $measured');
-            expect(wrappedLines, lessThanOrEqualTo(2), reason: 'note lines: $measured');
-            expect(
-              paragraph.size.height,
-              lessThanOrEqualTo(note.height + 0.5),
-              reason: 'note text taller than its pill',
-            );
-            expect(
-              drawnPx,
-              greaterThanOrEqualTo(_textFloor),
-              reason:
-                  '$id at $size0, $players players: note drawn at ${drawnPx.toStringAsFixed(2)} px, floor $_textFloor',
-            );
-          }
-          final ids = rows.keys.toList();
-          for (var i = 0; i < ids.length; i++) {
-            for (var j = i + 1; j < ids.length; j++) {
-              expect(rows[ids[i]]!.overlaps(rows[ids[j]]!), isFalse, reason: '${ids[i]} and ${ids[j]} overlap');
+            final row = find.byKey(Key('mapHomeLine-$id'));
+            final rect = tester.getRect(row);
+            heights.add('$id=${rect.height.toStringAsFixed(1)}');
+            expect(rect.height, closeTo(_rowLp, 0.5), reason: '$id row $rect is not 56 lp; rows ${heights.join(' ')}');
+            final face = tester.getRect(find.descendant(of: row, matching: find.byType(CityFace)));
+            expect(face.height, greaterThanOrEqualTo(_faceFloor), reason: '$id face $face');
+            for (final kind in [CityStatusIconKind.star, CityStatusIconKind.bolt]) {
+              final icon = _icon(row, kind);
+              expect(icon, findsOneWidget, reason: '$id $kind');
+              expect(
+                tester.getRect(icon).shortestSide,
+                greaterThanOrEqualTo(_iconFloor),
+                reason: '$id $kind ${tester.getRect(icon)}',
+              );
             }
           }
         });
       }
     }
+  }
+
+  testWidgets('on the tablet the notes still show', (tester) async {
+    const size = Size(1280, 720);
+    final lines = [for (var n = 1; n <= 4; n++) _openLine(n)];
+    await _pump(tester, HostLook.menu, size, lines);
+    expect(find.text(_saverNote), findsOneWidget);
+    expect(find.text(_crewDefaultNote), findsOneWidget);
+    expect(find.text(_crewPickedNote), findsOneWidget);
+    expect(find.byKey(const Key('mapHomeNote-p1')), findsOneWidget);
+  });
+
+  // The reveal lays its gate line under (four players or fewer) or between (five or more) the rows. It must stand on the
+  // rows the lines draw: a row taller than the reveal thinks would reach under the gate line.
+  for (final (scene, players) in [('reveal-gate-opened-4', 4), ('reveal-gate-closed-8', 8)]) {
+    systestWidgets('on the phone the reveal lays its gate line on the rows the lines draw, $players players', (
+      tester,
+    ) async {
+      const device = Size(844, 390);
+      final finish = await mountReadabilityScene(scene, tester, device);
+      await tester.pump();
+      final rows = [for (var n = 1; n <= players; n++) tester.getRect(find.byKey(Key('mapHomeLine-p$n')))];
+      final unit = rows.first.width / 570;
+      final gate = tester.getRect(find.byKey(const Key('mapHomeGateLine')));
+      final rowsText = rows.map((r) => r.toString()).join(' ');
+      expect(rows.first.height, closeTo(_rowLp, 0.5), reason: 'row is 56 lp; rows $rowsText');
+      final screenMid = (rows.first.top + rows.last.bottom) / 2;
+      if (players <= 4) {
+        final lowest = rows.map((r) => r.bottom).reduce((a, b) => a > b ? a : b);
+        expect(gate.top, closeTo(lowest + 24 * unit, 0.5), reason: 'gate $gate under the rows $rowsText');
+      } else {
+        final bottomTop = rows.where((r) => r.top > screenMid).map((r) => r.top).reduce((a, b) => a < b ? a : b);
+        expect(gate.top, closeTo(bottomTop + 10 * unit, 1), reason: 'gate $gate under the band; rows $rowsText');
+      }
+      await finish();
+      tester.takeException();
+    });
   }
 }
