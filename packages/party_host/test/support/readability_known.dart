@@ -2,7 +2,7 @@
 /// (TV sizes). Each file takes the keys of its own sizes (the second part of a key, `screen|size|text`).
 ///
 /// NOT COVERED (also in the table's header): the HUD at a real phone pixel ratio (the pictures run at ratio 1); canvas text
-/// other than the pills and Bolts numbers (the gate marker, the plan chip, the opening's name tags).
+/// other than the pills and Bolts strip numbers (the gate marker, the plan chip, the opening name tags).
 const notCovered = <String>[
   'canvas text other than place pills and Bolts strip numbers (gate marker, plan chip, opening name tags)',
   'phone pixel ratio above 1 (the pictures run at ratio 1)',
@@ -10,61 +10,8 @@ const notCovered = <String>[
 
 /// Exact keys (screen|size|text) of the rows that fail today. Every key has a reason comment (R5): the guard test or
 /// pill that holds it, and its measured size from the TV table (px vs floor).
-const knownFailures = <String>{
-  // s2c exposed: the second and later copies of a text that fail (each copy is its own row now; `|#n` is copy n).
-  // The big countdown digit stands over the Center Plaza pill (centered on the map; the pill is not to be changed).
-  'stop-countdown|1280x800|5|#2', // overlap: digit over the Center Plaza pill; 201.6 px vs 20.0, held by city_overlay_painter_test
-  'stop-countdown|1280x800|5|#3', // overlap: digit over the Center Plaza pill; 201.6 px vs 20.0, held by city_overlay_painter_test
-  'stop-countdown|1920x1080|5|#2', // overlap: digit over the Center Plaza pill; 272.2 px vs 27.0, same pill
-  'stop-countdown|1920x1080|5|#3', // overlap: digit over the Center Plaza pill; 272.2 px vs 27.0, same pill
-  // 4b exposed: the map's canvas texts (place pills, Bolts numbers) are measured now, and what they overlap shows too.
-  // The Center Plaza pill is held by city_overlay_painter_test's width cap (`_maxPlazaPillUnits` 210, pill 15.5 units);
-  // growing it to the floor would break that cap, and a gain under 1 px is not made (P1). Sizes are the TV table's px vs floor.
-  'stop-countdown|1280x800|Center Plaza', // 12.0 px vs 16.0; also the digit overlap above
-  'stop-countdown|1920x1080|Center Plaza', // 13.6 px vs 21.6; also the digit overlap above
-  // 4b exposed, not fixable by size: the TV and tablet Center Plaza pill is 15.5 stage units (12 to 15.5 px, floor 16 and 21.6).
-  'home-shuffle|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'home-shuffle|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'home-picker|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'home-picker|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'home-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'home-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'home-final|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'home-final|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'stop-rail-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-rail-4|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  'stop-rail-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-rail-8|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  'stop-no-seat|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-no-seat|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'stop-token-tap|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-token-tap|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  'stop-gate-tap|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-gate-tap|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  'stop-last-round-banner|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-last-round-banner|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  // Held by city_stop_gate_pick_test: at 1920x1080 the banner is one row (maxLines 1) in the left column, and a box wide
-  // enough for the full-width text would meet the road (maphome_tv_test MH5 holds the banner clear of tiles).
-  // The one-row banner (left column under 900 px) shrinks to fit its box in gate_banner.dart (_FitOneRow), never under the 27 px
-  // floor. Both rows still end in an ellipsis. The banner is 520 units wide at 1920x1080. The TV table measures the headline at
-  // 31.2 px vs 27.0 (its width does not scale exactly with its size), and the why line at the floor (27.0 px vs 27.0), which
-  // does not fit one row at 27 px (needs shorter words: owner's call). A separate frame measure read the why line at 28.8 px;
-  // the table figure is the one used here. A 1000-unit bottom-anchored box would fix both rows but breaks maphome_tv_test MH5
-  // by about 14 units, so both rows stay listed for main's layout call.
-  'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!', // 31.2 px vs 27.0, 1 line (clipped)
-  'stop-banner-gate-pick|1920x1080|Mia won game 3. A closed bridge stops one player\'s road.', // 27.0 px vs 27.0, 1 line (clipped at the floor)
-  'stop-banner-gate-pick|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'stop-banner-gate-pick|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  'reveal-gate-opened-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'reveal-gate-opened-4|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'reveal-gate-closed-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'reveal-gate-closed-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'map-strip-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'map-strip-4|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'map-strip-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'map-strip-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'final-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'final-4|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-  'final-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
-  'final-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
-};
+///
+/// M6 (Dec 10): the "Center Plaza" pill is no longer drawn on the map, so its keys, the countdown digit's overlap with
+/// it, and the two gate-pick banner keys (no longer failing at 1920x1080 in the TV probe) are gone from this list. The
+/// list may only shrink.
+const knownFailures = <String>{};

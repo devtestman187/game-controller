@@ -7,6 +7,7 @@ import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
+import 'package:party_host/src/city/art/city_tiles.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../../support/all_looks.dart';
@@ -190,7 +191,7 @@ void main() {
   for (final look in HostLook.values) {
     final toyLook = _toyLookFor(look);
 
-    testWidgets('${look.name}: the TV frame shows the four district names and the Plaza name', (tester) async {
+    testWidgets('${look.name}: the TV frame shows the four district names and no Plaza pill', (tester) async {
       final pixels = await _render(
         tester,
         _renderSize,
@@ -202,10 +203,18 @@ void main() {
       expect(_countNear(pixels, _at(1721, 381), _districtPx('candy-harbour'), size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(199, 381), _districtPx('lantern-ridge'), size), greaterThan(_minPillPixels));
       expect(_countNear(pixels, _at(1257, 889), _districtPx('pepper-park'), size), greaterThan(_minPillPixels));
-      expect(_countNear(pixels, _at(960, 426), _plazaPx, size), greaterThan(_minPillPixels));
+      // The "Center Plaza" pill is gone from the map (M6); the fountain star is still drawn (next test).
+      expect(_countNear(pixels, _at(960, 426), _plazaPx, size), 0);
     });
 
-    testWidgets('${look.name}: the phone frame shows only the Plaza name', (tester) async {
+    testWidgets('${look.name}: the fountain star still paints with no Plaza pill on the TV frame', (tester) async {
+      final pixels = await _render(tester, _renderSize, (canvas) => paintCityPlaza(canvas, _stage, toyLook));
+
+      // The star's top point is at stage y 448 and its outer radius 16 units, so its middle is at y 464.
+      expect(_countNear(pixels, _at(960, 464), argb(CityPalette.gold), _renderSize), greaterThan(20));
+    });
+
+    testWidgets('${look.name}: the phone frame draws no name pill', (tester) async {
       final pixels = await _render(
         tester,
         _renderSize,
@@ -213,32 +222,24 @@ void main() {
       );
 
       const size = _renderSize;
-      expect(_countNear(pixels, _at(672, 890), _plazaPx, size), greaterThan(_minPillPixels));
+      expect(_countNear(pixels, _at(672, 890), _plazaPx, size), 0);
       expect(_countNear(pixels, _at(1230, 60), _districtPx('cog-hill'), size), 0);
       expect(_countNear(pixels, _at(1721, 381), _districtPx('candy-harbour'), size), 0);
       expect(_countNear(pixels, _at(199, 381), _districtPx('lantern-ridge'), size), 0);
       expect(_countNear(pixels, _at(1257, 889), _districtPx('pepper-park'), size), 0);
     });
 
-    testWidgets(
-      '${look.name}: the phone frame at 1200 by 540 shows only the Plaza name, 12 px of font (8.4 px of cap height) or more',
-      (tester) async {
-        final stage = CityStage.fit(_phoneSize);
-        final pixels = await _render(
-          tester,
-          _phoneSize,
-          (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
-        );
+    testWidgets('${look.name}: the phone frame at 1200 by 540 draws no name pill', (tester) async {
+      final stage = CityStage.fit(_phoneSize);
+      final pixels = await _render(
+        tester,
+        _phoneSize,
+        (canvas) => paintCityNames(canvas, stage, toyLook, phone: true, pixelRatio: _phonePixelRatio),
+      );
 
-        final plaza = _atOn(stage, 672, 890);
-        expect(_countNear(pixels, plaza, _plazaPx, _phoneSize), greaterThan(_minPillPixels));
-        expect(_countNear(pixels, _atOn(stage, 1230, 60), _districtPx('cog-hill'), _phoneSize), 0);
-        // The 12 px rule is the font; the ink rows measured are its cap height, 0.7 of the font.
-        final plazaFont = _fontPx(stage, 36, _phonePixelRatio);
-        final inkPx = _inkRows(pixels, plaza, plazaFont, argb(toyLook.colors.ink));
-        expect(inkPx * _phonePixelRatio, greaterThanOrEqualTo(_minNamePx * _capHeightShare));
-      },
-    );
+      expect(_countNear(pixels, _atOn(stage, 672, 890), _plazaPx, _phoneSize), 0);
+      expect(_countNear(pixels, _atOn(stage, 1230, 60), _districtPx('cog-hill'), _phoneSize), 0);
+    });
 
     testWidgets('${look.name}: a name on the small floor stage is 12 px of font (8.4 px of cap height) or more', (
       tester,

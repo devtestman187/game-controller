@@ -141,7 +141,7 @@ final class CityOverlayPainter extends CustomPainter {
     // Plaza however the map is placed; the fitted maps keep their own pill.
     final pointed = layout.camera != null && plazaName;
     if (showNames) {
-      paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio, plaza: plazaName && !pointed);
+      paintCityNames(canvas, stage, look, phone: spec.phone, pixelRatio: spec.pixelRatio);
       if (pointed) paintCityPlazaLabel(canvas, stage, look);
     }
     paintCityOpening(opening, canvas, stage, scene, look, colorOf, tokenRadius, () => _paintTokens(canvas, stage));

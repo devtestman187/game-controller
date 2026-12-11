@@ -155,22 +155,15 @@ List<Rect> cityNamePillRects(CityStage stage, {required bool phone, required dou
 Rect cityPlazaPillRect(CityStage stage, {required bool phone, required double pixelRatio}) =>
     cityNamePillRects(stage, phone: phone, pixelRatio: pixelRatio).first;
 
-/// Draws the map's names: a district pill for each corner, in its color plus 30 percent white, and
-/// the "Center Plaza" pill just above the fountain, or on [phone] clear of every token. On [phone] only the Plaza
-/// pill is drawn.
+/// Draws the map's names: a district pill for each corner, in its color plus 30 percent white. The "Center Plaza"
+/// pill is not drawn on the map (M6); its footprint stays in [cityPlazaPillRect] for the placement checks. On [phone]
+/// no name is drawn.
 ///
 /// Font sizes never fall below [_minNamePx] physical pixels, so [pixelRatio] is the screen's device
-/// pixel ratio. With [plaza] false the Plaza's pill is left out: the opening draws it itself, after its lit roads.
-void paintCityNames(
-  Canvas canvas,
-  CityStage stage,
-  ToyLook look, {
-  required bool phone,
-  required double pixelRatio,
-  bool plaza = true,
-}) {
+/// pixel ratio. The opening draws its own Plaza label, after its lit roads (city_opening_label.dart).
+void paintCityNames(Canvas canvas, CityStage stage, ToyLook look, {required bool phone, required double pixelRatio}) {
   final pills = _namePills(stage, phone: phone, pixelRatio: pixelRatio);
-  for (final pill in plaza ? pills : pills.skip(1)) {
+  for (final pill in pills.skip(1)) {
     _paintPill(canvas, stage, look, pill);
   }
 }
