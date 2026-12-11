@@ -302,7 +302,10 @@ void _paintCard(Canvas canvas, CityStage stage, ToyLook look, CityStripCard card
 
 /// Draws the gold Bolt centered on [center] (screen pixels), with the look's outline.
 void _paintBolt(Canvas canvas, CityStage stage, ToyLook look, Offset center) {
-  final side = _boltUnits * stage.unit;
-  final bolt = Path()..addPolygon([for (final point in _boltShape) center + point * side], true);
+  final bolt = cityBoltPath(center, _boltUnits * stage.unit);
   toyShape(canvas, bolt, CityPalette.gold, _outlineStyle(stage, look), shade: look.shade);
 }
+
+/// The Bolt's outline as a closed path in a box of [side] centered on [center].
+Path cityBoltPath(Offset center, double side) =>
+    Path()..addPolygon([for (final point in _boltShape) center + point * side], true);

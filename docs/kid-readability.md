@@ -10,6 +10,20 @@ text sizes and the four checks, and names the tests that measure them.
 | Phone, hosting or joined (640x360 to 852x393) | 14 | 12 | 12 |
 | TV (1280x800 and 1920x1080) | 2.5% of screen height (27 at 1080) | 2% of screen height | 2% of screen height |
 
+## Faces and status icons (logical px)
+
+A face (`CityFace`) stands in for a player's name; a status icon (`CityStatusIcon`: star, hourglass, check, tile, bolt)
+stands in for a word.
+
+| Surface | Face | Status icon |
+|---|---|---|
+| Phone (640x360 to 852x393) | at least 28 | at least 18 |
+| TV (1280x800 and 1920x1080) | at least 4% of screen height (43 at 1080) | at least 2.5% of screen height (27 at 1080) |
+
+An icon that means something has the same contrast as text: at least 4.5:1 against its background. Each icon is an ink
+outline around a fill, so the fill must have 4.5:1 against the ink. `packages/party_host/test/icon_floor_test.dart`
+measures both floors and the contrast. A player's name stays in the face's semantics label.
+
 ## Four checks (both surfaces)
 
 1. Contrast is at least 4.5:1. This includes the reason shown on a greyed-out button.
