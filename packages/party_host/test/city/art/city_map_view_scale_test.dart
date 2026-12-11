@@ -89,7 +89,7 @@ CityOverlayPainter _overlay(WidgetTester tester) => _paintOf<CityOverlayPainter>
 
 CityPainter _board(WidgetTester tester) => _paintOf<CityPainter>(tester);
 
-/// How many name paragraphs the overlay draws for a scene with no strip: the Plaza's, and the districts'.
+/// How many name paragraphs the overlay draws for a scene with no strip: the four districts' (the Plaza has no name, M6).
 int _names(WidgetTester tester) {
   final canvas = _ParagraphCounter();
   final overlay = _overlay(tester);
@@ -131,18 +131,16 @@ void main() {
   });
 
   group('CityMapView tells the overlay whether it is the phone host', () {
-    testWidgets('1200x540 at 0.667 shows only the Plaza name, 960x540 at 2.0 shows all four district names', (
-      tester,
-    ) async {
+    testWidgets('1200x540 at 0.667 shows no name, 960x540 at 2.0 shows all four district names', (tester) async {
       await forEachLook(tester, (look) async {
         final snapshot = _snapshotFor(_fourPlayers, withBolts: false);
         await _pump(tester, look, _landscapePhone, _landscapePhoneScale, snapshot);
         expect(_overlay(tester).spec.phone, isTrue, reason: 'phone host, ${look.name}');
-        expect(_names(tester), 1, reason: 'only the Plaza name on the phone, ${look.name}');
+        expect(_names(tester), 0, reason: 'no name on the phone, ${look.name}');
 
         await _pump(tester, look, _tvFrame, _tvScale, snapshot);
         expect(_overlay(tester).spec.phone, isFalse, reason: 'TV host, ${look.name}');
-        expect(_names(tester), 1 + _districtNames, reason: 'Plaza and four districts on the TV, ${look.name}');
+        expect(_names(tester), _districtNames, reason: 'the four districts on the TV, ${look.name}');
       });
     });
   });

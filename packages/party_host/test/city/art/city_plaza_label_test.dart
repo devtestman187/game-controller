@@ -89,14 +89,20 @@ List<ui.Rect> _litShapes(_Frame frame, int players) {
   return [for (final op in recorder.ops) op.bounds];
 }
 
-/// The "Center Plaza" paragraph among [recorder]'s calls: the one text that is not a district's name.
-ui.Rect _plazaText(_Recorder recorder, _Frame frame) {
+/// The paragraphs among [recorder]'s calls that are neither a district's name nor a token's badge.
+List<_Op> _otherTexts(_Recorder recorder, _Frame frame) {
   final stage = CityStage.fit(frame.size);
   final districts = cityNamePillRects(stage, phone: frame.phone, pixelRatio: 1).skip(1).map((r) => r.center).toList();
   // A token's badge is one digit, far narrower than any name.
-  final texts = recorder.ops.where(
-    (op) => op.name == 'text' && op.bounds.width > 30 && !districts.any((c) => (c - op.bounds.center).distance < 1),
-  );
+  return [
+    for (final op in recorder.ops)
+      if (op.name == 'text' && op.bounds.width > 30 && !districts.any((c) => (c - op.bounds.center).distance < 1)) op,
+  ];
+}
+
+/// The "Center Plaza" paragraph among [recorder]'s calls: the one text that is not a district's name.
+ui.Rect _plazaText(_Recorder recorder, _Frame frame) {
+  final texts = _otherTexts(recorder, frame);
   expect(texts, hasLength(1), reason: '${frame.name}: exactly one text is not a district name or a badge');
   return texts.single.bounds;
 }
@@ -197,14 +203,11 @@ void main() {
     }
   });
 
-  group('the Plaza name stays where the map puts it without lit roads', () {
+  group('the map draws no Plaza name without lit roads (M6: no Plaza pill)', () {
     for (final frame in _frames) {
-      test('${frame.name}: no opening marks, and marks with the roads still dark', () {
-        final stage = CityStage.fit(frame.size);
-        final home = cityPlazaPillRect(stage, phone: frame.phone, pixelRatio: 1).center;
-
-        expect((_plazaText(_paint(frame, 4, null), frame).center - home).distance, lessThan(1));
-        expect((_plazaText(_paint(frame, 4, 0), frame).center - home).distance, lessThan(1));
+      test('${frame.name}: no opening marks, and marks with the roads still dark: no Plaza name', () {
+        expect(_otherTexts(_paint(frame, 4, null), frame), isEmpty, reason: '${frame.name}: no marks');
+        expect(_otherTexts(_paint(frame, 4, 0), frame), isEmpty, reason: '${frame.name}: dark roads');
       });
     }
   });

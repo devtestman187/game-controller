@@ -119,23 +119,25 @@ void main() {
         Offset(rect.left + rect.height * 0.3, rect.center.dy),
     ];
 
-    testWidgets('on: the Plaza pill is paper (b 227; the Plaza tiles under it are cream, b 208)', (tester) async {
+    testWidgets('on: no Plaza pill is drawn, so the Plaza spot shows the map as it does with names off', (
+      tester,
+    ) async {
       await _pump(tester, daylight: true);
-      final c = _at(await _pixels(tester), spots().first);
-      expect(c.r, greaterThan(245), reason: '$c');
-      expect(c.b, greaterThan(220), reason: '$c');
+      final named = await _pixels(tester);
+      await _pump(tester, daylight: true, showNames: false);
+      final bare = await _pixels(tester);
+      expect(_at(named, spots().first), _at(bare, spots().first), reason: 'a Plaza pill is drawn at ${spots().first}');
     });
 
-    testWidgets('off: every pill spot, the Plaza and the four districts, shows the map instead', (tester) async {
+    testWidgets('off: each district pill spot shows the map instead', (tester) async {
       await _pump(tester, daylight: true);
       final named = await _pixels(tester);
       await _pump(tester, daylight: true, showNames: false);
       final bare = await _pixels(tester);
       expect(spots(), hasLength(5));
-      for (final spot in spots()) {
+      for (final spot in spots().skip(1)) {
         expect(_at(bare, spot), isNot(_at(named, spot)), reason: 'a pill is still drawn at $spot');
       }
-      expect(_at(bare, spots().first).b, lessThan(220), reason: 'the Plaza pill paper is still there');
     });
   });
 }
