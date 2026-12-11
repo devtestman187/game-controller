@@ -26,7 +26,7 @@ const _renderHeight = 540;
 const _renderSize = ui.Size(960, 540);
 
 /// How far below a tile's centre a probe sits, in px: inside the top diamond and clear of the stud, the centre
-/// line and the tray's dashed inset, and under the Center Plaza's name pill, which covers the tiles above it.
+/// line and the tray's dashed inset.
 const _probeBelowPx = 8.0;
 
 /// How far a channel may stray from its colour and still count as that colour: the look's shader shades a body.
@@ -106,26 +106,12 @@ int _tileProbe(Pixels pixels, String roadId, int index) {
 
 bool _isColour(int pixel, Color colour) => colourGap(pixel, argb(colour)) <= _colourTolerance;
 
-/// How many of the first five tiles of the roads in [roadIds] show [colour] at their probe. The Center Plaza's
-/// name pill hides the last tile of some roads, so a count over all eight roads is made by [_roadTileCalls].
+/// How many of the first five tiles of the roads in [roadIds] show [colour] at their probe.
 int _tilesShowing(Pixels pixels, Iterable<String> roadIds, Color colour) => [
   for (final id in roadIds)
     for (var i = 0; i < _tilesPerRoad; i++)
       if (_isColour(_tileProbe(pixels, id, i), colour)) 1,
 ].length;
-
-/// How many of the first five tiles of the roads in [roadIds] have their probe clear of the Plaza's name pill,
-/// which now sits over the tiles beside the fountain.
-int _tilesClearOfPill(Iterable<String> roadIds) {
-  final stage = CityStage.fit(_renderSize);
-  final rect = cityNamePillRects(stage, phone: true, pixelRatio: 1).first;
-  final pill = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
-  return [
-    for (final id in roadIds)
-      for (var i = 0; i < _tilesPerRoad; i++)
-        if (!pill.contains(stage.centreOf(cityRoadCells[id]![i]).translate(0, _probeBelowPx))) 1,
-  ].length;
-}
 
 /// A canvas that only counts what it is asked to draw, by method name.
 class _CountingCanvas implements Canvas {
@@ -173,6 +159,13 @@ int _paragraphs(CityScene scene, HostLook look, {required bool phone}) {
   return canvas.count('drawParagraph');
 }
 
+/// How many text paragraphs [scene] paints on [frame] at its own size and pixel ratio.
+int _paragraphsOn(_Frame frame, CityScene scene) {
+  final canvas = _CountingCanvas();
+  _painterAt(scene, frame).paint(canvas, frame.size);
+  return canvas.count('drawParagraph');
+}
+
 /// A screen the overlay is drawn on: its [name], size in screen pixels, device pixel ratio and whether it is the
 /// phone host's frame.
 typedef _Frame = ({String name, ui.Size size, double pixelRatio, bool phone});
@@ -183,13 +176,6 @@ const _frames = [
   (name: 'tablet', size: ui.Size(960, 600), pixelRatio: 1.333, phone: false),
   (name: 'phone host', size: ui.Size(1200, 540), pixelRatio: 0.667, phone: true),
 ];
-
-/// Where a token's head centre is above its foot, as a share of the head radius (as the head test above).
-const _headCentreShare = 0.9;
-
-/// How far below the head's centre the pill probe sits, as a share of the head radius: the head's centre is
-/// 6 units above the pill's top, so the probe sits inside both the head's plain body colour and the pill.
-const _probeBelowHeadCentreShare = 0.3;
 
 /// The widest the Plaza pill may be on the TV, in stage units: about 200 wanted, a little leeway for the font.
 const _maxPlazaPillUnits = 210.0;
@@ -204,19 +190,6 @@ CityOverlayPainter _painterAt(CityScene scene, _Frame frame) => CityOverlayPaint
   look: _lookOf(HostLook.tv),
   paint: CityPaintSpec(phone: frame.phone, pixelRatio: frame.pixelRatio),
 );
-
-/// Draws [painter] on a backdrop-filled screen of [size] and reads back its pixels.
-Future<Pixels> _renderAt(WidgetTester tester, CityOverlayPainter painter, ui.Size size) async {
-  final bytes = await tester.runAsync(() async {
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder, ui.Offset.zero & size);
-    canvas.drawRect(ui.Offset.zero & size, ui.Paint()..color = CityPalette.backdrop);
-    painter.paint(canvas, size);
-    final image = await recorder.endRecording().toImage(size.width.round(), size.height.round());
-    return (await image.toByteData())!.buffer.asUint8List();
-  });
-  return Pixels(bytes!, size.width.round());
-}
 
 void main() {
   for (final look in HostLook.values) {
@@ -237,7 +210,11 @@ void main() {
 
         expect(_roadTileCalls(_tilesFor(_eightPlayers), look), _allRoadTiles * _unbuiltTileCalls(look));
         const lanes = ['cog-hill-lane', 'lantern-ridge-lane'];
-        expect(_tilesShowing(pixels, lanes, CityPalette.tray), _tilesClearOfPill(lanes));
+        expect(
+          _tilesShowing(pixels, lanes, CityPalette.tray),
+          _tilesPerRoad * lanes.length,
+          reason: 'no name pill over them',
+        );
       });
 
       testWidgets('2 players still draw all 4 corner roads, dark and unbuilt', (tester) async {
@@ -276,9 +253,8 @@ void main() {
         final scene = _tilesFor(_fourPlayers, built: const {'cog-hill': 6});
         final pixels = await _render(tester, scene, look, phone: true);
 
-        expect(_tilesShowing(pixels, ['cog-hill'], CityPalette.cream), _tilesClearOfPill(['cog-hill']));
-        // Every road's Plaza tile, 6 built against 5 built. The name pill hides some of them, so only the
-        // tiles whose probe lies outside the pill are compared, and there must be some.
+        expect(_tilesShowing(pixels, ['cog-hill'], CityPalette.cream), _tilesPerRoad);
+        // Every road's Plaza tile, 6 built against 5 built. No name pill is drawn over them, so all four are compared.
         final cornerRoads = CityRules.standard.corners;
         final six = await _render(
           tester,
@@ -292,15 +268,7 @@ void main() {
           look,
           phone: true,
         );
-        final stage = CityStage.fit(_renderSize);
-        final pill = cityNamePillRects(stage, phone: true, pixelRatio: 1).first.inflate(1);
-        final visible = [
-          for (final id in cornerRoads)
-            if (!pill.contains(stage.centreOf(cityRoadCells[id]![cityPlazaTileIndex]).translate(0, _probeBelowPx))) id,
-        ];
-
-        expect(visible, isNotEmpty, reason: 'at least one Plaza tile is clear of the name pill');
-        for (final id in visible) {
+        for (final id in cornerRoads) {
           expect(
             _tileProbe(six, id, cityPlazaTileIndex),
             _tileProbe(five, id, cityPlazaTileIndex),
@@ -366,24 +334,14 @@ void main() {
   }
 
   for (final frame in _frames) {
-    group('the Center Plaza pill on the ${frame.name} frame', () {
-      // The phone pill sits clear of every token (map3fix3 plaza1), so only the TV and tablet pills sit under a token.
-      if (!frame.phone) {
-        testWidgets('a token standing under the pill is painted over it', (tester) async {
-          final stage = CityStage.fit(frame.size);
-          final scene = _sceneFor(1);
-          final pill = cityNamePillRects(stage, phone: frame.phone, pixelRatio: frame.pixelRatio).first;
-          final painter = _painterAt(scene, frame);
-          final foot = stage.centreOf(cityRoadCells['cog-hill']![cityPlazaTileIndex]);
-          final head = foot.translate(0, painter.tokenRadius * (_probeBelowHeadCentreShare - _headCentreShare));
-          final pixels = await _renderAt(tester, painter, frame.size);
+    group('the Center Plaza on the ${frame.name} frame', () {
+      test('no Center Plaza name is painted: one paragraph per seat badge, plus the district names off the phone', () {
+        const badges = _fourPlayers;
+        const names = _districtNames;
 
-          expect(pill.contains(head), isTrue, reason: 'the token stands under the pill: $head in $pill');
-          final pixel = pixels.at(head.dx.round(), head.dy.round());
-          expect(colourGap(pixel, argb(cityPlayerColour(0))), lessThanOrEqualTo(_colourTolerance));
-        });
-      }
-      test('the pill stays inside the stage', () {
+        expect(_paragraphsOn(frame, _sceneFor(_fourPlayers)), frame.phone ? badges : badges + names);
+      });
+      test('the pill footprint stays inside the stage', () {
         final stage = CityStage.fit(frame.size);
         final stageRect = stage.origin & ui.Size(cityStageWidth * stage.unit, cityStageHeight * stage.unit);
         final pills = cityNamePillRects(stage, phone: frame.phone, pixelRatio: frame.pixelRatio);
