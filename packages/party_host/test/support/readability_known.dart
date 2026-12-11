@@ -8,90 +8,95 @@ const notCovered = <String>[
   'phone pixel ratio above 1 (the pictures run at ratio 1)',
 ];
 
-/// Exact keys (screen|size|text) of the rows that fail today.
+/// Exact keys (screen|size|text) of the rows that fail today. Every key has a reason comment (R5): the guard test or
+/// pill that holds it, and its measured size from the TV table (px vs floor).
 const knownFailures = <String>{
-  'stop-last-round-banner|1280x800|Last round: double points!',
-  'stop-last-round-banner|1920x1080|Last round: double points!',
+  // Party-night text under a City Rush night (NightLastRoundBanner); the party string is the one that is too small.
+  'stop-last-round-banner|1280x800|Last round: double points!', // 15.8 px vs 20.0, 1 line
+  'stop-last-round-banner|1920x1080|Last round: double points!', // 23.7 px vs 27.0, 1 line
   // s2c exposed: the second and later copies of a text that fail (each copy is its own row now; `|#n` is copy n).
   // The big countdown digit stands over the Center Plaza pill (centered on the map; the pill is not to be changed).
-  'stop-countdown|1280x800|5|#2',
-  'stop-countdown|1280x800|5|#3',
-  'stop-countdown|1920x1080|5|#2',
-  'stop-countdown|1920x1080|5|#3',
-  // Eight seats (stop-rail-8) keep their old sizes: the corner lines stand under the Pepper Park pill (known layout call).
-  'stop-rail-8|1280x800|1',
-  'stop-rail-8|1280x800|Mia',
-  'stop-rail-8|1280x800|5 to go',
-  'stop-rail-8|1280x800|4',
-  'stop-rail-8|1280x800|2',
-  'stop-rail-8|1280x800|Maximilian',
-  'stop-rail-8|1280x800|5 to go|#2',
-  'stop-rail-8|1280x800|0',
-  'stop-rail-8|1280x800|2|#2',
-  'stop-rail-8|1280x800|Ava',
-  'stop-rail-8|1280x800|5 to go|#3',
-  'stop-rail-8|1280x800|0|#2',
-  'stop-rail-8|1280x800|2|#3',
-  'stop-rail-8|1280x800|Leo',
-  'stop-rail-8|1280x800|5 to go|#4',
-  'stop-rail-8|1280x800|0|#3',
-  'stop-rail-8|1280x800|2|#4',
-  'stop-rail-8|1280x800|Zed',
-  'stop-rail-8|1280x800|5 to go|#5',
-  'stop-rail-8|1280x800|0|#4',
-  'stop-rail-8|1280x800|2|#5',
-  'stop-rail-8|1280x800|Kim',
-  'stop-rail-8|1280x800|5 to go|#6',
-  'stop-rail-8|1280x800|0|#5',
-  'stop-rail-8|1280x800|2|#6',
-  'stop-rail-8|1280x800|Ivy',
-  'stop-rail-8|1280x800|5 to go|#7',
-  'stop-rail-8|1280x800|0|#6',
-  'stop-rail-8|1280x800|2|#7',
-  'stop-rail-8|1280x800|Tess',
-  'stop-rail-8|1280x800|5 to go|#8',
-  'stop-rail-8|1280x800|0|#7',
+  'stop-countdown|1280x800|5|#2', // overlap: digit over the Center Plaza pill; 290.1 px, held by city_overlay_painter_test
+  'stop-countdown|1280x800|5|#3', // overlap: digit over the Center Plaza pill; 290.1 px, held by city_overlay_painter_test
+  'stop-countdown|1920x1080|5|#2', // overlap: digit over the Center Plaza pill; 377.4 px vs 27.0, same pill
+  'stop-countdown|1920x1080|5|#3', // overlap: digit over the Center Plaza pill; 377.4 px vs 27.0, same pill
+  // Eight seats (stop-rail-8) at 1280x800: P2 (fd14e684) moved the corner lines clear of the Pepper Park pill, so these
+  // rows are size misses only. Each is 19.8 px vs 20.0 floor, 1 line; no guard test holds the size.
+  'stop-rail-8|1280x800|1', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Mia', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|4', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Maximilian', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#2', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2|#2', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Ava', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#3', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0|#2', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2|#3', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Leo', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#4', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0|#3', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2|#4', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Zed', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#5', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0|#4', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2|#5', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Kim', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#6', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0|#5', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2|#6', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Ivy', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#7', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0|#6', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|2|#7', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|Tess', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|5 to go|#8', // 19.8 px vs 20.0
+  'stop-rail-8|1280x800|0|#7', // 19.8 px vs 20.0
   // 4b exposed: the map's canvas texts (place pills, Bolts numbers) are measured now, and what they overlap shows too.
-  'stop-countdown|1280x800|Center Plaza',
-  'stop-countdown|1920x1080|Center Plaza',
+  // The Center Plaza pill is held by city_overlay_painter_test's width cap (`_maxPlazaPillUnits` 210, pill 15.5 units);
+  // growing it to the floor would break that cap, and a gain under 1 px is not made (P1). Sizes are the TV table's px vs floor.
+  'stop-countdown|1280x800|Center Plaza', // 12.0 px vs 16.0; also the digit overlap above
+  'stop-countdown|1920x1080|Center Plaza', // 13.6 px vs 21.6; also the digit overlap above
   // 4b exposed, not fixable by size: the TV and tablet Center Plaza pill is 15.5 stage units (12 to 15.5 px, floor 16 and 21.6).
-  'home-shuffle|1280x800|Center Plaza',
-  'home-shuffle|1920x1080|Center Plaza',
-  'home-picker|1280x800|Center Plaza',
-  'home-picker|1920x1080|Center Plaza',
-  'home-8|1280x800|Center Plaza',
-  'home-8|1920x1080|Center Plaza',
-  'home-final|1280x800|Center Plaza',
-  'home-final|1920x1080|Center Plaza',
-  'stop-rail-4|1280x800|Center Plaza',
-  'stop-rail-4|1920x1080|Center Plaza',
-  'stop-rail-8|1280x800|Center Plaza',
-  'stop-rail-8|1920x1080|Center Plaza',
-  'stop-no-seat|1280x800|Center Plaza',
-  'stop-no-seat|1920x1080|Center Plaza',
-  'stop-token-tap|1280x800|Center Plaza',
-  'stop-token-tap|1920x1080|Center Plaza',
-  'stop-gate-tap|1280x800|Center Plaza',
-  'stop-gate-tap|1920x1080|Center Plaza',
-  'stop-last-round-banner|1280x800|Center Plaza',
-  'stop-last-round-banner|1920x1080|Center Plaza',
+  'home-shuffle|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'home-shuffle|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'home-picker|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'home-picker|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'home-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'home-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'home-final|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'home-final|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'stop-rail-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-rail-4|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
+  'stop-rail-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-rail-8|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
+  'stop-no-seat|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-no-seat|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'stop-token-tap|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-token-tap|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
+  'stop-gate-tap|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-gate-tap|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
+  'stop-last-round-banner|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-last-round-banner|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
   // Held by city_stop_gate_pick_test: at 1920x1080 the banner is one row (maxLines 1) in the left column; the headline
   // measures 56.0 px and the why line 44.0 px, both cut to one row ("clipped"), and a box wide enough for them would
   // meet the road (maphome_tv_test MH5 holds the banner clear of tiles).
-  'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!',
-  'stop-banner-gate-pick|1920x1080|Mia won game 3. A closed bridge stops one player\'s road.',
-  'stop-banner-gate-pick|1280x800|Center Plaza',
-  'stop-banner-gate-pick|1920x1080|Center Plaza',
-  'reveal-gate-opened-4|1280x800|Center Plaza',
-  'reveal-gate-opened-4|1920x1080|Center Plaza',
-  'reveal-gate-closed-8|1280x800|Center Plaza',
-  'reveal-gate-closed-8|1920x1080|Center Plaza',
-  'map-strip-4|1280x800|Center Plaza',
-  'map-strip-4|1920x1080|Center Plaza',
-  'map-strip-8|1280x800|Center Plaza',
-  'map-strip-8|1920x1080|Center Plaza',
-  'final-4|1280x800|Center Plaza',
-  'final-4|1920x1080|Center Plaza',
-  'final-8|1280x800|Center Plaza',
-  'final-8|1920x1080|Center Plaza',
+  'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!', // 56.0 px vs 27.0, 1 line (clipped)
+  'stop-banner-gate-pick|1920x1080|Mia won game 3. A closed bridge stops one player\'s road.', // 44.0 px vs 27.0, 1 line (clipped)
+  'stop-banner-gate-pick|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'stop-banner-gate-pick|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
+  'reveal-gate-opened-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'reveal-gate-opened-4|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'reveal-gate-closed-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'reveal-gate-closed-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'map-strip-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'map-strip-4|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'map-strip-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'map-strip-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'final-4|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'final-4|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
+  'final-8|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
+  'final-8|1920x1080|Center Plaza', // 15.5 px vs 21.6, held by city_overlay_painter_test width cap
 };
