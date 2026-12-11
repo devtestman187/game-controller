@@ -19,6 +19,9 @@ typedef MapHomeLine = ({CityStanding standing, String name, int number, PlayerCh
 const _lineWidth = 570.0;
 const _lineHeight = 60.0;
 
+/// The share of its seat room a TV row fills: room for the face-and-numbers row and a "+2 Bolts" note, not the whole room.
+const _rowShare = 0.66;
+
 /// A TV line's width where the stage is under 1 px per unit (1280x800): room for the longest name, "5 to go" and "Choosing"
 /// or a "+2 Bolts" note at the TV text floor without shrinking. The right column keeps its right edge, so this is also how
 /// far its left edge may reach toward the road.
@@ -139,6 +142,7 @@ class MapHomeLines extends StatelessWidget {
                 // "Picking" alone keeps the TV floor at eight seats: it is the one corner word that has room to grow.
                 pickingFloorPx: tvFloorLp == null ? 0 : tvFloorLp! / pixelRatio,
                 isFinal: isFinal,
+                roomWidth: rects[i].width * stage.unit,
               ),
             ),
         ],
@@ -157,9 +161,13 @@ class _Line extends StatelessWidget {
     required this.unit,
     required this.pixelRatio,
     required this.isFinal,
+    required this.roomWidth,
     this.floorPx = 0,
     this.pickingFloorPx = 0,
   });
+
+  /// The seat room's width in frame px; the TV row takes [_rowShare] of it.
+  final double roomWidth;
 
   final bool isFinal;
 
@@ -188,10 +196,12 @@ class _Line extends StatelessWidget {
     // Every word of the TV line is full ink: grey on the cream is too faint for a child across the room.
     final muted = style;
     final locked = line.isLocked;
-    // The row is only as wide as its content, at the left of its room, and keeps the room's height.
+    // The row has one fixed width per seat room (a share of it, so it stays off the map), its content at the left, and keeps
+    // the room's height: a status icon, a note or a wider number never moves the row's edges when a stop finishes.
     return Align(
       alignment: Alignment.centerLeft,
       child: SizedBox(
+        width: roomWidth * _rowShare,
         height: _lineHeight * unit,
         child: DecoratedBox(
           key: Key('mapHomeLine-$id'),
