@@ -82,12 +82,12 @@ const knownFailures = <String>{
   'stop-gate-tap|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
   'stop-last-round-banner|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
   'stop-last-round-banner|1920x1080|Center Plaza', // 13.6 px vs 21.6, held by city_overlay_painter_test width cap
-  // Held by city_stop_gate_pick_test: at 1920x1080 the banner is one row (maxLines 1) in the left column; the headline
-  // measures 56.0 px and the why line 44.0 px, both cut to one row ("clipped"), and a box wide enough for them would
-  // meet the road (maphome_tv_test MH5 holds the banner clear of tiles).
+  // Held by city_stop_gate_pick_test: at 1920x1080 the banner is one row (maxLines 1) in the left column, and a box wide
+  // enough for the full-width text would meet the road (maphome_tv_test MH5 holds the banner clear of tiles).
   // The one-row banner (left column under 900 px) shrinks to fit its box in gate_banner.dart (_FitOneRow), never under the 27 px
-  // floor. Both rows still end in an ellipsis: the headline's width does not scale exactly with its size, and the why line
-  // sits at the floor and does not fit one row at 27 px (needs shorter words: owner's call).
+  // floor. Both rows still end in an ellipsis: the headline measures 29.1 px vs 27.0 (its width does not scale exactly with
+  // its size), and the why line sits at the floor (27.0 px vs 27.0) and does not fit one row at 27 px (needs shorter words:
+  // owner's call).
   'stop-banner-gate-pick|1920x1080|Mia picks a bridge to close!', // 29.1 px vs 27.0, 1 line (clipped)
   'stop-banner-gate-pick|1920x1080|Mia won game 3. A closed bridge stops one player\'s road.', // 27.0 px vs 27.0, 1 line (clipped at the floor)
   'stop-banner-gate-pick|1280x800|Center Plaza', // 12.0 px vs 16.0, held by city_overlay_painter_test width cap
