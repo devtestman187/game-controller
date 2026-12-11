@@ -1,13 +1,56 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
 import 'floored_style.dart';
+import 'host_frame.dart';
 
 /// The floored font size of [style]; [flooredStyle] always sets one, so a style without it is a bug, not a zero.
 double _fontSizePx(TextStyle style) {
   final size = style.fontSize;
   if (size == null) throw StateError('flooredStyle returned a style without a font size');
   return size;
+}
+
+/// The share of the screen's height that a line of text on the TV is never smaller than (the TV text floor).
+const _tvTextFloorShare = 0.025;
+
+/// One row of text that shrinks to fit the width it is given instead of ending in an ellipsis, but never below the TV
+/// text floor (then it ends in an ellipsis as before). Without a host frame it is plain text.
+class _FitOneRow extends StatelessWidget {
+  const _FitOneRow({required this.text, required this.style, required this.maxLines});
+
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final info = HostFrameInfo.maybeOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var fitted = style;
+        final size = style.fontSize;
+        if (info != null && size != null && constraints.maxWidth.isFinite) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final naturalWidth = painter.width;
+          painter.dispose();
+          if (naturalWidth > constraints.maxWidth) {
+            final floor = info.frame.height * _tvTextFloorShare;
+            final fits = size * constraints.maxWidth / naturalWidth;
+            fitted = style.copyWith(fontSize: math.min(size, math.max(floor, fits)));
+          }
+        }
+        return Text(text, style: fitted, maxLines: maxLines, overflow: TextOverflow.ellipsis);
+      },
+    );
+  }
 }
 
 /// The one banner at the top of a gate stop: [headline], an optional [why] line under it and, while
@@ -41,6 +84,7 @@ class GateBanner extends StatelessWidget {
     final headlineStyle = flooredStyle(context, ToyType.frame.button, colors.ink);
     // The dot is as wide as the headline's text is high, so it scales and floors exactly like the text beside it.
     final dotSizePx = _fontSizePx(headlineStyle);
+    final oneRow = maxWhyLines != null;
     return Semantics(
       container: true,
       child: DecoratedBox(
@@ -67,19 +111,27 @@ class GateBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      headline,
-                      style: headlineStyle,
-                      maxLines: maxWhyLines == null ? maxHeadlineLines : 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    oneRow
+                        ? _FitOneRow(text: headline, style: headlineStyle, maxLines: 1)
+                        : Text(
+                            headline,
+                            style: headlineStyle,
+                            maxLines: maxHeadlineLines,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                     if (reason != null)
-                      Text(
-                        reason,
-                        style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
-                        maxLines: maxWhyLines,
-                        overflow: maxWhyLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
-                      ),
+                      oneRow
+                          ? _FitOneRow(
+                              text: reason,
+                              style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
+                              maxLines: maxWhyLines!,
+                            )
+                          : Text(
+                              reason,
+                              style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
+                              maxLines: maxWhyLines,
+                              overflow: maxWhyLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
+                            ),
                   ],
                 ),
               ),
