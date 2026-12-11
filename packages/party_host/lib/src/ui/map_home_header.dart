@@ -22,6 +22,9 @@ const _chipRight = 1680.0;
 const _chipWidth = 560.0;
 const _chipTop = 52.0;
 const _bannerTop = 118.0;
+// How far left of the banner's end the last-game chip ends: the "Cog Hill" name pill takes stage x 1158 to 1302 at the top, so
+// the chip ends at x 1148, 532 units before 1680, and its 413 units start at x 735, after the title pill (ends at x 676).
+const _chipLeftShift = 532.0;
 const _bannerHeight = 56.0;
 // On a small TV the chip is wider so the winners' line keeps the TV text floor.
 const _tvChipWidth = 1000.0;
@@ -141,7 +144,8 @@ class MapHomeHeader extends StatelessWidget {
 }
 
 /// The map home's chip (key `nightScoreChip`) and results banner, in the band between the district name and the timer: they
-/// end [_chipRight] units from the left, 20 units before the dial, so they never cover it. The chip holds the last-round
+/// end [_chipRight] units from the left, 20 units before the dial, so they never cover it. The chip alone ends
+/// [_chipLeftShift] units sooner, left of the "Cog Hill" name pill. The chip holds the last-round
 /// banner before the night's last round (key `nightLastRoundBanner`) and is empty otherwise. [results] is the banner of the round just played (null for none), under the chip.
 class MapHomeChip extends StatelessWidget {
   /// Creates the chip on [stage].
@@ -179,6 +183,7 @@ class MapHomeChip extends StatelessWidget {
     final roomy = floorLp != null && unit < 1;
     final chipWidth = roomy ? _tvChipWidth : _chipWidth;
     const chipTop = _chipTop;
+    const bannerTop = _bannerTop;
     final wordsPx = math.max(34 * unit, (floorLp ?? 14.0) / pixelRatio);
     // On a TV the banner is as tall as its words at the floor need (line, padding and outline), growing downward, so the
     // words are never scaled down to fit the picture's 56 units.
@@ -186,23 +191,27 @@ class MapHomeChip extends StatelessWidget {
     return Positioned.fromRect(
       rect: mapHomePlace(
         stage,
-        Rect.fromLTWH(_chipRight - chipWidth, chipTop, chipWidth, _bannerTop - chipTop + bannerPx / unit),
+        Rect.fromLTWH(_chipRight - chipWidth, chipTop, chipWidth, bannerTop - chipTop + bannerPx / unit),
       ),
       child: IgnorePointer(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            SizedBox(
-              key: const Key('nightScoreChip'),
-              height: _bannerTop * unit - chipTop * unit - 4 * unit,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isLastRound) const NightLastRoundBanner(key: Key('nightLastRoundBanner'), cityRush: true),
-                  ],
+            // The chip ends [_chipLeftShift] units before the others: left of the "Cog Hill" name pill, not over it.
+            Transform.translate(
+              offset: Offset(-_chipLeftShift * unit, 0),
+              child: SizedBox(
+                key: const Key('nightScoreChip'),
+                height: bannerTop * unit - chipTop * unit - 4 * unit,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isLastRound) const NightLastRoundBanner(key: Key('nightLastRoundBanner'), cityRush: true),
+                    ],
+                  ),
                 ),
               ),
             ),
