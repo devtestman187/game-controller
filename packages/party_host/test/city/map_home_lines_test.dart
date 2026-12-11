@@ -237,6 +237,22 @@ void main() {
       expect(tester.getRect(find.byKey(const Key('mapHomeResultsBanner'))).right, lessThanOrEqualTo(dial.left));
       expect(tester.takeException(), isNull);
     });
+
+    // Key events keep the winner's name (lesstext M4): the chip's results line names the winners, not a face.
+    testWidgets('the chip shows the winner names in its results line; $look', (tester) async {
+      await _pump(
+        tester,
+        look,
+        (stage) => Stack(
+          children: [
+            MapHomeChip(stage: stage, isLastRound: false, results: MapHomeText.roundWon(['Sam', 'Leo']), pixelRatio: 2),
+          ],
+        ),
+      );
+      final banner = find.byKey(const Key('mapHomeResultsBanner'));
+      expect(find.descendant(of: banner, matching: find.text('Sam and Leo won this game')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   test('the words: who won this game, and a distance of none', () {
