@@ -47,10 +47,7 @@ void main() {
   testWidgets('the next game is a title card with its name and the round line', (tester) async {
     await _pump(tester, wait: const NightPacing().howTo, started: () {});
     expect(find.byKey(const Key('howToTitleCard')), findsOneWidget);
-    expect(
-      find.descendant(of: find.byKey(const Key('howToTitleCard')), matching: find.text('Round 3')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: find.byKey(const Key('howToTitleCard')), matching: find.text('Game 3')), findsOneWidget);
     expect(find.byKey(const Key('mapHomeNext')), findsOneWidget);
     expect(find.byKey(const Key('mapHomeStartGame')), findsOneWidget);
   });
