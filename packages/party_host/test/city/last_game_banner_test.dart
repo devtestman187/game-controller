@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/ui/city_face.dart';
 import 'package:party_host/src/ui/night_widgets.dart';
 
 import '../support/all_looks.dart';
@@ -7,10 +8,14 @@ import '../support/readability_scenes.dart';
 import '../support/toy_fonts.dart';
 import '../systest/systest_support.dart' show systestWidgets;
 
-/// Owner's Set E answer (Dec 10): on a City Rush night the last-round line reads "Last game: double Bolts!"; a party
-/// night keeps "Last round: double points!". The City Rush map home draws the line in its chip (MapHomeChip).
-const _cityWords = 'Last game: double Bolts!';
+/// Less text (lesstext M4, Dec 10): on a City Rush night the last-game chip reads "Last game!" with a bolt and "x2";
+/// a party night keeps "Last round: double points!". The City Rush map home draws the chip (MapHomeChip).
+const _cityWords = 'Last game!';
+const _cityMultiplier = 'x2';
 const _partyWords = 'Last round: double points!';
+
+/// The bolt icon in the chip (a painted [CityStatusIcon], not a text glyph).
+bool _isBolt(Widget widget) => widget is CityStatusIcon && widget.kind == CityStatusIconKind.bolt;
 
 void main() {
   setUpAll(loadLookFonts);
@@ -24,6 +29,8 @@ void main() {
       final banner = find.byKey(const Key('nightLastRoundBanner'));
       expect(banner, findsOneWidget);
       expect(find.descendant(of: banner, matching: find.text(_cityWords)), findsOneWidget);
+      expect(find.descendant(of: banner, matching: find.text(_cityMultiplier)), findsOneWidget);
+      expect(find.descendant(of: banner, matching: find.byWidgetPredicate(_isBolt)), findsOneWidget);
       expect(find.text(_partyWords), findsNothing, reason: 'no party words on a City Rush night');
       await finish();
       tester.takeException();

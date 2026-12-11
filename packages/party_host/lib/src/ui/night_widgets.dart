@@ -5,6 +5,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../night/night_awards.dart';
 import '../text/night_text.dart';
+import 'city_face.dart';
 import 'host_button.dart';
 
 /// How strong a leaver's row is on the scoreboard (design section 4): the row
@@ -109,7 +110,7 @@ class NightDisc extends StatelessWidget {
 /// The banner over the scoreboard before the night's last round (frame 5):
 /// "Last round: double points!", in the look's focus yellow with a star at each
 /// end, so the words are never carried by colour alone (G5). On a City Rush night
-/// ([cityRush]) the words are "Last game: double Bolts!"; a party night keeps "round".
+/// ([cityRush]) the words are "Last game!" with a bolt and "x2"; a party night keeps "round".
 class NightLastRoundBanner extends StatelessWidget {
   const NightLastRoundBanner({super.key, this.cityRush = false});
 
@@ -134,6 +135,12 @@ class NightLastRoundBanner extends StatelessWidget {
           Icon(Icons.star, size: style.fontSize, color: colors.ink),
           const SizedBox(width: ToySizes.space8),
           Flexible(child: Text(cityRush ? NightText.lastGameBanner : NightText.lastRoundBanner, style: style)),
+          if (cityRush) ...[
+            const SizedBox(width: ToySizes.space8),
+            CityStatusIcon(kind: CityStatusIconKind.bolt, size: style.fontSize),
+            const SizedBox(width: ToySizes.space8),
+            Text(NightText.lastRoundChip, style: style),
+          ],
           const SizedBox(width: ToySizes.space8),
           Icon(Icons.star, size: style.fontSize, color: colors.ink),
         ],
