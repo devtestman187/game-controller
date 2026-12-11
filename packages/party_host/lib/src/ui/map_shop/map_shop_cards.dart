@@ -102,7 +102,8 @@ class RailText extends StatelessWidget {
     return Text(
       text,
       maxLines: maxLines,
-      textAlign: TextAlign.center,
+      // Only a wrapped (two-row) text centers; a one-line row keeps the alignment it had before 48795ab1.
+      textAlign: maxLines > 1 ? TextAlign.center : null,
       overflow: TextOverflow.ellipsis,
       style: look.type.button.copyWith(
         fontSize: size,
