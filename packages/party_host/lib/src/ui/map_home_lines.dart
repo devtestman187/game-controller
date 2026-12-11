@@ -6,7 +6,6 @@ import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_grid.dart';
 import '../city/art/city_standing.dart';
-import '../text/map_home_text.dart';
 import 'city_face.dart';
 import 'night_widgets.dart';
 
@@ -80,6 +79,9 @@ const _phoneBadgeLp = 24.0;
 
 /// The phone row's face: the city face floor on a phone (28 dp).
 const _phoneFaceLp = 28.0;
+
+/// The phone row's star, bolt, check and hourglass: the city icon floor on a phone (18 dp).
+const _phoneIconLp = 18.0;
 
 /// The rank lines (four players or fewer) or corner lines (five to eight) of the map home: rank, badge, name, tiles to
 /// the Plaza and Bolts, no points. Each line stands in its seat's room (see [mapHomeLineRects]); the crown stands on every
@@ -268,18 +270,18 @@ class _Line extends StatelessWidget {
 }
 
 extension on _Line {
-  /// The phone's line: two rows at the 14 px floor, nothing shrunk. Row one: rank, badge, name, lock. Row two: tiles to go,
-  /// Bolts, then Choosing or the note.
+  /// The phone's line, the TV row at the phone floors: rank, face, star and the tiles to go, bolt and the Bolts, then a
+  /// check (locked) or an hourglass (picking), or the note. No words.
   Widget _phone(BuildContext context, String id) {
     final lp = 1 / pixelRatio;
     final fontPx = _phoneFontLp * lp;
     final badge = _phoneBadgeLp * lp;
+    final icon = _phoneIconLp * lp;
     final style = ToyType.frame.button.copyWith(
       color: CityPalette.ink,
       fontSize: fontPx,
       decoration: TextDecoration.none,
     );
-    final muted = style.copyWith(color: CityPalette.ink.withValues(alpha: 0.7));
     final locked = line.isLocked;
     return DecoratedBox(
       key: Key('mapHomeLine-$id'),
@@ -290,76 +292,46 @@ extension on _Line {
         boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * unit))],
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8 * lp),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _RankMark(
-                  rank: line.standing.rank,
-                  id: id,
-                  unit: unit,
-                  style: style,
-                  isFinal: isFinal,
-                  diameter: badge,
-                ),
-                SizedBox(width: 4 * lp),
-                ToyBadge(number: line.number, diameter: badge, character: ToyCharacter.of(line.character, line.number)),
-                SizedBox(width: 6 * lp),
-                // The name is the face, as on the TV row; the face's label still says the name to screen readers.
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: CityFace(seat: line.number - 1, name: line.name, size: _phoneFaceLp * lp),
+        padding: EdgeInsets.symmetric(horizontal: 6 * lp),
+        // One row, like the TV's. It only shrinks if a note makes it too long; the measuring test fails a row under the floors.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal, diameter: badge),
+              SizedBox(width: 4 * lp),
+              // The name is the face, as on the TV row; the face's label still says the name to screen readers.
+              CityFace(seat: line.number - 1, name: line.name, size: _phoneFaceLp * lp),
+              SizedBox(width: 6 * lp),
+              CityStatusIcon(kind: CityStatusIconKind.star, size: icon),
+              SizedBox(width: 2 * lp),
+              Text('${line.standing.tilesToGo}', key: Key('mapHomeToGo-$id'), style: style, maxLines: 1),
+              SizedBox(width: 4 * lp),
+              CityStatusIcon(kind: CityStatusIconKind.bolt, size: icon),
+              SizedBox(width: 2 * lp),
+              Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
+              SizedBox(width: 6 * lp),
+              if (locked == true)
+                CityStatusIcon(key: Key('mapHomeLocked-$id'), kind: CityStatusIconKind.check, size: icon)
+              else if (locked == false)
+                CityStatusIcon(key: Key('mapHomeChoosing-$id'), kind: CityStatusIconKind.hourglass, size: icon)
+              else if (note != null)
+                DecoratedBox(
+                  key: Key('mapHomeNote-$id'),
+                  decoration: BoxDecoration(
+                    color: ToyLookScope.of(context).colors.focus,
+                    border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
+                    borderRadius: BorderRadius.circular(_phoneLineLp / 2 * lp),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6 * lp),
+                    child: Text(note!, style: style, maxLines: 1),
                   ),
                 ),
-                if (locked == true)
-                  Icon(
-                    Icons.check_circle,
-                    key: Key('mapHomeLocked-$id'),
-                    size: fontPx * 1.1,
-                    color: const Color(0xFF2E9E4F),
-                  ),
-              ],
-            ),
-            // The count row is the one that can run long (a wider font, a longer note): it shrinks to the line rather than
-            // overflow, and the measuring test fails any phone row that ends under the floor.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  Text(
-                    MapHomeText.toGo(line.standing.tilesToGo),
-                    key: Key('mapHomeToGo-$id'),
-                    style: muted,
-                    maxLines: 1,
-                  ),
-                  SizedBox(width: 6 * lp),
-                  Icon(Icons.bolt, size: fontPx, color: CityPalette.ink),
-                  Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
-                  SizedBox(width: 6 * lp),
-                  if (locked == false)
-                    Text(MapHomeText.choosing, key: Key('mapHomeChoosing-$id'), style: muted, maxLines: 1)
-                  else if (locked == null && note != null)
-                    DecoratedBox(
-                      key: Key('mapHomeNote-$id'),
-                      decoration: BoxDecoration(
-                        color: ToyLookScope.of(context).colors.focus,
-                        border: Border.all(color: CityPalette.ink, width: math.max(3 * unit, 1)),
-                        borderRadius: BorderRadius.circular(_phoneLineLp / 2 * lp),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6 * lp),
-                        child: Text(note!, style: style, maxLines: 1),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
