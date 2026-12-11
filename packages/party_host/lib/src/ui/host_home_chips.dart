@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
-import '../text/map_home_text.dart';
+import 'city_face.dart';
 import 'map_shop/map_shop_body.dart' show compactBelowPx, railWidthCompactPx, railWidthPx;
 import 'map_shop/map_shop_cards.dart' show railSmallTextPx;
 import 'night_widgets.dart';
 
-/// One player's chip on the host phone's home: the rank, the name and the tiles to go.
-typedef HostHomeChip = ({String id, int rank, String name, int tilesToGo});
+/// One player's chip on the host phone's home: the rank, the face of [seat] (player number minus one), the tiles to go and
+/// the Bolts, and the lock ([isLocked] is null when no stop is open). The name is only the face's semantics label.
+typedef HostHomeChip = ({String id, int rank, String name, int tilesToGo, int seat, int bolts, bool? isLocked});
 
 /// Where the chips start from the left, clear of the name pill and the zoom button (the compact layout's pill is shorter),
 /// and the room kept from the rail: the rail's edge, its width and a gap.
@@ -16,11 +17,12 @@ const _leftCompactPx = 224.0;
 const _topPx = 8.0;
 const _gapPx = 8.0;
 
-/// The widest a name is drawn on a chip, in logical pixels.
-const _nameMaxPx = 96.0;
+/// A chip's face and status icons, in logical pixels (the phone floors are 28 and 18).
+const _facePx = 28.0;
+const _iconPx = 20.0;
 
 /// The standing at the top of the host phone's home between games (P3): the players two to a row, best first, each with its
-/// rank (a crown for first), the name and "N to go"; on the final map the crown's reason under them. Taps go through to
+/// rank (a crown for first), its face, the tiles to go and the Bolts; on the final map the crown's reason under them. Taps go through to
 /// the map. Place it in the map screen's stack.
 class HostRankChips extends StatelessWidget {
   /// Creates the chips for [chips], best first; [reason] is the line under them, or null for none.
@@ -46,7 +48,7 @@ class HostRankChips extends StatelessWidget {
           padding: EdgeInsets.only(left: compact ? _leftCompactPx : _leftPx, right: right, top: _topPx),
           child: Align(
             alignment: Alignment.topCenter,
-            // The block never shrinks its text to fit (the floor is 14.5 pt): a long name ends in an ellipsis instead.
+            // The block never shrinks its text to fit (the floor is 14.5 pt).
             child: IgnorePointer(
               child: DecoratedBox(
                 key: const Key('hostHomeChips'),
@@ -134,21 +136,22 @@ class _Chip extends StatelessWidget {
           ),
         ),
         const SizedBox(width: ToySizes.space4),
-        // A long name ends in an ellipsis, so the chip keeps its size and the tiles to go stay whole.
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _nameMaxPx),
-            child: Text(
-              chip.name,
-              key: Key('hostHomeName-${chip.id}'),
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
+        // The name is the face; screen readers still hear it from the face's label.
+        CityFace(seat: chip.seat, name: chip.name, size: _facePx),
         const SizedBox(width: ToySizes.space4),
-        Text(MapHomeText.toGo(chip.tilesToGo), style: style.copyWith(color: look.colors.inkSoft)),
+        const CityStatusIcon(kind: CityStatusIconKind.star, size: _iconPx),
+        Text('${chip.tilesToGo}', key: Key('hostHomeToGo-${chip.id}'), style: style, maxLines: 1),
+        const SizedBox(width: ToySizes.space4),
+        const CityStatusIcon(kind: CityStatusIconKind.bolt, size: _iconPx),
+        Text('${chip.bolts}', key: Key('hostHomeBolts-${chip.id}'), style: style, maxLines: 1),
+        if (chip.isLocked != null) ...[
+          const SizedBox(width: ToySizes.space4),
+          CityStatusIcon(
+            key: Key(chip.isLocked! ? 'hostHomeLocked-${chip.id}' : 'hostHomeChoosing-${chip.id}'),
+            kind: chip.isLocked! ? CityStatusIconKind.check : CityStatusIconKind.hourglass,
+            size: _iconPx,
+          ),
+        ],
       ],
     );
   }

@@ -64,7 +64,16 @@ class HostMapHome extends ConsumerWidget {
     final snapshot = citySnapshot(night);
     final chips = [
       for (final s in cityStandings(snapshot))
-        (id: s.playerId, rank: s.rank, name: nameOf(s.playerId), tilesToGo: s.tilesToGo),
+        (
+          id: s.playerId,
+          rank: s.rank,
+          name: nameOf(s.playerId),
+          tilesToGo: s.tilesToGo,
+          seat: (byId[s.playerId]?.number ?? 1) - 1,
+          bolts: s.bolts,
+          // The host home is between games: no stop is open, so there is no lock to show.
+          isLocked: null,
+        ),
     ];
     return MapScreenMark(
       child: DevicePixels(

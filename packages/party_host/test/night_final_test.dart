@@ -5,6 +5,7 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_final.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/ui/city_face.dart';
 import 'package:party_host/testing.dart';
 
 import 'support/all_looks.dart';
@@ -307,9 +308,16 @@ void main() {
         _placeTokens(container, {'p1': _tilesBehindPlaza + 1, 'p2': 0, 'p3': _tilesBehindPlaza});
         container.read(cityNightProvider.notifier).commitStop(_rounds);
         await tester.pumpAndSettle();
-        final name = tester.widget<Text>(find.byKey(Key(isPhone ? 'hostHomeName-p2' : 'mapHomeName-p2')));
-        expect(name.maxLines, 1);
-        expect(name.overflow, TextOverflow.ellipsis);
+        if (isPhone) {
+          final face = tester.widget<CityFace>(
+            find.descendant(of: find.byKey(lineKey('p2')), matching: find.byType(CityFace)),
+          );
+          expect(face.name, 'Bartholomew the Magnificent of Nightshade', reason: 'the chip shows the player\'s face');
+        } else {
+          final name = tester.widget<Text>(find.byKey(const Key('mapHomeName-p2')));
+          expect(name.maxLines, 1);
+          expect(name.overflow, TextOverflow.ellipsis);
+        }
         final subtitle = tester.widget<Text>(crownLine());
         expect(subtitle.maxLines, 1);
         expect(subtitle.softWrap, isFalse, reason: 'the reason is one whole line, never wrapped');
