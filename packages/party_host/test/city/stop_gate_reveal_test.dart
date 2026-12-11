@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/city_night.dart';
@@ -317,5 +318,37 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       }
     });
+
+    // Real-looking names at the game's own limit (maxNicknameLength, 10 characters): the gate line at the reveal never
+    // breaks inside a name, at the 640x360 and 844x390 phones. The 48-letter stress name is out of scope here; the
+    // long-name test above covers it, with an ellipsis rule.
+    testWidgets(
+      'the gate line never breaks inside a name at the 10-character limit on the 640x360 and 844x390 phones',
+      (tester) async {
+        const names = ['Priya Nair', 'Marcus Lee', 'Zara Blake', 'Jean-Luc P'];
+        for (final device in const [Size(640, 360), Size(844, 390)]) {
+          for (final name in names) {
+            expect(name.length, 10, reason: '$name is at the 10-character game limit');
+            final rig = await _mount(tester, HostLook.menu, device, rivalName: name);
+            await _pickRival(tester, rig, isOpened: false);
+            await rig.showReveal(tester);
+
+            final text = ShopText.gatePutOn('Mia', name);
+            final line = find.text(text);
+            expect(line, findsOneWidget, reason: '$device $name');
+            final paragraph = tester.renderObject<RenderParagraph>(line);
+            final start = text.indexOf(name);
+            final boxes = paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: start, extentOffset: start + name.length),
+            );
+            // One row top for every box of the name means the name sits on one line, unbroken.
+            expect({for (final box in boxes) box.top}, hasLength(1), reason: '$device $name stays on one line');
+            expect(tester.takeException(), isNull, reason: '$device $name no overflow');
+            await rig.finish(tester);
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+        }
+      },
+    );
   });
 }
