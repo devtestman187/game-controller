@@ -27,6 +27,10 @@ const _roomHeight = 200.0;
 /// The room's height on a TV: the round line at the TV text floor makes the stack taller, and the slot must not shrink it.
 const _tvRoomHeight = 300.0;
 
+/// How far the "Next" line moves right, in stage units. Centred in its card, its left edge sat 0.25 px (1280x800) and
+/// 0.375 px (1920x1080) inside a road tile; 2 units clears both sizes by at least 1 px and leaves its size alone.
+const _nextLineShift = 2.0;
+
 /// Where a way-on widget stands: the lower right, in [stage]'s units, aligned to the corner.
 class MapHomeWayOnSlot extends StatelessWidget {
   /// Puts [child] in the slot.
@@ -173,14 +177,17 @@ class MapHomeWayOn extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                     ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        nextText ?? MapHomeText.nextVoteWinner,
-                        key: const Key('mapHomeNext'),
-                        style: mapHomeStyle(math.max(52 * unit, 12 / pixelRatio)),
-                        maxLines: 1,
-                        softWrap: false,
+                    Transform.translate(
+                      offset: Offset(_nextLineShift * unit, 0),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          nextText ?? MapHomeText.nextVoteWinner,
+                          key: const Key('mapHomeNext'),
+                          style: mapHomeStyle(math.max(52 * unit, 12 / pixelRatio)),
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
                     ),
                   ],
