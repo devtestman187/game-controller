@@ -25,6 +25,8 @@ const _bannerTop = 118.0;
 // How far left of the banner's end the last-game chip ends: the "Cog Hill" name pill takes stage x 1158 to 1302 at the top, so
 // the chip ends at x 1148, 532 units before 1680, and its 413 units start at x 735, after the title pill (ends at x 676).
 const _chipLeftShift = 532.0;
+// The room for the chip on a TV: from stage x 700 (24 units after the title pill's usual end) to its end at x 1148.
+const _chipRoomUnits = 448.0;
 const _bannerHeight = 56.0;
 // On a small TV the chip is wider so the winners' line keeps the TV text floor.
 const _tvChipWidth = 1000.0;
@@ -174,6 +176,25 @@ class MapHomeChip extends StatelessWidget {
   /// Physical px per frame px, for the text floor.
   final double pixelRatio;
 
+  /// The chip on a TV: the banner at its natural look, scaled so its words are exactly [floorLp] on the screen, anchored at
+  /// the chip's bottom right and wrapping inside the room between the title pill's usual end and the Cog Hill pill.
+  Widget _floorChip(BuildContext context, double unit, double floorLp) {
+    final buttonPx = ToyLookScope.of(context).type.button.fontSize ?? 14.0;
+    final scale = (floorLp / pixelRatio) / buttonPx;
+    return OverflowBox(
+      alignment: Alignment.bottomRight,
+      minWidth: 0,
+      maxWidth: _chipRoomUnits * unit / scale,
+      minHeight: 0,
+      maxHeight: double.infinity,
+      child: Transform.scale(
+        scale: scale,
+        alignment: Alignment.bottomRight,
+        child: const NightLastRoundBanner(key: Key('nightLastRoundBanner'), cityRush: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final unit = stage.unit;
@@ -203,16 +224,22 @@ class MapHomeChip extends StatelessWidget {
               child: SizedBox(
                 key: const Key('nightScoreChip'),
                 height: bannerTop * unit - chipTop * unit - 4 * unit,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isLastRound) const NightLastRoundBanner(key: Key('nightLastRoundBanner'), cityRush: true),
-                    ],
-                  ),
-                ),
+                // On a TV the chip's words are drawn at the floor exactly: the chip keeps its bottom edge, grows upward and
+                // wraps to a second line inside [_chipRoomUnits], never scaled below the floor. Off a TV it stays in the
+                // picture's room.
+                child: floorLp != null && isLastRound
+                    ? _floorChip(context, unit, floorLp)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isLastRound)
+                              const NightLastRoundBanner(key: Key('nightLastRoundBanner'), cityRush: true),
+                          ],
+                        ),
+                      ),
               ),
             ),
             if (words != null)
