@@ -30,27 +30,45 @@ class _FitOneRow extends StatelessWidget {
     final info = HostFrameInfo.maybeOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        var fitted = style;
-        final size = style.fontSize;
-        if (info != null && size != null && constraints.maxWidth.isFinite) {
-          final painter = TextPainter(
-            text: TextSpan(text: text, style: style),
-            textDirection: TextDirection.ltr,
-            textScaler: MediaQuery.textScalerOf(context),
-            maxLines: 1,
-          )..layout();
-          final naturalWidth = painter.width;
-          painter.dispose();
-          if (naturalWidth > constraints.maxWidth) {
-            final floor = info.frame.height * _tvTextFloorShare;
-            final fits = size * constraints.maxWidth / naturalWidth;
-            fitted = style.copyWith(fontSize: math.min(size, math.max(floor, fits)));
-          }
-        }
-        return Text(text, style: fitted, maxLines: maxLines, overflow: TextOverflow.ellipsis);
+        final size = _fitSize(context, info, text, style, constraints.maxWidth);
+        return Text(
+          text,
+          style: style.copyWith(fontSize: size),
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+        );
       },
     );
   }
+}
+
+/// The font size at which [text] in [style] fits one row of [maxWidth] (with a dot as wide as the text is high and a
+/// gap of [dotGap] beside it, when [dotGap] is given), never below the TV text floor and never above the style's size.
+/// Without a host frame or a finite width it is the style's own size.
+double _fitSize(
+  BuildContext context,
+  HostFrameInfo? info,
+  String text,
+  TextStyle style,
+  double maxWidth, {
+  double? dotGap,
+}) {
+  final size = _fontSizePx(style);
+  if (info == null || !maxWidth.isFinite) return size;
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final naturalWidth = painter.width;
+  painter.dispose();
+  final gap = dotGap;
+  final needed = gap == null ? naturalWidth : naturalWidth + size + gap;
+  if (needed <= maxWidth) return size;
+  final floor = info.frame.height * _tvTextFloorShare;
+  final fits = gap == null ? size * maxWidth / naturalWidth : (maxWidth - gap) * size / (naturalWidth + size);
+  return math.min(size, math.max(floor, fits));
 }
 
 /// The one banner at the top of a gate stop: [headline], an optional [why] line under it and, while
@@ -82,9 +100,9 @@ class GateBanner extends StatelessWidget {
     final reason = why;
     final color = dotColor;
     final headlineStyle = flooredStyle(context, ToyType.frame.button, colors.ink);
-    // The dot is as wide as the headline's text is high, so it scales and floors exactly like the text beside it.
-    final dotSizePx = _fontSizePx(headlineStyle);
     final oneRow = maxWhyLines != null;
+    final info = HostFrameInfo.maybeOf(context);
+    const padding = ToySizes.space8;
     return Semantics(
       container: true,
       child: DecoratedBox(
@@ -94,48 +112,63 @@ class GateBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(ToySizes.cardCorner),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(ToySizes.space8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (color != null) ...[
-                DecoratedBox(
-                  key: const Key('gateBannerDot'),
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                  child: SizedBox(width: dotSizePx, height: dotSizePx),
-                ),
-                const SizedBox(width: ToySizes.space8),
-              ],
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    oneRow
-                        ? _FitOneRow(text: headline, style: headlineStyle, maxLines: 1)
-                        : Text(
-                            headline,
-                            style: headlineStyle,
-                            maxLines: maxHeadlineLines,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                    if (reason != null)
-                      oneRow
-                          ? _FitOneRow(
-                              text: reason,
-                              style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
-                              maxLines: maxWhyLines!,
-                            )
-                          : Text(
-                              reason,
-                              style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
-                              maxLines: maxWhyLines,
-                              overflow: maxWhyLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
-                            ),
+          padding: const EdgeInsets.all(padding),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // In the one-row banner the headline shrinks to fit (never below the TV text floor) and the dot shrinks
+              // with it, so the dot is always as wide as the headline text that is really drawn is high.
+              final headlineSize = oneRow
+                  ? _fitSize(
+                      context,
+                      info,
+                      headline,
+                      headlineStyle,
+                      constraints.maxWidth,
+                      dotGap: color == null ? null : ToySizes.space8,
+                    )
+                  : _fontSizePx(headlineStyle);
+              final shownHeadlineStyle = headlineStyle.copyWith(fontSize: headlineSize);
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (color != null) ...[
+                    DecoratedBox(
+                      key: const Key('gateBannerDot'),
+                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                      child: SizedBox(width: headlineSize, height: headlineSize),
+                    ),
+                    const SizedBox(width: ToySizes.space8),
                   ],
-                ),
-              ),
-            ],
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          headline,
+                          style: shownHeadlineStyle,
+                          maxLines: oneRow ? 1 : maxHeadlineLines,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (reason != null)
+                          oneRow
+                              ? _FitOneRow(
+                                  text: reason,
+                                  style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
+                                  maxLines: maxWhyLines!,
+                                )
+                              : Text(
+                                  reason,
+                                  style: flooredStyle(context, ToyType.frame.body, colors.inkSoft),
+                                  maxLines: maxWhyLines,
+                                  overflow: maxWhyLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
+                                ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
