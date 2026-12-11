@@ -302,7 +302,7 @@ extension on _Line {
         boxShadow: [BoxShadow(color: CityPalette.shadow, offset: Offset(0, 4 * unit))],
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6 * lp),
+        padding: EdgeInsets.symmetric(horizontal: 3 * lp),
         // One row, like the TV's. It only shrinks if a note makes it too long; the measuring test fails a row under the floors.
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -311,18 +311,18 @@ extension on _Line {
             mainAxisSize: MainAxisSize.min,
             children: [
               _RankMark(rank: line.standing.rank, id: id, unit: unit, style: style, isFinal: isFinal, diameter: badge),
-              SizedBox(width: 4 * lp),
+              SizedBox(width: 3 * lp),
               // The name is the face, as on the TV row; the face's label still says the name to screen readers.
               CityFace(seat: seat, name: line.name, size: _phoneFaceLp * lp),
-              SizedBox(width: 6 * lp),
+              SizedBox(width: 3 * lp),
               CityStatusIcon(kind: CityStatusIconKind.star, size: icon),
-              SizedBox(width: 2 * lp),
+              SizedBox(width: 1 * lp),
               Text('${line.standing.tilesToGo}', key: Key('mapHomeToGo-$id'), style: style, maxLines: 1),
-              SizedBox(width: 4 * lp),
-              CityStatusIcon(kind: CityStatusIconKind.bolt, size: icon),
               SizedBox(width: 2 * lp),
+              CityStatusIcon(kind: CityStatusIconKind.bolt, size: icon),
+              SizedBox(width: 1 * lp),
               Text('${line.standing.bolts}', key: Key('mapHomeBolts-$id'), style: style, maxLines: 1),
-              SizedBox(width: 6 * lp),
+              SizedBox(width: 3 * lp),
               if (locked == true)
                 CityStatusIcon(key: Key('mapHomeLocked-$id'), kind: CityStatusIconKind.check, size: icon)
               else if (locked == false)
@@ -336,7 +336,7 @@ extension on _Line {
                     borderRadius: BorderRadius.circular(_phoneLineLp / 2 * lp),
                   ),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6 * lp),
+                    padding: EdgeInsets.symmetric(horizontal: 3 * lp),
                     child: Text(note!, style: style, maxLines: 1),
                   ),
                 ),
