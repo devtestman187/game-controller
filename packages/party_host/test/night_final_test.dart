@@ -314,9 +314,11 @@ void main() {
           );
           expect(face.name, 'Bartholomew the Magnificent of Nightshade', reason: 'the chip shows the player\'s face');
         } else {
-          final name = tester.widget<Text>(find.byKey(const Key('mapHomeName-p2')));
-          expect(name.maxLines, 1);
-          expect(name.overflow, TextOverflow.ellipsis);
+          expect(
+            find.bySemanticsLabel('Bartholomew the Magnificent of Nightshade'),
+            findsOneWidget,
+            reason: 'the face keeps the whole name for screen readers',
+          );
         }
         final subtitle = tester.widget<Text>(crownLine());
         expect(subtitle.maxLines, 1);

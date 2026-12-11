@@ -78,6 +78,9 @@ const _phoneFontLp = 14.0;
 const _phoneLineLp = 56.0;
 const _phoneBadgeLp = 24.0;
 
+/// The phone row's face: the city face floor on a phone (28 dp).
+const _phoneFaceLp = 28.0;
+
 /// The rank lines (four players or fewer) or corner lines (five to eight) of the map home: rank, badge, name, tiles to
 /// the Plaza and Bolts, no points. Each line stands in its seat's room (see [mapHomeLineRects]); the crown stands on every
 /// first place. Drawn over the map in the rooms of [mapHomeLineRects], on [stage], and takes no touches.
@@ -305,13 +308,11 @@ extension on _Line {
                 SizedBox(width: 4 * lp),
                 ToyBadge(number: line.number, diameter: badge, character: ToyCharacter.of(line.character, line.number)),
                 SizedBox(width: 6 * lp),
+                // The name is the face, as on the TV row; the face's label still says the name to screen readers.
                 Expanded(
-                  child: Text(
-                    line.name,
-                    key: Key('mapHomeName-$id'),
-                    style: style,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: CityFace(seat: line.number - 1, name: line.name, size: _phoneFaceLp * lp),
                   ),
                 ),
                 if (locked == true)

@@ -195,6 +195,25 @@ void main() {
       }
     });
 
+    testWidgets('a phone row (text under its 14 px floor) draws the seat face, never the name; $look', (tester) async {
+      // 0.5 dp per frame px: 34 stage units (17 px at this frame) sit under the 14 dp floor (28 px), so the row is the phone's.
+      final lines = [_line('a', 1, 1, toGo: 2), _line('b', 2, 2, toGo: 0, bolts: 7, isLocked: true)];
+      await _pump(tester, look, (stage) => MapHomeLines(stage: stage, lines: lines, pixelRatio: 0.5));
+      expect(find.byKey(const Key('mapHomeName-b')), findsNothing);
+      expect(find.text('Name 2'), findsNothing, reason: 'the name is not drawn: a face stands for it');
+      expect(find.bySemanticsLabel('Name 2'), findsOneWidget, reason: 'screen readers still get the name');
+      final face = tester.widget<CityFace>(
+        find.descendant(of: find.byKey(const Key('mapHomeLine-b')), matching: find.byType(CityFace)),
+      );
+      expect(face.seat, 1, reason: 'seat 2 wears its own face');
+      final size = tester.getSize(
+        find.descendant(of: find.byKey(const Key('mapHomeLine-b')), matching: find.byType(CityFace)),
+      );
+      expect(size.height * 0.5, greaterThanOrEqualTo(28), reason: 'the phone face floor is 28 dp');
+      expect(find.byKey(const Key('mapHomeLocked-b')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the final map wears the night\'s crown; a long name is cut, not overflowed; $look', (tester) async {
       final lines = [
         (
