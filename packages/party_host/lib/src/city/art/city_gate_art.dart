@@ -38,10 +38,12 @@ const _poleThickUnits = 4.0;
 const _signHalfBaseUnits = 14.0;
 const _signHeightUnits = 24.0;
 
-/// The "!" on the sign: the radius of the disc it is drawn for, and how far that disc's center sits above the
-/// triangle's base, in stage units.
-const _signGlyphRadiusUnits = 11.0;
-const _signGlyphLiftUnits = 9.0;
+/// The red x badge on the pole: its center's lift above the pole's top, its half extent, and the red and
+/// ink-edge stroke widths, in stage units. It stays inside the sign's triangle footprint.
+const _signXLiftUnits = 14.0;
+const _signXHalfUnits = 13.0;
+const _signXRedUnits = 6.0;
+const _signXInkUnits = 9.0;
 
 /// The pennant's size in stage units.
 const _flagWidthUnits = 22.0;
@@ -173,11 +175,25 @@ void _paintRails(Canvas canvas, CityStage stage, ToyLook look, List<Offset> diam
   }
 }
 
-/// Draws the closed bridge's sign: a pole from [base] with a red triangle on top, carrying a "!".
+/// Draws the closed bridge's sign: a pole from [base] with a red x badge on top, the banner's closed-bridge x.
 void _paintSign(Canvas canvas, CityStage stage, ToyLook look, Offset base) {
   final top = _paintPole(canvas, stage, look, base);
-  toyShape(canvas, _polygon(_signTriangle(stage, top)), CityPalette.bad, _inkStyle(stage, look), shade: look.shade);
-  _exclamation(canvas, top - Offset(0, _signGlyphLiftUnits * stage.unit), _signGlyphRadiusUnits * stage.unit);
+  final center = top - Offset(0, _signXLiftUnits * stage.unit);
+  final half = _signXHalfUnits * stage.unit;
+  final a = center + Offset(-half, -half);
+  final b = center + Offset(half, half);
+  final c = center + Offset(half, -half);
+  final d = center + Offset(-half, half);
+  Paint stroke(Color color, double units) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = units * stage.unit
+    ..strokeCap = StrokeCap.round;
+  // The ink edge first (wider), then the red on top.
+  for (final paint in [stroke(look.colors.ink, _signXInkUnits), stroke(CityPalette.bad, _signXRedUnits)]) {
+    canvas.drawLine(a, b, paint);
+    canvas.drawLine(c, d, paint);
+  }
 }
 
 /// Draws the open bridge's pennant: a green flag on a pole from [base], flying toward [side].
@@ -197,29 +213,6 @@ Offset _paintPole(Canvas canvas, CityStage stage, ToyLook look, Offset base) {
   toyShape(canvas, _polygon(pole), CityPalette.woodDark, _inkStyle(stage, look), shade: look.shade);
   return top;
 }
-
-/// Draws a "!" in paper for a disc of [radius] centered on [center]: a bar and a dot.
-void _exclamation(Canvas canvas, Offset center, double radius) {
-  final paint = Paint()..color = CityPalette.paper;
-  final bar = RRect.fromRectAndRadius(
-    Rect.fromCenter(
-      center: center - Offset(0, radius * _barLiftShare),
-      width: radius * _barWidthShare * 2,
-      height: radius * _barHeightShare,
-    ),
-    Radius.circular(radius * _barWidthShare),
-  );
-  canvas.drawRRect(bar, paint);
-  canvas.drawCircle(center + Offset(0, radius * _dotDropShare), radius * _dotShare, paint);
-}
-
-/// The "!" on a disc: the bar's center above the disc's center, its width, height, and the dot's
-/// drop and radius, all as shares of the disc's radius.
-const _barLiftShare = 0.2;
-const _barWidthShare = 0.15;
-const _barHeightShare = 0.9;
-const _dotDropShare = 0.55;
-const _dotShare = 0.18;
 
 /// The tick on a disc as shares of the disc's radius: its start (left, a little below the center), its
 /// elbow (lower, left of the center) and its tip (right, above the center), and its stroke width.

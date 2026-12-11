@@ -33,14 +33,10 @@ const _fontShareOfHeight = 0.5;
 const _lineShare = 1.25;
 
 /// The pill's inner spacing as shares of its height: padding at each end, the dot's slot, and the gap
-/// between the dot and the text. The closed pill's red dot is [_closedDotShare] of its slot.
+/// between the dot and the text.
 const _padShare = 0.4;
 const _iconShare = 0.6;
 const _gapShare = 0.25;
-const _closedDotShare = 0.6;
-
-/// The red dot of a closed pill, the same red as the sign.
-const _closedDotColor = CityPalette.bad;
 
 /// How far the pill's sticker shadow falls below it, in stage units.
 const _stickerDropUnits = 4.0;
@@ -103,6 +99,8 @@ void paintCityGateMarker(
   required bool phone,
   required double pixelRatio,
 }) {
+  // A closed gate has no tag: its red x badge on the bridge says it all.
+  if (!open) return;
   final rect = cityGateMarkerRect(
     stage,
     roadId: roadId,
@@ -114,20 +112,14 @@ void paintCityGateMarker(
   final style = _inkStyle(stage, look);
   final body = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
   canvas.drawRRect(body.shift(Offset(0, _stickerDropUnits * stage.unit)), Paint()..color = CityPalette.shadow);
-  toyShape(
-    canvas,
-    Path()..addRRect(body),
-    open ? CityPalette.gateOpenFill : CityPalette.gateClosedFill,
-    style,
-    shade: look.shade,
-  );
+  toyShape(canvas, Path()..addRRect(body), CityPalette.gateOpenFill, style, shade: look.shade);
 
   final slot = rect.height * _iconShare;
   final dotCenter = Offset(rect.left + rect.height * _padShare + slot / 2, rect.center.dy);
-  final dotRadius = open ? slot / 2 : slot * _closedDotShare / 2;
+  final dotRadius = slot / 2;
   final dot = Path()..addOval(Rect.fromCircle(center: dotCenter, radius: dotRadius));
-  toyShape(canvas, dot, open ? CityPalette.good : _closedDotColor, style, shade: look.shade);
-  if (open) _tick(canvas, dotCenter, dotRadius);
+  toyShape(canvas, dot, CityPalette.good, style, shade: look.shade);
+  _tick(canvas, dotCenter, dotRadius);
 
   final fontPx = _fontPx(phone: phone, unit: stage.unit, pixelRatio: pixelRatio);
   final label = _label(_text(open), fontPx, look.colors.ink);

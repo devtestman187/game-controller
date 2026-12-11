@@ -329,7 +329,7 @@ void main() {
         expect(colourGap(argb(cityPlayerColour(2)), argb(cityPlayerColour(1))), greaterThan(_colourTolerance));
       });
 
-      testWidgets('a gate paints its bridge on its tile and its marker, shut or open', (tester) async {
+      testWidgets('a shut gate paints its bridge on its tile and no tag', (tester) async {
         final stage = CityStage.fit(_renderSize);
         const gate = Gate(roadId: 'cog-hill', tileIndex: _gateTile, kind: GateKind.brokenBridge);
         final without = await _render(tester, _tilesFor(_fourPlayers), look, phone: true);
@@ -345,7 +345,7 @@ void main() {
 
         expect(_tileProbe(shut, 'cog-hill', _gateTile), isNot(_tileProbe(without, 'cog-hill', _gateTile)));
         final inside = ui.Offset(marker.left + marker.height / 2, marker.center.dy);
-        expect(shut.at(inside.dx.round(), inside.dy.round()), isNot(without.at(inside.dx.round(), inside.dy.round())));
+        expect(shut.at(inside.dx.round(), inside.dy.round()), without.at(inside.dx.round(), inside.dy.round()));
       });
 
       test('phone:false shows the 4 district names and the Center Plaza, phone:true only the Plaza', () {

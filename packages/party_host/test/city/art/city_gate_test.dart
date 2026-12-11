@@ -59,11 +59,11 @@ const _standardUnits = 30.0;
 /// How far above the pill's bottom edge the no-tail probe looks, in stage units: past the sticker shadow.
 const _tailProbeUnits = 12.0;
 
-/// The sign probes in stage units: inside the red triangle (left of and above the pole's top, clear of the "!"),
-/// and the "!" bar's center above the pole's top (glyph lift 9 plus the bar's lift of 0.2 of the 11 radius).
-const _signProbeSideUnits = 9.0;
-const _signProbeLiftUnits = 3.0;
-const _barCenterLiftUnits = 9.0 + 0.2 * 11.0;
+/// The red x badge probes in stage units: its center sits 14 above the pole's top; a point 9 along one arm's
+/// diagonal is on the stroke; a point 10 to the side of the center is between the arms (7 from either diagonal).
+const _xLiftUnits = 14.0;
+const _xArmProbeUnits = 9.0;
+const _xGapProbeUnits = 10.0;
 
 /// The hanging plank, mirroring city_gate_art.dart: the plank it hangs from, the planks across the span, the
 /// gap, the plank's u range, and its free end's drop and reach shares.
@@ -142,8 +142,39 @@ void main() {
     expect(differing, greaterThan(0));
   });
 
-  testWidgets('the gate marker paints at the center of its pill, closed and open', (tester) async {
-    for (final open in [false, true]) {
+  testWidgets('a closed gate has no tag: its marker paints nothing, not even the shadow', (tester) async {
+    final rect = cityGateMarkerRect(
+      _stage,
+      roadId: _roadId,
+      tileIndex: _tileIndex,
+      open: false,
+      phone: false,
+      pixelRatio: _renderRatio,
+    );
+    final pixels = await _render(
+      tester,
+      (canvas) => paintCityGateMarker(
+        canvas,
+        _stage,
+        _look,
+        roadId: _roadId,
+        tileIndex: _tileIndex,
+        open: false,
+        phone: false,
+        pixelRatio: _renderRatio,
+      ),
+    );
+    final backdrop = argb(CityPalette.backdrop);
+    final box = rect.inflate(_stickerDropUnits * _stage.unit);
+    for (var y = (box.top * _renderRatio).floor(); y < (box.bottom * _renderRatio).ceil(); y++) {
+      for (var x = (box.left * _renderRatio).floor(); x < (box.right * _renderRatio).ceil(); x++) {
+        expect(pixels.at(x, y), backdrop, reason: 'pixel $x,$y');
+      }
+    }
+  });
+
+  testWidgets('the gate marker paints at the center of its pill when the bridge is open', (tester) async {
+    for (final open in [true]) {
       final rect = cityGateMarkerRect(
         _stage,
         roadId: _roadId,
@@ -420,7 +451,7 @@ void main() {
     expect(() => cityGateSignPoints(_stage, roadId: _roadId, tileIndex: -1), throwsRangeError);
   });
 
-  testWidgets('the closed gate paints a red sign triangle, a paper "!" bar and a hanging woodDark plank', (
+  testWidgets('the closed gate paints a red x badge (no triangle, no "!") and a hanging woodDark plank', (
     tester,
   ) async {
     final pixels = await _render(
@@ -430,8 +461,9 @@ void main() {
     final unit = _stage.unit;
     final points = cityGateSignPoints(_stage, roadId: _roadId, tileIndex: _tileIndex);
     final top = (points[2] + points[3]) / 2;
-    final sign = top - const ui.Offset(_signProbeSideUnits, _signProbeLiftUnits) * unit;
-    final bar = top - const ui.Offset(0, _barCenterLiftUnits) * unit;
+    final xCenter = top - const ui.Offset(0, _xLiftUnits) * unit;
+    final arm = xCenter + const ui.Offset(_xArmProbeUnits, -_xArmProbeUnits) * unit;
+    final between = xCenter + const ui.Offset(_xGapProbeUnits, 0) * unit;
     final diamond = _stage.diamond(cityRoadCells[_roadId]![_tileIndex]);
     final edgeU = diamond[1] - diamond[0];
     final edgeV = diamond[3] - diamond[0];
@@ -441,14 +473,19 @@ void main() {
     final plank = freeMiddle + ui.Offset(0, drop - _plankProbeInsetUnits * unit);
 
     int pixelAt(ui.Offset p) => pixels.at((p.dx * _renderRatio).round(), (p.dy * _renderRatio).round());
-    expect(colourGap(pixelAt(sign), argb(CityPalette.bad)), lessThanOrEqualTo(_fillTolerance), reason: 'sign');
-    expect(colourGap(pixelAt(bar), argb(CityPalette.paper)), lessThanOrEqualTo(_fillTolerance), reason: '"!" bar');
+    expect(colourGap(pixelAt(xCenter), argb(CityPalette.bad)), lessThanOrEqualTo(_fillTolerance), reason: 'x center');
+    expect(colourGap(pixelAt(arm), argb(CityPalette.bad)), lessThanOrEqualTo(_fillTolerance), reason: 'x arm');
+    expect(
+      colourGap(pixelAt(between), argb(CityPalette.bad)),
+      greaterThan(_fillTolerance),
+      reason: 'between the arms is not red: an x, not a disc or a triangle',
+    );
     expect(colourGap(pixelAt(plank), argb(CityPalette.woodDark)), lessThanOrEqualTo(_fillTolerance), reason: 'plank');
     expect(drop, greaterThanOrEqualTo(_minDropUnits * unit), reason: 'the free end drops at least 6 units');
   });
 
-  testWidgets('the closed marker pill is filled gateClosedFill and the open one gateOpenFill', (tester) async {
-    for (final open in [false, true]) {
+  testWidgets('the open marker pill is filled gateOpenFill', (tester) async {
+    for (final open in [true]) {
       final rect = cityGateMarkerRect(
         _stage,
         roadId: _roadId,
