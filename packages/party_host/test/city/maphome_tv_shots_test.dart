@@ -25,11 +25,11 @@ const _folderVariable = 'MAPHOME_SHOTS_DIR';
 final _folder = Platform.environment[_folderVariable];
 
 /// Writes the screen as it is drawn to `<folder>/<name>.png` at pixel ratio 1.
-Future<void> _shot(WidgetTester tester, String name) async {
+Future<void> _shot(WidgetTester tester, String name, {Size size = tvDevice}) async {
   await tester.pump();
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   await tester.runAsync(() async {
-    final image = await layer.toImage(Offset.zero & tvDevice);
+    final image = await layer.toImage(Offset.zero & size);
     final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
     final directory = Directory(_folder!)..createSync(recursive: true);
     await File('${directory.path}/$name.png').writeAsBytes(png);
@@ -206,4 +206,19 @@ void main() {
     await _shot(tester, 'tv-seat-countdown');
     await rig.unmount(tester);
   }, skip: _folder == null);
+
+  // The "Building in" countdown at the two TV sizes with 4 and 8 seats (the same stop as maphome_countdown_clear_test).
+  // Each case first asserts the block is on screen, so a picture is never blank.
+  for (final (device, name) in const [(Size(1280, 800), 'countdown-1280'), (Size(1920, 1080), 'countdown-1920')]) {
+    for (final players in [4, 8]) {
+      testWidgets('the "Building in" countdown on the TV at ${device.width.toInt()}x${device.height.toInt()}, '
+          '$players players', (tester) async {
+        final rig = await mountCountdown(tester, device: device, players: players, host: HostSeat.tv);
+        await rig.lockEveryone(tester);
+        expect(find.byKey(const Key('stopCountdownBlock')), findsOneWidget, reason: 'the "Building in" block is up');
+        await _shot(tester, '$name-${players}p', size: device);
+        await rig.unmount(tester);
+      }, skip: _folder == null);
+    }
+  }
 }
