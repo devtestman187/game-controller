@@ -418,6 +418,20 @@ Note: a night saved and restored after a host restart rebuilds its rules from th
 
 City Rush less-text batch M (Dec 10): no gameplay change, regression only. No new systest cases.
 
+### map-redesign cases (added Dec 11)
+
+Written first, in map-redesign 1a, before any map code. The play tests are skipped until the named batch un-skips them (`skip:` in `packages/party_host/test/systest/map_redesign_cases_test.dart`).
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-map-roads | An 8-player night game, with 3 players on one color | 8 distinct road shapes; the lamps light in the road colors | map-redesign batch 2 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 2) |
+| S-map-new-road | A road built mid-game | Its new lamp glows; the glow field is rebuilt once; the existing pools are unchanged | map-redesign batch 2 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 2) |
+| S-map-time-alternate | Map time on Alternate, over 2 games | The first game follows Look, the second the other time; the TV and phone overlays agree | map-redesign batch 4 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 4) |
+| S-map-time-set | Map time on Day, then on Night | Every game follows the setting | map-redesign batch 4 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 4) |
+| S-map-reduced-motion | Reduced motion and Effects off | Sparkles, flicker and flare are frozen | map-redesign batch 3 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 3) |
+| S-map-small-tiles | A phone host with 40 px tiles | The patterns still differ; motifs are at least 10 px | map-redesign batch 2 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 2) |
+| S-map-old-phone | An older phone without the new field | The overlay shows night and nothing breaks | map-redesign batch 4 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 4) |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
