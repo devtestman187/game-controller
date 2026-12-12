@@ -111,6 +111,30 @@ ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device' "$out" && ok=1
 verdict wrong-avd-not-used "$ok"
 
+# A launcher that fails with a message: the FAIL line carries the last non-empty line of the start output.
+cat >"$fake/emulator-gpu-fail" <<'EOF'
+#!/usr/bin/env bash
+printf 'emulator: no usable GPU\n\n'
+exit 1
+EOF
+chmod +x "$fake/emulator-gpu-fail"
+FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-gpu-fail" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device (emulator start: emulator: no usable GPU)' "$out" && ok=1
+verdict start-failure-reason-in-fail-line "$ok"
+
+# EMU_NIGHT_IMPELLER unset behaves as on: no flag, plain PASS line.
+: >"$fake/flutter-args"
+FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 0 ] && grep -qx 'PASS emulator night ([0-9]*s, emulator-5554)' "$out" &&
+  grep -q '^test ' "$fake/flutter-args" && ! grep -q 'no-enable-impeller' "$fake/flutter-args" && ok=1
+verdict impeller-unset-behaves-as-on "$ok"
+
 # EMU_NIGHT_IMPELLER (Dec 12): off adds --no-enable-impeller to the flutter test call and marks the PASS line;
 # on (the default) leaves the call and the PASS line as they were.
 : >"$fake/flutter-args"
