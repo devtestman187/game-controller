@@ -11,6 +11,7 @@ import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, S
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_shadows.dart';
 
 /// Tiles along each side of a district's block of houses.
 const _blockTiles = 2;
@@ -108,7 +109,17 @@ typedef _HouseStyle = ({double heightTiles, Color colour});
 
 /// Paints the district at [cornerId]: its ground slab and its four houses back to front. The street lamps are in
 /// the life layer (city_life_lamps.dart). Throws an [ArgumentError] for a corner that is not a district.
-void paintCityDistrict(Canvas canvas, CityStage stage, String cornerId, ToyLook look) {
+///
+/// By [daylight] the houses cast their violet shadows on the ground first (map redesign 4d1); [shadows] false leaves them
+/// out, so a test can tell the shadows from the rest.
+void paintCityDistrict(
+  Canvas canvas,
+  CityStage stage,
+  String cornerId,
+  ToyLook look, {
+  bool daylight = false,
+  bool shadows = true,
+}) {
   final block = cityDistrictBlocks[cornerId];
   if (block == null) throw ArgumentError.value(cornerId, 'cornerId', 'is not a district corner');
   final colour = CityPalette.districtColour(cornerId);
@@ -119,6 +130,14 @@ void paintCityDistrict(Canvas canvas, CityStage stage, String cornerId, ToyLook 
     ..color = look.colors.ink;
   final ground = _blockPath(stage, block, _blockTiles.toDouble(), 0);
   _fillOutlined(canvas, ground, cityDarken(colour, _groundDarkenShare), outline);
+  if (daylight && shadows) {
+    final shadow = Path();
+    for (var i = 0; i < _houseOffsets.length; i++) {
+      final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
+      shadow.addPath(cityBoxShadow(stage, house, _houseHeightsTw[i] * _houseScale), Offset.zero);
+    }
+    paintCityShadow(canvas, stage, shadow);
+  }
   for (var i = 0; i < _houseOffsets.length; i++) {
     final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
     _paintHouse(canvas, stage, house, (heightTiles: _houseHeightsTw[i] * _houseScale, colour: colour), outline);

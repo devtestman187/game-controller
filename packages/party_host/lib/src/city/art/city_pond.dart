@@ -14,6 +14,7 @@ import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, S
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_shadows.dart';
 
 /// The cells the pond lies on: a short top row and a longer bottom row at the board's bottom edge.
 const _cells = <CityCell>[
@@ -48,6 +49,9 @@ const _sparkHalfHeightUnits = 2.2;
 
 const _inkUnits = 1.4;
 
+/// How far the day shadow of the rim moves along the sun's direction, in tiles.
+const _rimShadowShiftTiles = 0.14;
+
 /// The light rim just inside the ink edge: its width in design units, and the night colour's alpha (60%).
 const _rimUnits = 4.0;
 const _rimNightAlpha = 0.6;
@@ -78,8 +82,12 @@ Path _outline(CityStage stage, List<Offset> shape) {
 }
 
 /// Paints the pond on [canvas]: water with an ink edge, by day a deeper middle and shine marks, at night glints.
-void paintCityPond(Canvas canvas, CityStage stage, ToyLook look, {required bool daylight}) {
+///
+/// By day the rim casts a violet shadow ([cityShadowColour]) on the ground to its lower right, under the water, unless
+/// [shadows] is false (a switch for tests).
+void paintCityPond(Canvas canvas, CityStage stage, ToyLook look, {required bool daylight, bool shadows = true}) {
   final unit = stage.unit;
+  if (daylight && shadows) paintCityShadow(canvas, stage, cityRimShadow(stage, _shape, _rimShadowShiftTiles));
   final water = _outline(stage, _shape);
   canvas.drawPath(water, Paint()..color = daylight ? _waterDay : _waterNight);
   if (daylight) {

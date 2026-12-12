@@ -12,12 +12,14 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data' show Float64List;
 import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
 import 'dart:ui' as ui show Gradient;
 
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_shadows.dart';
 
 /// How many times its first size (a canopy 62 units across) a big tree is drawn. At 2.5 the painted canopy is 1.22 tiles
 /// wide; never below 2.0.
@@ -74,8 +76,12 @@ const _trunkNight = Color(0xFF3A2A3F);
 const _flowersDay = [Color(0xFFFF5FA2), Color(0xFFFFD23F), Color(0xFFFF6B4A), Color(0xFFFFFFFF)];
 const _flowersNight = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
 
-/// The cast shadow: a cool violet at 35% by day, a deep navy at 55% at night (never black).
-const _shadowDay = Color(0x593B3A8C);
+/// The day shadow leans right: its centre moves [_shadowShiftUnits] and its top-to-bottom shear is [_shadowShear], so it
+/// stays inside the canopy box's width (57.5 + 14 + 7.7 units of the 85 the box allows, times the tree scale).
+const _shadowShiftUnits = 14.0;
+const _shadowShear = 0.35;
+
+/// The night cast shadow: a deep navy at 55% (never black). The day one is the violet of city_shadows.dart.
 const _shadowNight = Color(0x8C0B1030);
 
 /// The four big tree cells, one per corner zone, the same on every call.
@@ -109,11 +115,32 @@ List<Offset> cityBigTreeFlowerCentres(CityStage stage, CityCell cell) {
 /// Paints the big trees on [canvas], back to front. By day the flowers are the art table's pink, yellow, coral and white;
 /// at night they are the glow colours with a halo of [cityBigHaloUnits] around each, unless [glow] is false (a switch
 /// for tests: it changes nothing by day).
-void paintCityBigTrees(Canvas canvas, CityStage stage, ToyLook look, {required bool daylight, bool glow = true}) {
+/// By day each tree casts a skewed violet shadow ([cityShadowColour]) unless [shadows] is false (a switch for tests).
+void paintCityBigTrees(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look, {
+  required bool daylight,
+  bool glow = true,
+  bool shadows = true,
+}) {
   final cells = [..._cells]..sort((a, b) => (a.gx + a.gy).compareTo(b.gx + b.gy));
   for (final cell in cells) {
-    _paintTree(canvas, stage, look, cell, daylight: daylight, glow: glow);
+    _paintTree(canvas, stage, look, cell, daylight: daylight, glow: glow, shadows: shadows);
   }
+}
+
+/// The day shadow of the tree on [cell]: the old flat oval, pushed along the sun's direction and sheared, so it leans
+/// to the right. It stays inside the canopy box's width.
+Path _daySilhouette(CityStage stage, CityCell cell) {
+  final unit = stage.unit;
+  final base = stage.centreOf(cell);
+  final oval = Path()
+    ..addOval(Rect.fromCenter(center: base, width: _shadowWidthUnits * unit, height: _shadowHeightUnits * unit));
+  final shear = _shadowShear;
+  final shift = _shadowShiftUnits * unit;
+  final matrix = Float64List.fromList([1, 0, 0, 0, shear, 1, 0, 0, 0, 0, 1, 0, shift - shear * base.dy, 0, 0, 1]);
+  return oval.transform(matrix);
 }
 
 void _paintTree(
@@ -123,6 +150,7 @@ void _paintTree(
   CityCell cell, {
   required bool daylight,
   required bool glow,
+  required bool shadows,
 }) {
   final unit = stage.unit;
   final base = stage.centreOf(cell);
@@ -130,10 +158,14 @@ void _paintTree(
   final leaves = daylight ? _leavesDay : _leavesNight;
   final ink = look.colors.ink;
 
-  canvas.drawOval(
-    Rect.fromCenter(center: base, width: _shadowWidthUnits * unit, height: _shadowHeightUnits * unit),
-    Paint()..color = daylight ? _shadowDay : _shadowNight,
-  );
+  if (daylight) {
+    if (shadows) paintCityShadow(canvas, stage, _daySilhouette(stage, cell));
+  } else {
+    canvas.drawOval(
+      Rect.fromCenter(center: base, width: _shadowWidthUnits * unit, height: _shadowHeightUnits * unit),
+      Paint()..color = _shadowNight,
+    );
+  }
   canvas.drawLine(
     base,
     crown,

@@ -41,6 +41,11 @@ const _rightFaceDarkenShare = 0.46;
 /// under it, so only the biggest screens are scaled down.
 const cityMaxImageSidePx = 4096.0;
 
+/// The day grass (map redesign 4d1): a fresh green, #5CCB5F, and a dark square whose gap to it is 25% of the old
+/// checker's (old squares #7ACB5A and #63B94A), so the checker barely shows by day. Night keeps [CityPalette].
+const _grassLightDay = Color(0xFF5CCB5F);
+const _grassDarkDay = Color(0xFF56C65B);
+
 /// The smallest pixel ratio the cache works with, so a zero or negative ratio never builds an empty image.
 const _minPixelRatio = 0.01;
 
@@ -112,7 +117,7 @@ final class CityPainter extends CustomPainter {
     final districts = cityDistrictBlocks.entries.toList()
       ..sort((a, b) => (a.value.gx + a.value.gy).compareTo(b.value.gx + b.value.gy));
     for (final district in districts) {
-      paintCityDistrict(canvas, stage, district.key, look);
+      paintCityDistrict(canvas, stage, district.key, look, daylight: daylight);
     }
     // The swaying trees are in the life layer; only a tree the Plaza was painted over stays here.
     for (final cell in cityStaticTreeCells()) {
@@ -139,8 +144,8 @@ final class CityPainter extends CustomPainter {
   /// Draws the board's slab: the two side faces hanging from its bottom edges, then the top as a checker of
   /// board and tray tiles by the parity of gx + gy, outlined in ink.
   void _paintBoard(Canvas canvas, CityStage stage) {
-    final boardColour = daylight ? CityDayPalette.grassLight : CityPalette.board;
-    final trayColour = daylight ? CityDayPalette.grassDark : CityPalette.tray;
+    final boardColour = daylight ? _grassLightDay : CityPalette.board;
+    final trayColour = daylight ? _grassDarkDay : CityPalette.tray;
     final depthTiles = _boardDepthUnits / cityTileUnits;
     final upper = _boardCorners(stage, 0);
     final lower = _boardCorners(stage, -depthTiles);

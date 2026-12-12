@@ -163,7 +163,8 @@ void main() {
     testWidgets('the painted pond is an oval: width over height between 1.6 and 2.4, round-cornered', (tester) async {
       final stage = _stage();
       for (final daylight in [true, false]) {
-        final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: daylight));
+        // The shape is the water's: the day shadow of the rim (4d1) lies outside it and is measured in its own test.
+        final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: daylight, shadows: false));
         final bounds = _paintedBounds(img);
         final ratio = bounds.width / bounds.height;
         expect(ratio, inInclusiveRange(1.6, 2.4), reason: 'daylight $daylight box $bounds');
