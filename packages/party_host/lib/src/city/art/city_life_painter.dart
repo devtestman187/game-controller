@@ -22,6 +22,7 @@ import 'city_layout.dart';
 import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
+import 'city_pond.dart' show paintCityPondRipples;
 import 'city_road_theme.dart';
 import 'city_sparkles.dart';
 import 'city_structures_paint.dart';
@@ -347,7 +348,9 @@ class CityLifePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock?.value ?? 0.0;
-    // The big canopies lie under everything else the life layer draws (the pond ripples will go just before them).
+    // The pond ripples come just before the big canopies, and only with a clock: no clock, no ripples.
+    if (clock != null) paintCityPondRipples(canvas, layout.stage, t, daylight: daylight);
+    // The big canopies lie under everything else the life layer draws.
     bigTrees?.paint(canvas, t);
     // The trees and bushes first, back to front, with the ground critters sorted in among them by gx + gy, so the
     // lamps and the rest of the life stay above them. The flying birds come last of all.

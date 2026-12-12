@@ -126,3 +126,57 @@ void paintCityPond(Canvas canvas, CityStage stage, ToyLook look, {required bool 
     );
   }
 }
+
+/// One ripple: its radius in tiles about the pond's centre, and its opacity from 0 to 1.
+typedef CityPondRipple = ({double radiusTiles, double alpha});
+
+/// One ring starts every [_ripplePeriod] seconds and takes [_rippleGrow] seconds to grow out and fade.
+const _ripplePeriod = 4.0;
+const _rippleGrow = 2.4;
+
+/// The ring starts at [_rippleStartFraction] of its largest radius. The largest is 0.9 of the outline's radius: the
+/// outline is a 36-gon, whose edge midpoints lie at about 0.996 of the radius, so the ring stays inside the water.
+const _rippleStartFraction = 0.3;
+const _rippleMaxTiles = _radiusTiles * 0.9;
+const _rippleUnits = 0.9;
+const _rippleAlpha = 0.7;
+
+/// Day ripples are the shine colour, night ripples the glint colour.
+const _rippleDay = _shineDay;
+const _rippleNight = _glintNight;
+
+/// The ripples at map-clock time [t] in seconds: at most one ring, which is empty for the part of each period after its
+/// growth.
+List<CityPondRipple> cityPondRipples(double t) {
+  final phase = (t % _ripplePeriod) / _rippleGrow;
+  if (phase >= 1) return const [];
+  return [
+    (
+      radiusTiles: _rippleMaxTiles * (_rippleStartFraction + (1 - _rippleStartFraction) * phase),
+      alpha: _rippleAlpha * (1 - phase),
+    ),
+  ];
+}
+
+/// Paints the pond's ripples at map-clock time [t]: each a thin ring that grows and fades, clipped to the water.
+void paintCityPondRipples(Canvas canvas, CityStage stage, double t, {required bool daylight}) {
+  final water = _outline(stage, _shape);
+  final colour = daylight ? _rippleDay : _rippleNight;
+  for (final ripple in cityPondRipples(t)) {
+    final ring = [
+      for (var i = 0; i < _outlinePoints; i++)
+        _centre + Offset.fromDirection(i * 2 * math.pi / _outlinePoints, ripple.radiusTiles),
+    ];
+    canvas
+      ..save()
+      ..clipPath(water)
+      ..drawPath(
+        _outline(stage, ring),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _rippleUnits * stage.unit
+          ..color = colour.withValues(alpha: ripple.alpha),
+      )
+      ..restore();
+  }
+}

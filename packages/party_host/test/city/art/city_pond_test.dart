@@ -8,6 +8,7 @@ import 'package:party_host/src/city/art/city_big_trees.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_lamps.dart';
+import 'package:party_host/src/city/art/city_life_painter.dart';
 import 'package:party_host/src/city/art/city_life_plants.dart';
 import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
@@ -439,4 +440,129 @@ void main() {
       }
     });
   });
+
+  group('pond ripples', () {
+    // Expected values come from the spec (one ring every 3-5 s, in the pond's own colours), written out here.
+    const pondCentre = Offset(7.0, 12.0);
+    const dayRing = 0xBFF3FF; // the day shine #BFF3FF
+    const nightRing = 0x3CE0FF; // the night glint #3CE0FF
+
+    /// Whether [p] is inside the convex outline [shape] (the same side-of-every-edge test as the guard above).
+    bool insideOutline(Offset p, List<Offset> shape) {
+      var side = 0;
+      for (var i = 0; i < shape.length; i++) {
+        final a = shape[i], b = shape[(i + 1) % shape.length];
+        final cross = (b.dx - a.dx) * (p.dy - a.dy) - (b.dy - a.dy) * (p.dx - a.dx);
+        if (cross == 0) continue;
+        final s = cross > 0 ? 1 : -1;
+        if (side == 0) {
+          side = s;
+        } else if (s != side) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    test('every ring point stays inside the water outline, from 0 to 12 s in steps of 0.1 s', () {
+      final shape = cityPondShape();
+      var rings = 0;
+      for (var i = 0; i <= 120; i++) {
+        for (final ring in cityPondRipples(i * 0.1)) {
+          rings++;
+          for (var k = 0; k < 36; k++) {
+            final p = pondCentre + Offset.fromDirection(k * 2 * math.pi / 36, ring.radiusTiles);
+            expect(insideOutline(p, shape), isTrue, reason: 'ring point $p at ${i * 0.1} s');
+          }
+        }
+      }
+      expect(rings, greaterThan(0));
+    });
+
+    test('a ring starts every 3 to 5 s and grows while it fades', () {
+      final starts = <double>[];
+      var wasVisible = false;
+      for (var i = 0; i <= 300; i++) {
+        final t = i * 0.1;
+        final visible = cityPondRipples(t).isNotEmpty;
+        if (visible && !wasVisible) starts.add(t);
+        wasVisible = visible;
+      }
+      expect(starts.length, greaterThanOrEqualTo(6), reason: 'starts $starts');
+      for (var i = 1; i < starts.length; i++) {
+        expect(starts[i] - starts[i - 1], inInclusiveRange(3.0, 5.0), reason: 'gap between starts $starts');
+      }
+      final early = cityPondRipples(starts.first + 0.2).first;
+      final late = cityPondRipples(starts.first + 1.0).first;
+      expect(late.radiusTiles, greaterThan(early.radiusTiles), reason: 'grows');
+      expect(late.alpha, lessThan(early.alpha), reason: 'fades');
+    });
+
+    test('at most two rings at once', () {
+      for (var i = 0; i <= 100; i++) {
+        expect(cityPondRipples(i * 0.1).length, lessThanOrEqualTo(2));
+      }
+    });
+
+    testWidgets('no clock: no ripple is drawn, by day or at night', (tester) async {
+      final snapshot = cityDemoSnapshot();
+      final layout = CityLayout.compute(size: _size, board: snapshot.board, rules: snapshot.rules);
+      for (final daylight in [true, false]) {
+        final log = _CallLog();
+        CityLifePainter(layout: layout, look: _look(), daylight: daylight).paint(log, _size);
+        final ripples = log.calls.where((c) => c == 'stroke:$dayRing' || c == 'stroke:$nightRing');
+        expect(ripples, isEmpty, reason: 'daylight $daylight');
+      }
+    });
+
+    testWidgets('with a clock, the ring is clipped and drawn in the look colour, before the big tree sprites', (
+      tester,
+    ) async {
+      final snapshot = cityDemoSnapshot();
+      final layout = CityLayout.compute(size: _size, board: snapshot.board, rules: snapshot.rules);
+      final sprites = CityBigTreeSprites.record(layout.stage, _look(), daylight: true, pixelRatio: 1.0);
+      addTearDown(sprites.dispose);
+      for (final (daylight, colour) in [(true, dayRing), (false, nightRing)]) {
+        final clock = CityLifeClock()..tick(const Duration(seconds: 2));
+        final log = _CallLog();
+        CityLifePainter(
+          layout: layout,
+          clock: clock,
+          look: _look(),
+          daylight: daylight,
+          bigTrees: sprites,
+        ).paint(log, _size);
+        final ring = log.calls.indexOf('stroke:$colour');
+        expect(ring, greaterThan(0), reason: 'a ring at 2 s, daylight $daylight');
+        expect(log.calls[ring - 1], 'clipPath', reason: 'the ring is clipped to the water');
+        expect(log.calls.indexOf('drawImageRect'), greaterThan(ring), reason: 'ripples before sprites');
+      }
+    });
+  });
+}
+
+/// A canvas that logs the calls the life layer makes: the names of save, clip and image draws, and 'stroke:' with the
+/// colour's rgb value for each stroked path. Anything else is accepted and ignored.
+class _CallLog implements ui.Canvas {
+  final calls = <String>[];
+
+  @override
+  int save() {
+    calls.add('save');
+    return 0;
+  }
+
+  @override
+  void clipPath(ui.Path path, {bool doAntiAlias = true}) => calls.add('clipPath');
+
+  @override
+  void drawPath(ui.Path path, ui.Paint paint) {
+    if (paint.style == ui.PaintingStyle.stroke) calls.add('stroke:${paint.color.toARGB32() & 0xFFFFFF}');
+  }
+
+  @override
+  void drawImageRect(ui.Image image, ui.Rect source, ui.Rect destination, ui.Paint paint) => calls.add('drawImageRect');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
