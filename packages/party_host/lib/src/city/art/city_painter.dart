@@ -86,7 +86,7 @@ final class CityPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     assert(size == layout.size, 'The layout is for ${layout.size}, but the paint size is $size');
-    final image = cache.imageFor(layout.size, pixelRatio: pixelRatio);
+    final image = cache.imageFor(layout.size, pixelRatio: pixelRatio, key: _cacheKey);
     if (image != null) {
       final source = Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
       // Medium quality: the image is drawn at a different scale when the cap or a fractional frame
@@ -97,8 +97,12 @@ final class CityPainter extends CustomPainter {
     // The first frame of a size has no image yet: draw the layer directly, once, and ask for
     // the image so the next frames don't.
     paintStatic(canvas);
-    cache.request(layout.size, paintStatic, pixelRatio: pixelRatio);
+    cache.request(layout.size, paintStatic, pixelRatio: pixelRatio, key: _cacheKey);
   }
+
+  /// What the static layer is drawn from besides its size: the look's colours and the daylight ground. The
+  /// board is left out on purpose: the layer draws the fixed block table, nothing of the board itself.
+  Object get _cacheKey => (look, daylight);
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
@@ -210,8 +214,10 @@ class CityStaticCache extends ChangeNotifier {
   ui.Image? _image;
   Size? _imageSize;
   double? _imageRatio;
+  Object? _imageKey;
   Size? _wantedSize;
   double? _wantedRatio;
+  Object? _wantedKey;
   int _buildCount = 0;
   bool _isDisposed = false;
 
@@ -229,25 +235,33 @@ class CityStaticCache extends ChangeNotifier {
   static int _pixels(double side, double ratio) =>
       math.min((side * ratio - _pixelRoundingSlackPx).ceil(), cityMaxImageSidePx.toInt());
 
-  /// The cached image when it was built for [size] at [pixelRatio] (after the cap), else null.
-  ui.Image? imageFor(Size size, {double pixelRatio = 1.0}) =>
-      _imageSize == size && _imageRatio == effectiveRatio(size, pixelRatio) ? _image : null;
+  /// The cached image when it was built for [size] at [pixelRatio] (after the cap) and the same [key], else null.
+  /// The [key] stands for what else the image shows (the look and the daylight flag); equal keys share an image.
+  /// No [key] asks for the image whatever it shows, as a test that only waits for a build does.
+  ui.Image? imageFor(Size size, {double pixelRatio = 1.0, Object? key}) =>
+      _imageSize == size && _imageRatio == effectiveRatio(size, pixelRatio) && (key == null || _imageKey == key)
+      ? _image
+      : null;
 
-  /// Builds the image for [size] at [pixelRatio] unless it is built or already being built. The build is
-  /// started here and finishes later; [addListener] callbacks run when it has.
-  void request(Size size, void Function(Canvas canvas) draw, {double pixelRatio = 1.0}) {
+  /// Builds the image for [size] at [pixelRatio] and [key] unless it is built or already being built. The build
+  /// is started here and finishes later; [addListener] callbacks run when it has.
+  void request(Size size, void Function(Canvas canvas) draw, {double pixelRatio = 1.0, Object? key}) {
     final ratio = effectiveRatio(size, pixelRatio);
-    if ((_imageSize == size && _imageRatio == ratio) || (_wantedSize == size && _wantedRatio == ratio)) return;
-    unawaited(build(size, draw, pixelRatio: pixelRatio));
+    if ((_imageSize == size && _imageRatio == ratio && _imageKey == key) ||
+        (_wantedSize == size && _wantedRatio == ratio && _wantedKey == key)) {
+      return;
+    }
+    unawaited(build(size, draw, pixelRatio: pixelRatio, key: key));
   }
 
   /// Draws [draw] into a new image of [size] x [pixelRatio] physical px and keeps it, replacing the one
   /// before. A build that a later size or ratio has overtaken is thrown away. Completes when the image is
   /// kept, or when the build failed: the failure is logged, no image is kept and a later [request] retries.
-  Future<void> build(Size size, void Function(Canvas canvas) draw, {double pixelRatio = 1.0}) async {
+  Future<void> build(Size size, void Function(Canvas canvas) draw, {double pixelRatio = 1.0, Object? key}) async {
     final ratio = effectiveRatio(size, pixelRatio);
     _wantedSize = size;
     _wantedRatio = ratio;
+    _wantedKey = key;
     _buildCount++;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(ratio);
@@ -259,12 +273,12 @@ class CityStaticCache extends ChangeNotifier {
     } on Object catch (error) {
       // The engine can refuse an image (empty or too big a size); the board stays drawn directly.
       _log('City map image for $size failed: $error');
-      if (_wantedSize == size && _wantedRatio == ratio) _wantedSize = null;
+      if (_wantedSize == size && _wantedRatio == ratio && _wantedKey == key) _wantedSize = null;
       return;
     } finally {
       picture.dispose();
     }
-    if (_isDisposed || _wantedSize != size || _wantedRatio != ratio) {
+    if (_isDisposed || _wantedSize != size || _wantedRatio != ratio || _wantedKey != key) {
       image.dispose();
       return;
     }
@@ -272,6 +286,7 @@ class CityStaticCache extends ChangeNotifier {
     _image = image;
     _imageSize = size;
     _imageRatio = ratio;
+    _imageKey = key;
     notifyListeners();
   }
 
