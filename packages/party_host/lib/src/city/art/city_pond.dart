@@ -1,11 +1,14 @@
-/// The pond of the city map (map redesign 3b): one pond on open cells in the bottom corner zone, painted in the static
-/// layer (it changes only with daylight). The colours are the art table's pond palette, day and night.
+/// The pond of the city map (map redesign 3b, an oval with a light rim in 3f-d): one pond on open cells in the bottom
+/// corner zone, painted in the static layer (it changes only with daylight). The colours are the art table's pond
+/// palette, day and night. A circle on the grid is an oval about twice as wide as high on the screen, with a light rim
+/// just inside a dark ink edge.
 ///
 /// The pond lies only on open cells: no road, house, Plaza, open centre, tree, bush, lamp or big tree cell. It draws no
 /// lamp and moves none, so the lamp spot list is untouched, and a test pins it. By night the water is a deep blue and
 /// the glints a bright cyan; nothing is near white.
 library;
 
+import 'dart:math' as math;
 import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
@@ -22,29 +25,32 @@ const _cells = <CityCell>[
   (gx: 8, gy: 12),
 ];
 
+/// The pond is a circle on the grid, so on the iso screen an oval twice as wide as high (3f-d). Its centre is the corner
+/// shared by four of the pond cells, and its radius in tiles leaves a margin to every cell edge for the ink.
+const _centre = Offset(7.0, 12.0);
+const _radiusTiles = 0.92;
+const _outlinePoints = 36;
+
 /// The outline in grid coordinates, inset from the cells' edges so the pond never touches a neighbouring cell.
-const _shape = <Offset>[
-  Offset(6.2, 11.2),
-  Offset(7.8, 11.2),
-  Offset(7.9, 12.0),
-  Offset(8.8, 12.3),
-  Offset(8.8, 12.8),
-  Offset(5.2, 12.8),
-  Offset(5.2, 12.3),
-  Offset(6.1, 12.0),
+final _shape = <Offset>[
+  for (var i = 0; i < _outlinePoints; i++)
+    _centre + Offset.fromDirection(i * 2 * math.pi / _outlinePoints, _radiusTiles),
 ];
 
-/// The deep part: the outline shrunk about [_deepCentre] and moved a little toward the viewer.
-const _deepCentre = Offset(6.9, 12.4);
+/// The deep part: the outline shrunk about [_centre] and moved a little toward the viewer.
 const _deepScale = 0.6;
 const _deepShift = Offset(0.05, 0.1);
 
 /// The shine (day) and glints (night): centres in grid coordinates and their half-width and half-height in design units.
-const _sparks = <Offset>[Offset(6.5, 11.55), Offset(7.6, 12.5), Offset(5.8, 12.55)];
+const _sparks = <Offset>[Offset(6.55, 11.75), Offset(7.45, 12.3), Offset(6.6, 12.25)];
 const _sparkHalfWidthUnits = 4.5;
 const _sparkHalfHeightUnits = 2.2;
 
 const _inkUnits = 1.4;
+
+/// The light rim just inside the ink edge: its width in design units, and the night colour's alpha (60%).
+const _rimUnits = 4.0;
+const _rimNightAlpha = 0.6;
 
 const _waterDay = Color(0xFF35C4F0);
 const _deepDay = Color(0xFF1B8FD0);
@@ -77,9 +83,22 @@ void paintCityPond(Canvas canvas, CityStage stage, ToyLook look, {required bool 
   final water = _outline(stage, _shape);
   canvas.drawPath(water, Paint()..color = daylight ? _waterDay : _waterNight);
   if (daylight) {
-    final deep = [for (final p in _shape) _deepCentre + (p - _deepCentre) * _deepScale + _deepShift];
+    final deep = [for (final p in _shape) _centre + (p - _centre) * _deepScale + _deepShift];
     canvas.drawPath(_outline(stage, deep), Paint()..color = _deepDay);
   }
+  // The rim: a band along the inside of the outline (the stroke is clipped to the water).
+  canvas
+    ..save()
+    ..clipPath(water)
+    ..drawPath(
+      water,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2 * _rimUnits * unit
+        ..strokeJoin = StrokeJoin.round
+        ..color = daylight ? _shineDay : _glintNight.withValues(alpha: _rimNightAlpha),
+    )
+    ..restore();
   canvas.drawPath(
     water,
     Paint()

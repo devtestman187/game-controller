@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,7 @@ import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_lamps.dart';
 import 'package:party_host/src/city/art/city_life_plants.dart';
+import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/city/art/city_pond.dart';
 import 'package:party_host/src/city/art/city_props.dart';
@@ -52,22 +54,24 @@ ToyLook _look() => ToyLook.build(palette: ToyPalette.sunny, tv: false);
 CityStage _stage() => CityStage.fit(_size);
 
 class _Img {
-  _Img(this.rgba, this.width);
+  _Img(this.rgba, this.width, this.height);
   final Uint8List rgba;
   final int width;
+  final int height;
+  int alpha(int x, int y) => rgba[(y * width + x) * 4 + 3];
   (int, int, int) at(int x, int y) {
     final i = (y * width + x) * 4;
     return (rgba[i], rgba[i + 1], rgba[i + 2]);
   }
 }
 
-Future<_Img> _render(WidgetTester tester, void Function(Canvas canvas) draw) async {
+Future<_Img> _render(WidgetTester tester, void Function(Canvas canvas) draw, {Size size = _size}) async {
   final recorder = ui.PictureRecorder();
   draw(Canvas(recorder));
   final picture = recorder.endRecording();
-  final image = await tester.runAsync(() => picture.toImage(_size.width.round(), _size.height.round()));
+  final image = await tester.runAsync(() => picture.toImage(size.width.round(), size.height.round()));
   final data = await tester.runAsync(() => image!.toByteData());
-  final result = _Img(Uint8List.fromList(data!.buffer.asUint8List()), image!.width);
+  final result = _Img(Uint8List.fromList(data!.buffer.asUint8List()), image!.width, image.height);
   image.dispose();
   picture.dispose();
   return result;
@@ -100,7 +104,128 @@ Rect _pondBox(CityStage stage) {
   return box.inflate(4 * stage.unit);
 }
 
+/// The box of every pixel [img] paints at all (alpha above zero), measured from the picture.
+Rect _paintedBounds(_Img img) {
+  var left = img.width, top = img.height, right = -1, bottom = -1;
+  for (var y = 0; y < img.height; y++) {
+    for (var x = 0; x < img.width; x++) {
+      if (img.alpha(x, y) == 0) continue;
+      left = math.min(left, x);
+      right = math.max(right, x);
+      top = math.min(top, y);
+      bottom = math.max(bottom, y);
+    }
+  }
+  expect(right, greaterThanOrEqualTo(0), reason: 'something is painted');
+  return Rect.fromLTRB(left.toDouble(), top.toDouble(), right + 1.0, bottom + 1.0);
+}
+
+/// The night rim: 60% of #3CE0FF over the night water #1B6FB8, worked out by hand per channel
+/// (0.4 * 27 + 0.6 * 60, 0.4 * 111 + 0.6 * 224, 0.4 * 184 + 0.6 * 255).
+const _rimNightOnWater = Color.fromARGB(255, 47, 179, 227);
+
+/// How many of 16 rays from the painted box's centre meet [rim] in their outer 30%, before the painted edge.
+int _raysWithRim(_Img img, Rect bounds, Color rim, {int tolerance = 4}) {
+  var hits = 0;
+  for (var k = 0; k < 16; k++) {
+    final angle = k * 2 * math.pi / 16;
+    final dir = Offset(math.cos(angle), math.sin(angle));
+    var edge = 0.0;
+    for (var r = 0.0; r < bounds.width; r += 0.5) {
+      final p = bounds.center + dir * r;
+      final x = p.dx.floor(), y = p.dy.floor();
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height) break;
+      if (img.alpha(x, y) > 200) edge = r;
+    }
+    var found = false;
+    for (var r = edge * 0.7; r <= edge; r += 0.5) {
+      final p = bounds.center + dir * r;
+      if (_near(img.at(p.dx.floor(), p.dy.floor()), rim, tolerance)) found = true;
+    }
+    if (found) hits++;
+  }
+  return hits;
+}
+
+/// Whether the point [p] is inside the diamond whose bounding box is [bounds].
+bool _inDiamond(Offset p, Rect bounds) {
+  final c = bounds.center;
+  return (p.dx - c.dx).abs() / (bounds.width / 2) + (p.dy - c.dy).abs() / (bounds.height / 2) < 1;
+}
+
+Rect _diamondBounds(CityStage stage, CityCell cell) {
+  final d = stage.diamond(cell);
+  return Rect.fromLTRB(d[3].dx, d[0].dy, d[1].dx, d[2].dy);
+}
+
 void main() {
+  group('oval and rim', () {
+    testWidgets('the painted pond is an oval: width over height between 1.6 and 2.4, round-cornered', (tester) async {
+      final stage = _stage();
+      for (final daylight in [true, false]) {
+        final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: daylight));
+        final bounds = _paintedBounds(img);
+        final ratio = bounds.width / bounds.height;
+        expect(ratio, inInclusiveRange(1.6, 2.4), reason: 'daylight $daylight box $bounds');
+        // An ellipse fills pi / 4 (0.785) of its box; a box-like or notched shape fills far more or less.
+        var filled = 0;
+        for (var y = bounds.top.floor(); y < bounds.bottom.ceil(); y++) {
+          for (var x = bounds.left.floor(); x < bounds.right.ceil(); x++) {
+            if (img.alpha(x, y) > 127) filled++;
+          }
+        }
+        expect(filled / (bounds.width * bounds.height), inInclusiveRange(0.72, 0.82), reason: 'daylight $daylight');
+        // The four corners of the box stay empty.
+        final cw = bounds.width * 0.12, ch = bounds.height * 0.12;
+        for (final corner in [
+          Rect.fromLTWH(bounds.left, bounds.top, cw, ch),
+          Rect.fromLTWH(bounds.right - cw, bounds.top, cw, ch),
+          Rect.fromLTWH(bounds.left, bounds.bottom - ch, cw, ch),
+          Rect.fromLTWH(bounds.right - cw, bounds.bottom - ch, cw, ch),
+        ]) {
+          for (var y = corner.top.floor(); y < corner.bottom.ceil(); y++) {
+            for (var x = corner.left.floor(); x < corner.right.ceil(); x++) {
+              expect(img.alpha(x, y), 0, reason: 'corner pixel $x,$y daylight $daylight');
+            }
+          }
+        }
+      }
+    });
+
+    testWidgets('a light rim runs all round the pond inside the ink edge, by day (#BFF3FF)', (tester) async {
+      final stage = _stage();
+      final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: true));
+      expect(_raysWithRim(img, _paintedBounds(img), _shineDay), 16);
+    });
+
+    testWidgets('a light rim runs all round the pond inside the ink edge, at night (#3CE0FF at 60%)', (tester) async {
+      final stage = _stage();
+      final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: false));
+      expect(_raysWithRim(img, _paintedBounds(img), _rimNightOnWater), 16);
+    });
+
+    testWidgets('the ink edge is the outermost painted ring, by day and at night', (tester) async {
+      final stage = _stage();
+      final ink = _look().colors.ink;
+      for (final daylight in [true, false]) {
+        final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: daylight));
+        final bounds = _paintedBounds(img);
+        final mid = bounds.center.dy.floor();
+        var x = bounds.left.floor();
+        while (img.alpha(x, mid) < 200) {
+          x++;
+        }
+        final (r, g, b) = img.at(x, mid);
+        final want = ((ink.r * 255).round(), (ink.g * 255).round(), (ink.b * 255).round());
+        expect(
+          (r - want.$1).abs() + (g - want.$2).abs() + (b - want.$3).abs(),
+          lessThan(40),
+          reason: 'daylight $daylight',
+        );
+      }
+    });
+  });
+
   group('placement', () {
     test('the pond lies on at least four open cells: no road, house, Plaza, tree, bush, lamp or big tree', () {
       final closed = <CityCell>{
@@ -146,6 +271,69 @@ void main() {
       ];
       expect(now, _lampSpotsToday);
     });
+  });
+
+  group('size and overlap', () {
+    test('the overlap check does flag a box on a road tile', () {
+      final road = _diamondBounds(_stage(), cityRoadCells.values.first.first);
+      expect(_inDiamond(road.center, road), isTrue);
+      expect(_inDiamond(road.centerRight + const Offset(1, 0), road), isFalse, reason: 'past a corner');
+      expect(_inDiamond(road.topLeft + const Offset(1, 1), road), isFalse, reason: 'the bounding box corner is not');
+    });
+
+    for (final screen in <(Size, double)>[
+      (const Size(1920, 1080), 1.0),
+      (const Size(960, 540), 1.0),
+      (const Size(960, 540), 2.0),
+    ]) {
+      testWidgets('the painted pond, rim and ink included, touches no road, Plaza, house, big tree, bush, lamp, '
+          'name bar or HUD room at ${screen.$1} x${screen.$2}', (tester) async {
+        final snapshot = cityDemoSnapshot();
+        final layout = CityLayout.compute(size: screen.$1, board: snapshot.board, rules: snapshot.rules);
+        final stage = layout.stage;
+        final img = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: true), size: screen.$1);
+        final night = await _render(tester, (c) => paintCityPond(c, stage, _look(), daylight: false), size: screen.$1);
+        final box = _paintedBounds(img).expandToInclude(_paintedBounds(night));
+        final diamonds = {
+          for (final e in cityRoadCells.entries)
+            for (var i = 0; i < e.value.length; i++) 'road ${e.key} $i': _diamondBounds(stage, e.value[i]),
+          for (var gx = 5; gx <= 7; gx++)
+            for (var gy = 5; gy <= 7; gy++) 'plaza $gx,$gy': _diamondBounds(stage, (gx: gx, gy: gy)),
+        };
+        final pills = cityNamePillRects(stage, phone: false, pixelRatio: screen.$2);
+        final rects = {
+          for (final corner in cityDistrictBlocks.keys) 'houses $corner': layout.districtRect(corner),
+          for (var i = 0; i < pills.length; i++) 'name bar $i': pills[i],
+          for (final s in cityLampSpots())
+            'lamp ${s.roadId} ${s.tileIndex}': Rect.fromPoints(
+              stage.project(s.gx, s.gy),
+              stage.project(s.gx, s.gy, 0.4),
+            ).inflate(0.175 * stage.tileWidth),
+          for (var i = 0; i < cityHudRooms.length; i++) 'hud $i': cityScreenRect(stage, cityHudRooms[i]),
+          for (final cell in cityBigTreeCells()) 'big tree $cell': cityBigTreeCanopy(stage, cell),
+          for (final bush in cityBushes()) 'bush ${bush.index}': cityBushBox(stage, bush),
+        };
+        expect(cityBushes(), isNotEmpty);
+        expect(box.width, greaterThan(1.2 * stage.tileWidth), reason: 'a pond at least 1.2 tiles wide: $box');
+        expect(stage.rect.contains(box.topLeft) && stage.rect.contains(box.bottomRight), isTrue, reason: '$box');
+        // An oval does not fill its box, so the check is on the painted pixels themselves (rim and ink included):
+        // each pixel that either picture paints, against each diamond and each rectangle.
+        final hits = <String>{};
+        for (var y = box.top.floor(); y < box.bottom.ceil(); y++) {
+          for (var x = box.left.floor(); x < box.right.ceil(); x++) {
+            if (img.alpha(x, y) == 0 && night.alpha(x, y) == 0) continue;
+            final p = Offset(x + 0.5, y + 0.5);
+            for (final e in diamonds.entries) {
+              if (_inDiamond(p, e.value)) hits.add(e.key);
+            }
+            for (final e in rects.entries) {
+              if (e.value.contains(p)) hits.add(e.key);
+            }
+          }
+        }
+        expect(hits, isEmpty, reason: 'pond painted in $box');
+      });
+    }
   });
 
   group('paint', () {
