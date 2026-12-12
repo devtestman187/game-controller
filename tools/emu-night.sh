@@ -2,7 +2,7 @@
 # The emulator night: the real TV app boots on the Android emulator, then the systest five-game
 # City Rush night is drawn by the Android engine (tv_test_app/integration_test/city_night_emu_test.dart).
 # The phones are fake WebSocket clients of a host on the device itself (localhost); no real phones, home
-# network or controller app. It leaves the emulator running after a PASS (a FAIL stops it).
+# network or controller app. It leaves the emulator running after a PASS (a FAIL stops only an emulator this run started).
 #
 # Run it from the Bash tool in the background or from a terminal (the old flutter crash came from temp/AppData
 # writes, ended by the app's own temp folder). From a PowerShell terminal:
@@ -25,7 +25,8 @@
 # Every adb call has its own limit, EMU_NIGHT_ADB_SECS (default 30 s; the test points it at 2 s). The steps
 # before the test are limited by EMU_NIGHT_OVERALL_SECS (default 570 = 150 s per set + 300 s per emulator +
 # 120 s margin), and the test gets what is left of that or of the cap, whichever is less. Before the test set,
-# adb get-state must say "device", else FAIL names the serial. A FAIL runs tools/emulator.sh stop (60 s limit).
+# adb get-state must say "device", else FAIL names the serial. A FAIL stops only the emulator this run started
+# (ANDROID_SERIAL, 60 s limit).
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with
 # --phone-host; untracked, overwritten each run).
 # Prints PASS emulator night (<s>s, <serial>) or FAIL emulator night: <reason> (log <path>). Never SKIP.
@@ -199,6 +200,9 @@ find_serial() { # the first ready emulator-* serial whose AVD name is the reques
   done
   return 0
 }
+all_emulator_serials() { # every emulator-* serial adb lists, in any state (offline and booting ones too)
+  adb_t devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ { print $1 }'
+}
 serial_listed() { # <serial>: true while adb still lists that serial
   adb_t devices 2>/dev/null | tr -d '\r' | awk -v s="$1" '$1 == s { f = 1 } END { exit !f }'
 }
@@ -215,9 +219,10 @@ if [ "$phone" = 1 ] && [ -n "$serial" ]; then # phone-host: stop this AVD's emul
   serial=""
 fi
 if [ -z "$serial" ]; then
+  before="$(all_emulator_serials || true)" # every emulator-* serial in any state, so a booting one is not taken as new
   "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" start "$avd" >/dev/null 2>&1 || true
   serial="$(find_serial || true)"
-  started_serial="$serial"
+  if [ -n "$serial" ] && ! grep -qx "$serial" <<<"$before"; then started_serial="$serial"; fi
 fi
 [ -n "$serial" ] || fail "no device"
 

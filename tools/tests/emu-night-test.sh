@@ -168,4 +168,40 @@ ok=0
   grep -qx 'stop emulator-5554' "$fake/calls" && ok=1
 verdict started-emulator-stopped-by-serial "$ok"
 
+# A same-AVD emulator still booting (4v2): adb lists it as offline, so find_serial misses it and start runs.
+# The fake start only brings it to "device" (it starts nothing new). A FAIL must not stop it: this run did not start it.
+offdir="$(pwd)/$dir/offbin"
+mkdir -p "$offdir"
+echo offline >"$offdir/state"
+cat >"$offdir/adb" <<'EOF'
+#!/usr/bin/env bash
+state="$(dirname "$0")/state"
+if [ "$1" = devices ]; then
+  printf 'List of devices attached\n'
+  case "$(cat "$state")" in
+    offline) printf 'emulator-5554\toffline\n' ;;
+    on) printf 'emulator-5554\tdevice\n' ;;
+  esac
+  exit 0
+fi
+if [ "$1" = -s ] && [ "$3" = emu ]; then printf 'm8_pixel_tablet\nOK\n'; exit 0; fi
+if [ "$1" = -s ] && [ "$3" = get-state ]; then echo device; exit 0; fi
+exit 0
+EOF
+cat >"$offdir/emulator-rec" <<'EOF'
+#!/usr/bin/env bash
+echo "$* ${ANDROID_SERIAL:-none}" >>"$(dirname "$0")/calls"
+if [ "$1" = start ]; then echo on >"$(dirname "$0")/state"; fi
+exit 0
+EOF
+chmod +x "$offdir/adb" "$offdir/emulator-rec"
+: >"$offdir/calls"
+FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=1 FAKE_FLUTTER_OUT='00:30 +0 -1: Some tests failed.' EMU_NIGHT_TEST_FILE="$dir/reuse-test.dart" \
+  EMU_NIGHT_EMULATOR_SH="$offdir/emulator-rec" PATH="$offdir:$fake:$PATH" timeout 100 bash tools/emu-night.sh >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: ' "$out" && grep -qx 'start m8_pixel_tablet none' "$offdir/calls" &&
+  ! grep -q '^stop' "$offdir/calls" && ok=1
+verdict booting-same-avd-not-stopped "$ok"
+
 [ "$fails" = 0 ] || exit 1
