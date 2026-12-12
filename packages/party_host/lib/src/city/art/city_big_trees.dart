@@ -1,8 +1,11 @@
-/// The four big flowering trees of the city map (map redesign 3a): one in each corner zone, painted in the static
-/// layer (they change only with daylight). The colours are the art table's landmark palette, day and night.
+/// The four big flowering trees of the city map (map redesign 3a, enlarged in 3f-b), painted in the static layer
+/// (they change only with daylight). The colours are the art table's landmark palette, day and night.
 ///
-/// Every tree stands on an open cell: no road, house, Plaza, open centre, seeded tree, bush or lamp cell. The lamp spot
-/// list is not touched by them (it is built before, from the seeded trees only), and a test pins it.
+/// Every tree is [_treeScale] times its first size: its painted canopy is more than 1.2 tiles wide. The trees stand on
+/// open cells (no road, house, Plaza, open centre, seeded tree or lamp cell), at least three tiles apart, and no part of
+/// a canopy reaches a road diamond, the Plaza, a house block, a name bar, a lamp or a HUD room (3f-b, tier 3 of the
+/// placement search: no cell of the south and east gardens is clear of the roads at this size with a visible trunk).
+/// The lamp spot list is not touched by them (it is built before, from the seeded trees only), and a test pins it.
 ///
 /// Everything a tree draws above its trunk stays inside its canopy box ([cityBigTreeCanopy]); at night each flower
 /// glows with a soft halo that reaches [cityBigHaloUnits] past the flower's edge and still stays inside that box.
@@ -16,37 +19,46 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 
+/// How many times its first size (a canopy 62 units across) a big tree is drawn. At 2.5 the painted canopy is 1.22 tiles
+/// wide; never below 2.0.
+const _treeScale = 2.5;
+
 /// Half the width of a big tree's canopy box, in design units.
-const cityBigTreeCanopyRadiusUnits = 34.0;
+const cityBigTreeCanopyRadiusUnits = 34.0 * _treeScale;
 
 /// A flower's radius and its night halo's reach beyond the flower's edge, in design units.
-const cityBigFlowerRadiusUnits = 4.5;
-const cityBigHaloUnits = 8.0;
+const cityBigFlowerRadiusUnits = 4.5 * _treeScale;
+const cityBigHaloUnits = 8.0 * _treeScale;
 
-/// The four tree cells, one per corner zone (top, right, bottom and left vertex of the board): each is an open cell
-/// two or three tiles from its district's houses and clear of every lamp.
-const _cells = <CityCell>[(gx: 2, gy: 0), (gx: 12, gy: 2), (gx: 0, gy: 9), (gx: 10, gy: 12)];
+/// The tree cells (3f-b, tier 3): open cells in the two northern gardens, at least three tiles apart, each with its
+/// canopy clear of every road diamond, the Plaza, the houses, the name bars, the lamps and the HUD rooms.
+const _cells = <CityCell>[(gx: 5, gy: 1), (gx: 9, gy: 0), (gx: 2, gy: 6), (gx: 0, gy: 9)];
 
-/// The crown's height above the ground in tile widths (the trunk's height).
-const _crownHeightTiles = 0.62;
+/// The crown's height above the ground in tile widths (the trunk's height): high enough that the canopy hangs clear of
+/// the ground with a trunk showing under it.
+const _crownHeightTiles = 1.04;
 
 /// The leaves' base circle, the mid lobe, the light lobe (radius and offset from the crown), in design units.
-const _baseRadius = 31.0;
-const _midRadius = 24.0;
-const _lightRadius = 13.0;
-const _lightOffset = Offset(-10, -11);
+const _baseRadius = 31.0 * _treeScale;
+const _midRadius = 24.0 * _treeScale;
+const _lightRadius = 13.0 * _treeScale;
+const _lightOffset = Offset(-10 * _treeScale, -11 * _treeScale);
 
 /// The ink outline width and the trunk's ink and wood widths, in design units.
-const _outlineUnits = 1.4;
-const _trunkInkUnits = 9.0;
-const _trunkWoodUnits = 6.0;
-const _trunkRimUnits = 1.6;
+const _outlineUnits = 1.4 * _treeScale;
+const _trunkInkUnits = 9.0 * _treeScale;
+const _trunkWoodUnits = 6.0 * _treeScale;
+const _trunkRimUnits = 1.6 * _treeScale;
+
+/// The cast shadow's size, in design units.
+const _shadowWidthUnits = 46.0 * _treeScale;
+const _shadowHeightUnits = 18.0 * _treeScale;
 
 /// The flowers: how many on each tree, and the two rings they sit on (distance from the crown). The outer ring's
 /// distance plus the flower's radius plus the halo stays under [cityBigTreeCanopyRadiusUnits].
 const _flowerCount = 8;
-const _innerRing = 11.0;
-const _outerRing = 20.0;
+const _innerRing = 11.0 * _treeScale;
+const _outerRing = 20.0 * _treeScale;
 const _haloAlpha = 0.7;
 
 /// The day leaves (dark, mid, light) and the night leaves.
@@ -119,7 +131,7 @@ void _paintTree(
   final ink = look.colors.ink;
 
   canvas.drawOval(
-    Rect.fromCenter(center: base, width: 46 * unit, height: 18 * unit),
+    Rect.fromCenter(center: base, width: _shadowWidthUnits * unit, height: _shadowHeightUnits * unit),
     Paint()..color = daylight ? _shadowDay : _shadowNight,
   );
   canvas.drawLine(
@@ -139,7 +151,7 @@ void _paintTree(
       ..strokeCap = StrokeCap.round,
   );
   if (daylight) {
-    final rim = Offset(-2 * unit, 0);
+    final rim = Offset(-2 * _treeScale * unit, 0);
     canvas.drawLine(
       base + rim,
       crown + rim,

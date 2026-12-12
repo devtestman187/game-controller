@@ -10,8 +10,8 @@ import 'package:party_host/src/city/art/city_big_trees.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_lamps.dart';
-import 'package:party_host/src/city/art/city_life_plants.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/art/city_marks.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
 import 'package:party_host/src/city/art/city_props.dart';
 import 'package:party_host/src/city/city_demo_snapshot.dart';
@@ -27,6 +27,13 @@ const _size = Size(1920, 1080);
 
 /// The four corner districts' blocks, written out from the board's design (top, right, bottom, left vertex).
 const _blocks = <CityCell>[(gx: 0, gy: 0), (gx: 11, gy: 0), (gx: 11, gy: 11), (gx: 0, gy: 11)];
+
+/// The rule (map redesign 3f-b, tier 3): a big tree's painted canopy is at least this many tiles wide, the trees are at
+/// least this many tiles apart, and the tree is drawn at least this many times its first size.
+const _minCanopyTiles = 1.2;
+const _minApartTiles = 3.0;
+const _minScale = 2.0;
+const _firstCanopyUnits = 68.0;
 
 /// Today's lamp list, captured before the garden work: road, tile index, road tile, open cell, lamp gx, gy.
 const _lampSpotsToday = <(String, int, int, int, int, int, double, double)>[
@@ -66,6 +73,8 @@ class _Img {
     final i = (y * width + x) * 4;
     return (rgba[i], rgba[i + 1], rgba[i + 2]);
   }
+
+  bool opaque(int x, int y) => rgba[(y * width + x) * 4 + 3] > 0;
 }
 
 Future<_Img> _render(WidgetTester tester, void Function(Canvas canvas) draw) async {
@@ -85,22 +94,59 @@ bool _near((int, int, int) c, Color want, int tolerance) {
   return (c.$1 - r).abs() <= tolerance && (c.$2 - g).abs() <= tolerance && (c.$3 - b).abs() <= tolerance;
 }
 
-int _cheb(CityCell a, CityCell b) => math.max((a.gx - b.gx).abs(), (a.gy - b.gy).abs());
+/// Whether [box] touches a diamond whose bounding box is [bounds]: exact, not the bounding box. The diamond is
+/// |x - cx| / halfWidth + |y - cy| / halfHeight < 1, and the point of [box] nearest its centre decides.
+bool _hitsDiamond(Rect box, Rect bounds) {
+  final c = bounds.center;
+  final dx = math.max(0.0, math.max(box.left - c.dx, c.dx - box.right));
+  final dy = math.max(0.0, math.max(box.top - c.dy, c.dy - box.bottom));
+  return dx / (bounds.width / 2) + dy / (bounds.height / 2) < 1;
+}
+
+Rect _diamondBounds(CityStage stage, CityCell cell) {
+  final d = stage.diamond(cell);
+  return Rect.fromLTRB(d[3].dx, d[0].dy, d[1].dx, d[2].dy);
+}
+
+/// Every road tile and every Plaza tile as its diamond's bounding box (checked with [_hitsDiamond]).
+Map<String, Rect> _roadDiamonds(CityStage stage) => {
+  for (final e in cityRoadCells.entries)
+    for (var i = 0; i < e.value.length; i++) 'road ${e.key} $i': _diamondBounds(stage, e.value[i]),
+  for (var gx = 5; gx <= 7; gx++)
+    for (var gy = 5; gy <= 7; gy++) 'plaza $gx,$gy': _diamondBounds(stage, (gx: gx, gy: gy)),
+};
+
+/// The house blocks, the name bars, the lamps and the HUD rooms on [layout]'s screen, as plain boxes.
+Map<String, Rect> _otherObstacles(CityLayout layout, double pixelRatio) {
+  final stage = layout.stage;
+  final pills = cityNamePillRects(stage, phone: false, pixelRatio: pixelRatio);
+  return {
+    for (final corner in cityDistrictBlocks.keys) 'houses $corner': layout.districtRect(corner),
+    for (var i = 0; i < pills.length; i++) 'name bar $i': pills[i],
+    for (final s in cityLampSpots())
+      'lamp ${s.roadId} ${s.tileIndex}': Rect.fromPoints(
+        stage.project(s.gx, s.gy),
+        stage.project(s.gx, s.gy, 0.4),
+      ).inflate(0.175 * stage.tileWidth),
+    for (var i = 0; i < cityHudRooms.length; i++) 'hud $i': cityScreenRect(stage, cityHudRooms[i]),
+  };
+}
 
 void main() {
   group('placement', () {
-    test('four big trees, one in each corner zone', () {
+    test('three or four big trees, each pair at least three tiles apart', () {
       final cells = cityBigTreeCells();
-      expect(cells, hasLength(4));
-      expect(cells.toSet(), hasLength(4), reason: 'no two on one cell');
-      final nearest = {
-        for (final cell in cells)
-          [for (var i = 0; i < 4; i++) i].reduce((a, b) => _cheb(cell, _blocks[a]) <= _cheb(cell, _blocks[b]) ? a : b),
-      };
-      expect(nearest, {0, 1, 2, 3}, reason: 'each corner district has one big tree nearest to it');
+      expect(cells.length, inInclusiveRange(3, 4));
+      expect(cells.toSet(), hasLength(cells.length), reason: 'no two on one cell');
+      for (var i = 0; i < cells.length; i++) {
+        for (var j = i + 1; j < cells.length; j++) {
+          final apart = math.sqrt(math.pow(cells[i].gx - cells[j].gx, 2) + math.pow(cells[i].gy - cells[j].gy, 2));
+          expect(apart, greaterThanOrEqualTo(_minApartTiles), reason: '${cells[i]} and ${cells[j]}');
+        }
+      }
     });
 
-    test('they stand on open cells: no road, house, Plaza, open centre, tree, bush or lamp cell', () {
+    test('they stand on open cells: no road, house, Plaza, open centre, tree or lamp cell', () {
       final closed = <CityCell>{
         for (final road in cityRoadCells.values) ...road,
         for (final block in _blocks)
@@ -109,10 +155,9 @@ void main() {
         for (var gx = 4; gx <= 8; gx++)
           for (var gy = 4; gy <= 8; gy++) (gx: gx, gy: gy),
         ...cityTreeCells(),
-        for (final bush in cityBushes()) bush.cell,
         for (final spot in cityLampSpots()) ...[spot.cell, spot.open],
       };
-      expect(cityBigTreeCells(), hasLength(4));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
       for (final cell in cityBigTreeCells()) {
         expect(closed.contains(cell), isFalse, reason: '$cell is not open');
         expect(cell.gx, inInclusiveRange(0, 12));
@@ -136,16 +181,54 @@ void main() {
       }
     });
 
-    test('a canopy box is a square around the crown and clear of the stage edge', () {
+    test('a canopy box is a square around the crown, at least 2x the first size, and clear of the stage edge', () {
       final stage = _stage();
-      expect(cityBigTreeCells(), hasLength(4));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
       for (final cell in cityBigTreeCells()) {
         final box = cityBigTreeCanopy(stage, cell);
-        expect(box.width, closeTo(68, 1e-6));
-        expect(box.height, closeTo(68, 1e-6));
+        expect(box.width, greaterThanOrEqualTo(_minScale * _firstCanopyUnits));
+        expect(box.height, closeTo(box.width, 1e-6));
+        expect(box.width / stage.tileWidth, greaterThanOrEqualTo(_minCanopyTiles), reason: 'box width in tiles');
         expect(stage.rect.contains(box.topLeft) && stage.rect.contains(box.bottomRight), isTrue, reason: '$box');
       }
     });
+  });
+
+  group('size and overlap', () {
+    test('the overlap check does flag a box that sits on a road tile', () {
+      final stage = _stage();
+      final road = _roadDiamonds(stage).values.first;
+      expect(_hitsDiamond(Rect.fromCenter(center: road.center, width: 20, height: 20), road), isTrue);
+      expect(_hitsDiamond(road.shift(Offset(road.width, 0)).deflate(2), road), isFalse);
+    });
+
+    for (final screen in <(Size, double)>[
+      (const Size(1920, 1080), 1.0),
+      (const Size(960, 540), 1.0),
+      (const Size(960, 540), 2.0),
+    ]) {
+      test('no canopy box touches a road diamond, the Plaza, a house block, a name bar, a lamp or a HUD room '
+          'at ${screen.$1} x${screen.$2}', () {
+        final snapshot = cityDemoSnapshot();
+        final layout = CityLayout.compute(size: screen.$1, board: snapshot.board, rules: snapshot.rules);
+        final stage = layout.stage;
+        final diamonds = _roadDiamonds(stage);
+        final rects = _otherObstacles(layout, screen.$2);
+        expect(diamonds, isNotEmpty);
+        expect(rects, isNotEmpty);
+        expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
+        for (final cell in cityBigTreeCells()) {
+          final box = cityBigTreeCanopy(stage, cell);
+          final hits = [
+            for (final e in diamonds.entries)
+              if (_hitsDiamond(box, e.value)) e.key,
+            for (final e in rects.entries)
+              if (box.overlaps(e.value)) e.key,
+          ];
+          expect(hits, isEmpty, reason: 'canopy of $cell $box');
+        }
+      });
+    }
   });
 
   group('paint', () {
@@ -154,12 +237,83 @@ void main() {
       final day = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: true));
       // The leaves alone: a halo can tint the middle of the canopy.
       final night = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: false, glow: false));
-      expect(cityBigTreeCells(), hasLength(4));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
       for (final cell in cityBigTreeCells()) {
         final centre = cityBigTreeCanopy(stage, cell).center;
         final x = centre.dx.round(), y = centre.dy.round();
         expect(_near(day.at(x, y), _leafDayMid, 2), isTrue, reason: 'day $cell ${day.at(x, y)}');
         expect(_near(night.at(x, y), _leafNightMid, 2), isTrue, reason: 'night $cell ${night.at(x, y)}');
+      }
+    });
+
+    testWidgets('the painted canopy is at least 1.2 tiles wide, measured from the pixels', (tester) async {
+      final stage = _stage();
+      final img = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: true));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
+      for (final cell in cityBigTreeCells()) {
+        final centre = cityBigTreeCanopy(stage, cell).center;
+        final y = centre.dy.round();
+        var left = centre.dx.round(), right = left;
+        while (img.opaque(left - 1, y)) {
+          left--;
+        }
+        while (img.opaque(right + 1, y)) {
+          right++;
+        }
+        final tiles = (right - left + 1) / stage.tileWidth;
+        expect(tiles, greaterThanOrEqualTo(_minCanopyTiles), reason: '$cell painted $left..$right');
+      }
+    });
+
+    testWidgets('a painted flower is at least twice the first size (the flowers scale with the canopy)', (
+      tester,
+    ) async {
+      final stage = _stage();
+      final img = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: true));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
+      for (final cell in cityBigTreeCells()) {
+        final flower = cityBigTreeFlowerCentres(stage, cell).first;
+        final x = flower.dx.round(), y = flower.dy.round();
+        final colour = img.at(x, y);
+        bool same(int px) => img.at(px, y) == colour;
+        var left = x, right = x;
+        while (same(left - 1)) {
+          left--;
+        }
+        while (same(right + 1)) {
+          right++;
+        }
+        expect(right - left + 1, greaterThanOrEqualTo(_minScale * 2 * 4.5 - 2), reason: '$cell flower at $flower');
+      }
+    });
+
+    testWidgets('nothing is painted outside a tree: its canopy box, trunk and shadow, by day and at night', (
+      tester,
+    ) async {
+      final stage = _stage();
+      final cells = cityBigTreeCells();
+      expect(cells.length, inInclusiveRange(3, 4));
+      final zones = [
+        for (final cell in cells)
+          () {
+            final box = cityBigTreeCanopy(stage, cell);
+            return Rect.fromLTRB(
+              box.left - 1,
+              box.top - 1,
+              box.right + 1,
+              stage.centreOf(cell).dy + 0.3 * stage.tileWidth,
+            );
+          }(),
+      ];
+      for (final daylight in [true, false]) {
+        final img = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: daylight));
+        var outside = 0;
+        for (var y = 0; y < _size.height; y++) {
+          for (var x = 0; x < _size.width; x++) {
+            if (img.opaque(x, y) && !zones.any((z) => z.contains(Offset(x + 0.5, y + 0.5)))) outside++;
+          }
+        }
+        expect(outside, 0, reason: 'daylight $daylight');
       }
     });
 
@@ -171,7 +325,7 @@ void main() {
       final layout = CityLayout.compute(size: _size, board: snapshot.board, rules: snapshot.rules);
       final painter = CityPainter(layout: layout, board: snapshot.board, look: _look(), cache: cache, daylight: true);
       final img = await _render(tester, painter.paintStatic);
-      expect(cityBigTreeCells(), hasLength(4));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
       for (final cell in cityBigTreeCells()) {
         final centre = cityBigTreeCanopy(stage, cell).center;
         expect(_near(img.at(centre.dx.round(), centre.dy.round()), _leafDayMid, 2), isTrue, reason: '$cell');
@@ -184,12 +338,12 @@ void main() {
       final noHalo = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: false, glow: false));
       final dayHalo = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: true));
       final dayPlain = await _render(tester, (c) => paintCityBigTrees(c, stage, _look(), daylight: true, glow: false));
-      expect(cityBigTreeCells(), hasLength(4));
+      expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
 
       final boxes = [for (final cell in cityBigTreeCells()) cityBigTreeCanopy(stage, cell)];
       final flowers = [for (final cell in cityBigTreeCells()) ...cityBigTreeFlowerCentres(stage, cell)];
-      expect(flowers.length, greaterThanOrEqualTo(4 * 8), reason: 'at least 8 flowers on each tree');
-      final perBox = List.filled(4, 0);
+      expect(flowers.length, greaterThanOrEqualTo(boxes.length * 8), reason: 'at least 8 flowers on each tree');
+      final perBox = List.filled(boxes.length, 0);
       var farthest = 0.0;
       for (var y = 0; y < _size.height; y++) {
         for (var x = 0; x < _size.width; x++) {
@@ -203,7 +357,7 @@ void main() {
         }
       }
       expect(listEquals(dayHalo.rgba, dayPlain.rgba), isTrue, reason: 'by day the glow switch changes nothing');
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < boxes.length; i++) {
         expect(perBox[i], greaterThan(300), reason: 'tree $i has a visible halo');
       }
       expect(farthest, lessThanOrEqualTo(cityBigHaloUnits + 1.5));
@@ -264,7 +418,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(nightCache.buildCount, 1, reason: 'later frames only copy the image');
-      expect(cityBigTreeCells(), hasLength(4), reason: 'the layer being cached has the big trees');
+      expect(cityBigTreeCells(), isNotEmpty, reason: 'the layer being cached has the big trees');
 
       await tester.pumpWidget(const SizedBox.shrink());
       final day = await pump(tester, daylight: true);

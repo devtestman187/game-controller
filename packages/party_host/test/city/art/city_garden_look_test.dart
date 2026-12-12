@@ -10,14 +10,14 @@ import 'city_look_support.dart';
 /// 2% of the board above 230 on every channel); this guard adds a window that covers a big flowering tree next to a
 /// lamp, where the glowing flowers could bring the near-white pixels back.
 ///
-/// The window is the 4 by 4 cells around the big tree on (2, 0) and the lamp on (3, 2), the lamp nearest that tree
-/// (2 cells away, the same distance as the nearest lamp of the other three trees), clipped to the board.
-const _tree = (gx: 2, gy: 0);
-const _lamp = (gx: 3, gy: 2);
+/// The window is the 4 by 4 cells around the big tree on (9, 0) and the lamp on (9, 2), the lamp nearest that tree
+/// (2 cells away), clipped to the board. The tree moved here in 3f-b; 3f-e judges the window again.
+const _tree = (gx: 9, gy: 0);
+const _lamp = (gx: 9, gy: 2);
 
-/// The window: columns 1 to 4 and rows 0 to 3 (one cell of margin around the tree and the lamp, clipped at row 0).
+/// The window: columns 7 to 10 and rows 0 to 3 (one cell of margin around the tree and the lamp, clipped at row 0).
 final _window = [
-  for (var gx = 1; gx <= 4; gx++)
+  for (var gx = 7; gx <= 10; gx++)
     for (var gy = 0; gy <= 3; gy++) (gx: gx, gy: gy),
 ];
 
