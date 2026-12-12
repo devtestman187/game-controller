@@ -93,7 +93,10 @@ void main() {
     testWidgets('paints each district in its colour family, and the four colours differ', (tester) async {
       final tops = <int>{};
       for (final corner in cityDistrictBlocks.keys) {
-        final pixels = await _render(tester, (canvas, s) => paintCityDistrict(canvas, s, corner, _look));
+        final pixels = await _render(
+          tester,
+          (canvas, s) => paintCityDistrict(canvas, s, corner, _look, daylight: true),
+        );
         final stage = CityStage.fit(_roomSize);
         final block = cityDistrictBlocks[corner]!;
         // The front house's roof, a little off its middle and clear of the lamp at the outer corner: it is drawn

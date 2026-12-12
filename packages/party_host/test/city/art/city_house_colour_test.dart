@@ -53,7 +53,7 @@ Future<Pixels> _render(WidgetTester tester, String corner) async {
   final look = ToyLook.build(palette: ToyPalette.sunny, tv: true);
   final bytes = await tester.runAsync(() async {
     final recorder = ui.PictureRecorder();
-    paintCityDistrict(ui.Canvas(recorder), stage, corner, look);
+    paintCityDistrict(ui.Canvas(recorder), stage, corner, look, daylight: true);
     final image = await recorder.endRecording().toImage(_width, _height);
     final data = await image.toByteData();
     image.dispose();

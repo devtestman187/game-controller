@@ -28,6 +28,15 @@ const _roofLightenShare = 0.45;
 /// The share of a district's colour mixed to black for the roof band along the top of each wall.
 const _roofBandDarkenShare = 0.1;
 
+/// By night (map redesign 4e) the walls lean from the district colour toward [_nightWallTarget] by [_nightWallShare],
+/// the roof top is the district colour darkened by [_nightRoofDarkenShare], the roof band by [_nightBandDarkenShare],
+/// and each window's trim is the gold darkened by [_nightTrimDarkenShare]: a warm frame, not white.
+const _nightWallTarget = Color(0xFF5A4E7A);
+const _nightWallShare = 0.45;
+const _nightRoofDarkenShare = 0.25;
+const _nightBandDarkenShare = 0.35;
+const _nightTrimDarkenShare = 0.3;
+
 /// The white trim round each window slit: how far it reaches past the slit, along the wall and up and down it,
 /// as shares of the wall's length and of the house's height.
 const _trimColour = Color(0xFFFFFFFF);
@@ -140,36 +149,59 @@ void paintCityDistrict(
   }
   for (var i = 0; i < _houseOffsets.length; i++) {
     final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
-    _paintHouse(canvas, stage, house, (heightTiles: _houseHeightsTw[i] * _houseScale, colour: colour), outline);
+    _paintHouse(
+      canvas,
+      stage,
+      house,
+      (heightTiles: _houseHeightsTw[i] * _houseScale, colour: colour),
+      outline,
+      daylight: daylight,
+    );
   }
 }
 
 /// One house on [cell], [heightTiles] tall: its two visible walls, the roof band under its top, the top,
 /// and the gold window slits on the right wall. The walls and bands are drawn before the top, so the top
-/// sits on them.
-void _paintHouse(Canvas canvas, CityStage stage, CityCell cell, _HouseStyle style, Paint outline) {
+/// sits on them. By [daylight] false the walls, roof and trim take the night colours (map redesign 4e).
+void _paintHouse(
+  Canvas canvas,
+  CityStage stage,
+  CityCell cell,
+  _HouseStyle style,
+  Paint outline, {
+  required bool daylight,
+}) {
   final (:heightTiles, :colour) = style;
   final gx = cell.gx.toDouble();
   final gy = cell.gy.toDouble();
-  final wall = cityLighten(colour, _wallLightenShare);
-  final band = cityDarken(colour, _roofBandDarkenShare);
+  final wall = daylight
+      ? cityLighten(colour, _wallLightenShare)
+      : Color.lerp(colour, _nightWallTarget, _nightWallShare)!;
+  final band = cityDarken(colour, daylight ? _roofBandDarkenShare : _nightBandDarkenShare);
+  final roofTop = daylight ? cityLighten(colour, _roofLightenShare) : cityDarken(colour, _nightRoofDarkenShare);
   final bandBottom = heightTiles * (1 - _roofBandShare);
   final rightEdge = ((gx + 1, gy), (gx + 1, gy + 1));
   final leftEdge = ((gx, gy + 1), (gx + 1, gy + 1));
   _fillOutlined(canvas, _wallPath(stage, rightEdge, 0, heightTiles), wall, outline);
-  _paintSlits(canvas, stage, rightEdge, heightTiles);
+  _paintSlits(canvas, stage, rightEdge, heightTiles, daylight: daylight);
   _fillOutlined(canvas, _wallPath(stage, leftEdge, 0, heightTiles), wall, outline);
   _fillOutlined(canvas, _wallPath(stage, rightEdge, bandBottom, heightTiles), band, outline);
   _fillOutlined(canvas, _wallPath(stage, leftEdge, bandBottom, heightTiles), band, outline);
-  _fillOutlined(canvas, _blockPath(stage, cell, 1, heightTiles), cityLighten(colour, _roofLightenShare), outline);
+  _fillOutlined(canvas, _blockPath(stage, cell, 1, heightTiles), roofTop, outline);
 }
 
 /// The gold window slits on the right wall of a house: two narrow bands across [edge], filling the middle
 /// of its height. Each has a white trim round it, drawn first, so the slit reads as a lit window in a white frame.
 /// They are filled with no outline, so they read as openings in the wall.
-void _paintSlits(Canvas canvas, CityStage stage, ((double, double), (double, double)) edge, double heightTiles) {
+void _paintSlits(
+  Canvas canvas,
+  CityStage stage,
+  ((double, double), (double, double)) edge,
+  double heightTiles, {
+  required bool daylight,
+}) {
   final fill = Paint()..color = CityPalette.gold;
-  final trim = Paint()..color = _trimColour;
+  final trim = Paint()..color = daylight ? _trimColour : cityDarken(CityPalette.gold, _nightTrimDarkenShare);
   final (a, b) = edge;
   for (final centre in _slitCentres) {
     canvas.drawPath(

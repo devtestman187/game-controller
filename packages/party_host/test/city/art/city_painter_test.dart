@@ -104,7 +104,7 @@ class _CountingCanvas implements Canvas {
 
 ToyLook _look() => ToyLook.build(palette: ToyPalette.sunny, tv: false);
 
-CityPainter _painter(Size size, CityStaticCache cache, {int players = 8}) {
+CityPainter _painter(Size size, CityStaticCache cache, {int players = 8, bool daylight = false}) {
   final rules = CityRules.standard;
   final board = _boardFor(players, rules);
   return CityPainter(
@@ -112,6 +112,7 @@ CityPainter _painter(Size size, CityStaticCache cache, {int players = 8}) {
     board: board,
     look: _look(),
     cache: cache,
+    daylight: daylight,
   );
 }
 
@@ -363,7 +364,7 @@ void main() {
       final stage = CityStage.fit(_boardSize);
       // Off the roof centre, as before the corner lamp moved to the roads.
       final roof = stage.project(0.75, 0.25, _backHouseHeightTiles);
-      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
+      final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache(), daylight: true), _boardSize);
       final probe = pixels.at(roof.dx.round(), roof.dy.round());
       expect(
         colourGap(probe, argb(cityLighten(CityPalette.districtColour('cog-hill'), 0.45))),
