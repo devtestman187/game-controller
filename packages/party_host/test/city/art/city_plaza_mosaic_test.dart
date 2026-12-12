@@ -24,10 +24,10 @@ const _pale = 235;
 /// The six slot road colours (Blue, Orange, Purple, Teal, Pink, Yellow), as the mosaic shows them: each main
 /// hex from the theme table, with any channel above [_pale] held at [_pale]. Written out here as literals.
 const _slotHexes = <int>[
-  0x2E7BF0, // Blue
-  0xEB8A2A, // Orange (FF8A2A, red held at 235)
-  0x8B5CF6, // Purple
-  0x35D9BC, // Teal
+  0x2468CE, // Blue
+  0xEB8427, // Orange (F58427, red held at 235)
+  0x8B5CEB, // Purple (8B5CF6, blue held at 235)
+  0x3CE2C8, // Teal
   0xEB5FA2, // Pink (FF5FA2, red held at 235)
   0xEBD23F, // Yellow (FFD23F, red held at 235)
 ];
