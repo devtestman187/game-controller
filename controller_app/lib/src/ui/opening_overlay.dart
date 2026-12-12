@@ -117,7 +117,12 @@ class OpeningOverlay extends ConsumerWidget {
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(top: corner.bottom + _cornerClearPx - _gapPx),
-                    child: _OpeningMap(snapshot: city, me: own?.playerId, ownColor: ownPlayerColor(ref, look)),
+                    child: _OpeningMap(
+                      snapshot: city,
+                      me: own?.playerId,
+                      ownColor: ownPlayerColor(ref, look),
+                      ownSlot: ownPlayerSlot(ref),
+                    ),
                   ),
                 ),
               ],
@@ -232,11 +237,14 @@ class _GoalCard extends StatelessWidget {
 
 /// The city with only this phone's token, its road lit and a "You" tag, in a rounded frame.
 class _OpeningMap extends StatelessWidget {
-  const _OpeningMap({required this.snapshot, required this.me, required this.ownColor});
+  const _OpeningMap({required this.snapshot, required this.me, required this.ownColor, required this.ownSlot});
 
   final CitySnapshot snapshot;
   final String? me;
   final Color? ownColor;
+
+  /// This phone's colour slot (1 to 6), or null for the seat's.
+  final int? ownSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -254,6 +262,7 @@ class _OpeningMap extends StatelessWidget {
         child: CityMapView(
           snapshot: shown,
           colorOf: own == null ? null : (id) => id == own ? ownColor : null,
+          slotOf: own == null ? null : (id) => id == own ? ownSlot : null,
           opening: own == null
               ? null
               : CityOpeningMarks(names: {own: MapShopText.you}, landing: {own: 1}, litProgress: 1, leadLines: false),

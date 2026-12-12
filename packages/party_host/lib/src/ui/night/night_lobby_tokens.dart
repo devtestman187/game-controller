@@ -209,6 +209,13 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
           colors.player(player.number);
     }
 
+    // The colour slot (1 to 6) a player chose, for the roads' colours; null when no character is chosen.
+    int? slotOf(String id) {
+      final player = byId[id];
+      final chosen = player?.character;
+      return chosen == null ? null : ToyCharacter.of(chosen, player?.number ?? 0).colourSlot;
+    }
+
     final snapshot = cityDemoSnapshot(lobbyPlayerIds: [for (final player in _shown) player.id]);
     final keep = widget.keepClear + MediaQuery.paddingOf(context);
     return LayoutBuilder(
@@ -236,6 +243,7 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
               snapshot: snapshot,
               camera: camera,
               colorOf: colorOf,
+              slotOf: slotOf,
               tokenRise: _calm ? const {} : _rises(),
             ),
           ),
