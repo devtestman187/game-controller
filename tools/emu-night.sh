@@ -175,11 +175,15 @@ fail() { echo "FAIL emulator night: $1 (log $log)"; exit 1; }
 # Before any adb or emulator step.
 if [ "$phone" = 1 ]; then [ -e "$test_file" ] || fail "test file missing"; else [ -f "$test_file" ] || fail "test file missing"; fi
 
-# Cleanup: a run that does not PASS stops the emulator, always (the stop has its own limit). Set after the
-# test-file check so a run that never touched adb or the emulator stops nothing. Signals end the run through exit.
+# Cleanup: a run that does not PASS stops the emulator it started (ANDROID_SERIAL names it; the stop has its own
+# limit). An emulator this run reused is left running. started_serial is empty until this run starts one. Set
+# after the test-file check so a run that never touched adb or the emulator stops nothing. Signals end the run through exit.
+started_serial=""
 cleanup() {
   local rc=$?
-  [ "$rc" = 0 ] || timeout 60 "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" stop >/dev/null 2>&1 || true
+  if [ "$rc" != 0 ] && [ -n "$started_serial" ]; then
+    ANDROID_SERIAL="$started_serial" timeout 60 "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" stop >/dev/null 2>&1 || true
+  fi
   exit "$rc"
 }
 trap cleanup EXIT
@@ -198,6 +202,7 @@ find_serial() { # the first ready emulator-* serial whose AVD name is the reques
 serial_listed() { # <serial>: true while adb still lists that serial
   adb_t devices 2>/dev/null | tr -d '\r' | awk -v s="$1" '$1 == s { f = 1 } END { exit !f }'
 }
+started_serial="" # reset: an emulator found here is reused, not started
 serial="$(find_serial || true)"
 if [ "$phone" = 1 ] && [ -n "$serial" ]; then # phone-host: stop this AVD's emulator first, then boot it fresh
   adb_t -s "$serial" emu kill >/dev/null 2>&1 || true
@@ -212,6 +217,7 @@ fi
 if [ -z "$serial" ]; then
   "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" start "$avd" >/dev/null 2>&1 || true
   serial="$(find_serial || true)"
+  started_serial="$serial"
 fi
 [ -n "$serial" ] || fail "no device"
 

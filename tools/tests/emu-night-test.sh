@@ -136,4 +136,36 @@ ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: device emulator-5554 ' "$out" && ok=1
 verdict get-state-hang-fails-with-serial "$ok"
 
+# Reuse and cleanup (4v1): a FAIL stops only an emulator this run started. The recording launcher appends
+# "<args> <ANDROID_SERIAL or none>" to calls on each call. Reuse: a ready emulator with the AVD is used, so
+# no start and no stop. Started: no emulator, so start, and the cleanup stop names the started serial.
+rec="$fake/emulator-rec"
+cat >"$rec" <<'EOF'
+#!/usr/bin/env bash
+echo "$* ${ANDROID_SERIAL:-none}" >>"$(dirname "$0")/calls"
+if [ "$1" = start ]; then echo on >"$(dirname "$0")/state"; fi
+exit 0
+EOF
+chmod +x "$rec"
+: >"$dir/reuse-test.dart"
+
+: >"$fake/calls"
+echo on >"$fake/state"
+FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=1 FAKE_FLUTTER_OUT='00:30 +0 -1: Some tests failed.' EMU_NIGHT_TEST_FILE="$dir/reuse-test.dart" \
+  EMU_NIGHT_EMULATOR_SH="$rec" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: ' "$out" && ! grep -q '^start' "$fake/calls" && ! grep -q '^stop' "$fake/calls" && ok=1
+verdict reused-emulator-not-stopped "$ok"
+
+: >"$fake/calls"
+echo off >"$fake/state"
+FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=1 FAKE_FLUTTER_OUT='00:30 +0 -1: Some tests failed.' EMU_NIGHT_TEST_FILE="$dir/reuse-test.dart" \
+  EMU_NIGHT_EMULATOR_SH="$rec" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: ' "$out" && grep -qx 'start m8_pixel_tablet none' "$fake/calls" &&
+  grep -qx 'stop emulator-5554' "$fake/calls" && ok=1
+verdict started-emulator-stopped-by-serial "$ok"
+
 [ "$fails" = 0 ] || exit 1
