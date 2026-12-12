@@ -48,7 +48,8 @@ const _lampToggleEvery = Duration(seconds: 5);
 const _lampRelightEvery = Duration(seconds: 2);
 
 /// The one stats line the bench prints: the path name, the stress, then the frame count, mean and p95 in ms, dropped
-/// frames, the build and raster p95 in ms, the lamp toggles so far, the last bake in ms, the day flag and whether the
+/// frames, the build and raster p95 in ms, the lamp toggles so far, the worst total frame time since the last line in
+/// ms, the day flag and whether the
 /// map has its life clock.
 String cityBenchLine(
   String path,
@@ -57,13 +58,13 @@ String cityBenchLine(
   Duration buildP95 = Duration.zero,
   Duration rasterP95 = Duration.zero,
   int bakes = 0,
-  double bakeMs = 0,
+  Duration maxFrame = Duration.zero,
   bool day = false,
   bool clock = false,
 }) =>
     'CITY_BENCH path=$path stress=$stress count=${stats.count} avg_ms=${_ms(stats.average)} p95_ms=${_ms(stats.p95)} '
     'dropped=${stats.dropped} build_p95_ms=${_ms(buildP95)} raster_p95_ms=${_ms(rasterP95)} bakes=$bakes '
-    'bake_ms=${bakeMs.toStringAsFixed(2)} day=${day ? 1 : 0} clock=${clock ? 'on' : 'off'}';
+    'max_ms=${_ms(maxFrame)} day=${day ? 1 : 0} clock=${clock ? 'on' : 'off'}';
 
 String _ms(Duration d) => (d.inMicroseconds / Duration.microsecondsPerMillisecond).toStringAsFixed(2);
 
@@ -152,8 +153,12 @@ class _CityBenchSceneState extends State<CityBenchScene> {
     return unlit != null && unlit.roadId == roadId && unlit.tileIndex == tileIndex ? 0 : 1;
   }
 
+  /// The worst total frame time since the last printed line.
+  Duration _maxFrame = Duration.zero;
+
   void _onTimings(List<FrameTiming> timings) {
     for (final timing in timings) {
+      if (timing.totalSpan > _maxFrame) _maxFrame = timing.totalSpan;
       _probe.add(timing.totalSpan);
       _buildProbe.add(timing.buildDuration);
       _rasterProbe.add(timing.rasterDuration);
@@ -171,10 +176,12 @@ class _CityBenchSceneState extends State<CityBenchScene> {
         buildP95: _buildProbe.stats.p95,
         rasterP95: _rasterProbe.stats.p95,
         bakes: _toggles,
+        maxFrame: _maxFrame,
         day: widget.day,
         clock: _clockOn,
       ),
     );
+    _maxFrame = Duration.zero;
   }
 
   @override

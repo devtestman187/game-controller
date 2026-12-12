@@ -137,17 +137,17 @@ void main() {
         buildP95: const Duration(microseconds: 3250),
         rasterP95: const Duration(microseconds: 18000),
         bakes: 2,
-        bakeMs: 41.5,
+        maxFrame: const Duration(microseconds: 41500),
         day: true,
         clock: true,
       ),
       'CITY_BENCH path=new stress=4 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=3.25 '
-      'raster_p95_ms=18.00 bakes=2 bake_ms=41.50 day=1 clock=on',
+      'raster_p95_ms=18.00 bakes=2 max_ms=41.50 day=1 clock=on',
     );
     expect(
       cityBenchLine('old', stats),
       'CITY_BENCH path=old stress=1 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=0.00 '
-      'raster_p95_ms=0.00 bakes=0 bake_ms=0.00 day=0 clock=off',
+      'raster_p95_ms=0.00 bakes=0 max_ms=0.00 day=0 clock=off',
     );
   });
 
