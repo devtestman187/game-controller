@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show cityLifeProvider;
 import 'package:party_host/src/city/art/city_grid.dart';
@@ -21,6 +22,7 @@ import 'package:party_host/src/city/art/city_road_theme.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/art/city_slot_map.dart';
 import 'package:party_host/src/city/city_demo_snapshot.dart';
+import 'package:party_host/src/look_providers.dart' show lookSettingsProvider;
 
 import '../city/art/city_look_support.dart';
 import '../support/all_looks.dart';
@@ -137,6 +139,38 @@ List<CityRoadTheme> _denseThemes() {
 /// The themes of the dense board's 8 shapes in one plain colour set (Blue), as city_road_patterns_test compares them:
 /// the shape alone, without the luminance of a slot's colours.
 List<CityRoadTheme> _shapeThemes() => [for (final theme in _denseThemes()) CityRoadTheme(0, theme.pattern)];
+
+/// The ref of the live map's screen, so a test can change Effects after the map has mounted.
+late WidgetRef _liveRef;
+
+/// Mounts the live map on the TV, with the map clock allowed (cityLifeProvider on) and the system's reduced-motion ask
+/// [calm]. Effects starts as the device saved it (on).
+Future<void> _mountLive(WidgetTester tester, _Raster raster, CitySnapshot snapshot, {required bool calm}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpHostLook(
+    tester,
+    HostLook.tv,
+    stillSky: false, // a live ticker never settles, so the harness must not pumpAndSettle
+    overrides: [cityLifeProvider.overrideWithValue(true)],
+    screen: Consumer(
+      builder: (context, ref, _) {
+        _liveRef = ref;
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: calm),
+          child: Center(
+            child: SizedBox.fromSize(
+              size: lookSize,
+              child: CityMapView(snapshot: snapshot, slotOf: denseLookSlotOf, builtLayerRaster: raster.call),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+  tester.view.physicalSize = lookSize;
+  tester.view.devicePixelRatio = 1.0;
+  await tester.pump();
+}
 
 void main() {
   testWidgets(
@@ -270,14 +304,39 @@ void main() {
     },
   );
 
-  test(
-    'S-map-reduced-motion: with reduced motion and Effects off, sparkles, flicker and flare are frozen',
-    skip: 'map-redesign batch 3 un-skips this',
-    () {
-      // Outline: turn on reduced motion and turn Effects off, pump a few frames, and check that the
-      // sparkles, the flicker and the flare do not change between frames.
-    },
-  );
+  testWidgets('S-map-reduced-motion: with reduced motion and Effects off, sparkles, flicker and flare are frozen', (
+    tester,
+  ) async {
+    final snapshot = denseLookSnapshot();
+    final raster = _Raster();
+
+    // Control: animations on and Effects on, so the map has a clock and its time moves.
+    await _mountLive(tester, raster, snapshot, calm: false);
+    await _settle(tester, raster);
+    final clock = _painter<CityLifePainter>(tester).clock;
+    expect(clock, isNotNull, reason: 'control: animations and Effects on run the map clock');
+    final before = clock!.value;
+    await tester.pump(const Duration(seconds: 1));
+    expect(clock.value, greaterThan(before), reason: 'control: the clock moves, so a frozen map shows');
+
+    // Route (a): the system asks for reduced motion (MediaQuery disableAnimations). The map has no clock, so
+    // the sparkles, flicker and flare are drawn from the still frame at every time.
+    await _mountLive(tester, raster, snapshot, calm: true);
+    await _settle(tester, raster);
+    expect(_painter<CityLifePainter>(tester).clock, isNull, reason: 'reduced motion: no map clock');
+    await tester.pump(const Duration(seconds: 1));
+    expect(_painter<CityLifePainter>(tester).clock, isNull, reason: 'reduced motion: still at a later time');
+
+    // Route (b): animations on, Effects turned off after the map mounted. The clock stops, and stays stopped.
+    await _mountLive(tester, raster, snapshot, calm: false);
+    await _settle(tester, raster);
+    expect(_painter<CityLifePainter>(tester).clock, isNotNull, reason: 'Effects on: the clock runs before the toggle');
+    _liveRef.read(lookSettingsProvider.notifier).setEffects(false);
+    await tester.pump();
+    expect(_painter<CityLifePainter>(tester).clock, isNull, reason: 'Effects off after mount: the clock stops');
+    await tester.pump(const Duration(seconds: 1));
+    expect(_painter<CityLifePainter>(tester).clock, isNull, reason: 'Effects off: still stopped at a later time');
+  });
 
   testWidgets(
     'S-map-small-tiles: a phone host with 40 px tiles still shows patterns that differ; motifs are at least 10 px',

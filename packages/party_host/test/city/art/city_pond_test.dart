@@ -264,6 +264,44 @@ void main() {
       }
     });
 
+    test('guard: the pond cells cover every point of the painted outline, so a radius change without the cells fails', () {
+      // A guard: it passes on the code as it is. The outline is convex, so a point is inside it when it is on the same
+      // side of every edge. A bigger or moved outline reaches a tile that is not in the cell list and fails here.
+      final cells = cityPondCells().toSet();
+      final shape = cityPondShape();
+      bool inside(Offset p) {
+        var side = 0;
+        for (var i = 0; i < shape.length; i++) {
+          final a = shape[i], b = shape[(i + 1) % shape.length];
+          final cross = (b.dx - a.dx) * (p.dy - a.dy) - (b.dy - a.dy) * (p.dx - a.dx);
+          if (cross == 0) continue;
+          final s = cross > 0 ? 1 : -1;
+          if (side == 0) {
+            side = s;
+          } else if (s != side) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      // The outline lies inside the 2 by 2 block of tiles from 6 to 8 on each axis; sample that block at 0.01 steps.
+      var checked = 0;
+      for (var i = 0; i <= 200; i++) {
+        for (var j = 0; j <= 200; j++) {
+          final p = Offset(6 + i * 0.01, 11 + j * 0.01);
+          if (!inside(p)) continue;
+          checked++;
+          expect(
+            cells.contains((gx: p.dx.floor(), gy: p.dy.floor())),
+            isTrue,
+            reason: 'pond point $p is on no pond cell',
+          );
+        }
+      }
+      expect(checked, greaterThan(1000), reason: 'the sample covers the pond');
+    });
+
     test('the lamp spot list is identical to today', () {
       final now = [
         for (final s in cityLampSpots())
