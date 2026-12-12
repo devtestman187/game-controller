@@ -18,6 +18,19 @@ import 'night_settings.dart';
 /// resumes it. Nothing here reads the party night, so the two providers cannot depend on each other in a loop.
 final cityNightProvider = NotifierProvider<CityNightNotifier, CityNight?>(CityNightNotifier.new);
 
+/// Whether the coming game (index gamesPlayed) is a day board, as the lobby and the opening show it. With a night it is
+/// [CityNight.boardTimeFor]; before the night exists (the lobby) it is the first-game rule the night will start with.
+bool comingGameIsDay(WidgetRef ref) {
+  final settings = ref.watch(lookSettingsProvider);
+  final night = ref.watch(cityNightProvider);
+  if (night != null) return night.boardTimeFor(night.gamesPlayed, mapTime: settings.mapTime);
+  return boardIsDay(
+    settings.mapTime,
+    gameIndex: 0,
+    firstGameDay: firstGameIsDay(settings.choice, ref.read(lookClockProvider)()),
+  );
+}
+
 /// Holds the City Rush night and saves each change to the host's prefs.
 class CityNightNotifier extends Notifier<CityNight?> {
   @override

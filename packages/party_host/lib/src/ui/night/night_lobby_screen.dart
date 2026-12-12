@@ -9,6 +9,7 @@ import 'package:toy_look/toy_look.dart';
 import '../../city/art/city_grid.dart' show cityRoadIds;
 import '../../city/art/city_overlay_painter.dart' show cityPlazaTileIndex;
 import '../../city/art/city_token_glide.dart';
+import '../../night/city_night_provider.dart' show comingGameIsDay;
 import '../../night/night_awards.dart';
 import '../../night/night_pick_provider.dart';
 import '../../night/night_settings.dart';
@@ -118,6 +119,8 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
           background: LobbyMap(
             key: const Key('lobbyMapArea'),
             players: players,
+            // No night exists yet: the coming game is game 0, by the rule the night will start with.
+            daylight: comingGameIsDay(ref),
             keepClear: const EdgeInsets.only(
               top: hostFrameHeaderHeightPx + lobbyStripPx,
               bottom: hostFrameFooterHeightPx,

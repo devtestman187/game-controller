@@ -64,7 +64,10 @@ Offset lobbyTokenFoot(Size size, EdgeInsets keep, int seat) {
 /// motion they appear and vanish at once. It needs no night: the map is [cityDemoSnapshot], and the fall is the map's
 /// `tokenRise`.
 class LobbyMap extends StatefulWidget {
-  const LobbyMap({super.key, required this.players, this.keepClear = EdgeInsets.zero});
+  const LobbyMap({super.key, required this.players, this.keepClear = EdgeInsets.zero, this.daylight = false});
+
+  /// Whether the map is a day board: the time of the coming game, which the lobby's screen reads from the Map setting.
+  final bool daylight;
 
   /// The edges of the map's room that the lobby's overlays (header, code card, chips, footer) cover: the board is fitted
   /// into what is left, but the map itself is drawn over the whole room.
@@ -241,6 +244,7 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
             child: CityMapView(
               key: const Key('lobbyMap'),
               snapshot: snapshot,
+              daylight: widget.daylight,
               camera: camera,
               colorOf: colorOf,
               slotOf: slotOf,

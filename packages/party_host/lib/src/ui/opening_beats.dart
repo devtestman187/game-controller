@@ -20,6 +20,7 @@ typedef OpeningBeatBuilder = Widget Function(
   OpeningPlan plan, {
   required bool phone,
   required CitySnapshot snapshot,
+  required bool daylight,
   CityColorOf? colorOf,
   CitySlotOf? slotOf,
 });
@@ -82,7 +83,11 @@ class OpeningMapBeat extends StatelessWidget {
     this.glideFrom = const {},
     this.glideMs = 0,
     this.spotlight = false,
+    this.daylight = false,
   });
+
+  /// Whether the map is a day board: the time of the coming game (game 0 at night start).
+  final bool daylight;
 
   /// Whether a night scrim dims the map but the tiles this beat describes ([openingLitCells]), under the tokens, tags
   /// and lit roads. The recap leaves it off.
@@ -129,6 +134,7 @@ class OpeningMapBeat extends StatelessWidget {
             padding: EdgeInsets.only(bottom: phone ? 0 : openingTvBottomPx),
             child: CityMapView(
               snapshot: snapshot,
+              daylight: daylight,
               colorOf: colorOf,
               slotOf: slotOf,
               opening: marks,

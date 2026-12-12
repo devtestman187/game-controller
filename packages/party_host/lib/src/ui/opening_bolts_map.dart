@@ -24,9 +24,11 @@ Widget openingBoltsMap(
   OpeningPlan plan, {
   required bool phone,
   required CitySnapshot snapshot,
+  required bool daylight,
   CityColorOf? colorOf,
   CitySlotOf? slotOf,
-}) => OpeningBoltsMap(plan: plan, phone: phone, snapshot: snapshot, colorOf: colorOf, slotOf: slotOf);
+}) =>
+    OpeningBoltsMap(plan: plan, phone: phone, snapshot: snapshot, daylight: daylight, colorOf: colorOf, slotOf: slotOf);
 
 /// The gap between a callout and the rail, where its pointer stands, in frame px.
 const _pointerGapPx = 16.0;
@@ -53,7 +55,11 @@ class OpeningBoltsMap extends StatelessWidget {
     required this.snapshot,
     this.colorOf,
     this.slotOf,
+    this.daylight = false,
   });
+
+  /// Whether the map is a day board: the time of the coming game (game 0 at night start).
+  final bool daylight;
 
   final OpeningPlan plan;
 
@@ -104,7 +110,13 @@ class OpeningBoltsMap extends StatelessWidget {
               Positioned.fill(
                 child: Padding(
                   padding: EdgeInsets.only(bottom: phone ? 0 : openingTvBottomPx),
-                  child: CityMapView(snapshot: snapshot, colorOf: colorOf, slotOf: slotOf, spotlight: const {}),
+                  child: CityMapView(
+                    snapshot: snapshot,
+                    daylight: daylight,
+                    colorOf: colorOf,
+                    slotOf: slotOf,
+                    spotlight: const {},
+                  ),
                 ),
               ),
               Positioned(

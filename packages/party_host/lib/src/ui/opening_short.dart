@@ -28,7 +28,11 @@ class OpeningShort extends StatelessWidget {
     this.colorOf,
     this.slotOf,
     this.glideFrom = const {},
+    this.daylight = false,
   });
+
+  /// Whether the map is a day board: the time of the coming game (game 0 at night start).
+  final bool daylight;
 
   /// The tiles the tokens stood on before the opening ([OpeningMapBeat.glideFrom]); the frame's [beatMs] times the glide.
   final Map<String, CityTokenSpot> glideFrom;
@@ -67,6 +71,7 @@ class OpeningShort extends StatelessWidget {
             slotOf: slotOf,
             glideFrom: glideFrom,
             glideMs: beatMs,
+            daylight: daylight,
             captionEndPx: openingEdgePx * 2 + _tvColumnPx,
           ),
         ),

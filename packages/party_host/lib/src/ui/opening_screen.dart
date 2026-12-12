@@ -11,6 +11,7 @@ import '../city/art/city_scene.dart';
 import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/art/city_token_glide.dart';
 import '../host_presence.dart';
+import '../night/city_night_provider.dart' show comingGameIsDay;
 import '../night/opening_clock.dart';
 import '../night/opening_plan.dart';
 import '../providers.dart';
@@ -196,6 +197,8 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
       ),
     );
     final cards = plan.beats.length;
+    // The opening shows the coming game's time: game 0 at night start.
+    final daylight = comingGameIsDay(ref);
     return Stack(
       children: [
         // A tap anywhere on the card steps to the next one; the buttons above it take their own taps.
@@ -209,6 +212,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     plan,
                     phone: phone,
                     snapshot: widget.snapshot,
+                    daylight: daylight,
                     colorOf: widget.colorOf,
                     slotOf: widget.slotOf,
                   )
@@ -222,6 +226,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     colorOf: widget.colorOf,
                     slotOf: widget.slotOf,
                     glideFrom: widget.glideFrom,
+                    daylight: daylight,
                   )
                 : OpeningMapBeat(
                     plan: plan,
@@ -235,6 +240,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     glideFrom: widget.glideFrom,
                     glideMs: _clock.elapsedMs,
                     spotlight: widget.spotlight,
+                    daylight: daylight,
                   ),
           ),
         ),

@@ -79,11 +79,8 @@ final class CityNight {
   /// Whether game [gameIndex] (0 for the first game of the night) is played on a day board, for the Map setting
   /// [mapTime]. Day is always day and Night always night. Mix gives game 0 the time fixed at night start and
   /// alternates from there. This is the only board-time rule.
-  bool boardTimeFor(int gameIndex, {required MapTime mapTime}) => switch (mapTime) {
-    MapTime.day => true,
-    MapTime.night => false,
-    MapTime.mix => gameIndex.isEven ? _firstGameDay : !_firstGameDay,
-  };
+  bool boardTimeFor(int gameIndex, {required MapTime mapTime}) =>
+      boardIsDay(mapTime, gameIndex: gameIndex, firstGameDay: _firstGameDay);
 
   /// The player count the rules were priced for at the start; the `city` message sends it to rebuild them.
   int get startPlayers => _startPlayers;
@@ -378,6 +375,14 @@ final class CityNight {
 /// Whether game 0 of a night started now is a day board: the Look palette at night start, Sunny is day and Night is
 /// night, and Auto resolves by [nightStart] on the device's clock (see [paletteFor]).
 bool firstGameIsDay(LookChoice look, DateTime nightStart) => paletteFor(look, nightStart) == ToyPalette.sunny;
+
+/// Whether game [gameIndex] is a day board for the Map setting [mapTime], given the time of game 0 ([firstGameDay]).
+/// [CityNight.boardTimeFor] and the lobby (which has no night yet) both use it: it is the one board-time rule.
+bool boardIsDay(MapTime mapTime, {required int gameIndex, required bool firstGameDay}) => switch (mapTime) {
+  MapTime.day => true,
+  MapTime.night => false,
+  MapTime.mix => gameIndex.isEven ? firstGameDay : !firstGameDay,
+};
 
 /// The player ids, checked: each listed once. Throws [ArgumentError] otherwise.
 List<String> _distinctIds(List<String> playerIds) {
