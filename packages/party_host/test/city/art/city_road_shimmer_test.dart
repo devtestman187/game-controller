@@ -247,10 +247,21 @@ void main() {
         .whereType<CityPainter>()
         .first;
     await untilBuilt(tester, painter.cache, lookSize, () {});
-    // Bakes and the crossfade land in real time.
-    for (var i = 0; i < 24; i++) {
+    // Bakes and the crossfade land in real time: pump until the overlay has finished fading in, 24 rounds at most.
+    CityOverlayPainter overlayPainter() => tester
+        .widgetList<CustomPaint>(find.descendant(of: find.byType(CityMapView), matching: find.byType(CustomPaint)))
+        .map((paint) => paint.painter)
+        .whereType<CityOverlayPainter>()
+        .first;
+    var faded = false;
+    for (var i = 0; i < 24 && !faded; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
       await tester.pump(const Duration(milliseconds: 50));
+      final overlay = overlayPainter();
+      faded = overlay.fadeFrom == null && overlay.fade == 1;
+    }
+    if (!faded) {
+      fail('the overlay painter did not finish its fade within 24 rounds of 25 ms runAsync plus 50 ms pump');
     }
     final stage = lookStage();
     // The characters standing on the Plaza tiles bob over the road tiles next to them; those pixels move for their own
