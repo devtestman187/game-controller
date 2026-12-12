@@ -151,9 +151,12 @@ case "${1:-}" in
     echo "Starting $avd (emulator output: $emu_log)..."
     # Poll adb every 2 s, up to 3 minutes, until an emulator is listed. Give up early only when the
     # emulator has exited (rc file written) and adb lists none.
+    # Only `emulator-* device` counts (an `offline` one is not ready); the serial found is kept for the boot loop.
     listed=0
+    serial=""
     for _ in $(seq 1 90); do
-      if timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | grep -q '^emulator-'; then
+      serial="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
+      if [ -n "$serial" ]; then
         listed=1
         break
       fi
@@ -165,8 +168,8 @@ case "${1:-}" in
     done
     [ "$listed" = 1 ] || die "the emulator didn't come up in 3 minutes (see $emu_log)" 1
     for _ in $(seq 1 180); do
-      if device_ready; then
-        echo "Booted: $(a get-serialno | tr -d '\r') ($(a shell wm size | tr -d '\r' | sed 's/.*: //'))"
+      if [ "$(a -s "$serial" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then
+        echo "Booted: $serial ($(a -s "$serial" shell wm size | tr -d '\r' | sed 's/.*: //'))"
         exit 0
       fi
       sleep 2
@@ -176,8 +179,12 @@ case "${1:-}" in
   stop)
     # "emu kill" returns at once and adb keeps listing the device for a while: wait until the serial drops.
     # Decide from the `adb devices` listing (get-state fails when several are listed and no serial is set).
-    listing="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && NF >= 2 { print $1 }')"
+    listing="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 ~ /^(device|offline|unauthorized)$/ { print $1 }')"
     if [ -n "${ANDROID_SERIAL:-}" ]; then
+      case "$ANDROID_SERIAL" in
+        emulator-*) ;;
+        *) die "ANDROID_SERIAL=$ANDROID_SERIAL is not an emulator: stop only stops emulators" 2 ;;
+      esac
       serial="$ANDROID_SERIAL"
       printf '%s\n' "$listing" | grep -qx -- "$serial" && listed_count=1 || listed_count=0
     else
@@ -185,7 +192,7 @@ case "${1:-}" in
       serial="$listing"
     fi
     if [ "$listed_count" = 0 ]; then
-      echo "No device is running."
+      echo "No emulator is running."
       exit 0
     fi
     if [ "$listed_count" -gt 1 ]; then
