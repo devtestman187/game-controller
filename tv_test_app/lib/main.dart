@@ -96,7 +96,9 @@ class TvTestApp extends ConsumerWidget {
           // A page's push or pop works the palette out again (design D1),
           // never a dialog's.
           navigatorObservers: [ref.watch(toyLookRouteObserverProvider)],
-          home: debugStartScreen(game) ?? const HomeScreen(),
+          // The CITY_BENCH map-redesign benchmark entry: with the define on,
+          // the app opens on the bench scene; normal builds are unchanged.
+          home: cityBenchEnabled ? const CityBenchScene() : (debugStartScreen(game) ?? const HomeScreen()),
         ),
       ),
     );
