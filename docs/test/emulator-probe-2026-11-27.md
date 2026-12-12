@@ -29,7 +29,7 @@ Verdict: the Android emulator works on this PC today, with no setup. Two AVDs ex
 
 - SDK path: `ANDROID_HOME` first, else `%LOCALAPPDATA%/Android/Sdk`; both hold here. adb and emulator `.exe` found.
 - Default AVD `m7_android12` exists. The script's flags (`-no-window -gpu swiftshader_indirect -no-snapshot -no-audio`) are what worked here.
-- Dec 12: the default is now `-gpu swangle_indirect` (emulator 37.3.10); see the Dec 12 bullets in `docs/project-notes.md`.
+- Dec 12: the default is now `-gpu host` (the PC's GPU, emulator 37.3.10); `swangle_indirect` is the software fallback; see the Dec 12 bullets in `docs/project-notes.md`.
 - `docs/demo-video-runbook.md:83` lists the AVD path as `%USERPROFILE%\.android\avd` (a different PC). Here it is `%USERPROFILE%\.android\avd`. Docs only; the script does not use it.
 - `install` builds the debug APK with flutter if missing (`--build`), which hits the flutter tool crash (`docs/dev-tools.md:403`). Run it from an agent terminal tab, or prebuild the APK. Not tried (no flutter run, per instructions).
 - The script does not reset the wm size/density override (see above); worth adding a `reset-display` step before layout runs.

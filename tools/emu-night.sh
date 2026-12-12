@@ -30,8 +30,9 @@
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with
 # --phone-host; untracked, overwritten each run).
 # EMU_NIGHT_IMPELLER=on|off (default on): off runs flutter test with --no-enable-impeller (the older Skia renderer).
-# For the emulator only: Impeller on the emulator's software graphics killed it under the moving City Rush map
-# (Dec 12). Results with it off say nothing about Impeller, which Android ships; a real device must run the build.
+# For the emulator's software modes (the fallback, not the default): Impeller on their software graphics killed the
+# emulator under the moving City Rush map (Dec 12). Results with it off say nothing about Impeller, which Android
+# ships; a real device must run the build.
 # Off adds ", impeller off" to the PASS line and " (impeller off)" to FAIL lines. Any other value exits 2.
 # Prints PASS emulator night (<s>s, <serial>) or FAIL emulator night: <reason> (log <path>). Never SKIP.
 # Exit code: 0 pass, 1 fail, 2 bad use.

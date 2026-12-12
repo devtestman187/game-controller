@@ -135,14 +135,14 @@ case "${1:-}" in
     fi
     [ -f "$emulator" ] || die "emulator not found in $sdk/emulator (sdkmanager emulator)"
     emu_log="${TMPDIR:-/tmp}/thumbparty-emulator.log"
-    # Headless, software graphics, cold boot (Nov 6, 2026): on this PC the
+    # Headless, cold boot (Nov 6, 2026): on this PC the
     # emulator's window crashes at start whatever the GPU mode, and the AVD's
     # quick-boot snapshot predates its demo-video hardware changes. adb
     # screenshots work without a window. EMULATOR_FLAGS replaces these.
-    # Dec 12: on emulator 37.3.10 swiftshader_indirect is no longer supported, so the default is
-    # swangle_indirect. The emulator log still reported swiftshader for both modes, so the change in render
-    # path is unconfirmed. EMULATOR_FLAGS still replaces the flags.
-    read -r -a flags <<< "${EMULATOR_FLAGS:--no-window -gpu swangle_indirect -no-snapshot}"
+    # Dec 12: headless with `-gpu host` (the PC's GPU) works on emulator 37.3.10, and Impeller runs on it;
+    # on the software modes Impeller crashed the emulator under the moving map. Without a usable GPU, set
+    # EMULATOR_FLAGS="-no-window -gpu swangle_indirect -no-snapshot" (it replaces the flags) and run nights with EMU_NIGHT_IMPELLER=off.
+    read -r -a flags <<< "${EMULATOR_FLAGS:--no-window -gpu host -no-snapshot}"
     (nohup "$emulator" -avd "$avd" "${flags[@]}" -no-audio < /dev/null > "$emu_log" 2>&1 &)
     echo "Starting $avd (emulator output: $emu_log)..."
     # An emulator that never comes up would leave wait-for-device waiting forever.
