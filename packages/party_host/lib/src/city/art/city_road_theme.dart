@@ -40,10 +40,10 @@ typedef _Colours = (Color, Color, Color, Color, Color);
 /// The colour sets in slot order: Blue, Orange, Purple, Teal, Pink, Yellow. Blue is a little deeper and Teal a
 /// little lighter than the proposal's hexes so the two read differently in grey (mean luminance 10+ apart).
 const _slotColours = <_Colours>[
-  (Color(0xFF2E7BF0), Color(0xFF173E96), Color(0xFFFFC93C), Color(0xFFEAF4FF), Color(0xFF7DB8FF)), // Blue
-  (Color(0xFFFF8A2A), Color(0xFFB5470F), Color(0xFFFFC93C), Color(0xFFFFF1D6), Color(0xFFFFB347)), // Orange
+  (Color(0xFF2468CE), Color(0xFF053A8A), Color(0xFFFFC93C), Color(0xFFD2E6FF), Color(0xFF7DB8FF)), // Blue
+  (Color(0xFFF58427), Color(0xFFA53E0C), Color(0xFFFFC93C), Color(0xFFFFF1D6), Color(0xFFFFB347)), // Orange
   (Color(0xFF8B5CF6), Color(0xFF4C2A9B), Color(0xFFFFE066), Color(0xFFE9DDFF), Color(0xFFB58CFF)), // Purple
-  (Color(0xFF35D9BC), Color(0xFF19A58C), Color(0xFFFF6F91), Color(0xFFFFF3D6), Color(0xFF4DF0D0)), // Teal
+  (Color(0xFF3CE2C8), Color(0xFF1FB097), Color(0xFFFF6F91), Color(0xFFFFF3D6), Color(0xFF4DF0D0)), // Teal
   (Color(0xFFFF5FA2), Color(0xFFB8326E), Color(0xFF7DF9FF), Color(0xFFFFF0F6), Color(0xFFFF8CC6)), // Pink
   (Color(0xFFFFD23F), Color(0xFFB88A00), Color(0xFF3A8DFF), Color(0xFFFFFBE6), Color(0xFFFFE66D)), // Yellow
 ];
