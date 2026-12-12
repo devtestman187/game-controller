@@ -69,6 +69,10 @@ class CityBuiltLayer {
     final ui.Image baked;
     try {
       baked = await _raster(picture, (size.width * devicePixelRatio).ceil(), (size.height * devicePixelRatio).ceil());
+    } catch (_) {
+      // A failed bake must not stick: the next update with the same key bakes again.
+      if (generation == _generation) _key = null;
+      rethrow;
     } finally {
       picture.dispose();
     }

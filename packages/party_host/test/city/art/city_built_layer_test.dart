@@ -135,4 +135,49 @@ void main() {
     layer.dispose();
     expect(made[1].debugDisposed, isTrue);
   });
+
+  test('a bake that throws is retried with the same key', () async {
+    var calls = 0;
+    final made = <ui.Image>[];
+    final layer = CityBuiltLayer(
+      raster: (picture, w, h) async {
+        calls++;
+        if (calls == 1) throw StateError('raster failed');
+        final image = _image();
+        made.add(image);
+        return image;
+      },
+    );
+    await expectLater(_update(layer, _key()), throwsStateError);
+    expect(layer.image, isNull);
+    await _update(layer, _key());
+    expect(calls, 2);
+    expect(layer.bakeCount, 2);
+    expect(layer.image, same(made[0]));
+    layer.dispose();
+  });
+
+  test('a bake from an older generation that throws does not clear the newer key', () async {
+    final pending = <Completer<ui.Image>>[];
+    final layer = CityBuiltLayer(
+      raster: (picture, w, h) {
+        final c = Completer<ui.Image>();
+        pending.add(c);
+        return c.future;
+      },
+    );
+    final first = _update(layer, _key());
+    final second = _update(layer, _key(lit: 23));
+    expect(pending.length, 2);
+    pending[0].completeError(StateError('old bake failed'));
+    await expectLater(first, throwsStateError);
+    final newer = _image();
+    pending[1].complete(newer);
+    await second;
+    expect(layer.image, same(newer));
+    await _update(layer, _key(lit: 23));
+    expect(layer.bakeCount, 2);
+    expect(pending.length, 2);
+    layer.dispose();
+  });
 }
