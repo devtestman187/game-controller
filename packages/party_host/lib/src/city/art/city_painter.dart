@@ -64,7 +64,12 @@ final class CityPainter extends CustomPainter {
     required this.cache,
     this.pixelRatio = 1.0,
     this.daylight = false,
+    this.treesInLife = false,
   }) : super(repaint: cache);
+
+  /// Whether the life layer draws the big trees' canopies ([CityBigTreeSprites], map motion mo2): the static layer then
+  /// keeps only their shadows and trunks. Off draws whole trees, for a static map painted on its own.
+  final bool treesInLife;
 
   /// Whether the ground is the sunny palette ([CityDayPalette]): a sky backdrop and a green checker. Off is the night board.
   final bool daylight;
@@ -107,7 +112,7 @@ final class CityPainter extends CustomPainter {
 
   /// What the static layer is drawn from besides its size: the look's colours and the daylight ground. The
   /// board is left out on purpose: the layer draws the fixed block table, nothing of the board itself.
-  Object get _cacheKey => (look, daylight);
+  Object get _cacheKey => (look, daylight, treesInLife);
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
@@ -125,7 +130,11 @@ final class CityPainter extends CustomPainter {
     }
     paintCityPlaza(canvas, stage, look);
     paintCityPond(canvas, stage, look, daylight: daylight);
-    paintCityBigTrees(canvas, stage, look, daylight: daylight);
+    if (treesInLife) {
+      paintCityBigTreeGrounds(canvas, stage, look, daylight: daylight);
+    } else {
+      paintCityBigTrees(canvas, stage, look, daylight: daylight);
+    }
   }
 
   /// Fills the whole [canvas] with the backdrop, then the glow over the stage only, so the spare bands stay
@@ -204,7 +213,8 @@ final class CityPainter extends CustomPainter {
       oldDelegate.look != look ||
       oldDelegate.cache != cache ||
       oldDelegate.pixelRatio != pixelRatio ||
-      oldDelegate.daylight != daylight;
+      oldDelegate.daylight != daylight ||
+      oldDelegate.treesInLife != treesInLife;
 }
 
 /// Renders the board's static layer once per size into a [ui.Image] and keeps it.

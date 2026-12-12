@@ -226,6 +226,15 @@ void main() {
               if (box.overlaps(e.value)) e.key,
           ];
           expect(hits, isEmpty, reason: 'canopy of $cell $box');
+          // At full sway (mo2) the skewed canopy reaches a little further sideways: still clear of all of it.
+          final swung = cityBigTreeSwungCanopy(stage, cell);
+          final swungHits = [
+            for (final e in diamonds.entries)
+              if (_hitsDiamond(swung, e.value)) e.key,
+            for (final e in rects.entries)
+              if (swung.overlaps(e.value)) e.key,
+          ];
+          expect(swungHits, isEmpty, reason: 'swung canopy of $cell $swung');
         }
       });
     }
@@ -317,18 +326,36 @@ void main() {
       }
     });
 
-    testWidgets('the static layer holds the big trees (not the life layer)', (tester) async {
+    // Updated on purpose (map motion mo2): the canopies now paint in the life layer when the map view asks for it
+    // (treesInLife); the painter's default still draws whole trees, for the tests that paint the static map directly.
+    testWidgets('the static layer holds whole trees by default, and only trunks and shadows with treesInLife', (
+      tester,
+    ) async {
       final stage = _stage();
       final cache = CityStaticCache();
       addTearDown(cache.dispose);
       final snapshot = cityDemoSnapshot();
       final layout = CityLayout.compute(size: _size, board: snapshot.board, rules: snapshot.rules);
       final painter = CityPainter(layout: layout, board: snapshot.board, look: _look(), cache: cache, daylight: true);
+      final inLife = CityPainter(
+        layout: layout,
+        board: snapshot.board,
+        look: _look(),
+        cache: cache,
+        daylight: true,
+        treesInLife: true,
+      );
       final img = await _render(tester, painter.paintStatic);
+      final ground = await _render(tester, inLife.paintStatic);
       expect(cityBigTreeCells().length, inInclusiveRange(3, 4));
       for (final cell in cityBigTreeCells()) {
         final centre = cityBigTreeCanopy(stage, cell).center;
         expect(_near(img.at(centre.dx.round(), centre.dy.round()), _leafDayMid, 2), isTrue, reason: '$cell');
+        expect(
+          _near(ground.at(centre.dx.round(), centre.dy.round()), _leafDayMid, 2),
+          isFalse,
+          reason: '$cell: no canopy in the static layer when the life layer draws it',
+        );
       }
     });
 

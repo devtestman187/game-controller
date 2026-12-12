@@ -16,6 +16,7 @@ import '../../ui/host_frame.dart';
 import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
 import '../board.dart';
 import '../rules.dart';
+import 'city_big_trees.dart' show CityBigTreeSprites;
 import 'city_blocker_bake.dart';
 import 'city_built_layer.dart';
 import 'city_glow_field.dart';
@@ -369,6 +370,35 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     for (final token in snapshot.tokens) token.playerId: token.tilePosition,
   };
 
+  /// The four big canopies as images for the life layer, with what they were recorded for. They are rebuilt only when
+  /// that changes (the layout or camera, the look, daylight, dusk or the pixel ratio), as the static cache is.
+  CityBigTreeSprites? _treeSprites;
+  Object? _treeSpritesKey;
+  int _treeSpriteBuilds = 0;
+
+  /// How many times the canopy images were recorded.
+  @visibleForTesting
+  int get treeSpriteBuildCount => _treeSpriteBuilds;
+
+  CityBigTreeSprites _spritesFor(CityLayout layout, ToyLook look, double pixelRatio) {
+    final key = (layout, look, widget.daylight, widget.dusk, pixelRatio);
+    final kept = _treeSprites;
+    if (kept != null && _treeSpritesKey == key) return kept;
+    if (kept != null) {
+      // The painter that draws the old images is replaced in this build; they go after it.
+      WidgetsBinding.instance.addPostFrameCallback((_) => kept.dispose());
+    }
+    _treeSpriteBuilds++;
+    _treeSpritesKey = key;
+    return _treeSprites = CityBigTreeSprites.record(
+      layout.stage,
+      look,
+      daylight: widget.daylight,
+      pixelRatio: pixelRatio,
+      tint: widget.dusk ? cityDuskTint : null,
+    );
+  }
+
   CityStaticCache _cache = CityStaticCache();
   CityCamera? _cacheCamera;
   CityLayout? _layout;
@@ -434,6 +464,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   void dispose() {
     _stopLife();
     _cache.dispose();
+    _treeSprites?.dispose();
     _fade.dispose();
     _fadeFrom?.dispose();
     _shown?.dispose();
@@ -587,6 +618,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         _cameraMoving = layout.camera != _lastCamera;
         _lastCamera = layout.camera;
         final moving = _cameraMoving;
+        final treeSprites = _spritesFor(layout, look, pixelRatio);
         final blockerPlan = moving ? null : _blockerPlan(layout, pixelRatio);
         final shownBlockers = _blockers != null && blockerPlan != null && _blockers!.key == blockerPlan.key
             ? _blockers
@@ -610,6 +642,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   cache: _cache,
                   pixelRatio: pixelRatio,
                   daylight: widget.daylight,
+                  treesInLife: true,
                 ),
               ),
               // Dusk: the navy tint sits over the static map and under the life layer, so lamps and windows glow on it.
@@ -631,6 +664,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     themes: cityRoadThemes(citySeatSlots(snapshot, slotOf: widget.slotOf)),
                     daylight: widget.daylight,
                     baked: shownBlockers,
+                    bigTrees: treeSprites,
                     structures: _structureMarks(snapshot),
                   ),
                 ),

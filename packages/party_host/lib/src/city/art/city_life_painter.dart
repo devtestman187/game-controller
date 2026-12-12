@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, l
 import 'package:flutter/rendering.dart' show CustomPainter;
 import 'package:toy_look/toy_look.dart';
 
+import 'city_big_trees.dart' show CityBigTreeSprites;
 import 'city_blocker_bake.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
@@ -294,7 +295,12 @@ class CityLifePainter extends CustomPainter {
     this.structures = const [],
     this.themes,
     this.baked,
+    this.bigTrees,
   }) : super(repaint: clock);
+
+  /// The four big canopies as images, drawn first (they lean about their trunk tops); null draws none, as when the
+  /// static layer holds whole trees.
+  final CityBigTreeSprites? bigTrees;
 
   /// The baked image of the settled day sun blockers, drawn before the live lamps; null paints every blocker live.
   final CityBakedBlockers? baked;
@@ -341,6 +347,8 @@ class CityLifePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock?.value ?? 0.0;
+    // The big canopies lie under everything else the life layer draws (the pond ripples will go just before them).
+    bigTrees?.paint(canvas, t);
     // The trees and bushes first, back to front, with the ground critters sorted in among them by gx + gy, so the
     // lamps and the rest of the life stay above them. The flying birds come last of all.
     final plants = cityPlantFrame(t, layout);
@@ -423,6 +431,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.lampLit != lampLit ||
       oldDelegate.daylight != daylight ||
       !identical(oldDelegate.baked, baked) ||
+      !identical(oldDelegate.bigTrees, bigTrees) ||
       !listEquals(oldDelegate.structures, structures) ||
       !mapEquals(oldDelegate.themes, themes) ||
       !mapEquals(oldDelegate.built, built) ||

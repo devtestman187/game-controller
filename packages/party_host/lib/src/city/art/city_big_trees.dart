@@ -13,12 +13,14 @@ library;
 
 import 'dart:math' as math;
 import 'dart:typed_data' show Float64List;
-import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
-import 'dart:ui' as ui show Gradient;
+import 'dart:ui'
+    show BlendMode, Canvas, Color, FilterQuality, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
+import 'dart:ui' as ui show Gradient, Image, PictureRecorder;
 
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_life_plants.dart' show cityTreeSwayUnits;
 import 'city_shadows.dart';
 
 /// How many times its first size (a canopy 62 units across) a big tree is drawn. At 2.5 the painted canopy is 1.22 tiles
@@ -143,6 +145,22 @@ Path _daySilhouette(CityStage stage, CityCell cell) {
   return oval.transform(matrix);
 }
 
+/// Paints only what stays on the ground of every big tree (the shadow and the trunk), back to front: the part of the
+/// trees the static layer keeps when the life layer draws the canopies ([CityBigTreeSprites]).
+void paintCityBigTreeGrounds(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look, {
+  required bool daylight,
+  bool shadows = true,
+}) {
+  for (final cell in _backToFront()) {
+    _paintGround(canvas, stage, look, cell, daylight: daylight, shadows: shadows);
+  }
+}
+
+List<CityCell> _backToFront() => [..._cells]..sort((a, b) => (a.gx + a.gy).compareTo(b.gx + b.gy));
+
 void _paintTree(
   Canvas canvas,
   CityStage stage,
@@ -152,10 +170,22 @@ void _paintTree(
   required bool glow,
   required bool shadows,
 }) {
+  _paintGround(canvas, stage, look, cell, daylight: daylight, shadows: shadows);
+  paintCityBigTreeCanopy(canvas, stage, look, cell, daylight: daylight, glow: glow);
+}
+
+/// The shadow and the trunk of the tree on [cell].
+void _paintGround(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look,
+  CityCell cell, {
+  required bool daylight,
+  required bool shadows,
+}) {
   final unit = stage.unit;
   final base = stage.centreOf(cell);
   final crown = _crown(stage, cell);
-  final leaves = daylight ? _leavesDay : _leavesNight;
   final ink = look.colors.ink;
 
   if (daylight) {
@@ -192,6 +222,22 @@ void _paintTree(
         ..strokeWidth = _trunkRimUnits * unit,
     );
   }
+}
+
+/// The canopy of the tree on [cell]: three leaf circles and eight flowers, with a night halo round each flower unless
+/// [glow] is false. Everything it draws stays inside [cityBigTreeCanopy].
+void paintCityBigTreeCanopy(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look,
+  CityCell cell, {
+  required bool daylight,
+  bool glow = true,
+}) {
+  final unit = stage.unit;
+  final crown = _crown(stage, cell);
+  final leaves = daylight ? _leavesDay : _leavesNight;
+  final ink = look.colors.ink;
 
   final base0 = Path()..addOval(Rect.fromCircle(center: crown, radius: _baseRadius * unit));
   canvas.drawPath(base0, Paint()..color = leaves.$1);
@@ -229,4 +275,111 @@ void _paintTree(
       Paint()..color = palette[(k + tree) % palette.length],
     );
   }
+}
+
+/// How long one sway of each big tree takes, in seconds, in the order of the tree cells ([cityBigTreeCells]). They differ
+/// so the trees never sway in step.
+const cityBigTreeSwayPeriods = [5.0, 5.6, 6.2, 6.8];
+
+/// The largest lean of a canopy, in radians. A canopy leans about its trunk top, so its top edge moves by half of what
+/// a small tree's crown does ([cityTreeSwayUnits]), measured at the canopy's edge.
+const cityBigTreeMaxSwayAngle = 0.5 * cityTreeSwayUnits / cityBigTreeCanopyRadiusUnits;
+
+/// The lean of the canopy of tree [index] (its place in [cityBigTreeCells]) at map-clock time [t]: a sine of the tree's
+/// own period with no phase, so it is exactly 0 at t = 0 (and with no clock). Positive leans the top to the right.
+double cityBigTreeSwayAngle(double t, int index) =>
+    cityBigTreeMaxSwayAngle * math.sin(2 * math.pi * t / cityBigTreeSwayPeriods[index]);
+
+/// The canopy box of the big tree on [cell] at its full lean: the box widened on both sides by the most the lean moves
+/// a corner. Nothing the sprite draws leaves it.
+Rect cityBigTreeSwungCanopy(CityStage stage, CityCell cell) {
+  final box = cityBigTreeCanopy(stage, cell);
+  final reach = cityBigTreeMaxSwayAngle * box.height / 2;
+  return Rect.fromLTRB(box.left - reach, box.top, box.right + reach, box.bottom);
+}
+
+/// The four canopies as images, recorded once and drawn by the life layer, each leaning about its trunk top.
+///
+/// An image is [pixelRatio] px per frame px and snapped outward to whole pixels, so at rest it lands on the pixel grid
+/// the static map was drawn with. At dusk the navy tint is baked in ([tint]), because the life layer sits above the
+/// dusk tint of the map.
+final class CityBigTreeSprites {
+  CityBigTreeSprites._(this._sprites);
+
+  /// Records the canopy of every big tree on [stage] in [look]'s ink. [tint] (the dusk tint) is laid over each canopy.
+  factory CityBigTreeSprites.record(
+    CityStage stage,
+    ToyLook look, {
+    required bool daylight,
+    required double pixelRatio,
+    Color? tint,
+  }) {
+    final sprites = <_Sprite>[];
+    for (final cell in _backToFront()) {
+      final box = cityBigTreeCanopy(stage, cell);
+      final rect = Rect.fromLTRB(
+        (box.left * pixelRatio).floorToDouble() / pixelRatio,
+        (box.top * pixelRatio).floorToDouble() / pixelRatio,
+        (box.right * pixelRatio).ceilToDouble() / pixelRatio,
+        (box.bottom * pixelRatio).ceilToDouble() / pixelRatio,
+      );
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)
+        ..scale(pixelRatio)
+        ..translate(-rect.left, -rect.top);
+      paintCityBigTreeCanopy(canvas, stage, look, cell, daylight: daylight);
+      if (tint != null) {
+        canvas.drawRect(
+          rect,
+          Paint()
+            ..color = tint
+            ..blendMode = BlendMode.srcATop,
+        );
+      }
+      final picture = recorder.endRecording();
+      final image = picture.toImageSync((rect.width * pixelRatio).round(), (rect.height * pixelRatio).round());
+      picture.dispose();
+      sprites.add(_Sprite(image, rect, _crown(stage, cell), _cells.indexOf(cell)));
+    }
+    return CityBigTreeSprites._(sprites);
+  }
+
+  final List<_Sprite> _sprites;
+
+  /// Draws the four canopies at map-clock time [t], back to front.
+  void paint(Canvas canvas, double t) {
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    for (final s in _sprites) {
+      final angle = cityBigTreeSwayAngle(t, s.tree);
+      final source = Rect.fromLTWH(0, 0, s.image.width.toDouble(), s.image.height.toDouble());
+      if (angle == 0) {
+        canvas.drawImageRect(s.image, source, s.rect, paint);
+        continue;
+      }
+      // x moves by -angle * (y - crown.y): the top (y above the crown) goes right for a positive angle.
+      canvas
+        ..save()
+        ..translate(s.crown.dx, s.crown.dy)
+        ..transform(Float64List.fromList([1, 0, 0, 0, -angle, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]))
+        ..translate(-s.crown.dx, -s.crown.dy)
+        ..drawImageRect(s.image, source, s.rect, paint)
+        ..restore();
+    }
+  }
+
+  /// Frees the images. The sprites must not be painted afterwards.
+  void dispose() {
+    for (final s in _sprites) {
+      s.image.dispose();
+    }
+    _sprites.clear();
+  }
+}
+
+final class _Sprite {
+  _Sprite(this.image, this.rect, this.crown, this.tree);
+  final ui.Image image;
+  final Rect rect;
+  final Offset crown;
+  final int tree;
 }
