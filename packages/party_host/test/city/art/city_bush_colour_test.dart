@@ -23,7 +23,7 @@ const _berryNight = (0xFF, 0xB3, 0xD9);
 /// How far each channel may differ from the spec colour (anti-aliasing and the blend of a soft halo at the edges).
 const _tolerance = 12;
 
-/// Presence floors, not sizes: twenty bushes of 16 by 11 px and three berries of about 4 px across on each.
+/// Presence floors, not sizes: eighteen bushes of 48 by 33 px and three berries of about 6 px across on each.
 const _minBodyPixels = 200;
 const _minBerryPixels = 20;
 

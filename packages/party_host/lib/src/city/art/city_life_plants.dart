@@ -13,9 +13,11 @@ import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, PathOpe
 
 import 'package:toy_look/toy_look.dart';
 
+import 'city_big_trees.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_lamps.dart';
+import 'city_pond.dart';
 import 'city_props.dart';
 import 'city_tiles.dart' show cityPlazaFountainCell;
 
@@ -36,8 +38,9 @@ typedef CityPlant = ({CityPlantKind kind, int index, CityCell cell, double gx, d
 /// from its rest position, all in screen px.
 typedef CityPlantShape = ({CityPlant plant, Offset base, Offset crown, Offset shift});
 
-/// How many bushes there are, and the seed of their placement.
-const cityBushCount = 20;
+/// How many bushes there are, and the seed of their placement. Eighteen is what fits once the bushes keep off the big
+/// trees' canopies and touch no other bush (3f-c); the placement takes the first eighteen it finds.
+const cityBushCount = 18;
 const _bushSeed = 20261208;
 
 /// How far a crown sways at most, in design units, and a bush's top; the bush's period is shorter.
@@ -57,9 +60,10 @@ const _reachSpread = 0.4;
 /// A bush's seed is its index plus this, so its breeze differs from a tree's of the same index.
 const _bushBreezeSeed = 100;
 
-/// The bush's size in design units, its top's height above the ground in tile widths, and its outline width.
-const _bushWidthUnits = 16.0;
-const _bushHeightUnits = 11.0;
+/// The bush's painted size in design units: 48 by 33, so it is 0.37 of a tile wide (the 0.35 floor). Its top's height
+/// above the ground in tile widths, and its outline width.
+const cityBushWidthUnits = 48.0;
+const cityBushHeightUnits = 33.0;
 const _bushLiftTiles = 0.05;
 const _bushOutlineUnits = 1.0;
 
@@ -67,12 +71,12 @@ const _bushOutlineUnits = 1.0;
 const _bushBodyDay = Color(0xFF52C94A);
 const _bushBodyNight = Color(0xFF14695A);
 
-/// The berries: three to a bush, at these offsets from the bush's centre in design units, each of [_berryRadiusUnits].
-/// By night each berry has a soft halo of [_berryGlowUnits] times its radius at [_berryGlowAlpha].
+/// The berries: three to a bush, at these offsets from the bush's centre in design units (the 3x bush's), each of
+/// [_berryRadiusUnits]. By night each berry has a soft halo of [_berryGlowUnits] times its radius at [_berryGlowAlpha].
 const _berryDay = Color(0xFFFF8FB8);
 const _berryNight = Color(0xFFFFB3D9);
-const _berryOffsets = <Offset>[Offset(-4, -1.5), Offset(3.5, -2.5), Offset(0.5, 2)];
-const _berryRadiusUnits = 2.2;
+const _berryOffsets = <Offset>[Offset(-12, -4.5), Offset(10.5, -7.5), Offset(1.5, 6)];
+const _berryRadiusUnits = 3.3;
 const _berryGlowUnits = 1.5;
 const _berryGlowAlpha = 0.25;
 
@@ -126,7 +130,22 @@ int _compareDepth(CityPlant a, CityPlant b) {
 
 final List<CityPlant> _bushes = _buildBushes();
 
+/// The painted box of [bush] on [stage] at rest: the mound's oval, in screen px. The sway moves it by up to
+/// [cityBushSwayUnits] (see [cityBushSway]).
+Rect cityBushBox(CityStage stage, CityPlant bush) => Rect.fromCenter(
+  center: stage.project(bush.gx, bush.gy, _bushLiftTiles),
+  width: cityBushWidthUnits * stage.unit,
+  height: cityBushHeightUnits * stage.unit,
+);
+
+/// A bush's margin around its box when it is placed: its outline and its sway, so no painted pixel meets a neighbour.
+const _placeMarginUnits = _bushOutlineUnits + cityBushSwayUnits;
+
+/// The most candidate cells tried before the placement gives up with fewer bushes.
+const _maxPlacementTries = 100000;
+
 List<CityPlant> _buildBushes() {
+  final stage = _designStage;
   final closed = <CityCell>{
     for (final road in cityRoadCells.values) ...road,
     for (final block in cityDistrictBlocks.values)
@@ -136,30 +155,72 @@ List<CityPlant> _buildBushes() {
       for (var gy = 0; gy < cityGridSide; gy++)
         if (isCityPlazaCell((gx: gx, gy: gy)) || _inCentre((gx: gx, gy: gy))) (gx: gx, gy: gy),
     ...cityTreeCells(),
+    ...cityBigTreeCells(),
+    ...cityPondCells(),
     for (final spot in cityLampSpots()) ...[spot.cell, spot.open],
   };
+  // The closed cells as diamonds, and the big trees' canopy boxes: a bush box may meet neither.
+  final diamonds = <Path>[
+    for (final cell in closed)
+      Path()..addPolygon([
+        stage.project(cell.gx.toDouble(), cell.gy.toDouble()),
+        stage.project(cell.gx + 1.0, cell.gy.toDouble()),
+        stage.project(cell.gx + 1.0, cell.gy + 1.0),
+        stage.project(cell.gx.toDouble(), cell.gy + 1.0),
+      ], true),
+  ];
+  final canopies = [for (final cell in cityBigTreeCells()) cityBigTreeCanopy(stage, cell)];
+  final placed = <Rect>[];
+  bool fits(Rect box) {
+    for (final canopy in canopies) {
+      if (canopy.overlaps(box)) return false;
+    }
+    for (final other in placed) {
+      if (other.overlaps(box)) return false;
+    }
+    final probe = Path()..addRect(box);
+    for (final diamond in diamonds) {
+      if (!Path.combine(PathOperation.intersect, diamond, probe).getBounds().isEmpty) return false;
+    }
+    return true;
+  }
+
   final used = <CityCell>{};
   final bushes = <CityPlant>[];
   var state = _bushSeed;
-  while (bushes.length < cityBushCount) {
+  var tries = 0;
+  while (bushes.length < cityBushCount && tries < _maxPlacementTries) {
+    tries++;
     state = (state * _lcgMultiplier + _lcgIncrement) & _lcgMask;
     final cell = (gx: (state >> _lcgColumnShift) % cityGridSide, gy: (state >> _lcgRowShift) % cityGridSide);
     if (closed.contains(cell) || used.contains(cell)) continue;
     used.add(cell);
-    final two = bushes.length < cityBushCount - 1 && (state >> _lcgTwoShift).isOdd;
+    final two = (state >> _lcgTwoShift).isOdd;
     // One bush sits near the middle; two sit on opposite corners of the cell, a little off by a seeded jitter.
+    // A spot that would touch a road, a house, a canopy, the pond or another bush is left out.
     final jitter = ((state >> _lcgRowShift) % 20) / 100;
     final spots = two ? [(0.25 + jitter / 2, 0.25 + jitter / 2), (0.75 - jitter / 2, 0.7)] : [(0.35 + jitter, 0.5)];
     for (final (ox, oy) in spots) {
-      bushes.add((kind: CityPlantKind.bush, index: bushes.length, cell: cell, gx: cell.gx + ox, gy: cell.gy + oy));
+      if (bushes.length >= cityBushCount) break;
+      final gx = cell.gx + ox;
+      final gy = cell.gy + oy;
+      final centre = stage.project(gx, gy, _bushLiftTiles);
+      final box = Rect.fromCenter(
+        center: centre,
+        width: cityBushWidthUnits + 2 * _placeMarginUnits,
+        height: cityBushHeightUnits + 2 * _placeMarginUnits,
+      );
+      if (!fits(box)) continue;
+      placed.add(box);
+      bushes.add((kind: CityPlantKind.bush, index: bushes.length, cell: cell, gx: gx, gy: gy));
     }
   }
   return List.unmodifiable(bushes);
 }
 
 /// The bushes, the same on every call: [cityBushCount] of them, one or two to an open cell, never on the open 5x5
-/// centre, a road, the Plaza, a district, a tree cell or a lamp spot. Their [CityPlant.index] is their position in
-/// this list.
+/// centre, a road, the Plaza, a district, a tree cell, a big tree's cell or canopy, the pond or a lamp spot, and never
+/// touching another bush. Their [CityPlant.index] is their position in this list.
 List<CityPlant> cityBushes() => _bushes;
 
 final List<CityPlant> _plants = _buildPlants();
@@ -291,8 +352,8 @@ void paintCityPlants(
       ..addOval(
         Rect.fromCenter(
           center: shape.crown,
-          width: _bushWidthUnits * stage.unit,
-          height: _bushHeightUnits * stage.unit,
+          width: cityBushWidthUnits * stage.unit,
+          height: cityBushHeightUnits * stage.unit,
         ),
       );
     canvas.drawPath(mound, fill);

@@ -132,9 +132,9 @@ void main() {
   });
 
   group('bushes', () {
-    test('there are 20, one or two to a cell, and the list is the same on every call', () {
+    test('there are 18, one or two to a cell, and the list is the same on every call', () {
       final bushes = cityBushes();
-      expect(bushes, hasLength(20));
+      expect(bushes, hasLength(18));
       expect(cityBushes(), equals(bushes));
       final perCell = <CityCell, int>{};
       for (final bush in bushes) {
@@ -176,7 +176,7 @@ void main() {
     test('every tree and bush is in one list, sorted back to front by gx + gy', () {
       final plants = cityPlants();
       expect(plants.where((p) => p.kind == CityPlantKind.tree), hasLength(18));
-      expect(plants.where((p) => p.kind == CityPlantKind.bush), hasLength(20));
+      expect(plants.where((p) => p.kind == CityPlantKind.bush), hasLength(18));
       for (var i = 1; i < plants.length; i++) {
         expect(plants[i].gx + plants[i].gy, greaterThanOrEqualTo(plants[i - 1].gx + plants[i - 1].gy), reason: 'at $i');
       }
