@@ -2,6 +2,9 @@
 /// it, fitted to whatever room it is given, from a phone to a TV. It only draws the snapshot.
 library;
 
+import 'dart:async' show unawaited;
+import 'dart:ui' as ui;
+
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
@@ -12,6 +15,7 @@ import '../../ui/host_frame.dart';
 import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
 import '../board.dart';
 import '../rules.dart';
+import 'city_built_layer.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_lamps.dart';
@@ -21,8 +25,10 @@ import 'city_overlay_painter.dart';
 import 'city_paint_spec.dart';
 import 'city_painter.dart';
 import 'city_plan.dart';
+import 'city_road_patterns.dart';
+import 'city_road_theme.dart';
 import 'city_scene.dart';
-import 'city_slot_map.dart' show CitySlotOf;
+import 'city_slot_map.dart' show CitySlotOf, citySeatSlots;
 import 'city_structures_paint.dart' show CityStructureMark;
 import 'city_token_glide.dart';
 
@@ -60,8 +66,12 @@ class CityMapView extends StatefulWidget {
     this.tokenRise = const {},
     this.tokenGlide,
     this.spotlight,
+    @visibleForTesting this.builtLayerRaster,
     super.key,
   });
+
+  /// Stands in for the real rasterizer of the baked built layer, so a test can count the bakes. Null in the app.
+  final BuiltLayerRaster? builtLayerRaster;
 
   /// The tiles a night scrim leaves lit (polish C2): the map is dimmed everywhere else, under the tokens, tags and lit
   /// roads, which stay at full brightness. Null draws no scrim.
@@ -98,7 +108,7 @@ class CityMapView extends StatefulWidget {
   final CityColorOf? colorOf;
 
   /// The character colour slot (1 to 6) each player chose, by player id; a road takes the slot of its seat when this
-  /// is null or answers null for its player. Stored for the road paint (batch 2b); it paints nothing yet.
+  /// is null or answers null for its player. It picks the pattern and colors of the road's built tiles.
   final CitySlotOf? slotOf;
 
   /// What the opening draws over the map: name tags, landing rings, lit roads. Null is the map as it is.
@@ -134,9 +144,17 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   Set<String> _litLamps = const {};
   Map<String, double> _litSince = const {};
 
+  /// The baked pattern fills and edge lines of the built tiles of seated roads: one async image per change of the built
+  /// set, the lit lamps, the size, the pixel ratio or the daylight flag. The overlay draws just that image each frame.
+  late final CityBuiltLayer _builtLayer = CityBuiltLayer(raster: widget.builtLayerRaster);
+  final CityRoadPatterns _patterns = CityRoadPatterns();
+
   @override
   void initState() {
     super.initState();
+    _builtLayer.onChanged = () {
+      if (mounted) setState(() {});
+    };
     _tiles = _tilesOf(widget.snapshot);
     _scene = CityScene.from(widget.snapshot);
     _built = cityLampBuilt(_scene);
@@ -244,7 +262,48 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   void dispose() {
     _stopLife();
     _cache.dispose();
+    _builtLayer.dispose();
+    _patterns.clear();
     super.dispose();
+  }
+
+  /// Rebakes the built layer when its key changed: the key is the built tiles of seated roads (with their themes), the lit
+  /// lamps, the stage's placement, the size, the pixel ratio and the daylight flag.
+  void _bakeIfNeeded(CityLayout layout, double pixelRatio) {
+    final themes = cityRoadThemes(citySeatSlots(widget.snapshot, slotOf: widget.slotOf));
+    final roads = [
+      for (final road in _scene.roads)
+        if (road.isSeated && road.builtTiles > 0 && themes[road.seat] != null) road,
+    ];
+    final key = cityBuiltLayerKey(
+      built: {
+        for (final road in roads)
+          for (var i = 0; i < road.builtTiles && i < cityRoadTileCount; i++)
+            '${road.seat}:$i:${themes[road.seat]!.slot}:${themes[road.seat]!.pattern.name}',
+        if (layout.camera != null) 'camera:${layout.camera.hashCode}',
+      },
+      lit: _litLamps,
+      size: layout.size,
+      devicePixelRatio: pixelRatio,
+      daylight: widget.daylight,
+    );
+    final shaders = <ui.Shader>[];
+    unawaited(
+      _builtLayer
+          .update(
+            key: key,
+            size: layout.size,
+            devicePixelRatio: pixelRatio,
+            record: (canvas) => _recordBuiltTiles(canvas, layout.stage, roads, themes, _patterns, shaders),
+          )
+          .whenComplete(() {
+            for (final shader in shaders) {
+              shader.dispose();
+            }
+          })
+          // A failed bake leaves the cream tiles showing; the layer forgets the key, so the next build tries again.
+          .catchError((Object _) {}),
+    );
   }
 
   OpeningScrimPainter? _scrim;
@@ -315,6 +374,9 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         }
         final size = constraints.biggest;
         final layout = _layoutFor(size, snapshot);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _bakeIfNeeded(layout, pixelRatio);
+        });
         return SizedBox.fromSize(
           size: size,
           child: Stack(
@@ -361,6 +423,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     opening: widget.opening,
                     plan: widget.plan,
                     daylight: widget.daylight,
+                    builtImage: _builtLayer.image,
                     showNames: widget.showNames,
                     tokenRise: widget.tokenRise,
                     tokenGlide: widget.tokenGlide,
@@ -380,5 +443,49 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         );
       },
     );
+  }
+}
+
+/// The pattern image's side in px, and how many grid units one copy of it covers.
+const _patternImagePx = 64.0;
+const _patternGridUnits = 2.0;
+
+/// The ground-plane transform: grid units to screen px. The stage projection is affine on the ground.
+Matrix4 _groundOf(CityStage stage) {
+  final o = stage.project(0, 0);
+  final ex = stage.project(1, 0) - o;
+  final ey = stage.project(0, 1) - o;
+  return Matrix4(ex.dx, ex.dy, 0, 0, ey.dx, ey.dy, 0, 0, 0, 0, 1, 0, o.dx, o.dy, 0, 1);
+}
+
+/// Records the built layer once: the pattern fill and a darker edge line of every built tile diamond of the seated
+/// [roads]. The pattern shaders made on the way are added to [shaders]; the caller disposes them after the bake.
+void _recordBuiltTiles(
+  ui.Canvas canvas,
+  CityStage stage,
+  List<CityRoadScene> roads,
+  Map<int, CityRoadTheme?> themes,
+  CityRoadPatterns patterns,
+  List<ui.Shader> shaders,
+) {
+  final ground = _groundOf(stage)
+      .multiplied(Matrix4.diagonal3Values(_patternGridUnits / _patternImagePx, _patternGridUnits / _patternImagePx, 1));
+  final fill = ui.Paint();
+  final edge = ui.Paint()
+    ..style = ui.PaintingStyle.stroke
+    ..strokeJoin = ui.StrokeJoin.round
+    ..strokeWidth = stage.tileWidth * 0.04;
+  for (final road in roads) {
+    final theme = themes[road.seat]!;
+    final shader = patterns.shaderFor(theme.pattern, theme, _patternImagePx, ground);
+    shaders.add(shader);
+    fill.shader = shader;
+    edge.color = theme.dark;
+    final cells = cityRoadCells[road.roadId]!;
+    for (var i = 0; i < road.builtTiles && i < cityRoadTileCount && i < cells.length; i++) {
+      final diamond = ui.Path()..addPolygon(stage.diamond(cells[i]), true);
+      canvas.drawPath(diamond, fill);
+      canvas.drawPath(diamond, edge);
+    }
   }
 }

@@ -4,6 +4,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/foundation.dart' show ValueListenable, mapEquals;
@@ -31,6 +32,11 @@ const cityRoadTileCount = 5;
 /// The index of the Plaza tile on a road: the last cell a token can stand on.
 const cityPlazaTileIndex = 5;
 
+/// The stud on a built tile, as city_tiles.dart draws it: an ellipse 20 by 10 stage units with a 1.4 unit ink outline.
+const _studWidthUnits = 20.0;
+const _studHeightUnits = 10.0;
+const _studOutlineUnits = 1.4;
+
 /// How high above the fountain cell the roadworks cone's middle stands, in stage units.
 const cityConeRiseUnits = 120.0;
 
@@ -55,12 +61,17 @@ final class CityOverlayPainter extends CustomPainter {
     this.clock,
     this.happySince = const {},
     this.daylight = false,
+    this.builtImage,
     this.showNames = true,
     this.tokenRise = const {},
     this.tokenGlide,
     this.scrim,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// The baked pattern fills and edge lines of the built tiles of seated roads, one image of the layout's size. When it
+  /// is there the built tiles' tops are covered by it and their studs are drawn over it; null paints the cream tiles.
+  final ui.Image? builtImage;
 
   /// A night scrim drawn after the road tiles, gate and cone and before the names, the opening's marks and the
   /// tokens: the tiles it leaves lit show at full brightness, the rest of the map is dimmed. Null draws none.
@@ -173,6 +184,7 @@ final class CityOverlayPainter extends CustomPainter {
       }
     }
     tiles.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
+    final baked = builtImage;
     for (final tile in tiles) {
       paintCityTile(
         canvas,
@@ -181,9 +193,37 @@ final class CityOverlayPainter extends CustomPainter {
         look,
         built: tile.built,
         daylight: daylight,
-        stud: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
+        // With the baked layer the studs wait: they go over the pattern, below.
+        stud: tile.built && baked == null ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
       );
     }
+    if (baked == null) return;
+    // One image for every built tile's pattern and edge, then the owners' studs on top of it.
+    canvas.drawImageRect(
+      baked,
+      Rect.fromLTWH(0, 0, baked.width.toDouble(), baked.height.toDouble()),
+      Offset.zero & layout.size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    for (final tile in tiles) {
+      if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
+    }
+  }
+
+  /// A stud of [colour] on a built tile's centre, the same ellipse as the cream tile's own (city_tiles.dart).
+  void _paintStud(Canvas canvas, CityStage stage, CityCell cell, Color colour) {
+    final rect = Rect.fromCenter(
+      center: stage.centreOf(cell),
+      width: _studWidthUnits * stage.unit,
+      height: _studHeightUnits * stage.unit,
+    );
+    toyShape(
+      canvas,
+      Path()..addOval(rect),
+      colour,
+      ToyShapeStyle(ink: look.colors.ink, outlineWidth: math.max(_studOutlineUnits * stage.unit, 1.0)),
+      shade: look.shade,
+    );
   }
 
   /// The color of the road [roadId]'s owner: the one its built tiles' studs have.
@@ -290,6 +330,7 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.opening != opening ||
       oldDelegate.plan != plan ||
       oldDelegate.daylight != daylight ||
+      !identical(oldDelegate.builtImage, builtImage) ||
       oldDelegate.showNames != showNames ||
       !identical(oldDelegate.clock, clock) ||
       !mapEquals(oldDelegate.happySince, happySince) ||
