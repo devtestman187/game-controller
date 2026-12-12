@@ -14,19 +14,27 @@ import 'city_broadcaster.dart';
 /// The opening's messages for one night. [start] it when the opening begins and [end] it on every way out.
 final class OpeningBroadcaster {
   /// Sends through [server] for [night]; [localIds] are the seats that sit on the host phone itself.
-  OpeningBroadcaster({required this.server, required this.night, this.localIds = const {}})
+  OpeningBroadcaster({required this.server, required this.night, this.localIds = const {}, this.daylight = false})
     : _cities = CityBroadcaster(server: server, night: night, localIds: localIds);
 
   /// The broadcaster for [night] on [host], or null when the host is not a server host (no phone can be sent to).
-  /// [players] says which seats are the host phone's own.
-  static OpeningBroadcaster? forHost(GameHost host, List<GamePlayer> players, CityNight night) {
+  /// [players] says which seats are the host phone's own; [daylight] is the host's board time for the opening.
+  static OpeningBroadcaster? forHost(
+    GameHost host,
+    List<GamePlayer> players,
+    CityNight night, {
+    bool daylight = false,
+  }) {
     if (host is! ServerGameHost) return null;
     final localIds = {
       for (final p in players)
         if (p.local || p.ownPlayer) p.id,
     };
-    return OpeningBroadcaster(server: host.server, night: night, localIds: localIds);
+    return OpeningBroadcaster(server: host.server, night: night, localIds: localIds, daylight: daylight);
   }
+
+  /// Whether the opening's map is a day board, as the host draws it ([comingGameIsDay]); the phones draw the same.
+  final bool daylight;
 
   /// The host the messages go through.
   final HostServer server;
@@ -83,6 +91,7 @@ final class OpeningBroadcaster {
         players: night.startPlayers,
         price: night.rules.tileCost,
         games: night.rules.nightGames,
+        daylight: daylight,
       ),
     );
   }

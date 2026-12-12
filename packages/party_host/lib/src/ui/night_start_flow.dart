@@ -105,8 +105,12 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       gameOne: gameOne,
     );
     final snapshot = citySnapshot(city);
-    final phones = OpeningBroadcaster.forHost(ref.read(gameHostProvider), ref.read(gamePlayersProvider), city)
-      ?..start();
+    final phones = OpeningBroadcaster.forHost(
+      ref.read(gameHostProvider),
+      ref.read(gamePlayersProvider),
+      city,
+      daylight: comingGameIsDayNow(ref),
+    )?..start();
     try {
       final result = await Navigator.of(context).push<OpeningResult>(
         MaterialPageRoute(

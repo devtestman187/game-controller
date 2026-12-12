@@ -8,6 +8,7 @@ import '../city/city_night.dart';
 import '../city/city_night_save.dart';
 import '../city/night_adapter.dart';
 import '../look_providers.dart' show lookClockProvider, lookSettingsProvider;
+import '../look_settings.dart' show LookSettings;
 import '../prefs.dart';
 import 'night_settings.dart';
 
@@ -20,15 +21,16 @@ final cityNightProvider = NotifierProvider<CityNightNotifier, CityNight?>(CityNi
 
 /// Whether the coming game (index gamesPlayed) is a day board, as the lobby and the opening show it. With a night it is
 /// [CityNight.boardTimeFor]; before the night exists (the lobby) it is the first-game rule the night will start with.
-bool comingGameIsDay(WidgetRef ref) {
-  final settings = ref.watch(lookSettingsProvider);
-  final night = ref.watch(cityNightProvider);
+bool comingGameIsDay(WidgetRef ref) =>
+    _comingGameIsDay(ref.watch(lookSettingsProvider), ref.watch(cityNightProvider), ref.read(lookClockProvider)());
+
+/// [comingGameIsDay] read once, for code that runs outside a build (a start flow, a broadcast): the same rule, no watch.
+bool comingGameIsDayNow(WidgetRef ref) =>
+    _comingGameIsDay(ref.read(lookSettingsProvider), ref.read(cityNightProvider), ref.read(lookClockProvider)());
+
+bool _comingGameIsDay(LookSettings settings, CityNight? night, DateTime now) {
   if (night != null) return night.boardTimeFor(night.gamesPlayed, mapTime: settings.mapTime);
-  return boardIsDay(
-    settings.mapTime,
-    gameIndex: 0,
-    firstGameDay: firstGameIsDay(settings.choice, ref.read(lookClockProvider)()),
-  );
+  return boardIsDay(settings.mapTime, gameIndex: 0, firstGameDay: firstGameIsDay(settings.choice, now));
 }
 
 /// Holds the City Rush night and saves each change to the host's prefs.

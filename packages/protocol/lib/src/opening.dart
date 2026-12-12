@@ -48,10 +48,11 @@ final class OpeningMessage extends Message {
     required this.players,
     required this.price,
     required this.games,
+    this.daylight = false,
   });
 
   /// The opening is over; it is written as `{"active":false}` and the other fields mean nothing.
-  const OpeningMessage.ended() : active = false, seat = 0, players = 1, price = 1, games = 1;
+  const OpeningMessage.ended() : active = false, seat = 0, players = 1, price = 1, games = 1, daylight = false;
 
   static const String wireType = 'opening';
 
@@ -82,12 +83,17 @@ final class OpeningMessage extends Message {
   /// How many games the night has.
   final int games;
 
+  /// Whether the map of the opening is drawn as a day board (the coming game's board time, as the host draws it). It is
+  /// optional on the wire: a message without it, or with a value that is not a bool, means night.
+  final bool daylight;
+
   @override
   String get type => wireType;
 
   @override
-  Map<String, Object?> toPayload() =>
-      active ? {'active': true, 'seat': seat, 'players': players, 'price': price, 'games': games} : {'active': false};
+  Map<String, Object?> toPayload() => active
+      ? {'active': true, 'seat': seat, 'players': players, 'price': price, 'games': games, 'daylight': daylight}
+      : {'active': false};
 
   /// The message [p] holds, or null when it is not a usable one. Never throws.
   static OpeningMessage? fromPayload(Map<String, Object?> p) {
@@ -100,7 +106,15 @@ final class OpeningMessage extends Message {
       final price = _intIn(p['price'], 1, maxPrice);
       final games = _intIn(p['games'], 1, maxGames);
       if (seat == null || players == null || price == null || games == null) return null;
-      return OpeningMessage(active: true, seat: seat, players: players, price: price, games: games);
+      final daylight = p['daylight'];
+      return OpeningMessage(
+        active: true,
+        seat: seat,
+        players: players,
+        price: price,
+        games: games,
+        daylight: daylight is bool && daylight,
+      );
     } on Object {
       return null;
     }

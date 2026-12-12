@@ -217,6 +217,56 @@ void main() {
     test('an unknown key is ignored', () {
       expect(_codec.decode(_frame('opening', {..._payload(opening), 'x': 1})), opening);
     });
+
+    group('the board time (map redesign 4c)', () {
+      const day = OpeningMessage(active: true, seat: 2, players: 4, price: 3, games: 5, daylight: true);
+
+      test('a day opening round-trips and the wire carries daylight true', () {
+        expect(_payload(day)['daylight'], isTrue);
+        final decoded = _codec.decode(_codec.encode(day)) as OpeningMessage;
+        expect(decoded.daylight, isTrue);
+        expect(decoded.seat, 2);
+        expect(decoded.players, 4);
+        expect(decoded.price, 3);
+        expect(decoded.games, 5);
+      });
+
+      test('a night opening round-trips and the wire carries daylight false', () {
+        expect(_payload(opening)['daylight'], isFalse);
+        expect((_codec.decode(_codec.encode(opening)) as OpeningMessage).daylight, isFalse);
+      });
+
+      test('the default is night', () {
+        expect(opening.daylight, isFalse);
+        expect(const OpeningMessage.ended().daylight, isFalse);
+      });
+
+      test('a message from an older host (no daylight key) reads as night and stays whole', () {
+        final old = Map<String, Object?>.of(_payload(opening))..remove('daylight');
+        final decoded = _codec.decode(_frame('opening', old)) as OpeningMessage?;
+        expect(decoded, isNotNull);
+        expect(decoded!.daylight, isFalse);
+        expect(decoded.active, isTrue);
+        expect(decoded.seat, 2);
+        expect(decoded.players, 4);
+        expect(decoded.price, 3);
+        expect(decoded.games, 5);
+      });
+
+      for (final wrong in <Object?>['true', 1, null, <Object?>[]]) {
+        test('daylight $wrong (wrong type) reads as night and the message stays whole', () {
+          final decoded = _codec.decode(_frame('opening', {..._payload(day), 'daylight': wrong})) as OpeningMessage?;
+          expect(decoded, isNotNull);
+          expect(decoded!.daylight, isFalse);
+          expect(decoded.seat, 2);
+          expect(decoded.games, 5);
+        });
+      }
+
+      test('the ended form still carries only active', () {
+        expect(_payload(const OpeningMessage.ended()), {'active': false});
+      });
+    });
   });
 
   group('the city message', () {

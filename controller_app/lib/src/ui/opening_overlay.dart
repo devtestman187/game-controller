@@ -122,6 +122,7 @@ class OpeningOverlay extends ConsumerWidget {
                       me: own?.playerId,
                       ownColor: ownPlayerColor(ref, look),
                       ownSlot: ownPlayerSlot(ref),
+                      daylight: opening.daylight,
                     ),
                   ),
                 ),
@@ -237,9 +238,18 @@ class _GoalCard extends StatelessWidget {
 
 /// The city with only this phone's token, its road lit and a "You" tag, in a rounded frame.
 class _OpeningMap extends StatelessWidget {
-  const _OpeningMap({required this.snapshot, required this.me, required this.ownColor, required this.ownSlot});
+  const _OpeningMap({
+    required this.snapshot,
+    required this.me,
+    required this.ownColor,
+    required this.ownSlot,
+    required this.daylight,
+  });
 
   final CitySnapshot snapshot;
+
+  /// Whether the map is a day board, as the host sent it for the coming game.
+  final bool daylight;
   final String? me;
   final Color? ownColor;
 
@@ -261,6 +271,7 @@ class _OpeningMap extends StatelessWidget {
         borderRadius: BorderRadius.circular(ToySizes.cardCorner),
         child: CityMapView(
           snapshot: shown,
+          daylight: daylight,
           colorOf: own == null ? null : (id) => id == own ? ownColor : null,
           slotOf: own == null ? null : (id) => id == own ? ownSlot : null,
           opening: own == null
