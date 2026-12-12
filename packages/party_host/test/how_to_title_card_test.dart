@@ -6,7 +6,7 @@ import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/ui/map_home_way_on.dart';
 
-// The how-to stage as the host's next-game card: a title card (game name large, "Round N" smaller, wait bar under it),
+// The how-to stage as the host's next-game card: a title card (game name large, "Game N" smaller, wait bar under it),
 // with today's timing and no Ready gate.
 
 final _tvLook = ToyLook.build(palette: ToyPalette.sunny, tv: true);
