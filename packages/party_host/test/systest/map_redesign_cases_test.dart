@@ -22,7 +22,11 @@ import 'package:party_host/src/city/art/city_road_theme.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/art/city_slot_map.dart';
 import 'package:party_host/src/city/city_demo_snapshot.dart';
+import 'package:party_host/src/city/city_night.dart';
 import 'package:party_host/src/look_providers.dart' show lookSettingsProvider;
+import 'package:party_host/src/look_settings.dart' show MapTime;
+import 'package:protocol/protocol.dart' show OpeningMessage;
+import 'package:toy_look/toy_look.dart' show LookChoice;
 
 import '../city/art/city_look_support.dart';
 import '../support/all_looks.dart';
@@ -286,23 +290,53 @@ void main() {
     },
   );
 
-  test(
-    'S-map-time-alternate: over 2 games on Alternate, the first follows Look and the second is the other time; TV and phone overlays agree',
-    skip: 'map-redesign batch 4 un-skips this',
-    () {
-      // Outline: set map time to Alternate, play 2 games, read the time of each game, check the first
-      // follows the Look setting and the second is the other time, and compare the TV and phone overlays.
-    },
-  );
+  test('S-map-time-alternate: over 2 games on Alternate, the first follows Look and the second is the other time; TV and phone overlays agree', () {
+    // "Alternate" is the Mix setting. Expected times are written out: Look Sunny starts on a day board, Look Night on
+    // a night board, and the second game is the other one.
+    final noon = DateTime(2026, 12, 12, 12);
+    final cases = [
+      (LookChoice.sunny, <bool>[true, false]),
+      (LookChoice.night, <bool>[false, true]),
+    ];
+    for (final (look, expected) in cases) {
+      final night = CityNight.start(playerIds: const ['p1', 'p2'], firstGameDay: firstGameIsDay(look, noon));
+      final tv = [for (var game = 0; game < 2; game++) night.boardTimeFor(game, mapTime: MapTime.mix)];
+      expect(tv, expected, reason: 'the TV board times of two games under Look $look');
 
-  test(
-    'S-map-time-set: map time on Day, then on Night, makes every game follow the setting',
-    skip: 'map-redesign batch 4 un-skips this',
-    () {
-      // Outline: set map time to Day, play a game and check its time; set Night, play a game and check
-      // its time; every game in both nights follows the setting.
-    },
-  );
+      // The phone's overlay is drawn from the opening it was sent, over the wire.
+      final phone = [
+        for (var game = 0; game < 2; game++)
+          OpeningMessage.fromPayload(
+            OpeningMessage(
+              active: true,
+              seat: 0,
+              players: 2,
+              price: 1,
+              games: 2,
+              daylight: night.boardTimeFor(game, mapTime: MapTime.mix),
+            ).toPayload(),
+          )!.daylight,
+      ];
+      expect(phone, expected, reason: 'the phone overlays agree with the TV under Look $look');
+    }
+  });
+
+  test('S-map-time-set: map time on Day, then on Night, makes every game follow the setting', () {
+    // Both settings are held for every game of a night, whichever Look the night started under.
+    for (final firstGameDay in [true, false]) {
+      final night = CityNight.start(playerIds: const ['p1', 'p2'], firstGameDay: firstGameDay);
+      expect(
+        [for (var game = 0; game < 4; game++) night.boardTimeFor(game, mapTime: MapTime.day)],
+        [true, true, true, true],
+        reason: 'Day holds for 4 games (first game day: $firstGameDay)',
+      );
+      expect(
+        [for (var game = 0; game < 4; game++) night.boardTimeFor(game, mapTime: MapTime.night)],
+        [false, false, false, false],
+        reason: 'Night holds for 4 games (first game day: $firstGameDay)',
+      );
+    }
+  });
 
   testWidgets('S-map-reduced-motion: with reduced motion and Effects off, sparkles, flicker and flare are frozen', (
     tester,
@@ -396,14 +430,20 @@ void main() {
     },
   );
 
-  test(
-    'S-map-old-phone: an older phone without the new field shows night in the overlay and nothing breaks',
-    skip: 'map-redesign batch 4 un-skips this',
-    () {
-      // Outline: send the overlay state from a phone build without the new time field, check the overlay
-      // shows night and that the night keeps running with no error.
-    },
-  );
+  test('S-map-old-phone: an older phone without the new field shows night in the overlay and nothing breaks', () {
+    // The opening an older host sends has no time field at all; a bad value counts as missing too.
+    const old = <String, Object?>{'active': true, 'seat': 1, 'players': 3, 'price': 2, 'games': 3};
+    final opening = OpeningMessage.fromPayload(old);
+    expect(opening, isNotNull, reason: 'the old message is still understood');
+    expect(opening!.active, isTrue);
+    expect(opening.seat, 1);
+    expect(opening.daylight, isFalse, reason: 'no field: the overlay is night');
+    expect(OpeningMessage.fromPayload({...old, 'daylight': 'yes'})!.daylight, isFalse, reason: 'not a bool: night');
+
+    // The night keeps running: the next messages decode as usual, and an ended opening is still ended.
+    expect(OpeningMessage.fromPayload({...old, 'daylight': true})!.daylight, isTrue);
+    expect(OpeningMessage.fromPayload(const {'active': false})!.active, isFalse);
+  });
 }
 
 /// The bounding box (px) of the biggest 4-connected area of pixels that are not the plain ground [main] colour.
