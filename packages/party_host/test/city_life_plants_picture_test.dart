@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/art/city_big_trees.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
@@ -101,15 +102,23 @@ void main() {
       final afterBytes = (await after.toByteData())!;
       final b = Pixels(beforeBytes.buffer.asUint8List(), 1920);
       final a = Pixels(afterBytes.buffer.asUint8List(), 1920);
+      // A big tree's canopy or a bush may sit over a crown and paint its pixels, so those crowns are not compared.
+      final canopies = [for (final cell in cityBigTreeCells()) cityBigTreeCanopy(stage, cell)];
+      final bushBoxes = [
+        for (final bush in cityBushes()) cityBushBox(stage, bush).inflate(cityBushSwayUnits * stage.unit),
+      ];
+      var checked = 0;
       var same = 0;
       for (final cell in cityLifeTreeCells()) {
         final crown = stage.project(cell.gx + 0.5, cell.gy + 0.5, 0.45) + const ui.Offset(0, 4);
+        if (canopies.any((box) => box.contains(crown)) || bushBoxes.any((box) => box.contains(crown))) continue;
+        checked++;
         final x = crown.dx.round();
         final y = crown.dy.round();
         if (colourGap(a.at(x, y), b.at(x, y)) <= _colourTolerance) same++;
       }
-      // A bush or a lamp glow may sit over a crown; all but a couple of crowns must be the same pixels.
-      expect(same, greaterThanOrEqualTo(cityLifeTreeCells().length - 2));
+      // A lamp glow may sit over a crown; all but a couple of the uncovered crowns must be the same pixels.
+      expect(same, greaterThanOrEqualTo(checked - 2));
     });
     expect(File('$_dir/trees-before.png').existsSync(), isTrue);
     expect(File('$_dir/trees-after.png').existsSync(), isTrue);
