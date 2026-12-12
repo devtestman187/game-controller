@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show cityLifeProvider;
 import 'package:party_host/src/city/art/city_grid.dart';
@@ -10,15 +11,29 @@ import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 
+import 'package:party_host/src/look_providers.dart' show LookSettingsNotifier, lookSettingsProvider;
+import 'package:party_host/src/look_settings.dart' show LookSettings;
+
 import 'city/art/city_art_support.dart';
 import 'support/all_looks.dart';
+
+/// The Effects setting turned off (the look's own setting, kept on the device).
+class _EffectsOff extends LookSettingsNotifier {
+  @override
+  LookSettings build() => const LookSettings(effects: false);
+}
 
 /// The smoke puff loop, in seconds: what the spec asks ("looping every few seconds").
 const _smokePeriod = cityLifeSmokePeriod;
 
 CityLayout _layout() => CityLayout.compute(size: tvSize, board: standardBoard(), rules: CityRules.standard);
 
-Future<void> _pump(WidgetTester tester, {required bool life, bool disableAnimations = false}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  required bool life,
+  bool disableAnimations = false,
+  List<Override> extraOverrides = const [],
+}) async {
   final board = standardBoard();
   final snapshot = CitySnapshot(
     board: board,
@@ -34,7 +49,7 @@ Future<void> _pump(WidgetTester tester, {required bool life, bool disableAnimati
     size: tvSize,
     // The still sky settles the harness; a living map never settles, so then the harness only pumps.
     stillSky: !life,
-    overrides: [cityLifeProvider.overrideWithValue(life)],
+    overrides: [cityLifeProvider.overrideWithValue(life), ...extraOverrides],
     screen: MediaQuery(
       data: MediaQueryData(size: tvSize, disableAnimations: disableAnimations),
       child: CityMapView(snapshot: snapshot),
@@ -175,6 +190,15 @@ void main() {
 
     testWidgets('on but the system asks for no animation: the still life painter, no clock, no ticker', (tester) async {
       await _pump(tester, life: true, disableAnimations: true);
+      expect(_lifePaint, findsOneWidget);
+      expect((tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter).clock, isNull);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on with Effects off and animations on: the still life painter, no clock, no ticker', (tester) async {
+      // Sparkles, lamp flicker and the lamp flare all read the map clock, so a clock means they move.
+      await _pump(tester, life: true, extraOverrides: [lookSettingsProvider.overrideWith(_EffectsOff.new)]);
       expect(_lifePaint, findsOneWidget);
       expect((tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter).clock, isNull);
       await tester.pump(const Duration(milliseconds: 500));

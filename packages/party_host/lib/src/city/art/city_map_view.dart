@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:toy_look/toy_look.dart';
 
+import '../../look_providers.dart' show lookSettingsProvider;
 import '../../providers.dart' show cityLifeProvider;
 import '../../ui/host_frame.dart';
 import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
@@ -288,7 +289,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
       _fade.stop();
       _endFade(rebuild: false);
     }
-    if (alive && !calm) {
+    if (alive && !calm && _effectsOn(context)) {
       if (_ticker == null) {
         final clock = CityLifeClock();
         _clock = clock;
@@ -307,6 +308,10 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
       return false;
     }
   }
+
+  /// The Effects setting (the look's own switch, kept on this device): off, the map stands still like the system's ask.
+  bool _effectsOn(BuildContext context) =>
+      ProviderScope.containerOf(context, listen: false).read(lookSettingsProvider).effects;
 
   void _stopLife() {
     _ticker?.dispose();
