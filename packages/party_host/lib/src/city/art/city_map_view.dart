@@ -339,9 +339,9 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         if (road.isSeated && road.builtTiles > 0 && themes[road.seat] != null) road,
     ];
     // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
-    // changes; the bake waits until the image of the current set is there.
+    // changes; the bake waits until the image of the current set is there. By day there are no pools, so no lamps.
     final glowLamps = [
-      for (final spot in cityLampSpots())
+      for (final spot in widget.daylight ? const <CityLampSpot>[] : cityLampSpots())
         if (_litLamps.contains(cityLampKey(spot.roadId, spot.tileIndex)) && themes[citySeatOf(spot.roadId)] != null)
           GlowLamp(
             gx: spot.gx,
