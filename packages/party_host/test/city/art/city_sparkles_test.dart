@@ -1,31 +1,88 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/party_host.dart' show cityLifeProvider;
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
+import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/art/city_painter.dart';
+import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/art/city_sparkles.dart';
+import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 
+import '../../support/all_looks.dart';
 import 'city_art_support.dart';
 
 /// The map sparkles (map-redesign 3d): 2 per big tree and 3 over the pond, one drawAtlas call a frame, twinkling at
 /// most twice a second, and one still frame when no clock runs.
 CityLayout _layout() => CityLayout.compute(size: tvSize, board: standardBoard(), rules: CityRules.standard);
 
-/// A canvas that keeps the entry count and the colour list of each drawAtlas call; every other call is ignored.
+typedef _Placement = ({double scos, double ssin, double tx, double ty});
+typedef _Atlas = ({int entries, List<ui.Color> colours, List<_Placement> placements});
+
+/// A canvas that keeps the entry count, the colour list and each placement (the RSTransform as a record, since
+/// RSTransform has no value equality) of each drawAtlas call; every other call is ignored.
 class _AtlasRecorder implements ui.Canvas {
-  final atlasCalls = <({int entries, List<ui.Color> colours})>[];
+  final atlasCalls = <_Atlas>[];
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #drawAtlas) {
-      final transforms = invocation.positionalArguments[1] as List;
+      final transforms = invocation.positionalArguments[1] as List<ui.RSTransform>;
       final colours = invocation.positionalArguments[3] as List<ui.Color>;
-      atlasCalls.add((entries: transforms.length, colours: colours));
+      atlasCalls.add((
+        entries: transforms.length,
+        colours: colours,
+        placements: [for (final t in transforms) (scos: t.scos, ssin: t.ssin, tx: t.tx, ty: t.ty)],
+      ));
     }
     return null;
   }
+}
+
+Future<void> _pumpMap(WidgetTester tester, {required bool life, required bool disableAnimations}) async {
+  final board = standardBoard();
+  final snapshot = CitySnapshot(
+    board: board,
+    rules: CityRules.standard,
+    tilesBuilt: {for (final district in board.districts) district.id: 1},
+    tokens: const [],
+    bolts: const Bolts({}),
+    hasRoadworks: false,
+  );
+  await pumpHostLook(
+    tester,
+    HostLook.tv,
+    size: tvSize,
+    stillSky: !life,
+    overrides: [cityLifeProvider.overrideWithValue(life)],
+    screen: MediaQuery(
+      data: MediaQueryData(size: tvSize, disableAnimations: disableAnimations),
+      child: CityMapView(snapshot: snapshot),
+    ),
+  );
+  final mapPainter = tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((paint) => paint.painter)
+      .whereType<CityPainter>()
+      .first;
+  await untilBuilt(tester, mapPainter.cache, tvSize, () {});
+  await tester.pump();
+}
+
+Finder get _lifePaint => find.byWidgetPredicate((w) => w is CustomPaint && w.painter is CityLifePainter);
+
+CityLifePainter _lifePainter(WidgetTester tester) => tester.widget<CustomPaint>(_lifePaint).painter! as CityLifePainter;
+
+/// Paints the map's life painter as it is now (at its clock's time) and returns the one sparkle drawAtlas call.
+_Atlas _paintSparkles(WidgetTester tester) {
+  final canvas = _AtlasRecorder();
+  _lifePainter(tester).paint(canvas, tvSize);
+  expect(canvas.atlasCalls.length, 1);
+  return canvas.atlasCalls.single;
 }
 
 void main() {
@@ -65,13 +122,30 @@ void main() {
     expect(field.recomputes, lessThanOrEqualTo(9));
   });
 
-  test('with no clock the life painter draws one still frame: the sparkle colours are the same on every paint', () {
-    final painter = CityLifePainter(layout: _layout());
-    expect(painter.clock, isNull);
-    final first = _AtlasRecorder();
-    painter.paint(first, tvSize);
-    final second = _AtlasRecorder();
-    painter.paint(second, tvSize);
-    expect(second.atlasCalls.single.colours, first.atlasCalls.single.colours);
+  testWidgets('with disableAnimations the map has no clock: the sparkles are frozen, the same at two clock times', (
+    tester,
+  ) async {
+    await _pumpMap(tester, life: true, disableAnimations: true);
+    expect(_lifePainter(tester).clock, isNull);
+    final first = _paintSparkles(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final second = _paintSparkles(tester);
+    expect(first.entries, greaterThan(0));
+    expect(second.entries, first.entries);
+    expect(second.placements, first.placements);
+    expect(second.colours, first.colours);
+  });
+
+  testWidgets('with animations on the same sparkles change: their colours differ between two clock times', (
+    tester,
+  ) async {
+    await _pumpMap(tester, life: true, disableAnimations: false);
+    expect(_lifePainter(tester).clock, isNotNull);
+    final first = _paintSparkles(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final second = _paintSparkles(tester);
+    expect(listEquals(second.colours, first.colours), isFalse);
+    // The sparkles stay where they are; only their twinkle moves.
+    expect(second.placements, first.placements);
   });
 }
