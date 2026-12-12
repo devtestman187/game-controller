@@ -236,11 +236,12 @@ if [ -z "$serial" ]; then
   before="$(all_emulator_serials || true)" # every emulator-* serial in any state, so a booting one is not taken as new
   mkdir -p "$emu_dir"
   start_log="$emu_dir/emulator-start.log"
-  "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" start "$avd" >"$start_log" 2>&1 || true
+  if "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" start "$avd" >"$start_log" 2>&1; then start_rc=0; else start_rc=$?; fi
   serial="$(find_serial || true)"
   if [ -n "$serial" ] && ! grep -qx "$serial" <<<"$before"; then started_serial="$serial"; fi
 fi
 if [ -z "$serial" ]; then
+  if [ "${start_rc:-1}" = 0 ]; then fail "no device (the emulator started, but no ready emulator runs AVD $avd)"; fi
   start_why="$(tr -d '\r' <"${start_log:-/dev/null}" 2>/dev/null | awk 'NF { l = $0 } END { print l }')"
   if [ -n "$start_why" ]; then fail "no device (emulator start: $start_why)"; fi
   fail "no device"

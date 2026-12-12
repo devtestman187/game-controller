@@ -125,6 +125,24 @@ ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device (emulator start: emulator: no usable GPU)' "$out" && ok=1
 verdict start-failure-reason-in-fail-line "$ok"
 
+# A launcher that exits 0 and says "Booted", but no ready emulator of the AVD shows up: the FAIL line says so
+# and does not repeat the "Booted" text.
+cat >"$fake/emulator-booted-nothing" <<'EOF'
+#!/usr/bin/env bash
+printf 'Booted: emulator-5554 (1x1)\n'
+exit 0
+EOF
+chmod +x "$fake/emulator-booted-nothing"
+echo off >"$fake/state"
+FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-booted-nothing" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+echo on >"$fake/state"
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device (the emulator started, but no ready emulator runs AVD ' "$out" &&
+  ! grep -q 'Booted' "$out" && ok=1
+verdict start-ok-but-no-device-says-so "$ok"
+
 # EMU_NIGHT_IMPELLER unset behaves as on: no flag, plain PASS line.
 : >"$fake/flutter-args"
 FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
