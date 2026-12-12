@@ -16,6 +16,8 @@ import 'city_layout.dart';
 import 'city_props.dart';
 import 'city_road_theme.dart';
 import 'city_scene.dart';
+import 'city_shadows.dart';
+import 'city_sun_blockers.dart';
 
 /// The road tiles that get a lamp: every other tile from the first, never the Plaza tile.
 const cityLampTileIndices = [0, 2, 4];
@@ -45,6 +47,9 @@ const _poleHeightTiles = 0.4;
 const _poleWidthTiles = 0.04;
 const _headRadiusTiles = 0.085;
 const _centreRadiusTiles = 0.045;
+
+/// The by-day sun blocker's radius in tile widths.
+const _blockerRadiusTiles = 0.17;
 
 const _golden = 0.6180339887498949;
 
@@ -202,7 +207,9 @@ List<CityLampShape> cityLampFrame(
 /// is the lamp light when lit and dim when dark. Four shapes at most per lamp. The ground pools are not drawn here:
 /// they come from the baked glow field. A lamp of a seated road has the theme's dark pole, cream head and lamp hex;
 /// an unseated road keeps the ink pole and paper head with warm white light; a lamp with no light colour is gold.
-void paintCityLamps(Canvas canvas, CityLayout layout, List<CityLampShape> lamps) {
+/// By [daylight] a lit lamp of a seated road is its sun blocker (with a violet shadow) instead, and no lamp has a
+/// head glow.
+void paintCityLamps(Canvas canvas, CityLayout layout, List<CityLampShape> lamps, {bool daylight = false}) {
   final tile = layout.tileSize;
   final dim = cityMix(CityPalette.ink, CityPalette.paper, 0.35);
   for (final lamp in lamps) {
@@ -211,8 +218,17 @@ void paintCityLamps(Canvas canvas, CityLayout layout, List<CityLampShape> lamps)
       ..color = theme?.dark ?? CityPalette.ink
       ..strokeWidth = _poleWidthTiles * tile
       ..strokeCap = StrokeCap.round;
+    if (daylight && lamp.lit && theme != null) {
+      // By day the lit lamp of a seated road is its player's sun blocker: a plain violet shadow, the pole, the blocker.
+      final radius = _blockerRadiusTiles * tile;
+      final parts = citySunBlockerParts(theme.blocker, lamp.head, radius);
+      paintCityShadow(canvas, layout.stage, citySunBlockerShadow(parts.main, lamp.head, lamp.base, radius));
+      canvas.drawLine(lamp.base, lamp.head, pole);
+      paintCitySunBlocker(canvas, theme.blocker, lamp.head, radius, theme);
+      continue;
+    }
     final head = Paint()..color = theme?.cream ?? CityPalette.paper;
-    if (lamp.lit && lamp.glowRadius > 0) {
+    if (!daylight && lamp.lit && lamp.glowRadius > 0) {
       final Color gold = lamp.light ?? CityPalette.gold;
       canvas.drawCircle(
         lamp.head,

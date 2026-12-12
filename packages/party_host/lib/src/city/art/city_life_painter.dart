@@ -362,7 +362,12 @@ class CityLifePainter extends CustomPainter {
       _structureDrawings[i].paint(canvas);
     }
     paintCitySparkles(canvas, _sparkles, t, daylight: daylight, tile: layout.tileSize);
-    paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes));
+    paintCityLamps(
+      canvas,
+      layout,
+      cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes),
+      daylight: daylight,
+    );
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
