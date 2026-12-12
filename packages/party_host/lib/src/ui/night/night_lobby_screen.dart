@@ -40,8 +40,13 @@ const nightLobbyMaxPlayers = 8;
 const _chipBadgePx = 28.0;
 const _chipNameMaxPx = 120.0;
 
-/// The ink of the lobby's title and the players' names: white, as they lie straight on the dark-navy map.
-const _lobbyInk = Color(0xFFFFFFFF);
+/// The ink of the lobby's title and the players' names on a night board: white, as they lie straight on the dark-navy map.
+const _lobbyNightInk = Color(0xFFFFFFFF);
+
+/// The same on a day board: the dark map ink, which keeps 4.5:1 on the sky and the grass.
+const _lobbyDayInk = Color(0xFF120D2E);
+
+Color _lobbyInkFor({required bool day}) => day ? _lobbyDayInk : _lobbyNightInk;
 
 /// The join code in the lobby's strip is drawn at this many times the start card's pill (slice 4b fix: no QR, so the code
 /// is the large thing on the lobby; it was 1.6 times before slice 4b).
@@ -108,19 +113,21 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
     final waiting = players.isEmpty;
     final canStart = !waiting && players.length <= nightLobbyMaxPlayers;
     final startLabel = waiting ? NightText.waitingForPlayer : NightSetupText.startTheNight;
+    // No night exists yet: the coming game is game 0, by the rule the night will start with.
+    final day = comingGameIsDay(ref);
+    final ink = _lobbyInkFor(day: day);
     return LobbyScreenMark(
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
         child: HostFrameScreen(
           title: NightText.partyNight,
-          headerInk: _lobbyInk,
+          headerInk: ink,
           // The map fills the whole screen behind the header, the strip and the footer; the board is fitted to the room
           // between the strip and the footer.
           background: LobbyMap(
             key: const Key('lobbyMapArea'),
             players: players,
-            // No night exists yet: the coming game is game 0, by the rule the night will start with.
-            daylight: comingGameIsDay(ref),
+            daylight: day,
             keepClear: const EdgeInsets.only(
               top: hostFrameHeaderHeightPx + lobbyStripPx,
               bottom: hostFrameFooterHeightPx,
@@ -129,7 +136,7 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
           body: LobbyHold(
             child: KeyedSubtree(
               key: const Key('nightLobby'),
-              child: _LobbyBody(players: players),
+              child: _LobbyBody(players: players, ink: ink),
             ),
           ),
           // Measured from inside the footer, so the labels are sized in the footer's own text style (its letter spacing
@@ -223,9 +230,12 @@ const lobbyStripPx = 120.0;
 /// screen behind (the screen's `background`). The board is fitted below the strip and above the footer, so no road or the
 /// Plaza is ever covered.
 class _LobbyBody extends StatelessWidget {
-  const _LobbyBody({required this.players});
+  const _LobbyBody({required this.players, required this.ink});
 
   final List<GamePlayer> players;
+
+  /// The ink of the names, by the board's time of day.
+  final Color ink;
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +258,9 @@ class _LobbyBody extends StatelessWidget {
                         spacing: ToySizes.space12,
                         runSpacing: ToySizes.space4,
                         crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [for (final player in players) _PlayerChip(player: player, badgeOnly: badgesOnly)],
+                        children: [
+                          for (final player in players) _PlayerChip(player: player, ink: ink, badgeOnly: badgesOnly),
+                        ],
                       );
                     },
                   ),
@@ -280,7 +292,7 @@ bool _chipsFitOneLine(BuildContext context, List<GamePlayer> players, double wid
 /// Text merges it) at the screen's text scale.
 @visibleForTesting
 double lobbyNameWidth(BuildContext context, String name) {
-  final style = DefaultTextStyle.of(context).style.merge(ToyType.frame.body.copyWith(color: _lobbyInk));
+  final style = DefaultTextStyle.of(context).style.merge(ToyType.frame.body.copyWith(color: _lobbyNightInk));
   final painter = TextPainter(
     text: TextSpan(text: name, style: style),
     textDirection: Directionality.of(context),
@@ -295,9 +307,10 @@ double lobbyNameWidth(BuildContext context, String name) {
 /// One joined player in the strip: a small badge and the short name, or, when [badgeOnly], the badge alone with the name
 /// kept for accessibility.
 class _PlayerChip extends StatelessWidget {
-  const _PlayerChip({required this.player, this.badgeOnly = false});
+  const _PlayerChip({required this.player, required this.ink, this.badgeOnly = false});
 
   final GamePlayer player;
+  final Color ink;
   final bool badgeOnly;
 
   @override
@@ -309,7 +322,7 @@ class _PlayerChip extends StatelessWidget {
         child: PlayerBadge(number: player.number, size: _chipBadgePx, character: player.character),
       );
     }
-    final style = ToyType.frame.body.copyWith(color: _lobbyInk);
+    final style = ToyType.frame.body.copyWith(color: ink);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

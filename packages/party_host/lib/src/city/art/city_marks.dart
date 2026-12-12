@@ -63,6 +63,10 @@ const _plazaCenter = Offset(960, 426);
 /// above the Bolts strip (y 930).
 const _plazaPhoneCenter = Offset(672, 890);
 
+/// The ink of a district name: the dark map ink, which keeps 4.5:1 on every lightened district fill (the Sunny look's
+/// own ink gave Candy Harbor 4.34:1).
+const cityDistrictInk = Color(0xFF120D2E);
+
 /// The district names and their centers on the stage, one per corner. Cog Hill's center sits right of its lamp
 /// (x 960), so the lamp's pole and disc stand beside its pill rather than behind it.
 const _districts = [
@@ -109,7 +113,10 @@ const _boltShape = [
 /// One name on the map: its [text], its [center] in stage units, its font size in stage units and
 /// the color of its pill.
 final class _Pill {
-  const _Pill({required this.text, required this.center, required this.fontUnits, required this.fill});
+  const _Pill({required this.text, required this.center, required this.fontUnits, required this.fill, this.ink});
+
+  /// The text's colour, or null for the look's ink.
+  final Color? ink;
 
   /// The name the pill shows.
   final String text;
@@ -142,6 +149,7 @@ List<_Pill> _namePills(CityStage stage, {required bool phone, required double pi
         center: district.center,
         fontUnits: _fontUnits(stage, _districtUnits, _minNamePx, pixelRatio),
         fill: cityLighten(CityPalette.districtColour(district.cornerId), _districtLightenShare),
+        ink: cityDistrictInk,
       ),
 ];
 
@@ -253,7 +261,7 @@ void Function(String text, double fontPx, Rect box, {required bool isNumber})? d
 
 /// Draws [pill]: its sticker shadow, its fill with the ink outline, and its text centered on it.
 void _paintPill(Canvas canvas, CityStage stage, ToyLook look, _Pill pill) {
-  final label = _label(pill.text, pill.fontUnits * stage.unit, look.colors.ink);
+  final label = _label(pill.text, pill.fontUnits * stage.unit, pill.ink ?? look.colors.ink);
   final rect = _pillRect(stage, pill, label: label);
   _paintBody(canvas, stage, look, RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2)), pill.fill);
   final at = rect.center - Offset(label.width / 2, label.height / 2);
