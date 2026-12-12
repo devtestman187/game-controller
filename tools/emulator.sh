@@ -175,13 +175,25 @@ case "${1:-}" in
     ;;
   stop)
     # "emu kill" returns at once and adb keeps listing the device for a while: wait until the serial drops.
-    if ! a get-state > /dev/null 2>&1; then
+    # Decide from the `adb devices` listing (get-state fails when several are listed and no serial is set).
+    listing="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && NF >= 2 { print $1 }')"
+    if [ -n "${ANDROID_SERIAL:-}" ]; then
+      serial="$ANDROID_SERIAL"
+      printf '%s\n' "$listing" | grep -qx -- "$serial" && listed_count=1 || listed_count=0
+    else
+      listed_count="$(printf '%s' "$listing" | grep -c .)"
+      serial="$listing"
+    fi
+    if [ "$listed_count" = 0 ]; then
       echo "No device is running."
       exit 0
     fi
-    serial="$(a get-serialno 2> /dev/null | tr -d '\r')"
+    if [ "$listed_count" -gt 1 ]; then
+      die "several devices are listed ($(printf '%s' "$listing" | tr '\n' ' ')): set ANDROID_SERIAL to the one to stop" 1
+    fi
+    [ -n "$serial" ] || die "no serial to stop" 1
     stop_secs="${EMULATOR_STOP_SECS:-45}"
-    a emu kill > /dev/null 2>&1 || true
+    "$adb" -s "$serial" emu kill > /dev/null 2>&1 || true
     for ((i = 0; i < stop_secs; i++)); do
       if ! timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | grep -q "^$serial[[:space:]]"; then
         echo "Stopped $serial."
