@@ -75,6 +75,7 @@ exit 0
 EOF
 cat >"$fake/flutter" <<'EOF'
 #!/usr/bin/env bash
+echo "$*" >>"$(dirname "$0")/flutter-args"
 printf '%s\n' "$FAKE_FLUTTER_OUT"
 exit "${FAKE_FLUTTER_RC:-0}"
 EOF
@@ -109,6 +110,42 @@ rc=$?
 ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device' "$out" && ok=1
 verdict wrong-avd-not-used "$ok"
+
+# EMU_NIGHT_IMPELLER (Dec 12): off adds --no-enable-impeller to the flutter test call and marks the PASS line;
+# on (the default) leaves the call and the PASS line as they were.
+: >"$fake/flutter-args"
+FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" EMU_NIGHT_IMPELLER=off \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 0 ] && grep -qx 'PASS emulator night ([0-9]*s, emulator-5554, impeller off)' "$out" &&
+  grep -q -- '^test .*--no-enable-impeller' "$fake/flutter-args" && ok=1
+verdict impeller-off-adds-flag-and-pass-note "$ok"
+
+: >"$fake/flutter-args"
+FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" EMU_NIGHT_IMPELLER=on \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 0 ] && grep -qx 'PASS emulator night ([0-9]*s, emulator-5554)' "$out" &&
+  grep -q '^test ' "$fake/flutter-args" && ! grep -q 'no-enable-impeller' "$fake/flutter-args" && ok=1
+verdict impeller-on-unchanged "$ok"
+
+# A bad EMU_NIGHT_IMPELLER value exits 2 with one line and never reaches adb (the trap adb records any call).
+trapb="$(pwd)/$dir/trapbin"
+mkdir -p "$trapb"
+cat >"$trapb/adb" <<'EOF'
+#!/usr/bin/env bash
+echo called >>"$(dirname "$0")/touched"
+exit 1
+EOF
+chmod +x "$trapb/adb"
+: >"$trapb/touched"
+EMU_NIGHT_IMPELLER=bogus PATH="$trapb:$fake:$PATH" EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" timeout 20 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 2 ] && grep -qx 'EMU_NIGHT_IMPELLER must be on or off (got: bogus)' "$out" && [ ! -s "$trapb/touched" ] && ok=1
+verdict impeller-bogus-exits-2-before-adb "$ok"
 
 # A failed app uninstall (adb's device-offline text) fails the run before flutter, with its reason.
 FAKE_AVD=m7_android12 FAKE_UNINSTALL_RC=1 FAKE_UNINSTALL_OUT='adb.exe: device offline' FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \

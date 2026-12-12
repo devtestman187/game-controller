@@ -29,6 +29,10 @@
 # (ANDROID_SERIAL, 60 s limit).
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with
 # --phone-host; untracked, overwritten each run).
+# EMU_NIGHT_IMPELLER=on|off (default on): off runs flutter test with --no-enable-impeller (the older Skia renderer).
+# For the emulator only: Impeller on the emulator's software graphics killed it under the moving City Rush map
+# (Dec 12). Results with it off say nothing about Impeller, which Android ships; a real device must run the build.
+# Off adds ", impeller off" to the PASS line and " (impeller off)" to FAIL lines. Any other value exits 2.
 # Prints PASS emulator night (<s>s, <serial>) or FAIL emulator night: <reason> (log <path>). Never SKIP.
 # Exit code: 0 pass, 1 fail, 2 bad use.
 set -euo pipefail
@@ -42,6 +46,15 @@ log="$emu_dir/emu-night.log"
 adb_secs="${EMU_NIGHT_ADB_SECS:-30}" # one limit per adb call (install and wait-for-device would take 180; none here)
 overall="${EMU_NIGHT_OVERALL_SECS:-570}" # 150 s per set + 300 s per emulator + 120 s margin
 adb_t() { timeout "$adb_secs" adb "$@"; }
+# EMU_NIGHT_IMPELLER (Dec 12): on (default) changes nothing; off adds --no-enable-impeller to flutter test. Checked
+# here, before any adb or emulator step, so a bad value exits 2 at once.
+impeller="${EMU_NIGHT_IMPELLER:-on}"
+case "$impeller" in
+  on | off) ;;
+  *) echo "EMU_NIGHT_IMPELLER must be on or off (got: $impeller)" >&2; exit 2 ;;
+esac
+impeller_pass="" impeller_fail=""
+if [ "$impeller" = off ]; then impeller_pass=", impeller off"; impeller_fail=" (impeller off)"; fi
 
 # verdict <logfile> <exit code>: prints PASS, or FAIL <first reason that fits>; returns 0 only for PASS.
 verdict() {
@@ -171,7 +184,7 @@ if [ "$selftest" = 1 ]; then
 fi
 
 start=$SECONDS
-fail() { echo "FAIL emulator night: $1 (log $log)"; exit 1; }
+fail() { echo "FAIL emulator night: $1 (log $log)$impeller_fail"; exit 1; }
 
 # Before any adb or emulator step.
 if [ "$phone" = 1 ]; then [ -e "$test_file" ] || fail "test file missing"; else [ -f "$test_file" ] || fail "test file missing"; fi
@@ -252,13 +265,15 @@ left=$((cap - (SECONDS - start)))
 [ "$left" -le $((overall - (SECONDS - start))) ] || left=$((overall - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
 mkdir -p "$emu_dir"
+flutter_flags=()
+if [ "$impeller" = off ]; then flutter_flags+=(--no-enable-impeller); fi
 set +e
-(cd "$run_dir" && timeout "$left" flutter test "$run_target" -d "$serial") 2>&1 | tee "$log"
+(cd "$run_dir" && timeout "$left" flutter test "$run_target" -d "$serial" ${flutter_flags[@]+"${flutter_flags[@]}"}) 2>&1 | tee "$log"
 code="${PIPESTATUS[0]}"
 set -e
 result="$(verdict "$log" "$code" || true)"
 if [ "$result" = PASS ]; then
-  echo "PASS emulator night ($((SECONDS - start))s, $serial)"
+  echo "PASS emulator night ($((SECONDS - start))s, $serial$impeller_pass)"
   exit 0
 fi
 fail "${result#FAIL }"
