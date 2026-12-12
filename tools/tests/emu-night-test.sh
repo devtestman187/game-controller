@@ -69,6 +69,7 @@ fi
 if [ "$1" = -s ] && [ "$3" = emu ] && [ "$4" = kill ]; then echo off >"$state"; exit 0; fi
 if [ "$1" = -s ] && [ "$3" = emu ]; then printf '%s\nOK\n' "$FAKE_AVD"; exit 0; fi
 if [ "$1" = -s ] && [ "$3" = shell ] && [ "$4" = getprop ]; then echo 1; exit 0; fi
+if [ "$1" = -s ] && [ "$3" = get-state ]; then if [ "$(cat "$state")" = on ]; then echo device; exit 0; fi; echo "error: device offline"; exit 1; fi
 if [ "$1" = -s ] && [ "$3" = uninstall ]; then printf '%s\n' "${FAKE_UNINSTALL_OUT:-Success}"; exit "${FAKE_UNINSTALL_RC:-0}"; fi
 exit 0
 EOF
@@ -116,5 +117,23 @@ rc=$?
 ok=0
 [ "$rc" = 1 ] && grep -q '^FAIL emulator night: app uninstall failed' "$out" && ok=1
 verdict phone-uninstall-failure-exits-nonzero "$ok"
+
+# A device that stops answering (adb hangs, as when the emulator vanished on Dec 11) must end in a FAIL line
+# that names the serial, within the 2 s adb limit and the 8 s test limit. The fake adb lists the device and
+# answers the AVD name, then sleeps on every other call.
+hang="$(pwd)/$dir/hangbin"
+mkdir -p "$hang"
+cat >"$hang/adb" <<'EOF'
+#!/usr/bin/env bash
+if [ "$1" = devices ]; then printf 'List of devices attached\nemulator-5554\tdevice\n'; exit 0; fi
+if [ "$1" = -s ] && [ "$3" = emu ]; then printf 'm8_pixel_tablet\nOK\n'; exit 0; fi
+exec sleep 20
+EOF
+chmod +x "$hang/adb"
+EMU_NIGHT_ADB_SECS=2 EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$hang:$PATH" timeout 8 bash tools/emu-night.sh >"$out" 2>&1
+rc=$?
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: device emulator-5554 ' "$out" && ok=1
+verdict get-state-hang-fails-with-serial "$ok"
 
 [ "$fails" = 0 ] || exit 1

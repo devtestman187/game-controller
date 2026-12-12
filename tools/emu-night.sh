@@ -2,7 +2,7 @@
 # The emulator night: the real TV app boots on the Android emulator, then the systest five-game
 # City Rush night is drawn by the Android engine (tv_test_app/integration_test/city_night_emu_test.dart).
 # The phones are fake WebSocket clients of a host on the device itself (localhost); no real phones, home
-# network or controller app. It leaves the emulator running.
+# network or controller app. It leaves the emulator running after a PASS (a FAIL stops it).
 #
 # Run it from the Bash tool in the background or from a terminal (the old flutter crash came from temp/AppData
 # writes, ended by the app's own temp folder). From a PowerShell terminal:
@@ -22,6 +22,10 @@
 # 210 s) for the TV night; default 600 with --phone-host (measured phone-host runs took 83-113 s with a
 # warm Gradle; a build after a clean is not yet timed). EMU_NIGHT_TEST_FILE names the test file (default:
 # the real one; the tools test points it elsewhere).
+# Every adb call has its own limit, EMU_NIGHT_ADB_SECS (default 30 s; the test points it at 2 s). The steps
+# before the test are limited by EMU_NIGHT_OVERALL_SECS (default 570 = 150 s per set + 300 s per emulator +
+# 120 s margin), and the test gets what is left of that or of the cap, whichever is less. Before the test set,
+# adb get-state must say "device", else FAIL names the serial. A FAIL runs tools/emulator.sh stop (60 s limit).
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with
 # --phone-host; untracked, overwritten each run).
 # Prints PASS emulator night (<s>s, <serial>) or FAIL emulator night: <reason> (log <path>). Never SKIP.
@@ -34,6 +38,9 @@ cap="${EMU_NIGHT_CAP_SECS:-420}"
 test_file="${EMU_NIGHT_TEST_FILE:-tv_test_app/integration_test/city_night_emu_test.dart}"
 emu_dir=tv_test_app/build/emu
 log="$emu_dir/emu-night.log"
+adb_secs="${EMU_NIGHT_ADB_SECS:-30}" # one limit per adb call (install and wait-for-device would take 180; none here)
+overall="${EMU_NIGHT_OVERALL_SECS:-570}" # 150 s per set + 300 s per emulator + 120 s margin
+adb_t() { timeout "$adb_secs" adb "$@"; }
 
 # verdict <logfile> <exit code>: prints PASS, or FAIL <first reason that fits>; returns 0 only for PASS.
 verdict() {
@@ -168,22 +175,35 @@ fail() { echo "FAIL emulator night: $1 (log $log)"; exit 1; }
 # Before any adb or emulator step.
 if [ "$phone" = 1 ]; then [ -e "$test_file" ] || fail "test file missing"; else [ -f "$test_file" ] || fail "test file missing"; fi
 
+# Cleanup: a run that does not PASS stops the emulator, always (the stop has its own limit). Set after the
+# test-file check so a run that never touched adb or the emulator stops nothing. Signals end the run through exit.
+cleanup() {
+  local rc=$?
+  [ "$rc" = 0 ] || timeout 60 "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" stop >/dev/null 2>&1 || true
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+
+over_limit() { [ $((SECONDS - start)) -ge "$overall" ]; }
+
 find_serial() { # the first ready emulator-* serial whose AVD name is the requested one (others are left alone)
   local s name
-  for s in $(adb devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'); do
-    name="$(adb -s "$s" emu avd name 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+  for s in $(adb_t devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'); do
+    name="$(adb_t -s "$s" emu avd name 2>/dev/null | tr -d '\r' | head -n 1 || true)"
     if [ "$name" = "$avd" ]; then echo "$s"; return 0; fi
   done
   return 0
 }
 serial_listed() { # <serial>: true while adb still lists that serial
-  adb devices 2>/dev/null | tr -d '\r' | awk -v s="$1" '$1 == s { f = 1 } END { exit !f }'
+  adb_t devices 2>/dev/null | tr -d '\r' | awk -v s="$1" '$1 == s { f = 1 } END { exit !f }'
 }
 serial="$(find_serial || true)"
 if [ "$phone" = 1 ] && [ -n "$serial" ]; then # phone-host: stop this AVD's emulator first, then boot it fresh
-  adb -s "$serial" emu kill >/dev/null 2>&1 || true
+  adb_t -s "$serial" emu kill >/dev/null 2>&1 || true
   for _ in $(seq 1 30); do
     serial_listed "$serial" || break
+    over_limit && fail "overall limit reached"
     sleep 2
   done
   serial_listed "$serial" && fail "emulator did not stop"
@@ -198,20 +218,27 @@ fi
 if [ "$phone" = 1 ]; then # phone-host: wait for the boot, then clear the app's data so no old install or asset is left
   booted=0
   for _ in $(seq 1 60); do
-    if [ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | head -n 1 || true)" = 1 ]; then
+    over_limit && fail "overall limit reached"
+    if [ "$(adb_t -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | head -n 1 || true)" = 1 ]; then
       booted=1
       break
     fi
     sleep 2
   done
   [ "$booted" = 1 ] || fail "emulator not booted"
-  out="$(adb -s "$serial" uninstall com.thumbparty.app 2>&1 || true)"
+  out="$(adb_t -s "$serial" uninstall com.thumbparty.app 2>&1 || true)"
   uninstall_ok "$out" || fail "app uninstall failed: $(printf '%s\n' "$out" | tr -d '\r' | head -n 1)"
 fi
-adb -s "$serial" shell wm size reset >/dev/null
-adb -s "$serial" shell wm density reset >/dev/null
+# Before the test set: the device must still answer as "device" (a lost emulator's adb call hangs, so this
+# check is the one that names it).
+state="$(adb_t -s "$serial" get-state 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+[ "$state" = device ] || fail "device $serial not ready before the test set (get-state: ${state:-no answer})"
+adb_t -s "$serial" shell wm size reset >/dev/null || fail "wm size reset failed on $serial"
+adb_t -s "$serial" shell wm density reset >/dev/null || fail "wm density reset failed on $serial"
 
+over_limit && fail "overall limit reached"
 left=$((cap - (SECONDS - start)))
+[ "$left" -le $((overall - (SECONDS - start))) ] || left=$((overall - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
 mkdir -p "$emu_dir"
 set +e
