@@ -96,12 +96,21 @@ ui.Image _build(RoadPattern pattern, CityRoadTheme theme, int size) {
       canvas.drawPath(_diamond(ui.Offset(s / 4, s / 4), r), accent);
       canvas.drawPath(_diamond(ui.Offset(s * 3 / 4, s * 3 / 4), r), accent);
     case RoadPattern.dots:
-      // Staggered round dots: four per tile, two cream and two accent.
+      // Staggered round dots: four per tile, two cream and two accent. The grid is shifted by (s/4, s/4) from the
+      // harlequin diamond centers, so the dots sit in the harlequin gaps. Dots on the edges wrap over the tile seam.
       final r = s / 6;
-      canvas.drawCircle(ui.Offset(s / 4, s / 4), r, cream);
-      canvas.drawCircle(ui.Offset(s * 3 / 4, s * 3 / 4), r, cream);
-      canvas.drawCircle(ui.Offset(s * 3 / 4, s / 4), r, accent);
-      canvas.drawCircle(ui.Offset(s / 4, s * 3 / 4), r, accent);
+      for (final c in [
+        ui.Offset(s / 2, s / 2),
+        const ui.Offset(0, 0),
+        ui.Offset(s, 0),
+        ui.Offset(0, s),
+        ui.Offset(s, s),
+      ]) {
+        canvas.drawCircle(c, r, cream);
+      }
+      for (final c in [ui.Offset(s / 2, 0), ui.Offset(s / 2, s), ui.Offset(0, s / 2), ui.Offset(s, s / 2)]) {
+        canvas.drawCircle(c, r, accent);
+      }
     case RoadPattern.hearts:
       // One big cream heart in the middle with a dark one inside; accent heart halves at the corners.
       canvas.drawPath(_heart(ui.Offset(s / 2, s / 2), s * 0.62), cream);

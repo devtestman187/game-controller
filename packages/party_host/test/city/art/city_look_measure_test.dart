@@ -118,11 +118,9 @@ void main() {
     });
   }
 
-  // Skipped, not weakened: measured red on the real pattern tiles. harlequin/dots differ in only 15.6% of pixels (the
-  // other 27 pairs are 25% or more). Needs a pattern change in city_road_patterns.dart (outside this slice).
-  testWidgets('shape: the pattern masks of all 28 road pairs differ in at least 25% of pixels', skip: true, (
-    tester,
-  ) async {
+  // Reading of the 235 rule used in this file: it limits the per-road mean channel (the >230 pixel share limits single
+  // bright pixels). The masks below use the real slot colours.
+  testWidgets('shape: the pattern masks of all 28 road pairs differ in at least 25% of pixels', (tester) async {
     // The 8 roads of the dense board with the themes the map really gives them (3 Blues get 3 different shapes).
     final snapshot = denseLookSnapshot();
     final themes = cityRoadThemes(citySeatSlots(snapshot, slotOf: denseLookSlotOf));
