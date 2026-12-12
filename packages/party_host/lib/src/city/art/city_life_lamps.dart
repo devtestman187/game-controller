@@ -14,6 +14,7 @@ import 'package:toy_look/toy_look.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_props.dart';
+import 'city_road_theme.dart';
 import 'city_scene.dart';
 
 /// The road tiles that get a lamp: every other tile from the first, never the Plaza tile.
@@ -55,7 +56,9 @@ const _sides = [(dx: -1, dy: 0), (dx: 0, dy: -1), (dx: 1, dy: 0), (dx: 0, dy: 1)
 typedef CityLampSpot = ({String roadId, int tileIndex, CityCell cell, CityCell open, double gx, double gy});
 
 /// One lamp at one moment: its foot and head on the screen, whether it is lit, and its glow radius in px and the
-/// opacity at the glow's centre (both 0 while dark).
+/// opacity at the glow's centre (both 0 while dark). [theme] is its road's theme (null for an unseated road or when
+/// the frame was given no themes) and [light] the lamp light colour: the theme's lamp hex, [cityWarmWhiteLamp] on an
+/// unseated road, or null when the frame was given no themes (the lamp keeps its gold).
 typedef CityLampShape = ({
   String roadId,
   int tileIndex,
@@ -64,6 +67,8 @@ typedef CityLampShape = ({
   bool lit,
   double glowRadius,
   double glowAlpha,
+  CityRoadTheme? theme,
+  Color? light,
 });
 
 /// The glow of a lit lamp: its diameter in tile widths and its centre opacity.
@@ -160,6 +165,7 @@ List<CityLampShape> cityLampFrame(
   Map<String, int> built,
   Map<String, double> litSince, {
   CityLampLit? lampLit,
+  Map<int, CityRoadTheme?>? themes,
 }) {
   final stage = layout.stage;
   return [
@@ -176,7 +182,10 @@ List<CityLampShape> cityLampFrame(
                 seed: citySeatOf(spot.roadId) * 3 + spot.tileIndex ~/ 2,
               )
             : null;
+        final theme = themes?[citySeatOf(spot.roadId)];
         return (
+          theme: theme,
+          light: themes == null ? null : (theme?.lampHex ?? cityWarmWhiteLamp),
           roadId: spot.roadId,
           tileIndex: spot.tileIndex,
           base: stage.project(spot.gx, spot.gy),
@@ -189,19 +198,22 @@ List<CityLampShape> cityLampFrame(
   ];
 }
 
-/// Draws [lamps] on [canvas] in order: for each, its glow if lit, the ink pole, the paper head, and a head centre
-/// that is gold when lit and dim when dark. Four shapes at most per lamp.
+/// Draws [lamps] on [canvas] in order: for each, its head glow if lit, the pole, the head, and a head centre that
+/// is the lamp light when lit and dim when dark. Four shapes at most per lamp. The ground pools are not drawn here:
+/// they come from the baked glow field. A lamp of a seated road has the theme's dark pole, cream head and lamp hex;
+/// an unseated road keeps the ink pole and paper head with warm white light; a lamp with no light colour is gold.
 void paintCityLamps(Canvas canvas, CityLayout layout, List<CityLampShape> lamps) {
   final tile = layout.tileSize;
   final dim = cityMix(CityPalette.ink, CityPalette.paper, 0.35);
-  final pole = Paint()
-    ..color = CityPalette.ink
-    ..strokeWidth = _poleWidthTiles * tile
-    ..strokeCap = StrokeCap.round;
-  final head = Paint()..color = CityPalette.paper;
   for (final lamp in lamps) {
+    final theme = lamp.theme;
+    final pole = Paint()
+      ..color = theme?.dark ?? CityPalette.ink
+      ..strokeWidth = _poleWidthTiles * tile
+      ..strokeCap = StrokeCap.round;
+    final head = Paint()..color = theme?.cream ?? CityPalette.paper;
     if (lamp.lit && lamp.glowRadius > 0) {
-      final Color gold = CityPalette.gold;
+      final Color gold = lamp.light ?? CityPalette.gold;
       canvas.drawCircle(
         lamp.head,
         lamp.glowRadius,
@@ -214,6 +226,10 @@ void paintCityLamps(Canvas canvas, CityLayout layout, List<CityLampShape> lamps)
     }
     canvas.drawLine(lamp.base, lamp.head, pole);
     canvas.drawCircle(lamp.head, _headRadiusTiles * tile, head);
-    canvas.drawCircle(lamp.head, _centreRadiusTiles * tile, Paint()..color = lamp.lit ? CityPalette.gold : dim);
+    canvas.drawCircle(
+      lamp.head,
+      _centreRadiusTiles * tile,
+      Paint()..color = lamp.lit ? (lamp.light ?? CityPalette.gold) : dim,
+    );
   }
 }

@@ -20,6 +20,7 @@ import 'city_layout.dart';
 import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
+import 'city_road_theme.dart';
 import 'city_structures_paint.dart';
 
 /// The look the trees are drawn in when the painter is given none.
@@ -289,7 +290,12 @@ class CityLifePainter extends CustomPainter {
     this.lampLit,
     this.daylight = false,
     this.structures = const [],
+    this.themes,
   }) : super(repaint: clock);
+
+  /// The road theme of each seat (null for an unseated seat): lamps of a seated road take its colours and lamp hex,
+  /// the rest warm white. Null keeps the gold lamps.
+  final Map<int, CityRoadTheme?>? themes;
 
   /// The winner structures to draw, each with its color: they stand among the trees and bushes by depth, still.
   final List<CityStructureMark> structures;
@@ -351,7 +357,7 @@ class CityLifePainter extends CustomPainter {
     for (var i = nextStructure; i < _structureDrawings.length; i++) {
       _structureDrawings[i].paint(canvas);
     }
-    paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince, lampLit: lampLit));
+    paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes));
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
@@ -399,6 +405,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.lampLit != lampLit ||
       oldDelegate.daylight != daylight ||
       !listEquals(oldDelegate.structures, structures) ||
+      !mapEquals(oldDelegate.themes, themes) ||
       !mapEquals(oldDelegate.built, built) ||
       !mapEquals(oldDelegate.litSince, litSince);
 }
