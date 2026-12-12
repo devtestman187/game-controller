@@ -41,9 +41,7 @@ const _faceEdgeInsetPx = 2.0;
 /// The left face is the top darkened toward black by this share, as the slab paints it.
 const _leftFaceDarkenShare = 0.30;
 
-/// A pixel is light when it is brighter than this luminance, and dark when it is darker than
-/// [_darkLuminance]: the cream reads light, the tray reads dark.
-const _lightLuminance = 0.5;
+/// A pixel is dark when it is darker than this luminance: the tray reads dark.
 const _darkLuminance = 0.3;
 
 /// How far a channel may stray from its colour and still count as that colour: the look's shader
@@ -113,10 +111,17 @@ void main() {
     expect(_aboveCentre(built, _testCell), isNot(_aboveCentre(unbuilt, _testCell)));
   });
 
-  testWidgets('every Plaza cell but the fountain one is light above its centre', (tester) async {
+  testWidgets('every Plaza cell but the fountain one is a mosaic colour above its centre, not plain cream', (
+    tester,
+  ) async {
+    // Map redesign 2b: the eight tiles round the fountain are a slot-colour mosaic (city_plaza_mosaic_test.dart).
     final pixels = await _render(tester, (canvas) => paintCityPlaza(canvas, _stage, _look));
     for (final cell in _plazaCells.where((cell) => cell != cityPlazaFountainCell)) {
-      expect(_luminance(_aboveCentre(pixels, cell)), greaterThan(_lightLuminance), reason: 'cell $cell');
+      expect(
+        colourGap(_aboveCentre(pixels, cell), argb(CityPalette.cream)),
+        greaterThan(_colourTolerance),
+        reason: 'cell $cell',
+      );
     }
   });
 

@@ -13,9 +13,17 @@ import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, S
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_road_theme.dart';
 
 /// The middle tile of the Center Plaza, where the fountain stands.
 const cityPlazaFountainCell = (gx: 6, gy: 6);
+
+/// The Plaza mosaic: each non-fountain tile's top is a 3 by 3 grid of small squares in the six slot road colours.
+const _mosaicSide = 3;
+const _mosaicSlots = 6;
+
+/// The highest value any channel of a Plaza mosaic square may take (the pale-surface limit).
+const _mosaicChannelCap = 235;
 
 /// The slab's depth in tile heights: 0.07 of a tile's width, which is 8.4 units on the stage.
 const _slabDepthShare = 0.07;
@@ -74,8 +82,9 @@ void paintCityTile(
   }
 }
 
-/// Draws the Center Plaza: the nine tiles of the 3x3 block as plain cream tiles, back to front by
-/// gx + gy so each slab sits over the ones behind it, then the fountain on the middle tile.
+/// Draws the Center Plaza: the nine tiles of the 3x3 block back to front by gx + gy so each slab sits over
+/// the ones behind it. The eight tiles round the fountain show a rainbow mosaic on their tops; the fountain
+/// tile stays cream, and the fountain stands on it.
 void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look) {
   for (var sum = 0; sum <= 2 * (cityGridSide - 1); sum++) {
     for (var gx = 0; gx < cityGridSide; gx++) {
@@ -84,10 +93,46 @@ void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look) {
       final cell = (gx: gx, gy: gy);
       if (isCityPlazaCell(cell)) {
         _paintSlab(canvas, stage, cell, look, CityPalette.cream);
+        if (cell != cityPlazaFountainCell) {
+          _paintMosaic(canvas, stage, cell, look);
+        }
       }
     }
   }
   _paintFountain(canvas, stage, look);
+}
+
+/// Paints a Plaza tile's top as a mosaic: a 3 by 3 grid of squares, each in one of the six slot road colours
+/// (main colour, held at [_mosaicChannelCap] per channel), then the top's ink outline drawn again over it.
+void _paintMosaic(Canvas canvas, CityStage stage, CityCell cell, ToyLook look) {
+  final step = 1 / _mosaicSide;
+  // The squares' edges are anti-aliased, so the top is first filled in the capped cream: no bright cream shows
+  // through a seam between two squares.
+  canvas.drawPath(_polygon(stage.diamond(cell)), Paint()..color = _capped(CityPalette.cream));
+  for (var i = 0; i < _mosaicSide; i++) {
+    for (var j = 0; j < _mosaicSide; j++) {
+      final slot = (cell.gx + cell.gy + i + 2 * j) % _mosaicSlots;
+      final colour = _capped(CityRoadTheme(slot, RoadPattern.values[slot]).main);
+      final x0 = cell.gx + i * step;
+      final y0 = cell.gy + j * step;
+      final square = _polygon([
+        stage.project(x0, y0),
+        stage.project(x0 + step, y0),
+        stage.project(x0 + step, y0 + step),
+        stage.project(x0, y0 + step),
+      ]);
+      canvas.drawPath(square, Paint()..color = colour);
+    }
+  }
+  final style = _style(stage, look);
+  canvas.drawPath(_polygon(stage.diamond(cell)), _stroke(style.ink, style.outlineWidth));
+}
+
+/// [colour] with each channel held at no more than [_mosaicChannelCap]; the hue stays, the brightest tints are held.
+Color _capped(Color colour) {
+  final argb = colour.toARGB32();
+  int channel(int shift) => math.min((argb >> shift) & 0xFF, _mosaicChannelCap);
+  return Color.fromARGB(0xFF, channel(16), channel(8), channel(0));
 }
 
 /// The ink outline of a tile or a fountain piece, in screen pixels at the stage's scale.
