@@ -90,7 +90,8 @@ void main() {
   });
 
   group('paintCityDistrict', () {
-    testWidgets('paints every house roof the art table red, whatever the district', (tester) async {
+    testWidgets('paints each district in its colour family, and the four colours differ', (tester) async {
+      final tops = <int>{};
       for (final corner in cityDistrictBlocks.keys) {
         final pixels = await _render(tester, (canvas, s) => paintCityDistrict(canvas, s, corner, _look));
         final stage = CityStage.fit(_roomSize);
@@ -99,9 +100,11 @@ void main() {
         // last, so nothing covers it.
         final roof = stage.project(block.gx + 1.3, block.gy + 1.8, 0.3);
         final pixel = pixels.at(roof.dx.round(), roof.dy.round());
-        final expected = argb(const ui.Color(0xFFE8453C));
+        final expected = argb(cityLighten(CityPalette.districtColour(corner), 0.45));
         expect(colourGap(pixel, expected), lessThanOrEqualTo(_colourTolerance), reason: corner);
+        tops.add(pixel);
       }
+      expect(tops, hasLength(4));
     });
 
     testWidgets('draws no lamp on the outer corner of any district: the street lamps are in the life layer', (

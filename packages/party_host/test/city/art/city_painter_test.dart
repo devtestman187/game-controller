@@ -359,14 +359,14 @@ void main() {
       expect(nearBoard || nearTray, isTrue, reason: 'probe was ${probe.toRadixString(16)}');
     });
 
-    testWidgets('the Cog Hill back house roof is the art table roof red', (tester) async {
+    testWidgets('the Cog Hill back house roof is the district colour, lightened', (tester) async {
       final stage = CityStage.fit(_boardSize);
       // Off the roof centre, as before the corner lamp moved to the roads.
       final roof = stage.project(0.75, 0.25, _backHouseHeightTiles);
       final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
       final probe = pixels.at(roof.dx.round(), roof.dy.round());
       expect(
-        colourGap(probe, argb(const Color(0xFFE8453C))),
+        colourGap(probe, argb(cityLighten(CityPalette.districtColour('cog-hill'), 0.45))),
         lessThanOrEqualTo(_colourTolerance),
         reason: 'probe was ${probe.toRadixString(16)} at $roof',
       );

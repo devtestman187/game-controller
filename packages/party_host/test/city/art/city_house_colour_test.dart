@@ -7,11 +7,11 @@ import 'package:toy_look/toy_look.dart';
 
 import '../../support/pixels.dart';
 
-/// Map redesign 3c-2: the houses have a coloured roof and white window trim. The district wall colours stay as
-/// they were, because the wall colour tells the districts apart and the label bars match it.
+/// Map redesign 3c-2: the houses have a white window trim. The district wall colours stay as they were, because
+/// the wall colour tells the districts apart and the label bars match it. The roof is the district colour
+/// lightened, as in city_props.dart.
 ///
-/// The roof colour is the art table's day roof, #E8453C (art-research.md, line 80). The trim is the table's day
-/// trim, #FFFFFF. The walls are the colours the old code drew, read from a render before the change (cog-hill
+/// The trim is the art table's day trim, #FFFFFF. The walls are the colours the old code drew, read from a render before the change (cog-hill
 /// #FFA14C, candy-harbour #FF7DA1, pepper-park #43D3B3, lantern-ridge #F5CE33).
 
 /// The screen the props are drawn on: a half-scale stage, as in city_props_test.dart.
@@ -21,9 +21,6 @@ final _roomSize = ui.Size(_width.toDouble(), _height.toDouble());
 
 /// How far a channel may be from the spec colour (anti-aliasing), 0 to 255.
 const _tolerance = 2;
-
-/// The art table's day roof colour.
-const _roofRgb = (0xE8, 0x45, 0x3C);
 
 /// The wall colour of each district as the old code drew it, at one interior point of the front house's right wall.
 const _wallRgb = {
@@ -91,15 +88,6 @@ int _whiteNear(Pixels pixels, ui.Offset centre) {
 
 void main() {
   final stage = CityStage.fit(_roomSize);
-
-  testWidgets('the house roofs are the art table red, not the district colour', (tester) async {
-    for (final corner in cityDistrictBlocks.keys) {
-      final pixels = await _render(tester, corner);
-      final roof = _frontRoof(stage, cityDistrictBlocks[corner]!);
-      final pixel = pixels.at(roof.dx.round(), roof.dy.round());
-      expect(_near(pixel, _roofRgb), isTrue, reason: '$corner roof pixel ${_channels(pixel)}');
-    }
-  });
 
   testWidgets('the roof pixel differs from the wall pixel of the same house', (tester) async {
     for (final corner in cityDistrictBlocks.keys) {

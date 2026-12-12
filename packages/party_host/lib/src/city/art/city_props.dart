@@ -21,10 +21,10 @@ const _groundDarkenShare = 0.62;
 /// The share of a district's colour mixed to white for a house's walls.
 const _wallLightenShare = 0.2;
 
-/// Every house's roof is the art table's day roof red (art-research.md, the house row), whatever its district.
-const _roofColour = Color(0xFFE8453C);
+/// The share of a district's colour mixed to white for a house's roof top.
+const _roofLightenShare = 0.45;
 
-/// The share of the roof colour mixed to black for the roof band along the top of each wall.
+/// The share of a district's colour mixed to black for the roof band along the top of each wall.
 const _roofBandDarkenShare = 0.1;
 
 /// The white trim round each window slit: how far it reaches past the slit, along the wall and up and down it,
@@ -133,7 +133,7 @@ void _paintHouse(Canvas canvas, CityStage stage, CityCell cell, _HouseStyle styl
   final gx = cell.gx.toDouble();
   final gy = cell.gy.toDouble();
   final wall = cityLighten(colour, _wallLightenShare);
-  final band = cityDarken(_roofColour, _roofBandDarkenShare);
+  final band = cityDarken(colour, _roofBandDarkenShare);
   final bandBottom = heightTiles * (1 - _roofBandShare);
   final rightEdge = ((gx + 1, gy), (gx + 1, gy + 1));
   final leftEdge = ((gx, gy + 1), (gx + 1, gy + 1));
@@ -142,7 +142,7 @@ void _paintHouse(Canvas canvas, CityStage stage, CityCell cell, _HouseStyle styl
   _fillOutlined(canvas, _wallPath(stage, leftEdge, 0, heightTiles), wall, outline);
   _fillOutlined(canvas, _wallPath(stage, rightEdge, bandBottom, heightTiles), band, outline);
   _fillOutlined(canvas, _wallPath(stage, leftEdge, bandBottom, heightTiles), band, outline);
-  _fillOutlined(canvas, _blockPath(stage, cell, 1, heightTiles), _roofColour, outline);
+  _fillOutlined(canvas, _blockPath(stage, cell, 1, heightTiles), cityLighten(colour, _roofLightenShare), outline);
 }
 
 /// The gold window slits on the right wall of a house: two narrow bands across [edge], filling the middle
