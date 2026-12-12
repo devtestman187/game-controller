@@ -101,6 +101,12 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
       return (chosen == null ? null : ToyCharacter.of(chosen, number).colourIn(colors)) ?? colors.player(number);
     }
 
+    // The colour slot (1 to 6) a player chose, for the roads' colours; null when no character is chosen.
+    int? slotOf(String id) {
+      final chosen = byId[id]?.character;
+      return chosen == null ? null : ToyCharacter.of(chosen, byId[id]?.number ?? 0).colourSlot;
+    }
+
     String nameOf(String id) => NightText.playerName(byId[id]?.nickname, byId[id]?.number ?? 0);
     // The lines tell each player's Bolts, so the map draws no strip of them (picture T1ba has none).
     final snapshot = citySnapshot(night, showBolts: false);
@@ -178,6 +184,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           crewLines: stop.crewParts(nameOf, seatOf),
                           seatCount: stop.seatCount,
                           seatOf: seatOf,
+                          slotOf: slotOf,
                           onStep: stop.onRevealStep,
                         ),
                       )
@@ -187,6 +194,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           child: CityMapView(
                             snapshot: snapshot,
                             colorOf: colorOf,
+                            slotOf: slotOf,
                             plan: open == null ? null : widget.plan,
                           ),
                         ),

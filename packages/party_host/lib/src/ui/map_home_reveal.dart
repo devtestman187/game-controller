@@ -6,6 +6,7 @@ import 'package:toy_look/toy_look.dart';
 import '../city/art/city_grid.dart';
 import '../city/art/city_layout.dart';
 import '../city/art/city_scene.dart';
+import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/stop_reveal_steps.dart';
 import '../text/map_home_text.dart';
 import 'city_sentence.dart';
@@ -108,8 +109,12 @@ class MapHomeReveal extends StatefulWidget {
     this.crewLines = const [],
     this.seatCount,
     this.seatOf,
+    this.slotOf,
     this.onStep,
   });
+
+  /// The character colour slot (1 to 6) of a player id, for the map's roads; null keeps each road's seat colour.
+  final CitySlotOf? slotOf;
 
   /// The road crew's lines ("Road crew! Sam built a tile", the name as a face), one pill each under the gate's place, all
   /// through the reveal.
@@ -328,6 +333,7 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
               nameOf: widget.nameOf,
               colorOf: widget.colorOf,
               showCallout: false,
+              slotOf: widget.slotOf,
               onStep: (step) {
                 widget.onStep?.call(step);
                 setState(() => _shown++);

@@ -9,6 +9,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_map_view.dart';
 import '../city/art/city_scene.dart';
+import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/stop_reveal_steps.dart';
 import '../text/shop_text.dart';
 import 'city_sentence.dart';
@@ -30,10 +31,14 @@ class StopRevealMap extends StatefulWidget {
     this.onStep,
     this.showCallout = true,
     this.seatOf,
+    this.slotOf,
   });
 
   /// The seat a player's face is drawn for in the callout; null (or a null seat) keeps the name as words.
   final int? Function(String id)? seatOf;
+
+  /// The character colour slot (1 to 6) of a player id, for the map's roads; null keeps each road's seat colour.
+  final CitySlotOf? slotOf;
 
   /// Whether the map draws its own overtake callout at the top; false where the caller places an [OvertakeCallout] itself
   /// (the map home).
@@ -110,7 +115,7 @@ class _StopRevealMapState extends State<StopRevealMap> {
     return Stack(
       children: [
         Positioned.fill(
-          child: CityMapView(snapshot: step?.frame ?? widget.before, colorOf: widget.colorOf),
+          child: CityMapView(snapshot: step?.frame ?? widget.before, colorOf: widget.colorOf, slotOf: widget.slotOf),
         ),
         if (widget.showCallout && step != null && passedId != null && !_ended)
           Align(
