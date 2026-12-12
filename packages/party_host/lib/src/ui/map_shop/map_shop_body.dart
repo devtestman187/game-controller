@@ -75,7 +75,11 @@ class MapShopBody extends StatefulWidget {
     this.easeIn = false,
     this.saveBonus = 2,
     this.seatOf,
+    this.daylight = false,
   }) : assert(pillText != null || pillParts != null, 'The name pill needs its text or its parts.');
+
+  /// Whether the map is a day board: the time of the coming game, which the caller reads from the night's board time.
+  final bool daylight;
 
   /// The seat a rival's face is drawn for on the gate pick's buttons, or null to keep their names.
   final int? Function(String playerId)? seatOf;
@@ -191,6 +195,7 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
                   animation: _ease,
                   builder: (context, _) => CityMapView(
                     snapshot: widget.snapshot,
+                    daylight: widget.daylight,
                     colorOf: (id) => id == me ? widget.ownColor : null,
                     slotOf: (id) => id == me ? widget.ownSlot : null,
                     camera: _ease.isCompleted

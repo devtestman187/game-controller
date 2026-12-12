@@ -111,7 +111,11 @@ class MapHomeReveal extends StatefulWidget {
     this.seatOf,
     this.slotOf,
     this.onStep,
+    this.daylight = false,
   });
+
+  /// Whether the map is a day board: the time of the game just played.
+  final bool daylight;
 
   /// The character colour slot (1 to 6) of a player id, for the map's roads; null keeps each road's seat colour.
   final CitySlotOf? slotOf;
@@ -334,6 +338,7 @@ class _MapHomeRevealState extends State<MapHomeReveal> {
               colorOf: widget.colorOf,
               showCallout: false,
               slotOf: widget.slotOf,
+              daylight: widget.daylight,
               onStep: (step) {
                 widget.onStep?.call(step);
                 setState(() => _shown++);

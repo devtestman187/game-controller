@@ -4,6 +4,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_standing.dart';
 import '../city/city_snapshot.dart';
+import '../look_providers.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_final.dart';
 import '../night/party_night.dart';
@@ -92,6 +93,8 @@ class HostMapHome extends ConsumerWidget {
             me: me?.id ?? '',
             ownColor: me == null ? null : stopPickerColor(me, ToyLookScope.of(context).colors),
             ownSlot: me == null ? null : stopPickerSlot(me),
+            // The coming game (not yet applied, so its index is gamesPlayed) sets the board time.
+            daylight: night.boardTimeFor(night.gamesPlayed, mapTime: ref.watch(lookSettingsProvider).mapTime),
             pillParts: pill,
             round: _idle,
             easeIn: true,

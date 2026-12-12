@@ -5,6 +5,7 @@ import 'package:protocol/protocol.dart' show ChoiceCard;
 
 import '../city/city_snapshot.dart';
 import '../city/stop_shop.dart';
+import '../look_providers.dart';
 import '../night/city_night_provider.dart';
 import 'city_sentence.dart';
 import 'device_pixels.dart';
@@ -168,6 +169,8 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                 me: _me,
                 ownColor: widget.ownColor,
                 ownSlot: widget.ownSlot,
+                // The coming game (not yet applied, so its index is gamesPlayed) sets the board time.
+                daylight: night.boardTimeFor(night.gamesPlayed, mapTime: ref.watch(lookSettingsProvider).mapTime),
                 pillParts: widget.pillParts,
                 round: MapShopRound(
                   cards: round.cardsFor(_me),

@@ -32,7 +32,11 @@ class StopRevealMap extends StatefulWidget {
     this.showCallout = true,
     this.seatOf,
     this.slotOf,
+    this.daylight = false,
   });
+
+  /// Whether the map is a day board: the time of the game just played, which the caller reads from the night's board time.
+  final bool daylight;
 
   /// The seat a player's face is drawn for in the callout; null (or a null seat) keeps the name as words.
   final int? Function(String id)? seatOf;
@@ -115,7 +119,12 @@ class _StopRevealMapState extends State<StopRevealMap> {
     return Stack(
       children: [
         Positioned.fill(
-          child: CityMapView(snapshot: step?.frame ?? widget.before, colorOf: widget.colorOf, slotOf: widget.slotOf),
+          child: CityMapView(
+            snapshot: step?.frame ?? widget.before,
+            colorOf: widget.colorOf,
+            slotOf: widget.slotOf,
+            daylight: widget.daylight,
+          ),
         ),
         if (widget.showCallout && step != null && passedId != null && !_ended)
           Align(
