@@ -143,10 +143,27 @@ case "${1:-}" in
     # on the software modes Impeller crashed the emulator under the moving map. Without a usable GPU, set
     # EMULATOR_FLAGS="-no-window -gpu swangle_indirect -no-snapshot" (it replaces the flags) and run nights with EMU_NIGHT_IMPELLER=off.
     read -r -a flags <<< "${EMULATOR_FLAGS:--no-window -gpu host -no-snapshot}"
-    (nohup "$emulator" -avd "$avd" "${flags[@]}" -no-audio < /dev/null > "$emu_log" 2>&1 &)
+    # The wrapper writes the emulator's exit code to $emu_log.rc, so a launch that dies at once is seen
+    # in seconds, not after the 3 minute wait (Dec 12).
+    rm -f "$emu_log.rc"
+    export EMU_RC_FILE="$emu_log.rc"
+    (nohup bash -c '"$0" "$@"; echo $? > "$EMU_RC_FILE"' "$emulator" -avd "$avd" "${flags[@]}" -no-audio < /dev/null > "$emu_log" 2>&1 &)
     echo "Starting $avd (emulator output: $emu_log)..."
-    # An emulator that never comes up would leave wait-for-device waiting forever.
-    timeout 180 "$adb" wait-for-device || die "the emulator didn't come up in 3 minutes (see $emu_log)" 1
+    # Poll adb every 2 s, up to 3 minutes, until an emulator is listed. Give up early only when the
+    # emulator has exited (rc file written) and adb lists none.
+    listed=0
+    for _ in $(seq 1 90); do
+      if timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | grep -q '^emulator-'; then
+        listed=1
+        break
+      fi
+      if [ -f "$emu_log.rc" ]; then
+        last_line="$(grep -v '^[[:space:]]*$' "$emu_log" | tail -n 1)"
+        die "the emulator exited (code $(tr -d '\r\n ' < "$emu_log.rc")) before booting; last log line: $last_line (see $emu_log)" 1
+      fi
+      sleep 2
+    done
+    [ "$listed" = 1 ] || die "the emulator didn't come up in 3 minutes (see $emu_log)" 1
     for _ in $(seq 1 180); do
       if device_ready; then
         echo "Booted: $(a get-serialno | tr -d '\r') ($(a shell wm size | tr -d '\r' | sed 's/.*: //'))"
@@ -156,7 +173,24 @@ case "${1:-}" in
     done
     die "didn't finish booting in 6 minutes" 1
     ;;
-  stop) a emu kill ;;
+  stop)
+    # "emu kill" returns at once and adb keeps listing the device for a while: wait until the serial drops.
+    if ! a get-state > /dev/null 2>&1; then
+      echo "No device is running."
+      exit 0
+    fi
+    serial="$(a get-serialno 2> /dev/null | tr -d '\r')"
+    stop_secs="${EMULATOR_STOP_SECS:-45}"
+    a emu kill > /dev/null 2>&1 || true
+    for ((i = 0; i < stop_secs; i++)); do
+      if ! timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | grep -q "^$serial[[:space:]]"; then
+        echo "Stopped $serial."
+        exit 0
+      fi
+      sleep 1
+    done
+    die "$serial still listed $stop_secs s after emu kill" 1
+    ;;
   install)
     build=0
     if [ "${2:-}" = --build ]; then

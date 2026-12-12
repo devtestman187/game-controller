@@ -461,7 +461,7 @@ tools/emulator.sh connect 10.0.2.2:<port> <code>
 tools/tv-dev.sh window click 707,67            # Play → then the game and puzzle
 tools/tv-dev.sh window shot tv.png
 tools/emulator.sh shot phone.png
-tools/emulator.sh stop; tools/tv-dev.sh stop   # always clean up
+tools/emulator.sh stop; tools/tv-dev.sh stop   # always clean up (stop waits up to 45 s, EMULATOR_STOP_SECS, for the device to leave adb)
 ```
 
 ## The stats report: metrics:report

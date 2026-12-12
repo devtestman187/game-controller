@@ -197,7 +197,7 @@ started_serial=""
 cleanup() {
   local rc=$?
   if [ "$rc" != 0 ] && [ -n "$started_serial" ]; then
-    ANDROID_SERIAL="$started_serial" timeout 60 "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" stop >/dev/null 2>&1 || true
+    ANDROID_SERIAL="$started_serial" timeout 90 "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" stop >/dev/null 2>&1 || true
   fi
   exit "$rc"
 }
