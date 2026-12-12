@@ -15,7 +15,7 @@ export 'src/abandon_signal.dart';
 export 'src/advertiser.dart';
 export 'src/best_times.dart';
 // The City Rush map and shop pieces a joined phone draws from the `city` and `choices` messages (opening1b).
-export 'src/city/art/city_bench_scene.dart' show CityBenchScene, cityBenchEnabled, cityBenchNew;
+export 'src/city/art/city_bench_scene.dart' show CityBenchScene, cityBenchEnabled;
 export 'src/city/art/city_camera_solver.dart' show cityRoadCamera, cityWholeCamera;
 export 'src/city/art/city_grid.dart' show CityCamera;
 export 'src/city/art/city_map_view.dart' show CityMapView;

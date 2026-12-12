@@ -1,11 +1,16 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_bench_scene.dart';
+import 'package:party_host/src/city/art/city_map_view.dart';
+import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/frame_stats.dart';
 
 import '../../support/all_looks.dart';
 
-/// The benchmark scene (map redesign 1b): off in normal builds, old and new paint paths, and one probe line.
+/// The benchmark scene: off in normal builds, it runs the real map on the dense board, and one probe line.
 
 const _tv = Size(1920, 1080);
 
@@ -18,40 +23,77 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _frames(WidgetTester tester) async {
-  for (var i = 0; i < 4; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
+CityOverlayPainter _overlay(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.descendant(of: find.byType(CityMapView), matching: find.byType(CustomPaint)))
+    .map((paint) => paint.painter)
+    .whereType<CityOverlayPainter>()
+    .single;
+
+/// Lets decodes and bakes land: real time passes, then a frame shows the result. Stops once [done] holds.
+Future<void> _settleUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 60; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+    await tester.pump();
+    if (done()) return;
   }
+}
+
+/// The alpha of every drawImageRect of [image] the overlay makes.
+List<double> _alphasOf(CityOverlayPainter painter, ui.Image image) {
+  final canvas = _ImageCanvas();
+  painter.paint(canvas, _tv);
+  return [
+    for (final draw in canvas.imageDraws)
+      if (identical(draw.image, image)) draw.paint.color.a,
+  ];
+}
+
+class _ImageCanvas implements Canvas {
+  final imageDraws = <({ui.Image image, ui.Paint paint})>[];
+
+  @override
+  Float64List getTransform() => Matrix4.identity().storage;
+
+  @override
+  void drawImageRect(ui.Image image, Rect src, Rect dst, ui.Paint paint) =>
+      imageDraws.add((image: image, paint: paint));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 void main() {
   test('the bench is off unless a define turns it on', () {
     expect(cityBenchEnabled, isFalse);
-    expect(cityBenchNew, isFalse);
   });
 
-  testWidgets('both paths build and the toggle flips between them', (tester) async {
+  testWidgets('the bench mounts the real map on the dense board without errors', (tester) async {
     await _pump(tester);
-    await _frames(tester);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);
-    expect(find.text('path: old'), findsOneWidget);
-    expect(find.byKey(cityBenchLayerKey), findsNothing);
+    expect(find.byType(CityMapView), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.tap(find.byKey(cityBenchToggleKey));
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await _frames(tester);
+  testWidgets('a lamp toggle in the bench starts a crossfade: halfway both images are drawn', (tester) async {
+    await _pump(tester);
+    await _settleUntil(tester, () => _overlay(tester).builtImage != null);
+    expect(_overlay(tester).builtImage, isNotNull, reason: 'the first bake landed');
+    expect(_overlay(tester).fadeFrom, isNull, reason: 'the first bake just appears');
+
+    // The bench unlights one lamp every five seconds, through the real map.
+    await tester.pump(const Duration(seconds: 5));
+    await _settleUntil(tester, () => _overlay(tester).fadeFrom != null);
+    final fading = _overlay(tester);
+    expect(fading.fadeFrom, isNotNull, reason: 'the toggle rebaked, so the new image fades in over the old one');
+
+    await tester.pump(const Duration(milliseconds: 150));
+    final half = _overlay(tester);
+    expect(half.fade, closeTo(0.5, 0.1));
+    expect(_alphasOf(half, half.fadeFrom!), hasLength(1));
+    expect(_alphasOf(half, half.builtImage!), hasLength(1));
     expect(tester.takeException(), isNull);
-    expect(find.text('path: new'), findsOneWidget);
-    expect(find.byKey(cityBenchLayerKey), findsOneWidget);
-
-    await tester.tap(find.byKey(cityBenchToggleKey));
-    await _frames(tester);
-    expect(find.text('path: old'), findsOneWidget);
-    expect(find.byKey(cityBenchLayerKey), findsNothing);
-    expect(tester.takeException(), isNull);
-
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -84,16 +126,5 @@ void main() {
 
   test('the stress define defaults to one', () {
     expect(cityBenchStress, 1);
-  });
-
-  testWidgets('the new path mounts the built layer without errors', (tester) async {
-    await _pump(tester);
-    await tester.tap(find.byKey(cityBenchToggleKey));
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await _frames(tester);
-    expect(tester.takeException(), isNull);
-    expect(find.byKey(cityBenchLayerKey), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
