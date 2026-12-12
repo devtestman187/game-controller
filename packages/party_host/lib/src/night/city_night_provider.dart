@@ -7,6 +7,7 @@ import '../bolts_setting.dart';
 import '../city/city_night.dart';
 import '../city/city_night_save.dart';
 import '../city/night_adapter.dart';
+import '../look_providers.dart' show lookClockProvider, lookSettingsProvider;
 import '../prefs.dart';
 import 'night_settings.dart';
 
@@ -25,7 +26,13 @@ class CityNightNotifier extends Notifier<CityNight?> {
   /// Starts a City Rush night for [playerIds] under [settings], and saves it. Throws [StateError] when
   /// [settings] are not City Rush (see cityNightFor).
   void start(NightSettings settings, List<String> playerIds) {
-    final night = cityNightFor(settings, playerIds, baseRules: ref.read(boltsRulesProvider));
+    final look = ref.read(lookSettingsProvider).choice;
+    final night = cityNightFor(
+      settings,
+      playerIds,
+      baseRules: ref.read(boltsRulesProvider),
+      firstGameDay: firstGameIsDay(look, ref.read(lookClockProvider)()),
+    );
     state = night;
     unawaited(_saveOnHost().save(night));
   }

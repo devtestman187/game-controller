@@ -4,8 +4,10 @@
 library;
 
 import 'package:game_kit/game_kit.dart' show RoundResult;
+import 'package:toy_look/toy_look.dart' show LookChoice, ToyPalette, paletteFor;
 
 import '../bolts_setting.dart' show withBoltsValues;
+import '../look_settings.dart' show MapTime;
 import '../night/champion.dart' show ChampionResult;
 import 'board.dart';
 import 'city_night_json.dart';
@@ -23,6 +25,7 @@ final class CityNight {
     required this._tokens,
     required this._decider,
     required this._startPlayers,
+    required this._firstGameDay,
   }) : board = boardOf(rules),
        _playerIds = playerIds,
        _bolts = {for (final id in playerIds) id: 0},
@@ -31,11 +34,13 @@ final class CityNight {
   /// Starts a night for [playerIds], in slot order, each on their own start road at tile 0 with no Bolts.
   /// Throws [ArgumentError] when there are no players, more players than starts, or a duplicate id. The night plays
   /// by [baseRules] (the standard rules, or the host's Bolts settings on them), priced for the player count.
+  /// [firstGameDay] is the board time of game 0 for the Map setting Mix (see [firstGameIsDay]).
   factory CityNight.start({
     required List<String> playerIds,
     bool kids = false,
     ChampionDecider decider = const StubChampionDecider(),
     CityRules baseRules = CityRules.standard,
+    bool firstGameDay = false,
   }) {
     final rules = baseRules.forPlayers(playerIds.length, kids: kids);
     final distinctIds = _distinctIds(playerIds);
@@ -48,6 +53,7 @@ final class CityNight {
       },
       decider: decider,
       startPlayers: playerIds.length,
+      firstGameDay: firstGameDay,
     );
   }
 
@@ -66,6 +72,18 @@ final class CityNight {
 
   /// The player count the rules were priced for at the start; a late join does not change it.
   final int _startPlayers;
+
+  /// Whether game 0 is a day board, fixed at night start; the Mix setting alternates from it (see [boardTimeFor]).
+  final bool _firstGameDay;
+
+  /// Whether game [gameIndex] (0 for the first game of the night) is played on a day board, for the Map setting
+  /// [mapTime]. Day is always day and Night always night. Mix gives game 0 the time fixed at night start and
+  /// alternates from there. This is the only board-time rule.
+  bool boardTimeFor(int gameIndex, {required MapTime mapTime}) => switch (mapTime) {
+    MapTime.day => true,
+    MapTime.night => false,
+    MapTime.mix => gameIndex.isEven ? _firstGameDay : !_firstGameDay,
+  };
 
   /// The player count the rules were priced for at the start; the `city` message sends it to rebuild them.
   int get startPlayers => _startPlayers;
@@ -340,6 +358,7 @@ final class CityNight {
     'stopDone': _stopDone,
     'structures': [for (final structure in _structures) structureJson(structure)],
     'gate': gateJson(board),
+    'firstGameDay': _firstGameDay,
   };
 
   /// The night [json] holds, as [toJson] wrote it, with [decider] naming its champions. Returns null when any
@@ -355,6 +374,10 @@ final class CityNight {
   /// The tiles of the road [token] walks.
   List<Tile> _roadOfToken(Token token) => board.districts.firstWhere((district) => district.id == token.roadId).road;
 }
+
+/// Whether game 0 of a night started now is a day board: the Look palette at night start, Sunny is day and Night is
+/// night, and Auto resolves by [nightStart] on the device's clock (see [paletteFor]).
+bool firstGameIsDay(LookChoice look, DateTime nightStart) => paletteFor(look, nightStart) == ToyPalette.sunny;
 
 /// The player ids, checked: each listed once. Throws [ArgumentError] otherwise.
 List<String> _distinctIds(List<String> playerIds) {

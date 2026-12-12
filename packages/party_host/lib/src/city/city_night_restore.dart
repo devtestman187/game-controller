@@ -36,12 +36,15 @@ CityNight? _restoreNight(Object? json, ChampionDecider decider) {
     return null;
   }
   if (gateEntry != null && gate == null) return null;
+  // A save without the first game's board time, or with one that is not a bool, reads Night.
+  final firstGameDay = json['firstGameDay'] == true;
   final night = CityNight._(
     rules: rules,
     playerIds: owners,
     tokens: tokens,
     decider: decider,
     startPlayers: startPlayers,
+    firstGameDay: firstGameDay,
   );
   night._gamesPlayed = gamesPlayed;
   night._bolts.addAll(bolts);

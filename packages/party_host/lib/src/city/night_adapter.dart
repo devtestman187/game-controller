@@ -88,7 +88,12 @@ final class NightChampionDecider implements ChampionDecider {
 /// [NightSettings.isKids], with the real champion chain. Throws [StateError] when the settings
 /// are not City Rush, since a Quick night plays no City Rush night. The night plays by [baseRules], the standard rules
 /// unless the host's Bolts settings are given.
-CityNight cityNightFor(NightSettings settings, List<String> playerIds, {CityRules baseRules = CityRules.standard}) {
+CityNight cityNightFor(
+  NightSettings settings,
+  List<String> playerIds, {
+  CityRules baseRules = CityRules.standard,
+  bool firstGameDay = false,
+}) {
   if (!settings.cityRush) {
     throw StateError('only a City Rush night starts a City night; these settings are not City Rush');
   }
@@ -97,5 +102,6 @@ CityNight cityNightFor(NightSettings settings, List<String> playerIds, {CityRule
     kids: settings.isKids,
     decider: NightChampionDecider(),
     baseRules: baseRules,
+    firstGameDay: firstGameDay,
   );
 }
