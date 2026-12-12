@@ -18,12 +18,20 @@ const _blockTiles = 2;
 /// The share of a district's colour mixed to black for the ground slab under its houses.
 const _groundDarkenShare = 0.62;
 
-/// The share of a district's colour mixed to white for a house's walls, and for its roof.
+/// The share of a district's colour mixed to white for a house's walls.
 const _wallLightenShare = 0.2;
-const _roofLightenShare = 0.45;
 
-/// The share of a district's colour mixed to black for the roof band along the top of each wall.
+/// Every house's roof is the art table's day roof red (art-research.md, the house row), whatever its district.
+const _roofColour = Color(0xFFE8453C);
+
+/// The share of the roof colour mixed to black for the roof band along the top of each wall.
 const _roofBandDarkenShare = 0.1;
+
+/// The white trim round each window slit: how far it reaches past the slit, along the wall and up and down it,
+/// as shares of the wall's length and of the house's height.
+const _trimColour = Color(0xFFFFFFFF);
+const _trimAlongShare = 0.06;
+const _trimHeightShare = 0.1;
 
 /// How much of a house's height the roof band takes, from its top down.
 const _roofBandShare = 0.2;
@@ -125,7 +133,7 @@ void _paintHouse(Canvas canvas, CityStage stage, CityCell cell, _HouseStyle styl
   final gx = cell.gx.toDouble();
   final gy = cell.gy.toDouble();
   final wall = cityLighten(colour, _wallLightenShare);
-  final band = cityDarken(colour, _roofBandDarkenShare);
+  final band = cityDarken(_roofColour, _roofBandDarkenShare);
   final bandBottom = heightTiles * (1 - _roofBandShare);
   final rightEdge = ((gx + 1, gy), (gx + 1, gy + 1));
   final leftEdge = ((gx, gy + 1), (gx + 1, gy + 1));
@@ -134,26 +142,45 @@ void _paintHouse(Canvas canvas, CityStage stage, CityCell cell, _HouseStyle styl
   _fillOutlined(canvas, _wallPath(stage, leftEdge, 0, heightTiles), wall, outline);
   _fillOutlined(canvas, _wallPath(stage, rightEdge, bandBottom, heightTiles), band, outline);
   _fillOutlined(canvas, _wallPath(stage, leftEdge, bandBottom, heightTiles), band, outline);
-  _fillOutlined(canvas, _blockPath(stage, cell, 1, heightTiles), cityLighten(colour, _roofLightenShare), outline);
+  _fillOutlined(canvas, _blockPath(stage, cell, 1, heightTiles), _roofColour, outline);
 }
 
 /// The gold window slits on the right wall of a house: two narrow bands across [edge], filling the middle
-/// of its height. They are filled with no outline, so they read as openings in the wall.
+/// of its height. Each has a white trim round it, drawn first, so the slit reads as a lit window in a white frame.
+/// They are filled with no outline, so they read as openings in the wall.
 void _paintSlits(Canvas canvas, CityStage stage, ((double, double), (double, double)) edge, double heightTiles) {
   final fill = Paint()..color = CityPalette.gold;
+  final trim = Paint()..color = _trimColour;
   final (a, b) = edge;
   for (final centre in _slitCentres) {
-    final (uStart, uEnd) = (centre - _slitHalfWidth, centre + _slitHalfWidth);
-    final bottom = heightTiles * _slitBottomShare;
-    final top = heightTiles * _slitTopShare;
-    final path = _polygon([
-      _along(stage, a, b, uStart, bottom),
-      _along(stage, a, b, uEnd, bottom),
-      _along(stage, a, b, uEnd, top),
-      _along(stage, a, b, uStart, top),
-    ]);
-    canvas.drawPath(path, fill);
+    canvas.drawPath(
+      _slitPath(stage, a, b, centre, heightTiles, _slitHalfWidth + _trimAlongShare, _trimHeightShare),
+      trim,
+    );
+    canvas.drawPath(_slitPath(stage, a, b, centre, heightTiles, _slitHalfWidth, 0), fill);
   }
+}
+
+/// A slit's quadrilateral on [edge]: [centre] across the wall, [halfWidth] either side of it, and the band of the
+/// house's height from [_slitBottomShare] to [_slitTopShare], grown by [grow] of the height at both ends.
+Path _slitPath(
+  CityStage stage,
+  (double, double) a,
+  (double, double) b,
+  double centre,
+  double heightTiles,
+  double halfWidth,
+  double grow,
+) {
+  final (uStart, uEnd) = (centre - halfWidth, centre + halfWidth);
+  final bottom = heightTiles * (_slitBottomShare - grow);
+  final top = heightTiles * (_slitTopShare + grow);
+  return _polygon([
+    _along(stage, a, b, uStart, bottom),
+    _along(stage, a, b, uEnd, bottom),
+    _along(stage, a, b, uEnd, top),
+    _along(stage, a, b, uStart, top),
+  ]);
 }
 
 /// The point [share] of the way from [a] to [b] on a wall, [heightTiles] up.

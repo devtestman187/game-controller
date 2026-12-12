@@ -23,9 +23,6 @@ const _boardSize = Size(960, 540);
 /// margin only absorbs the engine's rounding of the colour blend.
 const _colourTolerance = 2;
 
-/// The share the Cog Hill back house's roof is lightened toward white, as the painter lightens its roofs.
-const _roofLightenShare = 0.45;
-
 /// The Cog Hill back house is 0.5 tile widths tall at 0.6 scale, so its roof sits 0.3 tiles up.
 const _backHouseHeightTiles = 0.3;
 
@@ -362,15 +359,14 @@ void main() {
       expect(nearBoard || nearTray, isTrue, reason: 'probe was ${probe.toRadixString(16)}');
     });
 
-    testWidgets('the Cog Hill back house roof is its district colour lightened', (tester) async {
+    testWidgets('the Cog Hill back house roof is the art table roof red', (tester) async {
       final stage = CityStage.fit(_boardSize);
       // Off the roof centre, as before the corner lamp moved to the roads.
       final roof = stage.project(0.75, 0.25, _backHouseHeightTiles);
       final pixels = await _staticPixels(tester, _painter(_boardSize, CityStaticCache()), _boardSize);
-      final roofColour = cityLighten(CityPalette.districtColour('cog-hill'), _roofLightenShare);
       final probe = pixels.at(roof.dx.round(), roof.dy.round());
       expect(
-        colourGap(probe, argb(roofColour)),
+        colourGap(probe, argb(const Color(0xFFE8453C))),
         lessThanOrEqualTo(_colourTolerance),
         reason: 'probe was ${probe.toRadixString(16)} at $roof',
       );
