@@ -371,7 +371,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   };
 
   /// The four big canopies as images for the life layer, with what they were recorded for. They are rebuilt only when
-  /// that changes (the layout or camera, the look, daylight, dusk or the pixel ratio), as the static cache is.
+  /// that changes (the stage's size and placement, the look, daylight, dusk or the pixel ratio), as the static cache is.
   CityBigTreeSprites? _treeSprites;
   Object? _treeSpritesKey;
   int _treeSpriteBuilds = 0;
@@ -381,7 +381,10 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   int get treeSpriteBuildCount => _treeSpriteBuilds;
 
   CityBigTreeSprites _spritesFor(CityLayout layout, ToyLook look, double pixelRatio) {
-    final key = (layout, look, widget.daylight, widget.dusk, pixelRatio);
+    // The canopies are drawn from the stage alone, so the key is the stage's geometry, not the layout object: a new board
+    // object of the same shape makes a new layout and keeps the images.
+    final stage = layout.stage;
+    final key = (stage.size, stage.unit, stage.origin, stage.hasCamera, look, widget.daylight, widget.dusk, pixelRatio);
     final kept = _treeSprites;
     if (kept != null && _treeSpritesKey == key) return kept;
     if (kept != null) {

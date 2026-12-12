@@ -11,6 +11,7 @@ import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
+import 'package:party_host/src/city/art/city_scene.dart' show CitySnapshot;
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -268,6 +269,94 @@ void main() {
       expect(builds(tester), first + 2, reason: 'camera change');
       await tester.pump(const Duration(milliseconds: 50));
       expect(builds(tester), first + 2);
+    });
+
+    Future<void> showSnapshot(
+      WidgetTester tester,
+      ValueNotifier<({CitySnapshot snapshot, CityCamera? camera})> input,
+    ) async {
+      await pumpHostLook(
+        tester,
+        HostLook.tv,
+        stillSky: false,
+        overrides: [cityLifeProvider.overrideWithValue(true)],
+        screen: Center(
+          child: SizedBox(
+            width: 960,
+            height: 540,
+            child: ValueListenableBuilder(
+              valueListenable: input,
+              builder: (context, v, _) => CityMapView(snapshot: v.snapshot, daylight: true, camera: v.camera),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a new board object of the same shape (as the wire path makes) rebuilds no canopy image', (
+      tester,
+    ) async {
+      final before = cityDemoSnapshot();
+      final input = ValueNotifier((snapshot: before, camera: null as CityCamera?));
+      addTearDown(input.dispose);
+      await showSnapshot(tester, input);
+      final first = builds(tester);
+      expect(first, 1);
+
+      final after = cityDemoSnapshot();
+      expect(identical(before.board, after.board), isFalse, reason: 'the test needs a fresh board object');
+      input.value = (snapshot: after, camera: null);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(builds(tester), first, reason: 'the same shape keeps the canopy images');
+    });
+
+    testWidgets('a camera ease rebuilds the canopies no more than it makes new static caches', (tester) async {
+      const frames = 12;
+      final snapshot = cityDemoSnapshot();
+      const from = CityCamera(tileWidth: 60, focus: Offset(900, 500), at: Offset(480, 270));
+      const to = CityCamera(tileWidth: 90, focus: Offset(500, 300), at: Offset(480, 270));
+      final input = ValueNotifier((snapshot: snapshot, camera: from as CityCamera?));
+      addTearDown(input.dispose);
+      await showSnapshot(tester, input);
+      final caches = <Object>{};
+      void seeCaches() {
+        for (final paint in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) {
+          final painter = paint.painter;
+          if (painter is CityPainter) caches.add(painter.cache);
+        }
+      }
+
+      seeCaches();
+      final firstBuilds = builds(tester);
+      final firstCaches = caches.length;
+      for (var i = 1; i <= frames; i++) {
+        input.value = (snapshot: snapshot, camera: CityCamera.lerp(from, to, i / frames));
+        await tester.pump(const Duration(milliseconds: 16));
+        seeCaches();
+      }
+      final spriteRebuilds = builds(tester) - firstBuilds;
+      final newCaches = caches.length - firstCaches;
+      final layout = _layout();
+      final clock = Stopwatch()..start();
+      final sprites = CityBigTreeSprites.record(layout.stage, _look(), daylight: true, pixelRatio: 1);
+      final recordMicros = clock.elapsedMicroseconds;
+      sprites.dispose();
+      final painter = _painter(layout, daylight: true, treesInLife: true);
+      clock
+        ..reset()
+        ..start();
+      final recorder = ui.PictureRecorder();
+      painter.paintStatic(Canvas(recorder));
+      recorder.endRecording().dispose();
+      final staticMicros = clock.elapsedMicroseconds;
+      debugPrint('mo6 ease of $frames frames: sprite rebuilds $spriteRebuilds, new static caches $newCaches');
+      debugPrint(
+        'mo6 at ${_size.width.round()}x${_size.height.round()}: one canopy record $recordMicros us, one static-layer paint $staticMicros us',
+      );
+      expect(newCaches, frames, reason: 'every eased camera is a new placement');
+      expect(spriteRebuilds, lessThanOrEqualTo(newCaches));
     });
   });
 }
