@@ -64,8 +64,15 @@ class CityBuiltLayer {
     final watch = Stopwatch()..start();
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder)..scale(devicePixelRatio);
-    record(canvas);
-    final picture = recorder.endRecording();
+    final ui.Picture picture;
+    try {
+      record(canvas);
+      picture = recorder.endRecording();
+    } catch (_) {
+      // A throw while recording must not stick either: the next update with the same key bakes again.
+      if (generation == _generation) _key = null;
+      rethrow;
+    }
     final ui.Image baked;
     try {
       baked = await _raster(picture, (size.width * devicePixelRatio).ceil(), (size.height * devicePixelRatio).ceil());

@@ -157,6 +157,37 @@ void main() {
     layer.dispose();
   });
 
+  test('a record callback that throws once does not stick: the same key bakes again', () async {
+    var records = 0;
+    var calls = 0;
+    final made = <ui.Image>[];
+    final layer = CityBuiltLayer(
+      raster: (picture, w, h) async {
+        calls++;
+        final image = _image();
+        made.add(image);
+        return image;
+      },
+    );
+    void recordOnce(ui.Canvas canvas) {
+      records++;
+      if (records == 1) throw StateError('record failed');
+    }
+
+    await expectLater(
+      layer.update(key: _key(), size: const ui.Size(100, 50), devicePixelRatio: 2, record: recordOnce),
+      throwsStateError,
+    );
+    expect(layer.image, isNull);
+    expect(calls, 0);
+    await layer.update(key: _key(), size: const ui.Size(100, 50), devicePixelRatio: 2, record: recordOnce);
+    expect(records, 2);
+    expect(calls, 1);
+    expect(layer.bakeCount, 2);
+    expect(layer.image, same(made[0]));
+    layer.dispose();
+  });
+
   test('a bake from an older generation that throws does not clear the newer key', () async {
     final pending = <Completer<ui.Image>>[];
     final layer = CityBuiltLayer(
