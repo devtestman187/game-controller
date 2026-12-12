@@ -134,6 +134,9 @@ typedef CityPondRipple = ({double radiusTiles, double alpha});
 const _ripplePeriod = 4.0;
 const _rippleGrow = 2.4;
 
+/// A clock at 0 shows no ring, like the still map: the period starts this lead early, so the first ring starts at 1 s.
+const _rippleRestLead = 3.0;
+
 /// The ring starts at [_rippleStartFraction] of its largest radius. The largest is 0.9 of the outline's radius: the
 /// outline is a 36-gon, whose edge midpoints lie at about 0.996 of the radius, so the ring stays inside the water.
 const _rippleStartFraction = 0.3;
@@ -148,7 +151,7 @@ const _rippleNight = _glintNight;
 /// The ripples at map-clock time [t] in seconds: at most one ring, which is empty for the part of each period after its
 /// growth.
 List<CityPondRipple> cityPondRipples(double t) {
-  final phase = (t % _ripplePeriod) / _rippleGrow;
+  final phase = ((t + _rippleRestLead) % _ripplePeriod) / _rippleGrow;
   if (phase >= 1) return const [];
   return [
     (

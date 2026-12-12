@@ -104,6 +104,7 @@ packages/party_host/lib/src/testing/host_fakes.dart	Stopwatch(	1
 packages/party_host/test/choice_round_pausable_test.dart	Stopwatch(	1
 packages/party_host/test/city/art/city_art_support.dart	runAsync(	1
 packages/party_host/test/city/art/city_bench_scene_test.dart	runAsync(	2
+packages/party_host/test/city/art/city_big_tree_sway_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_big_trees_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_blocker_bake_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_bush_colour_test.dart	runAsync(	1
@@ -134,6 +135,7 @@ packages/party_host/test/city/art/city_structures_paint_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_render_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_road_pattern_dots_seam_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_road_patterns_test.dart	runAsync(	1
+packages/party_host/test/city/art/city_road_shimmer_test.dart	runAsync(	3
 packages/party_host/test/city/art/city_static_cache_key_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_static_cache_ratio_test.dart	runAsync(	3
 packages/party_host/test/city/art/city_sun_blockers_test.dart	runAsync(	2

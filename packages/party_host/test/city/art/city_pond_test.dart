@@ -504,6 +504,13 @@ void main() {
       }
     });
 
+    test('a clock at 0 shows no ring, like the still map; the first ring starts at 1 s', () {
+      for (final t in [0.0, 0.5, 0.9]) {
+        expect(cityPondRipples(t), isEmpty, reason: 'no ring at $t s');
+      }
+      expect(cityPondRipples(1.2), isNotEmpty, reason: 'the first ring is out by 1.2 s');
+    });
+
     testWidgets('no clock: no ripple is drawn, by day or at night', (tester) async {
       final snapshot = cityDemoSnapshot();
       final layout = CityLayout.compute(size: _size, board: snapshot.board, rules: snapshot.rules);

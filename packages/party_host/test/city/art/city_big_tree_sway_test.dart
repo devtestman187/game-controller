@@ -338,23 +338,7 @@ void main() {
       }
       final spriteRebuilds = builds(tester) - firstBuilds;
       final newCaches = caches.length - firstCaches;
-      final layout = _layout();
-      final clock = Stopwatch()..start();
-      final sprites = CityBigTreeSprites.record(layout.stage, _look(), daylight: true, pixelRatio: 1);
-      final recordMicros = clock.elapsedMicroseconds;
-      sprites.dispose();
-      final painter = _painter(layout, daylight: true, treesInLife: true);
-      clock
-        ..reset()
-        ..start();
-      final recorder = ui.PictureRecorder();
-      painter.paintStatic(Canvas(recorder));
-      recorder.endRecording().dispose();
-      final staticMicros = clock.elapsedMicroseconds;
       debugPrint('mo6 ease of $frames frames: sprite rebuilds $spriteRebuilds, new static caches $newCaches');
-      debugPrint(
-        'mo6 at ${_size.width.round()}x${_size.height.round()}: one canopy record $recordMicros us, one static-layer paint $staticMicros us',
-      );
       expect(newCaches, frames, reason: 'every eased camera is a new placement');
       expect(spriteRebuilds, lessThanOrEqualTo(newCaches));
     });
