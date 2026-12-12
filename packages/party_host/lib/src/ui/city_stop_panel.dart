@@ -120,6 +120,7 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
           SentenceName(nameOf(seat), seatOf(seat)),
         ], (n) => MapShopText.afterGame(n[0], stop.controller.roundNumber, night.rules.nightGames)),
         ownColor: stopPickerColor(players[seat], ToyLookScope.of(context).colors),
+        ownSlot: stopPickerSlot(players[seat]),
         isGatePick: stop.controller.isGatePick,
         leftMs: () => (hold ?? stop.controller.secondsLeft) * Duration.millisecondsPerSecond,
         holdSeconds: hold,

@@ -11,7 +11,7 @@ import '../providers.dart';
 import '../text/map_home_text.dart';
 import '../text/night_text.dart';
 import 'city_sentence.dart';
-import 'city_stop_banner.dart' show cityTokenSeats, faceSeatOf, stopPickerColor;
+import 'city_stop_banner.dart' show cityTokenSeats, faceSeatOf, stopPickerColor, stopPickerSlot;
 import 'device_pixels.dart';
 import 'host_home_chips.dart';
 import 'host_home_rail.dart';
@@ -91,6 +91,7 @@ class HostMapHome extends ConsumerWidget {
             standingCity: snapshot,
             me: me?.id ?? '',
             ownColor: me == null ? null : stopPickerColor(me, ToyLookScope.of(context).colors),
+            ownSlot: me == null ? null : stopPickerSlot(me),
             pillParts: pill,
             round: _idle,
             easeIn: true,

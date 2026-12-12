@@ -60,6 +60,7 @@ class MapShopBody extends StatefulWidget {
     required this.snapshot,
     required this.me,
     required this.ownColor,
+    this.ownSlot,
     this.pillText,
     this.pillParts,
     required this.round,
@@ -97,6 +98,9 @@ class MapShopBody extends StatefulWidget {
   final CitySnapshot snapshot;
   final String me;
   final Color? ownColor;
+
+  /// The player's character colour slot (1 to 6) for the roads, or null when they have no character.
+  final int? ownSlot;
 
   /// The name pill's text, or null when [pillParts] gives it.
   final String? pillText;
@@ -188,6 +192,7 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
                   builder: (context, _) => CityMapView(
                     snapshot: widget.snapshot,
                     colorOf: (id) => id == me ? widget.ownColor : null,
+                    slotOf: (id) => id == me ? widget.ownSlot : null,
                     camera: _ease.isCompleted
                         ? camera
                         : CityCamera.lerp(

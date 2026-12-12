@@ -59,3 +59,9 @@ Color stopPickerColor(GamePlayer? player, ToyColors colors) {
   final character = chosen == null ? null : ToyCharacter.of(chosen, number);
   return character?.colourIn(colors) ?? colors.player(number);
 }
+
+/// The player's character colour slot (1 to 6) for the map's roads, or null when [player] has no character chosen.
+int? stopPickerSlot(GamePlayer? player) {
+  final chosen = player?.character;
+  return chosen == null ? null : ToyCharacter.of(chosen, player?.number ?? 0).colourSlot;
+}

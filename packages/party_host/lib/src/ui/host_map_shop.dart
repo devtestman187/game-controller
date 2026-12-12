@@ -99,6 +99,7 @@ class HostMapShop extends ConsumerStatefulWidget {
     required this.me,
     required this.pillParts,
     required this.ownColor,
+    this.ownSlot,
     required this.isGatePick,
     required this.leftMs,
     this.holdSeconds,
@@ -116,6 +117,9 @@ class HostMapShop extends ConsumerStatefulWidget {
   final String me;
   final List<SentencePart> pillParts;
   final Color? ownColor;
+
+  /// The player's character colour slot (1 to 6) for the roads, or null when they have no character.
+  final int? ownSlot;
 
   /// Whether this is the gate pick round, which has no shop block (cards of rivals only).
   final bool isGatePick;
@@ -163,6 +167,7 @@ class _HostMapShopState extends ConsumerState<HostMapShop> {
                 saveBonus: night.rules.saveBonus,
                 me: _me,
                 ownColor: widget.ownColor,
+                ownSlot: widget.ownSlot,
                 pillParts: widget.pillParts,
                 round: MapShopRound(
                   cards: round.cardsFor(_me),
