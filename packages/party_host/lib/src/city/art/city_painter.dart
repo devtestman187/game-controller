@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../board.dart';
+import 'city_big_trees.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_plants.dart' show cityStaticTreeCells;
@@ -113,6 +114,7 @@ final class CityPainter extends CustomPainter {
       paintCityTree(canvas, stage, cell, look);
     }
     paintCityPlaza(canvas, stage, look);
+    paintCityBigTrees(canvas, stage, look, daylight: daylight);
   }
 
   /// Fills the whole [canvas] with the backdrop, then the glow over the stage only, so the spare bands stay
