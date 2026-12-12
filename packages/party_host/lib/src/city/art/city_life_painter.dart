@@ -21,6 +21,7 @@ import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
 import 'city_road_theme.dart';
+import 'city_sparkles.dart';
 import 'city_structures_paint.dart';
 
 /// The look the trees are drawn in when the painter is given none.
@@ -307,6 +308,9 @@ class CityLifePainter extends CustomPainter {
     structures,
   );
 
+  /// The map sparkles over the big trees and the pond; their state is kept between frames.
+  late final CitySparkleField _sparkles = CitySparkleField(layout.stage);
+
   /// Whether it is day: the window lights stay off.
   final bool daylight;
 
@@ -357,6 +361,7 @@ class CityLifePainter extends CustomPainter {
     for (var i = nextStructure; i < _structureDrawings.length; i++) {
       _structureDrawings[i].paint(canvas);
     }
+    paintCitySparkles(canvas, _sparkles, t, daylight: daylight, tile: layout.tileSize);
     paintCityLamps(canvas, layout, cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes));
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
