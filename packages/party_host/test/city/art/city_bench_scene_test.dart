@@ -14,8 +14,14 @@ import '../../support/all_looks.dart';
 
 const _tv = Size(1920, 1080);
 
-Future<void> _pump(WidgetTester tester) async {
-  await pumpHostLook(tester, HostLook.tv, stillSky: false, size: _tv, screen: const CityBenchScene());
+Future<void> _pump(WidgetTester tester, {bool day = false}) async {
+  await pumpHostLook(
+    tester,
+    HostLook.tv,
+    stillSky: false,
+    size: _tv,
+    screen: CityBenchScene(day: day),
+  );
   tester.view.physicalSize = _tv;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -76,6 +82,16 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('the day scene maps with daylight on, the default scene with it off', (tester) async {
+    await _pump(tester, day: true);
+    expect(tester.widget<CityMapView>(find.byType(CityMapView)).daylight, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    await _pump(tester);
+    expect(tester.widget<CityMapView>(find.byType(CityMapView)).daylight, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a lamp toggle in the bench starts a crossfade: halfway both images are drawn', (tester) async {
     await _pump(tester);
     await _settleUntil(tester, () => _overlay(tester).builtImage != null);
@@ -113,18 +129,23 @@ void main() {
         rasterP95: const Duration(microseconds: 18000),
         bakes: 2,
         bakeMs: 41.5,
+        day: true,
       ),
       'CITY_BENCH path=new stress=4 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=3.25 '
-      'raster_p95_ms=18.00 bakes=2 bake_ms=41.50',
+      'raster_p95_ms=18.00 bakes=2 bake_ms=41.50 day=1',
     );
     expect(
       cityBenchLine('old', stats),
       'CITY_BENCH path=old stress=1 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=0.00 '
-      'raster_p95_ms=0.00 bakes=0 bake_ms=0.00',
+      'raster_p95_ms=0.00 bakes=0 bake_ms=0.00 day=0',
     );
   });
 
   test('the stress define defaults to one', () {
     expect(cityBenchStress, 1);
+  });
+
+  test('the day define defaults to off', () {
+    expect(cityBenchDay, isFalse);
   });
 }

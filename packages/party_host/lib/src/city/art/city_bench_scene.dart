@@ -34,6 +34,10 @@ const _reportEvery = Duration(seconds: 10);
 /// 1 is the real cost.
 const int cityBenchStress = int.fromEnvironment('CITY_BENCH_STRESS', defaultValue: 1);
 
+/// Whether the bench draws the day board: `--dart-define=CITY_BENCH_DAY=true` gives the map its daylight flag. Off by
+/// default, so the night board stays the one the bench measures.
+const bool cityBenchDay = bool.fromEnvironment('CITY_BENCH_DAY');
+
 /// How often one lamp is unlit or relit, so a rebake and its crossfade happen during the run.
 const _lampToggleEvery = Duration(seconds: 5);
 
@@ -47,17 +51,22 @@ String cityBenchLine(
   Duration rasterP95 = Duration.zero,
   int bakes = 0,
   double bakeMs = 0,
+  bool day = false,
 }) =>
     'CITY_BENCH path=$path stress=$stress count=${stats.count} avg_ms=${_ms(stats.average)} p95_ms=${_ms(stats.p95)} '
     'dropped=${stats.dropped} build_p95_ms=${_ms(buildP95)} raster_p95_ms=${_ms(rasterP95)} bakes=$bakes '
-    'bake_ms=${bakeMs.toStringAsFixed(2)}';
+    'bake_ms=${bakeMs.toStringAsFixed(2)} day=${day ? 1 : 0}';
 
 String _ms(Duration d) => (d.inMicroseconds / Duration.microsecondsPerMillisecond).toStringAsFixed(2);
 
 /// The dense night board on the real map, with one lamp toggling.
 class CityBenchScene extends StatefulWidget {
-  /// Creates the scene. It must sit under a toy look scope, as the map does.
-  const CityBenchScene({super.key});
+  /// Creates the scene. It must sit under a toy look scope, as the map does. [day] draws the day board; it defaults to
+  /// [cityBenchDay].
+  const CityBenchScene({super.key, this.day = cityBenchDay});
+
+  /// Whether the map is drawn with daylight.
+  final bool day;
 
   @override
   State<CityBenchScene> createState() => _CityBenchSceneState();
@@ -127,6 +136,7 @@ class _CityBenchSceneState extends State<CityBenchScene> {
         buildP95: _buildProbe.stats.p95,
         rasterP95: _rasterProbe.stats.p95,
         bakes: _toggles,
+        day: widget.day,
       ),
     );
   }
@@ -150,6 +160,7 @@ class _CityBenchSceneState extends State<CityBenchScene> {
             CityMapView(
               snapshot: _snapshot,
               dusk: true,
+              daylight: widget.day,
               lampLit: _lampLit,
               colorOf: (id) => _themes[int.parse(id.substring(1))]?.main,
             ),
