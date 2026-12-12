@@ -22,6 +22,7 @@ import 'city_paint_spec.dart';
 import 'city_painter.dart';
 import 'city_plan.dart';
 import 'city_scene.dart';
+import 'city_slot_map.dart' show CitySlotOf;
 import 'city_structures_paint.dart' show CityStructureMark;
 import 'city_token_glide.dart';
 
@@ -48,6 +49,7 @@ class CityMapView extends StatefulWidget {
   const CityMapView({
     required this.snapshot,
     this.colorOf,
+    this.slotOf,
     this.opening,
     this.camera,
     this.plan,
@@ -94,6 +96,10 @@ class CityMapView extends StatefulWidget {
   /// The color each player chose, by player id. Without it, or for a player it answers null for, a character,
   /// stud and strip card take the color of their seat.
   final CityColorOf? colorOf;
+
+  /// The character colour slot (1 to 6) each player chose, by player id; a road takes the slot of its seat when this
+  /// is null or answers null for its player. Stored for the road paint (batch 2b); it paints nothing yet.
+  final CitySlotOf? slotOf;
 
   /// What the opening draws over the map: name tags, landing rings, lit roads. Null is the map as it is.
   final CityOpeningMarks? opening;
