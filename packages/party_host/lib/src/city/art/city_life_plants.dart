@@ -9,7 +9,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Offset, Paint, PaintingStyle, Path, PathOperation, Rect, Size, StrokeJoin;
+import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, PathOperation, Rect, Size, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -62,7 +62,19 @@ const _bushWidthUnits = 16.0;
 const _bushHeightUnits = 11.0;
 const _bushLiftTiles = 0.05;
 const _bushOutlineUnits = 1.0;
-const _bushDarkenShare = 0.12;
+
+/// The bush body by day and at night (art table, map redesign 3c).
+const _bushBodyDay = Color(0xFF52C94A);
+const _bushBodyNight = Color(0xFF14695A);
+
+/// The berries: three to a bush, at these offsets from the bush's centre in design units, each of [_berryRadiusUnits].
+/// By night each berry has a soft halo of [_berryGlowUnits] times its radius at [_berryGlowAlpha].
+const _berryDay = Color(0xFFFF8FB8);
+const _berryNight = Color(0xFFFFB3D9);
+const _berryOffsets = <Offset>[Offset(-4, -1.5), Offset(3.5, -2.5), Offset(0.5, 2)];
+const _berryRadiusUnits = 2.2;
+const _berryGlowUnits = 1.5;
+const _berryGlowAlpha = 0.25;
 
 const _golden = 0.6180339887498949;
 
@@ -252,15 +264,24 @@ List<CityPlantShape> cityPlantFrame(double t, CityLayout layout) {
 }
 
 /// Draws [shapes] on [canvas] in order with the ink of [look]: a tree as the static layer draws it (trunk, crown,
-/// glint) with the crown shifted, a bush as a dark-green mound with an ink outline.
-void paintCityPlants(Canvas canvas, CityLayout layout, ToyLook look, List<CityPlantShape> shapes) {
+/// glint) with the crown shifted, a bush as a green mound with an ink outline and three berries. By night the berries
+/// carry a soft halo; [daylight] picks the day or the night colours.
+void paintCityPlants(
+  Canvas canvas,
+  CityLayout layout,
+  ToyLook look,
+  List<CityPlantShape> shapes, {
+  required bool daylight,
+}) {
   final stage = layout.stage;
   final outline = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = _bushOutlineUnits * stage.unit
     ..strokeJoin = StrokeJoin.round
     ..color = look.colors.ink;
-  final fill = Paint()..color = cityDarken(CityPalette.good, _bushDarkenShare);
+  final fill = Paint()..color = daylight ? _bushBodyDay : _bushBodyNight;
+  final berry = Paint()..color = daylight ? _berryDay : _berryNight;
+  final halo = Paint()..color = _berryNight.withValues(alpha: _berryGlowAlpha);
   for (final shape in shapes) {
     if (shape.plant.kind == CityPlantKind.tree) {
       paintCityTree(canvas, stage, shape.plant.cell, look, crownShift: shape.shift);
@@ -276,5 +297,14 @@ void paintCityPlants(Canvas canvas, CityLayout layout, ToyLook look, List<CityPl
       );
     canvas.drawPath(mound, fill);
     canvas.drawPath(mound, outline);
+    final berries = [for (final dot in _berryOffsets) shape.crown + dot * stage.unit];
+    if (!daylight) {
+      for (final centre in berries) {
+        canvas.drawCircle(centre, _berryRadiusUnits * _berryGlowUnits * stage.unit, halo);
+      }
+    }
+    for (final centre in berries) {
+      canvas.drawCircle(centre, _berryRadiusUnits * stage.unit, berry);
+    }
   }
 }

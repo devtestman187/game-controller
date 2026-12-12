@@ -351,7 +351,7 @@ class CityLifePainter extends CustomPainter {
       while (nextStructure < _structureDrawings.length && _structureDrawings[nextStructure].depth < depth) {
         _structureDrawings[nextStructure++].paint(canvas);
       }
-      paintCityPlants(canvas, layout, plantLook, [plant]);
+      paintCityPlants(canvas, layout, plantLook, [plant], daylight: daylight);
     }
     paintCityCritters(canvas, layout, ground.sublist(next));
     for (var i = nextStructure; i < _structureDrawings.length; i++) {
