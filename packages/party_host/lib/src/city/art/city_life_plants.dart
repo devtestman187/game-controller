@@ -359,13 +359,19 @@ void paintCityPlants(
     canvas.drawPath(mound, fill);
     canvas.drawPath(mound, outline);
     final berries = [for (final dot in _berryOffsets) shape.crown + dot * stage.unit];
+    // One path per paint: the three halos (by night) as one path and the three berries as one, so a bush is four draw
+    // calls by night and three by day, not eight and five.
     if (!daylight) {
+      final glows = Path();
       for (final centre in berries) {
-        canvas.drawCircle(centre, _berryRadiusUnits * _berryGlowUnits * stage.unit, halo);
+        glows.addOval(Rect.fromCircle(center: centre, radius: _berryRadiusUnits * _berryGlowUnits * stage.unit));
       }
+      canvas.drawPath(glows, halo);
     }
+    final dots = Path();
     for (final centre in berries) {
-      canvas.drawCircle(centre, _berryRadiusUnits * stage.unit, berry);
+      dots.addOval(Rect.fromCircle(center: centre, radius: _berryRadiusUnits * stage.unit));
     }
+    canvas.drawPath(dots, berry);
   }
 }
