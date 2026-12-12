@@ -37,6 +37,7 @@ Future<void> _show(
   _Raster raster, {
   bool reset = true,
   bool daylight = false,
+  double Function(String roadId, int tileIndex)? lampLit,
 }) async {
   if (reset) await tester.pumpWidget(const SizedBox.shrink());
   await pumpHostLook(
@@ -46,7 +47,7 @@ Future<void> _show(
     screen: Center(
       child: SizedBox.fromSize(
         size: _size,
-        child: CityMapView(snapshot: snapshot, daylight: daylight, builtLayerRaster: raster.call),
+        child: CityMapView(snapshot: snapshot, daylight: daylight, builtLayerRaster: raster.call, lampLit: lampLit),
       ),
     ),
   );
@@ -108,12 +109,15 @@ void main() {
     expect(identical(raster.last, nightImage), isFalse);
   });
 
-  testWidgets('night with lit lamps, then all lamps unlit: the layer rebakes', (tester) async {
+  testWidgets('night with lit lamps, then all lamps unlit with the built tiles kept: the layer rebakes', (
+    tester,
+  ) async {
     final raster = _Raster();
     await _show(tester, _snap(6), raster);
     await _settle(tester, raster, 1);
     final before = raster.started;
-    await _show(tester, _snap(0), raster, reset: false);
+    // Built tiles stay at 6; only the lit set empties (the lamp override reads every lamp as unlit).
+    await _show(tester, _snap(6), raster, reset: false, lampLit: (roadId, tileIndex) => 0);
     await _settle(tester, raster, before + 1);
     expect(raster.started, before + 1);
     expect(raster.finished, raster.started);

@@ -37,8 +37,13 @@ const _blockers = <SunBlocker>[
 /// One slot's colours: main, dark, accent, cream and lamp light.
 typedef _Colours = (Color, Color, Color, Color, Color);
 
-/// The colour sets in slot order: Blue, Orange, Purple, Teal, Pink, Yellow. Blue is a little deeper and Teal a
-/// little lighter than the proposal's hexes so the two read differently in grey (mean luminance 10+ apart).
+/// The colour sets in slot order: Blue, Orange, Purple, Teal, Pink, Yellow. These are the proposal's hexes with the
+/// nudges below; every other colour is the proposal's own.
+///
+/// - Blue is deeper than the proposal, so it reads apart from Teal in grey (mean luminance 10+ apart).
+/// - Teal is lighter than the proposal, for the same grey separation.
+/// - (2g) Blue cream, Purple dark and Yellow dark are changed from the proposal so the day grey test holds without
+///   pools.
 const _slotColours = <_Colours>[
   (Color(0xFF2468CE), Color(0xFF053A8A), Color(0xFFFFC93C), Color(0xFFB0CCF6), Color(0xFF7DB8FF)), // Blue
   (Color(0xFFF58427), Color(0xFFA53E0C), Color(0xFFFFC93C), Color(0xFFFFF1D6), Color(0xFFFFB347)), // Orange
