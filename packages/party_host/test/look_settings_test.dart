@@ -48,4 +48,28 @@ void main() {
     expect(again.read(lookSettingsProvider).choice, LookChoice.night);
     expect(again.read(lookSettingsProvider).effects, isFalse);
   });
+
+  test('a fresh device maps Mix', () async {
+    final container = await containerWith({});
+    expect(container.read(lookSettingsProvider).mapTime, MapTime.mix);
+  });
+
+  test('a saved Day reads back, and a bad stored Map value reads Mix', () async {
+    final day = await containerWith({'look.mapTime': 'day'});
+    expect(day.read(lookSettingsProvider).mapTime, MapTime.day);
+
+    final bad = await containerWith({'look.mapTime': 'dusk'});
+    expect(bad.read(lookSettingsProvider).mapTime, MapTime.mix);
+  });
+
+  test('a Map change is saved under look.mapTime, and a new container reads it back', () async {
+    final container = await containerWith({});
+    container.read(lookSettingsProvider.notifier).setMapTime(MapTime.night);
+    final prefs = container.read(prefsProvider);
+    expect(prefs.getString('look.mapTime'), 'night');
+
+    final again = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+    addTearDown(again.dispose);
+    expect(again.read(lookSettingsProvider).mapTime, MapTime.night);
+  });
 }

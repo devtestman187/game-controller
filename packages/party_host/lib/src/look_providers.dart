@@ -26,6 +26,7 @@ class LookSettingsNotifier extends Notifier<LookSettings> {
   /// survives a build that adds a choice.
   static const choiceKey = 'look.choice';
   static const effectsKey = 'look.effects';
+  static const mapTimeKey = 'look.mapTime';
 
   @override
   LookSettings build() {
@@ -33,6 +34,7 @@ class LookSettingsNotifier extends Notifier<LookSettings> {
     return LookSettings(
       choice: LookChoice.fromName(prefs.getString(choiceKey)),
       effects: prefs.getBool(effectsKey) ?? true,
+      mapTime: MapTime.fromName(prefs.getString(mapTimeKey)),
     );
   }
 
@@ -46,6 +48,12 @@ class LookSettingsNotifier extends Notifier<LookSettings> {
   void setEffects(bool effects) {
     state = state.copyWith(effects: effects);
     unawaited(ref.read(lookPrefsProvider).setBool(effectsKey, effects));
+  }
+
+  /// The Map setting: Mix, Day or Night, saved by its name.
+  void setMapTime(MapTime mapTime) {
+    state = state.copyWith(mapTime: mapTime);
+    unawaited(ref.read(lookPrefsProvider).setString(mapTimeKey, mapTime.name));
   }
 }
 

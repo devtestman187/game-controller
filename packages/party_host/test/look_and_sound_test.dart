@@ -10,6 +10,9 @@ import 'support/host_harness.dart';
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(LookAndSoundScreen)));
 
+/// A word in the palette row (the Look setting), which the Map row's Night shares a word with.
+Finder _palette(String word) => find.descendant(of: find.byKey(const Key('lookChoice')), matching: find.text(word));
+
 void main() {
   testWidgets('Night saves the Look setting, and the app turns Night', (tester) async {
     await pumpHost(tester, screen: const LookAndSoundScreen());
@@ -18,7 +21,7 @@ void main() {
     // Midday, so Auto draws the Sunny palette to start with.
     expect(Theme.of(tester.element(find.byType(LookAndSoundScreen))).canvasColor, ToyColors.sunny.background);
 
-    await tester.tap(find.text('Night'));
+    await tester.tap(_palette('Night'));
     await tester.pumpAndSettle();
 
     expect(container.read(lookSettingsProvider).choice, LookChoice.night);
@@ -74,7 +77,7 @@ void main() {
       expect(find.text('60%'), findsOneWidget);
       expect(find.text('Plays on the game picker and join screen.'), findsOneWidget);
 
-      await tester.tap(find.text(palette));
+      await tester.tap(_palette(palette));
       await tester.pumpAndSettle();
     }
   });
@@ -112,6 +115,19 @@ void main() {
     await tester.pump();
     expect(container.read(soundSettingsProvider).musicVolume, 50);
     expect(container.read(lookPrefsProvider).getInt('sound.musicVolume'), 50);
+  });
+
+  testWidgets('the Map row starts at Mix and saves Day', (tester) async {
+    await pumpHost(tester, screen: const LookAndSoundScreen());
+    final container = _container(tester);
+    expect(container.read(lookSettingsProvider).mapTime, MapTime.mix);
+    expect(find.text('Map'), findsOneWidget);
+    expect(find.text('Mix'), findsOneWidget);
+
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(container.read(lookSettingsProvider).mapTime, MapTime.day);
+    expect(container.read(lookPrefsProvider).getString('look.mapTime'), 'day');
   });
 
   testWidgets('Mute saves', (tester) async {

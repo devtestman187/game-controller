@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../look_providers.dart';
+import '../look_settings.dart';
 import '../sound_settings.dart';
 import '../text/host_text.dart';
 import 'frame_rate_row.dart';
@@ -78,6 +79,22 @@ class _LookRows extends ConsumerWidget {
               value: settings.effects,
               onChanged: notifier.setEffects,
             ),
+          ),
+        ),
+        const SizedBox(height: ToySizes.space8),
+        Text(HostText.map, style: type.body),
+        const SizedBox(height: ToySizes.space8),
+        HostFocusRing(
+          child: SegmentedButton<MapTime>(
+            key: const Key('mapTime'),
+            segments: const [
+              ButtonSegment(value: MapTime.mix, label: Text(HostText.mix)),
+              ButtonSegment(value: MapTime.day, label: Text(HostText.day)),
+              ButtonSegment(value: MapTime.night, label: Text(HostText.night)),
+            ],
+            selected: {settings.mapTime},
+            showSelectedIcon: false,
+            onSelectionChanged: (choices) => notifier.setMapTime(choices.single),
           ),
         ),
         const FrameRateRow(),
