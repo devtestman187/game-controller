@@ -15,6 +15,7 @@ import '../city_demo_snapshot.dart';
 import '../rules.dart';
 import 'city_grid.dart';
 import 'city_life_lamps.dart';
+import 'city_life_painter.dart' show CityLifePainter;
 import 'city_map_view.dart';
 import 'city_road_theme.dart';
 import 'city_scene.dart' show CitySnapshot;
@@ -47,7 +48,8 @@ const _lampToggleEvery = Duration(seconds: 5);
 const _lampRelightEvery = Duration(seconds: 2);
 
 /// The one stats line the bench prints: the path name, the stress, then the frame count, mean and p95 in ms, dropped
-/// frames, the build and raster p95 in ms, the lamp toggles so far and the last bake in ms.
+/// frames, the build and raster p95 in ms, the lamp toggles so far, the last bake in ms, the day flag and whether the
+/// map has its life clock.
 String cityBenchLine(
   String path,
   FrameStats stats, {
@@ -57,12 +59,27 @@ String cityBenchLine(
   int bakes = 0,
   double bakeMs = 0,
   bool day = false,
+  bool clock = false,
 }) =>
     'CITY_BENCH path=$path stress=$stress count=${stats.count} avg_ms=${_ms(stats.average)} p95_ms=${_ms(stats.p95)} '
     'dropped=${stats.dropped} build_p95_ms=${_ms(buildP95)} raster_p95_ms=${_ms(rasterP95)} bakes=$bakes '
-    'bake_ms=${bakeMs.toStringAsFixed(2)} day=${day ? 1 : 0}';
+    'bake_ms=${bakeMs.toStringAsFixed(2)} day=${day ? 1 : 0} clock=${clock ? 'on' : 'off'}';
 
 String _ms(Duration d) => (d.inMicroseconds / Duration.microsecondsPerMillisecond).toStringAsFixed(2);
+
+/// Whether the map under [context] has its life clock: the life layer's painter holds one. The clock exists only when
+/// life is on, not calm and Effects is on, so a still map has none. Walks the subtree; no hook on the map is needed.
+bool cityBenchHasClock(BuildContext context) {
+  var hasClock = false;
+  void visit(Element element) {
+    final painter = element.widget is CustomPaint ? (element.widget as CustomPaint).painter : null;
+    if (painter is CityLifePainter && painter.clock != null) hasClock = true;
+    element.visitChildren(visit);
+  }
+
+  (context as Element).visitChildren(visit);
+  return hasClock;
+}
 
 /// The dense night board on the real map, with one lamp toggling.
 class CityBenchScene extends StatefulWidget {
@@ -99,12 +116,22 @@ class _CityBenchSceneState extends State<CityBenchScene> {
   /// How many times a lamp was unlit or relit so far.
   int _toggles = 0;
 
+  /// Whether the map had its life clock when the first frame was up. A bench without it would time a still map.
+  bool _clockOn = false;
+
   @override
   void initState() {
     super.initState();
     SchedulerBinding.instance.addTimingsCallback(_onTimings);
     _report = Timer.periodic(_reportEvery, (_) => _print());
     _toggle = Timer.periodic(widget.relight ? _lampRelightEvery : _lampToggleEvery, (_) => _toggleLamp());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _clockOn = cityBenchHasClock(context);
+      if (!_clockOn) {
+        throw StateError('CITY_BENCH error=no-clock: the map has no life clock, so it would time a still map');
+      }
+    });
   }
 
   /// Unlights one lamp, then relights it five seconds later, and so on. The map gets a new lamp input, so it rebakes.
@@ -145,6 +172,7 @@ class _CityBenchSceneState extends State<CityBenchScene> {
         rasterP95: _rasterProbe.stats.p95,
         bakes: _toggles,
         day: widget.day,
+        clock: _clockOn,
       ),
     );
   }

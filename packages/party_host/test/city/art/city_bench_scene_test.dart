@@ -8,8 +8,16 @@ import 'package:party_host/src/city/art/city_life_lamps.dart' show cityLampSpots
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/frame_stats.dart';
+import 'package:party_host/src/look_providers.dart' show LookSettingsNotifier, lookSettingsProvider;
+import 'package:party_host/src/look_settings.dart' show LookSettings;
 
 import '../../support/all_looks.dart';
+
+/// The saved look settings with Effects off, as a player who turned them off sees them.
+class _EffectsOff extends LookSettingsNotifier {
+  @override
+  LookSettings build() => super.build().copyWith(effects: false);
+}
 
 /// The benchmark scene: off in normal builds, it runs the real map on the dense board, and one probe line.
 
@@ -131,15 +139,56 @@ void main() {
         bakes: 2,
         bakeMs: 41.5,
         day: true,
+        clock: true,
       ),
       'CITY_BENCH path=new stress=4 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=3.25 '
-      'raster_p95_ms=18.00 bakes=2 bake_ms=41.50 day=1',
+      'raster_p95_ms=18.00 bakes=2 bake_ms=41.50 day=1 clock=on',
     );
     expect(
       cityBenchLine('old', stats),
       'CITY_BENCH path=old stress=1 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=0.00 '
-      'raster_p95_ms=0.00 bakes=0 bake_ms=0.00 day=0',
+      'raster_p95_ms=0.00 bakes=0 bake_ms=0.00 day=0 clock=off',
     );
+  });
+
+  testWidgets('the default providers give the bench a map with a life clock: the stats line says clock=on', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull, reason: 'the bench does not fail when the map has its clock');
+    final scene = tester.element(find.byType(CityBenchScene));
+    expect(cityBenchHasClock(scene), isTrue, reason: 'the map under the default providers runs its clock');
+    expect(
+      cityBenchLine(
+        'real',
+        const FrameStats(count: 0, average: Duration.zero, p95: Duration.zero, dropped: 0),
+        clock: cityBenchHasClock(scene),
+      ),
+      endsWith(' clock=on'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('with Effects off the map has no clock, and the bench fails loudly', (tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpHostLook(
+      tester,
+      HostLook.tv,
+      stillSky: false,
+      size: _tv,
+      overrides: [lookSettingsProvider.overrideWith(_EffectsOff.new)],
+      screen: const CityBenchScene(day: true),
+    );
+    tester.view.physicalSize = _tv;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pump();
+    final error = tester.takeException();
+    expect(error, isA<StateError>());
+    expect((error! as StateError).message, contains('CITY_BENCH error=no-clock'));
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   test('the stress define defaults to one', () {
