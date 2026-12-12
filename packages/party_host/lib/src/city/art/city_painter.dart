@@ -18,6 +18,7 @@ import 'city_big_trees.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_plants.dart' show cityStaticTreeCells;
+import 'city_pond.dart';
 import 'city_props.dart';
 import 'city_tiles.dart';
 
@@ -114,6 +115,7 @@ final class CityPainter extends CustomPainter {
       paintCityTree(canvas, stage, cell, look);
     }
     paintCityPlaza(canvas, stage, look);
+    paintCityPond(canvas, stage, look, daylight: daylight);
     paintCityBigTrees(canvas, stage, look, daylight: daylight);
   }
 
