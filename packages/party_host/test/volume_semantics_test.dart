@@ -41,7 +41,8 @@ void main() {
       await forEachLook(tester, (look) async {
         final handle = tester.ensureSemantics();
         await pumpHostLook(tester, look, screen: const LookAndSoundScreen());
-        await tester.tap(find.text(palette));
+        // The Map row also says Night, so the tap is scoped to the Look row.
+        await tester.tap(find.descendant(of: find.byKey(const Key('lookChoice')), matching: find.text(palette)));
         await tester.pumpAndSettle();
         for (final key in ['soundVolume', 'musicVolume']) {
           final formatter = tester.widget<Slider>(find.byKey(Key(key))).semanticFormatterCallback;
