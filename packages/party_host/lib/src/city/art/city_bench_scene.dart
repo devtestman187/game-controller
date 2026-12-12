@@ -38,8 +38,13 @@ const int cityBenchStress = int.fromEnvironment('CITY_BENCH_STRESS', defaultValu
 /// default, so the night board stays the one the bench measures.
 const bool cityBenchDay = bool.fromEnvironment('CITY_BENCH_DAY');
 
+/// Whether the bench relights faster: `--dart-define=CITY_BENCH_RELIGHT=true` toggles one lamp every two seconds instead
+/// of five, so the rebakes (and, by day, the blocker rebakes) show in the stats. Off by default.
+const bool cityBenchRelight = bool.fromEnvironment('CITY_BENCH_RELIGHT');
+
 /// How often one lamp is unlit or relit, so a rebake and its crossfade happen during the run.
 const _lampToggleEvery = Duration(seconds: 5);
+const _lampRelightEvery = Duration(seconds: 2);
 
 /// The one stats line the bench prints: the path name, the stress, then the frame count, mean and p95 in ms, dropped
 /// frames, the build and raster p95 in ms, the lamp toggles so far and the last bake in ms.
@@ -63,10 +68,13 @@ String _ms(Duration d) => (d.inMicroseconds / Duration.microsecondsPerMillisecon
 class CityBenchScene extends StatefulWidget {
   /// Creates the scene. It must sit under a toy look scope, as the map does. [day] draws the day board; it defaults to
   /// [cityBenchDay].
-  const CityBenchScene({super.key, this.day = cityBenchDay});
+  const CityBenchScene({super.key, this.day = cityBenchDay, this.relight = cityBenchRelight});
 
   /// Whether the map is drawn with daylight.
   final bool day;
+
+  /// Whether the lamp toggles every two seconds instead of five.
+  final bool relight;
 
   @override
   State<CityBenchScene> createState() => _CityBenchSceneState();
@@ -96,7 +104,7 @@ class _CityBenchSceneState extends State<CityBenchScene> {
     super.initState();
     SchedulerBinding.instance.addTimingsCallback(_onTimings);
     _report = Timer.periodic(_reportEvery, (_) => _print());
-    _toggle = Timer.periodic(_lampToggleEvery, (_) => _toggleLamp());
+    _toggle = Timer.periodic(widget.relight ? _lampRelightEvery : _lampToggleEvery, (_) => _toggleLamp());
   }
 
   /// Unlights one lamp, then relights it five seconds later, and so on. The map gets a new lamp input, so it rebakes.

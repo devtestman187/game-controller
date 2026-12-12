@@ -16,6 +16,7 @@ import '../../ui/host_frame.dart';
 import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
 import '../board.dart';
 import '../rules.dart';
+import 'city_blocker_bake.dart';
 import 'city_built_layer.dart';
 import 'city_glow_field.dart';
 import 'city_grid.dart';
@@ -69,8 +70,12 @@ class CityMapView extends StatefulWidget {
     this.tokenGlide,
     this.spotlight,
     @visibleForTesting this.builtLayerRaster,
+    @visibleForTesting this.blockerRaster,
     super.key,
   });
+
+  /// Stands in for the real rasterizer of the baked day sun blockers, so a test can order the bakes. Null in the app.
+  final BuiltLayerRaster? blockerRaster;
 
   /// Stands in for the real rasterizer of the baked built layer, so a test can count the bakes. Null in the app.
   final BuiltLayerRaster? builtLayerRaster;
@@ -151,6 +156,103 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   late final CityBuiltLayer _builtLayer = CityBuiltLayer(raster: widget.builtLayerRaster);
   final CityRoadPatterns _patterns = CityRoadPatterns();
 
+  /// The settled day sun blockers baked into one small image (by day only). [_blockerAsked] is what the latest bake was
+  /// asked for, [_blockers] the finished bake that is shown, and only while its key is the current one. [_settleAt] is the
+  /// clock time the newest lighting-up lamp finishes its flare, when the bake must be looked at again. [_lastCamera] and
+  /// [_cameraMoving] keep the blockers live while the camera moves (the map shop eases it).
+  late final CityBuiltLayer _blockerLayer = CityBuiltLayer(raster: widget.blockerRaster);
+  ({String key, ui.Offset offset, double pixelRatio, Set<String> covered})? _blockerAsked;
+  CityBakedBlockers? _blockers;
+  double? _settleAt;
+  CityCamera? _lastCamera;
+  bool _cameraMoving = false;
+
+  void _onBlockersBaked() {
+    final asked = _blockerAsked;
+    final image = _blockerLayer.image;
+    if (!mounted || asked == null || image == null) return;
+    final previous = _blockers;
+    _blockers = CityBakedBlockers(
+      image: image.clone(),
+      offset: asked.offset,
+      pixelRatio: asked.pixelRatio,
+      key: asked.key,
+      covered: asked.covered,
+    );
+    // The painter of this frame still holds the old image: it goes after the next frame.
+    if (previous != null) WidgetsBinding.instance.addPostFrameCallback((_) => previous.image.dispose());
+    setState(() {});
+  }
+
+  /// A lamp that is lit, or that lit more than [cityLampFlareSeconds] ago, is settled; one still in its flare is not.
+  bool _settled(CityLampShape lamp, double now) {
+    final since = _litSince[cityLampKey(lamp.roadId, lamp.tileIndex)];
+    return since == null || now >= since + cityLampFlareSeconds;
+  }
+
+  /// The settled blocker lamps of the day board and the key of their bake; null by night or when none is settled.
+  ({String key, List<CityLampShape> lamps})? _blockerPlan(CityLayout layout, double pixelRatio) {
+    if (!widget.daylight) return null;
+    final themes = cityRoadThemes(citySeatSlots(widget.snapshot, slotOf: widget.slotOf));
+    final now = _clock?.value ?? 0.0;
+    final lamps = [
+      for (final lamp in cityLampFrame(0, layout, _built, const {}, lampLit: widget.lampLit, themes: themes))
+        if (cityLampIsBlocker(lamp) && _settled(lamp, now)) lamp,
+    ];
+    if (lamps.isEmpty) return null;
+    final key = cityBlockerBakeKey(
+      lamps: [
+        for (final lamp in lamps)
+          '${cityLampKey(lamp.roadId, lamp.tileIndex)}:${lamp.theme!.slot}:${lamp.theme!.blocker.name}',
+      ],
+      cameraHash: layout.camera?.hashCode,
+      size: layout.size,
+      devicePixelRatio: pixelRatio,
+    );
+    return (key: key, lamps: lamps);
+  }
+
+  void _bakeBlockers(CityLayout layout, double pixelRatio, ({String key, List<CityLampShape> lamps}) plan) {
+    final bounds = cityBlockerBounds(layout, plan.lamps);
+    if (bounds == null) return;
+    // The image starts on a whole device pixel, so drawing it at its offset never resamples.
+    final left = (bounds.left * pixelRatio).floorToDouble() / pixelRatio;
+    final top = (bounds.top * pixelRatio).floorToDouble() / pixelRatio;
+    final origin = ui.Offset(left, top);
+    final size = ui.Size(bounds.right - left, bounds.bottom - top);
+    _blockerAsked = (
+      key: plan.key,
+      offset: origin,
+      pixelRatio: pixelRatio,
+      covered: {for (final lamp in plan.lamps) cityLampKey(lamp.roadId, lamp.tileIndex)},
+    );
+    unawaited(
+      _blockerLayer
+          .update(
+            key: plan.key,
+            size: size,
+            devicePixelRatio: pixelRatio,
+            record: (canvas) {
+              canvas.translate(-origin.dx, -origin.dy);
+              for (final lamp in plan.lamps) {
+                paintCityBlockerLamp(canvas, layout, lamp);
+              }
+            },
+          )
+          // A failed bake leaves the blockers painting live; the layer forgets the key, so the next build tries again.
+          .catchError((Object _) {}),
+    );
+  }
+
+  /// Watches the clock for the moment the newest flaring lamp settles, then rebuilds so it can join the bake.
+  void _onClockTick() {
+    final at = _settleAt;
+    final clock = _clock;
+    if (at == null || clock == null || clock.value < at) return;
+    _settleAt = null;
+    if (mounted) setState(() {});
+  }
+
   /// The ground pools of the lit lamps, one small image that is baked into the built layer. It is rebuilt only when
   /// the lit set (or a lamp's hue) changes. [_glowAsked] is the key of the set last asked for, [_glowImageKey] the key
   /// of the set the image shows.
@@ -206,6 +308,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   void initState() {
     super.initState();
     _builtLayer.onChanged = _onBaked;
+    _blockerLayer.onChanged = _onBlockersBaked;
     _glow.onChanged = () {
       _glowImageKey = _glowAsked;
       if (mounted) setState(() {});
@@ -244,7 +347,11 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
       for (final key in lit) {
         if (!_litLamps.contains(key)) (flaring ??= {..._litSince})[key] = clock.value;
       }
-      if (flaring != null) _litSince = flaring;
+      if (flaring != null) {
+        _litSince = flaring;
+        // The lamps in their flare stay live; when the newest one has settled the view looks at the bake again.
+        if (widget.daylight) _settleAt = clock.value + cityLampFlareSeconds;
+      }
     }
     _litLamps = lit;
   }
@@ -292,7 +399,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     if (alive && !calm && _effectsOn(context)) {
       if (_ticker == null) {
         final clock = CityLifeClock();
-        _clock = clock;
+        _clock = clock..addListener(_onClockTick);
         _ticker = createTicker(clock.tick)..start();
       }
     } else {
@@ -320,6 +427,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _clock = null;
     _happySince = const {};
     _litSince = const {};
+    _settleAt = null;
   }
 
   @override
@@ -330,6 +438,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _fadeFrom?.dispose();
     _shown?.dispose();
     _builtLayer.dispose();
+    _blockerLayer.dispose();
+    _blockers?.image.dispose();
     _glow.dispose();
     _patterns.clear();
     super.dispose();
@@ -472,8 +582,20 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         }
         final size = constraints.biggest;
         final layout = _layoutFor(size, snapshot);
+        // The camera counts as moving while it differs from the one the last build had (the map shop eases it): the
+        // settled blockers stay live then, and the view looks again next frame.
+        _cameraMoving = layout.camera != _lastCamera;
+        _lastCamera = layout.camera;
+        final moving = _cameraMoving;
+        final blockerPlan = moving ? null : _blockerPlan(layout, pixelRatio);
+        final shownBlockers = _blockers != null && blockerPlan != null && _blockers!.key == blockerPlan.key
+            ? _blockers
+            : null;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _bakeIfNeeded(layout, pixelRatio);
+          if (!mounted) return;
+          _bakeIfNeeded(layout, pixelRatio);
+          if (blockerPlan != null) _bakeBlockers(layout, pixelRatio, blockerPlan);
+          if (moving) setState(() {});
         });
         return SizedBox.fromSize(
           size: size,
@@ -508,6 +630,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     lampLit: widget.lampLit,
                     themes: cityRoadThemes(citySeatSlots(snapshot, slotOf: widget.slotOf)),
                     daylight: widget.daylight,
+                    baked: shownBlockers,
                     structures: _structureMarks(snapshot),
                   ),
                 ),

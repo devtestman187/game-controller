@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_bench_scene.dart';
+import 'package:party_host/src/city/art/city_life_lamps.dart' show cityLampSpots;
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/frame_stats.dart';
@@ -147,5 +148,50 @@ void main() {
 
   test('the day define defaults to off', () {
     expect(cityBenchDay, isFalse);
+  });
+
+  test('the relight define defaults to off', () {
+    expect(cityBenchRelight, isFalse);
+  });
+
+  testWidgets('with relight on, a lamp is toggled every two seconds, not five', (tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpHostLook(
+      tester,
+      HostLook.tv,
+      stillSky: false,
+      size: _tv,
+      screen: const CityBenchScene(day: true, relight: true),
+    );
+    tester.view.physicalSize = _tv;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pump();
+    bool anyUnlit() {
+      final lit = tester.widget<CityMapView>(find.byType(CityMapView)).lampLit!;
+      return cityLampSpots().any((s) => lit(s.roadId, s.tileIndex) == 0);
+    }
+
+    expect(anyUnlit(), isFalse);
+    await tester.pump(const Duration(milliseconds: 2100));
+    expect(anyUnlit(), isTrue, reason: 'off after two seconds');
+    await tester.pump(const Duration(milliseconds: 2000));
+    expect(anyUnlit(), isFalse, reason: 'on again after two more');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('without relight a lamp is still lit after two seconds', (tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpHostLook(tester, HostLook.tv, stillSky: false, size: _tv, screen: const CityBenchScene(day: true));
+    tester.view.physicalSize = _tv;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2100));
+    final lit = tester.widget<CityMapView>(find.byType(CityMapView)).lampLit!;
+    expect(cityLampSpots().any((s) => lit(s.roadId, s.tileIndex) == 0), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

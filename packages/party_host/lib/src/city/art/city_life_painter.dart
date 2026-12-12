@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, l
 import 'package:flutter/rendering.dart' show CustomPainter;
 import 'package:toy_look/toy_look.dart';
 
+import 'city_blocker_bake.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_critters.dart';
@@ -292,7 +293,11 @@ class CityLifePainter extends CustomPainter {
     this.daylight = false,
     this.structures = const [],
     this.themes,
+    this.baked,
   }) : super(repaint: clock);
+
+  /// The baked image of the settled day sun blockers, drawn before the live lamps; null paints every blocker live.
+  final CityBakedBlockers? baked;
 
   /// The road theme of each seat (null for an unseated seat): lamps of a seated road take its colours and lamp hex,
   /// the rest warm white. Null keeps the gold lamps.
@@ -362,11 +367,14 @@ class CityLifePainter extends CustomPainter {
       _structureDrawings[i].paint(canvas);
     }
     paintCitySparkles(canvas, _sparkles, t, daylight: daylight, tile: layout.tileSize);
+    final bake = daylight ? baked : null;
+    if (bake != null) paintCityBakedBlockers(canvas, bake);
     paintCityLamps(
       canvas,
       layout,
       cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes),
       daylight: daylight,
+      bakedLamps: bake?.covered,
     );
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
@@ -414,6 +422,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.clock != clock ||
       oldDelegate.lampLit != lampLit ||
       oldDelegate.daylight != daylight ||
+      !identical(oldDelegate.baked, baked) ||
       !listEquals(oldDelegate.structures, structures) ||
       !mapEquals(oldDelegate.themes, themes) ||
       !mapEquals(oldDelegate.built, built) ||
