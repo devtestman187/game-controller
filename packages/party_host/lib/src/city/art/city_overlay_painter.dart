@@ -21,6 +21,7 @@ import 'city_marks.dart';
 import 'city_opening_layer.dart';
 import 'city_paint_spec.dart';
 import 'city_plan.dart';
+import 'city_road_theme.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
 import 'city_token_glide.dart';
@@ -46,6 +47,56 @@ const cityConeHalfUnits = 22.0;
 /// How big a token's head is, as a radius in stage units.
 const cityTokenHeadUnits = 30.0;
 
+/// The most roads that carry a band at once: one gradient fill each, so at most this many per tick.
+const cityShimmerMaxRoads = 8;
+
+/// Half the band's width, as a share of the road's length (tile 0's centre is 0, tile 4's is 1).
+const cityShimmerHalfWidth = 0.35;
+
+/// The band's strongest alpha, screen-blended in the road's light color. It is small enough that a built tile gains at
+/// most 8 points of value and a road's channels stay at or below 235 at night with every lamp lit.
+const cityShimmerPeakAlpha = 0.15;
+
+/// Where the band of the road at [seat] is at clock time [seconds]: its center in road lengths, running from one band
+/// half-width before the outer end to one after the Plaza end (so it enters and leaves fully off the road, and the wrap
+/// from the far end back to the start is not seen). A road's period is 6 to 8 seconds and its phase follows its seat.
+///
+/// [lo] and [hi] are how far the built tiles reach along the travel line, in road lengths (a little under 0 and over 1,
+/// as a tile is wider than the distance between centers).
+({double center}) cityShimmerBand(double seconds, int seat, {double lo = 0, double hi = 1}) {
+  final period = 6.0 + 0.25 * seat;
+  final phase = (seat * 0.37) % 1;
+  final u = (seconds / period + phase) % 1;
+  return (center: lo - cityShimmerHalfWidth + u * (hi - lo + 2 * cityShimmerHalfWidth));
+}
+
+final class _ShimmerRoad {
+  const _ShimmerRoad({
+    required this.seat,
+    required this.path,
+    required this.from,
+    required this.unit,
+    required this.length,
+    required this.lo,
+    required this.hi,
+    required this.light,
+  });
+
+  final int seat;
+  final Path path;
+
+  /// The first tile's centre, the unit direction the band travels on screen, and the road's length along it up to the
+  /// fifth tile's centre.
+  final Offset from;
+  final Offset unit;
+  final double length;
+
+  /// How far the built tiles reach along that line, in road lengths.
+  final double lo;
+  final double hi;
+  final Color light;
+}
+
 /// Paints one frame of the board's moving layer over the static map: [scene] on the stage that fits [layout].
 final class CityOverlayPainter extends CustomPainter {
   /// Paints [scene] on the stage that fits [layout]'s size, in [look]'s colours and shape, as [paint] says
@@ -59,6 +110,7 @@ final class CityOverlayPainter extends CustomPainter {
     this.opening,
     this.plan,
     this.clock,
+    this.themes,
     this.happySince = const {},
     this.daylight = false,
     this.builtImage,
@@ -123,6 +175,14 @@ final class CityOverlayPainter extends CustomPainter {
   /// The map clock, in seconds, that moves the characters' faces and bob; it is also what repaints this painter.
   /// Null (life off) paints the characters still, with a smile.
   final ValueListenable<double>? clock;
+
+  /// The road theme of each seat; a seated road with a theme and a clock carries a soft color band along its built
+  /// tiles. Null, or no clock, paints no band.
+  final Map<int, CityRoadTheme?>? themes;
+
+  /// The built tiles of each shimmering road, as one path each, made on first use: a painter's scene and layout never
+  /// change, so a new built set or layout is a new painter.
+  late final List<_ShimmerRoad> _shimmerRoads = _shimmerRoadsOn(layout.stage);
 
   /// The clock time at which each player's tile last went up, by player id: that player cheers for a second.
   final Map<String, double> happySince;
@@ -204,7 +264,10 @@ final class CityOverlayPainter extends CustomPainter {
         stud: tile.built && baked == null ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
       );
     }
-    if (baked == null) return;
+    if (baked == null) {
+      _paintShimmer(canvas);
+      return;
+    }
     // One image for every built tile's pattern and edge, then the owners' studs on top of it.
     final old = fadeFrom;
     if (old != null && fade < 1) {
@@ -213,8 +276,92 @@ final class CityOverlayPainter extends CustomPainter {
     } else {
       _drawBaked(canvas, baked, 1);
     }
+    _paintShimmer(canvas);
     for (final tile in tiles) {
       if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
+    }
+  }
+
+  List<_ShimmerRoad> _shimmerRoadsOn(CityStage stage) {
+    final roads = <_ShimmerRoad>[];
+    for (final road in scene.roads) {
+      final theme = themes?[road.seat];
+      final cells = cityRoadCells[road.roadId];
+      if (theme == null || cells == null || !road.isSeated || road.builtTiles <= 0) continue;
+      final path = Path();
+      for (var i = 0; i < math.min(road.builtTiles, cityRoadTileCount); i++) {
+        final c = cells[i];
+        path.addPolygon([
+          stage.project(c.gx.toDouble(), c.gy.toDouble()),
+          stage.project(c.gx + 1.0, c.gy.toDouble()),
+          stage.project(c.gx + 1.0, c.gy + 1.0),
+          stage.project(c.gx.toDouble(), c.gy + 1.0),
+        ], true);
+      }
+      // A road turns, so a straight line from its first to its fifth tile would not order the tiles along the road.
+      // The gradient runs along the sum of the road's two kinds of step instead: every step then moves forward on it.
+      final centres = [for (var i = 0; i < cityRoadTileCount; i++) stage.centreOf(cells[i])];
+      final kinds = <(int, int)>{};
+      var heading = Offset.zero;
+      for (var i = 1; i < cityRoadTileCount; i++) {
+        final kind = (cells[i].gx - cells[i - 1].gx, cells[i].gy - cells[i - 1].gy);
+        if (kinds.add(kind)) heading += centres[i] - centres[i - 1];
+      }
+      final unit = heading / heading.distance;
+      final span = centres.last - centres.first;
+      final length = span.dx * unit.dx + span.dy * unit.dy;
+      // How far the built tiles reach along the line, in road lengths: the band travels from clear of that to clear of it.
+      var lo = double.infinity;
+      var hi = double.negativeInfinity;
+      final bounds = path.getBounds();
+      for (final corner in [bounds.topLeft, bounds.topRight, bounds.bottomLeft, bounds.bottomRight]) {
+        final along = ((corner - centres.first).dx * unit.dx + (corner - centres.first).dy * unit.dy) / length;
+        lo = math.min(lo, along);
+        hi = math.max(hi, along);
+      }
+      roads.add(
+        _ShimmerRoad(
+          seat: road.seat,
+          path: path,
+          from: centres.first,
+          unit: unit,
+          length: length,
+          lo: lo,
+          hi: hi,
+          light: theme.cream,
+        ),
+      );
+      if (roads.length == cityShimmerMaxRoads) break;
+    }
+    return roads;
+  }
+
+  /// The soft band of each seated, themed road, over the baked built tiles. No clock: nothing is drawn.
+  void _paintShimmer(Canvas canvas) {
+    final now = clock?.value;
+    if (now == null || themes == null) return;
+    for (final road in _shimmerRoads) {
+      final band = cityShimmerBand(now, road.seat, lo: road.lo, hi: road.hi);
+      if (band.center + cityShimmerHalfWidth <= road.lo || band.center - cityShimmerHalfWidth >= road.hi) continue;
+      // The gradient line runs from where the band's far edge starts to where it ends, so every stop is between 0 and 1.
+      final first = road.lo - 2 * cityShimmerHalfWidth;
+      final last = road.hi + 2 * cityShimmerHalfWidth;
+      final start = road.from + road.unit * (road.length * first);
+      final end = road.from + road.unit * (road.length * last);
+      final stops = <double>[];
+      final colors = <Color>[];
+      for (var i = -4; i <= 4; i++) {
+        final x = i.abs() / 4;
+        final fall = 1 - x * x * (3 - 2 * x);
+        stops.add((band.center + i / 4 * cityShimmerHalfWidth - first) / (last - first));
+        colors.add(road.light.withValues(alpha: cityShimmerPeakAlpha * fall));
+      }
+      canvas.drawPath(
+        road.path,
+        Paint()
+          ..blendMode = BlendMode.screen
+          ..shader = ui.Gradient.linear(start, end, colors, stops),
+      );
     }
   }
 
@@ -354,6 +501,7 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.fade != fade ||
       oldDelegate.showNames != showNames ||
       !identical(oldDelegate.clock, clock) ||
+      !mapEquals(oldDelegate.themes, themes) ||
       !mapEquals(oldDelegate.happySince, happySince) ||
       !mapEquals(oldDelegate.tokenRise, tokenRise) ||
       oldDelegate.tokenGlide != tokenGlide ||

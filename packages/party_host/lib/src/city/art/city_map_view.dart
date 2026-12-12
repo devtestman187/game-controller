@@ -687,6 +687,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     tokenGlide: widget.tokenGlide,
                     scrim: widget.spotlight == null ? null : _scrimFor(layout.stage, widget.spotlight!),
                     clock: clock,
+                    themes: cityRoadThemes(citySeatSlots(snapshot, slotOf: widget.slotOf)),
                     happySince: _happySince,
                     paint: CityPaintSpec(
                       minTokenDiameter: cityMinTokenDiameterDp / scale,
