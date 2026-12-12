@@ -62,6 +62,8 @@ final class CityOverlayPainter extends CustomPainter {
     this.happySince = const {},
     this.daylight = false,
     this.builtImage,
+    this.fadeFrom,
+    this.fade = 1,
     this.showNames = true,
     this.tokenRise = const {},
     this.tokenGlide,
@@ -72,6 +74,11 @@ final class CityOverlayPainter extends CustomPainter {
   /// The baked pattern fills and edge lines of the built tiles of seated roads, one image of the layout's size. When it
   /// is there the built tiles' tops are covered by it and their studs are drawn over it; null paints the cream tiles.
   final ui.Image? builtImage;
+
+  /// The baked image that [builtImage] replaces, while it fades in; null outside the fade. [fade] runs from 0 to 1: the
+  /// old image is drawn at alpha 1 - [fade] and the new one at [fade].
+  final ui.Image? fadeFrom;
+  final double fade;
 
   /// A night scrim drawn after the road tiles, gate and cone and before the names, the opening's marks and the
   /// tokens: the tiles it leaves lit show at full brightness, the rest of the map is dimmed. Null draws none.
@@ -199,15 +206,27 @@ final class CityOverlayPainter extends CustomPainter {
     }
     if (baked == null) return;
     // One image for every built tile's pattern and edge, then the owners' studs on top of it.
-    canvas.drawImageRect(
-      baked,
-      Rect.fromLTWH(0, 0, baked.width.toDouble(), baked.height.toDouble()),
-      Offset.zero & layout.size,
-      Paint()..filterQuality = FilterQuality.low,
-    );
+    final old = fadeFrom;
+    if (old != null && fade < 1) {
+      _drawBaked(canvas, old, 1 - fade);
+      _drawBaked(canvas, baked, fade);
+    } else {
+      _drawBaked(canvas, baked, 1);
+    }
     for (final tile in tiles) {
       if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
     }
+  }
+
+  void _drawBaked(Canvas canvas, ui.Image image, double alpha) {
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      Offset.zero & layout.size,
+      Paint()
+        ..filterQuality = FilterQuality.low
+        ..color = Color.fromRGBO(255, 255, 255, alpha.clamp(0.0, 1.0)),
+    );
   }
 
   /// A stud of [colour] on a built tile's centre, the same ellipse as the cream tile's own (city_tiles.dart).
@@ -331,6 +350,8 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.plan != plan ||
       oldDelegate.daylight != daylight ||
       !identical(oldDelegate.builtImage, builtImage) ||
+      !identical(oldDelegate.fadeFrom, fadeFrom) ||
+      oldDelegate.fade != fade ||
       oldDelegate.showNames != showNames ||
       !identical(oldDelegate.clock, clock) ||
       !mapEquals(oldDelegate.happySince, happySince) ||

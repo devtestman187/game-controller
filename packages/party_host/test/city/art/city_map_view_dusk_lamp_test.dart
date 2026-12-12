@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show cityLifeProvider;
+import 'package:party_host/src/city/art/city_grid.dart' show citySeatOf;
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_lamps.dart';
 import 'package:party_host/src/city/art/city_life_painter.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
+import 'package:party_host/src/city/art/city_road_theme.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
+import 'package:party_host/src/city/art/city_slot_map.dart' show citySeatSlots;
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/city_night.dart' show boardOf;
 import 'package:party_host/src/city/rules.dart';
@@ -120,12 +123,16 @@ double _luma(({Uint8List rgba, int width}) img) {
   return sum / (img.rgba.length / 4);
 }
 
-bool _isGold(({int r, int g, int b}) c) {
-  final gold = CityPalette.gold;
-  return (c.r - (gold.r * 255).round()).abs() <= 3 &&
-      (c.g - (gold.g * 255).round()).abs() <= 3 &&
-      (c.b - (gold.b * 255).round()).abs() <= 3;
-}
+bool _isGold(({int r, int g, int b}) c) => _isColour(c, CityPalette.gold);
+
+bool _isColour(({int r, int g, int b}) c, Color colour) =>
+    (c.r - (colour.r * 255).round()).abs() <= 3 &&
+    (c.g - (colour.g * 255).round()).abs() <= 3 &&
+    (c.b - (colour.b * 255).round()).abs() <= 3;
+
+/// The lamp light of the road's theme: the lamp heads of a seated road take it, not the gold (map redesign 2c-b).
+Color _lampHexOf(CitySnapshot snapshot, String roadId) =>
+    cityRoadThemes(citySeatSlots(snapshot))[citySeatOf(roadId)]!.lampHex;
 
 void main() {
   group('defaults (hooks off)', () {
@@ -189,8 +196,9 @@ void main() {
       final day = await _pixels(tester);
       await _pump(tester, snapshot, dusk: true);
       final dusk = await _pixels(tester);
-      expect(_isGold(_at(day, lamp.head)), isTrue, reason: 'lit lamp head by day');
-      expect(_isGold(_at(dusk, lamp.head)), isTrue, reason: 'lit lamp head at dusk, above the tint');
+      final hex = _lampHexOf(snapshot, lamp.roadId);
+      expect(_isColour(_at(day, lamp.head), hex), isTrue, reason: 'lit lamp head by day');
+      expect(_isColour(_at(dusk, lamp.head), hex), isTrue, reason: 'lit lamp head at dusk, above the tint');
     });
 
     testWidgets('the tint sits between the static layer and the life layer', (tester) async {
@@ -231,7 +239,11 @@ void main() {
       final pixels = await _pixels(tester);
       final lit = lamps.firstWhere((l) => l.roadId == 'pepper-park');
       final dark = lamps.firstWhere((l) => l.roadId == 'cog-hill');
-      expect(_isGold(_at(pixels, lit.head)), isTrue, reason: 'forced-lit lamp head is gold');
+      expect(
+        _isColour(_at(pixels, lit.head), _lampHexOf(snapshot, 'pepper-park')),
+        isTrue,
+        reason: 'forced-lit lamp head is its road theme lamp colour',
+      );
       expect(_isGold(_at(pixels, dark.head)), isFalse, reason: 'forced-dark lamp head is not gold');
     });
 

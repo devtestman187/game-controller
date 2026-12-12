@@ -16,6 +16,7 @@ import '../../ui/opening_scrim.dart' show OpeningScrimPainter;
 import '../board.dart';
 import '../rules.dart';
 import 'city_built_layer.dart';
+import 'city_glow_field.dart';
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_lamps.dart';
@@ -149,10 +150,63 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   late final CityBuiltLayer _builtLayer = CityBuiltLayer(raster: widget.builtLayerRaster);
   final CityRoadPatterns _patterns = CityRoadPatterns();
 
+  /// The ground pools of the lit lamps, one small image that is baked into the built layer. It is rebuilt only when
+  /// the lit set (or a lamp's hue) changes. [_glowAsked] is the key of the set last asked for, [_glowImageKey] the key
+  /// of the set the image shows.
+  final GlowFieldImage _glow = GlowFieldImage();
+  String? _glowAsked;
+  String? _glowImageKey;
+
+  /// How many times the glow field was recomputed (a lit-set change each).
+  @visibleForTesting
+  int get glowRebuildCount => _glow.rebuildCount;
+
+  /// The crossfade from the previous baked image to the new one: 0 to 1 over [_crossfadeDuration]. [_shown] is our own
+  /// handle of the image the layer shows now (the layer disposes its image on the next bake); [_fadeFrom] is the
+  /// handle of the one before, kept only during the fade.
+  late final AnimationController _fade = AnimationController(vsync: this, duration: _crossfadeDuration)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    })
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _endFade();
+    });
+  ui.Image? _shown;
+  ui.Image? _fadeFrom;
+  bool _calm = false;
+
+  void _endFade({bool rebuild = true}) {
+    final old = _fadeFrom;
+    if (old == null) return;
+    _fadeFrom = null;
+    // The overlay painter of this frame still holds it: it goes after the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    if (rebuild && mounted) setState(() {});
+  }
+
+  void _onBaked() {
+    if (!mounted) return;
+    final image = _builtLayer.image;
+    final previous = _shown;
+    _shown = image?.clone();
+    if (previous != null && !_calm) {
+      // The first bake just appears; a later one fades in over the old one.
+      final older = _fadeFrom;
+      if (older != null) WidgetsBinding.instance.addPostFrameCallback((_) => older.dispose());
+      _fadeFrom = previous;
+      _fade.forward(from: 0);
+    } else {
+      if (previous != null) WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    }
+    setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
-    _builtLayer.onChanged = () {
+    _builtLayer.onChanged = _onBaked;
+    _glow.onChanged = () {
+      _glowImageKey = _glowAsked;
       if (mounted) setState(() {});
     };
     _tiles = _tilesOf(widget.snapshot);
@@ -229,6 +283,11 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     // A map outside any ProviderScope (a plain widget test) has no life, as with the provider's default.
     final alive = _lifeSwitchOn(context);
     final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _calm = calm;
+    if (calm && _fadeFrom != null) {
+      _fade.stop();
+      _endFade(rebuild: false);
+    }
     if (alive && !calm) {
       if (_ticker == null) {
         final clock = CityLifeClock();
@@ -262,7 +321,11 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   void dispose() {
     _stopLife();
     _cache.dispose();
+    _fade.dispose();
+    _fadeFrom?.dispose();
+    _shown?.dispose();
     _builtLayer.dispose();
+    _glow.dispose();
     _patterns.clear();
     super.dispose();
   }
@@ -275,6 +338,27 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
       for (final road in _scene.roads)
         if (road.isSeated && road.builtTiles > 0 && themes[road.seat] != null) road,
     ];
+    // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
+    // changes; the bake waits until the image of the current set is there.
+    final glowLamps = [
+      for (final spot in cityLampSpots())
+        if (_litLamps.contains(cityLampKey(spot.roadId, spot.tileIndex)) && themes[citySeatOf(spot.roadId)] != null)
+          GlowLamp(
+            gx: spot.gx,
+            gy: spot.gy,
+            hue: themes[citySeatOf(spot.roadId)]!.lampHex,
+            seat: citySeatOf(spot.roadId),
+            tileIndex: spot.tileIndex,
+          ),
+    ];
+    String? glowKey;
+    if (glowLamps.isNotEmpty) {
+      glowKey = glowLitKey(glowLamps);
+      _glowAsked = glowKey;
+      unawaited(_glow.update(glowLamps, (tx, ty) => _paleCells.contains((gx: tx, gy: ty))));
+      // Not there yet: the glow's own change rebuilds the view, and the bake runs then.
+      if (_glowImageKey != glowKey) return;
+    }
     final key = cityBuiltLayerKey(
       built: {
         for (final road in roads)
@@ -282,7 +366,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
             '${road.seat}:$i:${themes[road.seat]!.slot}:${themes[road.seat]!.pattern.name}',
         if (layout.camera != null) 'camera:${layout.camera.hashCode}',
       },
-      lit: _litLamps,
+      lit: {..._litLamps, if (glowKey != null) 'glow:$glowKey'},
       size: layout.size,
       devicePixelRatio: pixelRatio,
       daylight: widget.daylight,
@@ -294,7 +378,16 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
             key: key,
             size: layout.size,
             devicePixelRatio: pixelRatio,
-            record: (canvas) => _recordBuiltTiles(canvas, layout.stage, roads, themes, _patterns, shaders),
+            record: (canvas) => _recordBuiltTiles(
+              canvas,
+              layout.stage,
+              roads,
+              themes,
+              _patterns,
+              shaders,
+              glow: glowKey == null ? null : _glow.image,
+              glowTexelsPerTile: _glow.texelsPerTile,
+            ),
           )
           .whenComplete(() {
             for (final shader in shaders) {
@@ -408,6 +501,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     litSince: _litSince,
                     look: look,
                     lampLit: widget.lampLit,
+                    themes: cityRoadThemes(citySeatSlots(snapshot, slotOf: widget.slotOf)),
                     daylight: widget.daylight,
                     structures: _structureMarks(snapshot),
                   ),
@@ -424,6 +518,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     plan: widget.plan,
                     daylight: widget.daylight,
                     builtImage: _builtLayer.image,
+                    fadeFrom: _fadeFrom,
+                    fade: _fadeFrom == null ? 1 : _fade.value,
                     showNames: widget.showNames,
                     tokenRise: widget.tokenRise,
                     tokenGlide: widget.tokenGlide,
@@ -466,8 +562,10 @@ void _recordBuiltTiles(
   List<CityRoadScene> roads,
   Map<int, CityRoadTheme?> themes,
   CityRoadPatterns patterns,
-  List<ui.Shader> shaders,
-) {
+  List<ui.Shader> shaders, {
+  ui.Image? glow,
+  int glowTexelsPerTile = 4,
+}) {
   final ground = _groundOf(stage)
       .multiplied(Matrix4.diagonal3Values(_patternGridUnits / _patternImagePx, _patternGridUnits / _patternImagePx, 1));
   final fill = ui.Paint();
@@ -488,4 +586,24 @@ void _recordBuiltTiles(
       canvas.drawPath(diamond, edge);
     }
   }
+  // The glow field through the ground transform, plain srcOver (the pools are premultiplied, so no screen blend).
+  if (glow != null) {
+    canvas.save();
+    canvas.transform(
+      _groundOf(stage).multiplied(Matrix4.diagonal3Values(1 / glowTexelsPerTile, 1 / glowTexelsPerTile, 1)).storage,
+    );
+    canvas.drawImage(glow, ui.Offset.zero, ui.Paint()..filterQuality = ui.FilterQuality.low);
+    canvas.restore();
+  }
 }
+
+/// The tiles whose ground is pale (the roads and the plaza), so a pool on them is thinner.
+final Set<CityCell> _paleCells = {
+  for (final road in cityRoadCells.values) ...road,
+  for (var gx = 0; gx < cityGridSide; gx++)
+    for (var gy = 0; gy < cityGridSide; gy++)
+      if (isCityPlazaCell((gx: gx, gy: gy))) (gx: gx, gy: gy),
+};
+
+/// How long a new baked image takes to fade in over the old one.
+const _crossfadeDuration = Duration(milliseconds: 300);
