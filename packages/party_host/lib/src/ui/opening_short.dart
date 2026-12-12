@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_scene.dart';
+import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/art/city_token_glide.dart';
 import '../night/opening_plan.dart';
 import '../text/opening_text.dart';
@@ -25,6 +26,7 @@ class OpeningShort extends StatelessWidget {
     required this.phone,
     required this.nameOf,
     this.colorOf,
+    this.slotOf,
     this.glideFrom = const {},
   });
 
@@ -43,6 +45,9 @@ class OpeningShort extends StatelessWidget {
   final String Function(String playerId) nameOf;
   final CityColorOf? colorOf;
 
+  /// The colour slot (1 to 6) each player chose, for the roads; null when none is chosen.
+  final CitySlotOf? slotOf;
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
@@ -59,6 +64,7 @@ class OpeningShort extends StatelessWidget {
             phone: phone,
             nameOf: nameOf,
             colorOf: colorOf,
+            slotOf: slotOf,
             glideFrom: glideFrom,
             glideMs: beatMs,
             captionEndPx: openingEdgePx * 2 + _tvColumnPx,

@@ -4,6 +4,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_map_view.dart';
 import '../city/art/city_scene.dart';
+import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/stop_cards.dart' show stopBuildId, stopCards;
 import '../city/stop_controller.dart' show stopDuration;
 import '../night/opening_plan.dart';
@@ -24,7 +25,8 @@ Widget openingBoltsMap(
   required bool phone,
   required CitySnapshot snapshot,
   CityColorOf? colorOf,
-}) => OpeningBoltsMap(plan: plan, phone: phone, snapshot: snapshot, colorOf: colorOf);
+  CitySlotOf? slotOf,
+}) => OpeningBoltsMap(plan: plan, phone: phone, snapshot: snapshot, colorOf: colorOf, slotOf: slotOf);
 
 /// The gap between a callout and the rail, where its pointer stands, in frame px.
 const _pointerGapPx = 16.0;
@@ -44,7 +46,14 @@ const _calloutGapPx = 6.0;
 ///
 /// The TV's rail is the one on the players' phones, so a small tag over it says where the shop is.
 class OpeningBoltsMap extends StatelessWidget {
-  const OpeningBoltsMap({super.key, required this.plan, required this.phone, required this.snapshot, this.colorOf});
+  const OpeningBoltsMap({
+    super.key,
+    required this.plan,
+    required this.phone,
+    required this.snapshot,
+    this.colorOf,
+    this.slotOf,
+  });
 
   final OpeningPlan plan;
 
@@ -54,6 +63,9 @@ class OpeningBoltsMap extends StatelessWidget {
   /// The city to draw, and the color each player chose.
   final CitySnapshot snapshot;
   final CityColorOf? colorOf;
+
+  /// The colour slot (1 to 6) each player chose, for the roads; null when none is chosen.
+  final CitySlotOf? slotOf;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +104,7 @@ class OpeningBoltsMap extends StatelessWidget {
               Positioned.fill(
                 child: Padding(
                   padding: EdgeInsets.only(bottom: phone ? 0 : openingTvBottomPx),
-                  child: CityMapView(snapshot: snapshot, colorOf: colorOf, spotlight: const {}),
+                  child: CityMapView(snapshot: snapshot, colorOf: colorOf, slotOf: slotOf, spotlight: const {}),
                 ),
               ),
               Positioned(

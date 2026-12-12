@@ -95,6 +95,12 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
     return character?.colourIn(colors) ?? colors.player(number);
   }
 
+  /// The colour slot (1 to 6) the player chose, or null when no character is chosen.
+  int? _slotOf(GamePlayer? player) {
+    final chosen = player?.character;
+    return chosen == null ? null : ToyCharacter.of(chosen, player?.number ?? 0).colourSlot;
+  }
+
   @override
   Widget build(BuildContext context) {
     final players = {for (final p in ref.watch(gamePlayersProvider)) p.id: p};
@@ -107,6 +113,7 @@ class _OpeningStageState extends ConsumerState<OpeningStage> {
       skips: widget.skips,
       nameOf: (id) => NightText.playerName(players[id]?.nickname, players[id]?.number ?? 0),
       colorOf: (id) => _colorOf(players[id], colors),
+      slotOf: (id) => _slotOf(players[id]),
     );
   }
 }

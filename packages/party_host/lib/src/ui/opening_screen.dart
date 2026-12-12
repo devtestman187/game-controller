@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../city/art/city_scene.dart';
+import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/art/city_token_glide.dart';
 import '../host_presence.dart';
 import '../night/opening_clock.dart';
@@ -49,6 +50,7 @@ class OpeningScreen extends ConsumerStatefulWidget {
     required this.snapshot,
     required this.nameOf,
     this.colorOf,
+    this.slotOf,
     this.boltsBeat = openingBoltsMap,
     this.glideFrom = const {},
     this.nexts = const Stream<String>.empty(),
@@ -82,6 +84,9 @@ class OpeningScreen extends ConsumerStatefulWidget {
 
   /// The color each player chose, or null for the seat's color.
   final CityColorOf? colorOf;
+
+  /// The colour slot (1 to 6) each player chose, for the roads; null when none is chosen.
+  final CitySlotOf? slotOf;
 
   /// Draws beat 4's body.
   final OpeningBeatBuilder boltsBeat;
@@ -199,7 +204,14 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
             behavior: HitTestBehavior.opaque,
             onTap: _clock.next,
             child: beat == OpeningBeat.howBolts
-                ? widget.boltsBeat(context, plan, phone: phone, snapshot: widget.snapshot, colorOf: widget.colorOf)
+                ? widget.boltsBeat(
+                    context,
+                    plan,
+                    phone: phone,
+                    snapshot: widget.snapshot,
+                    colorOf: widget.colorOf,
+                    slotOf: widget.slotOf,
+                  )
                 : beat == OpeningBeat.shortFrame
                 ? OpeningShort(
                     plan: plan,
@@ -208,6 +220,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     phone: phone,
                     nameOf: widget.nameOf,
                     colorOf: widget.colorOf,
+                    slotOf: widget.slotOf,
                     glideFrom: widget.glideFrom,
                   )
                 : OpeningMapBeat(
@@ -218,6 +231,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
                     phone: phone,
                     nameOf: widget.nameOf,
                     colorOf: widget.colorOf,
+                    slotOf: widget.slotOf,
                     glideFrom: widget.glideFrom,
                     glideMs: _clock.elapsedMs,
                     spotlight: widget.spotlight,

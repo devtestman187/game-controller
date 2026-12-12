@@ -6,6 +6,7 @@ import 'package:toy_look/toy_look.dart';
 import '../city/art/city_map_view.dart';
 import '../city/art/city_opening_layer.dart';
 import '../city/art/city_scene.dart';
+import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/art/city_token_glide.dart';
 import '../night/opening_plan.dart';
 import '../text/opening_text.dart';
@@ -20,6 +21,7 @@ typedef OpeningBeatBuilder = Widget Function(
   required bool phone,
   required CitySnapshot snapshot,
   CityColorOf? colorOf,
+  CitySlotOf? slotOf,
 });
 
 /// How long one token takes to land in beat 2, and the time in the beat by which the last one has started.
@@ -75,6 +77,7 @@ class OpeningMapBeat extends StatelessWidget {
     required this.phone,
     required this.nameOf,
     this.colorOf,
+    this.slotOf,
     this.captionEndPx = openingEdgePx,
     this.glideFrom = const {},
     this.glideMs = 0,
@@ -112,6 +115,9 @@ class OpeningMapBeat extends StatelessWidget {
   final String Function(String playerId) nameOf;
   final CityColorOf? colorOf;
 
+  /// The colour slot (1 to 6) each player chose, for the roads; null when none is chosen.
+  final CitySlotOf? slotOf;
+
   @override
   Widget build(BuildContext context) {
     final marks = openingMarks(plan: plan, beat: beat, beatMs: beatMs, nameOf: nameOf);
@@ -124,6 +130,7 @@ class OpeningMapBeat extends StatelessWidget {
             child: CityMapView(
               snapshot: snapshot,
               colorOf: colorOf,
+              slotOf: slotOf,
               opening: marks,
               spotlight: spotlight ? openingLitCells(beat, [for (final player in plan.players) player.roadId]) : null,
               tokenGlide: gliding ? CityTokenGlide(from: glideFrom, progress: glideMs / cityTokenGlideMs) : null,
