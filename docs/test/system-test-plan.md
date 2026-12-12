@@ -432,6 +432,19 @@ Written first, in map-redesign 1a, before any map code. The play tests are skipp
 | S-map-small-tiles | A phone host with 40 px tiles | The patterns still differ; motifs are at least 10 px | map-redesign batch 2 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 2) |
 | S-map-old-phone | An older phone without the new field | The overlay shows night and nothing breaks | map-redesign batch 4 | `packages/party_host/test/systest/map_redesign_cases_test.dart` (skipped until batch 4) |
 
+### map-motion cases (added Dec 12)
+
+Written first, in map motion mo1, before any motion code. The play tests are skipped until the named map-motion batch un-skips them (`skip:` in `packages/party_host/test/systest/map_motion_cases_test.dart`).
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-motion-trees | An 8-player night on the TV host | The four big trees sway out of step; no canopy touches a road, the Plaza, a house, a name bar, a lamp or the HUD at full sway | map motion mo2 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo2) |
+| S-motion-pond | A night with the pond on the map, 20 s of map life | Every ripple ring stays inside the water | map motion mo3 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo3) |
+| S-motion-shimmer | Two seats, one with a built road and one unbuilt | A shimmer band travels from the outer end to the Plaza on the built road only; the Plaza never shimmers | map motion mo4 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo4) |
+| S-motion-still | Calm, reduced motion, and Effects off | The trees rest at zero sway; the ripples and shimmer are not drawn | map motion mo4 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo4) |
+| S-motion-times | The same board at day, dusk and night | Each look moves; the dusk tint is in the tree sprites | map motion mo4 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo4) |
+| S-motion-hosts | A tablet TV host and a phone host | The clear-space checks of S-motion-trees hold at both sizes | map motion mo4 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo4) |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
