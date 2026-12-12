@@ -62,6 +62,38 @@ void main() {
       p95: Duration(microseconds: 25000),
       dropped: 3,
     );
-    expect(cityBenchLine('new', stats), 'CITY_BENCH path=new count=42 avg_ms=12.50 p95_ms=25.00 dropped=3');
+    expect(
+      cityBenchLine(
+        'new',
+        stats,
+        stress: 4,
+        buildP95: const Duration(microseconds: 3250),
+        rasterP95: const Duration(microseconds: 18000),
+        bakes: 2,
+        bakeMs: 41.5,
+      ),
+      'CITY_BENCH path=new stress=4 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=3.25 '
+      'raster_p95_ms=18.00 bakes=2 bake_ms=41.50',
+    );
+    expect(
+      cityBenchLine('old', stats),
+      'CITY_BENCH path=old stress=1 count=42 avg_ms=12.50 p95_ms=25.00 dropped=3 build_p95_ms=0.00 '
+      'raster_p95_ms=0.00 bakes=0 bake_ms=0.00',
+    );
+  });
+
+  test('the stress define defaults to one', () {
+    expect(cityBenchStress, 1);
+  });
+
+  testWidgets('the new path mounts the built layer without errors', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(cityBenchToggleKey));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await _frames(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(cityBenchLayerKey), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
