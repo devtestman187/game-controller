@@ -122,7 +122,8 @@ void main() {
       expect(find.text('Auto: Sunny from 7:00 to 19:00, Night otherwise'), findsOneWidget);
       expect(find.text('Effects'), findsOneWidget);
 
-      await tapVisible(tester, find.text('Night'));
+      // The Map row also says Night, so the tap is scoped to the Look row.
+      await tapVisible(tester, find.descendant(of: find.byKey(const Key('lookChoice')), matching: find.text('Night')));
       expect(app.prefs.getString('look.choice'), 'night');
       expect(app.prefs.getBool('look.effects'), isNull, reason: 'the switch is left alone');
     });
