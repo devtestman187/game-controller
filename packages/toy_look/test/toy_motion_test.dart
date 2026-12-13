@@ -122,4 +122,46 @@ void main() {
       }
     });
   });
+
+  group('toyLampFlicker', () {
+    test('lamp flicker base and spread seconds', () {
+      expect(toyLampFlickerBaseSeconds, 1.6);
+      expect(toyLampFlickerSpreadSeconds, 1.5);
+    });
+
+    test('lamp sine at the probed times and seeds (default period 1.6 to 3.1 s)', () {
+      const cases = <(double, int, double)>[
+        (0.7, 0, 0.9856417078774143),
+        (1.3, 1, -0.8615955185027728),
+        (2.5, 2, -0.7387501131164836),
+        (4.25, 5, -0.5691329135584269),
+        (9.0, 8, -0.9134686476384123),
+        (1.3, 0, -0.09056488462091837),
+        (2.5, 5, -0.37375178140375337),
+        (4.25, 0, -0.9095903764349337),
+        (0.0, 3, 0.0),
+      ];
+      for (final (t, seed, sway) in cases) {
+        expect(toyLampFlicker(t, seed), sway);
+      }
+    });
+  });
+
+  group('toyWindowPulse', () {
+    test('window flicker at the probed times and phases (periods 5 to 8 s, 0.56 to 1)', () {
+      const cases = <(double, double, double)>[
+        (0.0, 0.6180339887498949, 0.6313921352624648),
+        (1.3, 0.6180339887498949, 0.5909697520186739),
+        (1.3, 0.4721359549995796, 0.5744863022621294),
+        (2.5, 0.7082039324993694, 0.8154716725043567),
+        (4.25, 0.9442719099991592, 0.6906613975590197),
+        (4.25, 0.4721359549995796, 0.9848878439908593),
+        (9.0, 0.7082039324993694, 0.6032063378745829),
+        (9.0, 0.9442719099991592, 0.9993703891023824),
+      ];
+      for (final (t, phase, flicker) in cases) {
+        expect(toyWindowPulse(t, phase, 5.0, 3.0, 0.78, 0.22), flicker);
+      }
+    });
+  });
 }

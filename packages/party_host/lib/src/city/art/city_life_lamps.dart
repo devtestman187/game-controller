@@ -32,11 +32,9 @@ const cityLampSteadyTiles = 0.2;
 /// The flare climbs from nothing to its peak in this many seconds, then falls to rest by [cityLampFlareSeconds].
 const _attackSeconds = 0.1;
 
-/// The resting glow flickers by this share of its width, on a seeded period of [_flickerBaseSeconds] plus up to
-/// [_flickerSpreadSeconds]. The sine starts at zero, so the still frame at t = 0 has no flicker.
+/// The resting glow flickers by this share of its width, on the seeded period of [toyLampFlicker]. The sine starts at
+/// zero, so the still frame at t = 0 has no flicker.
 const _flickerShare = 0.05;
-const _flickerBaseSeconds = 1.6;
-const _flickerSpreadSeconds = 1.5;
 
 /// The glow's centre opacity at rest and at the top of the flare.
 const _steadyAlpha = 0.4;
@@ -50,8 +48,6 @@ const _centreRadiusTiles = 0.045;
 
 /// The by-day sun blocker's radius in tile widths.
 const cityBlockerRadiusTiles = 0.17;
-
-const _golden = 0.6180339887498949;
 
 /// Which side of a road tile a lamp prefers, back sides first so the pole rises over open ground, not the road.
 const _sides = [(dx: -1, dy: 0), (dx: 0, dy: -1), (dx: 1, dy: 0), (dx: 0, dy: 1)];
@@ -135,8 +131,6 @@ List<CityLampSpot> _buildSpots() {
 /// Every lamp of the map, back to front: the same list on every call. A road tile with no open side has none.
 List<CityLampSpot> cityLampSpots() => _spots;
 
-double _fract(double x) => x - x.floorToDouble();
-
 double _smooth(double u) => u * u * (3 - 2 * u);
 
 /// The glow of a lit lamp at clock time [t] that turned lit at [litSince], or null for a lamp that was lit when the
@@ -144,8 +138,7 @@ double _smooth(double u) => u * u * (3 - 2 * u);
 /// [cityLampFlareSeconds], then flickers by 5 percent on a period seeded by [seed]. A pure function.
 CityLampGlow cityLampGlow({required double t, required double? litSince, required int seed}) {
   final age = litSince == null ? double.infinity : math.max(t - litSince, 0.0);
-  final period = _flickerBaseSeconds + _flickerSpreadSeconds * _fract((seed + 1) * _golden);
-  final sway = math.sin(2 * math.pi * t / period);
+  final sway = toyLampFlicker(t, seed);
   double diameter;
   if (age < _attackSeconds) {
     diameter = cityLampPeakTiles * (age / _attackSeconds);

@@ -68,3 +68,34 @@ Offset toyBushSway(double t, int index) {
 /// the tree's own period with no phase, so it is exactly 0 at t = 0. Positive leans the top to the right.
 double toyBigTreeSwayAngle(double t, int index) =>
     toyBigTreeMaxSwayAngle * math.sin(2 * math.pi * t / toyBigTreeSwayPeriods[index]);
+
+/// A lamp's flicker period is [toyLampFlickerBaseSeconds] plus up to [toyLampFlickerSpreadSeconds], seeded.
+const toyLampFlickerBaseSeconds = 1.6;
+const toyLampFlickerSpreadSeconds = 1.5;
+
+/// The lamp's flicker sine at clock time [t] for [seed]: a sine from -1 to 1 on the seeded period. It is 0 at t = 0, so
+/// the still frame has no flicker. A pure function.
+double toyLampFlicker(
+  double t,
+  int seed, {
+  double base = toyLampFlickerBaseSeconds,
+  double spread = toyLampFlickerSpreadSeconds,
+}) {
+  final period = base + spread * toyFract((seed + 1) * toyGolden);
+  return math.sin(2 * math.pi * t / period);
+}
+
+/// A window light's flicker at clock time [t] on [phase] (a seeded fraction): a sine on a period of [periodBase] plus
+/// up to [periodSpread] seconds (the period is seeded by the phase times 7), around [flickerBase] with [flickerDepth]
+/// either side. Unclamped; a caller clamps it to 0 to 1 when it needs to.
+double toyWindowPulse(
+  double t,
+  double phase,
+  double periodBase,
+  double periodSpread,
+  double flickerBase,
+  double flickerDepth,
+) {
+  final period = periodBase + periodSpread * toyFract(phase * 7);
+  return flickerBase + flickerDepth * math.sin(2 * math.pi * (t / period + phase));
+}

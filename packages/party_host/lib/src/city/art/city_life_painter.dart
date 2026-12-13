@@ -175,10 +175,6 @@ const _ringStrokeTiles = 0.012;
 /// The seed of the breeze that drives chimney [source] of district number [districtIndex].
 int cityLifeSmokeBreezeSeed(int districtIndex, int source) => 40 + districtIndex * _houseOffsets.length + source;
 
-const _golden = 0.6180339887498949;
-
-double _fract(double x) => x - x.floorToDouble();
-
 double _clamp01(double x) => x < 0 ? 0 : (x > 1 ? 1 : x);
 
 /// The life of the four corner districts at [t] seconds on [layout]'s stage. A pure function: the same time
@@ -196,11 +192,10 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
       final gy = (block.gy + _houseOffsets[h].dy).toDouble();
       final height = _houseHeightsTw[h] * _houseScale;
       for (var s = 0; s < _slitCentres.length; s++) {
-        final phase = _fract((seed + h * 2 + s + 1) * _golden);
+        final phase = toyFract((seed + h * 2 + s + 1) * toyGolden);
         Offset on(double u, double up) => stage.project(gx + 1, gy + u, height * up);
         final (u0, u1) = (_slitCentres[s] - _slitHalfWidth, _slitCentres[s] + _slitHalfWidth);
-        final period = _flickerPeriodBase + _flickerPeriodSpread * _fract(phase * 7);
-        final flicker = _flickerBase + _flickerDepth * math.sin(2 * math.pi * (t / period + phase));
+        final flicker = toyWindowPulse(t, phase, _flickerPeriodBase, _flickerPeriodSpread, _flickerBase, _flickerDepth);
         final warmth = _clamp01(flicker);
         windows.add((
           center: on(_slitCentres[s], (_slitBottomShare + _slitTopShare) / 2),
@@ -223,8 +218,8 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
     final side = toward < 0 ? -1.0 : 1.0;
     final walkers = <CityLifeWalker>[];
     for (var w = 0; w < _walkersPerDistrict; w++) {
-      final phase = _fract((seed + 5 + w) * _golden);
-      final s = _fract(t / _walkPeriod + phase);
+      final phase = toyFract((seed + 5 + w) * toyGolden);
+      final s = toyFract(t / _walkPeriod + phase);
       final to = s < 0.5 ? 2 * s : 2 - 2 * s;
       final u = to * to * (3 - 2 * to);
       final run = _walkAlongFrom + (_walkAlongTo - _walkAlongFrom) * u;
@@ -250,9 +245,9 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
       );
       final breeze = cityBreeze(t, cityLifeSmokeBreezeSeed(index, h));
       Offset at(double age) => chimney + Offset(breeze * _puffDriftTiles * tile * age, -age * _puffRiseTiles * tile);
-      final shift = _fract((seed + h + 1) * _golden) * cityLifeSmokePeriod;
+      final shift = toyFract((seed + h + 1) * toyGolden) * cityLifeSmokePeriod;
       for (var k = 0; k < _puffCount; k++) {
-        final age = _fract((t + shift) / cityLifeSmokePeriod + k / _puffCount);
+        final age = toyFract((t + shift) / cityLifeSmokePeriod + k / _puffCount);
         puffs.add((
           pos: at(age),
           radius: (_puffMinRadiusTiles + _puffGrowRadiusTiles * age) * tile,
