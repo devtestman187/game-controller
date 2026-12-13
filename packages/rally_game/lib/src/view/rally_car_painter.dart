@@ -1,0 +1,315 @@
+/// Paints one Wind-Up Rally car: a small toy-car model made of two boxes (hull and cabin),
+/// four wheels, a soft shadow, a face on the windshield and an accessory on the roof.
+///
+/// The model's corner points are given in the car's own frame (forward, sideways, up, in
+/// tiles) and rotated by the car's real heading in tile space before they are projected, so a
+/// turn is smooth; the eight 45 degree headings are just the poses it passes through.
+///
+/// Path budget: at most 30 paths per car at normal detail and 18 at low. Normal is about 19:
+/// shadow 1, wheels 4, hull 3 faces and an outline, cabin 3 faces, glass and an outline, the
+/// face 1 and the accessory up to 4. Low is about 8: shadow, one body path, one batched wheel
+/// path, glass and the accessory.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show BlurStyle, Canvas, Color, MaskFilter, Offset, Paint, PaintingStyle, Path, Rect, StrokeJoin;
+
+import 'package:flutter/painting.dart' show HSLColor;
+import 'package:toy_look/toy_look.dart';
+
+import '../sim/rally_view.dart';
+import 'rally_detail.dart';
+import 'rally_stage.dart';
+
+/// How a car looks: the body color, the roof accessory, the windshield face and whether a
+/// computer drives it (a computer car is a little paler).
+class RallyCarLook {
+  const RallyCarLook({
+    required this.body,
+    this.accessory = ToyAccessory.ears,
+    this.face = ToyFace.smile,
+    this.cpu = false,
+  });
+
+  final Color body;
+  final ToyAccessory accessory;
+  final ToyFace face;
+  final bool cpu;
+}
+
+/// The nearest of the 8 headings (45 degree steps) to [heading] radians: 0 is +x in tile space,
+/// then 1 to 7 turn toward +y, so 2 is +y, 4 is -x and 6 is -y.
+int rallyHeadingIndex(double heading) => (heading / (math.pi / 4)).round() % 8;
+
+/// The model, in tiles: the hull box, the cabin box on top of it, and the wheels.
+const _hullU = 0.62;
+const _hullV = 0.38;
+const _hullBottom = 0.06;
+const _hullTop = 0.2;
+const _cabinBack = -0.32;
+const _cabinFront = 0.18;
+const _cabinV = 0.27;
+const _cabinTop = 0.5;
+const _wheelRadius = 0.11;
+const _wheelU = 0.38;
+const _wheelV = 0.4;
+const _wheelSides = 8;
+
+/// The glass on the cabin's face, in tiles above the ground and from the middle sideways.
+const _glassBottom = 0.25;
+const _glassTop = 0.46;
+const _glassV = 0.2;
+const _glassColor = Color(0xFFBFE6F5);
+
+/// How the body color is shifted: the top toward white, the dark side toward black.
+const _topLift = 0.35;
+const _darkKeep = 0.6;
+const _cpuMix = 0.3;
+const _cpuGrey = Color(0xFF9A9A9A);
+
+/// Extra yaw in degrees of a drifting car's nose, by drift tier, toward the turn.
+const _driftYawDegrees = [0.0, 6.0, 12.0];
+
+/// The face and accessory sizes as shares of a tile's width, and the outline width.
+const _faceShare = 0.12;
+const _accessoryShare = 0.1;
+const _outlineShare = 0.011;
+const _minOutlinePx = 1.0;
+
+/// The ground shadow: the radius of its circle in tiles, and its blur as a share of a tile.
+const _shadowRadius = 0.66;
+const _shadowBlurShare = 0.04;
+const _shadowColor = Color(0x40000000);
+
+/// A car's little bounce in tiles while it runs, and how fast.
+const _bobTiles = 0.008;
+const _bobSpeed = 14.0;
+
+/// Draws [car] on [canvas]: shadow, far wheels, hull, cabin, glass, near wheels, the face and
+/// then the accessory. [driftSide] (-1, 0 or 1) is the way a drifting car's nose turns; the car
+/// view has no steering sign, so the caller passes it. [time] is the clock in seconds.
+void paintRallyCar(
+  Canvas canvas,
+  RallyStage stage,
+  RallyCarView car,
+  RallyCarLook look, {
+  RallyDetail detail = RallyDetail.normal,
+  double time = 0,
+  ToyColors colors = ToyColors.sunny,
+  double driftSide = 1,
+}) {
+  final normal = detail == RallyDetail.normal;
+  final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
+  final yaw = car.heading + driftSide * _driftYawDegrees[tier] * math.pi / 180;
+  final bob = normal && car.speed > 0.5 ? _bobTiles * math.sin(time * _bobSpeed) : 0.0;
+  final m = _Model(stage, car.x, car.y, yaw, bob);
+  final tw = stage.tileWidth;
+  final ink = math.max(_minOutlinePx, tw * _outlineShare);
+  final base = look.cpu ? Color.lerp(look.body, _cpuGrey, _cpuMix)! : look.body;
+  final shades = _shades(base);
+
+  _paintShadow(canvas, m, tw, normal);
+  if (normal) _paintWheels(canvas, m, colors, near: false);
+  _paintBodies(canvas, m, shades, colors, ink, normal);
+  final glass = _paintGlass(canvas, m);
+  if (normal) {
+    _paintWheels(canvas, m, colors, near: true);
+  } else {
+    _paintWheelsLow(canvas, m, colors);
+  }
+  final faceRadius = tw * _faceShare;
+  if (normal) {
+    paintToyFace(canvas, look.face, glass, faceRadius, ink, colors);
+  } else {
+    final dot = Paint()..color = colors.ink;
+    for (final side in const [-1.0, 1.0]) {
+      canvas.drawCircle(glass + Offset(side * 0.34, -0.3) * faceRadius, faceRadius * 0.16, dot);
+    }
+  }
+  final radius = tw * _accessoryShare;
+  final roof = m.at(_cabinFront - 0.5 * (_cabinFront - _cabinBack), 0, _cabinTop);
+  final toyLook = ToyLook(
+    palette: ToyPalette.sunny,
+    colors: colors,
+    sizes: ToySizes.tv,
+    type: ToyType.tv,
+    shade: null,
+    backdrop: null,
+    effects: false,
+  );
+  paintAccessory(canvas, look.accessory, roof + Offset(0, radius * 0.9), radius, shades.top, toyLook);
+}
+
+/// The three shades of a body color: a light top, the color itself for the sunlit side, a dark side.
+({Color top, Color mid, Color dark}) _shades(Color body) {
+  final hsl = HSLColor.fromColor(body);
+  final l = hsl.lightness;
+  return (
+    top: hsl.withLightness(l + (1 - l) * _topLift).toColor(),
+    mid: body,
+    dark: hsl.withLightness(l * _darkKeep).toColor(),
+  );
+}
+
+/// The car's frame: where a point (forward [u], sideways [v], up [z], in tiles) lands on screen.
+class _Model {
+  _Model(this.stage, this.x, this.y, this.yaw, this.lift) : cosY = math.cos(yaw), sinY = math.sin(yaw);
+
+  final RallyStage stage;
+  final double x;
+  final double y;
+  final double yaw;
+  final double lift;
+  final double cosY;
+  final double sinY;
+
+  Offset at(double u, double v, double z) => stage.project(x + u * cosY - v * sinY, y + u * sinY + v * cosY, z + lift);
+
+  /// True when a face whose outward normal is ([nx], [ny]) in tile space turns toward the viewer.
+  static bool faces(double nx, double ny) => nx + ny > 1e-6;
+
+  /// Mid (sunlit, screen left) or dark (screen right) shade for a side with normal ([nx], [ny]).
+  static bool isDark(double nx, double ny) => nx - ny > 1e-6;
+}
+
+void _paintShadow(Canvas canvas, _Model m, double tw, bool normal) {
+  final c = m.stage.project(m.x, m.y);
+  final r = _shadowRadius * tw;
+  final path = Path()..addOval(Rect.fromCenter(center: c, width: r * 1.41, height: r * 0.71));
+  final paint = Paint()..color = _shadowColor;
+  if (normal) paint.maskFilter = MaskFilter.blur(BlurStyle.normal, tw * _shadowBlurShare);
+  canvas.drawPath(path, paint);
+}
+
+/// The box's four side faces (those that turn toward the viewer) and its top, in three shades.
+/// At low detail the faces are left to the single hull path.
+void _paintBodies(
+  Canvas canvas,
+  _Model m,
+  ({Color top, Color mid, Color dark}) shades,
+  ToyColors colors,
+  double ink,
+  bool normal,
+) {
+  const hull = _Box(-_hullU, _hullU, -_hullV, _hullV, _hullBottom, _hullTop);
+  const cabin = _Box(_cabinBack, _cabinFront, -_cabinV, _cabinV, _hullTop, _cabinTop);
+  if (!normal) {
+    final points = [...hull.corners(m), ...cabin.corners(m)];
+    canvas.drawPath(_through(_convexHull(points)), Paint()..color = shades.mid);
+    return;
+  }
+  for (final box in [hull, cabin]) {
+    box.paint(canvas, m, shades);
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = ink
+      ..strokeJoin = StrokeJoin.round
+      ..color = colors.ink;
+    canvas.drawPath(_through(_convexHull(box.corners(m))), outline);
+  }
+}
+
+class _Box {
+  const _Box(this.u0, this.u1, this.v0, this.v1, this.z0, this.z1);
+
+  final double u0, u1, v0, v1, z0, z1;
+
+  List<Offset> corners(_Model m) => [
+    for (final u in [u0, u1])
+      for (final v in [v0, v1])
+        for (final z in [z0, z1]) m.at(u, v, z),
+  ];
+
+  void paint(Canvas canvas, _Model m, ({Color top, Color mid, Color dark}) shades) {
+    final c = m.cosY, s = m.sinY;
+    // (outward normal in tile space, the quad's corners)
+    final sides = <(double, double, List<Offset>)>[
+      (c, s, [m.at(u1, v0, z0), m.at(u1, v1, z0), m.at(u1, v1, z1), m.at(u1, v0, z1)]),
+      (-c, -s, [m.at(u0, v0, z0), m.at(u0, v1, z0), m.at(u0, v1, z1), m.at(u0, v0, z1)]),
+      (-s, c, [m.at(u0, v1, z0), m.at(u1, v1, z0), m.at(u1, v1, z1), m.at(u0, v1, z1)]),
+      (s, -c, [m.at(u0, v0, z0), m.at(u1, v0, z0), m.at(u1, v0, z1), m.at(u0, v0, z1)]),
+    ];
+    for (final (nx, ny, quad) in sides) {
+      if (!_Model.faces(nx, ny)) continue;
+      canvas.drawPath(_through(quad), Paint()..color = _Model.isDark(nx, ny) ? shades.dark : shades.mid);
+    }
+    final top = [m.at(u0, v0, z1), m.at(u1, v0, z1), m.at(u1, v1, z1), m.at(u0, v1, z1)];
+    canvas.drawPath(_through(top), Paint()..color = shades.top);
+  }
+}
+
+/// The glass on the cabin's front face, or its back face when the front turns away. Returns the
+/// middle of the glass, where the face goes.
+Offset _paintGlass(Canvas canvas, _Model m) {
+  final front = _Model.faces(m.cosY, m.sinY) || (m.cosY + m.sinY).abs() <= 1e-6;
+  final u = front ? _cabinFront : _cabinBack;
+  final quad = [
+    m.at(u, -_glassV, _glassBottom),
+    m.at(u, _glassV, _glassBottom),
+    m.at(u, _glassV, _glassTop),
+    m.at(u, -_glassV, _glassTop),
+  ];
+  canvas.drawPath(_through(quad), Paint()..color = _glassColor);
+  return m.at(u, 0, (_glassBottom + _glassTop) / 2);
+}
+
+Path _wheel(_Model m, double u, double v) {
+  final path = Path();
+  for (var i = 0; i < _wheelSides; i++) {
+    final a = 2 * math.pi * i / _wheelSides;
+    final p = m.at(u + _wheelRadius * math.cos(a), v, _hullBottom + _wheelRadius * (1 + math.sin(a)) * 0.9);
+    if (i == 0) {
+      path.moveTo(p.dx, p.dy);
+    } else {
+      path.lineTo(p.dx, p.dy);
+    }
+  }
+  return path..close();
+}
+
+/// Which side's wheels are toward the viewer: +1 for the +v side, -1 for the other.
+double _nearSide(_Model m) => _Model.faces(-m.sinY, m.cosY) ? 1 : -1;
+
+void _paintWheels(Canvas canvas, _Model m, ToyColors colors, {required bool near}) {
+  final side = near ? _nearSide(m) : -_nearSide(m);
+  for (final u in const [-_wheelU, _wheelU]) {
+    canvas.drawPath(_wheel(m, u, side * _wheelV), Paint()..color = colors.ink);
+  }
+}
+
+void _paintWheelsLow(Canvas canvas, _Model m, ToyColors colors) {
+  final side = _nearSide(m);
+  final path = Path()
+    ..addPath(_wheel(m, -_wheelU, side * _wheelV), Offset.zero)
+    ..addPath(_wheel(m, _wheelU, side * _wheelV), Offset.zero);
+  canvas.drawPath(path, Paint()..color = colors.ink);
+}
+
+Path _through(List<Offset> points) {
+  final path = Path()..moveTo(points.first.dx, points.first.dy);
+  for (final p in points.skip(1)) {
+    path.lineTo(p.dx, p.dy);
+  }
+  return path..close();
+}
+
+/// The convex hull of [points] (monotone chain), the silhouette of a box.
+List<Offset> _convexHull(List<Offset> points) {
+  final p = [...points]..sort((a, b) => a.dx != b.dx ? a.dx.compareTo(b.dx) : a.dy.compareTo(b.dy));
+  double cross(Offset o, Offset a, Offset b) => (a.dx - o.dx) * (b.dy - o.dy) - (a.dy - o.dy) * (b.dx - o.dx);
+  final lower = <Offset>[];
+  for (final pt in p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower.last, pt) <= 0) {
+      lower.removeLast();
+    }
+    lower.add(pt);
+  }
+  final upper = <Offset>[];
+  for (final pt in p.reversed) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper.last, pt) <= 0) {
+      upper.removeLast();
+    }
+    upper.add(pt);
+  }
+  return [...lower..removeLast(), ...upper..removeLast()];
+}
