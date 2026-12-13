@@ -50,12 +50,12 @@ class RallySim {
   /// Items, obstacles and the rabbit, with each car's own taken list.
   late final RallyItems items;
 
-  /// Player ids from first place to last by race distance.
-  List<String> placeOrder() => rallyPlaceOrder(cars.values, track);
+  /// Player ids from first place to last, in the order [ranking] shows.
+  List<String> placeOrder() => [for (final p in ranking()) p.id];
 
   /// The back half of the field: places ceil(N/2)+1 to N, from the car in
-  /// the lead to the last.
-  List<String> backHalfIds() => rallyBackHalf(placeOrder());
+  /// the lead to the last, taken from [ranking].
+  List<String> backHalfIds() => rallyBackHalf(ranking());
 
   final RallyTrack track;
 

@@ -37,6 +37,24 @@ void main() {
     expect(sim.backHalfIds(), ['b', 'a']);
   });
 
+  test('a distance tie goes to more bolts, as the ranking shows it', () {
+    final sim = RallySim(track: track, playerIds: ['a', 'b'], help: SteeringHelp.off);
+    place(sim.cars['a']!, track, 4);
+    place(sim.cars['b']!, track, 4);
+    sim.cars['b']!.bolts = 3;
+    expect(sim.ranking().map((p) => p.id), ['b', 'a']);
+    expect(sim.backHalfIds(), ['a']);
+  });
+
+  test('a finished car ranks ahead of a farther car still running, and the back half agrees', () {
+    final sim = RallySim(track: track, playerIds: ['a', 'b'], help: SteeringHelp.off);
+    place(sim.cars['a']!, track, 9);
+    place(sim.cars['b']!, track, 4);
+    sim.finishTicks['b'] = 50;
+    expect(sim.ranking().map((p) => p.id), ['b', 'a']);
+    expect(sim.backHalfIds(), ['a']);
+  });
+
   test('a lone car has no back half', () {
     expect(lineUp(1).backHalfIds(), isEmpty);
   });

@@ -149,6 +149,13 @@ void main() {
     expect(back.hidden.contains(ControllerButton.start), isFalse);
   });
 
+  test('a session without laps races the normal 5 laps', () {
+    final clock = clockWith(['a']);
+    final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
+    expect(session.sim.laps, 5);
+    session.dispose();
+  });
+
   test('every phone gets the layout once', () {
     final clock = clockWith(['a']);
     final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);

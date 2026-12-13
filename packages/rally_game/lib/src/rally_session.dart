@@ -3,6 +3,7 @@ import 'package:protocol/protocol.dart';
 
 import 'rally_input_source.dart';
 import 'sim/rally_ranking.dart';
+import 'sim/rally_rules.dart';
 import 'sim/rally_sim.dart';
 import 'sim/rally_track.dart';
 import 'sim/rally_view.dart';
@@ -61,7 +62,7 @@ class RallySession extends GameSession {
     required List<RallySlot> slots,
     RallyTrack? track,
     int round = 0,
-    int laps = 3,
+    int laps = RallyRules.lapsNormal,
     SteeringHelp help = SteeringHelp.light,
     double timerScale = 1.0,
     this.sources = const {},
