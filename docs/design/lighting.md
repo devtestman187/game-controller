@@ -3,6 +3,7 @@
 Approved by the owner, Dec 13, 2026. Every game board follows it.
 
 Status: the City light record test exists (party_host test/city/art, with fixtures); boards adopt in the adoption order below.
+Kit guide: [lightkit-guide.md](lightkit-guide.md). Test plan: [docs/test/lightkit-test-plan.md](../test/lightkit-test-plan.md).
 
 - Owner decisions it carries:
   - Dec 11: "lots of contrast and vibrant colors. Use lighting to accentuate the scene."
