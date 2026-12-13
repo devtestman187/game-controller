@@ -21,6 +21,9 @@ import 'rally_stage.dart';
 const rallyPoolTiles = 2.0;
 const _poolAlpha = 0.55;
 
+/// The opacity of a flower's halo at its core. Under the lighting standard's caps: no channel over 235.
+const _haloAlpha = 0.55;
+
 /// The board edge: how thick the slab is in tiles, and how much darker its two faces are than the grass.
 const rallyBoardEdgeDepth = 0.45;
 const _edgeLeftDarken = 0.6;
@@ -36,7 +39,7 @@ const _shadowColor = Color(0x59000000);
 class RallyLightPools {
   Image? _image;
   Offset _origin = Offset.zero;
-  ({Size size, Offset origin, int lamps})? _key;
+  ({Size size, Offset origin, int lamps, int halos})? _key;
   int _builds = 0;
 
   /// The cached image, or null before the first [paint] and after [dispose].
@@ -45,36 +48,37 @@ class RallyLightPools {
   /// How many times the image has been built.
   int get builds => _builds;
 
-  /// Draws the pools under the lamps in [items] on [canvas]: one image draw, or none with no lamp.
-  void paint(Canvas canvas, RallyStage stage, List<RallySceneryItem> items) {
+  /// Draws the pools under the lamps in [items] and, at normal [detail], the night halos of the flowers on the trees
+  /// and berries on the bushes, on [canvas]: one image draw, or none with nothing to light. The halos are static,
+  /// baked at the still pose, so they cost no draws a frame. Low detail bakes the lamp pools only.
+  void paint(Canvas canvas, RallyStage stage, List<RallySceneryItem> items, {RallyDetail detail = RallyDetail.normal}) {
     final lamps = [
       for (final i in items)
         if (i.kind == RallySceneryKind.lamp) i,
     ];
-    if (lamps.isEmpty) return;
-    final key = (size: stage.size, origin: stage.origin, lamps: lamps.length);
+    final spots = detail == RallyDetail.normal
+        ? [for (final i in items) ...rallyGlowSpots(stage, i)]
+        : const <RallyGlowSpot>[];
+    if (lamps.isEmpty && spots.isEmpty) return;
+    final key = (size: stage.size, origin: stage.origin, lamps: lamps.length, halos: spots.length);
     if (_image == null || _key != key) {
       // A zero-size board has no image to build: draw nothing and leave the key unset.
-      if (!_build(stage, lamps)) return;
+      if (!_build(stage, lamps, spots)) return;
       _key = key;
     }
     canvas.drawImage(_image!, _origin, Paint());
   }
 
   /// Builds the image; false (and nothing built) when its width or height would be 0 or less.
-  bool _build(RallyStage stage, List<RallySceneryItem> lamps) {
+  bool _build(RallyStage stage, List<RallySceneryItem> lamps, List<RallyGlowSpot> spots) {
     final tile = stage.tileWidth;
     final centres = [for (final l in lamps) stage.project(l.tx + 0.5, l.ty + 0.5)];
-    var bounds = Rect.fromCenter(
-      center: centres.first,
-      width: rallyPoolTiles * tile,
-      height: rallyPoolTiles * tile / 2,
-    );
-    for (final c in centres.skip(1)) {
-      bounds = bounds.expandToInclude(
+    final boxes = [
+      for (final c in centres)
         Rect.fromCenter(center: c, width: rallyPoolTiles * tile, height: rallyPoolTiles * tile / 2),
-      );
-    }
+      for (final s in spots) Rect.fromCircle(center: s.at, radius: s.halo),
+    ];
+    final bounds = boxes.skip(1).fold(boxes.first, (all, r) => all.expandToInclude(r));
     final left = bounds.left.floorToDouble();
     final top = bounds.top.floorToDouble();
     final width = (bounds.right.ceilToDouble() - left).toInt();
@@ -95,6 +99,21 @@ class RallyLightPools {
         ..scale(1, 0.5)
         ..drawCircle(Offset.zero, radius, paint)
         ..restore();
+    }
+    // The flower and berry halos: a solid core the size of the flower, fading to nothing at the halo's reach.
+    for (final s in spots) {
+      final at = s.at - Offset(left, top);
+      canvas.drawCircle(
+        at,
+        s.halo,
+        Paint()
+          ..shader = Gradient.radial(
+            at,
+            s.halo,
+            [s.color.withValues(alpha: _haloAlpha), s.color.withValues(alpha: 0)],
+            [s.radius / s.halo, 1],
+          ),
+      );
     }
     final picture = recorder.endRecording();
     final old = _image;

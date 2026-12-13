@@ -3,6 +3,8 @@ import 'dart:ui' show Canvas, Offset, Paint, Path, Rect, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rally_game/rally_game.dart';
 
+import 'rally_paint_recorder.dart';
+
 /// A canvas that records every draw call: its name and a signature of its geometry.
 class _Rec implements Canvas {
   final List<String> names = [];
@@ -267,6 +269,159 @@ void main() {
         _paint(items, detail: RallyDetail.low).signatures,
         _paint(items, time: 0.7, detail: RallyDetail.low).signatures,
       );
+    });
+  });
+
+  group('night glow', () {
+    // City Rush's night flower set as literals (pink, cyan, gold, violet) and the trunk rim brown.
+    const night = [0xFFFF7AC8, 0xFF7DF9FF, 0xFFFFE66D, 0xFFB388FF];
+    const rimBrown = 0xFFC58A5A;
+    const tree = RallySceneryItem(RallySceneryKind.tree, 5, 6);
+    const bush = RallySceneryItem(RallySceneryKind.flower, 4, 4);
+
+    RecordingCanvas glow(
+      List<RallySceneryItem> list, {
+      double time = 0,
+      RallyDetail detail = RallyDetail.normal,
+      double? minSum,
+      double? maxSum,
+    }) {
+      final canvas = RecordingCanvas();
+      paintRallySceneryGlow(canvas, _stage, list, time: time, detail: detail, minSum: minSum, maxSum: maxSum);
+      return canvas;
+    }
+
+    test('a tree gets a sun-side trunk rim and four glowing flowers in the four night colors', () {
+      final canvas = glow([tree]);
+      expect(canvas.draws.length, 5);
+      expect(canvas.draws[0].kind, RecKind.line);
+      expect(canvas.draws[0].color, rimBrown);
+      final flowers = canvas.draws.skip(1).toList();
+      expect(flowers.map((d) => d.kind), everyElement(RecKind.circle));
+      expect(flowers.map((d) => d.color).toSet(), night.toSet());
+    });
+
+    test('the trunk rim lies on the left (the sun side) of the post and runs up to the crown', () {
+      final post = _Rec();
+      paintRallyScenery(post, _stage, [tree]);
+      final base = post.calls[0].$2[0] as Offset;
+      final top = post.calls[0].$2[1] as Offset;
+      final rim = glow([tree]).draws[0].bounds;
+      expect(rim.center.dx, lessThan((base.dx + top.dx) / 2), reason: 'left of the post');
+      expect(rim.bottom, closeTo(base.dy, 1.0));
+      expect(rim.top, closeTo(top.dy, 1.0));
+    });
+
+    test('the flowers sit on the crown and stay on it as it sways', () {
+      for (final time in [0.0, 0.6, 1.3, 2.9]) {
+        final crown = _Rec();
+        paintRallyScenery(crown, _stage, [tree], time: time);
+        final centre = crown.calls[1].$2[0] as Offset;
+        final radius = crown.calls[1].$2[1] as double;
+        final flowers = glow([tree], time: time).draws.skip(1);
+        for (final f in flowers) {
+          final inner = (f.bounds.center - centre).distance + f.bounds.width / 2;
+          expect(inner, lessThanOrEqualTo(radius), reason: 'time $time: a flower lies within the leaves');
+        }
+      }
+    });
+
+    test('a bush gets one path of three glowing berries inside its dome', () {
+      final canvas = glow([bush]);
+      expect(canvas.draws.length, 1);
+      expect(canvas.draws.single.kind, RecKind.path);
+      expect(night, contains(canvas.draws.single.color));
+      final dome = _Rec();
+      paintRallyScenery(dome, _stage, [bush]);
+      final box = (dome.calls[0].$2[0] as Path).getBounds();
+      final berries = canvas.draws.single.bounds;
+      expect(berries.left, greaterThanOrEqualTo(box.left));
+      expect(berries.right, lessThanOrEqualTo(box.right));
+      expect(berries.top, greaterThanOrEqualTo(box.top));
+      expect(berries.bottom, lessThanOrEqualTo(box.bottom));
+    });
+
+    test('glow budget: at most 52 draws on the whole verge at normal detail, none at low', () {
+      expect(glow(items).draws.length, inInclusiveRange(1, 52));
+      expect(glow(items, detail: RallyDetail.low).draws, isEmpty);
+    });
+
+    test('the scenery layer itself stays within its 70 and 30', () {
+      expect(_paint(items).names.length, lessThanOrEqualTo(70));
+      expect(_paint(items, detail: RallyDetail.low).names.length, lessThanOrEqualTo(30));
+    });
+
+    test('lamps and critters have no glow flowers', () {
+      final others = [
+        for (final i in items)
+          if (i.kind == RallySceneryKind.lamp || i.kind == RallySceneryKind.critter) i,
+      ];
+      expect(glow(others).draws, isEmpty);
+    });
+
+    test('the glow follows the clock like the sway, and a pinned clock sits at the still pose the halos use', () {
+      expect(glow(items, time: 0.7).draws.map((d) => d.signature), isNot(glow(items).draws.map((d) => d.signature)));
+      // rallySway at time 0 is sin(seed * 1.7), not 0, so the pinned pose is the one at sway(0, seed): compare to it.
+      final seed = tree.tx * 31 + tree.ty * 7 + tree.variant;
+      final pinned = rallyGlowSpots(_stage, tree, sway: rallySway(0, seed));
+      final drawn = glow([tree]).draws.skip(1).map((d) => d.bounds.center).toList();
+      for (var k = 0; k < pinned.length; k++) {
+        expect((drawn[k] - pinned[k].at).distance, lessThan(0.01));
+      }
+    });
+
+    test('minSum and maxSum split the glow so each item glows once', () {
+      final all = glow(items).draws.map((d) => d.signature).toList();
+      final head = glow(items, maxSum: 12).draws.map((d) => d.signature);
+      final tail = glow(items, minSum: 12).draws.map((d) => d.signature);
+      expect(head, isNotEmpty);
+      expect(tail, isNotEmpty);
+      expect([...head, ...tail], all);
+    });
+
+    test('every glow stays on the board', () {
+      final top = _stage.project(0, 0).dy;
+      final bottom = _stage.project(14, 14).dy;
+      final left = _stage.project(0, 14).dx;
+      final right = _stage.project(14, 0).dx;
+      for (final d in glow(items).draws) {
+        expect(d.bounds.top, greaterThanOrEqualTo(top));
+        expect(d.bounds.bottom, lessThanOrEqualTo(bottom));
+        expect(d.bounds.left, greaterThanOrEqualTo(left));
+        expect(d.bounds.right, lessThanOrEqualTo(right));
+      }
+    });
+
+    test(
+      'the spots helper gives 4 halo spots for a tree, 3 for a bush, none for a lamp, with a halo past the flower',
+      () {
+        expect(rallyGlowSpots(_stage, tree).length, 4);
+        expect(rallyGlowSpots(_stage, bush).length, 3);
+        expect(rallyGlowSpots(_stage, const RallySceneryItem(RallySceneryKind.lamp, 3, 6)), isEmpty);
+        for (final s in [...rallyGlowSpots(_stage, tree), ...rallyGlowSpots(_stage, bush)]) {
+          expect(s.halo, greaterThan(2 * s.radius));
+          expect(rallyGlowColors, contains(s.color));
+        }
+      },
+    );
+
+    testWidgets('the board painter draws the glow at normal detail, calm or not, and none at low', (tester) async {
+      const size = Size(1920, 1080);
+      int glowDraws(RallyDetail detail, {bool calm = false, double time = 1}) {
+        final canvas = RecordingCanvas();
+        RallyBoardPainter(
+          view: RallyView(track: RallyTrack.loopA, time: time, cars: const []),
+          looks: const {},
+          detail: detail,
+          calm: calm,
+        ).paint(canvas, size);
+        return canvas.draws.where((d) => night.contains(d.color)).length;
+      }
+
+      expect(glowDraws(RallyDetail.normal), greaterThanOrEqualTo(8 * 4 + 11));
+      expect(glowDraws(RallyDetail.low), 0);
+      // Calm and effects off keep the glow (the flowers stay) without a flicker.
+      expect(glowDraws(RallyDetail.normal, calm: true), greaterThanOrEqualTo(8 * 4 + 11));
     });
   });
 }

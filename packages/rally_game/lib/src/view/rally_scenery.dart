@@ -8,6 +8,10 @@
 /// critters) and at or under 30 at low detail (30: lamps 3, trees 2, bushes 1; no glow, no lamp
 /// centre, no outlines, no sway, no critters). Items flagged `lowDetail: false` are skipped at low.
 ///
+/// Night glow (flowers, berries, trunk rim) is drawn by [paintRallySceneryGlow] on top of each depth window, a lighting
+/// budget of its own ([rallyGlowBudget] draws at normal, none at low); the layer above keeps its 70 and 30. The halos
+/// round the glowing parts are baked into the ground-light image (see rally_lighting.dart).
+///
 /// Draw order: [paintRallyScenery] draws back to front by `tx + ty`. The caller draws the
 /// track first, then scenery. Cars are drawn after the scenery, except scenery nearer the
 /// viewer than a car (a larger `tx + ty`), which a viewer may paint after the cars: call
@@ -16,7 +20,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Gradient, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
+import 'dart:ui' show Canvas, Color, Gradient, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -165,6 +169,114 @@ void paintRallyScenery(
         _paintBush(canvas, stage, item, normal);
       case RallySceneryKind.critter:
         if (normal) _paintCritter(canvas, stage, item, time, seed);
+    }
+  }
+}
+
+/// The night glow of the flowers and berries (City Rush's night set): pink, cyan, gold and violet.
+const rallyGlowColors = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
+
+/// The most draws [paintRallySceneryGlow] makes for the authored verge at normal detail (none at low).
+const rallyGlowBudget = 52;
+
+/// One glowing flower or berry: its centre, its radius, how far its halo reaches (both in pixels) and its color.
+typedef RallyGlowSpot = ({Offset at, double radius, double halo, Color color});
+
+/// Where a tree's four flowers sit on its crown, in crown radii from the crown centre: out toward the rim, so the
+/// halos light the leaves' edge, and each at least 0.75 radius from the next.
+const _treeFlowerOffsets = [Offset(-0.6, -0.4), Offset(0.47, -0.67), Offset(0.67, 0.33), Offset(-0.33, 0.67)];
+const _treeFlowerTiles = 0.03;
+const _treeHaloTiles = 0.11;
+
+/// Where a bush's three berries sit, in dome widths from the foot (inside the half dome).
+const _bushBerryOffsets = [Offset(-0.2, -0.15), Offset(0.05, -0.28), Offset(0.22, -0.12)];
+const _berryTiles = 0.025;
+const _berryHaloTiles = 0.1;
+
+/// The sun-side trunk rim: its shift left of the post in tiles and its color (City Rush's trunk rim).
+const _rimShiftTiles = 0.03;
+const _rimColor = Color(0xFFC58A5A);
+
+/// The tree's crown centre and radius with its lean [sway].
+(Offset, double) _treeCrown(RallyStage stage, RallySceneryItem item, double sway) {
+  final tile = stage.tileWidth;
+  final size = 1 + 0.12 * (item.variant % 3);
+  return (_foot(stage, item, 0.62 * size) + Offset(sway * 0.03 * tile, 0), 0.2 * size * tile);
+}
+
+/// The glowing spots of the tree or bush [item] with its crown swayed by [sway] (-1 to 1); none for other kinds.
+List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {double sway = 0}) {
+  final tile = stage.tileWidth;
+  switch (item.kind) {
+    case RallySceneryKind.tree:
+      final (centre, r) = _treeCrown(stage, item, sway);
+      final first = (item.tx + item.ty) % rallyGlowColors.length;
+      return [
+        for (var k = 0; k < _treeFlowerOffsets.length; k++)
+          (
+            at: centre + _treeFlowerOffsets[k] * r,
+            radius: _treeFlowerTiles * tile,
+            halo: _treeHaloTiles * tile,
+            color: rallyGlowColors[(first + k) % rallyGlowColors.length],
+          ),
+      ];
+    case RallySceneryKind.flower:
+      final foot = _foot(stage, item);
+      final w = (0.34 + 0.04 * (item.variant % 3)) * tile;
+      final color = rallyGlowColors[(item.tx + item.ty) % rallyGlowColors.length];
+      return [
+        for (final o in _bushBerryOffsets)
+          (at: foot + o * w, radius: _berryTiles * tile, halo: _berryHaloTiles * tile, color: color),
+      ];
+    case RallySceneryKind.lamp:
+    case RallySceneryKind.critter:
+      return const [];
+  }
+}
+
+/// Draws the night glow of [items]: a sun-side rim on each trunk, glowing flowers on each crown and berries on
+/// each bush, in the same depth window as [paintRallyScenery] and meant to follow it. Normal detail only.
+/// The halos round them are baked in [RallyLightPools], so this draws only the small bright parts: one rim line and
+/// four flower circles for a tree, one berry path for a bush, at most [rallyGlowBudget] draws on the authored
+/// verge. [time] is the same clock as the scenery's, so a calm board pins both.
+void paintRallySceneryGlow(
+  Canvas canvas,
+  RallyStage stage,
+  List<RallySceneryItem> items, {
+  double time = 0,
+  RallyDetail detail = RallyDetail.normal,
+  double? minSum,
+  double? maxSum,
+}) {
+  if (detail != RallyDetail.normal) return;
+  final tile = stage.tileWidth;
+  for (final item in rallySceneryOrder(items)) {
+    if (minSum != null && item.sum < minSum) continue;
+    if (maxSum != null && item.sum >= maxSum) continue;
+    if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) continue;
+    final sway = rallySway(time, item.tx * 31 + item.ty * 7 + item.variant);
+    final spots = rallyGlowSpots(stage, item, sway: sway);
+    if (item.kind == RallySceneryKind.tree) {
+      final (centre, _) = _treeCrown(stage, item, sway);
+      final rim = Offset(-_rimShiftTiles * tile, 0);
+      canvas.drawLine(
+        _foot(stage, item) + rim,
+        centre + rim,
+        Paint()
+          ..color = _rimColor
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = math.max(0.02 * tile, 1),
+      );
+      for (final s in spots) {
+        canvas.drawCircle(s.at, s.radius, Paint()..color = s.color);
+      }
+    } else {
+      final berries = Path();
+      for (final s in spots) {
+        berries.addOval(Rect.fromCircle(center: s.at, radius: s.radius));
+      }
+      canvas.drawPath(berries, Paint()..color = spots.first.color);
     }
   }
 }
