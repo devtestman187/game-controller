@@ -65,14 +65,34 @@ void main() {
   group('placement list', () {
     test('has 12 to 24 items', () {
       expect(items.length, inInclusiveRange(12, 24));
-      expect(items.length, 19, reason: 'none of the authored 19 is dropped by the road');
+      expect(items.length, 20, reason: 'none of the authored 20 is dropped by the road');
     });
 
-    test('every item is inside the 14x14 board', () {
+    test('every item is inside the 14x14 board with a 0.5 tile margin', () {
+      // The item's tile centre is tx + 0.5; a 0.5 margin keeps the whole tile off the board's rim,
+      // so a tree never pokes out past a corner of the diamond.
       for (final i in items) {
-        expect(i.tx, inInclusiveRange(0, 13));
-        expect(i.ty, inInclusiveRange(0, 13));
+        final cx = i.tx + 0.5;
+        final cy = i.ty + 0.5;
+        expect(cx, inInclusiveRange(1.0, 13.0), reason: '${i.kind} at ${i.tx},${i.ty}');
+        expect(cy, inInclusiveRange(1.0, 13.0), reason: '${i.kind} at ${i.tx},${i.ty}');
       }
+    });
+
+    test('the verge is full enough: at least 3 lamps, 7 trees, 7 bushes and 3 critters', () {
+      int count(RallySceneryKind k) => items.where((i) => i.kind == k).length;
+      expect(count(RallySceneryKind.lamp), greaterThanOrEqualTo(3));
+      expect(count(RallySceneryKind.tree), greaterThanOrEqualTo(7));
+      expect(count(RallySceneryKind.flower), greaterThanOrEqualTo(7));
+      expect(count(RallySceneryKind.critter), greaterThanOrEqualTo(3));
+    });
+
+    test('trees and bushes spread over the infield and the outer ring', () {
+      // Infield: tiles 3 to 9 across and 4 to 9 down is inside the S-bend; the rest is the outer ring.
+      bool infield(RallySceneryItem i) => i.tx >= 3 && i.tx <= 9 && i.ty >= 4 && i.ty <= 9;
+      final plants = items.where((i) => i.kind == RallySceneryKind.tree || i.kind == RallySceneryKind.flower);
+      expect(plants.where(infield).length, greaterThanOrEqualTo(6));
+      expect(plants.where((i) => !infield(i)).length, greaterThanOrEqualTo(6));
     });
 
     test('no item stands on a road tile', () {
