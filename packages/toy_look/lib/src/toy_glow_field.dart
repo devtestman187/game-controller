@@ -47,6 +47,33 @@ const toyGlowThinScale = 0.3;
 /// Default alpha factor on pale tiles.
 const toyGlowPaleAlpha = 0.6;
 
+/// Light caps for the glow field (docs/design/lighting.md section 2, Caps). Off unless a build is given caps.
+///
+/// The lift a texel adds over the unlit pixel is measured by its alpha: the field is composited with a screen blend,
+/// and a screen of a glow g over a base b adds g * (1 - b), which is never more than g. So capping the alpha caps the
+/// lift. [maxLift] is the cap on alpha as a fraction of full scale (25%); a pale tile gets the lower [paleMaxLift]
+/// (15%). [channelMax] caps every colour byte. The defaults are the standard's numbers; L1 provides them and nothing
+/// turns them on until L2.
+class ToyGlowCaps {
+  const ToyGlowCaps({this.channelMax = 235, this.maxLift = 0.25, this.paleMaxLift = 0.15});
+
+  /// The highest value any colour byte may take.
+  final int channelMax;
+
+  /// The most a texel may lift over the unlit pixel, as a fraction of full scale.
+  final double maxLift;
+
+  /// The most a pale tile may lift over the unlit pixel, as a fraction of full scale.
+  final double paleMaxLift;
+}
+
+/// One colour byte of a texel: the hue channel times alpha, at most [channelMax] when caps are on.
+int _colourByte(double channel, double alpha, ToyGlowCaps? caps) {
+  final v = (channel * 255 * alpha).round();
+  if (caps == null || v <= caps.channelMax) return v;
+  return caps.channelMax;
+}
+
 int _rank(ToyGlowLamp a, ToyGlowLamp b) {
   var c = a.rankMajor.compareTo(b.rankMajor);
   if (c != 0) return c;
@@ -73,8 +100,10 @@ String toyGlowLitKey(List<ToyGlowLamp> lit) {
 ///
 /// Per lamp the pool is a smoothstep falloff from the centre to [radiusTiles], times [strength], times 0.3 when the
 /// lamp is thinned (within [toyGlowThinDistanceTiles] of a higher-ranked lit lamp). A texel takes the strongest
-/// pool's hue and alpha, then alpha times [paleAlpha] when [isPale] says the tile under it is pale. The result does
-/// not depend on the order of [lit].
+/// pool's hue and alpha, then alpha times [paleAlpha] when [isPale] says the tile under it is pale. With [caps] (off
+/// when null, and then the bytes are exactly as before) the alpha is held to [ToyGlowCaps.maxLift], or to
+/// [ToyGlowCaps.paleMaxLift] on a pale tile, and colour bytes to [ToyGlowCaps.channelMax]. The result does not depend
+/// on the order of [lit].
 Uint8List buildToyGlowField({
   required List<ToyGlowLamp> lit,
   required ToyGlowPaleTile isPale,
@@ -83,6 +112,7 @@ Uint8List buildToyGlowField({
   double radiusTiles = 1.2,
   double strength = 0.9,
   double paleAlpha = toyGlowPaleAlpha,
+  ToyGlowCaps? caps,
 }) {
   final size = gridSize * texelsPerTile;
   final out = Uint8List(size * size * 4);
@@ -122,13 +152,15 @@ Uint8List buildToyGlowField({
       var alpha = best;
       final tx = gx.floor().clamp(0, gridSize - 1);
       final ty = gy.floor().clamp(0, gridSize - 1);
-      if (isPale(tx, ty)) alpha *= paleAlpha;
+      final pale = isPale(tx, ty);
+      if (pale) alpha *= paleAlpha;
       alpha = alpha.clamp(0.0, 1.0);
+      if (caps != null) alpha = math.min(alpha, pale ? caps.paleMaxLift : caps.maxLift);
       final hue = lamps[bestLamp].hue;
       final o = (iy * size + ix) * 4;
-      out[o] = (hue.r * 255 * alpha).round();
-      out[o + 1] = (hue.g * 255 * alpha).round();
-      out[o + 2] = (hue.b * 255 * alpha).round();
+      out[o] = _colourByte(hue.r, alpha, caps);
+      out[o + 1] = _colourByte(hue.g, alpha, caps);
+      out[o + 2] = _colourByte(hue.b, alpha, caps);
       out[o + 3] = (alpha * 255).round();
     }
   }
@@ -147,12 +179,15 @@ Future<ui.Image> _defaultDecode(Uint8List bytes, int w, int h) {
 /// Owns the current glow field image. [update] rebuilds only when the lit set changes; a slower, older decode never
 /// replaces a newer one (it is disposed and dropped).
 class ToyGlowFieldImage {
-  ToyGlowFieldImage({required this.gridSize, this.texelsPerTile = 4, ToyGlowDecode? decode})
+  ToyGlowFieldImage({required this.gridSize, this.texelsPerTile = 4, ToyGlowDecode? decode, this.caps})
     : _decode = decode ?? _defaultDecode;
 
   final ToyGlowDecode _decode;
   final int gridSize;
   final int texelsPerTile;
+
+  /// Light caps passed to every build; null (the default) leaves the field as it was.
+  final ToyGlowCaps? caps;
 
   /// The newest finished image, or null before the first decode ends.
   ui.Image? image;
@@ -177,7 +212,13 @@ class ToyGlowFieldImage {
     rebuildCount++;
     final generation = ++_generation;
     final size = gridSize * texelsPerTile;
-    final bytes = buildToyGlowField(lit: lit, isPale: isPale, gridSize: gridSize, texelsPerTile: texelsPerTile);
+    final bytes = buildToyGlowField(
+      lit: lit,
+      isPale: isPale,
+      gridSize: gridSize,
+      texelsPerTile: texelsPerTile,
+      caps: caps,
+    );
     final decoded = await _decode(bytes, size, size);
     if (_disposed || generation != _generation) {
       decoded.dispose();
