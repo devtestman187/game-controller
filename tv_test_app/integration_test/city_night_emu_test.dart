@@ -9,8 +9,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:party_host/src/ui/rally_game_screen.dart';
 import 'package:test_game/test_game.dart' show ArenaMapLibrary;
 
+import '../../packages/party_host/test/support/host_harness.dart' as host;
 import '../../packages/party_host/test/systest/city_rig.dart';
 import '../test/support/pump_app.dart';
 
@@ -37,5 +39,23 @@ void main() {
     final seat = await playWholeNight(tester, 5, maps: maps, mount: true);
     // ignore: avoid_print
     print('EMU NIGHT crown $seat after 5 games');
+  });
+
+  testWidgets('a Wind-Up Rally round runs to its results', (tester) async {
+    // The screen is mounted the way the host's own tests mount it, with the real timers (no timerScale).
+    await host.pumpHost(tester, screen: const RallyGameScreen(laps: 3));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(find.byKey(const Key('rallyField')), findsOneWidget, reason: 'the race is on once the card starts');
+    // Real timers: pump in 100 ms steps, for at most 30 s.
+    final clock = Stopwatch()..start();
+    for (var i = 0; i < 300 && find.byKey(const Key('rallyResults')).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const Key('rallyResults')), findsOneWidget, reason: 'the results card shows within 30 s');
+    expect(find.byKey(const Key('winnerBanner')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // ignore: avoid_print
+    print('EMU RALLY results after ${clock.elapsedMilliseconds} ms');
   });
 }
