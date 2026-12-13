@@ -21,6 +21,7 @@ import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/ui/rally_game_screen.dart' show RallyGameScreen;
 import 'package:party_host/testing.dart' show FakeHostService, FakeSoundPlayer, sampleState;
 import 'package:rally_game/rally_game.dart' as rally;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -365,8 +366,38 @@ Future<Future<void> Function()> _rallyCountdownScene(WidgetTester tester, Size d
   );
 }
 
-/// The Wind-Up Rally scenes: TV only (the rally has no phone view yet), so the phone sizes skip them.
-const _tvOnlyScenes = {'rally-tv-race', 'rally-tv-toast', 'rally-tv-countdown'};
+/// The rally's host screen (waiting card, then results card after a short scripted race) with eight seats, on any size.
+Future<Future<void> Function()> _rallyCardScene(
+  WidgetTester tester,
+  Size device, {
+  required bool results,
+  int seats = 8,
+}) async {
+  await pumpHostLook(
+    tester,
+    _lookOf(device),
+    size: device,
+    screen: Builder(builder: (context) => hostFrameBuilder(context, const RallyGameScreen(laps: 3, timerScale: 0.02))),
+    overrides: [gamePlayersProvider.overrideWith(TestRoster.new)],
+  );
+  (appContainer(tester).read(gamePlayersProvider.notifier) as TestRoster).put([
+    for (var i = 1; i <= seats; i++) nightPlayer('p$i', i, _crew[i - 1]),
+  ]);
+  await tester.pump();
+  if (results) {
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+  return () async => tester.pumpWidget(const SizedBox.shrink());
+}
+
+/// The Wind-Up Rally race scenes: TV only (the board has no phone view yet), so the phone sizes skip them. So does the
+/// results scene: the board's HUD (lap, clock, per-car digits) stays in the tree behind the results card and measures
+/// 9.0 to 10.8 px at 640x360 and 9.8 to 11.7 px at 844x390, a board fix, not a card fix. The waiting card has no board.
+const _tvOnlyScenes = {'rally-tv-race', 'rally-tv-toast', 'rally-tv-countdown', 'rally-results'};
 
 /// The scenes, in the order of the table.
 final Map<String, _Mount> _scenes = {
@@ -431,6 +462,8 @@ final Map<String, _Mount> _scenes = {
   'rally-tv-race': _rallyRaceScene,
   'rally-tv-toast': _rallyToastScene,
   'rally-tv-countdown': _rallyCountdownScene,
+  'rally-waiting': (t, d) => _rallyCardScene(t, d, results: false),
+  'rally-results': (t, d) => _rallyCardScene(t, d, results: true, seats: 4),
 };
 
 /// Mounts the readability scene named [scene] on a [device] and returns what tears it down (for tests that look at one

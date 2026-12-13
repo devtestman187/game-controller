@@ -6,6 +6,9 @@ import 'package:party_host/src/ui/city_face.dart';
 import 'package:rally_game/rally_game.dart' as rally;
 import 'package:toy_look/toy_look.dart';
 
+import 'support/readability_scenes.dart' show mountReadabilityScene;
+import 'systest/systest_support.dart' show systestWidgets;
+
 // The icon floor in docs/kid-readability.md. Expected sizes are written out as literals.
 // TV: face 4% and status icon 2.5% of screen height. Phone: face 28 px, status icon 18 px.
 const _screens = <({Size size, double face, double icon})>[
@@ -111,6 +114,26 @@ void main() {
         expect(bolt.width, greaterThanOrEqualTo(s.icon), reason: 'bolt-p$i width');
         expect(bolt.height, greaterThanOrEqualTo(s.icon), reason: 'bolt-p$i height');
       }
+    });
+  }
+
+  // The Wind-Up Rally results card: the bolt glyph in each row's value is at least the same icon floor.
+  for (final s in const [(size: Size(1280, 800), icon: 20.0), (size: Size(1920, 1080), icon: 27.0)]) {
+    final name = '${s.size.width.toInt()}x${s.size.height.toInt()}';
+
+    systestWidgets('the rally results card bolt glyph meets the icon floor at $name', (tester) async {
+      final finish = await mountReadabilityScene('rally-results', tester, s.size);
+      final bolts = find.descendant(of: find.byKey(const Key('rallyResults')), matching: find.byIcon(Icons.bolt));
+      expect(bolts, findsNWidgets(4));
+      for (final bolt in bolts.evaluate()) {
+        // Screen px: the host frame scales its layout, so the plain size is in frame px.
+        final at = find.byElementPredicate((e) => e == bolt);
+        final size = tester.getRect(at).size;
+        expect(size.width, greaterThanOrEqualTo(s.icon), reason: 'bolt width');
+        expect(size.height, greaterThanOrEqualTo(s.icon), reason: 'bolt height');
+      }
+      await finish();
+      tester.takeException();
     });
   }
 
