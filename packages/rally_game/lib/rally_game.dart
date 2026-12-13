@@ -20,5 +20,6 @@ export 'src/view/rally_car_look.dart';
 export 'src/view/rally_car_painter.dart';
 export 'src/view/rally_detail.dart';
 export 'src/view/rally_scenery.dart';
+export 'src/view/rally_snapshot.dart';
 export 'src/view/rally_stage.dart';
 export 'src/view/rally_track_painter.dart';
