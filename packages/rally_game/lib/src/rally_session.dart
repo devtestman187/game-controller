@@ -40,10 +40,14 @@ final class StatusSender {
   // Per player: the last payload sent (as a key) and when, in sim milliseconds.
   final _last = <String, (String, int)>{};
 
+  // Per player: the latest status offered, sent or not.
+  final _latest = <String, StatusMessage>{};
+
   /// Sends [status] to [playerId] unless it is the one already sent, or a
   /// change that comes less than [minIntervalMs] after the last send. A
-  /// deferred change goes out on the next offer that is due.
+  /// deferred change goes out on the next offer that is due, or on [flush].
   void offer(String playerId, StatusMessage status, int nowMs) {
+    _latest[playerId] = status;
     final key = jsonEncode(status.toPayload());
     final last = _last[playerId];
     if (last != null) {
@@ -51,6 +55,19 @@ final class StatusSender {
       if (nowMs - last.$2 < minIntervalMs) return;
     }
     _last[playerId] = (key, nowMs);
+    host.setStatus(playerId, status);
+  }
+
+  /// Sends the latest status offered to [playerId] if it differs from the one
+  /// sent last, ignoring the interval. Used when no later offer will come (the
+  /// race is over and sim time has stopped).
+  void flush(String playerId) {
+    final status = _latest[playerId];
+    if (status == null) return;
+    final key = jsonEncode(status.toPayload());
+    final last = _last[playerId];
+    if (last != null && last.$1 == key) return;
+    _last[playerId] = (key, last?.$2 ?? 0);
     host.setStatus(playerId, status);
   }
 }
@@ -193,5 +210,18 @@ class RallySession extends GameSession {
       if (car.kind != SlotKind.phone) continue;
       _status.offer(car.id, statusFor(after, car), nowMs);
     }
+
+    // Once sim time stops at race over, no later offer comes: send each
+    // phone's final readout now, even if it changed inside the throttle.
+    if (!_raceOverFlushed && sim.raceOver) {
+      _raceOverFlushed = true;
+      for (final car in after.cars) {
+        if (car.kind != SlotKind.phone) continue;
+        _status.flush(car.id);
+      }
+    }
   }
+
+  // Whether the race-over flush has gone out (once per race).
+  var _raceOverFlushed = false;
 }
