@@ -147,6 +147,22 @@ void main() {
     _expectTextRules(tester, 1080);
   });
 
+  testWidgets('a long name takes at most 2 lines and nothing overflows at 1280x800 with 8 players', (tester) async {
+    const size = Size(1280, 800);
+    final cars = [for (var i = 1; i <= 8; i++) _car('p$i', place: i, lap: 2, bolts: i)];
+    final view = RallyView(track: RallyTrack.loopA, time: 5, laps: 3, cars: cars);
+    final looks = {for (final car in cars) car.id: const RallyCarLook(body: _phoneBody)};
+    final roster = {
+      for (final car in cars)
+        car.id: car.id == 'p1'
+            ? 'Captain Extraordinarily Long Name That Goes On For Quite A While Indeed'
+            : 'Rider ${car.id}',
+    };
+    await _pump(tester, size, view: view, looks: looks, roster: roster);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('time'))).data, '0:05');
+    _expectTextRules(tester, size.height);
+  });
+
   testWidgets('eight cars at 1280x800 stay inside the screen and do not overlap', (tester) async {
     const size = Size(1280, 800);
     final cars = [for (var i = 1; i <= 8; i++) _car('p$i', place: i, lap: 1, bolts: i)];
