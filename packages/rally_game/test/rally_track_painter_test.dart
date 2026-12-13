@@ -56,26 +56,74 @@ int _withColor(List<_Draw> d, Color c) => d.where((e) => e.color == _Argb.of(c))
 void main() {
   test('loop A at normal detail stays well under the path budget', () {
     final n = _paint().length;
-    expect(n, lessThan(200));
-    expect(n, greaterThan(34));
+    // Ground 2, faces 2, top 1, outline 1, dashes 1, curbs 5: twelve paths, whatever the loop's shape.
+    expect(n, lessThanOrEqualTo(14));
+    expect(n, greaterThan(8));
   });
 
   test('low detail draws fewer paths than normal', () {
     expect(_paint(detail: RallyDetail.low).length, lessThan(_paint().length));
   });
 
-  test('road tops are drawn back to front by x + y, one per track tile', () {
-    final tops = _paint()
-        .where((d) => d.color == _Argb.of(CityDayPalette.road) && d.style == PaintingStyle.fill)
-        .toList();
-    expect(tops.length, RallyTrack.loopA.roadCells.length);
-    for (var i = 1; i < tops.length; i++) {
-      expect(tops[i].cy, greaterThanOrEqualTo(tops[i - 1].cy), reason: 'top $i is not behind top ${i - 1}');
+  test('low detail drops the two faces and the outline, and keeps the top', () {
+    final normal = _paint();
+    final low = _paint(detail: RallyDetail.low);
+    final road = _Argb.of(CityDayPalette.road);
+    expect(normal.where((d) => d.color == road && d.style == PaintingStyle.fill).length, 1);
+    expect(low.where((d) => d.color == road && d.style == PaintingStyle.fill).length, 1);
+    expect(normal.length - low.length, 3);
+    expect(low.where((d) => d.style == PaintingStyle.stroke), isEmpty);
+  });
+
+  test('the road is one ribbon: two darker faces, then one top, then one ink outline', () {
+    final d = _paint();
+    final faceLeft = _Argb.of(cityDarken(CityDayPalette.road, 0.30));
+    final faceRight = _Argb.of(cityDarken(CityDayPalette.road, 0.46));
+    final road = _Argb.of(CityDayPalette.road);
+    final ink = _Argb.of(ToyColors.sunny.ink);
+    // Paint stores float channels, so a face color can differ from the palette's by one step.
+    bool near(_Argb a, _Argb b) {
+      for (final shift in [0, 8, 16, 24]) {
+        if ((((a.value >> shift) & 0xFF) - ((b.value >> shift) & 0xFF)).abs() > 1) return false;
+      }
+      return true;
     }
-    final expected = [for (final t in RallyTrack.loopA.roadCells) _stage.project(t.x + 0.5, t.y + 0.5).dy]..sort();
-    for (var i = 0; i < tops.length; i++) {
-      expect(tops[i].cy, closeTo(expected[i], 1e-6));
+
+    final iLeft = d.indexWhere((e) => near(e.color, faceLeft));
+    final iRight = d.indexWhere((e) => near(e.color, faceRight));
+    final iTop = d.indexWhere((e) => e.color == road && e.style == PaintingStyle.fill);
+    final iInk = d.indexWhere((e) => e.color == ink && e.style == PaintingStyle.stroke);
+    expect(d.where((e) => near(e.color, faceLeft)).length, 1);
+    expect(d.where((e) => near(e.color, faceRight)).length, 1);
+    expect(iLeft, lessThan(iTop));
+    expect(iRight, lessThan(iTop));
+    expect(iInk, greaterThan(iTop));
+  });
+
+  test('the painted ribbon edge is the sim edge: half the road width from the centerline', () {
+    final track = RallyTrack.loopA;
+    final edges = rallyRoadEdgePoints(track);
+    expect(edges.left.length, greaterThan(100));
+    expect(edges.right.length, edges.left.length);
+    expect(edges.progress.length, edges.left.length);
+    final half = RallyRules.roadWidthTiles / 2;
+    for (var i = 0; i < edges.left.length; i++) {
+      for (final p in [edges.left[i], edges.right[i]]) {
+        expect(track.distanceToCenterline(p.dx, p.dy), closeTo(half, 0.01), reason: 'sample $i');
+        expect(track.isOnRoad(p.dx, p.dy), isTrue);
+      }
+      // The two edges sit on opposite sides of the centerline at the same progress.
+      final c = track.pointAt(edges.progress[i]);
+      expect((edges.left[i].dx + edges.right[i].dx) / 2, closeTo(c.dx, 0.01));
+      expect((edges.left[i].dy + edges.right[i].dy) / 2, closeTo(c.dy, 0.01));
     }
+    // About a quarter tile apart along the loop, and covering all of it.
+    for (var i = 1; i < edges.progress.length; i++) {
+      expect(edges.progress[i] - edges.progress[i - 1], closeTo(track.length / edges.progress.length, 1e-9));
+    }
+    expect(edges.progress.first, 0);
+    expect(edges.progress.last, lessThan(track.length));
+    expect(track.length / edges.progress.length, lessThanOrEqualTo(0.26));
   });
 
   test('the ground checker uses the City night board colors, and no day grass', () {

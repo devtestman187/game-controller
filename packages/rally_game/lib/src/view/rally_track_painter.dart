@@ -1,14 +1,16 @@
-/// Paints the Wind-Up Rally board: grass checker, road slabs, curbs, skid marks and drift
+/// Paints the Wind-Up Rally board: grass checker, the road ribbon, curbs, skid marks and drift
 /// sparks, on a [RallyStage]. The slab look is written here after City Rush's tiles; this
 /// package keeps its own copy and imports nothing from the host app.
 ///
-/// Path budget: the whole scene, eight cars included, aims at about 400 paths a frame. The
-/// ground is two paths, each road tile is at most four (two faces, top, outline), the curbs are
-/// five, the skids one and the sparks two.
+/// The road is one ribbon: the dense centerline offset by half the road width each way, drawn
+/// through the stage's projection. Path budget: the whole scene, eight cars included, aims at
+/// about 400 paths a frame. The ground is two paths, the road is five (two faces, top, outline,
+/// dashes), the curbs are five, the skids one and the
+/// sparks two.
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
+import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, PathFillType, Rect, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -40,8 +42,19 @@ const _rightFaceDarken = 0.46;
 const _outlineUnits = 1.4;
 const _minOutlinePx = 1.0;
 
-/// The curb stripe's width in tiles, measured in from the road edge.
+/// The curb stripe's width in tiles, measured in from the road edge, and how many ribbon steps
+/// (a quarter tile each) one stripe spans before the color flips from district to white.
 const _curbWidth = 0.13;
+const _curbStripeSteps = 2;
+
+/// The center dashes: half width in tiles, and the ribbon steps one dash spans and one dash plus
+/// its gap spans.
+const _dashHalfWidth = 0.04;
+const _dashSteps = 2;
+const _dashPeriodSteps = 4;
+
+/// The ribbon is sampled about this often along the loop, in tiles.
+const _ribbonStep = 0.25;
 
 /// A skid mark's length along its heading and the gap between its two wheels, in tiles.
 const _skidLength = 0.3;
@@ -61,8 +74,34 @@ class RallySkid {
   final double heading;
 }
 
-/// Draws the track on [canvas]. Order: grass, road tiles back to front by x + y, curbs, skid
-/// marks (normal detail only), then sparks for every car in [cars] with a drift tier.
+/// The road ribbon's two edges in tile units, sampled at equal arc-length steps of about a
+/// quarter tile. [left] and [right] are the points half the road width to the left and right of
+/// the heading; [progress] is each sample's arc length. The loop is closed implicitly: the last
+/// sample joins the first.
+typedef RallyRoadEdges = ({List<Offset> left, List<Offset> right, List<double> progress});
+
+/// The edges the painter draws for [track]; they sit exactly where the sim puts the road edge.
+RallyRoadEdges rallyRoadEdgePoints(RallyTrack track) {
+  final n = math.max(3, (track.length / _ribbonStep).ceil());
+  final step = track.length / n;
+  final half = track.roadWidth / 2;
+  final left = <Offset>[];
+  final right = <Offset>[];
+  final progress = <double>[];
+  for (var i = 0; i < n; i++) {
+    final p = i * step;
+    final c = track.pointAt(p);
+    final t = track.tangentAt(p);
+    // Right of the heading is (-ty, tx) with y growing down.
+    left.add(Offset(c.dx + t.dy * half, c.dy - t.dx * half));
+    right.add(Offset(c.dx - t.dy * half, c.dy + t.dx * half));
+    progress.add(p);
+  }
+  return (left: left, right: right, progress: progress);
+}
+
+/// Draws the track on [canvas]. Order: grass, the road ribbon, curbs, skid marks (normal detail
+/// only), then sparks for every car in [cars] with a drift tier.
 void paintRallyTrack(
   Canvas canvas,
   RallyStage stage,
@@ -73,20 +112,23 @@ void paintRallyTrack(
   double time = 0,
 }) {
   _paintGrass(canvas, stage);
-  _paintRoad(canvas, stage, track, detail);
-  _paintCurbs(canvas, stage, track);
+  final edges = rallyRoadEdgePoints(track);
+  _paintRoad(canvas, stage, track, edges, detail);
+  _paintCurbs(canvas, stage, track, edges);
   if (detail == RallyDetail.normal && skids.isNotEmpty) {
     _paintSkids(canvas, stage, skids);
   }
   _paintSparks(canvas, stage, cars, detail, time);
 }
 
-Path _quad(List<Offset> points) {
-  final path = Path()..moveTo(points.first.dx, points.first.dy);
-  for (final p in points.skip(1)) {
-    path.lineTo(p.dx, p.dy);
-  }
-  return path..close();
+/// Adds a closed four-point polygon to [path].
+void _addQuad(Path path, Offset a, Offset b, Offset c, Offset d) {
+  path
+    ..moveTo(a.dx, a.dy)
+    ..lineTo(b.dx, b.dy)
+    ..lineTo(c.dx, c.dy)
+    ..lineTo(d.dx, d.dy)
+    ..close();
 }
 
 /// The four corners of tile ([x], [y]) on the screen, top, right, bottom, left, raised [height] tiles.
@@ -119,75 +161,104 @@ void _paintGrass(Canvas canvas, RallyStage stage) {
   canvas.drawPath(dark, _fill(CityPalette.tray));
 }
 
-/// Each road tile back to front: two faces below the top at normal detail, the top, its outline.
-void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyDetail detail) {
-  final order = [...track.roadCells]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
-  final outline = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = math.max(_outlineUnits * stage.unit, _minOutlinePx)
-    ..strokeJoin = StrokeJoin.round
-    ..color = ToyColors.sunny.ink;
-  final left = _fill(cityDarken(CityDayPalette.road, _leftFaceDarken));
-  final right = _fill(cityDarken(CityDayPalette.road, _rightFaceDarken));
-  final top = _fill(CityDayPalette.road);
-  for (final t in order) {
-    final upper = _diamond(stage, t.x, t.y);
-    if (detail == RallyDetail.normal) {
-      final lower = _diamond(stage, t.x, t.y, -_slabDepth);
-      canvas.drawPath(_quad([upper[3], upper[2], lower[2], lower[3]]), left);
-      canvas.drawPath(_quad([upper[2], upper[1], lower[1], lower[2]]), right);
+/// The ribbon on the screen: faces below the top at normal detail (the two near edges, one path
+/// per shade), the top as one ring path, its ink outline, and the center dashes.
+void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdges edges, RallyDetail detail) {
+  final n = edges.progress.length;
+  final step = track.length / n;
+  Offset up(Offset p) => stage.project(p.dx, p.dy);
+  Offset down(Offset p) => stage.project(p.dx, p.dy, -_slabDepth);
+
+  if (detail == RallyDetail.normal) {
+    final leftShade = Path();
+    final rightShade = Path();
+    for (final side in [edges.left, edges.right]) {
+      for (var i = 0; i < n; i++) {
+        final a = side[i];
+        final b = side[(i + 1) % n];
+        final c = track.pointAt(edges.progress[i] + step / 2);
+        // The outward direction at this piece, from the centerline to the edge.
+        final ox = (a.dx + b.dx) / 2 - c.dx;
+        final oy = (a.dy + b.dy) / 2 - c.dy;
+        // Only the pieces that face the viewer (down the screen) show a face.
+        if (ox + oy <= 0) continue;
+        _addQuad(oy >= ox ? leftShade : rightShade, up(a), up(b), down(b), down(a));
+      }
     }
-    final path = _quad(upper);
-    canvas.drawPath(path, top);
-    if (detail == RallyDetail.normal) {
-      canvas.drawPath(path, outline);
-    }
+    canvas.drawPath(leftShade, _fill(cityDarken(CityDayPalette.road, _leftFaceDarken)));
+    canvas.drawPath(rightShade, _fill(cityDarken(CityDayPalette.road, _rightFaceDarken)));
   }
+
+  // The top is a ring: the left edge loop and the right edge loop, filled even-odd.
+  final top = Path()..fillType = PathFillType.evenOdd;
+  for (final side in [edges.left, edges.right]) {
+    final first = up(side[0]);
+    top.moveTo(first.dx, first.dy);
+    for (var i = 1; i < n; i++) {
+      final p = up(side[i]);
+      top.lineTo(p.dx, p.dy);
+    }
+    top.close();
+  }
+  canvas.drawPath(top, _fill(CityDayPalette.road));
+  if (detail == RallyDetail.normal) {
+    canvas.drawPath(
+      top,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(_outlineUnits * stage.unit, _minOutlinePx)
+        ..strokeJoin = StrokeJoin.round
+        ..color = ToyColors.sunny.ink,
+    );
+  }
+
+  // Center dashes: short quads along the centerline, one path.
+  final dashes = Path();
+  for (var i = 0; i < n; i += _dashPeriodSteps) {
+    final pts = <Offset>[];
+    final back = <Offset>[];
+    for (var k = 0; k <= _dashSteps; k++) {
+      final p = (i + k) * step;
+      final c = track.pointAt(p);
+      final t = track.tangentAt(p);
+      pts.add(up(Offset(c.dx + t.dy * _dashHalfWidth, c.dy - t.dx * _dashHalfWidth)));
+      back.add(up(Offset(c.dx - t.dy * _dashHalfWidth, c.dy + t.dx * _dashHalfWidth)));
+    }
+    final all = [...pts, ...back.reversed];
+    dashes.moveTo(all.first.dx, all.first.dy);
+    for (final p in all.skip(1)) {
+      dashes.lineTo(p.dx, p.dy);
+    }
+    dashes.close();
+  }
+  canvas.drawPath(dashes, _fill(CityPalette.paper.withValues(alpha: 0.85)));
 }
 
-/// Curb stripes along every road edge that borders grass: the first half of each edge in the
-/// color of that quarter's district, the second half paper white. Five paths in all.
-void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track) {
-  // Temporary: the cell adapter stays until the ribbon painter replaces it.
-  final cells = track.roadCells;
-  final road = {for (final t in cells) (t.x, t.y)};
+/// Curb stripes along both ribbon edges, inside the road edge: stripes alternate between the
+/// district color of that quarter of the loop (by arc length) and paper white. Five paths.
+void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdges edges) {
+  final n = edges.progress.length;
+  final half = track.roadWidth / 2;
   final district = [for (var q = 0; q < _curbDistricts.length; q++) Path()];
   final white = Path();
-  // Per edge: the edge's two tile-space ends and the tile offset of the grass beyond it.
-  const edges = [
-    (ax: 0.0, ay: 0.0, bx: 1.0, by: 0.0, nx: 0, ny: -1),
-    (ax: 1.0, ay: 0.0, bx: 1.0, by: 1.0, nx: 1, ny: 0),
-    (ax: 1.0, ay: 1.0, bx: 0.0, by: 1.0, nx: 0, ny: 1),
-    (ax: 0.0, ay: 1.0, bx: 0.0, by: 0.0, nx: -1, ny: 0),
-  ];
-  void addQuad(Path path, double ax, double ay, double bx, double by, double ix, double iy) {
-    final a = stage.project(ax, ay);
-    final b = stage.project(bx, by);
-    final c = stage.project(bx + ix, by + iy);
-    final d = stage.project(ax + ix, ay + iy);
-    path
-      ..moveTo(a.dx, a.dy)
-      ..lineTo(b.dx, b.dy)
-      ..lineTo(c.dx, c.dy)
-      ..lineTo(d.dx, d.dy)
-      ..close();
-  }
+  final inset = _curbWidth / half;
+  Offset at(Offset p) => stage.project(p.dx, p.dy);
+  Offset inner(Offset edge, Offset centre) =>
+      Offset(edge.dx + (centre.dx - edge.dx) * inset, edge.dy + (centre.dy - edge.dy) * inset);
 
-  for (final t in cells) {
-    final at = track.nearestProgress(t.x + 0.5, t.y + 0.5);
-    final quarter = math.min(at * _curbDistricts.length ~/ track.length, _curbDistricts.length - 1);
-    for (final e in edges) {
-      if (road.contains((t.x + e.nx, t.y + e.ny))) continue;
-      final ix = -e.nx * _curbWidth;
-      final iy = -e.ny * _curbWidth;
-      final ax = t.x + e.ax;
-      final ay = t.y + e.ay;
-      final bx = t.x + e.bx;
-      final by = t.y + e.by;
-      final mx = (ax + bx) / 2;
-      final my = (ay + by) / 2;
-      addQuad(district[quarter], ax, ay, mx, my, ix, iy);
-      addQuad(white, mx, my, bx, by, ix, iy);
+  final centres = [
+    for (var i = 0; i < n; i++)
+      Offset((edges.left[i].dx + edges.right[i].dx) / 2, (edges.left[i].dy + edges.right[i].dy) / 2),
+  ];
+  for (var i = 0; i < n; i++) {
+    final j = (i + 1) % n;
+    final quarter = math.min(
+      (edges.progress[i] / track.length * _curbDistricts.length).floor(),
+      _curbDistricts.length - 1,
+    );
+    final target = (i ~/ _curbStripeSteps).isEven ? district[quarter] : white;
+    for (final side in [edges.left, edges.right]) {
+      _addQuad(target, at(side[i]), at(side[j]), at(inner(side[j], centres[j])), at(inner(side[i], centres[i])));
     }
   }
   for (var q = 0; q < district.length; q++) {
