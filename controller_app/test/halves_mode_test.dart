@@ -110,6 +110,39 @@ void main() {
       expect(find.byKey(const Key('dpad')), findsOneWidget);
     });
 
+    testWidgets(
+      'a halves game never saves halves as the player\'s mode, the saved D-pad stays and the game\'s end keeps it',
+      (tester) async {
+        final app = await pumpApp(tester, paired: true, saved: {'padMode': 'dpad'});
+        app.client.emit(connected);
+        await settle(tester);
+        app.client.setLayout(rally);
+        await settle(tester);
+        expect(half('Left'), findsOneWidget);
+        expect(app.prefs.getString('padMode'), 'dpad', reason: 'the halves layout is not saved');
+        app.client.setLayout(GameLayoutMessage.standard());
+        await settle(tester);
+        expect(app.prefs.getString('padMode'), 'dpad', reason: 'after the game, still the saved D-pad');
+      },
+    );
+
+    testWidgets('a halves default beats a saved D-pad, and after the game the phone returns to the D-pad', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester, paired: true, saved: {'padMode': 'dpad'});
+      app.client.emit(connected);
+      await settle(tester);
+      app.client.setLayout(rally);
+      await settle(tester);
+      expect(half('Left'), findsOneWidget, reason: 'the game default wins over the saved D-pad');
+      expect(find.byKey(const Key('dpad')), findsNothing);
+      app.client.setLayout(GameLayoutMessage.standard());
+      await settle(tester);
+      expect(half('Left'), findsNothing);
+      expect(find.byKey(const Key('dpad')), findsOneWidget, reason: 'back to the saved D-pad');
+      expect(app.prefs.getString('padMode'), 'dpad');
+    });
+
     test('the halves cover the left thumb area, so the game keeps clear of it', () {
       const box = Size(852, 393);
       final rects = leftPadRects(box, mode: PadMode.halves, mm: 6);
