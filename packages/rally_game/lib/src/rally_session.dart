@@ -205,6 +205,7 @@ class RallySession extends GameSession {
       ..addAll(touching);
 
     final after = sim.view;
+    _playSounds(after);
     final nowMs = (after.time * 1000).round();
     for (final car in after.cars) {
       if (car.kind != SlotKind.phone) continue;
@@ -224,4 +225,41 @@ class RallySession extends GameSession {
 
   // Whether the race-over flush has gone out (once per race).
   var _raceOverFlushed = false;
+
+  // Whether the race start sound has played, and the laps each phone car had
+  // last step (a lap sound is for an increase of these).
+  var _startPlayed = false;
+  final _lapsSeen = <String, int>{};
+
+  /// The race's sounds for this step, from the host's own list of names (all
+  /// exist in the sound table): 'tick' when the countdown ends, 'success' when
+  /// a phone car completes a lap (not the finishing lap of a race that ends
+  /// this step), 'dash' when a phone car releases a drift boost, and
+  /// 'celebration' once when the race is over. CPU cars play none.
+  void _playSounds(RallyView after) {
+    if (!_startPlayed && after.phase != RallyPhase.countdown) {
+      _startPlayed = true;
+      sound('tick');
+    }
+    var lapDone = false;
+    for (final car in after.cars) {
+      if (car.kind != SlotKind.phone) continue;
+      final seen = _lapsSeen[car.id] ?? 0;
+      if (car.lap > seen) lapDone = true;
+      _lapsSeen[car.id] = car.lap;
+    }
+    if (lapDone && !after.raceOver) sound('success');
+    for (final MapEntry(key: id, value: events) in sim.lastEvents.entries) {
+      if (sim.kindOf(id) == SlotKind.phone && events.contains(RallyCarEvent.releaseBoost)) {
+        sound('dash');
+        break;
+      }
+    }
+    if (after.raceOver && !_celebrated) {
+      _celebrated = true;
+      sound('celebration');
+    }
+  }
+
+  var _celebrated = false;
 }
