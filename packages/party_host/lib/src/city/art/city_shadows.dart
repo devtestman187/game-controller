@@ -6,12 +6,14 @@
 /// to the board's top, so none hangs over the slab's edge.
 library;
 
-import 'dart:ui' show Canvas, Color, Offset, Paint, Path;
+import 'dart:ui' show Canvas, Offset, Paint, Path;
+
+import 'package:toy_look/toy_look.dart' show ToyLight;
 
 import 'city_grid.dart';
 
-/// The shadow colour: #3B3A8C at 35% (alpha 0x59 of 255).
-const cityShadowColour = Color(0x593B3A8C);
+/// The shadow colour: #3B3A8C at 35% (alpha 0x59 of 255), from ToyLight.
+const cityShadowColour = ToyLight.shadowViolet;
 
 /// How far a shadow reaches along the grid's x axis (screen right and down) per tile of the thing's height.
 const cityShadowReachPerHeight = 1.5;

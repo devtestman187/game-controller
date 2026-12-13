@@ -75,8 +75,8 @@ const _trunkRimDay = Color(0xFFC58A5A);
 const _trunkNight = Color(0xFF3A2A3F);
 
 /// The flower set by day (pink, yellow, coral, white) and the night glow (pink, cyan, gold, violet).
-const _flowersDay = [Color(0xFFFF5FA2), Color(0xFFFFD23F), Color(0xFFFF6B4A), Color(0xFFFFFFFF)];
-const _flowersNight = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
+const _flowersDay = ToyLight.flowersDay;
+const _flowersNight = ToyLight.flowersNight;
 
 /// The day shadow leans right: its centre moves [_shadowShiftUnits] and its top-to-bottom shear is [_shadowShear], so it
 /// stays inside the canopy box's width (57.5 + 14 + 7.7 units of the 85 the box allows, times the tree scale).
@@ -84,7 +84,7 @@ const _shadowShiftUnits = 14.0;
 const _shadowShear = 0.35;
 
 /// The night cast shadow: a deep navy at 55% (never black). The day one is the violet of city_shadows.dart.
-const _shadowNight = Color(0x8C0B1030);
+const _shadowNight = ToyLight.nightTreeShadow;
 
 /// The four big tree cells, one per corner zone, the same on every call.
 List<CityCell> cityBigTreeCells() => _cells;

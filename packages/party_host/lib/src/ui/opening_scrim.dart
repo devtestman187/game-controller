@@ -1,11 +1,12 @@
 import 'package:flutter/rendering.dart';
+import 'package:toy_look/toy_look.dart' show ToyLight;
 
 import '../city/art/city_grid.dart';
 import '../city/art/city_props.dart' show cityHouseHeightTiles;
 import '../city/rules.dart';
 
 /// The map's night scrim: navy-black at about 55% opacity.
-const openingScrimColor = Color(0x8C05061A);
+const openingScrimColor = ToyLight.nightScrim;
 
 /// The tiles one opening card describes, which the scrim leaves lit (polish C2). Built only from the board's own
 /// tables in city_grid: no map data of its own.

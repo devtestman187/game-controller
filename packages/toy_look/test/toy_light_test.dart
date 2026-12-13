@@ -1,0 +1,34 @@
+import 'dart:ui' show Color;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:toy_look/toy_look.dart';
+
+// The literals below are the values the city art had before ToyLight existed (lightkit slice 2).
+// Each one is written out here, not read from the code under test.
+void main() {
+  test('shadow violet is #3B3A8C at 35% alpha', () {
+    expect(ToyLight.shadowViolet, const Color(0x593B3A8C));
+  });
+
+  test('lamp gold is the status gold #FFD23F', () {
+    expect(ToyLight.lampGold, const Color(0xFFFFD23F));
+  });
+
+  test('the day flower set is pink, yellow, coral, white', () {
+    expect(ToyLight.flowersDay, const [Color(0xFFFF5FA2), Color(0xFFFFD23F), Color(0xFFFF6B4A), Color(0xFFFFFFFF)]);
+  });
+
+  test('the night flower set is pink, cyan, gold, violet', () {
+    expect(ToyLight.flowersNight, const [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)]);
+  });
+
+  test('the night berry is pale pink', () {
+    expect(ToyLight.berryNight, const Color(0xFFFFB3D9));
+  });
+
+  test('the three night navies keep their values under descriptive names', () {
+    expect(ToyLight.nightTint, const Color(0x80121E4E));
+    expect(ToyLight.nightScrim, const Color(0x8C05061A));
+    expect(ToyLight.nightTreeShadow, const Color(0x8C0B1030));
+  });
+}

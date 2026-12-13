@@ -74,7 +74,7 @@ const _bushBodyNight = Color(0xFF14695A);
 /// The berries: three to a bush, at these offsets from the bush's centre in design units (the 3x bush's), each of
 /// [_berryRadiusUnits]. By night each berry has a soft halo of [_berryGlowUnits] times its radius at [_berryGlowAlpha].
 const _berryDay = Color(0xFFFF8FB8);
-const _berryNight = Color(0xFFFFB3D9);
+const _berryNight = ToyLight.berryNight;
 const _berryOffsets = <Offset>[Offset(-12, -4.5), Offset(10.5, -7.5), Offset(1.5, 6)];
 const _berryRadiusUnits = 3.3;
 const _berryGlowUnits = 1.5;
