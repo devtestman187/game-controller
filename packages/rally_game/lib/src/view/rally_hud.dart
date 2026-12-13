@@ -1,5 +1,6 @@
-/// The Wind-Up Rally TV's HUD, part A: the lap pill top left, the time pill top centre, and a places
-/// strip down the right with each car's place, colour, name and bolt count.
+/// The Wind-Up Rally TV's HUD, part A: the lap pill top left, the time pill top centre of the screen, and
+/// a small places strip in the top right corner (it may overlap the map, never the road or a car) with
+/// each car's place, colour, name and bolt count.
 ///
 /// Every size comes from the box's height, so the same layout holds on a 1280x800 TV and a 1920x1080
 /// one. Player text is at least 2.5% of the height and the badges at least 2%; text takes at most two
@@ -15,7 +16,7 @@ import 'package:toy_look/toy_look.dart';
 import '../sim/rally_view.dart';
 import 'rally_car_look.dart' show rallyCpuBadgeText;
 import 'rally_car_painter.dart' show RallyCarLook;
-import 'rally_stage.dart' show rallyHudBand, rallyHudMarginShare, rallyStripWidthShare;
+import 'rally_stage.dart' show rallyHudMarginShare, rallyPlacesWidthShare;
 
 /// Places its child against one edge of the box and slides it past any of the app's readouts
 /// (`ViewContext.hudRects`, in the box's own px) it would cover: a top child moves down below the
@@ -105,10 +106,7 @@ class RallyHud extends StatelessWidget {
   /// Font sizes as shares of the box height.
   static const _pillShare = 0.03;
   static const _textShare = 0.025;
-  static const _badgeShare = 0.03;
-
-  /// The strip's top, as a share of the height: below the two pills.
-  static const _stripTopShare = 0.1;
+  static const _badgeShare = 0.025;
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +115,6 @@ class RallyHud extends StatelessWidget {
       builder: (context, box) {
         final h = box.maxHeight;
         final pad = h * rallyHudMarginShare;
-        final band = rallyHudBand(Size(box.maxWidth, h));
         final pillFont = h * _pillShare;
         final textFont = h * _textShare;
         final badge = h * _badgeShare;
@@ -138,12 +135,8 @@ class RallyHud extends StatelessWidget {
                 child: _pill(look, pillFont, lapText, const ValueKey('lap')),
               ),
             ),
-            // The time pill centers over the board, which sits left of the strip's band.
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              right: band,
+            // The time pill centers on the whole screen width.
+            Positioned.fill(
               child: CustomSingleChildLayout(
                 delegate: RallyClearLayout(horizontal: 0, sideInset: pad, edgeInset: pad, gap: pad, hudRects: hudRects),
                 child: _pill(look, pillFont, _clock(view.time), const ValueKey('time')),
@@ -154,10 +147,10 @@ class RallyHud extends StatelessWidget {
                 delegate: RallyClearLayout(
                   horizontal: 1,
                   sideInset: pad,
-                  edgeInset: h * _stripTopShare,
+                  edgeInset: pad,
                   gap: pad,
                   hudRects: hudRects,
-                  width: box.maxWidth * rallyStripWidthShare,
+                  width: box.maxWidth * rallyPlacesWidthShare,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -165,7 +158,7 @@ class RallyHud extends StatelessWidget {
                   children: [
                     for (final car in cars)
                       Padding(
-                        padding: EdgeInsets.only(bottom: pad * 0.5),
+                        padding: EdgeInsets.only(bottom: pad * 0.25),
                         child: _row(look, car, textFont, badge),
                       ),
                   ],
@@ -204,10 +197,10 @@ class RallyHud extends StatelessWidget {
     final ink = look.colors.ink;
     final carLook = looks[car.id];
     final style = look.type.body.copyWith(fontSize: font, color: ink);
-    final gap = font * 0.5;
+    final gap = font * 0.25;
     return Container(
       key: ValueKey('row-${car.id}'),
-      padding: EdgeInsets.symmetric(horizontal: gap, vertical: font * 0.3),
+      padding: EdgeInsets.symmetric(horizontal: gap * 1.5, vertical: font * 0.05),
       decoration: BoxDecoration(
         color: look.colors.paper,
         borderRadius: BorderRadius.circular(font),

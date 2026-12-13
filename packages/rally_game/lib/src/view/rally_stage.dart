@@ -33,6 +33,11 @@ const rallyBoardCentreY = 500.0;
 const rallyStripWidthShare = 0.22;
 const rallyHudMarginShare = 0.02;
 
+/// The small places strip's width as a share of the box width. It sits in the top right corner and may
+/// overlap the board and scenery, but never the road or a car. ([rallyStripWidthShare] is the old
+/// wide strip, kept for [rallyHudBand] and [RallyStage.fit].)
+const rallyPlacesWidthShare = 0.135;
+
 /// The width of the band down the right edge that belongs to the places strip, in the box's px:
 /// the strip and the margin on both sides of it. The board is fitted into the space left of it.
 double rallyHudBand(Size box) => box.width * rallyStripWidthShare + 2 * box.height * rallyHudMarginShare;
