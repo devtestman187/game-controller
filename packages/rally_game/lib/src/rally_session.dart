@@ -9,6 +9,8 @@ import 'sim/rally_track.dart';
 import 'sim/rally_view.dart';
 import 'sim/steer.dart';
 import 'sim/steering_help.dart';
+import 'view/rally_module.dart';
+import 'view/rally_snapshot.dart';
 
 /// The race's buttons on the phone: only the D-pad steers, and every button
 /// but Start is hidden.
@@ -19,41 +21,6 @@ final rallyLayout = GameLayoutMessage(
       if (b != ControllerButton.start) b,
   },
 );
-
-/// Placeholder module until the real viewer arrives with the snapshot (batch
-/// 2): the session needs one to start a view.
-final class RallyModule implements GameModule {
-  const RallyModule();
-
-  @override
-  String get id => 'rally';
-
-  @override
-  int get snapshotVersion => 1;
-
-  @override
-  GameViewer createViewer(Map<String, Object?> setup) => throw UnsupportedError('The rally viewer comes in batch 2');
-}
-
-/// The smallest valid snapshot: nothing to draw yet (the real one is batch 2).
-final class RallySnapshot implements GameSnapshot {
-  const RallySnapshot();
-
-  @override
-  Map<String, Object?> toJson() => const {};
-
-  @override
-  int? get timeLeftMs => null;
-
-  @override
-  int? coinsOf(String playerId) => null;
-
-  @override
-  int? placeOf(String playerId) => null;
-
-  @override
-  GameSnapshot lerpTo(GameSnapshot next, double t) => this;
-}
 
 /// A race on the host: reads each car's source every step and runs [RallySim].
 class RallySession extends GameSession {
@@ -96,7 +63,7 @@ class RallySession extends GameSession {
   void resumed() => _withLayout.clear();
 
   @override
-  GameSnapshot snapshot() => const RallySnapshot();
+  GameSnapshot snapshot() => RallyFrame.of(sim.view);
 
   @override
   void step(double dt) {

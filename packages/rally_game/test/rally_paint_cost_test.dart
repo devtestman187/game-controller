@@ -22,6 +22,7 @@ List<RallyCarView> _cars() => [
       boostRemaining: 0,
       progress: i.toDouble(),
       lap: 0,
+      kind: i.isOdd ? SlotKind.cpu : SlotKind.phone,
     ),
 ];
 
@@ -48,6 +49,28 @@ void main() {
     print('paint cost normal: ${normal.paths} paths, ${normal.draws.length} draw calls');
     expect(normal.paths, lessThanOrEqualTo(400));
     expect(normal.draws.length, lessThanOrEqualTo(400));
+  });
+
+  test('the real board painter (track, skids, scenery, 8 cars, CPU badges) stays within 400 paths', () {
+    final cars = _cars();
+    final view = RallyView(track: RallyTrack.loopA, time: 1.5, cars: cars);
+    final painter = RallyBoardPainter(
+      view: view,
+      looks: {
+        for (var i = 0; i < cars.length; i++)
+          cars[i].id: RallyCarLook(
+            body: Color(0xFF3060E0 + i * 0x101010),
+            accessory: ToyAccessory.values[i % ToyAccessory.values.length],
+            cpu: i.isOdd,
+          ),
+      },
+      skids: [for (var i = 0; i < rallyMaxSkids; i++) RallySkid(3.5 + i * 0.05, 2.5, 0.3)],
+    );
+    final canvas = RecordingCanvas();
+    painter.paint(canvas, const Size(1920, 1080));
+    // ignore: avoid_print
+    print('board painter normal: ${canvas.paths} paths, ${canvas.draws.length} draw calls');
+    expect(canvas.paths, lessThanOrEqualTo(400));
   });
 
   test('one car costs a known number of paths at each detail level', () {

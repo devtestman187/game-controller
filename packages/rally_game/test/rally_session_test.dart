@@ -156,6 +156,25 @@ void main() {
     session.dispose();
   });
 
+  test('the snapshot is the rally frame of the view, with every car, and it round trips', () {
+    final clock = clockWith(['a', 'b']);
+    final session = RallySession(
+      host: clock.host,
+      slots: [const RallySlot('a', SlotKind.phone), const RallySlot('b', SlotKind.phone)],
+    );
+    for (var i = 0; i < 20; i++) {
+      clock.frame(session, 16);
+    }
+    final snapshot = session.snapshot();
+    expect(snapshot, isA<RallyFrame>());
+    final json = snapshot.toJson();
+    expect((json['cars']! as List).length, 2);
+    expect(json['v'], 1);
+    expect(json['track'], RallyTrack.loopA.id);
+    expect(RallyFrame.fromJson(json), snapshot);
+    session.dispose();
+  });
+
   test('every phone gets the layout once', () {
     final clock = clockWith(['a']);
     final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
