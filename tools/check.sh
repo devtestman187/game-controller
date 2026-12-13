@@ -74,6 +74,7 @@ checks=(
   "look|packages/toy_look|flutter test|the look package: palettes, Look setting, type, theme, shapes, shaders and fallback"
   "arena|packages/test_game|flutter test|the Arena game's rules and view"
   "puzzle|packages/puzzle_game|flutter test|Shape Race rules, view and snapshots"
+  "rally|packages/rally_game|flutter test|Wind-Up Rally track, sim rules and session"
   "host|packages/party_host|flutter test|the host service, host screens, sound and stats"
   "phone|controller_app|flutter test|the phone app's widget tests"
   "tv|tv_test_app|flutter test|the TV app's widget tests"

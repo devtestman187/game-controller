@@ -1,0 +1,17 @@
+name: rally_game
+description: >-
+  Wind-Up Rally: a pure Dart racing sim (track, cars, items, rules) for the
+  party games. No Flutter imports in lib/src/sim.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.38.0'
+
+resolution: workspace
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

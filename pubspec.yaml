@@ -14,6 +14,7 @@ workspace:
   - packages/game_kit
   - packages/test_game
   - packages/puzzle_game
+  - packages/rally_game
   - packages/party_host
   - packages/toy_look
   - assets

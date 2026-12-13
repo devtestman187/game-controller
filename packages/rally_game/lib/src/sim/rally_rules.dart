@@ -1,0 +1,63 @@
+/// Every Wind-Up Rally rule number lives here, with its unit in the name.
+/// Batch 5 tunes these; no other file hard-codes a rule number.
+abstract final class RallyRules {
+  // Board and road.
+  static const int boardTiles = 14;
+  static const double roadWidthTiles = 2;
+
+  // Speed.
+  static const double cruiseTilesPerSecond = 1.4;
+
+  /// A boost multiplies cruise speed by this (+50%).
+  static const double boostSpeedFactor = 1.5;
+
+  // Steering.
+  /// The steer rate starts at this share of full when a turn begins...
+  static const double steerRampStartFactor = 0.6;
+
+  /// ...and reaches full after this long.
+  static const double steerRampSeconds = 0.3;
+
+  // Drift.
+  /// Steer held this long above the speed share below starts a drift.
+  static const double driftHoldSeconds = 0.45;
+  static const double driftMinSpeedFactor = 0.6;
+  static const double driftTier1Seconds = 0.5;
+  static const double driftTier2Seconds = 1.2;
+  static const double driftReleaseBoostTier1Seconds = 0.6;
+  static const double driftReleaseBoostTier2Seconds = 1.2;
+
+  /// How far the nose points into the turn while drifting.
+  static const double driftNoseDegrees = 25;
+
+  // Walls.
+  static const double wallSpeedLoss = 0.15;
+
+  // Items.
+  static const double padBoostSeconds = 1.5;
+  static const int boltsPerBoost = 3;
+  static const double boltBoostSeconds = 0.8;
+  static const double puddleSpeedLoss = 0.4;
+  static const double puddleSeconds = 1;
+
+  /// While drifting a puddle costs this share of its normal loss.
+  static const double puddleDriftingFactor = 0.5;
+  static const double coneSpeedLoss = 0.25;
+  static const double coneSeconds = 0.6;
+  static const double rabbitSpeedLoss = 0.25;
+  static const double rabbitSeconds = 0.6;
+  static const double rabbitPeriodSeconds = 12;
+  static const double rabbitWarnSeconds = 1.5;
+
+  // Race.
+  static const int lapsNormal = 5;
+  static const int lapsKids = 3;
+  static const int countdownSeconds = 3;
+  static const int lastCallSeconds = 20;
+
+  /// Multiplied by the night's timer scale.
+  static const int hardStopSeconds = 150;
+
+  // Catch-up (Light): the back half charges drift faster.
+  static const double catchUpChargeFactor = 1.25;
+}
