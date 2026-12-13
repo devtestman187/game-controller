@@ -28,6 +28,14 @@ RallyTrack _trackWith(List<RallyItemSpec> specs) => RallyTrack(
   rabbitProgress: RallyTrack.loopA.rabbitProgress,
 );
 
+/// The road point [ahead] tiles along loop A's heading at [progress] (arc length) and [right] tiles
+/// to the right of it, read from the track's own spline.
+({double x, double y}) _roadAt(double progress, double ahead, double right) {
+  final p = RallyTrack.loopA.pointAt(progress);
+  final t = RallyTrack.loopA.tangentAt(progress);
+  return (x: p.dx + t.dx * ahead - t.dy * right, y: p.dy + t.dy * ahead + t.dx * right);
+}
+
 RallyCarView _car(String id, {List<int> taken = const []}) => RallyCarView(
   id: id,
   x: 7.5,
@@ -86,9 +94,10 @@ void main() {
   });
 
   test('an item sits at its spot on the road: bolt at progress 1, 0.5 tiles left of the heading', () {
-    // Tile 1 of loop A is (3, 2); the road runs +x there; lateral -0.5 is toward -y: (3.5, 2.0).
+    // Progress 1 on loop A's spline; lateral -0.5 is half a tile to the left of the heading.
     final canvas = _paint(_oneItem(RallyItemKind.bolt, lateral: -0.5));
-    final at = _stage.project(3.5, 2.0);
+    final spot = _roadAt(1, 0, -0.5);
+    final at = _stage.project(spot.x, spot.y);
     final bolt = canvas.draws.firstWhere((d) => d.kind == RecKind.path).bounds.center;
     expect((bolt.dx - at.dx).abs(), lessThan(4));
     // The bolt floats above the road, so it is drawn higher on screen than its spot.
@@ -192,12 +201,16 @@ void main() {
   });
 
   test('the pad draws a block arrow that points along the road: wide head ahead, narrow shaft behind', () {
-    // Tile 1 of loop A is (3, 2) and the road runs +x there, so the pad at progress 1 sits at (3.5, 2.5)
-    // and "ahead" is +x, "right of the heading" is +y.
+    // The pad sits at progress 1 on loop A's spline; "ahead" is along the heading there and "right"
+    // is to its right, both read from the track's own geometry.
     final canvas = _PathCanvas();
     paintRallyItems(canvas, _stage, _oneItem(RallyItemKind.pad), time: 1.5);
     final arrow = canvas.paths.where((p) => p.color == argb(CityPalette.paper)).single.path;
-    bool at(double u, double v) => arrow.contains(_stage.project(3.5 + u, 2.5 + v));
+    bool at(double u, double v) {
+      final s = _roadAt(1, u, v);
+      return arrow.contains(_stage.project(s.x, s.y));
+    }
+
     // On the axis: head tip, head middle, shaft.
     expect(at(0.3, 0), isTrue, reason: 'tip');
     expect(at(0.1, 0), isTrue, reason: 'head');
