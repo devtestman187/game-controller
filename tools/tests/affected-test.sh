@@ -142,8 +142,8 @@ expect "controller_app gives phone only" "phone" "$(real_run controller_app/lib/
 expect "a protocol change reaches every dependent" \
   "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
   "$(real_run packages/protocol/lib/x.dart)"
-expect "--deps host lists party_host and its eight package folders" \
-  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/party_host')" \
+expect "--deps host lists party_host and its nine package folders" \
+  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host')" \
   "$(real_run --deps host)"
 expect "a real tools/affected.sh change gives every test suite" \
   "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ntools\nrunner')" \
