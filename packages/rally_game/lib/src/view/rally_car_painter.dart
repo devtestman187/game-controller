@@ -50,13 +50,19 @@ const _cabinBack = -0.32;
 const _cabinFront = 0.18;
 const _cabinV = 0.27;
 const _cabinTop = 0.5;
+
+/// The nose: a low hood block on the hull, in front of the cabin, so the direction of travel
+/// reads from the shape alone. The rear is a plain cabin back.
+const _hoodFront = 0.58;
+const _hoodV = 0.3;
+const _hoodTop = 0.27;
 const _wheelRadius = 0.11;
 const _wheelU = 0.38;
 const _wheelV = 0.4;
 const _wheelSides = 8;
 
 /// The glass on the cabin's face, in tiles above the ground and from the middle sideways.
-const _glassBottom = 0.25;
+const _glassBottom = 0.3;
 const _glassTop = 0.46;
 const _glassV = 0.2;
 const _glassColor = Color(0xFFBFE6F5);
@@ -118,12 +124,16 @@ void paintRallyCar(
     _paintWheelsLow(canvas, m, colors);
   }
   final faceRadius = tw * _faceShare;
-  if (normal) {
-    paintToyFace(canvas, look.face, glass, faceRadius, ink, colors);
-  } else {
-    final dot = Paint()..color = colors.ink;
-    for (final side in const [-1.0, 1.0]) {
-      canvas.drawCircle(glass + Offset(side * 0.34, -0.3) * faceRadius, faceRadius * 0.16, dot);
+  // The face only shows on the side that faces forward. A car driving away from the viewer
+  // (or side-on) shows a plain rear with its back window and no face.
+  if (_Model.faces(m.cosY, m.sinY)) {
+    if (normal) {
+      paintToyFace(canvas, look.face, glass, faceRadius, ink, colors);
+    } else {
+      final dot = Paint()..color = colors.ink;
+      for (final side in const [-1.0, 1.0]) {
+        canvas.drawCircle(glass + Offset(side * 0.34, -0.3) * faceRadius, faceRadius * 0.16, dot);
+      }
     }
   }
   final radius = tw * _accessoryShare;
@@ -193,12 +203,15 @@ void _paintBodies(
 ) {
   const hull = _Box(-_hullU, _hullU, -_hullV, _hullV, _hullBottom, _hullTop);
   const cabin = _Box(_cabinBack, _cabinFront, -_cabinV, _cabinV, _hullTop, _cabinTop);
+  const hood = _Box(_cabinFront, _hoodFront, -_hoodV, _hoodV, _hullTop, _hoodTop);
   if (!normal) {
-    final points = [...hull.corners(m), ...cabin.corners(m)];
+    final points = [...hull.corners(m), ...cabin.corners(m), ...hood.corners(m)];
     canvas.drawPath(_through(_convexHull(points)), Paint()..color = shades.mid);
     return;
   }
-  for (final box in [hull, cabin]) {
+  // The hood is behind the cabin when the car drives away, and in front of it when it comes toward us.
+  final hoodLast = _Model.faces(m.cosY, m.sinY);
+  for (final box in hoodLast ? [hull, cabin, hood] : [hull, hood, cabin]) {
     box.paint(canvas, m, shades);
     final outline = Paint()
       ..style = PaintingStyle.stroke

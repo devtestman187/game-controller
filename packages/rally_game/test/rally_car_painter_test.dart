@@ -63,6 +63,25 @@ List<HSLColor> _bodyShades(RecordingCanvas c) {
 
 int _firstOval(RecordingCanvas c) => c.draws.indexWhere((d) => d.kind == RecKind.oval);
 
+/// The headings (of 8) whose windshield turns toward the viewer: tile +x, the diagonal and +y.
+/// Side-on (3 and 7) and the back views (4, 5, 6) show a plain rear and no face.
+const _forwardHeadings = {0, 1, 2};
+
+/// How many paper-colored ovals (the eyes) were drawn: 2 when a face is on the car, else 0.
+int _eyes(RecordingCanvas c) =>
+    c.draws.where((d) => d.kind == RecKind.oval && d.color == argb(ToyColors.sunny.paper)).length;
+
+/// The draws of the car itself: everything after the shadow and before the accessory.
+List<RecDraw> _bodyDraws(double heading) {
+  final a = _sigs(_paint(heading: heading, accessory: ToyAccessory.ears));
+  final b = _sigs(_paint(heading: heading, accessory: ToyAccessory.bow));
+  var same = 0;
+  while (same < a.length && same < b.length && a[same] == b[same]) {
+    same++;
+  }
+  return _paint(heading: heading, accessory: ToyAccessory.ears).draws.skip(1).take(same - 1).toList();
+}
+
 void main() {
   test('one car stays within 30 paths at normal and 18 at low, low fewer', () {
     final normal = _paint().paths;
@@ -165,9 +184,8 @@ void main() {
     for (var i = 0; i < 8; i++) {
       final c = _paint(heading: i * math.pi / 4);
       pictures.add(_sigs(c).join(';'));
-      // Width of the body: the paths that are not the shadow (first) or the accessory (after the face).
-      final body = c.draws.skip(1).take(_firstOval(c) - 1);
-      final box = body.map((d) => d.bounds).reduce((p, q) => p.expandToInclude(q));
+      // Width of the body: the draws that are not the shadow (first) or the accessory (last).
+      final box = _bodyDraws(i * math.pi / 4).map((d) => d.bounds).reduce((p, q) => p.expandToInclude(q));
       if (i.isEven) {
         expect(box.width, greaterThanOrEqualTo(0.93 * tw), reason: 'heading $i is ${box.width} px wide');
       } else {
@@ -177,15 +195,48 @@ void main() {
     expect(pictures.length, 8);
   });
 
-  test('every heading puts the face on the car and the accessory above it', () {
-    for (var i = 0; i < 8; i++) {
+  test('the face sits on the car and the accessory above it, at the forward-facing headings', () {
+    for (final i in _forwardHeadings) {
       final c = _paint(heading: i * math.pi / 4);
-      final faceAt = _firstOval(c);
-      final faceBox = c.draws[faceAt].bounds;
-      final body = c.draws.skip(1).take(faceAt - 1).map((d) => d.bounds).reduce((p, q) => p.expandToInclude(q));
+      final faceBox = c.draws[_firstOval(c)].bounds;
+      final body = _bodyDraws(i * math.pi / 4).map((d) => d.bounds).reduce((p, q) => p.expandToInclude(q));
       expect(body.contains(faceBox.center), isTrue, reason: 'face off the car at heading $i');
-      final last = c.draws.last.bounds;
-      expect(last.center.dy, lessThan(faceBox.center.dy), reason: 'accessory not above the face at heading $i');
+      expect(c.draws.last.bounds.center.dy, lessThan(faceBox.center.dy), reason: 'accessory not above the face at $i');
+    }
+  });
+
+  test('opposite headings draw different cars, and only the forward-facing ones show the face', () {
+    for (var i = 0; i < 8; i++) {
+      final here = _paint(heading: i * math.pi / 4);
+      final opposite = _paint(heading: (i + 4) * math.pi / 4);
+      expect(_sigs(here), isNot(_sigs(opposite)), reason: 'headings $i and ${(i + 4) % 8} draw the same car');
+      expect(_eyes(here), _forwardHeadings.contains(i) ? 2 : 0, reason: 'eyes at heading $i');
+      expect(_eyes(_paint(heading: i * math.pi / 4, detail: RallyDetail.low)), 0);
+      final dots = _paint(
+        heading: i * math.pi / 4,
+        detail: RallyDetail.low,
+      ).draws.where((d) => d.kind == RecKind.circle && d.color == argb(ToyColors.sunny.ink));
+      expect(dots.length, _forwardHeadings.contains(i) ? 2 : 0, reason: 'low-detail dots at heading $i');
+    }
+    // A rear view still has a back window: a light glass-colored path.
+    final rear = _paint(heading: math.pi);
+    expect(rear.draws.where((d) => d.kind == RecKind.path && d.color == 0xFFBFE6F5).length, 1);
+  });
+
+  test('the nose is a raised block on the leading side, at every heading and in between', () {
+    final top = () {
+      final shades = _bodyShades(_paint())..sort((p, q) => q.lightness.compareTo(p.lightness));
+      return argb(shades.first.toColor());
+    }();
+    final headings = [for (var i = 0; i < 8; i++) i * math.pi / 4, 0.3, 1.2, 2.1, 3.9, 5.0];
+    for (final h in headings) {
+      final c = _paint(heading: h);
+      final tops = c.draws.where((d) => d.kind == RecKind.path && d.color == top).map((d) => d.bounds.center).toList();
+      // The nose: 0.38 tile ahead of the car's middle and 0.27 tile up. Nothing is there behind.
+      final ahead = _stage.project(6.5 + 0.38 * math.cos(h), 3.5 + 0.38 * math.sin(h), 0.27);
+      final behind = _stage.project(6.5 - 0.38 * math.cos(h), 3.5 - 0.38 * math.sin(h), 0.27);
+      expect(tops.any((p) => (p - ahead).distance < 2), isTrue, reason: 'no nose ahead at heading $h');
+      expect(tops.any((p) => (p - behind).distance < 2), isFalse, reason: 'a block behind at heading $h');
     }
   });
 
