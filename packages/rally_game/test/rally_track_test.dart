@@ -144,8 +144,8 @@ void main() {
   test('rules hold the plan numbers', () {
     expect(RallyRules.cruiseTilesPerSecond, 1.4);
     expect(RallyRules.boostSpeedFactor, 1.5);
-    expect(RallyRules.driftHoldSeconds, 0.45);
-    expect(RallyRules.driftTier1Seconds, 0.5);
+    expect(RallyRules.driftHoldSeconds, 0.3);
+    expect(RallyRules.driftTier1Seconds, 0.3);
     expect(RallyRules.driftTier2Seconds, 1.2);
     expect(RallyRules.lapsNormal, 5);
     expect(RallyRules.lapsKids, 3);

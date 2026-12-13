@@ -1,0 +1,70 @@
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rally_game/rally_game.dart';
+
+import 'rally_bots.dart';
+import 'rally_test_util.dart';
+
+// Drifting has to pay: a clean drift through a 90-degree corner earns a boost,
+// and a driver who drifts beats the same driver who never does.
+const seeds = 10;
+
+RaceResult soloRace(RallyBot bot, int seed) =>
+    runBotRace(RallySim(track: RallyTrack.loopA, playerIds: ['a'], round: seed), {'a': bot});
+
+/// Holds [steer] from [lead] tiles before the corner tile [corner] until the
+/// nose points along the next road leg. Returns the drift seconds reached by
+/// then, or null when the car bumped a wall on the way.
+double? _driftThroughCorner(RallyTrack track, int corner, double lead) {
+  final car = RallyCar(id: 'a', x: 0, y: 0, heading: 0);
+  place(car, track, corner - lead);
+  final out = track.tangentAt(corner + 0.5);
+  final target = math.atan2(out.dy, out.dx);
+  const dt = 1 / 30;
+  for (var i = 0; i < 150; i++) {
+    var error = (target - car.heading) % (2 * math.pi);
+    if (error > math.pi) error -= 2 * math.pi;
+    if (error < 0.05) return car.driftSeconds;
+    car.step(dt, Steer.right, track);
+    if (car.bumped) return null;
+  }
+  return null;
+}
+
+void main() {
+  test('a bump-free drift through a 90-degree corner reaches tier 1', () {
+    final track = RallyTrack.loopA;
+    // Corner tiles 0 and 17 of loop A are the 90-degree bends a drift is allowed in.
+    for (final corner in [0, 17]) {
+      var longest = 0.0;
+      for (var lead = 0.0; lead <= 2.5; lead += 0.05) {
+        final seconds = _driftThroughCorner(track, corner, lead);
+        if (seconds != null && seconds > longest) longest = seconds;
+      }
+      expect(longest, greaterThanOrEqualTo(RallyRules.driftTier1Seconds), reason: 'corner $corner');
+    }
+  });
+
+  test('the expert beats the same bot with no drifts by at least 2 s over 5 laps', () {
+    for (var seed = 0; seed < seeds; seed++) {
+      final drifting = soloRace(RallyBot.expert(seed), seed).finishTimes['a']!;
+      final plain = soloRace(RallyBot(seed: seed, skill: 0), seed).finishTimes['a']!;
+      expect(plain - drifting, greaterThanOrEqualTo(2), reason: 'seed $seed: $drifting vs $plain');
+    }
+  });
+
+  test('the expert earns at least 2 boosts a lap and none of them follows a wall bump', () {
+    // The hold, the charge and a little margin before the release.
+    const window = RallyRules.driftHoldSeconds + RallyRules.driftTier1Seconds + 0.3;
+    for (var seed = 0; seed < seeds; seed++) {
+      final r = soloRace(RallyBot.expert(seed), seed);
+      final boosts = r.boostTimes['a']!;
+      expect(boosts.length, greaterThanOrEqualTo(2 * RallyRules.lapsNormal), reason: 'seed $seed');
+      for (final t in boosts) {
+        final hit = r.bumpTimes['a']!.any((b) => b > t - window && b <= t);
+        expect(hit, isFalse, reason: 'seed $seed: boost at $t follows a bump');
+      }
+    }
+  });
+}

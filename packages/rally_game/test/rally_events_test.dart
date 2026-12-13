@@ -59,7 +59,7 @@ void main() {
   });
 
   group('sim events', () {
-    test('driftTier1 fires once, when the drift reaches 0.5 s', () {
+    test('driftTier1 fires once, when the drift reaches 0.3 s', () {
       final c = startDrift();
       var fired = 0;
       double? secondsAtFire;
@@ -68,12 +68,12 @@ void main() {
         final ev = c.step(dt, Steer.right, wide);
         if (ev.contains(RallyCarEvent.driftTier1)) {
           fired++;
-          expect(before, lessThan(0.5));
+          expect(before, lessThan(0.3));
           secondsAtFire = c.driftSeconds;
         }
       }
       expect(fired, 1);
-      expect(secondsAtFire, closeTo(0.5, dt));
+      expect(secondsAtFire, closeTo(0.3, dt));
     });
 
     test('driftTier2 fires once, when the drift reaches 1.2 s', () {

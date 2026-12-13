@@ -68,12 +68,12 @@ void main() {
   });
 
   group('progress and ticks', () {
-    test('progress is the drift charge, with one tick at tier 1 (0.5 s of 1.2 s) and none at tier 2', () {
+    test('progress is the drift charge, with one tick at tier 1 (0.3 s of 1.2 s) and none at tier 2', () {
       final c = car(charge: 0.5);
       final s = RallySession.statusFor(viewOf([c]), c);
       expect(s.progress, 0.5);
       expect(s.ticks.length, 1);
-      expect(s.ticks.single, closeTo(0.5 / 1.2, 0.01));
+      expect(s.ticks.single, closeTo(0.3 / 1.2, 0.01));
     });
 
     test('no drift means an empty bar', () {

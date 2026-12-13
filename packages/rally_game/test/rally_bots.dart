@@ -6,8 +6,9 @@ import 'package:rally_game/rally_game.dart';
 /// with a [Steer], so it drives through the same seam as a phone.
 ///
 /// It follows the road toward a waypoint a little ahead. With [skill] above 0
-/// it also drifts every corner the track flags, holding the steer for the
-/// corner's hold time; the lower the skill, the more its drift start wobbles.
+/// it also drifts every corner the track flags: it holds the steer from a
+/// little before the corner until the nose points along the next road leg, then
+/// lets go. The lower the skill, the more its drift start wobbles.
 /// With [reactionSeconds] above 0 every steer arrives that late. All the
 /// randomness comes from one seeded [math.Random].
 class RallyBot implements RallyInputSource {
@@ -17,9 +18,10 @@ class RallyBot implements RallyInputSource {
     this.reactionSeconds = 0,
     this.lookahead = 1.2,
     this.deadband = 0.08,
-    this.driftLeadTiles = 0.85,
+    this.driftLeadTiles = 1,
     this.wobble = 0,
-    this.minDriftSeconds = 0.5,
+    this.releaseError = 0.08,
+    this.wallMarginTiles = 0.15,
   }) : _rng = math.Random(seed);
 
   /// The expert: drifts every flagged corner, no delay, a clean line.
@@ -47,8 +49,11 @@ class RallyBot implements RallyInputSource {
   /// Random heading error (radians) added to the aim, changing a few times a lap.
   final double wobble;
 
-  /// The shortest drift (after it starts) the bot holds before it may let go.
-  final double minDriftSeconds;
+  /// A drift lets go when the nose is within this many radians of the next road leg.
+  final double releaseError;
+
+  /// A drift lets go when the car is this close (tiles) to the road edge.
+  final double wallMarginTiles;
 
   final math.Random _rng;
   final Map<String, _BotCar> _state = {};
@@ -112,19 +117,33 @@ class RallyBot implements RallyInputSource {
     return Steer.none;
   }
 
-  // The steer while a flagged corner's drift is on, or null.
+  // Heading error (radians, positive turns right) between the car and the road
+  // leg that follows the corner on tile [tileIndex].
+  double _exitError(RallyCarView car, RallyTrack track, int tileIndex) {
+    final t = track.tangentAt(tileIndex + 0.5);
+    var error = (math.atan2(t.dy, t.dx) - car.heading) % (2 * math.pi);
+    if (error > math.pi) error -= 2 * math.pi;
+    return error;
+  }
+
+  // The steer while a flagged corner's drift is on, or null. The drift starts
+  // [driftLeadTiles] before the corner and lets go as soon as the car points
+  // along the next road leg, or when the car is about to scrape the wall.
   Steer? _driftSteer(_BotCar st, RallyCarView car, RallyView view) {
     final track = view.track;
-    if (view.time < st.driftUntil) {
-      // Past the time the drift needs to start, the drift ends as soon as the
-      // road no longer asks for this turn.
-      if (view.time < st.driftMinUntil || _lineSteer(st, car, view) == st.driftSteer) return st.driftSteer;
-      st.driftUntil = -1;
-      return null;
+    final active = st.driftCorner;
+    if (active != null) {
+      final toGo = _exitError(car, track, active.tileIndex) * st.driftSteer.sign;
+      final nearWall = track.distanceToCenterline(car.x, car.y) >= track.roadWidth / 2 - wallMarginTiles;
+      if (toGo > releaseError && !nearWall && view.time - st.driftStart < 2) return st.driftSteer;
+      st.driftCorner = null;
+      // Letting go must change the steer, or the drift would not end.
+      return _lineSteer(st, car, view) == st.driftSteer ? Steer.none : null;
     }
     for (final c in track.corners) {
       if (!c.driftAllowed) continue;
-      final start = (c.tileIndex - driftLeadTiles + track.length) % track.length;
+      final late = (1 - skill) * _lateTiles[c.tileIndex % _lateTiles.length];
+      final start = (c.tileIndex - driftLeadTiles + late + track.length) % track.length;
       var ahead = car.progress - start;
       if (ahead < 0) ahead += track.length;
       // Inside the first quarter tile after the start point, once per pass.
@@ -132,22 +151,26 @@ class RallyBot implements RallyInputSource {
       final key = car.lap * 100 + c.tileIndex;
       if (st.lastCorner == key) continue;
       st.lastCorner = key;
-      final late = (1 - skill) * (_rng.nextDouble() * 2 - 1) * 0.5;
-      st.driftMinUntil = view.time + RallyRules.driftHoldSeconds + minDriftSeconds + late;
-      st.driftUntil = view.time + RallyRules.driftHoldSeconds + c.holdSeconds + late;
       st.driftSteer = c.turn == RallyTurn.right ? Steer.right : Steer.left;
+      // Already pointing along the next leg: nothing to drift.
+      if (_exitError(car, track, c.tileIndex) * st.driftSteer.sign <= releaseError) continue;
+      st.driftCorner = c;
+      st.driftStart = view.time;
       return st.driftSteer;
     }
     return null;
   }
+
+  // Seeded start offsets (tiles) for a driver who is not on time.
+  late final List<double> _lateTiles = [for (var i = 0; i < 40; i++) (_rng.nextDouble() * 2 - 1) * 0.25];
 }
 
 class _BotCar {
   final List<(double, Steer)> queue = [];
   Steer held = Steer.none;
   double heldSince = 0;
-  double driftUntil = -1;
-  double driftMinUntil = -1;
+  RallyCorner? driftCorner;
+  double driftStart = 0;
   Steer driftSteer = Steer.none;
   int lastCorner = -1;
   double nextWobble = 0;
@@ -164,6 +187,8 @@ class RaceResult {
     required this.lapEndTimes,
     required this.longestStall,
     required this.bumps,
+    required this.bumpTimes,
+    required this.boostTimes,
   });
 
   /// Racing seconds at which each car crossed its last line (finished cars only).
@@ -180,6 +205,11 @@ class RaceResult {
   /// Longest run of seconds with speed under 10% of cruise, per car.
   final Map<String, double> longestStall;
   final Map<String, int> bumps;
+
+  /// Racing seconds at which each car started a wall bump, and at which each
+  /// car earned a drift release boost.
+  final Map<String, List<double>> bumpTimes;
+  final Map<String, List<double>> boostTimes;
 }
 
 /// Runs [sim] with one bot per car in [bots] (by car id) at a fixed [dt], until
@@ -192,6 +222,8 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
   final run = {for (final id in sim.cars.keys) id: 0.0};
   final bumps = {for (final id in sim.cars.keys) id: 0};
   final wasBumped = {for (final id in sim.cars.keys) id: false};
+  final bumpTimes = {for (final id in sim.cars.keys) id: <double>[]};
+  final boostTimes = {for (final id in sim.cars.keys) id: <double>[]};
   final lastLap = {for (final id in sim.cars.keys) id: 0};
   const stallSpeed = RallyRules.cruiseTilesPerSecond * 0.1;
   while (!sim.raceOver && sim.time < 1000) {
@@ -218,8 +250,12 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
     // A bump counts once for each unbroken run of ticks that scrape the wall.
     for (final e in sim.lastEvents.entries) {
       final bumped = e.value.contains(RallyCarEvent.wallBump);
-      if (bumped && !wasBumped[e.key]!) bumps[e.key] = bumps[e.key]! + 1;
+      if (bumped && !wasBumped[e.key]!) {
+        bumps[e.key] = bumps[e.key]! + 1;
+        bumpTimes[e.key]!.add(sim.raceTime);
+      }
       wasBumped[e.key] = bumped;
+      if (e.value.contains(RallyCarEvent.releaseBoost)) boostTimes[e.key]!.add(sim.raceTime);
     }
   }
   return RaceResult(
@@ -230,5 +266,7 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
     lapEndTimes: laps,
     longestStall: stall,
     bumps: bumps,
+    bumpTimes: bumpTimes,
+    boostTimes: boostTimes,
   );
 }

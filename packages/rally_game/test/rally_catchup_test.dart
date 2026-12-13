@@ -66,7 +66,7 @@ void main() {
     expect(sim.backHalfIds(), ['a']);
   });
 
-  test('the back half charges a drift 1.25x: tier 1 comes before 0.5 s', () {
+  test('the back half charges a drift 1.25x: tier 1 comes before 0.3 s', () {
     final sim = RallySim(track: track, playerIds: ['a', 'b'], help: SteeringHelp.off);
     place(sim.cars['a']!, track, 4);
     place(sim.cars['b']!, track, 2);
@@ -76,10 +76,10 @@ void main() {
       sim.step(1 / 60, {'a': Steer.right, 'b': Steer.right});
     }
     expect(sim.cars['a']!.drifting && sim.cars['b']!.drifting, isTrue);
-    for (var i = 0; i < 25; i++) {
+    for (var i = 0; i < 16; i++) {
       sim.step(1 / 60, {'a': Steer.right, 'b': Steer.right});
     }
-    // 25 steps is 0.4167 s of drift: 0.5208 s charged for the back half.
+    // 16 steps is 0.2667 s of drift: 0.3333 s charged for the back half.
     expect(sim.cars['a']!.driftTier, 0);
     expect(sim.cars['b']!.driftTier, 1);
     expect(sim.cars['b']!.driftSeconds, closeTo(1.25 * sim.cars['a']!.driftSeconds, 1e-9));

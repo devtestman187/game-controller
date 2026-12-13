@@ -96,17 +96,17 @@ void main() {
     expect(c.heading, lessThan(0));
   });
 
-  test('drift does not start before 0.45 s and starts right after', () {
+  test('drift does not start before 0.3 s and starts right after', () {
     final c = newCar();
-    run(c, Steer.right, 0.43);
+    run(c, Steer.right, 0.28);
     expect(c.drifting, isFalse);
     run(c, Steer.right, 0.04);
     expect(c.drifting, isTrue);
   });
 
-  test('a hold that is broken restarts the 0.45 s', () {
+  test('a hold that is broken restarts the 0.3 s', () {
     final c = newCar();
-    run(c, Steer.right, 0.4);
+    run(c, Steer.right, 0.25);
     c.step(dt, Steer.none, wide);
     run(c, Steer.right, 0.2);
     expect(c.drifting, isFalse);
@@ -144,14 +144,14 @@ void main() {
     expect(b.drifting, isFalse);
   });
 
-  test('tier 1 at 0.5 s and tier 2 at 1.2 s of drift time', () {
+  test('tier 1 at 0.3 s and tier 2 at 1.2 s of drift time', () {
     final c = drifting();
     expect(c.driftTier, 0);
-    run(c, Steer.right, 0.47);
+    run(c, Steer.right, 0.27);
     expect(c.driftTier, 0);
     run(c, Steer.right, 0.06);
     expect(c.driftTier, 1);
-    run(c, Steer.right, 0.64);
+    run(c, Steer.right, 0.84);
     expect(c.driftTier, 1);
     run(c, Steer.right, 0.06);
     expect(c.driftTier, 2);
@@ -186,7 +186,7 @@ void main() {
 
   test('release before tier 1 gives no boost', () {
     final c = drifting();
-    run(c, Steer.right, 0.3);
+    run(c, Steer.right, 0.25);
     expect(c.driftTier, 0);
     c.step(dt, Steer.none, wide);
     expect(c.drifting, isFalse);

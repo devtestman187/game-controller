@@ -26,9 +26,9 @@ abstract final class RallyRules {
   static const double driftTurnRateFactor = 1.35;
 
   /// Steer held this long above the speed share below starts a drift.
-  static const double driftHoldSeconds = 0.45;
+  static const double driftHoldSeconds = 0.3;
   static const double driftMinSpeedFactor = 0.6;
-  static const double driftTier1Seconds = 0.5;
+  static const double driftTier1Seconds = 0.3;
   static const double driftTier2Seconds = 1.2;
   static const double driftReleaseBoostTier1Seconds = 0.6;
   static const double driftReleaseBoostTier2Seconds = 1.2;
