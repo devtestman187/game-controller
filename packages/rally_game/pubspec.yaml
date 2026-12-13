@@ -11,6 +11,16 @@ environment:
 
 resolution: workspace
 
+dependencies:
+  connection:
+    path: ../connection
+  flutter:
+    sdk: flutter
+  game_kit:
+    path: ../game_kit
+  protocol:
+    path: ../protocol
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

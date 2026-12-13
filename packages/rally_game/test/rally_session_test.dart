@@ -1,0 +1,160 @@
+import 'package:connection/connection.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:protocol/protocol.dart';
+import 'package:rally_game/rally_game.dart';
+
+import 'rally_test_util.dart';
+
+/// The host clock and the Ticker's elapsed time, both moved by the test.
+final class Clock {
+  int nowMs = 0;
+  Duration elapsed = Duration.zero;
+  late final MemoryGameHost host = MemoryGameHost(now: () => nowMs);
+
+  /// One drawn frame, [ms] after the last.
+  void frame(RallySession session, int ms) {
+    nowMs += ms;
+    elapsed += Duration(milliseconds: ms);
+    session.advance(elapsed);
+  }
+}
+
+GamepadState pad(int dx) => GamepadState.fromInput(InputStateMessage(seq: 1, dx: dx));
+
+Clock clockWith(List<String> ids) {
+  final clock = Clock();
+  for (var i = 0; i < ids.length; i++) {
+    clock.host.setPlayer(GamePlayer(id: ids[i], number: i + 1, nickname: 'Phone ${ids[i]}'));
+  }
+  return clock;
+}
+
+void main() {
+  test('PhoneSource maps dx -1, 0 and 1 to left, none and right', () {
+    var dx = 0;
+    final source = PhoneSource((id) => pad(dx));
+    final view = RallySim(track: RallyTrack.loopA, playerIds: ['a']).view;
+    dx = -1;
+    expect(source.steerFor('a', view), Steer.left);
+    dx = 0;
+    expect(source.steerFor('a', view), Steer.none);
+    dx = 1;
+    expect(source.steerFor('a', view), Steer.right);
+  });
+
+  test('the countdown holds the cars for 3 seconds, then they drive', () {
+    final clock = clockWith(['a']);
+    clock.host.setGamepad('a', pad(0));
+    final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
+    final start = session.view.cars.single;
+    var ms = 0;
+    while (ms < 2900) {
+      clock.frame(session, 16);
+      ms += 16;
+    }
+    expect(session.view.phase, RallyPhase.countdown);
+    expect(session.view.cars.single.x, start.x);
+    expect(session.view.cars.single.y, start.y);
+    while (ms < 3600) {
+      clock.frame(session, 16);
+      ms += 16;
+    }
+    expect(session.view.phase, RallyPhase.racing);
+    final moved = session.view.cars.single;
+    expect(moved.x != start.x || moved.y != start.y, isTrue);
+    session.dispose();
+  });
+
+  test('a phone held on the line goes around one full lap', () {
+    final clock = clockWith(['a']);
+    final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
+    var frames = 0;
+    while (session.view.cars.single.lap < 1 && frames < 4000) {
+      final car = session.sim.cars['a']!;
+      final steer = lineSteer(car, session.sim.track);
+      clock.host.setGamepad('a', pad(steer.sign));
+      clock.frame(session, 16);
+      frames++;
+    }
+    expect(session.view.cars.single.lap, 1);
+    session.dispose();
+  });
+
+  test('a ScriptedSource drives one player while another is on the phone', () {
+    final clock = clockWith(['a', 'b']);
+    clock.host
+      ..setGamepad('a', pad(0))
+      ..setGamepad('b', pad(0));
+    final session = RallySession(
+      host: clock.host,
+      slots: [const RallySlot('a', SlotKind.phone), const RallySlot('b', SlotKind.phone)],
+      sources: {
+        'b': ScriptedSource.steps([(0.0, Steer.right)]),
+      },
+    );
+    final before = session.view.cars.firstWhere((c) => c.id == 'b').heading;
+    for (var i = 0; i < 400; i++) {
+      clock.frame(session, 16);
+    }
+    final a = session.view.cars.firstWhere((c) => c.id == 'a');
+    final b = session.view.cars.firstWhere((c) => c.id == 'b');
+    // The phone player held nothing; the scripted one turned right.
+    expect(b.heading, isNot(before));
+    expect(b.heading, isNot(a.heading));
+    session.dispose();
+  });
+
+  test('ScriptedSource steps switch at their times', () {
+    final source = ScriptedSource.steps([(0.0, Steer.left), (2.0, Steer.right)]);
+    RallyView at(double time) => RallyView(track: RallyTrack.loopA, time: time, cars: const []);
+    expect(source.steerFor('a', at(1.0)), Steer.left);
+    expect(source.steerFor('a', at(2.5)), Steer.right);
+  });
+
+  test('a CPU slot gets Steer.none and still appears in the ranking', () {
+    final clock = clockWith(['a']);
+    clock.host.setGamepad('a', pad(0));
+    final slots = [const RallySlot('a', SlotKind.phone), const RallySlot('cpu1', SlotKind.cpu)];
+    final session = RallySession(host: clock.host, slots: slots);
+    for (var i = 0; i < 600; i++) {
+      clock.frame(session, 16);
+    }
+    // A reference race that is never steered at all: the CPU car must match it.
+    final reference = RallySim(track: RallyTrack.loopA, slots: slots, countdown: true);
+    for (var i = 0; i < session.stepCount; i++) {
+      reference.step(session.settings.simStepS, const {});
+    }
+    final cpu = session.view.cars.firstWhere((c) => c.id == 'cpu1');
+    final expected = reference.view.cars.firstWhere((c) => c.id == 'cpu1');
+    expect(session.stepCount, greaterThan(400));
+    expect(cpu.x, closeTo(expected.x, 1e-9));
+    expect(cpu.y, closeTo(expected.y, 1e-9));
+    expect(cpu.heading, closeTo(expected.heading, 1e-9));
+    expect(session.sim.ranking().map((p) => p.id), containsAll(['a', 'cpu1']));
+    session.dispose();
+  });
+
+  test('the layout offers only the D-pad and hides every button except Start', () {
+    final back = GameLayoutMessage.fromPayload(rallyLayout.toPayload());
+    expect(back.modes, ['dpad']);
+    expect(back.hidden, {
+      ControllerButton.a,
+      ControllerButton.b,
+      ControllerButton.x,
+      ControllerButton.y,
+      ControllerButton.select,
+      ControllerButton.lb,
+      ControllerButton.rb,
+    });
+    expect(back.hidden.contains(ControllerButton.start), isFalse);
+  });
+
+  test('every phone gets the layout once', () {
+    final clock = clockWith(['a']);
+    final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
+    clock.frame(session, 16);
+    clock.frame(session, 16);
+    expect(clock.host.layouts['a']?.modes, ['dpad']);
+    session.dispose();
+  });
+}

@@ -1,6 +1,8 @@
 /// Wind-Up Rally: a pure Dart racing sim.
 library;
 
+export 'src/rally_input_source.dart';
+export 'src/rally_session.dart';
 export 'src/sim/rally_car.dart';
 export 'src/sim/rally_catchup.dart';
 export 'src/sim/rally_contact.dart';
