@@ -142,7 +142,8 @@ const _bodies = [
 
 /// Eight cars at set spots along loop A, in slot order: one with speed 4 (bobbing), one resting, three computer cars,
 /// and all three drift tiers. Their speeds and heads do not depend on [time].
-List<RallyCarView> demoCars({double shift = 0}) {
+/// With [drifting] false every tier is 0, so no track sparks fly (they keep sim time).
+List<RallyCarView> demoCars({double shift = 0, bool drifting = true}) {
   final track = RallyTrack.loopA;
   return [
     for (var i = 0; i < 8; i++)
@@ -156,7 +157,7 @@ List<RallyCarView> demoCars({double shift = 0}) {
           y: p.dy,
           heading: math.atan2(t.dy, t.dx),
           speed: _speeds[i],
-          driftTier: _tiers[i],
+          driftTier: drifting ? _tiers[i] : 0,
           boostRemaining: 0,
           progress: progress,
           lap: 0,
