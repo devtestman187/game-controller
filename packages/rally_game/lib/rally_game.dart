@@ -17,5 +17,6 @@ export 'src/sim/rally_view.dart';
 export 'src/sim/steer.dart';
 export 'src/sim/steering_help.dart';
 export 'src/view/rally_detail.dart';
+export 'src/view/rally_scenery.dart';
 export 'src/view/rally_stage.dart';
 export 'src/view/rally_track_painter.dart';

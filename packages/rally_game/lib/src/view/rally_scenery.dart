@@ -1,0 +1,233 @@
+/// The Wind-Up Rally verge scenery: lamps, trees, flowers and hopping critters on the grass
+/// beside the road. A placement list says what stands where; the painter draws it on a
+/// [RallyStage]. The shapes are written here after City Rush's lamps, plants and critters;
+/// this package keeps its own copy and imports nothing from the host app.
+///
+/// Path budget: the whole layer stays at or under 70 draws at normal detail (the loop A list
+/// is about 36) and at or under 30 at low detail (about 26: no glow, no sway, no critters).
+///
+/// Draw order: [paintRallyScenery] draws back to front by `tx + ty`. The caller draws the
+/// track first, then scenery. Cars are drawn after the scenery, except scenery nearer the
+/// viewer than a car (a larger `tx + ty`), which a viewer may paint after the cars: call
+/// [paintRallyScenery] twice, once with `maxSum` and once with `minSum` set to the same value,
+/// and every item is painted exactly once.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show Canvas, Gradient, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap;
+
+import 'package:toy_look/toy_look.dart';
+
+import '../sim/rally_track.dart';
+import 'rally_detail.dart';
+import 'rally_stage.dart';
+
+/// What a piece of scenery is.
+enum RallySceneryKind { lamp, tree, flower, critter }
+
+/// One piece of scenery on tile ([tx], [ty]); [variant] picks its color and size.
+class RallySceneryItem {
+  const RallySceneryItem(this.kind, this.tx, this.ty, {this.variant = 0});
+
+  final RallySceneryKind kind;
+  final int tx;
+  final int ty;
+  final int variant;
+
+  /// The depth of the item's tile: bigger is nearer the viewer.
+  int get sum => tx + ty;
+}
+
+const _lamp = RallySceneryKind.lamp;
+const _tree = RallySceneryKind.tree;
+const _flower = RallySceneryKind.flower;
+const _critter = RallySceneryKind.critter;
+
+/// The authored verge for loop A: 19 items, all on grass beside the road.
+const _authored = <RallySceneryItem>[
+  RallySceneryItem(_lamp, 4, 1),
+  RallySceneryItem(_lamp, 12, 6),
+  RallySceneryItem(_lamp, 7, 11),
+  RallySceneryItem(_lamp, 1, 8),
+  RallySceneryItem(_tree, 0, 1),
+  RallySceneryItem(_tree, 13, 2, variant: 1),
+  RallySceneryItem(_tree, 12, 12, variant: 2),
+  RallySceneryItem(_tree, 1, 12, variant: 1),
+  RallySceneryItem(_tree, 5, 5, variant: 2),
+  RallySceneryItem(_tree, 8, 7),
+  RallySceneryItem(_flower, 3, 4),
+  RallySceneryItem(_flower, 9, 6, variant: 1),
+  RallySceneryItem(_flower, 4, 8, variant: 2),
+  RallySceneryItem(_flower, 1, 3, variant: 1),
+  RallySceneryItem(_flower, 12, 9),
+  RallySceneryItem(_flower, 6, 12, variant: 2),
+  RallySceneryItem(_critter, 7, 4),
+  RallySceneryItem(_critter, 5, 9, variant: 1),
+  RallySceneryItem(_critter, 13, 7, variant: 2),
+];
+
+/// The scenery for [track]: the authored list without the tiles that are road or off the
+/// board. The same list on every call.
+List<RallySceneryItem> rallyScenery(RallyTrack track) {
+  final road = {for (final t in track.tiles) (t.x, t.y)};
+  return List.unmodifiable([
+    for (final i in _authored)
+      if (i.tx >= 0 && i.ty >= 0 && i.tx < track.boardSize && i.ty < track.boardSize && !road.contains((i.tx, i.ty))) i,
+  ]);
+}
+
+/// [items] sorted back to front: by `tx + ty`, then `tx`, then kind.
+List<RallySceneryItem> rallySceneryOrder(List<RallySceneryItem> items) {
+  final sorted = [...items];
+  sorted.sort((a, b) {
+    final bySum = a.sum.compareTo(b.sum);
+    if (bySum != 0) return bySum;
+    final byX = a.tx.compareTo(b.tx);
+    return byX != 0 ? byX : a.kind.index.compareTo(b.kind.index);
+  });
+  return sorted;
+}
+
+const _golden = 0.6180339887498949;
+
+double _fract(double x) => x - x.floorToDouble();
+
+/// The sway of the item seeded [seed] at clock [time], from -1 to 1, on a period of 2.4 to 3.9 s.
+double rallySway(double time, int seed) {
+  final period = 2.4 + 1.5 * _fract((seed + 1) * _golden);
+  return math.sin(2 * math.pi * time / period + seed * 1.7);
+}
+
+/// The lamp glow at clock [time]: its diameter in tiles and the opacity at its centre. A
+/// 5 percent flicker around a steady size.
+({double diameterTiles, double alpha}) rallyLampGlow(double time, int seed) {
+  final flicker = rallySway(time, seed);
+  return (diameterTiles: _glowTiles * (1 + 0.05 * flicker), alpha: 0.4 + 0.04 * flicker);
+}
+
+const _glowTiles = 0.5;
+const _poleHeight = 0.5;
+const _poleWidthTiles = 0.04;
+const _headRadiusTiles = 0.085;
+
+/// Draws [items] on [canvas] back to front. Only items with `minSum <= tx + ty < maxSum` are
+/// drawn (a null bound is open), so a viewer can split the layer around the cars. At
+/// [RallyDetail.low] there is no sway, no glow and no critters. [time] is the clock in seconds.
+void paintRallyScenery(
+  Canvas canvas,
+  RallyStage stage,
+  List<RallySceneryItem> items, {
+  double time = 0,
+  RallyDetail detail = RallyDetail.normal,
+  double? minSum,
+  double? maxSum,
+}) {
+  final normal = detail == RallyDetail.normal;
+  for (final item in rallySceneryOrder(items)) {
+    if (minSum != null && item.sum < minSum) continue;
+    if (maxSum != null && item.sum >= maxSum) continue;
+    final seed = item.tx * 31 + item.ty * 7 + item.variant;
+    final sway = normal ? rallySway(time, seed) : 0.0;
+    switch (item.kind) {
+      case RallySceneryKind.lamp:
+        _paintLamp(canvas, stage, item, normal ? rallyLampGlow(time, seed) : null);
+      case RallySceneryKind.tree:
+        _paintTree(canvas, stage, item, sway);
+      case RallySceneryKind.flower:
+        _paintFlower(canvas, stage, item, sway);
+      case RallySceneryKind.critter:
+        if (normal) _paintCritter(canvas, stage, item, time, seed);
+    }
+  }
+}
+
+Offset _foot(RallyStage stage, RallySceneryItem i, [double height = 0]) =>
+    stage.project(i.tx + 0.5, i.ty + 0.5, height);
+
+void _paintLamp(Canvas canvas, RallyStage stage, RallySceneryItem item, ({double diameterTiles, double alpha})? glow) {
+  final tile = stage.tileWidth;
+  final base = _foot(stage, item);
+  final head = _foot(stage, item, _poleHeight);
+  if (glow != null) {
+    final radius = glow.diameterTiles * tile / 2;
+    canvas.drawCircle(
+      head,
+      radius,
+      Paint()
+        ..shader = Gradient.radial(head, radius, [
+          CityPalette.gold.withValues(alpha: glow.alpha),
+          CityPalette.gold.withValues(alpha: 0),
+        ]),
+    );
+  }
+  canvas.drawLine(
+    base,
+    head,
+    Paint()
+      ..color = CityPalette.ink
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(_poleWidthTiles * tile, 1),
+  );
+  canvas.drawCircle(head, _headRadiusTiles * tile, Paint()..color = CityPalette.paper);
+}
+
+/// Crown colors by variant: a leafy green, a deeper green and a warm yellow-green.
+final _crowns = [
+  CityPalette.good,
+  cityDarken(CityPalette.good, 0.2),
+  cityMix(CityPalette.good, CityPalette.gold, 0.35),
+];
+
+void _paintTree(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway) {
+  final tile = stage.tileWidth;
+  final base = _foot(stage, item);
+  final size = 1 + 0.12 * (item.variant % 3);
+  final trunkTop = _foot(stage, item, 0.3 * size);
+  canvas.drawLine(
+    base,
+    trunkTop,
+    Paint()
+      ..color = CityPalette.woodDark
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = math.max(0.07 * tile, 1.5),
+  );
+  final lean = sway * 0.03 * tile;
+  final crown = Path();
+  final centre = _foot(stage, item, 0.45 * size) + Offset(lean, 0);
+  final r = 0.17 * size * tile;
+  crown
+    ..addOval(Rect.fromCircle(center: centre, radius: r))
+    ..addOval(Rect.fromCircle(center: centre + Offset(-r * 0.7, r * 0.4), radius: r * 0.7))
+    ..addOval(Rect.fromCircle(center: centre + Offset(r * 0.7, r * 0.4), radius: r * 0.7));
+  canvas.drawPath(crown, Paint()..color = _crowns[item.variant % _crowns.length]);
+}
+
+/// Petal colors by variant.
+const _petals = [CityPalette.bad, CityPalette.warn, CityPalette.lavender];
+
+void _paintFlower(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway) {
+  final tile = stage.tileWidth;
+  final bloom = _foot(stage, item, 0.1) + Offset(sway * 0.02 * tile, 0);
+  final r = 0.035 * tile;
+  final path = Path();
+  for (final d in const [Offset(-1, 0), Offset(1, 0), Offset(0, -1), Offset(0, 1)]) {
+    path.addOval(Rect.fromCircle(center: bloom + d * r, radius: r));
+  }
+  canvas.drawPath(path, Paint()..color = _petals[item.variant % _petals.length]);
+}
+
+/// A small round critter that hops: a body and ears in one path, and an eye.
+void _paintCritter(Canvas canvas, RallyStage stage, RallySceneryItem item, double time, int seed) {
+  final tile = stage.tileWidth;
+  final hop = math.sin(2 * math.pi * time / 1.4 + seed).abs() * 0.12;
+  final body = _foot(stage, item, 0.07 + hop);
+  final r = 0.07 * tile;
+  final path = Path()
+    ..addOval(Rect.fromCircle(center: body, radius: r))
+    ..addOval(Rect.fromCircle(center: body + Offset(-r * 0.5, -r * 1.2), radius: r * 0.3))
+    ..addOval(Rect.fromCircle(center: body + Offset(r * 0.5, -r * 1.2), radius: r * 0.3));
+  canvas.drawPath(path, Paint()..color = CityPalette.paper);
+  canvas.drawCircle(body + Offset(r * 0.35, -r * 0.2), r * 0.18, Paint()..color = CityPalette.ink);
+}
