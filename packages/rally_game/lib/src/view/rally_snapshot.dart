@@ -60,6 +60,9 @@ final class RallyFrame implements GameSnapshot {
     if (next is! RallyFrame) {
       throw ArgumentError.value(next, 'next', 'A rally frame lerps with another rally frame');
     }
+    // A time before or after the two frames holds at the nearer one: a lerp past either end would run
+    // speed and boost below zero.
+    t = t.clamp(0.0, 1.0);
     final length = view.track.length;
     final nextCars = {for (final c in next.view.cars) c.id: c};
     final cars = [

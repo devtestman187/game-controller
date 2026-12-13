@@ -6,6 +6,9 @@
 /// lines, then ellipsizes.
 library;
 
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
@@ -13,16 +16,90 @@ import '../sim/rally_view.dart';
 import 'rally_car_look.dart' show rallyCpuBadgeText;
 import 'rally_car_painter.dart' show RallyCarLook;
 
+/// Places its child against one edge of the box and slides it past any of the app's readouts
+/// (`ViewContext.hudRects`, in the box's own px) it would cover: a top child moves down below the
+/// readout, a bottom child up above it. Used for the pills, the places strip and the toasts.
+class RallyClearLayout extends SingleChildLayoutDelegate {
+  const RallyClearLayout({
+    required this.horizontal,
+    required this.sideInset,
+    required this.edgeInset,
+    required this.gap,
+    required this.hudRects,
+    this.fromBottom = false,
+    this.width,
+  });
+
+  /// -1 against the left side, 0 in the middle, 1 against the right side.
+  final int horizontal;
+
+  /// The space to the side, for a child against a side.
+  final double sideInset;
+
+  /// The space between the child and the top (or bottom) edge.
+  final double edgeInset;
+
+  /// The space kept between the child and a readout it was moved past.
+  final double gap;
+
+  final List<Rect> hudRects;
+  final bool fromBottom;
+
+  /// The child's exact width, or null to let it take what it needs.
+  final double? width;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => width == null
+      ? BoxConstraints(maxWidth: constraints.maxWidth, maxHeight: constraints.maxHeight)
+      : BoxConstraints(minWidth: width!, maxWidth: width!, maxHeight: constraints.maxHeight);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final x = switch (horizontal) {
+      < 0 => sideInset,
+      > 0 => size.width - sideInset - childSize.width,
+      _ => (size.width - childSize.width) / 2,
+    };
+    var y = fromBottom ? size.height - edgeInset - childSize.height : edgeInset;
+    for (var i = 0; i <= hudRects.length; i++) {
+      final spot = Offset(x, y) & childSize;
+      final hit = hudRects.where((r) => r.overlaps(spot)).firstOrNull;
+      if (hit == null) break;
+      y = fromBottom ? hit.top - gap - childSize.height : hit.bottom + gap;
+    }
+    return Offset(x, y.clamp(0.0, math.max(0.0, size.height - childSize.height)));
+  }
+
+  @override
+  bool shouldRelayout(RallyClearLayout old) =>
+      old.horizontal != horizontal ||
+      old.sideInset != sideInset ||
+      old.edgeInset != edgeInset ||
+      old.gap != gap ||
+      old.fromBottom != fromBottom ||
+      old.width != width ||
+      !listEquals(old.hudRects, hudRects);
+}
+
 /// The HUD over a race's [view]: [looks] gives each car its colour (by car ID), [roster] its name (by
 /// car ID), and [cpuNames] a computer car's colour name (by car ID), so a computer car reads
-/// `<ColourName> CPU`.
+/// `<ColourName> CPU`. [hudRects] are the app's own readouts drawn over the game, which the pills and
+/// the strip keep clear of.
 class RallyHud extends StatelessWidget {
-  const RallyHud({super.key, required this.view, required this.looks, required this.roster, this.cpuNames = const {}});
+  const RallyHud({
+    super.key,
+    required this.view,
+    required this.looks,
+    required this.roster,
+    this.cpuNames = const {},
+    this.hudRects = const [],
+  });
 
   final RallyView view;
   final Map<String, RallyCarLook> looks;
   final Map<String, String> roster;
   final Map<String, String> cpuNames;
+  final List<Rect> hudRects;
 
   /// Font sizes as shares of the box height.
   static const _pillShare = 0.03;
@@ -50,27 +127,45 @@ class RallyHud extends StatelessWidget {
         final lapText = 'Lap ${leaderLap + 1}/${view.laps}'; // TODO-owner: draft word
         return Stack(
           children: [
-            Positioned(left: pad, top: pad, child: _pill(look, pillFont, lapText, const ValueKey('lap'))),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: pad,
-              child: Center(child: _pill(look, pillFont, _clock(view.time), const ValueKey('time'))),
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: RallyClearLayout(
+                  horizontal: -1,
+                  sideInset: pad,
+                  edgeInset: pad,
+                  gap: pad,
+                  hudRects: hudRects,
+                ),
+                child: _pill(look, pillFont, lapText, const ValueKey('lap')),
+              ),
             ),
-            Positioned(
-              top: h * _stripTopShare,
-              right: pad,
-              width: box.maxWidth * _stripWidthShare,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final car in cars)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: pad * 0.5),
-                      child: _row(look, car, textFont, badge),
-                    ),
-                ],
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: RallyClearLayout(horizontal: 0, sideInset: pad, edgeInset: pad, gap: pad, hudRects: hudRects),
+                child: _pill(look, pillFont, _clock(view.time), const ValueKey('time')),
+              ),
+            ),
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: RallyClearLayout(
+                  horizontal: 1,
+                  sideInset: pad,
+                  edgeInset: h * _stripTopShare,
+                  gap: pad,
+                  hudRects: hudRects,
+                  width: box.maxWidth * _stripWidthShare,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final car in cars)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: pad * 0.5),
+                        child: _row(look, car, textFont, badge),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -123,7 +218,7 @@ class RallyHud extends StatelessWidget {
             height: badge,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: carLook?.body ?? look.colors.inkSoft,
+              color: carLook?.body ?? look.colors.paper,
               border: Border.all(color: ink, width: look.sizes.outlineWidth),
             ),
           ),

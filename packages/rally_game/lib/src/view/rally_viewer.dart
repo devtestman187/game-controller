@@ -36,7 +36,7 @@ final class RallyViewer implements GameViewer {
   @override
   GameSnapshot decode(Map<String, Object?> json) => RallyFrame.fromJson(json);
 
-  /// Draws [snapshot]. The app's own readouts ([ViewContext.hudRects]) are not kept clear of yet.
+  /// Draws [snapshot]. The HUD and the toasts keep clear of the app's own readouts ([ViewContext.hudRects]).
   @override
   Widget build(BuildContext context, GameSnapshot snapshot, ViewContext view) {
     if (snapshot is! RallyFrame) {
@@ -150,8 +150,9 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
           looks: looks,
           roster: {for (final e in widget.context.roster.entries) e.key: e.value.name},
           cpuNames: cpuNames,
+          hudRects: widget.context.hudRects,
         ),
-        RallyToastLayer(toasts: _toasts),
+        RallyToastLayer(toasts: _toasts, hudRects: widget.context.hudRects),
         RallyCountdownBanner(view: view, goRemaining: _goLeft > 0 ? _goLeft : null),
       ],
     );

@@ -10,6 +10,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_view.dart';
 import 'rally_car_painter.dart' show RallyCarLook;
+import 'rally_hud.dart' show RallyClearLayout;
 
 /// One line of news over the race. [ttl] is the seconds it has left on screen.
 class RallyToast {
@@ -66,9 +67,12 @@ List<RallyToast> rallyToastsBetween(
 /// The toasts on screen, stacked at the bottom centre. The caller owns the timers: each toast's
 /// [RallyToast.ttl] is the seconds left, and it fades over the last 0.3 s.
 class RallyToastLayer extends StatelessWidget {
-  const RallyToastLayer({super.key, required this.toasts});
+  const RallyToastLayer({super.key, required this.toasts, this.hudRects = const []});
 
   final List<RallyToast> toasts;
+
+  /// The app's own readouts drawn over the game: the toasts stack above them, not over them.
+  final List<Rect> hudRects;
 
   /// Font size as a share of the box height.
   static const _textShare = 0.03;
@@ -89,23 +93,30 @@ class RallyToastLayer extends StatelessWidget {
         final font = h * _textShare;
         return Stack(
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: pad,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < toasts.length; i++)
-                    Padding(
-                      padding: EdgeInsets.only(top: pad * 0.5),
-                      child: Opacity(
-                        key: ValueKey('toast-$i'),
-                        opacity: (toasts[i].ttl / _fadeSeconds).clamp(0.0, 1.0),
-                        child: _pill(look, font, toasts[i], box.maxWidth * _widthShare),
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: RallyClearLayout(
+                  horizontal: 0,
+                  sideInset: pad,
+                  edgeInset: pad,
+                  gap: pad,
+                  hudRects: hudRects,
+                  fromBottom: true,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < toasts.length; i++)
+                      Padding(
+                        padding: EdgeInsets.only(top: pad * 0.5),
+                        child: Opacity(
+                          key: ValueKey('toast-$i'),
+                          opacity: (toasts[i].ttl / _fadeSeconds).clamp(0.0, 1.0),
+                          child: _pill(look, font, toasts[i], box.maxWidth * _widthShare),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

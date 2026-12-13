@@ -181,6 +181,24 @@ void main() {
     expect(out.cars.map((c) => c.id), ['a']);
   });
 
+  test('t below 0 or above 1 is held at the nearer frame: speed and boost never go negative', () {
+    final a = frame([car('a', x: 1, y: 2, progress: 4)]);
+    final b = frame([car('a', x: 5, y: 6, speed: 4, boost: 2, progress: 8)], time: 1);
+    final before = a.lerpTo(b, -0.5).view.cars.single;
+    expect(before.speed, 0);
+    expect(before.boostRemaining, 0);
+    expect(before.x, 1);
+    expect(a.lerpTo(b, -0.5).view.time, 0);
+    // Going the other way, a frame that slows to a stop must not overshoot below zero.
+    final slowing = frame([car('a', speed: 3, boost: 1)]);
+    final stopped = frame([car('a')], time: 1);
+    final past = slowing.lerpTo(stopped, 1.5).view.cars.single;
+    expect(past.speed, 0);
+    expect(past.boostRemaining, 0);
+    expect(slowing.lerpTo(stopped, 1.5).view.time, 1);
+    expect(a.lerpTo(b, 2).view.cars.single.speed, 4);
+  });
+
   test('lerp with another kind of snapshot is an ArgumentError', () {
     final a = frame([car('a')]);
     expect(() => a.lerpTo(OtherSnapshot(), 0.5), throwsArgumentError);
