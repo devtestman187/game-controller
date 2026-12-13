@@ -169,5 +169,60 @@ void main() {
       }
       expect(host.sent['a']!.length, 1);
     });
+
+    test(
+      'the final readout reaches each phone when race over turns true, even if it changes inside the 100 ms throttle',
+      () {
+        const step = Duration(microseconds: 16667);
+        var elapsed = Duration.zero;
+        final host = CountingHost();
+        host
+          ..setPlayer(const GamePlayer(id: 'a', number: 1, nickname: 'Phone a'))
+          ..setPlayer(const GamePlayer(id: 'b', number: 2, nickname: 'Phone b'))
+          ..setGamepad('a', pad(1))
+          ..setGamepad('b', pad(1));
+        // A 30 s race (150 s hard stop at 0.2 scale), so the cars are cut off by the timer.
+        final session = RallySession(
+          host: host,
+          slots: [const RallySlot('a', SlotKind.phone), const RallySlot('b', SlotKind.phone)],
+          track: RallyTrack(
+            id: 'wide',
+            tiles: RallyTrack.loopA.tiles,
+            items: const [],
+            corners: const [],
+            rabbitProgress: 0,
+            roadWidth: 100,
+          ),
+          timerScale: 0.2,
+        );
+        void advance() {
+          elapsed += step;
+          session.advance(elapsed);
+        }
+
+        // The 3 s countdown, then both pads held right so the drift charges keep changing.
+        for (var i = 0; i < 220; i++) {
+          advance();
+        }
+        var guard = 0;
+        while (!session.sim.raceOver && guard++ < 3000) {
+          host
+            ..setGamepad('a', pad(1))
+            ..setGamepad('b', pad(1));
+          advance();
+        }
+        expect(session.sim.raceOver, isTrue);
+
+        // Each phone's last status is its car's readout at race over, checked against literal ordinals.
+        const ordinals = {1: '1st', 2: '2nd'};
+        for (final id in ['a', 'b']) {
+          final car = session.view.cars.singleWhere((c) => c.id == id);
+          final last = host.sent[id]!.last;
+          expect(last.text, '${ordinals[car.place]} Lap ${car.lap + 1}/5 ${car.bolts}', reason: 'phone $id');
+          expect(last.progress, closeTo(car.driftCharge, 1e-9), reason: 'phone $id drift charge');
+        }
+        session.dispose();
+      },
+    );
   });
 }
