@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'rally_rules.dart';
 import 'rally_track.dart';
 import 'steer.dart';
+import 'steering_help.dart';
 
 /// One mutable sim car. Positions are in tiles, heading in radians (0 points
 /// right, positive turns clockwise on screen because y grows down).
@@ -71,14 +72,15 @@ class RallyCar {
   }
 
   /// Advances the car by [dt] seconds.
-  void step(double dt, Steer steer, RallyTrack track) {
+  void step(double dt, Steer steer, RallyTrack track, [SteeringHelp help = SteeringHelp.light]) {
+    final bumpedLast = bumped;
     bumped = false;
     if (boostRemaining > 0) boostRemaining = math.max(0, boostRemaining - dt);
     if (_wallSlowRemaining > 0) _wallSlowRemaining = math.max(0, _wallSlowRemaining - dt);
 
     _updateSteerAndDrift(dt, steer);
     _updateSpeed();
-    _applySteering(dt, steer);
+    _applySteering(dt, steer, track, help, bumpedLast);
     x += math.cos(heading) * speed * dt;
     y += math.sin(heading) * speed * dt;
     _handleWalls(track);
@@ -110,9 +112,10 @@ class RallyCar {
     if (seconds > 0) grantBoost(seconds);
   }
 
-  /// The one place steering turns into a heading change (help levels hook in
-  /// here in a later slice).
-  void _applySteering(double dt, Steer steer) {
+  /// The one place steering turns into a heading change, including the
+  /// steering help.
+  void _applySteering(double dt, Steer steer, RallyTrack track, SteeringHelp help, bool bumpedLast) {
+    if (help != SteeringHelp.off) _applyHelp(dt, steer, track, help, bumpedLast);
     if (steer == Steer.none) return;
     final factor = steerFactor(steer);
     final drift = drifting ? RallyRules.driftTurnRateFactor : 1.0;
@@ -127,6 +130,25 @@ class RallyCar {
       _driftDir = steer;
       _driftSeconds = 0;
     }
+  }
+
+  // Light and Strong: ease the heading toward the road tangent.
+  void _applyHelp(double dt, Steer steer, RallyTrack track, SteeringHelp help, bool bumpedLast) {
+    final scraping =
+        bumpedLast || track.distanceToCenterline(x, y) >= track.roadWidth / 2 - RallyRules.wallScrapeMarginTiles;
+    final double rate;
+    if (scraping) {
+      rate = RallyRules.lightWallTurnRateRadPerSecond;
+    } else if (help == SteeringHelp.strong && steer == Steer.none) {
+      rate = RallyRules.strongAlignRateRadPerSecond;
+    } else {
+      return;
+    }
+    final t = track.tangentAt(track.nearestProgress(x, y));
+    var error = (math.atan2(t.dy, t.dx) - heading) % (2 * math.pi);
+    if (error > math.pi) error -= 2 * math.pi;
+    final maxTurn = rate * dt;
+    heading += error.clamp(-maxTurn, maxTurn);
   }
 
   void _updateSpeed() {

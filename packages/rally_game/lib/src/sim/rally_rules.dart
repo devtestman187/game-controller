@@ -42,6 +42,17 @@ abstract final class RallyRules {
   /// How long the wall speed loss lasts before the car is back to normal.
   static const double wallSlowSeconds = 0.5;
 
+  // Steering help.
+  /// Light and Strong: a wall-scraping car turns back toward the road at this
+  /// rate. It beats the steer rate, so holding into a wall cannot stay stuck.
+  static const double lightWallTurnRateRadPerSecond = 3;
+
+  /// Strong: with no steering held the heading eases toward the road at this rate.
+  static const double strongAlignRateRadPerSecond = 0.6;
+
+  /// A car this close to the road edge (or bumped last tick) counts as scraping.
+  static const double wallScrapeMarginTiles = 0.05;
+
   // Start grid: two lanes behind progress 0.
   static const double gridLaneOffsetTiles = 0.4;
   static const double gridFirstRowTiles = 0.5;
