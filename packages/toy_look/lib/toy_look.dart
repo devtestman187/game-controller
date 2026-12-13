@@ -14,6 +14,7 @@ export 'src/sticker_shadow.dart';
 export 'src/toy_accessory.dart';
 export 'src/toy_background.dart';
 export 'src/toy_badge.dart';
+export 'src/toy_board_time.dart';
 export 'src/toy_button.dart';
 export 'src/toy_card.dart';
 export 'src/toy_character.dart';
