@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toy_look/toy_look.dart';
 
 import '../abandon_signal.dart';
 import '../city/art/city_token_glide.dart';
@@ -97,6 +98,8 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Plays the opening for [city] (frozen at the night's start) and waits for it. Only a run to its end marks the
   /// long version seen; a Skip, Back or a null pop does not.
   Future<void> _showOpening(CityNight city, VariantGame? gameOne) async {
+    // Read before the first await: the start runs under the root's ToyBoardTime, the coming game's time (game 0).
+    final daylight = ToyBoardTime.of(context) == ToyTime.day;
     final seen = ref.read(openingLongSeenProvider.notifier);
     final plan = OpeningPlan.from(
       night: city,
@@ -109,7 +112,7 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       ref.read(gameHostProvider),
       ref.read(gamePlayersProvider),
       city,
-      daylight: comingGameIsDayNow(ref),
+      daylight: daylight,
     )?..start();
     try {
       final result = await Navigator.of(context).push<OpeningResult>(

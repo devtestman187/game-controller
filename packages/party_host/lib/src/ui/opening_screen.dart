@@ -11,7 +11,6 @@ import '../city/art/city_scene.dart';
 import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/art/city_token_glide.dart';
 import '../host_presence.dart';
-import '../night/city_night_provider.dart' show comingGameIsDay;
 import '../night/opening_clock.dart';
 import '../night/opening_plan.dart';
 import '../providers.dart';
@@ -198,7 +197,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
     );
     final cards = plan.beats.length;
     // The opening shows the coming game's time: game 0 at night start.
-    final daylight = comingGameIsDay(ref);
+    final daylight = ToyBoardTime.of(context) == ToyTime.day;
     return Stack(
       children: [
         // A tap anywhere on the card steps to the next one; the buttons above it take their own taps.

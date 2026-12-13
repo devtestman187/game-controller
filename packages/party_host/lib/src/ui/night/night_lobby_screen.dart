@@ -9,7 +9,6 @@ import 'package:toy_look/toy_look.dart';
 import '../../city/art/city_grid.dart' show cityRoadIds;
 import '../../city/art/city_overlay_painter.dart' show cityPlazaTileIndex;
 import '../../city/art/city_token_glide.dart';
-import '../../night/city_night_provider.dart' show comingGameIsDay;
 import '../../night/night_awards.dart';
 import '../../night/night_pick_provider.dart';
 import '../../night/night_settings.dart';
@@ -123,8 +122,8 @@ class _NightLobbyScreenState extends ConsumerState<NightLobbyScreen> with NightS
     final waiting = players.isEmpty;
     final canStart = !waiting && players.length <= nightLobbyMaxPlayers;
     final startLabel = waiting ? NightText.waitingForPlayer : NightSetupText.startTheNight;
-    // No night exists yet: the coming game is game 0, by the rule the night will start with.
-    final day = comingGameIsDay(ref);
+    // The coming game is game 0, by the rule the night will start with: the root works it out (CityBoardTimeRoot).
+    final day = ToyBoardTime.of(context) == ToyTime.day;
     final ink = _lobbyInkFor(day: day);
     return LobbyScreenMark(
       child: CallbackShortcuts(
