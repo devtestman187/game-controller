@@ -4,7 +4,8 @@
 /// this package keeps its own copy and imports nothing from the host app.
 ///
 /// Path budget: the whole layer stays at or under 70 draws at normal detail (the loop A list
-/// is about 36) and at or under 30 at low detail (about 26: no glow, no sway, no critters).
+/// is 56: lamps 5, trees 3, bushes 2, critters 2 each) and at or under 30 at low detail (26:
+/// no glow, no lamp centre, no outlines, no sway, no critters).
 ///
 /// Draw order: [paintRallyScenery] draws back to front by `tx + ty`. The caller draws the
 /// track first, then scenery. Cars are drawn after the scenery, except scenery nearer the
@@ -14,7 +15,7 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Gradient, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap;
+import 'dart:ui' show Canvas, Gradient, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -120,6 +121,7 @@ const _glowTiles = 0.5;
 const _poleHeight = 0.5;
 const _poleWidthTiles = 0.04;
 const _headRadiusTiles = 0.085;
+const _centreRadiusTiles = 0.045;
 
 /// Draws [items] on [canvas] back to front. Only items with `minSum <= tx + ty < maxSum` are
 /// drawn (a null bound is open), so a viewer can split the layer around the cars. At
@@ -143,9 +145,9 @@ void paintRallyScenery(
       case RallySceneryKind.lamp:
         _paintLamp(canvas, stage, item, normal ? rallyLampGlow(time, seed) : null);
       case RallySceneryKind.tree:
-        _paintTree(canvas, stage, item, sway);
+        _paintTree(canvas, stage, item, sway, normal);
       case RallySceneryKind.flower:
-        _paintFlower(canvas, stage, item, sway);
+        _paintBush(canvas, stage, item, normal);
       case RallySceneryKind.critter:
         if (normal) _paintCritter(canvas, stage, item, time, seed);
     }
@@ -180,53 +182,83 @@ void _paintLamp(Canvas canvas, RallyStage stage, RallySceneryItem item, ({double
       ..strokeCap = StrokeCap.round
       ..strokeWidth = math.max(_poleWidthTiles * tile, 1),
   );
-  canvas.drawCircle(head, _headRadiusTiles * tile, Paint()..color = CityPalette.paper);
+  // A cream head with an ink ring and, lit, a gold centre (City Rush's lamp head).
+  final headCentre = Offset(head.dx, head.dy);
+  canvas.drawCircle(headCentre, _headRadiusTiles * tile, Paint()..color = CityPalette.paper);
+  canvas.drawCircle(
+    headCentre,
+    _headRadiusTiles * tile,
+    Paint()
+      ..color = CityPalette.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.02 * tile, 1),
+  );
+  if (glow != null) {
+    canvas.drawCircle(headCentre, _centreRadiusTiles * tile, Paint()..color = CityPalette.gold);
+  }
 }
 
-/// Crown colors by variant: a leafy green, a deeper green and a warm yellow-green.
+/// Crown colors by variant: City Rush's leafy green, a deeper green and a warm yellow-green.
 final _crowns = [
   CityPalette.good,
   cityDarken(CityPalette.good, 0.2),
   cityMix(CityPalette.good, CityPalette.gold, 0.35),
 ];
 
-void _paintTree(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway) {
+/// A round ball crown on a dark post, as City Rush's trees: a dark ink post, a green circle, and at normal
+/// detail an ink outline round the crown.
+void _paintTree(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway, bool outline) {
   final tile = stage.tileWidth;
   final base = _foot(stage, item);
   final size = 1 + 0.12 * (item.variant % 3);
-  final trunkTop = _foot(stage, item, 0.3 * size);
+  final lean = sway * 0.03 * tile;
+  final centre = _foot(stage, item, 0.62 * size) + Offset(lean, 0);
+  final r = 0.2 * size * tile;
   canvas.drawLine(
     base,
-    trunkTop,
+    centre,
     Paint()
-      ..color = CityPalette.woodDark
+      ..color = CityPalette.ink
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = math.max(0.07 * tile, 1.5),
+      ..strokeWidth = math.max(0.05 * tile, 1.5),
   );
-  final lean = sway * 0.03 * tile;
-  final crown = Path();
-  final centre = _foot(stage, item, 0.45 * size) + Offset(lean, 0);
-  final r = 0.17 * size * tile;
-  crown
-    ..addOval(Rect.fromCircle(center: centre, radius: r))
-    ..addOval(Rect.fromCircle(center: centre + Offset(-r * 0.7, r * 0.4), radius: r * 0.7))
-    ..addOval(Rect.fromCircle(center: centre + Offset(r * 0.7, r * 0.4), radius: r * 0.7));
-  canvas.drawPath(crown, Paint()..color = _crowns[item.variant % _crowns.length]);
+  canvas.drawCircle(centre, r, Paint()..color = _crowns[item.variant % _crowns.length]);
+  if (outline) {
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()
+        ..color = CityPalette.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(0.025 * tile, 1),
+    );
+  }
 }
 
-/// Petal colors by variant.
-const _petals = [CityPalette.bad, CityPalette.warn, CityPalette.lavender];
+/// Bush colors by variant: the green of the trees and a deeper one.
+final _bushes = [CityPalette.good, cityDarken(CityPalette.good, 0.15), cityDarken(CityPalette.good, 0.3)];
 
-void _paintFlower(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway) {
+/// A green half dome on the grass (the "flower" kind is the verge's bush): a flat bottom on the ground and, at
+/// normal detail, an ink outline.
+void _paintBush(Canvas canvas, RallyStage stage, RallySceneryItem item, bool outline) {
   final tile = stage.tileWidth;
-  final bloom = _foot(stage, item, 0.1) + Offset(sway * 0.02 * tile, 0);
-  final r = 0.035 * tile;
-  final path = Path();
-  for (final d in const [Offset(-1, 0), Offset(1, 0), Offset(0, -1), Offset(0, 1)]) {
-    path.addOval(Rect.fromCircle(center: bloom + d * r, radius: r));
+  final foot = _foot(stage, item);
+  final w = (0.34 + 0.04 * (item.variant % 3)) * tile;
+  final dome = Path()
+    ..addArc(Rect.fromCenter(center: foot, width: w, height: w * 0.9), math.pi, math.pi)
+    ..close();
+  canvas.drawPath(dome, Paint()..color = _bushes[item.variant % _bushes.length]);
+  if (outline) {
+    canvas.drawPath(
+      dome,
+      Paint()
+        ..color = CityPalette.ink
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = math.max(0.025 * tile, 1),
+    );
   }
-  canvas.drawPath(path, Paint()..color = _petals[item.variant % _petals.length]);
 }
 
 /// A small round critter that hops: a body and ears in one path, and an eye.

@@ -8,12 +8,14 @@ class _Rec implements Canvas {
   final List<String> names = [];
   final List<String> signatures = [];
   final List<double> ys = [];
+  final List<(String, List<Object?>)> calls = [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
     final name = invocation.memberName.toString();
     if (!name.contains('draw')) return null;
     names.add(name);
+    calls.add((name, invocation.positionalArguments));
     final parts = <String>[name];
     double? y;
     for (final a in invocation.positionalArguments) {
@@ -145,9 +147,9 @@ void main() {
       const front = RallySceneryItem(RallySceneryKind.flower, 9, 9);
       const middle = RallySceneryItem(RallySceneryKind.flower, 5, 6);
       final rec = _paint([front, back, middle]);
-      expect(rec.ys.length, 3);
-      expect(rec.ys[0], lessThan(rec.ys[1]));
-      expect(rec.ys[1], lessThan(rec.ys[2]));
+      expect(rec.ys.length, 6, reason: 'a bush is a fill and an outline');
+      expect(rec.ys[0], lessThan(rec.ys[2]));
+      expect(rec.ys[2], lessThan(rec.ys[4]));
     });
 
     test('whole layer stays within 70 draws at normal detail', () {
@@ -162,14 +164,55 @@ void main() {
       expect(low, lessThan(normal));
     });
 
-    test('low detail draws no critters and no glow', () {
+    test('low detail draws no critters', () {
       const critter = RallySceneryItem(RallySceneryKind.critter, 5, 5);
-      const lamp = RallySceneryItem(RallySceneryKind.lamp, 4, 1);
       expect(_paint([critter], detail: RallyDetail.low).names, isEmpty);
       expect(_paint([critter]).names, isNotEmpty);
-      final normalLamp = _paint([lamp]).names.length;
-      final lowLamp = _paint([lamp], detail: RallyDetail.low).names.length;
-      expect(lowLamp, normalLamp - 1);
+    });
+
+    // City Rush's shapes: round ball trees on dark posts, half-dome bushes, ring-headed lamps with a glow.
+    test('a tree is a round crown over a dark post, with an ink outline at normal detail', () {
+      const tree = RallySceneryItem(RallySceneryKind.tree, 5, 6);
+      final rec = _paint([tree]);
+      final foot = _stage.project(5.5, 6.5);
+      final tile = _stage.tileWidth;
+      expect(rec.names, ['Symbol("drawLine")', 'Symbol("drawCircle")', 'Symbol("drawCircle")']);
+      final post = rec.calls[0].$2;
+      expect((post[0] as Offset).dy, closeTo(foot.dy, 0.01), reason: 'the post starts on the ground');
+      final crown = rec.calls[1].$2;
+      final centre = crown[0] as Offset;
+      final radius = crown[1] as double;
+      expect(centre.dy, lessThan(foot.dy - 0.4 * tile), reason: 'the crown sits well above the ground');
+      expect(radius, inInclusiveRange(0.15 * tile, 0.3 * tile));
+      expect(rec.calls[2].$2[1], closeTo(radius, 0.001), reason: 'the outline circles the crown');
+      final low = _paint([tree], detail: RallyDetail.low);
+      expect(low.names, ['Symbol("drawLine")', 'Symbol("drawCircle")']);
+    });
+
+    test('a bush is a half dome on the ground with an ink outline at normal detail', () {
+      const bush = RallySceneryItem(RallySceneryKind.flower, 4, 4);
+      final rec = _paint([bush]);
+      final foot = _stage.project(4.5, 4.5);
+      expect(rec.names, ['Symbol("drawPath")', 'Symbol("drawPath")']);
+      final bounds = (rec.calls[0].$2[0] as Path).getBounds();
+      expect(bounds.bottom, closeTo(foot.dy, 0.01), reason: 'the flat side is on the ground');
+      expect(bounds.width, greaterThan(1.5 * bounds.height), reason: 'a half dome is wider than tall');
+      expect(bounds.width, inInclusiveRange(0.2 * _stage.tileWidth, 0.5 * _stage.tileWidth));
+      expect(_paint([bush], detail: RallyDetail.low).names, ['Symbol("drawPath")']);
+    });
+
+    test('a lamp is a dark post, a ring head, a gold centre and a glow', () {
+      const lamp = RallySceneryItem(RallySceneryKind.lamp, 4, 1);
+      final rec = _paint([lamp]);
+      expect(rec.names, [
+        'Symbol("drawCircle")', // the glow
+        'Symbol("drawLine")', // the post
+        'Symbol("drawCircle")', // the head
+        'Symbol("drawCircle")', // the ring
+        'Symbol("drawCircle")', // the gold centre
+      ]);
+      final low = _paint([lamp], detail: RallyDetail.low);
+      expect(low.names, ['Symbol("drawLine")', 'Symbol("drawCircle")', 'Symbol("drawCircle")']);
     });
 
     test('minSum and maxSum split the layer so each item paints once', () {
@@ -183,10 +226,10 @@ void main() {
 
     test('maxSum is exclusive and minSum is inclusive', () {
       const a = RallySceneryItem(RallySceneryKind.flower, 4, 4);
-      expect(_paint([a], minSum: 8).names.length, 1);
+      expect(_paint([a], minSum: 8).names.length, 2);
       expect(_paint([a], maxSum: 8).names, isEmpty);
       expect(_paint([a], minSum: 8.5).names, isEmpty);
-      expect(_paint([a], maxSum: 8.5).names.length, 1);
+      expect(_paint([a], maxSum: 8.5).names.length, 2);
     });
 
     test('sway moves things with time at normal detail', () {
