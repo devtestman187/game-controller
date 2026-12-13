@@ -2,6 +2,8 @@
 
 Approved by the owner, Dec 13, 2026. Every game board follows it.
 
+Status: the City light record test exists (party_host test/city/art, with fixtures); boards adopt in the adoption order below.
+
 - Owner decisions it carries:
   - Dec 11: "lots of contrast and vibrant colors. Use lighting to accentuate the scene."
   - Dec 11: night light must not wash to white where lights crowd.
