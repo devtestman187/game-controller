@@ -134,9 +134,10 @@ void main() {
     session.dispose();
   });
 
-  test('the layout offers only the D-pad and hides every button except Start', () {
+  test('the layout offers halves then the D-pad, starts on halves and hides every button except Start', () {
     final back = GameLayoutMessage.fromPayload(rallyLayout.toPayload());
-    expect(back.modes, ['dpad']);
+    expect(back.modes, ['halves', 'dpad']);
+    expect(back.defaultMode, 'halves');
     expect(back.hidden, {
       ControllerButton.a,
       ControllerButton.b,
@@ -180,7 +181,7 @@ void main() {
     final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
     clock.frame(session, 16);
     clock.frame(session, 16);
-    expect(clock.host.layouts['a']?.modes, ['dpad']);
+    expect(clock.host.layouts['a']?.modes, ['halves', 'dpad']);
     session.dispose();
   });
 }

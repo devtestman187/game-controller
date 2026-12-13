@@ -157,7 +157,7 @@ class PartyModeSection extends ConsumerWidget {
           height: menuPx(context, menuButtonHeightPx),
           child: const MenuModeControl(keyPrefix: 'partyMenuMode'),
         ),
-        if (mode != PadMode.dpad) ...[
+        if (mode != PadMode.dpad && mode != PadMode.halves) ...[
           SizedBox(height: menuPx(context, 6)),
           MenuButton(
             key: const Key('partyMenuTune'),

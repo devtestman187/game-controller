@@ -34,7 +34,11 @@ class ControlsLayer extends ConsumerWidget {
           child: Opacity(
             opacity: opacity,
             child: RepaintBoundary(
-              child: mode == PadMode.sticks ? const StickModeView() : PadModeView(gyro: mode == PadMode.gyro),
+              child: switch (mode) {
+                PadMode.sticks => const StickModeView(),
+                PadMode.halves => const PadModeView(halves: true),
+                PadMode.dpad || PadMode.gyro => PadModeView(gyro: mode == PadMode.gyro),
+              },
             ),
           ),
         ),

@@ -101,6 +101,7 @@ List<ControlShape> drawnLeft(Size box, PadMode mode) {
       final layout = stickLayoutClear(box);
       return [ControlShape.circle(layout.leftStick), ...arms(layout.dpad)];
     case PadMode.gyro:
+    case PadMode.halves:
       return [ControlShape.rect(padLayoutClear(box).leftArea)];
   }
 }

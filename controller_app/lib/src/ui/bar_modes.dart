@@ -15,6 +15,8 @@ bool canPickMode(PadMode mode, GameLayoutMessage game, GyroState gyro) => switch
         gyro.availability != GyroAvailability.unavailable &&
         gyro.availability != GyroAvailability.checking,
   PadMode.sticks => game.allows(PadMode.sticks.name),
+  // allows() is true for every mode when a game lists none, but halves is only for a game that lists it.
+  PadMode.halves => game.modes.contains(PadMode.halves.name),
 };
 
 /// Switches the pad to [mode], or says why it can't: the menu's mode row comes here.

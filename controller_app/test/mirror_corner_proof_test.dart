@@ -73,6 +73,7 @@ List<Rect> rightCircles(Size box, PadMode mode) {
       return [sticks.faceButtons, sticks.rightStick];
     case PadMode.dpad:
     case PadMode.gyro:
+    case PadMode.halves:
       return [padLayout(box).faceButtons];
   }
 }

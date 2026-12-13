@@ -5,15 +5,19 @@ import 'package:protocol/protocol.dart';
 import '../layout.dart';
 import '../layout_corner.dart';
 import '../providers.dart';
+import 'halves_mode_view.dart';
 import 'pad_widgets.dart';
 import 'tilt_view.dart';
 
-/// D-pad and gyro modes, laid out by [padLayout]: the D-pad (or the tilt
+/// D-pad, gyro and halves modes, laid out by [padLayout]: the D-pad (or the tilt
 /// view) on the left, Select and Start in the middle, A/B/X/Y on the right.
 class PadModeView extends ConsumerWidget {
-  const PadModeView({super.key, required this.gyro});
+  const PadModeView({super.key, this.gyro = false, this.halves = false});
 
   final bool gyro;
+
+  /// The left thumb's area is the two big halves buttons, not a D-pad.
+  final bool halves;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,7 +30,9 @@ class PadModeView extends ConsumerWidget {
         final layout = padLayoutClear(constraints.biggest, mm: mm);
         return Stack(
           children: [
-            if (gyro)
+            if (halves)
+              Positioned.fromRect(rect: layout.leftArea, child: const HalvesModeView())
+            else if (gyro)
               Positioned.fromRect(
                 rect: layout.leftArea,
                 child: const Center(child: TiltView()),

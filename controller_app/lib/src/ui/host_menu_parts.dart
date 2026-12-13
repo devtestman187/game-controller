@@ -108,7 +108,10 @@ class MenuModeControl extends ConsumerWidget {
         borderRadius: BorderRadius.circular(ToySizes.cardCorner),
         child: Row(
           children: [
-            for (final (i, mode) in PadMode.values.indexed) ...[
+            for (final (i, mode) in [
+              for (final m in PadMode.values)
+                if (m != PadMode.halves || game.modes.contains(m.name)) m,
+            ].indexed) ...[
               if (i > 0)
                 ColoredBox(
                   color: look.colors.ink,

@@ -12,10 +12,11 @@ import 'sim/steering_help.dart';
 import 'view/rally_module.dart';
 import 'view/rally_snapshot.dart';
 
-/// The race's buttons on the phone: only the D-pad steers, and every button
-/// but Start is hidden.
+/// The race's buttons on the phone: the two halves (the default) or the D-pad
+/// steer, and every button but Start is hidden.
 final rallyLayout = GameLayoutMessage(
-  modes: const ['dpad'],
+  modes: const ['halves', 'dpad'],
+  defaultMode: 'halves',
   hidden: {
     for (final b in ControllerButton.values)
       if (b != ControllerButton.start) b,

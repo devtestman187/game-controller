@@ -9,8 +9,9 @@ import 'providers.dart';
 import 'sticks.dart';
 import 'tilt.dart';
 
-/// The three layouts. Switching never reconnects.
-enum PadMode { dpad, gyro, sticks }
+/// The layouts. Switching never reconnects. [halves] (two big left and right buttons) is a game's own: it is never
+/// the player's saved choice and only a game that lists it in its modes offers it.
+enum PadMode { dpad, gyro, sticks, halves }
 
 enum GyroAvailability { unknown, checking, available, unavailable }
 
@@ -230,7 +231,7 @@ class GyroNotifier extends Notifier<GyroState> {
       pad.switchMode(tilt: false, sticks: mode == PadMode.sticks);
       state = state.copyWith(mode: mode, x: 0, y: 0);
       log('${mode.name} mode${save ? '' : ' (for the game)'}');
-      if (save) _saveMode(mode);
+      if (save && mode != PadMode.halves) _saveMode(mode);
       return true;
     }
 
@@ -267,12 +268,20 @@ class GyroNotifier extends Notifier<GyroState> {
   /// switch to the game's default (or its first allowed mode that works),
   /// without saving it as the player's choice.
   Future<void> applyGameModes(GameLayoutMessage layout) async {
-    if (layout.allows(state.mode.name)) return;
+    // Halves is a game's own mode: an empty modes list (which allows every mode) never keeps it, and a game whose
+    // default it is starts the player on it.
+    final listsHalves = layout.modes.contains(PadMode.halves.name);
+    if (layout.defaultMode == PadMode.halves.name && listsHalves) {
+      if (state.mode == PadMode.halves) return;
+      if (await setMode(PadMode.halves, save: false)) return;
+    }
+    if (state.mode == PadMode.halves ? listsHalves : layout.allows(state.mode.name)) return;
     final wanted = [?layout.defaultMode, ...layout.modes];
     for (final name in wanted) {
       final mode = PadMode.values.where((m) => m.name == name).firstOrNull;
       if (mode != null && await setMode(mode, save: false)) return;
     }
+    if (state.mode == PadMode.halves) await setMode(savedMode, save: false);
   }
 
   /// After a game with its own modes: back to the player's own mode.
@@ -288,7 +297,9 @@ class GyroNotifier extends Notifier<GyroState> {
   /// The mode used last, saved between launches (PRD C11). On a fresh
   /// install it's stick mode on tablets (v2 C33) and the D-pad on phones.
   PadMode get savedMode =>
-      PadMode.values.where((m) => m.name == ref.read(prefsProvider).getString(_modeKey)).firstOrNull ??
+      PadMode.values
+          .where((m) => m != PadMode.halves && m.name == ref.read(prefsProvider).getString(_modeKey))
+          .firstOrNull ??
       (ref.read(isTabletProvider) ? PadMode.sticks : PadMode.dpad);
 
   /// On launch: back to the mode used last. Gyro mode waits [gyroDelay]

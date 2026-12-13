@@ -40,6 +40,7 @@ List<Rect> leftPadRects(
       final layout = stickLayoutClear(box, mm: mm, buttonSize: sticks.buttonSize);
       return [sticks.floating ? layout.leftZone : layout.leftStick, ...arms(layout.dpad)];
     case PadMode.gyro:
+    case PadMode.halves:
       return [padLayoutClear(box, mm: mm).leftArea];
   }
 }
@@ -63,6 +64,7 @@ List<Rect> rightPadRects(
   switch (mode) {
     case PadMode.dpad:
     case PadMode.gyro:
+    case PadMode.halves:
       return [padLayoutClear(box, mm: mm).faceButtons, corner];
     case PadMode.sticks:
       final layout = stickLayoutClear(box, mm: mm, buttonSize: sticks.buttonSize);

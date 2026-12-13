@@ -226,7 +226,12 @@ TouchMap touchMapFor({required PadMode mode, required Size body, required double
   } else {
     final l = padLayoutClear(body, mm: mm);
     shapes
-      ..add(mode == PadMode.gyro ? rect('tilt', l.leftArea) : rect('dpad', l.dpad))
+      // Halves send a direction like the D-pad, so their area is counted as `dpad`.
+      ..add(switch (mode) {
+        PadMode.gyro => rect('tilt', l.leftArea),
+        PadMode.halves => rect('dpad', l.leftArea),
+        _ => rect('dpad', l.dpad),
+      })
       ..add(rect('select', l.select))
       ..add(rect('start', l.start))
       ..addAll(face(l.faceButtons, FaceGeometry.classic));

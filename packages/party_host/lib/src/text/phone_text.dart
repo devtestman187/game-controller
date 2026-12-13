@@ -149,6 +149,8 @@ abstract final class PhoneText {
   static const dpad = 'D-pad';
   static const gyro = 'Gyro';
   static const sticks = 'Sticks';
+  // TODO-owner: draft word
+  static const halves = 'Halves';
   static const gyroSettings = 'Gyro settings';
   static const stickSettings = 'Stick settings';
   static const notInThisGame = 'Not used in this game';
@@ -161,6 +163,7 @@ abstract final class PhoneText {
     'dpad' => dpad,
     'gyro' => gyro,
     'sticks' => sticks,
+    'halves' => halves,
     _ => name,
   };
 
