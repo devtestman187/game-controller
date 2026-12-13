@@ -10,6 +10,10 @@ void main() {
       expect(NightAward.boltHog.game, NightAwardGame.rally);
     });
 
+    test('says the owner\'s words: bolts picked up over the whole night', () {
+      expect(NightAward.boltHog.line, 'Most bolts picked up tonight');
+    });
+
     test('is never drawn for a night with no rally in its games', () {
       const withoutRally = {NightAwardGame.puzzle, NightAwardGame.bumper};
       for (var seed = 0; seed < 300; seed++) {

@@ -103,7 +103,7 @@ void main() {
         cpuNames: const {'c3': 'Blue'},
       );
 
-      expect(tester.widget<Text>(find.byKey(const ValueKey('lap'))).data, 'Lap 2/3'); // TODO-owner: draft word
+      expect(tester.widget<Text>(find.byKey(const ValueKey('lap'))).data, 'Lap 2/3');
       expect(tester.widget<Text>(find.byKey(const ValueKey('time'))).data, '1:23');
       expect(tester.widget<Text>(find.byKey(const ValueKey('bolts-c2'))).data, '7');
       expect(tester.widget<Text>(find.byKey(const ValueKey('bolts-c1'))).data, '4');

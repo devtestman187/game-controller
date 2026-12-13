@@ -104,7 +104,7 @@ void main() {
         'bumperRound:block-castle',
         'bumperRound:toy-factory',
         'bumperRound:spinning-tops',
-        'windUpRally:loop_a',
+        'windUpRally:loop_a', // the rally is Easy whatever the maps rate, so Kids nights keep it
       ]);
     });
 
@@ -134,8 +134,13 @@ void main() {
         'bumperRound:block-castle',
         'bumperRound:toy-factory',
         'bumperRound:spinning-tops',
-        'windUpRally:loop_a',
       ]);
+    });
+
+    test('keeps the rally out of a medium-only night: it is rated Easy', () {
+      const settings = NightSettings(difficultyMin: Level.medium, difficultyMax: Level.medium);
+
+      expect(_ids(variantPool(launchVariants(_mediumMaps), settings)), isNot(contains('windUpRally:loop_a')));
     });
 
     test('gives an empty list when nothing matches', () {

@@ -59,7 +59,7 @@ String variantLabel(Variant variant) {
       return _longMapShortNames[mapId] ?? _cut(name);
     case VariantGame.arenaRace:
       return _cut('Race ${_mapName(mapId)}');
-    // TODO-owner: draft word (short vote-card title; the full name is 13 characters, over the 12 limit).
+    // A short vote-card title: the full name is 13 characters, over the 12 limit.
     case VariantGame.windUpRally:
       return 'Wind-Up';
   }

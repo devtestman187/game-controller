@@ -112,10 +112,10 @@ enum NightAward {
     game: NightAwardGame.bumper,
     losable: false,
   ),
-  // TODO-owner: draft word (title and line). Picture reuses coin (no new picture drawn).
+  // The picture reuses the coin (no new picture is drawn).
   boltHog(
     title: 'Bolt Hog',
-    line: 'Most bolts picked up in a race',
+    line: 'Most bolts picked up tonight',
     picture: NightAwardPicture.coin,
     game: NightAwardGame.rally,
     losable: true,

@@ -127,7 +127,6 @@ class RallySession extends GameSession {
   /// with its tier-1 tick; a sky circle while shielded; and the last-call warning.
   static StatusMessage statusFor(RallyView view, RallyCarView car) {
     final lapNow = car.lap + 1 > view.laps ? view.laps : car.lap + 1;
-    // TODO-owner: draft word
     final text = '${_ordinal(car.place)} Lap $lapNow/${view.laps} ${car.bolts}';
     return StatusMessage(
       text: text,

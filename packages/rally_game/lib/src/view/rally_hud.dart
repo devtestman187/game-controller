@@ -123,7 +123,7 @@ class RallyHud extends StatelessWidget {
         final badge = h * _badgeShare;
         final cars = [...view.cars]..sort((a, b) => a.place.compareTo(b.place));
         final leaderLap = cars.isEmpty ? 0 : cars.first.lap;
-        final lapText = 'Lap ${leaderLap + 1}/${view.laps}'; // TODO-owner: draft word
+        final lapText = 'Lap ${leaderLap + 1}/${view.laps}';
         return Stack(
           children: [
             Positioned.fill(

@@ -55,11 +55,11 @@ List<RallyToast> rallyToastsBetween(
       boosts.add(RallyToast(text: '$name: double drift boost!', color: color, ttl: _toastTtl));
     }
     if (!was.finished && car.finished) {
-      finishes.add(RallyToast(text: '$name finished!', color: color, ttl: _toastTtl)); // TODO-owner: draft word
+      finishes.add(RallyToast(text: '$name finished!', color: color, ttl: _toastTtl));
     }
   }
   final lastCall = prev.lastCallRemaining == 0 && next.lastCallRemaining > 0
-      ? const [RallyToast(text: 'Last call!', color: _neutral, ttl: _toastTtl)] // TODO-owner: draft word
+      ? const [RallyToast(text: 'Last call!', color: _neutral, ttl: _toastTtl)]
       : const <RallyToast>[];
   return [...boosts, ...lastCall, ...finishes].take(_maxToasts).toList();
 }
@@ -186,7 +186,7 @@ class RallyCountdownBanner extends StatelessWidget {
     if (!go && !counting) return const SizedBox.shrink();
     final look = ToyLookScope.of(context);
     final ink = look.colors.ink;
-    final label = go ? 'Go!' : '${view.countdownRemaining.ceil()}'; // TODO-owner: draft word
+    final label = go ? 'Go!' : '${view.countdownRemaining.ceil()}';
     return LayoutBuilder(
       builder: (context, box) {
         final font = box.maxHeight * _textShare;

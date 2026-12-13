@@ -51,11 +51,11 @@ void main() {
       });
     });
 
-    test('the launch list holds the rally on its one track, at the tier its map rates', () {
+    test('the launch list holds the rally on its one track, at the Easy tier the owner rated it', () {
       final rally = launchVariants((_) => Level.medium).where((v) => v.game == VariantGame.windUpRally).toList();
       expect(rally, hasLength(1));
       expect(rally.single.id, 'windUpRally:$windUpRallyMapId');
-      expect(rally.single.tier, Level.medium);
+      expect(rally.single.tier, Level.easy);
     });
 
     test('toggling the rally on a phone changes nothing; on a tablet it turns it off and on', () {

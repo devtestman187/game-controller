@@ -110,7 +110,7 @@ const _qualifiers = {
   NightAward.goldRush: _Qualifier(counter: _goldCoins, winner: _Winner.most, atLeast: 2),
   // Fewest coins dropped, among the players who picked up at least 5.
   NightAward.steadyRoller: _Qualifier(counter: _coinsDropped, winner: _Winner.fewest, also: _coins, alsoAtLeast: 5),
-  // Most bolts picked up in the rally, with at least 1.
+  // Most bolts picked up, summed over the night's rallies, with at least 1.
   NightAward.boltHog: _Qualifier(counter: _bolts, winner: _Winner.most, atLeast: 1),
 };
 

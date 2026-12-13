@@ -43,7 +43,12 @@ void main() {
 
     test('the default settings and the Kids preset each leave a playable variant', () {
       expect(_playableIds(const NightSettings(), _ratedPinballEasy), isNotEmpty);
-      expect(_playableIds(NightSettings.kids, _ratedPinballEasy), ['shapeRace:easy', 'bumperRound:pinball']);
+      // The rally is rated Easy by the owner whatever the maps rate, so the Kids preset keeps it.
+      expect(_playableIds(NightSettings.kids, _ratedPinballEasy), [
+        'shapeRace:easy',
+        'bumperRound:pinball',
+        'windUpRally:loop_a',
+      ]);
     });
   });
 
