@@ -4,8 +4,9 @@
 /// this package keeps its own copy and imports nothing from the host app.
 ///
 /// Path budget: the whole layer stays at or under 70 draws at normal detail (the loop A list
-/// is 56: lamps 5, trees 3, bushes 2, critters 2 each) and at or under 30 at low detail (30:
-/// lamps 3, trees 2, bushes 1; no glow, no lamp centre, no outlines, no sway, no critters).
+/// is 70: lamps 5 each, trees 3, bushes 2, critters 2, for 4 lamps, 8 trees, 11 bushes and 2
+/// critters) and at or under 30 at low detail (30: lamps 3, trees 2, bushes 1; no glow, no lamp
+/// centre, no outlines, no sway, no critters). Items flagged `lowDetail: false` are skipped at low.
 ///
 /// Draw order: [paintRallyScenery] draws back to front by `tx + ty`. The caller draws the
 /// track first, then scenery. Cars are drawn after the scenery, except scenery nearer the
@@ -28,12 +29,15 @@ enum RallySceneryKind { lamp, tree, flower, critter }
 
 /// One piece of scenery on tile ([tx], [ty]); [variant] picks its color and size.
 class RallySceneryItem {
-  const RallySceneryItem(this.kind, this.tx, this.ty, {this.variant = 0});
+  const RallySceneryItem(this.kind, this.tx, this.ty, {this.variant = 0, this.lowDetail = true});
 
   final RallySceneryKind kind;
   final int tx;
   final int ty;
   final int variant;
+
+  /// False when the item is left out at low detail (it still draws at normal detail).
+  final bool lowDetail;
 
   /// The depth of the item's tile: bigger is nearer the viewer.
   int get sum => tx + ty;
@@ -44,17 +48,20 @@ const _tree = RallySceneryKind.tree;
 const _flower = RallySceneryKind.flower;
 const _critter = RallySceneryKind.critter;
 
-/// The authored verge for loop A: 20 items (3 lamps, 7 trees, 7 bushes, 3 critters), all on grass
+/// The authored verge for loop A: 25 items (4 lamps, 8 trees, 11 bushes, 2 critters), all on grass
 /// beside the road, each at least [rallySceneryClearTiles] past the road's edge and at least half a
-/// tile in from the board's rim. Half are in the infield of the S-bend, half in the outer ring.
+/// tile in from the board's rim. The infield of the S-bend holds 8 bushes; the outer ring the rest.
+/// The items flagged `lowDetail: false` are the infield additions, which low detail leaves out.
 const _authored = <RallySceneryItem>[
   RallySceneryItem(_lamp, 3, 6),
   RallySceneryItem(_lamp, 9, 5),
   RallySceneryItem(_lamp, 6, 9),
+  RallySceneryItem(_lamp, 7, 8, lowDetail: false),
   // Infield trees, then outer-ring trees.
   RallySceneryItem(_tree, 5, 6, variant: 2),
   RallySceneryItem(_tree, 7, 6),
   RallySceneryItem(_tree, 5, 4, variant: 1),
+  RallySceneryItem(_tree, 5, 8, lowDetail: false),
   RallySceneryItem(_tree, 9, 1, variant: 1),
   RallySceneryItem(_tree, 12, 2),
   RallySceneryItem(_tree, 11, 12, variant: 2),
@@ -64,12 +71,15 @@ const _authored = <RallySceneryItem>[
   RallySceneryItem(_flower, 4, 7, variant: 1),
   RallySceneryItem(_flower, 8, 6, variant: 2),
   RallySceneryItem(_flower, 6, 7, variant: 2),
+  RallySceneryItem(_flower, 4, 6, variant: 1, lowDetail: false),
+  RallySceneryItem(_flower, 6, 5, lowDetail: false),
+  RallySceneryItem(_flower, 8, 7, variant: 1, lowDetail: false),
+  RallySceneryItem(_flower, 4, 8, variant: 2, lowDetail: false),
   RallySceneryItem(_flower, 12, 11, variant: 1),
   RallySceneryItem(_flower, 1, 11),
   RallySceneryItem(_flower, 11, 1, variant: 1),
   RallySceneryItem(_critter, 5, 5),
   RallySceneryItem(_critter, 10, 11, variant: 2),
-  RallySceneryItem(_critter, 1, 10, variant: 1),
 ];
 
 /// How far past the road's edge, in tiles, scenery stands.
@@ -143,6 +153,7 @@ void paintRallyScenery(
   for (final item in rallySceneryOrder(items)) {
     if (minSum != null && item.sum < minSum) continue;
     if (maxSum != null && item.sum >= maxSum) continue;
+    if (!normal && !item.lowDetail) continue;
     final seed = item.tx * 31 + item.ty * 7 + item.variant;
     final sway = normal ? rallySway(time, seed) : 0.0;
     switch (item.kind) {

@@ -63,9 +63,9 @@ void main() {
   final road = {for (final t in track.roadCells) (t.x, t.y)};
 
   group('placement list', () {
-    test('has 12 to 24 items', () {
-      expect(items.length, inInclusiveRange(12, 24));
-      expect(items.length, 20, reason: 'none of the authored 20 is dropped by the road');
+    test('has 12 to 25 items', () {
+      expect(items.length, inInclusiveRange(12, 25));
+      expect(items.length, 25, reason: 'none of the authored 25 is dropped by the road');
     });
 
     test('every item is inside the 14x14 board with a 0.5 tile margin', () {
@@ -79,12 +79,18 @@ void main() {
       }
     });
 
-    test('the verge is full enough: at least 3 lamps, 7 trees, 7 bushes and 3 critters', () {
+    test('the verge is full enough: at least 4 lamps, 8 trees, 11 bushes and 2 critters', () {
       int count(RallySceneryKind k) => items.where((i) => i.kind == k).length;
-      expect(count(RallySceneryKind.lamp), greaterThanOrEqualTo(3));
-      expect(count(RallySceneryKind.tree), greaterThanOrEqualTo(7));
-      expect(count(RallySceneryKind.flower), greaterThanOrEqualTo(7));
-      expect(count(RallySceneryKind.critter), greaterThanOrEqualTo(3));
+      expect(count(RallySceneryKind.lamp), greaterThanOrEqualTo(4));
+      expect(count(RallySceneryKind.tree), greaterThanOrEqualTo(8));
+      expect(count(RallySceneryKind.flower), greaterThanOrEqualTo(11));
+      expect(count(RallySceneryKind.critter), greaterThanOrEqualTo(2));
+    });
+
+    test('at least 6 bushes stand in the infield of the S-bend', () {
+      bool infield(RallySceneryItem i) => i.tx >= 3 && i.tx <= 9 && i.ty >= 4 && i.ty <= 9;
+      final bushes = items.where((i) => i.kind == RallySceneryKind.flower);
+      expect(bushes.where(infield).length, greaterThanOrEqualTo(6));
     });
 
     test('trees and bushes spread over the infield and the outer ring', () {
