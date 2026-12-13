@@ -104,6 +104,23 @@ void main() {
       ]);
       expect(canvas.count(RecKind.image), 0);
     });
+
+    testWidgets('the pool centre under a lamp is a warm gold at least half opaque', (tester) async {
+      final pools = RallyLightPools();
+      addTearDown(pools.dispose);
+      final canvas = RecordingCanvas();
+      pools.paint(canvas, _stage, _items);
+      final box = canvas.draws.single.bounds;
+      final image = pools.image!;
+      final foot = _stage.project(_lamps.first.tx + 0.5, _lamps.first.ty + 0.5);
+      final x = (foot.dx - box.left).round();
+      final y = (foot.dy - box.top).round();
+      final bytes = await tester.runAsync(() => image.toByteData());
+      final pixel = (y * image.width + x) * 4;
+      final rgba = bytes!.buffer.asUint8List();
+      expect(rgba[pixel + 3], greaterThanOrEqualTo(128), reason: 'centre alpha of at least 0.5 (of 255)');
+      expect(rgba[pixel], greaterThan(rgba[pixel + 2]), reason: 'warm: red above blue');
+    });
   });
 
   group('board edge and shadows', () {

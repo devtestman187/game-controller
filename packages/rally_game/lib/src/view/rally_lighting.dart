@@ -19,17 +19,17 @@ import 'rally_stage.dart';
 /// How wide a lamp's ground pool is, in tiles, and the opacity of its centre. The pool lies on the
 /// ground, so it is half as tall as wide, like a tile's diamond.
 const rallyPoolTiles = 2.0;
-const _poolAlpha = 0.34;
+const _poolAlpha = 0.55;
 
 /// The board edge: how thick the slab is in tiles, and how much darker its two faces are than the grass.
-const rallyBoardEdgeDepth = 0.4;
-const _edgeLeftDarken = 0.35;
-const _edgeRightDarken = 0.5;
+const rallyBoardEdgeDepth = 0.45;
+const _edgeLeftDarken = 0.6;
+const _edgeRightDarken = 0.75;
 
 /// A tree's ground shadow: its width and height in tiles, and its color.
 const _shadowWidthTiles = 0.62;
 const _shadowHeightTiles = 0.3;
-const _shadowColor = Color(0x38000000);
+const _shadowColor = Color(0x59000000);
 
 /// The ground pools of light under the lamps, as one cached image. [paint] builds the image the
 /// first time and again only when the board's size changes; [dispose] frees it.
