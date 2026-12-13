@@ -1,0 +1,217 @@
+import 'dart:ui' show Color, Size;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rally_game/rally_game.dart';
+import 'package:toy_look/toy_look.dart';
+
+import 'rally_paint_recorder.dart';
+
+final _stage = RallyStage.fit(const Size(1920, 1080));
+
+/// A track with the loop A road and only [specs] as items.
+RallyTrack _trackWith(List<RallyItemSpec> specs) => RallyTrack(
+  id: 'probe',
+  tiles: RallyTrack.loopA.tiles,
+  items: specs,
+  corners: const [],
+  rabbitProgress: RallyTrack.loopA.rabbitProgress,
+);
+
+RallyCarView _car(String id, {List<int> taken = const []}) => RallyCarView(
+  id: id,
+  x: 7.5,
+  y: 2.5,
+  heading: 0,
+  speed: 3,
+  driftTier: 0,
+  boostRemaining: 0,
+  progress: 5,
+  lap: 0,
+  takenItems: taken,
+);
+
+RecordingCanvas _paint(RallyView view, {RallyDetail detail = RallyDetail.normal}) {
+  final canvas = RecordingCanvas();
+  paintRallyItems(canvas, _stage, view, detail: detail, time: 1.5);
+  return canvas;
+}
+
+RallyView _oneItem(RallyItemKind kind, {List<RallyCarView> cars = const [], double progress = 1, double lateral = 0}) =>
+    RallyView(track: _trackWith([RallyItemSpec(kind, progress, lateral)]), time: 1.5, cars: cars);
+
+void main() {
+  // Path counts per kind, written from the design: pad = plate, outline, chevron; bolt = bolt and
+  // outline (plus a shadow oval); shield = shield, outline, shine; puddle = water and shine;
+  // cone = foot, body, stripe, outline.
+  const normalPaths = {
+    RallyItemKind.pad: 3,
+    RallyItemKind.bolt: 2,
+    RallyItemKind.shield: 3,
+    RallyItemKind.puddle: 2,
+    RallyItemKind.cone: 4,
+  };
+  const lowPaths = {
+    RallyItemKind.pad: 2,
+    RallyItemKind.bolt: 1,
+    RallyItemKind.shield: 1,
+    RallyItemKind.puddle: 1,
+    RallyItemKind.cone: 2,
+  };
+
+  group('path counts per kind', () {
+    for (final kind in RallyItemKind.values) {
+      test('${kind.name} at normal detail', () {
+        expect(_paint(_oneItem(kind)).paths, normalPaths[kind]);
+      });
+      test('${kind.name} at low detail', () {
+        expect(_paint(_oneItem(kind), detail: RallyDetail.low).paths, lowPaths[kind]);
+      });
+    }
+  });
+
+  test('a view with no items and no rabbit draws nothing', () {
+    final view = RallyView(track: _trackWith(const []), time: 1, cars: const []);
+    expect(_paint(view).draws, isEmpty);
+  });
+
+  test('an item sits at its spot on the road: bolt at progress 1, 0.5 tiles left of the heading', () {
+    // Tile 1 of loop A is (3, 2); the road runs +x there; lateral -0.5 is toward -y: (3.5, 2.0).
+    final canvas = _paint(_oneItem(RallyItemKind.bolt, lateral: -0.5));
+    final at = _stage.project(3.5, 2.0);
+    final bolt = canvas.draws.firstWhere((d) => d.kind == RecKind.path).bounds.center;
+    expect((bolt.dx - at.dx).abs(), lessThan(4));
+    // The bolt floats above the road, so it is drawn higher on screen than its spot.
+    expect(bolt.dy, lessThan(at.dy));
+  });
+
+  group('taken items', () {
+    test('a bolt no car has taken is drawn', () {
+      expect(_paint(_oneItem(RallyItemKind.bolt, cars: [_car('a'), _car('b')])).paths, 2);
+    });
+    test('a bolt every car has taken is not drawn', () {
+      final view = _oneItem(
+        RallyItemKind.bolt,
+        cars: [
+          _car('a', taken: [0]),
+          _car('b', taken: [0]),
+        ],
+      );
+      expect(_paint(view).draws, isEmpty);
+    });
+    test('a bolt only one car has taken is still drawn for the others', () {
+      final view = _oneItem(
+        RallyItemKind.bolt,
+        cars: [
+          _car('a', taken: [0]),
+          _car('b'),
+        ],
+      );
+      expect(_paint(view).paths, 2);
+    });
+    test('a shield and a cone that every car took are not drawn', () {
+      for (final kind in [RallyItemKind.shield, RallyItemKind.cone]) {
+        final view = _oneItem(
+          kind,
+          cars: [
+            _car('a', taken: [0]),
+          ],
+        );
+        expect(_paint(view).draws, isEmpty, reason: kind.name);
+      }
+    });
+    test('a pad and a puddle are drawn even when an index says taken', () {
+      for (final kind in [RallyItemKind.pad, RallyItemKind.puddle]) {
+        final view = _oneItem(
+          kind,
+          cars: [
+            _car('a', taken: [0]),
+          ],
+        );
+        expect(_paint(view).paths, normalPaths[kind], reason: kind.name);
+      }
+    });
+    test('only the taken index is hidden', () {
+      final track = _trackWith(const [RallyItemSpec(RallyItemKind.bolt, 1), RallyItemSpec(RallyItemKind.bolt, 6)]);
+      final view = RallyView(
+        track: track,
+        time: 1,
+        cars: [
+          _car('a', taken: [1]),
+        ],
+      );
+      expect(_paint(view).paths, 2);
+    });
+  });
+
+  group('the rabbit', () {
+    RallyView rabbitView({double warning = 0, bool active = false}) => RallyView(
+      track: _trackWith(const []),
+      time: 1.5,
+      cars: const [],
+      rabbitWarningRemaining: warning,
+      rabbitActive: active,
+    );
+
+    test('the warning is two paths at normal and one at low, and sits where the rabbit crosses', () {
+      final normal = _paint(rabbitView(warning: 1.0));
+      expect(normal.paths, 2);
+      expect(_paint(rabbitView(warning: 1.0), detail: RallyDetail.low).paths, 1);
+      // Progress 25.5 is half way from tile 25 (3, 10) to tile 26 (2, 10): (3.0, 10.5).
+      final at = _stage.project(3.0, 10.5);
+      final band = normal.draws.first.bounds.center;
+      expect((band.dx - at.dx).abs(), lessThan(1));
+      expect((band.dy - at.dy).abs(), lessThan(1));
+    });
+
+    test('the warning is drawn for the whole 1.5 s and not at 0', () {
+      expect(_paint(rabbitView(warning: 1.5)).paths, 2);
+      expect(_paint(rabbitView(warning: 0.01)).paths, 2);
+      expect(_paint(rabbitView()).draws, isEmpty);
+    });
+
+    test('the rabbit itself is drawn only while it crosses', () {
+      expect(_paint(rabbitView(active: true)).paths, 2);
+      expect(_paint(rabbitView(active: true), detail: RallyDetail.low).paths, 1);
+    });
+
+    test('warning and rabbit together add up', () {
+      expect(_paint(rabbitView(warning: 0.5, active: true)).paths, 4);
+    });
+  });
+
+  group('colors', () {
+    test('a bolt is gold and a cone is orange, from the toy palette', () {
+      final bolt = _paint(_oneItem(RallyItemKind.bolt)).draws.firstWhere((d) => d.kind == RecKind.path);
+      expect(bolt.color, argb(CityPalette.gold));
+      final cone = _paint(_oneItem(RallyItemKind.cone)).draws.where((d) => d.kind == RecKind.path).map((d) => d.color);
+      expect(cone, contains(argb(CityPalette.warn)));
+    });
+  });
+
+  group('on the board', () {
+    test('the board draws the track, then the items, then the cars', () {
+      final cars = [_car('a'), _car('b')];
+      final view = RallyView(track: RallyTrack.loopA, time: 1.5, cars: cars, rabbitWarningRemaining: 1);
+      final looks = {for (final c in cars) c.id: const RallyCarLook(body: Color(0xFF3060E0))};
+      final board = RecordingCanvas();
+      RallyBoardPainter(view: view, looks: looks).paint(board, const Size(1920, 1080));
+
+      final track = RecordingCanvas();
+      paintRallyTrack(track, _stage, view.track, cars: view.cars, time: 1.5);
+      final items = RecordingCanvas();
+      paintRallyItems(items, _stage, view, time: 1.5);
+      final oneCar = RecordingCanvas();
+      paintRallyCar(oneCar, _stage, cars.first, looks['a']!, time: 1.5);
+
+      List<String> sig(RecordingCanvas c) => [for (final d in c.draws) d.signature];
+      final all = sig(board);
+      final t = sig(track);
+      final i = sig(items);
+      expect(i, isNotEmpty);
+      expect(all.sublist(0, t.length), t, reason: 'the track comes first');
+      expect(all.sublist(t.length, t.length + i.length), i, reason: 'the items come right after the track');
+      final carSig = sig(oneCar).first;
+      expect(all.indexOf(carSig, t.length + i.length), greaterThan(-1), reason: 'the cars come after the items');
+    });
+  });
+}

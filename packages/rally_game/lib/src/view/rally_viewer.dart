@@ -15,6 +15,7 @@ import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
 import 'rally_detail.dart';
 import 'rally_hud.dart';
+import 'rally_item_painter.dart';
 import 'rally_scenery.dart';
 import 'rally_snapshot.dart';
 import 'rally_stage.dart';
@@ -175,7 +176,7 @@ String _colourName(RallyCarLook look) {
   return '';
 }
 
-/// Paints the whole board: ground, road, skids and sparks, then the scenery and cars back to front
+/// Paints the whole board: ground, road, skids and sparks, the items and the rabbit, then the scenery and cars back to front
 /// (scenery nearer the screen than a car covers it), each computer car's badge over its car.
 class RallyBoardPainter extends CustomPainter {
   const RallyBoardPainter({
@@ -195,6 +196,7 @@ class RallyBoardPainter extends CustomPainter {
     final stage = RallyStage.fit(size);
     final time = view.time;
     paintRallyTrack(canvas, stage, view.track, skids: skids, cars: view.cars, detail: detail, time: time);
+    paintRallyItems(canvas, stage, view, detail: detail, time: time);
     final scenery = rallyScenery(view.track);
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
     double? from;

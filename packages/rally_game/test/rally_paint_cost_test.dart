@@ -73,6 +73,43 @@ void main() {
     expect(canvas.paths, lessThanOrEqualTo(400));
   });
 
+  test('the board with every item, the rabbit and its warning, and 8 cars stays within 400 paths', () {
+    final cars = _cars();
+    final view = RallyView(
+      track: RallyTrack.loopA,
+      time: 1.5,
+      cars: cars,
+      rabbitWarningRemaining: 1,
+      rabbitActive: true,
+    );
+    final looks = {for (final c in cars) c.id: RallyCarLook(body: Color(0xFF3060E0 + cars.indexOf(c) * 0x101010))};
+    final canvas = RecordingCanvas();
+    RallyBoardPainter(view: view, looks: looks).paint(canvas, const Size(1920, 1080));
+    // ignore: avoid_print
+    print('paint cost with items: ${canvas.paths} paths');
+    expect(canvas.paths, lessThanOrEqualTo(400));
+    final items = RecordingCanvas();
+    paintRallyItems(items, _stage, view, time: 1.5);
+    expect(items.paths, greaterThan(0));
+  });
+
+  test('the items alone cost fewer paths at low detail than at normal', () {
+    final view = RallyView(
+      track: RallyTrack.loopA,
+      time: 1.5,
+      cars: const [],
+      rabbitWarningRemaining: 1,
+      rabbitActive: true,
+    );
+    final normal = RecordingCanvas();
+    final low = RecordingCanvas();
+    paintRallyItems(normal, _stage, view, time: 1.5);
+    paintRallyItems(low, _stage, view, detail: RallyDetail.low, time: 1.5);
+    // ignore: avoid_print
+    print('items normal: ${normal.paths} paths, low: ${low.paths} paths');
+    expect(low.paths, lessThan(normal.paths));
+  });
+
   test('one car costs a known number of paths at each detail level', () {
     for (final detail in RallyDetail.values) {
       final canvas = RecordingCanvas();
