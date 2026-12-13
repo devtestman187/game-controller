@@ -65,11 +65,11 @@ Rect rallyContentBox(RallyTrack track) {
 /// corners and edge may leave the screen. The places strip may overlap the board, but never a road
 /// tile or a car on it: where the full-width fit would put the road under the strip (a squarer
 /// screen), the board is refitted left of the strip. Wider screens keep the full fit.
-RallyStage rallyFitTrack(Size size, RallyTrack track) {
+RallyStage rallyFitTrack(Size size, RallyTrack track, {List<Rect> hudRects = const []}) {
   final box = rallyContentBox(track);
   final top = rallyPillRowBottom(size);
   final full = RallyStage.fitBox(size, box, top: top);
-  final strip = rallyPlacesRect(size);
+  final strip = rallyPlacesSpot(size, hudRects);
   for (final t in track.roadCells) {
     final x = t.x.toDouble();
     final y = t.y.toDouble();

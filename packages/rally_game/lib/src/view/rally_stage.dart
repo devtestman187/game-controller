@@ -56,6 +56,52 @@ Rect rallyPlacesRect(Size box) {
   return Rect.fromLTWH(box.width - pad - w, pad, w, box.height * rallyPlacesHeightOfHeight);
 }
 
+/// Where a child of [childSize] sits in a box of [size]: against the left, middle or right side
+/// ([horizontal] -1, 0, 1) and the top (or the bottom with [fromBottom]), then slid past any of the
+/// app's readouts ([hudRects], in the box's px) it would cover, keeping [gap] from the one it passed.
+/// The one slide used by the HUD's layout and by the map fit.
+Offset rallyClearOffset(
+  Size size,
+  Size childSize, {
+  required int horizontal,
+  required double sideInset,
+  required double edgeInset,
+  required double gap,
+  required List<Rect> hudRects,
+  bool fromBottom = false,
+}) {
+  final x = switch (horizontal) {
+    < 0 => sideInset,
+    > 0 => size.width - sideInset - childSize.width,
+    _ => (size.width - childSize.width) / 2,
+  };
+  var y = fromBottom ? size.height - edgeInset - childSize.height : edgeInset;
+  for (var i = 0; i <= hudRects.length; i++) {
+    final spot = Offset(x, y) & childSize;
+    final hit = hudRects.where((r) => r.overlaps(spot)).firstOrNull;
+    if (hit == null) break;
+    y = fromBottom ? hit.top - gap - childSize.height : hit.bottom + gap;
+  }
+  return Offset(x, y.clamp(0.0, math.max(0.0, size.height - childSize.height)));
+}
+
+/// The places strip's rect (8 rows, full height) in the box's px after it slides past [hudRects],
+/// the same way the HUD lays it out. With no readouts it is [rallyPlacesRect].
+Rect rallyPlacesSpot(Size box, List<Rect> hudRects) {
+  final pad = box.height * rallyHudMarginShare;
+  final childSize = Size(box.height * rallyPlacesWidthOfHeight, box.height * rallyPlacesHeightOfHeight);
+  final at = rallyClearOffset(
+    box,
+    childSize,
+    horizontal: 1,
+    sideInset: pad,
+    edgeInset: pad,
+    gap: pad,
+    hudRects: hudRects,
+  );
+  return at & childSize;
+}
+
 /// The width of the band down the right edge that belongs to the places strip, in the box's px:
 /// the strip and the margin on both sides of it. The board is fitted into the space left of it.
 double rallyHudBand(Size box) => box.width * rallyStripWidthShare + 2 * box.height * rallyHudMarginShare;

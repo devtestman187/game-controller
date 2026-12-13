@@ -7,8 +7,6 @@
 /// lines, then ellipsizes.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
@@ -17,7 +15,12 @@ import '../sim/rally_view.dart';
 import 'rally_car_look.dart' show rallyCpuBadgeText;
 import 'rally_car_painter.dart' show RallyCarLook;
 import 'rally_stage.dart'
-    show rallyHudMarginShare, rallyPlacesLineHeight, rallyPlacesRowGapOfMargin, rallyPlacesWidthOfHeight;
+    show
+        rallyClearOffset,
+        rallyHudMarginShare,
+        rallyPlacesLineHeight,
+        rallyPlacesRowGapOfMargin,
+        rallyPlacesWidthOfHeight;
 
 /// Places its child against one edge of the box and slides it past any of the app's readouts
 /// (`ViewContext.hudRects`, in the box's own px) it would cover: a top child moves down below the
@@ -57,21 +60,16 @@ class RallyClearLayout extends SingleChildLayoutDelegate {
       : BoxConstraints(minWidth: width!, maxWidth: width!, maxHeight: constraints.maxHeight);
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final x = switch (horizontal) {
-      < 0 => sideInset,
-      > 0 => size.width - sideInset - childSize.width,
-      _ => (size.width - childSize.width) / 2,
-    };
-    var y = fromBottom ? size.height - edgeInset - childSize.height : edgeInset;
-    for (var i = 0; i <= hudRects.length; i++) {
-      final spot = Offset(x, y) & childSize;
-      final hit = hudRects.where((r) => r.overlaps(spot)).firstOrNull;
-      if (hit == null) break;
-      y = fromBottom ? hit.top - gap - childSize.height : hit.bottom + gap;
-    }
-    return Offset(x, y.clamp(0.0, math.max(0.0, size.height - childSize.height)));
-  }
+  Offset getPositionForChild(Size size, Size childSize) => rallyClearOffset(
+    size,
+    childSize,
+    horizontal: horizontal,
+    sideInset: sideInset,
+    edgeInset: edgeInset,
+    gap: gap,
+    hudRects: hudRects,
+    fromBottom: fromBottom,
+  );
 
   @override
   bool shouldRelayout(RallyClearLayout old) =>

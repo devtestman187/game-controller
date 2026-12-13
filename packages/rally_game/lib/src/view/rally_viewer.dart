@@ -20,6 +20,7 @@ import 'rally_item_painter.dart';
 import 'rally_lighting.dart';
 import 'rally_scenery.dart';
 import 'rally_snapshot.dart';
+import 'rally_stage.dart' show RallyStage;
 import 'rally_toasts.dart';
 import 'rally_track_painter.dart';
 
@@ -158,6 +159,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             toyLook: toyLook,
             calm: calm,
             pools: _pools,
+            hudRects: widget.context.hudRects,
           ),
         ),
         RallyHud(
@@ -204,7 +206,15 @@ class RallyBoardPainter extends CustomPainter {
     this.toyLook,
     this.calm = false,
     this.pools,
+    this.hudRects = const [],
   });
+
+  /// The app's own readouts over the board (the box's px): the places strip slides past them, and
+  /// the map fit follows it.
+  final List<Rect> hudRects;
+
+  /// The map fit for a box of [size]: the stage the board is painted on.
+  RallyStage stageFor(Size size) => rallyFitTrack(size, view.track, hudRects: hudRects);
 
   final RallyView view;
   final Map<String, RallyCarLook> looks;
@@ -224,7 +234,7 @@ class RallyBoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = rallyBackdropColor);
     // The map fills the screen below the pill row; the places strip may overlap it.
-    final stage = rallyFitTrack(size, view.track);
+    final stage = stageFor(size);
     final time = view.time;
     final sceneryTime = calm ? 0.0 : time;
     paintRallyBoardEdge(canvas, stage);

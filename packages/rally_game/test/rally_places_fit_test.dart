@@ -90,6 +90,79 @@ void main() {
     }
   });
 
+  // The phone's Pause corner (108x50 px, 8 px from the right, 4 from the top), copied as a literal.
+  Rect corner(Size size) => Rect.fromLTWH(size.width - 8 - 108, 4, 108, 50);
+
+  for (final size in const [Size(915, 412), Size(800, 360), Size(1024, 768), Size(1280, 800)]) {
+    final name = '${size.width.toInt()}x${size.height.toInt()}';
+    testWidgets('with the Pause corner the strip lays out at the spot and no road cell touches it at $name', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final hud = [corner(size)];
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ToyLookScope(
+            look: ToyLook.build(palette: ToyPalette.sunny, tv: true),
+            child: SizedBox.fromSize(
+              size: size,
+              child: Builder(
+                builder: (context) => rallyModule.createViewer(const {}).build(context, RallyFrame.of(_eightCars()), (
+                  roster: {for (var i = 1; i <= 8; i++) 'p$i': (number: i, name: _longName)},
+                  playerId: null,
+                  wholeMatch: false,
+                  padRects: const <Rect>[],
+                  hudRects: hud,
+                  pxPerMm: 1.0,
+                  characters: const {},
+                )),
+              ),
+            ),
+          ),
+        ),
+      );
+      final spot = rallyPlacesSpot(size, hud);
+      final first = tester.getRect(find.byKey(const ValueKey('row-p1')));
+      expect(first.left, closeTo(spot.left, 0.5), reason: 'strip left');
+      expect(first.top, closeTo(spot.top, 0.5), reason: 'strip top');
+      expect(spot.top, greaterThanOrEqualTo(hud.first.bottom), reason: 'the strip slid below the corner');
+      final fit = rallyFitTrack(size, RallyTrack.loopA, hudRects: hud);
+      for (final t in RallyTrack.loopA.roadCells) {
+        final x = t.x.toDouble();
+        final y = t.y.toDouble();
+        final tile = Rect.fromPoints(
+          fit.project(x, y),
+          fit.project(x + 1, y + 1),
+        ).expandToInclude(Rect.fromPoints(fit.project(x + 1, y), fit.project(x, y + 1)));
+        expect(tile.overlaps(spot), isFalse, reason: 'road cell $x,$y at $tile meets the strip $spot');
+      }
+    });
+  }
+
+  test('with no readouts every box fits exactly as before', () {
+    for (final size in _sizes) {
+      final a = rallyFitTrack(size, RallyTrack.loopA);
+      final b = rallyFitTrack(size, RallyTrack.loopA, hudRects: <Rect>[]);
+      expect(b.unit, a.unit, reason: '$size');
+      expect(b.origin, a.origin, reason: '$size');
+      expect(rallyPlacesSpot(size, const []), rallyPlacesRect(size), reason: '$size');
+    }
+  });
+
+  test('the board painter passes its hudRects to the fit', () {
+    const size = Size(1280, 800);
+    final view = _eightCars();
+    final plain = RallyBoardPainter(view: view, looks: const {});
+    final pushed = RallyBoardPainter(view: view, looks: const {}, hudRects: [corner(size)]);
+    expect(plain.stageFor(size).unit, rallyFitTrack(size, view.track).unit);
+    expect(pushed.stageFor(size).unit, rallyFitTrack(size, view.track, hudRects: [corner(size)]).unit);
+    expect(pushed.stageFor(size).unit, lessThan(plain.stageFor(size).unit));
+  });
+
   test('at 1024x768 the board yields: it is smaller and sits left of the strip', () {
     const size = Size(1024, 768);
     final box = rallyContentBox(RallyTrack.loopA);
