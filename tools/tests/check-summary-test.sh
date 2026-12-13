@@ -90,7 +90,8 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
 # cannot pass this case. A feature that adds play tests updates this number.
 # 2026-12-12 (map motion mo1): 221 after the six skipped map-motion cases (map_motion_cases_test.dart).
 # 2026-12-12 (revealtime): 222 after the S-map-time-reveal play test (map_redesign_cases_test.dart).
-real=222
+# 2026-12-13 (windup-4 slice 4g): 227 after the five Wind-Up Rally night cases (wind_up_rally_night_test.dart, W1-W4 plus the W4 tablet control).
+real=227
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder
