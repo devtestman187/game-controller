@@ -25,8 +25,10 @@ class RallyBot implements RallyInputSource {
     this.holdsSteer = false,
   }) : _rng = math.Random(seed);
 
-  /// The expert: drifts every flagged corner, no delay, a clean line.
-  factory RallyBot.expert(int seed) => RallyBot(seed: seed);
+  /// The expert: drifts every flagged corner, no delay, a clean line. It starts
+  /// each drift 1.5 tiles before the apex and tolerates a little more heading
+  /// error, which suits the spline track's long, even bends.
+  factory RallyBot.expert(int seed) => RallyBot(seed: seed, driftLeadTiles: 1.5, deadband: 0.15);
 
   /// The holder: the skill-0 line follower that never lets go of a steer early,
   /// so it holds through every corner the way a child might.

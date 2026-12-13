@@ -92,6 +92,31 @@ void main() {
       print('expert wall bumps per lap (min/median/max): ${spread(perLap)}');
     });
 
+    test('an expert makes at most 1 wall bump a lap on the hairpin (progress about 12.2)', () {
+      // The hairpin is the gentle corner at progress 12.2. A bump counts when the
+      // car is within 2 tiles of that progress, and is grouped by lap.
+      const hairpin = 12.2;
+      for (var seed = 0; seed < seeds; seed++) {
+        final sim = RallySim(track: RallyTrack.loopA, playerIds: ['a'], round: seed);
+        final bot = RallyBot.expert(seed);
+        final perLap = <int, int>{};
+        while (!sim.raceOver && sim.time < 1000) {
+          final view = sim.view;
+          final wasRacing = sim.phase == RallyPhase.racing;
+          final steer = bot.steerFor('a', view);
+          sim.step(1 / 30, {'a': steer});
+          if (!wasRacing) continue;
+          final bumped = sim.lastEvents['a']?.contains(RallyCarEvent.wallBump) ?? false;
+          if (!bumped) continue;
+          final car = view.cars.firstWhere((c) => c.id == 'a');
+          if ((car.progress - hairpin).abs() <= 2) perLap[car.lap] = (perLap[car.lap] ?? 0) + 1;
+        }
+        for (final n in perLap.values) {
+          expect(n, lessThanOrEqualTo(1), reason: 'seed $seed: hairpin bumps per lap $perLap');
+        }
+      }
+    });
+
     test('an expert takes about 1:45 for 5 laps (100 to 110 s)', () {
       final times = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
