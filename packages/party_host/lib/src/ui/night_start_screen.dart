@@ -11,6 +11,7 @@ import '../night/city_night_provider.dart';
 import '../night/night_awards.dart';
 import '../night/night_pick_provider.dart';
 import '../night/night_settings.dart';
+import '../night/night_setup_options.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
 import '../night/pick_night_awards.dart';
@@ -62,7 +63,15 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> with NightS
   late final _random = Random(widget.seed);
 
   /// The three awards the card names, drawn by the rule the map lobby shares ([pickNightAwards]).
-  late final List<NightAward> _awards = pickNightAwards(_random);
+  late final List<NightAward> _awards = pickNightAwards(
+    _random,
+    games: nightAwardGames(
+      rallyPlayable: NightSetupOptions.gamesOn(
+        ref.read(nightSettingsProvider),
+        rallyOffered: ref.read(rallyOfferedProvider),
+      ).contains(VariantGame.windUpRally),
+    ),
+  );
 
   /// The length the night starts with: the saved setting's, which the header's segment and the setup screen write.
   /// [initState] sets it from the saved setting before the first build; the default here is only its placeholder.

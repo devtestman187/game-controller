@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/night/night_awards.dart';
 import 'package:party_host/src/night/pick_night_awards.dart';
+import 'package:party_host/src/night/variant.dart';
 
 /// startseq slice 4a: the start card and the map lobby share one award pick. It keeps the card's rule: three different
 /// awards, one a losing player can still win and one either game can earn, drawn from the Shape Race and Bumper
@@ -25,6 +26,27 @@ void main() {
         'Cat Catcher',
         'Round Winner',
       ]);
+    });
+
+    test('never offers Bolt Hog when the night\'s games have no rally', () {
+      for (var seed = 0; seed < 300; seed++) {
+        expect(pickNightAwards(Random(seed)), isNot(contains(NightAward.boltHog)), reason: 'seed $seed');
+        expect(
+          pickNightAwards(Random(seed), games: nightAwardGames(rallyPlayable: false)),
+          isNot(contains(NightAward.boltHog)),
+          reason: 'seed $seed',
+        );
+      }
+    });
+
+    test('can offer Bolt Hog when the night\'s games include the rally', () {
+      final withRally = nightAwardGames(rallyPlayable: true);
+      expect(withRally, contains(VariantGame.windUpRally));
+      final seeds = [
+        for (var seed = 0; seed < 300; seed++)
+          if (pickNightAwards(Random(seed), games: withRally).contains(NightAward.boltHog)) seed,
+      ];
+      expect(seeds, isNotEmpty);
     });
 
     test('no seed leaves the catalogue\'s order', () {
