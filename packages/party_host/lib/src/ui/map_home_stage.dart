@@ -187,8 +187,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           seatCount: stop.seatCount,
                           seatOf: seatOf,
                           slotOf: slotOf,
-                          // applyRound has counted the game, so the game just played is gamesPlayed - 1.
-                          daylight: night.boardTimeFor(night.gamesPlayed - 1, mapTime: mapTime),
+                          // The coming game sets the board time, as the map around the reveal does (owner, Dec 12).
+                          daylight: night.boardTimeFor(night.gamesPlayed, mapTime: mapTime),
                           onStep: stop.onRevealStep,
                         ),
                       )

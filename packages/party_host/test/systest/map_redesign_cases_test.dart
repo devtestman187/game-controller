@@ -7,10 +7,11 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:connection/connection.dart' show GamePlayer;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:party_host/party_host.dart' show cityLifeProvider;
+import 'package:party_host/party_host.dart' show cityLifeProvider, gamePlayersProvider, partyNightProvider;
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_lamps.dart' show cityLampSpots;
@@ -23,13 +24,21 @@ import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/art/city_slot_map.dart';
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/city/stubs.dart' show StubRoundPlacing;
 import 'package:party_host/src/look_providers.dart' show lookSettingsProvider;
 import 'package:party_host/src/look_settings.dart' show MapTime;
+import 'package:party_host/src/night/city_night_provider.dart' show cityNightProvider;
+import 'package:party_host/src/night/night_settings.dart' show NightSettings;
+import 'package:party_host/src/night/night_state.dart' show NightLength;
+import 'package:party_host/src/ui/map_home_stage.dart' show MapHomeStage;
+import 'package:party_host/src/ui/map_home_stop.dart' show MapHomeStop;
 import 'package:protocol/protocol.dart' show OpeningMessage;
 import 'package:toy_look/toy_look.dart' show LookChoice;
 
 import '../city/art/city_look_support.dart';
 import '../support/all_looks.dart';
+import '../support/host_harness.dart';
+import '../support/night_harness.dart';
 
 /// The slot (0 to 5) each of the 8 dense-board seats wears, written out here: three on Blue, then one each of the
 /// other five. (Not read back from the code under test.)
@@ -37,6 +46,48 @@ const _slotOfSeat = <int>[0, 0, 0, 1, 2, 3, 4, 5];
 
 /// The lamp light of each slot, from the road colour table of the proposal: Blue, Orange, Purple, Teal, Pink, Yellow.
 const _lampOfSlot = <int>[0xFF7DB8FF, 0xFFFFB347, 0xFFB58CFF, 0xFF4DF0D0, 0xFFFF8CC6, 0xFFFFE66D];
+
+const _nightPlayers = [
+  GamePlayer(id: 'p1', number: 1, nickname: 'P1'),
+  GamePlayer(id: 'p2', number: 2, nickname: 'P2'),
+];
+
+/// A stop on the City Rush board: its reveal, or the build turn before it. There are no tiles to show, so the map is
+/// the board before the stop.
+MapHomeStage _stopStage({required bool isReveal}) => MapHomeStage(
+  stop: MapHomeStop(
+    game: 1,
+    secondsLeft: 0,
+    totalSeconds: 40,
+    lockedIds: const {},
+    seatCount: 2,
+    isReveal: isReveal,
+    before: cityDemoSnapshot(),
+    revealSteps: const [],
+  ),
+);
+
+/// Pumps [screen] on a running City Rush night under Look Sunny and Map time Mix, after [rounds] games (each
+/// applyRound), and returns the daylight flag of the one map the screen draws.
+Future<bool> _nightDaylight(WidgetTester tester, {required Widget screen, required int rounds}) async {
+  await pumpHost(tester, screen: screen, overrides: [gamePlayersProvider.overrideWith(TestRoster.new)]);
+  final container = appContainer(tester);
+  (container.read(gamePlayersProvider.notifier) as TestRoster).put(_nightPlayers);
+  container.read(lookSettingsProvider.notifier).setChoice(LookChoice.sunny);
+  container.read(lookSettingsProvider.notifier).setMapTime(MapTime.mix);
+  container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+  container.read(cityNightProvider.notifier).start(
+    const NightSettings(length: NightLength.five, cityRush: true),
+    const ['p1', 'p2'],
+  );
+  final night = container.read(cityNightProvider)!;
+  for (var i = 0; i < rounds; i++) {
+    night.applyRound(const StubRoundPlacing());
+  }
+  container.read(cityNightProvider.notifier).commit();
+  await tester.pumpAndSettle();
+  return tester.widget<CityMapView>(find.byType(CityMapView)).daylight;
+}
 
 class _Raster {
   int started = 0;
@@ -337,6 +388,26 @@ void main() {
       );
     }
   });
+
+  testWidgets(
+    'S-map-time-reveal: over a 5-game Mix night from a Sunny start, the build turn, the reveal and the map home after it all draw the coming game',
+    (tester) async {
+      // Expected times are written out: Sunny starts on a day board and Mix alternates each game, so the coming game
+      // (index gamesPlayed) is night, day, night, day, night after rounds 1 to 5. Each game counts when it ends, and the
+      // build turn, the reveal of that stop and the map home after it all draw the same time.
+      const expected = [false, true, false, true, false];
+      for (var rounds = 1; rounds <= 5; rounds++) {
+        final build = await _nightDaylight(tester, screen: _stopStage(isReveal: false), rounds: rounds);
+        final reveal = await _nightDaylight(tester, screen: _stopStage(isReveal: true), rounds: rounds);
+        final home = await _nightDaylight(tester, screen: const MapHomeStage(), rounds: rounds);
+        expect(
+          [build, reveal, home],
+          [expected[rounds - 1], expected[rounds - 1], expected[rounds - 1]],
+          reason: 'build turn, reveal and map home after round $rounds',
+        );
+      }
+    },
+  );
 
   testWidgets('S-map-reduced-motion: with reduced motion and Effects off, sparkles, flicker and flare are frozen', (
     tester,

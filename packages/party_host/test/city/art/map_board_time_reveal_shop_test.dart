@@ -64,7 +64,7 @@ Widget _revealStage() => MapHomeStage(
 );
 
 void main() {
-  group('site 1: the stop reveal shows the game just played (index gamesPlayed - 1)', () {
+  group('site 1: the stop reveal shows the coming game (index gamesPlayed)', () {
     Future<bool> reveal(WidgetTester t, LookChoice c, MapTime m, int rounds) =>
         _daylight(t, screen: _revealStage(), choice: c, mapTime: m, rounds: rounds);
 
@@ -76,19 +76,41 @@ void main() {
       expect(await reveal(tester, LookChoice.sunny, MapTime.night, 1), isFalse);
     });
 
-    testWidgets('Mix after round 1 reveals game 0, a day board under a Sunny start (the coming game 1 is night)', (
-      tester,
-    ) async {
-      expect(await reveal(tester, LookChoice.sunny, MapTime.mix, 1), isTrue);
+    testWidgets('Mix after round 1 under a Sunny start shows the coming game 1, a night board', (tester) async {
+      expect(await reveal(tester, LookChoice.sunny, MapTime.mix, 1), isFalse);
     });
 
-    testWidgets('Mix after round 2 reveals game 1, a night board under a Sunny start', (tester) async {
-      expect(await reveal(tester, LookChoice.sunny, MapTime.mix, 2), isFalse);
+    testWidgets('Mix after round 2 under a Sunny start shows the coming game 2, a day board', (tester) async {
+      expect(await reveal(tester, LookChoice.sunny, MapTime.mix, 2), isTrue);
     });
 
-    testWidgets('Mix after round 1 reveals game 0, a night board under a Night start', (tester) async {
-      expect(await reveal(tester, LookChoice.night, MapTime.mix, 1), isFalse);
+    testWidgets('Mix after round 1 under a Night start shows the coming game 1, a day board', (tester) async {
+      expect(await reveal(tester, LookChoice.night, MapTime.mix, 1), isTrue);
     });
+  });
+
+  group('the reveal and the host map home draw one time (the coming game)', () {
+    for (final (choice, label) in [(LookChoice.sunny, 'Sunny'), (LookChoice.night, 'Night')]) {
+      for (var rounds = 1; rounds <= 3; rounds++) {
+        testWidgets('$label start, Mix after $rounds round(s): the reveal matches the host map home', (tester) async {
+          final reveal = await _daylight(
+            tester,
+            screen: _revealStage(),
+            choice: choice,
+            mapTime: MapTime.mix,
+            rounds: rounds,
+          );
+          final home = await _daylight(
+            tester,
+            screen: const HostMapHome(wayOn: null),
+            choice: choice,
+            mapTime: MapTime.mix,
+            rounds: rounds,
+          );
+          expect(reveal, home);
+        });
+      }
+    }
   });
 
   testWidgets('the shared map shop body draws the daylight flag it is given', (tester) async {
