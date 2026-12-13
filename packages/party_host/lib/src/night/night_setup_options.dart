@@ -10,11 +10,19 @@ import 'variant.dart';
 final class NightSetupOptions {
   const NightSetupOptions._();
 
-  /// The games the setup offers: the games a night can play, in enum order. Arena Race has no night round yet.
-  static final List<VariantGame> offeredGames = List.unmodifiable([
-    for (final game in VariantGame.values)
-      if (nightPlayableGames.contains(game)) game,
-  ]);
+  /// The games the setup offers on a host that offers the rally: the games a night can play, in enum order. Arena
+  /// Race has no night round yet. A host reads [offeredGamesFor] instead.
+  static final List<VariantGame> offeredGames = offeredGamesFor(rallyOffered: true);
+
+  /// The games the setup offers on this host, in enum order: [playableGames], so a phone host never offers Wind-Up
+  /// Rally ([rallyOffered] false).
+  static List<VariantGame> offeredGamesFor({required bool rallyOffered}) {
+    final playable = playableGames(rallyOffered: rallyOffered);
+    return List.unmodifiable([
+      for (final game in VariantGame.values)
+        if (playable.contains(game)) game,
+    ]);
+  }
 
   /// The pickers the setup offers. Rotating waits for M17b, so it is not offered.
   static const List<NightPicker> offeredPickers = [
@@ -30,7 +38,8 @@ final class NightSetupOptions {
 
   /// The offered games the [settings] pool allows. An empty pool allows every offered game; a pool entry names a game
   /// or one of its variants (`shapeRace:easy`), and either one turns the game on.
-  static Set<VariantGame> gamesOn(NightSettings settings) {
+  static Set<VariantGame> gamesOn(NightSettings settings, {bool rallyOffered = false}) {
+    final offeredGames = offeredGamesFor(rallyOffered: rallyOffered);
     if (settings.pool.isEmpty) return offeredGames.toSet();
     return {
       for (final game in offeredGames)
@@ -43,16 +52,19 @@ final class NightSetupOptions {
   static NightSettings togglePoolGame(
     NightSettings settings,
     VariantGame game,
-    Level Function(String mapId) mapTierLevel,
-  ) {
+    Level Function(String mapId) mapTierLevel, {
+    bool rallyOffered = false,
+  }) {
+    final offeredGames = offeredGamesFor(rallyOffered: rallyOffered);
+    if (!offeredGames.contains(game)) return settings;
     final pool = settings.pool.isEmpty ? {for (final offered in offeredGames) offered.name} : {...settings.pool};
-    final nextPool = gamesOn(settings).contains(game)
+    final nextPool = gamesOn(settings, rallyOffered: rallyOffered).contains(game)
         ? (pool..removeWhere((entry) => _entryNamesGame(entry, game)))
         : {...pool, game.name};
     if (nextPool.isEmpty) return settings;
     final allOn = offeredGames.every((offered) => _poolNamesGame(nextPool, offered));
     final candidate = settings.copyWith(pool: allOn ? const <String>{} : nextPool);
-    return _playable(candidate, mapTierLevel) ? candidate : settings;
+    return _playable(candidate, mapTierLevel, rallyOffered: rallyOffered) ? candidate : settings;
   }
 
   /// The settings with the difficulty range moved to [min] and [max] (either may be left as it is). The other end
@@ -63,6 +75,7 @@ final class NightSetupOptions {
     Level Function(String mapId) mapTierLevel, {
     Level? min,
     Level? max,
+    bool rallyOffered = false,
   }) {
     var nextMin = settings.difficultyMin;
     var nextMax = settings.difficultyMax;
@@ -75,14 +88,19 @@ final class NightSetupOptions {
       if (nextMin.index > nextMax.index) nextMax = nextMin;
     }
     final candidate = settings.copyWith(difficultyMin: nextMin, difficultyMax: nextMax);
-    return _playable(candidate, mapTierLevel) ? candidate : settings;
+    return _playable(candidate, mapTierLevel, rallyOffered: rallyOffered) ? candidate : settings;
   }
 
   /// Whether a night with [settings] plays at least one variant of an offered game.
-  static bool _playable(NightSettings settings, Level Function(String mapId) mapTierLevel) {
+  static bool _playable(
+    NightSettings settings,
+    Level Function(String mapId) mapTierLevel, {
+    required bool rallyOffered,
+  }) {
+    final playable = playableGames(rallyOffered: rallyOffered);
     final offered = [
       for (final variant in launchVariants(mapTierLevel))
-        if (nightPlayableGames.contains(variant.game)) variant,
+        if (playable.contains(variant.game)) variant,
     ];
     return variantPool(offered, settings).isNotEmpty;
   }

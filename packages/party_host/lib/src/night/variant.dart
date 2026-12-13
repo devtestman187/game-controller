@@ -12,8 +12,8 @@ const _bumperRoundMapIds = <String>['pinball', 'block-castle', 'toy-factory', 's
 /// because party_host cannot import rally_game outside tests.
 const windUpRallyMapId = 'loop_a';
 
-/// The games a night can play, by the names the pool setting and the protocol use. Wind-Up Rally is not playable
-/// yet: it is in no pool, offer or launch list until its night slices land.
+/// The games a night can play, by the names the pool setting and the protocol use. Wind-Up Rally plays only on a host
+/// that offers it (`playableGames` in night_pick.dart).
 enum VariantGame { shapeRace, arenaRace, bumperRound, windUpRally }
 
 /// One way a night's round can play: a game at a difficulty tier, and for the map games the map it is played on (M17
@@ -48,14 +48,15 @@ final class Variant {
   String toString() => id;
 }
 
-/// The ten variants a night can launch with: Shape Race on three tiers, Arena Race on three maps, and the Arena
-/// Bumper Round on four maps. [tierOfMap] gives the tier each map variant plays at.
+/// The eleven variants a night can launch with: Shape Race on three tiers, Arena Race on three maps, the Arena Bumper
+/// Round on four maps, and Wind-Up Rally on its one track. [tierOfMap] gives the tier each map variant plays at.
 List<Variant> launchVariants(Level Function(String mapId) tierOfMap) {
   return [
     for (final tier in Level.values) Variant(game: VariantGame.shapeRace, tier: tier),
     for (final mapId in _arenaRaceMapIds) Variant(game: VariantGame.arenaRace, tier: tierOfMap(mapId), mapId: mapId),
     for (final mapId in _bumperRoundMapIds)
       Variant(game: VariantGame.bumperRound, tier: tierOfMap(mapId), mapId: mapId),
+    Variant(game: VariantGame.windUpRally, tier: tierOfMap(windUpRallyMapId), mapId: windUpRallyMapId),
   ];
 }
 

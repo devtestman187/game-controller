@@ -4,8 +4,17 @@ import 'package:test_game/test_game.dart' show ArenaMapLibrary;
 import 'night_director.dart';
 import 'variant.dart';
 
-/// The games a night may play. Arena Race has no night round yet, so a night never offers it.
-const nightPlayableGames = {VariantGame.shapeRace, VariantGame.bumperRound};
+/// The games a night can play at all. Arena Race has no night round yet, so a night never offers it. Wind-Up Rally is
+/// in the set, but only a host that offers it plays it: see [playableGames].
+const nightPlayableGames = {VariantGame.shapeRace, VariantGame.bumperRound, VariantGame.windUpRally};
+
+/// The games a night may play on this host: [nightPlayableGames], without Wind-Up Rally unless the host offers it
+/// ([rallyOffered], a tablet). The one filter the setup options and the pick both use, so a stored pool naming the
+/// rally never launches it on a phone host.
+Set<VariantGame> playableGames({required bool rallyOffered}) => {
+  for (final game in nightPlayableGames)
+    if (rallyOffered || game != VariantGame.windUpRally) game,
+};
 
 /// The difficulty tier of the map [mapId] in [library], read from its `tier` by name. A map with no library, no such
 /// map, or no tier yet (not rated) plays as medium.

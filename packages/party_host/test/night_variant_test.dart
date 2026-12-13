@@ -13,7 +13,7 @@ List<String> _ids(Iterable<Variant> variants) => [for (final variant in variants
 
 void main() {
   group('launchVariants', () {
-    test('gives the ten launch variants in the planned order', () {
+    test('gives the eleven launch variants in the planned order', () {
       final ids = _ids(launchVariants(_mediumMaps));
 
       expect(ids, [
@@ -27,6 +27,7 @@ void main() {
         'bumperRound:block-castle',
         'bumperRound:toy-factory',
         'bumperRound:spinning-tops',
+        'windUpRally:loop_a',
       ]);
     });
 
@@ -85,10 +86,10 @@ void main() {
   });
 
   group('variantPool', () {
-    test('keeps all ten with default settings', () {
+    test('keeps all eleven with default settings', () {
       final kept = variantPool(launchVariants(_mediumMaps), const NightSettings());
 
-      expect(kept.length, 10);
+      expect(kept.length, 11);
     });
 
     test('keeps only the easy variants for Kids settings', () {
@@ -103,6 +104,7 @@ void main() {
         'bumperRound:block-castle',
         'bumperRound:toy-factory',
         'bumperRound:spinning-tops',
+        'windUpRally:loop_a',
       ]);
     });
 
@@ -132,6 +134,7 @@ void main() {
         'bumperRound:block-castle',
         'bumperRound:toy-factory',
         'bumperRound:spinning-tops',
+        'windUpRally:loop_a',
       ]);
     });
 

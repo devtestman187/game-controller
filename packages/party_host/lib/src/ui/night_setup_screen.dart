@@ -11,6 +11,7 @@ import '../night/night_setup_options.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
 import '../night/variant.dart';
+import '../providers.dart' show rallyOfferedProvider;
 import '../text/night_setup_text.dart';
 import 'bolts_section.dart';
 import 'city_rush_length.dart';
@@ -39,6 +40,7 @@ class NightSetupScreen extends ConsumerWidget {
     final colors = ToyLookScope.of(context).colors;
     void change(NightSettings next) => ref.read(nightSettingsProvider.notifier).update(next);
     Level tier(String mapId) => mapTierLevel(ref.read(arenaMapLibraryProvider).value, mapId);
+    final rallyOffered = ref.watch(rallyOfferedProvider);
     VoidCallback? edit(NightSettings Function() next) => isRunning ? null : () => change(next());
     final text = nightSetupBodyStyle(context, colors.onBackground);
     return CallbackShortcuts(
@@ -67,7 +69,7 @@ class NightSetupScreen extends ConsumerWidget {
               // The intro switch is on the first screenful, not at the list's end: a list builds only what it shows,
               // so a row below the fold cannot be found (or focused) without scrolling to it first.
               const ShowIntroRow(),
-              ..._rows(settings, edit, tier),
+              ..._rows(settings, edit, tier, rallyOffered: rallyOffered),
               const BoltsSection(),
               Text(NightSetupText.catNote, style: text),
               const SizedBox(height: ToySizes.space24),
@@ -116,9 +118,10 @@ class NightSetupScreen extends ConsumerWidget {
   List<Widget> _rows(
     NightSettings settings,
     VoidCallback? Function(NightSettings Function()) edit,
-    Level Function(String) tier,
-  ) {
-    final gamesOn = NightSetupOptions.gamesOn(settings);
+    Level Function(String) tier, {
+    required bool rallyOffered,
+  }) {
+    final gamesOn = NightSetupOptions.gamesOn(settings, rallyOffered: rallyOffered);
     return [
       _nightTypeRow(settings, edit),
       NightSetupRow(
@@ -140,17 +143,17 @@ class NightSetupScreen extends ConsumerWidget {
       NightSetupRow(
         label: NightSetupText.games,
         children: [
-          for (final game in NightSetupOptions.offeredGames)
+          for (final game in NightSetupOptions.offeredGamesFor(rallyOffered: rallyOffered))
             NightSetupChip(
               key: Key('setupGame-${game.name}'),
               label: NightSetupText.gameName(game),
               isSelected: gamesOn.contains(game),
-              onPressed: edit(() => NightSetupOptions.togglePoolGame(settings, game, tier)),
+              onPressed: edit(() => NightSetupOptions.togglePoolGame(settings, game, tier, rallyOffered: rallyOffered)),
             ),
         ],
       ),
-      if (_poolNamesRally(settings)) ..._rallyRows(settings, edit),
-      ..._rangeRows(settings, edit, tier),
+      if (rallyOffered && _poolNamesRally(settings)) ..._rallyRows(settings, edit),
+      ..._rangeRows(settings, edit, tier, rallyOffered: rallyOffered),
       NightSetupRow(
         label: NightSetupText.whoPicks,
         help: NightSetupText.pickerHelp(settings.picker),
@@ -206,8 +209,9 @@ class NightSetupScreen extends ConsumerWidget {
   List<Widget> _rangeRows(
     NightSettings settings,
     VoidCallback? Function(NightSettings Function()) edit,
-    Level Function(String) tier,
-  ) {
+    Level Function(String) tier, {
+    required bool rallyOffered,
+  }) {
     return [
       NightSetupRow(
         label: NightSetupText.easiest,
@@ -217,7 +221,9 @@ class NightSetupScreen extends ConsumerWidget {
               key: Key('setupEasiest-${level.name}'),
               label: NightSetupText.levelName(level),
               isSelected: settings.difficultyMin == level,
-              onPressed: edit(() => NightSetupOptions.withDifficulty(settings, tier, min: level)),
+              onPressed: edit(
+                () => NightSetupOptions.withDifficulty(settings, tier, min: level, rallyOffered: rallyOffered),
+              ),
             ),
         ],
       ),
@@ -229,7 +235,9 @@ class NightSetupScreen extends ConsumerWidget {
               key: Key('setupHardest-${level.name}'),
               label: NightSetupText.levelName(level),
               isSelected: settings.difficultyMax == level,
-              onPressed: edit(() => NightSetupOptions.withDifficulty(settings, tier, max: level)),
+              onPressed: edit(
+                () => NightSetupOptions.withDifficulty(settings, tier, max: level, rallyOffered: rallyOffered),
+              ),
             ),
         ],
       ),

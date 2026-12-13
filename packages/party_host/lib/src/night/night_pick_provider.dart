@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arena_settings_provider.dart';
 import '../prefs.dart';
+import '../providers.dart' show rallyOfferedProvider;
 import 'city_night_provider.dart';
 import 'director_input.dart';
 import 'night_director.dart';
@@ -121,10 +122,11 @@ class NightPickNotifier extends Notifier<NightPick?> {
   List<Variant> _pool(NightSettings settings) {
     final city = ref.read(cityNightProvider);
     final launch = _launch();
+    final playable = playableGames(rallyOffered: ref.read(rallyOfferedProvider));
     return nightPoolFor(
       [
         for (final variant in variantPool(launch, settings))
-          if (nightPlayableGames.contains(variant.game)) variant,
+          if (playable.contains(variant.game)) variant,
       ],
       cityRush: city != null,
       rosterSize: city?.playerIds.length ?? 0,

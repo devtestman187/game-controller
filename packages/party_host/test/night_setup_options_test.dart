@@ -23,7 +23,7 @@ void main() {
   group('what the setup offers', () {
     test('Arena Race is never offered', () {
       expect(NightSetupOptions.offeredGames, isNot(contains(VariantGame.arenaRace)));
-      expect(NightSetupOptions.offeredGames, [VariantGame.shapeRace, VariantGame.bumperRound]);
+      expect(NightSetupOptions.offeredGames, [VariantGame.shapeRace, VariantGame.bumperRound, VariantGame.windUpRally]);
     });
 
     test('Vote is offered last and Rotating is not offered', () {

@@ -114,6 +114,11 @@ final ownPlayerIdProvider = Provider<String?>((ref) => null);
 /// they always did.
 final wholeMatchProvider = Provider<bool>((ref) => false);
 
+/// Whether this host offers Wind-Up Rally in a night (batch 4, slice 4d-2): the phone app sets it on a tablet, the only
+/// kind of host with the room to play it. False by default, so the TV and a phone host never offer or pick the rally,
+/// even from a stored pool that names it.
+final rallyOfferedProvider = Provider<bool>((ref) => false);
+
 /// Whether this host is worked touch first (m12 bug 1107f rules A and B): a
 /// phone in "Play on this phone" and "Show on this device" has no pad in its
 /// menus, so nothing on its screens lights up as focused until a pad moves the

@@ -14,6 +14,7 @@ import 'package:party_host/src/night/night_played_store.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/night_variant.dart';
 import 'package:party_host/src/night/variant.dart';
+import 'package:party_host/src/ui/rally_game_screen.dart';
 import 'package:puzzle_game/puzzle_game.dart' show Level;
 import 'package:test_game/test_game.dart' show ArenaMode;
 
@@ -31,6 +32,9 @@ const _shortPacing = NightPacing(
 
 /// A director that picks from the Bumper Round only, so round 2 is a Bumper Round on one of its maps.
 const _bumperOnly = NightSettings(pool: {'bumperRound'});
+
+/// A director that picks from Wind-Up Rally only (on a host that offers it).
+const _rallyOnly = NightSettings(pool: {'windUpRally'});
 
 /// A director that picks from Shape Race only.
 const _shapeRaceOnly = NightSettings(pool: {'shapeRace'});
@@ -108,6 +112,37 @@ void main() {
       expect(arena.mode, ArenaMode.bumper, reason: 'the Arena is set to the Bumper Round');
       expect(_controller(tester).flow.stage, NightStage.round);
       expect(_controller(tester).flow.round, 2);
+    });
+  });
+
+  testWidgets('a director pick of Wind-Up Rally opens its own screen, not the Arena\'s, on a host that offers it', (
+    tester,
+  ) async {
+    await forEachLook(tester, (look) async {
+      await _openRoundOneScoreboard(
+        tester,
+        look,
+        settings: _rallyOnly,
+        overrides: [rallyOfferedProvider.overrideWithValue(true)],
+      );
+      await _endHowTo(tester);
+
+      expect(_pick(tester)?.variant.game, VariantGame.windUpRally, reason: 'the director picked from the pool');
+      expect(find.byType(RallyGameScreen), findsOneWidget, reason: 'the picked rally opens by itself');
+      expect(find.byType(GameScreen), findsNothing, reason: 'never on the Arena\'s screen');
+      expect(_controller(tester).flow.stage, NightStage.round);
+      expect(_controller(tester).flow.round, 2);
+    });
+  });
+
+  testWidgets('a stored pool of only Wind-Up Rally opens nothing on a host that does not offer it', (tester) async {
+    await forEachLook(tester, (look) async {
+      await _openRoundOneScoreboard(tester, look, settings: _rallyOnly);
+      await _endHowTo(tester);
+
+      expect(_pick(tester), isNull, reason: 'a phone host never picks the rally');
+      expect(find.byType(RallyGameScreen), findsNothing);
+      expect(find.byType(GameScreen), findsNothing);
     });
   });
 

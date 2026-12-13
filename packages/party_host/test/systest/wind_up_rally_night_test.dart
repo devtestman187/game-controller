@@ -10,17 +10,15 @@ import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/night_setup_options.dart';
 import 'package:party_host/src/night/variant.dart';
 import 'package:rally_game/rally_game.dart';
-import 'package:toy_look/toy_look.dart';
 
 import 'city_rig.dart';
 import 'systest_support.dart';
 
-// Wind-Up Rally in a City Rush night (system test plan 2d, rows W1-W4). These cases are written ahead of the slices
-// that make the rally playable, so each fails on an assertion today:
-//   W1 turns green with 4d-2 (the night can pick the rally; the race result and pay table already work),
-//   W2 turns green with 4e (the rally's laps and steering help settings and the Kids preset),
-//   W3 turns green with 4d-2 (the rally is offered and pickable on a tablet host),
-//   W4 (phone host) already holds, as the rally is offered nowhere yet; its tablet control turns green with 4d-2.
+// Wind-Up Rally in a City Rush night (system test plan 2d, rows W1-W4):
+//   W1 the night can pick the rally on a tablet host; the race result and pay table work (4d-2),
+//   W2 the rally's laps and steering help settings and the Kids preset (4e),
+//   W3 the rally is offered and pickable on a tablet host (4d-2),
+//   W4 a phone host neither offers nor picks it, with a tablet control (4d-2).
 
 /// The places' Bolts of a game that is not the night's last, written out from the City Rush rules (5, 3, 2, 1).
 const _placeBolts = [5, 3, 2, 1];
@@ -29,13 +27,13 @@ const _placeBolts = [5, 3, 2, 1];
 /// most this many variants shows the rally within this many picks.
 const _picksToSeeEveryGame = 12;
 
-/// Seam for the host kind. A tablet host offers the rally and a phone host does not; slice 4d-2 adds the provider that
-/// says so (`rallyOfferedProvider`, true on a tablet). Until then no override exists and both hosts look the same.
-List<Override> _hostKind({required bool tablet}) => const [];
+/// The host kind. A tablet host offers the rally and a phone host does not: `rallyOfferedProvider`, which the phone app
+/// sets from its tablet check.
+List<Override> _hostKind({required bool tablet}) => [rallyOfferedProvider.overrideWithValue(tablet)];
 
-/// Seam for the games the setup offers on a host. Slice 4d-2 replaces the static list with one filter that takes the
-/// host kind; today the list is the same on every host.
-List<VariantGame> _offeredGames(ProviderContainer container) => NightSetupOptions.offeredGames;
+/// The games the setup offers on this host: the one filter, read with the host's kind.
+List<VariantGame> _offeredGames(ProviderContainer container) =>
+    NightSetupOptions.offeredGamesFor(rallyOffered: container.read(rallyOfferedProvider));
 
 /// The rally's laps setting: `NightSettings.rallyLaps` (3, 4 or 5, default 5).
 int _rallyLaps(NightSettings settings) => settings.rallyLaps;

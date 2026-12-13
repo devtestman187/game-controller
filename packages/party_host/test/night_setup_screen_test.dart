@@ -52,12 +52,12 @@ const _prefsKey = 'party_night_settings_v1';
 Finder _list() => find.descendant(of: find.byKey(const Key('nightSetupList')), matching: find.byType(Scrollable));
 
 /// Every chip's key, one per option the screen offers.
-List<Key> _chipKeys() => [
+List<Key> _chipKeys({bool tablet = false}) => [
   const Key('setupKids'),
   const Key('setupNightType-quick'),
   const Key('setupNightType-cityRush'),
   for (final length in NightSetupOptions.offeredLengths) Key('setupLength-${length.name}'),
-  for (final game in NightSetupOptions.offeredGames) Key('setupGame-${game.name}'),
+  for (final game in NightSetupOptions.offeredGamesFor(rallyOffered: tablet)) Key('setupGame-${game.name}'),
   for (final level in Level.values) Key('setupEasiest-${level.name}'),
   for (final level in Level.values) Key('setupHardest-${level.name}'),
   for (final picker in NightSetupOptions.offeredPickers) Key('setupPicker-${picker.name}'),
@@ -72,9 +72,15 @@ Size _onScreen(WidgetTester tester, Finder finder) {
   return Size(bottomRight.dx - topLeft.dx, bottomRight.dy - topLeft.dy);
 }
 
-/// The screen alone in the frame at [size] in [look].
-Future<void> _pumpSetup(WidgetTester tester, HostLook look, Size size) =>
-    pumpHostLook(tester, look, screen: const NightSetupScreen(), size: size, framed: true);
+/// The screen alone in the frame at [size] in [look], on a phone host; on a [tablet] host, which offers Wind-Up Rally.
+Future<void> _pumpSetup(WidgetTester tester, HostLook look, Size size, {bool tablet = false}) => pumpHostLook(
+  tester,
+  look,
+  screen: const NightSetupScreen(),
+  size: size,
+  framed: true,
+  overrides: [rallyOfferedProvider.overrideWithValue(tablet)],
+);
 
 /// In a City Rush night the "How long" row is the start card's fixed pill, with no 3 and no 5 rounds chip.
 void _expectCityRushLength(WidgetTester tester) {
@@ -108,9 +114,9 @@ void main() {
       final label = '${phone.key}/${look.name}';
       testWidgets('at $label the screen has no overflow, every row is reached by scrolling and every chip is at '
           'least 48 dp with text of at least 14 dp', (tester) async {
-        await _pumpSetup(tester, look, phone.value);
+        await _pumpSetup(tester, look, phone.value, tablet: true);
         expect(tester.takeException(), isNull, reason: 'nothing overflows at $label');
-        for (final key in _chipKeys()) {
+        for (final key in _chipKeys(tablet: true)) {
           final finder = await _reach(tester, key);
           final size = _onScreen(tester, finder);
           expect(size.width, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is wide enough');
@@ -189,19 +195,31 @@ void main() {
   testWidgets('every chip of every row is drawn, and no row offers Rotating, Arena Race, 8 rounds or the cat', (
     tester,
   ) async {
-    await _pumpSetup(tester, HostLook.menu, _tallScreen);
-    for (final key in _chipKeys()) {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
+    for (final key in _chipKeys(tablet: true)) {
       expect(find.byKey(key), findsOneWidget, reason: '$key is a chip of the screen');
     }
     for (final word in ['Rotating', 'Arena Race', '8 rounds', 'Cat', 'Chaos']) {
       expect(find.text(word), findsNothing, reason: 'no chip says $word');
     }
     expect(find.text(NightSetupText.catNote), findsOneWidget, reason: 'the cat is only a note');
+    expect(find.byType(NightSetupChip), findsNWidgets(_chipKeys(tablet: true).length));
+  });
+
+  testWidgets('a phone host offers no Wind-Up Rally chip, and a stored pool naming it shows no rally rows', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    expect(find.byKey(const Key('setupGame-windUpRally')), findsNothing, reason: 'not offered on a phone host');
     expect(find.byType(NightSetupChip), findsNWidgets(_chipKeys().length));
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Laps'), findsNothing);
+    expect(find.text('Steering help'), findsNothing);
   });
 
   testWidgets('the rally rows are hidden while Wind-Up Rally is not in the pool', (tester) async {
-    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
     expect(find.text('Laps'), findsNothing);
     expect(find.text('Steering help'), findsNothing);
     expect(find.byKey(const Key('setupRallyLaps-3')), findsNothing);
@@ -210,7 +228,7 @@ void main() {
   testWidgets('with Wind-Up Rally in the pool the rally rows show, and a tap sets the laps and the steering help', (
     tester,
   ) async {
-    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
     _poolRally(tester);
     await tester.pumpAndSettle();
     expect(find.text('Laps'), findsOneWidget);
@@ -242,7 +260,7 @@ void main() {
     for (final look in HostLook.values) {
       testWidgets('at ${phone.key}/${look.name} the rally rows fit: labels at 14 dp, chips at 48 dp and 14 dp text, '
           'no overflow', (tester) async {
-        await _pumpSetup(tester, look, phone.value);
+        await _pumpSetup(tester, look, phone.value, tablet: true);
         _poolRally(tester);
         await tester.pumpAndSettle();
         final scale = phone.value.width / 960;
