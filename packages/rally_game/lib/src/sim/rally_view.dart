@@ -1,4 +1,9 @@
+import 'rally_ranking.dart';
+import 'rally_rules.dart';
 import 'rally_track.dart';
+
+/// Where the race is.
+enum RallyPhase { countdown, racing, finished }
 
 /// What a player can see of one car. An immutable snapshot.
 class RallyCarView {
@@ -18,7 +23,23 @@ class RallyCarView {
     this.slowFactor = 1,
     this.slowRemaining = 0,
     List<int> takenItems = const [],
+    this.finished = false,
+    this.place = 0,
+    this.dropped = false,
+    this.kind = SlotKind.phone,
   }) : takenItems = List.unmodifiable(takenItems);
+
+  /// True once the car has run all the laps.
+  final bool finished;
+
+  /// The place so far (1 is first); unique among the cars.
+  final int place;
+
+  /// A dropped phone, for information only: the car drives on by itself.
+  final bool dropped;
+
+  /// Phone or computer car.
+  final SlotKind kind;
 
   final String id;
   final double x;
@@ -31,7 +52,7 @@ class RallyCarView {
   /// Tiles along the loop, 0..track length.
   final double progress;
 
-  /// Laps completed (always 0 until laps are counted).
+  /// Laps completed.
   final int lap;
 
   /// Bolts taken in the whole race, and this lap.
@@ -65,7 +86,11 @@ class RallyCarView {
       other.driftTier == driftTier &&
       other.boostRemaining == boostRemaining &&
       other.progress == progress &&
-      other.lap == lap;
+      other.lap == lap &&
+      other.finished == finished &&
+      other.place == place &&
+      other.dropped == dropped &&
+      other.kind == kind;
 
   @override
   int get hashCode => Object.hash(
@@ -84,6 +109,10 @@ class RallyCarView {
     slowFactor,
     slowRemaining,
     Object.hashAll(takenItems),
+    finished,
+    place,
+    dropped,
+    kind,
   );
 
   @override
@@ -98,10 +127,27 @@ class RallyView {
     required List<RallyCarView> cars,
     this.rabbitWarningRemaining = 0,
     this.rabbitActive = false,
+    this.phase = RallyPhase.racing,
+    this.countdownRemaining = 0,
+    this.laps = RallyRules.lapsNormal,
+    this.lastCallRemaining = 0,
   }) : cars = List.unmodifiable(cars);
 
   final RallyTrack track;
   final double time;
+
+  final RallyPhase phase;
+
+  /// Seconds of the start countdown left; 0 once the race runs.
+  final double countdownRemaining;
+
+  /// Laps in the race.
+  final int laps;
+
+  /// Seconds of the last call left; 0 when it has not started or has ended.
+  final double lastCallRemaining;
+
+  bool get raceOver => phase == RallyPhase.finished;
 
   /// Seconds until the rabbit crosses, while it is warned; else 0.
   final double rabbitWarningRemaining;
@@ -124,6 +170,10 @@ class RallyView {
         other.time != time ||
         other.rabbitWarningRemaining != rabbitWarningRemaining ||
         other.rabbitActive != rabbitActive ||
+        other.phase != phase ||
+        other.countdownRemaining != countdownRemaining ||
+        other.laps != laps ||
+        other.lastCallRemaining != lastCallRemaining ||
         other.cars.length != cars.length) {
       return false;
     }
@@ -134,5 +184,15 @@ class RallyView {
   }
 
   @override
-  int get hashCode => Object.hash(track, time, rabbitWarningRemaining, rabbitActive, Object.hashAll(cars));
+  int get hashCode => Object.hash(
+    track,
+    time,
+    rabbitWarningRemaining,
+    rabbitActive,
+    phase,
+    countdownRemaining,
+    laps,
+    lastCallRemaining,
+    Object.hashAll(cars),
+  );
 }

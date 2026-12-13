@@ -5,6 +5,7 @@ import 'rally_catchup.dart';
 import 'rally_contact.dart';
 import 'rally_items.dart';
 import 'rally_rabbit.dart';
+import 'rally_ranking.dart';
 import 'rally_rules.dart';
 import 'rally_seed.dart';
 import 'rally_track.dart';
@@ -12,18 +13,39 @@ import 'rally_view.dart';
 import 'steer.dart';
 import 'steering_help.dart';
 
-/// The race world: a track and its cars. Later slices add items, laps and ranking.
+/// The race world: a track and its cars, the start countdown, laps, the last
+/// call and the ranking.
 class RallySim {
-  /// [playerIds] are in slot order: slot 0 is the front row, left lane.
-  RallySim({required this.track, required List<String> playerIds, this.round = 0, this.help = SteeringHelp.light})
-    : seed = rallyHash('${track.id}:$round') {
+  /// Give either [playerIds] (all phone slots) or [slots], in slot order: slot
+  /// 0 is the front row, left lane. With [countdown] the cars stay frozen for
+  /// the first 3 seconds; without it the race starts at once.
+  RallySim({
+    required this.track,
+    List<String>? playerIds,
+    List<RallySlot>? slots,
+    this.round = 0,
+    this.help = SteeringHelp.light,
+    this.laps = RallyRules.lapsNormal,
+    this.timerScale = 1.0,
+    bool countdown = false,
+  }) : assert((playerIds == null) != (slots == null), 'give playerIds or slots'),
+       seed = rallyHash('${track.id}:$round'),
+       _slots = List.unmodifiable(slots ?? [for (final id in playerIds!) RallySlot(id, SlotKind.phone)]),
+       phase = countdown ? RallyPhase.countdown : RallyPhase.racing,
+       _countdownLeft = countdown ? RallyRules.countdownSeconds.toDouble() : 0 {
     rng = math.Random(seed);
     // The first draw from the race's rng: the rabbit's phase.
     items = RallyItems(track: track, rabbit: RallyRabbit.fromRng(rng), cars: cars);
-    for (var slot = 0; slot < playerIds.length; slot++) {
-      cars[playerIds[slot]] = _spawn(playerIds[slot], slot);
+    for (var slot = 0; slot < _slots.length; slot++) {
+      cars[_slots[slot].id] = _spawn(_slots[slot].id, slot);
     }
   }
+
+  /// Laps in a kids race.
+  static const int kidsLaps = RallyRules.lapsKids;
+
+  // Float slack when a countdown or a timer is meant to hit exactly zero.
+  static const double _slack = 1e-9;
 
   /// Items, obstacles and the rabbit, with each car's own taken list.
   late final RallyItems items;
@@ -43,6 +65,12 @@ class RallySim {
   /// How much the game helps cars stay on the road.
   final SteeringHelp help;
 
+  /// Laps a car must run to finish.
+  final int laps;
+
+  /// Multiplies the hard stop (a slower night gets a longer race).
+  final double timerScale;
+
   /// Stable seed from track id and round.
   final int seed;
 
@@ -52,8 +80,43 @@ class RallySim {
   /// Cars by player id, in slot order.
   final Map<String, RallyCar> cars = {};
 
-  /// Seconds simulated so far.
+  final List<RallySlot> _slots;
+
+  /// Where the race is: countdown, racing, or over.
+  RallyPhase phase;
+
+  /// Steps simulated so far (integer; finish order uses it).
+  int tick = 0;
+
+  /// Seconds simulated so far, the countdown included.
   double time = 0;
+
+  /// Seconds of racing so far (after the countdown).
+  double raceTime = 0;
+
+  /// The tick and the racing time each finished car crossed its last line.
+  final Map<String, int> finishTicks = {};
+  final Map<String, double> finishTimes = {};
+
+  final Set<String> _dropped = {};
+  double _countdownLeft;
+  double? _lastCallLeft;
+
+  bool get raceOver => phase == RallyPhase.finished;
+
+  /// Seconds of the countdown left; 0 once the race runs.
+  double get countdownRemaining => phase == RallyPhase.countdown ? _countdownLeft : 0;
+
+  /// Seconds of the last call left; 0 when it has not started or has ended.
+  double get lastCallRemaining => _lastCallLeft ?? 0;
+
+  /// A dropped phone: its car drives on with no steering under Strong help,
+  /// still races and still gets the place it finishes in.
+  void markDropped(String id) => _dropped.add(id);
+
+  bool isDropped(String id) => _dropped.contains(id);
+
+  SlotKind kindOf(String id) => _slots.firstWhere((s) => s.id == id).kind;
 
   RallyCar _spawn(String id, int slot) {
     final row = slot ~/ 2;
@@ -66,45 +129,119 @@ class RallySim {
     return RallyCar(id: id, x: p.dx - t.dy * lateral, y: p.dy + t.dx * lateral, heading: math.atan2(t.dy, t.dx));
   }
 
-  /// Steps every car; a player missing from [steering] gets [Steer.none].
+  /// Steps every car; a player missing from [steering] gets [Steer.none]. In
+  /// the countdown cars stay frozen and steering is ignored. A finished car
+  /// stays where it finished.
   void step(double dt, Map<String, Steer> steering) {
-    final back = backHalfIds().toSet();
-    for (final car in cars.values) {
-      car.driftChargeFactor = rallyChargeFactor(back.contains(car.id));
-      car.step(dt, steering[car.id] ?? Steer.none, track, help);
+    if (raceOver) return;
+    tick++;
+    if (phase == RallyPhase.countdown) {
+      time += dt;
+      _countdownLeft -= dt;
+      if (_countdownLeft <= _slack) {
+        _countdownLeft = 0;
+        phase = RallyPhase.racing;
+      }
+      return;
     }
-    separateCars(cars.values.toList());
+    final lastCall = _lastCallLeft;
+    if (lastCall != null) _lastCallLeft = math.max(0, lastCall - dt);
+    final back = backHalfIds().toSet();
+    final running = [
+      for (final car in cars.values)
+        if (!car.finished) car,
+    ];
+    for (final car in running) {
+      car.driftChargeFactor = rallyChargeFactor(back.contains(car.id));
+      if (_dropped.contains(car.id)) {
+        car.step(dt, Steer.none, track, SteeringHelp.strong);
+      } else {
+        car.step(dt, steering[car.id] ?? Steer.none, track, help);
+      }
+    }
+    separateCars(running);
     time += dt;
-    for (final car in cars.values) {
+    raceTime += dt;
+    for (final car in running) {
       items.of(car.id).update(dt, time, backHalf: back.contains(car.id));
+      if (car.trackDistance(track) > 0) items.of(car.id).lapStarted();
+      if (car.lapsCompleted >= laps) _finish(car);
+    }
+    final left = _lastCallLeft;
+    if ((left != null && left <= _slack) || raceTime >= RallyRules.hardStopSeconds * timerScale - _slack) {
+      phase = RallyPhase.finished;
+      _lastCallLeft = 0;
     }
   }
 
-  /// A read-only snapshot of what players can see.
-  RallyView get view => RallyView(
-    track: track,
-    time: time,
-    rabbitWarningRemaining: items.rabbit.warningRemainingAt(time),
-    rabbitActive: items.rabbit.activeAt(time),
-    cars: [
-      for (final c in cars.values)
-        RallyCarView(
-          bolts: c.bolts,
-          boltsThisLap: c.boltsThisLap,
-          hasShield: c.hasShield,
-          slowFactor: items.of(c.id).slowFactor,
-          slowRemaining: items.of(c.id).slowRemaining,
-          takenItems: (items.of(c.id).takenItems.toList()..sort()),
-          id: c.id,
-          x: c.x,
-          y: c.y,
-          heading: c.heading,
-          speed: c.speed,
-          driftTier: c.driftTier,
-          boostRemaining: c.boostRemaining,
-          progress: track.nearestProgress(c.x, c.y),
-          lap: 0,
+  void _finish(RallyCar car) {
+    car.finished = true;
+    finishTicks[car.id] = tick;
+    finishTimes[car.id] = raceTime;
+    _lastCallLeft ??= RallyRules.lastCallSeconds.toDouble();
+  }
+
+  /// Everyone's place, first to last. Places are unique 1..N.
+  List<RallyPlace> ranking() {
+    final inputs = <RankInput>[];
+    var slot = 0;
+    for (final car in cars.values) {
+      inputs.add(
+        RankInput(
+          id: car.id,
+          slot: slot++,
+          distance: car.raceDistance(track),
+          bolts: car.bolts,
+          finishedTick: finishTicks[car.id],
         ),
-    ],
-  );
+      );
+    }
+    return rankCars(inputs);
+  }
+
+  /// The places of human (phone) slots only, each with its real place in
+  /// [ranking]; a CPU takes its place but is not listed.
+  List<RallyPlace> humanPlaces() => [
+    for (final p in ranking())
+      if (kindOf(p.id) == SlotKind.phone) p,
+  ];
+
+  /// A read-only snapshot of what players can see.
+  RallyView get view {
+    final places = {for (final p in ranking()) p.id: p.place};
+    return RallyView(
+      track: track,
+      time: time,
+      phase: phase,
+      countdownRemaining: countdownRemaining,
+      laps: laps,
+      lastCallRemaining: lastCallRemaining,
+      rabbitWarningRemaining: items.rabbit.warningRemainingAt(time),
+      rabbitActive: items.rabbit.activeAt(time),
+      cars: [
+        for (final c in cars.values)
+          RallyCarView(
+            bolts: c.bolts,
+            boltsThisLap: c.boltsThisLap,
+            hasShield: c.hasShield,
+            slowFactor: items.of(c.id).slowFactor,
+            slowRemaining: items.of(c.id).slowRemaining,
+            takenItems: (items.of(c.id).takenItems.toList()..sort()),
+            id: c.id,
+            x: c.x,
+            y: c.y,
+            heading: c.heading,
+            speed: c.speed,
+            driftTier: c.driftTier,
+            boostRemaining: c.boostRemaining,
+            progress: track.nearestProgress(c.x, c.y),
+            lap: c.lapsCompleted,
+            finished: c.finished,
+            place: places[c.id]!,
+            dropped: _dropped.contains(c.id),
+            kind: kindOf(c.id),
+          ),
+      ],
+    );
+  }
 }

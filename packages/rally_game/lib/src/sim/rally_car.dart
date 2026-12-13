@@ -45,18 +45,51 @@ class RallyCar {
   int boltsThisLap = 0;
   bool hasShield = false;
 
-  /// Laps finished; lap counting arrives with the race rules.
+  /// Laps finished (set by [trackDistance] while a race runs).
   int lapsCompleted = 0;
+
+  /// True once the car has run all the laps of the race.
+  bool finished = false;
 
   // Walls.
   double _wallSlowRemaining = 0;
 
-  /// Race distance in tiles: progress plus whole laps. Before the first lap a
-  /// car behind the line counts as negative progress, not almost a full lap.
+  // Distance followed along the loop, with no wrap at the line.
+  double? _tracked;
+  double _maxTracked = 0;
+
+  /// Race distance in tiles: progress plus whole laps. Once [trackDistance]
+  /// has run it is the followed distance; before that, a car behind the line
+  /// counts as negative progress, not almost a full lap.
   double raceDistance(RallyTrack track) {
+    final tracked = _tracked;
+    if (tracked != null) return tracked;
     var p = track.nearestProgress(x, y);
     if (lapsCompleted == 0 && p > track.length / 2) p -= track.length;
     return p + lapsCompleted * track.length;
+  }
+
+  /// Follows the car along the loop and counts laps by the farthest distance
+  /// it has reached, so going back and forth over the line never counts twice.
+  /// Returns how many laps this call added.
+  int trackDistance(RallyTrack track) {
+    final prev = _tracked;
+    final double next;
+    if (prev == null) {
+      next = raceDistance(track);
+    } else {
+      final len = track.length;
+      var delta = track.nearestProgress(x, y) - (prev % len);
+      if (delta > len / 2) delta -= len;
+      if (delta < -len / 2) delta += len;
+      next = prev + delta;
+    }
+    _tracked = next;
+    if (prev == null || next > _maxTracked) _maxTracked = next;
+    final laps = math.max(0, (_maxTracked / track.length).floor());
+    final added = prev == null ? 0 : laps - lapsCompleted;
+    lapsCompleted = laps;
+    return added;
   }
 
   /// True when the last step pushed the car back onto the road.
