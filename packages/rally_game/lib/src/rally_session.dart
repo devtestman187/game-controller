@@ -57,6 +57,9 @@ class RallySession extends GameSession {
   late final RallyInputSource _phone;
   final _withLayout = <String>{};
 
+  // One steering buffer per phone car (scripted sources skip it).
+  final _steerBuffers = <String, SteerBuffer>{};
+
   /// What players can see of the race.
   RallyView get view => sim.view;
 
@@ -78,7 +81,10 @@ class RallySession extends GameSession {
     final steering = <String, Steer>{};
     for (final car in now.cars) {
       if (car.kind != SlotKind.phone) continue;
-      steering[car.id] = (sources[car.id] ?? _phone).steerFor(car.id, now);
+      final scripted = sources[car.id];
+      steering[car.id] = scripted != null
+          ? scripted.steerFor(car.id, now)
+          : _steerBuffers.putIfAbsent(car.id, SteerBuffer.new).apply(_phone.steerFor(car.id, now), dt);
     }
     sim.step(dt, steering);
   }
