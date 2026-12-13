@@ -6,6 +6,7 @@ import 'package:protocol/protocol.dart';
 import 'package:toy_look/toy_look.dart';
 
 import 'rally_input_source.dart';
+import 'sim/rally_car.dart';
 import 'sim/rally_ranking.dart';
 import 'sim/rally_rules.dart';
 import 'sim/rally_sim.dart';
@@ -117,6 +118,15 @@ class RallySession extends GameSession {
     );
   }
 
+  /// The haptic a phone plays for each car event of the race.
+  static HapticEvent hapticFor(RallyCarEvent event) => switch (event) {
+    RallyCarEvent.driftTier1 => HapticEvent.tick,
+    RallyCarEvent.driftTier2 => HapticEvent.snap,
+    RallyCarEvent.releaseBoost => HapticEvent.success,
+    RallyCarEvent.wallBump => HapticEvent.hit,
+    RallyCarEvent.padBoost => HapticEvent.rumble,
+  };
+
   static String _ordinal(int n) {
     final teen = n % 100 >= 11 && n % 100 <= 13;
     final suffix = teen
@@ -148,6 +158,15 @@ class RallySession extends GameSession {
           : _steerBuffers.putIfAbsent(car.id, SteerBuffer.new).apply(_phone.steerFor(car.id, now), dt);
     }
     sim.step(dt, steering);
+
+    // Each event of the step, once, to the phone that drove the car (not a
+    // CPU slot or a scripted source).
+    for (final MapEntry(key: id, value: events) in sim.lastEvents.entries) {
+      if (sim.kindOf(id) != SlotKind.phone || sources.containsKey(id)) continue;
+      for (final event in events) {
+        host.haptic(id, HapticEventMessage(event: hapticFor(event)));
+      }
+    }
 
     final after = sim.view;
     final nowMs = (after.time * 1000).round();
