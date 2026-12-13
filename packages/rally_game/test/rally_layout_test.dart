@@ -51,7 +51,7 @@ Future<void> _pump(WidgetTester tester, Size size) async {
   );
 }
 
-/// The bounds of every road tile top the board painter draws, in screen px.
+/// The bounds of the road top the board painter draws (one ribbon path), in screen px.
 List<Rect> _roadTiles(WidgetTester tester, Size size) {
   final paint = tester.widget<CustomPaint>(
     find.byWidgetPredicate((w) => w is CustomPaint && w.painter is RallyBoardPainter),
@@ -78,7 +78,7 @@ void main() {
     ) async {
       await _pump(tester, size);
       final tiles = _roadTiles(tester, size);
-      expect(tiles.length, RallyTrack.loopA.roadCells.length);
+      expect(tiles, hasLength(1), reason: 'the road is one ribbon top, not one top per tile');
       final roadBox = tiles.reduce((a, b) => a.expandToInclude(b));
       final screen = Offset.zero & size;
       expect(screen.contains(roadBox.topLeft) && screen.contains(roadBox.bottomRight), isTrue, reason: 'road $roadBox');

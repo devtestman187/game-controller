@@ -176,7 +176,10 @@ String _colourName(RallyCarLook look) {
   return '';
 }
 
-/// Paints the whole board: ground, road, skids and sparks, the items and the rabbit, then the scenery and cars back to front
+/// The TV backdrop behind the board: the City board's deep indigo.
+const rallyBackdropColor = CityPalette.backdrop;
+
+/// Paints the whole board: backdrop, ground, road, skids and sparks, the items and the rabbit, then the scenery and cars back to front
 /// (scenery nearer the screen than a car covers it), each computer car's badge over its car.
 class RallyBoardPainter extends CustomPainter {
   const RallyBoardPainter({
@@ -193,6 +196,7 @@ class RallyBoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = rallyBackdropColor);
     // The places strip takes a band down the right edge; the board fits into the space left of it.
     final stage = RallyStage.fit(size, rightBand: rallyHudBand(size));
     final time = view.time;

@@ -43,36 +43,47 @@ const _tree = RallySceneryKind.tree;
 const _flower = RallySceneryKind.flower;
 const _critter = RallySceneryKind.critter;
 
-/// The authored verge for loop A: 19 items, all on grass beside the road.
+/// The authored verge for loop A: 19 items, all on grass beside the road, each at least
+/// [rallySceneryClearTiles] past the road's edge.
 const _authored = <RallySceneryItem>[
-  RallySceneryItem(_lamp, 4, 1),
-  RallySceneryItem(_lamp, 12, 6),
-  RallySceneryItem(_lamp, 7, 11),
-  RallySceneryItem(_lamp, 1, 8),
-  RallySceneryItem(_tree, 0, 1),
-  RallySceneryItem(_tree, 13, 2, variant: 1),
-  RallySceneryItem(_tree, 12, 12, variant: 2),
-  RallySceneryItem(_tree, 1, 12, variant: 1),
-  RallySceneryItem(_tree, 5, 5, variant: 2),
-  RallySceneryItem(_tree, 8, 7),
-  RallySceneryItem(_flower, 3, 4),
-  RallySceneryItem(_flower, 9, 6, variant: 1),
-  RallySceneryItem(_flower, 4, 8, variant: 2),
-  RallySceneryItem(_flower, 1, 3, variant: 1),
-  RallySceneryItem(_flower, 12, 9),
-  RallySceneryItem(_flower, 6, 12, variant: 2),
-  RallySceneryItem(_critter, 7, 4),
-  RallySceneryItem(_critter, 5, 9, variant: 1),
-  RallySceneryItem(_critter, 13, 7, variant: 2),
+  RallySceneryItem(_lamp, 3, 6),
+  RallySceneryItem(_lamp, 9, 5),
+  RallySceneryItem(_lamp, 6, 9),
+  RallySceneryItem(_lamp, 1, 12),
+  RallySceneryItem(_tree, 0, 0),
+  RallySceneryItem(_tree, 13, 0, variant: 1),
+  RallySceneryItem(_tree, 13, 13, variant: 2),
+  RallySceneryItem(_tree, 0, 13, variant: 1),
+  RallySceneryItem(_tree, 5, 6, variant: 2),
+  RallySceneryItem(_tree, 7, 6),
+  RallySceneryItem(_flower, 4, 4),
+  RallySceneryItem(_flower, 4, 7, variant: 1),
+  RallySceneryItem(_flower, 8, 6, variant: 2),
+  RallySceneryItem(_flower, 12, 11, variant: 1),
+  RallySceneryItem(_flower, 1, 11),
+  RallySceneryItem(_flower, 6, 7, variant: 2),
+  RallySceneryItem(_critter, 5, 5),
+  RallySceneryItem(_critter, 9, 0, variant: 1),
+  RallySceneryItem(_critter, 10, 11, variant: 2),
 ];
 
-/// The scenery for [track]: the authored list without the tiles that are road or off the
-/// board. The same list on every call.
+/// How far past the road's edge, in tiles, scenery stands.
+const rallySceneryClearTiles = 0.3;
+
+/// The scenery for [track]: the authored list without the tiles that are road, within
+/// [rallySceneryClearTiles] of the road's edge, or off the board. The same list on every call.
 List<RallySceneryItem> rallyScenery(RallyTrack track) {
   final road = {for (final t in track.roadCells) (t.x, t.y)};
+  final clear = track.roadWidth / 2 + rallySceneryClearTiles;
   return List.unmodifiable([
     for (final i in _authored)
-      if (i.tx >= 0 && i.ty >= 0 && i.tx < track.boardSize && i.ty < track.boardSize && !road.contains((i.tx, i.ty))) i,
+      if (i.tx >= 0 &&
+          i.ty >= 0 &&
+          i.tx < track.boardSize &&
+          i.ty < track.boardSize &&
+          !road.contains((i.tx, i.ty)) &&
+          track.distanceToCenterline(i.tx + 0.5, i.ty + 0.5) >= clear)
+        i,
   ]);
 }
 

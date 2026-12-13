@@ -63,6 +63,7 @@ void main() {
   group('placement list', () {
     test('has 12 to 24 items', () {
       expect(items.length, inInclusiveRange(12, 24));
+      expect(items.length, 19, reason: 'none of the authored 19 is dropped by the road');
     });
 
     test('every item is inside the 14x14 board', () {
@@ -76,6 +77,19 @@ void main() {
       for (final i in items) {
         expect(road.contains((i.tx, i.ty)), isFalse, reason: '${i.kind} at ${i.tx},${i.ty}');
       }
+    });
+
+    test('every item stands off the road: more than half the road width plus 0.3 tile from the centerline', () {
+      // 1.0 half-width (a 2 tile road) plus 0.3 clearance, written out as a literal.
+      const clear = 1.3;
+      for (final i in items) {
+        final d = track.distanceToCenterline(i.tx + 0.5, i.ty + 0.5);
+        expect(d, greaterThanOrEqualTo(clear), reason: '${i.kind} at ${i.tx},${i.ty} is ${d.toStringAsFixed(2)} away');
+      }
+    });
+
+    test('the road is 2 tiles wide, so the clearance above is 1.3', () {
+      expect(track.roadWidth, 2);
     });
 
     test('no two items share a tile', () {

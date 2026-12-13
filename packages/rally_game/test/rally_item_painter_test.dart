@@ -251,7 +251,8 @@ void main() {
       paintRallyCar(oneCar, stage, cars.first, looks['a']!, time: 1.5);
 
       List<String> sig(RecordingCanvas c) => [for (final d in c.draws) d.signature];
-      final all = sig(board);
+      // The first call is the backdrop fill (rally_backdrop_test pins it); the track follows.
+      final all = sig(board).sublist(1);
       final t = sig(track);
       final i = sig(items);
       expect(i, isNotEmpty);
