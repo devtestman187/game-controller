@@ -68,11 +68,11 @@ void main() {
     final tops = _paint()
         .where((d) => d.color == _Argb.of(CityDayPalette.road) && d.style == PaintingStyle.fill)
         .toList();
-    expect(tops.length, RallyTrack.loopA.tiles.length);
+    expect(tops.length, RallyTrack.loopA.roadCells.length);
     for (var i = 1; i < tops.length; i++) {
       expect(tops[i].cy, greaterThanOrEqualTo(tops[i - 1].cy), reason: 'top $i is not behind top ${i - 1}');
     }
-    final expected = [for (final t in RallyTrack.loopA.tiles) _stage.project(t.x + 0.5, t.y + 0.5).dy]..sort();
+    final expected = [for (final t in RallyTrack.loopA.roadCells) _stage.project(t.x + 0.5, t.y + 0.5).dy]..sort();
     for (var i = 0; i < tops.length; i++) {
       expect(tops[i].cy, closeTo(expected[i], 1e-6));
     }

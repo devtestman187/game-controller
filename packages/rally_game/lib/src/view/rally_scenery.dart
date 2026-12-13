@@ -69,7 +69,7 @@ const _authored = <RallySceneryItem>[
 /// The scenery for [track]: the authored list without the tiles that are road or off the
 /// board. The same list on every call.
 List<RallySceneryItem> rallyScenery(RallyTrack track) {
-  final road = {for (final t in track.tiles) (t.x, t.y)};
+  final road = {for (final t in track.roadCells) (t.x, t.y)};
   return List.unmodifiable([
     for (final i in _authored)
       if (i.tx >= 0 && i.ty >= 0 && i.tx < track.boardSize && i.ty < track.boardSize && !road.contains((i.tx, i.ty))) i,

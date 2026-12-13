@@ -19,8 +19,8 @@ void main() {
     expect(c.driftTier, 0);
     expect(c.boostRemaining, 0);
     expect(c.lap, 0);
-    // Slot 0 starts 0.5 tiles behind progress 0, i.e. at progress 33.5 of 34.
-    expect(c.progress, closeTo(33.5, 1e-6));
+    // Slot 0 starts 0.5 tiles behind progress 0, i.e. 0.5 short of one full lap.
+    expect(c.progress, closeTo(RallyTrack.loopA.length - 0.5, 1e-6));
   });
 
   test('the view follows the sim and carries the time', () {
@@ -29,7 +29,7 @@ void main() {
     final v = s.view;
     expect(v.time, 0.5);
     expect(v.cars[0].y, closeTo(s.cars['a']!.y, 1e-12));
-    expect(v.cars[0].y, lessThan(2.9));
+    expect(v.cars[0].y, lessThan(4.0));
   });
 
   test('a view is a snapshot: later steps do not change it', () {

@@ -33,7 +33,7 @@ void main() {
     // A road so wide that the test car never touches a wall.
     final wideRoad = RallyTrack(
       id: 'wide',
-      tiles: RallyTrack.loopA.tiles,
+      waypoints: RallyTrack.loopA.waypoints,
       items: const [],
       corners: const [],
       rabbitProgress: 0,

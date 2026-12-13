@@ -15,13 +15,14 @@ const seeds = 10;
 RaceResult soloRace(RallyBot bot, int seed) =>
     runBotRace(RallySim(track: RallyTrack.loopA, playerIds: ['a'], round: seed), {'a': bot});
 
-/// Holds [steer] from [lead] tiles before the corner tile [corner] until the
-/// nose points along the next road leg. Returns the drift seconds reached by
-/// then, or null when the car bumped a wall on the way.
-double? _driftThroughCorner(RallyTrack track, int corner, double lead) {
+/// Holds [steer] from [lead] tiles before the entry of the corner whose apex is
+/// at [apex] (the bend starts about 1.4 tiles before it) until the nose points
+/// along the next road leg. Returns the drift seconds reached by then, or null
+/// when the car bumped a wall on the way.
+double? _driftThroughCorner(RallyTrack track, double apex, double lead) {
   final car = RallyCar(id: 'a', x: 0, y: 0, heading: 0);
-  place(car, track, corner - lead);
-  final out = track.tangentAt(corner + 0.5);
+  place(car, track, apex - 1.4 - lead);
+  final out = track.tangentAt(apex + 1.6);
   final target = math.atan2(out.dy, out.dx);
   const dt = 1 / 30;
   for (var i = 0; i < 150; i++) {
@@ -37,9 +38,10 @@ double? _driftThroughCorner(RallyTrack track, int corner, double lead) {
 void main() {
   test('a bump-free drift through a 90-degree corner reaches tier 1', () {
     final track = RallyTrack.loopA;
-    // Corner tiles 0 and 17 of loop A are the 90-degree bends a drift is allowed in.
+    // The right-hand bend and the top-left bend of loop A are the 90-degree
+    // bends a drift is allowed in (the hairpin is the gentle one).
     final longestByCorner = <String>[];
-    for (final corner in [0, 17]) {
+    for (final corner in [15.95, 1.57]) {
       var longest = 0.0;
       for (var lead = 0.0; lead <= 2.5; lead += 0.05) {
         final seconds = _driftThroughCorner(track, corner, lead);

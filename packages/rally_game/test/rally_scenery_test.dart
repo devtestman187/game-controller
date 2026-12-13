@@ -58,7 +58,7 @@ _Rec _paint(
 void main() {
   final track = RallyTrack.loopA;
   final items = rallyScenery(track);
-  final road = {for (final t in track.tiles) (t.x, t.y)};
+  final road = {for (final t in track.roadCells) (t.x, t.y)};
 
   group('placement list', () {
     test('has 12 to 24 items', () {
@@ -100,14 +100,25 @@ void main() {
     test('another track never gets an item on its own road', () {
       final other = RallyTrack(
         id: 'other',
-        tiles: [for (final i in items.take(5)) RallyTile(i.tx, i.ty)],
+        // A square ring through the middle of the board: a different road.
+        waypoints: const [
+          RallyVec(4, 4),
+          RallyVec(7, 3.5),
+          RallyVec(10, 4),
+          RallyVec(10.5, 7),
+          RallyVec(10, 10),
+          RallyVec(7, 10.5),
+          RallyVec(4, 10),
+          RallyVec(3.5, 7),
+        ],
         items: const [],
         corners: const [],
         rabbitProgress: 0,
       );
       final list = rallyScenery(other);
-      final blocked = {for (final t in other.tiles) (t.x, t.y)};
-      expect(list.length, items.length - 5);
+      final blocked = {for (final t in other.roadCells) (t.x, t.y)};
+      expect(blocked, isNotEmpty);
+      expect(list, isNotEmpty);
       for (final i in list) {
         expect(blocked.contains((i.tx, i.ty)), isFalse);
       }

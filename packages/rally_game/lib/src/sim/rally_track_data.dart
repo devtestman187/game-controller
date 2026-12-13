@@ -31,9 +31,9 @@ class RallyVec {
 
 enum RallyItemKind { pad, bolt, shield, puddle, cone }
 
-/// An item on the road. [progress] is tiles along the centerline (tile i is at
-/// progress i); [lateral] is the offset to the right of the heading, in tiles
-/// (the road is 2 wide, so -1..1).
+/// An item on the road. [progress] is tiles of arc length along the centerline;
+/// [lateral] is the offset to the right of the heading, in tiles (the road is 2
+/// wide, so -1..1).
 class RallyItemSpec {
   const RallyItemSpec(this.kind, this.progress, [this.lateral = 0]);
 
@@ -45,17 +45,18 @@ class RallyItemSpec {
 enum RallyTurn { left, right }
 
 /// One corner and its racing line: where the CPU hook may drift it and for how
-/// long. [gentle] marks a wide corner (a staircase) that a long drift can take.
+/// long. [gentle] marks a wide corner that a long drift can take. [progress] is
+/// the arc length at the apex.
 class RallyCorner {
   const RallyCorner({
-    required this.tileIndex,
+    required this.progress,
     required this.turn,
     required this.driftAllowed,
     required this.holdSeconds,
     this.gentle = false,
   });
 
-  final int tileIndex;
+  final double progress;
   final RallyTurn turn;
 
   /// The racing line may drift this corner.

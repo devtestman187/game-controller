@@ -126,9 +126,9 @@ class RallyBot implements RallyInputSource {
   }
 
   // Heading error (radians, positive turns right) between the car and the road
-  // leg that follows the corner on tile [tileIndex].
-  double _exitError(RallyCarView car, RallyTrack track, int tileIndex) {
-    final t = track.tangentAt(tileIndex + 0.5);
+  // leg that follows the corner whose apex is at [cornerProgress].
+  double _exitError(RallyCarView car, RallyTrack track, double cornerProgress) {
+    final t = track.tangentAt(cornerProgress + 1.6);
     var error = (math.atan2(t.dy, t.dx) - car.heading) % (2 * math.pi);
     if (error > math.pi) error -= 2 * math.pi;
     return error;
@@ -141,7 +141,7 @@ class RallyBot implements RallyInputSource {
     final track = view.track;
     final active = st.driftCorner;
     if (active != null) {
-      final toGo = _exitError(car, track, active.tileIndex) * st.driftSteer.sign;
+      final toGo = _exitError(car, track, active.progress) * st.driftSteer.sign;
       final nearWall = track.distanceToCenterline(car.x, car.y) >= track.roadWidth / 2 - wallMarginTiles;
       if (toGo > releaseError && !nearWall && view.time - st.driftStart < 2) return st.driftSteer;
       st.driftCorner = null;
@@ -150,18 +150,18 @@ class RallyBot implements RallyInputSource {
     }
     for (final c in track.corners) {
       if (!c.driftAllowed) continue;
-      final late = (1 - skill) * _lateTiles[c.tileIndex % _lateTiles.length];
-      final start = (c.tileIndex - driftLeadTiles + late + track.length) % track.length;
+      final late = (1 - skill) * _lateTiles[c.progress.floor() % _lateTiles.length];
+      final start = (c.progress - driftLeadTiles + late + track.length) % track.length;
       var ahead = car.progress - start;
       if (ahead < 0) ahead += track.length;
       // Inside the first quarter tile after the start point, once per pass.
       if (ahead > 0.25) continue;
-      final key = car.lap * 100 + c.tileIndex;
+      final key = car.lap * 1000 + (c.progress * 10).round();
       if (st.lastCorner == key) continue;
       st.lastCorner = key;
       st.driftSteer = c.turn == RallyTurn.right ? Steer.right : Steer.left;
       // Already pointing along the next leg: nothing to drift.
-      if (_exitError(car, track, c.tileIndex) * st.driftSteer.sign <= releaseError) continue;
+      if (_exitError(car, track, c.progress) * st.driftSteer.sign <= releaseError) continue;
       st.driftCorner = c;
       st.driftStart = view.time;
       return st.driftSteer;

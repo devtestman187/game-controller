@@ -3,8 +3,13 @@ import 'dart:math' as math;
 import 'package:rally_game/rally_game.dart';
 
 /// A copy of loop_a with only the given items. The id differs, so the seed does too.
-RallyTrack trackWith(List<RallyItemSpec> items, {double rabbitProgress = 25.5}) =>
-    RallyTrack(id: 't', tiles: RallyTrack.loopA.tiles, items: items, corners: const [], rabbitProgress: rabbitProgress);
+RallyTrack trackWith(List<RallyItemSpec> items, {double rabbitProgress = 33.3}) => RallyTrack(
+  id: 't',
+  waypoints: RallyTrack.loopA.waypoints,
+  items: items,
+  corners: const [],
+  rabbitProgress: rabbitProgress,
+);
 
 /// "min/median/max" of [xs] to two decimals, for one summary line of test output.
 String spread(List<double> xs) {

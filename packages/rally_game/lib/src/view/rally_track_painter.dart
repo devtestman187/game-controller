@@ -121,7 +121,7 @@ void _paintGrass(Canvas canvas, RallyStage stage) {
 
 /// Each road tile back to front: two faces below the top at normal detail, the top, its outline.
 void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyDetail detail) {
-  final order = [...track.tiles]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
+  final order = [...track.roadCells]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
   final outline = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = math.max(_outlineUnits * stage.unit, _minOutlinePx)
@@ -148,7 +148,9 @@ void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyDetail d
 /// Curb stripes along every road edge that borders grass: the first half of each edge in the
 /// color of that quarter's district, the second half paper white. Five paths in all.
 void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track) {
-  final road = {for (final t in track.tiles) (t.x, t.y)};
+  // Temporary: the cell adapter stays until the ribbon painter replaces it.
+  final cells = track.roadCells;
+  final road = {for (final t in cells) (t.x, t.y)};
   final district = [for (var q = 0; q < _curbDistricts.length; q++) Path()];
   final white = Path();
   // Per edge: the edge's two tile-space ends and the tile offset of the grass beyond it.
@@ -171,9 +173,9 @@ void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track) {
       ..close();
   }
 
-  for (var i = 0; i < track.tiles.length; i++) {
-    final t = track.tiles[i];
-    final quarter = math.min(i * _curbDistricts.length ~/ track.tiles.length, _curbDistricts.length - 1);
+  for (final t in cells) {
+    final at = track.nearestProgress(t.x + 0.5, t.y + 0.5);
+    final quarter = math.min(at * _curbDistricts.length ~/ track.length, _curbDistricts.length - 1);
     for (final e in edges) {
       if (road.contains((t.x + e.nx, t.y + e.ny))) continue;
       final ix = -e.nx * _curbWidth;

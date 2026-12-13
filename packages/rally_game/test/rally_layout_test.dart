@@ -78,7 +78,7 @@ void main() {
     ) async {
       await _pump(tester, size);
       final tiles = _roadTiles(tester, size);
-      expect(tiles.length, RallyTrack.loopA.tiles.length);
+      expect(tiles.length, RallyTrack.loopA.roadCells.length);
       final roadBox = tiles.reduce((a, b) => a.expandToInclude(b));
       final screen = Offset.zero & size;
       expect(screen.contains(roadBox.topLeft) && screen.contains(roadBox.bottomRight), isTrue, reason: 'road $roadBox');

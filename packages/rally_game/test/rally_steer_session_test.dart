@@ -6,7 +6,7 @@ import 'package:rally_game/rally_game.dart';
 // A road so wide that no test car touches a wall.
 final RallyTrack wideRoad = RallyTrack(
   id: 'wide',
-  tiles: RallyTrack.loopA.tiles,
+  waypoints: RallyTrack.loopA.waypoints,
   items: const [],
   corners: const [],
   rabbitProgress: 0,

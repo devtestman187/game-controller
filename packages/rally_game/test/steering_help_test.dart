@@ -19,14 +19,14 @@ double tangentAngle(double x, double y) {
   return math.atan2(t.dy, t.dx);
 }
 
-/// A car on the approach to the gentlest corner (loop_a corner index 9, the
-/// staircase), 4 tiles before it, pushed [offset] tiles to the right of the
-/// centerline (negative: left), heading along the road.
+/// A car on the approach to the gentlest corner (loop_a's second corner, the
+/// top-right hairpin), 4 tiles before it, pushed [offset] tiles to the right of
+/// the centerline (negative: left), heading along the road.
 RallyCar approachCar(double offset) {
   final corner = track.corners[1];
-  expect(corner.tileIndex, 9);
+  expect(corner.progress, closeTo(12.2, 1e-9));
   expect(corner.gentle, isTrue);
-  const progress = 5.0;
+  const progress = 8.2;
   final p = track.pointAt(progress);
   final t = track.tangentAt(progress);
   return RallyCar(id: 'c', x: p.dx - t.dy * offset, y: p.dy + t.dx * offset, heading: math.atan2(t.dy, t.dx));
@@ -78,8 +78,10 @@ void main() {
     });
   }
 
-  // On the top row (tangent 0): at the top road edge, nose up into the wall.
-  RallyCar scraper() => RallyCar(id: 'c', x: 5.5, y: 2.5 - edge, heading: -0.5);
+  // On the left straight (heading north, centerline x = 1.7): at the left road
+  // edge, nose 0.5 rad over into the wall.
+  const north = -math.pi / 2;
+  RallyCar scraper() => RallyCar(id: 'c', x: 1.7 - edge, y: 7.0, heading: north - 0.5);
 
   double scraperErrorAfter(SteeringHelp help) {
     final car = scraper();
@@ -97,8 +99,8 @@ void main() {
   });
 
   double freeErrorAfter(SteeringHelp help) {
-    // Mid-road on the top row, nose 0.7 rad off the road, no steering held.
-    final car = RallyCar(id: 'c', x: 4.5, y: 2.5, heading: 0.7);
+    // Mid-road on the left straight, nose 0.7 rad off the road, no steering held.
+    final car = RallyCar(id: 'c', x: 1.7, y: 7.0, heading: north + 0.7);
     final sim = simWith(car, help);
     for (var i = 0; i < 60; i++) {
       sim.step(dt, {'c': Steer.none});
@@ -113,8 +115,8 @@ void main() {
   });
 
   test('Strong leaves held steering alone', () {
-    final a = RallyCar(id: 'c', x: 4.5, y: 2.5, heading: 0);
-    final b = RallyCar(id: 'c', x: 4.5, y: 2.5, heading: 0);
+    final a = RallyCar(id: 'c', x: 4.5, y: 1.7, heading: 0);
+    final b = RallyCar(id: 'c', x: 4.5, y: 1.7, heading: 0);
     final sa = simWith(a, SteeringHelp.strong);
     final sb = simWith(b, SteeringHelp.off);
     for (var i = 0; i < 20; i++) {

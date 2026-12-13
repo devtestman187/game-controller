@@ -22,7 +22,7 @@ class _PathCanvas implements Canvas {
 /// A track with the loop A road and only [specs] as items.
 RallyTrack _trackWith(List<RallyItemSpec> specs) => RallyTrack(
   id: 'probe',
-  tiles: RallyTrack.loopA.tiles,
+  waypoints: RallyTrack.loopA.waypoints,
   items: specs,
   corners: const [],
   rabbitProgress: RallyTrack.loopA.rabbitProgress,
@@ -167,8 +167,9 @@ void main() {
       final normal = _paint(rabbitView(warning: 1.0));
       expect(normal.paths, 2);
       expect(_paint(rabbitView(warning: 1.0), detail: RallyDetail.low).paths, 1);
-      // Progress 25.5 is half way from tile 25 (3, 10) to tile 26 (2, 10): (3.0, 10.5).
-      final at = _stage.project(3.0, 10.5);
+      // The rabbit crosses the left straight (x = 1.7, heading up), 1.57 tiles
+      // before the start line at (1.7, 3.7): (1.7, 5.27).
+      final at = _stage.project(1.7, 5.27);
       final band = normal.draws.first.bounds.center;
       expect((band.dx - at.dx).abs(), lessThan(1));
       expect((band.dy - at.dy).abs(), lessThan(1));

@@ -211,7 +211,7 @@ void main() {
           slots: [const RallySlot('a', SlotKind.phone), const RallySlot('b', SlotKind.phone)],
           track: RallyTrack(
             id: 'wide',
-            tiles: RallyTrack.loopA.tiles,
+            waypoints: RallyTrack.loopA.waypoints,
             items: const [],
             corners: const [],
             rabbitProgress: 0,

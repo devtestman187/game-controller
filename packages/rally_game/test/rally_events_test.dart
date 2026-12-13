@@ -8,7 +8,7 @@ const double dt = 1 / 60;
 // The same loop with a road so wide that no test car touches a wall.
 final RallyTrack wide = RallyTrack(
   id: 'wide',
-  tiles: RallyTrack.loopA.tiles,
+  waypoints: RallyTrack.loopA.waypoints,
   items: const [],
   corners: const [],
   rabbitProgress: 0,
@@ -117,7 +117,7 @@ void main() {
       // line, so it is off the road from the first step.
       final narrow = RallyTrack(
         id: 'narrow',
-        tiles: RallyTrack.loopA.tiles,
+        waypoints: RallyTrack.loopA.waypoints,
         items: const [],
         corners: const [],
         rabbitProgress: 0,

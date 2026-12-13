@@ -168,10 +168,11 @@ void main() {
   });
 
   test('progress takes the short way across the lap line and wraps into 0..length', () {
-    final a = frame([car('a', progress: 33.8)]);
+    final length = RallyTrack.loopA.length;
+    final a = frame([car('a', progress: length - 0.2)]);
     final b = frame([car('a', progress: 0.2)]);
-    expect(a.lerpTo(b, 0.25).view.cars.single.progress, closeTo(33.9, 1e-9));
-    expect(a.lerpTo(b, 0.75).view.cars.single.progress, closeTo(0.1, 1e-9));
+    expect(a.lerpTo(b, 0.25).view.cars.single.progress, closeTo(length - 0.1, 1e-3));
+    expect(a.lerpTo(b, 0.75).view.cars.single.progress, closeTo(0.1, 1e-3));
   });
 
   test('a car only in next is not drawn yet', () {

@@ -295,7 +295,7 @@ void main() {
         sim.step(0.05, {});
       }
       expect(sim.view.rabbitActive, isTrue);
-      expect(sim.view.rabbitProgress, 25.5);
+      expect(sim.view.rabbitProgress, 33.3);
       expect(sim.cars['a']!.speedScale, 1);
     });
   });

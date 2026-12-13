@@ -7,63 +7,84 @@ export 'rally_track_data.dart';
 
 /// An authored closed loop on the board.
 ///
-/// Geometry: the centerline is a closed polyline through the tile centers
-/// (tile + 0.5). Every step is one tile, so progress in tiles equals the
-/// polyline distance and tile i sits at progress i. Corners are sharp in the
-/// polyline; the car sim rounds them by steering, not the track.
+/// Geometry: the centerline is a closed centripetal Catmull-Rom spline through
+/// [waypoints] (tile units, y grows down). The spline is sampled every 0.25
+/// tile or so into a dense polyline. Progress is arc length along that
+/// polyline, in tiles, so [length] is the centerline length. A cumulative
+/// length table turns progress into a position; every query goes through it.
 class RallyTrack {
   RallyTrack({
     required this.id,
-    required this.tiles,
+    required this.waypoints,
     required this.items,
     required this.corners,
     required this.rabbitProgress,
     this.boardSize = RallyRules.boardTiles,
     this.roadWidth = RallyRules.roadWidthTiles,
-  });
+  }) {
+    _build();
+  }
 
   final String id;
-  final List<RallyTile> tiles;
+
+  /// The authored control points of the closed centerline, in order.
+  final List<RallyVec> waypoints;
   final List<RallyItemSpec> items;
   final List<RallyCorner> corners;
 
-  /// Where along the loop the rabbit crosses the road.
+  /// Where along the loop (arc length) the rabbit crosses the road.
   final double rabbitProgress;
   final int boardSize;
   final double roadWidth;
 
+  /// Distance between samples of the dense polyline, about, in tiles.
+  static const double sampleStep = 0.25;
+
+  // The dense polyline: _px/_py are the sample points (the loop closes from the
+  // last back to the first), _cum[i] is the arc length at sample i and
+  // _cum[n] the full length. _hx/_hy are unit headings at each sample.
+  late final List<double> _px;
+  late final List<double> _py;
+  late final List<double> _cum;
+  late final List<double> _hx;
+  late final List<double> _hy;
+  late final double _length;
+  late final List<RallyTile> _roadCells = _computeRoadCells();
+
   /// Centerline length in tiles.
-  double get length => tiles.length.toDouble();
+  double get length => _length;
+
+  /// The board cells whose centers lie on the road, for the scenery.
+  List<RallyTile> get roadCells => _roadCells;
 
   static final RallyTrack loopA = RallyTrack(
     id: 'loop_a',
-    tiles: _loopATiles(),
+    waypoints: _loopAWaypoints(),
     items: const [
-      RallyItemSpec(RallyItemKind.bolt, 1, -0.5),
-      RallyItemSpec(RallyItemKind.pad, 4),
-      RallyItemSpec(RallyItemKind.cone, 5.5, 0.5),
-      RallyItemSpec(RallyItemKind.bolt, 6.5, 0.5),
-      RallyItemSpec(RallyItemKind.bolt, 13, -0.5),
-      RallyItemSpec(RallyItemKind.shield, 14.5),
-      RallyItemSpec(RallyItemKind.puddle, 15.5, -0.3),
-      RallyItemSpec(RallyItemKind.bolt, 19, 0.4),
-      RallyItemSpec(RallyItemKind.pad, 21),
-      RallyItemSpec(RallyItemKind.cone, 22.5, -0.5),
-      RallyItemSpec(RallyItemKind.bolt, 24, -0.4),
-      RallyItemSpec(RallyItemKind.puddle, 28.5, 0.3),
-      RallyItemSpec(RallyItemKind.bolt, 30, 0.5),
-      RallyItemSpec(RallyItemKind.cone, 31.5, 0.4),
+      RallyItemSpec(RallyItemKind.cone, 0.3, 0.4),
+      RallyItemSpec(RallyItemKind.bolt, 3.9, -0.5),
+      RallyItemSpec(RallyItemKind.cone, 6.5, 0.5),
+      RallyItemSpec(RallyItemKind.bolt, 7.7, 0.5),
+      RallyItemSpec(RallyItemKind.pad, 9.9),
+      RallyItemSpec(RallyItemKind.bolt, 13.7, -0.5),
+      RallyItemSpec(RallyItemKind.shield, 14.1),
+      RallyItemSpec(RallyItemKind.puddle, 18.6, -0.3),
+      RallyItemSpec(RallyItemKind.bolt, 21.1, 0.4),
+      RallyItemSpec(RallyItemKind.pad, 26.1),
+      RallyItemSpec(RallyItemKind.cone, 29.1, -0.5),
+      RallyItemSpec(RallyItemKind.bolt, 30.6, -0.4),
+      RallyItemSpec(RallyItemKind.puddle, 31.3, 0.3),
+      RallyItemSpec(RallyItemKind.bolt, 34.3, 0.5),
     ],
+    // The four largest turns: the top-left bend, the top-right hairpin
+    // (gentle), the right-hand bend, and the bottom bend into the wavy straight.
     corners: const [
-      // The top-left bend: sharp, short drift.
-      RallyCorner(tileIndex: 0, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 0.7),
-      // The staircase: a wide 2-step turn, gentle enough for a long hold.
-      RallyCorner(tileIndex: 9, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 1.4, gentle: true),
-      RallyCorner(tileIndex: 17, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 0.8),
-      // The bottom-left bend is too tight to drift.
-      RallyCorner(tileIndex: 26, turn: RallyTurn.right, driftAllowed: false, holdSeconds: 0),
+      RallyCorner(progress: 1.57, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 0.7),
+      RallyCorner(progress: 12.2, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 1.4, gentle: true),
+      RallyCorner(progress: 15.95, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 0.8),
+      RallyCorner(progress: 23.35, turn: RallyTurn.right, driftAllowed: false, holdSeconds: 0),
     ],
-    rabbitProgress: 25.5,
+    rabbitProgress: 33.3,
   );
 
   static final Map<String, RallyTrack> _byId = {loopA.id: loopA};
@@ -71,64 +92,213 @@ class RallyTrack {
   /// The track with this id, or null.
   static RallyTrack? byId(String id) => _byId[id];
 
-  /// 34 tiles, clockwise on screen: top row, a staircase step down, the right
-  /// side, the bottom row, then up the left side.
-  static List<RallyTile> _loopATiles() {
-    const t = <List<int>>[
-      // Top row (2,2)..(9,2).
-      [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2],
-      // Staircase.
-      [9, 3], [10, 3], [10, 4], [11, 4],
-      // Right side down to the bottom-right bend (11,10).
-      [11, 5], [11, 6], [11, 7], [11, 8], [11, 9], [11, 10],
-      // Bottom row back to the bottom-left bend (2,10).
-      [10, 10], [9, 10], [8, 10], [7, 10], [6, 10], [5, 10], [4, 10], [3, 10], [2, 10],
-      // Up the left side; the last tile (2,3) touches the first.
-      [2, 9], [2, 8], [2, 7], [2, 6], [2, 5], [2, 4], [2, 3],
+  /// The loopA control points, clockwise on screen, from the start line at the
+  /// foot of the top-left bend (the cars wait on the left straight behind it;
+  /// tile units). They follow the midline of the approved mockup's road ribbon
+  /// (top straight, a dip, the top-right hairpin, the right-hand bend with its
+  /// S-bend, the short bottom straight, a chamfered left turn), with every bend
+  /// rounded to a centerline radius of at least 1.6 tiles.
+  static List<RallyVec> _loopAWaypoints() {
+    const p = <List<double>>[
+      [1.70, 3.70],
+      [1.77, 3.18],
+      [1.97, 2.70],
+      [2.29, 2.29],
+      [2.70, 1.97],
+      [3.18, 1.77],
+      [3.70, 1.70],
+      [4.40, 1.70],
+      [5.10, 1.70],
+      [5.68, 1.77],
+      [6.22, 1.98],
+      [6.70, 2.31],
+      [7.08, 2.75],
+      [7.47, 3.19],
+      [7.95, 3.52],
+      [8.49, 3.73],
+      [9.07, 3.80],
+      [9.78, 3.80],
+      [10.50, 3.80],
+      [11.02, 3.87],
+      [11.50, 4.07],
+      [11.91, 4.39],
+      [12.23, 4.80],
+      [12.43, 5.28],
+      [12.50, 5.80],
+      [12.50, 6.60],
+      [12.43, 7.14],
+      [12.22, 7.65],
+      [11.88, 8.08],
+      [11.45, 8.42],
+      [10.94, 8.63],
+      [10.40, 8.70],
+      [9.86, 8.77],
+      [9.35, 8.98],
+      [8.92, 9.32],
+      [8.58, 9.75],
+      [8.37, 10.26],
+      [8.24, 10.74],
+      [8.03, 11.25],
+      [7.70, 11.68],
+      [7.26, 12.02],
+      [6.76, 12.23],
+      [6.21, 12.30],
+      [5.83, 12.30],
+      [5.31, 12.23],
+      [4.83, 12.03],
+      [4.41, 11.71],
+      [3.88, 11.18],
+      [3.35, 10.65],
+      [2.82, 10.12],
+      [2.29, 9.59],
+      [1.97, 9.17],
+      [1.77, 8.69],
+      [1.70, 8.17],
+      [1.70, 7.43],
+      [1.70, 6.68],
+      [1.70, 5.94],
+      [1.70, 5.19],
+      [1.70, 4.45],
+      [1.70, 3.95],
     ];
-    return [for (final p in t) RallyTile(p[0], p[1])];
+    return [for (final v in p) RallyVec(v[0], v[1])];
   }
 
+  // ---- Build ----
+
+  void _build() {
+    final pts = <List<double>>[];
+    final n = waypoints.length;
+    for (var i = 0; i < n; i++) {
+      final p0 = waypoints[(i - 1 + n) % n];
+      final p1 = waypoints[i];
+      final p2 = waypoints[(i + 1) % n];
+      final p3 = waypoints[(i + 2) % n];
+      final chord = math.sqrt(_sq(p2.dx - p1.dx) + _sq(p2.dy - p1.dy));
+      final steps = math.max(2, (chord / sampleStep).ceil());
+      for (var s = 0; s < steps; s++) {
+        pts.add(_catmullRom(p0, p1, p2, p3, s / steps));
+      }
+    }
+    final m = pts.length;
+    _px = [for (final q in pts) q[0]];
+    _py = [for (final q in pts) q[1]];
+    final cum = List<double>.filled(m + 1, 0);
+    for (var i = 0; i < m; i++) {
+      final j = (i + 1) % m;
+      cum[i + 1] = cum[i] + math.sqrt(_sq(_px[j] - _px[i]) + _sq(_py[j] - _py[i]));
+    }
+    _cum = cum;
+    _length = cum[m];
+    // Headings at the samples: the unit direction from the previous sample to
+    // the next one, so they change smoothly from sample to sample.
+    final hx = List<double>.filled(m, 0);
+    final hy = List<double>.filled(m, 0);
+    for (var i = 0; i < m; i++) {
+      final a = (i - 1 + m) % m;
+      final b = (i + 1) % m;
+      final dx = _px[b] - _px[a];
+      final dy = _py[b] - _py[a];
+      final l = math.sqrt(dx * dx + dy * dy);
+      hx[i] = dx / l;
+      hy[i] = dy / l;
+    }
+    _hx = hx;
+    _hy = hy;
+  }
+
+  static double _sq(double v) => v * v;
+
+  // One point on the centripetal Catmull-Rom segment p1..p2 at u in 0..1
+  // (Barry-Goldman form, knots by the square root of the chord length).
+  static List<double> _catmullRom(RallyVec p0, RallyVec p1, RallyVec p2, RallyVec p3, double u) {
+    double knot(RallyVec a, RallyVec b) => math.pow(_sq(b.dx - a.dx) + _sq(b.dy - a.dy), 0.25).toDouble();
+    final t0 = 0.0;
+    final t1 = t0 + knot(p0, p1);
+    final t2 = t1 + knot(p1, p2);
+    final t3 = t2 + knot(p2, p3);
+    final t = t1 + (t2 - t1) * u;
+    List<double> mix(List<double> a, List<double> b, double ta, double tb) {
+      final w = (t - ta) / (tb - ta);
+      return [a[0] * (1 - w) + b[0] * w, a[1] * (1 - w) + b[1] * w];
+    }
+
+    final a1 = mix([p0.dx, p0.dy], [p1.dx, p1.dy], t0, t1);
+    final a2 = mix([p1.dx, p1.dy], [p2.dx, p2.dy], t1, t2);
+    final a3 = mix([p2.dx, p2.dy], [p3.dx, p3.dy], t2, t3);
+    final b1 = mix(a1, a2, t0, t2);
+    final b2 = mix(a2, a3, t1, t3);
+    return mix(b1, b2, t1, t2);
+  }
+
+  List<RallyTile> _computeRoadCells() {
+    final cells = <RallyTile>[];
+    for (var y = 0; y < boardSize; y++) {
+      for (var x = 0; x < boardSize; x++) {
+        if (isOnRoad(x + 0.5, y + 0.5)) cells.add(RallyTile(x, y));
+      }
+    }
+    return cells;
+  }
+
+  // ---- Queries ----
+
   double _wrap(double p) {
-    final l = length;
+    final l = _length;
     final w = ((p % l) + l) % l;
     return w >= l ? 0 : w;
   }
 
-  RallyVec _center(int i) {
-    final t = tiles[i % tiles.length];
-    return RallyVec(t.x + 0.5, t.y + 0.5);
+  // The sample index whose arc range holds p (p already wrapped).
+  int _segmentOf(double p) {
+    var lo = 0;
+    var hi = _px.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (_cum[mid] <= p) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo;
   }
 
-  /// World position at [progress] tiles along the loop (wraps).
+  /// World position at [progress] tiles of arc length along the loop (wraps).
   RallyVec pointAt(double progress) {
     final p = _wrap(progress);
-    final i = p.floor();
-    final f = p - i;
-    final a = _center(i);
-    final b = _center(i + 1);
-    return RallyVec(a.dx + (b.dx - a.dx) * f, a.dy + (b.dy - a.dy) * f);
+    final i = _segmentOf(p);
+    final j = (i + 1) % _px.length;
+    final f = (p - _cum[i]) / (_cum[i + 1] - _cum[i]);
+    return RallyVec(_px[i] + (_px[j] - _px[i]) * f, _py[i] + (_py[j] - _py[i]) * f);
   }
 
-  /// Unit heading at [progress] (the direction of the segment it lies on).
-  RallyVec tangentAt(double progress) => _segmentDirection(_wrap(progress).floor());
-
-  RallyVec _segmentDirection(int i) {
-    final a = _center(i);
-    final b = _center(i + 1);
-    return RallyVec(b.dx - a.dx, b.dy - a.dy);
+  /// Unit heading at [progress], interpolated between the sample headings.
+  RallyVec tangentAt(double progress) {
+    final p = _wrap(progress);
+    final i = _segmentOf(p);
+    final j = (i + 1) % _px.length;
+    final f = (p - _cum[i]) / (_cum[i + 1] - _cum[i]);
+    final dx = _hx[i] + (_hx[j] - _hx[i]) * f;
+    final dy = _hy[i] + (_hy[j] - _hy[i]) * f;
+    final l = math.sqrt(dx * dx + dy * dy);
+    return RallyVec(dx / l, dy / l);
   }
 
   // Closest centerline point: (segment index, fraction along it, distance).
   ({int seg, double t, double dist}) _nearest(double x, double y) {
     var best = (seg: 0, t: 0.0, dist: double.infinity);
-    for (var i = 0; i < tiles.length; i++) {
-      final a = _center(i);
-      final d = _segmentDirection(i);
-      final t = (((x - a.dx) * d.dx + (y - a.dy) * d.dy) / (d.dx * d.dx + d.dy * d.dy)).clamp(0.0, 1.0);
-      final px = a.dx + d.dx * t;
-      final py = a.dy + d.dy * t;
-      final dist = math.sqrt((x - px) * (x - px) + (y - py) * (y - py));
+    final m = _px.length;
+    for (var i = 0; i < m; i++) {
+      final j = i + 1 == m ? 0 : i + 1;
+      final ax = _px[i];
+      final ay = _py[i];
+      final dx = _px[j] - ax;
+      final dy = _py[j] - ay;
+      final t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+      final qx = ax + dx * t;
+      final qy = ay + dy * t;
+      final dist = math.sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy));
       if (dist < best.dist) best = (seg: i, t: t, dist: dist);
     }
     return best;
@@ -137,7 +307,7 @@ class RallyTrack {
   /// Progress of the centerline point closest to (x, y), in 0..length.
   double nearestProgress(double x, double y) {
     final n = _nearest(x, y);
-    return _wrap(n.seg + n.t);
+    return _wrap(_cum[n.seg] + n.t * (_cum[n.seg + 1] - _cum[n.seg]));
   }
 
   /// Distance from (x, y) to the centerline, in tiles.
@@ -149,11 +319,14 @@ class RallyTrack {
   /// Signed offset from the centerline: positive to the right of the heading.
   double lateralOffset(double x, double y) {
     final n = _nearest(x, y);
-    final a = _center(n.seg);
-    final d = _segmentDirection(n.seg);
-    final cx = a.dx + d.dx * n.t;
-    final cy = a.dy + d.dy * n.t;
+    final m = _px.length;
+    final j = n.seg + 1 == m ? 0 : n.seg + 1;
+    final dx = _px[j] - _px[n.seg];
+    final dy = _py[j] - _py[n.seg];
+    final l = math.sqrt(dx * dx + dy * dy);
+    final cx = _px[n.seg] + dx * n.t;
+    final cy = _py[n.seg] + dy * n.t;
     // Right of the heading is (-ty, tx) with y growing down.
-    return (x - cx) * -d.dy + (y - cy) * d.dx;
+    return ((x - cx) * -dy + (y - cy) * dx) / l;
   }
 }
