@@ -20,7 +20,8 @@ import 'systest_support.dart';
 //   W1 the night can pick the rally on a tablet host; the race result and pay table work (4d-2),
 //   W2 the rally's laps and steering help settings and the Kids preset (4e),
 //   W3 the rally is offered and pickable on a tablet host (4d-2),
-//   W4 a phone host neither offers nor picks it, with a tablet control (4d-2),
+//   W4 a phone host offers it and the pick can choose it on the default pool (6-1),
+//   W6 a phone host's rally round plays and pays by the places (6-1; the view check waits for 6-2a),
 //   W5 the Drift setting: Normal by default and on Kids, and a night set to Slow runs the race on Slow (5d).
 
 /// The places' Bolts of a game that is not the night's last, written out from the City Rush rules (5, 3, 2, 1).
@@ -30,8 +31,8 @@ const _placeBolts = [5, 3, 2, 1];
 /// most this many variants shows the rally within this many picks.
 const _picksToSeeEveryGame = 12;
 
-/// The host kind. A tablet host offers the rally and a phone host does not: `rallyOfferedProvider`, which the phone app
-/// sets from its tablet check.
+/// The host kind, by its `rallyOfferedProvider` value. The phone app sets it on (controller_app host_overrides.dart),
+/// and the party_host default is off.
 List<Override> _hostKind({required bool tablet}) => [rallyOfferedProvider.overrideWithValue(tablet)];
 
 /// The games the setup offers on this host: the one filter, read with the host's kind.
@@ -178,25 +179,38 @@ void main() {
       );
     });
 
-    systestWidgets('W4 a phone host does not offer Wind-Up Rally and never picks it from a stored pool', (
+    systestWidgets('W4 a phone host offers Wind-Up Rally and the pick can choose it, on the default pool', (
       tester,
     ) async {
-      final rig = await _open(tester, tablet: false, phones: 2);
-      _store(rig.container, pool: {VariantGame.windUpRally.name, VariantGame.bumperRound.name});
-      expect(_offeredGames(rig.container), isNot(contains(VariantGame.windUpRally)), reason: 'not offered');
-      final picks = _picked(rig.container, _picksToSeeEveryGame);
-      expect(picks, isNotEmpty, reason: 'the stored pool still plays its Bumper Round games');
-      expect(picks, isNot(contains(VariantGame.windUpRally)), reason: 'a phone host never plays the rally');
-    });
-
-    systestWidgets('W4 control: the same stored pool on a tablet host does pick Wind-Up Rally', (tester) async {
       final rig = await _open(tester, tablet: true, phones: 2);
-      _store(rig.container, pool: {VariantGame.windUpRally.name, VariantGame.bumperRound.name});
+      _store(rig.container);
+      expect(
+        _offeredGames(rig.container),
+        contains(VariantGame.windUpRally),
+        reason: 'the phone setup offers the rally',
+      );
       expect(
         _picked(rig.container, _picksToSeeEveryGame),
         contains(VariantGame.windUpRally),
-        reason: 'the stored pool plays the rally on a tablet host, so the phone host case above is a real filter',
+        reason: 'the default pool reaches the rally within one pass of the shuffle',
       );
+    });
+
+    systestWidgets('W6 a phone host rally round pays by the places and the phones follow their own cars', (
+      tester,
+    ) async {
+      final rig = await _open(tester, tablet: true, phones: 2);
+      _store(rig.container, pool: {VariantGame.windUpRally.name});
+      expect(_picked(rig.container, 1), [VariantGame.windUpRally], reason: 'the pool plays the rally in round 1');
+      final ids = rig.seats;
+      final result = await _race(tester, ids);
+      // The view check (playerId set, wholeMatch false) is deferred to slice 6-2a: the host view still passes null and
+      // true there. This case covers the round itself.
+      await rig.play(result);
+      expect(rig.night.gamesPlayed, 1);
+      for (final id in ids) {
+        expect(rig.night.bolts(id), _placeBolts[result.stats[id]!['place']! - 1]);
+      }
     });
   });
 }

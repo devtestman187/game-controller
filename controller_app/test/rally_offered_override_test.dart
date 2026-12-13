@@ -29,7 +29,7 @@ void main() {
     expect(_container(tablet: true).read(party.rallyOfferedProvider), isTrue);
   });
 
-  test('a phone host does not offer Wind-Up Rally in a night', () {
-    expect(_container(tablet: false).read(party.rallyOfferedProvider), isFalse);
+  test('a phone host offers Wind-Up Rally in a night too', () {
+    expect(_container(tablet: false).read(party.rallyOfferedProvider), isTrue);
   });
 }

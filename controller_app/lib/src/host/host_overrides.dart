@@ -59,9 +59,8 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // A tablet has the room for both sides, so the same screen draws the whole
   // match there (m12-phone-layout §0.6).
   party.wholeMatchProvider.overrideWith((ref) => ref.watch(isTabletProvider)),
-  // Wind-Up Rally is offered and picked in a night on a tablet only; a phone host never offers or plays it, even from a
-  // stored pool that names it.
-  party.rallyOfferedProvider.overrideWith((ref) => ref.watch(isTabletProvider)),
+  // Wind-Up Rally is offered and picked in a night on a phone host too (the party_host default stays off).
+  party.rallyOfferedProvider.overrideWithValue(true),
   // This phone is worked by touch (m12 bug 1107f rules A and B): its host's
   // screens show no focus look until a joined phone's pad moves the focus, and
   // a thumb hides it again. The TV and the Windows app keep the default, where
