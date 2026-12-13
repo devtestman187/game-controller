@@ -150,6 +150,7 @@ class RallySession extends GameSession {
       if (_withLayout.add(id)) host.setLayout(id, rallyLayout);
     }
     _withLayout.removeWhere((id) => !ids.contains(id));
+    _steerBuffers.removeWhere((id, buffer) => !ids.contains(id));
 
     final now = sim.view;
     final steering = <String, Steer>{};
