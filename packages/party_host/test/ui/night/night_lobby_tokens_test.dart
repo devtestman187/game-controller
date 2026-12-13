@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/ui/night/night_lobby_tokens.dart';
 
+import '../../support/host_harness.dart' show tapVisible;
 import '../../support/lobby_harness.dart';
 
 /// startseq slice 4a: a joining player's token falls onto its Plaza spot in 0.4 s with a small bounce, and a leaving
@@ -77,6 +78,64 @@ void main() {
       expect(tester.widget<CityMapView>(find.byKey(const Key('lobbyMap'))).snapshot.tokens, isEmpty);
     });
   });
+
+  group('the map drift with the life switch on', () {
+    Offset driftOffset(WidgetTester tester) {
+      final transform = tester.widget<Transform>(
+        find.ancestor(of: find.byKey(const Key('lobbyMap')), matching: find.byType(Transform)).first,
+      );
+      final translation = transform.transform.getTranslation();
+      return Offset(translation.x, translation.y);
+    }
+
+    /// Opens the lobby with the life switch on, and Effects off when [effects] is false. Frames run by pump, not
+    /// pumpAndSettle, since a drift that runs never settles.
+    Future<void> openLive(WidgetTester tester, {bool effects = true}) async {
+      await pumpLobby(
+        tester,
+        players: 2,
+        open: false,
+        overrides: [
+          cityLifeProvider.overrideWithValue(true),
+          if (!effects) lookSettingsProvider.overrideWith(_EffectsOff.new),
+        ],
+      );
+      await tapVisible(tester, find.byKey(const Key('openPlay')));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('effects on and motion on: the drift moves the map after a second', (tester) async {
+      await openLive(tester);
+      await tester.pump();
+      final start = driftOffset(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(driftOffset(tester), isNot(start), reason: 'the map drifts');
+    });
+
+    testWidgets('Effects off freezes the drift: the same offset at t and t + 1 s, and no ticker runs', (tester) async {
+      await openLive(tester, effects: false);
+      await tester.pump();
+      final start = driftOffset(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(driftOffset(tester), start, reason: 'the map holds still');
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('calm freezes the drift: the same offset at t and t + 1 s', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const _Calm();
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await openLive(tester);
+      await tester.pump();
+      final start = driftOffset(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(driftOffset(tester), start, reason: 'the map holds still');
+    });
+  });
+}
+
+final class _EffectsOff extends LookSettingsNotifier {
+  @override
+  LookSettings build() => const LookSettings(effects: false);
 }
 
 class _Calm implements AccessibilityFeatures {

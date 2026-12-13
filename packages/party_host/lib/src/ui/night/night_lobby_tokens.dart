@@ -115,7 +115,7 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _calm = MediaQuery.disableAnimationsOf(context);
-    final drift = !_calm && _lifeSwitchOn(context);
+    final drift = !toyLightFrozen(context) && _lifeSwitchOn(context);
     if (drift && _driftTicker == null) {
       _driftTicker = createTicker((elapsed) => _drift.value = elapsed.inMicroseconds / 1e6)..start();
     } else if (!drift && _driftTicker != null) {
