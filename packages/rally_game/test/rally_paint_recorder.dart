@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect;
+import 'dart:ui' show Canvas, Color, Offset, Paint, Paragraph, PaintingStyle, Path, Rect;
 
 /// What kind of draw call was recorded.
 enum RecKind { path, circle, oval, arc, line, other }
@@ -62,6 +62,18 @@ class RecordingCanvas implements Canvas {
 
   @override
   void drawRect(Rect rect, Paint paint) => _add(RecKind.other, rect, paint);
+
+  /// Text is recorded as an "other" call filled with no colour; its box is the paragraph's size.
+  @override
+  void drawParagraph(Paragraph paragraph, Offset offset) => draws.add(
+    RecDraw(
+      RecKind.other,
+      Rect.fromLTWH(offset.dx, offset.dy, paragraph.width, paragraph.height).shift(_shift),
+      0,
+      PaintingStyle.fill,
+      false,
+    ),
+  );
 
   @override
   Float64List getTransform() => Float64List.fromList([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
