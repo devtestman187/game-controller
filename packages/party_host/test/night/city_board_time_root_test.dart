@@ -1,0 +1,97 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/game_kit.dart' show RoundResult;
+import 'package:party_host/party_host.dart';
+import 'package:party_host/src/night/city_night_provider.dart';
+import 'package:party_host/src/night/night_settings.dart';
+
+import '../support/fake_prefs.dart';
+
+/// Look settings the test sets by hand.
+final class _FixedLook extends LookSettingsNotifier {
+  _FixedLook(this._settings);
+
+  final LookSettings _settings;
+
+  @override
+  LookSettings build() => _settings;
+}
+
+/// A container with empty prefs, the device clock set to [clock], and optionally fixed Look settings.
+ProviderContainer _container({required DateTime Function() clock, LookSettings? look}) {
+  final container = ProviderContainer(
+    overrides: [
+      prefsProvider.overrideWithValue(FakePrefs()),
+      lookClockProvider.overrideWithValue(clock),
+      if (look != null) lookSettingsProvider.overrideWith(() => _FixedLook(look)),
+    ],
+  );
+  addTearDown(container.dispose);
+  return container;
+}
+
+/// Pumps the root over a probe child and returns the time the probe reads from [ToyBoardTime].
+Future<ToyTime> _boardTime(WidgetTester tester, ProviderContainer container) async {
+  late ToyTime time;
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: CityBoardTimeRoot(
+        child: Builder(
+          builder: (context) {
+            time = ToyBoardTime.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    ),
+  );
+  return time;
+}
+
+/// City Rush settings: a five-game night.
+const _cityRush = NightSettings(length: NightLength.five, cityRush: true);
+
+/// A solo round in which each of [points] is the points of its player.
+RoundResult _pointsRound(Map<String, int> points) => RoundResult(game: 'puzzle', points: points);
+
+void main() {
+  testWidgets('the default Look draws day at noon and night at 2 am', (tester) async {
+    final noon = _container(clock: () => DateTime(2026, 12, 13, 12));
+    expect(await _boardTime(tester, noon), ToyTime.day);
+
+    final night = _container(clock: () => DateTime(2026, 12, 13, 2));
+    expect(await _boardTime(tester, night), ToyTime.night);
+  });
+
+  testWidgets('a Map setting of day or night wins over the clock', (tester) async {
+    final dayMap = _container(
+      clock: () => DateTime(2026, 12, 13, 2),
+      look: const LookSettings(mapTime: MapTime.day),
+    );
+    expect(await _boardTime(tester, dayMap), ToyTime.day);
+
+    final nightMap = _container(
+      clock: () => DateTime(2026, 12, 13, 12),
+      look: const LookSettings(mapTime: MapTime.night),
+    );
+    expect(await _boardTime(tester, nightMap), ToyTime.night);
+  });
+
+  testWidgets('with a City Rush night running, Mix alternates game by game', (tester) async {
+    final container = _container(clock: () => DateTime(2026, 12, 13, 12));
+    container.read(cityNightProvider.notifier).start(_cityRush, const ['p1', 'p2', 'p3']);
+
+    // Game 0 follows the first-game rule (noon is day), then each round flips the board.
+    expect(await _boardTime(tester, container), ToyTime.day);
+
+    container.read(cityNightProvider.notifier).recordRound(_pointsRound(const {'p1': 3}));
+    expect(container.read(cityNightProvider)!.gamesPlayed, 1);
+    expect(await _boardTime(tester, container), ToyTime.night);
+
+    container.read(cityNightProvider.notifier).recordRound(_pointsRound(const {'p2': 3}));
+    expect(container.read(cityNightProvider)!.gamesPlayed, 2);
+    expect(await _boardTime(tester, container), ToyTime.day);
+  });
+}

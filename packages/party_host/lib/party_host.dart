@@ -54,6 +54,7 @@ export 'src/look_providers.dart';
 export 'src/look_settings.dart';
 export 'src/music_loop.dart';
 export 'src/network_addresses.dart' show orderedAddresses;
+export 'src/night/city_board_time_root.dart';
 export 'src/night/night_award_results.dart';
 export 'src/night/night_awards.dart';
 export 'src/night/night_state.dart';
