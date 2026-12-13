@@ -43,22 +43,9 @@ typedef CityPlantShape = ({CityPlant plant, Offset base, Offset crown, Offset sh
 const cityBushCount = 18;
 const _bushSeed = 20261208;
 
-/// How far a crown sways at most, in design units, and a bush's top; the bush's period is shorter.
-const cityTreeSwayUnits = 3.0;
-const cityBushSwayUnits = 1.2;
-
-/// A tree's sway period is 3 to 5 s, a bush's 1.2 to 2.0 s.
-const _treePeriodMin = 3.0;
-const _treePeriodSpread = 2.0;
-const _bushPeriodMin = 1.2;
-const _bushPeriodSpread = 0.8;
-
-/// A tree's reach is 0.6 to 1 of the full sway, so the trees do not move in step; the same for bushes.
-const _reachMin = 0.6;
-const _reachSpread = 0.4;
-
-/// A bush's seed is its index plus this, so its breeze differs from a tree's of the same index.
-const _bushBreezeSeed = 100;
+/// How far a crown sways at most, in design units, and a bush's top (the shared values of toy_look's motion math).
+const cityTreeSwayUnits = toyTreeSwayUnits;
+const cityBushSwayUnits = toyBushSwayUnits;
 
 /// The bush's painted size in design units: 48 by 33, so it is 0.37 of a tile wide (the 0.35 floor). Its top's height
 /// above the ground in tile widths, and its outline width.
@@ -80,8 +67,6 @@ const _berryRadiusUnits = 3.3;
 const _berryGlowUnits = 1.5;
 const _berryGlowAlpha = 0.25;
 
-const _golden = 0.6180339887498949;
-
 /// The generator of the bush placement: the same recurrence as the trees' (city_props.dart), a different seed.
 const _lcgMultiplier = 1103515245;
 const _lcgIncrement = 12345;
@@ -94,29 +79,22 @@ const _lcgTwoShift = 24;
 const _centreFirst = 4;
 const _centreLast = 8;
 
-double _fract(double x) => x - x.floorToDouble();
-
 /// The shared breeze at clock time [t] for [seed]: a sine from -1 to 1 that is 0 at t = 0, with a period seeded
-/// between [minPeriod] and [minPeriod] + [spreadPeriod] seconds (3 to 5 s by default). A pure function.
-double cityBreeze(double t, int seed, {double minPeriod = _treePeriodMin, double spreadPeriod = _treePeriodSpread}) {
-  final period = minPeriod + spreadPeriod * _fract((seed + 1) * _golden);
-  return math.sin(2 * math.pi * t / period);
-}
+/// between [minPeriod] and [minPeriod] + [spreadPeriod] seconds (3 to 5 s by default). A pure function (toy_look).
+double cityBreeze(
+  double t,
+  int seed, {
+  double minPeriod = toyTreePeriodMin,
+  double spreadPeriod = toyTreePeriodSpread,
+}) => toyBreeze(t, seed, minPeriod: minPeriod, spreadPeriod: spreadPeriod);
 
 /// How far tree [index]'s crown has moved from its rest at [t], in design units (horizontal, up to
 /// [cityTreeSwayUnits]); zero at t = 0.
-Offset cityTreeSway(double t, int index) {
-  final reach = _reachMin + _reachSpread * _fract((index + 3) * _golden);
-  return Offset(cityTreeSwayUnits * reach * cityBreeze(t, index), 0);
-}
+Offset cityTreeSway(double t, int index) => toyTreeSway(t, index);
 
 /// How far bush [index]'s top has moved from its rest at [t], in design units (up to [cityBushSwayUnits], with a
 /// period of 1.2 to 2.0 s); zero at t = 0.
-Offset cityBushSway(double t, int index) {
-  final reach = _reachMin + _reachSpread * _fract((index + 5) * _golden);
-  final breeze = cityBreeze(t, index + _bushBreezeSeed, minPeriod: _bushPeriodMin, spreadPeriod: _bushPeriodSpread);
-  return Offset(cityBushSwayUnits * reach * breeze, 0);
-}
+Offset cityBushSway(double t, int index) => toyBushSway(t, index);
 
 bool _inCentre(CityCell cell) =>
     cell.gx >= _centreFirst && cell.gx <= _centreLast && cell.gy >= _centreFirst && cell.gy <= _centreLast;

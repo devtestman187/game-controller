@@ -20,7 +20,6 @@ import 'dart:ui' as ui show Gradient, Image, PictureRecorder;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
-import 'city_life_plants.dart' show cityTreeSwayUnits;
 import 'city_shadows.dart';
 
 /// How many times its first size (a canopy 62 units across) a big tree is drawn. At 2.5 the painted canopy is 1.22 tiles
@@ -277,18 +276,15 @@ void paintCityBigTreeCanopy(
   }
 }
 
-/// How long one sway of each big tree takes, in seconds, in the order of the tree cells ([cityBigTreeCells]). They differ
-/// so the trees never sway in step.
-const cityBigTreeSwayPeriods = [5.0, 5.6, 6.2, 6.8];
+/// How long one sway of each big tree takes, in seconds, in the order of the tree cells ([cityBigTreeCells]) (toy_look).
+const cityBigTreeSwayPeriods = toyBigTreeSwayPeriods;
 
-/// The largest lean of a canopy, in radians. A canopy leans about its trunk top, so its top edge moves by half of what
-/// a small tree's crown does ([cityTreeSwayUnits]), measured at the canopy's edge.
-const cityBigTreeMaxSwayAngle = 0.5 * cityTreeSwayUnits / cityBigTreeCanopyRadiusUnits;
+/// The largest lean of a canopy, in radians (toy_look's motion math; see [cityBigTreeSwayAngle]).
+const cityBigTreeMaxSwayAngle = toyBigTreeMaxSwayAngle;
 
 /// The lean of the canopy of tree [index] (its place in [cityBigTreeCells]) at map-clock time [t]: a sine of the tree's
 /// own period with no phase, so it is exactly 0 at t = 0 (and with no clock). Positive leans the top to the right.
-double cityBigTreeSwayAngle(double t, int index) =>
-    cityBigTreeMaxSwayAngle * math.sin(2 * math.pi * t / cityBigTreeSwayPeriods[index]);
+double cityBigTreeSwayAngle(double t, int index) => toyBigTreeSwayAngle(t, index);
 
 /// The canopy box of the big tree on [cell] at its full lean: the box widened on both sides by the most the lean moves
 /// a corner. Nothing the sprite draws leaves it.
