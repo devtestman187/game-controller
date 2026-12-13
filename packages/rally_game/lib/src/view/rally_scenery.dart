@@ -119,13 +119,9 @@ List<RallySceneryItem> rallySceneryOrder(List<RallySceneryItem> items) {
   return sorted;
 }
 
-const _golden = 0.6180339887498949;
-
-double _fract(double x) => x - x.floorToDouble();
-
 /// The sway of the item seeded [seed] at clock [time], from -1 to 1, on a period of 2.4 to 3.9 s.
 double rallySway(double time, int seed) {
-  final period = 2.4 + 1.5 * _fract((seed + 1) * _golden);
+  final period = 2.4 + 1.5 * toyFract((seed + 1) * toyGolden);
   return math.sin(2 * math.pi * time / period + seed * 1.7);
 }
 
@@ -175,7 +171,7 @@ void paintRallyScenery(
 }
 
 /// The night glow of the flowers and berries (City Rush's night set): pink, cyan, gold and violet.
-const rallyGlowColors = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
+const rallyGlowColors = ToyLight.flowersNight;
 
 /// The most draws [paintRallySceneryGlow] makes for the authored verge at normal detail (none at low): per tree one
 /// trunk rim and four flowers, per bush three berries, each flower or berry and its halo in one draw. 8 trees and

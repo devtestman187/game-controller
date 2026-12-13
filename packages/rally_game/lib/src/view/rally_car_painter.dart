@@ -93,7 +93,8 @@ const _bobSpeed = 14.0;
 
 /// Draws [car] on [canvas]: shadow, far wheels, hull, cabin, glass, near wheels, the face and
 /// then the accessory. [driftSide] (-1, 0 or 1) is the way a drifting car's nose turns; the car
-/// view has no steering sign, so the caller passes it. [time] is the clock in seconds. [toyLook] is the
+/// view has no steering sign, so the caller passes it. [time] is the clock in seconds; [lightTime] (default [time]) is the
+/// light clock for the body bob. [toyLook] is the
 /// host's look, for the accessory's shade; null draws it with no shader.
 void paintRallyCar(
   Canvas canvas,
@@ -102,6 +103,7 @@ void paintRallyCar(
   RallyCarLook look, {
   RallyDetail detail = RallyDetail.normal,
   double time = 0,
+  double? lightTime,
   ToyColors colors = ToyColors.sunny,
   double driftSide = 1,
   ToyLook? toyLook,
@@ -109,7 +111,7 @@ void paintRallyCar(
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
   final yaw = car.heading + driftSide * _driftYawDegrees[tier] * math.pi / 180;
-  final bob = normal && car.speed > 0.5 ? _bobTiles * math.sin(time * _bobSpeed) : 0.0;
+  final bob = normal && car.speed > 0.5 ? _bobTiles * math.sin((lightTime ?? time) * _bobSpeed) : 0.0;
   final m = _Model(stage, car.x, car.y, yaw, bob);
   final tw = stage.tileWidth;
   final ink = math.max(_minOutlinePx, tw * _outlineShare);

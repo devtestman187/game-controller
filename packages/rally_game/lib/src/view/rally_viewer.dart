@@ -145,8 +145,9 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
         if (looks[car.id]?.cpu ?? false) car.id: _colourName(looks[car.id]!),
     };
     final toyLook = ToyLookScope.maybeOf(context);
-    // Calm (the system setting) and effects off freeze the scenery's sway and lamp flicker.
-    final calm = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) || !(toyLook?.effects ?? true);
+    // The light clock: pinned to 0 under calm (the system setting) and with effects off, so the sway, flicker, glow,
+    // critter hop and the item and car bob hold a still pose. Sim time keeps the cars, skids, sparks and the rabbit.
+    final lightTime = toyLightTime(context, view.time);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -157,7 +158,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             skids: List.of(_skids),
             detail: widget.detail,
             toyLook: toyLook,
-            calm: calm,
+            lightTime: lightTime,
             pools: _pools,
             hudRects: widget.context.hudRects,
           ),
@@ -204,7 +205,7 @@ class RallyBoardPainter extends CustomPainter {
     this.skids = const [],
     this.detail = RallyDetail.normal,
     this.toyLook,
-    this.calm = false,
+    this.lightTime,
     this.pools,
     this.hudRects = const [],
   });
@@ -224,8 +225,9 @@ class RallyBoardPainter extends CustomPainter {
   /// The host's look: its shade program reaches the car accessories. Null draws them with no shader.
   final ToyLook? toyLook;
 
-  /// Freezes the scenery's sway and the lamp flicker. The cars and items keep moving.
-  final bool calm;
+  /// The light clock (toyLightTime of the sim time) for the scenery, glow, critter hop and the item and car bob; null
+  /// reads the sim time. Car motion, skids, sparks and the rabbit always use the sim time.
+  final double? lightTime;
 
   /// The cached ground light pools under the lamps; null draws none. The board owns them.
   final RallyLightPools? pools;
@@ -236,7 +238,7 @@ class RallyBoardPainter extends CustomPainter {
     // The map fills the screen below the pill row; the places strip may overlap it.
     final stage = stageFor(size);
     final time = view.time;
-    final sceneryTime = calm ? 0.0 : time;
+    final sceneryTime = lightTime ?? time;
     paintRallyBoardEdge(canvas, stage);
     paintRallyTrack(canvas, stage, view.track, skids: skids, cars: view.cars, detail: detail, time: time);
     final scenery = rallyScenery(view.track);
@@ -244,7 +246,7 @@ class RallyBoardPainter extends CustomPainter {
       pools?.paint(canvas, stage, scenery);
       paintRallyTreeShadows(canvas, stage, scenery, detail: detail);
     }
-    paintRallyItems(canvas, stage, view, detail: detail, time: time);
+    paintRallyItems(canvas, stage, view, detail: detail, time: time, lightTime: sceneryTime);
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
     double? from;
     for (final car in cars) {
@@ -254,7 +256,7 @@ class RallyBoardPainter extends CustomPainter {
       paintRallySceneryGlow(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, maxSum: upTo);
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: Color(0xFF8A8A8A));
-      paintRallyCar(canvas, stage, car, look, detail: detail, time: time, toyLook: toyLook);
+      paintRallyCar(canvas, stage, car, look, detail: detail, time: time, lightTime: sceneryTime, toyLook: toyLook);
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
     paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from);
