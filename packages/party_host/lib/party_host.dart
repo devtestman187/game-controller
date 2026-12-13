@@ -23,6 +23,9 @@ export 'src/city/art/city_opening_layer.dart' show CityOpeningMarks;
 export 'src/city/art/city_plan.dart' show CityPlan;
 export 'src/city/art/city_scene.dart' show CityColorOf, CitySnapshot;
 export 'src/city/art/city_snapshot_wire.dart' show citySnapshotOfMessage;
+// The frame timing probe, for the TV app's benchmark scenes.
+export 'src/city/art/frame_probe.dart' show FrameProbe;
+export 'src/city/art/frame_stats.dart' show FrameStats;
 export 'src/city/gate_round.dart' show gateCardPrefix, gateTargetOfCard;
 export 'src/city/stop_cards.dart' show stopBuildId, stopRoadworksId, stopSaveId;
 // This instance's own consent answers (M14): the two questions each app asks
