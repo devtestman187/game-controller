@@ -23,4 +23,5 @@ export 'src/view/rally_hud.dart';
 export 'src/view/rally_scenery.dart';
 export 'src/view/rally_snapshot.dart';
 export 'src/view/rally_stage.dart';
+export 'src/view/rally_toasts.dart';
 export 'src/view/rally_track_painter.dart';
