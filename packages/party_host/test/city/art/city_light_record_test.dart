@@ -50,4 +50,14 @@ void main() {
     expect(last, equals(first), reason: 'a day after a night must show the day frame again, never a stale one');
     expectFixture('mix_day_night_day', [...first, ...night, ...last]);
   });
+
+  group('firstDifferentLine', () {
+    test('LF and CRLF text with the same lines is not a difference', () {
+      expect(firstDifferentLine('a\nb\n', 'a\r\nb\r\n'), isNull);
+    });
+
+    test('a real difference is still reported on its line', () {
+      expect(firstDifferentLine('a\nb\n', 'a\r\nc\r\n'), isNotNull);
+    });
+  });
 }

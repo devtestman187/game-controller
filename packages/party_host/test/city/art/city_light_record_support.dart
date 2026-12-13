@@ -114,10 +114,11 @@ List<String> stepLines(String label, {required bool day, required double seconds
   glowLine(day: day),
 ];
 
-/// The first line where [got] and [want] differ, or null when they are equal.
+/// The first line where [got] and [want] differ, or null when they are equal. CRLF is read as LF: Windows checkouts
+/// turn the LF fixtures into CRLF.
 String? firstDifferentLine(String got, String want) {
-  final a = got.split('\n');
-  final b = want.split('\n');
+  final a = got.replaceAll('\r\n', '\n').split('\n');
+  final b = want.replaceAll('\r\n', '\n').split('\n');
   for (var i = 0; i < a.length || i < b.length; i++) {
     final x = i < a.length ? a[i] : '<end>';
     final y = i < b.length ? b[i] : '<end>';
