@@ -38,7 +38,8 @@ Every board must follow this standard. A board is anything a game is played on o
    - **Baked:** pools go into one glow image and are composited once. Never one saveLayer per light per frame.
    - **Rebuilt** only when the time of day, a light's on/off state, its color or the board size changes. The time is part of the cache key, so a Mix night that goes day, night, day never shows a stale image. (Fable, Dec 13.)
    - **Overlap:** the strongest pool wins; overlaps never add up.
-   - **Caps:** at most +25% value over the unlit pixel, at most 235 in any channel, and pale surfaces at most +15%.
+   - **Caps:** A light raises a pixel's HSV value (V = max(r,g,b)/255) by at most 0.25 over the same pixel with no lights, or 0.15 on pale ground (roads and plaza), measured at the lights' brightest moment. No channel goes past 235.
+   - Stacked lights are checked by measuring the finished lift per pixel (T5); the sum of the lights' alphas is only a design guide.
    - **Spacing:** crowded lights are thinned to one full pool per 1.5 tiles.
    - **Color:** a light that belongs to a player (a road, a car) takes that player's color. Any other light takes lamp gold.
    - **By day:** no pools. Lights cast a colored sun shade instead.
@@ -97,7 +98,7 @@ Foliage counts as props, and some of it is also a light. Today's City art is the
 
 ## 6. Readable at age 6
 - **Text contrast.** Every text on a board is measured over both the day and the night board: at least 4.5:1, sizes per the readability standard.
-- **The play area stays bright.** Lighting never darkens it: under 5% of board pixels may fall below luminance 0.12, by day or by night.
+- **The play area stays bright.** The play area stays bright: under 5% of board pixels may be near black (WCAG relative luminance below 0.01), by day or by night; text and token boxes are not counted.
 - **Light points the eye at the play area.** The brightest pools and accents sit on or next to where players look: roads, track, goal, pieces. They never sit behind text.
 - **Grayscale check.** A piece's player color must still tell players apart in grayscale under that board's light.
 

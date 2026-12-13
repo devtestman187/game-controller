@@ -205,6 +205,6 @@ void main() {
     final open = buildToyGlowField(lit: [_lamp], isPale: (tx, ty) => false, gridSize: 4);
     final capped = buildToyGlowField(lit: [_lamp], isPale: (tx, ty) => false, gridSize: 4, caps: const ToyGlowCaps());
     expect(open[texel] > 64, isTrue);
-    expect(capped[texel], 64);
+    expect(capped[texel], 63);
   });
 }
