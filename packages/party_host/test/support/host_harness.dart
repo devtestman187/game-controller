@@ -149,7 +149,7 @@ class _HarnessApp extends ConsumerWidget {
         // touch-first host's thumbs take a focus look away (m12 bug 1107f).
         builder: (context, child) {
           final menus = HostFocusScope(child: ControllerMenus(child: child!));
-          return framed ? hostFrameBuilder(context, menus) : menus;
+          return CityBoardTimeRoot(child: framed ? hostFrameBuilder(context, menus) : menus);
         },
         home: screen,
       ),
