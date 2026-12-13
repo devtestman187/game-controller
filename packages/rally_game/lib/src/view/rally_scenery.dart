@@ -10,7 +10,7 @@
 ///
 /// Night glow (flowers, berries, trunk rim) is drawn by [paintRallySceneryGlow] on top of each depth window, a lighting
 /// budget of its own ([rallyGlowBudget] draws at normal, none at low); the layer above keeps its 70 and 30. The halos
-/// round the glowing parts are baked into the ground-light image (see rally_lighting.dart).
+/// round the glowing parts are live accents drawn in the same calls, over the crowns.
 ///
 /// Draw order: [paintRallyScenery] draws back to front by `tx + ty`. The caller draws the
 /// track first, then scenery. Cars are drawn after the scenery, except scenery nearer the
@@ -20,7 +20,8 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Color, Gradient, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
+import 'dart:ui'
+    show BlendMode, Canvas, Color, Gradient, Offset, Paint, PaintingStyle, Path, Rect, Shader, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -176,22 +177,29 @@ void paintRallyScenery(
 /// The night glow of the flowers and berries (City Rush's night set): pink, cyan, gold and violet.
 const rallyGlowColors = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
 
-/// The most draws [paintRallySceneryGlow] makes for the authored verge at normal detail (none at low).
-const rallyGlowBudget = 52;
+/// The most draws [paintRallySceneryGlow] makes for the authored verge at normal detail (none at low): per tree one
+/// trunk rim and four flowers, per bush three berries, each flower or berry and its halo in one draw. 8 trees and
+/// 11 bushes: 8 * 5 + 11 * 3 = 73 (it was 52 when a bush's berries were one path and the halos were baked).
+const rallyGlowBudget = 73;
+
+/// How much of the room to the crown's or dome's edge a halo takes: a hair under all of it, so it never touches.
+const _haloFit = 0.97;
+
+/// The most any color channel of a glow reaches, as in the lighting standard's pool caps.
+const _glowChannelCap = 235;
 
 /// One glowing flower or berry: its centre, its radius, how far its halo reaches (both in pixels) and its color.
+/// The halo lies inside the tree's crown or the bush's dome.
 typedef RallyGlowSpot = ({Offset at, double radius, double halo, Color color});
 
-/// Where a tree's four flowers sit on its crown, in crown radii from the crown centre: out toward the rim, so the
-/// halos light the leaves' edge, and each at least 0.75 radius from the next.
-const _treeFlowerOffsets = [Offset(-0.6, -0.4), Offset(0.47, -0.67), Offset(0.67, 0.33), Offset(-0.33, 0.67)];
+/// Where a tree's four flowers sit on its crown, in crown radii from the crown centre. Each halo reaches the crown's
+/// edge and no further, so the four are close to the middle where they overlap, and strongest wins.
+const _treeFlowerOffsets = [Offset(-0.45, -0.3), Offset(0.35, -0.5), Offset(0.5, 0.25), Offset(-0.25, 0.5)];
 const _treeFlowerTiles = 0.03;
-const _treeHaloTiles = 0.11;
 
 /// Where a bush's three berries sit, in dome widths from the foot (inside the half dome).
-const _bushBerryOffsets = [Offset(-0.2, -0.15), Offset(0.05, -0.28), Offset(0.22, -0.12)];
+const _bushBerryOffsets = [Offset(-0.2, -0.2), Offset(0.05, -0.28), Offset(0.22, -0.17)];
 const _berryTiles = 0.025;
-const _berryHaloTiles = 0.1;
 
 /// The sun-side trunk rim: its shift left of the post in tiles and its color (City Rush's trunk rim).
 const _rimShiftTiles = 0.03;
@@ -216,7 +224,8 @@ List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {dou
           (
             at: centre + _treeFlowerOffsets[k] * r,
             radius: _treeFlowerTiles * tile,
-            halo: _treeHaloTiles * tile,
+            // The largest circle round the flower that stays inside the crown circle.
+            halo: _haloFit * r * (1 - _treeFlowerOffsets[k].distance),
             color: rallyGlowColors[(first + k) % rallyGlowColors.length],
           ),
       ];
@@ -226,7 +235,13 @@ List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {dou
       final color = rallyGlowColors[(item.tx + item.ty) % rallyGlowColors.length];
       return [
         for (final o in _bushBerryOffsets)
-          (at: foot + o * w, radius: _berryTiles * tile, halo: _berryHaloTiles * tile, color: color),
+          (
+            at: foot + o * w,
+            radius: _berryTiles * tile,
+            // The largest circle round the berry that stays inside the dome's box (w wide, 0.45 w tall).
+            halo: _haloFit * math.min(math.min(0.5 + o.dx, 0.5 - o.dx), math.min(0.45 + o.dy, -o.dy)) * w,
+            color: color,
+          ),
       ];
     case RallySceneryKind.lamp:
     case RallySceneryKind.critter:
@@ -236,9 +251,9 @@ List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {dou
 
 /// Draws the night glow of [items]: a sun-side rim on each trunk, glowing flowers on each crown and berries on
 /// each bush, in the same depth window as [paintRallyScenery] and meant to follow it. Normal detail only.
-/// The halos round them are baked in [RallyLightPools], so this draws only the small bright parts: one rim line and
-/// four flower circles for a tree, one berry path for a bush, at most [rallyGlowBudget] draws on the authored
-/// verge. [time] is the same clock as the scenery's, so a calm board pins both.
+/// Each flower or berry and its halo are one circle draw (lighten blend over the crown, so overlapping halos never add
+/// up: the strongest wins), plus one rim line for a tree: at most [rallyGlowBudget] draws on the authored verge.
+/// [time] is the same clock as the scenery's, so a calm board pins both.
 void paintRallySceneryGlow(
   Canvas canvas,
   RallyStage stage,
@@ -268,17 +283,55 @@ void paintRallySceneryGlow(
           ..strokeCap = StrokeCap.round
           ..strokeWidth = math.max(0.02 * tile, 1),
       );
-      for (final s in spots) {
-        canvas.drawCircle(s.at, s.radius, Paint()..color = s.color);
-      }
-    } else {
-      final berries = Path();
-      for (final s in spots) {
-        berries.addOval(Rect.fromCircle(center: s.at, radius: s.radius));
-      }
-      canvas.drawPath(berries, Paint()..color = spots.first.color);
+    }
+    for (final s in spots) {
+      canvas
+        ..save()
+        ..translate(s.at.dx, s.at.dy)
+        ..drawCircle(
+          Offset.zero,
+          s.halo,
+          Paint()
+            ..color = s.color
+            ..shader = _glowShader(s)
+            ..blendMode = BlendMode.lighten,
+        )
+        ..restore();
     }
   }
+}
+
+/// The radial gradients of the glow, one for each color and halo size, built once and reused every frame.
+final _glowShaders = <(int, int), Shader>{};
+
+/// The gradient of [spot], centred on the origin: the flower's color out to its radius, then fading to black at the
+/// halo's edge. It is opaque, so the lighten blend takes the stronger of it and the crown in each channel and black
+/// leaves the crown as it is. No channel passes [_glowChannelCap].
+Shader _glowShader(RallyGlowSpot spot) {
+  final key = (spot.color.toARGB32(), (spot.halo * 100).round());
+  final cached = _glowShaders[key];
+  if (cached != null) return cached;
+  if (_glowShaders.length >= 64) {
+    for (final old in _glowShaders.values) {
+      old.dispose();
+    }
+    _glowShaders.clear();
+  }
+  int cap(double v) => math.min((v * 255).round(), _glowChannelCap);
+  Color shade(double k) => Color.fromARGB(
+    255,
+    (cap(spot.color.r) * k).round(),
+    (cap(spot.color.g) * k).round(),
+    (cap(spot.color.b) * k).round(),
+  );
+  final core = spot.radius / spot.halo;
+  final shader = Gradient.radial(
+    Offset.zero,
+    spot.halo,
+    [shade(1), shade(1), shade(0.9), shade(0.6), shade(0)],
+    [0, core, math.max(core + 0.1, 0.5), 0.8, 1],
+  );
+  return _glowShaders[key] = shader;
 }
 
 Offset _foot(RallyStage stage, RallySceneryItem i, [double height = 0]) =>

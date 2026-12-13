@@ -326,23 +326,58 @@ void main() {
       }
     });
 
-    test('a bush gets one path of three glowing berries inside its dome', () {
+    test('a bush gets three glowing berries, each one circle with its halo, inside its dome', () {
       final canvas = glow([bush]);
-      expect(canvas.draws.length, 1);
-      expect(canvas.draws.single.kind, RecKind.path);
-      expect(night, contains(canvas.draws.single.color));
+      expect(canvas.draws.length, 3);
+      expect(canvas.draws.map((d) => d.kind), everyElement(RecKind.circle));
+      expect(night, contains(canvas.draws.first.color));
       final dome = _Rec();
       paintRallyScenery(dome, _stage, [bush]);
       final box = (dome.calls[0].$2[0] as Path).getBounds();
-      final berries = canvas.draws.single.bounds;
-      expect(berries.left, greaterThanOrEqualTo(box.left));
-      expect(berries.right, lessThanOrEqualTo(box.right));
-      expect(berries.top, greaterThanOrEqualTo(box.top));
-      expect(berries.bottom, lessThanOrEqualTo(box.bottom));
+      for (final d in canvas.draws) {
+        expect(d.bounds.left, greaterThanOrEqualTo(box.left - 0.01));
+        expect(d.bounds.right, lessThanOrEqualTo(box.right + 0.01));
+        expect(d.bounds.top, greaterThanOrEqualTo(box.top - 0.01));
+        expect(d.bounds.bottom, lessThanOrEqualTo(box.bottom + 0.01));
+      }
     });
 
-    test('glow budget: at most 52 draws on the whole verge at normal detail, none at low', () {
-      expect(glow(items).draws.length, inInclusiveRange(1, 52));
+    test('a flower or berry and its halo are one draw, as wide as the halo', () {
+      final spots = rallyGlowSpots(_stage, tree);
+      final drawn = glow([tree]).draws.skip(1).toList();
+      expect(drawn.length, 4);
+      for (var k = 0; k < 4; k++) {
+        expect(drawn[k].bounds.width, closeTo(2 * spots[k].halo, 0.01), reason: 'flower $k');
+      }
+      final berries = rallyGlowSpots(_stage, bush);
+      final bushDraws = glow([bush]).draws;
+      for (var k = 0; k < 3; k++) {
+        expect(bushDraws[k].bounds.width, closeTo(2 * berries[k].halo, 0.01), reason: 'berry $k');
+      }
+    });
+
+    test('every halo lies inside its tree crown or its bush dome', () {
+      final crown = _Rec();
+      paintRallyScenery(crown, _stage, [tree]);
+      final centre = crown.calls[1].$2[0] as Offset;
+      final radius = crown.calls[1].$2[1] as double;
+      // The scenery at time 0 sits at rallySway(0, seed), with the seed of tile 5,6 and variant 0.
+      for (final s in rallyGlowSpots(_stage, tree, sway: rallySway(0, 5 * 31 + 6 * 7))) {
+        expect((s.at - centre).distance + s.halo, lessThanOrEqualTo(radius + 0.01));
+      }
+      final dome = _Rec();
+      paintRallyScenery(dome, _stage, [bush]);
+      final box = (dome.calls[0].$2[0] as Path).getBounds();
+      for (final s in rallyGlowSpots(_stage, bush)) {
+        final ring = Rect.fromCircle(center: s.at, radius: s.halo);
+        expect(box.inflate(0.01).contains(ring.topLeft) && box.inflate(0.01).contains(ring.bottomRight), isTrue);
+      }
+    });
+
+    test('glow budget: 73 draws on the whole verge at normal detail (8 trees x 5, 11 bushes x 3), none at low', () {
+      expect(rallyGlowBudget, 73);
+      expect(glow(items).draws.length, 8 * 5 + 11 * 3);
+      expect(glow(items).draws.length, lessThanOrEqualTo(rallyGlowBudget));
       expect(glow(items, detail: RallyDetail.low).draws, isEmpty);
     });
 
@@ -422,6 +457,25 @@ void main() {
       expect(glowDraws(RallyDetail.low), 0);
       // Calm and effects off keep the glow (the flowers stay) without a flicker.
       expect(glowDraws(RallyDetail.normal, calm: true), greaterThanOrEqualTo(8 * 4 + 11));
+    });
+
+    testWidgets('calm keeps the halos still: the same glow draws at any time', (tester) async {
+      List<String> glowSigs(double time, {required bool calm}) {
+        final canvas = RecordingCanvas();
+        RallyBoardPainter(
+          view: RallyView(track: RallyTrack.loopA, time: time, cars: const []),
+          looks: const {},
+          calm: calm,
+        ).paint(canvas, const Size(1920, 1080));
+        return [
+          for (final d in canvas.draws)
+            if (night.contains(d.color)) d.signature,
+        ];
+      }
+
+      expect(glowSigs(1, calm: true), isNotEmpty);
+      expect(glowSigs(1, calm: true), glowSigs(7.3, calm: true));
+      expect(glowSigs(1, calm: false), isNot(glowSigs(7.3, calm: false)));
     });
   });
 }

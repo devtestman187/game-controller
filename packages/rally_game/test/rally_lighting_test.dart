@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show ImageByteFormat;
+import 'dart:ui' show ImageByteFormat, PictureRecorder;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -142,119 +142,39 @@ void main() {
     });
   });
 
-  group('night glow halos baked in the pool image', () {
-    // City Rush's night flower set, written out as literals (pink, cyan, gold, violet).
-    const night = [0xFFFF7AC8, 0xFF7DF9FF, 0xFFFFE66D, 0xFFB388FF];
-
-    /// The straight RGBA pixels of the image the pools drew, and where its top left lies on the board.
-    Future<({int Function(double, double, int) channel, Offset origin, int width, int height})> bake(
-      WidgetTester tester,
-      RallyLightPools pools, {
-      RallyDetail detail = RallyDetail.normal,
-      List<RallySceneryItem>? items,
-    }) async {
+  group('the ground pool image holds the lamps only', () {
+    testWidgets('trees and bushes alone draw no image', (tester) async {
+      final pools = RallyLightPools();
+      addTearDown(pools.dispose);
       final canvas = RecordingCanvas();
-      pools.paint(canvas, _stage, items ?? _items, detail: detail);
-      final origin = canvas.draws.single.bounds.topLeft;
-      final image = pools.image!;
-      final bytes = await tester.runAsync(() => image.toByteData(format: ImageByteFormat.rawStraightRgba));
-      final rgba = bytes!.buffer.asUint8List();
-      int channel(double x, double y, int c) {
-        final px = (x - origin.dx).round();
-        final py = (y - origin.dy).round();
-        if (px < 0 || py < 0 || px >= image.width || py >= image.height) return 0;
-        return rgba[(py * image.width + px) * 4 + c];
-      }
-
-      return (channel: channel, origin: origin, width: image.width, height: image.height);
-    }
-
-    bool near(int Function(double, double, int) channel, double x, double y, int argb) {
-      if (channel(x, y, 3) < 128) return false;
-      // A halo near a lamp lies over its gold pool, so the tint is allowed to drift a little.
-      return (channel(x, y, 0) - ((argb >> 16) & 0xFF)).abs() <= 45 &&
-          (channel(x, y, 1) - ((argb >> 8) & 0xFF)).abs() <= 45 &&
-          (channel(x, y, 2) - (argb & 0xFF)).abs() <= 45;
-    }
-
-    bool anyNear(int Function(double, double, int) channel, Rect window, int argb) {
-      for (var y = window.top; y <= window.bottom; y += 1) {
-        for (var x = window.left; x <= window.right; x += 1) {
-          if (near(channel, x, y, argb)) return true;
-        }
-      }
-      return false;
-    }
-
-    final trees = _items.where((i) => i.kind == RallySceneryKind.tree).toList();
-    final bushes = _items.where((i) => i.kind == RallySceneryKind.flower).toList();
-
-    testWidgets('under every tree crown the pool image holds a halo of each night flower color', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final baked = await bake(tester, pools);
-      final tile = _stage.tileWidth;
-      expect(trees.length, 8);
-      for (final t in trees) {
-        // The crown centre stands 0.62 tile (times the tree size) above the foot.
-        final size = 1 + 0.12 * (t.variant % 3);
-        final crown = _stage.project(t.tx + 0.5, t.ty + 0.5, 0.62 * size);
-        final window = Rect.fromCenter(center: crown, width: 0.9 * tile, height: 0.9 * tile);
-        // A neighbour's halo (a bush a tile away) may blend into one flower's spot, so three of the four show clean.
-        final clean = night.where((colour) => anyNear(baked.channel, window, colour)).length;
-        expect(clean, greaterThanOrEqualTo(3), reason: 'tree at ${t.tx},${t.ty} shows $clean of 4 halo colors');
-      }
+      pools.paint(canvas, _stage, [
+        for (final i in _items)
+          if (i.kind == RallySceneryKind.tree || i.kind == RallySceneryKind.flower) i,
+      ]);
+      expect(canvas.count(RecKind.image), 0);
+      expect(pools.builds, 0);
     });
 
-    testWidgets('every bush has a tinted berry halo above its foot', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final baked = await bake(tester, pools);
-      final tile = _stage.tileWidth;
-      expect(bushes.length, 11);
-      for (final b in bushes) {
-        final foot = _stage.project(b.tx + 0.5, b.ty + 0.5);
-        final window = Rect.fromLTRB(foot.dx - 0.3 * tile, foot.dy - 0.4 * tile, foot.dx + 0.3 * tile, foot.dy);
-        final lit = night.any((colour) => anyNear(baked.channel, window, colour));
-        expect(lit, isTrue, reason: 'bush at ${b.tx},${b.ty}');
-      }
+    testWidgets('the image is the size of the lamp pools, whatever trees and bushes stand about', (tester) async {
+      final lampsOnly = RallyLightPools();
+      final all = RallyLightPools();
+      addTearDown(lampsOnly.dispose);
+      addTearDown(all.dispose);
+      final a = RecordingCanvas();
+      final b = RecordingCanvas();
+      lampsOnly.paint(a, _stage, _lamps);
+      all.paint(b, _stage, _items);
+      expect(b.draws.single.bounds, a.draws.single.bounds);
+      expect(all.image!.width, lampsOnly.image!.width);
+      expect(all.image!.height, lampsOnly.image!.height);
     });
 
-    testWidgets('a halo spot is lit and tinted, bare ground in the image is clear', (tester) async {
+    testWidgets('the cache key ignores trees and bushes: adding them does not rebuild', (tester) async {
       final pools = RallyLightPools();
       addTearDown(pools.dispose);
-      final baked = await bake(tester, pools);
-      final tile = _stage.tileWidth;
-      final bare = _stage.project(12.5, 7.5);
-      expect(baked.channel(bare.dx, bare.dy, 3), 0, reason: 'nothing glows on the bare grass at the right edge');
-      final t = trees.first;
-      final crown = _stage.project(t.tx + 0.5, t.ty + 0.5, 0.62 * (1 + 0.12 * (t.variant % 3)));
-      var lit = 0;
-      for (var y = crown.dy - 0.45 * tile; y < crown.dy + 0.45 * tile; y += 1) {
-        for (var x = crown.dx - 0.45 * tile; x < crown.dx + 0.45 * tile; x += 1) {
-          if (baked.channel(x, y, 3) > 20) lit++;
-        }
-      }
-      expect(lit, greaterThan(150), reason: 'a tree crown holds a good patch of halo light');
-    });
-
-    testWidgets('the halos spill past the crown edge so the glow shows around the leaves', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final baked = await bake(tester, pools);
-      final tile = _stage.tileWidth;
-      final t = trees.first;
-      final size = 1 + 0.12 * (t.variant % 3);
-      final crown = _stage.project(t.tx + 0.5, t.ty + 0.5, 0.62 * size);
-      final r = 0.2 * size * tile;
-      var spill = 0;
-      for (var a = 0.0; a < 6.28; a += 0.05) {
-        // A ring just outside the crown circle.
-        final x = crown.dx + 1.12 * r * math.cos(a);
-        final y = crown.dy + 1.12 * r * math.sin(a);
-        if (baked.channel(x, y, 3) > 20) spill++;
-      }
-      expect(spill, greaterThan(10), reason: 'light shows on the ring just outside the leaves');
+      pools.paint(RecordingCanvas(), _stage, _lamps);
+      pools.paint(RecordingCanvas(), _stage, _items);
+      expect(pools.builds, 1);
     });
 
     testWidgets('the image stays inside the board, with no channel over 235', (tester) async {
@@ -281,65 +201,156 @@ void main() {
       }
       expect(most, lessThanOrEqualTo(235), reason: 'light never washes to white');
     });
+  });
 
-    testWidgets('the halos grow the image beyond the lamp pools alone', (tester) async {
-      final lampsOnly = [
-        for (final i in _items)
-          if (i.kind == RallySceneryKind.lamp) i,
-      ];
-      final a = RallyLightPools();
-      final b = RallyLightPools();
-      addTearDown(a.dispose);
-      addTearDown(b.dispose);
-      a.paint(RecordingCanvas(), _stage, lampsOnly);
-      b.paint(RecordingCanvas(), _stage, _items);
-      expect(b.image!.width * b.image!.height, greaterThan(a.image!.width * a.image!.height));
-    });
+  group('night halos drawn live over the crown', () {
+    final trees = _items.where((i) => i.kind == RallySceneryKind.tree).toList();
+    final bushes = _items.where((i) => i.kind == RallySceneryKind.flower).toList();
+    final plants = [...trees, ...bushes];
+    final width = _size.width.toInt();
 
-    testWidgets('at low detail no tree or bush halo is baked, the lamp pools still are', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final baked = await bake(tester, pools, detail: RallyDetail.low);
-      final tile = _stage.tileWidth;
-      for (final t in trees) {
-        final size = 1 + 0.12 * (t.variant % 3);
-        final crown = _stage.project(t.tx + 0.5, t.ty + 0.5, 0.62 * size);
-        final window = Rect.fromCenter(center: crown, width: 0.9 * tile, height: 0.9 * tile);
-        // Pink, cyan and violet only: a lamp's gold pool near a tree can look like the gold flower.
-        for (final colour in [night[0], night[1], night[3]]) {
-          expect(anyNear(baked.channel, window, colour), isFalse, reason: 'tree at ${t.tx},${t.ty}');
+    /// The straight RGBA pixels of [list] drawn on the night backdrop at the still pose, with the glow on or off.
+    Future<Uint8List> render(
+      WidgetTester tester,
+      List<RallySceneryItem> list, {
+      bool glow = true,
+      int glowCalls = 1,
+      RallyDetail detail = RallyDetail.normal,
+    }) async {
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawRect(Offset.zero & _size, Paint()..color = const Color(0xFF241C5E));
+      paintRallyScenery(canvas, _stage, list, detail: detail);
+      if (glow) {
+        for (var k = 0; k < glowCalls; k++) {
+          paintRallySceneryGlow(canvas, _stage, list, detail: detail);
         }
       }
-      final foot = _stage.project(_lamps.first.tx + 0.5, _lamps.first.ty + 0.5);
-      expect(baked.channel(foot.dx, foot.dy, 3), greaterThanOrEqualTo(128), reason: 'the lamp pool is still there');
+      final picture = recorder.endRecording();
+      final image = picture.toImageSync(width, _size.height.toInt());
+      picture.dispose();
+      final bytes = await tester.runAsync(() => image.toByteData(format: ImageByteFormat.rawStraightRgba));
+      image.dispose();
+      return bytes!.buffer.asUint8List();
+    }
+
+    int at(Uint8List pixels, Offset p, int channel) => pixels[(p.dy.round() * width + p.dx.round()) * 4 + channel];
+
+    int strongest(Color c) {
+      final v = [(c.r * 255).round(), (c.g * 255).round(), (c.b * 255).round()];
+      return v.indexOf(v.reduce(math.max));
+    }
+
+    int sway0(RallySceneryItem i) => i.tx * 31 + i.ty * 7 + i.variant;
+
+    void expectHalosOver(Uint8List on, Uint8List off, List<RallyGlowSpot> spots) {
+      for (final s in spots) {
+        // 1.5 flower radii from the flower's centre: past the dot, inside the halo.
+        final p = s.at + Offset(1.5 * s.radius, 0);
+        final c = strongest(s.color);
+        final lift = at(on, p, c) - at(off, p, c);
+        expect(lift, greaterThanOrEqualTo(40), reason: 'flower ${s.color}: strongest channel $c lifts $lift');
+        final target = [(s.color.r * 255).round(), (s.color.g * 255).round(), (s.color.b * 255).round()];
+        var near = 0;
+        var far = 0;
+        for (var k = 0; k < 3; k++) {
+          near += (at(on, p, k) - target[k]).abs();
+          far += (at(off, p, k) - target[k]).abs();
+        }
+        expect(near, lessThan(far), reason: 'the pixel moves toward the flower color');
+      }
+    }
+
+    testWidgets('each tree shows a halo past its flowers, at least +40 in the flower\'s strongest channel', (
+      tester,
+    ) async {
+      final on = await render(tester, trees);
+      final off = await render(tester, trees, glow: false);
+      expect(trees.length, 8);
+      for (final t in trees) {
+        expectHalosOver(on, off, rallyGlowSpots(_stage, t, sway: rallySway(0, sway0(t))));
+      }
     });
 
-    testWidgets('trees and bushes alone draw one image, built once and reused', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final plants = [
-        for (final i in _items)
-          if (i.kind == RallySceneryKind.tree || i.kind == RallySceneryKind.flower) i,
+    testWidgets('each bush shows a berry halo the same way', (tester) async {
+      final on = await render(tester, bushes);
+      final off = await render(tester, bushes, glow: false);
+      expect(bushes.length, 11);
+      for (final b in bushes) {
+        expectHalosOver(on, off, rallyGlowSpots(_stage, b));
+      }
+    });
+
+    testWidgets('every changed pixel lies inside its tree or bush sprite box', (tester) async {
+      final on = await render(tester, plants);
+      final off = await render(tester, plants, glow: false);
+      final tile = _stage.tileWidth;
+      // A sprite box: everything the item draws, plus the trunk rim's width.
+      final boxes = <Rect>[];
+      for (final i in plants) {
+        final rec = RecordingCanvas();
+        paintRallyScenery(rec, _stage, [i]);
+        boxes.add(rec.draws.map((d) => d.bounds).reduce((a, b) => a.expandToInclude(b)).inflate(0.05 * tile));
+      }
+      var outside = 0;
+      for (var y = 0; y < _size.height; y++) {
+        for (var x = 0; x < width; x++) {
+          final o = (y * width + x) * 4;
+          if (on[o] == off[o] && on[o + 1] == off[o + 1] && on[o + 2] == off[o + 2]) continue;
+          final p = Offset(x + 0.5, y + 0.5);
+          if (!boxes.any((b) => b.contains(p))) outside++;
+        }
+      }
+      expect(outside, 0, reason: '$outside changed pixels fall outside every sprite box');
+    });
+
+    testWidgets('no channel is over 235 anywhere in the trees and bushes with their halos', (tester) async {
+      final on = await render(tester, plants);
+      var most = 0;
+      for (var o = 0; o < on.length; o += 4) {
+        most = math.max(most, math.max(on[o], math.max(on[o + 1], on[o + 2])));
+      }
+      expect(most, lessThanOrEqualTo(235), reason: 'light never washes to white');
+    });
+
+    testWidgets('overlapping halos do not add up: drawing the glow twice changes nothing', (tester) async {
+      final once = await render(tester, plants);
+      final twice = await render(tester, plants, glowCalls: 2);
+      // The trunk rim is an ordinary line, whose soft edge does build up on a second pass: leave it out.
+      final rim = RecordingCanvas();
+      paintRallySceneryGlow(rim, _stage, trees);
+      final rims = [
+        for (final d in rim.draws)
+          if (d.kind == RecKind.line) d.bounds.inflate(3),
       ];
-      final canvas = RecordingCanvas();
-      pools.paint(canvas, _stage, plants);
-      for (var k = 0; k < 4; k++) {
-        pools.paint(RecordingCanvas(), _stage, plants);
+      var differ = 0;
+      final first = <String>[];
+      for (var y = 0; y < _size.height; y++) {
+        for (var x = 0; x < width; x++) {
+          final o = (y * width + x) * 4;
+          // Within 4 levels is rounding at an edge; adding up would be tens of levels.
+          if ((once[o] - twice[o]).abs() <= 4 &&
+              (once[o + 1] - twice[o + 1]).abs() <= 4 &&
+              (once[o + 2] - twice[o + 2]).abs() <= 4) {
+            continue;
+          }
+          if (!rims.any((r) => r.contains(Offset(x + 0.5, y + 0.5)))) {
+            differ++;
+            if (first.length < 6) first.add('($x,$y) ${once.sublist(o, o + 3)} -> ${twice.sublist(o, o + 3)}');
+          }
+        }
       }
-      expect(canvas.count(RecKind.image), 1);
-      expect(pools.builds, 1);
+      expect(differ, 0, reason: 'a second pass over the first adds nothing; first changes: $first');
     });
 
-    testWidgets('the board painter bakes the halos once and draws no extra image', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final view = RallyView(track: RallyTrack.loopA, time: 1, cars: const []);
-      for (var k = 0; k < 3; k++) {
-        final canvas = RecordingCanvas();
-        RallyBoardPainter(view: view, looks: const {}, pools: pools).paint(canvas, _size);
-        expect(canvas.count(RecKind.image), 1);
+    testWidgets('at low detail no halo is drawn', (tester) async {
+      final on = await render(tester, plants, detail: RallyDetail.low);
+      final off = await render(tester, plants, glow: false, detail: RallyDetail.low);
+      var differ = 0;
+      for (var k = 0; k < on.length; k++) {
+        if (on[k] != off[k]) differ++;
       }
-      expect(pools.builds, 1);
+      expect(differ, 0);
     });
   });
 
