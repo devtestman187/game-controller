@@ -1,5 +1,9 @@
+import 'dart:convert';
+
+import 'package:connection/connection.dart';
 import 'package:game_kit/game_kit.dart';
 import 'package:protocol/protocol.dart';
+import 'package:toy_look/toy_look.dart';
 
 import 'rally_input_source.dart';
 import 'sim/rally_ranking.dart';
@@ -22,6 +26,33 @@ final rallyLayout = GameLayoutMessage(
       if (b != ControllerButton.start) b,
   },
 );
+
+/// Sends each phone's status only when it changes, and at most once every 100 ms
+/// of sim time per phone (the host's own limit is per second of wall time).
+final class StatusSender {
+  StatusSender(this.host);
+
+  final GameHost host;
+
+  static const int minIntervalMs = 1000 ~/ StatusMessage.maxPerSecond;
+
+  // Per player: the last payload sent (as a key) and when, in sim milliseconds.
+  final _last = <String, (String, int)>{};
+
+  /// Sends [status] to [playerId] unless it is the one already sent, or a
+  /// change that comes less than [minIntervalMs] after the last send. A
+  /// deferred change goes out on the next offer that is due.
+  void offer(String playerId, StatusMessage status, int nowMs) {
+    final key = jsonEncode(status.toPayload());
+    final last = _last[playerId];
+    if (last != null) {
+      if (last.$1 == key) return;
+      if (nowMs - last.$2 < minIntervalMs) return;
+    }
+    _last[playerId] = (key, nowMs);
+    host.setStatus(playerId, status);
+  }
+}
 
 /// A race on the host: reads each car's source every step and runs [RallySim].
 class RallySession extends GameSession {
@@ -69,6 +100,36 @@ class RallySession extends GameSession {
   @override
   GameSnapshot snapshot() => RallyFrame.of(sim.view);
 
+  late final StatusSender _status = StatusSender(host);
+
+  /// The phone readout for one car: place, lap and bolts; the drift charge
+  /// with its tier-1 tick; a sky circle while shielded; and the last-call warning.
+  static StatusMessage statusFor(RallyView view, RallyCarView car) {
+    final lapNow = car.lap + 1 > view.laps ? view.laps : car.lap + 1;
+    // TODO-owner: draft word
+    final text = '${_ordinal(car.place)} Lap $lapNow/${view.laps} ${car.bolts}';
+    return StatusMessage(
+      text: text,
+      shape: car.hasShield ? StatusShape.circle(color: CityPalette.sky.toARGB32()) : null,
+      progress: car.driftCharge,
+      ticks: const [RallyRules.driftTier1Seconds / RallyRules.driftTier2Seconds],
+      warning: view.lastCallRemaining > 0,
+    );
+  }
+
+  static String _ordinal(int n) {
+    final teen = n % 100 >= 11 && n % 100 <= 13;
+    final suffix = teen
+        ? 'th'
+        : switch (n % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+    return '$n$suffix';
+  }
+
   @override
   void step(double dt) {
     final ids = {for (final p in players) p.id};
@@ -87,5 +148,12 @@ class RallySession extends GameSession {
           : _steerBuffers.putIfAbsent(car.id, SteerBuffer.new).apply(_phone.steerFor(car.id, now), dt);
     }
     sim.step(dt, steering);
+
+    final after = sim.view;
+    final nowMs = (after.time * 1000).round();
+    for (final car in after.cars) {
+      if (car.kind != SlotKind.phone) continue;
+      _status.offer(car.id, statusFor(after, car), nowMs);
+    }
   }
 }
