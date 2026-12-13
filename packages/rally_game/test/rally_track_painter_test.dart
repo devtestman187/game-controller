@@ -78,10 +78,13 @@ void main() {
     }
   });
 
-  test('the grass checker uses both day grass colors', () {
+  test('the ground checker uses the City night board colors, and no day grass', () {
     final d = _paint();
-    expect(_withColor(d, CityDayPalette.grassLight), 1);
-    expect(_withColor(d, CityDayPalette.grassDark), 1);
+    // The City board's two checker shades: the board 0xFF30297A and the tray 0xFF3D3592.
+    expect(_withColor(d, const Color(0xFF30297A)), 1);
+    expect(_withColor(d, const Color(0xFF3D3592)), 1);
+    expect(_withColor(d, CityDayPalette.grassLight), 0);
+    expect(_withColor(d, CityDayPalette.grassDark), 0);
   });
 
   test('curbs show all four district colors and paper white', () {

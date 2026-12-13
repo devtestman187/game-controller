@@ -15,6 +15,7 @@ import 'package:toy_look/toy_look.dart';
 import '../sim/rally_view.dart';
 import 'rally_car_look.dart' show rallyCpuBadgeText;
 import 'rally_car_painter.dart' show RallyCarLook;
+import 'rally_stage.dart' show rallyHudBand, rallyHudMarginShare, rallyStripWidthShare;
 
 /// Places its child against one edge of the box and slides it past any of the app's readouts
 /// (`ViewContext.hudRects`, in the box's own px) it would cover: a top child moves down below the
@@ -109,16 +110,14 @@ class RallyHud extends StatelessWidget {
   /// The strip's top, as a share of the height: below the two pills.
   static const _stripTopShare = 0.1;
 
-  /// The strip's width as a share of the box width.
-  static const _stripWidthShare = 0.34;
-
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
     return LayoutBuilder(
       builder: (context, box) {
         final h = box.maxHeight;
-        final pad = h * 0.02;
+        final pad = h * rallyHudMarginShare;
+        final band = rallyHudBand(Size(box.maxWidth, h));
         final pillFont = h * _pillShare;
         final textFont = h * _textShare;
         final badge = h * _badgeShare;
@@ -139,7 +138,12 @@ class RallyHud extends StatelessWidget {
                 child: _pill(look, pillFont, lapText, const ValueKey('lap')),
               ),
             ),
-            Positioned.fill(
+            // The time pill centers over the board, which sits left of the strip's band.
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              right: band,
               child: CustomSingleChildLayout(
                 delegate: RallyClearLayout(horizontal: 0, sideInset: pad, edgeInset: pad, gap: pad, hudRects: hudRects),
                 child: _pill(look, pillFont, _clock(view.time), const ValueKey('time')),
@@ -153,7 +157,7 @@ class RallyHud extends StatelessWidget {
                   edgeInset: h * _stripTopShare,
                   gap: pad,
                   hudRects: hudRects,
-                  width: box.maxWidth * _stripWidthShare,
+                  width: box.maxWidth * rallyStripWidthShare,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

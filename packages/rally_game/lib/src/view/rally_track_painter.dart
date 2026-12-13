@@ -99,7 +99,7 @@ List<Offset> _diamond(RallyStage stage, int x, int y, [double height = 0]) => [
 
 Paint _fill(Color color) => Paint()..color = color;
 
-/// The board's grass: a checker in two paths, one per shade.
+/// The board's ground: a checker in two paths, one per shade, the City board's deep indigo pair.
 void _paintGrass(Canvas canvas, RallyStage stage) {
   final light = Path();
   final dark = Path();
@@ -115,8 +115,8 @@ void _paintGrass(Canvas canvas, RallyStage stage) {
         ..close();
     }
   }
-  canvas.drawPath(light, _fill(CityDayPalette.grassLight));
-  canvas.drawPath(dark, _fill(CityDayPalette.grassDark));
+  canvas.drawPath(light, _fill(CityPalette.board));
+  canvas.drawPath(dark, _fill(CityPalette.tray));
 }
 
 /// Each road tile back to front: two faces below the top at normal detail, the top, its outline.

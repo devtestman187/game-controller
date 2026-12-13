@@ -145,20 +145,22 @@ void _shadow(Canvas canvas, Offset foot, double tile, double radius) {
   canvas.drawOval(Rect.fromCenter(center: foot, width: radius * tile * 2, height: radius * tile), _fill(_shadowColor));
 }
 
-/// A boost pad: an orange plate on the road with an arrow pointing the way to drive.
+/// A boost pad: an orange plate on the road with a block arrow along the road, its wide head
+/// ahead and its narrow shaft behind, pointing the way to drive.
 void _paintPad(Canvas canvas, _Frame f, bool normal) {
   final plate = _polygon([f.road(-0.42, -0.6), f.road(0.42, -0.6), f.road(0.42, 0.6), f.road(-0.42, 0.6)]);
   canvas.drawPath(plate, _fill(CityPalette.warn));
   if (normal) canvas.drawPath(plate, _line(CityPalette.ink, _ink(f.tile)));
-  final chevron = _polygon([
-    f.road(-0.3, -0.4),
-    f.road(-0.1, -0.4),
-    f.road(0.25, 0),
-    f.road(-0.1, 0.4),
-    f.road(-0.3, 0.4),
-    f.road(0.05, 0),
+  final arrow = _polygon([
+    f.road(-0.4, -0.12),
+    f.road(0.05, -0.12),
+    f.road(0.05, -0.32),
+    f.road(0.4, 0),
+    f.road(0.05, 0.32),
+    f.road(0.05, 0.12),
+    f.road(-0.4, 0.12),
   ]);
-  canvas.drawPath(chevron, _fill(CityPalette.paper));
+  canvas.drawPath(arrow, _fill(CityPalette.paper));
 }
 
 /// A bolt: a gold lightning shape floating above the road.

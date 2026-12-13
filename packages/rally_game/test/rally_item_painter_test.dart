@@ -1,4 +1,4 @@
-import 'dart:ui' show Color, Size;
+import 'dart:ui' show Canvas, Color, Paint, Path, Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rally_game/rally_game.dart';
@@ -7,6 +7,17 @@ import 'package:toy_look/toy_look.dart';
 import 'rally_paint_recorder.dart';
 
 final _stage = RallyStage.fit(const Size(1920, 1080));
+
+/// Keeps every path drawn, with the color it was filled in.
+class _PathCanvas implements Canvas {
+  final paths = <({Path path, int color})>[];
+
+  @override
+  void drawPath(Path path, Paint paint) => paths.add((path: path, color: paint.color.toARGB32()));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
 
 /// A track with the loop A road and only [specs] as items.
 RallyTrack _trackWith(List<RallyItemSpec> specs) => RallyTrack(
@@ -179,6 +190,26 @@ void main() {
     });
   });
 
+  test('the pad draws a block arrow that points along the road: wide head ahead, narrow shaft behind', () {
+    // Tile 1 of loop A is (3, 2) and the road runs +x there, so the pad at progress 1 sits at (3.5, 2.5)
+    // and "ahead" is +x, "right of the heading" is +y.
+    final canvas = _PathCanvas();
+    paintRallyItems(canvas, _stage, _oneItem(RallyItemKind.pad), time: 1.5);
+    final arrow = canvas.paths.where((p) => p.color == argb(CityPalette.paper)).single.path;
+    bool at(double u, double v) => arrow.contains(_stage.project(3.5 + u, 2.5 + v));
+    // On the axis: head tip, head middle, shaft.
+    expect(at(0.3, 0), isTrue, reason: 'tip');
+    expect(at(0.1, 0), isTrue, reason: 'head');
+    expect(at(-0.3, 0), isTrue, reason: 'shaft');
+    // Beside the axis: inside the wide head, outside the narrow tip and the narrow shaft.
+    for (final side in const [-1.0, 1.0]) {
+      expect(at(0.1, 0.2 * side), isTrue, reason: 'head wing $side');
+      expect(at(0.3, 0.2 * side), isFalse, reason: 'beside the tip $side');
+      expect(at(-0.1, 0.2 * side), isFalse, reason: 'beside the shaft $side');
+      expect(at(-0.3, 0.2 * side), isFalse, reason: 'beside the shaft end $side');
+    }
+  });
+
   group('colors', () {
     test('a bolt is gold and a cone is orange, from the toy palette', () {
       final bolt = _paint(_oneItem(RallyItemKind.bolt)).draws.firstWhere((d) => d.kind == RecKind.path);
@@ -196,12 +227,14 @@ void main() {
       final board = RecordingCanvas();
       RallyBoardPainter(view: view, looks: looks).paint(board, const Size(1920, 1080));
 
+      // The board leaves the right band to the places strip.
+      final stage = RallyStage.fit(const Size(1920, 1080), rightBand: rallyHudBand(const Size(1920, 1080)));
       final track = RecordingCanvas();
-      paintRallyTrack(track, _stage, view.track, cars: view.cars, time: 1.5);
+      paintRallyTrack(track, stage, view.track, cars: view.cars, time: 1.5);
       final items = RecordingCanvas();
-      paintRallyItems(items, _stage, view, time: 1.5);
+      paintRallyItems(items, stage, view, time: 1.5);
       final oneCar = RecordingCanvas();
-      paintRallyCar(oneCar, _stage, cars.first, looks['a']!, time: 1.5);
+      paintRallyCar(oneCar, stage, cars.first, looks['a']!, time: 1.5);
 
       List<String> sig(RecordingCanvas c) => [for (final d in c.draws) d.signature];
       final all = sig(board);

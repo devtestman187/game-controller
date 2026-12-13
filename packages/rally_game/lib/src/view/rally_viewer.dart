@@ -193,7 +193,8 @@ class RallyBoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stage = RallyStage.fit(size);
+    // The places strip takes a band down the right edge; the board fits into the space left of it.
+    final stage = RallyStage.fit(size, rightBand: rallyHudBand(size));
     final time = view.time;
     paintRallyTrack(canvas, stage, view.track, skids: skids, cars: view.cars, detail: detail, time: time);
     paintRallyItems(canvas, stage, view, detail: detail, time: time);

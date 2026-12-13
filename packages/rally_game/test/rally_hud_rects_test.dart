@@ -72,20 +72,23 @@ void main() {
     await _pumpHud(tester, const []);
     final d = _drawn(tester);
     expect(d['lap']!.topLeft, const Offset(21.6, 21.6));
-    expect(d['time']!.center.dx, closeTo(960, 0.5));
+    // The time pill centers over the board, which sits left of the 465.6 px band: (1920 - 465.6) / 2.
+    expect(d['time']!.center.dx, closeTo(727.2, 0.5));
     expect(d['time']!.top, closeTo(21.6, 0.01));
     expect(d['row-c1']!.top, closeTo(108, 0.01));
     expect(d['row-c1']!.right, closeTo(1920 - 21.6, 0.01));
+    // The strip is 22% of the width: 422.4 px.
+    expect(d['row-c1']!.width, closeTo(422.4, 0.01));
   });
 
   final cases = <String, List<Rect>>{
     'over the lap pill': [const Rect.fromLTWH(0, 0, 300, 100)],
-    'over the time pill': [const Rect.fromLTWH(800, 0, 320, 100)],
+    'over the time pill': [const Rect.fromLTWH(570, 0, 320, 100)],
     'over the places strip': [const Rect.fromLTWH(1500, 0, 420, 200)],
     'over the toasts': [const Rect.fromLTWH(560, 900, 800, 180)],
     'at every edge at once': [
       const Rect.fromLTWH(0, 0, 300, 100),
-      const Rect.fromLTWH(800, 0, 320, 100),
+      const Rect.fromLTWH(570, 0, 320, 100),
       const Rect.fromLTWH(1500, 0, 420, 200),
       const Rect.fromLTWH(560, 900, 800, 180),
     ],

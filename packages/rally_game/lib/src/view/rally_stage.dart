@@ -28,15 +28,27 @@ const rallyBoardRiseDivisor = 4.0;
 /// The vertical center of the board in design units.
 const rallyBoardCentreY = 500.0;
 
+/// The places strip's width as a share of the box width, and the margin kept on each side of it as
+/// a share of the box height.
+const rallyStripWidthShare = 0.22;
+const rallyHudMarginShare = 0.02;
+
+/// The width of the band down the right edge that belongs to the places strip, in the box's px:
+/// the strip and the margin on both sides of it. The board is fitted into the space left of it.
+double rallyHudBand(Size box) => box.width * rallyStripWidthShare + 2 * box.height * rallyHudMarginShare;
+
 /// The design stage scaled and centered on a screen: its scale, where its top left corner
 /// lands, and the projection from tile coordinates to screen positions.
 final class RallyStage {
   const RallyStage._({required this.size, required this.unit, required this.origin});
 
-  /// Fits the design stage into [size], keeping its 16:9 shape and centering it.
-  factory RallyStage.fit(Size size) {
-    final unit = math.min(size.width / rallyStageWidth, size.height / rallyStageHeight);
-    final origin = Offset((size.width - rallyStageWidth * unit) / 2, (size.height - rallyStageHeight * unit) / 2);
+  /// Fits the design stage into [size], keeping its 16:9 shape and centering it. [rightBand] px
+  /// along the right edge are kept free (for the places strip): the stage is fitted and centered
+  /// in the space left of them.
+  factory RallyStage.fit(Size size, {double rightBand = 0}) {
+    final room = math.max(1.0, size.width - rightBand);
+    final unit = math.min(room / rallyStageWidth, size.height / rallyStageHeight);
+    final origin = Offset((room - rallyStageWidth * unit) / 2, (size.height - rallyStageHeight * unit) / 2);
     return RallyStage._(size: size, unit: unit, origin: origin);
   }
 
