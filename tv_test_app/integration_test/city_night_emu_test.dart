@@ -42,8 +42,9 @@ void main() {
   });
 
   testWidgets('a Wind-Up Rally round runs to its results', (tester) async {
-    // The screen is mounted the way the host's own tests mount it, with the real timers (no timerScale).
-    await host.pumpHost(tester, screen: const RallyGameScreen(laps: 3));
+    // The screen is mounted the way the host's own tests mount it. timerScale 0.1 shortens the hard stop to 15 s:
+    // at the default 1.0 it is 150 s, which cannot finish inside the 30 s budget below.
+    await host.pumpHost(tester, screen: const RallyGameScreen(laps: 3, timerScale: 0.1));
     await tester.tap(find.byKey(const Key('rallyStart')));
     await tester.pump();
     expect(find.byKey(const Key('rallyField')), findsOneWidget, reason: 'the race is on once the card starts');
