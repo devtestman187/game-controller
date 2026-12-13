@@ -11,6 +11,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'toy_board_time.dart';
+
 /// One lit lamp: its foot in tile units (a tile's centre is at +0.5), the pool hue, and its rank. A lower
 /// [rankMajor] wins, then a lower [rankMinor]; the lamp that ranks higher keeps its full pool when another lamp is
 /// close to it.
@@ -165,8 +167,11 @@ class ToyGlowFieldImage {
   int _generation = 0;
   bool _disposed = false;
 
-  Future<void> update(List<ToyGlowLamp> lit, ToyGlowPaleTile isPale) async {
-    final key = toyGlowLitKey(lit);
+  /// Rebuilds when the lit set or [time] changes. With [time] omitted the key is the bare lit key (as before); a timed
+  /// key is never equal to it, so the first untimed call after a timed one rebuilds once.
+  Future<void> update(List<ToyGlowLamp> lit, ToyGlowPaleTile isPale, {ToyTime? time}) async {
+    final litKey = toyGlowLitKey(lit);
+    final key = time == null ? litKey : '${time.name}|$litKey';
     if (key == _key) return;
     _key = key;
     rebuildCount++;
