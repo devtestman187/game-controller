@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:connection/connection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protocol/protocol.dart';
@@ -135,12 +137,15 @@ void main() {
 
   test('a car held against a wall for 60 steps sends one hit for the contact', () {
     final race = Race()..countdown();
-    race.session.sim.cars['a']!.x += 500;
+    final sim = race.session.sim;
+    // On the top straight, 1.5 tiles right of the centerline (the road is 1
+    // tile either side), with the nose pointing at the right-hand wall.
+    place(sim.cars['a']!, sim.track, sim.track.nearestProgress(4.4, 1.7), 1.5, math.pi / 2);
     var contactSteps = 0;
     for (var i = 0; i < 60; i++) {
       race.host.setGamepad('a', pad(0));
       race.frame();
-      if (race.session.sim.lastEvents['a']?.contains(RallyCarEvent.wallBump) ?? false) contactSteps++;
+      if (sim.lastEvents['a']?.contains(RallyCarEvent.wallBump) ?? false) contactSteps++;
     }
     expect(contactSteps, greaterThan(1));
     expect(phoneHaptics(race.host, 'a').where((h) => h == HapticEvent.hit), hasLength(1));

@@ -210,14 +210,18 @@ void main() {
     final c = drifting();
     run(c, Steer.right, 0.7);
     expect(c.driftTier, 1);
-    // Throw the car past the bottom edge of the top row (road is y 1.5..3.5).
-    c.x = 5.5;
-    c.y = 3.6;
+    // Throw the car 1.1 tiles right of the top straight's centerline; the road
+    // is 2 tiles wide, so it is 0.1 past the right-hand edge.
+    final p = narrow.nearestProgress(5.5, 2.5);
+    final mid = narrow.pointAt(p);
+    final t = narrow.tangentAt(p);
+    c.x = mid.dx - t.dy * 1.1;
+    c.y = mid.dy + t.dx * 1.1;
     c.step(dt, Steer.right, narrow);
     expect(c.bumped, isTrue);
     expect(c.drifting, isFalse);
     expect(narrow.isOnRoad(c.x, c.y), isTrue);
-    expect(c.y, closeTo(3.5, 0.05));
+    expect(narrow.lateralOffset(c.x, c.y), closeTo(1.0, 0.05));
     c.step(dt, Steer.none, narrow);
     expect(c.boostRemaining, 0);
   });
