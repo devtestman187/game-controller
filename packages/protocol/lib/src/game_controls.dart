@@ -21,7 +21,7 @@ final class GameLayoutMessage extends Message {
   static const String wireType = 'layout';
 
   /// Input modes the controller knows.
-  static const validModes = ['dpad', 'gyro', 'sticks'];
+  static const validModes = ['dpad', 'gyro', 'sticks', 'halves'];
 
   /// Labels are cut to this many characters, so they fit under a button.
   static const maxLabelLength = 12;
@@ -141,9 +141,10 @@ double _r(double v) => (v * 100).round() / 100;
 /// The puzzle shows the held piece (turning as it rotates) and the time
 /// left. Sent at most 10 times a second. An empty status hides the panel.
 final class StatusMessage extends Message {
-  StatusMessage({String? text, this.shape, double? progress, this.warning = false})
+  StatusMessage({String? text, this.shape, double? progress, this.warning = false, List<double> ticks = const []})
     : text = text == null ? null : (text.length <= maxTextLength ? text : text.substring(0, maxTextLength)),
-      progress = progress == null || progress.isNaN ? null : (progress.clamp(0.0, 1.0) * 100).round() / 100;
+      progress = progress == null || progress.isNaN ? null : (progress.clamp(0.0, 1.0) * 100).round() / 100,
+      ticks = List.unmodifiable(ticks.where((t) => !t.isNaN).take(maxTicks).map(_unitRound));
 
   /// Hides the panel.
   StatusMessage.hidden() : this();
@@ -151,6 +152,9 @@ final class StatusMessage extends Message {
   static const String wireType = 'status';
 
   static const maxTextLength = 24;
+
+  /// At most this many progress ticks (e.g. a drift tier mark) on the bar.
+  static const maxTicks = 4;
 
   /// At most this many status messages a second, per controller.
   static const maxPerSecond = 10;
@@ -164,7 +168,10 @@ final class StatusMessage extends Message {
   /// Show the bar as a warning (e.g. the last 15 seconds).
   final bool warning;
 
-  bool get isHidden => text == null && shape == null && progress == null;
+  /// Marks on the progress bar, each 0 to 1, at most [maxTicks]. Empty: none.
+  final List<double> ticks;
+
+  bool get isHidden => text == null && shape == null && progress == null && ticks.isEmpty;
 
   @override
   String get type => wireType;
@@ -175,16 +182,27 @@ final class StatusMessage extends Message {
     'shape': ?shape?.toJson(),
     'progress': ?progress,
     if (warning) 'warning': true,
+    if (ticks.isNotEmpty) 'ticks': ticks,
   };
 
   static StatusMessage fromPayload(Map<String, Object?> p) {
     final progress = p['progress'];
     if (progress != null && progress is! num) throw const FormatException('Field "progress" must be a number');
+    final rawTicks = p['ticks'];
     return StatusMessage(
       text: optionalString(p, 'text'),
       shape: p['shape'] == null ? null : StatusShape.fromJson(p['shape']),
       progress: (progress as num?)?.toDouble(),
       warning: p['warning'] == true,
+      // Missing or not a list (an older phone or host): no ticks.
+      ticks: rawTicks is List
+          ? [
+              for (final t in rawTicks)
+                if (t is num) t.toDouble(),
+            ]
+          : const [],
     );
   }
 }
+
+double _unitRound(double v) => (v.clamp(0.0, 1.0) * 100).round() / 100;

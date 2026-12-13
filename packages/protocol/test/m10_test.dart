@@ -44,6 +44,23 @@ void main() {
       expect(m.labels, {ControllerButton.a: 'A label that'});
       expect(m.hidden, {ControllerButton.b});
     });
+
+    test('halves mode and its default round-trip', () {
+      final m = GameLayoutMessage(modes: ['halves', 'dpad'], defaultMode: 'halves');
+      final back = roundTrip(m) as GameLayoutMessage;
+      expect(back.modes, ['halves', 'dpad']);
+      expect(back.defaultMode, 'halves');
+      expect(back.allows('halves'), isTrue);
+    });
+
+    test('a halves list passed through an older filter (no halves) becomes dpad only', () {
+      // Local copy of the list an older phone knows: validModes before 'halves' was added.
+      const olderValid = ['dpad', 'gyro', 'sticks'];
+      final filtered = ['halves', 'dpad'].where(olderValid.contains).toList();
+      expect(filtered, ['dpad']);
+      final older = olderValid.contains('halves') ? 'halves' : null;
+      expect(older, isNull);
+    });
   });
 
   group('status (P6)', () {
@@ -60,6 +77,25 @@ void main() {
       expect(back.shape!.angle, 33.33);
       expect(back.progress, 0.46);
       expect(back.warning, isTrue);
+    });
+
+    test('ticks round-trip, are clamped to 0-1 and capped at four', () {
+      final back = roundTrip(StatusMessage(text: 'Lap 1', ticks: const [0.5, 0.2])) as StatusMessage;
+      expect(back.ticks, [0.5, 0.2]);
+      final clamped = roundTrip(StatusMessage(ticks: const [1.5, -0.3, 0.25, 0.75, 0.9])) as StatusMessage;
+      expect(clamped.ticks, [1.0, 0.0, 0.25, 0.75]);
+    });
+
+    test('an empty ticks list is left out of the payload', () {
+      final json = jsonDecode(codec.encode(StatusMessage(text: 'Lap 1'))) as Map<String, Object?>;
+      expect(json.containsKey('ticks'), isFalse);
+    });
+
+    test('an old-style status without ticks decodes with empty ticks', () {
+      final frame = jsonEncode({'v': protocolVersion, 't': 'status', 'text': 'Holding: roof', 'progress': 0.5});
+      final m = codec.decode(frame) as StatusMessage;
+      expect(m.ticks, isEmpty);
+      expect(m.text, 'Holding: roof');
     });
 
     test('a circle, and an empty status hides the panel', () {
