@@ -5,6 +5,10 @@ import 'rally_track.dart';
 import 'steer.dart';
 import 'steering_help.dart';
 
+/// Moments a car lives through that the game may react to (feedback, sound).
+/// Each is listed once, on the step it happens.
+enum RallyCarEvent { driftTier1, driftTier2, releaseBoost, wallBump, padBoost }
+
 /// One mutable sim car. Positions are in tiles, heading in radians (0 points
 /// right, positive turns clockwise on screen because y grows down).
 class RallyCar {
@@ -95,6 +99,9 @@ class RallyCar {
   /// True when the last step pushed the car back onto the road.
   bool bumped = false;
 
+  // Events of the current step (see [step]).
+  final List<RallyCarEvent> _events = [];
+
   bool get drifting => _driftDir != Steer.none;
   Steer get driftDirection => _driftDir;
   double get driftSeconds => _driftSeconds;
@@ -106,6 +113,10 @@ class RallyCar {
     if (_driftSeconds >= RallyRules.driftTier1Seconds) return 1;
     return 0;
   }
+
+  /// 0 at drift start, rising with the drift time to 1 at tier 2 (and held
+  /// there); 0 when not drifting.
+  double get driftCharge => drifting ? math.min(1.0, _driftSeconds / RallyRules.driftTier2Seconds) : 0;
 
   /// How far the nose points into the corner while drifting, in radians.
   double get driftNoseOffset => drifting ? _driftDir.sign * RallyRules.driftNoseDegrees * math.pi / 180 : 0;
@@ -123,25 +134,38 @@ class RallyCar {
     boostFactor = RallyRules.boostSpeedFactor;
   }
 
-  /// Advances the car by [dt] seconds.
-  void step(double dt, Steer steer, RallyTrack track, [SteeringHelp help = SteeringHelp.light]) {
+  /// Advances the car by [dt] seconds. Returns the events of this step only
+  /// (driftTier1, driftTier2, releaseBoost, wallBump); empty when none.
+  List<RallyCarEvent> step(double dt, Steer steer, RallyTrack track, [SteeringHelp help = SteeringHelp.light]) {
+    _events.clear();
     final bumpedLast = bumped;
     bumped = false;
     if (boostRemaining > 0) boostRemaining = math.max(0, boostRemaining - dt);
     if (_wallSlowRemaining > 0) _wallSlowRemaining = math.max(0, _wallSlowRemaining - dt);
 
+    final tierBefore = driftTier;
     _updateSteerAndDrift(dt, steer);
     _updateSpeed();
     _applySteering(dt, steer, track, help, bumpedLast);
+    _noteDriftTiers(tierBefore);
     x += math.cos(heading) * speed * dt;
     y += math.sin(heading) * speed * dt;
     _handleWalls(track);
     if (bumped) {
+      _events.add(RallyCarEvent.wallBump);
       _wallSlowRemaining = RallyRules.wallSlowSeconds;
       _driftDir = Steer.none;
       _driftSeconds = 0;
       _updateSpeed();
     }
+    return List.unmodifiable(_events);
+  }
+
+  // Lists each drift tier the drift reached during this step.
+  void _noteDriftTiers(int tierBefore) {
+    final now = driftTier;
+    if (tierBefore < 1 && now >= 1) _events.add(RallyCarEvent.driftTier1);
+    if (tierBefore < 2 && now >= 2) _events.add(RallyCarEvent.driftTier2);
   }
 
   // Tracks the held direction, starts a drift, ends it on release.
@@ -161,7 +185,10 @@ class RallyCar {
     };
     _driftDir = Steer.none;
     _driftSeconds = 0;
-    if (seconds > 0) grantBoost(seconds);
+    if (seconds > 0) {
+      grantBoost(seconds);
+      _events.add(RallyCarEvent.releaseBoost);
+    }
   }
 
   /// The one place steering turns into a heading change, including the

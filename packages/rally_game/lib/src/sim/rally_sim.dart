@@ -110,6 +110,12 @@ class RallySim {
   /// Seconds of the last call left; 0 when it has not started or has ended.
   double get lastCallRemaining => _lastCallLeft ?? 0;
 
+  Map<String, List<RallyCarEvent>> _lastEvents = const {};
+
+  /// The events of each racing car in the last [step], by car id (unmodifiable
+  /// lists). Empty during the countdown and once the race is over.
+  Map<String, List<RallyCarEvent>> get lastEvents => _lastEvents;
+
   /// A dropped phone: its car drives on with no steering under Strong help,
   /// still races and still gets the place it finishes in.
   void markDropped(String id) => _dropped.add(id);
@@ -133,6 +139,7 @@ class RallySim {
   /// the countdown cars stay frozen and steering is ignored. A finished car
   /// stays where it finished.
   void step(double dt, Map<String, Steer> steering) {
+    _lastEvents = const {};
     if (raceOver) return;
     tick++;
     if (phase == RallyPhase.countdown) {
@@ -151,12 +158,13 @@ class RallySim {
       for (final car in cars.values)
         if (!car.finished) car,
     ];
+    final events = <String, List<RallyCarEvent>>{};
     for (final car in running) {
       car.driftChargeFactor = rallyChargeFactor(back.contains(car.id));
       if (_dropped.contains(car.id)) {
-        car.step(dt, Steer.none, track, SteeringHelp.strong);
+        events[car.id] = [...car.step(dt, Steer.none, track, SteeringHelp.strong)];
       } else {
-        car.step(dt, steering[car.id] ?? Steer.none, track, help);
+        events[car.id] = [...car.step(dt, steering[car.id] ?? Steer.none, track, help)];
       }
     }
     separateCars(running);
@@ -164,9 +172,11 @@ class RallySim {
     raceTime += dt;
     for (final car in running) {
       items.of(car.id).update(dt, time, backHalf: back.contains(car.id));
+      events[car.id]!.addAll(items.of(car.id).events);
       if (car.trackDistance(track) > 0) items.of(car.id).lapStarted();
       if (car.lapsCompleted >= laps) _finish(car);
     }
+    _lastEvents = {for (final e in events.entries) e.key: List.unmodifiable(e.value)};
     final left = _lastCallLeft;
     if ((left != null && left <= _slack) || raceTime >= RallyRules.hardStopSeconds * timerScale - _slack) {
       phase = RallyPhase.finished;
@@ -233,6 +243,7 @@ class RallySim {
             heading: c.heading,
             speed: c.speed,
             driftTier: c.driftTier,
+            driftCharge: c.driftCharge,
             boostRemaining: c.boostRemaining,
             progress: track.nearestProgress(c.x, c.y),
             lap: c.lapsCompleted,

@@ -68,8 +68,15 @@ class RallyCarItems {
     _slowRemaining = math.max(_slowRemaining, seconds);
   }
 
+  // Events of the last [update] (only padBoost for now).
+  final List<RallyCarEvent> _events = [];
+
+  /// What the last [update] did to this car: padBoost on a pad entered.
+  List<RallyCarEvent> get events => List.unmodifiable(_events);
+
   /// Checks pickups and hits after the car moved; [time] is the sim time.
   void update(double dt, double time, {required bool backHalf}) {
+    _events.clear();
     if (_slowRemaining > 0) _slowRemaining = math.max(0, _slowRemaining - dt);
     final specs = _world.track.items;
     for (var i = 0; i < specs.length; i++) {
@@ -96,7 +103,10 @@ class RallyCarItems {
   void _touch(int index, RallyItemKind kind, bool entered) {
     switch (kind) {
       case RallyItemKind.pad:
-        if (entered) car.grantBoost(RallyRules.padBoostSeconds);
+        if (entered) {
+          car.grantBoost(RallyRules.padBoostSeconds);
+          _events.add(RallyCarEvent.padBoost);
+        }
       case RallyItemKind.puddle:
         if (!entered || _absorbed()) return;
         final share = car.drifting ? RallyRules.puddleDriftingFactor : 1.0;
