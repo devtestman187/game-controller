@@ -132,4 +132,41 @@ void main() {
     expect(phoneHaptics(race.host, 'b'), isEmpty);
     race.session.dispose();
   });
+
+  test('a car held against a wall for 60 steps sends one hit for the contact', () {
+    final race = Race()..countdown();
+    race.session.sim.cars['a']!.x += 500;
+    var contactSteps = 0;
+    for (var i = 0; i < 60; i++) {
+      race.host.setGamepad('a', pad(0));
+      race.frame();
+      if (race.session.sim.lastEvents['a']?.contains(RallyCarEvent.wallBump) ?? false) contactSteps++;
+    }
+    expect(contactSteps, greaterThan(1));
+    expect(phoneHaptics(race.host, 'a').where((h) => h == HapticEvent.hit), hasLength(1));
+    race.session.dispose();
+  });
+
+  test('a car that leaves the wall and bumps again sends a second hit', () {
+    final race = Race()..countdown();
+    final sim = race.session.sim;
+    sim.cars['a']!.x += 500;
+    for (var i = 0; i < 60; i++) {
+      race.host.setGamepad('a', pad(0));
+      race.frame();
+    }
+    place(sim.cars['a']!, sim.track, 0);
+    for (var i = 0; i < 10; i++) {
+      race.host.setGamepad('a', pad(0));
+      race.frame();
+      expect(sim.lastEvents['a'] ?? const <RallyCarEvent>[], isNot(contains(RallyCarEvent.wallBump)));
+    }
+    sim.cars['a']!.x += 500;
+    for (var i = 0; i < 10; i++) {
+      race.host.setGamepad('a', pad(0));
+      race.frame();
+    }
+    expect(phoneHaptics(race.host, 'a').where((h) => h == HapticEvent.hit), hasLength(2));
+    race.session.dispose();
+  });
 }

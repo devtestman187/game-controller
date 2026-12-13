@@ -92,6 +92,9 @@ class RallySession extends GameSession {
   // One steering buffer per phone car (scripted sources skip it).
   final _steerBuffers = <String, SteerBuffer>{};
 
+  // The phone cars that were against a wall on the last step (for wall haptics).
+  final _wallContact = <String>{};
+
   /// What players can see of the race.
   RallyView get view => sim.view;
 
@@ -160,13 +163,22 @@ class RallySession extends GameSession {
     sim.step(dt, steering);
 
     // Each event of the step, once, to the phone that drove the car (not a
-    // CPU slot or a scripted source).
+    // CPU slot or a scripted source). A wall bump is sent once per contact:
+    // the sim repeats it every step a car stays against the wall.
+    final touching = <String>{};
     for (final MapEntry(key: id, value: events) in sim.lastEvents.entries) {
       if (sim.kindOf(id) != SlotKind.phone || sources.containsKey(id)) continue;
       for (final event in events) {
+        if (event == RallyCarEvent.wallBump) {
+          touching.add(id);
+          if (_wallContact.contains(id)) continue;
+        }
         host.haptic(id, HapticEventMessage(event: hapticFor(event)));
       }
     }
+    _wallContact
+      ..clear()
+      ..addAll(touching);
 
     final after = sim.view;
     final nowMs = (after.time * 1000).round();
