@@ -464,6 +464,8 @@ tools/emulator.sh shot phone.png
 tools/emulator.sh stop; tools/tv-dev.sh stop   # always clean up (stop only stops emulators, never a phone; it waits up to 45 s, EMULATOR_STOP_SECS, for the emulator to leave adb)
 ```
 
+`start` uses an emulator that adb already lists as ready (no second launch). If one is listed offline or unauthorized, it stops with "run tools/emulator.sh stop first". If the emulator it launched exits while booting, it stops at once and names the exit code.
+
 ## The stats report: metrics:report
 
 The session summaries the TV and a host phone save are read by the report tool, from `packages/metrics`:

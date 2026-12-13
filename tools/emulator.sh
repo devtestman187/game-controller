@@ -4,7 +4,7 @@
 # what's on screen, tap by name or position, take screenshots.
 # Documented in docs/dev-tools.md.
 #
-#   tools/emulator.sh start [avd]          # boot (default AVD: m7_android12) and wait
+#   tools/emulator.sh start [avd]          # boot (default AVD: m7_android12) and wait; an emulator already listed is used, not relaunched
 #   tools/emulator.sh install [apk]        # clear data, install (builds the debug APK if missing), clear again
 #   tools/emulator.sh install --build      # the same, rebuilding the debug APK first
 #   tools/emulator.sh launch               # clear data and open the app on the Connect screen
@@ -133,44 +133,62 @@ case "${1:-}" in
       echo "A device is already running: $(a get-serialno | tr -d '\r')"
       exit 0
     fi
-    [ -f "$emulator" ] || die "emulator not found in $sdk/emulator (sdkmanager emulator)"
-    emu_log="${TMPDIR:-/tmp}/thumbparty-emulator.log"
-    # Headless, cold boot (Nov 6, 2026): on this PC the
-    # emulator's window crashes at start whatever the GPU mode, and the AVD's
-    # quick-boot snapshot predates its demo-video hardware changes. adb
-    # screenshots work without a window. EMULATOR_FLAGS replaces these.
-    # Dec 12: headless with `-gpu host` (the PC's GPU) works on emulator 37.3.10, and Impeller runs on it;
-    # on the software modes Impeller crashed the emulator under the moving map. Without a usable GPU, set
-    # EMULATOR_FLAGS="-no-window -gpu swangle_indirect -no-snapshot" (it replaces the flags) and run nights with EMU_NIGHT_IMPELLER=off.
-    read -r -a flags <<< "${EMULATOR_FLAGS:--no-window -gpu host -no-snapshot}"
-    # The wrapper writes the emulator's exit code to $emu_log.rc, so a launch that dies at once is seen
-    # in seconds, not after the 3 minute wait (Dec 12).
-    rm -f "$emu_log.rc"
-    export EMU_RC_FILE="$emu_log.rc"
-    (nohup bash -c '"$0" "$@"; echo $? > "$EMU_RC_FILE"' "$emulator" -avd "$avd" "${flags[@]}" -no-audio < /dev/null > "$emu_log" 2>&1 &)
-    echo "Starting $avd (emulator output: $emu_log)..."
-    # Poll adb every 2 s, up to 3 minutes, until an emulator is listed. Give up early only when the
-    # emulator has exited (rc file written) and adb lists none.
-    # Only `emulator-* device` counts (an `offline` one is not ready); the serial found is kept for the boot loop.
-    listed=0
-    serial=""
-    for _ in $(seq 1 90); do
-      serial="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
-      if [ -n "$serial" ]; then
-        listed=1
-        break
-      fi
-      if [ -f "$emu_log.rc" ]; then
-        last_line="$(grep -v '^[[:space:]]*$' "$emu_log" | tail -n 1)"
-        die "the emulator exited (code $(tr -d '\r\n ' < "$emu_log.rc")) before booting; last log line: $last_line (see $emu_log)" 1
-      fi
-      sleep 2
-    done
-    [ "$listed" = 1 ] || die "the emulator didn't come up in 3 minutes (see $emu_log)" 1
+    # An emulator already listed is used as it is (no second launch). Its state is read first: `device` is ready;
+    # only offline or unauthorized ones are listed and the launch is refused until a stop has cleared them.
+    listing="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 != "" { print $1, $2 }')"
+    serial="$(printf '%s\n' "$listing" | awk '$2 == "device" { print $1; exit }')"
+    launched=0
+    if [ -n "$serial" ]; then
+      echo "Using the emulator already listed: $serial"
+    elif [ -n "$listing" ]; then
+      die "an emulator is listed but not ready ($(printf '%s\n' "$listing" | awk 'NR == 1 { print $1, $2 }')): run tools/emulator.sh stop first" 1
+    else
+      [ -f "$emulator" ] || die "emulator not found in $sdk/emulator (sdkmanager emulator)"
+      emu_log="${TMPDIR:-/tmp}/thumbparty-emulator.log"
+      # Headless, cold boot (Nov 6, 2026): on this PC the
+      # emulator's window crashes at start whatever the GPU mode, and the AVD's
+      # quick-boot snapshot predates its demo-video hardware changes. adb
+      # screenshots work without a window. EMULATOR_FLAGS replaces these.
+      # Dec 12: headless with `-gpu host` (the PC's GPU) works on emulator 37.3.10, and Impeller runs on it;
+      # on the software modes Impeller crashed the emulator under the moving map. Without a usable GPU, set
+      # EMULATOR_FLAGS="-no-window -gpu swangle_indirect -no-snapshot" (it replaces the flags) and run nights with EMU_NIGHT_IMPELLER=off.
+      read -r -a flags <<< "${EMULATOR_FLAGS:--no-window -gpu host -no-snapshot}"
+      # The wrapper writes the emulator's exit code to $emu_log.rc, so a launch that dies at once is seen
+      # in seconds, not after the 3 minute wait (Dec 12).
+      rm -f "$emu_log.rc"
+      export EMU_RC_FILE="$emu_log.rc"
+      (nohup bash -c '"$0" "$@"; echo $? > "$EMU_RC_FILE"' "$emulator" -avd "$avd" "${flags[@]}" -no-audio < /dev/null > "$emu_log" 2>&1 &)
+      launched=1
+      echo "Starting $avd (emulator output: $emu_log)..."
+      # Poll adb every 2 s, up to 3 minutes, until an emulator is listed. Give up early only when the
+      # emulator has exited (rc file written) and adb lists none.
+      # Only `emulator-* device` counts (an `offline` one is not ready); the serial found is kept for the boot loop.
+      listed=0
+      for _ in $(seq 1 90); do
+        serial="$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
+        if [ -n "$serial" ]; then
+          listed=1
+          break
+        fi
+        if [ -f "$emu_log.rc" ]; then
+          last_line="$(grep -v '^[[:space:]]*$' "$emu_log" | tail -n 1)"
+          die "the emulator exited (code $(tr -d '\r\n ' < "$emu_log.rc")) before booting; last log line: $last_line (see $emu_log)" 1
+        fi
+        sleep 2
+      done
+      [ "$listed" = 1 ] || die "the emulator didn't come up in 3 minutes (see $emu_log)" 1
+    fi
     for _ in $(seq 1 180); do
       if [ "$(a -s "$serial" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then
         echo "Booted: $serial ($(a -s "$serial" shell wm size | tr -d '\r' | sed 's/.*: //'))"
         exit 0
+      fi
+      # The launched emulator exited (rc file written) and is no longer listed as ready: stop waiting now.
+      # The rc file alone is not enough: an early exit of the launcher with the emulator still up keeps booting.
+      if [ "$launched" = 1 ] && [ -f "$emu_log.rc" ] &&
+        [ -z "$(timeout 20 "$adb" devices 2> /dev/null | tr -d '\r' | awk -v s="$serial" '$1 == s && $2 == "device"')" ]; then
+        last_line="$(grep -v '^[[:space:]]*$' "$emu_log" | tail -n 1)"
+        die "the emulator exited (code $(tr -d '\r\n ' < "$emu_log.rc")) while booting; last log line: $last_line (see $emu_log)" 1
       fi
       sleep 2
     done

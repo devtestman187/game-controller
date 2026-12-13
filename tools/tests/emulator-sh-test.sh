@@ -14,7 +14,10 @@
 #   stop-physical-only  only a phone listed: "No emulator is running.", exit 0, nothing killed
 #   stop-physical-serial  ANDROID_SERIAL names the phone: exit 2, nothing killed
 #   boot-with-phone  emulator and phone listed: the boot loop asks the emulator with -s, "Booted: emulator-5554"
-#   start-offline-then-exits  emulator listed offline, launcher exits 3: exit 1 with "code 3", no "Booted"
+#   start-listed-offline  emulator listed offline before start: exit 1, names it and "offline", says to run stop first, no launch
+#   start-uses-listed-emulator  a ready emulator and a phone listed: nothing launched, "Booted: emulator-5554"
+#   boot-exits-while-booting  the emulator is listed for one poll, then gone, and the launcher exits 3: exit 1 within 20 s, "code 3", no "Booted"
+#   start-offline-then-exits  emulator listed offline only after launch, launcher exits 3: exit 1 with "code 3", no "Booted"
 # Prints PASS <case> / FAIL <case> (captured output indented) and exits 1 if any case failed.
 set -u
 
@@ -44,6 +47,12 @@ case "$1" in
       n=$((n + 1))
       echo "$n" > "$S/killed"
       [ "$n" -le "${FAKE_LISTED_POLLS:-0}" ] && printf 'emulator-5554\tdevice\n'
+    elif [ -f "$S/up" ] && [ -n "${FAKE_DROP_AFTER:-}" ]; then
+      # FAKE_DROP_AFTER=N: listed for the first N calls once "up" exists, then not at all. Counted in "drops".
+      n=$(cat "$S/drops" 2> /dev/null || echo 0)
+      n=$((n + 1))
+      echo "$n" > "$S/drops"
+      [ "$n" -le "$FAKE_DROP_AFTER" ] && printf 'emulator-5554\tdevice\n'
     elif [ -f "$S/up" ]; then
       if [ -n "${FAKE_ONLY_PHONE:-}" ]; then
         printf 'R58TEST01\tdevice\n'
@@ -69,16 +78,22 @@ case "$1" in
       getprop)
         # FAKE_BOOT_NEEDS_S: only a call aimed at the emulator with -s sees the boot finish.
         if [ -n "${FAKE_BOOT_NEEDS_S:-}" ] && [ "$target" != emulator-5554 ]; then exit 1; fi
-        echo 1 ;;
+        # FAKE_NEVER_BOOTS: the boot never finishes.
+        if [ -n "${FAKE_NEVER_BOOTS:-}" ]; then echo 0; else echo 1; fi ;;
       wm) echo "Physical size: 1x1" ;;
     esac ;;
   wait-for-device) exit 0 ;;
 esac
 exit 0
 EOF
-# Fake emulator: prints a line and exits 3 at once.
+# Fake emulator: prints a line and exits 3 at once. FAKE_LAUNCH_UP=1 touches "up" first (listed only after launch);
+# with FAKE_DROP_AFTER it exits only once an adb poll has seen the emulator (the "drops" counter file exists).
 cat > "$sdk/emulator/emulator" <<'EOF'
 #!/usr/bin/env bash
+if [ -n "${FAKE_LAUNCH_UP:-}" ]; then touch "$FAKE_STATE/up"; fi
+if [ -n "${FAKE_DROP_AFTER:-}" ]; then
+  for _ in $(seq 1 100); do [ -f "$FAKE_STATE/drops" ] && break; sleep 0.1; done
+fi
 echo "first line"
 echo "emulator: no usable GPU"
 exit 3
@@ -165,9 +180,36 @@ ok=0
 [ "$rc" = 0 ] && grep -q '^Booted: emulator-5554' "$out" && ok=1
 verdict boot-with-phone "$ok"
 
-# start: the emulator is listed offline and the launcher exits 3: no "Booted", exit 1 with the code.
-rm -f "$state/killed"
+# start: an emulator is listed offline before start: nothing launched, exit 1 and say to stop first.
+rm -f "$state/killed" "$state/drops" "$work/tmp/thumbparty-emulator.log" "$work/tmp/thumbparty-emulator.log.rc"
+touch "$state/up"
 FAKE_OFFLINE=1 RUN_TIMEOUT=60 run start
+ok=0
+[ "$rc" = 1 ] && grep -q 'emulator-5554 offline' "$out" && grep -q 'run tools/emulator.sh stop first' "$out" &&
+  ! grep -q 'code 3' "$out" && [ ! -f "$work/tmp/thumbparty-emulator.log" ] && ok=1
+verdict start-listed-offline "$ok"
+
+# start: a ready emulator and a phone are listed: the listed emulator is booted, nothing is launched.
+rm -f "$state/killed" "$state/drops" "$work/tmp/thumbparty-emulator.log" "$work/tmp/thumbparty-emulator.log.rc"
+touch "$state/up"
+FAKE_PHONE=1 FAKE_BOOT_NEEDS_S=1 RUN_TIMEOUT=20 run start
+ok=0
+[ "$rc" = 0 ] && grep -q '^Booted: emulator-5554' "$out" && [ ! -f "$work/tmp/thumbparty-emulator.log" ] && ok=1
+verdict start-uses-listed-emulator "$ok"
+
+# start: the emulator is listed for one poll after the launch, then gone, and the launcher exits 3 while the
+# boot never finishes: the boot loop stops at once (not at the 30 s timeout).
+rm -f "$state/up" "$state/killed" "$state/drops" "$work/tmp/thumbparty-emulator.log" "$work/tmp/thumbparty-emulator.log.rc"
+SECONDS=0
+FAKE_LAUNCH_UP=1 FAKE_DROP_AFTER=1 FAKE_NEVER_BOOTS=1 RUN_TIMEOUT=30 run start
+took=$SECONDS
+ok=0
+[ "$rc" = 1 ] && [ "$took" -le 20 ] && grep -q 'code 3' "$out" && ! grep -q 'Booted' "$out" && ok=1
+verdict boot-exits-while-booting "$ok"
+
+# start: the emulator shows offline only after the launch, and the launcher exits 3: exit 1 with the code, no "Booted".
+rm -f "$state/up" "$state/killed" "$state/drops" "$work/tmp/thumbparty-emulator.log" "$work/tmp/thumbparty-emulator.log.rc"
+FAKE_LAUNCH_UP=1 FAKE_OFFLINE=1 RUN_TIMEOUT=60 run start
 ok=0
 [ "$rc" = 1 ] && grep -q 'code 3' "$out" && ! grep -q 'Booted' "$out" && ok=1
 verdict start-offline-then-exits "$ok"
