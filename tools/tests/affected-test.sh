@@ -140,13 +140,13 @@ expect "an untracked tools test gives tools" "tools" "$(run)"
 # The real repo: controller_app has no dependents, protocol reaches every package and app.
 expect "controller_app gives phone only" "phone" "$(real_run controller_app/lib/main.dart)"
 expect "a protocol change reaches every dependent" \
-  "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nhost\nphone\ntv')" \
+  "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
   "$(real_run packages/protocol/lib/x.dart)"
 expect "--deps host lists party_host and its eight package folders" \
   "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/party_host')" \
   "$(real_run --deps host)"
 expect "a real tools/affected.sh change gives every test suite" \
-  "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nhost\nphone\ntv\ntools\nrunner')" \
+  "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ntools\nrunner')" \
   "$(real_run tools/affected.sh)"
 (cd "$real" && bash tools/affected.sh >/dev/null 2>&1)
 expect "the real repo's own git status run exits 0" 0 "$?"
