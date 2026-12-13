@@ -1,4 +1,4 @@
-import 'dart:ui' show Canvas, Offset, Paint, Path, Rect, Size;
+import 'dart:ui' show Canvas, Offset, Paint, Path, PictureRecorder, Rect, Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rally_game/rally_game.dart';
@@ -476,6 +476,23 @@ void main() {
       expect(glowSigs(1, calm: true), isNotEmpty);
       expect(glowSigs(1, calm: true), glowSigs(7.3, calm: true));
       expect(glowSigs(1, calm: false), isNot(glowSigs(7.3, calm: false)));
+    });
+
+    testWidgets('a glow picture still rasterizes after later sizes flush the shader cache', (tester) async {
+      // The first picture's shaders are attached to its draws; forty more stage sizes (each with new halo keys)
+      // push the cache past its 64-entry flush, and the first picture must still rasterize.
+      final first = PictureRecorder();
+      paintRallySceneryGlow(Canvas(first), _stage, [tree]);
+      final picture = first.endRecording();
+      for (var k = 0; k < 40; k++) {
+        final later = PictureRecorder();
+        paintRallySceneryGlow(Canvas(later), RallyStage.fit(Size(1000 + k * 13.0, 700 + k * 7.0)), items);
+        later.endRecording();
+      }
+      final image = await tester.runAsync(() => picture.toImage(64, 64));
+      expect(image, isNotNull);
+      expect(image!.width, 64);
+      image.dispose();
     });
   });
 }

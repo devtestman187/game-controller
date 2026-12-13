@@ -106,7 +106,7 @@ Map<String, Rect> _hud(WidgetTester tester) => {
 };
 
 void main() {
-  for (final size in const [Size(1280, 800), Size(1280, 720), Size(1920, 1080)]) {
+  for (final size in const [Size(1280, 800), Size(1280, 720), Size(1920, 1080), Size(1024, 768), Size(1600, 720)]) {
     testWidgets(
       'the small places strip keeps off the road and the grid cars at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {
@@ -141,7 +141,7 @@ void main() {
     });
   }
 
-  for (final size in const [Size(1280, 800), Size(1280, 720), Size(1920, 1080)]) {
+  for (final size in const [Size(1280, 800), Size(1280, 720), Size(1920, 1080), Size(1024, 768), Size(1600, 720)]) {
     testWidgets('no HUD element meets the road at ${size.width.toInt()}x${size.height.toInt()} with 8 players', (
       tester,
     ) async {

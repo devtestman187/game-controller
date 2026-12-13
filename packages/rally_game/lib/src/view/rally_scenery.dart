@@ -311,12 +311,8 @@ Shader _glowShader(RallyGlowSpot spot) {
   final key = (spot.color.toARGB32(), (spot.halo * 100).round());
   final cached = _glowShaders[key];
   if (cached != null) return cached;
-  if (_glowShaders.length >= 64) {
-    for (final old in _glowShaders.values) {
-      old.dispose();
-    }
-    _glowShaders.clear();
-  }
+  // Clear without disposing: a shader may already be attached to draws recorded earlier in this frame.
+  if (_glowShaders.length >= 64) _glowShaders.clear();
   int cap(double v) => math.min((v * 255).round(), _glowChannelCap);
   Color shade(double k) => Color.fromARGB(
     255,
