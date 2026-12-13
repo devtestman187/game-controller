@@ -15,10 +15,10 @@ import '../night/night_settings.dart';
 import '../night/night_variant.dart';
 import '../night/night_vote.dart';
 import '../night/party_night.dart';
+import '../night/variant.dart';
 import '../providers.dart';
 import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
-import 'game_screen.dart';
 import 'games_screen.dart';
 import 'host_button.dart';
 import 'last_round_beat.dart';
@@ -27,6 +27,7 @@ import 'night_end_ask.dart';
 import 'night_footer_buttons.dart';
 import 'night_next_footer.dart';
 import 'night_pick_open.dart';
+import 'variant_round.dart';
 
 /// What a screen shown between a night's games does the same way, whatever it draws (map-home B2): it hooks itself to
 /// the night's flow so the controller starts the next round through it, opens the vote of the next game, plays the
@@ -140,7 +141,9 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
   void startShapeRace() => _startRound(const ShapeRaceScreen());
 
   /// The host's pick of the Bumper Round, or null while the Arena cannot host one.
-  VoidCallback? get startBumper => nightBumperRoundReady ? () => _startRound(const GameScreen()) : null;
+  VoidCallback? get startBumper => nightBumperRoundReady
+      ? () => _startRound(openVariantRound(VariantGame.bumperRound, settings: ref.read(nightSettingsProvider)))
+      : null;
 
   /// The footer's pick starts the round in the controller, then opens its game as it always did.
   void _startRound(Widget screen) {

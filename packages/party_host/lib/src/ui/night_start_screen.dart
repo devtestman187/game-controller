@@ -20,7 +20,6 @@ import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
 import 'award_tile.dart';
 import 'city_rush_length.dart';
-import 'game_screen.dart';
 import 'games_screen.dart';
 import 'host_button.dart';
 import 'host_frame_screen.dart';
@@ -33,6 +32,7 @@ import 'night_start_flow.dart';
 import 'night_start_names.dart';
 import 'night_widgets.dart';
 import 'round_segment.dart';
+import 'variant_round.dart';
 
 /// The night's start card (design section 4, as the frame draws it since M16
 /// phonehost2 S3): how many rounds the night plays (3, or 5) in the header's
@@ -119,8 +119,10 @@ class _NightStartScreenState extends ConsumerState<NightStartScreen> with NightS
   /// Starts the night and its first round, the Bumper Round: the Arena's
   /// waiting card follows, with one player or more (design section 2 N6, M14
   /// bugs B-020), as Shape Race's join screen does for two or more.
-  Future<void> _startBumperRound() =>
-      startNight(() => _openNight(const GameScreen()), gameOne: () => VariantGame.bumperRound);
+  Future<void> _startBumperRound() => startNight(
+    () => _openNight(openVariantRound(VariantGame.bumperRound, settings: ref.read(nightSettingsProvider))),
+    gameOne: () => VariantGame.bumperRound,
+  );
 
   /// Starts the night and opens round 1 as the night's picker picked it (the director, the Shuffle or the Playlist);
   /// nothing opens when the pool has no game to pick.

@@ -1,0 +1,24 @@
+import 'package:flutter/widgets.dart';
+import 'package:rally_game/rally_game.dart' show SteeringHelp;
+
+import '../night/night_settings.dart';
+import '../night/variant.dart';
+import 'game_screen.dart';
+import 'rally_game_screen.dart';
+
+/// The screen that plays a night round of [variant]: Wind-Up Rally's, with the laps, the steering help and the timer
+/// scale of [settings], or the Arena's for the Bumper Round and the Arena's own rounds. Every place that opens an
+/// Arena-style round builds its screen here, so a game never opens on another game's screen. Shape Race has its own
+/// screens and is not opened through this.
+Widget openVariantRound(VariantGame variant, {NightSettings settings = const NightSettings()}) => switch (variant) {
+  VariantGame.windUpRally => RallyGameScreen(
+    laps: settings.rallyLaps,
+    help: switch (settings.steeringHelp) {
+      RallySteeringHelp.off => SteeringHelp.off,
+      RallySteeringHelp.light => SteeringHelp.light,
+      RallySteeringHelp.strong => SteeringHelp.strong,
+    },
+    timerScale: settings.timerScale,
+  ),
+  VariantGame.shapeRace || VariantGame.arenaRace || VariantGame.bumperRound => const GameScreen(),
+};

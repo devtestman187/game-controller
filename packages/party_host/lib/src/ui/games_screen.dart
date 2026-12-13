@@ -8,13 +8,13 @@ import '../night/city_night_provider.dart';
 import '../night/night_seats.dart';
 import '../night/night_settings.dart';
 import '../night/party_night.dart';
+import '../night/variant.dart';
 import '../providers.dart';
 import '../text/host_text.dart';
 import '../text/night_text.dart';
 import '../text/record_text.dart';
 import 'best_times_screen.dart';
 import 'game_picture.dart';
-import 'game_screen.dart';
 import 'host_button.dart';
 import 'host_card_button.dart';
 import 'host_card_focus.dart';
@@ -30,6 +30,7 @@ import 'puzzle_screen.dart';
 import 'puzzle_settings_screen.dart';
 import 'shop_demo_screen.dart';
 import 'solo_skip.dart';
+import 'variant_round.dart';
 
 part 'games_screen_widgets.dart';
 
@@ -81,7 +82,7 @@ class GamesScreen extends ConsumerWidget {
             autofocusNight: !touchFirst || !showShapeRace,
             actions: _PickerActions(
               onShapeRace: () => _open(context, const ShapeRaceScreen()),
-              onArena: () => _open(context, const GameScreen()),
+              onArena: () => _open(context, openVariantRound(VariantGame.bumperRound)),
               onShop: () => _open(context, const ShopDemoScreen()),
               onNight: () => night != null && night.round > 0
                   ? _open(context, const NightScoreboardScreen())

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/game_kit.dart';
 import 'package:protocol/protocol.dart';
 import 'package:puzzle_game/puzzle_game.dart';
+import 'package:rally_game/rally_game.dart' show rallyModule;
 import 'package:test_game/test_game.dart';
 
 import '../host_grace.dart';
@@ -13,7 +14,7 @@ import '../providers.dart';
 /// Every game this app version can draw (m12 §4): the registry the joined
 /// view looks a `view_start`'s module up in. A game this app doesn't know is
 /// shown as "Update the app" instead.
-final gameRegistryProvider = Provider<GameRegistry>((ref) => GameRegistry([shapeRaceModule, arenaModule]));
+final gameRegistryProvider = Provider<GameRegistry>((ref) => GameRegistry([shapeRaceModule, arenaModule, rallyModule]));
 
 /// Whether the host is showing this phone a game (m12 §5): true from a
 /// [ViewStarted] until a [ViewEnded], or until the link to the host goes down.
