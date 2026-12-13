@@ -37,8 +37,27 @@ class RallyCar {
   double boostRemaining = 0;
   double boostFactor = RallyRules.boostSpeedFactor;
 
+  /// How fast drift time counts toward the tiers (1, or the catch-up factor).
+  double driftChargeFactor = 1;
+
+  // Items (the state is kept by RallyCarItems).
+  int bolts = 0;
+  int boltsThisLap = 0;
+  bool hasShield = false;
+
+  /// Laps finished; lap counting arrives with the race rules.
+  int lapsCompleted = 0;
+
   // Walls.
   double _wallSlowRemaining = 0;
+
+  /// Race distance in tiles: progress plus whole laps. Before the first lap a
+  /// car behind the line counts as negative progress, not almost a full lap.
+  double raceDistance(RallyTrack track) {
+    var p = track.nearestProgress(x, y);
+    if (lapsCompleted == 0 && p > track.length / 2) p -= track.length;
+    return p + lapsCompleted * track.length;
+  }
 
   /// True when the last step pushed the car back onto the road.
   bool bumped = false;
@@ -121,7 +140,7 @@ class RallyCar {
     final drift = drifting ? RallyRules.driftTurnRateFactor : 1.0;
     heading += steer.sign * RallyRules.steerRateRadPerSecond * factor * drift * dt;
     if (drifting) {
-      _driftSeconds += dt;
+      _driftSeconds += dt * driftChargeFactor;
     }
     _heldSeconds += dt;
     if (!drifting &&

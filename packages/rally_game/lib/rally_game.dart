@@ -2,6 +2,10 @@
 library;
 
 export 'src/sim/rally_car.dart';
+export 'src/sim/rally_catchup.dart';
+export 'src/sim/rally_contact.dart';
+export 'src/sim/rally_items.dart';
+export 'src/sim/rally_rabbit.dart';
 export 'src/sim/rally_rules.dart';
 export 'src/sim/rally_seed.dart';
 export 'src/sim/rally_sim.dart';

@@ -74,6 +74,25 @@ abstract final class RallyRules {
   static const double rabbitPeriodSeconds = 12;
   static const double rabbitWarnSeconds = 1.5;
 
+  /// How long one rabbit crossing lasts.
+  static const double rabbitCrossSeconds = 0.8;
+
+  /// A car this close (along the road) to the rabbit's spot is hit by it.
+  static const double rabbitHitHalfLengthTiles = 0.4;
+
+  /// A car this close to an item (tiles) picks it up or hits it.
+  static const double itemPickupRadiusTiles = 0.4;
+
+  /// Light catch-up: the back half sees a shield from this far.
+  static const double shieldPickupRadiusBackHalfTiles = 0.8;
+
+  // Soft car contact.
+  /// Half the width of a car; cars closer than twice this overlap.
+  static const double carRadiusTiles = 0.15;
+
+  /// Share of an overlap removed per step (split between the two cars).
+  static const double contactSeparationShare = 0.5;
+
   // Race.
   static const int lapsNormal = 5;
   static const int lapsKids = 3;
