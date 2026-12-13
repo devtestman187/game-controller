@@ -4,7 +4,7 @@ import 'package:party_host/party_host.dart';
 import 'support/fake_prefs.dart';
 import 'support/night_harness.dart';
 
-/// The night's twelve awards decided from its counters (M14 c2, design section
+/// The night's thirteen awards decided from its counters (M14 c2, design section
 /// 6 and PRD v2 G4): the qualifier table, the draw rule, nobody winning, and
 /// Robo never named.
 void main() {
@@ -41,6 +41,7 @@ void main() {
       'bumps': 5,
       'goldCoins': 3,
       'coinsDropped': 1,
+      'bolts': 3,
     },
     'p2': {
       'snaps': 4,
@@ -53,10 +54,11 @@ void main() {
       'bumps': 2,
       'goldCoins': 1,
       'coinsDropped': 4,
+      'bolts': 6,
     },
   };
 
-  test('each of the twelve awards is decided from its own counters', () {
+  test('each of the thirteen awards is decided from its own counters', () {
     final decided = byAward(
       decideAwards(
         awards: NightAward.values,
@@ -66,7 +68,7 @@ void main() {
         people: {'p1', 'p2'},
       ),
     );
-    expect(decided, hasLength(12));
+    expect(decided, hasLength(13));
     // Fewest wrong drops, with at least 3 snaps: p1's 0 against p2's 2.
     expectOutcome(decided, NightAward.sharpshooter, ['p1'], 0);
     expectOutcome(decided, NightAward.bestHelper, ['p1'], 2);
@@ -81,6 +83,8 @@ void main() {
     expectOutcome(decided, NightAward.goldRush, ['p1'], 3);
     // Fewest coins dropped, among the players who picked up at least 5.
     expectOutcome(decided, NightAward.steadyRoller, ['p1'], 1);
+    // Most bolts: p2's 6 against p1's 3.
+    expectOutcome(decided, NightAward.boltHog, ['p2'], 6);
   });
 
   test('the draw rule: players level on the winner\'s number all get the award', () {
