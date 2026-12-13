@@ -184,4 +184,47 @@ void main() {
     expect(clock.host.layouts['a']?.modes, ['halves', 'dpad']);
     session.dispose();
   });
+
+  test('a phone that leaves mid-race keeps its car racing under Strong help and it finishes with a place', () {
+    final clock = clockWith(['a', 'b']);
+    clock.host
+      ..setGamepad('a', pad(0))
+      ..setGamepad('b', pad(0));
+    final session = RallySession(
+      host: clock.host,
+      slots: [const RallySlot('a', SlotKind.phone), const RallySlot('b', SlotKind.phone)],
+      laps: 1,
+      help: SteeringHelp.strong,
+    );
+    var frames = 0;
+    while (session.view.phase != RallyPhase.racing && frames < 400) {
+      clock.frame(session, 16);
+      frames++;
+    }
+    expect(session.view.phase, RallyPhase.racing);
+    for (var i = 0; i < 60; i++) {
+      final steer = lineSteer(session.sim.cars['b']!, session.sim.track);
+      clock.host.setGamepad('b', pad(steer.sign));
+      clock.frame(session, 16);
+    }
+    clock.host.removePlayer('a');
+    frames = 0;
+    while (!session.sim.cars['a']!.finished && frames < 8000) {
+      final steer = lineSteer(session.sim.cars['b']!, session.sim.track);
+      clock.host.setGamepad('b', pad(steer.sign));
+      clock.frame(session, 16);
+      frames++;
+    }
+    expect(session.sim.isDropped('a'), isTrue);
+    expect(session.sim.cars['a']!.finished, isTrue);
+    final places = {for (final c in session.view.cars) c.id: c.place};
+    expect(places.values.toSet(), {1, 2});
+    expect(session.view.cars.firstWhere((c) => c.id == 'a').dropped, isTrue);
+
+    // A rejoin with the same id stays dropped for this race.
+    clock.host.setPlayer(const GamePlayer(id: 'a', number: 1, nickname: 'Phone a'));
+    clock.frame(session, 16);
+    expect(session.sim.isDropped('a'), isTrue);
+    session.dispose();
+  });
 }

@@ -152,6 +152,12 @@ class RallySession extends GameSession {
     _withLayout.removeWhere((id) => !ids.contains(id));
     _steerBuffers.removeWhere((id, buffer) => !ids.contains(id));
 
+    // A phone that left mid-race: its car races on, dropped (no undrop on rejoin).
+    for (final car in sim.view.cars) {
+      if (car.kind != SlotKind.phone || car.finished || sources.containsKey(car.id)) continue;
+      if (!ids.contains(car.id)) sim.markDropped(car.id);
+    }
+
     final now = sim.view;
     final steering = <String, Steer>{};
     for (final car in now.cars) {
