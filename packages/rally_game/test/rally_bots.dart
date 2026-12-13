@@ -22,10 +22,15 @@ class RallyBot implements RallyInputSource {
     this.wobble = 0,
     this.releaseError = 0.08,
     this.wallMarginTiles = 0.15,
+    this.holdsSteer = false,
   }) : _rng = math.Random(seed);
 
   /// The expert: drifts every flagged corner, no delay, a clean line.
   factory RallyBot.expert(int seed) => RallyBot(seed: seed);
+
+  /// The holder: the skill-0 line follower that never lets go of a steer early,
+  /// so it holds through every corner the way a child might.
+  factory RallyBot.holder(int seed) => RallyBot(seed: seed, skill: 0, holdsSteer: true);
 
   /// The beginner: never drifts, reacts about 0.25 s late, sometimes wanders.
   factory RallyBot.beginner(int seed) =>
@@ -55,6 +60,9 @@ class RallyBot implements RallyInputSource {
   /// A drift lets go when the car is this close (tiles) to the road edge.
   final double wallMarginTiles;
 
+  /// When true the bot never lifts a steer it is holding, however long it lasts.
+  final bool holdsSteer;
+
   final math.Random _rng;
   final Map<String, _BotCar> _state = {};
 
@@ -83,7 +91,7 @@ class RallyBot implements RallyInputSource {
   // A bot with no drift skill lifts its thumb before a hold becomes a drift:
   // it never keeps one direction longer than a bit under the drift hold time.
   Steer _noDrift(_BotCar st, Steer steer, double time) {
-    if (skill > 0) return steer;
+    if (skill > 0 || holdsSteer) return steer;
     if (steer != st.held) {
       st.held = steer;
       st.heldSince = time;
@@ -189,7 +197,13 @@ class RaceResult {
     required this.bumps,
     required this.bumpTimes,
     required this.boostTimes,
+    required this.driftCounts,
+    required this.tier1Counts,
   });
+
+  /// Drift starts and tier-1 reaches per car.
+  final Map<String, int> driftCounts;
+  final Map<String, int> tier1Counts;
 
   /// Racing seconds at which each car crossed its last line (finished cars only).
   final Map<String, double> finishTimes;
@@ -224,6 +238,9 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
   final wasBumped = {for (final id in sim.cars.keys) id: false};
   final bumpTimes = {for (final id in sim.cars.keys) id: <double>[]};
   final boostTimes = {for (final id in sim.cars.keys) id: <double>[]};
+  final driftCounts = {for (final id in sim.cars.keys) id: 0};
+  final tier1Counts = {for (final id in sim.cars.keys) id: 0};
+  final wasDrifting = {for (final id in sim.cars.keys) id: false};
   final lastLap = {for (final id in sim.cars.keys) id: 0};
   const stallSpeed = RallyRules.cruiseTilesPerSecond * 0.1;
   while (!sim.raceOver && sim.time < 1000) {
@@ -236,6 +253,8 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
       if (car.finished && sim.finishTicks[car.id] != sim.tick) continue;
       racing[car.id] = racing[car.id]! + dt;
       if (car.drifting) drift[car.id] = drift[car.id]! + dt;
+      if (car.drifting && !wasDrifting[car.id]!) driftCounts[car.id] = driftCounts[car.id]! + 1;
+      wasDrifting[car.id] = car.drifting;
       if (car.speed < stallSpeed) {
         run[car.id] = run[car.id]! + dt;
         if (run[car.id]! > stall[car.id]!) stall[car.id] = run[car.id]!;
@@ -256,6 +275,7 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
       }
       wasBumped[e.key] = bumped;
       if (e.value.contains(RallyCarEvent.releaseBoost)) boostTimes[e.key]!.add(sim.raceTime);
+      if (e.value.contains(RallyCarEvent.driftTier1)) tier1Counts[e.key] = tier1Counts[e.key]! + 1;
     }
   }
   return RaceResult(
@@ -268,5 +288,7 @@ RaceResult runBotRace(RallySim sim, Map<String, RallyBot> bots, {double dt = 1 /
     bumps: bumps,
     bumpTimes: bumpTimes,
     boostTimes: boostTimes,
+    driftCounts: driftCounts,
+    tier1Counts: tier1Counts,
   );
 }

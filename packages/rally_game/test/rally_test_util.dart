@@ -6,6 +6,14 @@ import 'package:rally_game/rally_game.dart';
 RallyTrack trackWith(List<RallyItemSpec> items, {double rabbitProgress = 25.5}) =>
     RallyTrack(id: 't', tiles: RallyTrack.loopA.tiles, items: items, corners: const [], rabbitProgress: rabbitProgress);
 
+/// "min/median/max" of [xs] to two decimals, for one summary line of test output.
+String spread(List<double> xs) {
+  final s = [...xs]..sort();
+  final n = s.length;
+  final median = n.isOdd ? s[n ~/ 2] : (s[n ~/ 2 - 1] + s[n ~/ 2]) / 2;
+  return '${s.first.toStringAsFixed(2)}/${median.toStringAsFixed(2)}/${s.last.toStringAsFixed(2)}';
+}
+
 /// Puts [car] on the road at [progress] with [lateral] offset (positive is to the
 /// right of the heading), pointing along the road.
 void place(RallyCar car, RallyTrack track, double progress, [double lateral = 0, double turn = 0]) {

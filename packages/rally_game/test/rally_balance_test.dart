@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+// The print lines are the summaries a reviewer reads in the raw test output.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rally_game/rally_game.dart';
 
@@ -77,44 +79,65 @@ void main() {
     });
 
     test('an expert makes few wall bumps: at most 4 a lap', () {
+      final perLap = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
-        expect(soloRace(RallyBot.expert(seed), seed).bumps['a'], lessThanOrEqualTo(4 * 5), reason: 'seed $seed');
+        final bumps = soloRace(RallyBot.expert(seed), seed).bumps['a']!;
+        expect(bumps, lessThanOrEqualTo(4 * 5), reason: 'seed $seed');
+        perLap.add(bumps / RallyRules.lapsNormal);
       }
+      print('expert wall bumps per lap (min/median/max): ${spread(perLap)}');
     });
 
     test('an expert takes about 1:45 for 5 laps (100 to 110 s)', () {
+      final times = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
         final t = soloRace(RallyBot.expert(seed), seed).finishTimes['a'];
         expect(t, isNotNull, reason: 'seed $seed');
         expect(t, inInclusiveRange(100, 110), reason: 'seed $seed');
+        times.add(t!);
       }
+      print('expert finish seconds (min/median/max): ${spread(times)}');
     });
 
     test('an expert beats the same bot with no drifts by at least 2 s', () {
+      final drifted = <double>[];
+      final plained = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
         final drifting = soloRace(RallyBot.expert(seed), seed).finishTimes['a']!;
         final plain = soloRace(RallyBot(seed: seed, skill: 0), seed).finishTimes['a']!;
         expect(plain - drifting, greaterThanOrEqualTo(2), reason: 'seed $seed: $drifting vs $plain');
+        drifted.add(drifting);
+        plained.add(plain);
       }
+      print(
+        'expert finish seconds (min/median/max): ${spread(drifted)}; '
+        'skill-0 finish seconds (min/median/max): ${spread(plained)}',
+      );
     });
 
     test('a beginner takes about 2:20 for 5 laps (125 to 150 s) and beats the hard stop', () {
+      final times = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
         final t = soloRace(RallyBot.beginner(seed), seed).finishTimes['a'];
         expect(t, isNotNull, reason: 'seed $seed finished before the hard stop');
         expect(t, lessThan(RallyRules.hardStopSeconds), reason: 'seed $seed');
         expect(t, inInclusiveRange(125, 150), reason: 'seed $seed');
+        times.add(t!);
       }
+      print('beginner finish seconds (min/median/max): ${spread(times)}');
     });
 
     test('an expert spends 6 to 45% of a lap drifting', () {
       // The plan said 15 to 45%. Clean drifts on loop A's three flagged corners
       // add up to about 8%; the 15% floor needs drifting every turn. Owner call.
+      final shares = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
         final r = soloRace(RallyBot.expert(seed), seed);
         final share = r.driftSeconds['a']! / r.racingSeconds['a']!;
         expect(share, inInclusiveRange(0.06, 0.45), reason: 'seed $seed');
+        shares.add(share);
       }
+      print('expert drift share (min/median/max): ${spread(shares)}');
     });
   });
 
@@ -143,12 +166,20 @@ void main() {
     });
 
     test('kids: 3 laps with Strong help, a beginner finishes and no car gets stuck', () {
+      final times = <double>[];
+      final stalls = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
         final r = soloRace(RallyBot.beginner(seed), seed, laps: RallyRules.lapsKids, help: SteeringHelp.strong);
         expect(r.finishTimes['a'], isNotNull, reason: 'seed $seed');
         // Under 10% of cruise speed for more than 2 s counts as stuck.
         expect(r.longestStall['a'], lessThanOrEqualTo(2), reason: 'seed $seed');
+        times.add(r.finishTimes['a']!);
+        stalls.add(r.longestStall['a']!);
       }
+      print(
+        'kids beginner finish seconds (min/median/max): ${spread(times)}; '
+        'longest stall seconds (min/median/max): ${spread(stalls)}',
+      );
     });
   });
 }

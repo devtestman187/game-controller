@@ -106,7 +106,8 @@ class RallyCar {
   Steer get driftDirection => _driftDir;
   double get driftSeconds => _driftSeconds;
 
-  /// 0 before tier 1, then 1 from 0.5 s of drift, 2 from 1.2 s.
+  /// 0 before tier 1, then 1 from [RallyRules.driftTier1Seconds] of drift, 2 from
+  /// [RallyRules.driftTier2Seconds].
   int get driftTier {
     if (!drifting) return 0;
     if (_driftSeconds >= RallyRules.driftTier2Seconds) return 2;

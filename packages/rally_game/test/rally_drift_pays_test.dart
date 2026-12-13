@@ -1,3 +1,5 @@
+// ignore_for_file: avoid_print
+// The print lines are the summaries a reviewer reads in the raw test output.
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +38,7 @@ void main() {
   test('a bump-free drift through a 90-degree corner reaches tier 1', () {
     final track = RallyTrack.loopA;
     // Corner tiles 0 and 17 of loop A are the 90-degree bends a drift is allowed in.
+    final longestByCorner = <String>[];
     for (final corner in [0, 17]) {
       var longest = 0.0;
       for (var lead = 0.0; lead <= 2.5; lead += 0.05) {
@@ -43,20 +46,31 @@ void main() {
         if (seconds != null && seconds > longest) longest = seconds;
       }
       expect(longest, greaterThanOrEqualTo(RallyRules.driftTier1Seconds), reason: 'corner $corner');
+      longestByCorner.add('corner $corner ${longest.toStringAsFixed(2)} s');
     }
+    print('longest bump-free drift per 90-degree corner: ${longestByCorner.join(', ')}');
   });
 
   test('the expert beats the same bot with no drifts by at least 2 s over 5 laps', () {
+    final drifted = <double>[];
+    final plained = <double>[];
     for (var seed = 0; seed < seeds; seed++) {
       final drifting = soloRace(RallyBot.expert(seed), seed).finishTimes['a']!;
       final plain = soloRace(RallyBot(seed: seed, skill: 0), seed).finishTimes['a']!;
       expect(plain - drifting, greaterThanOrEqualTo(2), reason: 'seed $seed: $drifting vs $plain');
+      drifted.add(drifting);
+      plained.add(plain);
     }
+    print(
+      'expert finish seconds (min/median/max): ${spread(drifted)}; '
+      'skill-0 finish seconds (min/median/max): ${spread(plained)}',
+    );
   });
 
   test('the expert earns at least 2 boosts a lap and none of them follows a wall bump', () {
     // The hold, the charge and a little margin before the release.
     const window = RallyRules.driftHoldSeconds + RallyRules.driftTier1Seconds + 0.3;
+    final perLap = <double>[];
     for (var seed = 0; seed < seeds; seed++) {
       final r = soloRace(RallyBot.expert(seed), seed);
       final boosts = r.boostTimes['a']!;
@@ -65,6 +79,33 @@ void main() {
         final hit = r.bumpTimes['a']!.any((b) => b > t - window && b <= t);
         expect(hit, isFalse, reason: 'seed $seed: boost at $t follows a bump');
       }
+      perLap.add(boosts.length / RallyRules.lapsNormal);
     }
+    print('expert boosts per lap (min/median/max): ${spread(perLap)}');
+  });
+
+  test('a holder who never lets go of the steer through a corner finishes Kids laps without stalling', () {
+    final drifts = <double>[];
+    final tier1 = <double>[];
+    final bumpsPerLap = <double>[];
+    for (var seed = 0; seed < seeds; seed++) {
+      final sim = RallySim(
+        track: RallyTrack.loopA,
+        playerIds: ['a'],
+        round: seed,
+        laps: RallyRules.lapsKids,
+        help: SteeringHelp.strong,
+      );
+      final r = runBotRace(sim, {'a': RallyBot.holder(seed)});
+      expect(r.finishTimes['a'], isNotNull, reason: 'seed $seed');
+      expect(r.longestStall['a'], lessThanOrEqualTo(2), reason: 'seed $seed');
+      drifts.add(r.driftCounts['a']!.toDouble());
+      tier1.add(r.tier1Counts['a']!.toDouble());
+      bumpsPerLap.add(r.bumps['a']! / RallyRules.lapsKids);
+    }
+    print(
+      'holder, Kids, 10 seeds (min/median/max): drifts ${spread(drifts)}, '
+      'tier-1 ${spread(tier1)}, wall bumps per lap ${spread(bumpsPerLap)}',
+    );
   });
 }
