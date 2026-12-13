@@ -16,7 +16,8 @@ import 'package:toy_look/toy_look.dart';
 import '../sim/rally_view.dart';
 import 'rally_car_look.dart' show rallyCpuBadgeText;
 import 'rally_car_painter.dart' show RallyCarLook;
-import 'rally_stage.dart' show rallyHudMarginShare, rallyPlacesWidthShare;
+import 'rally_stage.dart'
+    show rallyHudMarginShare, rallyPlacesLineHeight, rallyPlacesRowGapOfMargin, rallyPlacesWidthOfHeight;
 
 /// Places its child against one edge of the box and slides it past any of the app's readouts
 /// (`ViewContext.hudRects`, in the box's own px) it would cover: a top child moves down below the
@@ -150,7 +151,7 @@ class RallyHud extends StatelessWidget {
                   edgeInset: pad,
                   gap: pad,
                   hudRects: hudRects,
-                  width: box.maxWidth * rallyPlacesWidthShare,
+                  width: h * rallyPlacesWidthOfHeight,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -158,7 +159,7 @@ class RallyHud extends StatelessWidget {
                   children: [
                     for (final car in cars)
                       Padding(
-                        padding: EdgeInsets.only(bottom: pad * 0.25),
+                        padding: EdgeInsets.only(bottom: pad * rallyPlacesRowGapOfMargin),
                         child: _row(look, car, textFont, badge),
                       ),
                   ],
@@ -196,7 +197,8 @@ class RallyHud extends StatelessWidget {
   Widget _row(ToyLook look, RallyCarView car, double font, double badge) {
     final ink = look.colors.ink;
     final carLook = looks[car.id];
-    final style = look.type.body.copyWith(fontSize: font, color: ink);
+    // Strip rows: line height 1.1, so a 2-line name stays short and eight rows fit [rallyPlacesRect].
+    final style = look.type.body.copyWith(fontSize: font, color: ink, height: rallyPlacesLineHeight);
     final gap = font * 0.25;
     return Container(
       key: ValueKey('row-${car.id}'),

@@ -62,9 +62,27 @@ Rect rallyContentBox(RallyTrack track) {
 }
 
 /// The stage that fits [track]'s content into [size] below the pill row, centered. The board's
-/// corners and edge may leave the screen. The places strip is not considered.
-RallyStage rallyFitTrack(Size size, RallyTrack track) =>
-    RallyStage.fitBox(size, rallyContentBox(track), top: rallyPillRowBottom(size));
+/// corners and edge may leave the screen. The places strip may overlap the board, but never a road
+/// tile or a car on it: where the full-width fit would put the road under the strip (a squarer
+/// screen), the board is refitted left of the strip. Wider screens keep the full fit.
+RallyStage rallyFitTrack(Size size, RallyTrack track) {
+  final box = rallyContentBox(track);
+  final top = rallyPillRowBottom(size);
+  final full = RallyStage.fitBox(size, box, top: top);
+  final strip = rallyPlacesRect(size);
+  for (final t in track.roadCells) {
+    final x = t.x.toDouble();
+    final y = t.y.toDouble();
+    final tile = Rect.fromPoints(
+      full.project(x, y),
+      full.project(x + 1, y + 1),
+    ).expandToInclude(Rect.fromPoints(full.project(x + 1, y), full.project(x, y + 1)));
+    if (tile.overlaps(strip)) {
+      return RallyStage.fitBox(size, box, top: top, right: size.width - strip.left + size.height * rallyHudMarginShare);
+    }
+  }
+  return full;
+}
 
 /// The stage at scale 1 with its corner at 0, 0, used only to project the content box.
 final _unitStage = RallyStage.fit(const Size(rallyStageWidth, rallyStageHeight));

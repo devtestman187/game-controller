@@ -214,6 +214,8 @@ packages/puzzle_game/test/support/frames.dart	runAsync(	3
 packages/puzzle_game/test/tablet_board_png_test.dart	runAsync(	2
 packages/puzzle_game/test/view_test.dart	Stopwatch(	1
 packages/puzzle_game/test/worker_face_pixels_test.dart	runAsync(	2
+packages/rally_game/test/rally_lighting_test.dart	runAsync(	3
+packages/rally_game/test/rally_scenery_test.dart	runAsync(	1
 packages/test_game/test/arena_character_test.dart	runAsync(	4
 packages/test_game/test/arena_coin_paint_test.dart	runAsync(	2
 packages/test_game/test/arena_count_paint_test.dart	runAsync(	2

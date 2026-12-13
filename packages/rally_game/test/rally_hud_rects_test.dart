@@ -78,8 +78,8 @@ void main() {
     // The strip sits in the top right corner.
     expect(d['row-c1']!.top, closeTo(21.6, 0.01));
     expect(d['row-c1']!.right, closeTo(1920 - 21.6, 0.01));
-    // The strip is 13.5% of the width: 259.2 px.
-    expect(d['row-c1']!.width, closeTo(259.2, 0.01));
+    // The strip is 0.225 of the height: 243 px.
+    expect(d['row-c1']!.width, closeTo(243.0, 0.01));
   });
 
   final cases = <String, List<Rect>>{

@@ -33,10 +33,28 @@ const rallyBoardCentreY = 500.0;
 const rallyStripWidthShare = 0.22;
 const rallyHudMarginShare = 0.02;
 
-/// The small places strip's width as a share of the box width. It sits in the top right corner and may
-/// overlap the board and scenery, but never the road or a car. ([rallyStripWidthShare] is the old
-/// wide strip, kept for [rallyHudBand] and [RallyStage.fit].)
-const rallyPlacesWidthShare = 0.135;
+/// The small places strip's width as a share of the box HEIGHT, so it scales with its text (which is
+/// a share of the height too). It sits in the top right corner and may overlap the board and
+/// scenery, but never the road or a car. ([rallyStripWidthShare] is the old wide strip, kept for
+/// [rallyHudBand] and [RallyStage.fit].)
+const rallyPlacesWidthOfHeight = 0.225;
+
+/// The line height (a multiple of the font size) of the text in a strip row.
+const rallyPlacesLineHeight = 1.1;
+
+/// The gap between strip rows, as a share of the HUD margin.
+const rallyPlacesRowGapOfMargin = 0.05;
+
+/// The height of the places strip with 8 rows whose names take 2 lines, as a share of the box
+/// height (8 rows of at most 7% and 7 gaps of 0.1%).
+const rallyPlacesHeightOfHeight = 8 * 0.07 + 7 * rallyHudMarginShare * rallyPlacesRowGapOfMargin;
+
+/// The places strip's rect in the box's px: the top right corner, one margin in from the edges.
+Rect rallyPlacesRect(Size box) {
+  final pad = box.height * rallyHudMarginShare;
+  final w = box.height * rallyPlacesWidthOfHeight;
+  return Rect.fromLTWH(box.width - pad - w, pad, w, box.height * rallyPlacesHeightOfHeight);
+}
 
 /// The width of the band down the right edge that belongs to the places strip, in the box's px:
 /// the strip and the margin on both sides of it. The board is fitted into the space left of it.
@@ -54,9 +72,9 @@ final class RallyStage {
   /// Fits [content] (a rectangle in design units) into [size] below the [top] px band: the scale is
   /// the largest at which it fits the room, and it is centered there. The stage's own edges may leave
   /// the screen.
-  factory RallyStage.fitBox(Size size, Rect content, {double top = 0}) {
+  factory RallyStage.fitBox(Size size, Rect content, {double top = 0, double right = 0}) {
     final roomH = math.max(0.0, size.height - top);
-    final roomW = math.max(0.0, size.width);
+    final roomW = math.max(0.0, size.width - right);
     final unit = math.min(roomW / content.width, roomH / content.height);
     final origin = Offset(roomW / 2, top + roomH / 2) - content.center * unit;
     return RallyStage._(size: size, unit: unit, origin: origin);
