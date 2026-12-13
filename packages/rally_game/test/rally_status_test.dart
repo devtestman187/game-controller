@@ -76,6 +76,15 @@ void main() {
       expect(s.ticks.single, closeTo(0.3 / 1.2, 0.01));
     });
 
+    test('the tier-1 tick follows the Drift choice: 0.25 s, 0.3 s and 0.5 s of 1.2 s', () {
+      final c = car(charge: 0.5);
+      final ticks = {DriftTiming.quick: 0.25 / 1.2, DriftTiming.normal: 0.3 / 1.2, DriftTiming.slow: 0.5 / 1.2};
+      for (final entry in ticks.entries) {
+        final s = RallySession.statusFor(viewOf([c]), c, drift: entry.key);
+        expect(s.ticks.single, closeTo(entry.value, 0.01), reason: entry.key.name);
+      }
+    });
+
     test('no drift means an empty bar', () {
       final c = car();
       expect(RallySession.statusFor(viewOf([c]), c).progress, 0);
@@ -132,6 +141,21 @@ void main() {
       expect(host.sent['a']!.length, before);
       expect(host.sent['b']!.length, host.sent['a']!.length);
       session.dispose();
+    });
+
+    test('a session on Slow Drift reaches its sim and sends the tier-1 tick at 0.5 s of 1.2 s', () {
+      final host = CountingHost();
+      host
+        ..setPlayer(const GamePlayer(id: 'a', number: 1, nickname: 'Phone a'))
+        ..setGamepad('a', pad(0));
+      final session = RallySession(host: host, slots: [const RallySlot('a', SlotKind.phone)], drift: DriftTiming.slow);
+      expect(session.sim.drift, DriftTiming.slow);
+      var elapsed = Duration.zero;
+      for (var i = 0; i < 5; i++) {
+        elapsed += const Duration(milliseconds: 16);
+        session.advance(elapsed);
+      }
+      expect(host.sent['a']!.last.ticks.single, closeTo(0.5 / 1.2, 0.01));
     });
 
     test('a changing status is sent at most 10 times in any second of sim time, and the newest gets there', () {

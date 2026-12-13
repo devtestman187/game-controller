@@ -21,6 +21,20 @@ void main() {
     expect(screen.laps, 4);
     expect(screen.help, SteeringHelp.strong);
     expect(screen.timerScale, 2.0);
+    expect(screen.drift, DriftTiming.normal, reason: 'the night default is Normal');
+  });
+
+  test('the helper hands the Drift choice to the rally screen', () {
+    final expected = {
+      RallyDrift.quick: DriftTiming.quick,
+      RallyDrift.normal: DriftTiming.normal,
+      RallyDrift.slow: DriftTiming.slow,
+    };
+    for (final entry in expected.entries) {
+      final screen =
+          openVariantRound(VariantGame.windUpRally, settings: NightSettings(drift: entry.key)) as RallyGameScreen;
+      expect(screen.drift, entry.value, reason: entry.key.name);
+    }
   });
 
   testWidgets('a race runs from the waiting card to its results card', (tester) async {

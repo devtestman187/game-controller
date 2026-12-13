@@ -23,6 +23,9 @@ const rallyLapChoices = <int>[3, 4, 5];
 /// How much the rally's steering helps a driver: off, light (the default) or strong (the Kids preset).
 enum RallySteeringHelp { off, light, strong }
 
+/// How soon a Wind-Up Rally drift starts and reaches its first tier: quick, normal (the default, also on Kids) or slow.
+enum RallyDrift { quick, normal, slow }
+
 /// How the night picks each game (M17 plan n1h). The later batches fill in the rest; [host] is the host taps each
 /// game.
 enum NightPicker {
@@ -52,6 +55,7 @@ final class NightSettings {
     this.cityRush = false,
     this.rallyLaps = 5,
     this.steeringHelp = RallySteeringHelp.light,
+    this.drift = RallyDrift.normal,
   }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0'),
        assert(!cityRush || length == NightLength.five, 'a City Rush night is 5 games'),
        assert(rallyLaps == 3 || rallyLaps == 4 || rallyLaps == 5, 'the rally has 3, 4 or 5 laps');
@@ -101,6 +105,9 @@ final class NightSettings {
   /// How much steering help a Wind-Up Rally race gives.
   final RallySteeringHelp steeringHelp;
 
+  /// How soon a Wind-Up Rally drift starts and reaches tier 1.
+  final RallyDrift drift;
+
   /// Whether these settings are the Kids preset. Who picks does not count (older saved Kids nights picked by host),
   /// and City Rush does not either: a Kids night can be City Rush, which forces five rounds, so the length is set to
   /// the Kids length before the comparison.
@@ -119,6 +126,7 @@ final class NightSettings {
     bool? cityRush,
     int? rallyLaps,
     RallySteeringHelp? steeringHelp,
+    RallyDrift? drift,
   }) {
     // A const constructor cannot compare the levels by index, so the order is checked here.
     final min = difficultyMin ?? this.difficultyMin;
@@ -137,6 +145,7 @@ final class NightSettings {
       cityRush: nextCityRush,
       rallyLaps: rallyLaps ?? this.rallyLaps,
       steeringHelp: steeringHelp ?? this.steeringHelp,
+      drift: drift ?? this.drift,
     );
   }
 
@@ -153,6 +162,7 @@ final class NightSettings {
     'cityRush': cityRush,
     'rallyLaps': rallyLaps,
     'steeringHelp': steeringHelp.name,
+    'drift': drift.name,
   };
 
   /// The settings saved as [json], or null when it is not a whole, valid set: a missing or wrong-typed field, an
@@ -174,10 +184,13 @@ final class NightSettings {
     final steeringHelp = json.containsKey('steeringHelp')
         ? _enumNamed(RallySteeringHelp.values, json['steeringHelp'])
         : RallySteeringHelp.light;
+    // A save from before the Drift setting has no `drift` key, which reads as Normal.
+    final drift = json.containsKey('drift') ? _enumNamed(RallyDrift.values, json['drift']) : RallyDrift.normal;
     if (length == null || difficultyMin == null || difficultyMax == null || chaos == null) return null;
     if (cat == null || picker == null || rawPool is! List<Object?> || timerScale is! num) return null;
     if (cityRush is! bool || rawPool.any((id) => id is! String)) return null;
     if (rallyLaps is! int || !rallyLapChoices.contains(rallyLaps) || steeringHelp == null) return null;
+    if (drift == null) return null;
     // Written so that NaN, which compares false to everything, is also out of range.
     if (!(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax)) return null;
     if (difficultyMin.index > difficultyMax.index) return null;
@@ -193,6 +206,7 @@ final class NightSettings {
       cityRush: cityRush,
       rallyLaps: rallyLaps,
       steeringHelp: steeringHelp,
+      drift: drift,
     );
   }
 
@@ -217,7 +231,8 @@ final class NightSettings {
       picker == other.picker &&
       cityRush == other.cityRush &&
       rallyLaps == other.rallyLaps &&
-      steeringHelp == other.steeringHelp;
+      steeringHelp == other.steeringHelp &&
+      drift == other.drift;
 
   /// The pool compared as a set: the same ids in any order are the same pool.
   static bool _samePool(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
@@ -236,6 +251,7 @@ final class NightSettings {
     cityRush,
     rallyLaps,
     steeringHelp,
+    drift,
   );
 }
 

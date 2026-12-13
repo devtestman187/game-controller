@@ -25,6 +25,7 @@ class RallyHostView extends StatefulWidget {
     required this.playerIds,
     required this.laps,
     required this.help,
+    this.drift = DriftTiming.normal,
     this.timerScale = 1.0,
     this.track,
     this.round = 0,
@@ -48,6 +49,9 @@ class RallyHostView extends StatefulWidget {
   /// Laps to run (3, 4 or 5) and the steering help.
   final int laps;
   final SteeringHelp help;
+
+  /// How soon drifts start and reach tier 1.
+  final DriftTiming drift;
 
   /// The night's timer scale: it stretches the hard stop.
   final double timerScale;
@@ -100,6 +104,7 @@ class _RallyHostViewState extends State<RallyHostView> with SingleTickerProvider
       round: widget.round,
       laps: widget.laps,
       help: widget.help,
+      drift: widget.drift,
       timerScale: widget.timerScale,
       sources: widget.sources,
       settings: widget.settings,

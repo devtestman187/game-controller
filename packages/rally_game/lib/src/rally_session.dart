@@ -81,6 +81,7 @@ class RallySession extends GameSession {
     int round = 0,
     int laps = RallyRules.lapsNormal,
     SteeringHelp help = SteeringHelp.light,
+    DriftTiming drift = DriftTiming.normal,
     double timerScale = 1.0,
     this.sources = const {},
     super.settings,
@@ -90,6 +91,7 @@ class RallySession extends GameSession {
          round: round,
          laps: laps,
          help: help,
+         drift: drift,
          timerScale: timerScale,
          countdown: true,
        ),
@@ -125,14 +127,14 @@ class RallySession extends GameSession {
 
   /// The phone readout for one car: place, lap and bolts; the drift charge
   /// with its tier-1 tick; a sky circle while shielded; and the last-call warning.
-  static StatusMessage statusFor(RallyView view, RallyCarView car) {
+  static StatusMessage statusFor(RallyView view, RallyCarView car, {DriftTiming drift = DriftTiming.normal}) {
     final lapNow = car.lap + 1 > view.laps ? view.laps : car.lap + 1;
     final text = '${_ordinal(car.place)} Lap $lapNow/${view.laps} ${car.bolts}';
     return StatusMessage(
       text: text,
       shape: car.hasShield ? StatusShape.circle(color: CityPalette.sky.toARGB32()) : null,
       progress: car.driftCharge,
-      ticks: const [RallyRules.driftTier1Seconds / RallyRules.driftTier2Seconds],
+      ticks: [drift.tier1Seconds / RallyRules.driftTier2Seconds],
       warning: view.lastCallRemaining > 0,
     );
   }
@@ -208,7 +210,7 @@ class RallySession extends GameSession {
     final nowMs = (after.time * 1000).round();
     for (final car in after.cars) {
       if (car.kind != SlotKind.phone) continue;
-      _status.offer(car.id, statusFor(after, car), nowMs);
+      _status.offer(car.id, statusFor(after, car, drift: sim.drift), nowMs);
     }
 
     // Once sim time stops at race over, no later offer comes: send each

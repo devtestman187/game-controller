@@ -44,6 +44,9 @@ class RallyCar {
   /// How fast drift time counts toward the tiers (1, or the catch-up factor).
   double driftChargeFactor = 1;
 
+  /// How soon a drift starts and reaches tier 1 (the night's Drift setting; the sim sets it).
+  DriftTiming driftTiming = DriftTiming.normal;
+
   // Items (the state is kept by RallyCarItems).
   int bolts = 0;
   int boltsThisLap = 0;
@@ -106,12 +109,12 @@ class RallyCar {
   Steer get driftDirection => _driftDir;
   double get driftSeconds => _driftSeconds;
 
-  /// 0 before tier 1, then 1 from [RallyRules.driftTier1Seconds] of drift, 2 from
+  /// 0 before tier 1, then 1 from [DriftTiming.tier1Seconds] of drift, 2 from
   /// [RallyRules.driftTier2Seconds].
   int get driftTier {
     if (!drifting) return 0;
     if (_driftSeconds >= RallyRules.driftTier2Seconds) return 2;
-    if (_driftSeconds >= RallyRules.driftTier1Seconds) return 1;
+    if (_driftSeconds >= driftTiming.tier1Seconds) return 1;
     return 0;
   }
 
@@ -205,7 +208,7 @@ class RallyCar {
     }
     _heldSeconds += dt;
     if (!drifting &&
-        _heldSeconds >= RallyRules.driftHoldSeconds &&
+        _heldSeconds >= driftTiming.holdSeconds &&
         speed > RallyRules.cruiseTilesPerSecond * RallyRules.driftMinSpeedFactor) {
       _driftDir = steer;
       _driftSeconds = 0;

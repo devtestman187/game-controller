@@ -105,3 +105,24 @@ abstract final class RallyRules {
   // Catch-up (Light): the back half charges drift faster.
   static const double catchUpChargeFactor = 1.25;
 }
+
+/// How soon a drift starts and how soon its first tier comes (the night's Drift
+/// setting). Tier 2 and the release boosts are the same for every choice.
+enum DriftTiming {
+  /// A drift starts after a 0.2 s hold; tier 1 comes at 0.25 s of drift.
+  quick(0.2, 0.25),
+
+  /// Today's numbers, and the default for everyone.
+  normal(RallyRules.driftHoldSeconds, RallyRules.driftTier1Seconds),
+
+  /// A drift starts after a 0.45 s hold; tier 1 comes at 0.5 s of drift.
+  slow(0.45, 0.5);
+
+  const DriftTiming(this.holdSeconds, this.tier1Seconds);
+
+  /// Steer held this long (above the speed share) starts a drift.
+  final double holdSeconds;
+
+  /// Drift time that reaches tier 1.
+  final double tier1Seconds;
+}

@@ -9,6 +9,8 @@ import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/night_setup_options.dart';
 import 'package:party_host/src/night/variant.dart';
+import 'package:party_host/src/ui/rally_game_screen.dart';
+import 'package:party_host/src/ui/variant_round.dart';
 import 'package:rally_game/rally_game.dart';
 
 import 'city_rig.dart';
@@ -18,7 +20,8 @@ import 'systest_support.dart';
 //   W1 the night can pick the rally on a tablet host; the race result and pay table work (4d-2),
 //   W2 the rally's laps and steering help settings and the Kids preset (4e),
 //   W3 the rally is offered and pickable on a tablet host (4d-2),
-//   W4 a phone host neither offers nor picks it, with a tablet control (4d-2).
+//   W4 a phone host neither offers nor picks it, with a tablet control (4d-2),
+//   W5 the Drift setting: Normal by default and on Kids, and a night set to Slow runs the race on Slow (5d).
 
 /// The places' Bolts of a game that is not the night's last, written out from the City Rush rules (5, 3, 2, 1).
 const _placeBolts = [5, 3, 2, 1];
@@ -65,7 +68,12 @@ void _store(ProviderContainer container, {Set<String> pool = const {}}) {
 }
 
 /// Runs one Wind-Up Rally race of [ids] on the host's own view and returns the result the view reports.
-Future<RoundResult> _race(WidgetTester tester, List<String> ids) async {
+Future<RoundResult> _race(
+  WidgetTester tester,
+  List<String> ids, {
+  DriftTiming drift = DriftTiming.normal,
+  void Function(RallySession)? onSession,
+}) async {
   final host = MemoryGameHost();
   for (var i = 0; i < ids.length; i++) {
     host.setPlayer(GamePlayer(id: ids[i], number: i + 1, nickname: 'Phone ${ids[i]}'));
@@ -85,8 +93,10 @@ Future<RoundResult> _race(WidgetTester tester, List<String> ids) async {
             playerIds: ids,
             laps: 3,
             help: SteeringHelp.light,
+            drift: drift,
             timerScale: 0.02,
             onFinished: results.add,
+            onSession: onSession,
           ),
         ),
       ),
@@ -134,6 +144,27 @@ void main() {
       expect(kids.isKids, isTrue);
       expect(_rallyLaps(kids), 3, reason: 'Kids race 3 laps');
       expect(_rallyHelp(kids), 'strong', reason: 'Kids get Strong steering help');
+    });
+
+    systestWidgets('W5 a night set to Slow Drift runs the race with Slow numbers; the Kids preset stays Normal', (
+      tester,
+    ) async {
+      final rig = await _open(tester, tablet: true, phones: 2);
+      expect(rig.container.read(nightSettingsProvider).drift, RallyDrift.normal, reason: 'Normal is the default');
+      rig.container.read(nightSettingsProvider.notifier).useKids();
+      expect(rig.container.read(nightSettingsProvider).drift, RallyDrift.normal, reason: 'Kids get Normal too');
+      final current = rig.container.read(nightSettingsProvider);
+      rig.container.read(nightSettingsProvider.notifier).update(current.copyWith(drift: RallyDrift.slow));
+      final screen = openVariantRound(
+        VariantGame.windUpRally,
+        settings: rig.container.read(nightSettingsProvider),
+      ) as RallyGameScreen;
+      expect(screen.drift, DriftTiming.slow, reason: 'the night opens the rally on Slow');
+      RallySession? session;
+      await _race(tester, rig.seats, drift: screen.drift, onSession: (s) => session = s);
+      expect(session!.sim.drift, DriftTiming.slow, reason: 'the race runs on Slow');
+      expect(session!.sim.drift.holdSeconds, 0.45, reason: 'Slow starts a drift after a 0.45 s hold');
+      expect(session!.sim.drift.tier1Seconds, 0.5, reason: 'Slow reaches tier 1 at 0.5 s of drift');
     });
 
     systestWidgets('W3 a tablet host offers Wind-Up Rally and the pick can choose it', (tester) async {

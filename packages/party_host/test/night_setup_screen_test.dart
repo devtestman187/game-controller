@@ -222,6 +222,7 @@ void main() {
     await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
     expect(find.text('Laps'), findsNothing);
     expect(find.text('Steering help'), findsNothing);
+    expect(find.text('Drift'), findsNothing);
     expect(find.byKey(const Key('setupRallyLaps-3')), findsNothing);
   });
 
@@ -243,6 +244,15 @@ void main() {
     );
     expect(_settings(tester).rallyLaps, 5, reason: 'the default is five laps');
     expect(_settings(tester).steeringHelp, RallySteeringHelp.light, reason: 'the default is light help');
+    expect(find.text('Drift'), findsOneWidget);
+    for (final (name, word) in [('quick', 'Quick'), ('normal', 'Normal'), ('slow', 'Slow')]) {
+      expect(
+        find.descendant(of: find.byKey(Key('setupRallyDrift-$name')), matching: find.text(word)),
+        findsOneWidget,
+        reason: 'the Drift choice "$word"',
+      );
+    }
+    expect(_settings(tester).drift, RallyDrift.normal, reason: 'the default is Normal drift');
 
     await tester.tap(find.byKey(const Key('setupRallyLaps-3')));
     await tester.pumpAndSettle();
@@ -254,6 +264,11 @@ void main() {
     final prefs = appContainer(tester).read(prefsProvider);
     expect(prefs.getString(_prefsKey), contains('"rallyLaps":3'), reason: 'the laps are saved');
     expect(prefs.getString(_prefsKey), contains('"steeringHelp":"strong"'), reason: 'the help is saved');
+
+    await tester.tap(find.byKey(const Key('setupRallyDrift-slow')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).drift, RallyDrift.slow);
+    expect(prefs.getString(_prefsKey), contains('"drift":"slow"'), reason: 'the Drift choice is saved');
   });
 
   for (final phone in _phones.entries) {
@@ -264,7 +279,7 @@ void main() {
         _poolRally(tester);
         await tester.pumpAndSettle();
         final scale = phone.value.width / 960;
-        for (final label in ['Laps', 'Steering help']) {
+        for (final label in ['Laps', 'Steering help', 'Drift']) {
           final finder = find.text(label);
           await tester.scrollUntilVisible(finder, _dragPx, scrollable: _list());
           expect(finder, findsOneWidget, reason: '"$label" is on the screen');
@@ -277,6 +292,7 @@ void main() {
         final chips = [
           for (final laps in rallyLapChoices) Key('setupRallyLaps-$laps'),
           for (final help in RallySteeringHelp.values) Key('setupRallyHelp-${help.name}'),
+          for (final drift in RallyDrift.values) Key('setupRallyDrift-${drift.name}'),
         ];
         for (final key in chips) {
           final finder = await _reach(tester, key);

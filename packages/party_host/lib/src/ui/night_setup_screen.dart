@@ -175,7 +175,8 @@ class NightSetupScreen extends ConsumerWidget {
     (entry) => entry == VariantGame.windUpRally.name || entry.startsWith('${VariantGame.windUpRally.name}:'),
   );
 
-  /// The Wind-Up Rally's two rows: the laps (3, 4 or 5) and the steering help (off, light or strong).
+  /// The Wind-Up Rally's three rows: the laps (3, 4 or 5), the steering help (off, light or strong) and the drift
+  /// (quick, normal or slow).
   List<Widget> _rallyRows(NightSettings settings, VoidCallback? Function(NightSettings Function()) edit) {
     return [
       NightSetupRow(
@@ -199,6 +200,18 @@ class NightSetupScreen extends ConsumerWidget {
               label: NightSetupText.steeringHelpName(help),
               isSelected: settings.steeringHelp == help,
               onPressed: edit(() => settings.copyWith(steeringHelp: help)),
+            ),
+        ],
+      ),
+      NightSetupRow(
+        label: NightSetupText.drift,
+        children: [
+          for (final drift in RallyDrift.values)
+            NightSetupChip(
+              key: Key('setupRallyDrift-${drift.name}'),
+              label: NightSetupText.driftName(drift),
+              isSelected: settings.drift == drift,
+              onPressed: edit(() => settings.copyWith(drift: drift)),
             ),
         ],
       ),

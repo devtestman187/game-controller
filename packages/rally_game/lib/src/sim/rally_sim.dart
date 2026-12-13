@@ -25,6 +25,7 @@ class RallySim {
     List<RallySlot>? slots,
     this.round = 0,
     this.help = SteeringHelp.light,
+    this.drift = DriftTiming.normal,
     this.laps = RallyRules.lapsNormal,
     this.timerScale = 1.0,
     bool countdown = false,
@@ -64,6 +65,9 @@ class RallySim {
 
   /// How much the game helps cars stay on the road.
   final SteeringHelp help;
+
+  /// How soon drifts start and reach tier 1 (the night's Drift setting).
+  final DriftTiming drift;
 
   /// Laps a car must run to finish.
   final int laps;
@@ -161,6 +165,7 @@ class RallySim {
     final events = <String, List<RallyCarEvent>>{};
     for (final car in running) {
       car.driftChargeFactor = rallyChargeFactor(back.contains(car.id));
+      car.driftTiming = drift;
       if (_dropped.contains(car.id)) {
         events[car.id] = [...car.step(dt, Steer.none, track, SteeringHelp.strong)];
       } else {

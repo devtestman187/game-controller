@@ -268,6 +268,41 @@ void main() {
       expect(NightSettings.tryFromJson({..._validJson(), 'steeringHelp': 'medium'}), isNull);
     });
 
+    test('Drift has three choices, Normal by default and on the Kids preset', () {
+      expect(RallyDrift.values, [RallyDrift.quick, RallyDrift.normal, RallyDrift.slow]);
+      expect(const NightSettings().drift, RallyDrift.normal);
+      expect(NightSettings.kids.drift, RallyDrift.normal);
+      expect(NightSettings.kids.isKids, isTrue);
+      expect(
+        NightSettings.kids.copyWith(drift: RallyDrift.slow).isKids,
+        isFalse,
+        reason: 'a changed Drift is not Kids',
+      );
+    });
+
+    test('Drift survives a JSON round trip, and its saved name is the choice name', () {
+      const changed = NightSettings(drift: RallyDrift.slow);
+      expect(changed.toJson()['drift'], 'slow');
+      final back = NightSettings.tryFromJson(jsonDecode(jsonEncode(changed.toJson())));
+      expect(back, changed);
+      expect(back!.drift, RallyDrift.slow);
+      expect(const NightSettings(drift: RallyDrift.quick), isNot(const NightSettings()));
+    });
+
+    test('a save with no Drift reads as Normal, and an unknown Drift is broken', () {
+      final older = _validJson()..remove('drift');
+      final back = NightSettings.tryFromJson(older);
+      expect(back, isNotNull, reason: 'a save from before Drift still loads');
+      expect(back!.drift, RallyDrift.normal);
+      expect(NightSettings.tryFromJson({..._validJson(), 'drift': 'fast'}), isNull);
+    });
+
+    test('the store writes the Drift choice and reads it back', () async {
+      final prefs = await _emptyPrefs();
+      await NightSettingsStore(prefs).save(const NightSettings(drift: RallyDrift.quick));
+      expect(NightSettingsStore(prefs).load().drift, RallyDrift.quick);
+    });
+
     test('the store writes the rally settings and reads them back', () async {
       final prefs = await _emptyPrefs();
       const changed = NightSettings(rallyLaps: 3, steeringHelp: RallySteeringHelp.strong);

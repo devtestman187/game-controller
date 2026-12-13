@@ -35,13 +35,22 @@ const rallyGameName = 'Wind-Up Rally';
 /// [laps], [help] and [timerScale] come from the night's settings ([openVariantRound]); the race runs the humans that
 /// are joined when Start is pressed.
 class RallyGameScreen extends ConsumerStatefulWidget {
-  const RallyGameScreen({super.key, this.laps = 5, this.help = SteeringHelp.light, this.timerScale = 1.0});
+  const RallyGameScreen({
+    super.key,
+    this.laps = 5,
+    this.help = SteeringHelp.light,
+    this.drift = DriftTiming.normal,
+    this.timerScale = 1.0,
+  });
 
   /// Laps to run: 3, 4 or 5.
   final int laps;
 
   /// How much the steering helps.
   final SteeringHelp help;
+
+  /// How soon drifts start and reach tier 1.
+  final DriftTiming drift;
 
   /// The night's timer scale, which stretches the race's hard stop.
   final double timerScale;
@@ -197,6 +206,7 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
               playerIds: [for (final p in _racers) p.id],
               laps: widget.laps,
               help: widget.help,
+              drift: widget.drift,
               timerScale: widget.timerScale,
               round: _round,
               paused: paused,

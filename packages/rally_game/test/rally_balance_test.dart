@@ -15,7 +15,11 @@ RaceResult soloRace(
   int seed, {
   int laps = RallyRules.lapsNormal,
   SteeringHelp help = SteeringHelp.light,
-}) => runBotRace(RallySim(track: RallyTrack.loopA, playerIds: ['a'], round: seed, laps: laps, help: help), {'a': bot});
+  DriftTiming drift = DriftTiming.normal,
+}) => runBotRace(
+  RallySim(track: RallyTrack.loopA, playerIds: ['a'], round: seed, laps: laps, help: help, drift: drift),
+  {'a': bot},
+);
 
 void main() {
   group('the bots', () {
@@ -139,6 +143,27 @@ void main() {
       }
       print('expert drift share (min/median/max): ${spread(shares)}');
     });
+  });
+
+  group('the Drift choices, 5 laps, Light help (the other bounds above stay on Normal)', () {
+    for (final drift in [DriftTiming.quick, DriftTiming.slow]) {
+      test('an expert on ${drift.name} finishes under the hard stop and never stalls', () {
+        final times = <double>[];
+        final shares = <double>[];
+        for (var seed = 0; seed < seeds; seed++) {
+          final r = soloRace(RallyBot.expert(seed), seed, drift: drift);
+          expect(r.finishTimes['a'], isNotNull, reason: 'seed $seed finished before the hard stop');
+          expect(r.finishTimes['a'], lessThan(RallyRules.hardStopSeconds), reason: 'seed $seed');
+          expect(r.longestStall['a'], lessThanOrEqualTo(2), reason: 'seed $seed');
+          times.add(r.finishTimes['a']!);
+          shares.add(r.driftSeconds['a']! / r.racingSeconds['a']!);
+        }
+        print(
+          'expert on ${drift.name}: finish seconds (min/median/max): ${spread(times)}; '
+          'drift share (min/median/max): ${spread(shares)}',
+        );
+      });
+    }
   });
 
   group('crowds and kids', () {

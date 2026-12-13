@@ -56,6 +56,19 @@ abstract final class NightSetupText {
   static const steeringLight = 'Light';
   static const steeringStrong = 'Strong';
 
+  /// The Drift row (owner-approved words).
+  static const drift = 'Drift';
+  static const driftQuick = 'Quick';
+  static const driftNormal = 'Normal';
+  static const driftSlow = 'Slow';
+
+  /// A Drift chip's words.
+  static String driftName(RallyDrift drift) => switch (drift) {
+    RallyDrift.quick => driftQuick,
+    RallyDrift.normal => driftNormal,
+    RallyDrift.slow => driftSlow,
+  };
+
   /// A laps chip's words: the number of laps, as a plain number.
   static String lapsName(int laps) => '$laps';
 

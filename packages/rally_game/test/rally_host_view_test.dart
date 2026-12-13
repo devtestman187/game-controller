@@ -31,6 +31,7 @@ Widget view(
   void Function(RallySession)? onSession,
   void Function(int)? onClock,
   double timerScale = 0.02,
+  DriftTiming drift = DriftTiming.normal,
 }) => app(
   SizedBox(
     width: 800,
@@ -42,6 +43,7 @@ Widget view(
       playerIds: ids,
       laps: 3,
       help: SteeringHelp.light,
+      drift: drift,
       timerScale: timerScale,
       onFinished: onFinished,
       onSession: onSession,
@@ -69,6 +71,15 @@ void main() {
     await pumpFrames(tester, 40);
     expect(results, hasLength(1));
     expect({results.single.stats['a']!['place'], results.single.stats['b']!['place']}, {1, 2});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Drift choice of the view reaches its session', (tester) async {
+    RallySession? session;
+    await tester.pumpWidget(
+      view(hostWith(['a']), ids: const ['a'], drift: DriftTiming.slow, onSession: (s) => session = s),
+    );
+    expect(session!.sim.drift, DriftTiming.slow);
     await tester.pumpWidget(const SizedBox());
   });
 
