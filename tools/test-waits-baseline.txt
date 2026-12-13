@@ -230,4 +230,7 @@ packages/test_game/test/map_piece_paint_test.dart	runAsync(	2
 packages/test_game/test/support/pictures.dart	runAsync(	2
 packages/toy_look/test/night_sky_png_test.dart	runAsync(	2
 packages/toy_look/test/toy_face_test.dart	runAsync(	1
+packages/toy_look/test/toy_glow_caps_test.dart	runAsync(	1
+packages/toy_look/test/toy_glow_field_test.dart	runAsync(	2
+packages/toy_look/test/toy_glow_field_time_test.dart	runAsync(	7
 tv_test_app/test/tv_focus_ring_frame_test.dart	runAsync(	2

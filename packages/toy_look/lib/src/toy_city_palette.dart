@@ -1,5 +1,7 @@
 import 'dart:ui' show Color;
 
+import 'toy_light.dart';
+
 /// The city map's fixed colours (docs/briefs/m17/map3/city-map-spec.md, section (c)): the backdrop, the
 /// board, the paper and the props. The player colours and the mixing helpers sit below.
 abstract final class CityPalette {
@@ -24,7 +26,7 @@ abstract final class CityPalette {
   static const lavender = Color(0xFF9289D6);
 
   /// The status marks: gold for the focus, green for good, red for bad, amber for a warning.
-  static const gold = Color(0xFFFFD23F);
+  static const gold = ToyLight.lampGold;
   static const good = Color(0xFF2FCB74);
   static const bad = Color(0xFFFF4D5E);
   static const warn = Color(0xFFFFB020);

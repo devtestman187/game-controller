@@ -20,7 +20,6 @@ import 'dart:ui' as ui show Gradient, Image, PictureRecorder;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
-import 'city_life_plants.dart' show cityTreeSwayUnits;
 import 'city_shadows.dart';
 
 /// How many times its first size (a canopy 62 units across) a big tree is drawn. At 2.5 the painted canopy is 1.22 tiles
@@ -75,8 +74,8 @@ const _trunkRimDay = Color(0xFFC58A5A);
 const _trunkNight = Color(0xFF3A2A3F);
 
 /// The flower set by day (pink, yellow, coral, white) and the night glow (pink, cyan, gold, violet).
-const _flowersDay = [Color(0xFFFF5FA2), Color(0xFFFFD23F), Color(0xFFFF6B4A), Color(0xFFFFFFFF)];
-const _flowersNight = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
+const _flowersDay = ToyLight.flowersDay;
+const _flowersNight = ToyLight.flowersNight;
 
 /// The day shadow leans right: its centre moves [_shadowShiftUnits] and its top-to-bottom shear is [_shadowShear], so it
 /// stays inside the canopy box's width (57.5 + 14 + 7.7 units of the 85 the box allows, times the tree scale).
@@ -84,7 +83,7 @@ const _shadowShiftUnits = 14.0;
 const _shadowShear = 0.35;
 
 /// The night cast shadow: a deep navy at 55% (never black). The day one is the violet of city_shadows.dart.
-const _shadowNight = Color(0x8C0B1030);
+const _shadowNight = ToyLight.nightTreeShadow;
 
 /// The four big tree cells, one per corner zone, the same on every call.
 List<CityCell> cityBigTreeCells() => _cells;
@@ -277,18 +276,15 @@ void paintCityBigTreeCanopy(
   }
 }
 
-/// How long one sway of each big tree takes, in seconds, in the order of the tree cells ([cityBigTreeCells]). They differ
-/// so the trees never sway in step.
-const cityBigTreeSwayPeriods = [5.0, 5.6, 6.2, 6.8];
+/// How long one sway of each big tree takes, in seconds, in the order of the tree cells ([cityBigTreeCells]) (toy_look).
+const cityBigTreeSwayPeriods = toyBigTreeSwayPeriods;
 
-/// The largest lean of a canopy, in radians. A canopy leans about its trunk top, so its top edge moves by half of what
-/// a small tree's crown does ([cityTreeSwayUnits]), measured at the canopy's edge.
-const cityBigTreeMaxSwayAngle = 0.5 * cityTreeSwayUnits / cityBigTreeCanopyRadiusUnits;
+/// The largest lean of a canopy, in radians (toy_look's motion math; see [cityBigTreeSwayAngle]).
+const cityBigTreeMaxSwayAngle = toyBigTreeMaxSwayAngle;
 
 /// The lean of the canopy of tree [index] (its place in [cityBigTreeCells]) at map-clock time [t]: a sine of the tree's
 /// own period with no phase, so it is exactly 0 at t = 0 (and with no clock). Positive leans the top to the right.
-double cityBigTreeSwayAngle(double t, int index) =>
-    cityBigTreeMaxSwayAngle * math.sin(2 * math.pi * t / cityBigTreeSwayPeriods[index]);
+double cityBigTreeSwayAngle(double t, int index) => toyBigTreeSwayAngle(t, index);
 
 /// The canopy box of the big tree on [cell] at its full lean: the box widened on both sides by the most the lean moves
 /// a corner. Nothing the sprite draws leaves it.

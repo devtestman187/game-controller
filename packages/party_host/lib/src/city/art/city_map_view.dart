@@ -46,7 +46,7 @@ const cityTileDesignUnits = 120.0;
 
 /// The dusk tint's key and color: navy at half opacity, dark enough to read as evening, light enough to keep the map.
 const cityDuskTintKey = ValueKey<String>('city-dusk-tint');
-const cityDuskTint = Color.fromRGBO(18, 30, 78, 0.5);
+const cityDuskTint = ToyLight.nightTint;
 
 /// A tile narrower than this, in physical px, means the phone host: the TV is 120 px wide, a tablet 80 and
 /// a phone 40, and only the phone has no room for the four district names.

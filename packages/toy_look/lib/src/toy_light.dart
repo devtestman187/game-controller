@@ -1,0 +1,29 @@
+import 'dart:ui' show Color;
+
+/// Every light, shadow and tint color the boards share (docs/design/lighting.md, section 3). Each value is the one the
+/// city art used before this file existed; the values did not change when they moved here.
+abstract final class ToyLight {
+  /// The shadow violet: #3B3A8C at 35% (alpha 0x59 of 255). Day shadows and contact shadows use it.
+  static const shadowViolet = Color(0x593B3A8C);
+
+  /// Lamp gold: the color of a lit lamp that has no player's color, and the status gold.
+  static const lampGold = Color(0xFFFFD23F);
+
+  /// The big tree flowers by day (pink, yellow, coral, white).
+  static const flowersDay = [Color(0xFFFF5FA2), Color(0xFFFFD23F), Color(0xFFFF6B4A), Color(0xFFFFFFFF)];
+
+  /// The big tree flowers at night, each with its glow (pink, cyan, gold, violet).
+  static const flowersNight = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
+
+  /// The bush berry at night, with its soft halo.
+  static const berryNight = Color(0xFFFFB3D9);
+
+  /// The night dusk tint over the map: navy at half opacity (alpha 0x80).
+  static const nightTint = Color(0x80121E4E);
+
+  /// The night scrim over the opening map: navy-black at about 55% opacity.
+  static const nightScrim = Color(0x8C05061A);
+
+  /// The night cast shadow of a big tree: a deep navy at 55% (never black).
+  static const nightTreeShadow = Color(0x8C0B1030);
+}

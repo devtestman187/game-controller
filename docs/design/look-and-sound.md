@@ -168,6 +168,8 @@ Rules, so customising them later is a change of data, not of drawing:
 
 ## 6. The shaders
 
+Board lighting (day and night, shadows, glow, sway) follows [the lighting standard](lighting.md).
+
 Two fragment shaders in `packages/toy_look/shaders/`, declared under `flutter: shaders:` and loaded once at start (`ToyShaders.load()`). If either fails to load or compile, `ToyLook.shaders` is null and every caller uses the Canvas fallback, the same as with effects off.
 
 1. **`toy_shade.frag`** (set as a `Paint`'s shader for one shape): uniforms are the shape's bounds, its base colour, the light direction (top-left), the band count (3) and the glint size. It builds a dome-shaped normal from the position inside the bounds, puts the light into 3 hard bands (highlight, base, shade), adds a soft rim light on the shaded side and a small white glint near the top-left. Ink outline and shadow stay Canvas strokes.
