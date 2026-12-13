@@ -37,12 +37,11 @@ List<Override> _hostKind({required bool tablet}) => const [];
 /// host kind; today the list is the same on every host.
 List<VariantGame> _offeredGames(ProviderContainer container) => NightSetupOptions.offeredGames;
 
-/// Seam for the rally's laps setting. Slice 4e adds `NightSettings.rallyLaps` (3, 4 or 5, default 5); until then the
-/// default is the only value there is.
-int _rallyLaps(NightSettings settings) => 5;
+/// The rally's laps setting: `NightSettings.rallyLaps` (3, 4 or 5, default 5).
+int _rallyLaps(NightSettings settings) => settings.rallyLaps;
 
-/// Seam for the rally's steering help setting, by name (off, light, strong). Slice 4e adds the field (default light).
-String _rallyHelp(NightSettings settings) => 'light';
+/// The rally's steering help setting, by name (off, light, strong): `NightSettings.steeringHelp` (default light).
+String _rallyHelp(NightSettings settings) => settings.steeringHelp.name;
 
 /// The variants the shuffle picks for rounds 1..[rounds] on [container]'s night, as game names.
 List<VariantGame> _picked(ProviderContainer container, int rounds) {

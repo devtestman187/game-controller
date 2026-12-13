@@ -17,6 +17,12 @@ const _timerScaleMax = 3.0;
 /// The timer a Kids night plays with: half as fast again, so younger players have time to act.
 const _kidsTimerScale = 1.5;
 
+/// The laps a Wind-Up Rally race may have: three, four or five.
+const rallyLapChoices = <int>[3, 4, 5];
+
+/// How much the rally's steering helps a driver: off, light (the default) or strong (the Kids preset).
+enum RallySteeringHelp { off, light, strong }
+
 /// How the night picks each game (M17 plan n1h). The later batches fill in the rest; [host] is the host taps each
 /// game.
 enum NightPicker {
@@ -44,15 +50,21 @@ final class NightSettings {
     this.timerScale = _timerScaleMin,
     this.picker = NightPicker.director,
     this.cityRush = false,
+    this.rallyLaps = 5,
+    this.steeringHelp = RallySteeringHelp.light,
   }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0'),
-       assert(!cityRush || length == NightLength.five, 'a City Rush night is 5 games');
+       assert(!cityRush || length == NightLength.five, 'a City Rush night is 5 games'),
+       assert(rallyLaps == 3 || rallyLaps == 4 || rallyLaps == 5, 'the rally has 3, 4 or 5 laps');
 
-  /// The Kids preset: a short night of easy games, the cat calm, and timers at 1.5 so younger players have time.
+  /// The Kids preset: a short night of easy games, the cat calm, timers at 1.5 so younger players have time, and a
+  /// Wind-Up Rally of three laps with strong steering help.
   static const kids = NightSettings(
     difficultyMax: Level.easy,
     chaos: Chaos.little,
     cat: CatPreset.calm,
     timerScale: _kidsTimerScale,
+    rallyLaps: 3,
+    steeringHelp: RallySteeringHelp.strong,
   );
 
   /// How many rounds the night plays.
@@ -83,6 +95,12 @@ final class NightSettings {
   /// default) keeps its three or five rounds.
   final bool cityRush;
 
+  /// How many laps a Wind-Up Rally race has: 3, 4 or 5.
+  final int rallyLaps;
+
+  /// How much steering help a Wind-Up Rally race gives.
+  final RallySteeringHelp steeringHelp;
+
   /// Whether these settings are the Kids preset. Who picks does not count (older saved Kids nights picked by host),
   /// and City Rush does not either: a Kids night can be City Rush, which forces five rounds, so the length is set to
   /// the Kids length before the comparison.
@@ -99,6 +117,8 @@ final class NightSettings {
     double? timerScale,
     NightPicker? picker,
     bool? cityRush,
+    int? rallyLaps,
+    RallySteeringHelp? steeringHelp,
   }) {
     // A const constructor cannot compare the levels by index, so the order is checked here.
     final min = difficultyMin ?? this.difficultyMin;
@@ -115,6 +135,8 @@ final class NightSettings {
       timerScale: timerScale ?? this.timerScale,
       picker: picker ?? this.picker,
       cityRush: nextCityRush,
+      rallyLaps: rallyLaps ?? this.rallyLaps,
+      steeringHelp: steeringHelp ?? this.steeringHelp,
     );
   }
 
@@ -129,6 +151,8 @@ final class NightSettings {
     'timerScale': timerScale,
     'picker': picker.name,
     'cityRush': cityRush,
+    'rallyLaps': rallyLaps,
+    'steeringHelp': steeringHelp.name,
   };
 
   /// The settings saved as [json], or null when it is not a whole, valid set: a missing or wrong-typed field, an
@@ -145,9 +169,15 @@ final class NightSettings {
     final rawPool = json['pool'];
     final timerScale = json['timerScale'];
     final cityRush = json.containsKey('cityRush') ? json['cityRush'] : false;
+    // A save from before the rally settings has neither key, and reads as five laps and light steering help.
+    final rallyLaps = json.containsKey('rallyLaps') ? json['rallyLaps'] : 5;
+    final steeringHelp = json.containsKey('steeringHelp')
+        ? _enumNamed(RallySteeringHelp.values, json['steeringHelp'])
+        : RallySteeringHelp.light;
     if (length == null || difficultyMin == null || difficultyMax == null || chaos == null) return null;
     if (cat == null || picker == null || rawPool is! List<Object?> || timerScale is! num) return null;
     if (cityRush is! bool || rawPool.any((id) => id is! String)) return null;
+    if (rallyLaps is! int || !rallyLapChoices.contains(rallyLaps) || steeringHelp == null) return null;
     // Written so that NaN, which compares false to everything, is also out of range.
     if (!(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax)) return null;
     if (difficultyMin.index > difficultyMax.index) return null;
@@ -161,6 +191,8 @@ final class NightSettings {
       timerScale: timerScale.toDouble(),
       picker: picker,
       cityRush: cityRush,
+      rallyLaps: rallyLaps,
+      steeringHelp: steeringHelp,
     );
   }
 
@@ -183,7 +215,9 @@ final class NightSettings {
       cat == other.cat &&
       timerScale == other.timerScale &&
       picker == other.picker &&
-      cityRush == other.cityRush;
+      cityRush == other.cityRush &&
+      rallyLaps == other.rallyLaps &&
+      steeringHelp == other.steeringHelp;
 
   /// The pool compared as a set: the same ids in any order are the same pool.
   static bool _samePool(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
@@ -200,6 +234,8 @@ final class NightSettings {
     timerScale,
     picker,
     cityRush,
+    rallyLaps,
+    steeringHelp,
   );
 }
 

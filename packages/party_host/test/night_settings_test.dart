@@ -229,5 +229,53 @@ void main() {
       await pumpEventQueue();
       expect(prefs.containsKey(_key), isFalse);
     });
+
+    test('the rally defaults: five laps and light steering help', () {
+      const settings = NightSettings();
+      expect(settings.rallyLaps, 5);
+      expect(settings.steeringHelp, RallySteeringHelp.light);
+    });
+
+    test('the Kids preset races three laps with strong steering help, and changing the laps is not Kids', () {
+      expect(NightSettings.kids.rallyLaps, 3);
+      expect(NightSettings.kids.steeringHelp, RallySteeringHelp.strong);
+      expect(NightSettings.kids.copyWith(rallyLaps: 5).isKids, isFalse);
+    });
+
+    test('rally laps and steering help survive a JSON round trip', () {
+      const changed = NightSettings(rallyLaps: 4, steeringHelp: RallySteeringHelp.off);
+      final back = NightSettings.tryFromJson(jsonDecode(jsonEncode(changed.toJson())));
+      expect(back, changed);
+      expect(back!.rallyLaps, 4);
+      expect(back.steeringHelp, RallySteeringHelp.off);
+    });
+
+    test('a save from before the rally settings reads as five laps and light steering help', () {
+      final older = _validJson()
+        ..remove('rallyLaps')
+        ..remove('steeringHelp');
+      final back = NightSettings.tryFromJson(older);
+      expect(back, isNotNull, reason: 'a save with no rally keys still loads');
+      expect(back!.rallyLaps, 5);
+      expect(back.steeringHelp, RallySteeringHelp.light);
+    });
+
+    test('rally laps must be 3, 4 or 5, and steering help must be off, light or strong', () {
+      final bad = <Object?>[2, 6, '4', null];
+      for (final laps in bad) {
+        expect(NightSettings.tryFromJson({..._validJson(), 'rallyLaps': laps}), isNull, reason: 'laps $laps');
+      }
+      expect(NightSettings.tryFromJson({..._validJson(), 'steeringHelp': 'medium'}), isNull);
+    });
+
+    test('the store writes the rally settings and reads them back', () async {
+      final prefs = await _emptyPrefs();
+      const changed = NightSettings(rallyLaps: 3, steeringHelp: RallySteeringHelp.strong);
+      await NightSettingsStore(prefs).save(changed);
+      final read = NightSettingsStore(prefs).load();
+      expect(read, changed);
+      expect(read.rallyLaps, 3);
+      expect(read.steeringHelp, RallySteeringHelp.strong);
+    });
   });
 }

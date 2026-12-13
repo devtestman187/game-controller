@@ -49,6 +49,23 @@ abstract final class NightSetupText {
   static const done = 'Done';
   static const kidsNight = 'Kids night';
 
+  /// The Wind-Up Rally rows: the laps and the steering help (the proposal's own words).
+  static const laps = 'Laps';
+  static const steeringHelp = 'Steering help';
+  static const steeringOff = 'Off';
+  static const steeringLight = 'Light';
+  static const steeringStrong = 'Strong';
+
+  /// A laps chip's words: the number of laps, as a plain number.
+  static String lapsName(int laps) => '$laps';
+
+  /// A steering help chip's words.
+  static String steeringHelpName(RallySteeringHelp help) => switch (help) {
+    RallySteeringHelp.off => steeringOff,
+    RallySteeringHelp.light => steeringLight,
+    RallySteeringHelp.strong => steeringStrong,
+  };
+
   /// The cat's note: nights follow the host's own cat setting, so the screen has no cat row.
   static const catNote = 'The cat follows your Games settings';
 

@@ -10,6 +10,7 @@ import '../night/night_settings.dart';
 import '../night/night_setup_options.dart';
 import '../night/night_state.dart';
 import '../night/party_night.dart';
+import '../night/variant.dart';
 import '../text/night_setup_text.dart';
 import 'bolts_section.dart';
 import 'city_rush_length.dart';
@@ -148,6 +149,7 @@ class NightSetupScreen extends ConsumerWidget {
             ),
         ],
       ),
+      if (_poolNamesRally(settings)) ..._rallyRows(settings, edit),
       ..._rangeRows(settings, edit, tier),
       NightSetupRow(
         label: NightSetupText.whoPicks,
@@ -159,6 +161,41 @@ class NightSetupScreen extends ConsumerWidget {
               label: NightSetupText.pickerName(picker),
               isSelected: settings.picker == picker,
               onPressed: edit(() => settings.copyWith(picker: picker)),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  /// Whether the pool names Wind-Up Rally, by its name or one of its variant ids: that is what shows the rally's rows.
+  bool _poolNamesRally(NightSettings settings) => settings.pool.any(
+    (entry) => entry == VariantGame.windUpRally.name || entry.startsWith('${VariantGame.windUpRally.name}:'),
+  );
+
+  /// The Wind-Up Rally's two rows: the laps (3, 4 or 5) and the steering help (off, light or strong).
+  List<Widget> _rallyRows(NightSettings settings, VoidCallback? Function(NightSettings Function()) edit) {
+    return [
+      NightSetupRow(
+        label: NightSetupText.laps,
+        children: [
+          for (final laps in rallyLapChoices)
+            NightSetupChip(
+              key: Key('setupRallyLaps-$laps'),
+              label: NightSetupText.lapsName(laps),
+              isSelected: settings.rallyLaps == laps,
+              onPressed: edit(() => settings.copyWith(rallyLaps: laps)),
+            ),
+        ],
+      ),
+      NightSetupRow(
+        label: NightSetupText.steeringHelp,
+        children: [
+          for (final help in RallySteeringHelp.values)
+            NightSetupChip(
+              key: Key('setupRallyHelp-${help.name}'),
+              label: NightSetupText.steeringHelpName(help),
+              isSelected: settings.steeringHelp == help,
+              onPressed: edit(() => settings.copyWith(steeringHelp: help)),
             ),
         ],
       ),

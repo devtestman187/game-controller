@@ -93,6 +93,13 @@ Future<Finder> _reach(WidgetTester tester, Key key) async {
 
 NightSettings _settings(WidgetTester tester) => appContainer(tester).read(nightSettingsProvider);
 
+/// Puts Wind-Up Rally in the night's pool, which is what shows the rally's two rows.
+void _poolRally(WidgetTester tester) {
+  appContainer(tester)
+      .read(nightSettingsProvider.notifier)
+      .update(const NightSettings().copyWith(pool: {'windUpRally'}));
+}
+
 void main() {
   setUpAll(loadLookFonts);
 
@@ -192,6 +199,79 @@ void main() {
     expect(find.text(NightSetupText.catNote), findsOneWidget, reason: 'the cat is only a note');
     expect(find.byType(NightSetupChip), findsNWidgets(_chipKeys().length));
   });
+
+  testWidgets('the rally rows are hidden while Wind-Up Rally is not in the pool', (tester) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    expect(find.text('Laps'), findsNothing);
+    expect(find.text('Steering help'), findsNothing);
+    expect(find.byKey(const Key('setupRallyLaps-3')), findsNothing);
+  });
+
+  testWidgets('with Wind-Up Rally in the pool the rally rows show, and a tap sets the laps and the steering help', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Laps'), findsOneWidget);
+    expect(find.text('Steering help'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('setupRallyHelp-off')), matching: find.text('Off')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('setupRallyHelp-strong')), matching: find.text('Strong')),
+      findsOneWidget,
+    );
+    expect(_settings(tester).rallyLaps, 5, reason: 'the default is five laps');
+    expect(_settings(tester).steeringHelp, RallySteeringHelp.light, reason: 'the default is light help');
+
+    await tester.tap(find.byKey(const Key('setupRallyLaps-3')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).rallyLaps, 3);
+
+    await tester.tap(find.byKey(const Key('setupRallyHelp-strong')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).steeringHelp, RallySteeringHelp.strong);
+    final prefs = appContainer(tester).read(prefsProvider);
+    expect(prefs.getString(_prefsKey), contains('"rallyLaps":3'), reason: 'the laps are saved');
+    expect(prefs.getString(_prefsKey), contains('"steeringHelp":"strong"'), reason: 'the help is saved');
+  });
+
+  for (final phone in _phones.entries) {
+    for (final look in HostLook.values) {
+      testWidgets('at ${phone.key}/${look.name} the rally rows fit: labels at 14 dp, chips at 48 dp and 14 dp text, '
+          'no overflow', (tester) async {
+        await _pumpSetup(tester, look, phone.value);
+        _poolRally(tester);
+        await tester.pumpAndSettle();
+        final scale = phone.value.width / 960;
+        for (final label in ['Laps', 'Steering help']) {
+          final finder = find.text(label);
+          await tester.scrollUntilVisible(finder, _dragPx, scrollable: _list());
+          expect(finder, findsOneWidget, reason: '"$label" is on the screen');
+          final labelScale = HostFrameInfo.maybeOf(tester.element(finder))?.scale ?? 1;
+          final fontSize = tester.widget<Text>(finder).style?.fontSize ?? 0;
+          expect(fontSize * labelScale, greaterThanOrEqualTo(_minTextDp - _toleranceDp), reason: '"$label" 14 dp');
+          // A label is one line of text; two lines of it is the most the row may take.
+          expect(_onScreen(tester, finder).height, lessThanOrEqualTo(2 * fontSize * labelScale * 1.5 + _toleranceDp));
+        }
+        final chips = [
+          for (final laps in rallyLapChoices) Key('setupRallyLaps-$laps'),
+          for (final help in RallySteeringHelp.values) Key('setupRallyHelp-${help.name}'),
+        ];
+        for (final key in chips) {
+          final finder = await _reach(tester, key);
+          final size = _onScreen(tester, finder);
+          expect(size.width, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is wide enough');
+          expect(size.height, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is tall enough');
+          final text = tester.widget<Text>(find.descendant(of: finder, matching: find.byType(Text)));
+          expect((text.style?.fontSize ?? 0) * scale, greaterThanOrEqualTo(_minTextDp - _toleranceDp), reason: '$key');
+        }
+        expect(tester.takeException(), isNull, reason: 'nothing overflows at ${phone.key}/${look.name}');
+      });
+    }
+  }
 
   testWidgets('a tap changes the setting and the saved prefs, and a refused toggle changes nothing', (tester) async {
     await _pumpSetup(tester, HostLook.menu, _tallScreen);
