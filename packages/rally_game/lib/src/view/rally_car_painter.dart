@@ -93,7 +93,8 @@ const _bobSpeed = 14.0;
 
 /// Draws [car] on [canvas]: shadow, far wheels, hull, cabin, glass, near wheels, the face and
 /// then the accessory. [driftSide] (-1, 0 or 1) is the way a drifting car's nose turns; the car
-/// view has no steering sign, so the caller passes it. [time] is the clock in seconds.
+/// view has no steering sign, so the caller passes it. [time] is the clock in seconds. [toyLook] is the
+/// host's look, for the accessory's shade; null draws it with no shader.
 void paintRallyCar(
   Canvas canvas,
   RallyStage stage,
@@ -103,6 +104,7 @@ void paintRallyCar(
   double time = 0,
   ToyColors colors = ToyColors.sunny,
   double driftSide = 1,
+  ToyLook? toyLook,
 }) {
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
@@ -138,16 +140,19 @@ void paintRallyCar(
   }
   final radius = tw * _accessoryShare;
   final roof = m.at(_cabinFront - 0.5 * (_cabinFront - _cabinBack), 0, _cabinTop);
-  final toyLook = ToyLook(
-    palette: ToyPalette.sunny,
-    colors: colors,
-    sizes: ToySizes.tv,
-    type: ToyType.tv,
-    shade: null,
-    backdrop: null,
-    effects: false,
-  );
-  paintAccessory(canvas, look.accessory, roof + Offset(0, radius * 0.9), radius, shades.top, toyLook);
+  // The host's look when it gives one (its shade program too); else a plain TV look with no shader.
+  final accessoryLook =
+      toyLook ??
+      ToyLook(
+        palette: ToyPalette.sunny,
+        colors: colors,
+        sizes: ToySizes.tv,
+        type: ToyType.tv,
+        shade: null,
+        backdrop: null,
+        effects: false,
+      );
+  paintAccessory(canvas, look.accessory, roof + Offset(0, radius * 0.9), radius, shades.top, accessoryLook);
 }
 
 /// The three shades of a body color: a light top, the color itself for the sunlit side, a dark side.

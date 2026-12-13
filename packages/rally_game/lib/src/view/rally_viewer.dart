@@ -16,6 +16,7 @@ import 'rally_car_painter.dart';
 import 'rally_detail.dart';
 import 'rally_hud.dart';
 import 'rally_item_painter.dart';
+import 'rally_lighting.dart';
 import 'rally_scenery.dart';
 import 'rally_snapshot.dart';
 import 'rally_stage.dart';
@@ -65,6 +66,7 @@ class RallyBoard extends StatefulWidget {
 
 class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateMixin {
   final _skids = <RallySkid>[];
+  final _pools = RallyLightPools();
   var _toasts = <RallyToast>[];
   double _goLeft = 0;
   late final Ticker _ticker;
@@ -96,6 +98,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _pools.dispose();
     _ticker.dispose();
     super.dispose();
   }
@@ -140,11 +143,22 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
       for (final car in view.cars)
         if (looks[car.id]?.cpu ?? false) car.id: _colourName(looks[car.id]!),
     };
+    final toyLook = ToyLookScope.maybeOf(context);
+    // Calm (the system setting) and effects off freeze the scenery's sway and lamp flicker.
+    final calm = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) || !(toyLook?.effects ?? true);
     return Stack(
       fit: StackFit.expand,
       children: [
         CustomPaint(
-          painter: RallyBoardPainter(view: view, looks: looks, skids: List.of(_skids), detail: widget.detail),
+          painter: RallyBoardPainter(
+            view: view,
+            looks: looks,
+            skids: List.of(_skids),
+            detail: widget.detail,
+            toyLook: toyLook,
+            calm: calm,
+            pools: _pools,
+          ),
         ),
         RallyHud(
           view: view,
@@ -187,6 +201,9 @@ class RallyBoardPainter extends CustomPainter {
     required this.looks,
     this.skids = const [],
     this.detail = RallyDetail.normal,
+    this.toyLook,
+    this.calm = false,
+    this.pools,
   });
 
   final RallyView view;
@@ -194,27 +211,42 @@ class RallyBoardPainter extends CustomPainter {
   final List<RallySkid> skids;
   final RallyDetail detail;
 
+  /// The host's look: its shade program reaches the car accessories. Null draws them with no shader.
+  final ToyLook? toyLook;
+
+  /// Freezes the scenery's sway and the lamp flicker. The cars and items keep moving.
+  final bool calm;
+
+  /// The cached ground light pools under the lamps; null draws none. The board owns them.
+  final RallyLightPools? pools;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = rallyBackdropColor);
     // The places strip takes a band down the right edge; the board fits into the space left of it.
     final stage = RallyStage.fit(size, rightBand: rallyHudBand(size));
     final time = view.time;
+    final sceneryTime = calm ? 0.0 : time;
+    paintRallyBoardEdge(canvas, stage);
     paintRallyTrack(canvas, stage, view.track, skids: skids, cars: view.cars, detail: detail, time: time);
-    paintRallyItems(canvas, stage, view, detail: detail, time: time);
     final scenery = rallyScenery(view.track);
+    if (detail == RallyDetail.normal) {
+      pools?.paint(canvas, stage, scenery);
+      paintRallyTreeShadows(canvas, stage, scenery, detail: detail);
+    }
+    paintRallyItems(canvas, stage, view, detail: detail, time: time);
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
     double? from;
     for (final car in cars) {
       // A scenery tile's foot is its centre, one deeper than its tile sum.
       final upTo = car.x + car.y - 1;
-      paintRallyScenery(canvas, stage, scenery, time: time, detail: detail, minSum: from, maxSum: upTo);
+      paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, maxSum: upTo);
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: Color(0xFF8A8A8A));
-      paintRallyCar(canvas, stage, car, look, detail: detail, time: time);
+      paintRallyCar(canvas, stage, car, look, detail: detail, time: time, toyLook: toyLook);
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
-    paintRallyScenery(canvas, stage, scenery, time: time, detail: detail, minSum: from);
+    paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from);
   }
 
   @override

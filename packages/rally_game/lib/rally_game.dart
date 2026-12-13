@@ -22,6 +22,7 @@ export 'src/view/rally_detail.dart';
 export 'src/view/rally_host_view.dart';
 export 'src/view/rally_hud.dart';
 export 'src/view/rally_item_painter.dart';
+export 'src/view/rally_lighting.dart';
 export 'src/view/rally_module.dart';
 export 'src/view/rally_round_result.dart';
 export 'src/view/rally_scenery.dart';

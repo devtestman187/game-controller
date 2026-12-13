@@ -234,7 +234,7 @@ void main() {
   });
 
   group('on the board', () {
-    test('the board draws the track, then the items, then the cars', () {
+    test('the board draws the edge, the track, the tree shadows, then the items, then the cars', () {
       final cars = [_car('a'), _car('b')];
       final view = RallyView(track: RallyTrack.loopA, time: 1.5, cars: cars, rabbitWarningRemaining: 1);
       final looks = {for (final c in cars) c.id: const RallyCarLook(body: Color(0xFF3060E0))};
@@ -245,21 +245,31 @@ void main() {
       final stage = RallyStage.fit(const Size(1920, 1080), rightBand: rallyHudBand(const Size(1920, 1080)));
       final track = RecordingCanvas();
       paintRallyTrack(track, stage, view.track, cars: view.cars, time: 1.5);
+      final edge = RecordingCanvas();
+      paintRallyBoardEdge(edge, stage);
+      final shadows = RecordingCanvas();
+      paintRallyTreeShadows(shadows, stage, rallyScenery(view.track));
       final items = RecordingCanvas();
       paintRallyItems(items, stage, view, time: 1.5);
       final oneCar = RecordingCanvas();
       paintRallyCar(oneCar, stage, cars.first, looks['a']!, time: 1.5);
 
       List<String> sig(RecordingCanvas c) => [for (final d in c.draws) d.signature];
-      // The first call is the backdrop fill (rally_backdrop_test pins it); the track follows.
+      // The first call is the backdrop fill (rally_backdrop_test pins it); the board edge follows it.
       final all = sig(board).sublist(1);
+      final e = sig(edge);
       final t = sig(track);
+      final s = sig(shadows);
       final i = sig(items);
       expect(i, isNotEmpty);
-      expect(all.sublist(0, t.length), t, reason: 'the track comes first');
-      expect(all.sublist(t.length, t.length + i.length), i, reason: 'the items come right after the track');
+      expect(all.sublist(0, e.length), e, reason: 'the edge comes first');
+      expect(all.sublist(e.length, e.length + t.length), t, reason: 'the track follows the edge');
+      final afterTrack = e.length + t.length;
+      expect(all.sublist(afterTrack, afterTrack + s.length), s, reason: 'then the tree shadows on the ground');
+      final itemsAt = afterTrack + s.length;
+      expect(all.sublist(itemsAt, itemsAt + i.length), i, reason: 'the items come right after');
       final carSig = sig(oneCar).first;
-      expect(all.indexOf(carSig, t.length + i.length), greaterThan(-1), reason: 'the cars come after the items');
+      expect(all.indexOf(carSig, itemsAt + i.length), greaterThan(-1), reason: 'the cars come after the items');
     });
   });
 }
