@@ -262,6 +262,42 @@ void main() {
     }
   });
 
+  test('the left side keeps the mockup S-bend: right, left, right, two sign changes', () {
+    // The S runs from the bottom straight's end to the foot of the left straight.
+    final start = track.nearestProgress(4.8, 12.0);
+    final end = track.nearestProgress(1.75, 8.2);
+    expect(end, greaterThan(start));
+    // Heading change over a 1-tile window, degrees (positive turns right on screen).
+    double turnAt(double s) => _signedTurn(track.tangentAt(s - 0.5), track.tangentAt(s + 0.5)) * 180 / math.pi;
+    final signs = <int>[];
+    for (var s = start; s <= end; s += 0.1) {
+      final t = turnAt(s);
+      if (t.abs() < 8) continue; // a straight-ish stretch, no sign
+      final sign = t > 0 ? 1 : -1;
+      if (signs.isEmpty || signs.last != sign) signs.add(sign);
+    }
+    expect(signs, [1, -1, 1], reason: 'right bend, left bend, right bend');
+    final changes = [for (var i = 1; i < signs.length; i++) signs[i] != signs[i - 1]].where((c) => c).length;
+    expect(changes, 2);
+  });
+
+  test('the S-bend follows the mockup road midline within 0.4 tile', () {
+    // Points on the approved mockup's road midline, left side (tile units).
+    const mockMidline = [
+      RallyVec(4.72, 11.47),
+      RallyVec(4.38, 10.98),
+      RallyVec(4.15, 10.43),
+      RallyVec(4.01, 10.17),
+      RallyVec(3.82, 9.93),
+      RallyVec(3.57, 9.75),
+      RallyVec(2.32, 9.46),
+      RallyVec(2.14, 9.27),
+    ];
+    for (final q in mockMidline) {
+      expect(track.distanceToCenterline(q.dx, q.dy), lessThan(0.4), reason: '$q');
+    }
+  });
+
   test('a gentle corner exists and is marked', () {
     final gentle = track.corners.where((c) => c.gentle).toList();
     expect(gentle, isNotEmpty);

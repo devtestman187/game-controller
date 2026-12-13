@@ -84,7 +84,7 @@ class RallyTrack {
       RallyCorner(progress: 15.95, turn: RallyTurn.right, driftAllowed: true, holdSeconds: 0.8),
       RallyCorner(progress: 23.35, turn: RallyTurn.right, driftAllowed: false, holdSeconds: 0),
     ],
-    rabbitProgress: 33.3,
+    rabbitProgress: 33.28,
   );
 
   static final Map<String, RallyTrack> _byId = {loopA.id: loopA};
@@ -95,9 +95,9 @@ class RallyTrack {
   /// The loopA control points, clockwise on screen, from the start line at the
   /// foot of the top-left bend (the cars wait on the left straight behind it;
   /// tile units). They follow the midline of the approved mockup's road ribbon
-  /// (top straight, a dip, the top-right hairpin, the right-hand bend with its
-  /// S-bend, the short bottom straight, a chamfered left turn), with every bend
-  /// rounded to a centerline radius of at least 1.6 tiles.
+  /// (top straight, a dip, the top-right hairpin, the right-hand bend, the
+  /// short bottom straight, the left S-bend: right, left, right), with every
+  /// bend rounded to a centerline radius of at least 1.6 tiles.
   static List<RallyVec> _loopAWaypoints() {
     const p = <List<double>>[
       [1.70, 3.70],
@@ -145,15 +145,17 @@ class RallyTrack {
       [6.21, 12.30],
       [5.83, 12.30],
       [5.31, 12.23],
-      [4.83, 12.03],
-      [4.41, 11.71],
-      [3.88, 11.18],
-      [3.35, 10.65],
-      [2.82, 10.12],
-      [2.29, 9.59],
-      [1.97, 9.17],
-      [1.77, 8.69],
-      [1.70, 8.17],
+      [4.81, 12.01],
+      [4.40, 11.66],
+      [4.09, 11.19],
+      [3.94, 10.79],
+      [3.79, 10.47],
+      [3.43, 9.98],
+      [2.95, 9.59],
+      [2.56, 9.37],
+      [2.22, 9.09],
+      [1.92, 8.67],
+      [1.74, 8.16],
       [1.70, 7.43],
       [1.70, 6.68],
       [1.70, 5.94],
