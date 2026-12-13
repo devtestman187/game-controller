@@ -48,6 +48,7 @@ const _bumpsGiven = 'bumpsGiven';
 const _bumped = 'bumps';
 const _goldCoins = 'goldCoins';
 const _coinsDropped = 'coinsDropped';
+const _bolts = 'bolts';
 
 /// The two awards whose number the night keeps itself rather than reading a
 /// game's stats: the last round's points and the rounds won.
@@ -109,6 +110,8 @@ const _qualifiers = {
   NightAward.goldRush: _Qualifier(counter: _goldCoins, winner: _Winner.most, atLeast: 2),
   // Fewest coins dropped, among the players who picked up at least 5.
   NightAward.steadyRoller: _Qualifier(counter: _coinsDropped, winner: _Winner.fewest, also: _coins, alsoAtLeast: 5),
+  // Most bolts picked up in the rally, with at least 1.
+  NightAward.boltHog: _Qualifier(counter: _bolts, winner: _Winner.most, atLeast: 1),
 };
 
 /// The night's [awards] decided from the night's numbers (M14 c2, G4): the

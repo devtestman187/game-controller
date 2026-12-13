@@ -5,14 +5,15 @@ import 'package:party_host/party_host.dart';
 
 void main() {
   group('the awards\' catalogue', () {
-    test('it is the design\'s twelve awards, each with its own picture', () {
-      expect(NightAward.values, hasLength(12));
-      expect({for (final award in NightAward.values) award.title}, hasLength(12));
+    test('it is the design\'s twelve awards and Bolt Hog; Bolt Hog reuses the coin picture', () {
+      expect(NightAward.values, hasLength(13));
+      expect({for (final award in NightAward.values) award.title}, hasLength(13));
       expect({for (final award in NightAward.values) award.picture}, hasLength(12));
+      expect(NightAward.boltHog.picture, NightAwardPicture.coin);
       expect(NightAward.values.every((award) => award.line.isNotEmpty), isTrue);
     });
 
-    test('five awards a losing player can still win, and two either game can earn', () {
+    test('six awards a losing player can still win, and two either game can earn', () {
       expect(
         {
           for (final award in NightAward.values)
@@ -24,6 +25,7 @@ void main() {
           NightAward.comeback,
           NightAward.tryAgain,
           NightAward.bounceHouse,
+          NightAward.boltHog,
         },
       );
       expect(

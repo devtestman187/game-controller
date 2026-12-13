@@ -11,6 +11,9 @@ enum NightAwardGame {
   /// Either game: every round fills its counter, so a night of one game still
   /// has something to give (design section 6's draw rule).
   both,
+
+  /// A Wind-Up Rally only.
+  rally,
 }
 
 /// The picture an award is shown with (design section 6): the start card draws
@@ -108,6 +111,14 @@ enum NightAward {
     picture: NightAwardPicture.steady,
     game: NightAwardGame.bumper,
     losable: false,
+  ),
+  // TODO-owner: draft word (title and line). Picture reuses coin (no new picture drawn).
+  boltHog(
+    title: 'Bolt Hog',
+    line: 'Most bolts picked up in a race',
+    picture: NightAwardPicture.coin,
+    game: NightAwardGame.rally,
+    losable: true,
   );
 
   const NightAward({
