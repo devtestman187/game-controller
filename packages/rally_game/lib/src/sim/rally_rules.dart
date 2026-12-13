@@ -18,7 +18,13 @@ abstract final class RallyRules {
   /// ...and reaches full after this long.
   static const double steerRampSeconds = 0.3;
 
+  /// Full turn rate of the car, radians per second.
+  static const double steerRateRadPerSecond = 2;
+
   // Drift.
+  /// A drifting car turns this much faster (a tighter arc).
+  static const double driftTurnRateFactor = 1.35;
+
   /// Steer held this long above the speed share below starts a drift.
   static const double driftHoldSeconds = 0.45;
   static const double driftMinSpeedFactor = 0.6;
@@ -32,6 +38,14 @@ abstract final class RallyRules {
 
   // Walls.
   static const double wallSpeedLoss = 0.15;
+
+  /// How long the wall speed loss lasts before the car is back to normal.
+  static const double wallSlowSeconds = 0.5;
+
+  // Start grid: two lanes behind progress 0.
+  static const double gridLaneOffsetTiles = 0.4;
+  static const double gridFirstRowTiles = 0.5;
+  static const double gridRowSpacingTiles = 0.8;
 
   // Items.
   static const double padBoostSeconds = 1.5;
