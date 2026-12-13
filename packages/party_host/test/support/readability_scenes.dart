@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/game_kit.dart' show ViewContext;
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/art/city_grid.dart'
     show CityCamera, cityCellCentreUnits, cityRoadCells, cityTileUnits;
@@ -21,6 +22,7 @@ import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/testing.dart' show FakeHostService, FakeSoundPlayer, sampleState;
+import 'package:rally_game/rally_game.dart' as rally;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../systest/city_rig.dart';
@@ -256,6 +258,116 @@ Future<Future<void> Function()> _homeScene(
   return () async => tester.pumpWidget(const SizedBox.shrink());
 }
 
+/// Seven phone cars and one computer car, a few seconds into the race (the view of rally_viewer_test.dart).
+rally.RallyView _rallyMidRace() {
+  final slots = [
+    for (var i = 1; i <= 7; i++) rally.RallySlot('p$i', rally.SlotKind.phone),
+    const rally.RallySlot('cpu1', rally.SlotKind.cpu),
+  ];
+  final sim = rally.RallySim(track: rally.RallyTrack.loopA, slots: slots);
+  for (var i = 0; i < 250; i++) {
+    sim.step(0.016, {
+      for (final c in sim.cars.values)
+        if (c.id != 'cpu1') c.id: rally.Steer.none,
+    });
+  }
+  return sim.view;
+}
+
+/// The rally's roster: seven phone players, one with the 10-letter name.
+ViewContext _rallyContext() => (
+  roster: {for (var i = 1; i <= 7; i++) 'p$i': (number: i, name: i == 2 ? _crew[1] : 'Player $i')},
+  playerId: null,
+  wholeMatch: false,
+  padRects: const <Rect>[],
+  hudRects: const <Rect>[],
+  pxPerMm: 1.0,
+  characters: const {},
+);
+
+/// [car] again with the drift [tier] and [boost] given.
+rally.RallyCarView _rallyDrift(rally.RallyCarView car, {required int tier, required double boost}) =>
+    rally.RallyCarView(
+      id: car.id,
+      x: car.x,
+      y: car.y,
+      heading: car.heading,
+      speed: car.speed,
+      driftTier: tier,
+      boostRemaining: boost,
+      progress: car.progress,
+      lap: car.lap,
+      bolts: car.bolts,
+      place: car.place,
+      kind: car.kind,
+    );
+
+rally.RallyFrame _rallyFrameOf(
+  rally.RallyView base, {
+  List<rally.RallyCarView>? cars,
+  double time = 10,
+  rally.RallyPhase phase = rally.RallyPhase.racing,
+  double count = 0,
+}) => rally.RallyFrame.of(
+  rally.RallyView(track: base.track, time: time, cars: cars ?? base.cars, phase: phase, countdownRemaining: count),
+);
+
+/// The Wind-Up Rally board on the TV look, [first] then (when given) [second] as the next frame, as the viewer is fed.
+Future<Future<void> Function()> _rallyScene(
+  WidgetTester tester,
+  Size device, {
+  required rally.RallyFrame first,
+  rally.RallyFrame? second,
+}) async {
+  final frame = ValueNotifier<rally.RallyFrame>(first);
+  await pumpHostLook(
+    tester,
+    HostLook.tv,
+    size: device,
+    screen: ValueListenableBuilder<rally.RallyFrame>(
+      valueListenable: frame,
+      builder: (context, value, _) => SizedBox.expand(
+        child: rally.RallyBoard(frame: value, context: _rallyContext()),
+      ),
+    ),
+  );
+  if (second != null) {
+    frame.value = second;
+    await tester.pump();
+  }
+  return () async => tester.pumpWidget(const SizedBox.shrink());
+}
+
+Future<Future<void> Function()> _rallyRaceScene(WidgetTester tester, Size device) =>
+    _rallyScene(tester, device, first: _rallyFrameOf(_rallyMidRace()));
+
+/// A double drift boost toast naming the 10-letter player, over the race.
+Future<Future<void> Function()> _rallyToastScene(WidgetTester tester, Size device) {
+  final base = _rallyMidRace();
+  List<rally.RallyCarView> carsWith(int tier, double boost) => [
+    for (final c in base.cars) c.id == 'p2' ? _rallyDrift(c, tier: tier, boost: boost) : c,
+  ];
+  return _rallyScene(
+    tester,
+    device,
+    first: _rallyFrameOf(base, cars: carsWith(2, 0)),
+    second: _rallyFrameOf(base, cars: carsWith(0, 1.5), time: 10.1),
+  );
+}
+
+/// The big start digit.
+Future<Future<void> Function()> _rallyCountdownScene(WidgetTester tester, Size device) {
+  final base = _rallyMidRace();
+  return _rallyScene(
+    tester,
+    device,
+    first: _rallyFrameOf(base, time: 0, phase: rally.RallyPhase.countdown, count: 2.4),
+  );
+}
+
+/// The Wind-Up Rally scenes: TV only (the rally has no phone view yet), so the phone sizes skip them.
+const _tvOnlyScenes = {'rally-tv-race', 'rally-tv-toast', 'rally-tv-countdown'};
+
 /// The scenes, in the order of the table.
 final Map<String, _Mount> _scenes = {
   'home-shuffle': (t, d) => _homeScene(t, d, phones: _isTv(d) ? 4 : 3),
@@ -316,6 +428,9 @@ final Map<String, _Mount> _scenes = {
   'final-4': (t, d) => _finalScene(t, d, 4),
   'final-8': (t, d) => _finalScene(t, d, 8),
   'night-reveal': _nightRevealScene,
+  'rally-tv-race': _rallyRaceScene,
+  'rally-tv-toast': _rallyToastScene,
+  'rally-tv-countdown': _rallyCountdownScene,
 };
 
 /// Mounts the readability scene named [scene] on a [device] and returns what tears it down (for tests that look at one
@@ -338,6 +453,7 @@ void registerReadabilityScenes({required String group, required List<Readability
 
   for (final MapEntry(key: scene, value: mount) in _scenes.entries) {
     for (final size in sizes) {
+      if (_tvOnlyScenes.contains(scene) && !_isTv(size.device)) continue;
       systestWidgets('$scene at ${size.label}', (tester) async {
         final finish = await mount(tester, size.device);
         await tester.pump();

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/ui/city_face.dart';
+import 'package:rally_game/rally_game.dart' as rally;
 import 'package:toy_look/toy_look.dart';
 
 // The icon floor in docs/kid-readability.md. Expected sizes are written out as literals.
@@ -64,6 +65,59 @@ void main() {
       }
     });
   }
+
+  // The Wind-Up Rally HUD: the bolt glyph in the places strip is at least the 2.5% icon floor (20 px at 1280x800, 27 px
+  // at 1920x1080), written out as literals.
+  for (final s in const [(size: Size(1280, 800), icon: 20.0), (size: Size(1920, 1080), icon: 27.0)]) {
+    final name = '${s.size.width.toInt()}x${s.size.height.toInt()}';
+
+    testWidgets('the rally HUD bolt glyph meets the icon floor at $name', (tester) async {
+      tester.view.physicalSize = s.size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final view = rally.RallyView(
+        track: rally.RallyTrack.loopA,
+        time: 10,
+        cars: [
+          for (var i = 1; i <= 3; i++)
+            rally.RallyCarView(
+              id: 'p$i',
+              x: 3.5 + i,
+              y: 2.5,
+              heading: 0,
+              speed: 1,
+              driftTier: 0,
+              boostRemaining: 0,
+              progress: 1,
+              lap: 0,
+              place: i,
+            ),
+        ],
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ToyLookScope(
+            look: ToyLook.build(palette: ToyPalette.sunny, tv: true),
+            child: SizedBox.fromSize(
+              size: s.size,
+              child: rally.RallyHud(view: view, looks: const {}, roster: const {'p1': 'Mia', 'p2': 'Leo', 'p3': 'Ava'}),
+            ),
+          ),
+        ),
+      );
+      for (var i = 1; i <= 3; i++) {
+        final bolt = tester.getSize(find.byKey(ValueKey('bolt-p$i')));
+        expect(bolt.width, greaterThanOrEqualTo(s.icon), reason: 'bolt-p$i width');
+        expect(bolt.height, greaterThanOrEqualTo(s.icon), reason: 'bolt-p$i height');
+      }
+    });
+  }
+
+  test('the rally HUD pill ink on paper has 4.5:1 contrast', () {
+    final look = ToyLook.build(palette: ToyPalette.sunny, tv: true);
+    expect(_contrast(look.colors.ink, look.colors.paper), greaterThanOrEqualTo(4.5));
+  });
 
   test('there are five status icons', () {
     expect(CityStatusIconKind.values.map((k) => k.name).toSet(), {'star', 'hourglass', 'check', 'tile', 'bolt'});
