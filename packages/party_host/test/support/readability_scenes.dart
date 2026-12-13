@@ -397,7 +397,7 @@ Future<Future<void> Function()> _rallyCardScene(
 /// The Wind-Up Rally race scenes: TV only (the board has no phone view yet), so the phone sizes skip them. So does the
 /// results scene: the board's HUD (lap, clock, per-car digits) stays in the tree behind the results card and measures
 /// 9.0 to 10.8 px at 640x360 and 9.8 to 11.7 px at 844x390, a board fix, not a card fix. The waiting card has no board.
-const _tvOnlyScenes = {'rally-tv-race', 'rally-tv-toast', 'rally-tv-countdown', 'rally-results'};
+const _tvOnlyScenes = {'rally-tv-race', 'rally-tv-toast', 'rally-tv-countdown', 'rally-results', 'rally-results-8'};
 
 /// The scenes, in the order of the table.
 final Map<String, _Mount> _scenes = {
@@ -464,6 +464,7 @@ final Map<String, _Mount> _scenes = {
   'rally-tv-countdown': _rallyCountdownScene,
   'rally-waiting': (t, d) => _rallyCardScene(t, d, results: false),
   'rally-results': (t, d) => _rallyCardScene(t, d, results: true, seats: 4),
+  'rally-results-8': (t, d) => _rallyCardScene(t, d, results: true),
 };
 
 /// Mounts the readability scene named [scene] on a [device] and returns what tears it down (for tests that look at one

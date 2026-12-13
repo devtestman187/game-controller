@@ -290,6 +290,7 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
             const SizedBox(height: ToySizes.space12),
             Flexible(
               child: SingleChildScrollView(
+                key: const Key('rallyResultsScroll'),
                 child: ToyCard(
                   key: const Key('rallyResults'),
                   padding: const EdgeInsets.symmetric(horizontal: ToySizes.space24, vertical: ToySizes.space8),
@@ -308,6 +309,7 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
                             character: p.character,
                           ),
                           maxPoints: 0,
+                          rowHeight: _resultRowPx,
                           isHighlighted: result.winners.contains(p.id),
                           value: ScoreRowValue(icon: Icons.bolt, text: '${_boltsOf(result, p.id)}'),
                         ),
@@ -321,6 +323,9 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
       ),
     );
   }
+
+  /// A results row's height, in frame px: tighter than the 52 px line so all eight racers fit the body without a scroll.
+  static const _resultRowPx = 34.0;
 
   static int _placeOf(RoundResult result, String id) => result.stats[id]?['place'] ?? 0;
 

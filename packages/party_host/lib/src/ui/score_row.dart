@@ -215,7 +215,12 @@ class ScoreRow extends StatelessWidget {
     this.value,
     this.tag,
     this.isHighlighted = false,
+    this.rowHeight = scoreRowHeightPx,
   });
+
+  /// The height of a plain row, in frame px: [scoreRowHeightPx] unless a card with more rows than the body holds
+  /// (the rally's eight racers) draws a tighter line. A winner's taller row keeps its own height.
+  final double rowHeight;
 
   /// The player's line.
   final ScoreRowData row;
@@ -258,7 +263,7 @@ class ScoreRow extends StatelessWidget {
       color: colors.ink,
     );
     return SizedBox(
-      height: winner ? scoreWinnerRowHeightPx : scoreRowHeightPx,
+      height: winner ? scoreWinnerRowHeightPx : rowHeight,
       child: Opacity(
         key: keys?.row,
         opacity: row.isAway ? awayOpacity : 1,
@@ -304,7 +309,7 @@ class ScoreRow extends StatelessWidget {
 
   /// The player's badge: a robot's head for a robot, else their own disc.
   Widget _badge() {
-    final size = row.isWinner ? scoreWinnerBadgePx : scoreRowBadgePx;
+    final size = row.isWinner ? scoreWinnerBadgePx : math.min(scoreRowBadgePx, rowHeight - 4);
     final Widget badge = row.isRobo
         ? RoboBadge(number: row.number, size: size)
         : PlayerBadge(number: row.number, size: size, character: row.character);
