@@ -143,6 +143,17 @@ Cases from the batches built after cityS1, for the next full run. "Automated?" n
 | C18 | The phone shop | Shows Bolts and road (`packages/party_host/lib/src/text/shop_text.dart:52`, the road line; `:61`, the Bolts line); landscape shop cards fit (widget test local_shop_panel_test.dart:351) | hud4c, flow4b | not in systest (widget test local_shop_panel_test.dart:351 covers the landscape fit only) |
 | C19 | The Last round screen | Escape does nothing (screen: `packages/party_host/lib/src/ui/last_round_beat.dart:9`; the Escape binding is empty while the beat is up: `packages/party_host/lib/src/ui/night_scoreboard_screen.dart:181-183`) | hud4c | not automated yet |
 
+## 2d. Wind-Up Rally play cases (batch 4, added Dec 13)
+
+Play cases for the Wind-Up Rally night slices (plan batch 4, slice 4g). They are written before the code they test: red until slices 4c, 4d-2 and 4e land, then green. Fixture names describe the host and the phones.
+
+| ID | scenario | expected | fixture | test file |
+|---|---|---|---|---|
+| W1 | A night that includes Wind-Up Rally, not as the last game | Each human's night points follow the places RallyHostView reports: 5, 3, 2, 1 for the first four places | tablet host, 4 phones, pool with Wind-Up Rally | packages/party_host/test/systest/wind_up_rally_night_test.dart |
+| W2 | Start a night on the Kids preset with Wind-Up Rally in the pool | The rally runs 3 laps with Strong steering help | tablet host, Kids preset, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
+| W3 | Tablet host with Wind-Up Rally in the default pool | The setup offers Wind-Up Rally, and the pick can choose it | tablet host, default settings, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
+| W4 | Phone host whose stored pool contains Wind-Up Rally | The setup does not offer it, and the pick never chooses it | phone host, stored pool with Wind-Up Rally, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
+
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
 
 ### Host away over 30 s in a party night (hostaway1, added Dec 4)

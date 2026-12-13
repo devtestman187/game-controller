@@ -24,6 +24,7 @@ abstract final class NightSetupText {
   static const shapeRace = 'Shape Race';
   static const bumperRound = 'Bumper Round';
   static const arenaRace = 'Arena Race';
+  static const windUpRally = 'Wind-Up Rally';
   static const easy = 'Easy';
   static const medium = 'Medium';
   static const hard = 'Hard';
@@ -65,6 +66,7 @@ abstract final class NightSetupText {
     VariantGame.shapeRace => shapeRace,
     VariantGame.bumperRound => bumperRound,
     VariantGame.arenaRace => arenaRace,
+    VariantGame.windUpRally => windUpRally,
   };
 
   /// What a difficulty chip for [level] says.

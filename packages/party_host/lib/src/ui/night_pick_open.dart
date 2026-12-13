@@ -28,6 +28,8 @@ Future<Object?>? openNightPick(BuildContext context, WidgetRef ref, NightPick pi
           ? navigator.push<Object?>(ToyWipeRoute<Object?>(builder: (_) => const GameScreen()))
           : navigator.push<Object?>(MaterialPageRoute<Object?>(builder: (_) => const GameScreen()));
     case VariantGame.arenaRace:
+    // Wind-Up Rally has no screen yet (slices 4c and 4d-2); no pool or offer reaches it, so nothing opens here.
+    case VariantGame.windUpRally:
       return null;
   }
 }

@@ -8,8 +8,13 @@ const _arenaRaceMapIds = <String>['playroom', 'block-castle', 'toy-factory'];
 /// The maps the Arena Bumper Round plays on (M17 plan 1.6).
 const _bumperRoundMapIds = <String>['pinball', 'block-castle', 'toy-factory', 'spinning-tops'];
 
-/// The games a night can play, by the names the pool setting and the protocol use.
-enum VariantGame { shapeRace, arenaRace, bumperRound }
+/// The map id of Wind-Up Rally's one track: the same id as rally_game's `RallyTrack.loopA`, kept as a plain string
+/// because party_host cannot import rally_game outside tests.
+const windUpRallyMapId = 'loop_a';
+
+/// The games a night can play, by the names the pool setting and the protocol use. Wind-Up Rally is not playable
+/// yet: it is in no pool, offer or launch list until its night slices land.
+enum VariantGame { shapeRace, arenaRace, bumperRound, windUpRally }
 
 /// One way a night's round can play: a game at a difficulty tier, and for the map games the map it is played on (M17
 /// plan 1.6). Shape Race has no map, so [mapId] is null for it and set for every other game.
