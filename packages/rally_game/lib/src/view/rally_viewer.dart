@@ -13,13 +13,13 @@ import '../sim/rally_ranking.dart' show SlotKind;
 import '../sim/rally_view.dart';
 import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
+import 'rally_content_fit.dart';
 import 'rally_detail.dart';
 import 'rally_hud.dart';
 import 'rally_item_painter.dart';
 import 'rally_lighting.dart';
 import 'rally_scenery.dart';
 import 'rally_snapshot.dart';
-import 'rally_stage.dart';
 import 'rally_toasts.dart';
 import 'rally_track_painter.dart';
 
@@ -223,8 +223,8 @@ class RallyBoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = rallyBackdropColor);
-    // The places strip takes a band down the right edge; the board fits into the space left of it.
-    final stage = RallyStage.fit(size, rightBand: rallyHudBand(size));
+    // The map fills the screen below the pill row; the places strip may overlap it.
+    final stage = rallyFitTrack(size, view.track);
     final time = view.time;
     final sceneryTime = calm ? 0.0 : time;
     paintRallyBoardEdge(canvas, stage);

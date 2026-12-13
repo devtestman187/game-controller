@@ -7,8 +7,8 @@ import 'package:toy_look/toy_look.dart';
 import 'rally_paint_recorder.dart';
 import 'rally_test_util.dart';
 
-/// The places strip and the pills sit outside the board: no HUD rect meets a road tile, and the
-/// whole road fits inside the screen, at the two TV sizes with eight players.
+/// The pills sit outside the road: no pill meets a road tile, and the whole road fits inside the
+/// screen, at the two TV sizes with eight players. (The places strip rows move to the 5b-10 slice.)
 
 RallyView _eightCars() {
   final slots = [for (var i = 1; i <= 8; i++) RallySlot('p$i', SlotKind.phone)];
@@ -82,8 +82,13 @@ void main() {
       final roadBox = tiles.reduce((a, b) => a.expandToInclude(b));
       final screen = Offset.zero & size;
       expect(screen.contains(roadBox.topLeft) && screen.contains(roadBox.bottomRight), isTrue, reason: 'road $roadBox');
-      final hud = _hud(tester);
-      expect(hud.length, 10);
+      // The strip rows may overlap the map from 5b-9 on; 5b-10 shrinks them and tests they keep off
+      // the road and the cars. Only the two pills are held clear of the road here.
+      final hud = {
+        for (final e in _hud(tester).entries)
+          if (!e.key.startsWith('row-')) e.key: e.value,
+      };
+      expect(hud.length, 2);
       for (final MapEntry(key: name, value: rect) in hud.entries) {
         expect(rect.overlaps(roadBox), isFalse, reason: '$name $rect meets the road $roadBox');
         for (final tile in tiles) {

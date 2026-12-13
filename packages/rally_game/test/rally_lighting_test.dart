@@ -94,6 +94,23 @@ void main() {
       expect(pools.image, isNull);
     });
 
+    testWidgets('a zero-size paint draws no image and builds nothing; a later real paint builds once', (tester) async {
+      final pools = RallyLightPools();
+      addTearDown(pools.dispose);
+      for (final size in const [Size.zero, Size(800, 0)]) {
+        final canvas = RecordingCanvas();
+        pools.paint(canvas, RallyStage.fit(size), _items);
+        expect(canvas.count(RecKind.image), 0, reason: '$size');
+        expect(pools.builds, 0, reason: '$size');
+        expect(pools.image, isNull, reason: '$size');
+      }
+      final canvas = RecordingCanvas();
+      pools.paint(canvas, _stage, _items);
+      pools.paint(RecordingCanvas(), _stage, _items);
+      expect(canvas.count(RecKind.image), 1);
+      expect(pools.builds, 1);
+    });
+
     testWidgets('a scenery list with no lamp draws no image', (tester) async {
       final pools = RallyLightPools();
       addTearDown(pools.dispose);
@@ -175,8 +192,8 @@ void main() {
       // The edge follows the backdrop at once: two paths before the grass checker.
       expect(canvas.draws[1].kind, RecKind.path);
       expect(canvas.draws[2].kind, RecKind.path);
-      // The board fits left of the places strip, so its stage is narrower than the whole screen.
-      final fitted = RallyStage.fit(_size, rightBand: rallyHudBand(_size));
+      // The board is fitted to its content, so the edge lies where that stage puts it.
+      final fitted = rallyFitTrack(_size, RallyTrack.loopA);
       expect(canvas.draws[1].bounds.bottom, greaterThan(fitted.project(14, 14).dy));
     });
 

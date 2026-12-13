@@ -241,8 +241,8 @@ void main() {
       final board = RecordingCanvas();
       RallyBoardPainter(view: view, looks: looks).paint(board, const Size(1920, 1080));
 
-      // The board leaves the right band to the places strip.
-      final stage = RallyStage.fit(const Size(1920, 1080), rightBand: rallyHudBand(const Size(1920, 1080)));
+      // The board is fitted to its content below the pill row.
+      final stage = rallyFitTrack(const Size(1920, 1080), view.track);
       final track = RecordingCanvas();
       paintRallyTrack(track, stage, view.track, cars: view.cars, time: 1.5);
       final edge = RecordingCanvas();

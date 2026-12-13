@@ -37,10 +37,25 @@ const rallyHudMarginShare = 0.02;
 /// the strip and the margin on both sides of it. The board is fitted into the space left of it.
 double rallyHudBand(Size box) => box.width * rallyStripWidthShare + 2 * box.height * rallyHudMarginShare;
 
+/// The bottom edge of the pill row (lap and time) in the box's px: the 2% margin, the pill (7.2% of
+/// the height, with room for its text and padding) and a 2% gap. The map is fitted below it.
+double rallyPillRowBottom(Size box) => box.height * (rallyHudMarginShare + 0.072 + rallyHudMarginShare);
+
 /// The design stage scaled and centered on a screen: its scale, where its top left corner
 /// lands, and the projection from tile coordinates to screen positions.
 final class RallyStage {
   const RallyStage._({required this.size, required this.unit, required this.origin});
+
+  /// Fits [content] (a rectangle in design units) into [size] below the [top] px band: the scale is
+  /// the largest at which it fits the room, and it is centered there. The stage's own edges may leave
+  /// the screen.
+  factory RallyStage.fitBox(Size size, Rect content, {double top = 0}) {
+    final roomH = math.max(0.0, size.height - top);
+    final roomW = math.max(0.0, size.width);
+    final unit = math.min(roomW / content.width, roomH / content.height);
+    final origin = Offset(roomW / 2, top + roomH / 2) - content.center * unit;
+    return RallyStage._(size: size, unit: unit, origin: origin);
+  }
 
   /// Fits the design stage into [size], keeping its 16:9 shape and centering it. [rightBand] px
   /// along the right edge are kept free (for the places strip): the stage is fitted and centered

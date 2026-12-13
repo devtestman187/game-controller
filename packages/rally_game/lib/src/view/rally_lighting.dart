@@ -54,13 +54,15 @@ class RallyLightPools {
     if (lamps.isEmpty) return;
     final key = (size: stage.size, origin: stage.origin, lamps: lamps.length);
     if (_image == null || _key != key) {
-      _build(stage, lamps);
+      // A zero-size board has no image to build: draw nothing and leave the key unset.
+      if (!_build(stage, lamps)) return;
       _key = key;
     }
     canvas.drawImage(_image!, _origin, Paint());
   }
 
-  void _build(RallyStage stage, List<RallySceneryItem> lamps) {
+  /// Builds the image; false (and nothing built) when its width or height would be 0 or less.
+  bool _build(RallyStage stage, List<RallySceneryItem> lamps) {
     final tile = stage.tileWidth;
     final centres = [for (final l in lamps) stage.project(l.tx + 0.5, l.ty + 0.5)];
     var bounds = Rect.fromCenter(
@@ -77,6 +79,7 @@ class RallyLightPools {
     final top = bounds.top.floorToDouble();
     final width = (bounds.right.ceilToDouble() - left).toInt();
     final height = (bounds.bottom.ceilToDouble() - top).toInt();
+    if (width <= 0 || height <= 0) return false;
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     final radius = rallyPoolTiles * tile / 2;
@@ -100,6 +103,7 @@ class RallyLightPools {
     old?.dispose();
     _origin = Offset(left, top);
     _builds++;
+    return true;
   }
 
   /// Frees the image. The pools can be painted again afterwards: they build a new one.
