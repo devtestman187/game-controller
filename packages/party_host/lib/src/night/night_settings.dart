@@ -26,8 +26,11 @@ enum RallySteeringHelp { off, light, strong }
 /// How soon a Wind-Up Rally drift starts and reaches its first tier: quick, normal (the default, also on Kids) or slow.
 enum RallyDrift { quick, normal, slow }
 
-/// The Wind-Up Rally car speeds a night may set: 1x is the usual pace (the default, also on Kids), up to 2x.
-const rallySpeedChoices = <double>[1.0, 1.25, 1.5, 1.75, 2.0];
+/// The Wind-Up Rally car speeds a night may set: 1x is the usual pace (the default, also on Kids), up to 5x.
+const rallySpeedChoices = <double>[
+  1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, //
+  3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75, 5.0,
+];
 
 /// How the night picks each game (M17 plan n1h). The later batches fill in the rest; [host] is the host taps each
 /// game.
@@ -63,9 +66,11 @@ final class NightSettings {
   }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0'),
        assert(!cityRush || length == NightLength.five, 'a City Rush night is 5 games'),
        assert(rallyLaps == 3 || rallyLaps == 4 || rallyLaps == 5, 'the rally has 3, 4 or 5 laps'),
+       // A const constructor cannot call rallySpeedChoices.contains, so this is the same list as a rule: 1x to 5x, on
+       // a quarter (a double times 4 is exact here).
        assert(
-         rallySpeed == 1.0 || rallySpeed == 1.25 || rallySpeed == 1.5 || rallySpeed == 1.75 || rallySpeed == 2.0,
-         'the rally speed is 1x to 2x in steps of a quarter',
+         rallySpeed >= 1.0 && rallySpeed <= 5.0 && rallySpeed * 4 % 1 == 0,
+         'the rally speed is 1x to 5x in steps of a quarter',
        );
 
   /// The Kids preset: a short night of easy games, the cat calm, timers at 1.5 so younger players have time, and a
@@ -205,9 +210,10 @@ final class NightSettings {
     if (cityRush is! bool || rawPool.any((id) => id is! String)) return null;
     if (rallyLaps is! int || !rallyLapChoices.contains(rallyLaps) || steeringHelp == null) return null;
     if (drift == null) return null;
-    // A save from before Car speed has no `rallySpeed` key, and reads as the usual pace.
-    final rallySpeed = json.containsKey('rallySpeed') ? json['rallySpeed'] : 1.0;
-    if (rallySpeed is! num || !rallySpeedChoices.contains(rallySpeed.toDouble())) return null;
+    // A save from before Car speed has no `rallySpeed` key, and a bad one is not a speed on the list: both read as
+    // the usual pace, and the rest of the save is kept.
+    final savedSpeed = json['rallySpeed'];
+    final rallySpeed = savedSpeed is num && rallySpeedChoices.contains(savedSpeed.toDouble()) ? savedSpeed : 1.0;
     // Written so that NaN, which compares false to everything, is also out of range.
     if (!(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax)) return null;
     if (difficultyMin.index > difficultyMax.index) return null;

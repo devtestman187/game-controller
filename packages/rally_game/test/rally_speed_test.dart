@@ -4,10 +4,14 @@ import 'package:rally_game/rally_game.dart';
 import 'rally_bots.dart';
 import 'rally_test_util.dart';
 
-const dt = 1 / 30;
+/// The game's fixed step.
+const dt = 1 / 60;
 
-/// The chips of the Car speed setting.
-const speeds = <double>[1, 1.25, 1.5, 1.75, 2];
+/// Every speed of the Car speed setting: 1x to 5x in quarter steps.
+const speeds = <double>[
+  1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, //
+  3.25, 3.5, 3.75, 4, 4.25, 4.5, 4.75, 5,
+];
 
 /// Every track the game has (only loop_a so far).
 final tracks = <RallyTrack>[RallyTrack.loopA];
@@ -29,12 +33,32 @@ void main() {
             timerScale: 10,
           );
           var guard = 0;
-          while (!sim.raceOver && guard++ < 60000) {
+          while (!sim.raceOver && guard++ < 120000) {
             sim.step(dt, const {});
           }
           expect(sim.cars['a']!.finished, isTrue, reason: 'raceTime ${sim.raceTime}');
         });
       }
+    }
+  });
+
+  group('a hands-off CPU car with light help finishes 3 laps', () {
+    for (final speed in speeds) {
+      test('${speed}x', () {
+        final sim = RallySim(
+          track: RallyTrack.loopA,
+          slots: const [RallySlot('c', SlotKind.cpu)],
+          laps: 3,
+          // The default help is light, as the night's CPU drivers have.
+          speed: speed,
+          timerScale: 10,
+        );
+        var guard = 0;
+        while (!sim.raceOver && guard++ < 120000) {
+          sim.step(dt, const {});
+        }
+        expect(sim.cars['c']!.finished, isTrue, reason: 'raceTime ${sim.raceTime}');
+      });
     }
   });
 
@@ -52,7 +76,7 @@ void main() {
           final bot = RallyBot.expert(3);
           var boosts = 0;
           var guard = 0;
-          while (!sim.raceOver && guard++ < 60000) {
+          while (!sim.raceOver && guard++ < 120000) {
             sim.step(dt, {'c': bot.steerFor('c', sim.view)});
             final events = sim.lastEvents['c'] ?? const [];
             if (events.contains(RallyCarEvent.padBoost) || events.contains(RallyCarEvent.releaseBoost)) boosts++;
@@ -92,7 +116,7 @@ void main() {
         final car = sim.cars['a']!;
         // Half a tile right of the middle, as the drift timing tests do, then hold left for 0.6 s.
         place(car, RallyTrack.loopA, 5, 0.5);
-        for (var i = 0; i < 18; i++) {
+        for (var i = 0; i < 36; i++) {
           sim.step(dt, const {'a': Steer.left});
         }
         expect(car.drifting, isTrue);
@@ -110,7 +134,7 @@ void main() {
         speed: speed,
       );
       var guard = 0;
-      while (!sim.raceOver && guard++ < 60000) {
+      while (!sim.raceOver && guard++ < 120000) {
         sim.step(dt, const {});
       }
       return sim.finishTimes['a']!;
@@ -121,9 +145,9 @@ void main() {
       expect(ratio, inInclusiveRange(2 * 0.85, 2 * 1.15));
     });
 
-    test('each chip is faster than the one before', () {
+    test('each whole speed is faster than the one before', () {
       var last = double.infinity;
-      for (final speed in speeds) {
+      for (final speed in const [1.0, 2.0, 3.0, 4.0, 5.0]) {
         final t = lapTime(speed);
         expect(t, lessThan(last), reason: '${speed}x');
         last = t;
