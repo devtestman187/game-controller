@@ -32,6 +32,7 @@ Widget view(
   void Function(int)? onClock,
   double timerScale = 0.02,
   DriftTiming drift = DriftTiming.normal,
+  double speed = 1.0,
 }) => app(
   SizedBox(
     width: 800,
@@ -45,6 +46,7 @@ Widget view(
       help: SteeringHelp.light,
       drift: drift,
       timerScale: timerScale,
+      speed: speed,
       onFinished: onFinished,
       onSession: onSession,
       onClock: onClock,
@@ -60,6 +62,20 @@ Future<void> pumpFrames(WidgetTester tester, int n) async {
 }
 
 void main() {
+  testWidgets('the Car speed reaches the race: a host view at 2x makes a sim at 2x, and the default is 1x', (
+    tester,
+  ) async {
+    RallySession? fast;
+    RallySession? usual;
+    await tester.pumpWidget(view(hostWith(['a', 'b']), speed: 2.0, onSession: (s) => fast = s));
+    await tester.pump();
+    await tester.pumpWidget(view(hostWith(['a', 'b']), key: const Key('usual'), onSession: (s) => usual = s));
+    await tester.pump();
+    expect(fast, isNotNull, reason: 'the view made its session');
+    expect(fast!.sim.speed, 2.0);
+    expect(usual!.sim.speed, 1.0, reason: 'no speed given is the usual pace');
+  });
+
   testWidgets('the view hands its own car, match fit and pad rects to the board', (tester) async {
     const pads = [Rect.fromLTWH(10, 400, 150, 150)];
     const huds = [Rect.fromLTWH(0, 0, 800, 40)];

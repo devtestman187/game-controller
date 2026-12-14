@@ -215,6 +215,18 @@ class NightSetupScreen extends ConsumerWidget {
             ),
         ],
       ),
+      NightSetupRow(
+        label: NightSetupText.carSpeed,
+        children: [
+          for (final speed in rallySpeedChoices)
+            NightSetupChip(
+              key: Key('setupRallySpeed-$speed'),
+              label: NightSetupText.speedName(speed),
+              isSelected: settings.rallySpeed == speed,
+              onPressed: edit(() => settings.copyWith(rallySpeed: speed)),
+            ),
+        ],
+      ),
     ];
   }
 

@@ -271,6 +271,30 @@ void main() {
     expect(prefs.getString(_prefsKey), contains('"drift":"slow"'), reason: 'the Drift choice is saved');
   });
 
+  testWidgets('the Car speed row shows under Drift, 1x is the default, and a tap sets and saves the speed', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Car speed'), findsOneWidget);
+    const chips = [('1.0', '1x'), ('1.25', '1.25x'), ('1.5', '1.5x'), ('1.75', '1.75x'), ('2.0', '2x')];
+    for (final (value, word) in chips) {
+      expect(
+        find.descendant(of: find.byKey(Key('setupRallySpeed-$value')), matching: find.text(word)),
+        findsOneWidget,
+        reason: 'the Car speed choice "$word"',
+      );
+    }
+    expect(_settings(tester).rallySpeed, 1.0, reason: 'the default is 1x');
+
+    await tester.tap(find.byKey(const Key('setupRallySpeed-1.75')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester).rallySpeed, 1.75);
+    final prefs = appContainer(tester).read(prefsProvider);
+    expect(prefs.getString(_prefsKey), contains('"rallySpeed":1.75'), reason: 'the Car speed is saved');
+  });
+
   for (final phone in _phones.entries) {
     for (final look in HostLook.values) {
       testWidgets('at ${phone.key}/${look.name} the rally rows fit: labels at 14 dp, chips at 48 dp and 14 dp text, '
@@ -279,7 +303,7 @@ void main() {
         _poolRally(tester);
         await tester.pumpAndSettle();
         final scale = phone.value.width / 960;
-        for (final label in ['Laps', 'Steering help', 'Drift']) {
+        for (final label in ['Laps', 'Steering help', 'Drift', 'Car speed']) {
           final finder = find.text(label);
           await tester.scrollUntilVisible(finder, _dragPx, scrollable: _list());
           expect(finder, findsOneWidget, reason: '"$label" is on the screen');
@@ -293,6 +317,7 @@ void main() {
           for (final laps in rallyLapChoices) Key('setupRallyLaps-$laps'),
           for (final help in RallySteeringHelp.values) Key('setupRallyHelp-${help.name}'),
           for (final drift in RallyDrift.values) Key('setupRallyDrift-${drift.name}'),
+          for (final speed in rallySpeedChoices) Key('setupRallySpeed-$speed'),
         ];
         for (final key in chips) {
           final finder = await _reach(tester, key);

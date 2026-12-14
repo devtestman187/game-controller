@@ -42,6 +42,13 @@ void main() {
     }
   });
 
+  test('the helper hands the Car speed choice to the rally screen, 1x by default', () {
+    expect((openVariantRound(VariantGame.windUpRally) as RallyGameScreen).speed, 1.0);
+    final fast =
+        openVariantRound(VariantGame.windUpRally, settings: const NightSettings(rallySpeed: 2.0)) as RallyGameScreen;
+    expect(fast.speed, 2.0);
+  });
+
   /// The context the rally screen gives its board once the race has started.
   Future<ViewContext> startedContext(WidgetTester tester, List<Override> overrides) async {
     await pumpHost(tester, screen: const RallyGameScreen(laps: 3, timerScale: 0.02), overrides: overrides);
