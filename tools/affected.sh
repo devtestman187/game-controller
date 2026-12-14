@@ -29,6 +29,9 @@
 #   phone reads site: site_guide_test.dart reads the tester guide.
 #   phone and tv read assets/: game_assets (assets/) is a path dependency of party_host and tv_test_app,
 #     which are in host's, phone's and tv's closures, so those suites take assets/ changes.
+#   puzzle reads tools/sim and tools/level_new.dart: fuse_skill_test imports tools/sim/bots.dart, and
+#     puzzle_new_test and puzzle_start_table_test import tools/level_new.dart. Neither file imports other
+#     tools files, so these two entries are the whole set.
 # An extra folder adds no dependency closure of its own: --deps and --deps-all list only that folder, and
 # a change under it selects the suite itself only (a read, not a code dependency; the path's own package
 # still selects its dependents). A change under assets/ therefore selects host, phone and tv.
@@ -59,8 +62,8 @@ done <<< "$table"
 n=${#names[@]}
 
 # The extra reads (see the header): suite extra_suite[k] reads folder extra_folder[k].
-extra_suite=(look look host host phone phone phone tv)
-extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets)
+extra_suite=(look look host host phone phone phone tv puzzle puzzle)
+extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets tools/sim tools/level_new.dart)
 
 # extra_of <suite>: the extra read folders of that suite, one per line.
 extra_of() {

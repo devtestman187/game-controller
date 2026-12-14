@@ -178,6 +178,11 @@ expect "a change under docs/briefs/m17/m17prep selects host and phone" \
   "$(printf 'host\nphone')" "$(real_run docs/briefs/m17/m17prep/x.md)"
 expect "a change under assets/ selects host, phone and tv" "$(printf 'host\nphone\ntv')" "$(real_run assets/sounds/x.wav)"
 expect "--deps tv lists assets as an extra read" 1 "$(real_run --deps tv | grep -cx 'assets')"
+# puzzle's tests import tools files outside its key (fuse_skill_test: tools/sim/bots.dart; puzzle_new_test and
+# puzzle_start_table_test: tools/level_new.dart). tools/sim is a folder row; level_new.dart a file row.
+expect "a change under tools/level_new.dart selects puzzle, tools and runner" "$(printf 'puzzle\ntools\nrunner')" "$(real_run tools/level_new.dart)"
+expect "a change under tools/sim/bots.dart selects puzzle, tools and runner" "$(printf 'puzzle\ntools\nrunner')" "$(real_run tools/sim/bots.dart)"
+expect "--deps puzzle lists tools/sim and tools/level_new.dart as extra reads" 2 "$(real_run --deps puzzle | grep -cxE 'tools/(sim|level_new.dart)')"
 expect "--deps phone lists assets as an extra read" 1 "$(real_run --deps phone | grep -cx 'assets')"
 
 # Drift guard: every board the lighting lint builds is a look-suite folder.
