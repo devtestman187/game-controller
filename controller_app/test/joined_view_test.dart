@@ -119,24 +119,75 @@ void main() {
       expect(map?.heightMm, closeTo(369 / phonePxPerMm, 1e-9), reason: 'the body\'s height: all of the safe area');
     });
 
-    testWidgets('a joined phone keeps both halves side by side in the left thumb area (no split to the screen edges)', (
-      tester,
-    ) async {
-      final app = await joined(tester);
-      app.client.setLayout(
-        GameLayoutMessage(
-          modes: ['halves', 'dpad'],
-          defaultMode: 'halves',
-          hidden: {ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y},
-        ),
-      );
+    final rallyLayout = GameLayoutMessage(
+      modes: ['halves', 'dpad'],
+      defaultMode: 'halves',
+      hidden: {ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y},
+    );
+
+    // A joined phone splits the halves like the host phone: the left pad at the left edge, the right pad at the right.
+    for (final (size, leftPad, rightPad) in [
+      (const Size(844, 390), const Rect.fromLTRB(24, 56, 181.5, 374), const Rect.fromLTRB(662.5, 56, 820, 374)),
+      (const Size(640, 360), const Rect.fromLTRB(24, 56, 130.5, 344), const Rect.fromLTRB(509.5, 56, 616, 344)),
+    ]) {
+      final label = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('a joined phone splits the halves to the two screen edges, $label', (tester) async {
+        final app = await joined(tester, screen: size);
+        app.client.setLayout(rallyLayout);
+        await settle(tester);
+        final left = tester.getRect(find.byKey(const Key('halvesLeft')));
+        final right = tester.getRect(find.byKey(const Key('halvesRight')));
+        expect(left.left, leftPad.left + 4, reason: 'the left margin 24 and the half\'s 4');
+        expect(size.width - right.right, left.left, reason: 'the right pad is the left pad mirrored');
+        expect(right.right, rightPad.right - 4);
+        expect(right.left, greaterThan(size.width / 2), reason: 'the right pad is under the right thumb');
+        expect(left.width, right.width);
+        expect(find.byKey(const Key('faceButtons')), findsNothing, reason: 'no face square behind the right half');
+        // A tap on each pad steers its way.
+        for (final (pad, want) in [(left, '-1,0'), (right, '1,0')]) {
+          final touch = await tester.startGesture(pad.center);
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(app.client.inputs.last, want, reason: 'a touch on $pad');
+          await touch.up();
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        // Nothing the phone draws overlaps a pad: the status pill, the corner, the round strip, Select and the summary.
+        final pads = [leftPad, rightPad];
+        final seen = <String, Rect>{};
+        for (final key in ['statusPill', 'statusPanel', 'floatingCorner', 'roundStrip', 'inputSummary']) {
+          if (find.byKey(Key(key)).evaluate().isNotEmpty) seen[key] = tester.getRect(find.byKey(Key(key)).first);
+        }
+        seen['select'] = tester.getRect(find.text('Select').first);
+        expect(seen.keys, containsAll(['floatingCorner', 'select', 'inputSummary']));
+        for (final MapEntry(key: name, value: r) in seen.entries) {
+          for (final p in pads) {
+            expect(p.overlaps(r), isFalse, reason: '$name $r over the pad $p at $label');
+          }
+        }
+      });
+    }
+
+    testWidgets('a joined tablet keeps both halves side by side in the left thumb area', (tester) async {
+      final app = await joined(tester, screen: const Size(1280, 800), tablet: true);
+      app.client.setLayout(rallyLayout);
       await settle(tester);
       final left = tester.getRect(find.byKey(const Key('halvesLeft')));
       final right = tester.getRect(find.byKey(const Key('halvesRight')));
       expect(left.left, 28, reason: 'the left margin 24 and the half\'s 4');
       expect(right.left - left.right, 8, reason: 'side by side, a small gap');
-      expect(right.right, lessThan(852 / 2), reason: 'both halves stay under the left thumb');
+      expect(right.right, lessThan(1280 / 2), reason: 'both halves stay under the left thumb');
       expect(left.width, right.width);
+    });
+
+    testWidgets('a joined phone in D-pad mode keeps its D-pad and face square', (tester) async {
+      final app = await joined(tester, saved: const {'statsConsent': true, 'padMode': 'dpad'});
+      app.client.setLayout(GameLayoutMessage());
+      await settle(tester);
+      expect(find.byKey(const Key('halvesLeft')), findsNothing);
+      expect(find.byKey(const Key('dpad')), findsOneWidget);
+      expect(find.byKey(const Key('faceButtons')), findsOneWidget);
+      final dpad = tester.getRect(find.byKey(const Key('dpad')));
+      expect(dpad.left, lessThan(852 / 2), reason: 'the D-pad stays under the left thumb');
     });
 
     testWidgets('a new client starts with no view, as when this phone starts hosting', (tester) async {

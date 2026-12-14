@@ -37,14 +37,10 @@ Future<TestApp> joined(
   WidgetTester tester, {
   Size screen = const Size(852, 393),
   FakeViewPadding padding = const FakeViewPadding(),
+  bool tablet = false,
+  Map<String, Object> saved = const {'statsConsent': true},
 }) async {
-  final app = await pumpApp(
-    tester,
-    paired: true,
-    screen: screen,
-    padding: padding,
-    saved: const {'statsConsent': true},
-  );
+  final app = await pumpApp(tester, paired: true, screen: screen, padding: padding, tablet: tablet, saved: saved);
   app.client.emit(connected);
   app.client.setStatus(StatusMessage(text: 'Left 3/6'));
   await settle(tester);

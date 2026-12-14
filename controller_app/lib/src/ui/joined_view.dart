@@ -8,6 +8,7 @@ import 'package:party_host/party_host.dart' as party;
 import '../gyro.dart';
 import '../layout_corner.dart';
 import '../providers.dart';
+import '../split_halves.dart';
 import '../sticks.dart';
 import 'lobby_players.dart';
 import 'pad_widgets.dart';
@@ -137,6 +138,8 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
     final sticks = ref.watch(stickSettingsProvider);
     final mm = ref.watch(pxPerMmProvider);
     final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider).hidden);
+    // The halves pad at the two screen edges on a phone, as on the host phone's own race.
+    final split = ref.watch(splitHalvesProvider);
     // A dropped link ended the view ([viewActiveProvider]), but its last frame
     // stays under the card until the link is back or the player leaves: the
     // card then covers the game they played last (m12-joined-view §0.3).
@@ -172,11 +175,11 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
               // A tablet has the room for both sides of a phones match (m12-
               // phone-layout §0.6); a phone draws its own.
               wholeMatch: ref.watch(isTabletProvider),
-              padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
+              padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, split: split),
               // The right hand's controls: the clock area keeps clear of them (B-044).
               // The status pill at the top center is one of them while it shows.
               hudRects: withPill(
-                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden),
+                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split),
                 window.biggest,
                 ref.watch(pillObstructionProvider),
               ),

@@ -32,7 +32,7 @@ class PadModeView extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = padLayoutClear(constraints.biggest, mm: mm);
-        // The host phone's landscape race: one half at each edge of the screen, and no face square.
+        // A phone's landscape race, hosted or joined: one half at each edge of the screen, and no face square.
         final split = splitOn ? halvesSplitPads(constraints.biggest, mm: mm) : null;
         if (split != null) {
           return Stack(
@@ -43,6 +43,19 @@ class PadModeView extends ConsumerWidget {
                 rect: layout.select,
                 child: SmallButton(button: ControllerButton.select, label: 'Select', size: layout.select.size),
               ),
+              // A joined phone keeps its readout, in the free middle between the pads; the host phone's stays off.
+              if (!hostedGameShown)
+                Positioned(
+                  left: layout.summary.left,
+                  top: layout.summary.top,
+                  width: layout.summary.width,
+                  child: Text(
+                    input.isNeutral ? 'Nothing pressed' : input.toString(),
+                    key: const Key('inputSummary'),
+                    style: text.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
             ],
           );
         }
