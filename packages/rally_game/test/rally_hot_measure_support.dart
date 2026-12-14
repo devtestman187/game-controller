@@ -41,6 +41,12 @@ bool _hotAt(Uint8List rgba, int width, int height, ui.Offset p) {
   return rgba[o] > hotChannel && rgba[o + 1] > hotChannel && rgba[o + 2] > hotChannel;
 }
 
+/// The 36 sample points of tile (gx, gy) on [stage], in board pixels, spread evenly over the tile's diamond.
+List<ui.Offset> _samplesOf(RallyStage stage, int gx, int gy) => [
+  for (var i = 0; i < _perSide; i++)
+    for (var j = 0; j < _perSide; j++) stage.project(gx + (i + 0.5) / _perSide, gy + (j + 0.5) / _perSide),
+];
+
 /// The hot points of each tile (a 14 by 14 grid, index gx * 14 + gy) on a [width] by [height] raster painted on
 /// [stage]: 36 points per tile, spread evenly over the tile's diamond.
 List<int> hotPerTile(Uint8List rgba, int width, int height, RallyStage stage) {
@@ -48,18 +54,38 @@ List<int> hotPerTile(Uint8List rgba, int width, int height, RallyStage stage) {
   final hot = List<int>.filled(side * side, 0);
   for (var gx = 0; gx < side; gx++) {
     for (var gy = 0; gy < side; gy++) {
-      var n = 0;
-      for (var i = 0; i < _perSide; i++) {
-        for (var j = 0; j < _perSide; j++) {
-          final p = stage.project(gx + (i + 0.5) / _perSide, gy + (j + 0.5) / _perSide);
-          if (_hotAt(rgba, width, height, p)) n++;
-        }
-      }
-      hot[gx * side + gy] = n;
+      hot[gx * side + gy] = _samplesOf(stage, gx, gy).where((p) => _hotAt(rgba, width, height, p)).length;
     }
   }
   return hot;
 }
+
+/// How the sample points of a raster land: [sampled] points in all, [onRaster] of them on the raster, and [painted]
+/// of those on a pixel with some alpha (a board that drew nothing has none).
+typedef SampleCoverage = ({int sampled, int onRaster, int painted});
+
+/// The [SampleCoverage] of the same 36-points-per-tile sampling [hotPerTile] reads, on a [width] by [height] raster.
+SampleCoverage sampleCoverage(Uint8List rgba, int width, int height, RallyStage stage) {
+  const side = RallyRules.boardTiles;
+  var sampled = 0, onRaster = 0, painted = 0;
+  for (var gx = 0; gx < side; gx++) {
+    for (var gy = 0; gy < side; gy++) {
+      for (final p in _samplesOf(stage, gx, gy)) {
+        sampled++;
+        final x = p.dx.floor(), y = p.dy.floor();
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        onRaster++;
+        if (rgba[(y * width + x) * 4 + 3] > 0) painted++;
+      }
+    }
+  }
+  return (sampled: sampled, onRaster: onRaster, painted: painted);
+}
+
+/// The painted-board floor: more than half of all sample points land on painted pixels. A point off the raster counts
+/// as unpainted, so edge tiles that project past the canvas lower the share rather than failing the check outright.
+/// Half is the bar because a board drawn edge to edge paints nearly every diamond (about 98 percent on the night board).
+bool paintedFloorHolds(SampleCoverage c) => c.painted * 2 > c.sampled;
 
 /// The share (0 to 1) of board points that are hot.
 double hotShare(List<int> perTile) => perTile.fold<int>(0, (a, b) => a + b) / (perTile.length * _perSide * _perSide);

@@ -35,8 +35,24 @@ void main() {
     // The numbers are printed so a report can quote them.
     // ignore: avoid_print
     print('rally night board: hot share ${share.toStringAsFixed(5)}, worst 2x2 window ${window.toStringAsFixed(5)}');
+    final coverage = sampleCoverage(rgba, recordSize.width.toInt(), recordSize.height.toInt(), stage);
+    expect(
+      paintedFloorHolds(coverage),
+      isTrue,
+      reason:
+          'more than half of the samples must land on painted board: ${coverage.painted} of ${coverage.sampled} '
+          'painted, ${coverage.onRaster} on the raster',
+    );
     expect(share, lessThanOrEqualTo(hotShareCap), reason: 'points with every channel over 230, share of the board');
     expect(window, lessThanOrEqualTo(hotWindowCap), reason: 'worst 2 by 2 tile window');
+  });
+
+  test('the floor itself: an unpainted board fails it', () {
+    final stage = RallyStage.fit(const ui.Size(960, 540));
+    final empty = Uint8List(960 * 540 * 4);
+    final coverage = sampleCoverage(empty, 960, 540, stage);
+    expect(coverage.onRaster, coverage.sampled, reason: 'every sample lands on the 960 by 540 raster');
+    expect(paintedFloorHolds(coverage), isFalse, reason: 'an all-transparent board must not pass the floor');
   });
 
   test('the measure itself: an all-white board is fully hot, an all-black one has none', () {
