@@ -160,6 +160,19 @@ Future<bool> waitForOpening(WidgetTester tester, {int maxS = 6}) async {
   return openingScreen.evaluate().isNotEmpty;
 }
 
+/// The first stop a night opened once the opening is gone: 'GameScreen' (the Bumper Round), 'PuzzleScreen' (Shape
+/// Race) or 'RallyReadyScreen' (Wind-Up Rally's race room with its Start, which the director can pick for round 1),
+/// or '' while the opening still shows or not exactly one of them is up.
+String firstStopKind() {
+  if (openingScreen.evaluate().isNotEmpty) return '';
+  final kinds = <String>[
+    for (final _ in find.byType(GameScreen).evaluate()) 'GameScreen',
+    for (final _ in find.byType(PuzzleScreen).evaluate()) 'PuzzleScreen',
+    for (final _ in find.byKey(const Key('rallyStart')).evaluate()) 'RallyReadyScreen',
+  ];
+  return kinds.length == 1 ? kinds.single : '';
+}
+
 /// Taps the start card's Bumper Round and lets only the route's push finish: no settle, so the opening's clock is not run.
 Future<void> tapBumper(WidgetTester tester) async {
   await tapVisible(tester, find.byKey(const Key('nightBumper')));

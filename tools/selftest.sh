@@ -13,7 +13,8 @@
 # SELFTEST_TIMEOUT: seconds allowed per script (default 120).
 # SELFTEST_TIMEOUTS: per-script limits as basename=seconds pairs, comma separated
 # (default run-wire-test.sh=240,run-wire2-test.sh=240: their runner cases are the slow ones;
-# check-cache-keys-test.sh=240,check-cache-par-test.sh=240: near the 120 s cap under a full check's load (check-load, Dec 9)).
+# check-cache-keys-test.sh=240,check-cache-par-test.sh=240: near the 120 s cap under a full check's load (check-load, Dec 9);
+# affected-test.sh=240: 48 s alone but 118-120 s under a full check, 2 timeouts in 6 checks (Dec 14)).
 # A script not named there gets SELFTEST_TIMEOUT.
 # SELFTEST_ONLY: comma-separated test file names (e.g. a-test.sh,b-test.sh); when set, only those scripts
 # run. The runner's combined check sets it for the wave's changed tools/ files; a direct check runs them all.
@@ -55,7 +56,7 @@ all_args="$*"
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help)
-      sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -j)
@@ -91,7 +92,7 @@ esac
 
 # The per-script limits: basename=seconds pairs, comma separated. A script the
 # list doesn't name runs under SELFTEST_TIMEOUT.
-timeouts="${SELFTEST_TIMEOUTS:-run-wire-test.sh=240,run-wire2-test.sh=240,check-cache-keys-test.sh=240,check-cache-par-test.sh=240}"
+timeouts="${SELFTEST_TIMEOUTS:-run-wire-test.sh=240,run-wire2-test.sh=240,check-cache-keys-test.sh=240,check-cache-par-test.sh=240,affected-test.sh=240}"
 IFS=',' read -ra limits <<< "$timeouts"
 for entry in "${limits[@]}"; do
   case "$entry" in
