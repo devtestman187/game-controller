@@ -8,8 +8,8 @@
 /// critters) and at or under 30 at low detail (30: lamps 3, trees 2, bushes 1; no glow, no lamp
 /// centre, no outlines, no sway, no critters). Items flagged `lowDetail: false` are skipped at low.
 ///
-/// Night glow (flowers, berries, trunk rim) is drawn by [paintRallySceneryGlow] on top of each depth window, a lighting
-/// budget of its own ([rallyGlowBudget] draws at normal, none at low); the layer above keeps its 70 and 30. The halos
+/// Night glow (flowers, berries, trunk rim) is drawn by [paintRallyScenery] with `withGlow`, each item's glow right
+/// after its own sprite, a lighting budget of its own ([rallyGlowBudget] draws at normal, none at low); the layer above keeps its 70 and 30. The halos
 /// round the glowing parts are live accents drawn in the same calls, over the crowns.
 ///
 /// Draw order: [paintRallyScenery] draws back to front by `tx + ty`. The caller draws the
@@ -149,6 +149,7 @@ void paintRallyScenery(
   RallyDetail detail = RallyDetail.normal,
   double? minSum,
   double? maxSum,
+  bool withGlow = false,
 }) {
   final normal = detail == RallyDetail.normal;
   for (final item in rallySceneryOrder(items)) {
@@ -167,6 +168,8 @@ void paintRallyScenery(
       case RallySceneryKind.critter:
         if (normal) _paintCritter(canvas, stage, item, time, seed);
     }
+    // The item's own glow goes right after its sprite, so a nearer item's sprite drawn later covers it.
+    if (withGlow && normal) _paintGlow(canvas, stage, item, time);
   }
 }
 
@@ -260,40 +263,45 @@ void paintRallySceneryGlow(
   double? maxSum,
 }) {
   if (detail != RallyDetail.normal) return;
-  final tile = stage.tileWidth;
   for (final item in rallySceneryOrder(items)) {
     if (minSum != null && item.sum < minSum) continue;
     if (maxSum != null && item.sum >= maxSum) continue;
-    if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) continue;
-    final sway = rallySway(time, item.tx * 31 + item.ty * 7 + item.variant);
-    final spots = rallyGlowSpots(stage, item, sway: sway);
-    if (item.kind == RallySceneryKind.tree) {
-      final (centre, _) = _treeCrown(stage, item, sway);
-      final rim = Offset(-_rimShiftTiles * tile, 0);
-      canvas.drawLine(
-        _foot(stage, item) + rim,
-        centre + rim,
+    _paintGlow(canvas, stage, item, time);
+  }
+}
+
+/// The glow of one tree or bush [item] at clock [time]: the trunk rim and the lit spots. Other kinds draw nothing.
+void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double time) {
+  if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) return;
+  final tile = stage.tileWidth;
+  final sway = rallySway(time, item.tx * 31 + item.ty * 7 + item.variant);
+  final spots = rallyGlowSpots(stage, item, sway: sway);
+  if (item.kind == RallySceneryKind.tree) {
+    final (centre, _) = _treeCrown(stage, item, sway);
+    final rim = Offset(-_rimShiftTiles * tile, 0);
+    canvas.drawLine(
+      _foot(stage, item) + rim,
+      centre + rim,
+      Paint()
+        ..color = _rimColor
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = math.max(0.02 * tile, 1),
+    );
+  }
+  for (final s in spots) {
+    canvas
+      ..save()
+      ..translate(s.at.dx, s.at.dy)
+      ..drawCircle(
+        Offset.zero,
+        s.halo,
         Paint()
-          ..color = _rimColor
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = math.max(0.02 * tile, 1),
-      );
-    }
-    for (final s in spots) {
-      canvas
-        ..save()
-        ..translate(s.at.dx, s.at.dy)
-        ..drawCircle(
-          Offset.zero,
-          s.halo,
-          Paint()
-            ..color = s.color
-            ..shader = _glowShader(s)
-            ..blendMode = BlendMode.lighten,
-        )
-        ..restore();
-    }
+          ..color = s.color
+          ..shader = _glowShader(s)
+          ..blendMode = BlendMode.lighten,
+      )
+      ..restore();
   }
 }
 

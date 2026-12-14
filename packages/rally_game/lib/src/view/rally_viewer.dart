@@ -309,15 +309,22 @@ class RallyBoardPainter extends CustomPainter {
     for (final car in cars) {
       // A scenery tile's foot is its centre, one deeper than its tile sum.
       final upTo = car.x + car.y - 1;
-      paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, maxSum: upTo);
-      paintRallySceneryGlow(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, maxSum: upTo);
+      paintRallyScenery(
+        canvas,
+        stage,
+        scenery,
+        time: sceneryTime,
+        detail: detail,
+        minSum: from,
+        maxSum: upTo,
+        withGlow: true,
+      );
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: Color(0xFF8A8A8A));
       paintRallyCar(canvas, stage, car, look, detail: detail, time: time, lightTime: sceneryTime, toyLook: toyLook);
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
-    paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from);
-    paintRallySceneryGlow(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from);
+    paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, withGlow: true);
   }
 
   @override
