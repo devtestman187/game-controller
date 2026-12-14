@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:toy_look/toy_look.dart' show toyLightClamp;
 
 import 'city_big_trees.dart';
+import 'city_glow_field.dart' show cityLightsAtPeak;
 import 'city_grid.dart';
 import 'city_pond.dart';
 
@@ -108,7 +109,7 @@ class CitySparkleField {
       _bucket = bucket;
       recomputes++;
       _frame = CitySparkleFrame([
-        for (final s in sparkles) (bucket + s.phase) % _phases < 2 ? _brightAlpha : _dimAlpha,
+        for (final s in sparkles) cityLightsAtPeak || (bucket + s.phase) % _phases < 2 ? _brightAlpha : _dimAlpha,
       ]);
     }
     return _frame;

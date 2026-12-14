@@ -17,7 +17,7 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_big_trees.dart' show CityBigTreeSprites;
 import 'city_blocker_bake.dart';
-import 'city_glow_field.dart' show cityLanternHaloAlpha;
+import 'city_glow_field.dart' show cityLanternHaloAlpha, cityPeakGlow;
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_life_clock.dart';
@@ -208,7 +208,7 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
       final gy = from.gy + along.dy * run + across.dy * side * lane;
       walkers.add((
         pos: stage.project(gx, gy),
-        glow: 0.7 + 0.3 * math.sin(t * 2.1 + phase * 2 * math.pi),
+        glow: cityPeakGlow(0.7 + 0.3 * math.sin(t * 2.1 + phase * 2 * math.pi)),
         size: _walkerBodyTiles * tile,
         gx: gx,
         gy: gy,

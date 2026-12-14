@@ -67,8 +67,13 @@ class ToyGlowCaps {
 }
 
 /// One colour byte of a texel: the hue channel times alpha, at most [channelMax] when caps are on.
+///
+/// With caps on, the colour is worked from the alpha BYTE and rounded down, so the stored colour over alpha never
+/// passes the hue (a rounded-down alpha with a rounded colour would, at low alpha, and a pool would push a channel).
 int _colourByte(double channel, double alpha, ToyGlowCaps? caps) {
-  final v = (channel * 255 * alpha).round();
+  final v = caps == null
+      ? (channel * 255 * alpha).round()
+      : (channel * 255 * ((alpha * 255).round() / 255) + 1e-6).floor();
   if (caps == null || v <= caps.channelMax) return v;
   return caps.channelMax;
 }

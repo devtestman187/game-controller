@@ -3,12 +3,15 @@ import 'dart:ui' show Color;
 /// The highest value a light may leave in any color byte (docs/design/lighting.md, section 2 item 4).
 const toyLightChannelMax = 235;
 
-/// [c] with each of red, green and blue held to at most [toyLightChannelMax]; the alpha is kept.
+/// The highest value of a light's own color: 8-bit blend rounding can add 1-2 levels, so it stops 3 below the cap.
+const toyLightHaloMax = 232;
+
+/// [c] with each of red, green and blue held to at most [toyLightHaloMax]; the alpha is kept.
 Color toyLightClamp(Color c) => Color.from(
   alpha: c.a,
-  red: c.r > toyLightChannelMax / 255 ? toyLightChannelMax / 255 : c.r,
-  green: c.g > toyLightChannelMax / 255 ? toyLightChannelMax / 255 : c.g,
-  blue: c.b > toyLightChannelMax / 255 ? toyLightChannelMax / 255 : c.b,
+  red: c.r > toyLightHaloMax / 255 ? toyLightHaloMax / 255 : c.r,
+  green: c.g > toyLightHaloMax / 255 ? toyLightHaloMax / 255 : c.g,
+  blue: c.b > toyLightHaloMax / 255 ? toyLightHaloMax / 255 : c.b,
 );
 
 /// Every light, shadow and tint color the boards share (docs/design/lighting.md, section 3). Each value is the one the

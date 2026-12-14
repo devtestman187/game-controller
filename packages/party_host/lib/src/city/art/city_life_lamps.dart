@@ -11,6 +11,7 @@ import 'dart:ui' show Canvas, Color, Gradient, Offset, Paint, Rect, StrokeCap;
 
 import 'package:toy_look/toy_look.dart';
 
+import 'city_glow_field.dart' show cityLightsAtPeak;
 import 'city_grid.dart';
 import 'city_layout.dart';
 import 'city_props.dart';
@@ -137,6 +138,7 @@ double _smooth(double u) => u * u * (3 - 2 * u);
 /// map appeared (no flare). It climbs to [cityLampPeakTiles] in 0.1 s, falls to [cityLampSteadyTiles] by
 /// [cityLampFlareSeconds], then flickers by 5 percent on a period seeded by [seed]. A pure function.
 CityLampGlow cityLampGlow({required double t, required double? litSince, required int seed}) {
+  if (cityLightsAtPeak) return (diameterTiles: cityLampPeakTiles, alpha: _peakAlpha);
   final age = litSince == null ? double.infinity : math.max(t - litSince, 0.0);
   final sway = toyLampFlicker(t, seed);
   double diameter;
@@ -269,7 +271,7 @@ void paintCityLamps(
       ..strokeCap = StrokeCap.round;
     final head = Paint()..color = theme?.cream ?? CityPalette.paper;
     if (!daylight && lamp.lit && lamp.glowRadius > 0) {
-      final Color gold = lamp.light ?? CityPalette.gold;
+      final Color gold = toyLightClamp(lamp.light ?? CityPalette.gold);
       canvas.drawCircle(
         lamp.head,
         lamp.glowRadius,

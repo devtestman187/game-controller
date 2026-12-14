@@ -127,18 +127,18 @@ void main() {
   group('the life layer at night', () {
     test('the berry halo is 12 percent and no channel passes 235', () {
       final lines = lifeFrameLines(day: false, seconds: 0);
-      // Berry pink FFB3D9 with the red lowered to 235 (EB) at alpha 0.12 (0x1f).
-      expect(lines.where((l) => l.startsWith('drawPath') && l.contains('argb=0x1febb3d9')), isNotEmpty);
+      // Berry pink FFB3D9 with the red lowered to 232 (E8) at alpha 0.12 (0x1f).
+      expect(lines.where((l) => l.startsWith('drawPath') && l.contains('argb=0x1fe8b3d9')), isNotEmpty);
       expect(lines.where((l) => l.contains('argb=0x1fffb3d9')), isEmpty);
     });
 
     test('the lantern halo is at most 7 percent in the clamped gold, one per walker', () {
       final lines = lifeFrameLines(day: false, seconds: 0);
-      // Gold FFD23F with the red lowered to 235 (EB); alpha 0.07 times the glow (0.4 to 1) is 0x07 to 0x12.
-      final halos = lines.where((l) => l.startsWith('drawCircle') && RegExp(r'argb=0x[0-9a-f]{2}ebd23f').hasMatch(l));
+      // Gold FFD23F with the red lowered to 232 (E8); alpha 0.07 times the glow (0.4 to 1) is 0x07 to 0x12.
+      final halos = lines.where((l) => l.startsWith('drawCircle') && RegExp(r'argb=0x[0-9a-f]{2}e8d23f').hasMatch(l));
       expect(halos, isNotEmpty);
       for (final line in halos) {
-        final alpha = int.parse(RegExp(r'argb=0x([0-9a-f]{2})ebd23f').firstMatch(line)!.group(1)!, radix: 16);
+        final alpha = int.parse(RegExp(r'argb=0x([0-9a-f]{2})e8d23f').firstMatch(line)!.group(1)!, radix: 16);
         expect(alpha, inInclusiveRange(0x07, 0x12), reason: line);
       }
     });
@@ -146,8 +146,8 @@ void main() {
     test('lights off: no berry halo, no lantern halo, no sparkle halo; lights on draws them', () {
       final on = lifeFrameLines(day: false, seconds: 0);
       final off = lifeFrameLines(day: false, seconds: 0, lights: false);
-      bool berry(String l) => l.contains('argb=0x1febb3d9');
-      bool lantern(String l) => RegExp(r'argb=0x[0-9a-f]{2}ebd23f').hasMatch(l);
+      bool berry(String l) => l.contains('argb=0x1fe8b3d9');
+      bool lantern(String l) => RegExp(r'argb=0x[0-9a-f]{2}e8d23f').hasMatch(l);
       expect(on.where(berry), isNotEmpty);
       expect(off.where(berry), isEmpty);
       expect(on.where(lantern), isNotEmpty);
@@ -161,7 +161,7 @@ void main() {
     });
 
     test('by day lights off drops only the lantern halos (the walkers carry them by day too)', () {
-      bool lantern(String l) => RegExp(r'argb=0x[0-9a-f]{2}ebd23f').hasMatch(l);
+      bool lantern(String l) => RegExp(r'argb=0x[0-9a-f]{2}e8d23f').hasMatch(l);
       final on = lifeFrameLines(day: true, seconds: 0);
       final off = lifeFrameLines(day: true, seconds: 0, lights: false);
       expect(on.where(lantern), isNotEmpty);

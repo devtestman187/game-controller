@@ -109,7 +109,7 @@ String glowLine({required bool day}) {
           tileIndex: spot.tileIndex,
         ),
   ];
-  final bytes = buildGlowField(lit: lit, isPale: (tx, ty) => isCityPlazaCell((gx: tx, gy: ty)));
+  final bytes = buildGlowField(lit: lit, isPale: (tx, ty) => isCityPlazaCell((gx: tx, gy: ty)), caps: cityGlowCaps);
   return 'glow: ${fnv1a(bytes)} bytes=${bytes.length} lit=${lit.length}';
 }
 
