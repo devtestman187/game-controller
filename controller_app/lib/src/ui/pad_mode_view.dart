@@ -4,6 +4,7 @@ import 'package:protocol/protocol.dart';
 
 import '../layout.dart';
 import '../layout_corner.dart';
+import '../pad.dart';
 import '../providers.dart';
 import '../split_halves.dart';
 import 'halves_mode_view.dart';
@@ -49,12 +50,7 @@ class PadModeView extends ConsumerWidget {
                   left: layout.summary.left,
                   top: layout.summary.top,
                   width: layout.summary.width,
-                  child: Text(
-                    input.isNeutral ? 'Nothing pressed' : input.toString(),
-                    key: const Key('inputSummary'),
-                    style: text.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
+                  child: _inputSummary(input, text),
                 ),
             ],
           );
@@ -86,18 +82,23 @@ class PadModeView extends ConsumerWidget {
                 left: layout.summary.left,
                 top: layout.summary.top,
                 width: layout.summary.width,
-                child: Text(
-                  input.isNeutral ? 'Nothing pressed' : input.toString(),
-                  key: const Key('inputSummary'),
-                  style: text.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
+                child: _inputSummary(input, text),
               ),
             // All four buttons hidden: the square is not mounted, so it takes no touches.
             if (!faceHidden) Positioned.fromRect(rect: layout.faceButtons, child: const FaceButtonsView()),
           ],
         );
       },
+    );
+  }
+
+  /// The input readout: "Nothing pressed" when idle, else what is pressed. Both layouts show it the same way.
+  Widget _inputSummary(PadInput input, TextTheme text) {
+    return Text(
+      input.isNeutral ? 'Nothing pressed' : input.toString(),
+      key: const Key('inputSummary'),
+      style: text.bodySmall,
+      textAlign: TextAlign.center,
     );
   }
 }
