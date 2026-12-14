@@ -68,6 +68,25 @@ void main() {
     expect(context.pxPerMm, 6.0);
   });
 
+  /// The board's painter in the started race: the camera it aims and the view it draws.
+  RallyBoardPainter boardPainter(WidgetTester tester) => [
+    for (final w in tester.widgetList(find.byType(CustomPaint)))
+      if (w is CustomPaint && w.painter is RallyBoardPainter) w.painter! as RallyBoardPainter,
+  ].single;
+
+  testWidgets('a phone host that plays here follows its own car, not the whole-board fit', (tester) async {
+    await startedContext(tester, [
+      ownPlayerIdProvider.overrideWithValue('p1'),
+      wholeMatchProvider.overrideWithValue(false),
+    ]);
+    final painter = boardPainter(tester);
+    expect(painter.cameraFocus, isNotNull, reason: 'the follow camera aims at the own car');
+    final own = painter.view.cars.singleWhere((c) => c.id == 'p1');
+    final box = tester.getSize(find.byType(RallyBoard));
+    final at = painter.stageFor(box).project(own.x, own.y);
+    expect(at.dx, inInclusiveRange(box.width * 0.25, box.width * 0.75), reason: 'the own car is drawn near the middle');
+  });
+
   testWidgets('a tablet host keeps the whole-board fit', (tester) async {
     final context = await startedContext(tester, [
       ownPlayerIdProvider.overrideWithValue('p-own'),
