@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_view.dart';
+import 'rally_camera.dart' show rallyFreeArea;
 import 'rally_car_painter.dart' show RallyCarLook;
 import 'rally_hud.dart' show RallyClearLayout;
 import 'rally_minimap.dart';
@@ -39,6 +40,7 @@ class RallyPhoneHud extends StatelessWidget {
     required this.looks,
     this.toasts = const [],
     this.hudRects = const [],
+    this.padRects = const [],
   });
 
   final RallyView view;
@@ -47,6 +49,9 @@ class RallyPhoneHud extends StatelessWidget {
   final List<RallyToast> toasts;
   final List<Rect> hudRects;
 
+  /// The app's pads: with [hudRects] they bound the free area the HUD lives in (the camera's own).
+  final List<Rect> padRects;
+
   /// Text size as a share of the box width, and its floor in logical px.
   static const _fontShare = 0.05;
   static const _fontFloor = 16.0;
@@ -54,6 +59,11 @@ class RallyPhoneHud extends StatelessWidget {
   /// The mini-map's side as a share of the box width, and its floor in logical px.
   static const _mapShare = 0.26;
   static const _mapFloor = 72.0;
+
+  /// The landscape column's text: a share of the column's height, floor 24 px of the 540 px design box (16 logical px
+  /// on the smallest phone).
+  static const _columnFontShare = 0.055;
+  static const _columnFontFloor = 24.0;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +76,9 @@ class RallyPhoneHud extends StatelessWidget {
         final font = math.max(_fontFloor, w * _fontShare);
         final pad = math.max(8.0, w * 0.02);
         final lap = math.min(own.lap + 1, view.laps);
+        // Landscape: the pads leave only the column between them, and the HUD lives in it.
+        final free = rallyFreeArea(box.biggest, padRects, hudRects);
+        if (free.width < w - 1) return _column(look, free, own, lap);
         return Stack(
           children: [
             Positioned.fill(
@@ -124,6 +137,87 @@ class RallyPhoneHud extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  /// The landscape HUD, inside the [free] column between the pads: the pills, the drift bar and the toasts stacked at its
+  /// top, the mini-map in its bottom corner. Nothing leaves the column, so nothing covers a pad.
+  Widget _column(ToyLook look, Rect free, RallyCarView own, int lap) {
+    final font = math.max(_columnFontFloor, free.height * _columnFontShare);
+    final pad = math.max(8.0, free.width * 0.04);
+    final inner = math.max(0.0, free.width - 2 * pad);
+    final side = math.min(inner, math.max(_mapFloor, free.width * 0.4));
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: free,
+          child: Stack(
+            children: [
+              Positioned(
+                left: pad,
+                top: pad,
+                width: inner,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _pill(look, font, 'LAP $lap/${view.laps}', const ValueKey('phone-lap'), look.colors.paper),
+                    SizedBox(height: pad * 0.5),
+                    _pill(
+                      look,
+                      font,
+                      '${rallyOrdinal(own.place)} of ${view.cars.length}',
+                      const ValueKey('phone-place'),
+                      CityPalette.gold,
+                    ),
+                    SizedBox(height: pad * 0.5),
+                    _driftBar(look, font * 0.45, inner, own.driftCharge),
+                    for (var i = 0; i < toasts.length; i++)
+                      Padding(
+                        padding: EdgeInsets.only(top: pad * 0.5),
+                        child: Opacity(
+                          key: ValueKey('toast-$i'),
+                          opacity: (toasts[i].ttl / 0.3).clamp(0.0, 1.0),
+                          child: rallyToastPill(look, font, toasts[i], inner),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Positioned(right: pad, bottom: pad, width: side, height: side, child: _map(look, side)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The drift charge as a bar the width of the column: empty at 0, full at 1.
+  Widget _driftBar(ToyLook look, double height, double width, double charge) {
+    final ink = look.colors.ink;
+    final radius = BorderRadius.circular(height / 2);
+    return SizedBox(
+      width: width,
+      height: height,
+      child: DecoratedBox(
+        key: const ValueKey('statusProgress'),
+        decoration: BoxDecoration(
+          color: look.colors.paper,
+          borderRadius: radius,
+          border: Border.all(color: ink, width: look.sizes.outlineWidth),
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: charge.clamp(0.0, 1.0),
+              heightFactor: 1,
+              child: ColoredBox(color: look.colors.good),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

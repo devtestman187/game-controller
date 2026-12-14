@@ -23,20 +23,43 @@ const rallyCameraAheadTiles = 0.8;
 /// e^(-rate t)).
 const rallyCameraEaseRate = 5.0;
 
-/// The part of the screen the car may be seen in: the full width, below the readouts that sit in the
-/// top half and above the pads and readouts that sit in the bottom half. Rects are in the screen's px.
+/// The part of the screen the car may be seen in. Portrait (pads along the bottom): the full width, below the
+/// readouts that sit in the top half and above the pads and readouts that sit in the bottom half. Landscape (a pad
+/// under each thumb, tall enough that nothing is left above them): the column between the left pads and the right
+/// ones, down to the bottom edge, still below the readouts in the top half. The roomier of the two wins. Rects are
+/// in the screen's px.
 Rect rallyFreeArea(Size size, List<Rect> padRects, List<Rect> hudRects) {
   var top = 0.0;
   var bottom = size.height;
+  var left = 0.0;
+  var right = size.width;
+  // A pad is in the lower half or at least a quarter of the screen tall; a short rect up high is a readout.
+  final readouts = <Rect>[];
   for (final r in [...padRects, ...hudRects]) {
     if (r.isEmpty) continue;
-    if (r.center.dy > size.height / 2) {
+    if (r.center.dy > size.height / 2 || r.height >= size.height / 4) {
       bottom = math.min(bottom, r.top);
+      if (r.center.dx < size.width / 2) {
+        left = math.max(left, r.right);
+      } else {
+        right = math.min(right, r.left);
+      }
     } else {
+      readouts.add(r);
       top = math.max(top, r.bottom);
     }
   }
-  return Rect.fromLTRB(0, top, size.width, math.max(top, bottom));
+  final band = Rect.fromLTRB(0, top, size.width, math.max(top, bottom));
+  right = math.max(left, right);
+  // The column only has to clear the readouts that stand over it.
+  var columnTop = 0.0;
+  for (final r in readouts) {
+    if (r.right > left && r.left < right) columnTop = math.max(columnTop, r.bottom);
+  }
+  final column = Rect.fromLTRB(left, columnTop, right, size.height);
+  // Only a landscape screen has the column (a portrait phone keeps its band over the pads); the roomier one wins.
+  if (size.width > size.height && column.width * column.height > band.width * band.height) return column;
+  return band;
 }
 
 /// The tile point the camera aims at for a car at [x], [y] heading [heading]: a little ahead of it.

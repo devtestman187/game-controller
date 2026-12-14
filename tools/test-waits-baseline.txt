@@ -40,6 +40,7 @@ controller_app/test/pad_clearance_screen_test.dart	runAsync(	1
 controller_app/test/pad_look_test.dart	runAsync(	1
 controller_app/test/phone_home_screen_test.dart	runAsync(	3
 controller_app/test/phone_host_stats_lifecycle_test.dart	runAsync(	7
+controller_app/test/rally_host_phone_race_test.dart	runAsync(	2
 controller_app/test/readability_test.dart	runAsync(	1
 controller_app/test/remoteshop1a_phone_render_test.dart	runAsync(	1
 controller_app/test/right_pad_rects_test.dart	runAsync(	2

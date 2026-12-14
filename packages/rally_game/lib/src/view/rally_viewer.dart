@@ -204,7 +204,14 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
         ),
         // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
         if (ownCar != null)
-          RallyPhoneHud(view: view, ownId: ownCar.id, looks: looks, toasts: _toasts, hudRects: widget.context.hudRects)
+          RallyPhoneHud(
+            view: view,
+            ownId: ownCar.id,
+            looks: looks,
+            toasts: _toasts,
+            hudRects: widget.context.hudRects,
+            padRects: widget.context.padRects,
+          )
         else ...[
           RallyHud(
             view: view,
