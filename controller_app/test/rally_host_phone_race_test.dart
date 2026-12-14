@@ -399,6 +399,7 @@ void main() {
       }
       debugPrint('MEASURE $label frames=$frames simTime=$simTime sawToast=$sawToast free=$lastFree');
       debugPrint('OFFCENTER $label max=${maxOffPct.toStringAsFixed(2)}% of the free width');
+      expect(sawResults, isTrue, reason: 'the race reached its results within the step cap');
       expect(frames, greaterThan(10), reason: 'the race ran long enough to measure');
       expect(failures.take(8).toList(), isEmpty, reason: '${failures.length} faults at $label');
       await tester.runAsync(host.dispose);
