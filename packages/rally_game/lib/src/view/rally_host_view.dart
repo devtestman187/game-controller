@@ -36,7 +36,25 @@ class RallyHostView extends StatefulWidget {
     this.onClock,
     this.onFinished,
     this.onSession,
+    this.playerId,
+    this.wholeMatch = true,
+    this.padRects = const [],
+    this.hudRects = const [],
+    this.pxPerMm = 1.0,
   });
+
+  /// The host's own player, when this screen is a phone that plays here: its view follows that car.
+  /// Null draws the whole board.
+  final String? playerId;
+
+  /// Whether the screen draws the whole board (a tablet or a watcher) instead of following [playerId]'s car.
+  final bool wholeMatch;
+
+  /// Where the app draws its own pad and readouts over the board, and its px per millimetre: the camera
+  /// keeps the cars in the free area between them.
+  final List<Rect> padRects;
+  final List<Rect> hudRects;
+  final double pxPerMm;
 
   final GameHost host;
 
@@ -150,11 +168,11 @@ class _RallyHostViewState extends State<RallyHostView> with SingleTickerProvider
     frame: _frame,
     context: (
       roster: {for (final p in widget.host.players) p.id: (number: p.number, name: p.nickname ?? '')},
-      playerId: null,
-      wholeMatch: true,
-      padRects: const [],
-      hudRects: const [],
-      pxPerMm: 1.0,
+      playerId: widget.playerId,
+      wholeMatch: widget.wholeMatch,
+      padRects: widget.padRects,
+      hudRects: widget.hudRects,
+      pxPerMm: widget.pxPerMm,
       characters: {for (final p in widget.host.players) p.id: ?p.character},
     ),
   );

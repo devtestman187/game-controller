@@ -60,6 +60,45 @@ Future<void> pumpFrames(WidgetTester tester, int n) async {
 }
 
 void main() {
+  testWidgets('the view hands its own car, match fit and pad rects to the board', (tester) async {
+    const pads = [Rect.fromLTWH(10, 400, 150, 150)];
+    const huds = [Rect.fromLTWH(0, 0, 800, 40)];
+    await tester.pumpWidget(
+      app(
+        RallyHostView(
+          host: hostWith(['a', 'b']),
+          slots: const [RallySlot('a', SlotKind.phone), RallySlot('b', SlotKind.phone)],
+          playerIds: const ['a', 'b'],
+          laps: 3,
+          help: SteeringHelp.light,
+          playerId: 'a',
+          wholeMatch: false,
+          padRects: pads,
+          hudRects: huds,
+          pxPerMm: 6.5,
+        ),
+      ),
+    );
+    final c = tester.widget<RallyBoard>(find.byType(RallyBoard)).context;
+    expect(c.playerId, 'a');
+    expect(c.wholeMatch, isFalse);
+    expect(c.padRects, pads);
+    expect(c.hudRects, huds);
+    expect(c.pxPerMm, 6.5);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the view with no extras keeps the whole-board fit', (tester) async {
+    await tester.pumpWidget(view(hostWith(['a', 'b'])));
+    final c = tester.widget<RallyBoard>(find.byType(RallyBoard)).context;
+    expect(c.playerId, isNull);
+    expect(c.wholeMatch, isTrue);
+    expect(c.padRects, isEmpty);
+    expect(c.hudRects, isEmpty);
+    expect(c.pxPerMm, 1.0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('onFinished fires exactly once, at the hard stop', (tester) async {
     final host = hostWith(['a', 'b']);
     final results = <RoundResult>[];
