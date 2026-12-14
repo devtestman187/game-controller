@@ -177,6 +177,12 @@ void main() {
         'pushedPast235=$pushed artEdgeExempt=$exempt overCap=$over (pale $overPale) paleMaskPx=$paleCount',
       );
       expect(paleCount, greaterThan(50000), reason: 'guard: the pale mask covers the roads and plaza');
+      // The floor catches lights off on the lit side; it was set at half the measured 0.0824 (Dec 14).
+      expect(
+        maxLift,
+        greaterThan(0.04),
+        reason: 'guard: lights on lift some pixel above 0.04 (lights off on the lit side fails)',
+      );
       expect(maxLift, lessThanOrEqualTo(_maxLift), reason: 'no pixel lifts more than 0.25 ($over over its cap)');
       expect(maxPaleLift, lessThanOrEqualTo(_maxPaleLift), reason: 'pale ground lifts at most 0.15 ($overPale over)');
       expect(pushed, 0, reason: 'no pixel goes from 235 or below to above 235 (art-edge pixels excepted)');
