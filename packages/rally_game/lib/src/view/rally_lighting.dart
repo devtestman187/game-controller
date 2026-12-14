@@ -47,7 +47,9 @@ const _edgeRightDarken = 0.75;
 /// A tree's ground shadow: its width and height in tiles, and its color.
 const _shadowWidthTiles = 0.62;
 const _shadowHeightTiles = 0.3;
-const _shadowColor = Color(0x59000000);
+
+/// City's tree-shadow rule (city_big_trees.dart): the violet by day, the night navy by night, never black.
+Color rallyTreeShadowColor({bool daylight = false}) => daylight ? ToyLight.shadowViolet : ToyLight.nightTreeShadow;
 
 /// The ground pools of light under the lamps: the Rally adapter over [ToyGlowFieldImage], the same shape as City's glow
 /// field image. The image is the whole 14-tile grid in texels, so it does not depend on the board's size or on where
@@ -118,12 +120,14 @@ void paintRallyBoardEdge(Canvas canvas, RallyStage stage) {
     ..drawPath(face(n, n, n, 0), Paint()..color = cityDarken(CityPalette.tray, _edgeRightDarken));
 }
 
-/// Draws a soft shadow on the ground under every tree in [items], all in one path. Normal detail only.
+/// Draws a soft shadow on the ground under every tree in [items], all in one path. Normal detail only. By day
+/// ([daylight]) it is City's violet; at night the navy ([rallyTreeShadowColor]).
 void paintRallyTreeShadows(
   Canvas canvas,
   RallyStage stage,
   List<RallySceneryItem> items, {
   RallyDetail detail = RallyDetail.normal,
+  bool daylight = false,
 }) {
   if (detail != RallyDetail.normal) return;
   final tile = stage.tileWidth;
@@ -140,5 +144,5 @@ void paintRallyTreeShadows(
       ),
     );
   }
-  if (any) canvas.drawPath(path, Paint()..color = _shadowColor);
+  if (any) canvas.drawPath(path, Paint()..color = rallyTreeShadowColor(daylight: daylight));
 }

@@ -1,6 +1,6 @@
 ## day_normal_t0 detail=normal t=0.00
 -- treeShadows
-drawPath path(85.68,231.82,874.32,514.01) paint(argb=0x59000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(85.68,231.82,874.32,514.01) paint(argb=0x593b3a8c blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- items
 drawPath path(299.36,162.48,395.90,210.75) paint(argb=0xbfffb020 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(302.14,168.52,398.68,207.50) paint(argb=0xb21e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -399,4 +399,4 @@ drawCircle (511.49,497.23) 1.86 paint(argb=0xffffffff blend=srcOver style=fill s
 drawCircle (518.54,494.97) 1.86 paint(argb=0xffffffff blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawCircle (523.34,498.07) 1.86 paint(argb=0xffffffff blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- images
-raster 960x540 bytes=2073600 fnv=a9effcd3
+raster 960x540 bytes=2073600 fnv=0c0f3e2b

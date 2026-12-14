@@ -471,6 +471,16 @@ void main() {
         expect(box.contains(_stage.project(t.tx + 0.5, t.ty + 0.5)), isTrue, reason: 'tree at ${t.tx},${t.ty}');
       }
     });
+
+    test('the tree shadow is City violet by day and the navy at night, never black', () {
+      // City's colors (toy_light.dart): the day violet 0x593B3A8C, the night navy 0x8C121E4E.
+      final night = RecordingCanvas();
+      paintRallyTreeShadows(night, _stage, _items);
+      expect(night.draws.single.color, 0x8C121E4E);
+      final day = RecordingCanvas();
+      paintRallyTreeShadows(day, _stage, _items, daylight: true);
+      expect(day.draws.single.color, 0x593B3A8C);
+    });
   });
 
   group('the board painter', () {

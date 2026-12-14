@@ -5,7 +5,7 @@ transform [9.28,4.64,0.00,0.00,-9.28,4.64,0.00,0.00,0.00,0.00,1.00,0.00,480.00,5
 drawImage image(56x56) (0.00,0.00) paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 restore
 -- treeShadows
-drawPath path(85.68,231.82,874.32,514.01) paint(argb=0x59000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(85.68,231.82,874.32,514.01) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- items
 drawPath path(299.36,162.48,395.90,210.75) paint(argb=0xbfffb020 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(302.14,168.52,398.68,207.50) paint(argb=0xb21e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -600,4 +600,4 @@ drawCircle (0.00,0.00) 4.65 paint(argb=0xffb388ff blend=lighten style=fill strok
 restore
 -- images
 image#0 56x56 fnv=7e9acd69
-raster 960x540 bytes=2073600 fnv=05a292c3
+raster 960x540 bytes=2073600 fnv=e7c35aba

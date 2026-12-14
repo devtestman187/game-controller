@@ -39,15 +39,14 @@ const colorAllowList = <String, int>{
   'src/ui/stop_countdown_overlay.dart': 1,
 };
 
-/// T4 for rally_game: today's per-file counts after L3-2 (glass, CPU grey and car shadow; item shadow; tree shadow;
-/// trunk rim; neutral toast; skid; fallback body). Keys are paths relative to rally_game/lib.
+/// T4 for rally_game: today's per-file counts after L3b-3a (glass, CPU grey and car shadow; item shadow; trunk rim;
+/// neutral toast; fallback body). The tree shadow and the skid now take City's kit colors, so rally_lighting.dart and
+/// rally_track_painter.dart have no entry and the lint guards them. Keys are paths relative to rally_game/lib.
 const rallyColorAllowList = <String, int>{
   'src/view/rally_car_painter.dart': 3,
   'src/view/rally_item_painter.dart': 1,
-  'src/view/rally_lighting.dart': 1,
   'src/view/rally_scenery.dart': 1,
   'src/view/rally_toasts.dart': 1,
-  'src/view/rally_track_painter.dart': 1,
   'src/view/rally_viewer.dart': 1,
 };
 

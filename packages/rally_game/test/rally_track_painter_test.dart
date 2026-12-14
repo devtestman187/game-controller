@@ -45,9 +45,19 @@ List<_Draw> _paint({
   List<RallySkid> skids = const [],
   List<RallyCarView> cars = const [],
   double time = 0,
+  bool daylight = false,
 }) {
   final canvas = _CountingCanvas();
-  paintRallyTrack(canvas, _stage, RallyTrack.loopA, skids: skids, cars: cars, detail: detail, time: time);
+  paintRallyTrack(
+    canvas,
+    _stage,
+    RallyTrack.loopA,
+    skids: skids,
+    cars: cars,
+    detail: detail,
+    time: time,
+    daylight: daylight,
+  );
   return canvas.draws;
 }
 
@@ -143,12 +153,27 @@ void main() {
     expect(_withColor(d, CityPalette.paper), 1);
   });
 
+  test('skid marks are one stroke: City night navy at night, City day violet by day', () {
+    final skids = [for (var i = 0; i < 10; i++) RallySkid(3 + i * 0.1, 2.5, 0)];
+    // City's tree-shadow colors (toy_light.dart): the night navy at 55%, and the day violet.
+    final night = _paint(skids: skids);
+    expect(night.length, _paint().length + 1);
+    final nightSkid = night.firstWhere((d) => d.color == _Argb.of(const Color(0x8C121E4E)));
+    expect(nightSkid.style, PaintingStyle.stroke);
+    expect(_withColor(night, const Color(0x593B3A8C)), 0);
+    final day = _paint(skids: skids, daylight: true);
+    expect(day.length, _paint(daylight: true).length + 1);
+    final daySkid = day.firstWhere((d) => d.color == _Argb.of(const Color(0x593B3A8C)));
+    expect(daySkid.style, PaintingStyle.stroke);
+    expect(_withColor(day, const Color(0x8C121E4E)), 0);
+  });
+
   test('skid marks add one dark stroke at normal and none at low', () {
     final skids = [for (var i = 0; i < 10; i++) RallySkid(3 + i * 0.1, 2.5, 0)];
     final base = _paint().length;
     final withSkids = _paint(skids: skids);
     expect(withSkids.length, base + 1);
-    final skid = withSkids.firstWhere((d) => d.color == _Argb.of(rallySkidColor));
+    final skid = withSkids.firstWhere((d) => d.color == _Argb.of(const Color(0x8C121E4E)));
     expect(skid.style, PaintingStyle.stroke);
     expect(_paint(detail: RallyDetail.low, skids: skids).length, _paint(detail: RallyDetail.low).length);
   });

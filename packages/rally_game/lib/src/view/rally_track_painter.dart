@@ -24,8 +24,8 @@ import 'rally_stage.dart';
 const rallySparkTier1 = CityPalette.gold;
 const rallySparkTier2 = CityPalette.warn;
 
-/// The dark of a skid mark.
-const rallySkidColor = Color(0x59201848);
+/// The dark of a skid mark: City's tree-shadow rule, the violet by day and the night navy by night.
+Color rallySkidColor({bool daylight = false}) => daylight ? ToyLight.shadowViolet : ToyLight.nightTreeShadow;
 
 /// The most skid marks painted; older ones (earlier in the list) are dropped.
 const rallyMaxSkids = 120;
@@ -110,13 +110,14 @@ void paintRallyTrack(
   List<RallyCarView> cars = const [],
   RallyDetail detail = RallyDetail.normal,
   double time = 0,
+  bool daylight = false,
 }) {
   _paintGrass(canvas, stage);
   final edges = rallyRoadEdgePoints(track);
   _paintRoad(canvas, stage, track, edges, detail);
   _paintCurbs(canvas, stage, track, edges);
   if (detail == RallyDetail.normal && skids.isNotEmpty) {
-    _paintSkids(canvas, stage, skids);
+    _paintSkids(canvas, stage, skids, rallySkidColor(daylight: daylight));
   }
   _paintSparks(canvas, stage, cars, detail, time);
 }
@@ -268,7 +269,7 @@ void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdg
 }
 
 /// The newest [rallyMaxSkids] skid marks as two short wheel lines each, in one stroked path.
-void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids) {
+void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids, Color color) {
   final path = Path();
   final from = math.max(0, skids.length - rallyMaxSkids);
   for (var i = from; i < skids.length; i++) {
@@ -291,7 +292,7 @@ void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids) {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = math.max(5 * stage.unit, 1.5)
-      ..color = rallySkidColor,
+      ..color = color,
   );
 }
 

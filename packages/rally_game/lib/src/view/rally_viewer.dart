@@ -324,11 +324,20 @@ class RallyBoardPainter extends CustomPainter {
     final time = view.time;
     final sceneryTime = lightTime ?? time;
     paintRallyBoardEdge(canvas, stage);
-    paintRallyTrack(canvas, stage, view.track, skids: skids, cars: view.cars, detail: detail, time: time);
+    paintRallyTrack(
+      canvas,
+      stage,
+      view.track,
+      skids: skids,
+      cars: view.cars,
+      detail: detail,
+      time: time,
+      daylight: daylight,
+    );
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {
       if (!daylight) pools?.paint(canvas, stage, scenery);
-      paintRallyTreeShadows(canvas, stage, scenery, detail: detail);
+      paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
     }
     paintRallyItems(canvas, stage, view, detail: detail, time: time, lightTime: sceneryTime);
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
