@@ -74,19 +74,20 @@ void main() {
     print('EMU PHONE opening');
 
     // Skip the opening: the first stop opens and the opening is gone. A fresh install's first stop can be a puzzle stop
-    // or the Bumper Round's GameScreen, so poll for either (at most 10 s, 100 ms steps).
+    // or the Bumper Round's GameScreen or Wind-Up Rally's race room (the director picks; a phone host offers the rally
+    // too), so poll for any of them (at most 10 s, 100 ms steps).
     expect(find.byType(party.GameScreen), findsNothing, reason: 'the first stop waits for the opening');
     await tapSkip(tester);
     var firstStop = '';
     for (var i = 0; i < 100 && firstStop.isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
-      final games = find.byType(party.GameScreen).evaluate().length;
-      final puzzles = find.byType(party.PuzzleScreen).evaluate().length;
-      if (openingScreen.evaluate().isEmpty && games + puzzles == 1) {
-        firstStop = games == 1 ? 'GameScreen' : 'PuzzleScreen';
-      }
+      firstStop = firstStopKind();
     }
-    expect(firstStop, isNotEmpty, reason: 'Skip opens the first stop: a GameScreen or a PuzzleScreen');
+    expect(
+      firstStop,
+      isNotEmpty,
+      reason: 'Skip opens the first stop: a GameScreen, a PuzzleScreen or Wind-Up Rally\'s race room',
+    );
     // ignore: avoid_print
     print('EMU PHONE first stop $firstStop');
 
