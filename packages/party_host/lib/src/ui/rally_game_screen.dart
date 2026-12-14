@@ -199,6 +199,8 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
       children: [
         Pausable(
           enabled: _stage == _Stage.playing,
+          // The rally's own 3-2-Go is the only countdown here: no "Get ready" card before it (T1).
+          beat: Duration.zero,
           builder: (context, paused) => KeyedSubtree(
             key: const Key('rallyField'),
             // The host phone's own car and pad, as the puzzle's board reads them; a tablet or a watcher
