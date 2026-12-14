@@ -198,4 +198,18 @@ void main() {
     }
     expect(boardPainter(tester).view.phase, RallyPhase.racing, reason: 'the race has started by 4 s, not about 6 s');
   });
+
+  testWidgets('the rally screen hands its Car speed to the host view, 2x as set', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3, speed: 2.0));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 2.0);
+  });
+
+  testWidgets('the rally screen gives the host view 1x Car speed by default', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 1.0);
+  });
 }
