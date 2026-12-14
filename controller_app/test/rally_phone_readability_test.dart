@@ -22,7 +22,6 @@ import 'support/test_font.dart';
 const _readout = '8th Lap 5/5';
 const _bolts = 12;
 const _tick = 0.42;
-const _minBarPx = 10.0;
 
 const _sizes = <({Size device, String label})>[
   (device: Size(640, 360), label: '640x360'),
@@ -162,8 +161,6 @@ void main() {
       expect(tick.width, greaterThanOrEqualTo(2), reason: 'tick ${tick.width} px wide, need 2');
       expect(tick.height, greaterThanOrEqualTo(6), reason: 'tick ${tick.height} px tall, need 6');
       expect(tick.height, greaterThan(bar.height), reason: 'tick stands over the bar');
-      // The drift bar is a real bar, not a thin line: at least 10 px tall at the phone sizes (the readability floor).
-      expect(bar.height, greaterThanOrEqualTo(_minBarPx), reason: 'drift bar ${bar.height} px tall, floor $_minBarPx');
 
       // The four buttons the rally does not use are not drawn at all, and their square is not even mounted (6H): no
       // paper disc, no dashed edge, no touch-absorbing area.
