@@ -280,9 +280,9 @@ void main() {
             for (final p in padRects) {
               if (p.overlaps(topBar)) failures.add('t=$simTime pad $p over the top bar $topBar');
             }
-            // The own car is centered across it, within 10% of its width or the camera's look ahead of the car (a tile),
-            // whichever is more: the camera eases toward a point a little ahead of the car, so a turn lags it by that much.
-            if ((car.center.dx - free.center.dx).abs() > math.max(0.1 * free.width, tile)) {
+            // The own car is centered across it, within 12% of its width: the camera eases toward a point a little ahead
+            // of the car, so a turn lags it a little (one tile is 22 to 26% of the free width on these phones, too loose).
+            if ((car.center.dx - free.center.dx).abs() > 0.12 * free.width) {
               failures.add('t=$simTime own car ${car.center.dx} is off the free area middle ${free.center.dx}');
             }
             // No face square and no summary text behind the race, and a tap where the square was sends no button.

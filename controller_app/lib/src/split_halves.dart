@@ -7,4 +7,9 @@ import 'providers.dart';
 /// column between the pads on a host phone and a joined phone alike. A tablet shows the whole board and keeps both halves
 /// side by side. Where it is on, the pad and the rects the game keeps clear of ([leftPadRects], [rightPadRects]) both follow
 /// it, and only a halves pad on a landscape screen changes.
-final splitHalvesProvider = Provider<bool>((ref) => ref.watch(showsGameProvider) && !ref.watch(isTabletProvider));
+///
+/// A joined phone's finished round keeps its last frame under the results card ([viewResultProvider]); that is the end of
+/// the game, so the split is off while the card shows.
+final splitHalvesProvider = Provider<bool>(
+  (ref) => ref.watch(showsGameProvider) && !ref.watch(isTabletProvider) && ref.watch(viewResultProvider) == null,
+);
