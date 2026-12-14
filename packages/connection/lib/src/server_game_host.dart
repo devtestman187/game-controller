@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:protocol/protocol.dart';
 
@@ -119,6 +120,9 @@ class ServerGameHost implements GameHost {
   bool get shareView => _view.shareView;
 
   set shareView(bool value) => _view.shareView = value;
+
+  /// The frames this host published, and their bytes when a test asks for them.
+  FrameTally get frameTally => _view.tally;
 
   /// The rate of the view a game is running, in frames a second (m12 §0.4):
   /// the rate viewers were told. Null between games, and when not shared.

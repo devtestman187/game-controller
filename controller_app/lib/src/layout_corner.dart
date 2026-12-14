@@ -52,6 +52,21 @@ PadLayout padLayoutClear(Size body, {double mm = phonePxPerMm}) {
   );
 }
 
+/// The halves pad split onto the two sides of a landscape screen (the host phone's race): the left half stays in the left
+/// thumb's area at the left edge, the right half goes to the right edge, the same size and the same margin mirrored. Both
+/// start under the corner. Null on a screen that is not landscape, where the halves stay side by side.
+({Rect left, Rect right})? halvesSplitPads(Size box, {double mm = phonePxPerMm}) {
+  if (box.width <= box.height) return null;
+  final area = padLayoutClear(box, mm: mm).leftArea;
+  const lowest = cornerTopPx + cornerButtonPx + _padClearPx;
+  final top = max(area.top, lowest);
+  final middle = area.center.dx;
+  return (
+    left: Rect.fromLTRB(area.left, top, middle, area.bottom),
+    right: Rect.fromLTRB(box.width - middle, top, box.width - area.left, area.bottom),
+  );
+}
+
 /// [stickLayout] for a screen with the corner on it: RB, which sits in the corner's row, ends 8 px before Pause.
 StickLayout stickLayoutClear(Size body, {double mm = phonePxPerMm, double buttonSize = 0.75}) {
   final base = stickLayout(body, mm: mm, buttonSize: buttonSize);

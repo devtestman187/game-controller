@@ -128,6 +128,5 @@ drawCircle (368.61,317.22) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke
 drawLine (442.87,502.87) (442.87,445.78) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
 drawCircle (442.87,445.78) 18.42 paint(argb=0xff78cd61 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
--- sceneryGlow
 -- images
 raster 960x540 bytes=2073600 fnv=607b00a0

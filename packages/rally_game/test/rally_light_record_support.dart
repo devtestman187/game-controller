@@ -189,7 +189,7 @@ RallyView demoView(double time, {List<RallyCarView>? cars}) => RallyView(
   rabbitActive: true,
 );
 
-/// The draw calls of the layers in the viewer's order (tree shadows, items, each car, scenery, glow), the ground
+/// The draw calls of the layers in the viewer's order (tree shadows, items, each car, scenery with each glow right after its sprite), the ground
 /// pools first at normal detail, then one hash line per image drawn. Call inside `tester.runAsync`.
 Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail}) async {
   final stage = rallyFitTrack(recordSize, view.track);
@@ -211,9 +211,7 @@ Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail})
     paintRallyCar(canvas, stage, car, looks[car.id]!, detail: detail, time: view.time);
   }
   canvas.mark('scenery');
-  paintRallyScenery(canvas, stage, scenery, time: view.time, detail: detail);
-  canvas.mark('sceneryGlow');
-  paintRallySceneryGlow(canvas, stage, scenery, time: view.time, detail: detail);
+  paintRallyScenery(canvas, stage, scenery, time: view.time, detail: detail, withGlow: true);
   canvas.mark('images');
   final hashes = await canvas.imageLines();
   pools.dispose();

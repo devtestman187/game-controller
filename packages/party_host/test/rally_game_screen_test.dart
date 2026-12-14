@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_kit/game_kit.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/variant.dart';
+import 'package:party_host/src/providers.dart';
 import 'package:party_host/src/ui/game_screen.dart';
 import 'package:party_host/src/ui/rally_game_screen.dart';
 import 'package:party_host/src/ui/variant_round.dart';
@@ -35,6 +38,68 @@ void main() {
           openVariantRound(VariantGame.windUpRally, settings: NightSettings(drift: entry.key)) as RallyGameScreen;
       expect(screen.drift, entry.value, reason: entry.key.name);
     }
+  });
+
+  /// The context the rally screen gives its board once the race has started.
+  Future<ViewContext> startedContext(WidgetTester tester, List<Override> overrides) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3, timerScale: 0.02), overrides: overrides);
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    return tester.widget<RallyBoard>(find.byType(RallyBoard)).context;
+  }
+
+  testWidgets('a phone host that plays here gives the view its own car and pad rects', (tester) async {
+    final context = await startedContext(tester, [
+      ownPlayerIdProvider.overrideWithValue('p-own'),
+      wholeMatchProvider.overrideWithValue(false),
+      hostPadProvider.overrideWithValue((
+        pxPerMm: 6.0,
+        rects: (Size box) => [Rect.fromLTWH(5, box.height - 100, 120, 100)],
+        hudRects: (Size box) => [Rect.fromLTWH(0, 0, box.width, 30)],
+      )),
+    ]);
+    expect(context.playerId, 'p-own');
+    expect(context.wholeMatch, isFalse);
+    expect(context.padRects, hasLength(1));
+    expect(context.padRects.single.width, 120);
+    expect(context.hudRects, hasLength(1));
+    expect(context.hudRects.single.height, 30);
+    expect(context.pxPerMm, 6.0);
+  });
+
+  /// The board's painter in the started race: the camera it aims and the view it draws.
+  RallyBoardPainter boardPainter(WidgetTester tester) => [
+    for (final w in tester.widgetList(find.byType(CustomPaint)))
+      if (w is CustomPaint && w.painter is RallyBoardPainter) w.painter! as RallyBoardPainter,
+  ].single;
+
+  testWidgets('a phone host that plays here follows its own car, not the whole-board fit', (tester) async {
+    await startedContext(tester, [
+      ownPlayerIdProvider.overrideWithValue('p1'),
+      wholeMatchProvider.overrideWithValue(false),
+    ]);
+    final painter = boardPainter(tester);
+    expect(painter.cameraFocus, isNotNull, reason: 'the follow camera aims at the own car');
+    final own = painter.view.cars.singleWhere((c) => c.id == 'p1');
+    final box = tester.getSize(find.byType(RallyBoard));
+    final at = painter.stageFor(box).project(own.x, own.y);
+    expect(at.dx, inInclusiveRange(box.width * 0.25, box.width * 0.75), reason: 'the own car is drawn near the middle');
+  });
+
+  testWidgets('a tablet host keeps the whole-board fit', (tester) async {
+    final context = await startedContext(tester, [
+      ownPlayerIdProvider.overrideWithValue('p-own'),
+      wholeMatchProvider.overrideWithValue(true),
+    ]);
+    expect(context.wholeMatch, isTrue);
+    expect(context.padRects, isEmpty);
+    expect(context.hudRects, isEmpty);
+  });
+
+  testWidgets('a phone host that does not play here has no own car', (tester) async {
+    final context = await startedContext(tester, [wholeMatchProvider.overrideWithValue(false)]);
+    expect(context.playerId, isNull);
   });
 
   testWidgets('a race runs from the waiting card to its results card', (tester) async {

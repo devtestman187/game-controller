@@ -3,6 +3,7 @@ import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/layout_corner.dart';
 import 'package:controller/src/providers.dart';
+import 'package:controller/src/split_halves.dart';
 import 'package:controller/src/storage.dart';
 import 'package:controller/src/ui/connect_screen.dart';
 import 'package:controller/src/ui/controls_layer.dart';
@@ -14,6 +15,7 @@ import 'package:party_host/party_host.dart' as party;
 import 'package:party_host/testing.dart' as party_test;
 import 'package:protocol/protocol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:test_game/test_game.dart';
 
 import 'support/fakes.dart';
 import 'support/joined.dart';
@@ -117,6 +119,231 @@ void main() {
       final map = metrics.segment?.map;
       expect(map?.widthMm, closeTo(756 / phonePxPerMm, 1e-9), reason: 'the body\'s width, not the screen\'s');
       expect(map?.heightMm, closeTo(369 / phonePxPerMm, 1e-9), reason: 'the body\'s height: all of the safe area');
+    });
+
+    final rallyLayout = GameLayoutMessage(
+      modes: ['halves', 'dpad'],
+      defaultMode: 'halves',
+      hidden: {ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y},
+    );
+
+    // A joined phone splits the halves like the host phone: the left pad at the left edge, the right pad at the right.
+    for (final (size, leftPad, rightPad) in [
+      (const Size(844, 390), const Rect.fromLTRB(24, 56, 181.5, 374), const Rect.fromLTRB(662.5, 56, 820, 374)),
+      (const Size(640, 360), const Rect.fromLTRB(24, 56, 130.5, 344), const Rect.fromLTRB(509.5, 56, 616, 344)),
+    ]) {
+      final label = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('a joined phone splits the halves to the two screen edges, $label', (tester) async {
+        final app = await joined(tester, screen: size);
+        app.client.setLayout(rallyLayout);
+        await settle(tester);
+        final left = tester.getRect(find.byKey(const Key('halvesLeft')));
+        final right = tester.getRect(find.byKey(const Key('halvesRight')));
+        expect(left.left, leftPad.left + 4, reason: 'the left margin 24 and the half\'s 4');
+        expect(size.width - right.right, left.left, reason: 'the right pad is the left pad mirrored');
+        expect(right.right, rightPad.right - 4);
+        expect(right.left, greaterThan(size.width / 2), reason: 'the right pad is under the right thumb');
+        expect(left.width, right.width);
+        expect(find.byKey(const Key('faceButtons')), findsNothing, reason: 'no face square behind the right half');
+        // A tap on each pad steers its way.
+        for (final (pad, want) in [(left, '-1,0'), (right, '1,0')]) {
+          final touch = await tester.startGesture(pad.center);
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(app.client.inputs.last, want, reason: 'a touch on $pad');
+          await touch.up();
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        // Nothing the phone draws overlaps a pad: the status pill, the corner, the round strip, Select and the summary.
+        final pads = [leftPad, rightPad];
+        final seen = <String, Rect>{};
+        for (final key in ['statusPill', 'statusPanel', 'floatingCorner', 'roundStrip', 'inputSummary']) {
+          if (find.byKey(Key(key)).evaluate().isNotEmpty) seen[key] = tester.getRect(find.byKey(Key(key)).first);
+        }
+        seen['select'] = tester.getRect(find.text('Select').first);
+        expect(seen.keys, containsAll(['floatingCorner', 'select', 'inputSummary']));
+        for (final MapEntry(key: name, value: r) in seen.entries) {
+          for (final p in pads) {
+            expect(p.overlaps(r), isFalse, reason: '$name $r over the pad $p at $label');
+          }
+        }
+      });
+    }
+
+    // 6K: the status pill, its drift bar and the round strip stay in the free middle, clear of both pads and the corner.
+    for (final size in const [Size(844, 390), Size(640, 360)]) {
+      final label = '${size.width.toInt()}x${size.height.toInt()}';
+      testWidgets('a joined phone in halves split keeps the pill, its bar and the round strip off the pads, $label', (
+        tester,
+      ) async {
+        final app = await pumpApp(tester, paired: true, screen: size, saved: const {'statsConsent': true});
+        app.client.emit(connected.copyWith(player: 1));
+        app.client.setStatus(
+          StatusMessage(text: '2nd Lap 1/3 5', progress: 0.5, shape: const StatusShape.circle(color: 0xFF3366CC)),
+        );
+        await settle(tester);
+        app.client.nowMs = 1000;
+        app.client.viewStart(
+          ViewStartMessage(
+            game: arenaModule.id,
+            snapshotVersion: arenaModule.snapshotVersion,
+            setup: arenaSetup,
+            hz: 60,
+            round: 1,
+            rounds: 3,
+          ),
+        );
+        await settle(tester);
+        app.client.viewFrame(arenaFrame(0));
+        app.client.setLayout(rallyLayout);
+        await settle(tester);
+
+        final pads = [
+          tester.getRect(find.byKey(const Key('halvesLeft'))),
+          tester.getRect(find.byKey(const Key('halvesRight'))),
+        ];
+        expect(pads[1].left, greaterThan(size.width / 2), reason: 'split');
+        expect(find.byKey(const Key('roundStrip')), findsOneWidget);
+        expect(find.byKey(const Key('statusPill')), findsOneWidget);
+        expect(
+          find.byKey(const Key('statusProgress')),
+          findsNothing,
+          reason: 'the pill rule: no progress bar at $label',
+        );
+        final readouts = <String, Rect>{
+          'statusPill': tester.getRect(find.byKey(const Key('statusPill'))),
+          'roundStrip': tester.getRect(find.byKey(const Key('roundStrip'))),
+          if (find.byKey(const Key('statusProgress')).evaluate().isNotEmpty)
+            'statusProgress': tester.getRect(find.byKey(const Key('statusProgress'))),
+        };
+        final corner = tester.getRect(find.byKey(const Key('floatingCorner')));
+        for (final MapEntry(key: name, value: r) in readouts.entries) {
+          for (final p in pads) {
+            expect(p.overlaps(r), isFalse, reason: '$name $r over the pad $p at $label');
+          }
+          if (name != 'roundStrip') {
+            expect(corner.overlaps(r), isFalse, reason: '$name $r over the corner $corner at $label');
+          }
+        }
+        // The pill's text, when it has any, is drawn whole inside the pill.
+        final pill = readouts['statusPill']!.inflate(0.5);
+        for (final text
+            in find.descendant(of: find.byKey(const Key('statusPill')), matching: find.byType(Text)).evaluate()) {
+          final box = tester.getRect(find.byWidget(text.widget));
+          expect(
+            pill.contains(box.topLeft) && pill.contains(box.bottomRight),
+            isTrue,
+            reason: 'the pill text $box is clipped by the pill $pill at $label',
+          );
+        }
+      });
+    }
+
+    // 6K: a joined phone in halves mode splits while a game runs (host wait included), and not once the game is over.
+    testWidgets('a joined phone splits while the game runs and waits for the host, and not at the results or menu', (
+      tester,
+    ) async {
+      final app = await joined(tester, screen: const Size(844, 390));
+      app.client.setLayout(rallyLayout);
+      await settle(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer)));
+      bool split() => container.read(splitHalvesProvider);
+      expect(split(), isTrue, reason: 'during play');
+      expect(tester.getRect(find.byKey(const Key('halvesRight'))).left, greaterThan(844 / 2));
+
+      app.client.hostAway(30);
+      await settle(tester);
+      expect(split(), isTrue, reason: 'the host is away, the last frame stays');
+      app.client.hostBack();
+      await settle(tester);
+
+      app.client.emit(connected.reconnecting(attempt: 1));
+      await settle(tester);
+      expect(container.read(hostWaitProvider), isNotNull, reason: 'a dropped link is a host wait');
+      expect(split(), isTrue, reason: 'during the host wait after a drop');
+      app.client.emit(connected);
+      await settle(tester);
+
+      app.client.viewStart(arenaStart());
+      await settle(tester);
+      app.client.viewFrame(arenaFrame(0));
+      await settle(tester);
+      expect(split(), isTrue, reason: 'a game running again');
+
+      app.client.viewEnd(
+        const ViewEndMessage(
+          reason: ViewEndReason.finished,
+          result: ViewResult(outcome: ViewOutcome.win, points: 5, round: 1, of: 3, place: 1),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const Key('resultCard')), findsOneWidget);
+      expect(split(), isFalse, reason: 'the results screen, halves still selected');
+
+      app.client.viewEnd(const ViewEndMessage(reason: ViewEndReason.finished));
+      await settle(tester);
+      expect(container.read(hostWaitProvider), isNull);
+      expect(container.read(viewActiveProvider), isFalse);
+      expect(split(), isFalse, reason: 'the menu, halves still selected');
+
+      // Game 2 after the menu: the split comes back with the next game.
+      app.client.viewStart(arenaStart());
+      await settle(tester);
+      app.client.viewFrame(arenaFrame(0));
+      await settle(tester);
+      expect(split(), isTrue, reason: 'game 2 running after the menu');
+    });
+
+    testWidgets('a joined phone on the results card goes to a wait state on host-away and keeps the split', (
+      tester,
+    ) async {
+      final app = await joined(tester, screen: const Size(844, 390));
+      app.client.setLayout(rallyLayout);
+      await settle(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer)));
+      bool split() => container.read(splitHalvesProvider);
+
+      app.client.viewStart(arenaStart());
+      await settle(tester);
+      app.client.viewFrame(arenaFrame(0));
+      await settle(tester);
+      app.client.viewEnd(
+        const ViewEndMessage(
+          reason: ViewEndReason.finished,
+          result: ViewResult(outcome: ViewOutcome.win, points: 5, round: 1, of: 3, place: 1),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const Key('resultCard')), findsOneWidget);
+      expect(split(), isFalse, reason: 'the results card, halves still selected');
+
+      // The view sends HostAway, which clears the result (view.dart:148). That makes it a wait state,
+      // so the pads go back to the edges, the same as host-away during play.
+      app.client.hostAway(30);
+      await settle(tester);
+      expect(split(), isTrue, reason: 'host-away clears the result into a wait state');
+    });
+
+    testWidgets('a joined tablet keeps both halves side by side in the left thumb area', (tester) async {
+      final app = await joined(tester, screen: const Size(1280, 800), tablet: true);
+      app.client.setLayout(rallyLayout);
+      await settle(tester);
+      final left = tester.getRect(find.byKey(const Key('halvesLeft')));
+      final right = tester.getRect(find.byKey(const Key('halvesRight')));
+      expect(left.left, 28, reason: 'the left margin 24 and the half\'s 4');
+      expect(right.left - left.right, 8, reason: 'side by side, a small gap');
+      expect(right.right, lessThan(1280 / 2), reason: 'both halves stay under the left thumb');
+      expect(left.width, right.width);
+    });
+
+    testWidgets('a joined phone in D-pad mode keeps its D-pad and face square', (tester) async {
+      final app = await joined(tester, saved: const {'statsConsent': true, 'padMode': 'dpad'});
+      app.client.setLayout(GameLayoutMessage());
+      await settle(tester);
+      expect(find.byKey(const Key('halvesLeft')), findsNothing);
+      expect(find.byKey(const Key('dpad')), findsOneWidget);
+      expect(find.byKey(const Key('faceButtons')), findsOneWidget);
+      final dpad = tester.getRect(find.byKey(const Key('dpad')));
+      expect(dpad.left, lessThan(852 / 2), reason: 'the D-pad stays under the left thumb');
     });
 
     testWidgets('a new client starts with no view, as when this phone starts hosting', (tester) async {

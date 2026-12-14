@@ -50,7 +50,17 @@ void main() {
       final app = await pumpApp(tester, paired: true, screen: size.device);
       app.client.emit(connected);
       await settle(tester);
-      app.client.setLayout(GameLayoutMessage(modes: const ['halves', 'dpad'], defaultMode: 'halves'));
+      // The rally's layout: the halves and the D-pad, and every button but Start hidden (the rally's own rule).
+      app.client.setLayout(
+        GameLayoutMessage(
+          modes: const ['halves', 'dpad'],
+          defaultMode: 'halves',
+          hidden: {
+            for (final b in ControllerButton.values)
+              if (b != ControllerButton.start) b,
+          },
+        ),
+      );
       app.client.setStatus(StatusMessage(text: _readout, progress: _tick, ticks: const [_tick]));
       await settle(tester);
 
@@ -102,6 +112,10 @@ void main() {
       expect(tick.width, greaterThanOrEqualTo(2), reason: 'tick ${tick.width} px wide, need 2');
       expect(tick.height, greaterThanOrEqualTo(6), reason: 'tick ${tick.height} px tall, need 6');
       expect(tick.height, greaterThan(bar.height), reason: 'tick stands over the bar');
+
+      // The four buttons the rally does not use are not drawn at all, and their square is not even mounted (6H): no
+      // paper disc, no dashed edge, no touch-absorbing area.
+      expect(find.byKey(const Key('faceButtons')), findsNothing, reason: 'the rally hides its four face buttons');
       debugPrint(
         'MEASURE ${size.label} tick ${tick.width.toStringAsFixed(1)} x ${tick.height.toStringAsFixed(1)} px, '
         'bar ${bar.width.toStringAsFixed(1)} x ${bar.height.toStringAsFixed(1)} px',

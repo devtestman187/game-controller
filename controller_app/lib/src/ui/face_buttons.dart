@@ -10,6 +10,10 @@ Map<ControllerButton, Color> faceFills(ToyColors colors) => {
   ControllerButton.y: colors.faceY,
 };
 
+/// Whether the game hides all of A, B, X and Y: the square then draws nothing, takes no touches and is no readout rect.
+bool allFaceButtonsHidden(Set<ControllerButton> hidden) =>
+    const [ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y].every(hidden.contains);
+
 /// A, B, X, Y in a diamond. A thumb can slide from one to the next.
 class FaceButtonsView extends ConsumerWidget {
   const FaceButtonsView({super.key, this.geometry = FaceGeometry.classic});
@@ -104,7 +108,7 @@ const _labelDropShare = 0.05;
 /// Draws A, B, X and Y the look's way (M13 step 8, rule 2): each in its face
 /// colour with the ink edge and the hard shadow, pressed ones pushed in and
 /// their shadow gone, and the game's label under the letter. A button the game
-/// doesn't use (P5) is a paper disc with a dashed ink edge, in the same place.
+/// doesn't use (P5) is not drawn at all, so the others keep their places.
 ///
 /// Its fields are the painter's whole input, so a test paints it on its own.
 class FaceButtonsPainter extends CustomPainter {
@@ -132,8 +136,8 @@ class FaceButtonsPainter extends CustomPainter {
   /// The game's labels (P5), drawn inside the button under its letter.
   final Map<ControllerButton, String> labels;
 
-  /// Buttons the game doesn't use: a paper disc with a dashed ink edge, so the
-  /// others keep their places.
+  /// Buttons the game doesn't use: nothing is drawn for them (no paper disc,
+  /// no dashed edge), and the others keep their places.
   final Set<ControllerButton> hidden;
 
   @override
@@ -143,12 +147,7 @@ class FaceButtonsPainter extends CustomPainter {
     for (final MapEntry(key: button, value: center) in geometry.centers.entries) {
       final c = center * s;
       final r = geometry.radius * s;
-      if (hidden.contains(button)) {
-        final circle = Path()..addOval(Rect.fromCircle(center: c, radius: r));
-        canvas.drawPath(circle, Paint()..color = look.colors.paper);
-        paintDashedEdge(canvas, circle, padInkEdge(look));
-        continue;
-      }
+      if (hidden.contains(button)) continue;
       _paintButton(canvas, button, c, r, fills[button]!);
     }
   }

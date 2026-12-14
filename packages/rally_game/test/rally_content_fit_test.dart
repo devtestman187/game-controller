@@ -84,12 +84,6 @@ void main() {
           }
         }
       });
-
-      test('the board is at least 1.3 times as wide as with the right band fit', () {
-        final old = RallyStage.fit(size, rightBand: rallyHudBand(size));
-        double width(RallyStage s) => s.project(14, 0).dx - s.project(0, 14).dx;
-        expect(width(stage), greaterThanOrEqualTo(1.3 * width(old)));
-      });
     });
   }
 

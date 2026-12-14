@@ -6,9 +6,11 @@ import 'package:party_host/party_host.dart' as party;
 import '../gyro.dart';
 import '../layout_corner.dart';
 import '../providers.dart';
+import '../split_halves.dart';
 import '../sticks.dart';
 import '../ui/corner_insets.dart';
 import '../ui/joined_view.dart';
+import '../ui/pad_widgets.dart' show allFaceButtonsHidden;
 import '../ui/party_menu.dart';
 import '../ui/pill_obstruction.dart';
 import 'host_monitor.dart';
@@ -59,9 +61,8 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // A tablet has the room for both sides, so the same screen draws the whole
   // match there (m12-phone-layout §0.6).
   party.wholeMatchProvider.overrideWith((ref) => ref.watch(isTabletProvider)),
-  // Wind-Up Rally is offered and picked in a night on a tablet only; a phone host never offers or plays it, even from a
-  // stored pool that names it.
-  party.rallyOfferedProvider.overrideWith((ref) => ref.watch(isTabletProvider)),
+  // Wind-Up Rally is offered and picked in a night on a phone host too (the party_host default stays off).
+  party.rallyOfferedProvider.overrideWithValue(true),
   // This phone is worked by touch (m12 bug 1107f rules A and B): its host's
   // screens show no focus look until a joined phone's pad moves the focus, and
   // a thumb hides it again. The TV and the Windows app keep the default, where
@@ -92,10 +93,18 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
     final sticks = ref.watch(stickSettingsProvider);
     // The status pill at the top center, while it shows: the HUD keeps out of it as out of the corner.
     final pill = ref.watch(pillObstructionProvider);
+    // A game that hides all four face buttons leaves their square out of the HUD's rects.
+    final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider.select((g) => g.hidden)));
+    // The halves pad split onto the two sides of a landscape screen (the rally's race view is the column between).
+    final split = ref.watch(splitHalvesProvider);
     return (
       pxPerMm: mm,
-      rects: (Size box) => _hostPadRects(box, mode: mode, mm: mm, sticks: sticks),
-      hudRects: (Size box) => withPill(_hostHudRects(box, mode: mode, mm: mm, sticks: sticks), box, pill),
+      rects: (Size box) => _hostPadRects(box, mode: mode, mm: mm, sticks: sticks, split: split),
+      hudRects: (Size box) => withPill(
+        _hostHudRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split),
+        box,
+        pill,
+      ),
     );
   }),
 ];
@@ -107,10 +116,21 @@ const _railDotsMiddlePx = 25.5;
 
 /// The pad's rects in the box of a host screen, `box`: the whole safe area now that no bar covers its top, in device px,
 /// as [leftPadRects] lays the pad out. A framed board keeps clear of the arms where they are drawn.
-List<Rect> _hostPadRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) =>
-    leftPadRects(box, mode: mode, mm: mm, sticks: sticks);
+List<Rect> _hostPadRects(
+  Size box, {
+  required PadMode mode,
+  required double mm,
+  required StickSettings sticks,
+  bool split = false,
+}) => leftPadRects(box, mode: mode, mm: mm, sticks: sticks, split: split);
 
 /// The right hand's rects in the box of a host screen, `box`, and the floating corner's group (B-044, topbar1): the HUD
 /// keeps clear of them where they are drawn.
-List<Rect> _hostHudRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) =>
-    rightPadRects(box, mode: mode, mm: mm, sticks: sticks);
+List<Rect> _hostHudRects(
+  Size box, {
+  required PadMode mode,
+  required double mm,
+  required StickSettings sticks,
+  bool faceHidden = false,
+  bool split = false,
+}) => rightPadRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split);

@@ -125,44 +125,47 @@ class RallyToastLayer extends StatelessWidget {
     );
   }
 
-  /// A paper pill with an ink edge, a coloured swatch, and ink text of at most two lines.
-  Widget _pill(ToyLook look, double font, RallyToast toast, double maxWidth) {
-    final ink = look.colors.ink;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: font * 0.6, vertical: font * 0.3),
-        decoration: BoxDecoration(
-          color: look.colors.paper,
-          borderRadius: BorderRadius.circular(font * 2),
-          border: Border.all(color: ink, width: look.sizes.outlineWidth),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: font * 0.8,
-              height: font * 0.8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: toast.color,
-                border: Border.all(color: ink, width: look.sizes.outlineWidth),
-              ),
-            ),
-            SizedBox(width: font * 0.5),
-            Flexible(
-              child: Text(
-                toast.text,
-                style: look.type.button.copyWith(fontSize: font, color: ink),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
+  Widget _pill(ToyLook look, double font, RallyToast toast, double maxWidth) =>
+      rallyToastPill(look, font, toast, maxWidth);
+}
+
+/// A paper pill with an ink edge, a coloured swatch, and ink text of at most two lines.
+Widget rallyToastPill(ToyLook look, double font, RallyToast toast, double maxWidth) {
+  final ink = look.colors.ink;
+  return ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: maxWidth),
+    child: Container(
+      padding: EdgeInsets.symmetric(horizontal: font * 0.6, vertical: font * 0.3),
+      decoration: BoxDecoration(
+        color: look.colors.paper,
+        borderRadius: BorderRadius.circular(font * 2),
+        border: Border.all(color: ink, width: look.sizes.outlineWidth),
       ),
-    );
-  }
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: font * 0.8,
+            height: font * 0.8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: toast.color,
+              border: Border.all(color: ink, width: look.sizes.outlineWidth),
+            ),
+          ),
+          SizedBox(width: font * 0.5),
+          Flexible(
+            child: Text(
+              toast.text,
+              style: look.type.button.copyWith(fontSize: font, color: ink),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The start countdown: while the race is in its countdown, the whole second left (3, 2, 1) huge in

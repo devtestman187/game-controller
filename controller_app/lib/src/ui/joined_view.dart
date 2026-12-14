@@ -8,6 +8,7 @@ import 'package:party_host/party_host.dart' as party;
 import '../gyro.dart';
 import '../layout_corner.dart';
 import '../providers.dart';
+import '../split_halves.dart';
 import '../sticks.dart';
 import 'lobby_players.dart';
 import 'pad_widgets.dart';
@@ -29,9 +30,13 @@ List<Rect> leftPadRects(
   required PadMode mode,
   required double mm,
   StickSettings sticks = const StickSettings(),
+  bool split = false,
 }) {
   // The pad is laid out in the whole screen, which is the box the game draws in.
   if (box.width <= 0 || box.height <= 0) return const [];
+  // [split]: the host phone's race in landscape puts the halves at the two edges, so both are pads.
+  final pads = split && mode == PadMode.halves ? halvesSplitPads(box, mm: mm) : null;
+  if (pads != null) return [pads.left, pads.right];
   List<Rect> arms(Rect dpad) => [for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft)];
   switch (mode) {
     case PadMode.dpad:
@@ -52,23 +57,29 @@ List<Rect> leftPadRects(
 /// stick mode the right stick (its zone while a floating stick may be
 /// anywhere), and the floating corner's group (Pause and the dots, topbar1),
 /// which the game's HUD keeps out of too. Start is not one of them: it is the
-/// corner's Pause, which is in the corner rect.
+/// corner's Pause, which is in the corner rect. When the game hides every face
+/// button ([faceHidden]) the square draws nothing and takes no touches, so it is
+/// left out and the game may use the room.
 List<Rect> rightPadRects(
   Size box, {
   required PadMode mode,
   required double mm,
   StickSettings sticks = const StickSettings(),
+  bool faceHidden = false,
+  bool split = false,
 }) {
   if (box.width <= 0 || box.height <= 0) return const [];
   final corner = cornerRect(box);
+  // A split pad (see [leftPadRects]) draws no face square: the right half is where its square would be.
+  if (split && mode == PadMode.halves && halvesSplitPads(box, mm: mm) != null) return [corner];
   switch (mode) {
     case PadMode.dpad:
     case PadMode.gyro:
     case PadMode.halves:
-      return [padLayoutClear(box, mm: mm).faceButtons, corner];
+      return [if (!faceHidden) padLayoutClear(box, mm: mm).faceButtons, corner];
     case PadMode.sticks:
       final layout = stickLayoutClear(box, mm: mm, buttonSize: sticks.buttonSize);
-      return [layout.faceButtons, sticks.floating ? layout.rightZone : layout.rightStick, corner];
+      return [if (!faceHidden) layout.faceButtons, sticks.floating ? layout.rightZone : layout.rightStick, corner];
   }
 }
 
@@ -126,6 +137,9 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
     final mode = ref.watch(gyroProvider.select((g) => g.mode));
     final sticks = ref.watch(stickSettingsProvider);
     final mm = ref.watch(pxPerMmProvider);
+    final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider).hidden);
+    // The halves pad at the two screen edges on a phone, as on the host phone's own race.
+    final split = ref.watch(splitHalvesProvider);
     // A dropped link ended the view ([viewActiveProvider]), but its last frame
     // stays under the card until the link is back or the player leaves: the
     // card then covers the game they played last (m12-joined-view §0.3).
@@ -161,11 +175,11 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
               // A tablet has the room for both sides of a phones match (m12-
               // phone-layout §0.6); a phone draws its own.
               wholeMatch: ref.watch(isTabletProvider),
-              padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
+              padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, split: split),
               // The right hand's controls: the clock area keeps clear of them (B-044).
               // The status pill at the top center is one of them while it shows.
               hudRects: withPill(
-                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
+                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split),
                 window.biggest,
                 ref.watch(pillObstructionProvider),
               ),

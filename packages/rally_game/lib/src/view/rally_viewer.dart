@@ -11,13 +11,16 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_ranking.dart' show SlotKind;
 import '../sim/rally_view.dart';
+import 'rally_camera.dart';
 import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
 import 'rally_content_fit.dart';
 import 'rally_detail.dart';
+import 'rally_detail_scope.dart';
 import 'rally_hud.dart';
 import 'rally_item_painter.dart';
 import 'rally_lighting.dart';
+import 'rally_phone_hud.dart';
 import 'rally_scenery.dart';
 import 'rally_snapshot.dart';
 import 'rally_stage.dart' show RallyStage;
@@ -26,6 +29,9 @@ import 'rally_track_painter.dart';
 
 /// How long "Go!" stays up after the start, in seconds.
 const _goSeconds = 0.8;
+
+/// A gap in sim time longer than this (seconds) snaps the camera instead of easing.
+const _cameraSnapSeconds = 1.0;
 
 /// At most this many toasts show at once.
 const _maxShown = 3;
@@ -73,16 +79,45 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
+  /// Where the follow camera looks, in tile coordinates, or null for the whole-board fit.
+  Offset? _focus;
+
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_tick);
     _addSkids(widget.frame.view);
+    _follow(null, widget.frame.view);
+  }
+
+  /// A phone's own view (not the whole match, with its player's car in [view]) follows that car.
+  RallyCarView? _ownCar(RallyView view) {
+    final id = widget.context.playerId;
+    if (widget.context.wholeMatch || id == null) return null;
+    for (final car in view.cars) {
+      if (car.id == id) return car;
+    }
+    return null;
+  }
+
+  /// Moves the camera's focus toward a little ahead of the own car by the sim time between [prev]
+  /// and [next]. It snaps on the first frame and across a gap of more than a second (or a rewind).
+  void _follow(RallyView? prev, RallyView next) {
+    final car = _ownCar(next);
+    if (car == null) {
+      _focus = null;
+      return;
+    }
+    final target = rallyCameraTarget(car.x, car.y, car.heading);
+    final dt = prev == null ? 0.0 : next.time - prev.time;
+    final focus = _focus;
+    _focus = (focus == null || dt > _cameraSnapSeconds || dt < 0) ? target : rallyCameraEase(focus, target, dt);
   }
 
   @override
   void didUpdateWidget(RallyBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _follow(oldWidget.frame.view, widget.frame.view);
     if (identical(oldWidget.frame, widget.frame)) return;
     final prev = oldWidget.frame.view;
     final next = widget.frame.view;
@@ -148,6 +183,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     // The light clock: pinned to 0 under calm (the system setting) and with effects off, so the sway, flicker, glow,
     // critter hop and the item and car bob hold a still pose. Sim time keeps the cars, skids, sparks and the rabbit.
     final lightTime = toyLightTime(context, view.time);
+    final ownCar = _focus == null ? null : _ownCar(view);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -156,21 +192,36 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             view: view,
             looks: looks,
             skids: List.of(_skids),
-            detail: widget.detail,
+            // The low look when this board asks for it or a RallyDetailScope above it does (the hot host phone).
+            detail: widget.detail == RallyDetail.low ? widget.detail : RallyDetailScope.of(context),
             toyLook: toyLook,
             lightTime: lightTime,
             pools: _pools,
             hudRects: widget.context.hudRects,
+            cameraFocus: _focus,
+            padRects: widget.context.padRects,
           ),
         ),
-        RallyHud(
-          view: view,
-          looks: looks,
-          roster: {for (final e in widget.context.roster.entries) e.key: e.value.name},
-          cpuNames: cpuNames,
-          hudRects: widget.context.hudRects,
-        ),
-        RallyToastLayer(toasts: _toasts, hudRects: widget.context.hudRects),
+        // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
+        if (ownCar != null)
+          RallyPhoneHud(
+            view: view,
+            ownId: ownCar.id,
+            looks: looks,
+            toasts: _toasts,
+            hudRects: widget.context.hudRects,
+            padRects: widget.context.padRects,
+          )
+        else ...[
+          RallyHud(
+            view: view,
+            looks: looks,
+            roster: {for (final e in widget.context.roster.entries) e.key: e.value.name},
+            cpuNames: cpuNames,
+            hudRects: widget.context.hudRects,
+          ),
+          RallyToastLayer(toasts: _toasts, hudRects: widget.context.hudRects),
+        ],
         RallyCountdownBanner(view: view, goRemaining: _goLeft > 0 ? _goLeft : null),
       ],
     );
@@ -208,14 +259,27 @@ class RallyBoardPainter extends CustomPainter {
     this.lightTime,
     this.pools,
     this.hudRects = const [],
+    this.cameraFocus,
+    this.padRects = const [],
   });
 
   /// The app's own readouts over the board (the box's px): the places strip slides past them, and
   /// the map fit follows it.
   final List<Rect> hudRects;
 
-  /// The map fit for a box of [size]: the stage the board is painted on.
-  RallyStage stageFor(Size size) => rallyFitTrack(size, view.track, hudRects: hudRects);
+  /// The tile point the follow camera looks at, or null for the whole-board fit (tablet, TV, spectators).
+  final Offset? cameraFocus;
+
+  /// The app's pads (the box's px): with [hudRects] they bound the camera's free area.
+  final List<Rect> padRects;
+
+  /// The stage the board is painted on in a box of [size]: the follow camera's when there is a
+  /// [cameraFocus], else the map fit.
+  RallyStage stageFor(Size size) {
+    final focus = cameraFocus;
+    if (focus == null) return rallyFitTrack(size, view.track, hudRects: hudRects);
+    return rallyCameraStage(size, rallyFreeArea(size, padRects, hudRects), focus);
+  }
 
   final RallyView view;
   final Map<String, RallyCarLook> looks;
@@ -252,15 +316,22 @@ class RallyBoardPainter extends CustomPainter {
     for (final car in cars) {
       // A scenery tile's foot is its centre, one deeper than its tile sum.
       final upTo = car.x + car.y - 1;
-      paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, maxSum: upTo);
-      paintRallySceneryGlow(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, maxSum: upTo);
+      paintRallyScenery(
+        canvas,
+        stage,
+        scenery,
+        time: sceneryTime,
+        detail: detail,
+        minSum: from,
+        maxSum: upTo,
+        withGlow: true,
+      );
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: Color(0xFF8A8A8A));
       paintRallyCar(canvas, stage, car, look, detail: detail, time: time, lightTime: sceneryTime, toyLook: toyLook);
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
-    paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from);
-    paintRallySceneryGlow(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from);
+    paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, withGlow: true);
   }
 
   @override

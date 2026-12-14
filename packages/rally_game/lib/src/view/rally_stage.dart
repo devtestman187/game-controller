@@ -28,15 +28,12 @@ const rallyBoardRiseDivisor = 4.0;
 /// The vertical center of the board in design units.
 const rallyBoardCentreY = 500.0;
 
-/// The places strip's width as a share of the box width, and the margin kept on each side of it as
-/// a share of the box height.
-const rallyStripWidthShare = 0.22;
+/// The margin kept on each side of the HUD strips, as a share of the box height.
 const rallyHudMarginShare = 0.02;
 
 /// The small places strip's width as a share of the box HEIGHT, so it scales with its text (which is
 /// a share of the height too). It sits in the top right corner and may overlap the board and
-/// scenery, but never the road or a car. ([rallyStripWidthShare] is the old wide strip, kept for
-/// [rallyHudBand] and [RallyStage.fit].)
+/// scenery, but never the road or a car.
 const rallyPlacesWidthOfHeight = 0.225;
 
 /// The line height (a multiple of the font size) of the text in a strip row.
@@ -102,10 +99,6 @@ Rect rallyPlacesSpot(Size box, List<Rect> hudRects) {
   return at & childSize;
 }
 
-/// The width of the band down the right edge that belongs to the places strip, in the box's px:
-/// the strip and the margin on both sides of it. The board is fitted into the space left of it.
-double rallyHudBand(Size box) => box.width * rallyStripWidthShare + 2 * box.height * rallyHudMarginShare;
-
 /// The bottom edge of the pill row (lap and time) in the box's px: the 2% margin, the pill (7.2% of
 /// the height, with room for its text and padding) and a 2% gap. The map is fitted below it.
 double rallyPillRowBottom(Size box) => box.height * (rallyHudMarginShare + 0.072 + rallyHudMarginShare);
@@ -126,15 +119,17 @@ final class RallyStage {
     return RallyStage._(size: size, unit: unit, origin: origin);
   }
 
-  /// Fits the design stage into [size], keeping its 16:9 shape and centering it. [rightBand] px
-  /// along the right edge are kept free (for the places strip): the stage is fitted and centered
-  /// in the space left of them.
-  factory RallyStage.fit(Size size, {double rightBand = 0}) {
-    final room = math.max(1.0, size.width - rightBand);
+  /// Fits the design stage into [size], keeping its 16:9 shape and centering it.
+  factory RallyStage.fit(Size size) {
+    final room = math.max(1.0, size.width);
     final unit = math.min(room / rallyStageWidth, size.height / rallyStageHeight);
     final origin = Offset((room - rallyStageWidth * unit) / 2, (size.height - rallyStageHeight * unit) / 2);
     return RallyStage._(size: size, unit: unit, origin: origin);
   }
+
+  /// A stage at a given scale and corner (the follow camera places it this way).
+  const RallyStage.placed(Size size, {required double unit, required Offset origin})
+    : this._(size: size, unit: unit, origin: origin);
 
   /// The screen size this stage was fitted to.
   final Size size;

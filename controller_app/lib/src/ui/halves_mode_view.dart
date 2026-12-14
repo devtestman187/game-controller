@@ -8,8 +8,14 @@ import '../providers.dart';
 /// it, is two big buttons side by side. The left half sends D-pad left (dpadX -1), the right half sends right (+1), and a
 /// lifted finger sends 0. Each finger is followed from touch-down, so a thumb can slide from one half to the other without
 /// lifting, and with two fingers down the newest one wins (the tracker's D-pad rule).
+///
+/// With [only] set, this is just that one half, filling its box: the host phone's landscape race puts the two halves at the
+/// two edges of the screen, each its own [HalvesModeView].
 class HalvesModeView extends ConsumerWidget {
-  const HalvesModeView({super.key});
+  const HalvesModeView({super.key, this.only});
+
+  /// -1 for just the left half, 1 for just the right half, null for both side by side.
+  final int? only;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,6 +39,8 @@ class HalvesModeView extends ConsumerWidget {
             ),
           ),
         );
+        final left = only == null || only == -1;
+        final right = only == null || only == 1;
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (e) => pad.dpad(e.pointer, _direction(e.localPosition, width)),
@@ -40,13 +48,16 @@ class HalvesModeView extends ConsumerWidget {
           onPointerUp: (e) => pad.up(e.pointer),
           onPointerCancel: (e) => pad.up(e.pointer),
           child: Row(
-            children: [half('Left', -1, Icons.arrow_back_rounded), half('Right', 1, Icons.arrow_forward_rounded)],
+            children: [
+              if (left) half('Left', -1, Icons.arrow_back_rounded),
+              if (right) half('Right', 1, Icons.arrow_forward_rounded),
+            ],
           ),
         );
       },
     );
   }
 
-  /// Left of the middle is -1; the middle and right of it +1.
-  (int, int) _direction(Offset local, double width) => (local.dx < width / 2 ? -1 : 1, 0);
+  /// Alone, the half's own way. Both: left of the middle is -1; the middle and right of it +1.
+  (int, int) _direction(Offset local, double width) => (only ?? (local.dx < width / 2 ? -1 : 1), 0);
 }

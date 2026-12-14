@@ -1,4 +1,4 @@
-import 'dart:ui' show Canvas, Offset, Paint, Path, PictureRecorder, Rect, Size;
+import 'dart:ui' show BlendMode, Canvas, Offset, Paint, Path, PictureRecorder, Rect, Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rally_game/rally_game.dart';
@@ -493,6 +493,27 @@ void main() {
       expect(image, isNotNull);
       expect(image!.width, 64);
       image.dispose();
+    });
+
+    test('a farther glow is painted before a nearer sprite, so it never lies over it', () {
+      // The tree on tile (5, 4) has sum 9 and the critter on (6, 5) has sum 11: the critter is nearer. Its sprite
+      // (the first drawPath) must come after every lighten glow draw of the tree, whatever order the list is in.
+      final rec = _Rec();
+      paintRallyScenery(rec, _stage, [
+        const RallySceneryItem(RallySceneryKind.critter, 6, 5),
+        const RallySceneryItem(RallySceneryKind.tree, 5, 4, variant: 1),
+      ], withGlow: true);
+      var lastGlow = -1;
+      var critterAt = -1;
+      for (var i = 0; i < rec.calls.length; i++) {
+        final (name, args) = rec.calls[i];
+        for (final a in args) {
+          if (a is Paint && a.blendMode == BlendMode.lighten) lastGlow = i;
+        }
+        if (name.contains('drawPath') && critterAt < 0) critterAt = i;
+      }
+      expect(lastGlow, greaterThanOrEqualTo(0), reason: 'the tree paints its glow');
+      expect(critterAt, greaterThan(lastGlow), reason: 'the nearer critter paints after the farther glow');
     });
   });
 }

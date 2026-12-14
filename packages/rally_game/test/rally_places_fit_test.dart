@@ -143,6 +143,30 @@ void main() {
     });
   }
 
+  // The px gap from the strip's left edge back to the nearest road cell level with the strip. At
+  // least 0 means no road cell runs under the strip. Aspect ratios 4:3, 16:10, 16:9 and 20:9.
+  for (final size in const [Size(1024, 768), Size(1280, 800), Size(1920, 1080), Size(2160, 972)]) {
+    final name = '${size.width.toInt()}x${size.height.toInt()}';
+    test('the board keeps clear of the side strip by at least 0 px at $name', () {
+      final hud = [corner(size)];
+      final spot = rallyPlacesSpot(size, hud);
+      final fit = rallyFitTrack(size, RallyTrack.loopA, hudRects: hud);
+      var clearance = double.infinity;
+      for (final t in RallyTrack.loopA.roadCells) {
+        final x = t.x.toDouble();
+        final y = t.y.toDouble();
+        final tile = Rect.fromPoints(
+          fit.project(x, y),
+          fit.project(x + 1, y + 1),
+        ).expandToInclude(Rect.fromPoints(fit.project(x + 1, y), fit.project(x, y + 1)));
+        if (tile.bottom <= spot.top || tile.top >= spot.bottom) continue;
+        final gap = spot.left - tile.right;
+        if (gap < clearance) clearance = gap;
+      }
+      expect(clearance, greaterThanOrEqualTo(0), reason: 'clearance $clearance px at $name');
+    });
+  }
+
   test('with no readouts every box fits exactly as before', () {
     for (final size in _sizes) {
       final a = rallyFitTrack(size, RallyTrack.loopA);

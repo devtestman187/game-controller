@@ -29,7 +29,10 @@ void main() {
     final v = s.view;
     expect(v.time, 0.5);
     expect(v.cars[0].y, closeTo(s.cars['a']!.y, 1e-12));
-    expect(v.cars[0].y, lessThan(4.0));
+    // Slot 0 starts at (1.3, 4.2) (rally_sim_test.dart:18-19) and drives north at 1.4 tiles/s:
+    // after 0.5 s it is 0.7 tiles further on, at y 3.5, still in its left lane.
+    expect(v.cars[0].x, closeTo(1.3, 0.05));
+    expect(v.cars[0].y, closeTo(3.5, 0.05));
   });
 
   test('a view is a snapshot: later steps do not change it', () {

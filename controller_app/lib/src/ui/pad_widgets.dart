@@ -3,8 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:party_host/party_host.dart'
-    show ToyColors, ToyLook, paintDashedEdge, paintStickerShadow, toyLookProvider;
+import 'package:party_host/party_host.dart' show ToyColors, ToyLook, paintStickerShadow, toyLookProvider;
 import 'package:protocol/protocol.dart';
 
 import '../layout.dart';
