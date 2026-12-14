@@ -136,6 +136,10 @@ final class RallyStage {
     return RallyStage._(size: size, unit: unit, origin: origin);
   }
 
+  /// A stage at a given scale and corner (the follow camera places it this way).
+  const RallyStage.placed(Size size, {required double unit, required Offset origin})
+    : this._(size: size, unit: unit, origin: origin);
+
   /// The screen size this stage was fitted to.
   final Size size;
 

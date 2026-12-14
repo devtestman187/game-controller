@@ -7,7 +7,7 @@
 /// one image, built once for each board size, static (no flicker), drawn once a frame.
 library;
 
-import 'dart:ui' show Canvas, Color, Gradient, Image, Offset, Paint, Path, PictureRecorder, Rect, Size;
+import 'dart:ui' show Canvas, Color, Gradient, Image, Offset, Paint, Path, PictureRecorder, Rect;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -36,7 +36,10 @@ const _shadowColor = Color(0x59000000);
 class RallyLightPools {
   Image? _image;
   Offset _origin = Offset.zero;
-  ({Size size, Offset origin, int lamps})? _key;
+
+  /// The stage origin the image was built at: a moved stage draws the image shifted by the difference.
+  Offset _builtAt = Offset.zero;
+  ({double unit, List<Offset> lamps})? _key;
   int _builds = 0;
 
   /// The cached image, or null before the first [paint] and after [dispose].
@@ -53,13 +56,25 @@ class RallyLightPools {
         if (i.kind == RallySceneryKind.lamp) i,
     ];
     if (lamps.isEmpty) return;
-    final key = (size: stage.size, origin: stage.origin, lamps: lamps.length);
-    if (_image == null || _key != key) {
+    // The image depends on the scale and the lamp positions only, not on where the stage sits: a
+    // camera that moves draws the same image at a shifted offset and never rebuilds it.
+    final key = (unit: stage.unit, lamps: [for (final l in lamps) Offset(l.tx.toDouble(), l.ty.toDouble())]);
+    final k = _key;
+    if (_image == null || k == null || k.unit != key.unit || !_sameLamps(k.lamps, key.lamps)) {
       // A zero-size board has no image to build: draw nothing and leave the key unset.
       if (!_build(stage, lamps)) return;
       _key = key;
+      _builtAt = stage.origin;
     }
-    canvas.drawImage(_image!, _origin, Paint());
+    canvas.drawImage(_image!, _origin + (stage.origin - _builtAt), Paint());
+  }
+
+  static bool _sameLamps(List<Offset> a, List<Offset> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   /// Builds the image; false (and nothing built) when its width or height would be 0 or less.
