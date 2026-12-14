@@ -117,6 +117,25 @@ void main() {
       }
     });
 
+    test('a car aimed straight at the hairpin wall gets a wall bump there', () {
+      // No steering and no help: the car keeps its heading, so it runs into the
+      // wall on the outside of the bend. Two aims, one each side of the road.
+      const hairpin = 12.2;
+      var bumpsNearHairpin = 0;
+      for (final turn in [-0.5, 0.5]) {
+        final sim = RallySim(track: RallyTrack.loopA, playerIds: ['a'], help: SteeringHelp.off);
+        place(sim.cars['a']!, sim.track, hairpin, 0, turn);
+        while (!sim.raceOver && sim.time < 20) {
+          sim.step(1 / 30, {'a': Steer.none});
+          if (!(sim.lastEvents['a']?.contains(RallyCarEvent.wallBump) ?? false)) continue;
+          final car = sim.cars['a']!;
+          if ((sim.track.nearestProgress(car.x, car.y) - hairpin).abs() <= 2) bumpsNearHairpin++;
+        }
+      }
+      print('straight-at-wall hairpin bumps (both aims): $bumpsNearHairpin');
+      expect(bumpsNearHairpin, greaterThanOrEqualTo(1));
+    });
+
     test('an expert takes about 1:45 for 5 laps (100 to 110 s)', () {
       final times = <double>[];
       for (var seed = 0; seed < seeds; seed++) {
