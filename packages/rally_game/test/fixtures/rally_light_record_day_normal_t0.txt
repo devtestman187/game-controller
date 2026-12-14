@@ -399,4 +399,4 @@ drawCircle (511.49,497.23) 1.86 paint(argb=0xffffffff blend=srcOver style=fill s
 drawCircle (518.54,494.97) 1.86 paint(argb=0xffffffff blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawCircle (523.34,498.07) 1.86 paint(argb=0xffffffff blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- images
-raster 960x540 bytes=2073600 fnv=c02f951e
+raster 960x540 bytes=2073600 fnv=7ff57e04

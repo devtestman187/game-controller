@@ -104,8 +104,10 @@ class RallyLightPools {
 }
 
 /// Draws the board's thickness: two slab faces under the near edges, the left one and the right
-/// one, in two paths. Drawn first, so the grass covers its top.
-void paintRallyBoardEdge(Canvas canvas, RallyStage stage) {
+/// one, in two paths. Drawn first, so the grass covers its top. By day ([daylight]) the faces darken City's day dark
+/// grass; at night the tray.
+void paintRallyBoardEdge(Canvas canvas, RallyStage stage, {bool daylight = false}) {
+  final base = daylight ? CityDayPalette.grassDark : CityPalette.tray;
   final n = RallyRules.boardTiles.toDouble();
   Offset up(double x, double y) => stage.project(x, y);
   Offset down(double x, double y) => stage.project(x, y, -rallyBoardEdgeDepth);
@@ -116,8 +118,8 @@ void paintRallyBoardEdge(Canvas canvas, RallyStage stage) {
     ..lineTo(down(x0, y0).dx, down(x0, y0).dy)
     ..close();
   canvas
-    ..drawPath(face(0, n, n, n), Paint()..color = cityDarken(CityPalette.tray, _edgeLeftDarken))
-    ..drawPath(face(n, n, n, 0), Paint()..color = cityDarken(CityPalette.tray, _edgeRightDarken));
+    ..drawPath(face(0, n, n, n), Paint()..color = cityDarken(base, _edgeLeftDarken))
+    ..drawPath(face(n, n, n, 0), Paint()..color = cityDarken(base, _edgeRightDarken));
 }
 
 /// Draws a soft shadow on the ground under every tree in [items], all in one path. Normal detail only. By day

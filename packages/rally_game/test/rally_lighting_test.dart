@@ -446,6 +446,35 @@ void main() {
       expect(canvas.draws[0].color, isNot(canvas.draws[1].color), reason: 'two faces, two shades');
     });
 
+    /// The red, green and blue steps (0-255) of a packed 0xAARRGGBB value.
+    List<int> channels(int argb) => [(argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF];
+
+    /// Each channel of [actual] within one step of [expected] (a half value may round either way).
+    void expectChannels(int actual, List<int> expected) {
+      expect(actual >> 24, 0xFF);
+      final got = channels(actual);
+      for (var k = 0; k < 3; k++) {
+        expect((got[k] - expected[k]).abs(), lessThanOrEqualTo(1), reason: 'channel $k of ${actual.toRadixString(16)}');
+      }
+    }
+
+    test('the night slab faces darken the tray 0xFF3D3592 by 0.6 and 0.75 (unchanged)', () {
+      final canvas = RecordingCanvas();
+      paintRallyBoardEdge(canvas, _stage);
+      // 0xFF3D3592 = (61, 53, 146): the left face keeps 0.4 of it, the right face keeps 0.25.
+      expectChannels(canvas.draws[0].color, [24, 21, 58]);
+      expectChannels(canvas.draws[1].color, [15, 13, 37]);
+    });
+
+    test('by day the slab faces darken the day dark grass 0xFF63B94A by 0.6 and 0.75 (L3b-7)', () {
+      final canvas = RecordingCanvas();
+      paintRallyBoardEdge(canvas, _stage, daylight: true);
+      expect(canvas.paths, 2);
+      // 0xFF63B94A = (99, 185, 74): the left face keeps 0.4 of it, the right face keeps 0.25.
+      expectChannels(canvas.draws[0].color, [40, 74, 30]);
+      expectChannels(canvas.draws[1].color, [25, 46, 19]);
+    });
+
     test('tree shadows are 1 path at normal detail, none at low or with no trees', () {
       final normal = RecordingCanvas();
       paintRallyTreeShadows(normal, _stage, _items);

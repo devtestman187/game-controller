@@ -145,6 +145,16 @@ void main() {
     expect(_withColor(d, CityDayPalette.grassDark), 0);
   });
 
+  test('by day the ground checker is the City day grass pair, and no night board colors (L3b-7)', () {
+    final d = _paint(daylight: true);
+    // CityDayPalette: grassLight 0xFF7ACB5A, grassDark 0xFF63B94A.
+    expect(_withColor(d, const Color(0xFF7ACB5A)), 1);
+    expect(_withColor(d, const Color(0xFF63B94A)), 1);
+    expect(_withColor(d, const Color(0xFF30297A)), 0);
+    expect(_withColor(d, const Color(0xFF3D3592)), 0);
+    expect(d.length, _paint().length, reason: 'the same two ground paths as at night');
+  });
+
   test('curbs show all four district colors and paper white', () {
     final d = _paint();
     for (final id in ['cog-hill', 'candy-harbour', 'pepper-park', 'lantern-ridge']) {

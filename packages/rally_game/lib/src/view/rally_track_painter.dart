@@ -112,7 +112,7 @@ void paintRallyTrack(
   double time = 0,
   bool daylight = false,
 }) {
-  _paintGrass(canvas, stage);
+  _paintGrass(canvas, stage, daylight: daylight);
   final edges = rallyRoadEdgePoints(track);
   _paintRoad(canvas, stage, track, edges, detail);
   _paintCurbs(canvas, stage, track, edges);
@@ -142,8 +142,9 @@ List<Offset> _diamond(RallyStage stage, int x, int y, [double height = 0]) => [
 
 Paint _fill(Color color) => Paint()..color = color;
 
-/// The board's ground: a checker in two paths, one per shade, the City board's deep indigo pair.
-void _paintGrass(Canvas canvas, RallyStage stage) {
+/// The board's ground: a checker in two paths, one per shade. At night the City board's deep indigo pair; by day
+/// ([daylight]) City's day grass, light and dark.
+void _paintGrass(Canvas canvas, RallyStage stage, {required bool daylight}) {
   final light = Path();
   final dark = Path();
   for (var y = 0; y < RallyRules.boardTiles; y++) {
@@ -158,8 +159,8 @@ void _paintGrass(Canvas canvas, RallyStage stage) {
         ..close();
     }
   }
-  canvas.drawPath(light, _fill(CityPalette.board));
-  canvas.drawPath(dark, _fill(CityPalette.tray));
+  canvas.drawPath(light, _fill(daylight ? CityDayPalette.grassLight : CityPalette.board));
+  canvas.drawPath(dark, _fill(daylight ? CityDayPalette.grassDark : CityPalette.tray));
 }
 
 /// The ribbon on the screen: faces below the top at normal detail (the two near edges, one path

@@ -136,4 +136,4 @@ drawLine (442.87,502.87) (442.87,445.78) paint(argb=0xff8a5a3a blend=srcOver sty
 drawCircle (442.87,445.78) 18.42 paint(argb=0xff8fe04a blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- images
-raster 960x540 bytes=2073600 fnv=d1967fbc
+raster 960x540 bytes=2073600 fnv=e0632a2a

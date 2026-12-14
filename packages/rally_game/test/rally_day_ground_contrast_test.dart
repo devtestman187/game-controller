@@ -50,6 +50,31 @@ void main() {
     expect(r, greaterThanOrEqualTo(_floor), reason: 'item outline on the day road ${r.toStringAsFixed(2)}:1');
   });
 
+  test('the fill-vs-ground ratios are recorded in the output, not asserted (L3b-7)', () {
+    // The board now paints CityDayPalette grass (rally_track_painter.dart), so these are the real day grounds.
+    final fills = <String, Color>{
+      for (var slot = ToyCharacter.firstSlot; slot <= ToyCharacter.lastSlot; slot++)
+        'car slot $slot body': ToyColors.sunny.player(slot),
+      'item warn': CityPalette.warn,
+      'item gold': CityPalette.gold,
+      'item sky': CityPalette.sky,
+      'item water': CityPalette.water,
+      'item paper': CityPalette.paper,
+    };
+    final ground = {
+      'day road': CityDayPalette.road,
+      'day grass light': CityDayPalette.grassLight,
+      'day grass dark': CityDayPalette.grassDark,
+    };
+    for (final MapEntry(key: name, value: fill) in fills.entries) {
+      final parts = [
+        for (final MapEntry(key: g, value: color) in ground.entries) '$g ${_ratio(fill, color).toStringAsFixed(2)}:1',
+      ];
+      // ignore: avoid_print
+      print('fill-vs-ground $name: ${parts.join(', ')}');
+    }
+  });
+
   test('every car body is told apart from the ink outline by 3:1, so the outline reads on the body', () {
     final failures = <String>[];
     for (var slot = ToyCharacter.firstSlot; slot <= ToyCharacter.lastSlot; slot++) {

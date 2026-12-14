@@ -323,7 +323,7 @@ class RallyBoardPainter extends CustomPainter {
     final stage = stageFor(size);
     final time = view.time;
     final sceneryTime = lightTime ?? time;
-    paintRallyBoardEdge(canvas, stage);
+    paintRallyBoardEdge(canvas, stage, daylight: daylight);
     paintRallyTrack(
       canvas,
       stage,
