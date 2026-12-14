@@ -267,7 +267,6 @@ if [ -z "$serial" ]; then
   other="$(find_other_avd || true)"
   if [ -n "$other" ]; then fail "no device: another AVD ($other) is running; stop it first (tools/emulator.sh stop)"; fi
   if [ "${start_rc:-1}" = 0 ]; then fail "no device (the emulator started, but no ready emulator runs AVD $avd)"; fi
-  if [ -n "$start_why" ]; then fail "no device (emulator start: $start_why)"; fi
   fail "no device"
 fi
 
