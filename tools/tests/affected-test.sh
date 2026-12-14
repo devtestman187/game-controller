@@ -85,7 +85,7 @@ expect "tools/check.sh gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run
 expect "tools/affected.sh gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run tools/affected.sh)"
 expect "analysis_options.yaml gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run analysis_options.yaml)"
 expect "root pubspec.lock gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run pubspec.lock)"
-expect "an unmapped asset gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run assets/sounds/x.wav)"
+expect "an unmapped fixture file gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run fixtures/x.wav)"
 expect "an unmapped root file gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run ci.yaml)"
 expect "docs/ gives no suite" "" "$(run docs/briefs/x.md)"
 expect "a top-level .md gives no suite" "" "$(run README.md)"
@@ -142,14 +142,58 @@ expect "controller_app gives phone only" "phone" "$(real_run controller_app/lib/
 expect "a protocol change reaches every dependent" \
   "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
   "$(real_run packages/protocol/lib/x.dart)"
-expect "--deps host lists party_host and its nine package folders" \
-  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host')" \
+expect "--deps host lists party_host, its nine package folders, then its extra reads assets and docs/briefs/m17/m17prep" \
+  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\nassets\ndocs/briefs/m17/m17prep')" \
   "$(real_run --deps host)"
 expect "a real tools/affected.sh change gives every test suite" \
   "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ntools\nrunner')" \
   "$(real_run tools/affected.sh)"
 (cd "$real" && bash tools/affected.sh >/dev/null 2>&1)
 expect "the real repo's own git status run exits 0" 0 "$?"
+
+# The look suite's lint reads the board libs (extra reads, not path dependencies): --deps and
+# --deps-all list them, and a change under one selects look.
+expect "--deps look lists its closure, then the two lint board folders" \
+  "$(printf 'packages/protocol\npackages/toy_look\npackages/party_host\npackages/rally_game')" \
+  "$(real_run --deps look)"
+expect "--deps-all gives look both board folders" 2 \
+  "$(real_run --deps-all | grep -cE '^look packages/(party_host|rally_game)$')"
+# An extra read selects look itself; the path's own package still selects its own dependents
+# (rally_game: rally, host, phone, tv; party_host: host, phone, tv), and nothing else.
+expect "a change under packages/rally_game selects look and what rally_game already selects" \
+  "$(printf 'look\nrally\nhost\nphone\ntv')" \
+  "$(real_run packages/rally_game/lib/x.dart)"
+expect "a change under packages/party_host selects look and what party_host already selects" \
+  "$(printf 'look\nhost\nphone\ntv')" \
+  "$(real_run packages/party_host/lib/x.dart)"
+
+# Foreign reads: tests that read folders outside their path dependencies (host reads assets/ and
+# docs/briefs/m17/m17prep; phone reads docs/briefs/m17/m17prep and site/). Each folder is an extra read.
+expect "--deps host lists assets and docs/briefs/m17/m17prep as its extra reads" 2 \
+  "$(real_run --deps host | grep -cE '^(assets|docs/briefs/m17/m17prep)$')"
+expect "--deps phone lists docs/briefs/m17/m17prep and site as its extra reads" 2 \
+  "$(real_run --deps phone | grep -cE '^(docs/briefs/m17/m17prep|site)$')"
+expect "a change under site/ selects phone only" "phone" "$(real_run site/shots/x.png)"
+expect "a change under docs/briefs/m17/m17prep selects host and phone" \
+  "$(printf 'host\nphone')" "$(real_run docs/briefs/m17/m17prep/x.md)"
+expect "a change under assets/ selects host, phone and tv" "$(printf 'host\nphone\ntv')" "$(real_run assets/sounds/x.wav)"
+expect "--deps tv lists assets as an extra read" 1 "$(real_run --deps tv | grep -cx 'assets')"
+# puzzle's tests import tools files outside its key (fuse_skill_test: tools/sim/bots.dart; puzzle_new_test and
+# puzzle_start_table_test: tools/level_new.dart). tools/sim is a folder row; level_new.dart a file row.
+expect "a change under tools/level_new.dart selects puzzle, tools and runner" "$(printf 'puzzle\ntools\nrunner')" "$(real_run tools/level_new.dart)"
+expect "a change under tools/sim/bots.dart selects puzzle, tools and runner" "$(printf 'puzzle\ntools\nrunner')" "$(real_run tools/sim/bots.dart)"
+expect "--deps puzzle lists tools/sim and tools/level_new.dart as extra reads" 2 "$(real_run --deps puzzle | grep -cxE 'tools/(sim|level_new.dart)')"
+expect "--deps phone lists assets as an extra read" 1 "$(real_run --deps phone | grep -cx 'assets')"
+
+# Drift guard: every board the lighting lint builds is a look-suite folder.
+lint_boards="$(grep -oE "_Board\('[a-z_]+'" "$real/packages/toy_look/test/lighting_lints_test.dart" |
+  sed -E "s/^_Board\('//; s/'$//")"
+drift_ok=1
+[ -n "$lint_boards" ] || drift_ok=0
+for board in $lint_boards; do
+  real_run --deps look | grep -qx "packages/$board" || drift_ok=0
+done
+expect "every _Board in the lighting lint is in --deps look" 1 "$drift_ok"
 
 echo "$cases cases, $fails failed"
 [ "$fails" -eq 0 ]
