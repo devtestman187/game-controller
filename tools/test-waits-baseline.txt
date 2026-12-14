@@ -9,6 +9,7 @@ controller_app/test/host_app_slow_host_test.dart	Stopwatch(	1
 controller_app/test/host_app_slow_host_test.dart	runAsync(	4
 controller_app/test/host_bar_test.dart	runAsync(	2
 controller_app/test/host_bar_zero_in_frame_test.dart	runAsync(	2
+controller_app/test/host_board_time_test.dart	runAsync(	1
 controller_app/test/host_chip_test.dart	runAsync(	4
 controller_app/test/host_focus_pad_test.dart	runAsync(	6
 controller_app/test/host_frame_wiring_test.dart	runAsync(	2
