@@ -4,7 +4,7 @@
 //   flutter test integration_test/rally_phone_host_emu_test.dart -d emulator-5554
 //
 // The host phone plays here and picks Wind-Up Rally (a saved night whose pool is only the rally), one scripted phone
-// joins over a real socket on 127.0.0.1, Start night opens the round, and one race runs to its results card. The host's
+// joins over a real socket on 127.0.0.1, Start night opens the round, and one one-lap race (rallyLapsForTest) runs to its results card. The host's
 // own view is the camera view (playerId set, wholeMatch false). It prints one line with the frame p95 of the host
 // phone's screen, the bytes per rally frame and the frames sent per second. The numbers are logged, not gated: the
 // emulator renders in software.
@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:party_host/party_host.dart' as party;
 import 'package:party_host/src/night/night_settings.dart' show NightPicker, NightSettings, RallySteeringHelp;
+import 'package:party_host/src/ui/variant_round.dart' show rallyLapsForTest;
 import 'package:protocol/protocol.dart' show Capability;
 
 import '../test/support/host_app.dart';
@@ -47,7 +48,10 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(loadPuzzles);
+  tearDown(() => rallyLapsForTest = null);
   setUp(() {
+    // One lap: the setup offers 3 to 5 laps, too long for the emulator's software rendering (under 120 s per file).
+    rallyLapsForTest = 1;
     // The test binding blocks real WebSockets; the phone below joins over one (host_app.dart joinPhone).
     HttpOverrides.global = null;
   });
