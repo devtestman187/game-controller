@@ -83,6 +83,7 @@ class RallySession extends GameSession {
     SteeringHelp help = SteeringHelp.light,
     DriftTiming drift = DriftTiming.normal,
     double timerScale = 1.0,
+    double speed = 1.0,
     this.sources = const {},
     super.settings,
   }) : sim = RallySim(
@@ -93,6 +94,7 @@ class RallySession extends GameSession {
          help: help,
          drift: drift,
          timerScale: timerScale,
+         speed: speed,
          countdown: true,
        ),
        super(module: const RallyModule(), setup: const {}) {

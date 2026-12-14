@@ -69,6 +69,19 @@ abstract final class NightSetupText {
     RallyDrift.slow => driftSlow,
   };
 
+  /// The Car speed row (owner-approved words).
+  static const carSpeed = 'Car speed';
+
+  /// A Car speed chip's words: the speed and an x, as 1x, 1.25x and so on.
+  static String speedName(double speed) => switch (speed) {
+    1.0 => '1x',
+    1.25 => '1.25x',
+    1.5 => '1.5x',
+    1.75 => '1.75x',
+    2.0 => '2x',
+    _ => '${speed}x',
+  };
+
   /// A laps chip's words: the number of laps, as a plain number.
   static String lapsName(int laps) => '$laps';
 

@@ -28,6 +28,7 @@ class RallySim {
     this.drift = DriftTiming.normal,
     this.laps = RallyRules.lapsNormal,
     this.timerScale = 1.0,
+    this.speed = 1.0,
     bool countdown = false,
   }) : assert((playerIds == null) != (slots == null), 'give playerIds or slots'),
        seed = rallyHash('${track.id}:$round'),
@@ -74,6 +75,10 @@ class RallySim {
 
   /// Multiplies the hard stop (a slower night gets a longer race).
   final double timerScale;
+
+  /// Car speed setting: 1 is the usual pace. Cars cruise and turn this much faster; boosts, drifts, items and
+  /// the clocks keep their seconds.
+  final double speed;
 
   /// Stable seed from track id and round.
   final int seed;
@@ -136,7 +141,13 @@ class RallySim {
     final t = track.tangentAt(progress);
     // The right of the heading is (-ty, tx).
     final lateral = lane * RallyRules.gridLaneOffsetTiles;
-    return RallyCar(id: id, x: p.dx - t.dy * lateral, y: p.dy + t.dx * lateral, heading: math.atan2(t.dy, t.dx));
+    return RallyCar(
+      id: id,
+      x: p.dx - t.dy * lateral,
+      y: p.dy + t.dx * lateral,
+      heading: math.atan2(t.dy, t.dx),
+      cruiseFactor: speed,
+    );
   }
 
   /// Steps every car; a player missing from [steering] gets [Steer.none]. In
@@ -183,7 +194,12 @@ class RallySim {
     }
     _lastEvents = {for (final e in events.entries) e.key: List.unmodifiable(e.value)};
     final left = _lastCallLeft;
-    if ((left != null && left <= _slack) || raceTime >= RallyRules.hardStopSeconds * timerScale - _slack) {
+    // Every car (CPU cars too) has finished: the race is over on this tick.
+    final allFinished = cars.isNotEmpty && cars.values.every((car) => car.finished);
+    if (allFinished) {
+      phase = RallyPhase.finished;
+      _lastCallLeft = 0;
+    } else if ((left != null && left <= _slack) || raceTime >= RallyRules.hardStopSeconds * timerScale - _slack) {
       phase = RallyPhase.finished;
       _lastCallLeft = 0;
     }

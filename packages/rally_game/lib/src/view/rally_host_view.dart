@@ -27,6 +27,7 @@ class RallyHostView extends StatefulWidget {
     required this.help,
     this.drift = DriftTiming.normal,
     this.timerScale = 1.0,
+    this.speed = 1.0,
     this.track,
     this.round = 0,
     this.sources = const {},
@@ -73,6 +74,9 @@ class RallyHostView extends StatefulWidget {
 
   /// The night's timer scale: it stretches the hard stop.
   final double timerScale;
+
+  /// How fast the cars drive: 1.0 is the usual pace.
+  final double speed;
 
   /// The track; null takes the default loop.
   final RallyTrack? track;
@@ -124,6 +128,7 @@ class _RallyHostViewState extends State<RallyHostView> with SingleTickerProvider
       help: widget.help,
       drift: widget.drift,
       timerScale: widget.timerScale,
+      speed: widget.speed,
       sources: widget.sources,
       settings: widget.settings,
     )..paused = widget.paused;

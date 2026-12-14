@@ -6,6 +6,7 @@ import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/variant.dart';
 import 'package:party_host/src/providers.dart';
 import 'package:party_host/src/ui/game_screen.dart';
+import 'package:party_host/src/ui/pause_menu.dart';
 import 'package:party_host/src/ui/rally_game_screen.dart';
 import 'package:party_host/src/ui/variant_round.dart';
 import 'package:rally_game/rally_game.dart';
@@ -39,6 +40,13 @@ void main() {
           openVariantRound(VariantGame.windUpRally, settings: NightSettings(drift: entry.key)) as RallyGameScreen;
       expect(screen.drift, entry.value, reason: entry.key.name);
     }
+  });
+
+  test('the helper hands the Car speed choice to the rally screen, 1x by default', () {
+    expect((openVariantRound(VariantGame.windUpRally) as RallyGameScreen).speed, 1.0);
+    final fast =
+        openVariantRound(VariantGame.windUpRally, settings: const NightSettings(rallySpeed: 2.0)) as RallyGameScreen;
+    expect(fast.speed, 2.0);
   });
 
   /// The context the rally screen gives its board once the race has started.
@@ -165,5 +173,43 @@ void main() {
     expect(find.textContaining('wins!'), findsOneWidget);
     expect(find.byKey(const Key('rallyAgain')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a phone host shows one countdown: no Get ready card, and the race starts about 3 s after Start', (
+    tester,
+  ) async {
+    // The phone host asks for the 3 s "Get ready" beat; the rally's own 3-2-Go is the only countdown it should show.
+    await pumpHost(
+      tester,
+      screen: const RallyGameScreen(laps: 3),
+      overrides: [readyCountdownProvider.overrideWithValue(Pausable.ready)],
+    );
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(find.byKey(const Key('getReady')), findsNothing, reason: 'no ReadyCard over the race');
+
+    for (var i = 0; i < 125; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(boardPainter(tester).view.phase, RallyPhase.countdown, reason: 'still counting down at 2 s');
+
+    for (var i = 0; i < 125; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(boardPainter(tester).view.phase, RallyPhase.racing, reason: 'the race has started by 4 s, not about 6 s');
+  });
+
+  testWidgets('the rally screen hands its Car speed to the host view, 2x as set', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3, speed: 2.0));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 2.0);
+  });
+
+  testWidgets('the rally screen gives the host view 1x Car speed by default', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 1.0);
   });
 }

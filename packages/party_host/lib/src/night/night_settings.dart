@@ -26,6 +26,9 @@ enum RallySteeringHelp { off, light, strong }
 /// How soon a Wind-Up Rally drift starts and reaches its first tier: quick, normal (the default, also on Kids) or slow.
 enum RallyDrift { quick, normal, slow }
 
+/// The Wind-Up Rally car speeds a night may set: 1x is the usual pace (the default, also on Kids), up to 2x.
+const rallySpeedChoices = <double>[1.0, 1.25, 1.5, 1.75, 2.0];
+
 /// How the night picks each game (M17 plan n1h). The later batches fill in the rest; [host] is the host taps each
 /// game.
 enum NightPicker {
@@ -56,9 +59,14 @@ final class NightSettings {
     this.rallyLaps = 5,
     this.steeringHelp = RallySteeringHelp.light,
     this.drift = RallyDrift.normal,
+    this.rallySpeed = 1.0,
   }) : assert(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax, 'the timer is 1.0 to 3.0'),
        assert(!cityRush || length == NightLength.five, 'a City Rush night is 5 games'),
-       assert(rallyLaps == 3 || rallyLaps == 4 || rallyLaps == 5, 'the rally has 3, 4 or 5 laps');
+       assert(rallyLaps == 3 || rallyLaps == 4 || rallyLaps == 5, 'the rally has 3, 4 or 5 laps'),
+       assert(
+         rallySpeed == 1.0 || rallySpeed == 1.25 || rallySpeed == 1.5 || rallySpeed == 1.75 || rallySpeed == 2.0,
+         'the rally speed is 1x to 2x in steps of a quarter',
+       );
 
   /// The Kids preset: a short night of easy games, the cat calm, timers at 1.5 so younger players have time, and a
   /// Wind-Up Rally of three laps with strong steering help.
@@ -108,6 +116,9 @@ final class NightSettings {
   /// How soon a Wind-Up Rally drift starts and reaches tier 1.
   final RallyDrift drift;
 
+  /// How fast the Wind-Up Rally cars drive: one of [rallySpeedChoices], 1.0 being the usual pace.
+  final double rallySpeed;
+
   /// Whether these settings are the Kids preset. Who picks does not count (older saved Kids nights picked by host),
   /// and City Rush does not either: a Kids night can be City Rush, which forces five rounds, so the length is set to
   /// the Kids length before the comparison.
@@ -127,6 +138,7 @@ final class NightSettings {
     int? rallyLaps,
     RallySteeringHelp? steeringHelp,
     RallyDrift? drift,
+    double? rallySpeed,
   }) {
     // A const constructor cannot compare the levels by index, so the order is checked here.
     final min = difficultyMin ?? this.difficultyMin;
@@ -146,6 +158,7 @@ final class NightSettings {
       rallyLaps: rallyLaps ?? this.rallyLaps,
       steeringHelp: steeringHelp ?? this.steeringHelp,
       drift: drift ?? this.drift,
+      rallySpeed: rallySpeed ?? this.rallySpeed,
     );
   }
 
@@ -163,6 +176,7 @@ final class NightSettings {
     'rallyLaps': rallyLaps,
     'steeringHelp': steeringHelp.name,
     'drift': drift.name,
+    'rallySpeed': rallySpeed,
   };
 
   /// The settings saved as [json], or null when it is not a whole, valid set: a missing or wrong-typed field, an
@@ -191,6 +205,9 @@ final class NightSettings {
     if (cityRush is! bool || rawPool.any((id) => id is! String)) return null;
     if (rallyLaps is! int || !rallyLapChoices.contains(rallyLaps) || steeringHelp == null) return null;
     if (drift == null) return null;
+    // A save from before Car speed has no `rallySpeed` key, and reads as the usual pace.
+    final rallySpeed = json.containsKey('rallySpeed') ? json['rallySpeed'] : 1.0;
+    if (rallySpeed is! num || !rallySpeedChoices.contains(rallySpeed.toDouble())) return null;
     // Written so that NaN, which compares false to everything, is also out of range.
     if (!(timerScale >= _timerScaleMin && timerScale <= _timerScaleMax)) return null;
     if (difficultyMin.index > difficultyMax.index) return null;
@@ -207,6 +224,7 @@ final class NightSettings {
       rallyLaps: rallyLaps,
       steeringHelp: steeringHelp,
       drift: drift,
+      rallySpeed: rallySpeed.toDouble(),
     );
   }
 
@@ -232,7 +250,8 @@ final class NightSettings {
       cityRush == other.cityRush &&
       rallyLaps == other.rallyLaps &&
       steeringHelp == other.steeringHelp &&
-      drift == other.drift;
+      drift == other.drift &&
+      rallySpeed == other.rallySpeed;
 
   /// The pool compared as a set: the same ids in any order are the same pool.
   static bool _samePool(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
@@ -252,6 +271,7 @@ final class NightSettings {
     rallyLaps,
     steeringHelp,
     drift,
+    rallySpeed,
   );
 }
 

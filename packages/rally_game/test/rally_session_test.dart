@@ -65,6 +65,28 @@ void main() {
     session.dispose();
   });
 
+  test('the speed setting reaches the sim: cars cruise at 1.4 x 1.5 tiles a second', () {
+    final clock = clockWith(['a']);
+    clock.host.setGamepad('a', pad(0));
+    final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)], speed: 1.5);
+    expect(session.sim.speed, 1.5);
+    var ms = 0;
+    while (ms < 3300) {
+      clock.frame(session, 16);
+      ms += 16;
+    }
+    expect(session.view.phase, RallyPhase.racing);
+    expect(session.view.cars.single.speed, closeTo(2.1, 1e-9));
+    session.dispose();
+  });
+
+  test('without a speed setting the sim runs at speed 1', () {
+    final clock = clockWith(['a']);
+    final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
+    expect(session.sim.speed, 1.0);
+    session.dispose();
+  });
+
   test('a phone held on the line goes around one full lap', () {
     final clock = clockWith(['a']);
     final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);

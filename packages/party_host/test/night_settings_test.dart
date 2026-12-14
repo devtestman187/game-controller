@@ -312,5 +312,30 @@ void main() {
       expect(read.rallyLaps, 3);
       expect(read.steeringHelp, RallySteeringHelp.strong);
     });
+
+    test('Car speed has five choices, 1x by default and on the Kids preset', () {
+      expect(rallySpeedChoices, [1.0, 1.25, 1.5, 1.75, 2.0]);
+      expect(const NightSettings().rallySpeed, 1.0);
+      expect(NightSettings.kids.rallySpeed, 1.0);
+      expect(NightSettings.kids.isKids, isTrue);
+    });
+
+    test('Car speed survives a JSON round trip, an old save reads as 1x, and a speed off the choices is broken', () {
+      const changed = NightSettings(rallySpeed: 1.75);
+      expect(changed.toJson()['rallySpeed'], 1.75);
+      final back = NightSettings.tryFromJson(jsonDecode(jsonEncode(changed.toJson())));
+      expect(back, changed);
+      expect(back!.rallySpeed, 1.75);
+      final older = _validJson()..remove('rallySpeed');
+      expect(NightSettings.tryFromJson(older)!.rallySpeed, 1.0, reason: 'a save from before Car speed loads 1x');
+      expect(NightSettings.tryFromJson({..._validJson(), 'rallySpeed': 3.0}), isNull);
+      expect(NightSettings.tryFromJson({..._validJson(), 'rallySpeed': 'fast'}), isNull);
+    });
+
+    test('the store writes the Car speed and reads it back', () async {
+      final prefs = await _emptyPrefs();
+      await NightSettingsStore(prefs).save(const NightSettings(rallySpeed: 1.5));
+      expect(NightSettingsStore(prefs).load().rallySpeed, 1.5);
+    });
   });
 }
