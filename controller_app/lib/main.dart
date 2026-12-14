@@ -101,10 +101,14 @@ class ControllerApp extends ConsumerWidget {
         // A page's push or pop works the palette out again (design D1), never
         // a dialog's.
         navigatorObservers: [ref.watch(party.toyLookRouteObserverProvider)],
-        // This phone is touch first, so nothing on its host's screens keeps a
-        // focus look a thumb can't take away (m12 bug 1107f rule A). Above every
-        // route, so the dialogs are covered too.
-        builder: (context, child) => party.HostFocusScope(child: child ?? const SizedBox.shrink()),
+        // The board time root above every screen, so the title and the host
+        // read the one day or night (the phone's title drew night outside the
+        // host's navigator before this). Then the focus scope: this phone is
+        // touch first, so nothing on its host's screens keeps a focus look a
+        // thumb can't take away (m12 bug 1107f rule A). Above every route, so
+        // the dialogs are covered too.
+        builder: (context, child) =>
+            party.CityBoardTimeRoot(child: party.HostFocusScope(child: child ?? const SizedBox.shrink())),
         home: const ControllerScreen(),
       ),
     );
