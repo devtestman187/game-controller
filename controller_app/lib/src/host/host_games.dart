@@ -29,15 +29,22 @@ class _HostGamesState extends ConsumerState<HostGames> {
     // The navigator is the host's whole subtree: every screen, dialog and
     // overlay it opens is in the frame, and nothing above it is (M16
     // phonehost2 wph).
-    child: Navigator(
-      key: widget.navigatorKey,
-      observers: [_observer],
-      onGenerateRoute: (_) => MaterialPageRoute<void>(
-        // The name is what Quit and an abandoned round pop back to.
-        settings: const RouteSettings(name: party.gamesRouteName),
-        // The first route is the night's home: the map lobby, the night card or the running night (startseq 4a); the
-        // game list opens from it.
-        builder: (_) => const party.NightHomeRoute(),
+    //
+    // The board time root is above the navigator, so every screen the host
+    // opens reads the coming game's day or night from it. The City screens
+    // read ToyBoardTime.of, which is night with no root above: without this,
+    // the phone host's lobby, opening and map home drew night on a day game.
+    child: party.CityBoardTimeRoot(
+      child: Navigator(
+        key: widget.navigatorKey,
+        observers: [_observer],
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          // The name is what Quit and an abandoned round pop back to.
+          settings: const RouteSettings(name: party.gamesRouteName),
+          // The first route is the night's home: the map lobby, the night card or the running night (startseq 4a); the
+          // game list opens from it.
+          builder: (_) => const party.NightHomeRoute(),
+        ),
       ),
     ),
   );
