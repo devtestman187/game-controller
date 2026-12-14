@@ -71,6 +71,7 @@ class CityNightNotifier extends Notifier<CityNight?> {
     );
     night.placeStructures(result);
     unawaited(_saveOnHost().save(night));
+    ref.notifyListeners();
   }
 
   /// Saves the night after a change made to it in place (a stop's builds) and tells whoever watches it. Does nothing
