@@ -52,8 +52,9 @@ const _prefsKey = 'party_night_settings_v1';
 /// The list's own scrollable.
 Finder _list() => find.descendant(of: find.byKey(const Key('nightSetupList')), matching: find.byType(Scrollable));
 
-/// Every chip's key, one per option the screen offers.
-List<Key> _chipKeys({bool tablet = false}) => [
+/// Every chip's key, one per option the screen offers. [rally] adds the Car speed buttons, which show only on a [tablet]
+/// with Wind-Up Rally in the pool.
+List<Key> _chipKeys({bool tablet = false, bool rally = false}) => [
   const Key('setupKids'),
   const Key('setupNightType-quick'),
   const Key('setupNightType-cityRush'),
@@ -62,6 +63,7 @@ List<Key> _chipKeys({bool tablet = false}) => [
   for (final level in Level.values) Key('setupEasiest-${level.name}'),
   for (final level in Level.values) Key('setupHardest-${level.name}'),
   for (final picker in NightSetupOptions.offeredPickers) Key('setupPicker-${picker.name}'),
+  if (rally) ...const [Key('setupRallySpeedDown'), Key('setupRallySpeedUp')],
 ];
 
 /// What [finder] measures on the device, in logical pixels: the frame scales its layout, so the corners go through the
@@ -547,6 +549,30 @@ void main() {
     await tester.tap(find.byKey(const Key('setupLength-five')), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(_settings(tester), before, reason: 'a tap on a disabled chip changes nothing');
+  });
+
+  testWidgets('a running night on a tablet with Wind-Up Rally shows the Car speed buttons read-only, at 1x too', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    expect(_settings(tester).rallySpeed, 1.0, reason: 'the speed sits at 1x, so minus is at its end');
+    appContainer(tester).read(partyNightProvider.notifier).start(length: NightLength.three, awards: threeAwards);
+    await tester.pumpAndSettle();
+    for (final key in _chipKeys(tablet: true, rally: true)) {
+      expect(tester.widget<NightSetupChip>(find.byKey(key)).onPressed, isNull, reason: '$key is disabled');
+    }
+    expect(
+      tester.widget<NightSetupChip>(find.byKey(const Key('setupRallySpeedDown'))).onPressed,
+      isNull,
+      reason: 'minus at its 1x end has no no-op callback while the night runs',
+    );
+    final before = _settings(tester);
+    await tester.tap(find.byKey(const Key('setupRallySpeedUp')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(_settings(tester), before, reason: 'a tap on a disabled plus changes nothing');
+    expect(speedWords(tester), '1x');
   });
 
   testWidgets('the night type chips select, City Rush forces five rounds and locks three rounds, and both are saved', (
