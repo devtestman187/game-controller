@@ -176,7 +176,9 @@ expect "--deps phone lists docs/briefs/m17/m17prep and site as its extra reads" 
 expect "a change under site/ selects phone only" "phone" "$(real_run site/shots/x.png)"
 expect "a change under docs/briefs/m17/m17prep selects host and phone" \
   "$(printf 'host\nphone')" "$(real_run docs/briefs/m17/m17prep/x.md)"
-expect "a change under assets/ selects host only" "host" "$(real_run assets/sounds/x.wav)"
+expect "a change under assets/ selects host, phone and tv" "$(printf 'host\nphone\ntv')" "$(real_run assets/sounds/x.wav)"
+expect "--deps tv lists assets as an extra read" 1 "$(real_run --deps tv | grep -cx 'assets')"
+expect "--deps phone lists assets as an extra read" 1 "$(real_run --deps phone | grep -cx 'assets')"
 
 # Drift guard: every board the lighting lint builds is a look-suite folder.
 lint_boards="$(grep -oE "_Board\('[a-z_]+'" "$real/packages/toy_look/test/lighting_lints_test.dart" |
