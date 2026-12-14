@@ -29,6 +29,12 @@ abstract final class ToyLight {
   /// The big tree flowers at night, each with its glow (pink, cyan, gold, violet).
   static const flowersNight = [Color(0xFFFF7AC8), Color(0xFF7DF9FF), Color(0xFFFFE66D), Color(0xFFB388FF)];
 
+  /// The big tree's day trunk (wood), the same value City's trees use.
+  static const trunkDay = Color(0xFF8A5A3A);
+
+  /// The big tree's day leaves, dark to light: base, middle and highlight (City's trees use the same three).
+  static const leavesDay = [Color(0xFF1E8F4A), Color(0xFF3FBF3F), Color(0xFF8FE04A)];
+
   /// The bush berry at night, with its soft halo.
   static const berryNight = Color(0xFFFFB3D9);
 

@@ -220,6 +220,7 @@ packages/puzzle_game/test/view_test.dart	Stopwatch(	1
 packages/puzzle_game/test/worker_face_pixels_test.dart	runAsync(	2
 packages/rally_game/test/rally_light_bob_test.dart	runAsync(	1
 packages/rally_game/test/rally_light_calm_test.dart	runAsync(	1
+packages/rally_game/test/rally_light_record_day_test.dart	runAsync(	6
 packages/rally_game/test/rally_light_record_test.dart	runAsync(	1
 packages/rally_game/test/rally_lighting_test.dart	runAsync(	3
 packages/rally_game/test/rally_scenery_test.dart	runAsync(	1

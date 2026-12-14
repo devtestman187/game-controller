@@ -9,6 +9,7 @@ import 'package:party_host/src/ui/game_screen.dart';
 import 'package:party_host/src/ui/rally_game_screen.dart';
 import 'package:party_host/src/ui/variant_round.dart';
 import 'package:rally_game/rally_game.dart';
+import 'package:toy_look/toy_look.dart';
 
 import 'support/host_harness.dart';
 
@@ -100,6 +101,52 @@ void main() {
   testWidgets('a phone host that does not play here has no own car', (tester) async {
     final context = await startedContext(tester, [wholeMatchProvider.overrideWithValue(false)]);
     expect(context.playerId, isNull);
+  });
+
+  /// Mounts the rally screen under a [ToyBoardTime] that follows [time] (lighting standard T2).
+  Future<void> pumpUnderTime(WidgetTester tester, ValueNotifier<ToyTime> time) => pumpHost(
+    tester,
+    screen: ValueListenableBuilder<ToyTime>(
+      valueListenable: time,
+      builder: (context, value, child) => ToyBoardTime(time: value, child: child!),
+      child: const RallyGameScreen(laps: 3, timerScale: 0.02),
+    ),
+  );
+
+  testWidgets('a round started in a day slot draws the day board, from the host screen down', (tester) async {
+    await pumpUnderTime(tester, ValueNotifier(ToyTime.day));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(boardPainter(tester).daylight, isTrue);
+  });
+
+  testWidgets('a round started at night draws the night board', (tester) async {
+    await pumpUnderTime(tester, ValueNotifier(ToyTime.night));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(boardPainter(tester).daylight, isFalse);
+  });
+
+  testWidgets('flipping the board time mid-race and on the results card leaves the board as it was', (tester) async {
+    final time = ValueNotifier(ToyTime.day);
+    await pumpUnderTime(tester, time);
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    time.value = ToyTime.night;
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(boardPainter(tester).daylight, isTrue, reason: 'mid-race');
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(const Key('rallyResults')), findsOneWidget);
+    time.value = ToyTime.day;
+    await tester.pump(const Duration(milliseconds: 50));
+    time.value = ToyTime.night;
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(boardPainter(tester).daylight, isTrue, reason: 'on the results card');
   });
 
   testWidgets('a race runs from the waiting card to its results card', (tester) async {

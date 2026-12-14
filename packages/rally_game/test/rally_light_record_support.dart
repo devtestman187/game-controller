@@ -191,13 +191,13 @@ RallyView demoView(double time, {List<RallyCarView>? cars}) => RallyView(
 
 /// The draw calls of the layers in the viewer's order (tree shadows, items, each car, scenery with each glow right after its sprite), the ground
 /// pools first at normal detail, then one hash line per image drawn. Call inside `tester.runAsync`.
-Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail}) async {
+Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail, bool daylight = false}) async {
   final stage = rallyFitTrack(recordSize, view.track);
   final scenery = rallyScenery(view.track);
   final looks = demoLooks();
   final canvas = LightRecordCanvas();
   final pools = RallyLightPools();
-  if (detail == RallyDetail.normal) {
+  if (detail == RallyDetail.normal && !daylight) {
     canvas.mark('pools');
     pools.paint(canvas, stage, scenery);
   }
@@ -211,7 +211,7 @@ Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail})
     paintRallyCar(canvas, stage, car, looks[car.id]!, detail: detail, time: view.time);
   }
   canvas.mark('scenery');
-  paintRallyScenery(canvas, stage, scenery, time: view.time, detail: detail, withGlow: true);
+  paintRallyScenery(canvas, stage, scenery, time: view.time, detail: detail, withGlow: true, daylight: daylight);
   canvas.mark('images');
   final hashes = await canvas.imageLines();
   pools.dispose();
@@ -232,8 +232,12 @@ Future<String> rasterLine(CustomPainter painter) async {
 }
 
 /// The whole board painter for [view], as the viewer builds it with no calm.
-RallyBoardPainter demoPainter(RallyView view, {required RallyDetail detail, RallyLightPools? pools}) =>
-    RallyBoardPainter(view: view, looks: demoLooks(), detail: detail, pools: pools);
+RallyBoardPainter demoPainter(
+  RallyView view, {
+  required RallyDetail detail,
+  RallyLightPools? pools,
+  bool daylight = false,
+}) => RallyBoardPainter(view: view, looks: demoLooks(), detail: detail, pools: pools, daylight: daylight);
 
 /// The whole board painted on a [LightRecordCanvas], with its image hashes. Call inside `tester.runAsync`.
 Future<List<String>> recordBoard(CustomPainter painter) async {
@@ -246,12 +250,34 @@ Future<List<String>> recordBoard(CustomPainter painter) async {
 enum CalmMode { none, system, effectsOff }
 
 /// Mounts the viewer's board for [view] under [mode] and returns the painter the viewer built.
-Future<RallyBoardPainter> mountBoard(WidgetTester tester, RallyView view, CalmMode mode) async {
+///
+/// With [time] the board stands under a [ToyBoardTime] that follows it (a null value means no scope).
+Future<RallyBoardPainter> mountBoard(
+  WidgetTester tester,
+  RallyView view,
+  CalmMode mode, {
+  ValueNotifier<ToyTime?>? time,
+}) async {
   tester.view.physicalSize = recordSize;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final look = ToyLook.build(palette: ToyPalette.sunny, tv: true, effects: mode != CalmMode.effectsOff);
+  final board = SizedBox.fromSize(
+    size: recordSize,
+    child: RallyBoard(
+      frame: RallyFrame.of(view),
+      context: (
+        roster: const {},
+        playerId: null,
+        wholeMatch: true,
+        padRects: const <Rect>[],
+        hudRects: const <Rect>[],
+        pxPerMm: 1.0,
+        characters: const {},
+      ),
+    ),
+  );
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,
@@ -259,21 +285,14 @@ Future<RallyBoardPainter> mountBoard(WidgetTester tester, RallyView view, CalmMo
         data: MediaQueryData(size: recordSize, disableAnimations: mode == CalmMode.system),
         child: ToyLookScope(
           look: look,
-          child: SizedBox.fromSize(
-            size: recordSize,
-            child: RallyBoard(
-              frame: RallyFrame.of(view),
-              context: (
-                roster: const {},
-                playerId: null,
-                wholeMatch: true,
-                padRects: const <Rect>[],
-                hudRects: const <Rect>[],
-                pxPerMm: 1.0,
-                characters: const {},
-              ),
-            ),
-          ),
+          child: time == null
+              ? board
+              : ValueListenableBuilder<ToyTime?>(
+                  valueListenable: time,
+                  // The board is the builder's child, so a flip rebuilds only the scope, never the board itself.
+                  child: board,
+                  builder: (context, value, child) => value == null ? child! : ToyBoardTime(time: value, child: child!),
+                ),
         ),
       ),
     ),

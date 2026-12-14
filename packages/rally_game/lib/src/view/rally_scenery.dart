@@ -140,7 +140,9 @@ const _centreRadiusTiles = 0.045;
 
 /// Draws [items] on [canvas] back to front. Only items with `minSum <= tx + ty < maxSum` are
 /// drawn (a null bound is open), so a viewer can split the layer around the cars. At
-/// [RallyDetail.low] there is no sway, no glow and no critters. [time] is the clock in seconds.
+/// [RallyDetail.low] there is no sway, no glow and no critters. [time] is the clock in seconds. With [daylight] the lamps
+/// are unlit (no pool of glow, no gold centre), the trees take City's day trunk, leaves and flowers, and no halo is
+/// drawn (lighting standard T2).
 void paintRallyScenery(
   Canvas canvas,
   RallyStage stage,
@@ -150,6 +152,7 @@ void paintRallyScenery(
   double? minSum,
   double? maxSum,
   bool withGlow = false,
+  bool daylight = false,
 }) {
   final normal = detail == RallyDetail.normal;
   for (final item in rallySceneryOrder(items)) {
@@ -160,16 +163,16 @@ void paintRallyScenery(
     final sway = normal ? rallySway(time, seed) : 0.0;
     switch (item.kind) {
       case RallySceneryKind.lamp:
-        _paintLamp(canvas, stage, item, normal ? rallyLampGlow(time, seed) : null);
+        _paintLamp(canvas, stage, item, normal && !daylight ? rallyLampGlow(time, seed) : null);
       case RallySceneryKind.tree:
-        _paintTree(canvas, stage, item, sway, normal);
+        _paintTree(canvas, stage, item, sway, normal, daylight);
       case RallySceneryKind.flower:
         _paintBush(canvas, stage, item, normal);
       case RallySceneryKind.critter:
         if (normal) _paintCritter(canvas, stage, item, time, seed);
     }
     // The item's own glow goes right after its sprite, so a nearer item's sprite drawn later covers it.
-    if (withGlow && normal) _paintGlow(canvas, stage, item, time);
+    if (withGlow && normal) _paintGlow(canvas, stage, item, time, daylight);
   }
 }
 
@@ -211,13 +214,15 @@ const _rimColor = Color(0xFFC58A5A);
   return (_foot(stage, item, 0.62 * size) + Offset(sway * 0.03 * tile, 0), 0.2 * size * tile);
 }
 
-/// The glowing spots of the tree or bush [item] with its crown swayed by [sway] (-1 to 1); none for other kinds.
-List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {double sway = 0}) {
+/// The glowing spots of the tree or bush [item] with its crown swayed by [sway] (-1 to 1); none for other kinds. With
+/// [daylight] the spots take City's day flower colors (the halo size stays; the day board draws no halo).
+List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {double sway = 0, bool daylight = false}) {
   final tile = stage.tileWidth;
+  final colors = daylight ? ToyLight.flowersDay : rallyGlowColors;
   switch (item.kind) {
     case RallySceneryKind.tree:
       final (centre, r) = _treeCrown(stage, item, sway);
-      final first = (item.tx + item.ty) % rallyGlowColors.length;
+      final first = (item.tx + item.ty) % colors.length;
       return [
         for (var k = 0; k < _treeFlowerOffsets.length; k++)
           (
@@ -225,13 +230,13 @@ List<RallyGlowSpot> rallyGlowSpots(RallyStage stage, RallySceneryItem item, {dou
             radius: _treeFlowerTiles * tile,
             // The largest circle round the flower that stays inside the crown circle.
             halo: _haloFit * r * (1 - _treeFlowerOffsets[k].distance),
-            color: rallyGlowColors[(first + k) % rallyGlowColors.length],
+            color: colors[(first + k) % colors.length],
           ),
       ];
     case RallySceneryKind.flower:
       final foot = _foot(stage, item);
       final w = (0.34 + 0.04 * (item.variant % 3)) * tile;
-      final color = rallyGlowColors[(item.tx + item.ty) % rallyGlowColors.length];
+      final color = colors[(item.tx + item.ty) % colors.length];
       return [
         for (final o in _bushBerryOffsets)
           (
@@ -261,21 +266,23 @@ void paintRallySceneryGlow(
   RallyDetail detail = RallyDetail.normal,
   double? minSum,
   double? maxSum,
+  bool daylight = false,
 }) {
   if (detail != RallyDetail.normal) return;
   for (final item in rallySceneryOrder(items)) {
     if (minSum != null && item.sum < minSum) continue;
     if (maxSum != null && item.sum >= maxSum) continue;
-    _paintGlow(canvas, stage, item, time);
+    _paintGlow(canvas, stage, item, time, daylight);
   }
 }
 
-/// The glow of one tree or bush [item] at clock [time]: the trunk rim and the lit spots. Other kinds draw nothing.
-void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double time) {
+/// The glow of one tree or bush [item] at clock [time]: the trunk rim and the lit spots. Other kinds draw nothing. By
+/// [daylight] the spots are plain day flowers and berries, one small circle each, and there is no halo.
+void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double time, bool daylight) {
   if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) return;
   final tile = stage.tileWidth;
   final sway = rallySway(time, item.tx * 31 + item.ty * 7 + item.variant);
-  final spots = rallyGlowSpots(stage, item, sway: sway);
+  final spots = rallyGlowSpots(stage, item, sway: sway, daylight: daylight);
   if (item.kind == RallySceneryKind.tree) {
     final (centre, _) = _treeCrown(stage, item, sway);
     final rim = Offset(-_rimShiftTiles * tile, 0);
@@ -290,6 +297,10 @@ void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double t
     );
   }
   for (final s in spots) {
+    if (daylight) {
+      canvas.drawCircle(s.at, s.radius, Paint()..color = s.color);
+      continue;
+    }
     canvas
       ..save()
       ..translate(s.at.dx, s.at.dy)
@@ -387,7 +398,7 @@ final _crowns = [
 
 /// A round ball crown on a dark post, as City Rush's trees: a dark ink post, a green circle, and at normal
 /// detail an ink outline round the crown.
-void _paintTree(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway, bool outline) {
+void _paintTree(Canvas canvas, RallyStage stage, RallySceneryItem item, double sway, bool outline, bool daylight) {
   final tile = stage.tileWidth;
   final base = _foot(stage, item);
   final size = 1 + 0.12 * (item.variant % 3);
@@ -403,7 +414,22 @@ void _paintTree(Canvas canvas, RallyStage stage, RallySceneryItem item, double s
       ..strokeCap = StrokeCap.round
       ..strokeWidth = math.max(0.05 * tile, 1.5),
   );
-  canvas.drawCircle(centre, r, Paint()..color = _crowns[item.variant % _crowns.length]);
+  // By day the post is City's wood over its ink edge, and the crown City's day leaves.
+  if (daylight) {
+    canvas.drawLine(
+      base,
+      centre,
+      Paint()
+        ..color = ToyLight.trunkDay
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = math.max(0.03 * tile, 1),
+    );
+  }
+  final crown = daylight
+      ? ToyLight.leavesDay[item.variant % ToyLight.leavesDay.length]
+      : _crowns[item.variant % _crowns.length];
+  canvas.drawCircle(centre, r, Paint()..color = crown);
   if (outline) {
     canvas.drawCircle(
       centre,

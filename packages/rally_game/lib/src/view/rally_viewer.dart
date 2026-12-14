@@ -85,9 +85,16 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   /// Where the follow camera looks, in tile coordinates, or null for the whole-board fit.
   Offset? _focus;
 
+  /// Whether the board was drawn as day when the round started. Latched once: a flip of the board's time in the middle
+  /// of the round, or on the results screen, never repaints the board (lighting standard T2).
+  late final bool _daylight;
+
   @override
   void initState() {
     super.initState();
+    // Read once and not watched: [ToyBoardTime.maybeOf] would register a dependency, which initState may not do. No
+    // scope above means night.
+    _daylight = context.getInheritedWidgetOfExactType<ToyBoardTime>()?.time == ToyTime.day;
     _ticker = createTicker(_tick);
     _addSkids(widget.frame.view);
     _follow(null, widget.frame.view);
@@ -203,6 +210,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             hudRects: widget.context.hudRects,
             cameraFocus: _focus,
             padRects: widget.context.padRects,
+            daylight: _daylight,
           ),
         ),
         // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
@@ -264,7 +272,12 @@ class RallyBoardPainter extends CustomPainter {
     this.hudRects = const [],
     this.cameraFocus,
     this.padRects = const [],
+    this.daylight = false,
   });
+
+  /// Whether the board is drawn as day (lighting standard T2): the sky-blue backdrop, no lamp pools or glow halos, and
+  /// City's day trunk, leaves and flowers. The round latches it once, when it starts ([RallyBoard]).
+  final bool daylight;
 
   /// The app's own readouts over the board (the box's px): the places strip slides past them, and
   /// the map fit follows it.
@@ -301,7 +314,7 @@ class RallyBoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = rallyBackdropColor);
+    canvas.drawRect(Offset.zero & size, Paint()..color = daylight ? CityDayPalette.backdrop : rallyBackdropColor);
     // The map fills the screen below the pill row; the places strip may overlap it.
     final stage = stageFor(size);
     final time = view.time;
@@ -310,7 +323,7 @@ class RallyBoardPainter extends CustomPainter {
     paintRallyTrack(canvas, stage, view.track, skids: skids, cars: view.cars, detail: detail, time: time);
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {
-      pools?.paint(canvas, stage, scenery);
+      if (!daylight) pools?.paint(canvas, stage, scenery);
       paintRallyTreeShadows(canvas, stage, scenery, detail: detail);
     }
     paintRallyItems(canvas, stage, view, detail: detail, time: time, lightTime: sceneryTime);
@@ -328,13 +341,23 @@ class RallyBoardPainter extends CustomPainter {
         minSum: from,
         maxSum: upTo,
         withGlow: true,
+        daylight: daylight,
       );
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: rallyFallbackBody);
       paintRallyCar(canvas, stage, car, look, detail: detail, time: time, lightTime: sceneryTime, toyLook: toyLook);
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
-    paintRallyScenery(canvas, stage, scenery, time: sceneryTime, detail: detail, minSum: from, withGlow: true);
+    paintRallyScenery(
+      canvas,
+      stage,
+      scenery,
+      time: sceneryTime,
+      detail: detail,
+      minSum: from,
+      withGlow: true,
+      daylight: daylight,
+    );
   }
 
   @override
