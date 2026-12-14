@@ -153,17 +153,17 @@ void main() {
       expectAt(pressed, fillProbe(ControllerButton.b), rgb(faceFills(_sunny.colors)[ControllerButton.b]!));
     });
 
-    test('a hidden button is a paper disc with an ink edge, and no shadow', () async {
+    test('a hidden button draws nothing: no paper disc, no dashed edge, no shadow', () async {
       final pixels = await paintFaces(_sunny, hidden: {ControllerButton.y});
-      expectAt(pixels, fillProbe(ControllerButton.y), rgb(_sunny.colors.paper), reason: 'a paper fill');
+      expectAt(pixels, fillProbe(ControllerButton.y), rgb(white), reason: 'no paper fill');
       expectAt(pixels, squishProbe(ControllerButton.y), rgb(white), reason: 'no shadow');
       expectAt(pixels, fillProbe(ControllerButton.x), rgb(_sunny.colors.faceX), reason: 'the others stay');
-      // The disc's edge is the look's full ink, drawn in dashes round it.
+      // No dash of the look's full ink round the hidden place.
       final row = centreOf(ControllerButton.y).dy.floor();
       expect(
         firstColumn(pixels, row, 120, 150, rgb(_sunny.colors.ink)),
-        isNotNull,
-        reason: 'an ink dash on the hidden disc\'s edge',
+        isNull,
+        reason: 'no ink dash on the hidden button\'s place',
       );
     });
 
