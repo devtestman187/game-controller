@@ -49,9 +49,9 @@ RallyCarView _car(String id, {List<int> taken = const []}) => RallyCarView(
   takenItems: taken,
 );
 
-RecordingCanvas _paint(RallyView view, {RallyDetail detail = RallyDetail.normal}) {
+RecordingCanvas _paint(RallyView view, {RallyDetail detail = RallyDetail.normal, bool daylight = false}) {
   final canvas = RecordingCanvas();
-  paintRallyItems(canvas, _stage, view, detail: detail, time: 1.5);
+  paintRallyItems(canvas, _stage, view, detail: detail, time: 1.5, daylight: daylight);
   return canvas;
 }
 
@@ -230,6 +230,16 @@ void main() {
       expect(bolt.color, argb(CityPalette.gold));
       final cone = _paint(_oneItem(RallyItemKind.cone)).draws.where((d) => d.kind == RecKind.path).map((d) => d.color);
       expect(cone, contains(argb(CityPalette.warn)));
+    });
+
+    test('an item shadow is City\'s navy at night (55%) and its violet by day', () {
+      // City's kit: ToyLight.nightTreeShadow is 0x8C121E4E (55%), ToyLight.shadowViolet is 0x593B3A8C.
+      List<int> ovals(RecordingCanvas c) => [
+        for (final d in c.draws)
+          if (d.kind == RecKind.oval) d.color,
+      ];
+      expect(ovals(_paint(_oneItem(RallyItemKind.bolt))), [0x8C121E4E]);
+      expect(ovals(_paint(_oneItem(RallyItemKind.bolt), daylight: true)), [0x593B3A8C]);
     });
   });
 

@@ -339,7 +339,7 @@ class RallyBoardPainter extends CustomPainter {
       if (!daylight) pools?.paint(canvas, stage, scenery);
       paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
     }
-    paintRallyItems(canvas, stage, view, detail: detail, time: time, lightTime: sceneryTime);
+    paintRallyItems(canvas, stage, view, detail: detail, time: time, lightTime: sceneryTime, daylight: daylight);
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
     double? from;
     for (final car in cars) {
@@ -358,7 +358,17 @@ class RallyBoardPainter extends CustomPainter {
       );
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: rallyFallbackBody);
-      paintRallyCar(canvas, stage, car, look, detail: detail, time: time, lightTime: sceneryTime, toyLook: toyLook);
+      paintRallyCar(
+        canvas,
+        stage,
+        car,
+        look,
+        detail: detail,
+        time: time,
+        lightTime: sceneryTime,
+        toyLook: toyLook,
+        daylight: daylight,
+      );
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
     paintRallyScenery(

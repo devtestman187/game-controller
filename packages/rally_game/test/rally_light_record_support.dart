@@ -206,11 +206,11 @@ Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail, 
   canvas.mark('treeShadows');
   paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
   canvas.mark('items');
-  paintRallyItems(canvas, stage, view, detail: detail, time: view.time);
+  paintRallyItems(canvas, stage, view, detail: detail, time: view.time, daylight: daylight);
   final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
   for (final car in cars) {
     canvas.mark('car ${car.id}');
-    paintRallyCar(canvas, stage, car, looks[car.id]!, detail: detail, time: view.time);
+    paintRallyCar(canvas, stage, car, looks[car.id]!, detail: detail, time: view.time, daylight: daylight);
   }
   canvas.mark('scenery');
   paintRallyScenery(canvas, stage, scenery, time: view.time, detail: detail, withGlow: true, daylight: daylight);

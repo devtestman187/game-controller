@@ -23,7 +23,7 @@ drawPath path(742.97,359.62,760.79,404.18) paint(argb=0xffffd23f blend=srcOver s
 drawPath path(478.49,397.42,532.44,420.01) paint(argb=0xff4fb4f0 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(336.49,151.71,358.77,187.36) paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- car c0
-drawPath path(416.00,126.97,485.11,161.77) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(416.00,126.97,485.11,161.77) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(413.75,99.12,487.36,154.01) paint(argb=0xffe53935 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(431.50,107.49,437.31,129.47) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(431.64,132.55,481.09,152.77) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -32,7 +32,7 @@ drawArc rect(439.30,105.23,444.35,110.28) -3.80 3.14 false paint(argb=0xff1e1646
 drawCircle (452.22,107.75) 2.52 paint(argb=0xffee7e7c blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawArc rect(449.70,105.23,454.75,110.28) -2.48 3.14 false paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=4.00 shader=none mask=none)
 -- car c1
-drawPath path(596.31,183.67,665.42,218.47) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(596.31,183.67,665.42,218.47) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(601.38,153.68,660.34,215.25) paint(argb=0xff1e88e5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(624.02,169.66,643.87,184.97) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(602.62,175.90,619.40,209.47) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -42,7 +42,7 @@ drawLine (629.66,161.83) (629.66,157.37) paint(argb=0xff1e1646 blend=srcOver sty
 drawCircle (629.66,156.85) 1.34 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawCircle (629.66,156.85) 1.34 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=4.00 shader=none mask=none)
 -- car c7
-drawPath path(246.51,202.42,315.62,237.21) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(246.51,202.42,315.62,237.21) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(243.20,174.20,318.93,233.35) paint(argb=0xffd35b84 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(261.39,186.85,274.59,206.90) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(274.24,202.56,314.28,229.80) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -50,7 +50,7 @@ drawLine (278.20,183.47) (278.20,179.01) paint(argb=0xff1e1646 blend=srcOver sty
 drawCircle (278.20,178.49) 1.34 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawCircle (278.20,178.49) 1.34 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=4.00 shader=none mask=none)
 -- car c2
-drawPath path(659.81,288.28,728.92,323.08) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(659.81,288.28,728.92,323.08) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(659.69,257.63,729.03,320.30) paint(argb=0xff5d9e60 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(690.87,272.54,708.34,290.25) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(662.61,284.05,691.18,315.35) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -63,7 +63,7 @@ drawPath path(696.41,264.79,700.12,267.91) paint(argb=0xff1e1646 blend=srcOver s
 drawCircle (696.41,266.28) 0.74 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawCircle (696.41,266.28) 0.74 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=4.00 shader=none mask=none)
 -- car c6
-drawPath path(196.27,306.45,265.37,341.25) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(196.27,306.45,265.37,341.25) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(202.20,280.12,259.44,337.88) paint(argb=0xff00acc1 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(215.85,296.18,235.94,311.14) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(243.36,298.23,258.44,332.01) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -72,7 +72,7 @@ drawArc rect(222.02,285.95,227.07,291.00) -3.80 3.14 false paint(argb=0xff1e1646
 drawCircle (234.94,288.47) 2.52 paint(argb=0xff31e9ff blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawArc rect(232.42,285.95,237.47,291.00) -2.48 3.14 false paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=4.00 shader=none mask=none)
 -- car c3
-drawPath path(683.66,385.31,752.76,420.11) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(683.66,385.31,752.76,420.11) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(681.21,354.62,755.20,416.89) paint(argb=0xfffdd835 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(704.09,368.29,719.16,387.48) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(715.35,383.71,751.20,412.73) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -83,7 +83,7 @@ drawPath path(714.46,356.84,727.08,366.86) paint(argb=0xff1e1646 blend=srcOver s
 drawPath path(724.63,365.16,730.28,366.79) paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(724.63,365.16,730.28,366.79) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=4.00 shader=none mask=none)
 -- car c4
-drawPath path(485.46,385.66,554.56,420.45) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(485.46,385.66,554.56,420.45) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(481.98,357.42,558.04,416.32) paint(argb=0xff8e24aa blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(527.23,369.69,539.76,390.00) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(486.83,386.37,528.12,412.98) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -91,7 +91,7 @@ drawPath path(517.76,364.05,519.62,367.02) paint(argb=0xff1e1646 blend=srcOver s
 drawPath path(522.36,363.16,523.11,366.43) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=0.74 shader=none mask=none)
 drawPath path(525.56,364.20,527.41,366.80) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=0.74 shader=none mask=none)
 -- car c5
-drawPath path(268.16,397.76,337.27,432.56) paint(argb=0x40000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(268.16,397.76,337.27,432.56) paint(argb=0x8c121e4e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(264.65,369.57,340.78,426.98) paint(argb=0xffde902e blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(312.93,380.13,322.46,401.37) paint(argb=0xffbfe6f5 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(270.26,400.83,316.12,424.59) paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
@@ -129,4 +129,4 @@ drawLine (442.87,502.87) (442.87,445.78) paint(argb=0xff1e1646 blend=srcOver sty
 drawCircle (442.87,445.78) 18.42 paint(argb=0xff78cd61 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- images
-raster 960x540 bytes=2073600 fnv=607b00a0
+raster 960x540 bytes=2073600 fnv=a13d16c0

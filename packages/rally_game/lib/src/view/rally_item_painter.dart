@@ -20,6 +20,7 @@ import '../sim/rally_rules.dart';
 import '../sim/rally_track.dart';
 import '../sim/rally_view.dart';
 import 'rally_detail.dart';
+import 'rally_lighting.dart' show rallyTreeShadowColor;
 import 'rally_stage.dart';
 
 /// World position (tile units) of [spec] on [track]: the centerline point at its progress,
@@ -48,7 +49,6 @@ bool _takenByAll(RallyView view, int index, RallyItemKind kind) {
 
 const _outlineShare = 0.011;
 const _minOutlinePx = 1.0;
-const _shadowColor = Color(0x40000000);
 
 /// How high a bolt or shield floats over the road in tiles, and how much it bobs.
 const _floatHeight = 0.3;
@@ -62,7 +62,8 @@ const _barSlant = 0.25;
 
 /// Draws the items, the rabbit's warning and the rabbit for [view] on [canvas]. [time] is the
 /// sim clock in seconds: the rabbit's warning blink and hop keep it. [lightTime] (default [time]) is the light clock
-/// for the item bob. At [RallyDetail.low] each item is fewer paths and nothing bobs.
+/// for the item bob. At [RallyDetail.low] each item is fewer paths and nothing bobs. [daylight] takes City's day
+/// shadow (violet) instead of the night navy for every item and the rabbit.
 void paintRallyItems(
   Canvas canvas,
   RallyStage stage,
@@ -70,17 +71,19 @@ void paintRallyItems(
   RallyDetail detail = RallyDetail.normal,
   double time = 0,
   double? lightTime,
+  bool daylight = false,
 }) {
   final normal = detail == RallyDetail.normal;
   final light = lightTime ?? time;
   final track = view.track;
+  final shadow = rallyTreeShadowColor(daylight: daylight);
   if (view.rabbitWarning) _paintWarning(canvas, stage, track, view.rabbitWarningRemaining, time, normal);
   final drawn = [
     for (final i in rallyVisibleItems(view))
       (index: i, spec: track.items[i], at: rallyItemPosition(track, track.items[i])),
   ]..sort((a, b) => (a.at.dx + a.at.dy).compareTo(b.at.dx + b.at.dy));
   for (final item in drawn) {
-    final frame = _Frame(stage, track, item.spec, item.at);
+    final frame = _Frame(stage, track, item.spec, item.at, shadow);
     final bob = normal ? _bobTiles * math.sin(light * 3 + item.index) : 0.0;
     switch (item.spec.kind) {
       case RallyItemKind.pad:
@@ -95,17 +98,20 @@ void paintRallyItems(
         _paintCone(canvas, frame, normal);
     }
   }
-  if (view.rabbitActive) _paintRabbit(canvas, stage, track, time, normal);
+  if (view.rabbitActive) _paintRabbit(canvas, stage, track, time, normal, shadow);
 }
 
 /// An item's place and the road's direction there, to turn road-frame points into screen points.
 class _Frame {
-  _Frame(this.stage, RallyTrack track, RallyItemSpec spec, this.at)
+  _Frame(this.stage, RallyTrack track, RallyItemSpec spec, this.at, this.shadow)
     : tx = track.tangentAt(spec.progress).dx,
       ty = track.tangentAt(spec.progress).dy;
 
   final RallyStage stage;
   final RallyVec at;
+
+  /// The ground shadow's color: City's violet by day, the navy at night.
+  final Color shadow;
 
   /// The heading (unit); the right of it is (-ty, tx).
   final double tx;
@@ -144,8 +150,8 @@ Paint _line(Color c, double width) => Paint()
 
 double _ink(double tile) => math.max(_minOutlinePx, tile * _outlineShare);
 
-void _shadow(Canvas canvas, Offset foot, double tile, double radius) {
-  canvas.drawOval(Rect.fromCenter(center: foot, width: radius * tile * 2, height: radius * tile), _fill(_shadowColor));
+void _shadow(Canvas canvas, Offset foot, double tile, double radius, Color color) {
+  canvas.drawOval(Rect.fromCenter(center: foot, width: radius * tile * 2, height: radius * tile), _fill(color));
 }
 
 /// A boost pad: an orange plate on the road with a block arrow along the road, its wide head
@@ -180,7 +186,7 @@ void _paintBolt(Canvas canvas, _Frame f, bool normal, double bob) {
     Offset(-0.11, -0.02),
   ];
   final bolt = _polygon([for (final p in pts) c + Offset(p.dx * t, -p.dy * t)]);
-  if (normal) _shadow(canvas, f.centre(), t, 0.12);
+  if (normal) _shadow(canvas, f.centre(), t, 0.12, f.shadow);
   canvas.drawPath(bolt, _fill(CityPalette.gold));
   if (normal) canvas.drawPath(bolt, _line(CityPalette.ink, _ink(t)));
 }
@@ -197,7 +203,7 @@ void _paintShield(Canvas canvas, _Frame f, bool normal, double bob) {
     ..quadraticBezierTo(p(0.12, -0.13).dx, p(0.12, -0.13).dy, p(0, -0.2).dx, p(0, -0.2).dy)
     ..quadraticBezierTo(p(-0.12, -0.13).dx, p(-0.12, -0.13).dy, p(-0.12, -0.02).dx, p(-0.12, -0.02).dy)
     ..close();
-  if (normal) _shadow(canvas, f.centre(), t, 0.12);
+  if (normal) _shadow(canvas, f.centre(), t, 0.12, f.shadow);
   canvas.drawPath(shield, _fill(CityPalette.sky));
   if (!normal) return;
   canvas.drawPath(shield, _line(CityPalette.ink, _ink(t)));
@@ -290,14 +296,14 @@ void _paintWarning(Canvas canvas, RallyStage stage, RallyTrack track, double rem
 }
 
 /// The rabbit: a round white body with long ears, hopping on the crossing.
-void _paintRabbit(Canvas canvas, RallyStage stage, RallyTrack track, double time, bool normal) {
+void _paintRabbit(Canvas canvas, RallyStage stage, RallyTrack track, double time, bool normal, Color shadow) {
   final c = _crossing(track);
   final t = stage.tileWidth;
   final hop = normal ? math.sin(time * 9).abs() * 0.12 : 0.0;
   final foot = stage.project(c.x, c.y);
   final body = stage.project(c.x, c.y, 0.14 + hop);
   final r = 0.15 * t;
-  if (normal) _shadow(canvas, foot, t, 0.15);
+  if (normal) _shadow(canvas, foot, t, 0.15, shadow);
   final path = Path()
     ..addOval(Rect.fromCircle(center: body, radius: r))
     ..addOval(Rect.fromCenter(center: body + Offset(-r * 0.45, -r * 1.55), width: r * 0.5, height: r * 1.3))

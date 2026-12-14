@@ -19,6 +19,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_view.dart';
 import 'rally_detail.dart';
+import 'rally_lighting.dart' show rallyTreeShadowColor;
 import 'rally_stage.dart';
 
 /// How a car looks: the body color, the roof accessory, the windshield face and whether a
@@ -85,7 +86,6 @@ const _minOutlinePx = 1.0;
 /// The ground shadow: the radius of its circle in tiles, and its blur as a share of a tile.
 const _shadowRadius = 0.66;
 const _shadowBlurShare = 0.04;
-const _shadowColor = Color(0x40000000);
 
 /// A car's little bounce in tiles while it runs, and how fast.
 const _bobTiles = 0.008;
@@ -107,6 +107,7 @@ void paintRallyCar(
   ToyColors colors = ToyColors.sunny,
   double driftSide = 1,
   ToyLook? toyLook,
+  bool daylight = false,
 }) {
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
@@ -118,7 +119,7 @@ void paintRallyCar(
   final base = look.cpu ? Color.lerp(look.body, _cpuGrey, _cpuMix)! : look.body;
   final shades = _shades(base);
 
-  _paintShadow(canvas, m, tw, normal);
+  _paintShadow(canvas, m, tw, normal, daylight);
   if (normal) _paintWheels(canvas, m, colors, near: false);
   _paintBodies(canvas, m, shades, colors, ink, normal);
   final glass = _paintGlass(canvas, m);
@@ -189,11 +190,12 @@ class _Model {
   static bool isDark(double nx, double ny) => nx - ny > 1e-6;
 }
 
-void _paintShadow(Canvas canvas, _Model m, double tw, bool normal) {
+/// City's ground shadow: violet by day, the navy at night ([rallyTreeShadowColor]).
+void _paintShadow(Canvas canvas, _Model m, double tw, bool normal, bool daylight) {
   final c = m.stage.project(m.x, m.y);
   final r = _shadowRadius * tw;
   final path = Path()..addOval(Rect.fromCenter(center: c, width: r * 1.41, height: r * 0.71));
-  final paint = Paint()..color = _shadowColor;
+  final paint = Paint()..color = rallyTreeShadowColor(daylight: daylight);
   if (normal) paint.maskFilter = MaskFilter.blur(BlurStyle.normal, tw * _shadowBlurShare);
   canvas.drawPath(path, paint);
 }

@@ -34,6 +34,7 @@ RecordingCanvas _paint({
   double side = 1,
   ToyAccessory accessory = ToyAccessory.crown,
   RallyDetail detail = RallyDetail.normal,
+  bool daylight = false,
 }) {
   final canvas = RecordingCanvas();
   paintRallyCar(
@@ -43,6 +44,7 @@ RecordingCanvas _paint({
     _look(accessory),
     detail: detail,
     driftSide: side,
+    daylight: daylight,
   );
   return canvas;
 }
@@ -106,6 +108,13 @@ void main() {
     expect(l.kind, RecKind.path);
     expect(l.blurred, isFalse);
     expect(_paint().draws.skip(1).where((d) => d.blurred), isEmpty);
+  });
+
+  test('the car shadow is City\'s navy at night (55%) and its violet by day', () {
+    // City's kit: ToyLight.nightTreeShadow is 0x8C121E4E (55%), ToyLight.shadowViolet is 0x593B3A8C.
+    expect(_paint().draws.first.color, 0x8C121E4E);
+    expect(_paint(daylight: true).draws.first.color, 0x593B3A8C);
+    expect(_paint(daylight: true, detail: RallyDetail.low).draws.first.color, 0x593B3A8C);
   });
 
   test('order: shadow, body faces and wheels, then the face, then the accessory last', () {
