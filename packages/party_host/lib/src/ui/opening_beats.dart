@@ -135,6 +135,7 @@ class OpeningMapBeat extends StatelessWidget {
             child: CityMapView(
               snapshot: snapshot,
               daylight: daylight,
+              dusk: !daylight,
               colorOf: colorOf,
               slotOf: slotOf,
               opening: marks,

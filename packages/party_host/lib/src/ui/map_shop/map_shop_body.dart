@@ -196,6 +196,7 @@ class _MapShopBodyState extends State<MapShopBody> with SingleTickerProviderStat
                   builder: (context, _) => CityMapView(
                     snapshot: widget.snapshot,
                     daylight: widget.daylight,
+                    dusk: !widget.daylight,
                     colorOf: (id) => id == me ? widget.ownColor : null,
                     slotOf: (id) => id == me ? widget.ownSlot : null,
                     camera: _ease.isCompleted

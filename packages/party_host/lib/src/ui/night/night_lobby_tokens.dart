@@ -245,6 +245,7 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
               key: const Key('lobbyMap'),
               snapshot: snapshot,
               daylight: widget.daylight,
+              dusk: !widget.daylight,
               camera: camera,
               colorOf: colorOf,
               slotOf: slotOf,

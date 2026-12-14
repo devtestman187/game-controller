@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/art/city_marks.dart' show cityDistrictInk, debugCityTextSink;
 import 'package:party_host/src/city/art/city_overlay_painter.dart' show CityOverlayPainter;
+import 'package:party_host/src/city/art/city_painter.dart' show CityPainter;
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:party_host/src/city/city_snapshot.dart';
 import 'package:party_host/src/city/stop_cards.dart' show stopBuildId, stopCards;
@@ -16,13 +17,16 @@ import 'package:party_host/src/city/stubs.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/opening_plan.dart';
+import 'package:party_host/src/title/title_clock.dart';
 import 'package:party_host/src/ui/map_home_stage.dart';
 import 'package:party_host/src/ui/map_home_stop.dart';
 import 'package:party_host/src/ui/opening_screen.dart';
 import 'package:protocol/protocol.dart' show ChoiceShop;
 
+import '../../support/all_looks.dart';
 import '../../support/host_harness.dart';
 import '../../support/night_harness.dart';
+import 'city_art_support.dart';
 
 /// Day-board label contrast guard (4f3b). Every on-map label must keep at least 4.5:1 (WCAG relative luminance)
 /// between its text colour and its backing, at each of six sites, on the day board.
@@ -125,6 +129,8 @@ int _gap(Color a, Color b) =>
 String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 Color? _spanInk(InlineSpan s, Color? inherited) {
+  // An outline layer (the Title's stroked copy of its word) has a foreground paint, no ink: the fill layer above it is read.
+  if (s.style?.foreground != null) return null;
   final c = s.style?.color ?? inherited;
   if (s is TextSpan && (s.text ?? '').trim().isNotEmpty && c != null) return c;
   if (s is TextSpan) {
@@ -667,6 +673,33 @@ void main() {
         container.read(lookSettingsProvider.notifier).setMapTime(time);
         await tester.pump(const Duration(milliseconds: 300));
         await _check(tester, 'night_lobby_tokens', board);
+      });
+
+      testWidgets('title_scene: every label reaches 4.5:1', (tester) async {
+        final origin = DateTime(2026, 12, 8, 12);
+        await pumpHostLook(
+          tester,
+          HostLook.tv,
+          clock: () => DateTime(2026, 12, 8, board == 'night' ? 23 : 12),
+          screen: RepaintBoundary(
+            key: _boundaryKey,
+            child: const TitleScene(stage: TitleStage.home),
+          ),
+          stillSky: false,
+          overrides: [
+            titleClockProvider.overrideWithValue(() => origin.subtract(const Duration(milliseconds: 500))),
+            titleClockOriginProvider.overrideWithValue(origin),
+          ],
+        );
+        await tester.pump();
+        final painter = tester
+            .widgetList<CustomPaint>(find.descendant(of: find.byType(CityMapView), matching: find.byType(CustomPaint)))
+            .map((paint) => paint.painter)
+            .whereType<CityPainter>()
+            .first;
+        await untilBuilt(tester, painter.cache, tester.getSize(find.byType(CityMapView)), () {});
+        await tester.pump(const Duration(seconds: 3));
+        await _check(tester, 'title_scene', board);
       });
     });
   }

@@ -200,6 +200,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                             plan: open == null ? null : widget.plan,
                             // The board time above the screen (ToyBoardTime) is the coming game's, set at the TV root.
                             daylight: ToyBoardTime.of(context) == ToyTime.day,
+                            dusk: ToyBoardTime.of(context) != ToyTime.day,
                           ),
                         ),
                       ),
