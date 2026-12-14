@@ -15,6 +15,7 @@ import 'rally_car_painter.dart' show RallyCarLook;
 import 'rally_hud.dart' show RallyClearLayout;
 import 'rally_minimap.dart';
 import 'rally_toasts.dart';
+import 'rally_viewer.dart' show rallyFallbackBody;
 
 /// "1st", "2nd", "3rd", "4th", ... "11th", "12th", "13th", "21st".
 String rallyOrdinal(int n) {
@@ -232,7 +233,7 @@ class RallyPhoneHud extends StatelessWidget {
   Widget _map(ToyLook look, double side) {
     final dots = <RallyMiniDot>[
       for (final car in view.cars)
-        (tile: Offset(car.x, car.y), color: looks[car.id]?.body ?? const Color(0xFF8A8A8A), own: car.id == ownId),
+        (tile: Offset(car.x, car.y), color: looks[car.id]?.body ?? rallyFallbackBody, own: car.id == ownId),
     ];
     return SizedBox(
       key: const ValueKey('phone-minimap'),
