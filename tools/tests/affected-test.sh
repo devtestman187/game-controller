@@ -158,13 +158,13 @@ expect "--deps look lists its closure, then the two lint board folders" \
   "$(real_run --deps look)"
 expect "--deps-all gives look both board folders" 2 \
   "$(real_run --deps-all | grep -cE '^look packages/(party_host|rally_game)$')"
-# Selecting look also selects whatever already selects look: every toy_look dependent (their pubspecs
-# depend on toy_look: game_kit, test_game, puzzle_game, rally_game, party_host, controller_app, tv_test_app).
-expect "a change under packages/rally_game selects look and the suites that already select look" \
-  "$(printf 'kit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
+# An extra read selects look itself; the path's own package still selects its own dependents
+# (rally_game: rally, host, phone, tv; party_host: host, phone, tv), and nothing else.
+expect "a change under packages/rally_game selects look and what rally_game already selects" \
+  "$(printf 'look\nrally\nhost\nphone\ntv')" \
   "$(real_run packages/rally_game/lib/x.dart)"
-expect "a change under packages/party_host selects look and the suites that already select look" \
-  "$(printf 'kit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
+expect "a change under packages/party_host selects look and what party_host already selects" \
+  "$(printf 'look\nhost\nphone\ntv')" \
   "$(real_run packages/party_host/lib/x.dart)"
 
 # Drift guard: every board the lighting lint builds is a look-suite folder.

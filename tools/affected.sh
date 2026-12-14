@@ -24,7 +24,8 @@
 # suite's lint (packages/toy_look/test/lighting_lints_test.dart) reads the lib folders of the board
 # packages, so look reads packages/party_host and packages/rally_game. An extra folder adds no
 # dependency closure of its own: --deps and --deps-all list only that folder, and a change under it
-# selects the suite (plus the suites that already select it).
+# selects the suite itself only (a lint read, not a code dependency; the path's own package still
+# selects its dependents).
 #
 # Exit codes: 0 ok; 2 bad input: an unknown option, an unknown suite, --deps combined with --not
 # or paths, or check.sh --list or git status failing.
@@ -175,7 +176,7 @@ mark() {
     case "$p" in
       "${extra_folder[i]}" | "${extra_folder[i]}"/*)
         for ((j = 0; j < n; j++)); do
-          if [ "${names[j]}" = "${extra_suite[i]}" ]; then select_dependents "$j"; fi
+          if [ "${names[j]}" = "${extra_suite[i]}" ]; then sel[j]=1; fi
         done
         hit=1
         ;;
