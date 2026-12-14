@@ -18,6 +18,9 @@ const statusProgressWidthShare = 1.5;
 const statusTickWidth = 2.0;
 const statusTickOverhang = 2.0;
 
+/// The progress bar's height, in logical px: the readability floor (10 px), so the drift bar reads as a bar.
+const statusProgressHeight = 10.0;
+
 /// The shape's size in the panel, in shares of the panel's height.
 const statusShapeShare = 0.75;
 
@@ -106,11 +109,11 @@ class StatusPanel extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(ToySizes.space4 / 2),
+                    borderRadius: BorderRadius.circular(statusProgressHeight / 2),
                     child: LinearProgressIndicator(
                       key: const Key('statusProgress'),
                       value: progress,
-                      minHeight: ToySizes.space4,
+                      minHeight: statusProgressHeight,
                       color: status.warning ? colors.ink : colors.good,
                       backgroundColor: colors.ink.withValues(alpha: toyShadowAlpha),
                     ),
@@ -127,7 +130,7 @@ class StatusPanel extends StatelessWidget {
                                 left: t * box.maxWidth - statusTickWidth / 2,
                                 top: -statusTickOverhang,
                                 width: statusTickWidth,
-                                height: ToySizes.space4 + 2 * statusTickOverhang,
+                                height: statusProgressHeight + 2 * statusTickOverhang,
                                 child: ColoredBox(key: const Key('statusTick'), color: colors.ink),
                               ),
                           ],
