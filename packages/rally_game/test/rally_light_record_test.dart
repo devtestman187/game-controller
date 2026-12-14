@@ -60,20 +60,39 @@ void main() {
     },
   );
 
-  test('rallySway holds its values (computed outside the code, from sin(2 pi t / period + 1.7 seed))', () {
-    // period = 2.4 + 1.5 * fract((seed + 1) * 0.6180339887498949)
-    final want = {
+  test('tree sway and lamp flicker hold the kit values (independent literals, computed outside the code)', () {
+    // Tree scalar = reach * sin(2 pi t / period), period = 3 + 2 * fract((seed + 1) * 0.6180339887498949),
+    // reach = 0.6 + 0.4 * fract((seed + 3) * 0.6180339887498949). Zero at t = 0.
+    final trees = {
       (0, 0.0): 0.0,
-      (0, 2.5): -0.9999604109778191,
-      (1, 0.0): 0.9916648104524686,
-      (1, 2.5): 0.9002284454691557,
-      (5, 0.0): 0.7984871126234903,
-      (5, 2.5): 0.453313831753426,
-      (12, 0.0): 0.9997929001426692,
-      (12, 2.5): 0.9946457988308833,
+      (0, 2.5): -0.5054050256115954,
+      (1, 0.0): 0.0,
+      (1, 2.5): -0.7748982116220967,
+      (5, 0.0): 0.0,
+      (5, 2.5): -0.3943237771917897,
+      (12, 0.0): 0.0,
+      (12, 2.5): -0.6506122609390071,
     };
-    want.forEach((key, value) {
-      expect(rallySway(key.$2, key.$1), closeTo(value, 1e-12), reason: 'seed ${key.$1} at t=${key.$2}');
+    trees.forEach((key, value) {
+      expect(rallyTreeSway(key.$2, key.$1), closeTo(value, 1e-12), reason: 'tree seed ${key.$1} at t=${key.$2}');
+    });
+    // Lamp flicker = sin(2 pi t / period), period = 1.6 + 1.5 * fract((seed + 1) * 0.6180339887498949); alpha = 0.4 + 0.04 * flicker.
+    final lamps = {
+      (0, 0.0): 0.0,
+      (0, 2.5): -0.0672080707976099,
+      (1, 0.0): 0.0,
+      (1, 2.5): 0.9830327477452503,
+      (5, 0.0): 0.0,
+      (5, 2.5): -0.37375178140375337,
+      (12, 0.0): 0.0,
+      (12, 2.5): -0.0855111615196955,
+    };
+    lamps.forEach((key, value) {
+      expect(
+        rallyLampGlow(key.$2, key.$1).alpha,
+        closeTo(0.4 + 0.04 * value, 1e-12),
+        reason: 'lamp seed ${key.$1} at t=${key.$2}',
+      );
     });
   });
 

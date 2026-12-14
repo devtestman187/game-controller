@@ -119,16 +119,14 @@ List<RallySceneryItem> rallySceneryOrder(List<RallySceneryItem> items) {
   return sorted;
 }
 
-/// The sway of the item seeded [seed] at clock [time], from -1 to 1, on a period of 2.4 to 3.9 s.
-double rallySway(double time, int seed) {
-  final period = 2.4 + 1.5 * toyFract((seed + 1) * toyGolden);
-  return math.sin(2 * math.pi * time / period + seed * 1.7);
-}
+/// The sway of the tree seeded [seed] at clock [time], from -1 to 1: the kit's tree sway ([toyTreeSway]) as a unitless
+/// scalar. It is 0 at t = 0.
+double rallyTreeSway(double time, int seed) => toyTreeSway(time, seed).dx / toyTreeSwayUnits;
 
 /// The lamp glow at clock [time]: its diameter in tiles and the opacity at its centre. A
-/// 5 percent flicker around a steady size.
+/// 5 percent flicker around a steady size, from the kit's lamp flicker ([toyLampFlicker]).
 ({double diameterTiles, double alpha}) rallyLampGlow(double time, int seed) {
-  final flicker = rallySway(time, seed);
+  final flicker = toyLampFlicker(time, seed);
   return (diameterTiles: _glowTiles * (1 + 0.05 * flicker), alpha: 0.4 + 0.04 * flicker);
 }
 
@@ -160,7 +158,7 @@ void paintRallyScenery(
     if (maxSum != null && item.sum >= maxSum) continue;
     if (!normal && !item.lowDetail) continue;
     final seed = item.tx * 31 + item.ty * 7 + item.variant;
-    final sway = normal ? rallySway(time, seed) : 0.0;
+    final sway = normal ? rallyTreeSway(time, seed) : 0.0;
     switch (item.kind) {
       case RallySceneryKind.lamp:
         _paintLamp(canvas, stage, item, normal && !daylight ? rallyLampGlow(time, seed) : null);
@@ -281,7 +279,7 @@ void paintRallySceneryGlow(
 void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double time, bool daylight) {
   if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) return;
   final tile = stage.tileWidth;
-  final sway = rallySway(time, item.tx * 31 + item.ty * 7 + item.variant);
+  final sway = rallyTreeSway(time, item.tx * 31 + item.ty * 7 + item.variant);
   final spots = rallyGlowSpots(stage, item, sway: sway, daylight: daylight);
   if (item.kind == RallySceneryKind.tree) {
     final (centre, _) = _treeCrown(stage, item, sway);

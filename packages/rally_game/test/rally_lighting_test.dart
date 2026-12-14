@@ -321,8 +321,6 @@ void main() {
       return v.indexOf(v.reduce(math.max));
     }
 
-    int sway0(RallySceneryItem i) => i.tx * 31 + i.ty * 7 + i.variant;
-
     void expectHalosOver(Uint8List on, Uint8List off, List<RallyGlowSpot> spots) {
       for (final s in spots) {
         // 1.5 flower radii from the flower's centre: past the dot, inside the halo.
@@ -348,7 +346,8 @@ void main() {
       final off = await render(tester, trees, glow: false);
       expect(trees.length, 8);
       for (final t in trees) {
-        expectHalosOver(on, off, rallyGlowSpots(_stage, t, sway: rallySway(0, sway0(t))));
+        // The kit's tree sway is 0 at t = 0, so the rendered trees sit at the still pose.
+        expectHalosOver(on, off, rallyGlowSpots(_stage, t));
       }
     });
 

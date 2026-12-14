@@ -361,8 +361,8 @@ void main() {
       paintRallyScenery(crown, _stage, [tree]);
       final centre = crown.calls[1].$2[0] as Offset;
       final radius = crown.calls[1].$2[1] as double;
-      // The scenery at time 0 sits at rallySway(0, seed), with the seed of tile 5,6 and variant 0.
-      for (final s in rallyGlowSpots(_stage, tree, sway: rallySway(0, 5 * 31 + 6 * 7))) {
+      // The kit's tree sway is 0 at time 0, so the scenery sits at the still pose (sway 0).
+      for (final s in rallyGlowSpots(_stage, tree)) {
         expect((s.at - centre).distance + s.halo, lessThanOrEqualTo(radius + 0.01));
       }
       final dome = _Rec();
@@ -396,9 +396,8 @@ void main() {
 
     test('the glow follows the clock like the sway, and a pinned clock sits at the still pose the halos use', () {
       expect(glow(items, time: 0.7).draws.map((d) => d.signature), isNot(glow(items).draws.map((d) => d.signature)));
-      // rallySway at time 0 is sin(seed * 1.7), not 0, so the pinned pose is the one at sway(0, seed): compare to it.
-      final seed = tree.tx * 31 + tree.ty * 7 + tree.variant;
-      final pinned = rallyGlowSpots(_stage, tree, sway: rallySway(0, seed));
+      // The kit's tree sway is 0 at time 0, so the pinned pose is the still pose (sway 0): compare to it.
+      final pinned = rallyGlowSpots(_stage, tree);
       final drawn = glow([tree]).draws.skip(1).map((d) => d.bounds.center).toList();
       for (var k = 0; k < pinned.length; k++) {
         expect((drawn[k] - pinned[k].at).distance, lessThan(0.01));
