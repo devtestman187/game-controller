@@ -80,11 +80,17 @@ CityLayout lightLayout() => CityLayout.compute(size: tvSize, board: standardBoar
 Map<String, int> _built() => {for (final id in cityRoadIds.take(standardDistricts)) id: _recordBuiltTiles};
 
 /// The life layer's draw calls for one frame at [seconds], by day or by night.
-List<String> lifeFrameLines({required bool day, required double seconds}) {
+List<String> lifeFrameLines({required bool day, required double seconds, bool lights = true}) {
   final micros = (seconds * Duration.microsecondsPerSecond).round();
   final clock = CityLifeClock()..tick(Duration(microseconds: micros));
   final canvas = LightRecordCanvas();
-  CityLifePainter(layout: lightLayout(), clock: clock, built: _built(), daylight: day).paint(canvas, tvSize);
+  CityLifePainter(
+    layout: lightLayout(),
+    clock: clock,
+    built: _built(),
+    daylight: day,
+    lights: lights,
+  ).paint(canvas, tvSize);
   return canvas.lines;
 }
 

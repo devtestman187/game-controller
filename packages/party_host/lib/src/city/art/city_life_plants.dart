@@ -59,13 +59,13 @@ const _bushBodyDay = Color(0xFF52C94A);
 const _bushBodyNight = Color(0xFF14695A);
 
 /// The berries: three to a bush, at these offsets from the bush's centre in design units (the 3x bush's), each of
-/// [_berryRadiusUnits]. By night each berry has a soft halo of [_berryGlowUnits] times its radius at [_berryGlowAlpha].
+/// [_berryRadiusUnits]. By night each berry has a soft halo of [_berryGlowUnits] times its radius at [cityBerryGlowAlpha].
 const _berryDay = Color(0xFFFF8FB8);
 const _berryNight = ToyLight.berryNight;
 const _berryOffsets = <Offset>[Offset(-12, -4.5), Offset(10.5, -7.5), Offset(1.5, 6)];
 const _berryRadiusUnits = 3.3;
 const _berryGlowUnits = 1.5;
-const _berryGlowAlpha = 0.25;
+const cityBerryGlowAlpha = 0.12;
 
 /// The generator of the bush placement: the same recurrence as the trees' (city_props.dart), a different seed.
 const _lcgMultiplier = 1103515245;
@@ -311,6 +311,7 @@ void paintCityPlants(
   ToyLook look,
   List<CityPlantShape> shapes, {
   required bool daylight,
+  bool halo = true,
 }) {
   final stage = layout.stage;
   final outline = Paint()
@@ -320,7 +321,7 @@ void paintCityPlants(
     ..color = look.colors.ink;
   final fill = Paint()..color = daylight ? _bushBodyDay : _bushBodyNight;
   final berry = Paint()..color = daylight ? _berryDay : _berryNight;
-  final halo = Paint()..color = _berryNight.withValues(alpha: _berryGlowAlpha);
+  final haloPaint = Paint()..color = toyLightClamp(_berryNight).withValues(alpha: cityBerryGlowAlpha);
   for (final shape in shapes) {
     if (shape.plant.kind == CityPlantKind.tree) {
       paintCityTree(canvas, stage, shape.plant.cell, look, crownShift: shape.shift);
@@ -339,12 +340,12 @@ void paintCityPlants(
     final berries = [for (final dot in _berryOffsets) shape.crown + dot * stage.unit];
     // One path per paint: the three halos (by night) as one path and the three berries as one, so a bush is four draw
     // calls by night and three by day, not eight and five.
-    if (!daylight) {
+    if (!daylight && halo) {
       final glows = Path();
       for (final centre in berries) {
         glows.addOval(Rect.fromCircle(center: centre, radius: _berryRadiusUnits * _berryGlowUnits * stage.unit));
       }
-      canvas.drawPath(glows, halo);
+      canvas.drawPath(glows, haloPaint);
     }
     final dots = Path();
     for (final centre in berries) {

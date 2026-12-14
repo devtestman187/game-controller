@@ -9,6 +9,8 @@ import 'dart:ui' as ui;
 
 import 'package:toy_look/toy_look.dart';
 
+import 'city_grid.dart';
+
 /// One lit lamp: its foot in tile units (a tile's centre is at +0.5), the pool hue, the seat that owns the road and
 /// the lamp's tile index on that road.
 class GlowLamp {
@@ -39,6 +41,21 @@ const glowThinScale = toyGlowThinScale;
 /// Default alpha factor on pale tiles.
 const glowPaleAlpha = toyGlowPaleAlpha;
 
+/// The tiles whose ground is pale (the roads and the plaza), so a pool on them is thinner.
+final Set<CityCell> cityPaleCells = {
+  for (final road in cityRoadCells.values) ...road,
+  for (var gx = 0; gx < cityGridSide; gx++)
+    for (var gy = 0; gy < cityGridSide; gy++)
+      if (isCityPlazaCell((gx: gx, gy: gy))) (gx: gx, gy: gy),
+};
+
+/// The City night light budget (docs/design/lighting.md, section 2 item 4): a pool lifts the ground by at most 0.13 (0.08
+/// on pale ground), and no colour byte passes 235.
+const cityGlowCaps = ToyGlowCaps(maxLift: 0.13, paleMaxLift: 0.08);
+
+/// The walkers' lantern halo: this much of the walker's glow (0 to 1) is its alpha.
+const cityLanternHaloAlpha = 0.07;
+
 /// The canonical key of a lit set: the same for any input order.
 String glowLitKey(List<GlowLamp> lit) => toyGlowLitKey([for (final l in lit) l._lamp]);
 
@@ -52,6 +69,7 @@ Uint8List buildGlowField({
   double radiusTiles = 1.2,
   double strength = 0.9,
   double paleAlpha = glowPaleAlpha,
+  ToyGlowCaps? caps,
 }) => buildToyGlowField(
   lit: [for (final l in lit) l._lamp],
   isPale: isPale,
@@ -60,12 +78,13 @@ Uint8List buildGlowField({
   radiusTiles: radiusTiles,
   strength: strength,
   paleAlpha: paleAlpha,
+  caps: caps,
 );
 
 /// Owns the current City glow field image. A thin wrapper over [ToyGlowFieldImage] that takes [GlowLamp]s.
 class GlowFieldImage {
   GlowFieldImage({GlowDecode? decode, int gridSize = 13, int texelsPerTile = 4})
-    : _field = ToyGlowFieldImage(gridSize: gridSize, texelsPerTile: texelsPerTile, decode: decode);
+    : _field = ToyGlowFieldImage(gridSize: gridSize, texelsPerTile: texelsPerTile, decode: decode, caps: cityGlowCaps);
 
   final ToyGlowFieldImage _field;
 

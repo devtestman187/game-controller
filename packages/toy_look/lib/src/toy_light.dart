@@ -1,5 +1,16 @@
 import 'dart:ui' show Color;
 
+/// The highest value a light may leave in any color byte (docs/design/lighting.md, section 2 item 4).
+const toyLightChannelMax = 235;
+
+/// [c] with each of red, green and blue held to at most [toyLightChannelMax]; the alpha is kept.
+Color toyLightClamp(Color c) => Color.from(
+  alpha: c.a,
+  red: c.r > toyLightChannelMax / 255 ? toyLightChannelMax / 255 : c.r,
+  green: c.g > toyLightChannelMax / 255 ? toyLightChannelMax / 255 : c.g,
+  blue: c.b > toyLightChannelMax / 255 ? toyLightChannelMax / 255 : c.b,
+);
+
 /// Every light, shadow and tint color the boards share (docs/design/lighting.md, section 3). Each value is the one the
 /// city art used before this file existed; the values did not change when they moved here.
 abstract final class ToyLight {

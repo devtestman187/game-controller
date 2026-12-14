@@ -26,6 +26,13 @@ void main() {
     expect(ToyLight.berryNight, const Color(0xFFFFB3D9));
   });
 
+  test('the channel clamp lowers 255 to 235, leaves 100 alone and keeps alpha', () {
+    expect(toyLightChannelMax, 235);
+    expect(toyLightClamp(const Color(0xFFFF64EB)), const Color(0xFFEB64EB));
+    expect(toyLightClamp(const Color(0x40FFFFFF)), const Color(0x40EBEBEB));
+    expect(toyLightClamp(const Color(0x80646464)), const Color(0x80646464));
+  });
+
   test('the three night navies keep their values under descriptive names', () {
     expect(ToyLight.nightTint, const Color(0x80121E4E));
     expect(ToyLight.nightScrim, const Color(0x8C05061A));

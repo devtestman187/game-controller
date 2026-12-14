@@ -70,10 +70,14 @@ class CityMapView extends StatefulWidget {
     this.tokenRise = const {},
     this.tokenGlide,
     this.spotlight,
+    @visibleForTesting this.lights = true,
     @visibleForTesting this.builtLayerRaster,
     @visibleForTesting this.blockerRaster,
     super.key,
   });
+
+  /// Whether the night lights are on (a test switch): off draws no pools and no halos; the lamp heads stay.
+  final bool lights;
 
   /// Stands in for the real rasterizer of the baked day sun blockers, so a test can order the bakes. Null in the app.
   final BuiltLayerRaster? blockerRaster;
@@ -384,7 +388,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     // The canopies are drawn from the stage alone, so the key is the stage's geometry, not the layout object: a new board
     // object of the same shape makes a new layout and keeps the images.
     final stage = layout.stage;
-    final key = (stage.size, stage.unit, stage.origin, stage.hasCamera, look, widget.daylight, widget.dusk, pixelRatio);
+    final w = widget;
+    final key = (stage.size, stage.unit, stage.origin, stage.hasCamera, look, w.daylight, w.dusk, w.lights, pixelRatio);
     final kept = _treeSprites;
     if (kept != null && _treeSpritesKey == key) return kept;
     if (kept != null) {
@@ -399,6 +404,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
       daylight: widget.daylight,
       pixelRatio: pixelRatio,
       tint: widget.dusk ? cityDuskTint : null,
+      glow: widget.lights,
     );
   }
 
@@ -490,7 +496,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
     // changes; the bake waits until the image of the current set is there. By day there are no pools, so no lamps.
     final glowLamps = [
-      for (final spot in widget.daylight ? const <CityLampSpot>[] : cityLampSpots())
+      for (final spot in widget.daylight || !widget.lights ? const <CityLampSpot>[] : cityLampSpots())
         if (_litLamps.contains(cityLampKey(spot.roadId, spot.tileIndex)) && themes[citySeatOf(spot.roadId)] != null)
           GlowLamp(
             gx: spot.gx,
@@ -504,7 +510,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     if (glowLamps.isNotEmpty) {
       glowKey = glowLitKey(glowLamps);
       _glowAsked = glowKey;
-      unawaited(_glow.update(glowLamps, (tx, ty) => _paleCells.contains((gx: tx, gy: ty))));
+      unawaited(_glow.update(glowLamps, (tx, ty) => cityPaleCells.contains((gx: tx, gy: ty))));
       // Not there yet: the glow's own change rebuilds the view, and the bake runs then.
       if (_glowImageKey != glowKey) return;
     }
@@ -666,6 +672,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     lampLit: widget.lampLit,
                     themes: cityRoadThemes(citySeatSlots(snapshot, slotOf: widget.slotOf)),
                     daylight: widget.daylight,
+                    lights: widget.lights,
                     baked: shownBlockers,
                     bigTrees: treeSprites,
                     structures: _structureMarks(snapshot),
@@ -762,14 +769,6 @@ void _recordBuiltTiles(
     canvas.restore();
   }
 }
-
-/// The tiles whose ground is pale (the roads and the plaza), so a pool on them is thinner.
-final Set<CityCell> _paleCells = {
-  for (final road in cityRoadCells.values) ...road,
-  for (var gx = 0; gx < cityGridSide; gx++)
-    for (var gy = 0; gy < cityGridSide; gy++)
-      if (isCityPlazaCell((gx: gx, gy: gy))) (gx: gx, gy: gy),
-};
 
 /// How long a new baked image takes to fade in over the old one.
 const _crossfadeDuration = Duration(milliseconds: 300);
