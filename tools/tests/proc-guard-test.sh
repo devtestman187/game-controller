@@ -34,8 +34,10 @@ if ! alive 3919; then r=0; else r=1; fi
 report "tree_kill takes down an orphaned sleep (found by its own pid)" "$r"
 
 # 3. check.sh copy with stubs: the wall limit kills a suite that sleeps 3917 s, exit 1, TIMEOUT line.
-mkdir -p "$tmp/repo/tools" "$tmp/repo/packages/protocol"
+mkdir -p "$tmp/repo/tools" "$tmp/repo/packages/protocol" "$tmp/repo/.dart_tool"
 cp tools/check.sh tools/proc-lib.sh "$tmp/repo/tools/"
+# package_config.json: check.sh runs pub get when it is missing (Dec 14); the stub fixture has no packages to resolve.
+printf '{}\n' > "$tmp/repo/.dart_tool/package_config.json"
 printf '#!/usr/bin/env bash\ncase "${1:-}" in format|analyze) exit 0;; esac\nsleep 3917\n' > "$tmp/stub"
 chmod +x "$tmp/stub"
 export TMPDIR="$tmp/t"; mkdir -p "$TMPDIR"

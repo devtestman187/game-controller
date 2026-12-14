@@ -44,6 +44,8 @@ check="$tmp/repo/tools/check.sh"
 par="$tmp/repo/tools/check-par.sh"
 aside="$tmp/check-par.aside"
 mkdir -p "$tmp/repo/tools" "$tmp/repo/packages/"{protocol,connection,metrics,game_kit,toy_look,test_game,puzzle_game,party_host}
+# package_config.json: check.sh runs pub get when it is missing (Dec 14), and that stub call would count as a run.
+mkdir -p "$tmp/repo/.dart_tool" && printf '{}\n' > "$tmp/repo/.dart_tool/package_config.json"
 cp "$src/tools/check.sh" "$check"
 [ -f "$src/tools/check-par.sh" ] && cp "$src/tools/check-par.sh" "$par"
 

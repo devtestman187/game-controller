@@ -278,7 +278,8 @@ fi
 # format reports nearly every file "Changed" and analyze cannot find package:flutter. Only then, and only when
 # format or analyze will run, the workspace pub get runs once (the dart command, so the self-test stub counts).
 # It runs after the lock is ours (the pub cache is shared) and before the wall clock below, so it never eats the cap.
-if [ ! -f "$root/.dart_tool/package_config.json" ] && { selected format || selected analyze; }; then
+# A check skipped by CHECK_SKIP does not count: with both skipped, no pub get runs.
+if [ ! -f "$root/.dart_tool/package_config.json" ] && { { selected format && ! skipped_by_env format; } || { selected analyze && ! skipped_by_env analyze; }; }; then
   # CHECK_PUBGET_MAX_S (default 300) caps the pub get, so a hung resolve cannot hold the lock; rc 124 = timed out.
   pubget_max=${CHECK_PUBGET_MAX_S:-300}
   case "$pubget_max" in '' | *[!0-9]*) pubget_max=300 ;; esac
