@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_pick.dart';
@@ -98,6 +99,24 @@ Future<Finder> _reach(WidgetTester tester, Key key) async {
 }
 
 NightSettings _settings(WidgetTester tester) => appContainer(tester).read(nightSettingsProvider);
+
+/// Whether the primary focus sits on the widget keyed [key], or under it.
+bool _focusUnder(String key) {
+  final target = find.byKey(Key(key)).evaluate();
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (target.isEmpty || context == null) return false;
+  var found = context == target.first;
+  context.visitAncestorElements((element) {
+    if (element == target.first) found = true;
+    return !found;
+  });
+  return found;
+}
+
+String _heldBy() {
+  final node = FocusManager.instance.primaryFocus;
+  return 'primaryFocus=${node?.debugLabel} context=${node?.context?.widget.runtimeType}';
+}
 
 /// Puts Wind-Up Rally in the night's pool, which is what shows the rally's two rows.
 void _poolRally(WidgetTester tester) {
@@ -271,29 +290,161 @@ void main() {
     expect(prefs.getString(_prefsKey), contains('"drift":"slow"'), reason: 'the Drift choice is saved');
   });
 
-  testWidgets('the Car speed row shows under Drift, 1x is the default, and a tap sets and saves the speed', (
-    tester,
-  ) async {
+  /// The words in the Car speed row's value text.
+  String speedWords(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('setupRallySpeedValue'))).data!;
+
+  testWidgets(
+    'the Car speed row is minus, the speed and plus; 1x is the default; four taps on plus reach 2x and save it',
+    (tester) async {
+      await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
+      _poolRally(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Car speed'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const Key('setupRallySpeedDown')), matching: find.text('−')),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: find.byKey(const Key('setupRallySpeedUp')), matching: find.text('+')), findsOneWidget);
+      expect(speedWords(tester), '1x');
+      expect(_settings(tester).rallySpeed, 1.0, reason: 'the default is 1x');
+      expect(find.byKey(const Key('setupRallySpeed-1.25')), findsNothing, reason: 'no chip per speed any more');
+
+      for (final word in ['1.25x', '1.5x', '1.75x', '2x']) {
+        await tester.tap(find.byKey(const Key('setupRallySpeedUp')));
+        await tester.pumpAndSettle();
+        expect(speedWords(tester), word);
+      }
+      expect(_settings(tester).rallySpeed, 2.0);
+      final prefs = appContainer(tester).read(prefsProvider);
+      expect(prefs.getString(_prefsKey), contains('"rallySpeed":2.0'), reason: 'the Car speed is saved');
+
+      await tester.tap(find.byKey(const Key('setupRallySpeedDown')));
+      await tester.pumpAndSettle();
+      expect(speedWords(tester), '1.75x');
+      expect(_settings(tester).rallySpeed, 1.75);
+      expect(prefs.getString(_prefsKey), contains('"rallySpeed":1.75'));
+    },
+  );
+
+  testWidgets('plus at 5x and minus at 1x change nothing', (tester) async {
     await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
     _poolRally(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Car speed'), findsOneWidget);
-    const chips = [('1.0', '1x'), ('1.25', '1.25x'), ('1.5', '1.5x'), ('1.75', '1.75x'), ('2.0', '2x')];
-    for (final (value, word) in chips) {
-      expect(
-        find.descendant(of: find.byKey(Key('setupRallySpeed-$value')), matching: find.text(word)),
-        findsOneWidget,
-        reason: 'the Car speed choice "$word"',
-      );
-    }
-    expect(_settings(tester).rallySpeed, 1.0, reason: 'the default is 1x');
-
-    await tester.tap(find.byKey(const Key('setupRallySpeed-1.75')));
+    final atOne = _settings(tester);
+    await tester.tap(find.byKey(const Key('setupRallySpeedDown')));
     await tester.pumpAndSettle();
-    expect(_settings(tester).rallySpeed, 1.75);
-    final prefs = appContainer(tester).read(prefsProvider);
-    expect(prefs.getString(_prefsKey), contains('"rallySpeed":1.75'), reason: 'the Car speed is saved');
+    expect(_settings(tester), atOne, reason: 'minus at 1x');
+    expect(speedWords(tester), '1x');
+
+    final notifier = appContainer(tester).read(nightSettingsProvider.notifier);
+    notifier.update(atOne.copyWith(rallySpeed: 4.75));
+    await tester.pumpAndSettle();
+    expect(speedWords(tester), '4.75x');
+    await tester.tap(find.byKey(const Key('setupRallySpeedUp')));
+    await tester.pumpAndSettle();
+    expect(speedWords(tester), '5x');
+    final atFive = _settings(tester);
+    expect(atFive.rallySpeed, 5.0);
+    await tester.tap(find.byKey(const Key('setupRallySpeedUp')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester), atFive, reason: 'plus at 5x');
+    expect(speedWords(tester), '5x');
+    expect(tester.takeException(), isNull);
   });
+
+  testWidgets('with remote keys focus reaches minus and plus, they step the speed, and focus stays on plus at 5x', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.tv, _tallScreen, tablet: true);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+
+    // The list has no first focus of its own: the remote starts on the first chip, then D-pad moves reach the rest.
+    final firstChip = find.descendant(of: find.byKey(const Key('setupKids')), matching: find.byType(GestureDetector));
+    Focus.of(tester.element(firstChip)).requestFocus();
+    await tester.pump();
+    var moves = 0;
+    while (!_focusUnder('setupRallySpeedDown') && !_focusUnder('setupRallySpeedUp') && moves < 40) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      moves++;
+    }
+    // Moving down from the row above lands on whichever button is nearer; left of it is minus.
+    if (_focusUnder('setupRallySpeedUp')) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+    }
+    expect(_focusUnder('setupRallySpeedDown'), isTrue, reason: 'focus reaches minus: ${_heldBy()}');
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(_settings(tester).rallySpeed, 1.0, reason: 'minus at 1x does nothing');
+    expect(_focusUnder('setupRallySpeedDown'), isTrue, reason: 'focus stays on minus at 1x: ${_heldBy()}');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(_focusUnder('setupRallySpeedUp'), isTrue, reason: 'one move right reaches plus: ${_heldBy()}');
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(_settings(tester).rallySpeed, 1.5, reason: 'two presses on plus');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(_settings(tester).rallySpeed, 1.25, reason: 'minus steps down');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    for (var press = 0; press < 20; press++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+    }
+    expect(_settings(tester).rallySpeed, 5.0, reason: 'plus stops at 5x');
+    expect(speedWords(tester), '5x');
+    expect(_focusUnder('setupRallySpeedUp'), isTrue, reason: 'focus stays on plus at 5x: ${_heldBy()}');
+    expect(tester.takeException(), isNull);
+  });
+
+  final speedRowSizes = {..._phones, 'tv 1920x1080': const Size(1920, 1080)};
+  for (final size in speedRowSizes.entries) {
+    for (final look in HostLook.values) {
+      testWidgets('at ${size.key}/${look.name} the Car speed row is readable: both buttons 48 dp, text 14 dp, one '
+          'line, nothing clipped at 4.75x', (tester) async {
+        await _pumpSetup(tester, look, size.value, tablet: true);
+        _poolRally(tester);
+        appContainer(tester).read(nightSettingsProvider.notifier).update(_settings(tester).copyWith(rallySpeed: 4.75));
+        await tester.pumpAndSettle();
+        final screen = Offset.zero & size.value;
+        for (final key in const [Key('setupRallySpeedDown'), Key('setupRallySpeedUp')]) {
+          final finder = await _reach(tester, key);
+          final box = _onScreen(tester, finder);
+          expect(box.width, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is wide enough');
+          expect(box.height, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is tall enough');
+          final text = tester.widget<Text>(find.descendant(of: finder, matching: find.byType(Text)));
+          final scale = HostFrameInfo.maybeOf(tester.element(finder))?.scale ?? 1;
+          expect((text.style?.fontSize ?? 0) * scale, greaterThanOrEqualTo(_minTextDp - _toleranceDp), reason: '$key');
+          expect(tester.getTopLeft(finder).dx, greaterThanOrEqualTo(screen.left), reason: '$key starts on screen');
+          expect(tester.getBottomRight(finder).dx, lessThanOrEqualTo(screen.right), reason: '$key ends on screen');
+        }
+        final valueFinder = await _reach(tester, const Key('setupRallySpeedValue'));
+        final value = tester.widget<Text>(valueFinder);
+        final scale = HostFrameInfo.maybeOf(tester.element(valueFinder))?.scale ?? 1;
+        final fontSize = value.style?.fontSize ?? 0;
+        expect(fontSize * scale, greaterThanOrEqualTo(_minTextDp - _toleranceDp), reason: 'the speed text 14 dp');
+        expect(value.data, '4.75x');
+        final painter = TextPainter(
+          text: TextSpan(text: value.data, style: value.style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final shown = tester.renderObject<RenderBox>(valueFinder).size;
+        expect(shown.width, greaterThanOrEqualTo(painter.width), reason: 'the speed text is not clipped');
+        expect(shown.height, lessThan(painter.height * 1.5), reason: 'the speed is one line, not two');
+        expect(tester.takeException(), isNull, reason: 'nothing overflows');
+      });
+    }
+  }
 
   for (final phone in _phones.entries) {
     for (final look in HostLook.values) {
@@ -317,7 +468,8 @@ void main() {
           for (final laps in rallyLapChoices) Key('setupRallyLaps-$laps'),
           for (final help in RallySteeringHelp.values) Key('setupRallyHelp-${help.name}'),
           for (final drift in RallyDrift.values) Key('setupRallyDrift-${drift.name}'),
-          for (final speed in rallySpeedChoices) Key('setupRallySpeed-$speed'),
+          const Key('setupRallySpeedDown'),
+          const Key('setupRallySpeedUp'),
         ];
         for (final key in chips) {
           final finder = await _reach(tester, key);

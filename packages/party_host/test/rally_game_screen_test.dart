@@ -49,6 +49,12 @@ void main() {
     expect(fast.speed, 2.0);
   });
 
+  test('the helper hands the top Car speed, 5x, to the rally screen', () {
+    final top =
+        openVariantRound(VariantGame.windUpRally, settings: const NightSettings(rallySpeed: 5.0)) as RallyGameScreen;
+    expect(top.speed, 5.0);
+  });
+
   /// The context the rally screen gives its board once the race has started.
   Future<ViewContext> startedContext(WidgetTester tester, List<Override> overrides) async {
     await pumpHost(tester, screen: const RallyGameScreen(laps: 3, timerScale: 0.02), overrides: overrides);
@@ -204,6 +210,13 @@ void main() {
     await tester.tap(find.byKey(const Key('rallyStart')));
     await tester.pump();
     expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 2.0);
+  });
+
+  testWidgets('the rally screen hands its Car speed to the host view at the top, 5x', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3, speed: 5.0));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 5.0);
   });
 
   testWidgets('the rally screen gives the host view 1x Car speed by default', (tester) async {

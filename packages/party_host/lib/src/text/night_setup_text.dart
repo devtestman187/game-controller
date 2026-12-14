@@ -72,7 +72,11 @@ abstract final class NightSetupText {
   /// The Car speed row (owner-approved words).
   static const carSpeed = 'Car speed';
 
-  /// A Car speed chip's words: the speed and an x, as 1x, 1.25x and so on.
+  /// The Car speed's minus (U+2212) and plus buttons.
+  static const speedDown = '−';
+  static const speedUp = '+';
+
+  /// The Car speed's words: the speed and an x, as 1x, 1.25x and so on.
   static String speedName(double speed) => speed == speed.roundToDouble() ? '${speed.round()}x' : '${speed}x';
 
   /// A laps chip's words: the number of laps, as a plain number.

@@ -76,6 +76,14 @@ void main() {
     expect(usual!.sim.speed, 1.0, reason: 'no speed given is the usual pace');
   });
 
+  testWidgets('the top Car speed reaches the race: a host view at 5x makes a sim at 5x', (tester) async {
+    RallySession? top;
+    await tester.pumpWidget(view(hostWith(['a', 'b']), speed: 5.0, onSession: (s) => top = s));
+    await tester.pump();
+    expect(top, isNotNull, reason: 'the view made its session');
+    expect(top!.sim.speed, 5.0);
+  });
+
   testWidgets('the view hands its own car, match fit and pad rects to the board', (tester) async {
     const pads = [Rect.fromLTWH(10, 400, 150, 150)];
     const huds = [Rect.fromLTWH(0, 0, 800, 40)];

@@ -22,6 +22,33 @@ import 'night_setup_widgets.dart';
 import 'scroll_more_hint.dart';
 import 'show_intro_row.dart';
 
+/// The Car speed's words between its minus and plus: as wide as the longest speed, "4.75x", so the plus never moves.
+class _SpeedValue extends StatelessWidget {
+  const _SpeedValue(this.words);
+
+  final String words;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = nightSetupBodyStyle(context, ToyLookScope.of(context).colors.onBackground);
+    final widest = TextPainter(
+      text: TextSpan(text: NightSetupText.speedName(4.75), style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return SizedBox(
+      width: widest.width.ceilToDouble() + 2,
+      child: Text(
+        words,
+        key: const Key('setupRallySpeedValue'),
+        style: style,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+      ),
+    );
+  }
+}
+
 /// "Set up your night" (M17 night2b d2g): the length, the games, how hard and who picks the next game on one screen
 /// that fits a phone as it fits a TV.
 ///
@@ -215,19 +242,43 @@ class NightSetupScreen extends ConsumerWidget {
             ),
         ],
       ),
-      NightSetupRow(
-        label: NightSetupText.carSpeed,
-        children: [
-          for (final speed in rallySpeedChoices)
-            NightSetupChip(
-              key: Key('setupRallySpeed-$speed'),
-              label: NightSetupText.speedName(speed),
-              isSelected: settings.rallySpeed == speed,
-              onPressed: edit(() => settings.copyWith(rallySpeed: speed)),
-            ),
-        ],
-      ),
+      NightSetupRow(label: NightSetupText.carSpeed, children: [_speedStepper(settings, edit)]),
     ];
+  }
+
+  /// The Car speed's minus, speed and plus in one [Row], so the three never split over two lines. A press moves one
+  /// place in [rallySpeedChoices] and saves. At 1x minus and at 5x plus the press does nothing, but the chip keeps a
+  /// callback so it stays focusable: the remote's focus would be lost on a null one.
+  Widget _speedStepper(NightSettings settings, VoidCallback? Function(NightSettings Function()) edit) {
+    final index = rallySpeedChoices.indexOf(settings.rallySpeed);
+    VoidCallback? step(int by) {
+      final target = index + by;
+      if (target < 0 || target >= rallySpeedChoices.length) {
+        return edit(() => settings) == null ? null : () {};
+      }
+      return edit(() => settings.copyWith(rallySpeed: rallySpeedChoices[target]));
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        NightSetupChip(
+          key: const Key('setupRallySpeedDown'),
+          label: NightSetupText.speedDown,
+          isSelected: false,
+          onPressed: step(-1),
+        ),
+        const SizedBox(width: ToySizes.space8),
+        _SpeedValue(NightSetupText.speedName(settings.rallySpeed)),
+        const SizedBox(width: ToySizes.space8),
+        NightSetupChip(
+          key: const Key('setupRallySpeedUp'),
+          label: NightSetupText.speedUp,
+          isSelected: false,
+          onPressed: step(1),
+        ),
+      ],
+    );
   }
 
   /// The easiest and hardest rows.
