@@ -65,6 +65,10 @@ class RallyPhoneHud extends StatelessWidget {
   static const _columnFontShare = 0.055;
   static const _columnFontFloor = 24.0;
 
+  /// The drift bar's height as a share of the column's text size: 0.7 of the 24 px floor is 16.8 px of the design box, which
+  /// is over 10 logical px on the smallest phone.
+  static const _driftBarShare = 0.7;
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
@@ -140,13 +144,16 @@ class RallyPhoneHud extends StatelessWidget {
     );
   }
 
-  /// The landscape HUD, inside the [free] column between the pads: the pills, the drift bar and the toasts stacked at its
-  /// top, the mini-map in its bottom corner. Nothing leaves the column, so nothing covers a pad.
+  /// The landscape HUD, inside the [free] area (everything right of the left pad, under the top bar): the pills, the drift
+  /// bar and the toasts stacked at its top left, the mini-map in its top right corner. Nothing leaves the area, so nothing
+  /// covers a pad or the top bar.
   Widget _column(ToyLook look, Rect free, RallyCarView own, int lap) {
     final font = math.max(_columnFontFloor, free.height * _columnFontShare);
-    final pad = math.max(8.0, free.width * 0.04);
+    final pad = math.max(8.0, math.min(free.width, free.height) * 0.04);
     final inner = math.max(0.0, free.width - 2 * pad);
-    final side = math.min(inner, math.max(_mapFloor, free.width * 0.4));
+    final side = math.min(inner, math.max(_mapFloor, math.min(free.width * 0.25, free.height * 0.4)));
+    // The left stack stops short of the map, so the two never meet.
+    final stack = math.max(0.0, inner - side - pad);
     return Stack(
       children: [
         Positioned.fromRect(
@@ -156,7 +163,7 @@ class RallyPhoneHud extends StatelessWidget {
               Positioned(
                 left: pad,
                 top: pad,
-                width: inner,
+                width: stack,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,20 +178,20 @@ class RallyPhoneHud extends StatelessWidget {
                       CityPalette.gold,
                     ),
                     SizedBox(height: pad * 0.5),
-                    _driftBar(look, font * 0.45, inner, own.driftCharge),
+                    _driftBar(look, font * _driftBarShare, stack, own.driftCharge),
                     for (var i = 0; i < toasts.length; i++)
                       Padding(
                         padding: EdgeInsets.only(top: pad * 0.5),
                         child: Opacity(
                           key: ValueKey('toast-$i'),
                           opacity: (toasts[i].ttl / 0.3).clamp(0.0, 1.0),
-                          child: rallyToastPill(look, font, toasts[i], inner),
+                          child: rallyToastPill(look, font, toasts[i], stack),
                         ),
                       ),
                   ],
                 ),
               ),
-              Positioned(right: pad, bottom: pad, width: side, height: side, child: _map(look, side)),
+              Positioned(right: pad, top: pad, width: side, height: side, child: _map(look, side)),
             ],
           ),
         ),
@@ -213,7 +220,8 @@ class RallyPhoneHud extends StatelessWidget {
             child: FractionallySizedBox(
               widthFactor: charge.clamp(0.0, 1.0),
               heightFactor: 1,
-              child: ColoredBox(color: look.colors.good),
+              // A green darkened toward the ink: the plain good green is only 2:1 on the paper track, this is over 3:1.
+              child: ColoredBox(color: Color.lerp(look.colors.good, ink, 0.45)!),
             ),
           ),
         ),

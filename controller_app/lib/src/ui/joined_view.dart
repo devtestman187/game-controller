@@ -52,12 +52,15 @@ List<Rect> leftPadRects(
 /// stick mode the right stick (its zone while a floating stick may be
 /// anywhere), and the floating corner's group (Pause and the dots, topbar1),
 /// which the game's HUD keeps out of too. Start is not one of them: it is the
-/// corner's Pause, which is in the corner rect.
+/// corner's Pause, which is in the corner rect. When the game hides every face
+/// button ([faceHidden]) the square draws nothing and takes no touches, so it is
+/// left out and the game may use the room.
 List<Rect> rightPadRects(
   Size box, {
   required PadMode mode,
   required double mm,
   StickSettings sticks = const StickSettings(),
+  bool faceHidden = false,
 }) {
   if (box.width <= 0 || box.height <= 0) return const [];
   final corner = cornerRect(box);
@@ -65,10 +68,10 @@ List<Rect> rightPadRects(
     case PadMode.dpad:
     case PadMode.gyro:
     case PadMode.halves:
-      return [padLayoutClear(box, mm: mm).faceButtons, corner];
+      return [if (!faceHidden) padLayoutClear(box, mm: mm).faceButtons, corner];
     case PadMode.sticks:
       final layout = stickLayoutClear(box, mm: mm, buttonSize: sticks.buttonSize);
-      return [layout.faceButtons, sticks.floating ? layout.rightZone : layout.rightStick, corner];
+      return [if (!faceHidden) layout.faceButtons, sticks.floating ? layout.rightZone : layout.rightStick, corner];
   }
 }
 
@@ -126,6 +129,7 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
     final mode = ref.watch(gyroProvider.select((g) => g.mode));
     final sticks = ref.watch(stickSettingsProvider);
     final mm = ref.watch(pxPerMmProvider);
+    final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider).hidden);
     // A dropped link ended the view ([viewActiveProvider]), but its last frame
     // stays under the card until the link is back or the player leaves: the
     // card then covers the game they played last (m12-joined-view §0.3).
@@ -165,7 +169,7 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
               // The right hand's controls: the clock area keeps clear of them (B-044).
               // The status pill at the top center is one of them while it shows.
               hudRects: withPill(
-                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks),
+                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden),
                 window.biggest,
                 ref.watch(pillObstructionProvider),
               ),

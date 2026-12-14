@@ -25,6 +25,7 @@ class StickModeView extends ConsumerWidget {
     final buttonSize = ref.watch(stickSettingsProvider.select((s) => s.buttonSize));
     final mm = ref.watch(pxPerMmProvider);
     final showsGame = ref.watch(showsGameProvider);
+    final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider.select((g) => g.hidden)));
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = stickLayoutClear(constraints.biggest, mm: mm, buttonSize: buttonSize);
@@ -49,10 +50,11 @@ class StickModeView extends ConsumerWidget {
               ),
             ),
             Positioned.fromRect(rect: layout.dpad, child: const DpadView()),
-            Positioned.fromRect(
-              rect: layout.faceButtons,
-              child: const FaceButtonsView(geometry: FaceGeometry.compact),
-            ),
+            if (!faceHidden)
+              Positioned.fromRect(
+                rect: layout.faceButtons,
+                child: const FaceButtonsView(geometry: FaceGeometry.compact),
+              ),
             Positioned.fromRect(
               rect: layout.lb,
               child: SmallButton(button: ControllerButton.lb, label: 'LB', size: layout.lb.size),

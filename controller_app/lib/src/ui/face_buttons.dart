@@ -10,6 +10,10 @@ Map<ControllerButton, Color> faceFills(ToyColors colors) => {
   ControllerButton.y: colors.faceY,
 };
 
+/// Whether the game hides all of A, B, X and Y: the square then draws nothing, takes no touches and is no readout rect.
+bool allFaceButtonsHidden(Set<ControllerButton> hidden) =>
+    const [ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y].every(hidden.contains);
+
 /// A, B, X, Y in a diamond. A thumb can slide from one to the next.
 class FaceButtonsView extends ConsumerWidget {
   const FaceButtonsView({super.key, this.geometry = FaceGeometry.classic});

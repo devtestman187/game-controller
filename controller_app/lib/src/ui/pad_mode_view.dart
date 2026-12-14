@@ -24,6 +24,8 @@ class PadModeView extends ConsumerWidget {
     final input = ref.watch(padProvider);
     final mm = ref.watch(pxPerMmProvider);
     final showsGame = ref.watch(showsGameProvider);
+    final hostedGameShown = ref.watch(gameShownProvider);
+    final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider.select((g) => g.hidden)));
     final text = Theme.of(context).textTheme;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -49,18 +51,21 @@ class PadModeView extends ConsumerWidget {
                 rect: layout.start,
                 child: SmallButton(button: ControllerButton.start, label: 'Start', size: layout.start.size),
               ),
-            Positioned(
-              left: layout.summary.left,
-              top: layout.summary.top,
-              width: layout.summary.width,
-              child: Text(
-                input.isNeutral ? 'Nothing pressed' : input.toString(),
-                key: const Key('inputSummary'),
-                style: text.bodySmall,
-                textAlign: TextAlign.center,
+            // Over the game this phone hosts the readout stays off, as the status pill does: the game is the picture.
+            if (!hostedGameShown)
+              Positioned(
+                left: layout.summary.left,
+                top: layout.summary.top,
+                width: layout.summary.width,
+                child: Text(
+                  input.isNeutral ? 'Nothing pressed' : input.toString(),
+                  key: const Key('inputSummary'),
+                  style: text.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
               ),
-            ),
-            Positioned.fromRect(rect: layout.faceButtons, child: const FaceButtonsView()),
+            // All four buttons hidden: the square is not mounted, so it takes no touches.
+            if (!faceHidden) Positioned.fromRect(rect: layout.faceButtons, child: const FaceButtonsView()),
           ],
         );
       },

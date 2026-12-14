@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:controller/src/ui/halves_mode_view.dart';
-import 'package:controller/src/ui/pad_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,17 +26,6 @@ const _sizes = <({Size device, String label})>[
   (device: Size(640, 360), label: '640x360'),
   (device: Size(844, 390), label: '844x390'),
 ];
-
-/// A canvas that records the name of each call and draws nothing, so a test can count what a painter draws.
-class _CallLog implements Canvas {
-  final calls = <Symbol>[];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    calls.add(invocation.memberName);
-    return null;
-  }
-}
 
 /// The WCAG 2 contrast ratio of [a] against [b], from 1 to 21.
 double _contrast(Color a, Color b) {
@@ -125,22 +113,9 @@ void main() {
       expect(tick.height, greaterThanOrEqualTo(6), reason: 'tick ${tick.height} px tall, need 6');
       expect(tick.height, greaterThan(bar.height), reason: 'tick stands over the bar');
 
-      // The four buttons the rally does not use are not drawn at all: no paper disc, no dashed edge.
-      final faceArea = find.byKey(const Key('faceButtons'));
-      final faces = tester
-          .widgetList<CustomPaint>(find.descendant(of: faceArea, matching: find.byType(CustomPaint)))
-          .map((c) => c.painter)
-          .whereType<FaceButtonsPainter>()
-          .toList();
-      expect(faces, hasLength(1), reason: 'one face-button painter in the scene');
-      expect(
-        faces.single.hidden,
-        containsAll([ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y]),
-        reason: 'the rally hides its four face buttons',
-      );
-      final drawn = _CallLog();
-      faces.single.paint(drawn, tester.getSize(faceArea));
-      expect(drawn.calls, isEmpty, reason: 'hidden face buttons drew ${drawn.calls}');
+      // The four buttons the rally does not use are not drawn at all, and their square is not even mounted (6H): no
+      // paper disc, no dashed edge, no touch-absorbing area.
+      expect(find.byKey(const Key('faceButtons')), findsNothing, reason: 'the rally hides its four face buttons');
       debugPrint(
         'MEASURE ${size.label} tick ${tick.width.toStringAsFixed(1)} x ${tick.height.toStringAsFixed(1)} px, '
         'bar ${bar.width.toStringAsFixed(1)} x ${bar.height.toStringAsFixed(1)} px',

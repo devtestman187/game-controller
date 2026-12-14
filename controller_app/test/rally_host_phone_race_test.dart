@@ -1,13 +1,20 @@
 // ignore_for_file: implementation_imports
+import 'dart:math' as math;
+
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/host/host_games.dart';
 import 'package:controller/src/layout.dart' show phonePxPerMm;
+import 'package:controller/src/layout_corner.dart' show cornerRect, padLayoutClear;
+import 'package:controller/src/providers.dart' show padProvider;
+import 'package:controller/src/ui/controller_screen.dart' show ControllerScreen;
 import 'package:controller/src/ui/joined_view.dart' show leftPadRects, rightPadRects;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart';
 import 'package:party_host/party_host.dart' show ToyLook, ToyLookScope, ToyPalette;
 import 'package:party_host/src/ui/rally_game_screen.dart';
+import 'package:protocol/protocol.dart' show ControllerButton;
 import 'package:rally_game/rally_game.dart';
 
 import 'support/host_app.dart';
@@ -31,16 +38,66 @@ const _carHalfH = 0.2;
 Rect _global(RenderBox box, Rect local) =>
     Rect.fromPoints(box.localToGlobal(local.topLeft), box.localToGlobal(local.bottomRight));
 
-RallyView _view({double lastCall = 0, double time = 12}) {
+/// The WCAG 2 contrast ratio of [a] against [b].
+double _contrast(Color a, Color b) {
+  double lin(double c) => c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  double lum(Color c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+  final hi = math.max(lum(a), lum(b));
+  final lo = math.min(lum(a), lum(b));
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// The drift bar must be at least this tall on the screen (logical px), the readability standard's floor.
+const _minDriftBarPx = 10.0;
+
+RallyView _view({double lastCall = 0, double time = 12, double charge = 0}) {
   final slots = [for (var i = 1; i <= 4; i++) RallySlot('p$i', SlotKind.phone)];
   final base = RallySim(track: RallyTrack.loopA, slots: slots).view;
-  return RallyView(track: base.track, time: time, cars: base.cars, laps: base.laps, lastCallRemaining: lastCall);
+  final cars = [
+    for (final c in base.cars)
+      c.id != 'p3'
+          ? c
+          : RallyCarView(
+              id: c.id,
+              x: c.x,
+              y: c.y,
+              heading: c.heading,
+              speed: c.speed,
+              driftTier: c.driftTier,
+              boostRemaining: c.boostRemaining,
+              progress: c.progress,
+              lap: c.lap,
+              place: c.place,
+              kind: c.kind,
+              driftCharge: charge,
+            ),
+  ];
+  return RallyView(track: base.track, time: time, cars: cars, laps: base.laps, lastCallRemaining: lastCall);
 }
 
 void main() {
   setUpAll(loadHostFonts);
   setUpAll(loadPuzzles);
   setUpAll(loadIconFont);
+
+  // The face square is a readout rect only while a face button is shown.
+  for (final size in _sizes) {
+    test(
+      'rightPadRects ${size.width.toInt()}x${size.height.toInt()}: the face square leaves the rects when all four buttons are hidden',
+      () {
+        final square = padLayoutClear(size).faceButtons;
+        final corner = cornerRect(size);
+        final shown = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm);
+        expect(shown, [square, corner], reason: 'a shown face button keeps the square');
+        expect(rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm), [
+          square,
+          corner,
+        ], reason: 'the default is unchanged');
+        final hidden = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true);
+        expect(hidden, [corner], reason: 'only the top bar corner is left');
+      },
+    );
+  }
 
   // A toast is up in the landscape HUD: with the real halves pad rects, it stays in the column between the pads.
   for (final size in _sizes) {
@@ -52,7 +109,8 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final pads = leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm);
-      final huds = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm);
+      // The rally hides all four face buttons, so the face square is no readout.
+      final huds = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true);
       final ViewContext ctx = (
         roster: {for (var i = 1; i <= 4; i++) 'p$i': (number: i, name: 'Player $i')},
         playerId: 'p3',
@@ -82,6 +140,18 @@ void main() {
       expect(find.byKey(const ValueKey('toast-0')), findsOneWidget, reason: 'a toast is up');
       expect(find.byKey(const Key('statusProgress')), findsOneWidget, reason: 'the drift bar is up');
       final screen = Offset.zero & size;
+      // The drift bar is a real bar at 0 charge: an outlined track at least 10 px tall, not a thin line.
+      final bar = tester.getRect(find.byKey(const Key('statusProgress')));
+      expect(bar.height, greaterThanOrEqualTo(_minDriftBarPx), reason: 'drift bar $bar at 0 charge');
+      // Half charged, the filled part stands out from the track by 3:1.
+      await frame(_view(lastCall: 5, time: 12.2, charge: 0.5));
+      await tester.pump(const Duration(milliseconds: 50));
+      final track = tester.widget<DecoratedBox>(find.byKey(const Key('statusProgress'))).decoration as BoxDecoration;
+      final fill = tester.widget<ColoredBox>(
+        find.descendant(of: find.byKey(const Key('statusProgress')), matching: find.byType(ColoredBox)),
+      );
+      final ratio = _contrast(fill.color, track.color!);
+      expect(ratio, greaterThanOrEqualTo(3.0), reason: 'drift fill vs track ${ratio.toStringAsFixed(2)}:1');
       for (final key in ['phone-lap-pill', 'phone-place-pill', 'toast-0', 'phone-minimap', 'statusProgress']) {
         final r = tester.getRect(find.byKey(ValueKey(key)));
         expect(
@@ -116,6 +186,8 @@ void main() {
       var simTime = 0.0;
       var steps = 0;
       var sawToast = false;
+      var tapped = false;
+      Rect? lastFree;
       while (simTime < 14 && steps < 1500) {
         final boards = find.byType(RallyBoard);
         if (boards.evaluate().isNotEmpty) {
@@ -159,13 +231,50 @@ void main() {
             for (final p in pads) {
               if (p.overlaps(car)) failures.add('t=$simTime own car $car over the pad $p');
             }
+            // The free area is everything right of the left pad, under the top bar, to the screen's right edge.
+            lastFree = free;
+            final leftPadRight = ctx.padRects.map((r) => _global(box, r).right).reduce(math.max);
+            if ((free.left - leftPadRight).abs() > 1 || (free.right - screen.width).abs() > 1) {
+              failures.add('t=$simTime free area $free is not from the left pad edge $leftPadRight to ${screen.width}');
+            }
+            final topBar = _global(box, cornerRect(Size(screen.width, screen.height)));
+            if (free.top < topBar.bottom - 1) {
+              failures.add('t=$simTime free area $free reaches into the top bar $topBar');
+            }
+            // The own car is centered across it, within 10% of its width.
+            if ((car.center.dx - free.center.dx).abs() > 0.1 * free.width) {
+              failures.add('t=$simTime own car ${car.center.dx} is off the free area middle ${free.center.dx}');
+            }
+            // No face square and no summary text behind the race, and a tap where the square was sends no button.
+            if (find.byKey(const Key('faceButtons')).evaluate().isNotEmpty) {
+              failures.add('t=$simTime face square mounted');
+            }
+            if (find.byKey(const Key('inputSummary')).evaluate().isNotEmpty) {
+              failures.add('t=$simTime summary text drawn');
+            }
+            if (!tapped) {
+              tapped = true;
+              final g = await tester.startGesture(padLayoutClear(screen).faceButtons.center);
+              final held = ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first))
+                  .read(padProvider)
+                  .buttons;
+              if (held.any(
+                (b) =>
+                    const {ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y}.contains(b),
+              )) {
+                failures.add('t=$simTime a tap on the hidden square sent $held');
+              }
+              await g.up();
+            }
             // (c) the pills, the map and the toasts keep clear of every pad and readout.
             final readouts = <String, Finder>{
               'lap': find.byKey(const ValueKey('phone-lap-pill')),
               'place': find.byKey(const ValueKey('phone-place-pill')),
               'map': find.byKey(const ValueKey('phone-minimap')),
+              'drift': find.byKey(const Key('statusProgress')),
               for (var i = 0; i < 4; i++) 'toast$i': find.byKey(ValueKey('toast-$i')),
             };
+            final seen = <String, Rect>{};
             for (final MapEntry(key: name, value: finder) in readouts.entries) {
               if (finder.evaluate().isEmpty) {
                 if (!name.startsWith('toast')) failures.add('t=$simTime $name is not on screen');
@@ -175,6 +284,21 @@ void main() {
               final r = tester.getRect(finder);
               for (final p in pads) {
                 if (p.overlaps(r)) failures.add('t=$simTime $name $r over the pad or readout $p');
+              }
+              for (final MapEntry(key: other, value: o) in seen.entries) {
+                if (o.overlaps(r)) failures.add('t=$simTime $name $r over $other $o');
+              }
+              seen[name] = r;
+              // The mini-map is in the top-right quarter of the free area, the drift bar a real bar.
+              if (name == 'map' &&
+                  !(r.center.dx >= free.center.dx &&
+                      r.center.dy <= free.center.dy &&
+                      r.right <= free.right + 0.5 &&
+                      r.top >= free.top - 0.5)) {
+                failures.add('t=$simTime map $r is not in the top-right quarter of $free');
+              }
+              if (name == 'drift' && r.height < _minDriftBarPx) {
+                failures.add('t=$simTime drift bar $r under $_minDriftBarPx px tall');
               }
               if (r.left < -0.5 || r.top < -0.5 || r.right > screen.width + 0.5 || r.bottom > screen.height + 0.5) {
                 failures.add('t=$simTime $name $r off the screen');
@@ -190,7 +314,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 33));
         steps++;
       }
-      debugPrint('MEASURE $label frames=$frames simTime=$simTime sawToast=$sawToast');
+      debugPrint('MEASURE $label frames=$frames simTime=$simTime sawToast=$sawToast free=$lastFree');
       expect(frames, greaterThan(10), reason: 'the race ran long enough to measure');
       expect(failures.take(8).toList(), isEmpty, reason: '${failures.length} faults at $label');
       await tester.runAsync(host.dispose);

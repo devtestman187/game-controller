@@ -9,6 +9,7 @@ import '../providers.dart';
 import '../sticks.dart';
 import '../ui/corner_insets.dart';
 import '../ui/joined_view.dart';
+import '../ui/pad_widgets.dart' show allFaceButtonsHidden;
 import '../ui/party_menu.dart';
 import '../ui/pill_obstruction.dart';
 import 'host_monitor.dart';
@@ -91,10 +92,13 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
     final sticks = ref.watch(stickSettingsProvider);
     // The status pill at the top center, while it shows: the HUD keeps out of it as out of the corner.
     final pill = ref.watch(pillObstructionProvider);
+    // A game that hides all four face buttons leaves their square out of the HUD's rects.
+    final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider.select((g) => g.hidden)));
     return (
       pxPerMm: mm,
       rects: (Size box) => _hostPadRects(box, mode: mode, mm: mm, sticks: sticks),
-      hudRects: (Size box) => withPill(_hostHudRects(box, mode: mode, mm: mm, sticks: sticks), box, pill),
+      hudRects: (Size box) =>
+          withPill(_hostHudRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden), box, pill),
     );
   }),
 ];
@@ -111,5 +115,10 @@ List<Rect> _hostPadRects(Size box, {required PadMode mode, required double mm, r
 
 /// The right hand's rects in the box of a host screen, `box`, and the floating corner's group (B-044, topbar1): the HUD
 /// keeps clear of them where they are drawn.
-List<Rect> _hostHudRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) =>
-    rightPadRects(box, mode: mode, mm: mm, sticks: sticks);
+List<Rect> _hostHudRects(
+  Size box, {
+  required PadMode mode,
+  required double mm,
+  required StickSettings sticks,
+  bool faceHidden = false,
+}) => rightPadRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden);
