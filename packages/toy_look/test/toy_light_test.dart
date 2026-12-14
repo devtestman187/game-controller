@@ -34,9 +34,19 @@ void main() {
     expect(toyLightClamp(const Color(0x80646464)), const Color(0x80646464));
   });
 
-  test('the three night navies keep their values under descriptive names', () {
+  test('the one night navy is #121E4E, opaque', () {
+    expect(ToyLight.night, const Color(0xFF121E4E));
+  });
+
+  test('the three night roles take the one night RGB and keep their alphas', () {
     expect(ToyLight.nightTint, const Color(0x80121E4E));
-    expect(ToyLight.nightScrim, const Color(0x8C05061A));
-    expect(ToyLight.nightTreeShadow, const Color(0x8C0B1030));
+    expect(ToyLight.nightScrim, const Color(0x8C121E4E));
+    expect(ToyLight.nightTreeShadow, const Color(0x8C121E4E));
+    for (final role in [ToyLight.nightTint, ToyLight.nightScrim, ToyLight.nightTreeShadow]) {
+      expect(role.toARGB32() & 0x00FFFFFF, ToyLight.night.toARGB32() & 0x00FFFFFF);
+    }
+    expect(ToyLight.nightTint.toARGB32() >> 24, 0x80);
+    expect(ToyLight.nightScrim.toARGB32() >> 24, 0x8C);
+    expect(ToyLight.nightTreeShadow.toARGB32() >> 24, 0x8C);
   });
 }

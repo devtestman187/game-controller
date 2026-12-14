@@ -32,12 +32,15 @@ abstract final class ToyLight {
   /// The bush berry at night, with its soft halo.
   static const berryNight = Color(0xFFFFB3D9);
 
-  /// The night dusk tint over the map: navy at half opacity (alpha 0x80).
+  /// The one night navy: the RGB every night tint, scrim and sky takes; alphas stay with each role.
+  static const night = Color(0xFF121E4E);
+
+  /// The night dusk tint over the map: the night navy at half opacity (alpha 0x80).
   static const nightTint = Color(0x80121E4E);
 
-  /// The night scrim over the opening map: navy-black at about 55% opacity.
-  static const nightScrim = Color(0x8C05061A);
+  /// The night scrim over the opening map: the night navy at about 55% opacity (alpha 0x8C).
+  static const nightScrim = Color(0x8C121E4E);
 
-  /// The night cast shadow of a big tree: a deep navy at 55% (never black).
-  static const nightTreeShadow = Color(0x8C0B1030);
+  /// The night cast shadow of a big tree: the night navy at 55% (alpha 0x8C), never black.
+  static const nightTreeShadow = Color(0x8C121E4E);
 }

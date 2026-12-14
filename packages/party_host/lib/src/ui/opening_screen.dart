@@ -31,7 +31,7 @@ enum OpeningResult {
 }
 
 /// The map's night: a dark blue the tokens, roads and tags stand out from, as the mockups draw it.
-const _nightSky = Color(0xFF211A55);
+const _nightSky = ToyLight.night;
 
 /// The opening of a City Rush night (opening1a, "Meet the city"): cards 1 to 3 over the whole map, then card 4's
 /// body from [boltsBeat]; the short opening is one recap card. It is a route's whole screen: push it, and it pops once
