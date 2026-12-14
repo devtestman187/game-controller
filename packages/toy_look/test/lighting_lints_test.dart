@@ -2,17 +2,21 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// Lighting lints (docs/design/lighting.md, section 3 and tests T3 and T4). They scan the lib of every adopted
-// package. L1 adopts party_host only. The allow lists below hold today's existing violations, by file and line
-// count. A count that grows, or a new file with a match, fails. Paying a violation down means lowering its count
+// Lighting lints (docs/design/lighting.md, section 3 and tests T3 and T4). They scan the lib of every board package
+// (party_host, rally_game). Each board has its own allow lists below, holding today's existing violations by file and
+// line count. A count that grows, or a new file with a match, fails. Paying a violation down means lowering its count
 // here in the same change.
 
 /// T3: a board's lib builds no ToyLook of its own (`ToyLook(` or `ToyLook.build(`), except in look_providers.dart.
-/// Keys are paths relative to party_host/lib.
+/// party_host keys are paths relative to party_host/lib.
 const shadeAllowList = <String, int>{'src/city/art/city_life_painter.dart': 1, 'src/ui/city_face.dart': 1};
 
+/// T3 for rally_game: the fallback ToyLook( in rally_car_painter.dart (the ToyLookScope fallback). Keys are paths
+/// relative to rally_game/lib.
+const rallyShadeAllowList = <String, int>{'src/view/rally_car_painter.dart': 1};
+
 /// T4: no new `Color(0x` literal in a board's lib outside toy_light.dart and the palette files.
-/// Keys are paths relative to party_host/lib.
+/// party_host keys are paths relative to party_host/lib.
 const colorAllowList = <String, int>{
   'src/city/art/city_big_trees.dart': 5,
   'src/city/art/city_life_plants.dart': 3,
@@ -35,16 +39,42 @@ const colorAllowList = <String, int>{
   'src/ui/stop_countdown_overlay.dart': 1,
 };
 
+/// T4 for rally_game: today's per-file counts after L3-2 (glass, CPU grey and car shadow; item shadow; tree shadow;
+/// trunk rim; neutral toast; skid; fallback body). Keys are paths relative to rally_game/lib.
+const rallyColorAllowList = <String, int>{
+  'src/view/rally_car_painter.dart': 3,
+  'src/view/rally_item_painter.dart': 1,
+  'src/view/rally_lighting.dart': 1,
+  'src/view/rally_scenery.dart': 1,
+  'src/view/rally_toasts.dart': 1,
+  'src/view/rally_track_painter.dart': 1,
+  'src/view/rally_viewer.dart': 1,
+};
+
+/// One board lib the lints scan, with its own allow lists.
+class _Board {
+  const _Board(this.package, this.shadeAllow, this.colorAllow);
+
+  final String package;
+  final Map<String, int> shadeAllow;
+  final Map<String, int> colorAllow;
+}
+
+const _boards = <_Board>[
+  _Board('party_host', shadeAllowList, colorAllowList),
+  _Board('rally_game', rallyShadeAllowList, rallyColorAllowList),
+];
+
 final _toyLookPattern = RegExp(r'ToyLook(\.build)?\(');
 final _colorPattern = RegExp(r'Color\(0x');
 
-/// The party_host lib, found from the test's working directory (the toy_look package) or from the workspace root.
-Directory _partyHostLib() {
-  for (final candidate in const ['../party_host/lib', 'packages/party_host/lib']) {
+/// The lib of [package], found from the test's working directory (the toy_look package) or from the workspace root.
+Directory _boardLib(String package) {
+  for (final candidate in ['../$package/lib', 'packages/$package/lib']) {
     final dir = Directory(candidate);
     if (dir.existsSync()) return dir;
   }
-  throw StateError('party_host/lib not found from ${Directory.current.path}');
+  throw StateError('$package/lib not found from ${Directory.current.path}');
 }
 
 /// The number of lines in [source] that match [pattern].
@@ -93,19 +123,37 @@ void main() {
       expect(overAllowance({'src/x.dart': 2}, const {'src/x.dart': 1}), hasLength(1));
       expect(overAllowance({'src/x.dart': 1}, const {'src/x.dart': 1}), isEmpty);
     });
+
+    test('a planted violation in a rally-shaped lib is caught against the rally allow lists', () {
+      final dir = Directory.systemTemp.createTempSync('lint_scope_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/planted_rally.dart').writeAsStringSync(
+        'final look = ToyLook(palette: ToyPalette.sunny);\n'
+        'final tint = Color(0xFF123456);\n',
+      );
+      final shade = scanLib(dir, _toyLookPattern, (_) => false);
+      final color = scanLib(dir, _colorPattern, (_) => false);
+      expect(overAllowance(shade, rallyShadeAllowList), hasLength(1));
+      expect(overAllowance(color, rallyColorAllowList), hasLength(1));
+    });
   });
 
-  test('T3: no ToyLook built in a board lib outside look_providers.dart, beyond the allow list', () {
-    final found = scanLib(_partyHostLib(), _toyLookPattern, (name) => name == 'look_providers.dart');
-    expect(overAllowance(found, shadeAllowList), isEmpty);
-  });
-
-  test('T4: no new Color(0x literal in a board lib outside toy_light.dart and the palettes', () {
-    final found = scanLib(
-      _partyHostLib(),
-      _colorPattern,
-      (name) => name == 'toy_light.dart' || name.toLowerCase().contains('palette'),
+  for (final board in _boards) {
+    test(
+      'T3 (${board.package}): no ToyLook built in a board lib outside look_providers.dart, beyond the allow list',
+      () {
+        final found = scanLib(_boardLib(board.package), _toyLookPattern, (name) => name == 'look_providers.dart');
+        expect(overAllowance(found, board.shadeAllow), isEmpty);
+      },
     );
-    expect(overAllowance(found, colorAllowList), isEmpty);
-  });
+
+    test('T4 (${board.package}): no new Color(0x literal in a board lib outside toy_light.dart and the palettes', () {
+      final found = scanLib(
+        _boardLib(board.package),
+        _colorPattern,
+        (name) => name == 'toy_light.dart' || name.toLowerCase().contains('palette'),
+      );
+      expect(overAllowance(found, board.colorAllow), isEmpty);
+    });
+  }
 }

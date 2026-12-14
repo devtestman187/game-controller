@@ -11,6 +11,7 @@ import 'src/tv_host_presence.dart';
 import 'src/tv_host_setup.dart';
 import 'src/tv_text.dart';
 import 'src/ui/home/home_screen.dart';
+import 'src/ui/rally_bench_scene.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -99,7 +100,12 @@ class TvTestApp extends ConsumerWidget {
           navigatorObservers: [ref.watch(toyLookRouteObserverProvider)],
           // The CITY_BENCH map-redesign benchmark entry: with the define on,
           // the app opens on the bench scene; normal builds are unchanged.
-          home: cityBenchEnabled ? const CityBenchScene() : (debugStartScreen(game) ?? const HomeScreen()),
+          // The RALLY_BENCH entry works the same way, for the rally viewer.
+          home: cityBenchEnabled
+              ? const CityBenchScene()
+              : rallyBenchEnabled
+              ? const RallyBenchScene()
+              : (debugStartScreen(game) ?? const HomeScreen()),
         ),
       ),
     );

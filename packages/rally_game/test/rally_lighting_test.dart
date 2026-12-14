@@ -448,7 +448,7 @@ void main() {
       RallyBoardPainter at(double time, {required bool calm}) => RallyBoardPainter(
         view: RallyView(track: _bare, time: time, cars: const []),
         looks: const {},
-        calm: calm,
+        lightTime: calm ? 0.0 : null,
       );
       expect(_signatures(at(0.7, calm: true)), _signatures(at(5.0, calm: true)));
       expect(_signatures(at(0.7, calm: false)), isNot(_signatures(at(5.0, calm: false))));
@@ -517,13 +517,13 @@ void main() {
       final look = ToyLook.build(palette: ToyPalette.sunny, tv: false);
       await mount(tester, app(board(), look: look));
       expect(painter(tester).toyLook, look);
-      expect(painter(tester).calm, isFalse);
+      expect(painter(tester).lightTime, 1.0, reason: 'the sim time is 1, and the light clock follows it');
     });
 
     testWidgets('effects off makes it calm', (tester) async {
       final look = ToyLook.build(palette: ToyPalette.sunny, tv: true, effects: false);
       await mount(tester, app(board(), look: look));
-      expect(painter(tester).calm, isTrue);
+      expect(painter(tester).lightTime, 0.0);
     });
 
     testWidgets('the system calm setting makes it calm', (tester) async {
@@ -534,7 +534,7 @@ void main() {
           child: app(board(), look: ToyLook.build(palette: ToyPalette.sunny, tv: true)),
         ),
       );
-      expect(painter(tester).calm, isTrue);
+      expect(painter(tester).lightTime, 0.0);
     });
 
     testWidgets('the pools belong to the board: one build over many frames, freed on unmount', (tester) async {

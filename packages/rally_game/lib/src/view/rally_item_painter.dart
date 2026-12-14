@@ -61,15 +61,18 @@ const _stripeHalfLength = 0.3;
 const _barSlant = 0.25;
 
 /// Draws the items, the rabbit's warning and the rabbit for [view] on [canvas]. [time] is the
-/// clock in seconds. At [RallyDetail.low] each item is fewer paths and nothing bobs.
+/// sim clock in seconds: the rabbit's warning blink and hop keep it. [lightTime] (default [time]) is the light clock
+/// for the item bob. At [RallyDetail.low] each item is fewer paths and nothing bobs.
 void paintRallyItems(
   Canvas canvas,
   RallyStage stage,
   RallyView view, {
   RallyDetail detail = RallyDetail.normal,
   double time = 0,
+  double? lightTime,
 }) {
   final normal = detail == RallyDetail.normal;
+  final light = lightTime ?? time;
   final track = view.track;
   if (view.rabbitWarning) _paintWarning(canvas, stage, track, view.rabbitWarningRemaining, time, normal);
   final drawn = [
@@ -78,7 +81,7 @@ void paintRallyItems(
   ]..sort((a, b) => (a.at.dx + a.at.dy).compareTo(b.at.dx + b.at.dy));
   for (final item in drawn) {
     final frame = _Frame(stage, track, item.spec, item.at);
-    final bob = normal ? _bobTiles * math.sin(time * 3 + item.index) : 0.0;
+    final bob = normal ? _bobTiles * math.sin(light * 3 + item.index) : 0.0;
     switch (item.spec.kind) {
       case RallyItemKind.pad:
         _paintPad(canvas, frame, normal);

@@ -448,7 +448,7 @@ void main() {
           view: RallyView(track: RallyTrack.loopA, time: time, cars: const []),
           looks: const {},
           detail: detail,
-          calm: calm,
+          lightTime: calm ? 0.0 : null,
         ).paint(canvas, size);
         return canvas.draws.where((d) => night.contains(d.color)).length;
       }
@@ -465,7 +465,7 @@ void main() {
         RallyBoardPainter(
           view: RallyView(track: RallyTrack.loopA, time: time, cars: const []),
           looks: const {},
-          calm: calm,
+          lightTime: calm ? 0.0 : null,
         ).paint(canvas, const Size(1920, 1080));
         return [
           for (final d in canvas.draws)

@@ -24,6 +24,8 @@ dependencies:
     path: ../packages/puzzle_game
   protocol:
     path: ../packages/protocol
+  rally_game:
+    path: ../packages/rally_game
   shared_preferences: ^2.5.6
   test_game:
     path: ../packages/test_game

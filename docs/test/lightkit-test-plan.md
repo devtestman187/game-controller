@@ -88,4 +88,17 @@ Wind-Up Rally is L3 in lighting.md: the night board onto the kit, then the day b
 5. **Rally bench scene.** Add a rally scene to the bench, by day and by night, with the T1 to T7 tests above. The bench
    gate in section b applies before merge.
 
+### L3-1 proofs (committed before any rally lib change)
+
+The draw record, its pixel digests and the T1 test were committed first, at `702dbce7e`, so that later commits can be
+checked against them:
+- `packages/rally_game/test/rally_light_record_test.dart` records the pools, tree shadows, items, cars, scenery and
+  glow draws, and the byte digest of the rasterized board, at t = 0 and 2.5 s, at normal and low detail. Fixtures:
+  `packages/rally_game/test/fixtures/rally_light_record_*.txt` (normal_t0, normal_t2_5, low_t0, low_t2_5). It also
+  pins `rallySway` and the four glow colors, and proves that CRLF fixtures compare equal.
+- `packages/rally_game/test/rally_light_calm_test.dart` is T1 for Rally: under calm and under Effects off, the board
+  records the same calls and the same digest at t and t + 1 s.
+- `packages/rally_game/test/rally_light_bob_test.dart` is main's bob target (stricter than T1): under calm and
+  Effects off, the item bob and the car bob hold their t = 0 pose, and the cars still move. It is red until L3-2.
+
 Next step for main: decide the rally sway period change (item 1) before the L3 plan is written.
