@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart';
-import 'package:party_host/party_host.dart' show ToyLook, ToyLookScope, ToyPalette;
+import 'package:party_host/party_host.dart' show ToyBoardTime, ToyLook, ToyLookScope, ToyPalette, ToyTime;
 import 'package:party_host/src/ui/rally_game_screen.dart';
 import 'package:protocol/protocol.dart' show ControllerButton;
 import 'package:rally_game/rally_game.dart';
@@ -128,70 +128,78 @@ void main() {
   });
 
   // A toast is up in the landscape HUD: with the real halves pad rects, it stays in the column between the pads.
-  for (final size in _sizes) {
-    testWidgets('landscape ${size.width.toInt()}x${size.height.toInt()}: a toast overlaps no pad and no readout', (
-      tester,
-    ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final pads = leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, split: true);
-      // The rally hides all four face buttons, so the face square is no readout.
-      final huds = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true, split: true);
-      final ViewContext ctx = (
-        roster: {for (var i = 1; i <= 4; i++) 'p$i': (number: i, name: 'Player $i')},
-        playerId: 'p3',
-        wholeMatch: false,
-        padRects: pads,
-        hudRects: huds,
-        pxPerMm: phonePxPerMm,
-        characters: const {},
-      );
-      Future<void> frame(RallyView view) => tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: ToyLookScope(
-            look: ToyLook.build(palette: ToyPalette.sunny, tv: false),
-            child: SizedBox.fromSize(
-              size: size,
-              child: Builder(
-                builder: (context) => rallyModule.createViewer(const {}).build(context, RallyFrame.of(view), ctx),
+  // Both boards (L3b-5). The race through the real host app below takes its board time from the app, not from here.
+  for (final (board, size) in [
+    for (final b in ToyTime.values)
+      for (final s in _sizes) (b, s),
+  ]) {
+    testWidgets(
+      'landscape ${size.width.toInt()}x${size.height.toInt()} on the ${board.name} board: a toast overlaps no pad and no readout',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final pads = leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, split: true);
+        // The rally hides all four face buttons, so the face square is no readout.
+        final huds = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true, split: true);
+        final ViewContext ctx = (
+          roster: {for (var i = 1; i <= 4; i++) 'p$i': (number: i, name: 'Player $i')},
+          playerId: 'p3',
+          wholeMatch: false,
+          padRects: pads,
+          hudRects: huds,
+          pxPerMm: phonePxPerMm,
+          characters: const {},
+        );
+        Future<void> frame(RallyView view) => tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: ToyBoardTime(
+              time: board,
+              child: ToyLookScope(
+                look: ToyLook.build(palette: ToyPalette.sunny, tv: false),
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: Builder(
+                    builder: (context) => rallyModule.createViewer(const {}).build(context, RallyFrame.of(view), ctx),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await frame(_view());
-      await frame(_view(lastCall: 5, time: 12.1));
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byKey(const ValueKey('toast-0')), findsOneWidget, reason: 'a toast is up');
-      expect(find.byKey(const Key('statusProgress')), findsOneWidget, reason: 'the drift bar is up');
-      final screen = Offset.zero & size;
-      // The drift bar is a real bar at 0 charge: an outlined track at least 10 px tall, not a thin line.
-      final bar = tester.getRect(find.byKey(const Key('statusProgress')));
-      expect(bar.height, greaterThanOrEqualTo(_minDriftBarPx), reason: 'drift bar $bar at 0 charge');
-      // Half charged, the filled part stands out from the track by 3:1.
-      await frame(_view(lastCall: 5, time: 12.2, charge: 0.5));
-      await tester.pump(const Duration(milliseconds: 50));
-      final track = tester.widget<DecoratedBox>(find.byKey(const Key('statusProgress'))).decoration as BoxDecoration;
-      final fill = tester.widget<ColoredBox>(
-        find.descendant(of: find.byKey(const Key('statusProgress')), matching: find.byType(ColoredBox)),
-      );
-      final ratio = _contrast(fill.color, track.color!);
-      expect(ratio, greaterThanOrEqualTo(3.0), reason: 'drift fill vs track ${ratio.toStringAsFixed(2)}:1');
-      for (final key in ['phone-lap-pill', 'phone-place-pill', 'toast-0', 'phone-minimap', 'statusProgress']) {
-        final r = tester.getRect(find.byKey(ValueKey(key)));
-        expect(
-          screen.inflate(0.5).contains(r.topLeft) && screen.inflate(0.5).contains(r.bottomRight),
-          isTrue,
-          reason: '$key $r off the screen',
         );
-        for (final p in [...pads, ...huds]) {
-          expect(p.overlaps(r), isFalse, reason: '$key $r over the pad or readout $p');
+        await frame(_view());
+        await frame(_view(lastCall: 5, time: 12.1));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byKey(const ValueKey('toast-0')), findsOneWidget, reason: 'a toast is up');
+        expect(find.byKey(const Key('statusProgress')), findsOneWidget, reason: 'the drift bar is up');
+        final screen = Offset.zero & size;
+        // The drift bar is a real bar at 0 charge: an outlined track at least 10 px tall, not a thin line.
+        final bar = tester.getRect(find.byKey(const Key('statusProgress')));
+        expect(bar.height, greaterThanOrEqualTo(_minDriftBarPx), reason: 'drift bar $bar at 0 charge');
+        // Half charged, the filled part stands out from the track by 3:1.
+        await frame(_view(lastCall: 5, time: 12.2, charge: 0.5));
+        await tester.pump(const Duration(milliseconds: 50));
+        final track = tester.widget<DecoratedBox>(find.byKey(const Key('statusProgress'))).decoration as BoxDecoration;
+        final fill = tester.widget<ColoredBox>(
+          find.descendant(of: find.byKey(const Key('statusProgress')), matching: find.byType(ColoredBox)),
+        );
+        final ratio = _contrast(fill.color, track.color!);
+        expect(ratio, greaterThanOrEqualTo(3.0), reason: 'drift fill vs track ${ratio.toStringAsFixed(2)}:1');
+        for (final key in ['phone-lap-pill', 'phone-place-pill', 'toast-0', 'phone-minimap', 'statusProgress']) {
+          final r = tester.getRect(find.byKey(ValueKey(key)));
+          expect(
+            screen.inflate(0.5).contains(r.topLeft) && screen.inflate(0.5).contains(r.bottomRight),
+            isTrue,
+            reason: '$key $r off the screen',
+          );
+          for (final p in [...pads, ...huds]) {
+            expect(p.overlaps(r), isFalse, reason: '$key $r over the pad or readout $p');
+          }
         }
-      }
-    });
+      },
+    );
   }
 
   for (final screen in _sizes) {

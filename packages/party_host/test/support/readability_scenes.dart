@@ -319,18 +319,20 @@ Future<Future<void> Function()> _rallyScene(
   Size device, {
   required rally.RallyFrame first,
   rally.RallyFrame? second,
+  ToyTime? board,
 }) async {
   final frame = ValueNotifier<rally.RallyFrame>(first);
+  final view = ValueListenableBuilder<rally.RallyFrame>(
+    valueListenable: frame,
+    builder: (context, value, _) => SizedBox.expand(
+      child: rally.RallyBoard(frame: value, context: _rallyContext()),
+    ),
+  );
   await pumpHostLook(
     tester,
     HostLook.tv,
     size: device,
-    screen: ValueListenableBuilder<rally.RallyFrame>(
-      valueListenable: frame,
-      builder: (context, value, _) => SizedBox.expand(
-        child: rally.RallyBoard(frame: value, context: _rallyContext()),
-      ),
-    ),
+    screen: board == null ? view : ToyBoardTime(time: board, child: view),
   );
   if (second != null) {
     frame.value = second;
@@ -339,11 +341,11 @@ Future<Future<void> Function()> _rallyScene(
   return () async => tester.pumpWidget(const SizedBox.shrink());
 }
 
-Future<Future<void> Function()> _rallyRaceScene(WidgetTester tester, Size device) =>
-    _rallyScene(tester, device, first: _rallyFrameOf(_rallyMidRace()));
+Future<Future<void> Function()> _rallyRaceScene(WidgetTester tester, Size device, {ToyTime? board}) =>
+    _rallyScene(tester, device, first: _rallyFrameOf(_rallyMidRace()), board: board);
 
 /// A double drift boost toast naming the 10-letter player, over the race.
-Future<Future<void> Function()> _rallyToastScene(WidgetTester tester, Size device) {
+Future<Future<void> Function()> _rallyToastScene(WidgetTester tester, Size device, {ToyTime? board}) {
   final base = _rallyMidRace();
   List<rally.RallyCarView> carsWith(int tier, double boost) => [
     for (final c in base.cars) c.id == 'p2' ? _rallyDrift(c, tier: tier, boost: boost) : c,
@@ -353,16 +355,18 @@ Future<Future<void> Function()> _rallyToastScene(WidgetTester tester, Size devic
     device,
     first: _rallyFrameOf(base, cars: carsWith(2, 0)),
     second: _rallyFrameOf(base, cars: carsWith(0, 1.5), time: 10.1),
+    board: board,
   );
 }
 
 /// The big start digit.
-Future<Future<void> Function()> _rallyCountdownScene(WidgetTester tester, Size device) {
+Future<Future<void> Function()> _rallyCountdownScene(WidgetTester tester, Size device, {ToyTime? board}) {
   final base = _rallyMidRace();
   return _rallyScene(
     tester,
     device,
     first: _rallyFrameOf(base, time: 0, phase: rally.RallyPhase.countdown, count: 2.4),
+    board: board,
   );
 }
 
@@ -397,7 +401,16 @@ Future<Future<void> Function()> _rallyCardScene(
 /// The Wind-Up Rally race scenes: TV only (the board has no phone view yet), so the phone sizes skip them. So does the
 /// results scene: the board's HUD (lap, clock, per-car digits) stays in the tree behind the results card and measures
 /// 9.0 to 10.8 px at 640x360 and 9.8 to 11.7 px at 844x390, a board fix, not a card fix. The waiting card has no board.
-const _tvOnlyScenes = {'rally-tv-race', 'rally-tv-toast', 'rally-tv-countdown', 'rally-results', 'rally-results-8'};
+const _tvOnlyScenes = {
+  'rally-tv-race',
+  'rally-tv-toast',
+  'rally-tv-countdown',
+  'rally-tv-race-day',
+  'rally-tv-toast-day',
+  'rally-tv-countdown-day',
+  'rally-results',
+  'rally-results-8',
+};
 
 /// The scenes, in the order of the table.
 final Map<String, _Mount> _scenes = {
@@ -462,6 +475,9 @@ final Map<String, _Mount> _scenes = {
   'rally-tv-race': _rallyRaceScene,
   'rally-tv-toast': _rallyToastScene,
   'rally-tv-countdown': _rallyCountdownScene,
+  'rally-tv-race-day': (t, d) => _rallyRaceScene(t, d, board: ToyTime.day),
+  'rally-tv-toast-day': (t, d) => _rallyToastScene(t, d, board: ToyTime.day),
+  'rally-tv-countdown-day': (t, d) => _rallyCountdownScene(t, d, board: ToyTime.day),
   'rally-waiting': (t, d) => _rallyCardScene(t, d, results: false),
   'rally-results': (t, d) => _rallyCardScene(t, d, results: true, seats: 4),
   'rally-results-8': (t, d) => _rallyCardScene(t, d, results: true),
