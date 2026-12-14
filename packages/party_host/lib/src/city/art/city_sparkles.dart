@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:toy_look/toy_look.dart' show toyLightClamp;
+
 import 'city_big_trees.dart';
+import 'city_glow_field.dart' show cityLightsAtPeak;
 import 'city_grid.dart';
 import 'city_pond.dart';
 
@@ -15,8 +18,8 @@ const _phases = 4;
 const _brightAlpha = 1.0;
 const _dimAlpha = 0.35;
 
-/// Night halo: the landmark's colour at 40 % (the flower colour, or the pond's glint).
-const _haloShare = 0.4;
+/// Night halo: the landmark's colour at 6 % (the flower colour, or the pond's glint), kept to 235 a channel.
+const citySparkleHaloShare = 0.06;
 
 const _starDay = ui.Color(0xFFFFF8D6);
 const _starNight = ui.Color(0xFFFFFFFF);
@@ -106,7 +109,7 @@ class CitySparkleField {
       _bucket = bucket;
       recomputes++;
       _frame = CitySparkleFrame([
-        for (final s in sparkles) (bucket + s.phase) % _phases < 2 ? _brightAlpha : _dimAlpha,
+        for (final s in sparkles) cityLightsAtPeak || (bucket + s.phase) % _phases < 2 ? _brightAlpha : _dimAlpha,
       ]);
     }
     return _frame;
@@ -152,6 +155,7 @@ void paintCitySparkles(
   double t, {
   required bool daylight,
   required double tile,
+  bool halo = true,
 }) {
   final sparkles = field.sparkles;
   if (sparkles.isEmpty) return;
@@ -164,10 +168,10 @@ void paintCitySparkles(
   for (var i = 0; i < sparkles.length; i++) {
     final s = sparkles[i];
     final alpha = alphas[i];
-    if (!daylight) {
+    if (!daylight && halo) {
       transforms.add(_transform(s.centre, haloScale));
       rects.add(_haloRect);
-      colours.add(s.halo.withValues(alpha: _haloShare * alpha));
+      colours.add(toyLightClamp(s.halo).withValues(alpha: citySparkleHaloShare * alpha));
     }
     transforms.add(_transform(s.centre, starScale));
     rects.add(_starRect);

@@ -11,14 +11,16 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Canvas, Offset, Paint, PaintingStyle, Path, Size;
 
-import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, listEquals, mapEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter/rendering.dart' show CustomPainter;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_big_trees.dart' show CityBigTreeSprites;
 import 'city_blocker_bake.dart';
+import 'city_glow_field.dart' show cityLanternHaloAlpha, cityPeakGlow;
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_clock.dart';
 import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
@@ -27,35 +29,13 @@ import 'city_road_theme.dart';
 import 'city_sparkles.dart';
 import 'city_structures_paint.dart';
 
+export 'city_life_clock.dart';
+
 /// The look the trees are drawn in when the painter is given none.
 final ToyLook _fallbackLook = ToyLook.build(palette: ToyPalette.sunny, tv: true);
 
-/// How often the map clock tells its listeners the time: about 20 Hz.
-const cityLifeMinNotifyGap = Duration(milliseconds: 50);
-
 /// How long one puff of chimney smoke takes from the chimney to gone; the smoke repeats at this period.
 const cityLifeSmokePeriod = 4.0;
-
-/// The map clock: elapsed seconds, throttled so a listener hears it at most every [cityLifeMinNotifyGap].
-/// The map's ticker feeds it with [tick]; the life painter and, later, the characters repaint from it.
-class CityLifeClock extends ChangeNotifier implements ValueListenable<double> {
-  Duration? _lastNotified;
-  double _seconds = 0;
-
-  /// The elapsed time, in seconds, at the last notification.
-  @override
-  double get value => _seconds;
-
-  /// Offers the ticker's [elapsed] time. It is kept and announced only when [cityLifeMinNotifyGap] has passed
-  /// since the last announcement (the first offer is always announced).
-  void tick(Duration elapsed) {
-    final last = _lastNotified;
-    if (last != null && elapsed - last < cityLifeMinNotifyGap) return;
-    _lastNotified = elapsed;
-    _seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    notifyListeners();
-  }
-}
 
 /// One lit window slit: its four corners and middle on the screen, and how warm its light is, 0 (dark) to 1.
 /// [alpha] is the slit's opacity, [warmth] times [cityLifeWindowMaxAlpha].
@@ -228,7 +208,7 @@ CityLifeFrame lifeFrame(double t, CityLayout layout) {
       final gy = from.gy + along.dy * run + across.dy * side * lane;
       walkers.add((
         pos: stage.project(gx, gy),
-        glow: 0.7 + 0.3 * math.sin(t * 2.1 + phase * 2 * math.pi),
+        glow: cityPeakGlow(0.7 + 0.3 * math.sin(t * 2.1 + phase * 2 * math.pi)),
         size: _walkerBodyTiles * tile,
         gx: gx,
         gy: gy,
@@ -292,7 +272,11 @@ class CityLifePainter extends CustomPainter {
     this.themes,
     this.baked,
     this.bigTrees,
+    this.lights = true,
   }) : super(repaint: clock);
+
+  /// Whether the night halos (berries, sparkles, lanterns) are drawn; the lamp heads stay.
+  final bool lights;
 
   /// The four big canopies as images, drawn first (they lean about their trunk tops); null draws none, as when the
   /// static layer holds whole trees.
@@ -366,13 +350,13 @@ class CityLifePainter extends CustomPainter {
       while (nextStructure < _structureDrawings.length && _structureDrawings[nextStructure].depth < depth) {
         _structureDrawings[nextStructure++].paint(canvas);
       }
-      paintCityPlants(canvas, layout, plantLook, [plant], daylight: daylight);
+      paintCityPlants(canvas, layout, plantLook, [plant], daylight: daylight, halo: lights);
     }
     paintCityCritters(canvas, layout, ground.sublist(next));
     for (var i = nextStructure; i < _structureDrawings.length; i++) {
       _structureDrawings[i].paint(canvas);
     }
-    paintCitySparkles(canvas, _sparkles, t, daylight: daylight, tile: layout.tileSize);
+    paintCitySparkles(canvas, _sparkles, t, daylight: daylight, tile: layout.tileSize, halo: lights);
     final bake = daylight ? baked : null;
     if (bake != null) paintCityBakedBlockers(canvas, bake);
     paintCityLamps(
@@ -393,11 +377,10 @@ class CityLifePainter extends CustomPainter {
       }
       for (final walker in life.walkers) {
         final lantern = walker.pos + Offset(tile * 0.07, -tile * 0.1);
-        canvas.drawCircle(
-          lantern,
-          tile * 0.14,
-          Paint()..color = CityPalette.gold.withValues(alpha: 0.18 * walker.glow),
-        );
+        if (lights) {
+          final halo = toyLightClamp(CityPalette.gold).withValues(alpha: cityLanternHaloAlpha * walker.glow);
+          canvas.drawCircle(lantern, tile * 0.14, Paint()..color = halo);
+        }
         canvas.drawCircle(lantern, tile * 0.04, Paint()..color = CityPalette.gold.withValues(alpha: 0.8 * walker.glow));
         canvas.drawCircle(
           walker.pos + Offset(0, -tile * 0.07),
@@ -428,6 +411,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.clock != clock ||
       oldDelegate.lampLit != lampLit ||
       oldDelegate.daylight != daylight ||
+      oldDelegate.lights != lights ||
       !identical(oldDelegate.baked, baked) ||
       !identical(oldDelegate.bigTrees, bigTrees) ||
       !listEquals(oldDelegate.structures, structures) ||

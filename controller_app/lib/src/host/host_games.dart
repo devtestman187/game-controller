@@ -29,6 +29,8 @@ class _HostGamesState extends ConsumerState<HostGames> {
     // The navigator is the host's whole subtree: every screen, dialog and
     // overlay it opens is in the frame, and nothing above it is (M16
     // phonehost2 wph).
+    //
+    // The app's builder puts the board time root above every screen, the host's included.
     child: Navigator(
       key: widget.navigatorKey,
       observers: [_observer],

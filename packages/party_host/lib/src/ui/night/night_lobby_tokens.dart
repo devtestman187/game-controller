@@ -114,8 +114,9 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // MediaQuery only, on purpose: the seat rise is a seating cue, not a light effect, so Effects off stops the drift but not the rise.
     _calm = MediaQuery.disableAnimationsOf(context);
-    final drift = !_calm && _lifeSwitchOn(context);
+    final drift = !toyLightFrozen(context) && _lifeSwitchOn(context);
     if (drift && _driftTicker == null) {
       _driftTicker = createTicker((elapsed) => _drift.value = elapsed.inMicroseconds / 1e6)..start();
     } else if (!drift && _driftTicker != null) {
@@ -245,6 +246,7 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
               key: const Key('lobbyMap'),
               snapshot: snapshot,
               daylight: widget.daylight,
+              dusk: !widget.daylight,
               camera: camera,
               colorOf: colorOf,
               slotOf: slotOf,

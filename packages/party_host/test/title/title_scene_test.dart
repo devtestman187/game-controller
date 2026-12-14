@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: unnecessary_import (this is what proves the package exports the scene)
-import 'package:party_host/party_host.dart' show TitleScene, TitleStage;
+import 'package:party_host/party_host.dart'
+    show LookSettings, LookSettingsNotifier, MapTime, TitleScene, TitleStage, lookSettingsProvider;
 import 'package:party_host/src/city/art/city_life_lamps.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/title/title_clock.dart';
@@ -24,8 +25,25 @@ final _night = DateTime(2026, 12, 8, 23);
 /// at t = 0 once [_pump] returns.
 final _atZero = _origin.subtract(const Duration(milliseconds: 500));
 
-/// Mounts [screen] at 1280x720 with the title clock pinned to [_origin], in the look [clock] picks.
-Future<void> _pump(WidgetTester tester, Widget screen, {DateTime? clock, bool still = false}) async {
+/// Look settings the test sets by hand: the Map setting and the Effects switch.
+final class _FixedLook extends LookSettingsNotifier {
+  _FixedLook(this._settings);
+
+  final LookSettings _settings;
+
+  @override
+  LookSettings build() => _settings;
+}
+
+/// Mounts [screen] at 1280x720 with the title clock pinned to [_origin], in the look [clock] picks, and the
+/// Look settings [look] if given.
+Future<void> _pump(
+  WidgetTester tester,
+  Widget screen, {
+  DateTime? clock,
+  bool still = false,
+  LookSettings? look,
+}) async {
   await pumpHostLook(
     tester,
     HostLook.tv,
@@ -36,6 +54,7 @@ Future<void> _pump(WidgetTester tester, Widget screen, {DateTime? clock, bool st
     overrides: [
       titleClockProvider.overrideWithValue(() => _atZero),
       titleClockOriginProvider.overrideWithValue(_origin),
+      if (look != null) lookSettingsProvider.overrideWith(() => _FixedLook(look)),
     ],
   );
 }
@@ -50,6 +69,29 @@ Iterable<TitleSkyPainter> _skies(WidgetTester tester) =>
 CityMapView _map(WidgetTester tester) => tester.widget<CityMapView>(find.byType(CityMapView));
 
 double _titleScale(WidgetTester tester) => tester.widget<Transform>(find.byKey(titleScaleKey)).transform.entry(0, 0);
+
+/// The offset of the map's drift: the translation of the transform the map sits in.
+Offset _mapOffset(WidgetTester tester) {
+  final transform = tester.widget<Transform>(
+    find.ancestor(of: find.byType(CityMapView), matching: find.byType(Transform)).first,
+  );
+  final translation = transform.transform.getTranslation();
+  return Offset(translation.x, translation.y);
+}
+
+/// Mounts [screen] still and checks that the map and the title hold one pose: a second of frames later they are where
+/// they were, and no ticker runs.
+Future<void> _expectHeld(WidgetTester tester, Widget screen, {LookSettings? look}) async {
+  await _pump(tester, screen, still: true, look: look);
+  await tester.pumpAndSettle();
+  await _run(tester, 0);
+  final mapAt0 = _mapOffset(tester);
+  final titleAt0 = tester.getTopLeft(find.byKey(titleScaleKey));
+  await _run(tester, 1);
+  expect(_mapOffset(tester), mapAt0);
+  expect(tester.getTopLeft(find.byKey(titleScaleKey)), titleAt0);
+  expect(tester.hasRunningAnimations, isFalse);
+}
 
 /// Starts the scene's ticker, then runs [seconds] of frames on it.
 Future<void> _run(WidgetTester tester, double seconds) async {
@@ -88,6 +130,41 @@ void main() {
     testWidgets('the title map has no tokens', (tester) async {
       await _pump(tester, const TitleScene(stage: TitleStage.intro));
       expect(_map(tester).snapshot.tokens, isEmpty);
+    });
+  });
+
+  group('day and night come from the board time', () {
+    testWidgets('a Map setting of day draws the day scene on a night clock', (tester) async {
+      await _pump(
+        tester,
+        const TitleScene(stage: TitleStage.intro),
+        clock: _night,
+        look: const LookSettings(mapTime: MapTime.day),
+      );
+      expect(_skies(tester), hasLength(1));
+      expect(_map(tester).dusk, isFalse);
+      expect(_map(tester).daylight, isTrue);
+    });
+
+    testWidgets('a Map setting of night draws the night scene on a midday clock', (tester) async {
+      await _pump(
+        tester,
+        const TitleScene(stage: TitleStage.intro),
+        look: const LookSettings(mapTime: MapTime.night),
+      );
+      expect(_skies(tester), isEmpty);
+      expect(_map(tester).dusk, isTrue);
+      expect(_map(tester).lampLit, isNotNull);
+    });
+  });
+
+  group('frozen light', () {
+    testWidgets('calm (reduced motion) holds the map and the title still', (tester) async {
+      await _expectHeld(tester, _reduced(const TitleScene(stage: TitleStage.intro)));
+    });
+
+    testWidgets('Effects off holds the map and the title still, as calm does', (tester) async {
+      await _expectHeld(tester, const TitleScene(stage: TitleStage.intro), look: const LookSettings(effects: false));
     });
   });
 

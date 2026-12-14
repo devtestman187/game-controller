@@ -124,6 +124,7 @@ class _StopRevealMapState extends State<StopRevealMap> {
             colorOf: widget.colorOf,
             slotOf: widget.slotOf,
             daylight: widget.daylight,
+            dusk: !widget.daylight,
           ),
         ),
         if (widget.showCallout && step != null && passedId != null && !_ended)

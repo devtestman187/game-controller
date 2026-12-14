@@ -62,7 +62,9 @@ const _shadowHeightUnits = 18.0 * _treeScale;
 const _flowerCount = 8;
 const _innerRing = 11.0 * _treeScale;
 const _outerRing = 20.0 * _treeScale;
-const _haloAlpha = 0.7;
+
+/// The alpha of a night flower's halo at its centre (the light budget: a halo adds a few levels, never a wash).
+const cityBigFlowerHaloAlpha = 0.06;
 
 /// The day leaves (dark, mid, light) and the night leaves.
 const _leavesDay = (Color(0xFF1E8F4A), Color(0xFF3FBF3F), Color(0xFF8FE04A));
@@ -257,11 +259,11 @@ void paintCityBigTreeCanopy(
   final tree = _cells.indexOf(cell);
   if (!daylight && glow) {
     for (var k = 0; k < flowers.length; k++) {
-      final colour = palette[(k + tree) % palette.length];
+      final colour = toyLightClamp(palette[(k + tree) % palette.length]);
       final shader = ui.Gradient.radial(
         flowers[k],
         haloReach,
-        [colour.withValues(alpha: _haloAlpha), colour.withValues(alpha: 0)],
+        [colour.withValues(alpha: cityBigFlowerHaloAlpha), colour.withValues(alpha: 0)],
         [cityBigFlowerRadiusUnits / (cityBigFlowerRadiusUnits + cityBigHaloUnits), 1],
       );
       canvas.drawCircle(flowers[k], haloReach, Paint()..shader = shader);
@@ -309,6 +311,7 @@ final class CityBigTreeSprites {
     required bool daylight,
     required double pixelRatio,
     Color? tint,
+    bool glow = true,
   }) {
     final sprites = <_Sprite>[];
     for (final cell in _backToFront()) {
@@ -323,7 +326,7 @@ final class CityBigTreeSprites {
       final canvas = Canvas(recorder)
         ..scale(pixelRatio)
         ..translate(-rect.left, -rect.top);
-      paintCityBigTreeCanopy(canvas, stage, look, cell, daylight: daylight);
+      paintCityBigTreeCanopy(canvas, stage, look, cell, daylight: daylight, glow: glow);
       if (tint != null) {
         canvas.drawRect(
           rect,

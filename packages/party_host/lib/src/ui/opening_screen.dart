@@ -11,7 +11,6 @@ import '../city/art/city_scene.dart';
 import '../city/art/city_slot_map.dart' show CitySlotOf;
 import '../city/art/city_token_glide.dart';
 import '../host_presence.dart';
-import '../night/city_night_provider.dart' show comingGameIsDay;
 import '../night/opening_clock.dart';
 import '../night/opening_plan.dart';
 import '../providers.dart';
@@ -32,7 +31,7 @@ enum OpeningResult {
 }
 
 /// The map's night: a dark blue the tokens, roads and tags stand out from, as the mockups draw it.
-const _nightSky = Color(0xFF211A55);
+const _nightSky = ToyLight.night;
 
 /// The opening of a City Rush night (opening1a, "Meet the city"): cards 1 to 3 over the whole map, then card 4's
 /// body from [boltsBeat]; the short opening is one recap card. It is a route's whole screen: push it, and it pops once
@@ -198,7 +197,7 @@ class _OpeningScreenState extends ConsumerState<OpeningScreen> {
     );
     final cards = plan.beats.length;
     // The opening shows the coming game's time: game 0 at night start.
-    final daylight = comingGameIsDay(ref);
+    final daylight = ToyBoardTime.of(context) == ToyTime.day;
     return Stack(
       children: [
         // A tap anywhere on the card steps to the next one; the buttons above it take their own taps.

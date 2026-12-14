@@ -48,7 +48,7 @@ void main() {
     final last = stepLines('day', day: true, seconds: 0);
     expect(night, isNot(equals(first)), reason: 'night must differ from day');
     expect(last, equals(first), reason: 'a day after a night must show the day frame again, never a stale one');
-    expectFixture('mix_day_night_day', [...first, ...night, ...last]);
+    expectFixture('mix_day_night_day', [...first, ...night, ...last, ...stepLines('night', day: false, seconds: 2.5)]);
   });
 
   group('firstDifferentLine', () {

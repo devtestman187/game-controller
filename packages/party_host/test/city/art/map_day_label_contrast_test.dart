@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/art/city_marks.dart' show cityDistrictInk, debugCityTextSink;
 import 'package:party_host/src/city/art/city_overlay_painter.dart' show CityOverlayPainter;
+import 'package:party_host/src/city/art/city_painter.dart' show CityPainter;
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:party_host/src/city/city_snapshot.dart';
 import 'package:party_host/src/city/stop_cards.dart' show stopBuildId, stopCards;
@@ -16,13 +17,16 @@ import 'package:party_host/src/city/stubs.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/opening_plan.dart';
+import 'package:party_host/src/title/title_clock.dart';
 import 'package:party_host/src/ui/map_home_stage.dart';
 import 'package:party_host/src/ui/map_home_stop.dart';
 import 'package:party_host/src/ui/opening_screen.dart';
 import 'package:protocol/protocol.dart' show ChoiceShop;
 
+import '../../support/all_looks.dart';
 import '../../support/host_harness.dart';
 import '../../support/night_harness.dart';
+import 'city_art_support.dart';
 
 /// Day-board label contrast guard (4f3b). Every on-map label must keep at least 4.5:1 (WCAG relative luminance)
 /// between its text colour and its backing, at each of six sites, on the day board.
@@ -125,6 +129,9 @@ int _gap(Color a, Color b) =>
 String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 Color? _spanInk(InlineSpan s, Color? inherited) {
+  // An outline layer (the Title's stroked copy of its word) has a foreground paint, no ink: the fill layer above it is
+  // read, and _labels fails when a foreground-only word has no fill copy.
+  if (s.style?.foreground != null) return null;
   final c = s.style?.color ?? inherited;
   if (s is TextSpan && (s.text ?? '').trim().isNotEmpty && c != null) return c;
   if (s is TextSpan) {
@@ -134,6 +141,13 @@ Color? _spanInk(InlineSpan s, Color? inherited) {
     }
   }
   return null;
+}
+
+/// Whether [s] holds words drawn with a foreground paint (a stroke or gradient) and so has no ink colour to measure.
+bool _hasForegroundWords(InlineSpan s) {
+  if (s is! TextSpan) return false;
+  if (s.style?.foreground != null && (s.text ?? '').trim().isNotEmpty) return true;
+  return (s.children ?? const <InlineSpan>[]).any(_hasForegroundWords);
 }
 
 InlineSpan _hide(InlineSpan s) {
@@ -190,6 +204,7 @@ bool _isIconRune(int r) => (r >= 0xE000 && r <= 0xF8FF) || r >= 0xF0000;
 /// The text labels a site draws: canvas pill names and numbers, then paragraphs, all inside [boundary].
 List<_Label> _labels(WidgetTester tester, RenderRepaintBoundary boundary, Color canvasInk) {
   final found = <_Label>[];
+  final foregroundOnly = <String>[];
   void walk(RenderObject node) {
     if (node is RenderCustomPaint && node.painter is CityOverlayPainter && node.attached && node.hasSize) {
       final toBoundary = node.getTransformTo(boundary);
@@ -209,6 +224,7 @@ List<_Label> _labels(WidgetTester tester, RenderRepaintBoundary boundary, Color 
       final element = creator is DebugCreator ? creator.element : null;
       final inherited = element?.getInheritedWidgetOfExactType<DefaultTextStyle>()?.style.color;
       final ink = _spanInk(node.text, inherited);
+      if (plain.isNotEmpty && ink == null && _hasForegroundWords(node.text)) foregroundOnly.add(plain);
       if (plain.isNotEmpty && ink != null && !plain.runes.every(_isIconRune)) {
         final local = node.getBoxesForSelection(
           TextSelection(baseOffset: 0, extentOffset: node.text.toPlainText().length),
@@ -232,6 +248,12 @@ List<_Label> _labels(WidgetTester tester, RenderRepaintBoundary boundary, Color 
   }
 
   tester.binding.renderViews.first.visitChildren(walk);
+  // A stroked outline copy of a word is skipped only when a fill copy of the same text is measured too.
+  for (final text in foregroundOnly) {
+    if (!found.any((l) => l.text == text)) {
+      fail('span "$text" has only a foreground paint, so it is not measured');
+    }
+  }
   return found;
 }
 
@@ -583,6 +605,56 @@ void main() {
       expect(r.ratio, closeTo(3.98, 0.01));
     });
 
+    testWidgets('a label whose only ink is a foreground paint fails with a clear reason', (tester) async {
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFF000000);
+      String? failure;
+      try {
+        await _knownRow(
+          tester,
+          ColoredBox(
+            color: const Color(0xFFFFFFFF),
+            child: Center(
+              child: Text('Known', style: TextStyle(foreground: stroke, fontSize: 40)),
+            ),
+          ),
+        );
+      } on TestFailure catch (e) {
+        failure = e.message;
+      }
+      expect(failure, contains('span "Known" has only a foreground paint, so it is not measured'));
+    });
+
+    testWidgets('a stroked word with a fill copy of the same text is measured through the fill copy', (tester) async {
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFF000000);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: _boundaryKey,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: Stack(
+                children: [
+                  Text('Known', style: TextStyle(foreground: stroke, fontSize: 40)),
+                  const Text('Known', style: TextStyle(color: Color(0xFF000000), fontSize: 40)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_boundaryKey));
+      final labels = _labels(tester, boundary, const Color(0xFF000000));
+      expect(labels, hasLength(1));
+      expect(labels.single.ink, const Color(0xFF000000));
+    });
+
     testWidgets('a low pair is reported low: #aaaaaa on white measures 2.32:1', (tester) async {
       final r = await _knownRow(
         tester,
@@ -667,6 +739,33 @@ void main() {
         container.read(lookSettingsProvider.notifier).setMapTime(time);
         await tester.pump(const Duration(milliseconds: 300));
         await _check(tester, 'night_lobby_tokens', board);
+      });
+
+      testWidgets('title_scene: every label reaches 4.5:1', (tester) async {
+        final origin = DateTime(2026, 12, 8, 12);
+        await pumpHostLook(
+          tester,
+          HostLook.tv,
+          clock: () => DateTime(2026, 12, 8, board == 'night' ? 23 : 12),
+          screen: RepaintBoundary(
+            key: _boundaryKey,
+            child: const TitleScene(stage: TitleStage.home),
+          ),
+          stillSky: false,
+          overrides: [
+            titleClockProvider.overrideWithValue(() => origin.subtract(const Duration(milliseconds: 500))),
+            titleClockOriginProvider.overrideWithValue(origin),
+          ],
+        );
+        await tester.pump();
+        final painter = tester
+            .widgetList<CustomPaint>(find.descendant(of: find.byType(CityMapView), matching: find.byType(CustomPaint)))
+            .map((paint) => paint.painter)
+            .whereType<CityPainter>()
+            .first;
+        await untilBuilt(tester, painter.cache, tester.getSize(find.byType(CityMapView)), () {});
+        await tester.pump(const Duration(seconds: 3));
+        await _check(tester, 'title_scene', board);
       });
     });
   }

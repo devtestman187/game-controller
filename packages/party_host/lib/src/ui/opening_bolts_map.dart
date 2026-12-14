@@ -33,8 +33,7 @@ Widget openingBoltsMap(
 /// The gap between a callout and the rail, where its pointer stands, in frame px.
 const _pointerGapPx = 16.0;
 
-/// How far above its Bolts tile's centre the Bolts callout's bottom edge stands: it ends just under the tile, so the
-/// Build callout can follow it right beside the Build tile.
+/// How far above its Bolts tile's centre the Bolts callout's bottom edge stands, so the Build callout can follow it.
 const _boltsCalloutBelowPx = 36.0;
 
 /// The space between the two callouts, in frame px.
@@ -113,6 +112,7 @@ class OpeningBoltsMap extends StatelessWidget {
                   child: CityMapView(
                     snapshot: snapshot,
                     daylight: daylight,
+                    dusk: !daylight,
                     colorOf: colorOf,
                     slotOf: slotOf,
                     spotlight: const {},

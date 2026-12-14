@@ -27,11 +27,16 @@ final class ToyBoardTime extends InheritedWidget {
   bool updateShouldNotify(ToyBoardTime oldWidget) => time != oldWidget.time;
 }
 
-/// The time a light animation reads: [t] while motion and effects are on, and
-/// a pinned 0 under calm (MediaQuery.disableAnimations) or with Effects off, so
-/// the lights hold a still pose (lighting standard, section 4).
-double toyLightTime(BuildContext context, double t) {
-  if (MediaQuery.disableAnimationsOf(context)) return 0;
-  if (!ToyLookScope.of(context).effects) return 0;
-  return t;
+/// Whether light motion is frozen: true under calm (MediaQuery.disableAnimations)
+/// or with Effects off. With no ToyLookScope above, effects count as on, so a
+/// board with no look still animates (lighting standard, section 4).
+bool toyLightFrozen(BuildContext context) {
+  if (MediaQuery.disableAnimationsOf(context)) return true;
+  final look = ToyLookScope.maybeOf(context);
+  return look != null && !look.effects;
 }
+
+/// The time a light animation reads: [t] while motion and effects are on, and
+/// a pinned 0 when [toyLightFrozen], so the lights hold a still pose (lighting
+/// standard, section 4).
+double toyLightTime(BuildContext context, double t) => toyLightFrozen(context) ? 0 : t;

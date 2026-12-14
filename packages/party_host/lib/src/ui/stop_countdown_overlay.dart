@@ -31,7 +31,7 @@ const _pictureMaxWidth = 1200.0;
 const _digitOutlineShare = 0.083;
 
 /// The glow behind the text in the pictures: #0E0926 at 62 % in the middle, 50 % at 0.55 of the radius, 0 at the edge.
-const _glowRgb = Color(0xFF0E0926);
+const _glowRgb = ToyLight.night;
 const _glowCenterAlpha = 0.62;
 const _glowMidAlpha = 0.5;
 const _glowMidStop = 0.55;

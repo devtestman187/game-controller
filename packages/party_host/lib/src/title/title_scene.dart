@@ -107,7 +107,7 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _calm = MediaQuery.disableAnimationsOf(context);
+    _calm = toyLightFrozen(context);
     if (_calm) {
       _ticker?.dispose();
       _ticker = null;
@@ -156,7 +156,7 @@ class _TitleSceneState extends ConsumerState<TitleScene> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final look = ref.watch(toyLookProvider);
-    final night = look.palette == ToyPalette.night;
+    final night = ToyBoardTime.of(context) == ToyTime.night;
     // The title plays the lobby's loop (polish A4): a hold, so the lobby that follows carries on the same loop.
     final scene = LayoutBuilder(
       builder: (context, constraints) {

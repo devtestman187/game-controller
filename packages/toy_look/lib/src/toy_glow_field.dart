@@ -49,13 +49,12 @@ const toyGlowPaleAlpha = 0.6;
 
 /// Light caps for the glow field (docs/design/lighting.md section 2, Caps). Off unless a build is given caps.
 ///
-/// The lift a texel adds over the unlit pixel is measured by its alpha: the field is composited with a screen blend,
-/// and a screen of a glow g over a base b adds g * (1 - b), which is never more than g. So capping the alpha caps the
-/// lift. [maxLift] is the cap on alpha as a fraction of full scale (25%); a pale tile gets the lower [paleMaxLift]
-/// (15%). [channelMax] caps every colour byte. The defaults are the standard's numbers; L1 provides them and nothing
-/// turns them on until L2.
+/// The field is composited with plain srcOver, not screen. One srcOver layer of alpha a lifts a pixel's value by at
+/// most a. Lights that stack on one pixel combine as 1 - product(1 - a_i), at most the sum of the alphas. So capping
+/// the alpha caps one layer; stacks are measured, not summed. [maxLift] caps alpha at 63/255 (25% of full scale, the
+/// byte cap); a pale tile gets [paleMaxLift], 38/255 (15%). [channelMax] caps every colour byte.
 class ToyGlowCaps {
-  const ToyGlowCaps({this.channelMax = 235, this.maxLift = 0.25, this.paleMaxLift = 0.15});
+  const ToyGlowCaps({this.channelMax = 235, this.maxLift = 63 / 255, this.paleMaxLift = 38 / 255});
 
   /// The highest value any colour byte may take.
   final int channelMax;
@@ -68,8 +67,13 @@ class ToyGlowCaps {
 }
 
 /// One colour byte of a texel: the hue channel times alpha, at most [channelMax] when caps are on.
+///
+/// With caps on, the colour is worked from the alpha BYTE and rounded down, so the stored colour over alpha never
+/// passes the hue (a rounded-down alpha with a rounded colour would, at low alpha, and a pool would push a channel).
 int _colourByte(double channel, double alpha, ToyGlowCaps? caps) {
-  final v = (channel * 255 * alpha).round();
+  final v = caps == null
+      ? (channel * 255 * alpha).round()
+      : (channel * 255 * ((alpha * 255).round() / 255) + 1e-6).floor();
   if (caps == null || v <= caps.channelMax) return v;
   return caps.channelMax;
 }
