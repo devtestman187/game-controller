@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tests tools/selftest.sh's per-script limits against the rules in
 # docs/briefs/m16/process2/script-rules.md and the M16 process3 decision:
-# SELFTEST_TIMEOUTS holds basename=seconds pairs, comma separated (default
-# run-wire-test.sh=240,run-wire2-test.sh=240), SELFTEST_TIMEOUT stays the limit for every other script,
+# SELFTEST_TIMEOUTS holds basename=seconds pairs, comma separated (its default
+# is the timeouts= assignment in tools/selftest.sh, which this file does not copy),
+# SELFTEST_TIMEOUT stays the limit for every other script,
 # and the TIMEOUT line names the limit that ran out.
 #
 #   bash tools/tests/selftest-limits-test.sh
@@ -40,6 +41,11 @@ last() { tail -n 1 "$out"; }
 run() { # <dir> <SELFTEST_TIMEOUTS> <SELFTEST_TIMEOUT>: runs selftest.sh on <dir>
   rc=0
   SELFTEST_LOCK="$tmp/lock" SELFTEST_TIMEOUTS="$2" SELFTEST_TIMEOUT="$3" \
+    bash "$selftest" "$1" > "$out" 2>&1 || rc=$?
+}
+run_default() { # <dir> <SELFTEST_TIMEOUT>: runs selftest.sh on <dir> with SELFTEST_TIMEOUTS unset
+  rc=0
+  env -u SELFTEST_TIMEOUTS SELFTEST_LOCK="$tmp/lock" SELFTEST_TIMEOUT="$2" \
     bash "$selftest" "$1" > "$out" 2>&1 || rc=$?
 }
 
@@ -113,6 +119,30 @@ report "an entry whose seconds aren't whole is bad input (exit 3)" "$r"
 run "$quick_dir" "quick-test.sh=0" 5
 if [ "$rc" = 3 ] && grep -qF 'at least 1 second' "$out" && last | grep -qF 'RESULT: BAD INPUT:'; then r=0; else r=1; fi
 report "an entry with 0 seconds is bad input (exit 3)" "$r"
+
+# The default list (no SELFTEST_TIMEOUTS) gives affected-test.sh its own 240 s,
+# so with SELFTEST_TIMEOUT=1 it passes a 2 s run; other-test.sh is not listed,
+# so the same 2 s run hits the 1 s limit.
+default_dir="$tmp/default"
+mkdir -p "$default_dir"
+cat > "$default_dir/affected-test.sh" <<'FIXTURE'
+#!/usr/bin/env bash
+sleep 2
+echo "PASS the fixture's slow-enough case"
+FIXTURE
+cat > "$default_dir/other-test.sh" <<'FIXTURE'
+#!/usr/bin/env bash
+exec > /dev/null 2>&1 # an orphaned child then holds no file that cleanup removes
+sleep 2
+FIXTURE
+
+start=$(date +%s)
+run_default "$default_dir" 1
+secs=$(($(date +%s) - start))
+if [ "$rc" = 2 ] && grep -qE '^PASS  .*affected-test\.sh ' "$out" &&
+  grep -qE '^TIMEOUT .*other-test\.sh \([0-9]+s\)$' "$out" && grep -qF 'exceeded 1s' "$out" &&
+  last | grep -qF 'RESULT: TIMEOUT:' && [ "$secs" -lt 6 ]; then r=0; else r=1; fi
+report "the default list gives affected-test.sh 240s while other-test.sh keeps 1s (${secs}s)" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"

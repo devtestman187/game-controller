@@ -125,13 +125,12 @@ class RallySession extends GameSession {
 
   late final StatusSender _status = StatusSender(host);
 
-  /// The phone readout for one car: place, lap and bolts; the drift charge
+  /// The phone readout for one car: place and lap; the drift charge
   /// with its tier-1 tick; a sky circle while shielded; and the last-call warning.
   static StatusMessage statusFor(RallyView view, RallyCarView car, {DriftTiming drift = DriftTiming.normal}) {
     final lapNow = car.lap + 1 > view.laps ? view.laps : car.lap + 1;
-    final text = '${_ordinal(car.place)} Lap $lapNow/${view.laps} ${car.bolts}';
     return StatusMessage(
-      text: text,
+      text: readoutText(car.place, lapNow, view.laps),
       shape: car.hasShield ? StatusShape.circle(color: CityPalette.sky.toARGB32()) : null,
       progress: car.driftCharge,
       ticks: [drift.tier1Seconds / RallyRules.driftTier2Seconds],
@@ -147,6 +146,9 @@ class RallySession extends GameSession {
     RallyCarEvent.wallBump => HapticEvent.hit,
     RallyCarEvent.padBoost => HapticEvent.rumble,
   };
+
+  /// The words of the phone readout, in one place: "8th Lap 5/5".
+  static String readoutText(int place, int lap, int laps) => '${_ordinal(place)} Lap $lap/$laps';
 
   static String _ordinal(int n) {
     final teen = n % 100 >= 11 && n % 100 <= 13;

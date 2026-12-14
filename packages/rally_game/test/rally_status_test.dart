@@ -51,15 +51,15 @@ GamepadState pad(int dx) => GamepadState.fromInput(InputStateMessage(seq: 1, dx:
 
 void main() {
   group('readout text', () {
-    test('8th, Lap 5/5 and two-digit bolts read as "8th Lap 5/5 12"', () {
-      expect(readout(8, 4, 12), '8th Lap 5/5 12');
+    test('8th, Lap 5/5 reads "8th Lap 5/5"', () {
+      expect(readout(8, 4, 12), '8th Lap 5/5');
     });
 
     test('the ordinals 1st, 2nd, 3rd and 11th, with lap 1 of 5 counted from 0 laps done', () {
-      expect(readout(1, 0, 0), '1st Lap 1/5 0');
-      expect(readout(2, 0, 0), '2nd Lap 1/5 0');
-      expect(readout(3, 0, 0), '3rd Lap 1/5 0');
-      expect(readout(11, 0, 0), '11th Lap 1/5 0');
+      expect(readout(1, 0, 0), '1st Lap 1/5');
+      expect(readout(2, 0, 0), '2nd Lap 1/5');
+      expect(readout(3, 0, 0), '3rd Lap 1/5');
+      expect(readout(11, 0, 0), '11th Lap 1/5');
     });
 
     test('the longest readout fits the status text limit', () {
@@ -242,7 +242,7 @@ void main() {
         for (final id in ['a', 'b']) {
           final car = session.view.cars.singleWhere((c) => c.id == id);
           final last = host.sent[id]!.last;
-          expect(last.text, '${ordinals[car.place]} Lap ${car.lap + 1}/5 ${car.bolts}', reason: 'phone $id');
+          expect(last.text, '${ordinals[car.place]} Lap ${car.lap + 1}/5', reason: 'phone $id');
           expect(last.progress, closeTo(car.driftCharge, 1e-9), reason: 'phone $id drift charge');
         }
         session.dispose();

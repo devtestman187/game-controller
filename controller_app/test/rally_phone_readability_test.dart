@@ -12,14 +12,14 @@ import 'support/readability_probe.dart';
 import 'support/test_font.dart';
 
 /// The wind-up rally's phone scene, measured at the phone readability sizes (batch 3, slice 3f): the halves layout (two big
-/// buttons in the left thumb area) with the status pill, carrying the longest readout a rally car sends ("8th Lap 5/5 12")
+/// buttons in the left thumb area) with the status pill, carrying the longest readout a rally car sends ("8th Lap 5/5")
 /// and one drift tick at 0.42. The existing phone test (readability_test.dart) leaves game screens and the pill out; this
 /// one covers them.
 ///
 /// Measured: every drawn text by the readability probe (floors 14 px for player text, lines, clipping, overlaps), the
 /// readout's contrast against the look's paper, one line that fits the pill with no ellipsis, and the tick mark's size
 /// against the bar's.
-const _readout = '8th Lap 5/5 12';
+const _readout = '8th Lap 5/5';
 const _tick = 0.42;
 
 const _sizes = <({Size device, String label})>[
