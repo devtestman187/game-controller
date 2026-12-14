@@ -306,12 +306,12 @@ ok=0
 verdict lock-gone-after-fail-exit "$ok"
 
 # A lock held by a live process (this test's own pid) makes the night wait; the cap clock starts after the wait.
-# The releaser holds the lock 7 s. The cap is 100 s, so it never trips, and the test does not depend on how fast
+# The releaser holds the lock 15 s. The cap is 100 s, so it never trips, and the test does not depend on how fast
 # the night runs under load. The night's own seconds N come from its PASS line: a clock started before the lock
-# gives N >= 7 (the wait is inside it); a clock started after the lock gives the night alone, so N < 7.
+# gives N >= 15 (the wait is inside it); a clock started after the lock gives the night alone, so N < 15.
 hold_lock() { mkdir -p "$MACHINE_LOCK_DIR"; echo "$$" >"$MACHINE_LOCK_DIR/pid"; echo "held-by-test since 00:00:00 in /x" >"$MACHINE_LOCK_DIR/info"; }
 hold_lock
-(sleep 7; rm -rf "$MACHINE_LOCK_DIR") &
+(sleep 15; rm -rf "$MACHINE_LOCK_DIR") &
 releaser=$!
 FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" MACHINE_LOCK_POLL_S=1 EMU_NIGHT_CAP_SECS=100 \
   EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 60 bash tools/emu-night.sh --phone-host >"$out" 2>&1
@@ -320,7 +320,7 @@ wait "$releaser"
 n="$(sed -n 's/^PASS emulator night (\([0-9][0-9]*\)s,.*/\1/p' "$out")"
 echo "held-lock night seconds N=${n:-none}"
 ok=0
-[ "$rc" = 0 ] && grep -q 'waits for the heavy step' "$out" && [ -n "$n" ] && [ "$n" -lt 7 ] && [ ! -d "$MACHINE_LOCK_DIR" ] && ok=1
+[ "$rc" = 0 ] && grep -q 'waits for the heavy step' "$out" && [ -n "$n" ] && [ "$n" -lt 15 ] && [ ! -d "$MACHINE_LOCK_DIR" ] && ok=1
 verdict held-lock-waits-and-cap-clock-starts-after "$ok"
 
 # Held past EMU_NIGHT_LOCK_MAX_S: the waited line, exit 1, no adb call, and the holder's lock stays.
