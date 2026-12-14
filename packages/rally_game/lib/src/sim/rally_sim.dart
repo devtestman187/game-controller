@@ -183,7 +183,12 @@ class RallySim {
     }
     _lastEvents = {for (final e in events.entries) e.key: List.unmodifiable(e.value)};
     final left = _lastCallLeft;
-    if ((left != null && left <= _slack) || raceTime >= RallyRules.hardStopSeconds * timerScale - _slack) {
+    // Every car (CPU cars too) has finished: the race is over on this tick.
+    final allFinished = cars.isNotEmpty && cars.values.every((car) => car.finished);
+    if (allFinished) {
+      phase = RallyPhase.finished;
+      _lastCallLeft = 0;
+    } else if ((left != null && left <= _slack) || raceTime >= RallyRules.hardStopSeconds * timerScale - _slack) {
       phase = RallyPhase.finished;
       _lastCallLeft = 0;
     }
