@@ -100,11 +100,12 @@ class RallyPhoneHud extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Wrap(
+                      spacing: pad,
+                      runSpacing: pad * 0.5,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         _pill(look, font, 'LAP $lap/${view.laps}', const ValueKey('phone-lap'), look.colors.paper),
-                        SizedBox(width: pad),
                         _pill(
                           look,
                           font,
@@ -112,7 +113,6 @@ class RallyPhoneHud extends StatelessWidget {
                           const ValueKey('phone-place'),
                           CityPalette.gold,
                         ),
-                        SizedBox(width: pad),
                         _boltPill(look, font, own.bolts),
                       ],
                     ),

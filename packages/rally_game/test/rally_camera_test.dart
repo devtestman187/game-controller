@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect, Size;
 
-import 'package:flutter/material.dart' show Directionality, SizedBox, TextDirection, Builder, Widget, CustomPaint;
+import 'package:flutter/material.dart' show Directionality, SizedBox, TextDirection, Builder, Widget, CustomPaint, Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart';
 import 'package:rally_game/rally_game.dart';
@@ -277,6 +277,30 @@ void main() {
       expect(painter.cameraFocus, isNotNull);
       final car = painter.view.cars.firstWhere((c) => c.id == 'p1');
       expect(painter.cameraFocus, rallyCameraTarget(car.x, car.y, car.heading));
+    });
+
+    testWidgets('a phone at 390x844 fits its lap, place and bolt pills in the box without overlap', (tester) async {
+      await pump(tester, ctx(playerId: 'p1'));
+      expect(tester.takeException(), isNull, reason: 'no RenderFlex overflow on the top pills');
+      const size = Size(390, 844);
+      final keys = ['phone-lap', 'phone-place', 'phone-bolts-pill'];
+      final rects = [
+        tester.getRect(find.byKey(const Key('phone-lap'))),
+        tester.getRect(find.byKey(const Key('phone-place'))),
+        tester.getRect(find.byKey(const Key('phone-bolts-pill'))),
+      ];
+      for (final r in rects) {
+        expect(
+          r.left >= 0 && r.top >= 0 && r.right <= size.width && r.bottom <= size.height,
+          isTrue,
+          reason: '$r in box',
+        );
+      }
+      for (var i = 0; i < rects.length; i++) {
+        for (var j = i + 1; j < rects.length; j++) {
+          expect(rects[i].overlaps(rects[j]), isFalse, reason: '${keys[i]} and ${keys[j]} do not overlap');
+        }
+      }
     });
 
     testWidgets('a whole-match screen keeps the whole-board fit', (tester) async {
