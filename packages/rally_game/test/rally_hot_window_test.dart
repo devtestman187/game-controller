@@ -55,6 +55,24 @@ void main() {
     expect(paintedFloorHolds(coverage), isFalse, reason: 'an all-transparent board must not pass the floor');
   });
 
+  test('the raster bound: a fully painted board with under 90 percent of its samples on the raster fails the floor', () {
+    final stage = RallyStage.fit(const ui.Size(960, 540));
+    final small = Uint8List(720 * 405 * 4)..fillRange(0, 720 * 405 * 4, 255);
+    final coverage = sampleCoverage(small, 720, 405, stage);
+    expect(coverage.painted * 2 > coverage.sampled, isTrue, reason: 'the scenario: more than half painted');
+    expect(
+      coverage.onRaster * 10 < coverage.sampled * 9,
+      isTrue,
+      reason: 'the scenario: under 90 percent on the raster',
+    );
+    expect(
+      paintedFloorHolds(coverage),
+      isFalse,
+      reason:
+          'a board whose samples mostly miss the raster must not pass: ${coverage.onRaster} of ${coverage.sampled} on the raster',
+    );
+  });
+
   test('the measure itself: an all-white board is fully hot, an all-black one has none', () {
     final stage = RallyStage.fit(const ui.Size(960, 540));
     final white = Uint8List(960 * 540 * 4)..fillRange(0, 960 * 540 * 4, 255);

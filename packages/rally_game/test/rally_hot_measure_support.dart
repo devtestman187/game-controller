@@ -82,10 +82,12 @@ SampleCoverage sampleCoverage(Uint8List rgba, int width, int height, RallyStage 
   return (sampled: sampled, onRaster: onRaster, painted: painted);
 }
 
-/// The painted-board floor: more than half of all sample points land on painted pixels. A point off the raster counts
-/// as unpainted, so edge tiles that project past the canvas lower the share rather than failing the check outright.
-/// Half is the bar because a board drawn edge to edge paints nearly every diamond (about 98 percent on the night board).
-bool paintedFloorHolds(SampleCoverage c) => c.painted * 2 > c.sampled;
+/// The painted-board floor: more than half of all sample points land on painted pixels, and at least 90 percent of them
+/// land on the raster at all. A point off the raster counts as unpainted, so edge tiles that project past the canvas
+/// lower the share rather than failing the check outright. The raster bound catches a wrong raster size or a wrong
+/// grid. Half is the bar because a board drawn edge to edge paints nearly every diamond (about 98 percent on the night
+/// board, which has 6936 of 7056 samples on the raster).
+bool paintedFloorHolds(SampleCoverage c) => c.painted * 2 > c.sampled && c.onRaster * 10 >= c.sampled * 9;
 
 /// The share (0 to 1) of board points that are hot.
 double hotShare(List<int> perTile) => perTile.fold<int>(0, (a, b) => a + b) / (perTile.length * _perSide * _perSide);
