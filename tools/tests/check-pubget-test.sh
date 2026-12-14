@@ -178,6 +178,31 @@ kill_child
 rm -f "$child_file"
 unset STUB_PUBGET_CHILD CHECK_PUBGET_MAX_S
 
+# Case 8: TERM during a hung pub get (ping child, CHECK_PUBGET_MAX_S=30): check.sh ends within 15 s with exit 143, the ping
+# is gone and the lock is freed. No set -m here: a background job takes TERM without job control.
+rm -f "$pkg" "$child_file"
+export STUB_PUBGET_CHILD=1 STUB_CHILD_FILE="$child_file" CHECK_PUBGET_MAX_S=30
+bash "$check" format > "$out" 2>&1 &
+cpid=$!
+waited=0
+while [ ! -s "$child_file" ] && [ "$waited" -lt 20 ]; do sleep 1; waited=$((waited + 1)); done
+kill -TERM "$cpid" 2> /dev/null
+ended=0
+waited=0
+while [ "$waited" -lt 15 ]; do
+  if ! kill -0 "$cpid" 2> /dev/null; then ended=1; break; fi
+  sleep 1
+  waited=$((waited + 1))
+done
+[ "$ended" = 1 ] || kill -9 "$cpid" 2> /dev/null
+crc=0
+wait "$cpid" 2> /dev/null || crc=$?
+if [ "$ended" = 1 ] && [ "$crc" = 143 ] && [ -s "$child_file" ] && ! child_alive && [ ! -e "$MACHINE_LOCK_DIR" ]; then r=0; else r=1; fi
+report "TERM during a hung pub get: check.sh ends within 15 s with exit 143, ping gone, lock freed" "$r"
+kill_child
+rm -f "$child_file"
+unset STUB_PUBGET_CHILD CHECK_PUBGET_MAX_S
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
   exit 1
