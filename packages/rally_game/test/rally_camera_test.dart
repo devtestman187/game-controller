@@ -178,37 +178,32 @@ void main() {
   });
 
   group('light pools under a moving camera', () {
-    testWidgets('60 camera moves at one scale build the image once and keep the lamps in it', (tester) async {
+    testWidgets('60 camera moves at one scale build the image once and draw it every time', (tester) async {
       const s = Size(390, 844);
       final free = rallyFreeArea(s, _pads(s), const []);
       final items = rallyScenery(RallyTrack.loopA);
-      final lamps = [
-        for (final i in items)
-          if (i.kind == RallySceneryKind.lamp) i,
-      ];
       final pools = RallyLightPools();
       addTearDown(pools.dispose);
+      await tester.runAsync(() => pools.update(items));
       for (var i = 0; i < 60; i++) {
         final stage = rallyCameraStage(s, free, Offset(4 + i * 0.1, 9 - i * 0.05));
         final canvas = RecordingCanvas();
         pools.paint(canvas, stage, items);
-        final box = canvas.draws.single.bounds;
-        for (final lamp in lamps) {
-          expect(box.contains(stage.project(lamp.tx + 0.5, lamp.ty + 0.5)), isTrue, reason: 'move $i');
-        }
+        expect(canvas.count(RecKind.image), 1, reason: 'move $i');
       }
       expect(pools.builds, 1);
     });
 
-    testWidgets('a new scale builds again', (tester) async {
+    testWidgets('a new scale builds nothing: the image is in grid space', (tester) async {
       final items = rallyScenery(RallyTrack.loopA);
       final pools = RallyLightPools();
       addTearDown(pools.dispose);
+      await tester.runAsync(() => pools.update(items));
       for (final s in const [Size(390, 844), Size(360, 640)]) {
         final stage = rallyCameraStage(s, rallyFreeArea(s, _pads(s), const []), const Offset(7, 7));
         pools.paint(RecordingCanvas(), stage, items);
       }
-      expect(pools.builds, 2);
+      expect(pools.builds, 1);
     });
 
     testWidgets('other lamp positions at the same scale build again', (tester) async {

@@ -16,7 +16,10 @@ Future<void> _cell(WidgetTester tester, String name, RallyDetail detail, double 
   final lines = await tester.runAsync(() async {
     final view = demoView(t);
     final record = await recordLayers(view, detail: detail);
-    final painter = demoPainter(view, detail: detail, pools: detail == RallyDetail.normal ? RallyLightPools() : null);
+    final pools = detail == RallyDetail.normal ? RallyLightPools() : null;
+    // The pool image is a decoded field: wait for it so the raster holds the pools.
+    await pools?.update(rallyScenery(view.track));
+    final painter = demoPainter(view, detail: detail, pools: pools);
     final raster = await rasterLine(painter);
     painter.pools?.dispose();
     return ['## $name detail=${detail.name} t=${fixed(t)}', ...record, raster];

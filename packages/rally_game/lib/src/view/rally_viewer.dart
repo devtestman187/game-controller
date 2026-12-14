@@ -95,6 +95,10 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     // Read once and not watched: [ToyBoardTime.maybeOf] would register a dependency, which initState may not do. No
     // scope above means night.
     _daylight = context.getInheritedWidgetOfExactType<ToyBoardTime>()?.time == ToyTime.day;
+    // The pool image arrives a moment after the first paint: draw the board again then.
+    _pools.onChanged = () {
+      if (mounted) setState(() {});
+    };
     _ticker = createTicker(_tick);
     _addSkids(widget.frame.view);
     _follow(null, widget.frame.view);

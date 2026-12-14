@@ -199,6 +199,8 @@ Future<List<String>> recordLayers(RallyView view, {required RallyDetail detail, 
   final pools = RallyLightPools();
   if (detail == RallyDetail.normal && !daylight) {
     canvas.mark('pools');
+    // The pool image is a decoded field: wait for it so the record holds the draw.
+    await pools.update(scenery);
     pools.paint(canvas, stage, scenery);
   }
   canvas.mark('treeShadows');
@@ -297,11 +299,20 @@ Future<RallyBoardPainter> mountBoard(
       ),
     ),
   );
-  return tester
+  RallyBoardPainter painter() => tester
       .widgetList<CustomPaint>(find.byType(CustomPaint))
       .map((c) => c.painter)
       .whereType<RallyBoardPainter>()
       .single;
+  // The night pools are a decoded image that arrives a moment after the first paint: wait for it (at most 100 x 20 ms)
+  // so every record holds the pools draw. The board repaints itself when the image is in.
+  for (var i = 0; i < 100 && !painter().daylight && painter().pools?.image == null; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  // The repaint the image's arrival asked for is built by the next frame: take it now, so no rebuild is left pending.
+  await tester.pump();
+  return painter();
 }
 
 /// A loop A copy with no items: only the road and the scenery stand on it.

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui show Image;
 import 'dart:ui' show ImageByteFormat, PictureRecorder;
 
 import 'package:flutter/widgets.dart';
@@ -30,6 +32,77 @@ class _Strokes implements Canvas {
   }
 }
 
+/// A canvas that follows save, restore and transform and keeps the matrix of the last image draw.
+class _GroundCanvas implements Canvas {
+  int images = 0;
+  Float64List _cur = Float64List.fromList([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  final _stack = <Float64List>[];
+  Float64List? _drawn;
+
+  @override
+  void save() => _stack.add(Float64List.fromList(_cur));
+
+  @override
+  void restore() => _cur = _stack.removeLast();
+
+  @override
+  void transform(Float64List m) {
+    final c = _cur;
+    _cur = Float64List.fromList([
+      c[0] * m[0] + c[4] * m[1],
+      c[1] * m[0] + c[5] * m[1],
+      0,
+      0,
+      c[0] * m[4] + c[4] * m[5],
+      c[1] * m[4] + c[5] * m[5],
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      c[0] * m[12] + c[4] * m[13] + c[12],
+      c[1] * m[12] + c[5] * m[13] + c[13],
+      0,
+      1,
+    ]);
+  }
+
+  @override
+  void drawImage(ui.Image image, Offset offset, Paint paint) {
+    images++;
+    _drawn = Float64List.fromList(_cur);
+  }
+
+  /// Where the last drawn image's point [p] (texels) lands.
+  Offset apply(Offset p) {
+    final m = _drawn!;
+    return Offset(m[0] * p.dx + m[4] * p.dy + m[12], m[1] * p.dx + m[5] * p.dy + m[13]);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// Completes at the next time [pools] tells the board a new image is in (the board's own listener still runs).
+Future<void> _nextChange(RallyLightPools pools) {
+  final done = Completer<void>();
+  final before = pools.onChanged;
+  pools.onChanged = () {
+    before?.call();
+    if (!done.isCompleted) done.complete();
+  };
+  return done.future;
+}
+
+/// Pools with the image of [items] decoded.
+Future<RallyLightPools> _warm(WidgetTester tester, List<RallySceneryItem> items) async {
+  final pools = RallyLightPools();
+  addTearDown(pools.dispose);
+  await tester.runAsync(() => pools.update(items));
+  return pools;
+}
+
 /// A track with no items, so nothing on the board moves except the scenery.
 final _bare = RallyTrack(
   id: 'bare',
@@ -56,28 +129,32 @@ List<String> _signatures(RallyBoardPainter painter) {
 
 void main() {
   group('ground light pools', () {
-    testWidgets('one image draw per frame, about 2 tiles across under each lamp', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final canvas = RecordingCanvas();
+    testWidgets('one image draw per frame, laid on the ground so each lamp centre lands on its foot', (tester) async {
+      final pools = await _warm(tester, _items);
+      final canvas = _GroundCanvas();
       pools.paint(canvas, _stage, _items);
-      expect(canvas.count(RecKind.image), 1);
-      final box = canvas.draws.single.bounds;
-      final tile = _stage.tileWidth;
+      expect(canvas.images, 1);
       expect(_lamps.length, 4);
+      final image = pools.image!;
       for (final lamp in _lamps) {
+        // The lamp's foot in texels: a tile's centre is at +0.5, four texels a tile.
+        final texel = Offset((lamp.tx + 0.5) * 4, (lamp.ty + 0.5) * 4);
         final foot = _stage.project(lamp.tx + 0.5, lamp.ty + 0.5);
-        expect(box.left, lessThanOrEqualTo(foot.dx - tile), reason: 'a pool reaches 1 tile left of the lamp');
-        expect(box.right, greaterThanOrEqualTo(foot.dx + tile), reason: 'and 1 tile right');
-        expect(box.contains(foot), isTrue);
+        final at = canvas.apply(texel);
+        expect(at.dx, closeTo(foot.dx, 1e-6), reason: 'lamp ${lamp.tx},${lamp.ty}');
+        expect(at.dy, closeTo(foot.dy, 1e-6), reason: 'lamp ${lamp.tx},${lamp.ty}');
       }
+      // The whole field covers the board's diamond: its far corner (14, 14) lands on the board's near corner.
+      final corner = canvas.apply(Offset(image.width.toDouble(), image.height.toDouble()));
+      expect(corner.dx, closeTo(_stage.project(14, 14).dx, 1e-6));
+      expect(corner.dy, closeTo(_stage.project(14, 14).dy, 1e-6));
     });
 
-    testWidgets('built once, reused across frames, rebuilt on a size change, disposed', (tester) async {
+    testWidgets('built once, reused across frames and sizes, rebuilt for no move, disposed', (tester) async {
       final pools = RallyLightPools();
       expect(pools.builds, 0);
       expect(pools.image, isNull);
-      pools.paint(RecordingCanvas(), _stage, _items);
+      await tester.runAsync(() => pools.update(_items));
       final first = pools.image!;
       for (var i = 0; i < 5; i++) {
         pools.paint(RecordingCanvas(), _stage, _items);
@@ -85,14 +162,14 @@ void main() {
       expect(pools.builds, 1, reason: 'six frames, one build');
       expect(identical(pools.image, first), isTrue);
 
+      // The image is in grid space: a new board size only changes the transform it is drawn with.
       final other = RallyStage.fit(const Size(1280, 720));
       pools.paint(RecordingCanvas(), other, _items);
-      expect(pools.builds, 2, reason: 'a new board size builds again');
-      expect(first.debugDisposed, isTrue, reason: 'the old image is freed');
+      expect(pools.builds, 1, reason: 'a new board size draws the same image');
+      expect(identical(pools.image, first), isTrue);
 
-      final last = pools.image!;
       pools.dispose();
-      expect(last.debugDisposed, isTrue);
+      expect(first.debugDisposed, isTrue);
       expect(pools.image, isNull);
     });
 
@@ -106,9 +183,14 @@ void main() {
         expect(pools.builds, 0, reason: '$size');
         expect(pools.image, isNull, reason: '$size');
       }
+      // The first real paint starts the build; the image is there once its decode ends.
+      await tester.runAsync(() {
+        final arrived = _nextChange(pools);
+        pools.paint(RecordingCanvas(), _stage, _items);
+        return arrived;
+      });
       final canvas = RecordingCanvas();
       pools.paint(canvas, _stage, _items);
-      pools.paint(RecordingCanvas(), _stage, _items);
       expect(canvas.count(RecKind.image), 1);
       expect(pools.builds, 1);
     });
@@ -124,20 +206,38 @@ void main() {
       expect(canvas.count(RecKind.image), 0);
     });
 
-    testWidgets('the pool centre under a lamp is a warm gold at least half opaque', (tester) async {
+    testWidgets('the first paint draws nothing yet; the pool arrives with its decode and tells the board', (
+      tester,
+    ) async {
       final pools = RallyLightPools();
       addTearDown(pools.dispose);
-      final canvas = RecordingCanvas();
-      pools.paint(canvas, _stage, _items);
-      final box = canvas.draws.single.bounds;
+      var told = 0;
+      pools.onChanged = () => told++;
+      final first = RecordingCanvas();
+      await tester.runAsync(() {
+        final arrived = _nextChange(pools);
+        pools.paint(first, _stage, _items);
+        expect(first.count(RecKind.image), 0, reason: 'the image is not decoded yet');
+        expect(pools.builds, 1, reason: 'but the build has started');
+        expect(told, 0);
+        return arrived;
+      });
+      expect(told, 1, reason: 'the board is told when the image is in');
+      final next = RecordingCanvas();
+      pools.paint(next, _stage, _items);
+      expect(next.count(RecKind.image), 1);
+    });
+
+    testWidgets('the pool centre under a lamp is a warm gold at the 25 percent cap (alpha 63 of 255)', (tester) async {
+      final pools = await _warm(tester, _items);
       final image = pools.image!;
-      final foot = _stage.project(_lamps.first.tx + 0.5, _lamps.first.ty + 0.5);
-      final x = (foot.dx - box.left).round();
-      final y = (foot.dy - box.top).round();
       final bytes = await tester.runAsync(() => image.toByteData());
-      final pixel = (y * image.width + x) * 4;
       final rgba = bytes!.buffer.asUint8List();
-      expect(rgba[pixel + 3], greaterThanOrEqualTo(128), reason: 'centre alpha of at least 0.5 (of 255)');
+      // The first lamp stands alone: its centre texel is the grid point a tile's centre, +0.5 tile, four texels a tile.
+      final x = ((_lamps.first.tx + 0.5) * 4).floor();
+      final y = ((_lamps.first.ty + 0.5) * 4).floor();
+      final pixel = (y * image.width + x) * 4;
+      expect(rgba[pixel + 3], 63, reason: 'strength 0.9 at the centre, held to 63 by the cap');
       expect(rgba[pixel], greaterThan(rgba[pixel + 2]), reason: 'warm: red above blue');
     });
   });
@@ -155,43 +255,23 @@ void main() {
       expect(pools.builds, 0);
     });
 
-    testWidgets('the image is the size of the lamp pools, whatever trees and bushes stand about', (tester) async {
-      final lampsOnly = RallyLightPools();
-      final all = RallyLightPools();
-      addTearDown(lampsOnly.dispose);
-      addTearDown(all.dispose);
-      final a = RecordingCanvas();
-      final b = RecordingCanvas();
-      lampsOnly.paint(a, _stage, _lamps);
-      all.paint(b, _stage, _items);
-      expect(b.draws.single.bounds, a.draws.single.bounds);
+    testWidgets('the image is the same size whatever trees and bushes stand about', (tester) async {
+      final lampsOnly = await _warm(tester, _lamps);
+      final all = await _warm(tester, _items);
       expect(all.image!.width, lampsOnly.image!.width);
       expect(all.image!.height, lampsOnly.image!.height);
+      expect((all.image!.width, all.image!.height), (56, 56), reason: '14 tiles of 4 texels');
     });
 
     testWidgets('the cache key ignores trees and bushes: adding them does not rebuild', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
+      final pools = await _warm(tester, _lamps);
       pools.paint(RecordingCanvas(), _stage, _lamps);
       pools.paint(RecordingCanvas(), _stage, _items);
       expect(pools.builds, 1);
     });
 
-    testWidgets('the image stays inside the board, with no channel over 235', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
-      final canvas = RecordingCanvas();
-      pools.paint(canvas, _stage, _items);
-      final box = canvas.draws.single.bounds;
-      final tile = _stage.tileWidth;
-      final top = _stage.project(0, 0).dy;
-      final bottom = _stage.project(14, 14).dy;
-      final left = _stage.project(0, 14).dx;
-      final right = _stage.project(14, 0).dx;
-      expect(box.top, greaterThanOrEqualTo(top - 0.25 * tile));
-      expect(box.bottom, lessThanOrEqualTo(bottom + 0.25 * tile));
-      expect(box.left, greaterThanOrEqualTo(left - 0.25 * tile));
-      expect(box.right, lessThanOrEqualTo(right + 0.25 * tile));
+    testWidgets('no channel is over 235', (tester) async {
+      final pools = await _warm(tester, _items);
       final image = pools.image!;
       final bytes = await tester.runAsync(() => image.toByteData());
       final rgba = bytes!.buffer.asUint8List();
@@ -395,8 +475,7 @@ void main() {
 
   group('the board painter', () {
     testWidgets('lighting budget: 1 image draw, the edge 2 paths, the backdrop still first', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
+      final pools = await _warm(tester, _items);
       final view = RallyView(track: RallyTrack.loopA, time: 1, cars: const []);
       final canvas = RecordingCanvas();
       RallyBoardPainter(view: view, looks: const {}, pools: pools).paint(canvas, _size);
@@ -412,8 +491,7 @@ void main() {
     });
 
     testWidgets('the pool image is drawn once even when the scenery is split around cars', (tester) async {
-      final pools = RallyLightPools();
-      addTearDown(pools.dispose);
+      final pools = await _warm(tester, _items);
       final cars = [
         for (var i = 0; i < 4; i++)
           RallyCarView(
@@ -543,6 +621,13 @@ void main() {
       final pools = painter(tester).pools!;
       await tester.pump();
       await tester.pump();
+      expect(pools.builds, 1);
+      // The image is decoded a moment after the first paint; the board repaints when it is in.
+      // Waits on the condition (the image is in), at most 100 x 20 ms.
+      for (var i = 0; i < 100 && pools.image == null; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
       expect(pools.builds, 1);
       final image = pools.image!;
       await tester.pumpWidget(const SizedBox());

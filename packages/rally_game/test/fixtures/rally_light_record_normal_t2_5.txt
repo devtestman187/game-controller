@@ -1,6 +1,9 @@
 ## normal_t2_5 detail=normal t=2.50
 -- pools
-drawImage image(409x187) (294.00,205.00) paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+save
+transform [9.28,4.64,0.00,0.00,-9.28,4.64,0.00,0.00,0.00,0.00,1.00,0.00,480.00,57.31,0.00,1.00]
+drawImage image(56x56) (0.00,0.00) paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+restore
 -- treeShadows
 drawPath path(85.68,231.82,874.32,514.01) paint(argb=0x59000000 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 -- items
@@ -596,5 +599,5 @@ translate 523.34 498.07
 drawCircle (0.00,0.00) 4.65 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
 -- images
-image#0 409x187 fnv=cc412710
-raster 960x540 bytes=2073600 fnv=0a760ebb
+image#0 56x56 fnv=7e9acd69
+raster 960x540 bytes=2073600 fnv=17dfd2ff
