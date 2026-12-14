@@ -1,5 +1,26 @@
 part of 'server_game_host.dart';
 
+/// A count of the frames a host published. The count is one integer add; the bytes are encoded only when
+/// [measureBytes] is on, which only a test turns on, so a normal run pays nothing for them.
+final class FrameTally {
+  /// Whether [bytes] is measured: off by default.
+  bool measureBytes = false;
+
+  /// The frames published since the host was made.
+  int frames = 0;
+
+  /// The encoded size of the frames published while [measureBytes] was on.
+  int bytes = 0;
+
+  static const _codec = MessageCodec();
+
+  /// Counts [frame].
+  void add(FrameMessage frame) {
+    frames++;
+    if (measureBytes) bytes += utf8.encode(_codec.encode(frame)).length;
+  }
+}
+
 /// The view a game shows on the phones (m12 §2): the start it sent, the latest
 /// frame and the host's away countdown, kept so a viewer that pairs mid-round
 /// gets them, and sent through the [HostServer].
@@ -37,6 +58,9 @@ final class RoundView {
   /// Whether phones show this host's game at all (m12-joined-view §0.1): a
   /// change applies from the next [start].
   bool shareView = true;
+
+  /// The frames sent, for night tests that log the send rate and size.
+  final FrameTally tally = FrameTally();
 
   ViewStartMessage? _start;
   ViewStartMessage? _latest;
@@ -80,6 +104,7 @@ final class RoundView {
     if (_start == null) return;
     final shown = _withCharacters(frame);
     _frame = shown;
+    tally.add(shown);
     server.sendToAll(shown);
   }
 

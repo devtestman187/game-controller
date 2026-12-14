@@ -36,7 +36,7 @@ export 'src/log.dart' hide noLog;
 export 'src/memory_game_host.dart' show MemoryGameHost;
 export 'src/rtt.dart';
 export 'src/saved_pairing.dart';
-export 'src/server_game_host.dart' show ServerGameHost;
+export 'src/server_game_host.dart' show FrameTally, ServerGameHost;
 export 'src/transport/channel_listener.dart';
 export 'src/transport/connector.dart';
 export 'src/transport/in_process_connector.dart';
