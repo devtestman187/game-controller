@@ -151,5 +151,31 @@ expect "a real tools/affected.sh change gives every test suite" \
 (cd "$real" && bash tools/affected.sh >/dev/null 2>&1)
 expect "the real repo's own git status run exits 0" 0 "$?"
 
+# The look suite's lint reads the board libs (extra reads, not path dependencies): --deps and
+# --deps-all list them, and a change under one selects look.
+expect "--deps look lists its closure, then the two lint board folders" \
+  "$(printf 'packages/protocol\npackages/toy_look\npackages/party_host\npackages/rally_game')" \
+  "$(real_run --deps look)"
+expect "--deps-all gives look both board folders" 2 \
+  "$(real_run --deps-all | grep -cE '^look packages/(party_host|rally_game)$')"
+# Selecting look also selects whatever already selects look: every toy_look dependent (their pubspecs
+# depend on toy_look: game_kit, test_game, puzzle_game, rally_game, party_host, controller_app, tv_test_app).
+expect "a change under packages/rally_game selects look and the suites that already select look" \
+  "$(printf 'kit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
+  "$(real_run packages/rally_game/lib/x.dart)"
+expect "a change under packages/party_host selects look and the suites that already select look" \
+  "$(printf 'kit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
+  "$(real_run packages/party_host/lib/x.dart)"
+
+# Drift guard: every board the lighting lint builds is a look-suite folder.
+lint_boards="$(grep -oE "_Board\('[a-z_]+'" "$real/packages/toy_look/test/lighting_lints_test.dart" |
+  sed -E "s/^_Board\('//; s/'$//")"
+drift_ok=1
+[ -n "$lint_boards" ] || drift_ok=0
+for board in $lint_boards; do
+  real_run --deps look | grep -qx "packages/$board" || drift_ok=0
+done
+expect "every _Board in the lighting lint is in --deps look" 1 "$drift_ok"
+
 echo "$cases cases, $fails failed"
 [ "$fails" -eq 0 ]

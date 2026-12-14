@@ -25,4 +25,12 @@ run $SUITES
 if [ "$rc" = 0 ] && [ "$(ran)" = "$ALL" ]; then r=0; else r=1; fi
 report "a changed tools/check.sh reruns all ten suites" "$r"
 
+# Case 8: a change under packages/party_host, a board lib the look lint reads, reruns look (and host).
+prime
+edit packages/party_host/lib/party_host.dart
+set_env
+run $SUITES
+if [ "$rc" = 0 ] && [ "$(ran)" = "host look" ]; then r=0; else r=1; fi
+report "a change under the look lint's board lib party_host reruns the look suite" "$r"
+
 finish

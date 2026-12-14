@@ -20,6 +20,12 @@
 # every suite, the safe default. With no paths, git status against HEAD gives the paths: renames
 # count both ends, untracked files are listed one by one.
 #
+# Extra reads: extra_suite[k] reads folder extra_folder[k] beyond its path dependencies. The look
+# suite's lint (packages/toy_look/test/lighting_lints_test.dart) reads the lib folders of the board
+# packages, so look reads packages/party_host and packages/rally_game. An extra folder adds no
+# dependency closure of its own: --deps and --deps-all list only that folder, and a change under it
+# selects the suite (plus the suites that already select it).
+#
 # Exit codes: 0 ok; 2 bad input: an unknown option, an unknown suite, --deps combined with --not
 # or paths, or check.sh --list or git status failing.
 #
@@ -44,6 +50,35 @@ while read -r name dir _; do
   if [ "$name" = tools ] || [ "$name" = runner ]; then folders+=(tools); else folders+=("$dir"); fi
 done <<< "$table"
 n=${#names[@]}
+
+# The extra reads (see the header): suite extra_suite[k] reads folder extra_folder[k].
+extra_suite=(look look)
+extra_folder=(packages/party_host packages/rally_game)
+
+# extra_of <suite>: the extra read folders of that suite, one per line.
+extra_of() {
+  local k
+  for ((k = 0; k < ${#extra_suite[@]}; k++)); do
+    if [ "${extra_suite[k]}" = "$1" ]; then echo "${extra_folder[k]}"; fi
+  done
+  return 0
+}
+
+# extra_new <index>: the suite's extra folders that its dependency closure does not already list.
+extra_new() {
+  local t="$1" x i found
+  while IFS= read -r x; do
+    [ -n "$x" ] || continue
+    found=0
+    for ((i = 0; i < n; i++)); do
+      case "${clos[t]}" in
+        *" $i "*) if [ "${folders[i]}" = "$x" ]; then found=1; fi ;;
+      esac
+    done
+    if [ "$found" = 0 ]; then echo "$x"; fi
+  done < <(extra_of "${names[t]}")
+  return 0
+}
 
 # norm <path>: resolves "." and ".." segments of a repo-relative path without touching the disk.
 norm() {
@@ -116,7 +151,7 @@ select_dependents() {
 
 # mark <path>: selects the suites that a change to the path can affect.
 mark() {
-  local p="$1" i
+  local p="$1" i j
   case "$p" in
     pubspec.yaml | */pubspec.yaml | pubspec.lock | */pubspec.lock | analysis_options.yaml | */analysis_options.yaml)
       every=1
@@ -133,6 +168,16 @@ mark() {
       "${folders[i]}" | "${folders[i]}"/*)
         select_dependents "$i"
         hit=1 # no early return: the tools and runner suites share the folder tools/
+        ;;
+    esac
+  done
+  for ((i = 0; i < ${#extra_suite[@]}; i++)); do
+    case "$p" in
+      "${extra_folder[i]}" | "${extra_folder[i]}"/*)
+        for ((j = 0; j < n; j++)); do
+          if [ "${names[j]}" = "${extra_suite[i]}" ]; then select_dependents "$j"; fi
+        done
+        hit=1
         ;;
     esac
   done
@@ -183,6 +228,7 @@ if [ "$deps_all" = 1 ]; then
         *" $i "*) echo "${names[t]} ${folders[i]}" ;;
       esac
     done
+    while IFS= read -r x; do echo "${names[t]} $x"; done < <(extra_new "$t")
   done
   exit 0
 fi
@@ -205,6 +251,7 @@ if [ "$deps_mode" = 1 ]; then
       *" $i "*) echo "${folders[i]}" ;;
     esac
   done
+  extra_new "$target"
   exit 0
 fi
 
