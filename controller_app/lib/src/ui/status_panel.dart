@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:party_host/party_host.dart' show ToyLook, ToyLookScope, ToySizes, toyShadowAlpha;
 import 'package:protocol/protocol.dart';
-import 'package:rally_game/rally_game.dart' show StatusBoltPainter, statusBoltWidthShare;
 
 /// The status panel's height, in shares of the look's button height: the 36 px
 /// the bar always gave it (M13 3c, rule 3: the bar's sizes don't change).
@@ -56,28 +55,10 @@ class StatusPanel extends StatelessWidget {
             SizedBox(width: look.sizes.buttonHeight * statusPanelGapShare),
           ],
           Flexible(child: _label(look)),
-          if (status.badge case final badge?) ..._badge(badge, look, height),
         ],
       ),
     );
   }
-
-  /// After the text: the badge's icon, painted in the look's ink, and its count.
-  List<Widget> _badge(StatusBadge badge, ToyLook look, double height) => [
-    SizedBox(width: look.sizes.buttonHeight * statusPanelGapShare),
-    SizedBox(
-      key: const Key('statusBolt'),
-      width: height * statusBoltWidthShare,
-      height: height * statusShapeShare,
-      child: CustomPaint(painter: StatusBoltPainter(look.colors.ink)),
-    ),
-    Text(
-      '${badge.count}',
-      key: const Key('statusBadgeCount'),
-      maxLines: 1,
-      style: look.type.body.copyWith(color: look.colors.ink),
-    ),
-  ];
 
   /// The line of text and, under it, how far the game has gone.
   Widget _label(ToyLook look) {

@@ -136,40 +136,15 @@ final class StatusShape {
 
 double _r(double v) => (v * 100).round() / 100;
 
-/// The small picture a status badge draws; the phone paints it itself (no font glyph).
-enum StatusIcon { bolt }
-
-/// A small icon with a count after a status's text (e.g. a bolt and the bolts a car holds). The count is 0 to 999.
-final class StatusBadge {
-  const StatusBadge(this.icon, int count) : count = count < 0 ? 0 : (count > maxCount ? maxCount : count);
-
-  static const maxCount = 999;
-
-  final StatusIcon icon;
-  final int count;
-
-  @override
-  bool operator ==(Object other) => other is StatusBadge && other.icon == icon && other.count == count;
-
-  @override
-  int get hashCode => Object.hash(icon, count);
-}
-
 /// Host → controller (M10, needs [Capability.status]): a small panel on the
 /// phone (PRD v2 P6) with a short [text], one [shape] and a [progress] bar.
 /// The puzzle shows the held piece (turning as it rotates) and the time
 /// left. Sent at most 10 times a second. An empty status hides the panel.
 final class StatusMessage extends Message {
-  StatusMessage({
-    String? text,
-    this.shape,
-    double? progress,
-    this.warning = false,
-    List<double> ticks = const [],
-    this.badge,
-  }) : text = text == null ? null : (text.length <= maxTextLength ? text : text.substring(0, maxTextLength)),
-       progress = progress == null || progress.isNaN ? null : (progress.clamp(0.0, 1.0) * 100).round() / 100,
-       ticks = List.unmodifiable(ticks.where((t) => !t.isNaN).take(maxTicks).map(_unitRound));
+  StatusMessage({String? text, this.shape, double? progress, this.warning = false, List<double> ticks = const []})
+    : text = text == null ? null : (text.length <= maxTextLength ? text : text.substring(0, maxTextLength)),
+      progress = progress == null || progress.isNaN ? null : (progress.clamp(0.0, 1.0) * 100).round() / 100,
+      ticks = List.unmodifiable(ticks.where((t) => !t.isNaN).take(maxTicks).map(_unitRound));
 
   /// Hides the panel.
   StatusMessage.hidden() : this();
@@ -196,10 +171,7 @@ final class StatusMessage extends Message {
   /// Marks on the progress bar, each 0 to 1, at most [maxTicks]. Empty: none.
   final List<double> ticks;
 
-  /// An icon and a count after the text. Null: none (an older host never sends one).
-  final StatusBadge? badge;
-
-  bool get isHidden => text == null && shape == null && progress == null && ticks.isEmpty && badge == null;
+  bool get isHidden => text == null && shape == null && progress == null && ticks.isEmpty;
 
   @override
   String get type => wireType;
@@ -211,26 +183,13 @@ final class StatusMessage extends Message {
     'progress': ?progress,
     if (warning) 'warning': true,
     if (ticks.isNotEmpty) 'ticks': ticks,
-    if (badge case final b?) ...{'badge': b.icon.name, 'badgeCount': b.count},
   };
 
   static StatusMessage fromPayload(Map<String, Object?> p) {
     final progress = p['progress'];
     if (progress != null && progress is! num) throw const FormatException('Field "progress" must be a number');
     final rawTicks = p['ticks'];
-    StatusBadge? badge;
-    final rawBadge = p['badge'];
-    if (rawBadge != null) {
-      if (rawBadge is! String) throw const FormatException('Field "badge" must be a string');
-      final count = p['badgeCount'];
-      if (count is! int) throw const FormatException('Field "badgeCount" must be an integer');
-      // An icon this phone does not know: no badge (a newer host).
-      for (final icon in StatusIcon.values) {
-        if (icon.name == rawBadge) badge = StatusBadge(icon, count);
-      }
-    }
     return StatusMessage(
-      badge: badge,
       text: optionalString(p, 'text'),
       shape: p['shape'] == null ? null : StatusShape.fromJson(p['shape']),
       progress: (progress as num?)?.toDouble(),

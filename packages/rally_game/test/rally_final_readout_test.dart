@@ -55,8 +55,6 @@ void main() {
     expect(finalCar.driftCharge, greaterThan(0), reason: 'the car is still drifting at race over');
     final readout = host.statuses['a']!;
     expect(readout.text, '1st Lap ${finalCar.lap + 1}/5');
-    expect(readout.badge!.icon, StatusIcon.bolt);
-    expect(readout.badge!.count, finalCar.bolts);
     expect(readout.progress, closeTo(finalCar.driftCharge, 1e-9));
     session.dispose();
   });

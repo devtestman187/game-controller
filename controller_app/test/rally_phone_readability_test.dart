@@ -12,7 +12,7 @@ import 'support/readability_probe.dart';
 import 'support/test_font.dart';
 
 /// The wind-up rally's phone scene, measured at the phone readability sizes (batch 3, slice 3f): the halves layout (two big
-/// buttons in the left thumb area) with the status pill, carrying the longest readout a rally car sends ("8th Lap 5/5" and a bolt badge of 12)
+/// buttons in the left thumb area) with the status pill, carrying the longest readout a rally car sends ("8th Lap 5/5")
 /// and one drift tick at 0.42. The existing phone test (readability_test.dart) leaves game screens and the pill out; this
 /// one covers them.
 ///
@@ -20,7 +20,6 @@ import 'support/test_font.dart';
 /// readout's contrast against the look's paper, one line that fits the pill with no ellipsis, and the tick mark's size
 /// against the bar's.
 const _readout = '8th Lap 5/5';
-const _bolts = 12;
 const _tick = 0.42;
 
 const _sizes = <({Size device, String label})>[
@@ -62,28 +61,8 @@ void main() {
           },
         ),
       );
-      // A status with no badge first: its panel is as wide as its text (as before the badge existed).
       app.client.setStatus(StatusMessage(text: _readout, progress: _tick, ticks: const [_tick]));
       await settle(tester);
-      expect(find.byKey(const Key('statusBolt')), findsNothing, reason: 'no badge, no bolt');
-      expect(find.byKey(const Key('statusBadgeCount')), findsNothing);
-      final plain = tester.getSize(find.byKey(const Key('statusPanel')));
-      expect(
-        plain.width,
-        closeTo(tester.getSize(find.byKey(const Key('statusText'))).width, 0.5),
-        reason: 'a no-badge panel lays out as the text alone',
-      );
-
-      app.client.setStatus(
-        StatusMessage(
-          text: _readout,
-          progress: _tick,
-          ticks: const [_tick],
-          badge: const StatusBadge(StatusIcon.bolt, _bolts),
-        ),
-      );
-      await settle(tester);
-      expect(tester.getSize(find.byKey(const Key('statusPanel'))).height, plain.height, reason: 'badge adds no height');
 
       expect(find.byType(HalvesModeView), findsOneWidget, reason: 'the halves layout is drawn');
       expect(find.byKey(const Key('halvesLeft')), findsOneWidget);
@@ -109,34 +88,6 @@ void main() {
       final look = ToyLookScope.of(tester.element(statusText));
       final ratio = _contrast(style.color!, look.colors.paper);
       expect(ratio, greaterThanOrEqualTo(4.5), reason: 'readout contrast ${ratio.toStringAsFixed(2)}:1, need 4.5:1');
-
-      // The badge: a painted bolt (not a font glyph) and the count, the count at the text floor and contrast.
-      final bolt = find.byKey(const Key('statusBolt'));
-      expect(bolt, findsOneWidget, reason: 'the bolt is drawn');
-      expect(find.descendant(of: bolt, matching: find.byType(CustomPaint)), findsWidgets);
-      final boltSize = tester.getSize(bolt);
-      expect(boltSize.height, greaterThanOrEqualTo(14), reason: 'bolt ${boltSize.height} px tall, need 14');
-      final countFinder = find.byKey(const Key('statusBadgeCount'));
-      expect(countFinder, findsOneWidget, reason: 'the count is drawn');
-      expect(tester.widget<Text>(countFinder).data, '$_bolts');
-      final countRow = rows.firstWhere(
-        (r) => r.text == '$_bolts',
-        orElse: () => throw TestFailure('count row missing'),
-      );
-      expect(countRow.px, greaterThanOrEqualTo(14), reason: 'count drawn at ${countRow.px} px, floor 14');
-      final countRender = tester.renderObject<RenderParagraph>(countFinder);
-      expect(countRender.didExceedMaxLines, isFalse, reason: 'count wrapped or ellipsized');
-      final countRatio = _contrast(tester.widget<Text>(countFinder).style!.color!, look.colors.paper);
-      expect(countRatio, greaterThanOrEqualTo(4.5), reason: 'count contrast ${countRatio.toStringAsFixed(2)}:1');
-      final pillRect = tester.getRect(find.byKey(const Key('statusPill')));
-      expect(pillRect.contains(tester.getRect(countFinder).bottomRight), isTrue, reason: 'count clipped by the pill');
-      expect(pillRect.contains(tester.getRect(bolt).topLeft), isTrue, reason: 'bolt clipped by the pill');
-      expect(tester.getRect(bolt).right, lessThanOrEqualTo(tester.getRect(countFinder).left + 0.5));
-      expect(
-        tester.getRect(statusText).right,
-        lessThanOrEqualTo(tester.getRect(bolt).left + 0.5),
-        reason: 'text first',
-      );
 
       // Width: the readout's natural one-line width against the pill it sits in.
       final painter = TextPainter(
