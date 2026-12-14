@@ -98,6 +98,43 @@ void main() {
       expect(m.text, 'Holding: roof');
     });
 
+    test('a bolt badge round-trips with literal wire keys', () {
+      final m = StatusMessage(text: '8th Lap 5/5', badge: const StatusBadge(StatusIcon.bolt, 12));
+      final json = jsonDecode(codec.encode(m)) as Map<String, Object?>;
+      expect(json['badge'], 'bolt');
+      expect(json['badgeCount'], 12);
+      final back = roundTrip(m) as StatusMessage;
+      expect(back.badge!.icon, StatusIcon.bolt);
+      expect(back.badge!.count, 12);
+      expect(back.isHidden, isFalse);
+    });
+
+    test('a badge count is clamped to 0..999', () {
+      expect(const StatusBadge(StatusIcon.bolt, 5000).count, 999);
+      expect(const StatusBadge(StatusIcon.bolt, -3).count, 0);
+    });
+
+    test('an absent badge decodes to null and stays out of the payload', () {
+      final json = jsonDecode(codec.encode(StatusMessage(text: 'Lap 1'))) as Map<String, Object?>;
+      expect(json.containsKey('badge'), isFalse);
+      expect(json.containsKey('badgeCount'), isFalse);
+      final frame = jsonEncode({'v': protocolVersion, 't': 'status', 'text': 'Lap 1'});
+      expect((codec.decode(frame) as StatusMessage).badge, isNull);
+    });
+
+    test('a wrong-typed badge throws a FormatException', () {
+      for (final bad in [
+        {'badge': 7, 'badgeCount': 1},
+        {'badge': 'bolt', 'badgeCount': 'x'},
+        {'badge': 'bolt'},
+      ]) {
+        expect(() => StatusMessage.fromPayload({'text': 'Lap 1', ...bad}), throwsFormatException, reason: '$bad');
+        // The codec wraps it as the protocol's own bad-message error.
+        final frame = jsonEncode({'v': protocolVersion, 't': 'status', 'text': 'Lap 1', ...bad});
+        expect(() => codec.decode(frame), throwsA(isA<ProtocolFormatException>()), reason: '$bad');
+      }
+    });
+
     test('a circle, and an empty status hides the panel', () {
       final c = roundTrip(StatusMessage(shape: const StatusShape.circle(color: 0xFF00FF00))) as StatusMessage;
       expect(c.shape!.circle, isTrue);

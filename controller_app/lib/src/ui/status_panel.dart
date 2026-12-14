@@ -55,10 +55,28 @@ class StatusPanel extends StatelessWidget {
             SizedBox(width: look.sizes.buttonHeight * statusPanelGapShare),
           ],
           Flexible(child: _label(look)),
+          if (status.badge case final badge?) ..._badge(badge, look, height),
         ],
       ),
     );
   }
+
+  /// After the text: the badge's icon, painted in the look's ink, and its count.
+  List<Widget> _badge(StatusBadge badge, ToyLook look, double height) => [
+    SizedBox(width: look.sizes.buttonHeight * statusPanelGapShare),
+    SizedBox(
+      key: const Key('statusBolt'),
+      width: height * statusBoltWidthShare,
+      height: height * statusShapeShare,
+      child: CustomPaint(painter: StatusBoltPainter(look.colors.ink)),
+    ),
+    Text(
+      '${badge.count}',
+      key: const Key('statusBadgeCount'),
+      maxLines: 1,
+      style: look.type.body.copyWith(color: look.colors.ink),
+    ),
+  ];
 
   /// The line of text and, under it, how far the game has gone.
   Widget _label(ToyLook look) {
@@ -124,6 +142,34 @@ class StatusPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A badge bolt's width, in shares of the panel's height (its height is [statusShapeShare]).
+const statusBoltWidthShare = 0.5;
+
+/// Draws the badge's lightning bolt (a path, not a font glyph) filling its box in one [color].
+class StatusBoltPainter extends CustomPainter {
+  StatusBoltPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.62, 0)
+      ..lineTo(w * 0.05, h * 0.58)
+      ..lineTo(w * 0.45, h * 0.58)
+      ..lineTo(w * 0.30, h)
+      ..lineTo(w * 0.95, h * 0.38)
+      ..lineTo(w * 0.55, h * 0.38)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(StatusBoltPainter old) => old.color != color;
 }
 
 /// Draws a [StatusShape] filling its box, turned to its angle, in the game's
