@@ -24,6 +24,11 @@
 # to skip the tools suite when no job changed a file under tools/. An unknown name is bad input.
 # CHECK_DART and CHECK_FLUTTER: the commands to run (default dart and flutter; the
 # self-test stubs them).
+# CHECK_LOCK_MAX_S (default 1800): how long the run waits for the machine-wide heavy lock; 0 = no limit.
+# CHECK_PUBGET_MAX_S (default 300): the cap on the workspace dart pub get, which runs only when
+# .dart_tool/package_config.json is missing; past it the pub get's tree is killed and the run fails; 0 = no limit.
+# CHECK_MAX_MIN (default 20) or CHECK_MAX_S (seconds; it wins when set): the wall limit once the lock is ours; 0 = no limit.
+# The worst case is the lock wait, then the pub get, then the wall clock, in that order.
 # The summary's play-test count is a static count of systestWidgets(, testWidgets( and test( calls in the systest folder
 # (CHECK_SYSTEST_DIR names another folder for tools/tests/check-summary-test.sh; a missing one says
 # "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
@@ -283,8 +288,35 @@ if [ ! -f "$root/.dart_tool/package_config.json" ] && { { selected format && ! s
   # CHECK_PUBGET_MAX_S (default 300) caps the pub get, so a hung resolve cannot hold the lock; rc 124 = timed out.
   pubget_max=${CHECK_PUBGET_MAX_S:-300}
   case "$pubget_max" in '' | *[!0-9]*) pubget_max=300 ;; esac
+  # The pub get runs in the background and is polled once a second, so an INT or TERM during it reaches this shell
+  # (a foreground child would hold the signal until it ends). Then the pub get's tree is killed and the lock freed.
+  # The cap works the same way: past pubget_max seconds the tree is killed and rc is 124 (0 = no limit).
+  [ -f "$root/tools/proc-lib.sh" ] && . "$root/tools/proc-lib.sh"
+  pubget_stop() { # pubget_stop <exit code>: stop the pub get tree, free the heavy lock, exit
+    if declare -F tree_kill > /dev/null; then tree_kill "$pubget_pid"; else kill "$pubget_pid" 2> /dev/null; fi
+    machine_lock_release 2> /dev/null
+    exit "$1"
+  }
   pubget_rc=0
-  (cd "$root" && timeout "$pubget_max" "$dart_cmd" pub get) > "$logs/pub-get.log" 2>&1 < /dev/null || pubget_rc=$?
+  pubget_timed_out=0
+  pubget_pid=""
+  trap 'pubget_stop 130' INT
+  trap 'pubget_stop 143' TERM
+  (cd "$root" && "$dart_cmd" pub get) > "$logs/pub-get.log" 2>&1 < /dev/null &
+  pubget_pid=$!
+  pubget_waited=0
+  while kill -0 "$pubget_pid" 2> /dev/null; do
+    if [ "$pubget_max" -gt 0 ] && [ "$pubget_waited" -ge "$pubget_max" ]; then
+      if declare -F tree_kill > /dev/null; then tree_kill "$pubget_pid"; else kill "$pubget_pid" 2> /dev/null; fi
+      pubget_timed_out=1
+      break
+    fi
+    sleep 1
+    pubget_waited=$((pubget_waited + 1))
+  done
+  wait "$pubget_pid" 2> /dev/null || pubget_rc=$?
+  [ "$pubget_timed_out" = 1 ] && pubget_rc=124
+  trap - INT TERM # back to machine-lock's EXIT trap only, before guard_script
   if [ "$pubget_rc" != 0 ]; then
     if [ "$pubget_rc" = 124 ]; then
       echo "FAIL check: dart pub get timed out after ${pubget_max}s, so format and analyze cannot run (log: pub-get.log in $logs)" >&2
