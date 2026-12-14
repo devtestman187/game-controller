@@ -38,7 +38,11 @@ machine_lock() { # machine_lock <name>: 0 when held (or skipped), 1 on MACHINE_L
       echo "machine-lock: $name waits for the heavy step of pid $holder ($(cat "$dir/info" 2> /dev/null)); polling every ${poll}s" >&2
       said=1
     fi
-    if [ "$max" -gt 0 ] && [ "$waited" -ge "$max" ]; then echo "machine-lock: gave up after ${waited}s" >&2; return 1; fi
+    if [ "$max" -gt 0 ] && [ "$waited" -ge "$max" ]; then
+      echo "machine-lock: gave up after ${waited}s" >&2
+      MACHINE_LOCK_WAITED=$waited MACHINE_LOCK_HOLDER_INFO=$(cat "$dir/info" 2> /dev/null) # for the caller's message
+      return 1
+    fi
     sleep "$poll"; waited=$((waited + poll))
   done
   echo "$$" > "$dir/pid"

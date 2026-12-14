@@ -260,16 +260,29 @@ done
 logs="${TMPDIR:-${TEMP:-/tmp}}/thumbparty-check-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$logs" || exit 2
 
-# CHECK_MAX_MIN (default 20): a wall limit for the whole run; past it every suite is killed and the run exits 1.
-# An EXIT/INT/TERM trap kills the children's trees (tools/proc-lib.sh, tune4 K4; without that file: no guard).
+# Machine-wide heavy-step lock (L26, m17 two lines): wait while another line's check/smoke/verify-batch runs.
+# Taken before the wall clock below starts, so the wait never eats the run's time. CHECK_LOCK_MAX_S (default 1800)
+# bounds the wait: past it "FAIL check: waited <N>s ..." and exit 1. Release: guard_script's EXIT trap calls
+# machine_lock_release (tools/proc-lib.sh guard_exit); without proc-lib.sh, machine_lock's own EXIT trap does.
+if [ -f "$root/tools/machine-lock.sh" ]; then
+  . "$root/tools/machine-lock.sh"
+  lock_max=${CHECK_LOCK_MAX_S:-1800}
+  case "$lock_max" in '' | *[!0-9]*) lock_max=1800 ;; esac
+  if ! MACHINE_LOCK_MAX_S=$lock_max machine_lock check.sh; then
+    echo "FAIL check: waited ${MACHINE_LOCK_WAITED:-?}s for the heavy lock held by ${MACHINE_LOCK_HOLDER_INFO:-unknown}" >&2
+    exit 1
+  fi
+fi
+
+# CHECK_MAX_MIN (default 20): a wall limit for the run itself (it starts once the lock is ours); past it every suite
+# is killed and the run exits 1. An EXIT/INT/TERM trap kills the children's trees and frees the lock
+# (tools/proc-lib.sh, tune4 K4; without that file: no guard).
 GUARD_MAX_MIN=${CHECK_MAX_MIN:-20}
 case "$GUARD_MAX_MIN" in '' | *[!0-9]*) GUARD_MAX_MIN=20 ;; esac
 if [ -f "$root/tools/proc-lib.sh" ]; then
   . "$root/tools/proc-lib.sh"
   guard_script check.sh "${CHECK_MAX_S:-$((GUARD_MAX_MIN * 60))}"
 fi
-# Machine-wide heavy-step lock (L26, m17 two lines): wait while another line's check/smoke/verify-batch runs.
-if [ -f "$root/tools/machine-lock.sh" ]; then . "$root/tools/machine-lock.sh"; machine_lock check.sh || exit 1; fi
 
 # The lines worth showing from a failed run: test names that failed, the
 # expectation lines, compile and analyzer errors, files that need formatting.

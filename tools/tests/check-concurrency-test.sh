@@ -18,6 +18,9 @@ tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-concurrency-XXXXXX")" || exit 2
 trap 'rm -rf "$tmp"' EXIT
 export TMPDIR="$tmp/tmp" # check.sh keeps its per-check logs here, removed with $tmp
 mkdir -p "$TMPDIR" || exit 2
+# The heavy lock lives under $tmp too: never wait on (or take) the real machine lock.
+export MACHINE_LOCK_DIR="$tmp/locks/heavy" MACHINE_LOCK_POLL_S=1
+unset MACHINE_LOCK_SKIP MACHINE_LOCK_OWNER MACHINE_LOCK_MAX_S CHECK_LOCK_MAX_S CHECK_MAX_S
 
 fails=0
 cases=0
@@ -104,6 +107,44 @@ for bad in 0 abc -2 1.5; do
     [ ! -s "$STUB_LOG" ]; then r=0; else r=1; fi
   report "CHECK_TEST_CONCURRENCY=$bad is bad input (exit 2, no suite runs)" "$r"
 done
+
+# The heavy lock (S3): the wall clock starts after the wait, the wait is bounded, the lock is freed on exit.
+# A fake holder is a background sleep whose pid sits in a lock dir under $tmp (never the real lock).
+hold_lock() { # hold_lock <seconds>: a fake holder keeps the lock that long; sets holder_pid
+  mkdir -p "$tmp/locks" && mkdir "$MACHINE_LOCK_DIR" || return 1
+  sleep "$1" > /dev/null 2>&1 &
+  holder_pid=$!
+  echo "$holder_pid" > "$MACHINE_LOCK_DIR/pid"
+  echo "fakeholder since 00:00:00 in /fake" > "$MACHINE_LOCK_DIR/info"
+}
+drop_holder() { kill "$holder_pid" 2> /dev/null; rm -rf "$MACHINE_LOCK_DIR"; }
+
+# Case: the wall limit (3 s) is shorter than the wait (about 4 s); the check must still run and pass.
+set_env CHECK_MAX_S=3
+hold_lock 4
+run kit arena
+if [ "$rc" = 0 ] && [ "$(total)" = 2 ] && grep -qF 'got the lock after' "$out" &&
+  ! grep -qF 'TIMEOUT' "$out"; then r=0; else r=1; fi
+drop_holder
+report "the wall clock starts after the lock wait (3 s limit, 4 s wait, check passes)" "$r"
+unset CHECK_MAX_S
+
+# Case: a lock held past CHECK_LOCK_MAX_S: the waited line and exit 1, no suite runs, the holder's lock stays.
+# CHECK_MAX_S=8 only keeps today's order from waiting the default 20 minutes.
+set_env CHECK_LOCK_MAX_S=2 CHECK_MAX_S=8
+hold_lock 30
+run kit arena
+if [ "$rc" = 1 ] && grep -qE 'FAIL check: waited 2s for the heavy lock held by fakeholder since 00:00:00 in /fake' "$out" &&
+  [ ! -s "$STUB_LOG" ] && [ -d "$MACHINE_LOCK_DIR" ]; then r=0; else r=1; fi
+drop_holder
+report "a lock held past CHECK_LOCK_MAX_S: waited line, exit 1, no suite, holder's lock kept" "$r"
+unset CHECK_LOCK_MAX_S CHECK_MAX_S
+
+# Case: after a normal run the lock dir is gone.
+set_env
+run kit arena
+if [ "$rc" = 0 ] && [ ! -e "$MACHINE_LOCK_DIR" ]; then r=0; else r=1; fi
+report "the lock dir is gone after the check exits" "$r"
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"
