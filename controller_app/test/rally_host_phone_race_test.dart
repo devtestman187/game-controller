@@ -217,6 +217,7 @@ void main() {
       var tapped = false;
       var sawResults = false;
       var maxOffPct = 0.0;
+      var maxOffPctBefore14 = 0.0;
       Rect? lastFree;
       // Race on past 14 s until the race reaches its results (the split is read there), within the step cap.
       while ((simTime < 14 || !sawResults) && steps < 4000) {
@@ -304,6 +305,7 @@ void main() {
             final offCenter = (car.center.dx - free.center.dx).abs();
             if (offCenter / free.width * 100 > maxOffPct) maxOffPct = offCenter / free.width * 100;
             if (simTime < 14) {
+              if (offCenter / free.width * 100 > maxOffPctBefore14) maxOffPctBefore14 = offCenter / free.width * 100;
               if (offCenter > 0.12 * free.width) {
                 failures.add('t=$simTime own car ${car.center.dx} is off the free area middle ${free.center.dx}');
               }
@@ -398,7 +400,9 @@ void main() {
         steps++;
       }
       debugPrint('MEASURE $label frames=$frames simTime=$simTime sawToast=$sawToast free=$lastFree');
-      debugPrint('OFFCENTER $label max=${maxOffPct.toStringAsFixed(2)}% of the free width');
+      debugPrint(
+        'OFFCENTER $label before14=${maxOffPctBefore14.toStringAsFixed(2)}% max=${maxOffPct.toStringAsFixed(2)}% of the free width',
+      );
       expect(sawResults, isTrue, reason: 'the race reached its results within the step cap');
       expect(frames, greaterThan(10), reason: 'the race ran long enough to measure');
       expect(failures.take(8).toList(), isEmpty, reason: '${failures.length} faults at $label');
