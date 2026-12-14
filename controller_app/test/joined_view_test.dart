@@ -204,6 +204,11 @@ void main() {
         expect(pads[1].left, greaterThan(size.width / 2), reason: 'split');
         expect(find.byKey(const Key('roundStrip')), findsOneWidget);
         expect(find.byKey(const Key('statusPill')), findsOneWidget);
+        expect(
+          find.byKey(const Key('statusProgress')),
+          findsNothing,
+          reason: 'the pill rule: no progress bar at $label',
+        );
         final readouts = <String, Rect>{
           'statusPill': tester.getRect(find.byKey(const Key('statusPill'))),
           'roundStrip': tester.getRect(find.byKey(const Key('roundStrip'))),
@@ -279,6 +284,43 @@ void main() {
       expect(container.read(hostWaitProvider), isNull);
       expect(container.read(viewActiveProvider), isFalse);
       expect(split(), isFalse, reason: 'the menu, halves still selected');
+
+      // Game 2 after the menu: the split comes back with the next game.
+      app.client.viewStart(arenaStart());
+      await settle(tester);
+      app.client.viewFrame(arenaFrame(0));
+      await settle(tester);
+      expect(split(), isTrue, reason: 'game 2 running after the menu');
+    });
+
+    testWidgets('a joined phone on the results card goes to a wait state on host-away and keeps the split', (
+      tester,
+    ) async {
+      final app = await joined(tester, screen: const Size(844, 390));
+      app.client.setLayout(rallyLayout);
+      await settle(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer)));
+      bool split() => container.read(splitHalvesProvider);
+
+      app.client.viewStart(arenaStart());
+      await settle(tester);
+      app.client.viewFrame(arenaFrame(0));
+      await settle(tester);
+      app.client.viewEnd(
+        const ViewEndMessage(
+          reason: ViewEndReason.finished,
+          result: ViewResult(outcome: ViewOutcome.win, points: 5, round: 1, of: 3, place: 1),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const Key('resultCard')), findsOneWidget);
+      expect(split(), isFalse, reason: 'the results card, halves still selected');
+
+      // The view sends HostAway, which clears the result (view.dart:148). That makes it a wait state,
+      // so the pads go back to the edges, the same as host-away during play.
+      app.client.hostAway(30);
+      await settle(tester);
+      expect(split(), isTrue, reason: 'host-away clears the result into a wait state');
     });
 
     testWidgets('a joined tablet keeps both halves side by side in the left thumb area', (tester) async {

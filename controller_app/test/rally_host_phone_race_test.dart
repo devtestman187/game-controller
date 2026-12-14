@@ -6,6 +6,7 @@ import 'package:controller/src/host/host_games.dart';
 import 'package:controller/src/layout.dart' show phonePxPerMm;
 import 'package:controller/src/layout_corner.dart' show cornerRect, padLayoutClear;
 import 'package:controller/src/providers.dart' show padProvider;
+import 'package:controller/src/split_halves.dart' show splitHalvesProvider;
 import 'package:controller/src/ui/controller_screen.dart' show ControllerScreen;
 import 'package:controller/src/ui/joined_view.dart' show leftPadRects, rightPadRects;
 import 'package:flutter/material.dart';
@@ -214,8 +215,11 @@ void main() {
       var steps = 0;
       var sawToast = false;
       var tapped = false;
+      var sawResults = false;
+      var maxOffPct = 0.0;
       Rect? lastFree;
-      while (simTime < 14 && steps < 1500) {
+      // Race on past 14 s until the race reaches its results (the split is read there), within the step cap.
+      while ((simTime < 14 || !sawResults) && steps < 4000) {
         final boards = find.byType(RallyBoard);
         if (boards.evaluate().isNotEmpty) {
           final board = tester.widget<RallyBoard>(boards.first);
@@ -223,8 +227,18 @@ void main() {
           simTime = view.time;
           // A weaving thumb: left for a second, right for the next.
           ownClientOf(host).sendInput({}, dx: (simTime.floor().isEven ? 1 : -1));
+          if (view.phase == RallyPhase.finished && !sawResults) {
+            // The results keep the split: the pads stay at the edges after the race ends.
+            sawResults = true;
+            final c = ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first));
+            if (!c.read(splitHalvesProvider)) failures.add('t=$simTime split is off at the results');
+            debugPrint('RESULTS $label split=${c.read(splitHalvesProvider)} simTime=$simTime');
+          }
           if (view.phase == RallyPhase.racing && simTime > 4 && steps % 8 == 0) {
             frames++;
+            // The own phone is in halves mode with the split on: the pads sit at the two edges for the whole race.
+            final splitNow = ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first));
+            if (!splitNow.read(splitHalvesProvider)) failures.add('t=$simTime split is off during the race');
             final box = tester.renderObject<RenderBox>(boards.first);
             final ctx = board.context;
             final pads = [
@@ -275,6 +289,10 @@ void main() {
               if ((rightPad.width - leftPad.width).abs() > 0.5 || (rightPad.height - leftPad.height).abs() > 0.5) {
                 failures.add('t=$simTime the pads differ in size: $leftPad, $rightPad');
               }
+              // The split: the left pad sits at the left edge (margin 24, as leftPadRects pins), the right one at the right.
+              if ((leftPad.left - 24).abs() > 1 || (screen.width - rightPad.right - 24).abs() > 1) {
+                failures.add('t=$simTime pads $leftPad, $rightPad are not at the screen edges');
+              }
             }
             final topBar = _global(box, cornerRect(Size(screen.width, screen.height)));
             for (final p in padRects) {
@@ -282,8 +300,17 @@ void main() {
             }
             // The own car is centered across it, within 12% of its width: the camera eases toward a point a little ahead
             // of the car, so a turn lags it a little (one tile is 22 to 26% of the free width on these phones, too loose).
-            if ((car.center.dx - free.center.dx).abs() > 0.12 * free.width) {
-              failures.add('t=$simTime own car ${car.center.dx} is off the free area middle ${free.center.dx}');
+            // Before 14 s of race time only; the camera lags on turns, so later the car must stay visible, away from the pads.
+            final offCenter = (car.center.dx - free.center.dx).abs();
+            if (offCenter / free.width * 100 > maxOffPct) maxOffPct = offCenter / free.width * 100;
+            if (simTime < 14) {
+              if (offCenter > 0.12 * free.width) {
+                failures.add('t=$simTime own car ${car.center.dx} is off the free area middle ${free.center.dx}');
+              }
+            } else if (car.center.dx - free.left < 0.2 * free.width || free.right - car.center.dx < 0.2 * free.width) {
+              failures.add(
+                't=$simTime own car ${car.center.dx} is within 20% of the free area edge ${free.left}..${free.right}',
+              );
             }
             // No face square and no summary text behind the race, and a tap where the square was sends no button.
             if (find.byKey(const Key('faceButtons')).evaluate().isNotEmpty) {
@@ -371,6 +398,7 @@ void main() {
         steps++;
       }
       debugPrint('MEASURE $label frames=$frames simTime=$simTime sawToast=$sawToast free=$lastFree');
+      debugPrint('OFFCENTER $label max=${maxOffPct.toStringAsFixed(2)}% of the free width');
       expect(frames, greaterThan(10), reason: 'the race ran long enough to measure');
       expect(failures.take(8).toList(), isEmpty, reason: '${failures.length} faults at $label');
       await tester.runAsync(host.dispose);
