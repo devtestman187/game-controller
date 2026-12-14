@@ -20,12 +20,16 @@
 # every suite, the safe default. With no paths, git status against HEAD gives the paths: renames
 # count both ends, untracked files are listed one by one.
 #
-# Extra reads: extra_suite[k] reads folder extra_folder[k] beyond its path dependencies. The look
-# suite's lint (packages/toy_look/test/lighting_lints_test.dart) reads the lib folders of the board
-# packages, so look reads packages/party_host and packages/rally_game. An extra folder adds no
-# dependency closure of its own: --deps and --deps-all list only that folder, and a change under it
-# selects the suite itself only (a lint read, not a code dependency; the path's own package still
-# selects its dependents).
+# Extra reads: extra_suite[k] reads folder extra_folder[k] beyond its path dependencies. Each row's reason:
+#   look reads packages/party_host and packages/rally_game: the lighting lint
+#     (packages/toy_look/test/lighting_lints_test.dart) reads the board packages' lib folders.
+#   host reads assets/: city_audio_test.dart and sound_keys_test.dart read the sound files.
+#   host reads docs/briefs/m17/m17prep: night_cards_fit_test.dart reads the night card brief.
+#   phone reads docs/briefs/m17/m17prep: night_result_fit_test.dart reads the night result brief.
+#   phone reads site: site_guide_test.dart reads the tester guide.
+# An extra folder adds no dependency closure of its own: --deps and --deps-all list only that folder, and
+# a change under it selects the suite itself only (a read, not a code dependency; the path's own package
+# still selects its dependents). A change under assets/ therefore selects host only, not every suite.
 #
 # Exit codes: 0 ok; 2 bad input: an unknown option, an unknown suite, --deps combined with --not
 # or paths, or check.sh --list or git status failing.
@@ -53,8 +57,8 @@ done <<< "$table"
 n=${#names[@]}
 
 # The extra reads (see the header): suite extra_suite[k] reads folder extra_folder[k].
-extra_suite=(look look)
-extra_folder=(packages/party_host packages/rally_game)
+extra_suite=(look look host host phone phone)
+extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site)
 
 # extra_of <suite>: the extra read folders of that suite, one per line.
 extra_of() {

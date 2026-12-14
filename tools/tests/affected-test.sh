@@ -85,7 +85,7 @@ expect "tools/check.sh gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run
 expect "tools/affected.sh gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run tools/affected.sh)"
 expect "analysis_options.yaml gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run analysis_options.yaml)"
 expect "root pubspec.lock gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run pubspec.lock)"
-expect "an unmapped asset gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run assets/sounds/x.wav)"
+expect "an unmapped fixture file gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run fixtures/x.wav)"
 expect "an unmapped root file gives every suite" "$(printf 'a\nb\nc\nd\ntools')" "$(run ci.yaml)"
 expect "docs/ gives no suite" "" "$(run docs/briefs/x.md)"
 expect "a top-level .md gives no suite" "" "$(run README.md)"
@@ -142,8 +142,8 @@ expect "controller_app gives phone only" "phone" "$(real_run controller_app/lib/
 expect "a protocol change reaches every dependent" \
   "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
   "$(real_run packages/protocol/lib/x.dart)"
-expect "--deps host lists party_host and its nine package folders" \
-  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host')" \
+expect "--deps host lists party_host, its nine package folders, then its extra reads assets and docs/briefs/m17/m17prep" \
+  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\nassets\ndocs/briefs/m17/m17prep')" \
   "$(real_run --deps host)"
 expect "a real tools/affected.sh change gives every test suite" \
   "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ntools\nrunner')" \
@@ -166,6 +166,17 @@ expect "a change under packages/rally_game selects look and what rally_game alre
 expect "a change under packages/party_host selects look and what party_host already selects" \
   "$(printf 'look\nhost\nphone\ntv')" \
   "$(real_run packages/party_host/lib/x.dart)"
+
+# Foreign reads: tests that read folders outside their path dependencies (host reads assets/ and
+# docs/briefs/m17/m17prep; phone reads docs/briefs/m17/m17prep and site/). Each folder is an extra read.
+expect "--deps host lists assets and docs/briefs/m17/m17prep as its extra reads" 2 \
+  "$(real_run --deps host | grep -cE '^(assets|docs/briefs/m17/m17prep)$')"
+expect "--deps phone lists docs/briefs/m17/m17prep and site as its extra reads" 2 \
+  "$(real_run --deps phone | grep -cE '^(docs/briefs/m17/m17prep|site)$')"
+expect "a change under site/ selects phone only" "phone" "$(real_run site/shots/x.png)"
+expect "a change under docs/briefs/m17/m17prep selects host and phone" \
+  "$(printf 'host\nphone')" "$(real_run docs/briefs/m17/m17prep/x.md)"
+expect "a change under assets/ selects host only" "host" "$(real_run assets/sounds/x.wav)"
 
 # Drift guard: every board the lighting lint builds is a look-suite folder.
 lint_boards="$(grep -oE "_Board\('[a-z_]+'" "$real/packages/toy_look/test/lighting_lints_test.dart" |
