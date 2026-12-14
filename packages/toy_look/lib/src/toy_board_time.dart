@@ -29,11 +29,9 @@ final class ToyBoardTime extends InheritedWidget {
 
 /// The time a light animation reads: [t] while motion and effects are on, and
 /// a pinned 0 under calm (MediaQuery.disableAnimations) or with Effects off, so
-/// the lights hold a still pose (lighting standard, section 4). With no
-/// [ToyLookScope] above, Effects count as on and the light moves.
+/// the lights hold a still pose (lighting standard, section 4).
 double toyLightTime(BuildContext context, double t) {
   if (MediaQuery.disableAnimationsOf(context)) return 0;
-  final look = ToyLookScope.maybeOf(context);
-  if (look != null && !look.effects) return 0;
+  if (!ToyLookScope.of(context).effects) return 0;
   return t;
 }

@@ -95,20 +95,4 @@ void main() {
     );
     expect(effectsOff, 0);
   });
-
-  testWidgets('toyLightTime with no ToyLookScope above returns t and does not throw', (tester) async {
-    double? got;
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(),
-        child: Builder(
-          builder: (context) {
-            got = toyLightTime(context, 2.5);
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
-    expect(got, 2.5);
-  });
 }
