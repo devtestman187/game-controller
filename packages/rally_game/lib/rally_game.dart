@@ -21,6 +21,7 @@ export 'src/view/rally_car_look.dart';
 export 'src/view/rally_car_painter.dart';
 export 'src/view/rally_content_fit.dart';
 export 'src/view/rally_detail.dart';
+export 'src/view/rally_detail_scope.dart';
 export 'src/view/rally_host_view.dart';
 export 'src/view/rally_hud.dart';
 export 'src/view/rally_item_painter.dart';

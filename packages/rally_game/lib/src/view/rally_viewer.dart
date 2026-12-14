@@ -16,6 +16,7 @@ import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
 import 'rally_content_fit.dart';
 import 'rally_detail.dart';
+import 'rally_detail_scope.dart';
 import 'rally_hud.dart';
 import 'rally_item_painter.dart';
 import 'rally_lighting.dart';
@@ -191,7 +192,8 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             view: view,
             looks: looks,
             skids: List.of(_skids),
-            detail: widget.detail,
+            // The low look when this board asks for it or a RallyDetailScope above it does (the hot host phone).
+            detail: widget.detail == RallyDetail.low ? widget.detail : RallyDetailScope.of(context),
             toyLook: toyLook,
             lightTime: lightTime,
             pools: _pools,
