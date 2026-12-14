@@ -409,6 +409,41 @@ void main() {
     },
   );
 
+  testWidgets(
+    'S-map-time-reveal (mounted): a map screen mounted once follows each recorded round, with no commit, over a 5-game Mix night from a Sunny start',
+    (tester) async {
+      // The same expected times as the case above, written out. The map stays mounted across all five rounds, and each
+      // round is recorded through the party night with no commit(): the open map follows the recorded round at once.
+      const expected = [false, true, false, true, false];
+      await pumpHost(
+        tester,
+        screen: const MapHomeStage(),
+        overrides: [gamePlayersProvider.overrideWith(TestRoster.new)],
+      );
+      final container = appContainer(tester);
+      (container.read(gamePlayersProvider.notifier) as TestRoster).put(_nightPlayers);
+      container.read(lookSettingsProvider.notifier).setChoice(LookChoice.sunny);
+      container.read(lookSettingsProvider.notifier).setMapTime(MapTime.mix);
+      container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
+      container.read(cityNightProvider.notifier).start(
+        const NightSettings(length: NightLength.five, cityRush: true),
+        const ['p1', 'p2'],
+      );
+      await tester.pumpAndSettle();
+      for (var round = 1; round <= 5; round++) {
+        container
+            .read(partyNightProvider.notifier)
+            .recordRound(roundResult(points: {'p1': 5, 'p2': 2}, winners: {'p1'}));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<CityMapView>(find.byType(CityMapView)).daylight,
+          expected[round - 1],
+          reason: 'the mounted map after round $round',
+        );
+      }
+    },
+  );
+
   testWidgets('S-map-reduced-motion: with reduced motion and Effects off, sparkles, flicker and flare are frozen', (
     tester,
   ) async {

@@ -147,6 +147,22 @@ ok=0
   ! grep -q 'Booted' "$out" && ok=1
 verdict start-ok-but-no-device-says-so "$ok"
 
+# A launcher that fails with no output, no other AVD running: the start log has no last line, so the FAIL line is
+# the plain "no device" followed only by the log path.
+cat >"$fake/emulator-silent-fail" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+chmod +x "$fake/emulator-silent-fail"
+echo off >"$fake/state"
+FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
+  EMU_NIGHT_EMULATOR_SH="$fake/emulator-silent-fail" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
+rc=$?
+echo on >"$fake/state"
+ok=0
+[ "$rc" = 1 ] && grep -q '^FAIL emulator night: no device (log ' "$out" && ! grep -q 'emulator start:' "$out" && ok=1
+verdict silent-start-failure-plain-no-device "$ok"
+
 # EMU_NIGHT_IMPELLER unset behaves as on: no flag, plain PASS line.
 : >"$fake/flutter-args"
 FAKE_AVD=m7_android12 FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
