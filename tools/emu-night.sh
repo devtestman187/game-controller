@@ -184,6 +184,18 @@ if [ "$selftest" = 1 ]; then
   exit $?
 fi
 
+# The heavy machine lock (name emu-night), taken before the clock starts so the cap counts only the night (Dec 13: a
+# Gradle stop from another line killed a night's build). EMU_NIGHT_LOCK_MAX_S (default 1800) bounds the wait through
+# MACHINE_LOCK_MAX_S. machine_lock exports MACHINE_LOCK_OWNER, so a child the night starts does not wait a second time.
+if [ -f tools/machine-lock.sh ]; then
+  . tools/machine-lock.sh
+  lock_max="${EMU_NIGHT_LOCK_MAX_S:-1800}"
+  case "$lock_max" in '' | *[!0-9]*) lock_max=1800 ;; esac
+  if ! MACHINE_LOCK_MAX_S=$lock_max machine_lock emu-night; then
+    echo "FAIL emulator night: waited ${MACHINE_LOCK_WAITED:-?}s for the heavy lock held by ${MACHINE_LOCK_HOLDER_INFO:-unknown}$impeller_fail"
+    exit 1
+  fi
+fi
 start=$SECONDS
 fail() { echo "FAIL emulator night: $1 (log $log)$impeller_fail"; exit 1; }
 
@@ -199,6 +211,7 @@ cleanup() {
   if [ "$rc" != 0 ] && [ -n "$started_serial" ]; then
     ANDROID_SERIAL="$started_serial" timeout 90 "${EMU_NIGHT_EMULATOR_SH:-tools/emulator.sh}" stop >/dev/null 2>&1 || true
   fi
+  if declare -F machine_lock_release >/dev/null; then machine_lock_release; fi
   exit "$rc"
 }
 trap cleanup EXIT
@@ -211,6 +224,14 @@ find_serial() { # the first ready emulator-* serial whose AVD name is the reques
   for s in $(adb_t devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'); do
     name="$(adb_t -s "$s" emu avd name 2>/dev/null | tr -d '\r' | head -n 1 || true)"
     if [ "$name" = "$avd" ]; then echo "$s"; return 0; fi
+  done
+  return 0
+}
+find_other_avd() { # "<avd>, <serial>" of the first ready emulator-* running a different AVD (never stopped here)
+  local s name
+  for s in $(adb_t devices 2>/dev/null | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'); do
+    name="$(adb_t -s "$s" emu avd name 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+    if [ -n "$name" ] && [ "$name" != "$avd" ]; then echo "$name, $s"; return 0; fi
   done
   return 0
 }
@@ -241,8 +262,11 @@ if [ -z "$serial" ]; then
   if [ -n "$serial" ] && ! grep -qx "$serial" <<<"$before"; then started_serial="$serial"; fi
 fi
 if [ -z "$serial" ]; then
-  if [ "${start_rc:-1}" = 0 ]; then fail "no device (the emulator started, but no ready emulator runs AVD $avd)"; fi
   start_why="$(tr -d '\r' <"${start_log:-/dev/null}" 2>/dev/null | awk 'NF { l = $0 } END { print l }')"
+  if [ "${start_rc:-1}" != 0 ] && [ -n "$start_why" ]; then fail "no device (emulator start: $start_why)"; fi
+  other="$(find_other_avd || true)"
+  if [ -n "$other" ]; then fail "no device: another AVD ($other) is running; stop it first (tools/emulator.sh stop)"; fi
+  if [ "${start_rc:-1}" = 0 ]; then fail "no device (the emulator started, but no ready emulator runs AVD $avd)"; fi
   if [ -n "$start_why" ]; then fail "no device (emulator start: $start_why)"; fi
   fail "no device"
 fi
