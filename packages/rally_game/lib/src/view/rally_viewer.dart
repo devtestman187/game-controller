@@ -27,6 +27,9 @@ import 'rally_stage.dart' show RallyStage;
 import 'rally_toasts.dart';
 import 'rally_track_painter.dart';
 
+/// The body grey for a car with no look of its own; the viewer and the phone HUD minimap share it.
+const rallyFallbackBody = Color(0xFF8A8A8A);
+
 /// How long "Go!" stays up after the start, in seconds.
 const _goSeconds = 0.8;
 
@@ -327,7 +330,7 @@ class RallyBoardPainter extends CustomPainter {
         withGlow: true,
       );
       from = upTo;
-      final look = looks[car.id] ?? const RallyCarLook(body: Color(0xFF8A8A8A));
+      final look = looks[car.id] ?? const RallyCarLook(body: rallyFallbackBody);
       paintRallyCar(canvas, stage, car, look, detail: detail, time: time, lightTime: sceneryTime, toyLook: toyLook);
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
