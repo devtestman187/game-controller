@@ -119,14 +119,15 @@ hold_lock() { # hold_lock <seconds>: a fake holder keeps the lock that long; set
 }
 drop_holder() { kill "$holder_pid" 2> /dev/null; rm -rf "$MACHINE_LOCK_DIR"; }
 
-# Case: the wall limit (3 s) is shorter than the wait (about 4 s); the check must still run and pass.
-set_env CHECK_MAX_S=3
-hold_lock 4
+# Case: the wall limit (10 s) is shorter than the wait (12 s); the check must still run and pass.
+# The guard limit is armed after the lock, so it covers the two stub suites and the summary only.
+set_env CHECK_MAX_S=10
+hold_lock 12
 run kit arena
 if [ "$rc" = 0 ] && [ "$(total)" = 2 ] && grep -qF 'got the lock after' "$out" &&
   ! grep -qF 'TIMEOUT' "$out"; then r=0; else r=1; fi
 drop_holder
-report "the wall clock starts after the lock wait (3 s limit, 4 s wait, check passes)" "$r"
+report "the wall clock starts after the lock wait (10 s limit, 12 s wait, check passes)" "$r"
 unset CHECK_MAX_S
 
 # Case: a lock held past CHECK_LOCK_MAX_S: the waited line and exit 1, no suite runs, the holder's lock stays.

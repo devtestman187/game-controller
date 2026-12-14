@@ -306,8 +306,8 @@ ok=0
 verdict lock-gone-after-fail-exit "$ok"
 
 # A lock held by a live process (this test's own pid) makes the night wait; the cap clock starts after the wait.
-# The releaser holds the lock 15 s. The cap is 100 s, so it never trips, and the test does not depend on how fast
-# the night runs under load. The night's own seconds N come from its PASS line: a clock started before the lock
+# The releaser holds the lock 15 s. The 100 s cap never trips. N < 15 needs the night's own work under 15 s
+# (about 2 s when idle). The night's own seconds N come from its PASS line: a clock started before the lock
 # gives N >= 15 (the wait is inside it); a clock started after the lock gives the night alone, so N < 15.
 hold_lock() { mkdir -p "$MACHINE_LOCK_DIR"; echo "$$" >"$MACHINE_LOCK_DIR/pid"; echo "held-by-test since 00:00:00 in /x" >"$MACHINE_LOCK_DIR/info"; }
 hold_lock
