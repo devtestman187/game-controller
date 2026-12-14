@@ -259,75 +259,6 @@ drawPath path(301.91,375.30,310.08,379.01) paint(argb=0xff1e1646 blend=srcOver s
 -- scenery
 drawPath path(467.38,213.03,492.62,224.39) paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
 drawPath path(467.38,213.03,492.62,224.39) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawCircle (368.61,205.83) 18.41 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
-drawLine (368.61,242.96) (368.61,205.83) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
-drawCircle (368.61,205.83) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (368.61,205.83) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
-drawCircle (368.61,205.83) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawLine (517.13,242.96) (514.95,191.39) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (514.95,191.39) 16.63 paint(argb=0xff26a25d blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (514.95,191.39) 16.63 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(391.63,248.83,419.85,261.52) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(391.63,248.83,419.85,261.52) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(474.80,239.64,485.20,252.63) paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (481.82,246.40) 0.94 paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawLine (777.04,261.52) (775.22,209.96) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (775.22,209.96) 16.63 paint(argb=0xff26a25d blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (775.22,209.96) 16.63 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(354.50,267.39,382.72,280.09) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(354.50,267.39,382.72,280.09) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawLine (442.87,280.09) (441.01,223.00) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (441.01,223.00) 18.42 paint(argb=0xff78cd61 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (441.01,223.00) 18.42 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(504.51,268.73,529.75,280.09) paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(504.51,268.73,529.75,280.09) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(96.08,287.29,121.32,298.65) paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(96.08,287.29,121.32,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(315.89,284.62,347.07,298.65) paint(argb=0xff218e51 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(315.89,284.62,347.07,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(837.19,285.96,865.41,298.65) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(837.19,285.96,865.41,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawLine (368.61,317.22) (369.79,271.18) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (369.79,271.18) 14.85 paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (369.79,271.18) 14.85 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(427.28,303.18,458.46,317.22) paint(argb=0xff218e51 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(427.28,303.18,458.46,317.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawLine (517.13,317.22) (518.15,271.18) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (518.15,271.18) 14.85 paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (518.15,271.18) 14.85 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawLine (108.70,335.78) (106.49,284.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (106.49,284.22) 16.63 paint(argb=0xff26a25d blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (106.49,284.22) 16.63 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(538.67,321.75,569.85,335.78) paint(argb=0xff218e51 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(538.67,321.75,569.85,335.78) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawCircle (628.52,298.65) 18.32 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
-drawLine (628.52,335.78) (628.52,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
-drawCircle (628.52,298.65) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (628.52,298.65) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
-drawCircle (628.52,298.65) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawLine (851.30,335.78) (852.15,289.74) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (852.15,289.74) 14.85 paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (852.15,289.74) 14.85 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawCircle (368.61,317.22) 19.24 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
-drawLine (368.61,354.35) (368.61,317.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
-drawCircle (368.61,317.22) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (368.61,317.22) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
-drawCircle (368.61,317.22) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (442.87,317.22) 17.86 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
-drawLine (442.87,354.35) (442.87,317.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
-drawCircle (442.87,317.22) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (442.87,317.22) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
-drawCircle (442.87,317.22) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(503.02,341.65,531.24,354.35) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(503.02,341.65,531.24,354.35) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(437.67,448.03,448.07,461.03) paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (444.69,454.79) 0.94 paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawLine (442.87,502.87) (442.44,445.78) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
-drawCircle (442.44,445.78) 18.42 paint(argb=0xff78cd61 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawCircle (442.44,445.78) 18.42 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
-drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
-drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
--- sceneryGlow
 save
 translate 474.95 219.35
 drawCircle (0.00,0.00) 4.90 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -340,6 +271,14 @@ save
 translate 485.55 220.10
 drawCircle (0.00,0.00) 4.16 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawCircle (368.61,205.83) 18.41 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
+drawLine (368.61,242.96) (368.61,205.83) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
+drawCircle (368.61,205.83) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (368.61,205.83) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
+drawCircle (368.61,205.83) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawLine (517.13,242.96) (514.95,191.39) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (514.95,191.39) 16.63 paint(argb=0xff26a25d blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (514.95,191.39) 16.63 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (514.90,242.96) (512.72,191.39) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 507.47 186.40
@@ -357,6 +296,8 @@ save
 translate 510.79 199.71
 drawCircle (0.00,0.00) 7.12 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(391.63,248.83,419.85,261.52) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(391.63,248.83,419.85,261.52) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 400.10 255.88
 drawCircle (0.00,0.00) 5.47 paint(argb=0xffffe66d blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -369,6 +310,11 @@ save
 translate 411.95 256.73
 drawCircle (0.00,0.00) 4.65 paint(argb=0xffffe66d blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(474.80,239.64,485.20,252.63) paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (481.82,246.40) 0.94 paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawLine (777.04,261.52) (775.22,209.96) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (775.22,209.96) 16.63 paint(argb=0xff26a25d blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (775.22,209.96) 16.63 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (774.81,261.52) (773.00,209.96) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 767.74 204.97
@@ -386,6 +332,8 @@ save
 translate 771.07 218.28
 drawCircle (0.00,0.00) 7.12 paint(argb=0xff7df9ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(354.50,267.39,382.72,280.09) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(354.50,267.39,382.72,280.09) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 362.97 274.45
 drawCircle (0.00,0.00) 5.47 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -398,6 +346,9 @@ save
 translate 374.82 275.29
 drawCircle (0.00,0.00) 4.65 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawLine (442.87,280.09) (441.01,223.00) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (441.01,223.00) 18.42 paint(argb=0xff78cd61 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (441.01,223.00) 18.42 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (440.64,280.09) (438.78,223.00) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 432.72 217.47
@@ -415,6 +366,8 @@ save
 translate 436.40 232.21
 drawCircle (0.00,0.00) 7.88 paint(argb=0xffffe66d blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(504.51,268.73,529.75,280.09) paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(504.51,268.73,529.75,280.09) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 512.08 275.04
 drawCircle (0.00,0.00) 4.90 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -427,6 +380,8 @@ save
 translate 522.68 275.80
 drawCircle (0.00,0.00) 4.16 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(96.08,287.29,121.32,298.65) paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(96.08,287.29,121.32,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 103.65 293.61
 drawCircle (0.00,0.00) 4.90 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -439,6 +394,8 @@ save
 translate 114.25 294.36
 drawCircle (0.00,0.00) 4.16 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(315.89,284.62,347.07,298.65) paint(argb=0xff218e51 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(315.89,284.62,347.07,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 325.24 292.42
 drawCircle (0.00,0.00) 6.05 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -451,6 +408,8 @@ save
 translate 338.34 293.35
 drawCircle (0.00,0.00) 5.14 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(837.19,285.96,865.41,298.65) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(837.19,285.96,865.41,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 845.66 293.01
 drawCircle (0.00,0.00) 5.47 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -463,6 +422,9 @@ save
 translate 857.51 293.86
 drawCircle (0.00,0.00) 4.65 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawLine (368.61,317.22) (369.79,271.18) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (369.79,271.18) 14.85 paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (369.79,271.18) 14.85 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (366.38,317.22) (367.56,271.18) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 363.11 266.72
@@ -480,6 +442,8 @@ save
 translate 366.08 278.60
 drawCircle (0.00,0.00) 6.35 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(427.28,303.18,458.46,317.22) paint(argb=0xff218e51 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(427.28,303.18,458.46,317.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 436.63 310.98
 drawCircle (0.00,0.00) 6.05 paint(argb=0xff7df9ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -492,6 +456,9 @@ save
 translate 449.73 311.92
 drawCircle (0.00,0.00) 5.14 paint(argb=0xff7df9ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawLine (517.13,317.22) (518.15,271.18) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (518.15,271.18) 14.85 paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (518.15,271.18) 14.85 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (514.90,317.22) (515.93,271.18) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 511.47 266.72
@@ -509,6 +476,9 @@ save
 translate 514.44 278.60
 drawCircle (0.00,0.00) 6.35 paint(argb=0xffff7ac8 blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawLine (108.70,335.78) (106.49,284.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (106.49,284.22) 16.63 paint(argb=0xff26a25d blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (106.49,284.22) 16.63 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (106.47,335.78) (104.27,284.22) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 99.01 279.23
@@ -526,6 +496,8 @@ save
 translate 102.34 292.54
 drawCircle (0.00,0.00) 7.12 paint(argb=0xff7df9ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(538.67,321.75,569.85,335.78) paint(argb=0xff218e51 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(538.67,321.75,569.85,335.78) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 548.02 329.55
 drawCircle (0.00,0.00) 6.05 paint(argb=0xffffe66d blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -538,6 +510,14 @@ save
 translate 561.12 330.48
 drawCircle (0.00,0.00) 5.14 paint(argb=0xffffe66d blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawCircle (628.52,298.65) 18.32 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
+drawLine (628.52,335.78) (628.52,298.65) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
+drawCircle (628.52,298.65) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (628.52,298.65) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
+drawCircle (628.52,298.65) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawLine (851.30,335.78) (852.15,289.74) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (852.15,289.74) 14.85 paint(argb=0xff2fcb74 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (852.15,289.74) 14.85 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (849.07,335.78) (849.93,289.74) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 845.47 285.29
@@ -555,6 +535,18 @@ save
 translate 848.44 297.17
 drawCircle (0.00,0.00) 6.35 paint(argb=0xff7df9ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawCircle (368.61,317.22) 19.24 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
+drawLine (368.61,354.35) (368.61,317.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
+drawCircle (368.61,317.22) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (368.61,317.22) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
+drawCircle (368.61,317.22) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (442.87,317.22) 17.86 paint(argb=0xff000000 blend=srcOver style=fill stroke=0.00 shader=Gradient mask=none)
+drawLine (442.87,354.35) (442.87,317.22) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=2.97 shader=none mask=none)
+drawCircle (442.87,317.22) 6.31 paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (442.87,317.22) 6.31 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
+drawCircle (442.87,317.22) 3.34 paint(argb=0xffffd23f blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(503.02,341.65,531.24,354.35) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(503.02,341.65,531.24,354.35) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 511.49 348.71
 drawCircle (0.00,0.00) 5.47 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
@@ -567,6 +559,11 @@ save
 translate 523.34 349.55
 drawCircle (0.00,0.00) 4.65 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(437.67,448.03,448.07,461.03) paint(argb=0xfffff6e3 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (444.69,454.79) 0.94 paint(argb=0xff1e1646 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawLine (442.87,502.87) (442.44,445.78) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=3.71 shader=none mask=none)
+drawCircle (442.44,445.78) 18.42 paint(argb=0xff78cd61 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawCircle (442.44,445.78) 18.42 paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 drawLine (440.64,502.87) (440.22,445.78) paint(argb=0xffc58a5a blend=srcOver style=stroke stroke=1.49 shader=none mask=none)
 save
 translate 434.16 440.25
@@ -584,6 +581,8 @@ save
 translate 437.84 454.99
 drawCircle (0.00,0.00) 7.88 paint(argb=0xffffe66d blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
 restore
+drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff28ad63 blend=srcOver style=fill stroke=0.00 shader=none mask=none)
+drawPath path(503.02,490.17,531.24,502.87) paint(argb=0xff1e1646 blend=srcOver style=stroke stroke=1.86 shader=none mask=none)
 save
 translate 511.49 497.23
 drawCircle (0.00,0.00) 5.47 paint(argb=0xffb388ff blend=lighten style=fill stroke=0.00 shader=Gradient mask=none)
