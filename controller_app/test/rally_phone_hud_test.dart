@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart' show phonePxPerMm;
 import 'package:controller/src/ui/joined_view.dart' show leftPadRects, rightPadRects;
+import 'package:controller/src/ui/pill_obstruction.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart';
@@ -146,6 +147,59 @@ void main() {
       for (final e in boxes.entries) {
         expect(carBox.overlaps(e.value), isFalse, reason: 'the car is covered by ${e.key}');
       }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  // F6: the status pill's room (withPill, handed to the game the way the joined phone does) never covers the place pill,
+  // and the place text is drawn once, in the camera (follow) view at the two phones of the readability probe.
+  for (final size in const [Size(390, 844), Size(360, 640)]) {
+    final label = '${size.width.toInt()}x${size.height.toInt()}';
+    testWidgets('the status pill room at $label: the place pill stays clear of it, the place text is drawn once', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final pads = leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm);
+      // The pill with a status shown, at the default button size (0.75, the one pillMaxWidth assumes).
+      final pill = const PillObstruction(hasStatus: true, mode: PadMode.halves, mm: phonePxPerMm, buttonSize: 0.75);
+      final statusRect = pill.rectIn(size);
+      final huds = withPill(rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm), size, pill);
+      final ViewContext ctx = (
+        roster: {for (var i = 1; i <= 6; i++) 'p$i': (number: i, name: 'Player $i')},
+        playerId: 'p3',
+        wholeMatch: false,
+        padRects: pads,
+        hudRects: huds,
+        pxPerMm: phonePxPerMm,
+        characters: const {},
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ToyLookScope(
+            look: ToyLook.build(palette: ToyPalette.sunny, tv: false),
+            child: SizedBox.fromSize(
+              size: size,
+              child: Builder(
+                builder: (context) => rallyModule.createViewer(const {}).build(context, RallyFrame.of(_view()), ctx),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final place = tester.getRect(find.byKey(const ValueKey('phone-place-pill')));
+      expect(
+        place.overlaps(statusRect),
+        isFalse,
+        reason: 'the place pill $place covers the status pill room $statusRect',
+      );
+      expect(find.byKey(const ValueKey('phone-place')), findsOneWidget);
+      expect(find.textContaining(' of 6'), findsOneWidget, reason: 'the place text is drawn once');
       expect(tester.takeException(), isNull);
     });
   }
