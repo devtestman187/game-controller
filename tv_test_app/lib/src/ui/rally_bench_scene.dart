@@ -11,9 +11,14 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:party_host/party_host.dart' show FrameProbe, FrameStats;
 import 'package:rally_game/rally_game.dart';
+import 'package:toy_look/toy_look.dart';
 
 /// Whether the bench is on: build with `--dart-define=RALLY_BENCH=true`. Off in every normal build.
 const bool rallyBenchEnabled = bool.fromEnvironment('RALLY_BENCH');
+
+/// Whether the bench draws the day board: `--dart-define=RALLY_BENCH_DAY=true`. Off by default, so the night board stays
+/// the one the bench measures.
+const bool rallyBenchDay = bool.fromEnvironment('RALLY_BENCH_DAY');
 
 /// How often the stats line is printed.
 const _reportEvery = Duration(seconds: 10);
@@ -125,16 +130,20 @@ class _RallyBenchSceneState extends State<RallyBenchScene> with SingleTickerProv
   }
 
   @override
-  Widget build(BuildContext context) =>
-      rallyModule.createViewer(const {})
-      // The viewer's context record (game_kit's ViewContext), built here so the app needs no game_kit dependency.
-      .build(context, _frame, (
-        roster: {for (var i = 0; i < _carCount; i++) _ids[i]: (number: i + 1, name: 'Player ${i + 1}')},
-        playerId: null,
-        wholeMatch: false,
-        padRects: const <Rect>[],
-        hudRects: const <Rect>[],
-        pxPerMm: 1.0,
-        characters: const {},
-      ));
+  Widget build(BuildContext context) => ToyBoardTime(
+    // The bench pins its board, so the clock never decides which one it measures.
+    time: rallyBenchDay ? ToyTime.day : ToyTime.night,
+    child: rallyModule
+        .createViewer(const {})
+        // The viewer's context record (game_kit's ViewContext), built here so the app needs no game_kit dependency.
+        .build(context, _frame, (
+          roster: {for (var i = 0; i < _carCount; i++) _ids[i]: (number: i + 1, name: 'Player ${i + 1}')},
+          playerId: null,
+          wholeMatch: false,
+          padRects: const <Rect>[],
+          hudRects: const <Rect>[],
+          pxPerMm: 1.0,
+          characters: const {},
+        )),
+  );
 }

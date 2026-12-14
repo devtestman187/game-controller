@@ -45,6 +45,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the bench pins the night board, even under a day scope', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ToyBoardTime(
+          time: ToyTime.day,
+          child: ToyLookScope(
+            look: ToyLook.build(palette: ToyPalette.sunny, tv: true),
+            child: const RallyBenchScene(),
+          ),
+        ),
+      ),
+    );
+    // The nearest ToyBoardTime above the viewer's board decides the day or night board it draws.
+    expect(ToyBoardTime.maybeOf(tester.element(find.byType(RallyBoard))), ToyTime.night);
+    // Remove the scene so its ticker and timer are gone before the test ends.
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('the stats line carries the path, cars and the frame numbers', () {
     const stats = FrameStats(
       count: 600,
