@@ -141,6 +141,7 @@ void main() {
     timeout: const Timeout(Duration(seconds: 110)),
     (tester) async {
       cityLightsAtPeak = true;
+      addTearDown(() => cityLightsAtPeak = false);
       final unlit = await _render(tester, lights: false);
       expect(unlit.glowRebuilds, 0, reason: 'lights off never builds the glow image');
       final lit = await _render(tester, lights: true);

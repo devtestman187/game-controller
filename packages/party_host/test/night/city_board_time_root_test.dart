@@ -65,6 +65,40 @@ void main() {
     expect(await _boardTime(tester, night), ToyTime.night);
   });
 
+  testWidgets('a root left up across the 7 pm switch flips to night within a minute, and not before the clock moves', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 13, 18, 58);
+    final container = _container(clock: () => now);
+    late ToyTime time;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: CityBoardTimeRoot(
+          child: Builder(
+            builder: (context) {
+              time = ToyBoardTime.of(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(time, ToyTime.day);
+
+    // Time passes without the clock crossing 19:00: still day.
+    await tester.pump(const Duration(seconds: 61));
+    expect(time, ToyTime.day);
+
+    now = DateTime(2026, 12, 13, 19, 1);
+    await tester.pump(const Duration(seconds: 61));
+    expect(time, ToyTime.night);
+
+    // Taking the root away leaves no timer behind.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
   testWidgets('a Map setting of day or night wins over the clock', (tester) async {
     final dayMap = _container(
       clock: () => DateTime(2026, 12, 13, 2),

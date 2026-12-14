@@ -114,6 +114,7 @@ class _LobbyMapState extends State<LobbyMap> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // MediaQuery only, on purpose: the seat rise is a seating cue, not a light effect, so Effects off stops the drift but not the rise.
     _calm = MediaQuery.disableAnimationsOf(context);
     final drift = !toyLightFrozen(context) && _lifeSwitchOn(context);
     if (drift && _driftTicker == null) {

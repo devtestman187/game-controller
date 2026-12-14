@@ -129,7 +129,8 @@ int _gap(Color a, Color b) =>
 String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 Color? _spanInk(InlineSpan s, Color? inherited) {
-  // An outline layer (the Title's stroked copy of its word) has a foreground paint, no ink: the fill layer above it is read.
+  // An outline layer (the Title's stroked copy of its word) has a foreground paint, no ink: the fill layer above it is
+  // read, and _labels fails when a foreground-only word has no fill copy.
   if (s.style?.foreground != null) return null;
   final c = s.style?.color ?? inherited;
   if (s is TextSpan && (s.text ?? '').trim().isNotEmpty && c != null) return c;
@@ -140,6 +141,13 @@ Color? _spanInk(InlineSpan s, Color? inherited) {
     }
   }
   return null;
+}
+
+/// Whether [s] holds words drawn with a foreground paint (a stroke or gradient) and so has no ink colour to measure.
+bool _hasForegroundWords(InlineSpan s) {
+  if (s is! TextSpan) return false;
+  if (s.style?.foreground != null && (s.text ?? '').trim().isNotEmpty) return true;
+  return (s.children ?? const <InlineSpan>[]).any(_hasForegroundWords);
 }
 
 InlineSpan _hide(InlineSpan s) {
@@ -196,6 +204,7 @@ bool _isIconRune(int r) => (r >= 0xE000 && r <= 0xF8FF) || r >= 0xF0000;
 /// The text labels a site draws: canvas pill names and numbers, then paragraphs, all inside [boundary].
 List<_Label> _labels(WidgetTester tester, RenderRepaintBoundary boundary, Color canvasInk) {
   final found = <_Label>[];
+  final foregroundOnly = <String>[];
   void walk(RenderObject node) {
     if (node is RenderCustomPaint && node.painter is CityOverlayPainter && node.attached && node.hasSize) {
       final toBoundary = node.getTransformTo(boundary);
@@ -215,6 +224,7 @@ List<_Label> _labels(WidgetTester tester, RenderRepaintBoundary boundary, Color 
       final element = creator is DebugCreator ? creator.element : null;
       final inherited = element?.getInheritedWidgetOfExactType<DefaultTextStyle>()?.style.color;
       final ink = _spanInk(node.text, inherited);
+      if (plain.isNotEmpty && ink == null && _hasForegroundWords(node.text)) foregroundOnly.add(plain);
       if (plain.isNotEmpty && ink != null && !plain.runes.every(_isIconRune)) {
         final local = node.getBoxesForSelection(
           TextSelection(baseOffset: 0, extentOffset: node.text.toPlainText().length),
@@ -238,6 +248,12 @@ List<_Label> _labels(WidgetTester tester, RenderRepaintBoundary boundary, Color 
   }
 
   tester.binding.renderViews.first.visitChildren(walk);
+  // A stroked outline copy of a word is skipped only when a fill copy of the same text is measured too.
+  for (final text in foregroundOnly) {
+    if (!found.any((l) => l.text == text)) {
+      fail('span "$text" has only a foreground paint, so it is not measured');
+    }
+  }
   return found;
 }
 
@@ -587,6 +603,56 @@ void main() {
       );
       expect((r.ink.toARGB32() & 0xFFFFFF) >> 16, closeTo(0x80, 1));
       expect(r.ratio, closeTo(3.98, 0.01));
+    });
+
+    testWidgets('a label whose only ink is a foreground paint fails with a clear reason', (tester) async {
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFF000000);
+      String? failure;
+      try {
+        await _knownRow(
+          tester,
+          ColoredBox(
+            color: const Color(0xFFFFFFFF),
+            child: Center(
+              child: Text('Known', style: TextStyle(foreground: stroke, fontSize: 40)),
+            ),
+          ),
+        );
+      } on TestFailure catch (e) {
+        failure = e.message;
+      }
+      expect(failure, contains('span "Known" has only a foreground paint, so it is not measured'));
+    });
+
+    testWidgets('a stroked word with a fill copy of the same text is measured through the fill copy', (tester) async {
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFF000000);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: _boundaryKey,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: Stack(
+                children: [
+                  Text('Known', style: TextStyle(foreground: stroke, fontSize: 40)),
+                  const Text('Known', style: TextStyle(color: Color(0xFF000000), fontSize: 40)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_boundaryKey));
+      final labels = _labels(tester, boundary, const Color(0xFF000000));
+      expect(labels, hasLength(1));
+      expect(labels.single.ink, const Color(0xFF000000));
     });
 
     testWidgets('a low pair is reported low: #aaaaaa on white measures 2.32:1', (tester) async {

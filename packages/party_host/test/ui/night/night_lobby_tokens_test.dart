@@ -121,6 +121,30 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('Effects off keeps the seat rise: the drift stays 0 while a joining token still falls', (tester) async {
+      // The rise is a seating cue, not a light effect, so only reduced motion (not Effects) turns it off.
+      final fake = await pumpLobby(
+        tester,
+        players: 0,
+        open: false,
+        overrides: [cityLifeProvider.overrideWithValue(true), lookSettingsProvider.overrideWith(_EffectsOff.new)],
+      );
+      await tapVisible(tester, find.byKey(const Key('openPlay')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await joinPhones(tester, fake, 1);
+      await tester.pump(const Duration(milliseconds: 100));
+      final start = driftOffset(tester);
+      expect(
+        tester.widget<CityMapView>(find.byKey(const Key('lobbyMap'))).tokenRise['p1'],
+        greaterThan(0),
+        reason: 'still falling at 0.1 s',
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(driftOffset(tester), start, reason: 'the map holds still');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.widget<CityMapView>(find.byKey(const Key('lobbyMap'))).tokenRise['p1'] ?? 0, 0);
+    });
+
     testWidgets('calm freezes the drift: the same offset at t and t + 1 s', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue = const _Calm();
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
