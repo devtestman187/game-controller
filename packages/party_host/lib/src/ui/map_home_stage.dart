@@ -10,7 +10,6 @@ import '../city/art/city_map_view.dart';
 import '../city/art/city_plan.dart';
 import '../city/art/city_standing.dart';
 import '../city/city_snapshot.dart';
-import '../look_providers.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_final.dart';
 import '../night/night_state.dart';
@@ -89,7 +88,6 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     final night = ref.watch(cityNightProvider);
     final party = ref.watch(partyNightProvider);
     if (night == null || party == null) return const SizedBox.shrink();
-    final mapTime = ref.watch(lookSettingsProvider).mapTime;
     final roster = ref.watch(gamePlayersProvider);
     final byId = {for (final p in roster) p.id: p};
     final isFinal = ref.watch(nightFinalProvider);
@@ -187,8 +185,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                           seatCount: stop.seatCount,
                           seatOf: seatOf,
                           slotOf: slotOf,
-                          // The coming game sets the board time, as the map around the reveal does (owner, Dec 12).
-                          daylight: night.boardTimeFor(night.gamesPlayed, mapTime: mapTime),
+                          // The board time above the screen (ToyBoardTime) is the coming game's, as the map around it is (owner, Dec 12).
+                          daylight: ToyBoardTime.of(context) == ToyTime.day,
                           onStep: stop.onRevealStep,
                         ),
                       )
@@ -200,8 +198,8 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                             colorOf: colorOf,
                             slotOf: slotOf,
                             plan: open == null ? null : widget.plan,
-                            // The coming game (not yet applied, so its index is gamesPlayed) sets the board time.
-                            daylight: night.boardTimeFor(night.gamesPlayed, mapTime: mapTime),
+                            // The board time above the screen (ToyBoardTime) is the coming game's, set at the TV root.
+                            daylight: ToyBoardTime.of(context) == ToyTime.day,
                           ),
                         ),
                       ),
