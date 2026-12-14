@@ -12,15 +12,15 @@ enum RallyCarEvent { driftTier1, driftTier2, releaseBoost, wallBump, padBoost }
 /// One mutable sim car. Positions are in tiles, heading in radians (0 points
 /// right, positive turns clockwise on screen because y grows down).
 class RallyCar {
-  RallyCar({
-    required this.id,
-    required this.x,
-    required this.y,
-    required this.heading,
-    this.speed = RallyRules.cruiseTilesPerSecond,
-  });
+  RallyCar({required this.id, required this.x, required this.y, required this.heading, double cruiseFactor = 1})
+    : cruise = RallyRules.cruiseTilesPerSecond * cruiseFactor,
+      speed = RallyRules.cruiseTilesPerSecond * cruiseFactor;
 
   final String id;
+
+  /// This car's cruise speed in tiles a second: the usual one times the race's
+  /// car speed setting. Items slow it through [speedScale], never through this.
+  final double cruise;
   double x;
   double y;
   double heading;
@@ -202,14 +202,12 @@ class RallyCar {
     if (steer == Steer.none) return;
     final factor = steerFactor(steer);
     final drift = drifting ? RallyRules.driftTurnRateFactor : 1.0;
-    heading += steer.sign * RallyRules.steerRateRadPerSecond * factor * drift * dt;
+    heading += steer.sign * RallyRules.steerRateRadPerSecond * _turnScale * factor * drift * dt;
     if (drifting) {
       _driftSeconds += dt * driftChargeFactor;
     }
     _heldSeconds += dt;
-    if (!drifting &&
-        _heldSeconds >= driftTiming.holdSeconds &&
-        speed > RallyRules.cruiseTilesPerSecond * RallyRules.driftMinSpeedFactor) {
+    if (!drifting && _heldSeconds >= driftTiming.holdSeconds && speed > cruise * RallyRules.driftMinSpeedFactor) {
       _driftDir = steer;
       _driftSeconds = 0;
     }
@@ -230,12 +228,15 @@ class RallyCar {
     final t = track.tangentAt(track.nearestProgress(x, y));
     var error = (math.atan2(t.dy, t.dx) - heading) % (2 * math.pi);
     if (error > math.pi) error -= 2 * math.pi;
-    final maxTurn = rate * dt;
+    final maxTurn = rate * _turnScale * dt;
     heading += error.clamp(-maxTurn, maxTurn);
   }
 
+  // Turn rates grow with the car speed setting, so corners keep their shape (1 at the usual speed).
+  double get _turnScale => cruise / RallyRules.cruiseTilesPerSecond;
+
   void _updateSpeed() {
-    var s = RallyRules.cruiseTilesPerSecond * speedScale;
+    var s = cruise * speedScale;
     if (boostRemaining > 0) s *= boostFactor;
     if (_wallSlowRemaining > 0) s *= 1 - RallyRules.wallSpeedLoss;
     speed = s;
