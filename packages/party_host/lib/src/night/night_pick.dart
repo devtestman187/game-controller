@@ -9,8 +9,9 @@ import 'variant.dart';
 const nightPlayableGames = {VariantGame.shapeRace, VariantGame.bumperRound, VariantGame.windUpRally};
 
 /// The games a night may play on this host: [nightPlayableGames], without Wind-Up Rally unless the host offers it
-/// ([rallyOffered], a tablet). The one filter the setup options and the pick both use, so a stored pool naming the
-/// rally never launches it on a phone host.
+/// ([rallyOffered]: the phone app sets it for tablets and phones alike, controller_app host_overrides.dart). The one
+/// filter the setup options and the pick both use, so a stored pool naming the rally never launches it on a host that
+/// does not offer it (the TV by default).
 Set<VariantGame> playableGames({required bool rallyOffered}) => {
   for (final game in nightPlayableGames)
     if (rallyOffered || game != VariantGame.windUpRally) game,
