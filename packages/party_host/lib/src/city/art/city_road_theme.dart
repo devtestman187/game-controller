@@ -44,12 +44,14 @@ typedef _Colours = (Color, Color, Color, Color, Color);
 /// - Teal is lighter than the proposal, for the same grey separation.
 /// - (2g) Blue cream, Purple dark and Yellow dark are changed from the proposal so the day grey test holds without
 ///   pools.
+/// - Pink cream is FFE0EE, not the proposal's FFF0F6: with dimmer night pools its near-white pattern crowded the
+///   night board (all channels above 230).
 const _slotColours = <_Colours>[
   (Color(0xFF2468CE), Color(0xFF053A8A), Color(0xFFFFC93C), Color(0xFFB0CCF6), Color(0xFF7DB8FF)), // Blue
   (Color(0xFFF58427), Color(0xFFA53E0C), Color(0xFFFFC93C), Color(0xFFFFF1D6), Color(0xFFFFB347)), // Orange
   (Color(0xFF8B5CF6), Color(0xFF40208C), Color(0xFFFFE066), Color(0xFFE9DDFF), Color(0xFFB58CFF)), // Purple
   (Color(0xFF3CE2C8), Color(0xFF1FB097), Color(0xFFFF6F91), Color(0xFFFFF3D6), Color(0xFF4DF0D0)), // Teal
-  (Color(0xFFFF5FA2), Color(0xFFB8326E), Color(0xFF7DF9FF), Color(0xFFFFF0F6), Color(0xFFFF8CC6)), // Pink
+  (Color(0xFFFF5FA2), Color(0xFFB8326E), Color(0xFF7DF9FF), Color(0xFFFFE0EE), Color(0xFFFF8CC6)), // Pink
   (Color(0xFFFFD23F), Color(0xFFD6A200), Color(0xFF3A8DFF), Color(0xFFFFFBE6), Color(0xFFFFE66D)), // Yellow
 ];
 
