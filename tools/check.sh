@@ -274,6 +274,18 @@ if [ -f "$root/tools/machine-lock.sh" ]; then
   fi
 fi
 
+# Packages resolved before format and analyze: in a fresh worktree .dart_tool/package_config.json is missing, so
+# format reports nearly every file "Changed" and analyze cannot find package:flutter. Only then, and only when
+# format or analyze will run, the workspace pub get runs once (the dart command, so the self-test stub counts).
+# It runs after the lock is ours (the pub cache is shared) and before the wall clock below, so it never eats the cap.
+if [ ! -f "$root/.dart_tool/package_config.json" ] && { selected format || selected analyze; }; then
+  if ! (cd "$root" && "$dart_cmd" pub get) > "$logs/pub-get.log" 2>&1 < /dev/null; then
+    echo "FAIL check: dart pub get failed, so format and analyze cannot run (log: pub-get.log in $logs)" >&2
+    sed 's/^/      /' "$logs/pub-get.log" | head -20 >&2
+    exit 1
+  fi
+fi
+
 # CHECK_MAX_MIN (default 20): a wall limit for the run itself (it starts once the lock is ours); past it every suite
 # is killed and the run exits 1. An EXIT/INT/TERM trap kills the children's trees and frees the lock
 # (tools/proc-lib.sh, tune4 K4; without that file: no guard).
