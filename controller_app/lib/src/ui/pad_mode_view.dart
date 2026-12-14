@@ -5,6 +5,7 @@ import 'package:protocol/protocol.dart';
 import '../layout.dart';
 import '../layout_corner.dart';
 import '../providers.dart';
+import '../split_halves.dart';
 import 'halves_mode_view.dart';
 import 'pad_widgets.dart';
 import 'tilt_view.dart';
@@ -27,9 +28,24 @@ class PadModeView extends ConsumerWidget {
     final hostedGameShown = ref.watch(gameShownProvider);
     final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider.select((g) => g.hidden)));
     final text = Theme.of(context).textTheme;
+    final splitOn = halves && ref.watch(splitHalvesProvider);
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = padLayoutClear(constraints.biggest, mm: mm);
+        // The host phone's landscape race: one half at each edge of the screen, and no face square.
+        final split = splitOn ? halvesSplitPads(constraints.biggest, mm: mm) : null;
+        if (split != null) {
+          return Stack(
+            children: [
+              Positioned.fromRect(rect: split.left, child: const HalvesModeView(only: -1)),
+              Positioned.fromRect(rect: split.right, child: const HalvesModeView(only: 1)),
+              Positioned.fromRect(
+                rect: layout.select,
+                child: SmallButton(button: ControllerButton.select, label: 'Select', size: layout.select.size),
+              ),
+            ],
+          );
+        }
         return Stack(
           children: [
             if (halves)

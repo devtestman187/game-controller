@@ -43,6 +43,57 @@ void main() {
     test('with no rects it is the whole screen', () {
       expect(rallyFreeArea(const Size(100, 200), const [], const []), const Rect.fromLTWH(0, 0, 100, 200));
     });
+
+    // Landscape: the two halves pads at the screen's edges (the host phone's race) and the top bar's corner as the readout.
+    // The rects are what the app passes at each size (literals, measured from its layout).
+    test('844x390 with the halves pads at both edges: the column between them, down to the bottom', () {
+      final free = rallyFreeArea(
+        const Size(844, 390),
+        const [Rect.fromLTRB(24, 56, 181.5, 374), Rect.fromLTRB(662.5, 56, 820, 374)],
+        const [Rect.fromLTRB(730, 4, 836, 54)],
+      );
+      expect(free, const Rect.fromLTRB(181.5, 0, 662.5, 390));
+    });
+
+    test('640x360 with the halves pads at both edges: the column between them, down to the bottom', () {
+      final free = rallyFreeArea(
+        const Size(640, 360),
+        const [Rect.fromLTRB(24, 56, 130.5, 344), Rect.fromLTRB(509.5, 56, 616, 344)],
+        const [Rect.fromLTRB(526, 4, 632, 54)],
+      );
+      expect(free, const Rect.fromLTRB(130.5, 0, 509.5, 360));
+    });
+
+    test(
+      '844x390 with one pad (the joined halves) and the corner over the right: right of the pad, under the corner',
+      () {
+        final free = rallyFreeArea(
+          const Size(844, 390),
+          const [Rect.fromLTRB(24, 56, 339, 374)],
+          const [Rect.fromLTRB(730, 4, 836, 54)],
+        );
+        expect(free, const Rect.fromLTRB(339, 54, 844, 390));
+      },
+    );
+
+    test('1280x800 tablet landscape, as the tablet passes it (one halves area, the corner): right of the pad', () {
+      final free = rallyFreeArea(
+        const Size(1280, 800),
+        const [Rect.fromLTRB(24, 442.6, 370, 784)],
+        const [Rect.fromLTRB(1166, 4, 1272, 54)],
+      );
+      expect(free, const Rect.fromLTRB(370, 54, 1280, 800));
+    });
+
+    test('a tall readout in the top half only lowers the top: it is never a pad and never empties the area', () {
+      // 100 px is over a quarter of the 390 px screen, and it sits in the top half over the column.
+      final free = rallyFreeArea(
+        const Size(844, 390),
+        const [Rect.fromLTRB(24, 56, 181.5, 374), Rect.fromLTRB(662.5, 56, 820, 374)],
+        const [Rect.fromLTRB(730, 4, 836, 54), Rect.fromLTRB(190, 10, 310, 110)],
+      );
+      expect(free, const Rect.fromLTRB(181.5, 110, 662.5, 390));
+    });
   });
 
   group('camera stage', () {

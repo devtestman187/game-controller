@@ -1,6 +1,9 @@
+import 'package:controller/src/gyro.dart' show PadMode, stickSettingsProvider;
 import 'package:controller/src/layout.dart';
 import 'package:controller/src/providers.dart';
 import 'package:controller/src/ui/controls_layer.dart';
+import 'package:controller/src/ui/joined_view.dart' show rightPadRects;
+import 'package:controller/src/ui/pad_widgets.dart' show allFaceButtonsHidden;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +48,44 @@ void main() {
       for (final key in ['faceButtons', 'dpad', 'leftStick', 'rightStick'])
         if (find.byKey(Key(key)).evaluate().isNotEmpty) key: tester.getRect(find.byKey(Key(key))),
     };
+
+    // Only some of A/B/X/Y hidden: the square is still mounted, and it is still one of the HUD's rects.
+    for (final (mode, padMode) in [('dpad', PadMode.dpad), ('sticks', PadMode.sticks)]) {
+      testWidgets('with only A and B hidden the face square is still mounted and in the HUD rects ($mode mode)', (
+        tester,
+      ) async {
+        final app = await inMode(tester, mode);
+        final hidden = {ControllerButton.a, ControllerButton.b};
+        expect(allFaceButtonsHidden(hidden), isFalse, reason: 'two of four is not all');
+        app.client.setLayout(GameLayoutMessage(hidden: hidden));
+        await settle(tester);
+        expect(find.byKey(const Key('faceButtons')), findsOneWidget, reason: 'the square is mounted');
+        final box = tester.getRect(find.byType(ControlsLayer));
+        final container = ProviderScope.containerOf(tester.element(find.byType(ControlsLayer)));
+        final hud = rightPadRects(
+          box.size,
+          mode: padMode,
+          mm: container.read(pxPerMmProvider),
+          sticks: container.read(stickSettingsProvider),
+          faceHidden: allFaceButtonsHidden(hidden),
+        );
+        final square = tester.getRect(find.byKey(const Key('faceButtons')));
+        expect(
+          hud.any(
+            (r) => (r.center - (square.center - box.topLeft)).distance < 0.5 && (r.width - square.width).abs() < 0.5,
+          ),
+          isTrue,
+          reason: 'the square $square is one of the HUD rects $hud',
+        );
+        // And a touch on a shown button still works.
+        const g = FaceGeometry.classic;
+        if (padMode == PadMode.dpad) {
+          await tester.tapAt(square.topLeft + g.centers[ControllerButton.x]! * square.width);
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(app.client.inputs, contains('X 0,0'));
+        }
+      });
+    }
 
     testWidgets('the puzzle labels A, X and Y and hides the rest; back to the usual buttons after', (tester) async {
       final app = await inMode(tester, 'dpad');

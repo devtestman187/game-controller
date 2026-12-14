@@ -29,9 +29,13 @@ List<Rect> leftPadRects(
   required PadMode mode,
   required double mm,
   StickSettings sticks = const StickSettings(),
+  bool split = false,
 }) {
   // The pad is laid out in the whole screen, which is the box the game draws in.
   if (box.width <= 0 || box.height <= 0) return const [];
+  // [split]: the host phone's race in landscape puts the halves at the two edges, so both are pads.
+  final pads = split && mode == PadMode.halves ? halvesSplitPads(box, mm: mm) : null;
+  if (pads != null) return [pads.left, pads.right];
   List<Rect> arms(Rect dpad) => [for (final (_, arm) in dpadArms(dpad.width)) arm.shift(dpad.topLeft)];
   switch (mode) {
     case PadMode.dpad:
@@ -61,9 +65,12 @@ List<Rect> rightPadRects(
   required double mm,
   StickSettings sticks = const StickSettings(),
   bool faceHidden = false,
+  bool split = false,
 }) {
   if (box.width <= 0 || box.height <= 0) return const [];
   final corner = cornerRect(box);
+  // A split pad (see [leftPadRects]) draws no face square: the right half is where its square would be.
+  if (split && mode == PadMode.halves && halvesSplitPads(box, mm: mm) != null) return [corner];
   switch (mode) {
     case PadMode.dpad:
     case PadMode.gyro:

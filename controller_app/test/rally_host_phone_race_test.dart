@@ -35,6 +35,9 @@ const _minTilePx = 40.0;
 const _carHalfW = 0.3;
 const _carHalfH = 0.2;
 
+/// The wider of two rects ([a] may be none).
+Rect _wider(Rect? a, Rect b) => a == null || b.width > a.width ? b : a;
+
 Rect _global(RenderBox box, Rect local) =>
     Rect.fromPoints(box.localToGlobal(local.topLeft), box.localToGlobal(local.bottomRight));
 
@@ -95,9 +98,33 @@ void main() {
         ], reason: 'the default is unchanged');
         final hidden = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true);
         expect(hidden, [corner], reason: 'only the top bar corner is left');
+        expect(rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, split: true), [
+          corner,
+        ], reason: 'split: the right pad is a pad (leftPadRects), and no face square is drawn');
       },
     );
   }
+
+  // The split: one pad at each edge, the same size, the right one mirrored; the face square and the readouts as before.
+  test('leftPadRects split: 844x390 and 640x360 have a pad at each edge, mirrored, clear of the top bar corner', () {
+    expect(leftPadRects(const Size(844, 390), mode: PadMode.halves, mm: phonePxPerMm, split: true), const [
+      Rect.fromLTRB(24, 56, 181.5, 374),
+      Rect.fromLTRB(662.5, 56, 820, 374),
+    ]);
+    expect(leftPadRects(const Size(640, 360), mode: PadMode.halves, mm: phonePxPerMm, split: true), const [
+      Rect.fromLTRB(24, 56, 130.5, 344),
+      Rect.fromLTRB(509.5, 56, 616, 344),
+    ]);
+    // Not a landscape screen, or not halves mode: today's rects.
+    expect(
+      leftPadRects(const Size(390, 844), mode: PadMode.halves, mm: phonePxPerMm, split: true),
+      leftPadRects(const Size(390, 844), mode: PadMode.halves, mm: phonePxPerMm),
+    );
+    expect(
+      leftPadRects(const Size(844, 390), mode: PadMode.dpad, mm: phonePxPerMm, split: true),
+      leftPadRects(const Size(844, 390), mode: PadMode.dpad, mm: phonePxPerMm),
+    );
+  });
 
   // A toast is up in the landscape HUD: with the real halves pad rects, it stays in the column between the pads.
   for (final size in _sizes) {
@@ -108,9 +135,9 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final pads = leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm);
+      final pads = leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, split: true);
       // The rally hides all four face buttons, so the face square is no readout.
-      final huds = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true);
+      final huds = rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: true, split: true);
       final ViewContext ctx = (
         roster: {for (var i = 1; i <= 4; i++) 'p$i': (number: i, name: 'Player $i')},
         playerId: 'p3',
@@ -231,18 +258,31 @@ void main() {
             for (final p in pads) {
               if (p.overlaps(car)) failures.add('t=$simTime own car $car over the pad $p');
             }
-            // The free area is everything right of the left pad, under the top bar, to the screen's right edge.
+            // The two pads sit on the two sides of the screen; the free area is the column between them.
             lastFree = free;
-            final leftPadRight = ctx.padRects.map((r) => _global(box, r).right).reduce(math.max);
-            if ((free.left - leftPadRight).abs() > 1 || (free.right - screen.width).abs() > 1) {
-              failures.add('t=$simTime free area $free is not from the left pad edge $leftPadRight to ${screen.width}');
+            final padRects = [for (final r in ctx.padRects) _global(box, r)];
+            final leftPad = padRects.where((r) => r.center.dx < screen.width / 2).fold<Rect?>(null, _wider);
+            final rightPad = padRects.where((r) => r.center.dx >= screen.width / 2).fold<Rect?>(null, _wider);
+            if (leftPad == null || rightPad == null) {
+              failures.add('t=$simTime pads $padRects: one side has none');
+            } else {
+              if ((free.left - leftPad.right).abs() > 1 || (free.right - rightPad.left).abs() > 1) {
+                failures.add('t=$simTime free area $free is not the column ${leftPad.right} to ${rightPad.left}');
+              }
+              if ((screen.width - rightPad.right - leftPad.left).abs() > 0.5) {
+                failures.add('t=$simTime right pad $rightPad is not the left pad $leftPad mirrored');
+              }
+              if ((rightPad.width - leftPad.width).abs() > 0.5 || (rightPad.height - leftPad.height).abs() > 0.5) {
+                failures.add('t=$simTime the pads differ in size: $leftPad, $rightPad');
+              }
             }
             final topBar = _global(box, cornerRect(Size(screen.width, screen.height)));
-            if (free.top < topBar.bottom - 1) {
-              failures.add('t=$simTime free area $free reaches into the top bar $topBar');
+            for (final p in padRects) {
+              if (p.overlaps(topBar)) failures.add('t=$simTime pad $p over the top bar $topBar');
             }
-            // The own car is centered across it, within 10% of its width.
-            if ((car.center.dx - free.center.dx).abs() > 0.1 * free.width) {
+            // The own car is centered across it, within 10% of its width or the camera's look ahead of the car (a tile),
+            // whichever is more: the camera eases toward a point a little ahead of the car, so a turn lags it by that much.
+            if ((car.center.dx - free.center.dx).abs() > math.max(0.1 * free.width, tile)) {
               failures.add('t=$simTime own car ${car.center.dx} is off the free area middle ${free.center.dx}');
             }
             // No face square and no summary text behind the race, and a tap where the square was sends no button.
@@ -254,6 +294,22 @@ void main() {
             }
             if (!tapped) {
               tapped = true;
+              // The right pad's right edge is the screen's right edge less the left pad's left margin, and a touch on each
+              // pad steers its way (left -1, right +1).
+              final left = tester.getRect(find.byKey(const Key('halvesLeft')));
+              final right = tester.getRect(find.byKey(const Key('halvesRight')));
+              if ((screen.width - right.right - left.left).abs() > 0.5) {
+                failures.add(
+                  't=$simTime right pad edge ${right.right} is not the screen ${screen.width} less ${left.left}',
+                );
+              }
+              final container = ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first));
+              for (final (pad, want) in [(left, -1), (right, 1)]) {
+                final g = await tester.startGesture(pad.center);
+                final got = container.read(padProvider).dx;
+                if (got != want) failures.add('t=$simTime a touch on $pad sent $got, not $want');
+                await g.up();
+              }
               final g = await tester.startGesture(padLayoutClear(screen).faceButtons.center);
               final held = ProviderScope.containerOf(tester.element(find.byType(ControllerScreen).first))
                   .read(padProvider)

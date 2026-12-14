@@ -6,6 +6,7 @@ import 'package:party_host/party_host.dart' as party;
 import '../gyro.dart';
 import '../layout_corner.dart';
 import '../providers.dart';
+import '../split_halves.dart';
 import '../sticks.dart';
 import '../ui/corner_insets.dart';
 import '../ui/joined_view.dart';
@@ -94,11 +95,16 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
     final pill = ref.watch(pillObstructionProvider);
     // A game that hides all four face buttons leaves their square out of the HUD's rects.
     final faceHidden = allFaceButtonsHidden(ref.watch(gameLayoutProvider.select((g) => g.hidden)));
+    // The halves pad split onto the two sides of a landscape screen (the rally's race view is the column between).
+    final split = ref.watch(splitHalvesProvider);
     return (
       pxPerMm: mm,
-      rects: (Size box) => _hostPadRects(box, mode: mode, mm: mm, sticks: sticks),
-      hudRects: (Size box) =>
-          withPill(_hostHudRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden), box, pill),
+      rects: (Size box) => _hostPadRects(box, mode: mode, mm: mm, sticks: sticks, split: split),
+      hudRects: (Size box) => withPill(
+        _hostHudRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split),
+        box,
+        pill,
+      ),
     );
   }),
 ];
@@ -110,8 +116,13 @@ const _railDotsMiddlePx = 25.5;
 
 /// The pad's rects in the box of a host screen, `box`: the whole safe area now that no bar covers its top, in device px,
 /// as [leftPadRects] lays the pad out. A framed board keeps clear of the arms where they are drawn.
-List<Rect> _hostPadRects(Size box, {required PadMode mode, required double mm, required StickSettings sticks}) =>
-    leftPadRects(box, mode: mode, mm: mm, sticks: sticks);
+List<Rect> _hostPadRects(
+  Size box, {
+  required PadMode mode,
+  required double mm,
+  required StickSettings sticks,
+  bool split = false,
+}) => leftPadRects(box, mode: mode, mm: mm, sticks: sticks, split: split);
 
 /// The right hand's rects in the box of a host screen, `box`, and the floating corner's group (B-044, topbar1): the HUD
 /// keeps clear of them where they are drawn.
@@ -121,4 +132,5 @@ List<Rect> _hostHudRects(
   required double mm,
   required StickSettings sticks,
   bool faceHidden = false,
-}) => rightPadRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden);
+  bool split = false,
+}) => rightPadRects(box, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split);

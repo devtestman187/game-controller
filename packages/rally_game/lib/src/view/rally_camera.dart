@@ -33,11 +33,12 @@ Rect rallyFreeArea(Size size, List<Rect> padRects, List<Rect> hudRects) {
   var bottom = size.height;
   var left = 0.0;
   var right = size.width;
-  // A pad is in the lower half or at least a quarter of the screen tall; a short rect up high is a readout.
+  // A pad is in the lower half or, for the app's pad rects, at least a quarter of the screen tall; a rect up high is a
+  // readout, however tall: a readout from [hudRects] only ever lowers the top.
   final readouts = <Rect>[];
-  for (final r in [...padRects, ...hudRects]) {
+  for (final (r, isPad) in [for (final r in padRects) (r, true), for (final r in hudRects) (r, false)]) {
     if (r.isEmpty) continue;
-    if (r.center.dy > size.height / 2 || r.height >= size.height / 4) {
+    if (r.center.dy > size.height / 2 || (isPad && r.height >= size.height / 4)) {
       bottom = math.min(bottom, r.top);
       if (r.center.dx < size.width / 2) {
         left = math.max(left, r.right);

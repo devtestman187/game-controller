@@ -119,6 +119,26 @@ void main() {
       expect(map?.heightMm, closeTo(369 / phonePxPerMm, 1e-9), reason: 'the body\'s height: all of the safe area');
     });
 
+    testWidgets('a joined phone keeps both halves side by side in the left thumb area (no split to the screen edges)', (
+      tester,
+    ) async {
+      final app = await joined(tester);
+      app.client.setLayout(
+        GameLayoutMessage(
+          modes: ['halves', 'dpad'],
+          defaultMode: 'halves',
+          hidden: {ControllerButton.a, ControllerButton.b, ControllerButton.x, ControllerButton.y},
+        ),
+      );
+      await settle(tester);
+      final left = tester.getRect(find.byKey(const Key('halvesLeft')));
+      final right = tester.getRect(find.byKey(const Key('halvesRight')));
+      expect(left.left, 28, reason: 'the left margin 24 and the half\'s 4');
+      expect(right.left - left.right, 8, reason: 'side by side, a small gap');
+      expect(right.right, lessThan(852 / 2), reason: 'both halves stay under the left thumb');
+      expect(left.width, right.width);
+    });
+
     testWidgets('a new client starts with no view, as when this phone starts hosting', (tester) async {
       await joined(tester);
       expect(find.byKey(const Key('arena')), findsOneWidget);
