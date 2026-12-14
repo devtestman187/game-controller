@@ -48,6 +48,7 @@ cat > "$tmp/dart" <<'FIXTURE'
 echo "dart $*" >> "${STUB_LOG:?}"
 case "$1 ${2:-}" in
   "pub get")
+    if [ "${STUB_PUBGET_HANG:-0}" = 1 ]; then exec sleep 30; fi
     if [ "${STUB_PUBGET_FAIL:-0}" = 1 ]; then echo "Resolving dependencies failed"; exit 65; fi
     ;;
 esac
@@ -95,6 +96,15 @@ if [ "$rc" = 1 ] && grep -qF 'FAIL check: dart pub get failed' "$out" &&
   ! grep -qE '^dart format' "$STUB_LOG" && [ ! -e "$MACHINE_LOCK_DIR" ]; then r=0; else r=1; fi
 report "failing pub get: FAIL line, exit 1, no format" "$r"
 unset STUB_PUBGET_FAIL
+
+# Case 4: a hung pub get is cut off at CHECK_PUBGET_MAX_S (2 s here): a timed-out FAIL line, exit 1, no format.
+rm -f "$pkg"
+export STUB_PUBGET_HANG=1 CHECK_PUBGET_MAX_S=2
+run format
+if [ "$rc" = 1 ] && grep -qF 'FAIL check: dart pub get timed out after 2s' "$out" &&
+  ! grep -qE '^dart format' "$STUB_LOG" && [ ! -e "$MACHINE_LOCK_DIR" ]; then r=0; else r=1; fi
+report "hung pub get: timed-out FAIL line, exit 1, no format" "$r"
+unset STUB_PUBGET_HANG CHECK_PUBGET_MAX_S
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: FAILED: $fails of $cases case(s) failed"

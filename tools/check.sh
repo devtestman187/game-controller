@@ -279,8 +279,17 @@ fi
 # format or analyze will run, the workspace pub get runs once (the dart command, so the self-test stub counts).
 # It runs after the lock is ours (the pub cache is shared) and before the wall clock below, so it never eats the cap.
 if [ ! -f "$root/.dart_tool/package_config.json" ] && { selected format || selected analyze; }; then
-  if ! (cd "$root" && "$dart_cmd" pub get) > "$logs/pub-get.log" 2>&1 < /dev/null; then
-    echo "FAIL check: dart pub get failed, so format and analyze cannot run (log: pub-get.log in $logs)" >&2
+  # CHECK_PUBGET_MAX_S (default 300) caps the pub get, so a hung resolve cannot hold the lock; rc 124 = timed out.
+  pubget_max=${CHECK_PUBGET_MAX_S:-300}
+  case "$pubget_max" in '' | *[!0-9]*) pubget_max=300 ;; esac
+  pubget_rc=0
+  (cd "$root" && timeout "$pubget_max" "$dart_cmd" pub get) > "$logs/pub-get.log" 2>&1 < /dev/null || pubget_rc=$?
+  if [ "$pubget_rc" != 0 ]; then
+    if [ "$pubget_rc" = 124 ]; then
+      echo "FAIL check: dart pub get timed out after ${pubget_max}s, so format and analyze cannot run (log: pub-get.log in $logs)" >&2
+    else
+      echo "FAIL check: dart pub get failed, so format and analyze cannot run (log: pub-get.log in $logs)" >&2
+    fi
     sed 's/^/      /' "$logs/pub-get.log" | head -20 >&2
     exit 1
   fi
