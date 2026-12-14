@@ -52,24 +52,10 @@ void main() {
     expect(p.dy, closeTo(210 + 46.75 * 0.5, 1e-9));
   });
 
-  test('the HUD band is the strip (22% of the width) plus a 2% margin on each side, from the height', () {
-    // 1920 * 0.22 = 422.4, and 2 * 1080 * 0.02 = 43.2.
-    expect(rallyHudBand(const Size(1920, 1080)), closeTo(465.6, 1e-9));
-    expect(rallyHudBand(const Size(1280, 800)), closeTo(281.6 + 32, 1e-9));
-  });
-
-  test('fit with a right band scales and centers the stage in the space left of it', () {
-    final stage = RallyStage.fit(const Size(1920, 1080), rightBand: 480);
-    // 1440 wide left over: 1440 / 1920 = 0.75, so the stage is 1440 x 810, centered in 1440 x 1080.
-    expect(stage.unit, 0.75);
-    expect(stage.rect, const Rect.fromLTWH(0, 135, 1440, 810));
-    expect(stage.project(0, 0).dx, closeTo(720, 1e-9));
-  });
-
-  test('the whole ground diamond stays left of the band and inside the screen at 1920x1080 and 1280x800', () {
+  test('the whole ground diamond stays inside the screen at 1920x1080 and 1280x800', () {
     for (final size in const [Size(1920, 1080), Size(1280, 800)]) {
-      final stage = RallyStage.fit(size, rightBand: rallyHudBand(size));
-      expect(stage.project(14, 0).dx, lessThan(size.width - rallyHudBand(size)), reason: '$size');
+      final stage = RallyStage.fit(size);
+      expect(stage.project(14, 0).dx, lessThan(size.width), reason: '$size');
       expect(stage.project(0, 14).dx, greaterThan(0), reason: '$size');
       expect(stage.project(0, 0).dy, greaterThan(0), reason: '$size');
       expect(stage.project(14, 14).dy, lessThan(size.height), reason: '$size');
