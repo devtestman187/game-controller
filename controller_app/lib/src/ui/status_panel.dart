@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:party_host/party_host.dart' show ToyLook, ToyLookScope, ToySizes, toyShadowAlpha;
 import 'package:protocol/protocol.dart';
+import 'package:rally_game/rally_game.dart' show StatusBoltPainter, statusBoltWidthShare;
 
 /// The status panel's height, in shares of the look's button height: the 36 px
 /// the bar always gave it (M13 3c, rule 3: the bar's sizes don't change).
@@ -142,34 +143,6 @@ class StatusPanel extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A badge bolt's width, in shares of the panel's height (its height is [statusShapeShare]).
-const statusBoltWidthShare = 0.5;
-
-/// Draws the badge's lightning bolt (a path, not a font glyph) filling its box in one [color].
-class StatusBoltPainter extends CustomPainter {
-  StatusBoltPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()
-      ..moveTo(w * 0.62, 0)
-      ..lineTo(w * 0.05, h * 0.58)
-      ..lineTo(w * 0.45, h * 0.58)
-      ..lineTo(w * 0.30, h)
-      ..lineTo(w * 0.95, h * 0.38)
-      ..lineTo(w * 0.55, h * 0.38)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(StatusBoltPainter old) => old.color != color;
 }
 
 /// Draws a [StatusShape] filling its box, turned to its angle, in the game's

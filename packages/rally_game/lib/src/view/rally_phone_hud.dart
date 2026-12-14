@@ -1,4 +1,4 @@
-/// The Wind-Up Rally phone's HUD in the follow view: the LAP pill and the place pill top left with the
+/// The Wind-Up Rally phone's HUD in the follow view: the LAP pill, the place pill and the bolt pill top left with the
 /// toasts under them, the mini-map top right. Everything slides past the app's readouts
 /// ([ViewContext.hudRects]) like the TV's HUD does, and every size comes from the box's width with a
 /// floor of 16 logical px for the text.
@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_view.dart';
+import 'bolt_painter.dart';
 import 'rally_camera.dart' show rallyFreeArea;
 import 'rally_car_painter.dart' show RallyCarLook;
 import 'rally_hud.dart' show RallyClearLayout;
@@ -111,6 +112,8 @@ class RallyPhoneHud extends StatelessWidget {
                           const ValueKey('phone-place'),
                           CityPalette.gold,
                         ),
+                        SizedBox(width: pad),
+                        _boltPill(look, font, own.bolts),
                       ],
                     ),
                     for (var i = 0; i < toasts.length; i++)
@@ -179,6 +182,8 @@ class RallyPhoneHud extends StatelessWidget {
                       CityPalette.gold,
                     ),
                     SizedBox(height: pad * 0.5),
+                    _boltPill(look, font, own.bolts),
+                    SizedBox(height: pad * 0.5),
                     _driftBar(look, font * _driftBarShare, stack, own.driftCharge),
                     for (var i = 0; i < toasts.length; i++)
                       Padding(
@@ -240,6 +245,41 @@ class RallyPhoneHud extends StatelessWidget {
       width: side,
       height: side,
       child: RallyMiniMap(track: view.track, dots: dots, side: side, ink: look.colors.ink, paper: look.colors.paper),
+    );
+  }
+
+  /// The bolt pill: the painted bolt in the pill's ink, then the car's [bolts] in the other pills' text. The pill is paper
+  /// like the LAP pill and carries `phone-bolts-pill`, the bolt `phone-bolt`, the count `phone-bolts`.
+  Widget _boltPill(ToyLook look, double font, int bolts) {
+    final ink = look.colors.ink;
+    return Container(
+      key: const ValueKey('phone-bolts-pill'),
+      padding: EdgeInsets.symmetric(horizontal: font * 0.4, vertical: font * 0.3),
+      decoration: BoxDecoration(
+        color: look.colors.paper,
+        borderRadius: BorderRadius.circular(font * 2),
+        border: Border.all(color: ink, width: look.sizes.outlineWidth),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            key: const ValueKey('phone-bolt'),
+            width: font * statusBoltWidthShare / 0.75,
+            height: font,
+            child: CustomPaint(painter: StatusBoltPainter(ink)),
+          ),
+          SizedBox(width: font * 0.2),
+          Text(
+            '$bolts',
+            key: const ValueKey('phone-bolts'),
+            style: look.type.button.copyWith(fontSize: font, color: ink),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 
