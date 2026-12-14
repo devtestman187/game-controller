@@ -19,6 +19,7 @@ import 'rally_detail.dart';
 import 'rally_hud.dart';
 import 'rally_item_painter.dart';
 import 'rally_lighting.dart';
+import 'rally_phone_hud.dart';
 import 'rally_scenery.dart';
 import 'rally_snapshot.dart';
 import 'rally_stage.dart' show RallyStage;
@@ -181,6 +182,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     // The light clock: pinned to 0 under calm (the system setting) and with effects off, so the sway, flicker, glow,
     // critter hop and the item and car bob hold a still pose. Sim time keeps the cars, skids, sparks and the rabbit.
     final lightTime = toyLightTime(context, view.time);
+    final ownCar = _focus == null ? null : _ownCar(view);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -198,14 +200,19 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             padRects: widget.context.padRects,
           ),
         ),
-        RallyHud(
-          view: view,
-          looks: looks,
-          roster: {for (final e in widget.context.roster.entries) e.key: e.value.name},
-          cpuNames: cpuNames,
-          hudRects: widget.context.hudRects,
-        ),
-        RallyToastLayer(toasts: _toasts, hudRects: widget.context.hudRects),
+        // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
+        if (ownCar != null)
+          RallyPhoneHud(view: view, ownId: ownCar.id, looks: looks, toasts: _toasts, hudRects: widget.context.hudRects)
+        else ...[
+          RallyHud(
+            view: view,
+            looks: looks,
+            roster: {for (final e in widget.context.roster.entries) e.key: e.value.name},
+            cpuNames: cpuNames,
+            hudRects: widget.context.hudRects,
+          ),
+          RallyToastLayer(toasts: _toasts, hudRects: widget.context.hudRects),
+        ],
         RallyCountdownBanner(view: view, goRemaining: _goLeft > 0 ? _goLeft : null),
       ],
     );
