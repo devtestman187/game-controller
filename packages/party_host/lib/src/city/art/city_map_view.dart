@@ -393,12 +393,23 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   @visibleForTesting
   int get treeSpriteBuildCount => _treeSpriteBuilds;
 
-  CityBigTreeSprites _spritesFor(CityLayout layout, ToyLook look, double pixelRatio) {
+  CityBigTreeSprites _spritesFor(CityLayout layout, ToyLook look, double pixelRatio, {required bool newLook}) {
     // The canopies are drawn from the stage alone, so the key is the stage's geometry, not the layout object: a new board
-    // object of the same shape makes a new layout and keeps the images.
+    // object of the same shape makes a new layout and keeps the images. The New look switch is in the key too.
     final stage = layout.stage;
     final w = widget;
-    final key = (stage.size, stage.unit, stage.origin, stage.hasCamera, look, w.daylight, w.dusk, w.lights, pixelRatio);
+    final key = (
+      stage.size,
+      stage.unit,
+      stage.origin,
+      stage.hasCamera,
+      look,
+      w.daylight,
+      w.dusk,
+      w.lights,
+      pixelRatio,
+      newLook,
+    );
     final kept = _treeSprites;
     if (kept != null && _treeSpritesKey == key) return kept;
     if (kept != null) {
@@ -480,6 +491,15 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     });
   }
 
+  /// The New look switch, read without a listen: it changes the sprites, and the build that follows them reads it again.
+  bool _newLookOn(BuildContext context) {
+    try {
+      return ProviderScope.containerOf(context, listen: false).read(lookSettingsProvider).newLook;
+    } on StateError {
+      return false;
+    }
+  }
+
   /// The life switch; the switch is fixed for the life of a scope, so it is read once, not watched.
   bool _lifeSwitchOn(BuildContext context) {
     try {
@@ -522,7 +542,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
 
   /// Rebakes the built layer when its key changed: the key is the built tiles of seated roads (with their themes), the lit
   /// lamps, the stage's placement, the size, the pixel ratio and the daylight flag.
-  void _bakeIfNeeded(CityLayout layout, double pixelRatio) {
+  void _bakeIfNeeded(CityLayout layout, double pixelRatio, {required bool newLook}) {
     final themes = cityRoadThemes(citySeatSlots(widget.snapshot, slotOf: widget.slotOf));
     final roads = [
       for (final road in _scene.roads)
@@ -543,7 +563,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     ];
     String? glowKey;
     if (glowLamps.isNotEmpty) {
-      glowKey = glowLitKey(glowLamps);
+      glowKey = '${newLook ? 'look' : 'plain'}|${glowLitKey(glowLamps)}';
       _glowAsked = glowKey;
       unawaited(_glow.update(glowLamps, (tx, ty) => cityPaleCells.contains((gx: tx, gy: ty))));
       // Not there yet: the glow's own change rebuilds the view, and the bake runs then.
@@ -648,6 +668,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     final scale = HostFrameInfo.maybeOf(context)?.scale ?? 1.0;
     // The frame's MediaQuery says 1.0, so the real device ratio comes from the view itself.
     final pixelRatio = scale * View.of(context).devicePixelRatio;
+    final newLook = _newLookOn(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
@@ -662,14 +683,14 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         _cameraMoving = layout.camera != _lastCamera;
         _lastCamera = layout.camera;
         final moving = _cameraMoving;
-        final treeSprites = _spritesFor(layout, look, pixelRatio);
+        final treeSprites = _spritesFor(layout, look, pixelRatio, newLook: newLook);
         final blockerPlan = moving ? null : _blockerPlan(layout, pixelRatio);
         final shownBlockers = _blockers != null && blockerPlan != null && _blockers!.key == blockerPlan.key
             ? _blockers
             : null;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          _bakeIfNeeded(layout, pixelRatio);
+          _bakeIfNeeded(layout, pixelRatio, newLook: newLook);
           if (blockerPlan != null) _bakeBlockers(layout, pixelRatio, blockerPlan);
           if (moving) setState(() {});
         });
