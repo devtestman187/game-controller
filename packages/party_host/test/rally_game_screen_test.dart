@@ -225,4 +225,25 @@ void main() {
     await tester.pump();
     expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).speed, 1.0);
   });
+
+  test('the helper hands the Car size choice to the rally screen, 100% by default', () {
+    expect((openVariantRound(VariantGame.windUpRally) as RallyGameScreen).carSize, 1.0);
+    final small =
+        openVariantRound(VariantGame.windUpRally, settings: const NightSettings(rallyCarSize: 0.5)) as RallyGameScreen;
+    expect(small.carSize, 0.5);
+  });
+
+  testWidgets('the rally screen hands its Car size to the host view, 50% as set', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3, carSize: 0.5));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).carSize, 0.5);
+  });
+
+  testWidgets('the rally screen gives the host view 100% Car size by default', (tester) async {
+    await pumpHost(tester, screen: const RallyGameScreen(laps: 3));
+    await tester.tap(find.byKey(const Key('rallyStart')));
+    await tester.pump();
+    expect(tester.widget<RallyHostView>(find.byType(RallyHostView)).carSize, 1.0);
+  });
 }

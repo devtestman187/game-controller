@@ -30,6 +30,7 @@ Widget openVariantRound(VariantGame variant, {NightSettings settings = const Nig
     },
     timerScale: settings.timerScale,
     speed: settings.rallySpeed,
+    carSize: settings.rallyCarSize,
   ),
   VariantGame.shapeRace || VariantGame.arenaRace || VariantGame.bumperRound => const GameScreen(),
 };

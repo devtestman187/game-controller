@@ -44,6 +44,7 @@ class RallyGameScreen extends ConsumerStatefulWidget {
     this.drift = DriftTiming.normal,
     this.timerScale = 1.0,
     this.speed = 1.0,
+    this.carSize = 1.0,
   });
 
   /// Laps to run: 3, 4 or 5.
@@ -60,6 +61,9 @@ class RallyGameScreen extends ConsumerStatefulWidget {
 
   /// How fast the cars drive: 1.0 is the usual pace (the night's Car speed).
   final double speed;
+
+  /// How big the cars are: 1.0 is the usual size (the night's Car size).
+  final double carSize;
 
   @override
   ConsumerState<RallyGameScreen> createState() => _RallyGameScreenState();
@@ -226,6 +230,7 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
                     drift: widget.drift,
                     timerScale: widget.timerScale,
                     speed: widget.speed,
+                    carSize: widget.carSize,
                     round: _round,
                     paused: paused,
                     abandon: ref.read(hostAbandonProvider),

@@ -87,6 +87,17 @@ void main() {
     session.dispose();
   });
 
+  test('the car size setting reaches the sim, and defaults to 1', () {
+    final clock = clockWith(['a']);
+    final small = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)], carSize: 0.5);
+    expect(small.sim.carSize, 0.5);
+    expect(small.view.carSize, 0.5);
+    small.dispose();
+    final usual = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
+    expect(usual.sim.carSize, 1.0);
+    usual.dispose();
+  });
+
   test('a phone held on the line goes around one full lap', () {
     final clock = clockWith(['a']);
     final session = RallySession(host: clock.host, slots: [const RallySlot('a', SlotKind.phone)]);
