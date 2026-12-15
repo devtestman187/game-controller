@@ -273,8 +273,15 @@ int _bolts(CityRig rig, String seat, int winnerIndex, int game) {
 }
 
 /// Plays a whole five-game night on a TV host with [phones] remote phones and no local player, with the Arena maps
-/// [maps] (the repo's data files by default) and the scoreboard drawn when [mount]. Returns the crowned seat.
-Future<String> playWholeNight(WidgetTester tester, int phones, {ArenaMapLibrary? maps, bool mount = false}) async {
+/// [maps] (the repo's data files by default), the scoreboard drawn when [mount] and [overrides] for the host's providers.
+/// Returns the crowned seat.
+Future<String> playWholeNight(
+  WidgetTester tester,
+  int phones, {
+  ArenaMapLibrary? maps,
+  bool mount = false,
+  List<Override> overrides = const [],
+}) async {
   final rig = await CityRig.open(
     tester,
     remotePhones: phones,
@@ -282,6 +289,7 @@ Future<String> playWholeNight(WidgetTester tester, int phones, {ArenaMapLibrary?
     look: HostLook.tv,
     maps: maps,
     mount: mount,
+    overrides: overrides,
   );
   final seats = rig.seats;
   expect(rig.localId, isNull);
