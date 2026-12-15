@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 
 import 'support/host_harness.dart';
+import 'support/readability_probe.dart';
 
 /// The look's providers in the app [pumpHost] mounted.
 ProviderContainer _container(WidgetTester tester) =>
@@ -130,9 +131,51 @@ void main() {
     expect(container.read(lookPrefsProvider).getString('look.mapTime'), 'day');
   });
 
+  testWidgets('the New houses (test) switch is off, and saves on', (tester) async {
+    await pumpHost(tester, screen: const LookAndSoundScreen());
+    final container = _container(tester);
+    expect(find.text('New houses (test)'), findsOneWidget);
+    expect(container.read(lookSettingsProvider).newHouses, isFalse);
+
+    await tester.tap(find.byKey(const Key('lookNewHouses')));
+    await tester.pumpAndSettle();
+    expect(container.read(lookSettingsProvider).newHouses, isTrue);
+    expect(container.read(lookPrefsProvider).getBool('look.newHouses'), isTrue);
+  });
+
+  // The age-6 standard for the switch's words (as the Map row's test): floor after the scaler, at most 2 lines, nothing
+  // clipped, on the phone and the TV.
+  final devices = [
+    (name: 'phone', size: const Size(390, 844), tv: false),
+    (name: 'TV', size: const Size(1280, 720), tv: true),
+  ];
+  for (final device in devices) {
+    testWidgets('the New houses (test) label reads for a child on the ${device.name}', (tester) async {
+      await pumpHost(
+        tester,
+        screen: const LookAndSoundScreen(),
+        size: device.size,
+        overrides: [toyTvProvider.overrideWithValue(device.tv)],
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      final size = '${device.size.width.toInt()}x${device.size.height.toInt()}';
+      final rows = probeReadability(tester, screen: device.name, size: size);
+      final copies = rows.where((r) => r.text == 'New houses (test)').toList();
+      expect(copies, hasLength(1), reason: 'the label is drawn once');
+      final row = copies.single;
+      expect(row.passes, isTrue, reason: 'on the ${device.name}: ${row.failure} at ${row.px} px');
+      expect(row.px, greaterThanOrEqualTo(row.floor), reason: 'label size');
+      expect(row.lines, lessThanOrEqualTo(maxLines), reason: 'label lines');
+    });
+  }
+
   testWidgets('Mute saves', (tester) async {
     await pumpHost(tester, screen: const LookAndSoundScreen());
     final container = _container(tester);
+    // The New houses row sits above Mute, so on the test's short screen Mute is below the fold: scroll it into view.
+    await tester.ensureVisible(find.byKey(const Key('soundMute')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('soundMute')));
     await tester.pumpAndSettle();
     expect(container.read(soundSettingsProvider).muted, isTrue);

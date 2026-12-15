@@ -72,4 +72,33 @@ void main() {
     addTearDown(again.dispose);
     expect(again.read(lookSettingsProvider).mapTime, MapTime.night);
   });
+
+  test('New houses is off on a fresh device, and a saved on reads back', () async {
+    final fresh = await containerWith({});
+    expect(fresh.read(lookSettingsProvider).newHouses, isFalse);
+
+    final saved = await containerWith({'look.newHouses': true});
+    expect(saved.read(lookSettingsProvider).newHouses, isTrue);
+  });
+
+  test('a New houses change is saved under look.newHouses, and a new container reads it back', () async {
+    final container = await containerWith({});
+    container.read(lookSettingsProvider.notifier).setNewHouses(true);
+    final prefs = container.read(prefsProvider);
+    expect(prefs.getBool('look.newHouses'), isTrue);
+
+    final again = ProviderContainer(overrides: [prefsProvider.overrideWithValue(prefs)]);
+    addTearDown(again.dispose);
+    expect(again.read(lookSettingsProvider).newHouses, isTrue);
+  });
+
+  test('copyWith and == cover New houses', () {
+    const off = LookSettings();
+    expect(off.newHouses, isFalse);
+    expect(off.copyWith(newHouses: true).newHouses, isTrue);
+    expect(off.copyWith(newHouses: true).copyWith(newHouses: false), off);
+    expect(const LookSettings(newHouses: true), isNot(off));
+    expect(const LookSettings(newHouses: true), const LookSettings(newHouses: true));
+    expect(const LookSettings(newHouses: true).hashCode, const LookSettings(newHouses: true).hashCode);
+  });
 }

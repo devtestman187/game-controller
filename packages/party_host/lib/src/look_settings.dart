@@ -7,7 +7,12 @@ import 'package:toy_look/toy_look.dart';
 /// effects off without changing anyone else's screen, and each device follows
 /// its own clock.
 final class LookSettings {
-  const LookSettings({this.choice = LookChoice.auto, this.effects = true, this.mapTime = MapTime.mix});
+  const LookSettings({
+    this.choice = LookChoice.auto,
+    this.effects = true,
+    this.mapTime = MapTime.mix,
+    this.newHouses = false,
+  });
 
   /// The Look setting: Auto (by the device's local time), Sunny or Night.
   final LookChoice choice;
@@ -20,16 +25,27 @@ final class LookSettings {
   /// The Map setting: Mix (the games alternate day and night), Day or Night.
   final MapTime mapTime;
 
+  /// The New houses (test) setting: this device draws the new house sprites in the City Rush map. Off by default.
+  final bool newHouses;
+
   /// The same settings with the given ones changed.
-  LookSettings copyWith({LookChoice? choice, bool? effects, MapTime? mapTime}) =>
-      LookSettings(choice: choice ?? this.choice, effects: effects ?? this.effects, mapTime: mapTime ?? this.mapTime);
+  LookSettings copyWith({LookChoice? choice, bool? effects, MapTime? mapTime, bool? newHouses}) => LookSettings(
+    choice: choice ?? this.choice,
+    effects: effects ?? this.effects,
+    mapTime: mapTime ?? this.mapTime,
+    newHouses: newHouses ?? this.newHouses,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is LookSettings && other.choice == choice && other.effects == effects && other.mapTime == mapTime;
+      other is LookSettings &&
+      other.choice == choice &&
+      other.effects == effects &&
+      other.mapTime == mapTime &&
+      other.newHouses == newHouses;
 
   @override
-  int get hashCode => Object.hash(choice, effects, mapTime);
+  int get hashCode => Object.hash(choice, effects, mapTime, newHouses);
 }
 
 /// Which time of day the City Rush map shows (batch 4, the Map setting): Mix alternates the games, Day and Night hold one.

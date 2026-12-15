@@ -81,6 +81,18 @@ class _LookRows extends ConsumerWidget {
             ),
           ),
         ),
+        HostFocusRing(
+          child: Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              key: const Key('lookNewHouses'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text(HostText.newHouses),
+              value: settings.newHouses,
+              onChanged: notifier.setNewHouses,
+            ),
+          ),
+        ),
         const SizedBox(height: ToySizes.space8),
         Text(HostText.map, style: type.body),
         const SizedBox(height: ToySizes.space8),

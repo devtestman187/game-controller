@@ -27,6 +27,7 @@ class LookSettingsNotifier extends Notifier<LookSettings> {
   static const choiceKey = 'look.choice';
   static const effectsKey = 'look.effects';
   static const mapTimeKey = 'look.mapTime';
+  static const newHousesKey = 'look.newHouses';
 
   @override
   LookSettings build() {
@@ -35,6 +36,7 @@ class LookSettingsNotifier extends Notifier<LookSettings> {
       choice: LookChoice.fromName(prefs.getString(choiceKey)),
       effects: prefs.getBool(effectsKey) ?? true,
       mapTime: MapTime.fromName(prefs.getString(mapTimeKey)),
+      newHouses: prefs.getBool(newHousesKey) ?? false,
     );
   }
 
@@ -54,6 +56,12 @@ class LookSettingsNotifier extends Notifier<LookSettings> {
   void setMapTime(MapTime mapTime) {
     state = state.copyWith(mapTime: mapTime);
     unawaited(ref.read(lookPrefsProvider).setString(mapTimeKey, mapTime.name));
+  }
+
+  /// The New houses (test) setting: on this device only, saved under its own key.
+  void setNewHouses(bool newHouses) {
+    state = state.copyWith(newHouses: newHouses);
+    unawaited(ref.read(lookPrefsProvider).setBool(newHousesKey, newHouses));
   }
 }
 
