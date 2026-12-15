@@ -224,6 +224,61 @@ void main() {
     }
   });
 
+  group('car size', () {
+    RecordingCanvas paintAt(RallyView view, double size, {RallyDetail detail = RallyDetail.normal}) {
+      final canvas = RecordingCanvas();
+      paintRallyItems(canvas, _stage, view, detail: detail, time: 1.5, carSize: size);
+      return canvas;
+    }
+
+    test('at 0.5 the rabbit is drawn half as long, on the same crossing', () {
+      final view = RallyView(track: _trackWith(const []), time: 1.5, cars: const [], rabbitActive: true);
+      final full = paintAt(view, 1).draws.first.bounds;
+      final half = paintAt(view, 0.5).draws.first.bounds;
+      expect(half.width, closeTo(full.width / 2, 0.5));
+      expect(half.height, closeTo(full.height / 2, 0.5));
+      // The feet stay on the crossing: the bottom of the body moves by the hop only, never by the size.
+      expect(paintAt(view, 0.5).paths, 2);
+    });
+
+    test('at 0.5 the warning stripe is half as long about the same crossing point', () {
+      final view = RallyView(track: _trackWith(const []), time: 1.5, cars: const [], rabbitWarningRemaining: 1);
+      final full = paintAt(view, 1).draws.first.bounds;
+      final half = paintAt(view, 0.5).draws.first.bounds;
+      expect(half.width, closeTo(full.width / 2, 0.5));
+      expect(half.height, closeTo(full.height / 2, 0.5));
+      expect((half.center.dx - full.center.dx).abs(), lessThan(0.5));
+      expect((half.center.dy - full.center.dy).abs(), lessThan(0.5));
+    });
+
+    test('at 0.5 a pad footprint is half as big and stays in place', () {
+      final full = paintAt(_oneItem(RallyItemKind.pad), 1).draws.first.bounds;
+      final half = paintAt(_oneItem(RallyItemKind.pad), 0.5).draws.first.bounds;
+      expect(half.width, closeTo(full.width / 2, 0.5));
+      expect(half.height, closeTo(full.height / 2, 0.5));
+      expect((half.center.dx - full.center.dx).abs(), lessThan(0.5));
+      expect((half.center.dy - full.center.dy).abs(), lessThan(0.5));
+    });
+
+    test('at 0.5 a cone footprint is half as big and stays in place', () {
+      RecDraw foot(double size) =>
+          paintAt(_oneItem(RallyItemKind.cone), size).draws.firstWhere((d) => d.color == argb(CityPalette.woodDark));
+      final full = foot(1).bounds;
+      final half = foot(0.5).bounds;
+      expect(half.width, closeTo(full.width / 2, 0.5));
+      expect(half.height, closeTo(full.height / 2, 0.5));
+      expect((half.center.dx - full.center.dx).abs(), lessThan(0.5));
+      expect((half.center.dy - full.center.dy).abs(), lessThan(0.5));
+    });
+
+    test('path budgets do not change with the size', () {
+      for (final kind in RallyItemKind.values) {
+        expect(paintAt(_oneItem(kind), 0.5).paths, normalPaths[kind], reason: kind.name);
+        expect(paintAt(_oneItem(kind), 0.5, detail: RallyDetail.low).paths, lowPaths[kind], reason: kind.name);
+      }
+    });
+  });
+
   group('colors', () {
     test('a bolt is gold and a cone is orange, from the toy palette', () {
       final bolt = _paint(_oneItem(RallyItemKind.bolt)).draws.firstWhere((d) => d.kind == RecKind.path);

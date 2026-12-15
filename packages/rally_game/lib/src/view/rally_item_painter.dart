@@ -72,18 +72,21 @@ void paintRallyItems(
   double time = 0,
   double? lightTime,
   bool daylight = false,
+  double carSize = 1,
 }) {
   final normal = detail == RallyDetail.normal;
   final light = lightTime ?? time;
   final track = view.track;
   final shadow = rallyTreeShadowColor(daylight: daylight);
-  if (view.rabbitWarning) _paintWarning(canvas, stage, track, view.rabbitWarningRemaining, time, normal);
+  if (view.rabbitWarning) {
+    _paintWarning(canvas, stage, track, view.rabbitWarningRemaining, time, normal, carSize);
+  }
   final drawn = [
     for (final i in rallyVisibleItems(view))
       (index: i, spec: track.items[i], at: rallyItemPosition(track, track.items[i])),
   ]..sort((a, b) => (a.at.dx + a.at.dy).compareTo(b.at.dx + b.at.dy));
   for (final item in drawn) {
-    final frame = _Frame(stage, track, item.spec, item.at, shadow);
+    final frame = _Frame(stage, track, item.spec, item.at, shadow, carSize);
     final bob = normal ? _bobTiles * math.sin(light * 3 + item.index) : 0.0;
     switch (item.spec.kind) {
       case RallyItemKind.pad:
@@ -98,17 +101,20 @@ void paintRallyItems(
         _paintCone(canvas, frame, normal);
     }
   }
-  if (view.rabbitActive) _paintRabbit(canvas, stage, track, time, normal, shadow);
+  if (view.rabbitActive) _paintRabbit(canvas, stage, track, time, normal, shadow, carSize);
 }
 
 /// An item's place and the road's direction there, to turn road-frame points into screen points.
 class _Frame {
-  _Frame(this.stage, RallyTrack track, RallyItemSpec spec, this.at, this.shadow)
+  _Frame(this.stage, RallyTrack track, RallyItemSpec spec, this.at, this.shadow, this.scale)
     : tx = track.tangentAt(spec.progress).dx,
       ty = track.tangentAt(spec.progress).dy;
 
   final RallyStage stage;
   final RallyVec at;
+
+  /// The car-size factor: items shrink in place about their spot.
+  final double scale;
 
   /// The ground shadow's color: City's violet by day, the navy at night.
   final Color shadow;
@@ -117,13 +123,14 @@ class _Frame {
   final double tx;
   final double ty;
 
-  double get tile => stage.tileWidth;
+  double get tile => stage.tileWidth * scale;
 
-  /// The screen point [u] tiles ahead and [v] tiles right of the item, [h] tiles up.
-  Offset road(double u, double v, [double h = 0]) => stage.project(at.dx + tx * u - ty * v, at.dy + ty * u + tx * v, h);
+  /// The screen point [u] tiles ahead and [v] tiles right of the item, [h] tiles up (all scaled).
+  Offset road(double u, double v, [double h = 0]) =>
+      stage.project(at.dx + tx * u * scale - ty * v * scale, at.dy + ty * u * scale + tx * v * scale, h * scale);
 
-  /// The screen point of the item's spot raised [h] tiles.
-  Offset centre([double h = 0]) => stage.project(at.dx, at.dy, h);
+  /// The screen point of the item's spot raised [h] tiles (scaled).
+  Offset centre([double h = 0]) => stage.project(at.dx, at.dy, h * scale);
 }
 
 Path _polygon(Iterable<Offset> points) {
@@ -264,10 +271,19 @@ void _paintCone(Canvas canvas, _Frame f, bool normal) {
 
 /// The warning: a stripe across the whole road where the rabbit will cross, with dark slanted
 /// bars, blinking faster as the time runs out.
-void _paintWarning(Canvas canvas, RallyStage stage, RallyTrack track, double remaining, double time, bool normal) {
+void _paintWarning(
+  Canvas canvas,
+  RallyStage stage,
+  RallyTrack track,
+  double remaining,
+  double time,
+  bool normal,
+  double scale,
+) {
   final c = _crossing(track);
   final half = RallyRules.roadWidthTiles / 2;
-  Offset at(double u, double v) => stage.project(c.x + c.tx * u - c.ty * v, c.y + c.ty * u + c.tx * v);
+  Offset at(double u, double v) =>
+      stage.project(c.x + c.tx * u * scale - c.ty * v * scale, c.y + c.ty * u * scale + c.tx * v * scale);
   final blink = 0.5 + 0.5 * math.sin(time * (10 + 6 * (1 - remaining / RallyRules.rabbitWarnSeconds).clamp(0.0, 1.0)));
   final band = _polygon([
     at(-_stripeHalfLength, -half),
@@ -296,12 +312,20 @@ void _paintWarning(Canvas canvas, RallyStage stage, RallyTrack track, double rem
 }
 
 /// The rabbit: a round white body with long ears, hopping on the crossing.
-void _paintRabbit(Canvas canvas, RallyStage stage, RallyTrack track, double time, bool normal, Color shadow) {
+void _paintRabbit(
+  Canvas canvas,
+  RallyStage stage,
+  RallyTrack track,
+  double time,
+  bool normal,
+  Color shadow,
+  double scale,
+) {
   final c = _crossing(track);
-  final t = stage.tileWidth;
+  final t = stage.tileWidth * scale;
   final hop = normal ? math.sin(time * 9).abs() * 0.12 : 0.0;
   final foot = stage.project(c.x, c.y);
-  final body = stage.project(c.x, c.y, 0.14 + hop);
+  final body = stage.project(c.x, c.y, (0.14 + hop) * scale);
   final r = 0.15 * t;
   if (normal) _shadow(canvas, foot, t, 0.15, shadow);
   final path = Path()
