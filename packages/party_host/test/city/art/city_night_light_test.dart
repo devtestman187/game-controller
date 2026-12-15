@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart' show cityLifeProvider, lookSettingsProvider, prefsProvider;
+import 'package:party_host/src/city/art/city_glow_field.dart';
 import 'package:party_host/src/city/art/city_grid.dart';
 import 'package:party_host/src/city/art/city_house_sprites_provider.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
@@ -50,7 +52,7 @@ Future<CityPropSprites> _props() async {
   return CityPropSprites(day: sprites, night: sprites, placements: placements);
 }
 
-Future<Uint8List> _nightFrame(WidgetTester tester) async {
+Future<Uint8List> _nightFrame(WidgetTester tester, {bool lights = true}) async {
   tester.view.physicalSize = _size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -73,7 +75,7 @@ Future<Uint8List> _nightFrame(WidgetTester tester) async {
               key: _boundaryKey,
               child: SizedBox.fromSize(
                 size: _size,
-                child: CityMapView(snapshot: cityDemoSnapshot(), dusk: true),
+                child: CityMapView(snapshot: cityDemoSnapshot(), dusk: true, lights: lights),
               ),
             ),
           ),
@@ -113,6 +115,58 @@ int _v(Uint8List rgba, Offset p) {
 bool _isHouseCell(CityCell c) =>
     cityDistrictBlocks.values.any((b) => c.gx >= b.gx && c.gx <= b.gx + 1 && c.gy >= b.gy && c.gy <= b.gy + 1);
 
+/// The fountain's box on screen: the life layer's design-unit box around the middle tile's centre, scaled to [stage].
+Rect _fountainRect(CityStage stage) {
+  final c = stage.centreOf(cityPlazaFountainCell);
+  return Rect.fromLTRB(
+    c.dx - cityFountainHalfWidthUnits * stage.unit,
+    c.dy - cityFountainUpUnits * stage.unit,
+    c.dx + cityFountainHalfWidthUnits * stage.unit,
+    c.dy + cityFountainDownUnits * stage.unit,
+  );
+}
+
+/// Ground pixels under the pool of [centre] (tile units): a ring of points up to [reach] tiles out, none on a sprite, a
+/// house, a plant, the fountain or a road-marked tile of nothing; the highest V byte of them.
+({int top, int n}) _poolTop(
+  Uint8List rgba,
+  CityStage stage,
+  List<CityPropPlacement> placements,
+  double gx,
+  double gy,
+  double reach,
+) {
+  final fountain = _fountainRect(stage);
+  final sprites = [
+    // Each test prop is an 8 px square (of the 384 px tile) centred on its foot; 3 px more clear.
+    for (final p in placements)
+      Rect.fromCenter(
+        center: stage.project(p.gx, p.gy, p.z),
+        width: 8 * stage.tileWidth / 384 + 6,
+        height: 8 * stage.tileWidth / 384 + 6,
+      ),
+  ];
+  final plantCells = [for (final plant in cityPlants()) plant.cell];
+  var top = 0, n = 0;
+  for (var step = 0; step <= 24; step++) {
+    for (var ring = 0; ring < 16; ring++) {
+      final r = reach * step / 24, a = ring * math.pi / 8;
+      final x = gx + r * math.cos(a), y = gy + r * math.sin(a);
+      final cell = (gx: x.floor(), gy: y.floor());
+      if (x < 0 || y < 0 || cell.gx >= cityGridSide || cell.gy >= cityGridSide) continue;
+      final onPlant = plantCells.any(
+        (p) => p.gx - cell.gx >= 0 && p.gx - cell.gx <= 1 && p.gy - cell.gy >= 0 && p.gy - cell.gy <= 1,
+      );
+      if (_isHouseCell(cell) || onPlant) continue;
+      final point = stage.project(x, y);
+      if (fountain.contains(point) || sprites.any((r) => r.contains(point))) continue;
+      n++;
+      top = math.max(top, _v(rgba, point));
+    }
+  }
+  return (top: top, n: n);
+}
+
 void main() {
   testWidgets('New look night frame: grass p25..median 0.14-0.20, plaza median 0.78-0.86, no ground byte past 235', (
     tester,
@@ -150,15 +204,9 @@ void main() {
     final p25 = grass[(grass.length * 0.25).floor()];
     final median = grass[grass.length ~/ 2];
 
-    // The fountain is a lit sprite drawn up the screen from its cell (ring 84 x 42, pillar 36, star 16 design units
-    // from the cell's centre), not ground: samples that land on it are not the plaza stone.
-    final fountainCentre = stage.centreOf(cityPlazaFountainCell);
-    final fountain = Rect.fromLTRB(
-      fountainCentre.dx - 42 * stage.unit,
-      fountainCentre.dy - 52 * stage.unit,
-      fountainCentre.dx + 42 * stage.unit,
-      fountainCentre.dy + 21 * stage.unit,
-    );
+    // The fountain is a lit sprite drawn up the screen from its cell, not ground: samples that land on it are not the
+    // plaza stone. Its box comes from the constants the life layer's plaza path uses.
+    final fountain = _fountainRect(stage);
     final plaza = <double>[];
     for (var gx = 5; gx <= 7; gx++) {
       for (var gy = 5; gy <= 7; gy++) {
@@ -189,5 +237,19 @@ void main() {
     expect(median, inInclusiveRange(0.14, 0.20), reason: 'grass median');
     expect(plazaMedian, inInclusiveRange(0.78, 0.86), reason: 'plaza median');
     expect(highest, lessThanOrEqualTo(235), reason: 'no lifted ground byte past 235');
+  });
+
+  testWidgets('New look night: the ground under one lamp pool and one post pool stays within 235', (tester) async {
+    final rgba = await _nightFrame(tester);
+    final layout = CityLayout.compute(size: _size, board: cityDemoSnapshot().board, rules: cityDemoSnapshot().rules);
+    final placements = _placements();
+    final lamp = _placements().singleWhere((p) => p.key == 'lamp_0');
+    final post = _placements().singleWhere((p) => p.key == 'post_0');
+    final lampPool = _poolTop(rgba, layout.stage, placements, lamp.gx, lamp.gy, cityV7LampRadius);
+    final postPool = _poolTop(rgba, layout.stage, placements, post.gx, post.gy, cityV7LampRadius);
+    expect(lampPool.n, greaterThan(100), reason: 'guard: ground samples under the lamp pool');
+    expect(postPool.n, greaterThan(100), reason: 'guard: ground samples under the post pool');
+    expect(lampPool.top, lessThanOrEqualTo(235), reason: 'lamp pool top ground byte');
+    expect(postPool.top, lessThanOrEqualTo(235), reason: 'post pool top ground byte');
   });
 }

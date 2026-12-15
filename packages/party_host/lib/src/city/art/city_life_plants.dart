@@ -221,9 +221,9 @@ List<CityPlant> cityPlants() => _plants;
 const _plazaFirst = 5;
 const _plazaLast = 8;
 const _slabDepthShare = 0.07;
-const _fountainHalfWidth = 42.0;
-const _fountainUp = 52.0;
-const _fountainDown = 21.0;
+const cityFountainHalfWidthUnits = 42.0;
+const cityFountainUpUnits = 52.0;
+const cityFountainDownUnits = 21.0;
 const _trunkSteps = 8;
 const _trunkReachUnits = 3.0;
 const _outlineMarginUnits = 1.0;
@@ -261,7 +261,12 @@ List<CityCell> _buildStaticTrees() {
   final c = stage.centreOf(cityPlazaFountainCell);
   final fountain = Path()
     ..addRect(
-      Rect.fromLTRB(c.dx - _fountainHalfWidth, c.dy - _fountainUp, c.dx + _fountainHalfWidth, c.dy + _fountainDown),
+      Rect.fromLTRB(
+        c.dx - cityFountainHalfWidthUnits,
+        c.dy - cityFountainUpUnits,
+        c.dx + cityFountainHalfWidthUnits,
+        c.dy + cityFountainDownUnits,
+      ),
     );
   final plaza = Path.combine(PathOperation.union, hull, fountain);
   return List.unmodifiable([

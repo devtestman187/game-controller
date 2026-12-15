@@ -12,6 +12,7 @@ import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_life_plants.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
+import 'package:party_host/src/city/art/city_prop_layer.dart';
 import 'package:party_host/src/city/art/city_prop_sprites.dart';
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:toy_look/toy_look.dart';
@@ -258,6 +259,14 @@ void main() {
     // 16 houses; with the New look also 30 lamps and posts and the plaza slab.
     expect(off.where((s) => s.lit), hasLength(16));
     expect(on.where((s) => s.lit), hasLength(16 + 30 + 1));
+  });
+
+  test('New look at night with no sprites loaded: the plaza slab is the only hole in the tint', () {
+    final layout = _layout();
+    final shapes = cityDuskCutShapes(layout: layout, sprites: null, props: null, newLook: true, look: _look());
+    final lit = shapes.where((s) => s.lit).toList();
+    expect(lit, hasLength(1), reason: 'no house and no prop hole');
+    expect(lit.single.depth, cityPlazaDepth, reason: 'the one hole is the plaza slab');
   });
 
   testWidgets('the cut follows a pan and a zoom: a lamp and the ground beside it', (tester) async {
