@@ -117,7 +117,7 @@ Future<int> _mount(
   var decoded = 0;
   if (on) {
     final container = ProviderScope.containerOf(tester.element(find.byType(CityMapView)));
-    container.read(lookSettingsProvider.notifier).setNewHouses(true);
+    container.read(lookSettingsProvider.notifier).setNewLook(true);
     final sprites = await tester.runAsync(() => container.read(cityHouseSpritesProvider.future));
     await tester.pump();
     decoded = sprites?.decodedBytes ?? 0;

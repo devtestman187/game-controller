@@ -105,7 +105,7 @@ Future<({List<double> ms, int decodedBytes})> _measure(
   final container = ProviderScope.containerOf(tester.element(find.byType(CityMapView)));
   var decoded = 0;
   if (on) {
-    container.read(lookSettingsProvider.notifier).setNewHouses(true);
+    container.read(lookSettingsProvider.notifier).setNewLook(true);
     final sprites = await tester.runAsync(() => container.read(cityHouseSpritesProvider.future));
     await tester.pump();
     decoded = sprites?.decodedBytes ?? 0;
