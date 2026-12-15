@@ -22,7 +22,8 @@ import 'systest_support.dart';
 //   W3 the rally is offered and pickable on a tablet host (4d-2),
 //   W4 a phone host offers it and the pick can choose it on the default pool (6-1),
 //   W6 a phone host's rally round plays and pays by the places (6-1; the view check waits for 6-2a),
-//   W5 the Drift setting: Normal by default and on Kids, and a night set to Slow runs the race on Slow (5d).
+//   W5 the Drift setting: Normal by default and on Kids, and a night set to Slow runs the race on Slow (5d),
+//   W7 Car size 50%: the race and the phones' snapshots carry 0.5, and the Kids preset keeps 100%.
 
 /// The places' Bolts of a game that is not the night's last, written out from the City Rush rules (5, 3, 2, 1).
 const _placeBolts = [5, 3, 2, 1];
@@ -73,6 +74,7 @@ Future<RoundResult> _race(
   WidgetTester tester,
   List<String> ids, {
   DriftTiming drift = DriftTiming.normal,
+  double carSize = 1.0,
   void Function(RallySession)? onSession,
 }) async {
   final host = MemoryGameHost();
@@ -95,6 +97,7 @@ Future<RoundResult> _race(
             laps: 3,
             help: SteeringHelp.light,
             drift: drift,
+            carSize: carSize,
             timerScale: 0.02,
             onFinished: results.add,
             onSession: onSession,
@@ -211,6 +214,24 @@ void main() {
       for (final id in ids) {
         expect(rig.night.bolts(id), _placeBolts[result.stats[id]!['place']! - 1]);
       }
+    });
+
+    systestWidgets('W7 Car size 50% runs the race at 0.5 and the phones carry 0.5; the Kids settings keep 100%', (
+      tester,
+    ) async {
+      final rig = await _open(tester, tablet: true, phones: 2);
+      final current = rig.container.read(nightSettingsProvider);
+      rig.container.read(nightSettingsProvider.notifier).update(current.copyWith(rallyCarSize: 0.5));
+      final set = rig.container.read(nightSettingsProvider);
+      expect(set.rallyCarSize, 0.5, reason: 'Car size 50% is saved on the night');
+      final screen = openVariantRound(VariantGame.windUpRally, settings: set) as RallyGameScreen;
+      expect(screen.carSize, 0.5, reason: 'the race screen takes the night\'s Car size');
+      RallySession? session;
+      await _race(tester, rig.seats, carSize: screen.carSize, onSession: (s) => session = s);
+      expect(session!.sim.carSize, 0.5, reason: 'the race runs at 50%');
+      expect(RallyFrame.of(session!.view).toJson()['carSize'], 0.5, reason: 'the phones\' snapshots carry 0.5');
+      rig.container.read(nightSettingsProvider.notifier).useKids();
+      expect(rig.container.read(nightSettingsProvider).rallyCarSize, 1.0, reason: 'the Kids settings keep 100%');
     });
   });
 }

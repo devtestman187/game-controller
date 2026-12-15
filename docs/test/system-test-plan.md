@@ -154,6 +154,7 @@ Play cases for the Wind-Up Rally night slices (plan batch 4, slice 4g). They are
 | W3 | Tablet host with Wind-Up Rally in the default pool | The setup offers Wind-Up Rally, and the pick can choose it | tablet host, default settings, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
 | W4 | Phone host, default pool | The setup offers Wind-Up Rally, and the pick can choose it | phone host, default settings, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
 | W6 | Phone host, a rally round | Each phone's view follows its own car (playerId set, wholeMatch false); the round plays and pays by the places | phone host, pool with only Wind-Up Rally, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
+| W7 | Set Car size to 50%, run a Wind-Up Rally race | The race view and the phones' snapshots carry 0.5. The Kids settings keep 100% | tablet host, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
 | W5 | Set the night's Drift to Slow (the default and the Kids preset are Normal), then run a Wind-Up Rally race | The race runs on Slow: a drift starts after a 0.45 s hold and tier 1 comes at 0.5 s of drift | tablet host, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
 
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
