@@ -63,7 +63,12 @@ List<Key> _chipKeys({bool tablet = false, bool rally = false}) => [
   for (final level in Level.values) Key('setupEasiest-${level.name}'),
   for (final level in Level.values) Key('setupHardest-${level.name}'),
   for (final picker in NightSetupOptions.offeredPickers) Key('setupPicker-${picker.name}'),
-  if (rally) ...const [Key('setupRallySpeedDown'), Key('setupRallySpeedUp')],
+  if (rally) ...const [
+    Key('setupRallySpeedDown'),
+    Key('setupRallySpeedUp'),
+    Key('setupRallyCarSizeDown'),
+    Key('setupRallyCarSizeUp'),
+  ],
 ];
 
 /// What [finder] measures on the device, in logical pixels: the frame scales its layout, so the corners go through the
@@ -448,6 +453,129 @@ void main() {
     }
   }
 
+  /// The words in the Car size row's value text.
+  String sizeWords(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('setupRallyCarSizeValue'))).data!;
+
+  testWidgets('the Car size row is minus, the size and plus; 100% is the default; minus steps down to 50% and saves', (
+    tester,
+  ) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Car size'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('setupRallyCarSizeDown')), matching: find.text('−')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: find.byKey(const Key('setupRallyCarSizeUp')), matching: find.text('+')), findsOneWidget);
+    expect(sizeWords(tester), '100%');
+    expect(_settings(tester).rallyCarSize, 1.0, reason: 'the default is 100%');
+    final prefs = appContainer(tester).read(prefsProvider);
+    final steps = {'90%': 0.9, '80%': 0.8, '70%': 0.7, '60%': 0.6, '50%': 0.5};
+    for (final step in steps.entries) {
+      await tester.tap(find.byKey(const Key('setupRallyCarSizeDown')));
+      await tester.pumpAndSettle();
+      expect(sizeWords(tester), step.key);
+      expect(_settings(tester).rallyCarSize, step.value);
+    }
+    expect(prefs.getString(_prefsKey), contains('"rallyCarSize":0.5'), reason: 'the Car size is saved');
+    await tester.tap(find.byKey(const Key('setupRallyCarSizeUp')));
+    await tester.pumpAndSettle();
+    expect(sizeWords(tester), '60%');
+    expect(_settings(tester).rallyCarSize, 0.6);
+    expect(_settings(tester).rallySpeed, 1.0, reason: 'the Car speed is not touched');
+  });
+
+  testWidgets('plus at 100% and minus at 50% change nothing', (tester) async {
+    await _pumpSetup(tester, HostLook.menu, _tallScreen, tablet: true);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    final atFull = _settings(tester);
+    await tester.tap(find.byKey(const Key('setupRallyCarSizeUp')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester), atFull, reason: 'plus at 100%');
+    expect(sizeWords(tester), '100%');
+    final notifier = appContainer(tester).read(nightSettingsProvider.notifier);
+    notifier.update(atFull.copyWith(rallyCarSize: 0.5));
+    await tester.pumpAndSettle();
+    final atHalf = _settings(tester);
+    await tester.tap(find.byKey(const Key('setupRallyCarSizeDown')));
+    await tester.pumpAndSettle();
+    expect(_settings(tester), atHalf, reason: 'minus at 50%');
+    expect(sizeWords(tester), '50%');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with remote keys focus stays on the Car size ends and the buttons step the size', (tester) async {
+    await _pumpSetup(tester, HostLook.tv, _tallScreen, tablet: true);
+    _poolRally(tester);
+    await tester.pumpAndSettle();
+    final firstChip = find.descendant(of: find.byKey(const Key('setupKids')), matching: find.byType(GestureDetector));
+    Focus.of(tester.element(firstChip)).requestFocus();
+    await tester.pump();
+    var moves = 0;
+    while (!_focusUnder('setupRallyCarSizeDown') && !_focusUnder('setupRallyCarSizeUp') && moves < 60) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      moves++;
+    }
+    if (_focusUnder('setupRallyCarSizeUp')) {
+      // At 100% plus is the end: it does nothing and keeps the focus.
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      expect(_settings(tester).rallyCarSize, 1.0, reason: 'plus at 100% does nothing');
+      expect(_focusUnder('setupRallyCarSizeUp'), isTrue, reason: 'focus stays on plus at 100%: ${_heldBy()}');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+    }
+    expect(_focusUnder('setupRallyCarSizeDown'), isTrue, reason: 'focus reaches minus: ${_heldBy()}');
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(_settings(tester).rallyCarSize, 0.8, reason: 'two presses on minus');
+    for (var press = 0; press < 10; press++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+    }
+    expect(_settings(tester).rallyCarSize, 0.5, reason: 'minus stops at 50%');
+    expect(_focusUnder('setupRallyCarSizeDown'), isTrue, reason: 'focus stays on minus at 50%: ${_heldBy()}');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in speedRowSizes.entries) {
+    for (final look in HostLook.values) {
+      testWidgets('at ${size.key}/${look.name} the Car size row is readable: both buttons 48 dp, text 14 dp, one '
+          'line, nothing clipped at 100%', (tester) async {
+        await _pumpSetup(tester, look, size.value, tablet: true);
+        _poolRally(tester);
+        await tester.pumpAndSettle();
+        final screen = Offset.zero & size.value;
+        for (final key in const [Key('setupRallyCarSizeDown'), Key('setupRallyCarSizeUp')]) {
+          final finder = await _reach(tester, key);
+          final box = _onScreen(tester, finder);
+          expect(box.width, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is wide enough');
+          expect(box.height, greaterThanOrEqualTo(_minTargetDp - _toleranceDp), reason: '$key is tall enough');
+          expect(tester.getTopLeft(finder).dx, greaterThanOrEqualTo(screen.left), reason: '$key starts on screen');
+          expect(tester.getBottomRight(finder).dx, lessThanOrEqualTo(screen.right), reason: '$key ends on screen');
+        }
+        final valueFinder = await _reach(tester, const Key('setupRallyCarSizeValue'));
+        final value = tester.widget<Text>(valueFinder);
+        final scale = HostFrameInfo.maybeOf(tester.element(valueFinder))?.scale ?? 1;
+        expect((value.style?.fontSize ?? 0) * scale, greaterThanOrEqualTo(_minTextDp - _toleranceDp));
+        expect(value.data, '100%');
+        final painter = TextPainter(
+          text: TextSpan(text: value.data, style: value.style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final shown = tester.renderObject<RenderBox>(valueFinder).size;
+        expect(shown.width, greaterThanOrEqualTo(painter.width), reason: 'the size text is not clipped');
+        expect(shown.height, lessThan(painter.height * 1.5), reason: 'the size is one line, not two');
+        expect(tester.takeException(), isNull, reason: 'nothing overflows');
+      });
+    }
+  }
+
   for (final phone in _phones.entries) {
     for (final look in HostLook.values) {
       testWidgets('at ${phone.key}/${look.name} the rally rows fit: labels at 14 dp, chips at 48 dp and 14 dp text, '
@@ -456,7 +584,7 @@ void main() {
         _poolRally(tester);
         await tester.pumpAndSettle();
         final scale = phone.value.width / 960;
-        for (final label in ['Laps', 'Steering help', 'Drift', 'Car speed']) {
+        for (final label in ['Laps', 'Steering help', 'Drift', 'Car speed', 'Car size']) {
           final finder = find.text(label);
           await tester.scrollUntilVisible(finder, _dragPx, scrollable: _list());
           expect(finder, findsOneWidget, reason: '"$label" is on the screen');
@@ -466,12 +594,17 @@ void main() {
           // A label is one line of text; two lines of it is the most the row may take.
           expect(_onScreen(tester, finder).height, lessThanOrEqualTo(2 * fontSize * labelScale * 1.5 + _toleranceDp));
         }
+        // The labels end at the last row; _reach only scrolls down, so go back to the top first.
+        await tester.drag(_list(), const Offset(0, 6000));
+        await tester.pumpAndSettle();
         final chips = [
           for (final laps in rallyLapChoices) Key('setupRallyLaps-$laps'),
           for (final help in RallySteeringHelp.values) Key('setupRallyHelp-${help.name}'),
           for (final drift in RallyDrift.values) Key('setupRallyDrift-${drift.name}'),
           const Key('setupRallySpeedDown'),
           const Key('setupRallySpeedUp'),
+          const Key('setupRallyCarSizeDown'),
+          const Key('setupRallyCarSizeUp'),
         ];
         for (final key in chips) {
           final finder = await _reach(tester, key);

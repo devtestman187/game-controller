@@ -24,27 +24,25 @@ import 'show_intro_row.dart';
 
 /// The Car speed's words between its minus and plus: as wide as the longest speed, "4.75x", so the plus never moves.
 class _SpeedValue extends StatelessWidget {
-  const _SpeedValue(this.words);
+  const _SpeedValue(this.words, {required this.widestWords, required this.valueKey});
 
   final String words;
+
+  /// The longest words the value ever shows: the chip is as wide as these.
+  final String widestWords;
+  final Key valueKey;
 
   @override
   Widget build(BuildContext context) {
     final style = nightSetupBodyStyle(context, ToyLookScope.of(context).colors.onBackground);
     final widest = TextPainter(
-      text: TextSpan(text: NightSetupText.speedName(4.75), style: style),
+      text: TextSpan(text: widestWords, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     return SizedBox(
       width: widest.width.ceilToDouble() + 2,
-      child: Text(
-        words,
-        key: const Key('setupRallySpeedValue'),
-        style: style,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-      ),
+      child: Text(words, key: valueKey, style: style, textAlign: TextAlign.center, maxLines: 1),
     );
   }
 }
@@ -243,7 +241,47 @@ class NightSetupScreen extends ConsumerWidget {
         ],
       ),
       NightSetupRow(label: NightSetupText.carSpeed, children: [_speedStepper(settings, edit)]),
+      NightSetupRow(label: NightSetupText.carSize, children: [_carSizeStepper(settings, edit)]),
     ];
+  }
+
+  /// The Car size's minus, size and plus in one [Row]. Minus makes the cars smaller and plus bigger, one place in
+  /// [rallyCarSizeChoices] (listed from 100% down) per press, and saves. At 50% minus and at 100% plus the press does
+  /// nothing, but the chip keeps a callback so it stays focusable: the remote's focus would be lost on a null one.
+  Widget _carSizeStepper(NightSettings settings, VoidCallback? Function(NightSettings Function()) edit) {
+    final index = rallyCarSizeChoices.indexOf(settings.rallyCarSize);
+    VoidCallback? step(int by) {
+      final target = index + by;
+      if (target < 0 || target >= rallyCarSizeChoices.length) {
+        return edit(() => settings) == null ? null : () {};
+      }
+      return edit(() => settings.copyWith(rallyCarSize: rallyCarSizeChoices[target]));
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        NightSetupChip(
+          key: const Key('setupRallyCarSizeDown'),
+          label: NightSetupText.speedDown,
+          isSelected: false,
+          onPressed: step(1),
+        ),
+        const SizedBox(width: ToySizes.space8),
+        _SpeedValue(
+          NightSetupText.carSizeName(settings.rallyCarSize),
+          widestWords: NightSetupText.carSizeName(1.0),
+          valueKey: const Key('setupRallyCarSizeValue'),
+        ),
+        const SizedBox(width: ToySizes.space8),
+        NightSetupChip(
+          key: const Key('setupRallyCarSizeUp'),
+          label: NightSetupText.speedUp,
+          isSelected: false,
+          onPressed: step(-1),
+        ),
+      ],
+    );
   }
 
   /// The Car speed's minus, speed and plus in one [Row], so the three never split over two lines. A press moves one
@@ -269,7 +307,11 @@ class NightSetupScreen extends ConsumerWidget {
           onPressed: step(-1),
         ),
         const SizedBox(width: ToySizes.space8),
-        _SpeedValue(NightSetupText.speedName(settings.rallySpeed)),
+        _SpeedValue(
+          NightSetupText.speedName(settings.rallySpeed),
+          widestWords: NightSetupText.speedName(4.75),
+          valueKey: const Key('setupRallySpeedValue'),
+        ),
         const SizedBox(width: ToySizes.space8),
         NightSetupChip(
           key: const Key('setupRallySpeedUp'),
