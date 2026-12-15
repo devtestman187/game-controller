@@ -240,7 +240,9 @@ void main() {
       }
       if (run.raster.isEmpty) {
         // ignore: avoid_print
-        print('HOUSE FRAMES unavailable reason=no FrameTiming entries reached the callback in this test mode (mode=$mode)');
+        print(
+          'HOUSE FRAMES unavailable reason=no FrameTiming entries reached the callback in this test mode (mode=$mode)',
+        );
       } else {
         median[mode] = medianOf(run.raster);
         // ignore: avoid_print

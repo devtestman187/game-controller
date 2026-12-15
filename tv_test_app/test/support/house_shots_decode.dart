@@ -41,10 +41,7 @@ Map<String, List<int>> decodeHouseShots(String log) {
 List<String> writeHouseShots(String logPath, String outDir) {
   final shots = decodeHouseShots(File(logPath).readAsStringSync());
   Directory(outDir).createSync(recursive: true);
-  return [
-    for (final entry in shots.entries)
-      (File('$outDir/${entry.key}.png')..writeAsBytesSync(entry.value)).path,
-  ];
+  return [for (final entry in shots.entries) (File('$outDir/${entry.key}.png')..writeAsBytesSync(entry.value)).path];
 }
 
 void main(List<String> args) {
