@@ -40,6 +40,9 @@ const _studWidthUnits = 20.0;
 const _studHeightUnits = 10.0;
 const _studOutlineUnits = 1.4;
 
+/// The lantern pool's strongest alpha at night: under the pale-ground lift cap of 0.08 (cityGlowCaps).
+const cityLanternPoolAlpha = 0.06;
+
 /// How high above the fountain cell the roadworks cone's middle stands, in stage units.
 const cityConeRiseUnits = 120.0;
 
@@ -479,11 +482,15 @@ final class CityOverlayPainter extends CustomPainter {
     }
     standing.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
     final headRadius = _headRadiusOn(stage);
+    final night = nightMix ?? (daylight ? 0.0 : 1.0);
     for (final entry in standing) {
       final moment = lookOf(entry.token);
+      final foot =
+          _footOf(stage, entry.token, entry.cell) - Offset(0, (tokenRise[entry.token.playerId] ?? 0) * headRadius);
+      if (newLook && pawns != null && !entry.token.absent) _paintLanternPool(canvas, stage, foot, night);
       paintCityCharacter(
         canvas,
-        foot: _footOf(stage, entry.token, entry.cell) - Offset(0, (tokenRise[entry.token.playerId] ?? 0) * headRadius),
+        foot: foot,
         headRadius: headRadius,
         seat: entry.token.seat,
         look: look,
@@ -497,6 +504,31 @@ final class CityOverlayPainter extends CustomPainter {
         minHeadRadius: spec.minTokenDiameter / 2,
       );
     }
+  }
+
+  /// The night lantern pool under a present pawn: a warm radial gradient lying flat on the ground (an ellipse, half a tile
+  /// wide), strongest at the foot and nothing at its edge, scaled by [night] (the dusk ease). Its peak alpha is under the
+  /// pale-ground lift cap and the hue is clamped, so no byte passes 235. It is a paint shader made here, never a rebuild of
+  /// the glow field, and it takes no part in the dusk cut-out.
+  void _paintLanternPool(Canvas canvas, CityStage stage, Offset foot, double night) {
+    final mix = night.clamp(0.0, 1.0);
+    if (mix <= 0) return;
+    final radius = 0.5 * stage.tileWidth;
+    final hue = toyLightClamp(cityWarmWhiteLamp);
+    canvas
+      ..save()
+      ..translate(foot.dx, foot.dy)
+      ..scale(1, 0.5)
+      ..drawCircle(
+        Offset.zero,
+        radius,
+        Paint()
+          ..shader = ui.Gradient.radial(Offset.zero, radius, [
+            hue.withValues(alpha: cityLanternPoolAlpha * mix),
+            hue.withValues(alpha: 0),
+          ]),
+      )
+      ..restore();
   }
 
   /// Paints the roadworks cone standing above the fountain cell: a triangle in the caution colour.
