@@ -378,5 +378,52 @@ void main() {
       await NightSettingsStore(prefs).save(const NightSettings(rallySpeed: 1.5));
       expect(NightSettingsStore(prefs).load().rallySpeed, 1.5);
     });
+
+    test('Car size has six choices, 100% to 50%, and 100% by default and on the Kids preset', () {
+      expect(rallyCarSizeChoices, [1.0, 0.9, 0.8, 0.7, 0.6, 0.5]);
+      expect(const NightSettings().rallyCarSize, 1.0);
+      expect(NightSettings.kids.rallyCarSize, 1.0);
+      expect(NightSettings.kids.isKids, isTrue);
+    });
+
+    test('Car size survives a JSON round trip, an old save reads as 100%, and a bad one reads as 100%', () {
+      const changed = NightSettings(rallyCarSize: 0.7);
+      expect(changed.toJson()['rallyCarSize'], 0.7);
+      final back = NightSettings.tryFromJson(jsonDecode(jsonEncode(changed.toJson())));
+      expect(back, changed);
+      expect(back!.rallyCarSize, 0.7);
+      final older = _validJson()..remove('rallyCarSize');
+      expect(NightSettings.tryFromJson(older)!.rallyCarSize, 1.0, reason: 'a save from before Car size loads 100%');
+      expect(NightSettings.tryFromJson({..._validJson(), 'rallyCarSize': 0.5})!.rallyCarSize, 0.5);
+      const kept = NightSettings(rallyLaps: 3, drift: RallyDrift.slow, timerScale: 2.0, rallySpeed: 4.0);
+      const withSize = NightSettings(
+        rallyLaps: 3,
+        drift: RallyDrift.slow,
+        timerScale: 2.0,
+        rallySpeed: 4.0,
+        rallyCarSize: 0.7,
+      );
+      for (final bad in <Object?>[0.55, 0.4, 1.5, 'small']) {
+        final read = NightSettings.tryFromJson({...withSize.toJson(), 'rallyCarSize': bad});
+        expect(read, isNotNull, reason: '$bad');
+        expect(read!.rallyCarSize, 1.0, reason: '$bad');
+        expect(read, kept, reason: '$bad');
+      }
+    });
+
+    test('Car size is kept by copyWith, and a 70% night is not Kids', () {
+      expect(const NightSettings().copyWith(rallyCarSize: 0.6).rallyCarSize, 0.6);
+      expect(const NightSettings(rallyCarSize: 0.5).copyWith(rallyLaps: 3).rallyCarSize, 0.5);
+      expect(const NightSettings(rallyCarSize: 0.7), isNot(const NightSettings()));
+      expect(const NightSettings(rallyCarSize: 0.7).isKids, isFalse);
+    });
+
+    test('NightSetupText names Car size and its six sizes as whole percents', () {
+      expect(NightSetupText.carSize, 'Car size');
+      const names = ['100%', '90%', '80%', '70%', '60%', '50%'];
+      for (var i = 0; i < 6; i++) {
+        expect(NightSetupText.carSizeName(1.0 - i * 0.1), names[i]);
+      }
+    });
   });
 }

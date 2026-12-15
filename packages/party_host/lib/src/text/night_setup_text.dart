@@ -79,6 +79,12 @@ abstract final class NightSetupText {
   /// The Car speed's words: the speed and an x, as 1x, 1.25x and so on.
   static String speedName(double speed) => speed == speed.roundToDouble() ? '${speed.round()}x' : '${speed}x';
 
+  /// The Car size row (owner-approved words).
+  static const carSize = 'Car size';
+
+  /// A Car size's words: the size as a whole percent, as 100%, 70% and so on.
+  static String carSizeName(double size) => '${(size * 100).round()}%';
+
   /// A laps chip's words: the number of laps, as a plain number.
   static String lapsName(int laps) => '$laps';
 
