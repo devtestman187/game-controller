@@ -28,3 +28,7 @@ flutter:
     - images/city/houses/
     - images/city/houses/day/
     - images/city/houses/night/
+    # The city's new prop sprites (day and night sets, and the manifest that places them). Each folder is declared.
+    - images/city/props/
+    - images/city/props/day/
+    - images/city/props/night/
