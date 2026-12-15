@@ -89,8 +89,8 @@ const _shadowRadius = 0.66;
 const _shadowBlurShare = 0.04;
 
 /// The wind-up key out of the car's back: a stem and a two-lobed bow, brass, turning about the
-/// car's long axis 1.5 turns a second while it runs. Sizes in tiles; it scales with the car.
-const _keyColor = Color(0xFFD9A441);
+/// car's long axis 1.5 turns a second while it runs, on the light clock (so it holds still under
+/// reduced motion). Sizes in tiles; it scales with the car.
 const _keyStemStart = -0.62;
 const _keyStemEnd = -0.72;
 const _keyStemHalf = 0.03;
@@ -135,7 +135,7 @@ void paintRallyCar(
   final shades = _shades(base);
 
   // The key sticks out of the back: behind the bodies when the front faces the viewer, else in front.
-  final keyAngle = car.speed > _keyRestSpeed ? 2 * math.pi * _keyTurnsPerSecond * time : 0.0;
+  final keyAngle = car.speed > _keyRestSpeed ? 2 * math.pi * _keyTurnsPerSecond * (lightTime ?? time) : 0.0;
   final keyBehind = _Model.faces(m.cosY, m.sinY);
 
   _paintShadow(canvas, m, tw, normal, daylight);
@@ -326,7 +326,7 @@ void _paintKey(Canvas canvas, _Model m, double angle, ToyColors colors, double i
     ];
     bow.addPath(_through(lobe), Offset.zero);
   }
-  final brass = Paint()..color = _keyColor;
+  final brass = Paint()..color = ToyLight.keyBrass;
   if (!normal) {
     canvas.drawPath(
       Path()

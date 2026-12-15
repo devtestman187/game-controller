@@ -23,6 +23,9 @@ abstract final class ToyLight {
   /// Lamp gold: the color of a lit lamp that has no player's color, and the status gold.
   static const lampGold = Color(0xFFFFD23F);
 
+  /// The wind-up key's brass.
+  static const keyBrass = Color(0xFFD9A441);
+
   /// The big tree flowers by day (pink, yellow, coral, white).
   static const flowersDay = [Color(0xFFFF5FA2), Color(0xFFFFD23F), Color(0xFFFF6B4A), Color(0xFFFFFFFF)];
 
