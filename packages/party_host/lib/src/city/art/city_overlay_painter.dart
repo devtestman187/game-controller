@@ -267,7 +267,15 @@ final class CityOverlayPainter extends CustomPainter {
       // The v7 roads are flat, so the stud of a built tile goes on right after its road; the baked pattern layer (the
       // old look's tile tops) is left out.
       for (final tile in tiles) {
-        paintCityV7RoadTile(canvas, stage, tile.cell, built: tile.built, daylight: daylight, open: tile.open);
+        paintCityV7RoadTile(
+          canvas,
+          stage,
+          tile.cell,
+          built: tile.built,
+          daylight: daylight,
+          open: tile.open,
+          fill: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
+        );
         if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
       }
       _paintShimmer(canvas);

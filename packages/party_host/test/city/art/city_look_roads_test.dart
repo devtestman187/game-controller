@@ -8,6 +8,7 @@ import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_overlay_painter.dart';
 import 'package:party_host/src/city/art/city_scene.dart';
 import 'package:party_host/src/city/art/city_v7_ground.dart';
+import 'package:party_host/src/city/art/city_v7_roads.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:toy_look/toy_look.dart';
@@ -23,8 +24,8 @@ const _backdrop = 0x010203;
 
 const _roadDay = 0xFCF8D2;
 const _curbDay = 0xFFF7E4;
-// Night, pre-tint, then under the 0x80121E4E tint (computed by hand: half the paint, half the tint).
-const _roadNightTinted = 0x2F2C27;
+// Night road surface as the board shows it: the pre-tint night value under the night tint, from cityV7Lit.
+final _roadNightTinted = cityV7Lit(cityV7RoadNight, daylight: false).toARGB32() & 0xFFFFFF;
 // The empty slot's dashes at night: the day curb cream with every channel held at 235, drawn untinted.
 const _dashNight = 0xEBEBE4;
 // The grass level 2 shade by day (art table): what shows where a rounded corner is cut away at tile (3, 3).
@@ -123,8 +124,8 @@ double _distance(int a, int b) =>
 const _probeU = 0.5;
 const _probeV = 0.28;
 
-/// The least built-versus-unbuilt fill contrast at night (today's is 8.7 and 147; the night values file sets the road).
-const _nightFillRatioFloor = 1.25;
+/// The least built-versus-unbuilt fill contrast at night, 2.5:1 (today's is 8.7 and 147; the night values file sets the road).
+const _nightFillRatioFloor = 2.5;
 const _nightFillDistanceFloor = 15.0;
 
 /// The cell every contrast reads: the first tile of the first road.
@@ -140,8 +141,15 @@ void main() {
       expect(_roadCellCount(), 40);
       final road = daylight ? _roadDay : _roadNightTinted;
       for (final entry in cityRoadCells.entries) {
+        // At night a built road is filled with its owner's colour, lit by the tint (no tokens here, so the seat's colour).
+        final owner = cityV7Lit(cityPlayerColour(citySeatOf(entry.key)), daylight: false).toARGB32() & 0xFFFFFF;
+        final expectedBuilt = daylight ? road : owner;
         for (final cell in entry.value.take(5)) {
-          expect(colourGap(_at(built, cell, _probeU, _probeV), road), lessThanOrEqualTo(3), reason: '$cell built');
+          expect(
+            colourGap(_at(built, cell, _probeU, _probeV), expectedBuilt),
+            lessThanOrEqualTo(3),
+            reason: '$cell built',
+          );
           final patch = _at(empty, cell, _probeU, _probeV);
           expect(patch, isNot(_backdrop), reason: '$cell unbuilt paints');
           expect(colourGap(patch, road), greaterThan(20), reason: '$cell unbuilt is not road');
@@ -186,6 +194,24 @@ void main() {
       expect(_luminance(empty.at(centre.dx.round(), centre.dy.round())), lessThan(_luminance(curb)));
     });
   }
+
+  testWidgets('night: built against unbuilt is at least 2.5:1 on the road of every owner colour', (tester) async {
+    final built = await _render(tester, newLook: true, daylight: false, built: 5);
+    final empty = await _render(tester, newLook: true, daylight: false, built: 0);
+    final ratios = <String>[];
+    var failed = false;
+    for (var seat = 0; seat < 8; seat++) {
+      final cell = cityRoadCells[cityRoadIds[seat]]![0];
+      final a = _at(built, cell, _probeU, _probeV), b = _at(empty, cell, _probeU, _probeV);
+      final ratio = _ratio(a, b);
+      ratios.add('seat $seat ${ratio.toStringAsFixed(2)}');
+      if (ratio < _nightFillRatioFloor) failed = true;
+    }
+    // Every seat is measured before the verdict, so the report lists all eight ratios.
+    expect(failed, isFalse, reason: ratios.join(', '));
+    // ignore: avoid_print
+    print('NIGHT RATIOS ${ratios.join(', ')}');
+  });
 
   testWidgets('day: a straight tile has a curb on each side, closed sides run on as road', (tester) async {
     final pixels = await _render(tester, newLook: true, daylight: true, built: 5);

@@ -135,7 +135,8 @@ Paint _line(Color colour, double width) => Paint()
   ..color = colour;
 
 /// Draws one road tile of [cell] in the New look. [open] is [cityV7OpenSides]; [built] picks the road with its curbs or
-/// the dashed patch. The stud is the caller's.
+/// the dashed patch. The stud is the caller's. At night a built road is filled with its owner's [fill] (lit by the
+/// tint like the night road surface); by day, and when [fill] is null, the road surface is the v7 road.
 void paintCityV7RoadTile(
   Canvas canvas,
   CityStage stage,
@@ -143,6 +144,7 @@ void paintCityV7RoadTile(
   required bool built,
   required bool daylight,
   required List<bool> open,
+  Color? fill,
 }) {
   final lineWidth = math.max(_lineUnits * stage.unit, _minLinePx);
   final curb = cityV7Lit(daylight ? cityV7CurbDay : cityV7CurbNight, daylight: daylight);
@@ -156,7 +158,9 @@ void paintCityV7RoadTile(
     paintDashedEdge(canvas, patch, _line(daylight ? cityV7CurbDay : cityV7DashNight, lineWidth));
     return;
   }
-  final road = cityV7Lit(daylight ? cityV7RoadDay : cityV7RoadNight, daylight: daylight);
+  final road = !daylight && fill != null
+      ? cityV7Lit(fill, daylight: false)
+      : cityV7Lit(daylight ? cityV7RoadDay : cityV7RoadNight, daylight: daylight);
   final outer = _path(_outline(stage, cell, const [0, 0, 0, 0], open, cityV7CornerRadius));
   canvas.drawPath(outer, Paint()..color = curb);
   final curbInset = [for (final side in open) side ? cityV7CurbShare : 0.0];
