@@ -172,6 +172,8 @@ final class CityPainter extends CustomPainter {
         houses: props == null,
       );
     }
+    // The beds and the pond lie on the ground, under every prop and house.
+    if (props != null) paintCityGroundProps(canvas, stage, props, nightMix: nightMix ?? (daylight ? 0.0 : 1.0));
     for (final item in items) {
       if (!item.afterPlaza) item.paint(canvas);
     }

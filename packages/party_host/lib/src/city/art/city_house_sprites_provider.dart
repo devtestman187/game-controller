@@ -62,11 +62,16 @@ Future<CityHouseSprites> loadCityHouseSprites() async {
   return CityHouseSprites.fromManifest(manifest, (file) => _decode('$folder/$file'));
 }
 
-/// Loads the manifest and the 49 images from the bundled assets.
-Future<CityPropSprites> loadCityPropSprites() async {
+/// The prop sprites the map never draws, so they are not decoded: the plaza slab (the code slab stays).
+const cityPropSkippedSprites = {'plaza_slab'};
+
+/// Loads the manifest and the images from the bundled assets, except [cityPropSkippedSprites]. [decode] reads one image by
+/// its asset path; tests pass their own.
+Future<CityPropSprites> loadCityPropSprites({Future<ui.Image> Function(String path)? decode}) async {
   const folder = 'packages/$assetPackage/images/city/props';
   final manifest = await rootBundle.loadString('$folder/manifest.json');
-  return CityPropSprites.fromManifest(manifest, (file) => _decode('$folder/$file'));
+  final read = decode ?? _decode;
+  return CityPropSprites.fromManifest(manifest, (file) => read('$folder/$file'), skip: cityPropSkippedSprites);
 }
 
 Future<ui.Image> _decode(String path) async {

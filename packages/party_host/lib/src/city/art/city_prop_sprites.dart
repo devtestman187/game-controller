@@ -108,7 +108,14 @@ final class CityPropSprites {
 
   /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the entry's file name.
   /// A decode that throws frees what was decoded so far and rethrows.
-  static Future<CityPropSprites> fromManifest(String manifest, Future<ui.Image> Function(String file) decode) async {
+  ///
+  /// Entries named in [skip] are not decoded (their placements stay in the list, and [spriteFor] has none for them): a sprite
+  /// the map never draws costs no memory.
+  static Future<CityPropSprites> fromManifest(
+    String manifest,
+    Future<ui.Image> Function(String file) decode, {
+    Set<String> skip = const {},
+  }) async {
     final json = jsonDecode(manifest) as Map<String, Object?>;
     if (json['version'] != 2) throw FormatException('Prop manifest version ${json['version']}, wanted 2');
     final sets = json['sets']! as Map<String, Object?>;
@@ -118,6 +125,7 @@ final class CityPropSprites {
         final entries = sets[set]! as Map<String, Object?>;
         final sprites = loaded[set] = <String, CityPropSprite>{};
         for (final entry in entries.entries) {
+          if (skip.contains(entry.key)) continue;
           final fields = entry.value! as Map<String, Object?>;
           final image = await decode(fields['file']! as String);
           sprites[entry.key] = (

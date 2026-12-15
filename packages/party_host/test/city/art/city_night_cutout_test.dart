@@ -255,10 +255,13 @@ void main() {
     final layout = _layout();
     final on = cityDuskCutShapes(layout: layout, sprites: houses, props: props, newLook: true, look: _look());
     final off = cityDuskCutShapes(layout: layout, sprites: houses, props: null, newLook: false, look: _look());
-    expect(on.where((s) => !s.lit), hasLength(cityStaticTreeCells().length));
-    // 16 houses; with the New look also 30 lamps and posts and the plaza slab.
+    // Batch 3B: with the props loaded the old static trees are off, and the unlit shapes are the 61 trees, bushes, hedge,
+    // flowers, tufts and reeds of the props. Without props one unlit shape per static tree.
+    expect(on.where((s) => !s.lit), hasLength(61));
+    expect(off.where((s) => !s.lit), hasLength(cityStaticTreeCells().length));
+    // 16 houses; with the New look also 30 lamps and posts, the fountain and the plaza slab.
     expect(off.where((s) => s.lit), hasLength(16));
-    expect(on.where((s) => s.lit), hasLength(16 + 30 + 1));
+    expect(on.where((s) => s.lit), hasLength(16 + 30 + 1 + 1));
   });
 
   test('New look at night with no sprites loaded: the plaza slab is the only hole in the tint', () {

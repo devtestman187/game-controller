@@ -1,11 +1,14 @@
-/// The lamps and posts of the New look, drawn in the still layer (City Rush look, batch 2, slice C). They are images from
-/// [CityPropSprites], placed by the manifest: each one's anchor pixel sits on the projected point (gx, gy) at its height z, at
-/// the same px-per-sprite-px factor as the house images. The houses and the lamps are sorted back to front by gx + gy, so a
-/// lamp in front of a house covers it and a house in front of a lamp covers that.
+/// The props of the New look, drawn in the still layer (City Rush look, batch 2 slice C and batch 3 slice B): lamps, posts,
+/// trees, bushes, the hedge, flowers, tufts, reeds and the fountain. They are images from [CityPropSprites], placed by the
+/// manifest: each one's anchor pixel sits on the projected point (gx, gy) at its height z, at the same px-per-sprite-px factor
+/// as the house images. The houses and the props are sorted back to front by gx + gy, so a tree in front of a house covers it
+/// and a house in front of a tree covers that.
 ///
-/// The Plaza slab, and the pond after it, are drawn over everything behind the Plaza's middle, so what stands at or in front
-/// of the middle (and the posts, which stand on the slab) is drawn after them. Only the lamp and the post are drawn here: the
-/// rest of the manifest's placements are for later slices.
+/// The beds and the pond are flat: they are drawn right after the ground, under every prop and house.
+///
+/// The Plaza slab is drawn over everything behind the Plaza's middle, so what stands at or in front of the middle (and the
+/// posts and the fountain, which stand on the slab) is drawn after it. The fox, the hens, the clouds and the moon are for
+/// the life layer and the sky, and the plaza slab image is never drawn.
 library;
 
 import 'dart:ui';
@@ -17,8 +20,36 @@ import 'city_house_sprites.dart';
 import 'city_prop_sprites.dart';
 import 'city_props.dart';
 
-/// The sprites this layer draws.
-const cityStillPropNames = {'lamp', 'post'};
+/// The upright sprites that are lit (their night image carries its own light): the lamp, the post and the fountain. At night
+/// they are cut out of the tint.
+const cityLitPropNames = {'lamp', 'post', 'fountain'};
+
+/// The upright sprites that are not lit: trees, bushes, the hedge, flowers, tufts and reeds. At night they show their night
+/// image under the tint, and stay tinted where they stand in front of a lit shape.
+const cityUnlitPropNames = {
+  'ball_dark',
+  'ball_light',
+  'pine_dark',
+  'pine_light',
+  'bush_dark',
+  'bush_light',
+  'hedge',
+  'flower_lavender',
+  'flower_pink',
+  'flower_white',
+  'flower_yellow',
+  'tuft',
+  'reeds_a',
+  'reeds_b',
+  'reeds_c',
+};
+
+/// The upright sprites this layer draws, sorted with the houses. The fox and the hens are for the life layer, the clouds and
+/// the moon for the sky, and the plaza slab is never drawn.
+const cityStillPropNames = {...cityLitPropNames, ...cityUnlitPropNames};
+
+/// The flat sprites (layer `ground`) this layer draws right after the ground, under every prop: the beds and the pond.
+const cityGroundPropNames = {'bed', 'pond'};
 
 /// The depth (gx + gy) of the middle of the Plaza: a prop at or behind it is drawn before the Plaza slab, one in front of it
 /// after the slab.
@@ -28,11 +59,24 @@ const cityPlazaDepth = 13.0;
 /// its sort key, [afterPlaza] says it is drawn after the Plaza and the pond, [paint] draws it.
 typedef CityStillItem = ({String id, double depth, bool afterPlaza, void Function(Canvas canvas) paint});
 
-/// The lamp and post placements of [sprites]: upright props (no layer) of a sprite in [cityStillPropNames].
+/// The placements of [sprites] that stand among the houses: upright props (no layer) of a sprite in [cityStillPropNames].
 List<CityPropPlacement> cityStillProps(CityPropSprites sprites) => [
   for (final placement in sprites.placements)
     if (placement.layer == null && cityStillPropNames.contains(placement.sprite)) placement,
 ];
+
+/// The beds and the pond of [sprites]: the `ground` placements of a sprite in [cityGroundPropNames].
+List<CityPropPlacement> cityGroundProps(CityPropSprites sprites) => [
+  for (final placement in sprites.placements)
+    if (placement.layer == 'ground' && cityGroundPropNames.contains(placement.sprite)) placement,
+];
+
+/// Draws the beds and the pond: after the ground, before any prop, so every prop stands over them whatever its depth.
+void paintCityGroundProps(Canvas canvas, CityStage stage, CityPropSprites sprites, {required double nightMix}) {
+  for (final placement in cityGroundProps(sprites)) {
+    paintCityProp(canvas, stage, sprites, placement, nightMix: nightMix);
+  }
+}
 
 /// How far back [placement] stands: gx + gy of its point.
 double cityPropDepth(CityPropPlacement placement) => placement.gx + placement.gy;
@@ -77,8 +121,8 @@ void paintCityProp(
   if (mix > 0) draw(sprites.spriteFor(placement.sprite, daylight: false), mix);
 }
 
-/// Every house and every lamp and post, to be drawn back to front: the houses of [houseSprites] (or the painted houses), then
-/// the props of [props], each with its sort key. Sort them with [cityStillOrder].
+/// Every house and every upright prop (lamps, posts, trees, plants, the fountain), to be drawn back to front: the houses of
+/// [houseSprites] (or the painted houses), then the props of [props], each with its sort key. Sort them with [cityStillOrder].
 List<CityStillItem> cityStillItems(
   CityStage stage,
   ToyLook look,

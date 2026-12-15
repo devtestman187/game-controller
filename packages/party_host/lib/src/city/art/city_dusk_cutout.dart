@@ -1,7 +1,7 @@
 /// The dusk tint of the City Rush map with the lit shapes cut out of it. The night sprites already carry their lighting, so
 /// under the plain tint they would be darkened twice. This painter fills the tint in its own layer, then removes it where
-/// something lit is drawn: the house sprites, and with the New look the lamp and post sprites (by their alpha, like the
-/// houses) and the Plaza's slab. The things drawn under the tint (the lit shapes of the still layer) then show as they are.
+/// something lit is drawn: the house sprites, and with the New look the lamp, post and fountain sprites (by their alpha, like
+/// the houses) and the Plaza's slab. The other props (trees, bushes, flowers) are unlit: they stay under the tint. The things drawn under the tint (the lit shapes of the still layer) then show as they are.
 ///
 /// A thing that is not lit but is drawn in front of a lit shape (a static tree) is taken out of the cut again, so it stays
 /// under the tint. The shapes are walked in the order the still layer draws them: a later unlit shape subtracts from the
@@ -75,7 +75,9 @@ List<CityCutShape> cityDuskCutShapes({
       shapes.add((
         depth: cityPropDepth(placement),
         afterPlaza: placement.z > 0 || cityPropDepth(placement) > cityPlazaDepth,
-        lit: true,
+        // Lamps, posts and the fountain are lit; trees, bushes and flowers are under the tint, and where one stands in
+        // front of a lit shape it takes its own silhouette back out of the cut (the walk below).
+        lit: cityLitPropNames.contains(placement.sprite),
         paint: (canvas) {
           final image = sprite.image;
           canvas.drawImageRect(

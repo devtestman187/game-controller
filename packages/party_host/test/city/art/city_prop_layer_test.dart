@@ -141,7 +141,7 @@ Rect _dayRect(CityPropSprites sprites, String key) {
 }
 
 void main() {
-  test('30 placements are drawn, each once: 18 lamps and 12 posts, among the 16 houses', () async {
+  test('92 upright placements are drawn, each once, among the 16 houses: 18 lamps and 12 posts among them', () async {
     final props = await _props();
     final items = cityStillItems(
       CityStage.fit(_size),
@@ -155,8 +155,10 @@ void main() {
     expect(ids.where((id) => id.startsWith('lamp_')), hasLength(18));
     expect(ids.where((id) => id.startsWith('post_')), hasLength(12));
     expect(ids.where((id) => id.startsWith('house:')), hasLength(16));
-    expect(ids, hasLength(46));
-    expect(cityStillProps(props), hasLength(30));
+    // Batch 3B adds the 62 other upright props (92 in all): 16 houses + 92 = 108.
+    expect(ids, hasLength(108));
+    expect(cityStillProps(props), hasLength(92));
+    expect(cityStillProps(props).where((p) => p.sprite == 'lamp' || p.sprite == 'post'), hasLength(30));
   });
 
   test(
