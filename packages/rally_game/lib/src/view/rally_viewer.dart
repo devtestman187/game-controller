@@ -333,6 +333,7 @@ class RallyBoardPainter extends CustomPainter {
       detail: detail,
       time: time,
       daylight: daylight,
+      carSize: view.carSize,
     );
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {
@@ -368,6 +369,7 @@ class RallyBoardPainter extends CustomPainter {
         lightTime: sceneryTime,
         toyLook: toyLook,
         daylight: daylight,
+        scale: view.carSize,
       );
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }

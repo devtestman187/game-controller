@@ -111,15 +111,16 @@ void paintRallyTrack(
   RallyDetail detail = RallyDetail.normal,
   double time = 0,
   bool daylight = false,
+  double carSize = 1,
 }) {
   _paintGrass(canvas, stage, daylight: daylight);
   final edges = rallyRoadEdgePoints(track);
   _paintRoad(canvas, stage, track, edges, detail);
   _paintCurbs(canvas, stage, track, edges);
   if (detail == RallyDetail.normal && skids.isNotEmpty) {
-    _paintSkids(canvas, stage, skids, rallySkidColor(daylight: daylight));
+    _paintSkids(canvas, stage, skids, rallySkidColor(daylight: daylight), carSize);
   }
-  _paintSparks(canvas, stage, cars, detail, time);
+  _paintSparks(canvas, stage, cars, detail, time, carSize);
 }
 
 /// Adds a closed four-point polygon to [path].
@@ -270,7 +271,9 @@ void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdg
 }
 
 /// The newest [rallyMaxSkids] skid marks as two short wheel lines each, in one stroked path.
-void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids, Color color) {
+void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids, Color color, double carSize) {
+  final length = _skidLength * carSize;
+  final track = _skidTrack * carSize;
   final path = Path();
   final from = math.max(0, skids.length - rallyMaxSkids);
   for (var i = from; i < skids.length; i++) {
@@ -278,10 +281,10 @@ void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids, Color c
     final dx = math.cos(s.heading);
     final dy = math.sin(s.heading);
     for (final side in const [-1.0, 1.0]) {
-      final ox = -dy * _skidTrack / 2 * side;
-      final oy = dx * _skidTrack / 2 * side;
-      final a = stage.project(s.x + ox - dx * _skidLength / 2, s.y + oy - dy * _skidLength / 2);
-      final b = stage.project(s.x + ox + dx * _skidLength / 2, s.y + oy + dy * _skidLength / 2);
+      final ox = -dy * track / 2 * side;
+      final oy = dx * track / 2 * side;
+      final a = stage.project(s.x + ox - dx * length / 2, s.y + oy - dy * length / 2);
+      final b = stage.project(s.x + ox + dx * length / 2, s.y + oy + dy * length / 2);
       path
         ..moveTo(a.dx, a.dy)
         ..lineTo(b.dx, b.dy);
@@ -298,7 +301,14 @@ void _paintSkids(Canvas canvas, RallyStage stage, List<RallySkid> skids, Color c
 }
 
 /// Small dots behind each drifting car, drifting back and up as they fade; one path per tier color.
-void _paintSparks(Canvas canvas, RallyStage stage, List<RallyCarView> cars, RallyDetail detail, double time) {
+void _paintSparks(
+  Canvas canvas,
+  RallyStage stage,
+  List<RallyCarView> cars,
+  RallyDetail detail,
+  double time,
+  double carSize,
+) {
   final count = detail == RallyDetail.normal ? _sparksNormal : _sparksLow;
   final tier1 = Path();
   final tier2 = Path();
@@ -316,11 +326,11 @@ void _paintSparks(Canvas canvas, RallyStage stage, List<RallyCarView> cars, Rall
     final dy = math.sin(car.heading);
     for (var k = 0; k < count; k++) {
       final age = ((time / _sparkLife) + k / count) % 1.0;
-      final back = 0.3 + age * 0.45;
-      final side = (k.isEven ? -1 : 1) * (0.08 + 0.04 * k);
+      final back = (0.3 + age * 0.45) * carSize;
+      final side = (k.isEven ? -1 : 1) * (0.08 + 0.04 * k) * carSize;
       final tx = car.x - dx * back - dy * side;
       final ty = car.y - dy * back + dx * side;
-      final centre = stage.project(tx, ty, 0.02 + age * 0.12);
+      final centre = stage.project(tx, ty, (0.02 + age * 0.12) * carSize);
       final radius = (6 - 4 * age) * stage.unit;
       target.addOval(Rect.fromCircle(center: centre, radius: radius));
     }
