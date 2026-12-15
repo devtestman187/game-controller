@@ -1,0 +1,361 @@
+{
+ "version": 1,
+ "tilePx": 256,
+ "canvasPx": 384,
+ "anchor": [
+  192,
+  300
+ ],
+ "drawOrder": [
+  "shadow",
+  "body",
+  "face",
+  "acc",
+  "lantern"
+ ],
+ "colors": [
+  "blue",
+  "orange",
+  "purple",
+  "teal",
+  "pink",
+  "yellow"
+ ],
+ "accessories": [
+  "ears",
+  "antenna",
+  "bow",
+  "cap",
+  "tuft",
+  "crown"
+ ],
+ "faces": [
+  "smile",
+  "blink",
+  "happy",
+  "oops"
+ ],
+ "ears": "six body-colored sprites acc_ears_<color>, not tinted",
+ "lantern": "night only; the night body holds the lantern arm",
+ "sets": {
+  "day": {
+   "shadow": {
+    "file": "day/shadow.webp",
+    "x": 66,
+    "y": 229,
+    "w": 295,
+    "h": 147
+   },
+   "body_blue": {
+    "file": "day/body_blue.webp",
+    "x": 129,
+    "y": 137,
+    "w": 126,
+    "h": 195
+   },
+   "body_orange": {
+    "file": "day/body_orange.webp",
+    "x": 129,
+    "y": 137,
+    "w": 126,
+    "h": 195
+   },
+   "body_purple": {
+    "file": "day/body_purple.webp",
+    "x": 129,
+    "y": 137,
+    "w": 126,
+    "h": 195
+   },
+   "body_teal": {
+    "file": "day/body_teal.webp",
+    "x": 129,
+    "y": 137,
+    "w": 126,
+    "h": 195
+   },
+   "body_pink": {
+    "file": "day/body_pink.webp",
+    "x": 129,
+    "y": 137,
+    "w": 126,
+    "h": 195
+   },
+   "body_yellow": {
+    "file": "day/body_yellow.webp",
+    "x": 129,
+    "y": 137,
+    "w": 126,
+    "h": 195
+   },
+   "face_smile": {
+    "file": "day/face_smile.webp",
+    "x": 149,
+    "y": 193,
+    "w": 70,
+    "h": 43
+   },
+   "face_blink": {
+    "file": "day/face_blink.webp",
+    "x": 147,
+    "y": 196,
+    "w": 76,
+    "h": 40
+   },
+   "face_happy": {
+    "file": "day/face_happy.webp",
+    "x": 146,
+    "y": 196,
+    "w": 77,
+    "h": 43
+   },
+   "face_oops": {
+    "file": "day/face_oops.webp",
+    "x": 147,
+    "y": 194,
+    "w": 74,
+    "h": 45
+   },
+   "acc_ears_blue": {
+    "file": "day/acc_ears_blue.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_orange": {
+    "file": "day/acc_ears_orange.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_purple": {
+    "file": "day/acc_ears_purple.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_teal": {
+    "file": "day/acc_ears_teal.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_pink": {
+    "file": "day/acc_ears_pink.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_yellow": {
+    "file": "day/acc_ears_yellow.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_antenna": {
+    "file": "day/acc_antenna.webp",
+    "x": 183,
+    "y": 97,
+    "w": 34,
+    "h": 59
+   },
+   "acc_bow": {
+    "file": "day/acc_bow.webp",
+    "x": 155,
+    "y": 129,
+    "w": 124,
+    "h": 50
+   },
+   "acc_cap": {
+    "file": "day/acc_cap.webp",
+    "x": 171,
+    "y": 124,
+    "w": 97,
+    "h": 62
+   },
+   "acc_tuft": {
+    "file": "day/acc_tuft.webp",
+    "x": 159,
+    "y": 119,
+    "w": 54,
+    "h": 41
+   },
+   "acc_crown": {
+    "file": "day/acc_crown.webp",
+    "x": 138,
+    "y": 89,
+    "w": 108,
+    "h": 102
+   }
+  },
+  "night": {
+   "shadow": {
+    "file": "night/shadow.webp",
+    "x": 139,
+    "y": 242,
+    "w": 217,
+    "h": 88
+   },
+   "lantern": {
+    "file": "night/lantern.webp",
+    "x": 80,
+    "y": 222,
+    "w": 37,
+    "h": 60
+   },
+   "body_blue": {
+    "file": "night/body_blue.webp",
+    "x": 90,
+    "y": 137,
+    "w": 165,
+    "h": 195
+   },
+   "body_orange": {
+    "file": "night/body_orange.webp",
+    "x": 90,
+    "y": 137,
+    "w": 165,
+    "h": 195
+   },
+   "body_purple": {
+    "file": "night/body_purple.webp",
+    "x": 90,
+    "y": 137,
+    "w": 165,
+    "h": 195
+   },
+   "body_teal": {
+    "file": "night/body_teal.webp",
+    "x": 90,
+    "y": 137,
+    "w": 165,
+    "h": 195
+   },
+   "body_pink": {
+    "file": "night/body_pink.webp",
+    "x": 90,
+    "y": 137,
+    "w": 165,
+    "h": 195
+   },
+   "body_yellow": {
+    "file": "night/body_yellow.webp",
+    "x": 90,
+    "y": 137,
+    "w": 165,
+    "h": 195
+   },
+   "face_smile": {
+    "file": "night/face_smile.webp",
+    "x": 149,
+    "y": 193,
+    "w": 70,
+    "h": 43
+   },
+   "face_blink": {
+    "file": "night/face_blink.webp",
+    "x": 147,
+    "y": 196,
+    "w": 76,
+    "h": 40
+   },
+   "face_happy": {
+    "file": "night/face_happy.webp",
+    "x": 146,
+    "y": 196,
+    "w": 77,
+    "h": 43
+   },
+   "face_oops": {
+    "file": "night/face_oops.webp",
+    "x": 147,
+    "y": 194,
+    "w": 74,
+    "h": 45
+   },
+   "acc_ears_blue": {
+    "file": "night/acc_ears_blue.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_orange": {
+    "file": "night/acc_ears_orange.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_purple": {
+    "file": "night/acc_ears_purple.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_teal": {
+    "file": "night/acc_ears_teal.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_pink": {
+    "file": "night/acc_ears_pink.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_ears_yellow": {
+    "file": "night/acc_ears_yellow.webp",
+    "x": 131,
+    "y": 125,
+    "w": 124,
+    "h": 58
+   },
+   "acc_antenna": {
+    "file": "night/acc_antenna.webp",
+    "x": 183,
+    "y": 97,
+    "w": 34,
+    "h": 59
+   },
+   "acc_bow": {
+    "file": "night/acc_bow.webp",
+    "x": 155,
+    "y": 129,
+    "w": 124,
+    "h": 50
+   },
+   "acc_cap": {
+    "file": "night/acc_cap.webp",
+    "x": 171,
+    "y": 124,
+    "w": 97,
+    "h": 62
+   },
+   "acc_tuft": {
+    "file": "night/acc_tuft.webp",
+    "x": 159,
+    "y": 119,
+    "w": 54,
+    "h": 41
+   },
+   "acc_crown": {
+    "file": "night/acc_crown.webp",
+    "x": 138,
+    "y": 89,
+    "w": 108,
+    "h": 102
+   }
+  }
+ }
+}

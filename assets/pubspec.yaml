@@ -32,3 +32,7 @@ flutter:
     - images/city/props/
     - images/city/props/day/
     - images/city/props/night/
+    # The city's new pawn sprites (day and night sets, and the manifest that places the layers). Each folder is declared.
+    - images/city/pawns/
+    - images/city/pawns/day/
+    - images/city/pawns/night/

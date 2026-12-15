@@ -1,4 +1,4 @@
-/// The app-level owner of the house sprites and the prop sprites (City Rush, New look (test) switch): each group loads
+/// The app-level owner of the house, prop and pawn sprites (City Rush, New look (test) switch): each group loads
 /// both sets once when the switch turns on, is held while it stays on, and is freed when it turns off.
 library;
 
@@ -10,6 +10,7 @@ import 'package:game_assets/asset_manifest.dart' show assetPackage;
 
 import '../../look_providers.dart' show lookSettingsProvider;
 import 'city_house_sprites.dart';
+import 'city_pawn_sprites.dart';
 import 'city_prop_sprites.dart';
 
 /// Where the sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes the
@@ -55,6 +56,27 @@ final cityPropSpritesProvider = FutureProvider<CityPropSprites?>((ref) async {
   return sprites;
 }, retry: (_, _) => null);
 
+/// Where the pawn sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes
+/// the 45 images.
+final cityPawnSpriteLoaderProvider = Provider<Future<CityPawnSprites> Function()>((ref) => loadCityPawnSprites);
+
+/// The pawn sprites, held under the same rules as the props: null while the switch is off, loaded when it turns on,
+/// held while it stays on, freed when it goes off (and freed on arrival when it went off mid-load). A failed load is an
+/// error value; the map keeps drawing the code pawn.
+final cityPawnSpritesProvider = FutureProvider<CityPawnSprites?>((ref) async {
+  if (!ref.watch(lookSettingsProvider.select((settings) => settings.newLook))) return null;
+  final load = ref.read(cityPawnSpriteLoaderProvider);
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  final sprites = await load();
+  if (disposed) {
+    sprites.dispose();
+    return null;
+  }
+  ref.onDispose(sprites.dispose);
+  return sprites;
+}, retry: (_, _) => null);
+
 /// Loads the manifest and the 32 images from the bundled assets.
 Future<CityHouseSprites> loadCityHouseSprites() async {
   const folder = 'packages/$assetPackage/images/city/houses';
@@ -72,6 +94,15 @@ Future<CityPropSprites> loadCityPropSprites({Future<ui.Image> Function(String pa
   final manifest = await rootBundle.loadString('$folder/manifest.json');
   final read = decode ?? _decode;
   return CityPropSprites.fromManifest(manifest, (file) => read('$folder/$file'), skip: cityPropSkippedSprites);
+}
+
+/// Loads the pawn manifest and its images from the bundled assets. [decode] reads one image by its asset path; tests
+/// pass their own.
+Future<CityPawnSprites> loadCityPawnSprites({Future<ui.Image> Function(String path)? decode}) async {
+  const folder = 'packages/$assetPackage/images/city/pawns';
+  final manifest = await rootBundle.loadString('$folder/manifest.json');
+  final read = decode ?? _decode;
+  return CityPawnSprites.fromManifest(manifest, (file) => read('$folder/$file'));
 }
 
 Future<ui.Image> _decode(String path) async {
