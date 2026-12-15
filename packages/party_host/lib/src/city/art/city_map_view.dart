@@ -33,6 +33,7 @@ import 'city_overlay_painter.dart';
 import 'city_paint_spec.dart';
 import 'city_painter.dart';
 import 'city_plan.dart';
+import 'city_prop_sprites.dart' show CityPropSprites;
 import 'city_road_patterns.dart';
 import 'city_road_theme.dart';
 import 'city_scene.dart';
@@ -151,6 +152,10 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   ProviderContainer? _houseSpritesContainer;
   ProviderSubscription<Object?>? _houseSpritesSubscription;
 
+  /// The prop images (lamps and posts) while they are loaded, followed like the houses; null otherwise.
+  CityPropSprites? _propSprites;
+  ProviderSubscription<Object?>? _propSpritesSubscription;
+
   /// Where each player's token stood at the last snapshot, and the clock time at which a player's token last
   /// moved up a tile (their character cheers for a second). The map is replaced, never changed in place, so the
   /// painter can compare it with the last one.
@@ -206,7 +211,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
 
   /// The settled blocker lamps of the day board and the key of their bake; null by night or when none is settled.
   ({String key, List<CityLampShape> lamps})? _blockerPlan(CityLayout layout, double pixelRatio) {
-    if (!widget.daylight) return null;
+    if (!widget.daylight || _propSprites != null) return null;
     final themes = cityRoadThemes(citySeatSlots(widget.snapshot, slotOf: widget.slotOf));
     final now = _clock?.value ?? 0.0;
     final lamps = [
@@ -487,7 +492,16 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     }
     if (identical(container, _houseSpritesContainer)) return;
     _houseSpritesSubscription?.close();
+    _propSpritesSubscription?.close();
     _houseSpritesContainer = container;
+    CityPropSprites? propsIn(Object? value) =>
+        value is AsyncValue<CityPropSprites?> && value.hasValue && !value.isLoading ? value.value : null;
+    _propSprites = propsIn(container.read(cityPropSpritesProvider));
+    _propSpritesSubscription = container.listen(cityPropSpritesProvider, (_, next) {
+      final sprites = propsIn(next);
+      if (identical(sprites, _propSprites)) return;
+      setState(() => _propSprites = sprites);
+    });
     CityHouseSprites? loadedIn(Object? value) =>
         value is AsyncValue<CityHouseSprites?> && value.hasValue && !value.isLoading ? value.value : null;
     // The value now is taken without a rebuild: this runs inside a build.
@@ -534,6 +548,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   @override
   void dispose() {
     _houseSpritesSubscription?.close();
+    _propSpritesSubscription?.close();
     _stopLife();
     _cache.dispose();
     _treeSprites?.dispose();
@@ -559,7 +574,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
     // changes; the bake waits until the image of the current set is there. By day there are no pools, so no lamps.
     final glowLamps = [
-      for (final spot in widget.daylight || !widget.lights ? const <CityLampSpot>[] : cityLampSpots())
+      for (final spot
+          in widget.daylight || !widget.lights || _propSprites != null ? const <CityLampSpot>[] : cityLampSpots())
         if (_litLamps.contains(cityLampKey(spot.roadId, spot.tileIndex)) && themes[citySeatOf(spot.roadId)] != null)
           GlowLamp(
             gx: spot.gx,
@@ -717,6 +733,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   daylight: widget.daylight,
                   treesInLife: true,
                   houseSprites: _houseSprites,
+                  propSprites: _propSprites,
                   newLook: newLook,
                 ),
               ),
@@ -750,6 +767,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     baked: shownBlockers,
                     bigTrees: treeSprites,
                     spritesLoaded: _houseSprites != null,
+                    propsLoaded: _propSprites != null,
                     structures: _structureMarks(snapshot),
                   ),
                 ),

@@ -274,7 +274,12 @@ class CityLifePainter extends CustomPainter {
     this.bigTrees,
     this.lights = true,
     this.spritesLoaded = false,
+    this.propsLoaded = false,
   }) : super(repaint: clock);
+
+  /// Whether the street lamps are drawn from images in the still layer (the New look's props): today's painted lamps, their
+  /// glow and the day blockers they cast stay off. False while the props load, when they failed, and with the switch off.
+  final bool propsLoaded;
 
   /// Whether the houses are drawn from images (their windows and chimneys are in the pictures): the window glows and
   /// the chimney smoke stay off. False while the sprites load, or when they failed, so the painted houses keep theirs.
@@ -362,15 +367,17 @@ class CityLifePainter extends CustomPainter {
       _structureDrawings[i].paint(canvas);
     }
     paintCitySparkles(canvas, _sparkles, t, daylight: daylight, tile: layout.tileSize, halo: lights);
-    final bake = daylight ? baked : null;
+    final bake = daylight && !propsLoaded ? baked : null;
     if (bake != null) paintCityBakedBlockers(canvas, bake);
-    paintCityLamps(
-      canvas,
-      layout,
-      cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes),
-      daylight: daylight,
-      bakedLamps: bake?.covered,
-    );
+    if (!propsLoaded) {
+      paintCityLamps(
+        canvas,
+        layout,
+        cityLampFrame(t, layout, built, litSince, lampLit: lampLit, themes: themes),
+        daylight: daylight,
+        bakedLamps: bake?.covered,
+      );
+    }
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
@@ -418,6 +425,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.daylight != daylight ||
       oldDelegate.lights != lights ||
       oldDelegate.spritesLoaded != spritesLoaded ||
+      oldDelegate.propsLoaded != propsLoaded ||
       !identical(oldDelegate.baked, baked) ||
       !identical(oldDelegate.bigTrees, bigTrees) ||
       !listEquals(oldDelegate.structures, structures) ||

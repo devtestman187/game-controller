@@ -129,6 +129,7 @@ void paintCityDistrict(
   ToyLook look, {
   bool daylight = false,
   bool shadows = true,
+  bool houses = true,
   CityHouseSprites? houseSprites,
 }) {
   final block = cityDistrictBlocks[cornerId];
@@ -149,26 +150,53 @@ void paintCityDistrict(
     }
     paintCityShadow(canvas, stage, shadow);
   }
+  if (!houses) return;
   for (var i = 0; i < _houseOffsets.length; i++) {
-    final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
-    final drawn = houseSprites == null
-        ? null
-        : cityDistrictHouseSprite(stage, cornerId, i, houseSprites, daylight: daylight);
-    if (drawn != null) {
-      final sprite = drawn.sprite;
-      final src = Rect.fromLTWH(0, 0, sprite.image.width.toDouble(), sprite.image.height.toDouble());
-      canvas.drawImageRect(sprite.image, src, drawn.dst, Paint()..filterQuality = FilterQuality.medium);
-      continue;
-    }
-    _paintHouse(
-      canvas,
-      stage,
-      house,
-      (heightTiles: _houseHeightsTw[i] * _houseScale, colour: colour),
-      outline,
-      daylight: daylight,
-    );
+    paintCityDistrictSlot(canvas, stage, cornerId, i, look, daylight: daylight, houseSprites: houseSprites);
   }
+}
+
+/// Paints the house with height index [index] of the district at [cornerId] where it stands: from [houseSprites] when
+/// they hold it, else the painted house. The ground slab is not drawn.
+void paintCityDistrictSlot(
+  Canvas canvas,
+  CityStage stage,
+  String cornerId,
+  int index,
+  ToyLook look, {
+  required bool daylight,
+  CityHouseSprites? houseSprites,
+}) {
+  final block = cityDistrictBlocks[cornerId];
+  if (block == null) throw ArgumentError.value(cornerId, 'cornerId', 'is not a district corner');
+  final drawn = houseSprites == null
+      ? null
+      : cityDistrictHouseSprite(stage, cornerId, index, houseSprites, daylight: daylight);
+  if (drawn != null) {
+    final sprite = drawn.sprite;
+    final src = Rect.fromLTWH(0, 0, sprite.image.width.toDouble(), sprite.image.height.toDouble());
+    canvas.drawImageRect(sprite.image, src, drawn.dst, Paint()..filterQuality = FilterQuality.medium);
+    return;
+  }
+  final outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = _outlineUnits * stage.unit
+    ..strokeJoin = StrokeJoin.round
+    ..color = look.colors.ink;
+  _paintHouse(
+    canvas,
+    stage,
+    (gx: block.gx + _houseOffsets[index].dx, gy: block.gy + _houseOffsets[index].dy),
+    (heightTiles: _houseHeightsTw[index] * _houseScale, colour: CityPalette.districtColour(cornerId)),
+    outline,
+    daylight: daylight,
+  );
+}
+
+/// How far back a house stands, as gx + gy of the middle of its tile: the sort key that puts it among the props.
+double cityDistrictHouseDepth(String cornerId, int index) {
+  final block = cityDistrictBlocks[cornerId]!;
+  return block.gx + _houseOffsets[index].dx + block.gy + _houseOffsets[index].dy + 1.0;
 }
 
 /// How many houses a district block has (the height indices 0 to this minus one).

@@ -20,6 +20,8 @@ import 'city_house_sprites.dart';
 import 'city_layout.dart';
 import 'city_life_plants.dart' show cityStaticTreeCells;
 import 'city_pond.dart';
+import 'city_prop_layer.dart';
+import 'city_prop_sprites.dart';
 import 'city_props.dart';
 import 'city_tiles.dart';
 import 'city_v7_ground.dart';
@@ -68,8 +70,17 @@ final class CityPainter extends CustomPainter {
     this.daylight = false,
     this.treesInLife = false,
     this.houseSprites,
+    this.propSprites,
+    this.nightMix,
     this.newLook = false,
   }) : super(repaint: cache);
+
+  /// The prop images (lamps and posts): with [newLook] on and these loaded, the still layer draws them among the houses and the
+  /// Plaza. Null (the default), or [newLook] off, draws none.
+  final CityPropSprites? propSprites;
+
+  /// How far the props have crossed from their day image (0) to their night image (1). Null follows [daylight].
+  final double? nightMix;
 
   /// The New look switch: the ground is the v7 grass and the Plaza the v7 stone. Plain code, so it does not wait for
   /// [houseSprites] to load. Off (the default) draws the ground and Plaza as before the switch existed.
@@ -124,8 +135,9 @@ final class CityPainter extends CustomPainter {
 
   /// What the static layer is drawn from besides its size: the look's colours and the daylight ground. The
   /// board is left out on purpose: the layer draws the fixed block table, nothing of the board itself.
-  Object get _cacheKey =>
-      newLook ? (look, daylight, treesInLife, houseSprites, newLook) : (look, daylight, treesInLife, houseSprites);
+  Object get _cacheKey => newLook
+      ? (look, daylight, treesInLife, houseSprites, newLook, propSprites, nightMix)
+      : (look, daylight, treesInLife, houseSprites);
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
@@ -134,8 +146,34 @@ final class CityPainter extends CustomPainter {
     _paintBoard(canvas, stage);
     final districts = cityDistrictBlocks.entries.toList()
       ..sort((a, b) => (a.value.gx + a.value.gy).compareTo(b.value.gx + b.value.gy));
+    final props = newLook ? propSprites : null;
+    // With props the houses wait: they are drawn among the lamps, back to front. What stands in front of the Plaza's middle
+    // (and the posts on the slab) is drawn after the Plaza and the pond, which would cover it.
+    final items = props == null
+        ? const <CityStillItem>[]
+        : cityStillOrder(
+            cityStillItems(
+              stage,
+              look,
+              props,
+              daylight: daylight,
+              nightMix: nightMix ?? (daylight ? 0.0 : 1.0),
+              houseSprites: houseSprites,
+            ),
+          );
     for (final district in districts) {
-      paintCityDistrict(canvas, stage, district.key, look, daylight: daylight, houseSprites: houseSprites);
+      paintCityDistrict(
+        canvas,
+        stage,
+        district.key,
+        look,
+        daylight: daylight,
+        houseSprites: houseSprites,
+        houses: props == null,
+      );
+    }
+    for (final item in items) {
+      if (!item.afterPlaza) item.paint(canvas);
     }
     // The swaying trees are in the life layer; only a tree the Plaza was painted over stays here.
     for (final cell in cityStaticTreeCells()) {
@@ -143,6 +181,9 @@ final class CityPainter extends CustomPainter {
     }
     paintCityPlaza(canvas, stage, look, newLook: newLook, daylight: daylight);
     paintCityPond(canvas, stage, look, daylight: daylight);
+    for (final item in items) {
+      if (item.afterPlaza) item.paint(canvas);
+    }
     if (treesInLife) {
       paintCityBigTreeGrounds(canvas, stage, look, daylight: daylight);
     } else {
@@ -237,6 +278,8 @@ final class CityPainter extends CustomPainter {
       oldDelegate.daylight != daylight ||
       oldDelegate.treesInLife != treesInLife ||
       oldDelegate.newLook != newLook ||
+      oldDelegate.nightMix != nightMix ||
+      !identical(oldDelegate.propSprites, propSprites) ||
       !identical(oldDelegate.houseSprites, houseSprites);
 }
 
