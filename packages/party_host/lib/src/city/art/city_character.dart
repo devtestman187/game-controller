@@ -1,9 +1,12 @@
 import 'dart:math' as math;
-import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap;
+import 'dart:ui'
+    show BlendMode, Canvas, Color, ColorFilter, FilterQuality, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap;
 
 import 'package:flutter/painting.dart' show FontWeight, TextDirection, TextPainter, TextSpan;
-import 'package:protocol/protocol.dart' show PlayerCharacter;
+import 'package:protocol/protocol.dart' show PlayerCharacter, playerColors;
 import 'package:toy_look/toy_look.dart';
+
+import 'city_pawn_sprites.dart';
 
 /// The head's centre sits this many head radii above the tile centre it stands on (27 of 30 units).
 const cityHeadRaiseShare = 0.9;
@@ -97,7 +100,32 @@ void paintCityCharacter(
   ToyFace face = ToyFace.smile,
   double bob = 0,
   bool shadow = true,
+  CityPawnSprites? pawns,
+  double nightMix = 0,
+  double? minHeadRadius,
 }) {
+  if (pawns != null) {
+    final slot = _pawnSlot(seat, color);
+    if (pawns.spriteFor('body_${pawns.colors[slot]}', daylight: true) != null) {
+      _paintPawn(
+        canvas,
+        pawns: pawns,
+        slot: slot,
+        foot: foot,
+        headRadius: headRadius,
+        seat: seat,
+        look: look,
+        absent: absent,
+        pixelRatio: pixelRatio,
+        face: face,
+        bob: bob,
+        shadow: shadow,
+        nightMix: nightMix,
+        minHeadRadius: minHeadRadius,
+      );
+      return;
+    }
+  }
   final headCentre = foot.translate(0, -headRadius * cityHeadRaiseShare + bob);
   final own = color ?? cityPlayerColour(seat);
   final body = absent ? cityMix(own, CityPalette.board, cityAbsentMixShare) : own;
@@ -107,6 +135,107 @@ void paintCityCharacter(
   paintToyFace(canvas, face, headCentre, headRadius, look.sizes.outlineWidth, look.colors);
   final accessory = ToyAccessory.values[seat % ToyAccessory.values.length];
   paintAccessory(canvas, accessory, headCentre, headRadius, body, look);
+  _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
+}
+
+/// The pawn body's head is this many pixels in radius on the sprite canvas (the body crop is 126 px across and its top
+/// is the head's top), so a head of [paintCityCharacter]'s `headRadius` is one canvas pixel times `headRadius` over this.
+const cityPawnHeadRadiusPx = 63.0;
+
+/// The accessory is drawn this much larger, about its own center, when the head is at the readability floor, and the
+/// boost fades out as the head grows to [cityPawnBoostEndShare] times the floor.
+const cityPawnFloorAccessoryScale = 1.3;
+const cityPawnBoostEndShare = 1.5;
+
+/// The color slot (0 to 5) of the body sprite: the slot whose protocol color is [color], else the seat's.
+int _pawnSlot(int seat, Color? color) {
+  if (color != null) {
+    final found = playerColors.indexWhere((c) => Color(c) == color);
+    if (found >= 0) return found;
+  }
+  return seat % playerColors.length;
+}
+
+/// How much larger the accessory is drawn for a head of [headRadius] against the floor [minHeadRadius].
+double _accessoryScale(double headRadius, double? minHeadRadius) {
+  if (minHeadRadius == null || minHeadRadius <= 0) return 1;
+  final t = ((headRadius / minHeadRadius - 1) / (cityPawnBoostEndShare - 1)).clamp(0.0, 1.0);
+  return cityPawnFloorAccessoryScale - (cityPawnFloorAccessoryScale - 1) * t;
+}
+
+/// The sprite name of [face]: the map shows the smile, the blink, the cheer and the oops; the effort and call faces are
+/// not drawn on the map and show the smile.
+String _pawnFace(ToyFace face) => switch (face) {
+  ToyFace.blink => 'blink',
+  ToyFace.happy => 'happy',
+  ToyFace.oops => 'oops',
+  ToyFace.smile || ToyFace.effort || ToyFace.call => 'smile',
+};
+
+/// The Toy Pawn sprite path: shadow, body, face, accessory and (at night) lantern from [pawns], the day set whole with the
+/// night set over it at [nightMix]; the ring and badge as the code character draws them, on the sprite's head.
+void _paintPawn(
+  Canvas canvas, {
+  required CityPawnSprites pawns,
+  required int slot,
+  required Offset foot,
+  required double headRadius,
+  required int seat,
+  required ToyLook look,
+  required bool absent,
+  required double? pixelRatio,
+  required ToyFace face,
+  required double bob,
+  required bool shadow,
+  required double nightMix,
+  required double? minHeadRadius,
+}) {
+  final scale = headRadius / cityPawnHeadRadiusPx;
+  final colour = pawns.colors[slot];
+  final accessory = pawns.accessories[seat % pawns.accessories.length];
+  final accessoryKey = accessory == 'ears' ? 'acc_ears_$colour' : 'acc_$accessory';
+  final faceKey = 'face_${absent ? 'oops' : _pawnFace(face)}';
+  final grow = _accessoryScale(headRadius, minHeadRadius);
+  final bodyTop = pawns.spriteFor('body_$colour', daylight: true)!.rect.top;
+  final headCentre = foot + Offset(0, (bodyTop + cityPawnHeadRadiusPx - pawns.anchor.dy) * scale + bob);
+  final board = absent
+      ? ColorFilter.mode(CityPalette.board.withValues(alpha: cityAbsentMixShare), BlendMode.srcATop)
+      : null;
+
+  void draw(String key, bool daylight, double opacity, {bool moves = true, double grow = 1, ColorFilter? filter}) {
+    final sprite = pawns.spriteFor(key, daylight: daylight);
+    if (sprite == null || opacity <= 0) return;
+    var dst = Rect.fromLTWH(
+      foot.dx + (sprite.rect.left - pawns.anchor.dx) * scale,
+      foot.dy + (sprite.rect.top - pawns.anchor.dy) * scale + (moves ? bob : 0),
+      sprite.rect.width * scale,
+      sprite.rect.height * scale,
+    );
+    if (grow != 1) dst = Rect.fromCenter(center: dst.center, width: dst.width * grow, height: dst.height * grow);
+    final image = sprite.image;
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      dst,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = filter
+        ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0)),
+    );
+  }
+
+  void drawSet(bool daylight, double opacity) {
+    if (shadow) draw('shadow', daylight, opacity, moves: false);
+    draw('body_$colour', daylight, opacity, filter: board);
+    draw(faceKey, daylight, opacity);
+    draw(accessoryKey, daylight, opacity, grow: grow, filter: board);
+    draw('lantern', daylight, opacity);
+  }
+
+  _paintRing(canvas, headCentre, headRadius, cityRingFor(seat), look);
+  final mix = nightMix.clamp(0.0, 1.0);
+  if (mix < 1) drawSet(true, 1);
+  if (mix > 0) drawSet(false, mix);
   _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
 }
 

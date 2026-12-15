@@ -20,6 +20,7 @@ import 'city_layout.dart';
 import 'city_marks.dart';
 import 'city_opening_layer.dart';
 import 'city_paint_spec.dart';
+import 'city_pawn_sprites.dart' show CityPawnSprites;
 import 'city_plan.dart';
 import 'city_road_theme.dart';
 import 'city_scene.dart';
@@ -122,8 +123,16 @@ final class CityOverlayPainter extends CustomPainter {
     this.tokenGlide,
     this.scrim,
     this.newLook = false,
+    this.pawns,
+    this.nightMix,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// The Toy Pawn images while they are loaded; the characters are drawn from them (with New look on), else as code.
+  final CityPawnSprites? pawns;
+
+  /// How far the pawns have eased from the day set (0) to the night set (1); null follows [daylight].
+  final double? nightMix;
 
   /// The New look switch: the road tiles are the v7 roads with curbs (city_v7_roads.dart), and the baked pattern layer
   /// is not drawn over them. Off (the default) paints the tiles as before the switch existed.
@@ -483,6 +492,9 @@ final class CityOverlayPainter extends CustomPainter {
         color: colorOf?.call(entry.token.playerId),
         face: moment.face,
         bob: moment.bob * headRadius,
+        pawns: newLook ? pawns : null,
+        nightMix: nightMix ?? (daylight ? 0.0 : 1.0),
+        minHeadRadius: spec.minTokenDiameter / 2,
       );
     }
   }
@@ -527,6 +539,8 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.plan != plan ||
       oldDelegate.daylight != daylight ||
       oldDelegate.newLook != newLook ||
+      !identical(oldDelegate.pawns, pawns) ||
+      oldDelegate.nightMix != nightMix ||
       !identical(oldDelegate.builtImage, builtImage) ||
       !identical(oldDelegate.fadeFrom, fadeFrom) ||
       oldDelegate.fade != fade ||
