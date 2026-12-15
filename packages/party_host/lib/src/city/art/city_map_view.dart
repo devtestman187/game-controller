@@ -20,6 +20,7 @@ import '../rules.dart';
 import 'city_big_trees.dart' show CityBigTreeSprites;
 import 'city_blocker_bake.dart';
 import 'city_built_layer.dart';
+import 'city_dusk_cutout.dart';
 import 'city_glow_field.dart';
 import 'city_grid.dart';
 import 'city_house_sprites.dart';
@@ -690,10 +691,18 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                 ),
               ),
               // Dusk: the navy tint sits over the static map and under the life layer, so lamps and windows glow on it.
+              // At night with the sprites loaded the tint has the houses cut out (their night art is already lit); the
+              // painter is made from this build's layout, so it follows every camera step.
               if (widget.dusk)
-                const IgnorePointer(
+                IgnorePointer(
                   key: cityDuskTintKey,
-                  child: ColoredBox(color: cityDuskTint),
+                  child: !widget.daylight && _houseSprites != null
+                      ? RepaintBoundary(
+                          child: CustomPaint(
+                            painter: CityDuskCutoutPainter(layout: layout, sprites: _houseSprites!, tint: cityDuskTint),
+                          ),
+                        )
+                      : const ColoredBox(color: cityDuskTint),
                 ),
               // Always mounted: with no clock it paints one still frame (lamps lit from the built counts).
               RepaintBoundary(

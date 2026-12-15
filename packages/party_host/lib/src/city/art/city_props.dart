@@ -151,11 +151,13 @@ void paintCityDistrict(
   }
   for (var i = 0; i < _houseOffsets.length; i++) {
     final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
-    final sprite = houseSprites?.spriteFor(cornerId, i, daylight: daylight);
-    if (houseSprites != null && sprite != null) {
-      final dst = houseSprites.destinationFor(sprite, stage, house);
+    final drawn = houseSprites == null
+        ? null
+        : cityDistrictHouseSprite(stage, cornerId, i, houseSprites, daylight: daylight);
+    if (drawn != null) {
+      final sprite = drawn.sprite;
       final src = Rect.fromLTWH(0, 0, sprite.image.width.toDouble(), sprite.image.height.toDouble());
-      canvas.drawImageRect(sprite.image, src, dst, Paint()..filterQuality = FilterQuality.medium);
+      canvas.drawImageRect(sprite.image, src, drawn.dst, Paint()..filterQuality = FilterQuality.medium);
       continue;
     }
     _paintHouse(
@@ -171,6 +173,23 @@ void paintCityDistrict(
 
 /// How many houses a district block has (the height indices 0 to this minus one).
 const cityHousesPerDistrict = 4;
+
+/// The image and the screen rect of the house with height index [index] in district [cornerId] on [stage], from the day
+/// set ([daylight]) or the night set of [sprites]; null when the set has none (the painter draws that house). The one place
+/// the rect is worked out: the static layer draws the house there, and the night tint is cut out at the same rect.
+({CityHouseSprite sprite, Rect dst})? cityDistrictHouseSprite(
+  CityStage stage,
+  String cornerId,
+  int index,
+  CityHouseSprites sprites, {
+  required bool daylight,
+}) {
+  final block = cityDistrictBlocks[cornerId];
+  final sprite = sprites.spriteFor(cornerId, index, daylight: daylight);
+  if (block == null || sprite == null) return null;
+  final house = (gx: block.gx + _houseOffsets[index].dx, gy: block.gy + _houseOffsets[index].dy);
+  return (sprite: sprite, dst: sprites.destinationFor(sprite, stage, house));
+}
 
 /// Paints the house with height index [index] of the district at [cornerId] alone, on [cell], as the map draws it
 /// (no shadow, no ground). The Blender spike records these as placeholder sprites.

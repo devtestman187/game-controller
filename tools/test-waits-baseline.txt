@@ -146,6 +146,7 @@ packages/party_host/test/city/art/city_sun_blockers_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_tiles_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_token_tile_test.dart	runAsync(	1
 packages/party_host/test/city/art/house_sprite_spike_test.dart	Stopwatch(	1
+packages/party_host/test/city/art/house_sprites_night_test.dart	runAsync(	4
 packages/party_host/test/city/art/house_sprites_view_test.dart	runAsync(	4
 packages/party_host/test/city/art/map_day_label_contrast_test.dart	runAsync(	3
 packages/party_host/test/city/city_stop_banner_render_test.dart	runAsync(	5
