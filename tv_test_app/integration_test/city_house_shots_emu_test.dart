@@ -1,4 +1,4 @@
-// Pictures and frame timing of the City Rush house sprites (owner request, Dec 15): the map with the New houses (test)
+// Pictures and frame timing of the City Rush look sprites (owner request, Dec 15): the map with the New look (test)
 // switch off and on, by day and at night, mid-ease and mid-round, then the frame build and raster times of a 2 s camera
 // pan at night with the switch off and on. It measures and prints; it fails only when a picture cannot be taken.
 //
@@ -94,7 +94,8 @@ CityCamera _zoomed(CityCamera whole, {required int cell}) => CityCamera(
   visible: whole.visible,
 );
 
-/// Mounts the map; with [on] the New houses switch is turned on and its sprites are decoded. Returns the decoded bytes.
+/// Mounts the map; with [on] the New look switch is turned on and all three sprite groups (houses, props, pawns) are
+/// decoded. Returns the decoded bytes of the three groups together.
 Future<int> _mount(
   WidgetTester tester, {
   required bool daylight,
@@ -118,9 +119,11 @@ Future<int> _mount(
   if (on) {
     final container = ProviderScope.containerOf(tester.element(find.byType(CityMapView)));
     container.read(lookSettingsProvider.notifier).setNewLook(true);
-    final sprites = await tester.runAsync(() => container.read(cityHouseSpritesProvider.future));
+    final houses = await tester.runAsync(() => container.read(cityHouseSpritesProvider.future));
+    final props = await tester.runAsync(() => container.read(cityPropSpritesProvider.future));
+    final pawns = await tester.runAsync(() => container.read(cityPawnSpritesProvider.future));
     await tester.pump();
-    decoded = sprites?.decodedBytes ?? 0;
+    decoded = (houses?.decodedBytes ?? 0) + (props?.decodedBytes ?? 0) + (pawns?.decodedBytes ?? 0);
   }
   return decoded;
 }
