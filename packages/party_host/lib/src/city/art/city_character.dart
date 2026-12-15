@@ -229,7 +229,7 @@ void _paintPawn(
     draw('body_$colour', daylight, opacity, filter: board);
     draw(faceKey, daylight, opacity);
     draw(accessoryKey, daylight, opacity, grow: grow, filter: board);
-    draw('lantern', daylight, opacity);
+    draw('lantern', daylight, opacity, filter: board);
   }
 
   _paintRing(canvas, headCentre, headRadius, cityRingFor(seat), look);

@@ -210,6 +210,25 @@ void main() {
       expect(_px(bytes, _at(184, 214)), _near(Color(_faceDay['oops']!)));
     });
 
+    testWidgets('an absent player at night: the lantern is 60 percent toward the board, as the body is', (
+      tester,
+    ) async {
+      final bytes = await _render(tester, absent: true, nightMix: 1);
+      const lantern = Color(_lanternNight);
+      final board = CityPalette.board;
+      double mix(double a, double b) => (a * 0.4 + b * 0.6) * 255;
+      final want = Color.fromARGB(
+        255,
+        mix(lantern.r, board.r).round(),
+        mix(lantern.g, board.g).round(),
+        mix(lantern.b, board.b).round(),
+      );
+      expect(_px(bytes, _at(98, 252)), _near(want, tol: 4));
+      // A present player keeps the lantern's own color.
+      final present = await _render(tester, nightMix: 1);
+      expect(_px(present, _at(98, 252)), _near(lantern));
+    });
+
     testWidgets('the bob moves the body and the face down; the shadow stays on the ground', (tester) async {
       const bob = 4.0;
       // Seat 1 wears the antenna, which these stand-in layers leave out, so the body's top edge is bare.

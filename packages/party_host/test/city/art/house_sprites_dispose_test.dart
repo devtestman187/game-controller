@@ -261,14 +261,20 @@ void _propCases() {
       expect(images.map((image) => image.debugDisposed), everyElement(isFalse), reason: 'held while the switch is on');
     });
 
-    test('switch off after the sprites load, every loaded image is disposed', () async {
+    testWidgets('switch off after the sprites load, every loaded image is disposed after the next frame', (
+      tester,
+    ) async {
       final images = <ui.Image>[];
-      final container = await _propContainer(() => _recordedProps(images));
-      container.read(lookSettingsProvider.notifier).setNewLook(true);
-      await container.read(cityPropSpritesProvider.future);
-      container.read(lookSettingsProvider.notifier).setNewLook(false);
-      expect(await container.read(cityPropSpritesProvider.future), isNull);
+      final container = (await tester.runAsync(() => _propContainer(() => _recordedProps(images))))!;
+      await tester.runAsync(() async {
+        container.read(lookSettingsProvider.notifier).setNewLook(true);
+        await container.read(cityPropSpritesProvider.future);
+        container.read(lookSettingsProvider.notifier).setNewLook(false);
+        expect(await container.read(cityPropSpritesProvider.future), isNull);
+      });
       expect(images, hasLength(2));
+      expect(images.map((image) => image.debugDisposed), everyElement(isFalse), reason: 'held until the next frame');
+      await tester.pump();
       expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'freed on switch off');
     });
 

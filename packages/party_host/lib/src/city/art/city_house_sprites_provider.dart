@@ -1,10 +1,11 @@
 /// The app-level owner of the house, prop and pawn sprites (City Rush, New look (test) switch): each group loads
-/// both sets once when the switch turns on, is held while it stays on, and is freed when it turns off.
+/// both sets once when the switch turns on, is held while it stays on, and is freed after the next frame once it turns off.
 library;
 
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_assets/asset_manifest.dart' show assetPackage;
 
@@ -32,9 +33,17 @@ final cityHouseSpritesProvider = FutureProvider<CityHouseSprites?>((ref) async {
     sprites.dispose();
     return null;
   }
-  ref.onDispose(sprites.dispose);
+  ref.onDispose(() => _freeAfterFrame(sprites.dispose));
   return sprites;
 }, retry: (_, _) => null);
+
+/// Frees held sprites after the next frame, not the moment the switch goes off: the map's painters of the frame on screen
+/// may still hold them until the map has rebuilt without them.
+void _freeAfterFrame(void Function() free) {
+  final binding = WidgetsBinding.instance;
+  binding.addPostFrameCallback((_) => free());
+  binding.scheduleFrame();
+}
 
 /// Where the prop sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes
 /// the 49 images.
@@ -52,7 +61,7 @@ final cityPropSpritesProvider = FutureProvider<CityPropSprites?>((ref) async {
     sprites.dispose();
     return null;
   }
-  ref.onDispose(sprites.dispose);
+  ref.onDispose(() => _freeAfterFrame(sprites.dispose));
   return sprites;
 }, retry: (_, _) => null);
 
@@ -73,7 +82,7 @@ final cityPawnSpritesProvider = FutureProvider<CityPawnSprites?>((ref) async {
     sprites.dispose();
     return null;
   }
-  ref.onDispose(sprites.dispose);
+  ref.onDispose(() => _freeAfterFrame(sprites.dispose));
   return sprites;
 }, retry: (_, _) => null);
 

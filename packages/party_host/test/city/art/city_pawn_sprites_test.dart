@@ -160,18 +160,22 @@ void main() {
   });
 
   group('switch', () {
-    test('switch on loads and holds; switch off disposes every pawn image', () async {
+    testWidgets('switch on loads and holds; switch off disposes every pawn image after the next frame', (tester) async {
       final images = <ui.Image>[];
-      final container = await _container(() => recorded(images));
-      expect(await container.read(cityPawnSpritesProvider.future), isNull, reason: 'off: nothing loaded');
-      container.read(lookSettingsProvider.notifier).setNewLook(true);
-      final sprites = (await container.read(cityPawnSpritesProvider.future))!;
-      expect(sprites.spriteFor('body_blue', daylight: true), isNotNull);
-      expect(images, hasLength(45));
-      await Future<void>.delayed(Duration.zero);
-      expect(images.map((i) => i.debugDisposed), everyElement(isFalse), reason: 'held while on');
-      container.read(lookSettingsProvider.notifier).setNewLook(false);
-      expect(await container.read(cityPawnSpritesProvider.future), isNull);
+      await tester.runAsync(() async {
+        final container = await _container(() => recorded(images));
+        expect(await container.read(cityPawnSpritesProvider.future), isNull, reason: 'off: nothing loaded');
+        container.read(lookSettingsProvider.notifier).setNewLook(true);
+        final sprites = (await container.read(cityPawnSpritesProvider.future))!;
+        expect(sprites.spriteFor('body_blue', daylight: true), isNotNull);
+        expect(images, hasLength(45));
+        await Future<void>.delayed(Duration.zero);
+        expect(images.map((i) => i.debugDisposed), everyElement(isFalse), reason: 'held while on');
+        container.read(lookSettingsProvider.notifier).setNewLook(false);
+        expect(await container.read(cityPawnSpritesProvider.future), isNull);
+        expect(images.map((i) => i.debugDisposed), everyElement(isFalse), reason: 'held until the next frame');
+      });
+      await tester.pump();
       expect(images.map((i) => i.debugDisposed), everyElement(isTrue), reason: 'freed on switch off');
     });
 

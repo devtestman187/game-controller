@@ -117,6 +117,7 @@ packages/party_host/test/city/art/city_character_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_pawn_lantern_test.dart	runAsync(	7
 packages/party_host/test/city/art/city_pawn_paint_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_pawn_gate_test.dart	runAsync(	2
+packages/party_host/test/city/art/city_pawn_sprites_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_day_ground_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_day_shadow_probe_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_gate_test.dart	runAsync(	1
@@ -152,7 +153,7 @@ packages/party_host/test/city/art/city_sun_blockers_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_tiles_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_token_tile_test.dart	runAsync(	1
 packages/party_host/test/city/art/house_sprite_spike_test.dart	Stopwatch(	1
-packages/party_host/test/city/art/house_sprites_dispose_test.dart	runAsync(	5
+packages/party_host/test/city/art/house_sprites_dispose_test.dart	runAsync(	7
 packages/party_host/test/city/art/house_sprites_night_test.dart	runAsync(	4
 packages/party_host/test/city/art/house_sprites_view_test.dart	runAsync(	4
 packages/party_host/test/city/art/city_v7_glow_test.dart	runAsync(	3
@@ -161,6 +162,7 @@ packages/party_host/test/city/art/city_night_cutout_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_night_light_test.dart	runAsync(	4
 packages/party_host/test/city/art/map_day_label_contrast_test.dart	runAsync(	3
 packages/party_host/test/city/art/new_look_off_test.dart	runAsync(	3
+packages/party_host/test/city/art/new_look_dispose_frame_test.dart	runAsync(	1
 packages/party_host/test/city/city_stop_banner_render_test.dart	runAsync(	5
 packages/party_host/test/city/city_stop_gate_pick_test.dart	runAsync(	2
 packages/party_host/test/city/city_stop_local_shop_test.dart	runAsync(	6
