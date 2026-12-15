@@ -124,6 +124,7 @@ packages/party_host/test/city/art/city_light_budget_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_light_t5_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_look_ground_test.dart	runAsync(	3
 packages/party_host/test/city/art/city_look_measure_test.dart	runAsync(	1
+packages/party_host/test/city/art/city_look_roads_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_look_support.dart	runAsync(	2
 packages/party_host/test/city/art/city_map_view_built_layer_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_map_view_day_test.dart	runAsync(	1

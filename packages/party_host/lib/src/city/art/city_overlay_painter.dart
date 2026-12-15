@@ -25,6 +25,7 @@ import 'city_road_theme.dart';
 import 'city_scene.dart';
 import 'city_tiles.dart';
 import 'city_token_glide.dart';
+import 'city_v7_roads.dart';
 
 /// How many tiles of a road are drawn as road tiles: the five before the Center Plaza, which the static
 /// layer draws.
@@ -120,8 +121,13 @@ final class CityOverlayPainter extends CustomPainter {
     this.tokenRise = const {},
     this.tokenGlide,
     this.scrim,
+    this.newLook = false,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// The New look switch: the road tiles are the v7 roads with curbs (city_v7_roads.dart), and the baked pattern layer
+  /// is not drawn over them. Off (the default) paints the tiles as before the switch existed.
+  final bool newLook;
 
   /// The baked pattern fills and edge lines of the built tiles of seated roads, one image of the layout's size. When it
   /// is there the built tiles' tops are covered by it and their studs are drawn over it; null paints the cream tiles.
@@ -237,7 +243,7 @@ final class CityOverlayPainter extends CustomPainter {
   /// Paints the first five tiles of every road, back to front across all roads together. A road nobody
   /// stands on is all unbuilt; the Plaza tile is never built.
   void _paintTiles(Canvas canvas, CityStage stage) {
-    final tiles = <({CityCell cell, bool built, int seat, Color? chosen})>[];
+    final tiles = <({CityCell cell, bool built, int seat, Color? chosen, List<bool> open})>[];
     // A built road is a seated road, so the player whose token stands on it owns its studs.
     final ownerOf = {for (final token in scene.tokens.reversed) token.roadId: token.playerId};
     for (final road in scene.roads) {
@@ -247,10 +253,26 @@ final class CityOverlayPainter extends CustomPainter {
       final owner = ownerOf[road.roadId];
       final chosen = owner == null ? null : colorOf?.call(owner);
       for (var i = 0; i < cityRoadTileCount; i++) {
-        tiles.add((cell: cells[i], built: i < built, seat: road.seat, chosen: chosen));
+        tiles.add((
+          cell: cells[i],
+          built: i < built,
+          seat: road.seat,
+          chosen: chosen,
+          open: newLook ? cityV7OpenSides(cells, i) : const [],
+        ));
       }
     }
     tiles.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
+    if (newLook) {
+      // The v7 roads are flat, so the stud of a built tile goes on right after its road; the baked pattern layer (the
+      // old look's tile tops) is left out.
+      for (final tile in tiles) {
+        paintCityV7RoadTile(canvas, stage, tile.cell, built: tile.built, daylight: daylight, open: tile.open);
+        if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
+      }
+      _paintShimmer(canvas);
+      return;
+    }
     final baked = builtImage;
     for (final tile in tiles) {
       paintCityTile(
@@ -496,6 +518,7 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.opening != opening ||
       oldDelegate.plan != plan ||
       oldDelegate.daylight != daylight ||
+      oldDelegate.newLook != newLook ||
       !identical(oldDelegate.builtImage, builtImage) ||
       !identical(oldDelegate.fadeFrom, fadeFrom) ||
       oldDelegate.fade != fade ||

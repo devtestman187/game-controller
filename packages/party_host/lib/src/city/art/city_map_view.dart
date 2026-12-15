@@ -756,6 +756,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     opening: widget.opening,
                     plan: widget.plan,
                     daylight: widget.daylight,
+                    newLook: newLook,
                     builtImage: _builtLayer.image,
                     fadeFrom: _fadeFrom,
                     fade: _fadeFrom == null ? 1 : _fade.value,
