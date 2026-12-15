@@ -5,8 +5,9 @@ import 'rally_rules.dart';
 
 /// Soft contact: overlapping cars are pushed apart a little each step. Only
 /// positions move. Headings and speeds are never touched, so nothing spins.
-void separateCars(List<RallyCar> cars) {
-  const minGap = 2 * RallyRules.carRadiusTiles;
+/// [carSize] (1 to 0.5) shrinks the gap: smaller cars may sit closer.
+void separateCars(List<RallyCar> cars, {double carSize = 1}) {
+  final minGap = 2 * RallyRules.carRadiusTiles * carSize;
   for (var i = 0; i < cars.length; i++) {
     for (var j = i + 1; j < cars.length; j++) {
       final a = cars[i];

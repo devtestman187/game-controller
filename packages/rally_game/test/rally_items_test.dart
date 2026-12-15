@@ -300,6 +300,73 @@ void main() {
     });
   });
 
+  group('car size', () {
+    RallySim sized(RallyTrack track, double size, {List<String> ids = const ['a']}) =>
+        RallySim(track: track, playerIds: ids, help: SteeringHelp.off, carSize: size);
+
+    test('at 0.5 a cone at 0.3 is not hit and at 0.15 it is', () {
+      final track = trackWith([const RallyItemSpec(RallyItemKind.cone, 5)]);
+      final far = sized(track, 0.5);
+      visit(far, 5, 0.3);
+      expect(far.cars['a']!.speedScale, 1);
+      final near = sized(track, 0.5);
+      visit(near, 5, 0.15);
+      expect(near.cars['a']!.speedScale, closeTo(0.75, 1e-9));
+    });
+
+    test('at 1.0 a cone at 0.3 is still hit', () {
+      final sim = sized(trackWith([const RallyItemSpec(RallyItemKind.cone, 5)]), 1);
+      visit(sim, 5, 0.3);
+      expect(sim.cars['a']!.speedScale, closeTo(0.75, 1e-9));
+    });
+
+    test('at 0.5 the back-half shield reach is 0.4', () {
+      final track = trackWith([const RallyItemSpec(RallyItemKind.shield, 5)]);
+      RallySim backHalfSim(double size) {
+        final sim = sized(track, size, ids: ['a', 'b']);
+        // One step with a far ahead and b away from the shield, so b is in the back half.
+        place(sim.cars['a']!, track, 8);
+        place(sim.cars['b']!, track, 4);
+        sim.step(0.01, {});
+        expect(sim.backHalfIds(), ['b']);
+        return sim;
+      }
+
+      final far = backHalfSim(0.5);
+      visit(far, 5, 0.45, 'b');
+      expect(far.cars['b']!.hasShield, isFalse);
+      final near = backHalfSim(0.5);
+      visit(near, 5, 0.35, 'b');
+      expect(near.cars['b']!.hasShield, isTrue);
+      final full = backHalfSim(1);
+      visit(full, 5, 0.75, 'b');
+      expect(full.cars['b']!.hasShield, isTrue);
+    });
+
+    test('at 0.5 the rabbit half-length is 0.2 along the road', () {
+      RallyCar crossAt(double size, double offset) {
+        final sim = sized(trackWith(const []), size);
+        final car = sim.cars['a']!;
+        final end = sim.items.rabbit.startOf(0) + 0.5;
+        while (sim.time < end) {
+          place(car, sim.track, sim.track.rabbitProgress + offset);
+          sim.step(0.05, {});
+        }
+        return car;
+      }
+
+      expect(crossAt(0.5, 0.3).speedScale, 1);
+      expect(crossAt(0.5, 0.1).speedScale, closeTo(0.75, 1e-9));
+      expect(crossAt(1, 0.3).speedScale, closeTo(0.75, 1e-9));
+    });
+
+    test('the view carries the car size, and 1.0 by default', () {
+      final track = trackWith(const []);
+      expect(sized(track, 0.6).view.carSize, 0.6);
+      expect(oneCar(track).view.carSize, 1.0);
+    });
+  });
+
   test('the view shows bolts, shield, effects and taken items for each car', () {
     final sim = oneCar(
       trackWith([const RallyItemSpec(RallyItemKind.bolt, 5), const RallyItemSpec(RallyItemKind.shield, 6)]),

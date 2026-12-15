@@ -8,7 +8,7 @@ import 'rally_track.dart';
 /// The item world of a race: where each item sits, the rabbit, and one
 /// [RallyCarItems] per car (items are taken per car, not for everyone).
 class RallyItems {
-  RallyItems({required this.track, required this.rabbit, required this.cars}) {
+  RallyItems({required this.track, required this.rabbit, required this.cars, this.carSize = 1.0}) {
     for (final spec in track.items) {
       final p = track.pointAt(spec.progress);
       final t = track.tangentAt(spec.progress);
@@ -19,6 +19,9 @@ class RallyItems {
 
   final RallyTrack track;
   final RallyRabbit rabbit;
+
+  /// The Car size setting (1 to 0.5): every item's hit reach and the rabbit's half-length scale by it.
+  final double carSize;
 
   /// The race's cars by id (shared with the sim).
   final Map<String, RallyCar> cars;
@@ -85,7 +88,8 @@ class RallyCarItems {
       final dx = car.x - pos.dx;
       final dy = car.y - pos.dy;
       final shieldBack = spec.kind == RallyItemKind.shield && backHalf;
-      final radius = shieldBack ? RallyRules.shieldPickupRadiusBackHalfTiles : RallyRules.itemPickupRadiusTiles;
+      final radius =
+          (shieldBack ? RallyRules.shieldPickupRadiusBackHalfTiles : RallyRules.itemPickupRadiusTiles) * _world.carSize;
       final inside = dx * dx + dy * dy < radius * radius;
       final entered = inside && !_inside.contains(i);
       if (inside) {
@@ -133,7 +137,7 @@ class RallyCarItems {
     final track = _world.track;
     var delta = (track.nearestProgress(car.x, car.y) - track.rabbitProgress) % track.length;
     if (delta > track.length / 2) delta -= track.length;
-    if (delta.abs() >= RallyRules.rabbitHitHalfLengthTiles) return;
+    if (delta.abs() >= RallyRules.rabbitHitHalfLengthTiles * _world.carSize) return;
     _lastRabbitHit = k;
     if (_absorbed()) return;
     applySlow(1 - RallyRules.rabbitSpeedLoss, RallyRules.rabbitSeconds);

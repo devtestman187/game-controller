@@ -29,6 +29,7 @@ class RallySim {
     this.laps = RallyRules.lapsNormal,
     this.timerScale = 1.0,
     this.speed = 1.0,
+    this.carSize = 1.0,
     bool countdown = false,
   }) : assert((playerIds == null) != (slots == null), 'give playerIds or slots'),
        seed = rallyHash('${track.id}:$round'),
@@ -37,7 +38,7 @@ class RallySim {
        _countdownLeft = countdown ? RallyRules.countdownSeconds.toDouble() : 0 {
     rng = math.Random(seed);
     // The first draw from the race's rng: the rabbit's phase.
-    items = RallyItems(track: track, rabbit: RallyRabbit.fromRng(rng), cars: cars);
+    items = RallyItems(track: track, rabbit: RallyRabbit.fromRng(rng), cars: cars, carSize: carSize);
     for (var slot = 0; slot < _slots.length; slot++) {
       cars[_slots[slot].id] = _spawn(_slots[slot].id, slot);
     }
@@ -79,6 +80,9 @@ class RallySim {
   /// Car speed setting: 1 is the usual pace. Cars cruise and turn this much faster; boosts, drifts, items and
   /// the clocks keep their seconds.
   final double speed;
+
+  /// Car size setting, 1 to 0.5: cars touch closer and every item's reach and the rabbit's half-length shrink with it.
+  final double carSize;
 
   /// Stable seed from track id and round.
   final int seed;
@@ -183,7 +187,7 @@ class RallySim {
         events[car.id] = [...car.step(dt, steering[car.id] ?? Steer.none, track, help)];
       }
     }
-    separateCars(running);
+    separateCars(running, carSize: carSize);
     time += dt;
     raceTime += dt;
     for (final car in running) {
@@ -246,6 +250,7 @@ class RallySim {
       phase: phase,
       countdownRemaining: countdownRemaining,
       laps: laps,
+      carSize: carSize,
       lastCallRemaining: lastCallRemaining,
       rabbitWarningRemaining: items.rabbit.warningRemainingAt(time),
       rabbitActive: items.rabbit.activeAt(time),

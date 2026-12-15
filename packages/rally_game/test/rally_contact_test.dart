@@ -31,6 +31,26 @@ void main() {
     expect(gap(a, b), greaterThan(2 * RallyRules.carRadiusTiles - 0.005));
   });
 
+  test('at car size 0.5 two cars settle 0.15 apart', () {
+    final sim = RallySim(track: track, playerIds: ['a', 'b'], help: SteeringHelp.off, carSize: 0.5);
+    place(sim.cars['a']!, track, 4, -0.02);
+    place(sim.cars['b']!, track, 4, 0.02);
+    for (var i = 0; i < 120; i++) {
+      sim.step(1 / 60, {});
+    }
+    final settled = gap(sim.cars['a']!, sim.cars['b']!);
+    expect(settled, greaterThan(0.145));
+    expect(settled, lessThan(0.155));
+  });
+
+  test('at car size 0.5 cars 0.2 apart are left alone', () {
+    final sim = RallySim(track: track, playerIds: ['a', 'b'], help: SteeringHelp.off, carSize: 0.5);
+    place(sim.cars['a']!, track, 4, -0.1);
+    place(sim.cars['b']!, track, 4, 0.1);
+    sim.step(1 / 60, {});
+    expect(gap(sim.cars['a']!, sim.cars['b']!), closeTo(0.2, 1e-9));
+  });
+
   test('contact never changes a heading or a speed', () {
     final sim = overlapping(-0.05, 0.05);
     final a = sim.cars['a']!;

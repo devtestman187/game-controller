@@ -98,6 +98,29 @@ void main() {
     expect(RallyFrame.fromJson(j).view.cars.single.drifting, isFalse);
   });
 
+  test('the car size round-trips through JSON and keeps 0.5', () {
+    final sized = RallyView(track: RallyTrack.loopA, time: 1, cars: [car('a')], carSize: 0.5);
+    final json = jsonDecode(jsonEncode(RallyFrame.of(sized).toJson())) as Map<String, Object?>;
+    expect(json['carSize'], 0.5);
+    expect(RallyFrame.fromJson(json).view.carSize, 0.5);
+  });
+
+  test('a frame with no carSize key reads 1.0', () {
+    final j = frameJson();
+    expect(j['carSize'], 1.0);
+    j.remove('carSize');
+    expect(RallyFrame.fromJson(j).view.carSize, 1.0);
+  });
+
+  test('0.5 survives lerpTo and rounding', () {
+    final a = RallyFrame.of(RallyView(track: RallyTrack.loopA, time: 0, cars: [car('a')], carSize: 0.5));
+    final b = RallyFrame.of(RallyView(track: RallyTrack.loopA, time: 1, cars: [car('a', x: 2)], carSize: 0.5));
+    expect(a.lerpTo(b, 0.5).view.carSize, 0.5);
+    expect(a.lerpTo(b, 0).view.carSize, 0.5);
+    final odd = RallyFrame.of(RallyView(track: RallyTrack.loopA, time: 0, cars: [car('a')], carSize: 0.7));
+    expect(odd.view.carSize, 0.7);
+  });
+
   test('the JSON is plain data: jsonEncode takes it and reads it back the same', () {
     final sim = RallySim(track: RallyTrack.loopA, playerIds: const ['a', 'b']);
     sim.step(0.5, const {'a': Steer.right, 'b': Steer.none});

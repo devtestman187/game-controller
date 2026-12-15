@@ -29,6 +29,7 @@ final class RallyFrame implements GameSnapshot {
     'phase': view.phase.name,
     'countdownRemaining': view.countdownRemaining,
     'laps': view.laps,
+    'carSize': view.carSize,
     'lastCallRemaining': view.lastCallRemaining,
     'rabbitWarningRemaining': view.rabbitWarningRemaining,
     'rabbitActive': view.rabbitActive,
@@ -79,6 +80,7 @@ final class RallyFrame implements GameSnapshot {
         phase: view.phase,
         countdownRemaining: view.countdownRemaining,
         laps: view.laps,
+        carSize: view.carSize,
         lastCallRemaining: view.lastCallRemaining,
       ),
     );
@@ -107,6 +109,8 @@ final class RallyFrame implements GameSnapshot {
         phase: _named(RallyPhase.values, j, 'phase'),
         countdownRemaining: _number(j, 'countdownRemaining'),
         laps: _int(j, 'laps'),
+        // A frame from before this field (no key) is a race at the usual size.
+        carSize: j.containsKey('carSize') ? _number(j, 'carSize') : 1.0,
         lastCallRemaining: _number(j, 'lastCallRemaining'),
       ),
     );
@@ -245,6 +249,7 @@ RallyView _rounded(RallyView v) => RallyView(
   phase: v.phase,
   countdownRemaining: _r(v.countdownRemaining),
   laps: v.laps,
+  carSize: _r(v.carSize),
   lastCallRemaining: _r(v.lastCallRemaining),
 );
 

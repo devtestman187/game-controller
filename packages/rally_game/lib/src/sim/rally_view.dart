@@ -141,6 +141,7 @@ class RallyView {
     this.phase = RallyPhase.racing,
     this.countdownRemaining = 0,
     this.laps = RallyRules.lapsNormal,
+    this.carSize = 1.0,
     this.lastCallRemaining = 0,
   }) : cars = List.unmodifiable(cars);
 
@@ -154,6 +155,9 @@ class RallyView {
 
   /// Laps in the race.
   final int laps;
+
+  /// The Car size setting, 1 to 0.5 (1 is the usual size).
+  final double carSize;
 
   /// Seconds of the last call left; 0 when it has not started or has ended.
   final double lastCallRemaining;
@@ -184,6 +188,7 @@ class RallyView {
         other.phase != phase ||
         other.countdownRemaining != countdownRemaining ||
         other.laps != laps ||
+        other.carSize != carSize ||
         other.lastCallRemaining != lastCallRemaining ||
         other.cars.length != cars.length) {
       return false;
@@ -203,6 +208,7 @@ class RallyView {
     phase,
     countdownRemaining,
     laps,
+    carSize,
     lastCallRemaining,
     Object.hashAll(cars),
   );
