@@ -22,8 +22,8 @@ abstract final class RallyRules {
   static const double steerRateRadPerSecond = 2;
 
   // Drift.
-  /// A drifting car turns this much faster (a tighter arc).
-  static const double driftTurnRateFactor = 1.35;
+  /// A drifting car turns wider than a gripping one, so level 2 comes before a 90-degree corner's exit.
+  static const double driftTurnRateFactor = 0.4;
 
   /// Steer held this long above the speed share below starts a drift.
   static const double driftHoldSeconds = 0.3;

@@ -35,7 +35,49 @@ double? _driftThroughCorner(RallyTrack track, double apex, double lead) {
   return null;
 }
 
+/// Like [_driftThroughCorner] at car speed [speed], in 1/60 s steps: the best
+/// drift tier a bump-free held drift reaches, or null when the car bumped.
+int? _tierThroughCorner(RallyTrack track, double apex, double lead, double speed) {
+  final car = RallyCar(id: 'a', x: 0, y: 0, heading: 0, cruiseFactor: speed);
+  place(car, track, apex - 1.4 - lead);
+  final out = track.tangentAt(apex + 1.6);
+  final target = math.atan2(out.dy, out.dx);
+  const dt = 1 / 60;
+  var best = 0;
+  for (var i = 0; i < 600; i++) {
+    var error = (target - car.heading) % (2 * math.pi);
+    if (error > math.pi) error -= 2 * math.pi;
+    if (error < 0.05) return best;
+    car.step(dt, Steer.right, track);
+    if (car.bumped) return null;
+    best = math.max(best, car.driftTier);
+  }
+  return null;
+}
+
+/// The best tier over start points 0-2.5 tiles before the entry (0.05 apart).
+int _bestTier(double apex, double speed) {
+  var best = -1;
+  for (var lead = 0.0; lead <= 2.5; lead += 0.05) {
+    final t = _tierThroughCorner(RallyTrack.loopA, apex, lead, speed);
+    if (t != null && t > best) best = t;
+  }
+  return best;
+}
+
 void main() {
+  test('a bump-free held drift through corner 1.57 reaches level 2 at 1x and at 5x', () {
+    for (final speed in [1.0, 5.0]) {
+      expect(_bestTier(1.57, speed), 2, reason: '$speed x');
+    }
+  });
+
+  test('a held drift through the hairpin (12.2) stays on the road and reaches level 2 at 1x and at 5x', () {
+    for (final speed in [1.0, 5.0]) {
+      expect(_bestTier(12.2, speed), 2, reason: '$speed x');
+    }
+  });
+
   test('a bump-free drift through a 90-degree corner reaches tier 1', () {
     final track = RallyTrack.loopA;
     // The right-hand bend and the top-left bend of loop A are the 90-degree

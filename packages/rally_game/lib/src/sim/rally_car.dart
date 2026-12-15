@@ -204,9 +204,9 @@ class RallyCar {
     final drift = drifting ? RallyRules.driftTurnRateFactor : 1.0;
     heading += steer.sign * RallyRules.steerRateRadPerSecond * _turnScale * factor * drift * dt;
     if (drifting) {
-      _driftSeconds += dt * driftChargeFactor;
+      _driftSeconds += dt * _turnScale * driftChargeFactor;
     }
-    _heldSeconds += dt;
+    _heldSeconds += dt * _turnScale;
     if (!drifting && _heldSeconds >= driftTiming.holdSeconds && speed > cruise * RallyRules.driftMinSpeedFactor) {
       _driftDir = steer;
       _driftSeconds = 0;

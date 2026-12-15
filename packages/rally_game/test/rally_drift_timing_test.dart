@@ -12,16 +12,21 @@ const double dt = 1 / 60;
 /// at which tier 1 and tier 2 come, for a lone car at cruise speed on [timing].
 ({double driftStart, double tier1, double tier2}) _hold(DriftTiming timing) {
   final sim = RallySim(track: RallyTrack.loopA, playerIds: const ['a'], drift: timing);
-  // On a straight, half a tile right of the middle: a held left turn is a circle of about half a tile across
-  // that stays on the road, so no wall bump ends the drift.
+  // On a straight, half a tile right of the middle. A drifting car turns in a wide circle (about 1.75 tiles across)
+  // that no longer fits the road, so after every step the car is put back at its start spot: no wall bump can end
+  // the drift, and the heading and drift state are left alone.
   final car = sim.cars['a']!;
   place(car, RallyTrack.loopA, 5.0, 0.5);
+  final startX = car.x;
+  final startY = car.y;
   double? driftStart;
   double? tier1;
   double? tier2;
   var held = 0.0;
   for (var i = 0; i < 120 && tier2 == null; i++) {
     sim.step(dt, {'a': Steer.left});
+    car.x = startX;
+    car.y = startY;
     held += dt;
     if (driftStart == null && car.drifting) driftStart = held;
     if (tier1 == null && car.driftTier >= 1) tier1 = car.driftSeconds;

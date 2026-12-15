@@ -114,10 +114,16 @@ void main() {
       test('a drift still starts at ${speed}x', () {
         final sim = RallySim(track: RallyTrack.loopA, playerIds: const ['a'], help: SteeringHelp.off, speed: speed);
         final car = sim.cars['a']!;
-        // Half a tile right of the middle, as the drift timing tests do, then hold left for 0.6 s.
+        // Half a tile right of the middle, as the drift timing tests do, then hold left for 0.6 s. A drifting car
+        // turns in a wide circle that can reach a wall (from step 24 at 3.5x), so after every step the car is put
+        // back at its start spot; the heading and drift state are left alone.
         place(car, RallyTrack.loopA, 5, 0.5);
+        final startX = car.x;
+        final startY = car.y;
         for (var i = 0; i < 36; i++) {
           sim.step(dt, const {'a': Steer.left});
+          car.x = startX;
+          car.y = startY;
         }
         expect(car.drifting, isTrue);
       });
