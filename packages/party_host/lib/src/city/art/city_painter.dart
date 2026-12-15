@@ -69,7 +69,8 @@ final class CityPainter extends CustomPainter {
     this.houseSprites,
   }) : super(repaint: cache);
 
-  /// Pre-rendered house images drawn instead of the painted houses by day; null (the default) keeps the painter.
+  /// Pre-rendered house images drawn instead of the painted houses (the day set by day, the night set at night); null
+  /// (the default) keeps the painter.
   final CityHouseSprites? houseSprites;
 
   /// Whether the life layer draws the big trees' canopies ([CityBigTreeSprites], map motion mo2): the static layer then
@@ -219,7 +220,8 @@ final class CityPainter extends CustomPainter {
       oldDelegate.cache != cache ||
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.daylight != daylight ||
-      oldDelegate.treesInLife != treesInLife;
+      oldDelegate.treesInLife != treesInLife ||
+      !identical(oldDelegate.houseSprites, houseSprites);
 }
 
 /// Renders the board's static layer once per size into a [ui.Image] and keeps it.

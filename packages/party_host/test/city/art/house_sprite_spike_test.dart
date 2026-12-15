@@ -71,8 +71,8 @@ Future<Uint8List> _png(ui.Image image) async =>
 
 Future<CityHouseSprites> _realSprites(String folder) async {
   final manifest = await File('$folder/manifest.json').readAsString();
-  return CityHouseSprites.fromManifest(manifest, (key) async {
-    final codec = await ui.instantiateImageCodec(await File('$folder/$key.png').readAsBytes());
+  return CityHouseSprites.fromManifest(manifest, (file) async {
+    final codec = await ui.instantiateImageCodec(await File('$folder/$file').readAsBytes());
     return (await codec.getNextFrame()).image;
   });
 }
@@ -84,16 +84,22 @@ void main() {
     final tiny = await recorder.endRecording().toImage(4, 4);
     final sprites = await CityHouseSprites.fromManifest(
       jsonEncode({
+        'version': 2,
         'tilePx': 512,
-        'sprites': {
-          for (final d in ['cog', 'candy', 'pepper', 'lantern'])
-            for (var h = 0; h < 4; h++) '${d}_$h': {'anchorX': 2.0, 'anchorY': 3.0},
+        'canvasPx': 640,
+        'sets': {
+          for (final set in ['day', 'night'])
+            set: {
+              for (final d in ['cog', 'candy', 'pepper', 'lantern'])
+                for (var h = 0; h < 4; h++)
+                  '${d}_$h': {'file': '$set/${d}_$h.webp', 'anchorX': 2, 'anchorY': 3, 'offsetX': 318, 'offsetY': 465},
+            },
         },
       }),
-      (key) async => tiny,
+      (file) async => tiny,
     );
     final stage = CityStage.fit(_size);
-    final sprite = sprites.spriteFor('cog-hill', 1)!;
+    final sprite = sprites.spriteFor('cog-hill', 1, daylight: true)!;
     expect(sprite.anchor, const Offset(2, 3));
     // Literal: the stage unit for 1920x1080 is 1.0, so a tile is 129.5 px and the scale is 129.5 / 512.
     expect(stage.unit, closeTo(1.0, 1e-9));
@@ -102,8 +108,8 @@ void main() {
     expect(rect.left, closeTo(centre.dx - 2 * 129.5 / 512, 1e-9));
     expect(rect.top, closeTo(centre.dy - 3 * 129.5 / 512, 1e-9));
     expect(rect.width, closeTo(4 * 129.5 / 512, 1e-9));
-    expect(sprites.spriteFor('no-such-district', 0), isNull);
-    expect(sprites.spriteFor('cog-hill', 4), isNull);
+    expect(sprites.spriteFor('no-such-district', 0, daylight: true), isNull);
+    expect(sprites.spriteFor('cog-hill', 4, daylight: false), isNull);
   });
 
   test('day map with house sprites matches the painter, and the cost is measured', () async {
@@ -140,32 +146,14 @@ void main() {
     final offMs = await _medianMs(null);
     final onMs = await _medianMs(sprites);
     // ignore: avoid_print
-    print('SPIKE off_ms=$offMs on_ms=$onMs sprite_bytes=${sprites.decodedBytes} mean_diff=${meanDiff.toStringAsFixed(5)}');
+    print(
+      'SPIKE off_ms=$offMs on_ms=$onMs sprite_bytes=${sprites.decodedBytes} mean_diff=${meanDiff.toStringAsFixed(5)}',
+    );
 
     expect(sprites.decodedBytes, greaterThan(0));
     if (realFolder == null) {
       expect(meanDiff, greaterThan(0), reason: 'the sprites were not drawn at all');
       expect(meanDiff, lessThan(_maxMeanDiff));
     }
-  });
-
-  test('night ignores sprites', () async {
-    final sprites = await CityHouseSprites.placeholders(_look());
-    final snapshot = cityDemoSnapshot();
-    final layout = CityLayout.compute(size: _size, board: snapshot.board, rules: snapshot.rules);
-    Future<Uint8List> night(CityHouseSprites? s) async {
-      final cache = CityStaticCache();
-      addTearDown(cache.dispose);
-      final painter = CityPainter(
-        layout: layout,
-        board: snapshot.board,
-        look: _look(),
-        cache: cache,
-        houseSprites: s,
-      );
-      return _rgba(await _build(painter));
-    }
-
-    expect(await night(sprites), orderedEquals(await night(null)));
   });
 }

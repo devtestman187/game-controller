@@ -1,9 +1,11 @@
-/// Pre-rendered house images for the City Rush map (Blender spike). By day a house can be drawn from an image instead
-/// of the painter; with no [CityHouseSprites] given, the map is unchanged.
+/// Pre-rendered house images for the City Rush map. A house can be drawn from an image instead of the painter: a day
+/// set by day and a night set at night. With no [CityHouseSprites] given, the map is unchanged.
 ///
-/// The contract: one image per (district, height index), rendered at [citySpriteTilePx] px per tile width, and a
-/// manifest `{"tilePx":512,"sprites":{"cog_0":{"anchorX":..,"anchorY":..}, ...}}`. The anchor is the pixel of the
-/// image that sits on the projected centre of the house's tile, at height 0.
+/// The contract is manifest version 2 (assets/images/city/houses/manifest.json): `{"version":2,"tilePx":384,
+/// "canvasPx":640,"sets":{"day":{"cog_0":{"file":..,"anchorX":..,"anchorY":..,"offsetX":..,"offsetY":..}, ...},
+/// "night":{...}}}`. Each image is cropped to its alpha box; the anchor is the pixel of the cropped image that sits on
+/// the projected centre of the house's tile at height 0, and anchor plus offset is the same (320, 468) for every entry
+/// (where the anchor sat on the uncropped canvas). Images are [tilePx] px per tile width.
 library;
 
 import 'dart:convert';
@@ -14,8 +16,11 @@ import 'package:toy_look/toy_look.dart';
 import 'city_grid.dart';
 import 'city_props.dart';
 
-/// The pixels one tile width takes in a sprite image.
+/// The pixels one tile width takes in the placeholder sprites.
 const citySpriteTilePx = 512;
+
+/// Where the anchor sits on the source canvas of every real sprite: anchor plus offset.
+const citySpriteCanvasAnchor = ui.Offset(320, 468);
 
 /// The placeholder sprite canvas side and where its anchor sits: the house's tile centre, low enough that the
 /// tallest house fits above it.
@@ -25,61 +30,115 @@ const _placeholderAnchor = ui.Offset(256, 330);
 /// One house image and the pixel of it that sits on the tile centre.
 typedef CityHouseSprite = ({ui.Image image, ui.Offset anchor});
 
-/// The decoded house images, by district and height index.
+/// The decoded house images of the day set and the night set, by district and height index.
 final class CityHouseSprites {
-  /// Holds [sprites] by key (`<district>_<index>`, like `cog_0`), rendered at [tilePx] px per tile width.
-  CityHouseSprites(this._sprites, {this.tilePx = citySpriteTilePx});
+  /// Holds the [day] and [night] sets by key (`<district>_<index>`, like `cog_0`), rendered at [tilePx] px per tile
+  /// width.
+  CityHouseSprites({
+    required Map<String, CityHouseSprite> day,
+    required Map<String, CityHouseSprite> night,
+    this.tilePx = citySpriteTilePx,
+    // ignore: prefer_initializing_formals
+  }) : _day = day,
+       // ignore: prefer_initializing_formals
+       _night = night;
 
-  /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the sprite key.
-  static Future<CityHouseSprites> fromManifest(String manifest, Future<ui.Image> Function(String key) decode) async {
+  /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the entry's file name.
+  /// Throws a [FormatException] for an entry that is not whole numbers, or whose anchor plus offset is not
+  /// [citySpriteCanvasAnchor]: a load that fails leaves the map on the painter.
+  static Future<CityHouseSprites> fromManifest(String manifest, Future<ui.Image> Function(String file) decode) async {
     final json = jsonDecode(manifest) as Map<String, Object?>;
-    final entries = json['sprites']! as Map<String, Object?>;
-    final sprites = <String, CityHouseSprite>{};
-    for (final entry in entries.entries) {
-      final anchor = entry.value! as Map<String, Object?>;
-      sprites[entry.key] = (
-        image: await decode(entry.key),
-        anchor: ui.Offset((anchor['anchorX']! as num).toDouble(), (anchor['anchorY']! as num).toDouble()),
-      );
+    if (json['version'] != 2) throw FormatException('House manifest version ${json['version']}, wanted 2');
+    final sets = json['sets']! as Map<String, Object?>;
+    final loaded = <String, Map<String, CityHouseSprite>>{};
+    try {
+      for (final set in const ['day', 'night']) {
+        final entries = sets[set]! as Map<String, Object?>;
+        final sprites = loaded[set] = <String, CityHouseSprite>{};
+        for (final entry in entries.entries) {
+          final fields = entry.value! as Map<String, Object?>;
+          final anchorX = _whole(fields, 'anchorX', set, entry.key);
+          final anchorY = _whole(fields, 'anchorY', set, entry.key);
+          final offsetX = _whole(fields, 'offsetX', set, entry.key);
+          final offsetY = _whole(fields, 'offsetY', set, entry.key);
+          if (ui.Offset((anchorX + offsetX).toDouble(), (anchorY + offsetY).toDouble()) != citySpriteCanvasAnchor) {
+            throw FormatException('House sprite $set/${entry.key}: anchor + offset is not $citySpriteCanvasAnchor');
+          }
+          final image = await decode(fields['file']! as String);
+          sprites[entry.key] = (image: image, anchor: ui.Offset(anchorX.toDouble(), anchorY.toDouble()));
+        }
+      }
+    } on Object {
+      // Half a load is not kept: free what was decoded (an image shared by two entries is freed once).
+      final seen = <ui.Image>{};
+      for (final sprites in loaded.values) {
+        for (final sprite in sprites.values) {
+          if (seen.add(sprite.image)) sprite.image.dispose();
+        }
+      }
+      rethrow;
     }
-    return CityHouseSprites(sprites, tilePx: (json['tilePx']! as num).toInt());
+    return CityHouseSprites(day: loaded['day']!, night: loaded['night']!, tilePx: (json['tilePx']! as num).toInt());
   }
 
-  /// Sprites made from today's painter, by day, so the anchor and scale math can be checked without Blender.
+  static int _whole(Map<String, Object?> fields, String name, String set, String key) {
+    final value = fields[name];
+    if (value is! int) throw FormatException('House sprite $set/$key: $name is $value, not a whole number');
+    return value;
+  }
+
+  /// Sprites made from today's painter, so the anchor and scale math can be checked without Blender: the day set from
+  /// the day houses, the night set from the night houses.
   static Future<CityHouseSprites> placeholders(ToyLook look) async {
     final stage = CityStage.fit(const ui.Size(cityStageWidth, cityStageHeight));
     final scale = citySpriteTilePx / (cityTileUnits * stage.unit);
     const cell = (gx: 0, gy: 0);
     final centre = stage.centreOf(cell);
-    final sprites = <String, CityHouseSprite>{};
-    for (final corner in cityDistrictBlocks.keys) {
-      for (var i = 0; i < cityHousesPerDistrict; i++) {
-        final recorder = ui.PictureRecorder();
-        final canvas = ui.Canvas(recorder)
-          ..scale(scale)
-          ..translate(_placeholderAnchor.dx / scale - centre.dx, _placeholderAnchor.dy / scale - centre.dy);
-        paintCityDistrictHouse(canvas, stage, corner, i, cell, look, daylight: true);
-        final picture = recorder.endRecording();
-        final image = await picture.toImage(_placeholderSidePx, _placeholderSidePx);
-        picture.dispose();
-        sprites[_key(corner, i)] = (image: image, anchor: _placeholderAnchor);
+    Future<Map<String, CityHouseSprite>> record({required bool daylight}) async {
+      final sprites = <String, CityHouseSprite>{};
+      for (final corner in cityDistrictBlocks.keys) {
+        for (var i = 0; i < cityHousesPerDistrict; i++) {
+          final recorder = ui.PictureRecorder();
+          final canvas = ui.Canvas(recorder)
+            ..scale(scale)
+            ..translate(_placeholderAnchor.dx / scale - centre.dx, _placeholderAnchor.dy / scale - centre.dy);
+          paintCityDistrictHouse(canvas, stage, corner, i, cell, look, daylight: daylight);
+          final picture = recorder.endRecording();
+          final image = await picture.toImage(_placeholderSidePx, _placeholderSidePx);
+          picture.dispose();
+          sprites[_key(corner, i)] = (image: image, anchor: _placeholderAnchor);
+        }
       }
+      return sprites;
     }
-    return CityHouseSprites(sprites);
+
+    return CityHouseSprites(day: await record(daylight: true), night: await record(daylight: false));
   }
 
   /// Pixels of one tile width in the images.
   final int tilePx;
 
-  final Map<String, CityHouseSprite> _sprites;
+  final Map<String, CityHouseSprite> _day;
+  final Map<String, CityHouseSprite> _night;
 
   static String _key(String cornerId, int index) => '${cornerId.split('-').first}_$index';
 
-  /// The sprite for the house [index] of district [cornerId], or null when there is none (the painter then draws it).
-  CityHouseSprite? spriteFor(String cornerId, int index) => _sprites[_key(cornerId, index)];
+  /// The sprite for the house [index] of district [cornerId] in the day set ([daylight]) or the night set, or null when
+  /// there is none (the painter then draws it).
+  CityHouseSprite? spriteFor(String cornerId, int index, {required bool daylight}) =>
+      (daylight ? _day : _night)[_key(cornerId, index)];
 
-  /// The bytes the decoded images take (width x height x 4, summed).
-  int get decodedBytes => _sprites.values.fold(0, (sum, s) => sum + s.image.width * s.image.height * 4);
+  /// The bytes the decoded images take (width x height x 4, both sets summed).
+  int get decodedBytes =>
+      [..._day.values, ..._night.values].fold(0, (sum, s) => sum + s.image.width * s.image.height * 4);
+
+  /// Frees the decoded images. The sprites must not be drawn afterwards.
+  void dispose() {
+    final seen = <ui.Image>{};
+    for (final sprite in [..._day.values, ..._night.values]) {
+      if (seen.add(sprite.image)) sprite.image.dispose();
+    }
+  }
 
   /// Where [sprite] is drawn on [stage] for the house on [cell]: its anchor on the projected centre of the tile,
   /// scaled so one tile width of the image is one tile width on screen.

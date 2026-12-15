@@ -7,7 +7,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show AsyncValue, AsyncValueExtensions, ProviderContainer, ProviderScope, ProviderSubscription;
 import 'package:toy_look/toy_look.dart';
 
 import '../../look_providers.dart' show lookSettingsProvider;
@@ -21,6 +22,8 @@ import 'city_blocker_bake.dart';
 import 'city_built_layer.dart';
 import 'city_glow_field.dart';
 import 'city_grid.dart';
+import 'city_house_sprites.dart';
+import 'city_house_sprites_provider.dart';
 import 'city_layout.dart';
 import 'city_life_lamps.dart';
 import 'city_life_painter.dart';
@@ -141,6 +144,11 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   /// for less animation. It and its ticker go together.
   CityLifeClock? _clock;
   Ticker? _ticker;
+
+  /// The house images while they are loaded (see [_followHouseSprites]); the painted houses are drawn without them.
+  CityHouseSprites? _houseSprites;
+  ProviderContainer? _houseSpritesContainer;
+  ProviderSubscription<Object?>? _houseSpritesSubscription;
 
   /// Where each player's token stood at the last snapshot, and the clock time at which a player's token last
   /// moved up a tile (their character cheers for a second). The map is replaced, never changed in place, so the
@@ -427,6 +435,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _followHouseSprites();
     // A map outside any ProviderScope (a plain widget test) has no life, as with the provider's default.
     final alive = _lifeSwitchOn(context);
     final calm = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -444,6 +453,30 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     } else {
       _stopLife();
     }
+  }
+
+  /// Follows [cityHouseSpritesProvider] for as long as this view lives: [_houseSprites] is its value while the sprites
+  /// are loaded, and null while they load, when the load failed, and when the New houses switch is off. A map outside
+  /// any ProviderScope has none.
+  void _followHouseSprites() {
+    final ProviderContainer container;
+    try {
+      container = ProviderScope.containerOf(context, listen: false);
+    } on StateError {
+      return;
+    }
+    if (identical(container, _houseSpritesContainer)) return;
+    _houseSpritesSubscription?.close();
+    _houseSpritesContainer = container;
+    CityHouseSprites? loadedIn(Object? value) =>
+        value is AsyncValue<CityHouseSprites?> && value.hasValue && !value.isLoading ? value.value : null;
+    // The value now is taken without a rebuild: this runs inside a build.
+    _houseSprites = loadedIn(container.read(cityHouseSpritesProvider));
+    _houseSpritesSubscription = container.listen(cityHouseSpritesProvider, (_, next) {
+      final sprites = loadedIn(next);
+      if (identical(sprites, _houseSprites)) return;
+      setState(() => _houseSprites = sprites);
+    });
   }
 
   /// The life switch; the switch is fixed for the life of a scope, so it is read once, not watched.
@@ -471,6 +504,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
 
   @override
   void dispose() {
+    _houseSpritesSubscription?.close();
     _stopLife();
     _cache.dispose();
     _treeSprites?.dispose();
@@ -652,6 +686,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   pixelRatio: pixelRatio,
                   daylight: widget.daylight,
                   treesInLife: true,
+                  houseSprites: _houseSprites,
                 ),
               ),
               // Dusk: the navy tint sits over the static map and under the life layer, so lamps and windows glow on it.
@@ -675,6 +710,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     lights: widget.lights,
                     baked: shownBlockers,
                     bigTrees: treeSprites,
+                    spritesLoaded: _houseSprites != null,
                     structures: _structureMarks(snapshot),
                   ),
                 ),

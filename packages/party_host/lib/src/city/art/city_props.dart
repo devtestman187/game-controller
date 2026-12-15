@@ -151,7 +151,7 @@ void paintCityDistrict(
   }
   for (var i = 0; i < _houseOffsets.length; i++) {
     final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
-    final sprite = daylight ? houseSprites?.spriteFor(cornerId, i) : null;
+    final sprite = houseSprites?.spriteFor(cornerId, i, daylight: daylight);
     if (houseSprites != null && sprite != null) {
       final dst = houseSprites.destinationFor(sprite, stage, house);
       final src = Rect.fromLTWH(0, 0, sprite.image.width.toDouble(), sprite.image.height.toDouble());

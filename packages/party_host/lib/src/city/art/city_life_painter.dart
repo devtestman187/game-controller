@@ -273,7 +273,12 @@ class CityLifePainter extends CustomPainter {
     this.baked,
     this.bigTrees,
     this.lights = true,
+    this.spritesLoaded = false,
   }) : super(repaint: clock);
+
+  /// Whether the houses are drawn from images (their windows and chimneys are in the pictures): the window glows and
+  /// the chimney smoke stay off. False while the sprites load, or when they failed, so the painted houses keep theirs.
+  final bool spritesLoaded;
 
   /// Whether the night halos (berries, sparkles, lanterns) are drawn; the lamp heads stay.
   final bool lights;
@@ -369,7 +374,7 @@ class CityLifePainter extends CustomPainter {
     final frame = lifeFrame(t, layout);
     final tile = layout.tileSize;
     for (final life in frame.districts.values) {
-      for (final window in daylight ? const <CityLifeWindow>[] : life.windows) {
+      for (final window in daylight || spritesLoaded ? const <CityLifeWindow>[] : life.windows) {
         final light = cityMix(CityPalette.warn, CityPalette.paper, window.warmth * 0.5);
         canvas.drawCircle(window.center, tile * 0.06, Paint()..color = light.withValues(alpha: 0.1 * window.warmth));
         final path = Path()..addPolygon([window.p0, window.p1, window.p2, window.p3], true);
@@ -388,7 +393,7 @@ class CityLifePainter extends CustomPainter {
           Paint()..color = CityPalette.ink.withValues(alpha: 0.75),
         );
       }
-      for (final puff in life.puffs) {
+      for (final puff in spritesLoaded ? const <CityLifePuff>[] : life.puffs) {
         final paint = Paint()..color = CityPalette.paper.withValues(alpha: puff.alpha);
         if (puff.ring) {
           paint
@@ -412,6 +417,7 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.lampLit != lampLit ||
       oldDelegate.daylight != daylight ||
       oldDelegate.lights != lights ||
+      oldDelegate.spritesLoaded != spritesLoaded ||
       !identical(oldDelegate.baked, baked) ||
       !identical(oldDelegate.bigTrees, bigTrees) ||
       !listEquals(oldDelegate.structures, structures) ||
