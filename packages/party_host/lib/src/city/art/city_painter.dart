@@ -22,6 +22,7 @@ import 'city_life_plants.dart' show cityStaticTreeCells;
 import 'city_pond.dart';
 import 'city_props.dart';
 import 'city_tiles.dart';
+import 'city_v7_ground.dart';
 
 /// How far the backdrop's glow reaches, as a share of the stage's half diagonal: it fades out there, as a
 /// CSS radial gradient does at 62% of its farthest corner.
@@ -67,7 +68,12 @@ final class CityPainter extends CustomPainter {
     this.daylight = false,
     this.treesInLife = false,
     this.houseSprites,
+    this.newLook = false,
   }) : super(repaint: cache);
+
+  /// The New look switch: the ground is the v7 grass and the Plaza the v7 stone. Plain code, so it does not wait for
+  /// [houseSprites] to load. Off (the default) draws the ground and Plaza as before the switch existed.
+  final bool newLook;
 
   /// Pre-rendered house images drawn instead of the painted houses (the day set by day, the night set at night); null
   /// (the default) keeps the painter.
@@ -118,7 +124,8 @@ final class CityPainter extends CustomPainter {
 
   /// What the static layer is drawn from besides its size: the look's colours and the daylight ground. The
   /// board is left out on purpose: the layer draws the fixed block table, nothing of the board itself.
-  Object get _cacheKey => (look, daylight, treesInLife, houseSprites);
+  Object get _cacheKey =>
+      newLook ? (look, daylight, treesInLife, houseSprites, newLook) : (look, daylight, treesInLife, houseSprites);
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
@@ -134,7 +141,7 @@ final class CityPainter extends CustomPainter {
     for (final cell in cityStaticTreeCells()) {
       paintCityTree(canvas, stage, cell, look);
     }
-    paintCityPlaza(canvas, stage, look);
+    paintCityPlaza(canvas, stage, look, newLook: newLook, daylight: daylight);
     paintCityPond(canvas, stage, look, daylight: daylight);
     if (treesInLife) {
       paintCityBigTreeGrounds(canvas, stage, look, daylight: daylight);
@@ -159,7 +166,11 @@ final class CityPainter extends CustomPainter {
   /// Draws the board's slab: the two side faces hanging from its bottom edges, then the top as a checker of
   /// board and tray tiles by the parity of gx + gy, outlined in ink.
   void _paintBoard(Canvas canvas, CityStage stage) {
-    final boardColour = daylight ? _grassLightDay : CityPalette.board;
+    final boardColour = newLook
+        ? cityV7BoardEdgeBase(daylight: daylight)
+        : daylight
+        ? _grassLightDay
+        : CityPalette.board;
     final trayColour = daylight ? _grassDarkDay : CityPalette.tray;
     final depthTiles = _boardDepthUnits / cityTileUnits;
     final upper = _boardCorners(stage, 0);
@@ -181,16 +192,20 @@ final class CityPainter extends CustomPainter {
       cityDarken(boardColour, _rightFaceDarkenShare),
       ink,
     );
-    final boardTiles = Path();
-    final trayTiles = Path();
-    for (var gx = 0; gx < cityGridSide; gx++) {
-      for (var gy = 0; gy < cityGridSide; gy++) {
-        final tiles = (gx + gy).isEven ? boardTiles : trayTiles;
-        tiles.addPolygon(stage.diamond((gx: gx, gy: gy)), true);
+    if (newLook) {
+      paintCityV7Ground(canvas, stage, daylight: daylight);
+    } else {
+      final boardTiles = Path();
+      final trayTiles = Path();
+      for (var gx = 0; gx < cityGridSide; gx++) {
+        for (var gy = 0; gy < cityGridSide; gy++) {
+          final tiles = (gx + gy).isEven ? boardTiles : trayTiles;
+          tiles.addPolygon(stage.diamond((gx: gx, gy: gy)), true);
+        }
       }
+      canvas.drawPath(boardTiles, Paint()..color = boardColour);
+      canvas.drawPath(trayTiles, Paint()..color = trayColour);
     }
-    canvas.drawPath(boardTiles, Paint()..color = boardColour);
-    canvas.drawPath(trayTiles, Paint()..color = trayColour);
     canvas.drawPath(Path()..addPolygon(upper, true), ink);
   }
 
@@ -221,6 +236,7 @@ final class CityPainter extends CustomPainter {
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.daylight != daylight ||
       oldDelegate.treesInLife != treesInLife ||
+      oldDelegate.newLook != newLook ||
       !identical(oldDelegate.houseSprites, houseSprites);
 }
 

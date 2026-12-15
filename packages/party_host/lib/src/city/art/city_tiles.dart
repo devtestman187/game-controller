@@ -14,6 +14,7 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 import 'city_road_theme.dart';
+import 'city_v7_ground.dart';
 
 /// The middle tile of the Center Plaza, where the fountain stands.
 const cityPlazaFountainCell = (gx: 6, gy: 6);
@@ -85,13 +86,20 @@ void paintCityTile(
 /// Draws the Center Plaza: the nine tiles of the 3x3 block back to front by gx + gy so each slab sits over
 /// the ones behind it. The eight tiles round the fountain show a rainbow mosaic on their tops; the fountain
 /// tile stays cream, and the fountain stands on it.
-void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look) {
+///
+/// With [newLook] on, the tops are the v7 lavender stone ([daylight] picks the day or night stone, by the parity of
+/// gx + gy) and the six-colour inlay sits inside a stone border; with it off, nothing here changes.
+void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look, {bool newLook = false, bool daylight = true}) {
   for (var sum = 0; sum <= 2 * (cityGridSide - 1); sum++) {
     for (var gx = 0; gx < cityGridSide; gx++) {
       final gy = sum - gx;
       if (gy < 0 || gy >= cityGridSide) continue;
       final cell = (gx: gx, gy: gy);
       if (isCityPlazaCell(cell)) {
+        if (newLook) {
+          _paintV7Stone(canvas, stage, cell, look, daylight: daylight);
+          continue;
+        }
         _paintSlab(canvas, stage, cell, look, CityPalette.cream);
         if (cell != cityPlazaFountainCell) {
           _paintMosaic(canvas, stage, cell, look);
@@ -101,6 +109,70 @@ void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look) {
   }
   _paintFountain(canvas, stage, look);
 }
+
+/// The outline of the Plaza's slab (its top block and the two front faces) as one path, for the batch that cuts the
+/// plaza out of the night tint.
+// batch 2: cut-out
+Path cityPlazaSlabPath(CityStage stage) {
+  const first = 5.0;
+  const end = 8.0;
+  final depth = -_slabDepthShare;
+  return Path()
+    ..addPolygon([
+      stage.project(first, first),
+      stage.project(end, first),
+      stage.project(end, end),
+      stage.project(first, end),
+    ], true)
+    ..addPolygon([
+      stage.project(first, end),
+      stage.project(end, end),
+      stage.project(end, end, depth),
+      stage.project(first, end, depth),
+    ], true)
+    ..addPolygon([
+      stage.project(end, first),
+      stage.project(end, end),
+      stage.project(end, end, depth),
+      stage.project(end, first, depth),
+    ], true);
+}
+
+/// One v7 Plaza tile: its slab in the stone, front faces in the edge colour, and on the eight non-fountain tiles
+/// the six-colour inlay inside a stone border.
+void _paintV7Stone(Canvas canvas, CityStage stage, CityCell cell, ToyLook look, {required bool daylight}) {
+  final stone = (daylight ? cityV7PlazaStoneDay : cityV7PlazaStoneNight)[(cell.gx + cell.gy) % 2];
+  final edge = daylight ? cityV7PlazaEdgeDay : cityV7PlazaEdgeNight;
+  final style = _style(stage, look);
+  final upper = stage.diamond(cell);
+  final lower = stage.diamond(cell, -_slabDepthShare);
+  _paintFace(canvas, [upper[3], upper[2], lower[2], lower[3]], edge, style);
+  _paintFace(canvas, [upper[2], upper[1], lower[1], lower[2]], cityDarken(edge, _v7RightFaceDarken), style);
+  // Flat fill, no body shader: its highlight would lift the night stone past the 235 cap.
+  canvas.drawPath(_polygon(upper), Paint()..color = stone);
+  canvas.drawPath(_polygon(upper), _stroke(style.ink, style.outlineWidth));
+  if (cell == cityPlazaFountainCell) return;
+  const inset = cityV7PlazaInlayInset;
+  const step = (1 - 2 * inset) / _mosaicSide;
+  for (var i = 0; i < _mosaicSide; i++) {
+    for (var j = 0; j < _mosaicSide; j++) {
+      final slot = (cell.gx + cell.gy + i + 2 * j) % _mosaicSlots;
+      final colour = _capped(CityRoadTheme(slot, RoadPattern.values[slot]).main);
+      final x0 = cell.gx + inset + i * step;
+      final y0 = cell.gy + inset + j * step;
+      final square = _polygon([
+        stage.project(x0, y0),
+        stage.project(x0 + step, y0),
+        stage.project(x0 + step, y0 + step),
+        stage.project(x0, y0 + step),
+      ]);
+      canvas.drawPath(square, Paint()..color = colour);
+    }
+  }
+}
+
+/// How much darker a v7 slab's right face is than its left, as a share toward black.
+const _v7RightFaceDarken = 0.2;
 
 /// Paints a Plaza tile's top as a mosaic: a 3 by 3 grid of squares, each in one of the six slot road colours
 /// (main colour, held at [_mosaicChannelCap] per channel), then the top's ink outline drawn again over it.

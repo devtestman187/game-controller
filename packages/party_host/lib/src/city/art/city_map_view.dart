@@ -709,6 +709,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                   daylight: widget.daylight,
                   treesInLife: true,
                   houseSprites: _houseSprites,
+                  newLook: newLook,
                 ),
               ),
               // Dusk: the navy tint sits over the static map and under the life layer, so lamps and windows glow on it.
