@@ -1,5 +1,5 @@
-/// The app-level owner of the house sprites (City Rush, New look (test) switch): it loads both sets once when the
-/// switch turns on, holds them while it stays on, and frees the images when it turns off.
+/// The app-level owner of the house sprites and the prop sprites (City Rush, New look (test) switch): each group loads
+/// both sets once when the switch turns on, is held while it stays on, and is freed when it turns off.
 library;
 
 import 'dart:ui' as ui;
@@ -10,6 +10,7 @@ import 'package:game_assets/asset_manifest.dart' show assetPackage;
 
 import '../../look_providers.dart' show lookSettingsProvider;
 import 'city_house_sprites.dart';
+import 'city_prop_sprites.dart';
 
 /// Where the sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes the
 /// 32 images.
@@ -34,17 +35,46 @@ final cityHouseSpritesProvider = FutureProvider<CityHouseSprites?>((ref) async {
   return sprites;
 }, retry: (_, _) => null);
 
+/// Where the prop sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes
+/// the 49 images.
+final cityPropSpriteLoaderProvider = Provider<Future<CityPropSprites> Function()>((ref) => loadCityPropSprites);
+
+/// The prop sprites, held under the same rules as the houses: null while the switch is off, loaded when it turns on,
+/// held while it stays on, freed when it goes off (and freed on arrival when it went off mid-load).
+final cityPropSpritesProvider = FutureProvider<CityPropSprites?>((ref) async {
+  if (!ref.watch(lookSettingsProvider.select((settings) => settings.newLook))) return null;
+  final load = ref.read(cityPropSpriteLoaderProvider);
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  final sprites = await load();
+  if (disposed) {
+    sprites.dispose();
+    return null;
+  }
+  ref.onDispose(sprites.dispose);
+  return sprites;
+}, retry: (_, _) => null);
+
 /// Loads the manifest and the 32 images from the bundled assets.
 Future<CityHouseSprites> loadCityHouseSprites() async {
   const folder = 'packages/$assetPackage/images/city/houses';
   final manifest = await rootBundle.loadString('$folder/manifest.json');
-  return CityHouseSprites.fromManifest(manifest, (file) async {
-    final data = await rootBundle.load('$folder/$file');
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-    try {
-      return (await codec.getNextFrame()).image;
-    } finally {
-      codec.dispose();
-    }
-  });
+  return CityHouseSprites.fromManifest(manifest, (file) => _decode('$folder/$file'));
+}
+
+/// Loads the manifest and the 49 images from the bundled assets.
+Future<CityPropSprites> loadCityPropSprites() async {
+  const folder = 'packages/$assetPackage/images/city/props';
+  final manifest = await rootBundle.loadString('$folder/manifest.json');
+  return CityPropSprites.fromManifest(manifest, (file) => _decode('$folder/$file'));
+}
+
+Future<ui.Image> _decode(String path) async {
+  final data = await rootBundle.load(path);
+  final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+  try {
+    return (await codec.getNextFrame()).image;
+  } finally {
+    codec.dispose();
+  }
 }

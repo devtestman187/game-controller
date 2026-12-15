@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -13,6 +14,7 @@ import 'package:party_host/src/city/art/city_house_sprites_provider.dart';
 import 'package:party_host/src/city/art/city_layout.dart';
 import 'package:party_host/src/city/art/city_map_view.dart';
 import 'package:party_host/src/city/art/city_painter.dart';
+import 'package:party_host/src/city/art/city_prop_sprites.dart';
 import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:toy_look/toy_look.dart';
@@ -209,6 +211,82 @@ void main() {
       expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'disposed on arrival');
     });
   }
+  _propCases();
+}
+
+/// The prop sprites follow the same switch: loaded with it, held while it is on, freed when it goes off.
+Future<CityPropSprites> _recordedProps(List<ui.Image> images) async {
+  final day = await _tinyImage();
+  final night = await _tinyImage();
+  images
+    ..add(day)
+    ..add(night);
+  final manifest = File('../../assets/images/city/props/manifest.json').readAsStringSync();
+  return CityPropSprites.fromManifest(manifest, (file) async => file.startsWith('day/') ? day : night);
+}
+
+Future<ui.Image> _tinyImage() async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawRect(const Rect.fromLTWH(0, 0, 4, 4), Paint());
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(4, 4);
+  picture.dispose();
+  return image;
+}
+
+Future<ProviderContainer> _propContainer(Future<CityPropSprites> Function() loader) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(
+    overrides: [prefsProvider.overrideWithValue(prefs), cityPropSpriteLoaderProvider.overrideWithValue(loader)],
+  );
+  addTearDown(container.dispose);
+  container.listen(cityPropSpritesProvider, (_, _) {});
+  return container;
+}
+
+void _propCases() {
+  group('props', () {
+    test('switch on loads both sets, and they stay loaded while it is on', () async {
+      final images = <ui.Image>[];
+      final container = await _propContainer(() => _recordedProps(images));
+      expect(await container.read(cityPropSpritesProvider.future), isNull, reason: 'off: nothing loaded');
+      container.read(lookSettingsProvider.notifier).setNewLook(true);
+      final sprites = (await container.read(cityPropSpritesProvider.future))!;
+      expect(sprites.placements, hasLength(105));
+      expect(sprites.spriteFor('lamp', daylight: true), isNotNull);
+      expect(sprites.spriteFor('lamp', daylight: false), isNotNull);
+      expect(images, hasLength(2));
+      await Future<void>.delayed(Duration.zero);
+      expect(images.map((image) => image.debugDisposed), everyElement(isFalse), reason: 'held while the switch is on');
+    });
+
+    test('switch off after the sprites load, every loaded image is disposed', () async {
+      final images = <ui.Image>[];
+      final container = await _propContainer(() => _recordedProps(images));
+      container.read(lookSettingsProvider.notifier).setNewLook(true);
+      await container.read(cityPropSpritesProvider.future);
+      container.read(lookSettingsProvider.notifier).setNewLook(false);
+      expect(await container.read(cityPropSpritesProvider.future), isNull);
+      expect(images, hasLength(2));
+      expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'freed on switch off');
+    });
+
+    test('switch off while loading, the images that arrive are disposed', () async {
+      final gate = Completer<CityPropSprites>();
+      final images = <ui.Image>[];
+      final container = await _propContainer(() => gate.future);
+      container.read(lookSettingsProvider.notifier).setNewLook(true);
+      final pending = container.read(cityPropSpritesProvider.future);
+      container.read(lookSettingsProvider.notifier).setNewLook(false);
+      await Future<void>.delayed(Duration.zero);
+
+      gate.complete(await _recordedProps(images));
+      expect(await pending, isNull);
+      expect(images, hasLength(2));
+      expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'disposed on arrival');
+    });
+  });
 }
 
 Future<void> _mountOff(WidgetTester tester, {required bool dusk, required CityCamera camera}) async {
