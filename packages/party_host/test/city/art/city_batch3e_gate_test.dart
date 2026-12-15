@@ -244,6 +244,70 @@ void main() {
     }
   });
 
+  testWidgets('batch 4D C1: grass sampled per pixel, same prop mask, n >= 20, p25 and median 0.14-0.20', (
+    tester,
+  ) async {
+    final frame = await _nightMapFrame(tester);
+    final rgba = frame.rgba;
+    final props = frame.props;
+    final layout = CityLayout.compute(size: _size, board: cityDemoSnapshot().board, rules: cityDemoSnapshot().rules);
+    final stage = layout.stage;
+    final lamps = _placements().where((p) => p.sprite == 'lamp' || p.sprite == 'post').toList();
+    final roads = {for (final road in cityRoadCells.values) ...road};
+    final plantCells = [for (final plant in cityPlants()) plant.cell];
+    final fountain = _fountainRect(stage);
+    final pixelCache = <String, ByteData>{};
+    final shapes = <({CityPropPlacement p, Rect rect, ui.Image image, ByteData data})>[];
+    for (final p in props.placements) {
+      final sprite = props.spriteFor(p.sprite, daylight: false);
+      if (sprite == null) continue;
+      final data = pixelCache[p.sprite] ??= (await tester.runAsync<ByteData?>(() => sprite.image.toByteData()))!;
+      shapes.add((p: p, rect: cityPropRect(props, stage, p, sprite), image: sprite.image, data: data));
+    }
+    bool underProp(Offset point) {
+      for (final s in shapes) {
+        if (!s.rect.contains(point)) continue;
+        final scale = s.rect.width / s.image.width;
+        final x = ((point.dx - s.rect.left) / scale).floor().clamp(0, s.image.width - 1);
+        final y = ((point.dy - s.rect.top) / scale).floor().clamp(0, s.image.height - 1);
+        if (s.data.getUint8((y * s.image.width + x) * 4 + 3) > 0) return true;
+      }
+      return false;
+    }
+
+    // Five by five points in each grass cell, each read from the frame and kept only where no prop's sprite is opaque.
+    final grass = <double>[];
+    for (var gx = 0; gx < cityGridSide; gx++) {
+      for (var gy = 0; gy < cityGridSide; gy++) {
+        final cell = (gx: gx, gy: gy);
+        if (roads.contains(cell) || _isHouseCell(cell) || isCityPlazaCell(cell)) continue;
+        final nearLamp = lamps.any((l) {
+          final dx = l.gx - (gx + 0.5), dy = l.gy - (gy + 0.5);
+          return dx * dx + dy * dy < 1.6 * 1.6;
+        });
+        if (nearLamp) continue;
+        final px = gx + 0.5 - 6.5, py = gy + 0.5 - 6.5;
+        if (px * px + py * py < 2.8 * 2.8) continue;
+        if (plantCells.any((p) => p.gx - gx >= 0 && p.gx - gx <= 1 && p.gy - gy >= 0 && p.gy - gy <= 1)) continue;
+        for (final u in [0.1, 0.3, 0.5, 0.7, 0.9]) {
+          for (final v in [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            final point = stage.project(gx + u, gy + v);
+            if (fountain.contains(point) || underProp(point)) continue;
+            grass.add(_v(rgba, point) / 255);
+          }
+        }
+      }
+    }
+    grass.sort();
+    final p25 = grass[(grass.length * 0.25).floor()];
+    final median = grass[grass.length ~/ 2];
+    // ignore: avoid_print
+    print('C1 grass n=${grass.length} p25=${p25.toStringAsFixed(4)} median=${median.toStringAsFixed(4)}');
+    expect(grass.length, greaterThanOrEqualTo(20), reason: 'enough grass samples');
+    expect(p25, inInclusiveRange(0.14, 0.20));
+    expect(median, inInclusiveRange(0.14, 0.20));
+  });
+
   testWidgets(
     'batch 3 light bar: grass p25..median 0.14-0.20, plaza median 0.78-0.86, no ground byte past 235, unlit props 0.10-0.26',
     (tester) async {
