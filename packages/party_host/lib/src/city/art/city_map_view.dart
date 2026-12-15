@@ -782,6 +782,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     bigTrees: treeSprites,
                     spritesLoaded: _houseSprites != null,
                     propsLoaded: _propSprites != null,
+                    props: newLook ? _propSprites : null,
                     structures: _structureMarks(snapshot),
                   ),
                 ),

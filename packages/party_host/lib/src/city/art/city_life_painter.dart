@@ -20,11 +20,13 @@ import 'city_blocker_bake.dart';
 import 'city_glow_field.dart' show cityLanternHaloAlpha, cityPeakGlow;
 import 'city_grid.dart';
 import 'city_layout.dart';
+import 'city_life_animals.dart';
 import 'city_life_clock.dart';
 import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
 import 'city_pond.dart' show paintCityPondRipples;
+import 'city_prop_sprites.dart' show CityPropSprites;
 import 'city_road_theme.dart';
 import 'city_sparkles.dart';
 import 'city_structures_paint.dart';
@@ -275,7 +277,16 @@ class CityLifePainter extends CustomPainter {
     this.lights = true,
     this.spritesLoaded = false,
     this.propsLoaded = false,
+    this.props,
+    this.nightMix,
   }) : super(repaint: clock);
+
+  /// The New look's prop images: the fox and the hens are drawn from them above the tint (batch 3C), swaying and pecking
+  /// with the clock; null draws none. Only used while [propsLoaded].
+  final CityPropSprites? props;
+
+  /// 0 for the day set of the fox and the hens, 1 for the night set, between them a crossfade; null follows [daylight].
+  final double? nightMix;
 
   /// Whether the street lamps are drawn from images in the still layer (the New look's props): today's painted lamps, their
   /// glow and the day blockers they cast stay off. False while the props load, when they failed, and with the switch off.
@@ -364,6 +375,17 @@ class CityLifePainter extends CustomPainter {
       paintCityPlants(canvas, layout, plantLook, [plant], daylight: daylight, halo: lights);
     }
     paintCityCritters(canvas, layout, ground.sublist(next));
+    final animals = propsLoaded ? props : null;
+    if (animals != null) {
+      paintCityFoxAndHens(
+        canvas,
+        layout.stage,
+        animals,
+        t: t,
+        nightMix: nightMix ?? (daylight ? 0.0 : 1.0),
+        moving: clock != null,
+      );
+    }
     for (var i = nextStructure; i < _structureDrawings.length; i++) {
       _structureDrawings[i].paint(canvas);
     }
@@ -427,6 +449,8 @@ class CityLifePainter extends CustomPainter {
       oldDelegate.lights != lights ||
       oldDelegate.spritesLoaded != spritesLoaded ||
       oldDelegate.propsLoaded != propsLoaded ||
+      !identical(oldDelegate.props, props) ||
+      oldDelegate.nightMix != nightMix ||
       !identical(oldDelegate.baked, baked) ||
       !identical(oldDelegate.bigTrees, bigTrees) ||
       !listEquals(oldDelegate.structures, structures) ||
