@@ -105,6 +105,7 @@ packages/game_kit/test/session_latch_test.dart	DateTime.now(	2
 packages/party_host/lib/src/testing/host_fakes.dart	Stopwatch(	1
 packages/party_host/test/choice_round_pausable_test.dart	Stopwatch(	1
 packages/party_host/test/city/art/city_art_support.dart	runAsync(	1
+packages/party_host/test/city/art/city_batch3e_gate_test.dart	runAsync(	4
 packages/party_host/test/city/art/city_bench_scene_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_big_tree_sway_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_big_trees_test.dart	runAsync(	2
