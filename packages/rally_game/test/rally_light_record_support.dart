@@ -111,6 +111,10 @@ const _fixtureDir = 'test/fixtures';
 String fixturePath(String name) => '$_fixtureDir/rally_light_record_$name.txt';
 
 /// Compares [lines] with the fixture [name], writing it first when it is missing (the test then fails once).
+///
+/// When the environment variable RALLY_UPDATE_FIXTURES is `1` and the fixture text differs, the fixture file is
+/// overwritten with [lines] and the test fails once, so the new text can be checked before the rerun. Without the
+/// variable a difference simply fails the test and the file is left alone.
 void expectFixture(String name, List<String> lines) {
   final path = fixturePath(name);
   final text = '${lines.join('\n')}\n';
@@ -120,7 +124,12 @@ void expectFixture(String name, List<String> lines) {
     file.writeAsStringSync(text);
     fail('fixture written: $path (check it, then rerun)');
   }
-  expect(firstDifferentLine(text, file.readAsStringSync()), isNull, reason: 'record $name differs from $path');
+  final want = file.readAsStringSync();
+  if (firstDifferentLine(text, want) != null && Platform.environment['RALLY_UPDATE_FIXTURES'] == '1') {
+    file.writeAsStringSync(text);
+    fail('fixture updated: $path (check it, then rerun)');
+  }
+  expect(firstDifferentLine(text, want), isNull, reason: 'record $name differs from $path');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
