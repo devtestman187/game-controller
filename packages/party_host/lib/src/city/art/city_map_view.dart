@@ -278,6 +278,13 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   @visibleForTesting
   int get glowRebuildCount => _glow.rebuildCount;
 
+  /// The [glowRebuildCount] when the glow image was last installed.
+  int _glowInstalledAt = 0;
+
+  /// True when the newest glow rebuild that was started has landed its image (or none was started).
+  @visibleForTesting
+  bool get glowBakeFinished => _glowInstalledAt == _glow.rebuildCount;
+
   /// The crossfade from the previous baked image to the new one: 0 to 1 over [_crossfadeDuration]. [_shown] is our own
   /// handle of the image the layer shows now (the layer disposes its image on the next bake); [_fadeFrom] is the
   /// handle of the one before, kept only during the fade.
@@ -325,6 +332,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _blockerLayer.onChanged = _onBlockersBaked;
     _glow.onChanged = () {
       _glowImageKey = _glowAsked;
+      _glowInstalledAt = _glow.rebuildCount;
       if (mounted) setState(() {});
     };
     _tiles = _tilesOf(widget.snapshot);

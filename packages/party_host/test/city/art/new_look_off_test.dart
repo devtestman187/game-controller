@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -32,6 +33,8 @@ Future<void> _pump(WidgetTester tester, {required bool dusk, bool scope = true})
   tester.view.physicalSize = _size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+  _built = _Raster();
+  _blockers = _Raster();
   final map = ToyLookScope(
     look: _look(),
     child: Directionality(
@@ -41,7 +44,13 @@ Future<void> _pump(WidgetTester tester, {required bool dusk, bool scope = true})
           key: _boundaryKey,
           child: SizedBox.fromSize(
             size: _size,
-            child: CityMapView(snapshot: _snapshot, daylight: !dusk, dusk: dusk),
+            child: CityMapView(
+              snapshot: _snapshot,
+              daylight: !dusk,
+              dusk: dusk,
+              builtLayerRaster: _built.call,
+              blockerRaster: _blockers.call,
+            ),
           ),
         ),
       ),
@@ -79,15 +88,41 @@ int _treeBuilds(WidgetTester tester) => (tester.state(find.byType(CityMapView)) 
 
 int _glowBuilds(WidgetTester tester) => (tester.state(find.byType(CityMapView)) as dynamic).glowRebuildCount as int;
 
+/// Counts the bakes the view starts and finishes; it stands in for the real raster and delegates to it.
+class _Raster {
+  int started = 0;
+  int finished = 0;
+
+  Future<ui.Image> call(ui.Picture picture, int width, int height) async {
+    started++;
+    final image = await picture.toImage(width, height);
+    finished++;
+    return image;
+  }
+
+  bool get idle => started == finished;
+}
+
+/// One counter per baked layer of the mounted map; [_settled] waits until both are idle and the glow has landed.
+_Raster _built = _Raster();
+_Raster _blockers = _Raster();
+
 Future<void> _settled(WidgetTester tester) async {
   await tester.pump();
   await untilBuilt(tester, _still(tester).cache, _size, () {});
   await tester.pump();
   // The built layer and the glow bake their images off the frame loop, and the new layer fades in over the old one. A
-  // frame taken before they land differs by a rounding step at night, so both sides wait the same: real time for the
-  // images, then fake time for the fade. The compare after it stays exact.
-  for (var i = 0; i < 4; i++) {
+  // frame taken before they land differs by a rounding step at night, so both sides wait the same: poll the bakes in
+  // real time (bounded, about 10 s at most), then let the fade run in fake time. The compare after it stays exact.
+  var quietPolls = 0;
+  for (var i = 0; i < 200 && quietPolls < 3; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    final glowDone = (tester.state(find.byType(CityMapView)) as dynamic).glowBakeFinished as bool;
+    quietPolls = (_built.idle && _blockers.idle && glowDone) ? quietPolls + 1 : 0;
+  }
+  expect(quietPolls, 3, reason: 'the bakes finished within the bound');
+  for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(seconds: 1));
   }
 }
