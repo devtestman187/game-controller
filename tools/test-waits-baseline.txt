@@ -152,6 +152,8 @@ packages/party_host/test/city/art/house_sprites_dispose_test.dart	runAsync(	5
 packages/party_host/test/city/art/house_sprites_night_test.dart	runAsync(	4
 packages/party_host/test/city/art/house_sprites_view_test.dart	runAsync(	4
 packages/party_host/test/city/art/city_v7_glow_test.dart	runAsync(	3
+packages/party_host/test/city/art/city_night_cutout_test.dart	runAsync(	2
+packages/party_host/test/city/art/city_night_light_test.dart	runAsync(	4
 packages/party_host/test/city/art/map_day_label_contrast_test.dart	runAsync(	3
 packages/party_host/test/city/art/new_look_off_test.dart	runAsync(	3
 packages/party_host/test/city/city_stop_banner_render_test.dart	runAsync(	5

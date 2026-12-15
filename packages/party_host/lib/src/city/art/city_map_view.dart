@@ -748,10 +748,19 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
               if (widget.dusk)
                 IgnorePointer(
                   key: cityDuskTintKey,
-                  child: !widget.daylight && _houseSprites != null
+                  child: !widget.daylight && (_houseSprites != null || newLook)
                       ? RepaintBoundary(
                           child: CustomPaint(
-                            painter: CityDuskCutoutPainter(layout: layout, sprites: _houseSprites!, tint: cityDuskTint),
+                            painter: CityDuskCutoutPainter(
+                              layout: layout,
+                              sprites: _houseSprites,
+                              tint: cityDuskTint,
+                              // The New look also cuts the lamps, the posts and the Plaza out of the tint; the static trees
+                              // in front of them stay tinted.
+                              props: newLook ? _propSprites : null,
+                              newLook: newLook,
+                              look: newLook ? look : null,
+                            ),
                           ),
                         )
                       : const ColoredBox(color: cityDuskTint),
