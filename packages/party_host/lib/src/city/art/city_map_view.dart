@@ -573,7 +573,12 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     ];
     // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
     // changes; the bake waits until the image of the current set is there. By day there are no pools, so no lamps.
+    // With the New look and the props loaded the v7 pools replace them: every lamp, every plaza post and the plaza glow,
+    // all lit at night, a fixed set (the field is built once, not per frame). They go in the built layer, which the
+    // overlay draws above the dusk tint, so the tint never dims them.
+    final v7Pools = newLook && _propSprites != null && !widget.daylight && widget.lights;
     final glowLamps = [
+      if (v7Pools) ...cityV7GlowLamps(_propSprites!.placements),
       for (final spot
           in widget.daylight || !widget.lights || _propSprites != null ? const <CityLampSpot>[] : cityLampSpots())
         if (_litLamps.contains(cityLampKey(spot.roadId, spot.tileIndex)) && themes[citySeatOf(spot.roadId)] != null)

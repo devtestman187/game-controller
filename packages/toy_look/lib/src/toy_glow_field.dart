@@ -23,6 +23,8 @@ class ToyGlowLamp {
     required this.hue,
     required this.rankMajor,
     required this.rankMinor,
+    this.radiusTiles,
+    this.strength,
   });
 
   final double gx;
@@ -31,8 +33,17 @@ class ToyGlowLamp {
   final int rankMajor;
   final int rankMinor;
 
-  /// The same lamp always gives the same key; used to compare lit sets.
-  String get _key => '$rankMajor:$rankMinor:$gx:$gy:${hue.toARGB32()}';
+  /// This pool's own radius in tiles; null takes the field's radius.
+  final double? radiusTiles;
+
+  /// This pool's own strength; null takes the field's strength.
+  final double? strength;
+
+  /// The same lamp always gives the same key; used to compare lit sets. A pool with its own size adds it, so a bare
+  /// lamp keeps the key it always had.
+  String get _key =>
+      '$rankMajor:$rankMinor:$gx:$gy:${hue.toARGB32()}'
+      '${radiusTiles == null ? '' : ':r$radiusTiles'}${strength == null ? '' : ':s$strength'}';
 }
 
 /// Whether the tile at ([tx], [ty]) is pale (cream or plaza), so its pool alpha is lowered.
@@ -102,7 +113,8 @@ String toyGlowLitKey(List<ToyGlowLamp> lit) {
 /// `decodeImageFromPixels` with `PixelFormat.rgba8888` expects and what a `screen` blend wants. Texel (ix, iy)
 /// samples the grid point ((ix + 0.5) / texelsPerTile, (iy + 0.5) / texelsPerTile).
 ///
-/// Per lamp the pool is a smoothstep falloff from the centre to [radiusTiles], times [strength], times 0.3 when the
+/// Per lamp the pool is a smoothstep falloff from the centre to [radiusTiles] (or the lamp's own radius), times
+/// [strength] (or the lamp's own), times 0.3 when the
 /// lamp is thinned (within [toyGlowThinDistanceTiles] of a higher-ranked lit lamp). A texel takes the strongest
 /// pool's hue and alpha, then alpha times [paleAlpha] when [isPale] says the tile under it is pale. With [caps] (off
 /// when null, and then the bytes are exactly as before) the alpha is held to [ToyGlowCaps.maxLift], or to
@@ -133,7 +145,8 @@ Uint8List buildToyGlowField({
       }
     }
   }
-  final r2 = radiusTiles * radiusTiles;
+  final radii = [for (final l in lamps) l.radiusTiles ?? radiusTiles];
+  final strengths = [for (final l in lamps) l.strength ?? strength];
   for (var iy = 0; iy < size; iy++) {
     final gy = (iy + 0.5) / texelsPerTile;
     for (var ix = 0; ix < size; ix++) {
@@ -144,9 +157,9 @@ Uint8List buildToyGlowField({
         final dx = gx - lamps[k].gx;
         final dy = gy - lamps[k].gy;
         final d2 = dx * dx + dy * dy;
-        if (d2 >= r2) continue;
-        final s = 1 - math.sqrt(d2) / radiusTiles;
-        final value = s * s * (3 - 2 * s) * strength * scales[k];
+        if (d2 >= radii[k] * radii[k]) continue;
+        final s = 1 - math.sqrt(d2) / radii[k];
+        final value = s * s * (3 - 2 * s) * strengths[k] * scales[k];
         if (value > best) {
           best = value;
           bestLamp = k;

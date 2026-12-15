@@ -10,11 +10,21 @@ import 'dart:ui' as ui;
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_prop_sprites.dart' show CityPropPlacement;
+import 'city_road_theme.dart' show cityWarmWhiteLamp;
 
 /// One lit lamp: its foot in tile units (a tile's centre is at +0.5), the pool hue, the seat that owns the road and
 /// the lamp's tile index on that road.
 class GlowLamp {
-  const GlowLamp({required this.gx, required this.gy, required this.hue, required this.seat, required this.tileIndex});
+  const GlowLamp({
+    required this.gx,
+    required this.gy,
+    required this.hue,
+    required this.seat,
+    required this.tileIndex,
+    this.radiusTiles,
+    this.strength,
+  });
 
   final double gx;
   final double gy;
@@ -22,9 +32,81 @@ class GlowLamp {
   final int seat;
   final int tileIndex;
 
+  /// This pool's own radius in tiles and strength; null takes the field's (1.2 tiles, 0.9).
+  final double? radiusTiles;
+  final double? strength;
+
   /// The same lamp in the shared field: the seat ranks first, then the tile index. The hue is kept to 232 a channel
   /// ([toyLightClamp]), so the byte rounding of a pool over a pixel at 235 never carries it past 235.
-  ToyGlowLamp get _lamp => ToyGlowLamp(gx: gx, gy: gy, hue: toyLightClamp(hue), rankMajor: seat, rankMinor: tileIndex);
+  ToyGlowLamp get _lamp => ToyGlowLamp(
+    gx: gx,
+    gy: gy,
+    hue: toyLightClamp(hue),
+    rankMajor: seat,
+    rankMinor: tileIndex,
+    radiusTiles: radiusTiles,
+    strength: strength,
+  );
+}
+
+/// The v7 street lamp pool: radius in tiles and strength.
+const cityV7LampRadius = 1.2;
+const cityV7LampStrength = 0.9;
+
+/// The v7 plaza post pool strength (radius as a lamp's).
+const cityV7PostStrength = 0.4;
+
+/// The v7 plaza glow: centre, radius in tiles, strength and colour.
+const cityV7PlazaCentre = 6.5;
+const cityV7PlazaRadius = 2.6;
+const cityV7PlazaStrength = 0.55;
+const cityV7PlazaHue = ui.Color(0xFFFFD696);
+
+/// The light pools of the v7 look at night: one per lamp placement, one per post placement and the plaza glow. They are
+/// all lit at night. The plaza ranks first (seat -1), then the lamps (seat 0), then the posts (seat 1), so a post inside
+/// the plaza's reach is thinned, never the plaza. Lamps and posts take the warm white of today's lamps.
+List<GlowLamp> cityV7GlowLamps(List<CityPropPlacement> placements) {
+  final lamps = <GlowLamp>[
+    const GlowLamp(
+      gx: cityV7PlazaCentre,
+      gy: cityV7PlazaCentre,
+      hue: cityV7PlazaHue,
+      seat: -1,
+      tileIndex: 0,
+      radiusTiles: cityV7PlazaRadius,
+      strength: cityV7PlazaStrength,
+    ),
+  ];
+  var lampIndex = 0;
+  var postIndex = 0;
+  for (final p in placements) {
+    if (p.sprite == 'lamp') {
+      lamps.add(
+        GlowLamp(
+          gx: p.gx,
+          gy: p.gy,
+          hue: cityWarmWhiteLamp,
+          seat: 0,
+          tileIndex: lampIndex++,
+          radiusTiles: cityV7LampRadius,
+          strength: cityV7LampStrength,
+        ),
+      );
+    } else if (p.sprite == 'post') {
+      lamps.add(
+        GlowLamp(
+          gx: p.gx,
+          gy: p.gy,
+          hue: cityWarmWhiteLamp,
+          seat: 1,
+          tileIndex: postIndex++,
+          radiusTiles: cityV7LampRadius,
+          strength: cityV7PostStrength,
+        ),
+      );
+    }
+  }
+  return lamps;
 }
 
 /// Whether the tile at ([tx], [ty]) is pale (cream or plaza), so its pool alpha is lowered.
