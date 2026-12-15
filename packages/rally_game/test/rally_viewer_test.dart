@@ -36,6 +36,7 @@ RallyCarView _car(
   double y = 2.5,
   SlotKind kind = SlotKind.phone,
   int place = 1,
+  bool? drifting,
 }) => RallyCarView(
   id: id,
   x: x,
@@ -48,6 +49,7 @@ RallyCarView _car(
   lap: 0,
   place: place,
   kind: kind,
+  drifting: drifting ?? tier > 0,
 );
 
 RallyFrame _frame(
@@ -148,6 +150,13 @@ void main() {
       await tester.pumpWidget(_app(size, _frame(cars, time: 11 + i * 0.1)));
     }
     expect(_painters(tester).single.skids, hasLength(rallyMaxSkids));
+  });
+
+  testWidgets('a car drifting at tier 0 leaves a skid; a car not drifting leaves none', (tester) async {
+    const size = Size(1280, 800);
+    final cars = [_car('a', drifting: true), _car('b', x: 5.5)];
+    await _pump(tester, size, _frame(cars));
+    expect(_painters(tester).single.skids, hasLength(1));
   });
 
   testWidgets('a double drift release shows its toast, which goes away, and the board disposes cleanly', (

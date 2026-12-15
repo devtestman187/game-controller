@@ -158,6 +158,8 @@ List<RallyCarView> demoCars({double shift = 0, bool drifting = true}) {
           heading: math.atan2(t.dy, t.dx),
           speed: _speeds[i],
           driftTier: drifting ? _tiers[i] : 0,
+          // A car past tier 0 is always drifting in the sim; the tier-0 cars stand for cars not drifting.
+          drifting: drifting && _tiers[i] > 0,
           boostRemaining: 0,
           progress: progress,
           lap: 0,

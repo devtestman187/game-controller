@@ -265,6 +265,7 @@ class RallySim {
             speed: c.speed,
             driftTier: c.driftTier,
             driftCharge: c.driftCharge,
+            drifting: c.drifting,
             boostRemaining: c.boostRemaining,
             progress: track.nearestProgress(c.x, c.y),
             lap: c.lapsCompleted,

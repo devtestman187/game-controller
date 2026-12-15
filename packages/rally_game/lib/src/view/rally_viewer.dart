@@ -156,7 +156,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   /// A skid mark for each drifting car in [view]; only the newest [rallyMaxSkids] are kept.
   void _addSkids(RallyView view) {
     for (final car in view.cars) {
-      if (car.driftTier > 0) _skids.add(RallySkid(car.x, car.y, car.heading));
+      if (car.drifting) _skids.add(RallySkid(car.x, car.y, car.heading));
     }
     if (_skids.length > rallyMaxSkids) _skids.removeRange(0, _skids.length - rallyMaxSkids);
   }

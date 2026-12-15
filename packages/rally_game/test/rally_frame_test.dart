@@ -74,6 +74,30 @@ void main() {
     expect(RallyFrame.fromJson(f.toJson()).view, f.view);
   });
 
+  test('a drifting car is written as drifting and reads back drifting', () {
+    final drifting = RallyCarView(
+      id: 'a',
+      x: 1,
+      y: 2,
+      heading: 0,
+      speed: 3,
+      driftTier: 0,
+      boostRemaining: 0,
+      progress: 1,
+      lap: 0,
+      drifting: true,
+    );
+    final json = jsonDecode(jsonEncode(RallyFrame.of(view([drifting])).toJson())) as Map<String, Object?>;
+    expect(carJson(json)['drifting'], true);
+    expect(RallyFrame.fromJson(json).view.cars.single.drifting, isTrue);
+  });
+
+  test('a car with no drifting key in its JSON reads as not drifting', () {
+    final j = frameJson();
+    carJson(j).remove('drifting');
+    expect(RallyFrame.fromJson(j).view.cars.single.drifting, isFalse);
+  });
+
   test('the JSON is plain data: jsonEncode takes it and reads it back the same', () {
     final sim = RallySim(track: RallyTrack.loopA, playerIds: const ['a', 'b']);
     sim.step(0.5, const {'a': Steer.right, 'b': Steer.none});

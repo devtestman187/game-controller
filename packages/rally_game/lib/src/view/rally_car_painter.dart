@@ -74,8 +74,9 @@ const _darkKeep = 0.6;
 const _cpuMix = 0.3;
 const _cpuGrey = Color(0xFF9A9A9A);
 
-/// Extra yaw in degrees of a drifting car's nose, by drift tier, toward the turn.
-const _driftYawDegrees = [0.0, 6.0, 12.0];
+/// Extra yaw in degrees of a drifting car's nose, by drift tier, toward the turn. A drift shows
+/// from its first moment (tier 0 at 3 degrees); a car not drifting is drawn square.
+const _driftYawDegrees = [3.0, 6.0, 12.0];
 
 /// The face and accessory sizes as shares of a tile's width, and the outline width.
 const _faceShare = 0.12;
@@ -111,7 +112,7 @@ void paintRallyCar(
 }) {
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
-  final yaw = car.heading + driftSide * _driftYawDegrees[tier] * math.pi / 180;
+  final yaw = car.heading + driftSide * (car.drifting ? _driftYawDegrees[tier] : 0.0) * math.pi / 180;
   final bob = normal && car.speed > 0.5 ? _bobTiles * math.sin((lightTime ?? time) * _bobSpeed) : 0.0;
   final m = _Model(stage, car.x, car.y, yaw, bob);
   final tw = stage.tileWidth;

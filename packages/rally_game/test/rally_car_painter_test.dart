@@ -13,7 +13,7 @@ final _stage = RallyStage.fit(const Size(1920, 1080));
 /// A warm red-orange body, so its three shades are told apart from the pale blue glass.
 const _bodyColor = Color(0xFFE0573F);
 
-RallyCarView _car({double heading = 0, int tier = 0, double x = 6.5, double y = 3.5}) => RallyCarView(
+RallyCarView _car({double heading = 0, int tier = 0, double x = 6.5, double y = 3.5, bool? drifting}) => RallyCarView(
   id: 'a',
   x: x,
   y: y,
@@ -23,6 +23,7 @@ RallyCarView _car({double heading = 0, int tier = 0, double x = 6.5, double y = 
   boostRemaining: 0,
   progress: 3,
   lap: 0,
+  drifting: drifting ?? tier > 0,
 );
 
 RallyCarLook _look([ToyAccessory accessory = ToyAccessory.crown, bool cpu = false]) =>
@@ -31,6 +32,7 @@ RallyCarLook _look([ToyAccessory accessory = ToyAccessory.crown, bool cpu = fals
 RecordingCanvas _paint({
   double heading = 0,
   int tier = 0,
+  bool? drifting,
   double side = 1,
   ToyAccessory accessory = ToyAccessory.crown,
   RallyDetail detail = RallyDetail.normal,
@@ -40,7 +42,7 @@ RecordingCanvas _paint({
   paintRallyCar(
     canvas,
     _stage,
-    _car(heading: heading, tier: tier),
+    _car(heading: heading, tier: tier, drifting: drifting),
     _look(accessory),
     detail: detail,
     driftSide: side,
@@ -265,6 +267,15 @@ void main() {
     expect(_sigs(_paint(tier: 1, side: -1)), isNot(t1));
     expect(_sigs(_paint(side: -1)), none);
     expect(_sigs(_paint(side: 0, tier: 2)), none);
+  });
+
+  test('a drifting car at tier 0 is drawn 3 degrees into the turn; a car not drifting is drawn square', () {
+    const three = 3 * math.pi / 180;
+    final tier0Drift = _sigs(_paint(drifting: true));
+    expect(tier0Drift, isNot(_sigs(_paint())));
+    expect(tier0Drift, _sigs(_paint(heading: three)));
+    expect(_sigs(_paint(drifting: true, side: -1)), _sigs(_paint(heading: -three)));
+    expect(_sigs(_paint(drifting: false)), _sigs(_paint()));
   });
 
   test('a computer car is painted differently from a player car', () {

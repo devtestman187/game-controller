@@ -28,10 +28,14 @@ class RallyCarView {
     this.dropped = false,
     this.kind = SlotKind.phone,
     this.driftCharge = 0,
+    this.drifting = false,
   }) : takenItems = List.unmodifiable(takenItems);
 
   /// 0 at drift start, 1 from tier 2 on; 0 when not drifting.
   final double driftCharge;
+
+  /// True while the car is drifting, from the first moment, before any tier.
+  final bool drifting;
 
   /// True once the car has run all the laps.
   final bool finished;
@@ -89,6 +93,7 @@ class RallyCarView {
       other.speed == speed &&
       other.driftTier == driftTier &&
       other.driftCharge == driftCharge &&
+      other.drifting == drifting &&
       other.boostRemaining == boostRemaining &&
       other.progress == progress &&
       other.lap == lap &&
@@ -105,7 +110,7 @@ class RallyCarView {
     heading,
     speed,
     driftTier,
-    driftCharge,
+    Object.hash(driftCharge, drifting),
     boostRemaining,
     progress,
     lap,
