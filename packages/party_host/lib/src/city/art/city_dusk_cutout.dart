@@ -99,7 +99,8 @@ List<CityCutShape> cityDuskCutShapes({
   final after = ordered.where((s) => s.afterPlaza);
   return [
     ...before,
-    if (look != null)
+    // Batch 3A: with the props loaded, the static trees are off in the still layer, so they are not cut out either.
+    if (look != null && litProps == null)
       for (final cell in cityStaticTreeCells())
         (
           depth: (cell.gx + cell.gy).toDouble(),

@@ -89,7 +89,16 @@ void paintCityTile(
 ///
 /// With [newLook] on, the tops are the v7 lavender stone ([daylight] picks the day or night stone, by the parity of
 /// gx + gy) and the six-colour inlay sits inside a stone border; with it off, nothing here changes.
-void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look, {bool newLook = false, bool daylight = true}) {
+///
+/// [fountain] false leaves the code fountain out (the New look's props draw it instead); the slab stays.
+void paintCityPlaza(
+  Canvas canvas,
+  CityStage stage,
+  ToyLook look, {
+  bool newLook = false,
+  bool daylight = true,
+  bool fountain = true,
+}) {
   for (var sum = 0; sum <= 2 * (cityGridSide - 1); sum++) {
     for (var gx = 0; gx < cityGridSide; gx++) {
       final gy = sum - gx;
@@ -107,7 +116,7 @@ void paintCityPlaza(Canvas canvas, CityStage stage, ToyLook look, {bool newLook 
       }
     }
   }
-  _paintFountain(canvas, stage, look);
+  if (fountain) _paintFountain(canvas, stage, look);
 }
 
 /// The outline of the Plaza's slab (its top block and the two front faces) as one path, for the batch that cuts the

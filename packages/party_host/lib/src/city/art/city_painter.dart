@@ -176,16 +176,19 @@ final class CityPainter extends CustomPainter {
       if (!item.afterPlaza) item.paint(canvas);
     }
     // The swaying trees are in the life layer; only a tree the Plaza was painted over stays here.
-    for (final cell in cityStaticTreeCells()) {
-      paintCityTree(canvas, stage, cell, look);
+    // Batch 3A: with the props loaded, the old trees, the code fountain, the pond and the big-tree grounds are off.
+    if (props == null) {
+      for (final cell in cityStaticTreeCells()) {
+        paintCityTree(canvas, stage, cell, look);
+      }
     }
-    paintCityPlaza(canvas, stage, look, newLook: newLook, daylight: daylight);
-    paintCityPond(canvas, stage, look, daylight: daylight);
+    paintCityPlaza(canvas, stage, look, newLook: newLook, daylight: daylight, fountain: props == null);
+    if (props == null) paintCityPond(canvas, stage, look, daylight: daylight);
     for (final item in items) {
       if (item.afterPlaza) item.paint(canvas);
     }
     if (treesInLife) {
-      paintCityBigTreeGrounds(canvas, stage, look, daylight: daylight);
+      if (props == null) paintCityBigTreeGrounds(canvas, stage, look, daylight: daylight);
     } else {
       paintCityBigTrees(canvas, stage, look, daylight: daylight);
     }

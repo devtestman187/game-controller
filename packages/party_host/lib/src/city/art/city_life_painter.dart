@@ -338,13 +338,14 @@ class CityLifePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = clock?.value ?? 0.0;
     // The pond ripples come just before the big canopies, and only with a clock: no clock, no ripples.
-    if (clock != null) paintCityPondRipples(canvas, layout.stage, t, daylight: daylight);
+    // Batch 3A: with the props loaded, the pond ripples, the big canopies, the trees, the bushes and the critters are off.
+    if (clock != null && !propsLoaded) paintCityPondRipples(canvas, layout.stage, t, daylight: daylight);
     // The big canopies lie under everything else the life layer draws.
-    bigTrees?.paint(canvas, t);
+    if (!propsLoaded) bigTrees?.paint(canvas, t);
     // The trees and bushes first, back to front, with the ground critters sorted in among them by gx + gy, so the
     // lamps and the rest of the life stay above them. The flying birds come last of all.
-    final plants = cityPlantFrame(t, layout);
-    final critters = cityCritterFrame(t, layout);
+    final plants = propsLoaded ? const <CityPlantShape>[] : cityPlantFrame(t, layout);
+    final critters = propsLoaded ? const <CityCritterShape>[] : cityCritterFrame(t, layout);
     final ground = [
       for (final c in critters)
         if (!cityCritterFlies(c.critter)) c,
