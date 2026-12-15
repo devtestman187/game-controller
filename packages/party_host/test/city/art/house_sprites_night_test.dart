@@ -101,7 +101,7 @@ Future<void> _switchOn(WidgetTester tester) async {
   }
 
   cache.addListener(onBuilt);
-  _container(tester).read(lookSettingsProvider.notifier).setNewHouses(true);
+  _container(tester).read(lookSettingsProvider.notifier).setNewLook(true);
   await tester.runAsync(
     () => _container(tester).read(cityHouseSpritesProvider.future).then<void>((_) {}, onError: (_) {}),
   );

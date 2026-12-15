@@ -120,7 +120,7 @@ Future<void> _settled(WidgetTester tester) async {
 }
 
 Future<void> _switchOn(WidgetTester tester) async {
-  _container(tester).read(lookSettingsProvider.notifier).setNewHouses(true);
+  _container(tester).read(lookSettingsProvider.notifier).setNewLook(true);
   await tester.runAsync(
     () => _container(tester).read(cityHouseSpritesProvider.future).then<void>((_) {}, onError: (_) {}),
   );
@@ -194,7 +194,7 @@ void main() {
     expect(_life(tester).spritesLoaded, isTrue, reason: 'loaded');
 
     await _afterBuild(tester, () async {
-      _container(tester).read(lookSettingsProvider.notifier).setNewHouses(false);
+      _container(tester).read(lookSettingsProvider.notifier).setNewLook(false);
       await tester.pump();
     });
     expect(_life(tester).spritesLoaded, isFalse, reason: 'switch off again');
@@ -204,7 +204,7 @@ void main() {
   testWidgets('switch on while loading: the painter draws, the glows stay, until the sprites arrive', (tester) async {
     final gate = Completer<CityHouseSprites>();
     await _pump(tester, daylight: false, loader: () => gate.future);
-    _container(tester).read(lookSettingsProvider.notifier).setNewHouses(true);
+    _container(tester).read(lookSettingsProvider.notifier).setNewLook(true);
     await tester.pump();
     expect(_still(tester).houseSprites, isNull);
     expect(_life(tester).spritesLoaded, isFalse);

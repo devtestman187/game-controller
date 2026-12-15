@@ -11,7 +11,7 @@ final class LookSettings {
     this.choice = LookChoice.auto,
     this.effects = true,
     this.mapTime = MapTime.mix,
-    this.newHouses = false,
+    this.newLook = false,
   });
 
   /// The Look setting: Auto (by the device's local time), Sunny or Night.
@@ -25,15 +25,15 @@ final class LookSettings {
   /// The Map setting: Mix (the games alternate day and night), Day or Night.
   final MapTime mapTime;
 
-  /// The New houses (test) setting: this device draws the new house sprites in the City Rush map. Off by default.
-  final bool newHouses;
+  /// The New look (test) setting: this device draws the new house sprites in the City Rush map. Off by default.
+  final bool newLook;
 
   /// The same settings with the given ones changed.
-  LookSettings copyWith({LookChoice? choice, bool? effects, MapTime? mapTime, bool? newHouses}) => LookSettings(
+  LookSettings copyWith({LookChoice? choice, bool? effects, MapTime? mapTime, bool? newLook}) => LookSettings(
     choice: choice ?? this.choice,
     effects: effects ?? this.effects,
     mapTime: mapTime ?? this.mapTime,
-    newHouses: newHouses ?? this.newHouses,
+    newLook: newLook ?? this.newLook,
   );
 
   @override
@@ -42,10 +42,10 @@ final class LookSettings {
       other.choice == choice &&
       other.effects == effects &&
       other.mapTime == mapTime &&
-      other.newHouses == newHouses;
+      other.newLook == newLook;
 
   @override
-  int get hashCode => Object.hash(choice, effects, mapTime, newHouses);
+  int get hashCode => Object.hash(choice, effects, mapTime, newLook);
 }
 
 /// Which time of day the City Rush map shows (batch 4, the Map setting): Mix alternates the games, Day and Night hold one.

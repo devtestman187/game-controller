@@ -131,15 +131,15 @@ void main() {
     expect(container.read(lookPrefsProvider).getString('look.mapTime'), 'day');
   });
 
-  testWidgets('the New houses (test) switch is off, and saves on', (tester) async {
+  testWidgets('the New look (test) switch is off, and saves on', (tester) async {
     await pumpHost(tester, screen: const LookAndSoundScreen());
     final container = _container(tester);
-    expect(find.text('New houses (test)'), findsOneWidget);
-    expect(container.read(lookSettingsProvider).newHouses, isFalse);
+    expect(find.text('New look (test)'), findsOneWidget);
+    expect(container.read(lookSettingsProvider).newLook, isFalse);
 
-    await tester.tap(find.byKey(const Key('lookNewHouses')));
+    await tester.tap(find.byKey(const Key('lookNewLook')));
     await tester.pumpAndSettle();
-    expect(container.read(lookSettingsProvider).newHouses, isTrue);
+    expect(container.read(lookSettingsProvider).newLook, isTrue);
     expect(container.read(lookPrefsProvider).getBool('look.newHouses'), isTrue);
   });
 
@@ -150,7 +150,7 @@ void main() {
     (name: 'TV', size: const Size(1280, 720), tv: true),
   ];
   for (final device in devices) {
-    testWidgets('the New houses (test) label reads for a child on the ${device.name}', (tester) async {
+    testWidgets('the New look (test) label reads for a child on the ${device.name}', (tester) async {
       await pumpHost(
         tester,
         screen: const LookAndSoundScreen(),
@@ -161,7 +161,7 @@ void main() {
 
       final size = '${device.size.width.toInt()}x${device.size.height.toInt()}';
       final rows = probeReadability(tester, screen: device.name, size: size);
-      final copies = rows.where((r) => r.text == 'New houses (test)').toList();
+      final copies = rows.where((r) => r.text == 'New look (test)').toList();
       expect(copies, hasLength(1), reason: 'the label is drawn once');
       final row = copies.single;
       expect(row.passes, isTrue, reason: 'on the ${device.name}: ${row.failure} at ${row.px} px');
@@ -173,7 +173,7 @@ void main() {
   testWidgets('Mute saves', (tester) async {
     await pumpHost(tester, screen: const LookAndSoundScreen());
     final container = _container(tester);
-    // The New houses row sits above Mute, so on the test's short screen Mute is below the fold: scroll it into view.
+    // The New look row sits above Mute, so on the test's short screen Mute is below the fold: scroll it into view.
     await tester.ensureVisible(find.byKey(const Key('soundMute')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('soundMute')));

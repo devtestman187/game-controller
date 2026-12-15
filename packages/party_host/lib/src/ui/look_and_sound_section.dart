@@ -85,11 +85,11 @@ class _LookRows extends ConsumerWidget {
           child: Material(
             type: MaterialType.transparency,
             child: SwitchListTile(
-              key: const Key('lookNewHouses'),
+              key: const Key('lookNewLook'),
               contentPadding: EdgeInsets.zero,
-              title: const Text(HostText.newHouses),
-              value: settings.newHouses,
-              onChanged: notifier.setNewHouses,
+              title: const Text(HostText.newLook),
+              value: settings.newLook,
+              onChanged: notifier.setNewLook,
             ),
           ),
         ),

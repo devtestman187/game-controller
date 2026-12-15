@@ -366,7 +366,7 @@ abstract final class HostText {
   static const night = 'Night';
   static const effects = 'Effects';
   static const effectsLine = 'Moving backgrounds, shading and bounces. Turn off on a slow device.';
-  static const newHouses = 'New houses (test)';
+  static const newLook = 'New look (test)';
   static const map = 'Map';
   static const mix = 'Mix';
   static const day = 'Day';

@@ -457,7 +457,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   }
 
   /// Follows [cityHouseSpritesProvider] for as long as this view lives: [_houseSprites] is its value while the sprites
-  /// are loaded, and null while they load, when the load failed, and when the New houses switch is off. A map outside
+  /// are loaded, and null while they load, when the load failed, and when the New look switch is off. A map outside
   /// any ProviderScope has none.
   void _followHouseSprites() {
     final ProviderContainer container;

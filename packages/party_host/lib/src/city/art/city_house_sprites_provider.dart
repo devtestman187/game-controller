@@ -1,4 +1,4 @@
-/// The app-level owner of the house sprites (City Rush, New houses (test) switch): it loads both sets once when the
+/// The app-level owner of the house sprites (City Rush, New look (test) switch): it loads both sets once when the
 /// switch turns on, holds them while it stays on, and frees the images when it turns off.
 library;
 
@@ -20,7 +20,7 @@ final cityHouseSpriteLoaderProvider = Provider<Future<CityHouseSprites> Function
 ///
 /// A failed load is not retried: the map stays on the painter until the switch is turned off and on.
 final cityHouseSpritesProvider = FutureProvider<CityHouseSprites?>((ref) async {
-  if (!ref.watch(lookSettingsProvider.select((settings) => settings.newHouses))) return null;
+  if (!ref.watch(lookSettingsProvider.select((settings) => settings.newLook))) return null;
   final load = ref.read(cityHouseSpriteLoaderProvider);
   var disposed = false;
   ref.onDispose(() => disposed = true);

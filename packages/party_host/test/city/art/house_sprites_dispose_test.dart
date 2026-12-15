@@ -18,7 +18,7 @@ import 'package:toy_look/toy_look.dart';
 import 'city_art_support.dart';
 import 'house_sprites_test.dart' show fixtureSprites;
 
-/// The New houses switch turns off in the same frame as a camera step: the freed sprite images must never be drawn.
+/// The New look switch turns off in the same frame as a camera step: the freed sprite images must never be drawn.
 
 const _size = Size(960, 540);
 final _boundaryKey = GlobalKey();
@@ -71,7 +71,7 @@ Future<void> _switchOn(WidgetTester tester) async {
   }
 
   cache.addListener(onBuilt);
-  _container(tester).read(lookSettingsProvider.notifier).setNewHouses(true);
+  _container(tester).read(lookSettingsProvider.notifier).setNewLook(true);
   await tester.runAsync(
     () => _container(tester).read(cityHouseSpritesProvider.future).then<void>((_) {}, onError: (_) {}),
   );
@@ -121,7 +121,7 @@ void main() {
     final label = dusk ? 'night' : 'day';
     testWidgets('$label: switch off, then a camera step, in one frame', (tester) async {
       await _mount(tester, dusk: dusk, camera: _camera(1.6));
-      _container(tester).read(lookSettingsProvider.notifier).setNewHouses(false);
+      _container(tester).read(lookSettingsProvider.notifier).setNewLook(false);
       await _remount(tester, dusk: dusk, camera: _camera(1.7));
       expect(tester.takeException(), isNull);
       await _settled(tester);
@@ -137,7 +137,7 @@ void main() {
     testWidgets('$label: a camera step, then switch off, in one frame', (tester) async {
       await _mount(tester, dusk: dusk, camera: _camera(1.6));
       await _remount(tester, dusk: dusk, camera: _camera(1.7));
-      _container(tester).read(lookSettingsProvider.notifier).setNewHouses(false);
+      _container(tester).read(lookSettingsProvider.notifier).setNewLook(false);
       await tester.pump();
       expect(tester.takeException(), isNull);
       await _settled(tester);
