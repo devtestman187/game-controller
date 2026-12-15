@@ -25,6 +25,7 @@ import 'city_life_clock.dart';
 import 'city_life_critters.dart';
 import 'city_life_lamps.dart';
 import 'city_life_plants.dart';
+import 'city_life_sky.dart';
 import 'city_pond.dart' show paintCityPondRipples;
 import 'city_prop_sprites.dart' show CityPropSprites;
 import 'city_road_theme.dart';
@@ -348,6 +349,18 @@ class CityLifePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock?.value ?? 0.0;
+    // Batch 3D: the sky (clouds, the night moon with its glow, the stars) lies under everything else the life layer draws.
+    final sky = propsLoaded ? props : null;
+    if (sky != null) {
+      paintCitySky(
+        canvas,
+        layout.stage,
+        sky,
+        t: t,
+        nightMix: nightMix ?? (daylight ? 0.0 : 1.0),
+        moving: clock != null,
+      );
+    }
     // The pond ripples come just before the big canopies, and only with a clock: no clock, no ripples.
     // Batch 3A: with the props loaded, the pond ripples, the big canopies, the trees, the bushes and the critters are off.
     if (clock != null && !propsLoaded) paintCityPondRipples(canvas, layout.stage, t, daylight: daylight);
