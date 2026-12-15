@@ -42,7 +42,7 @@ const _nightGrass = [0x223600, 0x243600, 0x243800, 0x243A00, 0x263A00];
 
 /// Plaza stone: (gx + gy) even, then odd.
 const _dayStone = [0xB5BDD3, 0xC0CADF];
-const _nightStone = [0xB99A76, 0xE1BE90];
+const _nightStone = [0xB99A76, 0xD1B086];
 
 const _slotHexes = <int>[0x2468CE, 0xEB8427, 0x8B5CEB, 0x3CE2C8, 0xEB5FA2, 0xEBD23F];
 

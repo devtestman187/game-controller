@@ -114,74 +114,80 @@ bool _isHouseCell(CityCell c) =>
     cityDistrictBlocks.values.any((b) => c.gx >= b.gx && c.gx <= b.gx + 1 && c.gy >= b.gy && c.gy <= b.gy + 1);
 
 void main() {
-  testWidgets(
-    'New look night frame: grass p25..median 0.14-0.20, plaza median 0.78-0.86, no ground byte past 235',
-    // Not run green: the slice reached its three runs of this file. Before the cut-out the frame measured grass p25 0.169,
-    // median 0.173, plaza median 0.475; rerun once with a fresh allowance, report the numbers, then remove this skip.
-    skip: true,
-    (tester) async {
-      final rgba = await _nightFrame(tester);
-      final layout = CityLayout.compute(size: _size, board: cityDemoSnapshot().board, rules: cityDemoSnapshot().rules);
-      final stage = layout.stage;
-      final lamps = _placements().where((p) => p.sprite == 'lamp' || p.sprite == 'post').toList();
-      final roads = {for (final road in cityRoadCells.values) ...road};
-      final plantCells = [for (final plant in cityPlants()) plant.cell];
+  testWidgets('New look night frame: grass p25..median 0.14-0.20, plaza median 0.78-0.86, no ground byte past 235', (
+    tester,
+  ) async {
+    final rgba = await _nightFrame(tester);
+    final layout = CityLayout.compute(size: _size, board: cityDemoSnapshot().board, rules: cityDemoSnapshot().rules);
+    final stage = layout.stage;
+    final lamps = _placements().where((p) => p.sprite == 'lamp' || p.sprite == 'post').toList();
+    final roads = {for (final road in cityRoadCells.values) ...road};
+    final plantCells = [for (final plant in cityPlants()) plant.cell];
 
-      final grass = <double>[];
-      var highest = 0;
-      for (var gx = 0; gx < cityGridSide; gx++) {
-        for (var gy = 0; gy < cityGridSide; gy++) {
-          final cell = (gx: gx, gy: gy);
-          if (roads.contains(cell) || _isHouseCell(cell) || isCityPlazaCell(cell)) continue;
-          // A pool reaches 1.2 tiles; keep 0.4 more clear of every lamp and post.
-          final nearLamp = lamps.any((l) {
-            final dx = l.gx - (gx + 0.5), dy = l.gy - (gy + 0.5);
-            return dx * dx + dy * dy < 1.6 * 1.6;
-          });
-          if (nearLamp) continue;
-          // The plaza glow reaches 2.6 tiles from (6.5, 6.5): keep 0.2 more clear of it.
-          final px = gx + 0.5 - 6.5, py = gy + 0.5 - 6.5;
-          if (px * px + py * py < 2.8 * 2.8) continue;
-          // A tree's crown and a bush are drawn up the screen from their foot: skip the foot's tile and the three behind it.
-          if (plantCells.any((p) => p.gx - gx >= 0 && p.gx - gx <= 1 && p.gy - gy >= 0 && p.gy - gy <= 1)) continue;
-          final point = stage.centreOf(cell);
-          grass.add(_v(rgba, point) / 255);
-        }
+    final grass = <double>[];
+    var highest = 0;
+    for (var gx = 0; gx < cityGridSide; gx++) {
+      for (var gy = 0; gy < cityGridSide; gy++) {
+        final cell = (gx: gx, gy: gy);
+        if (roads.contains(cell) || _isHouseCell(cell) || isCityPlazaCell(cell)) continue;
+        // A pool reaches 1.2 tiles; keep 0.4 more clear of every lamp and post.
+        final nearLamp = lamps.any((l) {
+          final dx = l.gx - (gx + 0.5), dy = l.gy - (gy + 0.5);
+          return dx * dx + dy * dy < 1.6 * 1.6;
+        });
+        if (nearLamp) continue;
+        // The plaza glow reaches 2.6 tiles from (6.5, 6.5): keep 0.2 more clear of it.
+        final px = gx + 0.5 - 6.5, py = gy + 0.5 - 6.5;
+        if (px * px + py * py < 2.8 * 2.8) continue;
+        // A tree's crown and a bush are drawn up the screen from their foot: skip the foot's tile and the three behind it.
+        if (plantCells.any((p) => p.gx - gx >= 0 && p.gx - gx <= 1 && p.gy - gy >= 0 && p.gy - gy <= 1)) continue;
+        final point = stage.centreOf(cell);
+        grass.add(_v(rgba, point) / 255);
       }
-      grass.sort();
-      expect(grass.length, greaterThan(3), reason: 'guard: enough grass tiles away from the lamps');
-      final p25 = grass[(grass.length * 0.25).floor()];
-      final median = grass[grass.length ~/ 2];
+    }
+    grass.sort();
+    expect(grass.length, greaterThan(3), reason: 'guard: enough grass tiles away from the lamps');
+    final p25 = grass[(grass.length * 0.25).floor()];
+    final median = grass[grass.length ~/ 2];
 
-      final plaza = <double>[];
-      for (var gx = 5; gx <= 7; gx++) {
-        for (var gy = 5; gy <= 7; gy++) {
-          if ((gx: gx, gy: gy) == cityPlazaFountainCell) continue;
-          for (final u in [0.15, 0.35, 0.5, 0.65, 0.85]) {
-            for (final v in [0.15, 0.35, 0.5, 0.65, 0.85]) {
-              final point = stage.project(gx + u, gy + v);
-              plaza.add(_v(rgba, point) / 255);
-              highest = highest > _v(rgba, point) ? highest : _v(rgba, point);
-            }
+    // The fountain is a lit sprite drawn up the screen from its cell (ring 84 x 42, pillar 36, star 16 design units
+    // from the cell's centre), not ground: samples that land on it are not the plaza stone.
+    final fountainCentre = stage.centreOf(cityPlazaFountainCell);
+    final fountain = Rect.fromLTRB(
+      fountainCentre.dx - 42 * stage.unit,
+      fountainCentre.dy - 52 * stage.unit,
+      fountainCentre.dx + 42 * stage.unit,
+      fountainCentre.dy + 21 * stage.unit,
+    );
+    final plaza = <double>[];
+    for (var gx = 5; gx <= 7; gx++) {
+      for (var gy = 5; gy <= 7; gy++) {
+        if ((gx: gx, gy: gy) == cityPlazaFountainCell) continue;
+        for (final u in [0.15, 0.35, 0.5, 0.65, 0.85]) {
+          for (final v in [0.15, 0.35, 0.5, 0.65, 0.85]) {
+            final point = stage.project(gx + u, gy + v);
+            if (fountain.contains(point)) continue;
+            plaza.add(_v(rgba, point) / 255);
+            highest = highest > _v(rgba, point) ? highest : _v(rgba, point);
           }
         }
       }
-      plaza.sort();
-      final plazaMedian = plaza[plaza.length ~/ 2];
-      for (final v in grass) {
-        highest = highest > (v * 255).round() ? highest : (v * 255).round();
-      }
-      // ignore: avoid_print
-      print(
-        'LIGHT BAR grass n=${grass.length} p25=${p25.toStringAsFixed(3)} median=${median.toStringAsFixed(3)} '
-        'plaza n=${plaza.length} median=${plazaMedian.toStringAsFixed(3)} highest ground byte=$highest '
-        'grass=${grass.map((v) => v.toStringAsFixed(3)).toList()}',
-      );
+    }
+    plaza.sort();
+    final plazaMedian = plaza[plaza.length ~/ 2];
+    for (final v in grass) {
+      highest = highest > (v * 255).round() ? highest : (v * 255).round();
+    }
+    // ignore: avoid_print
+    print(
+      'LIGHT BAR grass n=${grass.length} p25=${p25.toStringAsFixed(3)} median=${median.toStringAsFixed(3)} '
+      'plaza n=${plaza.length} median=${plazaMedian.toStringAsFixed(3)} highest ground byte=$highest '
+      'grass=${grass.map((v) => v.toStringAsFixed(3)).toList()}',
+    );
 
-      expect(p25, inInclusiveRange(0.14, 0.20), reason: 'grass p25');
-      expect(median, inInclusiveRange(0.14, 0.20), reason: 'grass median');
-      expect(plazaMedian, inInclusiveRange(0.78, 0.86), reason: 'plaza median');
-      expect(highest, lessThanOrEqualTo(235), reason: 'no lifted ground byte past 235');
-    },
-  );
+    expect(p25, inInclusiveRange(0.14, 0.20), reason: 'grass p25');
+    expect(median, inInclusiveRange(0.14, 0.20), reason: 'grass median');
+    expect(plazaMedian, inInclusiveRange(0.78, 0.86), reason: 'plaza median');
+    expect(highest, lessThanOrEqualTo(235), reason: 'no lifted ground byte past 235');
+  });
 }

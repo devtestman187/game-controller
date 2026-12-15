@@ -201,10 +201,10 @@ void main() {
     final layout = _layout();
     final frame = await _frame(tester, houses: houses, props: props, cut: true);
     // Tile (5, 6) is odd (11) and tile (6, 5) is odd too; (5, 5) is even. Literals from the ground values file:
-    // even #B99A76, odd #E1BE90. A point near the tile's back edge, outside the inlay.
+    // even #B99A76, odd #D1B086. A point near the tile's back edge, outside the inlay.
     Offset top(int gx, int gy) => layout.stage.project(gx + 0.5, gy + 0.09);
     _expectNear(_px(frame, top(5, 5)), (0xB9, 0x9A, 0x76), 'even stone', by: 24);
-    _expectNear(_px(frame, top(5, 6)), (0xE1, 0xBE, 0x90), 'odd stone', by: 24);
+    _expectNear(_px(frame, top(5, 6)), (0xD1, 0xB0, 0x86), 'odd stone', by: 24);
   });
 
   testWidgets('an unlit shape drawn in front of a house leaves that part of it tinted', (tester) async {

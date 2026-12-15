@@ -35,8 +35,8 @@ const cityV7GrassNight = <Color>[
 const cityV7PlazaStoneDay = <Color>[Color(0xFFB5BDD3), Color(0xFFC0CADF)];
 
 /// The plaza stone at night, with the plaza glow baked in (batch 2 cuts the plaza out of the night tint). The
-/// brightest channel is 225, under the 235 cap.
-const cityV7PlazaStoneNight = <Color>[Color(0xFFB99A76), Color(0xFFE1BE90)];
+/// brightest channel is 209, under the 235 cap.
+const cityV7PlazaStoneNight = <Color>[Color(0xFFB99A76), Color(0xFFD1B086)];
 
 /// The plaza slab's front faces, day and night.
 const cityV7PlazaEdgeDay = Color(0xFF9997A4);
