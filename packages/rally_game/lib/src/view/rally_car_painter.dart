@@ -109,12 +109,13 @@ void paintRallyCar(
   double driftSide = 1,
   ToyLook? toyLook,
   bool daylight = false,
+  double scale = 1,
 }) {
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
   final yaw = car.heading + driftSide * (car.drifting ? _driftYawDegrees[tier] : 0.0) * math.pi / 180;
-  final bob = normal && car.speed > 0.5 ? _bobTiles * math.sin((lightTime ?? time) * _bobSpeed) : 0.0;
-  final m = _Model(stage, car.x, car.y, yaw, bob);
+  final bob = normal && car.speed > 0.5 ? _bobTiles * scale * math.sin((lightTime ?? time) * _bobSpeed) : 0.0;
+  final m = _Model(stage, car.x, car.y, yaw, bob, scale);
   final tw = stage.tileWidth;
   final ink = math.max(_minOutlinePx, tw * _outlineShare);
   final base = look.cpu ? Color.lerp(look.body, _cpuGrey, _cpuMix)! : look.body;
@@ -129,7 +130,7 @@ void paintRallyCar(
   } else {
     _paintWheelsLow(canvas, m, colors);
   }
-  final faceRadius = tw * _faceShare;
+  final faceRadius = tw * _faceShare * scale;
   // The face only shows on the side that faces forward. A car driving away from the viewer
   // (or side-on) shows a plain rear with its back window and no face.
   if (_Model.faces(m.cosY, m.sinY)) {
@@ -142,7 +143,7 @@ void paintRallyCar(
       }
     }
   }
-  final radius = tw * _accessoryShare;
+  final radius = tw * _accessoryShare * scale;
   final roof = m.at(_cabinFront - 0.5 * (_cabinFront - _cabinBack), 0, _cabinTop);
   // The host's look when it gives one (its shade program too); else a plain TV look with no shader.
   final accessoryLook =
@@ -172,17 +173,23 @@ void paintRallyCar(
 
 /// The car's frame: where a point (forward [u], sideways [v], up [z], in tiles) lands on screen.
 class _Model {
-  _Model(this.stage, this.x, this.y, this.yaw, this.lift) : cosY = math.cos(yaw), sinY = math.sin(yaw);
+  _Model(this.stage, this.x, this.y, this.yaw, this.lift, this.scale) : cosY = math.cos(yaw), sinY = math.sin(yaw);
 
   final RallyStage stage;
   final double x;
   final double y;
   final double yaw;
   final double lift;
+
+  /// The car's size as a share of its normal size; the model's u, v and z are multiplied by it.
+  final double scale;
   final double cosY;
   final double sinY;
 
-  Offset at(double u, double v, double z) => stage.project(x + u * cosY - v * sinY, y + u * sinY + v * cosY, z + lift);
+  Offset at(double u, double v, double z) {
+    final su = u * scale, sv = v * scale;
+    return stage.project(x + su * cosY - sv * sinY, y + su * sinY + sv * cosY, z * scale + lift);
+  }
 
   /// True when a face whose outward normal is ([nx], [ny]) in tile space turns toward the viewer.
   static bool faces(double nx, double ny) => nx + ny > 1e-6;
@@ -194,7 +201,7 @@ class _Model {
 /// City's ground shadow: violet by day, the navy at night ([rallyTreeShadowColor]).
 void _paintShadow(Canvas canvas, _Model m, double tw, bool normal, bool daylight) {
   final c = m.stage.project(m.x, m.y);
-  final r = _shadowRadius * tw;
+  final r = _shadowRadius * tw * m.scale;
   final path = Path()..addOval(Rect.fromCenter(center: c, width: r * 1.41, height: r * 0.71));
   final paint = Paint()..color = rallyTreeShadowColor(daylight: daylight);
   if (normal) paint.maskFilter = MaskFilter.blur(BlurStyle.normal, tw * _shadowBlurShare);

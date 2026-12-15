@@ -309,6 +309,37 @@ void main() {
     });
   });
 
+  test('at scale 0.5 the car is half as wide at all 8 headings, with the same path budget', () {
+    Rect body(double heading, double scale) {
+      final c = RecordingCanvas();
+      paintRallyCar(c, _stage, _car(heading: heading), _look(ToyAccessory.ears), scale: scale);
+      // Everything but the shadow (first) and the accessory (last): the car body itself.
+      return c.draws
+          .skip(1)
+          .take(c.draws.length - 2)
+          .where((d) => d.kind == RecKind.path)
+          .map((d) => d.bounds)
+          .reduce((p, q) => p.expandToInclude(q));
+    }
+
+    for (var i = 0; i < 8; i++) {
+      final h = i * math.pi / 4;
+      final full = body(h, 1);
+      final half = body(h, 0.5);
+      expect(half.width, closeTo(full.width / 2, 1), reason: 'width at heading $i');
+      final canvas = RecordingCanvas();
+      paintRallyCar(canvas, _stage, _car(heading: h), _look(), scale: 0.5);
+      expect(canvas.paths, _paint(heading: h).paths, reason: 'path count at heading $i');
+      final low = RecordingCanvas();
+      paintRallyCar(low, _stage, _car(heading: h), _look(), scale: 0.5, detail: RallyDetail.low);
+      expect(
+        low.paths,
+        _paint(heading: h, detail: RallyDetail.low).paths,
+        reason: 'low path count at heading $i',
+      );
+    }
+  });
+
   test('car footprint is a plain Rect on screen (sanity: bounds are finite)', () {
     final c = _paint(heading: 1.0);
     for (final d in c.draws) {
