@@ -5,10 +5,10 @@
 /// tiles) and rotated by the car's real heading in tile space before they are projected, so a
 /// turn is smooth; the eight 45 degree headings are just the poses it passes through.
 ///
-/// Path budget: at most 30 paths per car at normal detail and 18 at low. Normal is about 19:
+/// Path budget: at most 30 paths per car at normal detail and 18 at low. Normal is about 22:
 /// shadow 1, wheels 4, hull 3 faces and an outline, cabin 3 faces, glass and an outline, the
-/// face 1 and the accessory up to 4. Low is about 8: shadow, one body path, one batched wheel
-/// path, glass and the accessory.
+/// face 1, the accessory up to 4 and the wind-up key 3 (stem, bow, outline). Low is about 9:
+/// shadow, one body path, one batched wheel path, glass, the accessory and the key (one path).
 library;
 
 import 'dart:math' as math;
@@ -88,6 +88,19 @@ const _minOutlinePx = 1.0;
 const _shadowRadius = 0.66;
 const _shadowBlurShare = 0.04;
 
+/// The wind-up key out of the car's back: a stem and a two-lobed bow, brass, turning about the
+/// car's long axis 1.5 turns a second while it runs. Sizes in tiles; it scales with the car.
+const _keyColor = Color(0xFFD9A441);
+const _keyStemStart = -0.62;
+const _keyStemEnd = -0.72;
+const _keyStemHalf = 0.03;
+const _keyZ = 0.3;
+const _keyLobeReach = 0.1;
+const _keyLobeRadius = 0.08;
+const _keyLobeSides = 6;
+const _keyTurnsPerSecond = 1.5;
+const _keyRestSpeed = 0.5;
+
 /// A car's little bounce in tiles while it runs, and how fast.
 const _bobTiles = 0.008;
 const _bobSpeed = 14.0;
@@ -121,10 +134,16 @@ void paintRallyCar(
   final base = look.cpu ? Color.lerp(look.body, _cpuGrey, _cpuMix)! : look.body;
   final shades = _shades(base);
 
+  // The key sticks out of the back: behind the bodies when the front faces the viewer, else in front.
+  final keyAngle = car.speed > _keyRestSpeed ? 2 * math.pi * _keyTurnsPerSecond * time : 0.0;
+  final keyBehind = _Model.faces(m.cosY, m.sinY);
+
   _paintShadow(canvas, m, tw, normal, daylight);
   if (normal) _paintWheels(canvas, m, colors, near: false);
+  if (keyBehind) _paintKey(canvas, m, keyAngle, colors, ink, normal);
   _paintBodies(canvas, m, shades, colors, ink, normal);
   final glass = _paintGlass(canvas, m);
+  if (!keyBehind) _paintKey(canvas, m, keyAngle, colors, ink, normal);
   if (normal) {
     _paintWheels(canvas, m, colors, near: true);
   } else {
@@ -281,6 +300,54 @@ Offset _paintGlass(Canvas canvas, _Model m) {
   ];
   canvas.drawPath(_through(quad), Paint()..color = _glassColor);
   return m.at(u, 0, (_glassBottom + _glassTop) / 2);
+}
+
+/// The wind-up key: a stem along the car's long axis and a bow of two lobes across it. At angle 0
+/// the lobes are upright; turning shows as the bow narrowing and widening. Normal detail draws the
+/// stem and the bow as two brass fills with one ink outline; low draws them as one brass path.
+void _paintKey(Canvas canvas, _Model m, double angle, ToyColors colors, double ink, bool normal) {
+  final stem = [
+    for (final u in const [_keyStemStart, _keyStemEnd])
+      for (final w in const [-_keyStemHalf, _keyStemHalf]) m.at(u, w, _keyZ + w),
+  ];
+  final stemPath = _through(_convexHull(stem));
+  final bow = Path();
+  final sa = math.sin(angle), ca = math.cos(angle);
+  for (final side in const [-1.0, 1.0]) {
+    final cv = side * _keyLobeReach * sa;
+    final cz = _keyZ + side * _keyLobeReach * ca;
+    final lobe = [
+      for (var i = 0; i < _keyLobeSides; i++)
+        m.at(
+          _keyStemEnd,
+          cv + _keyLobeRadius * math.cos(2 * math.pi * i / _keyLobeSides),
+          cz + _keyLobeRadius * math.sin(2 * math.pi * i / _keyLobeSides),
+        ),
+    ];
+    bow.addPath(_through(lobe), Offset.zero);
+  }
+  final brass = Paint()..color = _keyColor;
+  if (!normal) {
+    canvas.drawPath(
+      Path()
+        ..addPath(stemPath, Offset.zero)
+        ..addPath(bow, Offset.zero),
+      brass,
+    );
+    return;
+  }
+  canvas.drawPath(stemPath, brass);
+  canvas.drawPath(bow, brass);
+  canvas.drawPath(
+    Path()
+      ..addPath(stemPath, Offset.zero)
+      ..addPath(bow, Offset.zero),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = ink
+      ..strokeJoin = StrokeJoin.round
+      ..color = colors.ink,
+  );
 }
 
 Path _wheel(_Model m, double u, double v) {

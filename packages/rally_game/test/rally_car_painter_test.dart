@@ -13,12 +13,19 @@ final _stage = RallyStage.fit(const Size(1920, 1080));
 /// A warm red-orange body, so its three shades are told apart from the pale blue glass.
 const _bodyColor = Color(0xFFE0573F);
 
-RallyCarView _car({double heading = 0, int tier = 0, double x = 6.5, double y = 3.5, bool? drifting}) => RallyCarView(
+RallyCarView _car({
+  double heading = 0,
+  int tier = 0,
+  double x = 6.5,
+  double y = 3.5,
+  bool? drifting,
+  double speed = 3,
+}) => RallyCarView(
   id: 'a',
   x: x,
   y: y,
   heading: heading,
-  speed: 3,
+  speed: speed,
   driftTier: tier,
   boostRemaining: 0,
   progress: 3,
@@ -37,16 +44,19 @@ RecordingCanvas _paint({
   ToyAccessory accessory = ToyAccessory.crown,
   RallyDetail detail = RallyDetail.normal,
   bool daylight = false,
+  double time = 0,
+  double speed = 3,
 }) {
   final canvas = RecordingCanvas();
   paintRallyCar(
     canvas,
     _stage,
-    _car(heading: heading, tier: tier, drifting: drifting),
+    _car(heading: heading, tier: tier, drifting: drifting, speed: speed),
     _look(accessory),
     detail: detail,
     driftSide: side,
     daylight: daylight,
+    time: time,
   );
   return canvas;
 }
@@ -338,6 +348,107 @@ void main() {
         reason: 'low path count at heading $i',
       );
     }
+  });
+
+  group('the wind-up key', () {
+    // The key is brass: a stem and a two-lobed bow (2 fills at normal, 1 batched fill at low).
+    const brass = 0xFFD9A441;
+    final headings = [for (var i = 0; i < 8; i++) i * math.pi / 4, 0.3, 1.2, 2.1, 3.9, 5.0];
+
+    List<int> keyAt(RecordingCanvas c) => [
+      for (var i = 0; i < c.draws.length; i++)
+        if (c.draws[i].kind == RecKind.path && c.draws[i].color == brass && c.draws[i].style == PaintingStyle.fill) i,
+    ];
+
+    List<String> keySigs(RecordingCanvas c) => [for (final i in keyAt(c)) c.draws[i].signature];
+
+    test('is drawn at every heading, 2 brass fills at normal and 1 at low', () {
+      for (final h in headings) {
+        expect(keyAt(_paint(heading: h)).length, 2, reason: 'normal at $h');
+        expect(
+          keyAt(_paint(heading: h, detail: RallyDetail.low)).length,
+          1,
+          reason: 'low at $h',
+        );
+      }
+    });
+
+    test('spins at speed: the bow differs a quarter turn later; at rest it does not', () {
+      // 1.5 turns a second, so a quarter turn is 1/6 of a second.
+      const quarter = 1 / 6;
+      for (final h in headings) {
+        expect(
+          keySigs(_paint(heading: h, time: quarter)),
+          isNot(keySigs(_paint(heading: h))),
+          reason: 'at $h',
+        );
+        expect(
+          keySigs(_paint(heading: h, time: quarter, speed: 0)),
+          keySigs(_paint(heading: h, speed: 0)),
+          reason: 'rest at $h',
+        );
+        expect(
+          keySigs(_paint(heading: h, time: quarter, speed: 0.5)),
+          keySigs(_paint(heading: h, speed: 0.5)),
+          reason: 'rest at 0.5 at $h',
+        );
+      }
+    });
+
+    test('facing the viewer it paints before the bodies, otherwise after them', () {
+      final ink = argb(ToyColors.sunny.ink);
+      final bodyHue = HSLColor.fromColor(_bodyColor).hue;
+      bool isBody(RecDraw d) {
+        final h = HSLColor.fromColor(Color(d.color));
+        return d.kind == RecKind.path &&
+            d.style == PaintingStyle.fill &&
+            h.saturation > 0.3 &&
+            (h.hue - bodyHue).abs() < 6;
+      }
+
+      for (final i in [for (var i = 0; i < 8; i++) i]) {
+        for (final detail in RallyDetail.values) {
+          final c = _paint(heading: i * math.pi / 4, detail: detail);
+          final key = keyAt(c);
+          expect(key, isNotEmpty, reason: 'no key at heading $i $detail');
+          final first = c.draws.indexWhere(isBody);
+          final last = c.draws.lastIndexWhere(isBody);
+          if (_forwardHeadings.contains(i)) {
+            expect(key.every((k) => k < first), isTrue, reason: 'heading $i $detail');
+            // After the far wheels (ink fills) at normal detail.
+            if (detail == RallyDetail.normal) {
+              final farWheel = c.draws.indexWhere((d) => d.color == ink && d.style == PaintingStyle.fill);
+              expect(key.every((k) => k > farWheel), isTrue, reason: 'after far wheel at $i');
+            }
+          } else {
+            expect(key.every((k) => k > last), isTrue, reason: 'heading $i $detail');
+          }
+        }
+      }
+    });
+
+    test('is outlined at normal detail only, within the path budgets, and scales with the car', () {
+      final ink = argb(ToyColors.sunny.ink);
+      int strokes(RecordingCanvas c) =>
+          c.draws.where((d) => d.kind == RecKind.path && d.style == PaintingStyle.stroke && d.color == ink).length;
+      // Five ink strokes without the key (box outlines and the face); the key adds one outline.
+      expect(strokes(_paint()), 6);
+      expect(strokes(_paint(detail: RallyDetail.low)), 1, reason: 'the key adds no outline at low');
+      for (final h in headings) {
+        for (final a in ToyAccessory.values) {
+          expect(_paint(heading: h, accessory: a).paths, lessThanOrEqualTo(30));
+          expect(_paint(heading: h, accessory: a, detail: RallyDetail.low).paths, lessThanOrEqualTo(18));
+        }
+      }
+      Rect keyBox(double scale) {
+        final c = RecordingCanvas();
+        paintRallyCar(c, _stage, _car(), _look(), scale: scale);
+        return keyAt(c).map((i) => c.draws[i].bounds).reduce((p, q) => p.expandToInclude(q));
+      }
+
+      expect(keyBox(0.5).width, closeTo(keyBox(1).width / 2, 1));
+      expect(keyBox(0.5).height, closeTo(keyBox(1).height / 2, 1));
+    });
   });
 
   test('car footprint is a plain Rect on screen (sanity: bounds are finite)', () {
