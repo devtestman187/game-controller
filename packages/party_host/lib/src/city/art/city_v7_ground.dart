@@ -11,36 +11,10 @@ import 'dart:ui' show Canvas, Color, Paint, PaintingStyle, Path, StrokeJoin;
 import 'package:toy_look/toy_look.dart' show cityDarken;
 
 import 'city_grid.dart';
+import 'city_v7_palette.dart';
 
-/// The five grass shades for levels -2..2, by day (albedo) as in the locked v7 frames.
-const cityV7GrassDay = <Color>[
-  Color(0xFFA0EB86),
-  Color(0xFFA3EF89),
-  Color(0xFFA5F38B),
-  Color(0xFFA8F78D),
-  Color(0xFFAAFA8D),
-];
-
-/// The five grass shades at night, as painted before today's night tint goes over them (the tint stays one system
-/// for the whole ground, so these are the pre-tint values).
-const cityV7GrassNight = <Color>[
-  Color(0xFF223600),
-  Color(0xFF243600),
-  Color(0xFF243800),
-  Color(0xFF243A00),
-  Color(0xFF263A00),
-];
-
-/// The plaza stone by day: (gx + gy) even, then odd.
-const cityV7PlazaStoneDay = <Color>[Color(0xFFB5BDD3), Color(0xFFC0CADF)];
-
-/// The plaza stone at night, with the plaza glow baked in (batch 2 cuts the plaza out of the night tint). The
-/// brightest channel is 209, under the 235 cap.
-const cityV7PlazaStoneNight = <Color>[Color(0xFFB99A76), Color(0xFFD1B086)];
-
-/// The plaza slab's front faces, day and night.
-const cityV7PlazaEdgeDay = Color(0xFF9997A4);
-const cityV7PlazaEdgeNight = Color(0xFF18171C);
+// The plaza stone and slab colours are defined in city_v7_palette.dart; these names keep their existing importers working.
+export 'city_v7_palette.dart' show cityV7PlazaEdgeDay, cityV7PlazaEdgeNight, cityV7PlazaStoneDay, cityV7PlazaStoneNight;
 
 /// How far the six-colour inlay sits in from the tile's edge, as a share of the tile; the stone shows around it.
 const cityV7PlazaInlayInset = 0.18;
@@ -80,7 +54,7 @@ void paintCityV7Ground(Canvas canvas, CityStage stage, {required bool daylight})
         ..moveTo(corners[3].dx, corners[3].dy)
         ..lineTo(corners[0].dx, corners[0].dy)
         ..lineTo(corners[1].dx, corners[1].dy);
-      canvas.drawPath(upperEdges, _line(Color.lerp(colour, const Color(0xFFFFFFFF), _bevelLighten)!, bevelWidth));
+      canvas.drawPath(upperEdges, _line(Color.lerp(colour, cityV7BevelWhite, _bevelLighten)!, bevelWidth));
       canvas.drawPath(top, _line(cityDarken(colour, _seamDarken), seamWidth));
     }
   }

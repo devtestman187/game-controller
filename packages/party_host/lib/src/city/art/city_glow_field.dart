@@ -12,6 +12,7 @@ import 'package:toy_look/toy_look.dart';
 import 'city_grid.dart';
 import 'city_prop_sprites.dart' show CityPropPlacement;
 import 'city_road_theme.dart' show cityWarmWhiteLamp;
+import 'city_v7_palette.dart' show cityV7PlazaHue;
 
 /// One lit lamp: its foot in tile units (a tile's centre is at +0.5), the pool hue, the seat that owns the road and
 /// the lamp's tile index on that road.
@@ -60,7 +61,6 @@ const cityV7PostStrength = 0.4;
 const cityV7PlazaCentre = 6.5;
 const cityV7PlazaRadius = 2.6;
 const cityV7PlazaStrength = 0.55;
-const cityV7PlazaHue = ui.Color(0xFFFFD696);
 
 /// The light pools of the v7 look at night: one per lamp placement, one per post placement and the plaza glow. They are
 /// all lit at night. The plaza ranks first (seat -1), then the lamps (seat 0), then the posts (seat 1), so a post inside

@@ -25,6 +25,7 @@ import 'city_prop_layer.dart';
 import 'city_prop_sprites.dart';
 import 'city_props.dart';
 import 'city_tiles.dart';
+import 'city_v7_palette.dart' show cityV7DuskSlabWhite;
 
 /// One shape of the cut: [lit] shapes are taken out of the tint, the others are put back into it. [depth] and [afterPlaza]
 /// place it in the still layer's draw order, and [paint] draws its silhouette (any opaque colour; only alpha counts).
@@ -116,7 +117,7 @@ List<CityCutShape> cityDuskCutShapes({
         depth: cityPlazaDepth,
         afterPlaza: false,
         lit: true,
-        paint: (Canvas canvas) => canvas.drawPath(cityPlazaSlabPath(stage), Paint()..color = const Color(0xFFFFFFFF)),
+        paint: (Canvas canvas) => canvas.drawPath(cityPlazaSlabPath(stage), Paint()..color = cityV7DuskSlabWhite),
       ),
     ...after,
   ];

@@ -15,6 +15,7 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 import 'city_prop_sprites.dart';
+import 'city_v7_palette.dart' show cityV7StarWhite;
 
 /// How many stars the night sky has.
 const cityStarCount = 30;
@@ -163,7 +164,7 @@ void paintCityStars(
     canvas.drawCircle(
       star.pos,
       star.radius,
-      Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: star.alpha * dim * mix),
+      Paint()..color = cityV7StarWhite.withValues(alpha: star.alpha * dim * mix),
     );
   }
 }

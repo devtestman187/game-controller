@@ -16,14 +16,10 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 import 'city_v7_ground.dart';
+import 'city_v7_palette.dart';
 
-/// The road surface by day, and at night as painted before the tint goes over it.
-const cityV7RoadDay = Color(0xFFFCF8D2);
-const cityV7RoadNight = Color(0xFF4C3A00);
-
-/// The curb top by day (albedo), and at night as painted before the tint.
-const cityV7CurbDay = Color(0xFFFFF7E4);
-const cityV7CurbNight = Color(0xFF4E3E14);
+// The road colours are defined in city_v7_palette.dart; cityV7RoadNight keeps its existing importers working.
+export 'city_v7_palette.dart' show cityV7RoadNight;
 
 /// How wide a curb is, as a share of a tile, and how round an outer corner is where a road turns.
 const cityV7CurbShare = 0.11;
@@ -39,10 +35,6 @@ const _minLinePx = 0.75;
 const cityV7PatchInset = 0.1;
 const cityV7PatchDarkenDay = 0.22;
 const cityV7PatchDarkenNight = 0.85;
-
-/// The dashed edge of an unbuilt tile at night: the day curb cream held at the 235 channel cap, drawn untinted so the
-/// empty slot's marker stays readable on the dark patch (as today's lavender dashes are).
-const cityV7DashNight = Color(0xFFEBEBE4);
 
 /// Points per rounded corner.
 const _arcSteps = 7;
