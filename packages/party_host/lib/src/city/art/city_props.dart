@@ -6,11 +6,12 @@
 /// the same props sit on the TV and on every phone. Nothing here paints the roads, the Plaza or the tokens.
 library;
 
-import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
+import 'dart:ui' show Canvas, Color, FilterQuality, Offset, Paint, PaintingStyle, Path, Rect, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
+import 'city_house_sprites.dart';
 import 'city_shadows.dart';
 
 /// Tiles along each side of a district's block of houses.
@@ -128,6 +129,7 @@ void paintCityDistrict(
   ToyLook look, {
   bool daylight = false,
   bool shadows = true,
+  CityHouseSprites? houseSprites,
 }) {
   final block = cityDistrictBlocks[cornerId];
   if (block == null) throw ArgumentError.value(cornerId, 'cornerId', 'is not a district corner');
@@ -149,6 +151,13 @@ void paintCityDistrict(
   }
   for (var i = 0; i < _houseOffsets.length; i++) {
     final house = (gx: block.gx + _houseOffsets[i].dx, gy: block.gy + _houseOffsets[i].dy);
+    final sprite = daylight ? houseSprites?.spriteFor(cornerId, i) : null;
+    if (houseSprites != null && sprite != null) {
+      final dst = houseSprites.destinationFor(sprite, stage, house);
+      final src = Rect.fromLTWH(0, 0, sprite.image.width.toDouble(), sprite.image.height.toDouble());
+      canvas.drawImageRect(sprite.image, src, dst, Paint()..filterQuality = FilterQuality.medium);
+      continue;
+    }
     _paintHouse(
       canvas,
       stage,
@@ -158,6 +167,35 @@ void paintCityDistrict(
       daylight: daylight,
     );
   }
+}
+
+/// How many houses a district block has (the height indices 0 to this minus one).
+const cityHousesPerDistrict = 4;
+
+/// Paints the house with height index [index] of the district at [cornerId] alone, on [cell], as the map draws it
+/// (no shadow, no ground). The Blender spike records these as placeholder sprites.
+void paintCityDistrictHouse(
+  Canvas canvas,
+  CityStage stage,
+  String cornerId,
+  int index,
+  CityCell cell,
+  ToyLook look, {
+  required bool daylight,
+}) {
+  final outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = _outlineUnits * stage.unit
+    ..strokeJoin = StrokeJoin.round
+    ..color = look.colors.ink;
+  _paintHouse(
+    canvas,
+    stage,
+    cell,
+    (heightTiles: _houseHeightsTw[index] * _houseScale, colour: CityPalette.districtColour(cornerId)),
+    outline,
+    daylight: daylight,
+  );
 }
 
 /// One house on [cell], [heightTiles] tall: its two visible walls, the roof band under its top, the top,

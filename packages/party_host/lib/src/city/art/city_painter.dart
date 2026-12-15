@@ -16,6 +16,7 @@ import 'package:toy_look/toy_look.dart';
 import '../board.dart';
 import 'city_big_trees.dart';
 import 'city_grid.dart';
+import 'city_house_sprites.dart';
 import 'city_layout.dart';
 import 'city_life_plants.dart' show cityStaticTreeCells;
 import 'city_pond.dart';
@@ -65,7 +66,11 @@ final class CityPainter extends CustomPainter {
     this.pixelRatio = 1.0,
     this.daylight = false,
     this.treesInLife = false,
+    this.houseSprites,
   }) : super(repaint: cache);
+
+  /// Pre-rendered house images drawn instead of the painted houses by day; null (the default) keeps the painter.
+  final CityHouseSprites? houseSprites;
 
   /// Whether the life layer draws the big trees' canopies ([CityBigTreeSprites], map motion mo2): the static layer then
   /// keeps only their shadows and trunks. Off draws whole trees, for a static map painted on its own.
@@ -112,7 +117,7 @@ final class CityPainter extends CustomPainter {
 
   /// What the static layer is drawn from besides its size: the look's colours and the daylight ground. The
   /// board is left out on purpose: the layer draws the fixed block table, nothing of the board itself.
-  Object get _cacheKey => (look, daylight, treesInLife);
+  Object get _cacheKey => (look, daylight, treesInLife, houseSprites);
 
   /// Draws every static part of the board straight onto [canvas]: what the cache renders once.
   void paintStatic(Canvas canvas) {
@@ -122,7 +127,7 @@ final class CityPainter extends CustomPainter {
     final districts = cityDistrictBlocks.entries.toList()
       ..sort((a, b) => (a.value.gx + a.value.gy).compareTo(b.value.gx + b.value.gy));
     for (final district in districts) {
-      paintCityDistrict(canvas, stage, district.key, look, daylight: daylight);
+      paintCityDistrict(canvas, stage, district.key, look, daylight: daylight, houseSprites: houseSprites);
     }
     // The swaying trees are in the life layer; only a tree the Plaza was painted over stays here.
     for (final cell in cityStaticTreeCells()) {
