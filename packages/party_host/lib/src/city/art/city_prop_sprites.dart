@@ -162,6 +162,10 @@ final class CityPropSprites {
   /// The sprite called [name] in the day set ([daylight]) or the night set, or null when the set has none.
   CityPropSprite? spriteFor(String name, {required bool daylight}) => (daylight ? _day : _night)[name];
 
+  /// The bytes the decoded images take (width x height x 4, both sets summed).
+  int get decodedBytes =>
+      [..._day.values, ..._night.values].fold(0, (sum, s) => sum + s.image.width * s.image.height * 4);
+
   /// Frees the decoded images (an image shared by two entries is freed once). The sprites must not be drawn afterwards.
   void dispose() {
     final seen = <ui.Image>{};

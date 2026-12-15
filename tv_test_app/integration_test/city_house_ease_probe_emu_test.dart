@@ -1,6 +1,6 @@
-// Probe for the City Rush house sprites (slice B3): how long the map's still layer takes to rebuild at each step of the
-// 600 ms map-shop camera ease, and how many MB the decoded sprites take, with the New houses (test) switch off and on.
-// It measures only; it fails when it cannot measure (no frames), never on the ratio.
+// Probe for the City Rush look (test) sprites: how long the map's still layer takes to rebuild at each step of the
+// 600 ms map-shop camera ease, and how many MB the decoded sprites take (houses plus props), with the New look (test)
+// switch off and on. It measures only; it fails when it cannot measure (no frames), never on the ratio.
 //
 // Run it per AVD with the emulator night, which takes the test file from the environment:
 //
@@ -85,7 +85,7 @@ Future<List<double>> _ease(WidgetTester tester) async {
   return ms;
 }
 
-Future<({List<double> ms, int decodedBytes})> _measure(
+Future<({List<double> ms, int decodedBytes, int propsBytes})> _measure(
   WidgetTester tester, {
   required bool daylight,
   required bool on,
@@ -104,16 +104,19 @@ Future<({List<double> ms, int decodedBytes})> _measure(
   );
   final container = ProviderScope.containerOf(tester.element(find.byType(CityMapView)));
   var decoded = 0;
+  var propsDecoded = 0;
   if (on) {
     container.read(lookSettingsProvider.notifier).setNewLook(true);
-    final sprites = await tester.runAsync(() => container.read(cityHouseSpritesProvider.future));
+    final houses = await tester.runAsync(() => container.read(cityHouseSpritesProvider.future));
+    final props = await tester.runAsync(() => container.read(cityPropSpritesProvider.future));
     await tester.pump();
-    decoded = sprites?.decodedBytes ?? 0;
+    propsDecoded = props?.decodedBytes ?? 0;
+    decoded = (houses?.decodedBytes ?? 0) + propsDecoded;
   }
   await _ease(tester); // a warm-up ease, not counted: first draws compile shaders and warm the code.
   final ms = await _ease(tester);
   await tester.pumpWidget(const SizedBox.shrink());
-  return (ms: ms, decodedBytes: decoded);
+  return (ms: ms, decodedBytes: decoded, propsBytes: propsDecoded);
 }
 
 void main() {
@@ -141,6 +144,11 @@ void main() {
           ),
         );
       }
+      // ignore: avoid_print
+      // ignore: avoid_print
+      print(
+        'EASE PROBE mode=on time=$time part=props decoded_mb=${(on.propsBytes / (1024 * 1024)).toStringAsFixed(2)}',
+      );
       // ignore: avoid_print
       print('${ratioLine(onMedianMs: onMedian, offMedianMs: offMedian)} time=$time');
     });

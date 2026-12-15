@@ -16,6 +16,15 @@ Future<ui.Image> _tiny() async {
   return image;
 }
 
+Future<ui.Image> _sized(int width, int height) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()), ui.Paint());
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  picture.dispose();
+  return image;
+}
+
 Future<CityPropSprites> _parsed(List<String> decoded) async {
   final image = await _tiny();
   addTearDown(image.dispose);
@@ -125,5 +134,19 @@ void main() {
     );
     expect(partial, hasLength(4));
     expect(partial.map((image) => image.debugDisposed), everyElement(isTrue));
+  });
+
+  test('decodedBytes sums width x height x 4 over the day and night images', () async {
+    final day = await _sized(4, 4);
+    final night = await _sized(3, 5);
+    addTearDown(day.dispose);
+    addTearDown(night.dispose);
+    final sprites = CityPropSprites(
+      day: {'lamp': (image: day, anchor: const ui.Offset(1, 1))},
+      night: {'moon': (image: night, anchor: const ui.Offset(1, 1))},
+      placements: const [],
+    );
+    // 4 x 4 x 4 = 64 bytes for the day lamp, 3 x 5 x 4 = 60 bytes for the night moon.
+    expect(sprites.decodedBytes, 124);
   });
 }
