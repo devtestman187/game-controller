@@ -99,32 +99,61 @@ void main() {
     double deg(double d) => d * math.pi / 180;
 
     test('the nearest of 16 with no hold', () {
-      expect(rallyCarHeading16(0), 0);
-      expect(rallyCarHeading16(deg(22.5)), 1);
-      expect(rallyCarHeading16(deg(90)), 4);
-      expect(rallyCarHeading16(deg(180)), 8);
-      expect(rallyCarHeading16(deg(-90)), 12);
-      expect(rallyCarHeading16(deg(-11)), 0);
-      expect(rallyCarHeading16(deg(-12)), 15);
-      expect(rallyCarHeading16(deg(11)), 0);
-      expect(rallyCarHeading16(deg(12)), 1);
-      expect(rallyCarHeading16(deg(359)), 0);
+      expect(rallyCarHeading(0, 16), 0);
+      expect(rallyCarHeading(deg(22.5), 16), 1);
+      expect(rallyCarHeading(deg(90), 16), 4);
+      expect(rallyCarHeading(deg(180), 16), 8);
+      expect(rallyCarHeading(deg(-90), 16), 12);
+      expect(rallyCarHeading(deg(-11), 16), 0);
+      expect(rallyCarHeading(deg(-12), 16), 15);
+      expect(rallyCarHeading(deg(11), 16), 0);
+      expect(rallyCarHeading(deg(12), 16), 1);
+      expect(rallyCarHeading(deg(359), 16), 0);
     });
 
     test('a held index stays until the yaw is 13.25 degrees from its centre', () {
-      expect(rallyCarHeading16(deg(13), previous: 0), 0, reason: '13 is inside the band, though 1 is nearer');
-      expect(rallyCarHeading16(deg(13.2), previous: 0), 0);
-      expect(rallyCarHeading16(deg(13.3), previous: 0), 1);
-      expect(rallyCarHeading16(deg(14.5), previous: 0), 1);
-      expect(rallyCarHeading16(deg(11), previous: 1), 1, reason: '11.5 from 22.5');
-      expect(rallyCarHeading16(deg(8), previous: 1), 0, reason: '14.5 from 22.5');
-      expect(rallyCarHeading16(deg(-13), previous: 0), 0);
-      expect(rallyCarHeading16(deg(-14.5), previous: 0), 15);
-      expect(rallyCarHeading16(deg(350), previous: 0), 0, reason: 'the wrap at 360');
-      expect(rallyCarHeading16(deg(2), previous: 15), 0, reason: '24.5 from 337.5');
-      expect(rallyCarHeading16(deg(-8), previous: 15), 0, reason: '14.5 from 337.5 is out; 0 is nearer');
-      expect(rallyCarHeading16(deg(-9.5), previous: 15), 15, reason: '13 from 337.5 is inside the band');
-      expect(rallyCarHeading16(deg(-9), previous: 15), 0, reason: '13.5 from 337.5 is outside the 13.25 band');
+      expect(rallyCarHeading(deg(13), 16, previous: 0), 0, reason: '13 is inside the band, though 1 is nearer');
+      expect(rallyCarHeading(deg(13.2), 16, previous: 0), 0);
+      expect(rallyCarHeading(deg(13.3), 16, previous: 0), 1);
+      expect(rallyCarHeading(deg(14.5), 16, previous: 0), 1);
+      expect(rallyCarHeading(deg(11), 16, previous: 1), 1, reason: '11.5 from 22.5');
+      expect(rallyCarHeading(deg(8), 16, previous: 1), 0, reason: '14.5 from 22.5');
+      expect(rallyCarHeading(deg(-13), 16, previous: 0), 0);
+      expect(rallyCarHeading(deg(-14.5), 16, previous: 0), 15);
+      expect(rallyCarHeading(deg(350), 16, previous: 0), 0, reason: 'the wrap at 360');
+      expect(rallyCarHeading(deg(2), 16, previous: 15), 0, reason: '24.5 from 337.5');
+      expect(rallyCarHeading(deg(-8), 16, previous: 15), 0, reason: '14.5 from 337.5 is out; 0 is nearer');
+      expect(rallyCarHeading(deg(-9.5), 16, previous: 15), 15, reason: '13 from 337.5 is inside the band');
+      expect(rallyCarHeading(deg(-9), 16, previous: 15), 0, reason: '13.5 from 337.5 is outside the 13.25 band');
+    });
+  });
+
+  group('heading pick at 32 headings of 11.25 degrees', () {
+    double deg(double d) => d * math.pi / 180;
+
+    test('yaw k * 11.25 degrees picks k, and the half-step edge is at 5.625', () {
+      for (var k = 0; k < 32; k++) {
+        expect(rallyCarHeading(deg(k * 11.25), 32), k, reason: 'k $k');
+        expect(rallyCarHeading(deg(k * 11.25 + 5.5), 32), k, reason: 'k $k, 5.5 above');
+        expect(rallyCarHeading(deg(k * 11.25 - 5.5), 32), k, reason: 'k $k, 5.5 below');
+        expect(rallyCarHeading(deg(k * 11.25 + 5.75), 32), (k + 1) % 32, reason: 'k $k, 5.75 above');
+      }
+      expect(rallyCarHeading(deg(-5.75), 32), 31);
+      expect(rallyCarHeading(deg(359), 32), 0);
+      expect(rallyCarHeading(deg(90), 32), 8);
+      expect(rallyCarHeading(deg(180), 32), 16);
+    });
+
+    test('a held index stays to 5.625 + 2 = 7.625 degrees from its centre, both sides, across the wrap', () {
+      expect(rallyCarHeading(deg(7.5), 32, previous: 0), 0, reason: '7.5 is inside the band');
+      expect(rallyCarHeading(deg(7.7), 32, previous: 0), 1, reason: '7.7 is outside the band');
+      expect(rallyCarHeading(deg(-7.5), 32, previous: 0), 0);
+      expect(rallyCarHeading(deg(-7.7), 32, previous: 0), 31);
+      expect(rallyCarHeading(deg(11.25 - 7.5), 32, previous: 1), 1, reason: '7.5 from 11.25');
+      expect(rallyCarHeading(deg(11.25 - 7.7), 32, previous: 1), 0, reason: '7.7 from 11.25');
+      expect(rallyCarHeading(deg(353), 32, previous: 0), 0, reason: 'the wrap at 360, 7 from 0');
+      expect(rallyCarHeading(deg(-3.5), 32, previous: 31), 0, reason: '7.75 from 348.75 is out of the band');
+      expect(rallyCarHeading(deg(-4), 32, previous: 31), 31, reason: '7.25 from 348.75 is inside the band');
     });
   });
 
@@ -133,19 +162,57 @@ void main() {
     for (var i = 0; i < 16; i++) {
       final a = i * 22.5 * math.pi / 180;
       final faces = math.cos(a) + math.sin(a) > 1e-6;
-      expect(rallyCarKeyBehind(i), faces, reason: 'heading $i');
+      expect(rallyCarKeyBehind(i, 16), faces, reason: 'heading $i');
       if (faces) behind.add(i);
     }
     expect(behind, [0, 1, 2, 3, 4, 5, 15], reason: 'the manifest keyBehind list');
   });
 
-  test('the real manifest keyBehind list equals the code car rule at all 16 headings', () {
+  test('keyBehind at 32 headings is behind for h00-h11 and h29-h31 only (h12 and h28 sit on the line)', () {
+    final behind = [
+      for (var i = 0; i < 32; i++)
+        if (rallyCarKeyBehind(i, 32)) i,
+    ];
+    expect(behind, [...List.generate(12, (i) => i), 29, 30, 31]);
+  });
+
+  test('the real manifest says 32 headings and its keyBehind list equals the code rule for all 32', () {
     final manifest = jsonDecode(File('$_cars/manifest.json').readAsStringSync()) as Map<String, Object?>;
+    expect(manifest['headings'], 32);
     final listed = (manifest['keyBehind']! as List<Object?>).cast<String>().toSet();
-    expect(listed, {'h00', 'h01', 'h02', 'h03', 'h04', 'h05', 'h15'});
-    for (var i = 0; i < 16; i++) {
+    expect(listed, {...List.generate(12, (i) => 'h${i.toString().padLeft(2, '0')}'), 'h29', 'h30', 'h31'});
+    for (var i = 0; i < 32; i++) {
       final hh = 'h${i.toString().padLeft(2, '0')}';
-      expect(listed.contains(hh), rallyCarKeyBehind(i), reason: '$hh in the manifest against the code rule');
+      expect(listed.contains(hh), rallyCarKeyBehind(i, 32), reason: '$hh in the manifest against the code rule');
+    }
+  });
+
+  test('every key the painter asks for is in the real manifest: 6 colours, accessories, shadow, key frames, 32 headings, day and night', () {
+    final manifest = jsonDecode(File('$_cars/manifest.json').readAsStringSync()) as Map<String, Object?>;
+    final sets = manifest['sets']! as Map<String, Object?>;
+    for (final light in const ['day', 'night']) {
+      final keys = (sets[light]! as Map<String, Object?>).keys.toSet();
+      final wanted = <String>{};
+      for (var h = 0; h < 32; h++) {
+        final hh = 'h${h.toString().padLeft(2, '0')}';
+        wanted.add('shadow_$hh');
+        for (final c in _colours) {
+          wanted
+            ..add('body_${c}_$hh')
+            ..add('acc_ears_${c}_$hh');
+        }
+        for (final a in _accs) {
+          wanted.add('acc_${a}_$hh');
+        }
+        for (var k = 0; k < 4; k++) {
+          wanted.add('key_${hh}_f$k');
+        }
+      }
+      expect(wanted.difference(keys), isEmpty, reason: 'missing in $light');
+      for (final name in wanted) {
+        final file = (sets[light]! as Map<String, Object?>)[name]! as Map<String, Object?>;
+        expect(File('$_cars/${file['file']}').existsSync(), isTrue, reason: '$light $name file ${file['file']}');
+      }
     }
   });
 
@@ -303,7 +370,7 @@ void main() {
           }
         },
         only: {
-          for (var h = 0; h < 16; h++) ...[
+          for (var h = 0; h < 32; h++) ...[
             'shadow_h${h.toString().padLeft(2, '0')}',
             'body_blue_h${h.toString().padLeft(2, '0')}',
             'acc_antenna_h${h.toString().padLeft(2, '0')}',
@@ -326,13 +393,13 @@ void main() {
       }
 
       final map = <String, RallySprite>{};
-      for (var h = 0; h < 16; h++) {
+      for (var h = 0; h < 32; h++) {
         final hh = 'h${h.toString().padLeft(2, '0')}';
         for (final key in ['shadow_$hh', 'body_blue_$hh', 'acc_antenna_$hh', 'key_${hh}_f0']) {
           map[key] = twice(real.spriteFor(key, daylight: true)!);
         }
       }
-      fake512 = RallySpriteSet(day: map, night: map, tilePx: 512);
+      fake512 = RallySpriteSet(day: map, night: map, tilePx: 512, headings: 32);
     });
     tearDownAll(() => real.dispose());
 
@@ -358,7 +425,7 @@ void main() {
       return boxes[id] ??= await alphaBox(set.spriteFor(key, daylight: true)!);
     }
 
-    /// The worst (smallest) and best (largest) linear ratio over the 16 headings of the sprite car's alpha box (body,
+    /// The worst (smallest) and best (largest) linear ratio over the 32 headings of the sprite car's alpha box (body,
     /// accessory and key, drawn at the scale the painter really used) to the code car's box.
     Future<({double worst, double best})> ratios(RallyStage stage, RallySpriteSet set, double scale) async {
       var worst = double.infinity, best = 0.0;
@@ -367,7 +434,7 @@ void main() {
         colourSlot: ToyCharacter.firstSlot,
         accessory: ToyAccessory.antenna,
       );
-      for (var h = 0; h < 16; h++) {
+      for (var h = 0; h < 32; h++) {
         final hh = 'h${h.toString().padLeft(2, '0')}';
         var box = ui.Rect.zero;
         var first = true;
@@ -381,7 +448,7 @@ void main() {
         paintRallyCar(
           sprites,
           stage,
-          _car(heading: h * 22.5 * math.pi / 180),
+          _car(heading: h * 11.25 * math.pi / 180),
           look,
           scale: scale,
           daylight: true,
@@ -391,7 +458,7 @@ void main() {
         final k = sprites.dsts[2].width / sprites.images[2].width;
         final spriteArea = box.width * k * box.height * k;
         final canvas = RecordingCanvas();
-        paintRallyCar(canvas, stage, _car(heading: h * 22.5 * math.pi / 180), look, scale: scale);
+        paintRallyCar(canvas, stage, _car(heading: h * 11.25 * math.pi / 180), look, scale: scale);
         final body = [
           for (final d in canvas.draws)
             if (!d.blurred) d.bounds,
@@ -418,6 +485,17 @@ void main() {
         }
       }
     }
+
+    test('the set reads its heading count from the manifest, 16 when the manifest has none', () async {
+      expect(real.headings, 32);
+      expect(fake512.headings, 32);
+      expect(RallySpriteSet(day: {}, night: {}, tilePx: 256).headings, 16);
+      final old = await RallySpriteSet.fromManifest(
+        '{"version":2,"tilePx":256,"sets":{"day":{},"night":{}}}',
+        (file) async => throw StateError('nothing to decode'),
+      );
+      expect(old.headings, 16);
+    });
 
     test('TV whole board', () => atLeastAsBig(_stage, 'tv'));
 

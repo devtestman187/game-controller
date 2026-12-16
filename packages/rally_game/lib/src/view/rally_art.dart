@@ -19,11 +19,16 @@ typedef RallySprite = ({ui.Image image, ui.Offset anchor});
 /// The decoded sprites of one group (the scenery, the cars or the items): a day set and a night set by key, drawn at
 /// [tilePx] pixels per tile width.
 final class RallySpriteSet {
-  RallySpriteSet({required Map<String, RallySprite> day, required Map<String, RallySprite> night, required this.tilePx})
+  RallySpriteSet({
+    required Map<String, RallySprite> day,
+    required Map<String, RallySprite> night,
+    required this.tilePx,
+    this.headings = 16,
+  })
     // ignore: prefer_initializing_formals
     : _day = day,
-      // ignore: prefer_initializing_formals
-      _night = night;
+       // ignore: prefer_initializing_formals
+       _night = night;
 
   /// Reads [manifest] and decodes each entry's image with [decode], called with the entry's file name. Throws a
   /// [FormatException] for a version other than 2, a number that is not whole, a missing field, or an entry whose anchor
@@ -67,7 +72,12 @@ final class RallySpriteSet {
       _disposeAll(loaded.values.expand((sprites) => sprites.values.map((s) => s.image)));
       rethrow;
     }
-    return RallySpriteSet(day: loaded['day']!, night: loaded['night']!, tilePx: (json['tilePx']! as num).toInt());
+    return RallySpriteSet(
+      day: loaded['day']!,
+      night: loaded['night']!,
+      tilePx: (json['tilePx']! as num).toInt(),
+      headings: (json['headings'] as num?)?.toInt() ?? 16,
+    );
   }
 
   static int _whole(Map<String, Object?> fields, String name, String set, String key) {
@@ -78,6 +88,10 @@ final class RallySpriteSet {
 
   /// Pixels of one tile width in the images.
   final int tilePx;
+
+  /// How many baked headings the car sprites have (the manifest's `headings`; 16 when it names none): hNN is NN times
+  /// 360 / [headings] degrees.
+  final int headings;
 
   final Map<String, RallySprite> _day;
   final Map<String, RallySprite> _night;

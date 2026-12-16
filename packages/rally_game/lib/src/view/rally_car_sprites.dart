@@ -1,7 +1,7 @@
 /// Wind-Up Rally cars from sprites (new look): the heading pick, the draw order and the sprite keys.
 ///
-/// The art has 16 headings (hNN is NN * 22.5 degrees in tile space, the sense of [rallyHeadingIndex]), a shadow, a body
-/// per colour, an accessory and a four-frame wind-up key. One tile width is [RallySpriteSet.tilePx] sprite pixels.
+/// The art has [RallySpriteSet.headings] headings (32 today; hNN is NN * 360 / headings degrees in tile space, the sense
+/// of [rallyHeadingIndex]), a shadow, a body per colour, an accessory and a four-frame wind-up key. One tile width is [RallySpriteSet.tilePx] sprite pixels.
 library;
 
 import 'dart:math' as math;
@@ -17,22 +17,21 @@ import 'rally_stage.dart';
 /// times larger so its alpha box is at least the code car's. It does not depend on `tilePx`, so denser art keeps it.
 const rallySpriteCarScale = 2.9;
 
-/// How many degrees past a heading's own half step (11.25) the yaw may drift before the pick moves off it. The picked
-/// sprite is turned on screen by [rallyCarSpriteTurn], so the band only stops flicker; it is small to keep that turn small.
+/// How many degrees past a heading's own half step the yaw may drift before the pick moves off it. The picked sprite is
+/// turned on screen by [rallyCarSpriteTurn], so the band only stops flicker; it is small to keep that turn small.
 const _holdBandDegrees = 2.0;
-const _stepDegrees = 22.5;
 
-/// The nearest of the 16 headings to [yaw] radians (0 along +x in tile space, turning toward +y). With a [previous]
-/// index, it stays until the yaw is more than 11.25 + 2 degrees from that heading's centre, so a car on the edge of two
-/// headings does not flicker.
-int rallyCarHeading16(double yaw, {int? previous}) {
-  final step = math.pi / 8;
+/// The nearest of [headings] equal headings to [yaw] radians (0 along +x in tile space, turning toward +y). With a
+/// [previous] index, it stays until the yaw is more than half a step plus 2 degrees from that heading's centre, so a car
+/// on the edge of two headings does not flicker.
+int rallyCarHeading(double yaw, int headings, {int? previous}) {
+  final step = 2 * math.pi / headings;
   if (previous != null) {
     var diff = (yaw - previous * step) % (2 * math.pi);
     if (diff > math.pi) diff -= 2 * math.pi;
-    if (diff.abs() <= (_stepDegrees / 2 + _holdBandDegrees) * math.pi / 180) return previous;
+    if (diff.abs() <= (180 / headings + _holdBandDegrees) * math.pi / 180) return previous;
   }
-  return (yaw / step).round() % 16;
+  return (yaw / step).round() % headings;
 }
 
 double _screenAngle(RallyStage stage, double yaw) {
@@ -43,16 +42,16 @@ double _screenAngle(RallyStage stage, double yaw) {
 /// The turn in radians (clockwise on screen, folded into -pi to pi) that carries the baked sprite of heading [index] onto
 /// the true [yaw]: the screen angle of [yaw] minus the screen angle of the heading's own direction, both after the
 /// iso projection of [stage]. Drawing the sprite turned by this makes its nose point exactly along the true heading.
-double rallyCarSpriteTurn(RallyStage stage, double yaw, int index) {
-  var d = (_screenAngle(stage, yaw) - _screenAngle(stage, index * math.pi / 8)) % (2 * math.pi);
+double rallyCarSpriteTurn(RallyStage stage, double yaw, int index, int headings) {
+  var d = (_screenAngle(stage, yaw) - _screenAngle(stage, index * 2 * math.pi / headings)) % (2 * math.pi);
   if (d > math.pi) d -= 2 * math.pi;
   return d;
 }
 
 /// True when the wind-up key draws behind the body at heading [index] (the front faces the viewer): the same rule as the
-/// code car's, and the manifest's `keyBehind` list (0 to 5 and 15).
-bool rallyCarKeyBehind(int index) {
-  final a = index * math.pi / 8;
+/// code car's, and the manifest's `keyBehind` list (of 32 headings: 0 to 11 and 29 to 31).
+bool rallyCarKeyBehind(int index, int headings) {
+  final a = index * 2 * math.pi / headings;
   return math.cos(a) + math.sin(a) > 1e-6;
 }
 
@@ -90,7 +89,8 @@ bool paintRallyCarSprites(
   Map<String, int>? headingHold,
 }) {
   if (colourSlot < ToyCharacter.firstSlot || colourSlot > ToyCharacter.lastSlot) return false;
-  final index = rallyCarHeading16(yaw, previous: headingHold?[car.id]);
+  final headings = cars.headings;
+  final index = rallyCarHeading(yaw, headings, previous: headingHold?[car.id]);
   final hh = _hh(index);
   final colour = _colourNames[colourSlot - ToyCharacter.firstSlot];
   RallySprite? get(String key) => cars.spriteFor(key, daylight: daylight);
@@ -117,7 +117,8 @@ bool paintRallyCarSprites(
   final tinted = Paint()
     ..filterQuality = FilterQuality.low
     ..colorFilter = cpu ? const ColorFilter.matrix(rallyCarCpuMatrix) : null;
-  final turn = rallyCarSpriteTurn(stage, yaw, index);
+  final turn = rallyCarSpriteTurn(stage, yaw, index, headings);
+  final keyBehind = rallyCarKeyBehind(index, headings);
   void turned(Offset pivot, void Function() paint) {
     canvas
       ..save()
@@ -130,10 +131,10 @@ bool paintRallyCarSprites(
 
   turned(ground, () => draw(shadow, ground));
   turned(raised, () {
-    if (rallyCarKeyBehind(index)) draw(key, raised);
+    if (keyBehind) draw(key, raised);
     draw(body, raised, paint: tinted);
     draw(acc, raised, paint: tinted);
-    if (!rallyCarKeyBehind(index)) draw(key, raised);
+    if (!keyBehind) draw(key, raised);
   });
   return true;
 }

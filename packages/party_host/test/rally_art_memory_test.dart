@@ -67,6 +67,7 @@ void main() {
       final cars = await RallySpriteSet.fromManifest(carManifest, (file) => _decode('$_carsFolder/$file'));
       addTearDown(cars.dispose);
       expect(cars.tilePx, 512);
+      expect(cars.headings, 32, reason: 'the real art has 32 baked headings');
       final manifest = jsonDecode(carManifest) as Map<String, Object?>;
       final sets = manifest['sets']! as Map<String, Object?>;
       for (final set in ['day', 'night']) {

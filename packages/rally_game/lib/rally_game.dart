@@ -24,7 +24,7 @@ export 'src/view/rally_car_painter.dart';
 export 'src/view/rally_car_sprites.dart'
     show
         rallyCarCpuMatrix,
-        rallyCarHeading16,
+        rallyCarHeading,
         rallyCarKeyBehind,
         rallyCarKeyFrame,
         rallyCarSpriteTurn,

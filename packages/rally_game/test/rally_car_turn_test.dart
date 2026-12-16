@@ -29,9 +29,10 @@ double _diff(double a, double b) {
 double _rad(double degrees) => degrees * math.pi / 180;
 
 /// The largest turn the sprite is ever given, in degrees: measured once over every yaw a car held on any heading can
-/// have (a 2 degree hold band, so up to 13.25 tile degrees from a heading's centre), on the 960 x 540 stage. The sweep
-/// test below prints the live value (25.22 when measured) and checks this constant covers it.
-const _turnBoundDegrees = 25.5;
+/// have (32 headings and a 2 degree hold band, so up to 7.625 tile degrees from a heading's centre), on the 960 x 540
+/// stage. The sweep test below prints the live value (14.99 when measured; 25.22 with 16 headings) and checks this
+/// constant covers it.
+const _turnBoundDegrees = 15.1;
 
 /// A canvas that logs the save, translate, rotate, restore and image-draw calls in order.
 class _LogCanvas extends RecordingCanvas {
@@ -110,66 +111,82 @@ RallyCarView _car([double heading = 0]) => RallyCarView(
 void main() {
   final stage = RallyStage.fit(const ui.Size(960, 540));
 
-  for (final sense in const [1, -1]) {
-    test('a sprite car turning ${sense > 0 ? 'one way' : 'the other way'} shows its real heading every frame', () {
-      int? held;
-      double? lastDrawn;
-      var worstLag = 0.0, worstJump = 0.0;
-      for (var frame = 0; frame <= 720; frame++) {
-        final yaw = sense * _rad(frame.toDouble());
-        final index = rallyCarHeading16(yaw, previous: held);
-        held = index;
-        final drawn =
-            _screenDegrees(stage, index * math.pi / 8) + rallyCarSpriteTurn(stage, yaw, index) * 180 / math.pi;
-        worstLag = math.max(worstLag, _diff(drawn, _screenDegrees(stage, yaw)).abs());
-        if (lastDrawn != null) worstJump = math.max(worstJump, _diff(drawn, lastDrawn).abs());
-        lastDrawn = drawn;
-      }
-      // ignore: avoid_print
-      print('worst lag ${worstLag.toStringAsFixed(2)} deg, worst one-frame jump ${worstJump.toStringAsFixed(2)} deg');
-      expect(worstLag, lessThan(1.0), reason: 'the drawn nose lags the real heading');
-      expect(worstJump, lessThan(5.0), reason: 'the drawn nose jumps between headings');
-    });
+  for (final headings in const [16, 32]) {
+    for (final sense in const [1, -1]) {
+      test(
+        'a $headings-heading sprite car turning ${sense > 0 ? 'one way' : 'the other way'} shows its real heading every frame',
+        () {
+          int? held;
+          double? lastDrawn;
+          var worstLag = 0.0, worstJump = 0.0;
+          for (var frame = 0; frame <= 720; frame++) {
+            final yaw = sense * _rad(frame.toDouble());
+            final index = rallyCarHeading(yaw, headings, previous: held);
+            held = index;
+            final drawn =
+                _screenDegrees(stage, index * 2 * math.pi / headings) +
+                rallyCarSpriteTurn(stage, yaw, index, headings) * 180 / math.pi;
+            worstLag = math.max(worstLag, _diff(drawn, _screenDegrees(stage, yaw)).abs());
+            if (lastDrawn != null) worstJump = math.max(worstJump, _diff(drawn, lastDrawn).abs());
+            lastDrawn = drawn;
+          }
+          // ignore: avoid_print
+          print(
+            '$headings headings: worst lag ${worstLag.toStringAsFixed(2)} deg, worst one-frame jump ${worstJump.toStringAsFixed(2)} deg',
+          );
+          expect(worstLag, lessThan(1.0), reason: 'the drawn nose lags the real heading');
+          expect(worstJump, lessThan(5.0), reason: 'the drawn nose jumps between headings');
+        },
+      );
+    }
   }
 
-  test('the applied turn stays within the measured bound, over every held yaw and through a drift toggle', () {
-    var worst = 0.0;
-    for (var index = 0; index < 16; index++) {
-      for (var offset = -13.25; offset <= 13.25; offset += 0.05) {
-        final turn = rallyCarSpriteTurn(stage, index * math.pi / 8 + _rad(offset), index);
-        worst = math.max(worst, turn.abs() * 180 / math.pi);
+  test(
+    'the applied turn stays within the measured bound, over every held yaw and through a drift toggle (32 headings)',
+    () {
+      const headings = 32;
+      const band = 180 / headings + 2.0;
+      var worst = 0.0;
+      for (var index = 0; index < headings; index++) {
+        for (var offset = -band; offset <= band; offset += 0.05) {
+          final turn = rallyCarSpriteTurn(stage, index * 2 * math.pi / headings + _rad(offset), index, headings);
+          worst = math.max(worst, turn.abs() * 180 / math.pi);
+        }
       }
-    }
-    // ignore: avoid_print
-    print('worst applied turn over all yaw ${worst.toStringAsFixed(2)} deg (bound $_turnBoundDegrees)');
-    expect(worst, lessThanOrEqualTo(_turnBoundDegrees));
+      // ignore: avoid_print
+      print('worst applied turn over all yaw ${worst.toStringAsFixed(2)} deg (bound $_turnBoundDegrees)');
+      expect(worst, lessThanOrEqualTo(_turnBoundDegrees));
 
-    // A turning car whose drift yaw offset (the painter adds it before the pick) comes and goes every 37 frames.
-    for (final sense in const [1, -1]) {
-      int? held;
-      var worstTurn = 0.0;
-      for (var frame = 0; frame <= 720; frame++) {
-        final drift = (frame ~/ 37).isOdd ? sense * 12.0 : 0.0;
-        final yaw = sense * _rad(frame.toDouble()) + _rad(drift);
-        final index = rallyCarHeading16(yaw, previous: held);
-        held = index;
-        worstTurn = math.max(worstTurn, rallyCarSpriteTurn(stage, yaw, index).abs() * 180 / math.pi);
+      // A turning car whose drift yaw offset (the painter adds it before the pick) comes and goes every 37 frames.
+      for (final sense in const [1, -1]) {
+        int? held;
+        var worstTurn = 0.0;
+        for (var frame = 0; frame <= 720; frame++) {
+          final drift = (frame ~/ 37).isOdd ? sense * 12.0 : 0.0;
+          final yaw = sense * _rad(frame.toDouble()) + _rad(drift);
+          final index = rallyCarHeading(yaw, headings, previous: held);
+          held = index;
+          worstTurn = math.max(worstTurn, rallyCarSpriteTurn(stage, yaw, index, headings).abs() * 180 / math.pi);
+        }
+        expect(worstTurn, lessThanOrEqualTo(_turnBoundDegrees), reason: 'drift toggle, sense $sense');
       }
-      expect(worstTurn, lessThanOrEqualTo(_turnBoundDegrees), reason: 'drift toggle, sense $sense');
-    }
-  });
+    },
+  );
 
   test('the turn is the screen angle of the yaw minus that of the picked heading, folded', () {
     // A literal case: heading 0 points along +x in tile space; its screen angle is the stage's own.
     final along = stage.project(1, 0) - stage.project(0, 0);
-    final turn = rallyCarSpriteTurn(stage, _rad(10), 0);
+    final turn = rallyCarSpriteTurn(stage, _rad(10), 0, 16);
     final real = stage.project(math.cos(_rad(10)), math.sin(_rad(10))) - stage.project(0, 0);
     expect(turn, closeTo(math.atan2(real.dy, real.dx) - math.atan2(along.dy, along.dx), 1e-9));
     expect(turn, greaterThan(0), reason: 'toward +y is clockwise on screen');
-    expect(rallyCarSpriteTurn(stage, 0, 0), 0);
+    expect(rallyCarSpriteTurn(stage, 0, 0, 16), 0);
     // Across the wrap: a yaw just below 360 on heading 0 turns the short way round.
-    expect(rallyCarSpriteTurn(stage, _rad(355), 0), lessThan(0));
-    expect(rallyCarSpriteTurn(stage, _rad(5), 0), greaterThan(0));
+    expect(rallyCarSpriteTurn(stage, _rad(355), 0, 16), lessThan(0));
+    expect(rallyCarSpriteTurn(stage, _rad(5), 0, 16), greaterThan(0));
+    // At 32 headings heading 1 points 11.25 degrees round, so a yaw of exactly that turns by nothing.
+    expect(rallyCarSpriteTurn(stage, _rad(11.25), 1, 32), closeTo(0, 1e-9));
+    expect(rallyCarSpriteTurn(stage, _rad(11.25), 1, 16), isNot(closeTo(0, 0.05)), reason: 'heading 1 of 16 is 22.5');
   });
 
   group('drawing', () {
@@ -230,7 +247,7 @@ void main() {
       final expected = math.atan2(real.dy, real.dx) - math.atan2(base.dy, base.dx);
       expect(canvas.turns, hasLength(2));
       expect(canvas.turns, everyElement(closeTo(expected, 1e-9)));
-      expect(canvas.turns.first, closeTo(rallyCarSpriteTurn(stage, yaw, 0), 1e-12));
+      expect(canvas.turns.first, closeTo(rallyCarSpriteTurn(stage, yaw, 0, 16), 1e-12));
       expect(canvas.depth, 0, reason: 'save and restore balance');
       expect(canvas.minDepth, 0, reason: 'never a restore without a save');
     });
@@ -239,7 +256,7 @@ void main() {
       final turned = _LogCanvas();
       paintRallyCar(turned, stage, _car(_rad(100)), look, art: art, daylight: true);
       // 100 degrees is nearest heading 4 (90 degrees).
-      expect(turned.turns.first, closeTo(rallyCarSpriteTurn(stage, _rad(100), 4), 1e-12));
+      expect(turned.turns.first, closeTo(rallyCarSpriteTurn(stage, _rad(100), 4, 16), 1e-12));
       expect(turned.turns.first.abs(), greaterThan(0.01));
       final square = _LogCanvas();
       paintRallyCar(square, stage, _car(math.pi / 2), look, art: art, daylight: true);
