@@ -5,6 +5,8 @@ build/
 pubspec_overrides.yaml
 **/doc/api/
 coverage/
+# Diff pictures flutter writes when a reference-picture (golden) test fails: evidence for one run, never source
+**/test/failures/
 
 # IDEs
 .idea/
