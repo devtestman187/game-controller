@@ -43,11 +43,13 @@ const colorAllowList = <String, int>{
 /// body). The tree shadow, the skid, and the car and item shadows now take City's kit colors, so rally_lighting.dart,
 /// rally_track_painter.dart and rally_item_painter.dart have no entry and the lint guards them. Keys are paths relative
 /// to rally_game/lib.
+/// rally_v7_look.dart: the v7 palette mirror of City's colors, held equal by the drift test.
 const rallyColorAllowList = <String, int>{
   'src/view/rally_car_painter.dart': 2,
   'src/view/rally_scenery.dart': 1,
   'src/view/rally_toasts.dart': 1,
   'src/view/rally_viewer.dart': 1,
+  'src/view/rally_v7_look.dart': 15,
 };
 
 /// One board lib the lints scan, with its own allow lists.
