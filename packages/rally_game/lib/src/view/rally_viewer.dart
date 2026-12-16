@@ -15,6 +15,9 @@ import 'rally_art.dart';
 import 'rally_camera.dart';
 import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
+import 'rally_clay_ground.dart';
+import 'rally_clay_scenery.dart';
+import 'rally_clay_scope.dart';
 import 'rally_content_fit.dart';
 import 'rally_detail.dart';
 import 'rally_detail_scope.dart';
@@ -75,6 +78,9 @@ class RallyBoard extends StatefulWidget {
 class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateMixin {
   final _skids = <RallySkid>[];
   final _pools = RallyLightPools();
+
+  /// The clay look's caches (ground tiles, scenery pictures); empty until a clay frame paints. Freed with the board.
+  final _clayKit = RallyClayKit();
 
   /// The sprite cars' last heading by car id (the hold band of the heading pick).
   final _headings = <String, int>{};
@@ -204,6 +210,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   void dispose() {
     _dropCars();
     _pools.dispose();
+    _clayKit.dispose();
     _ticker.dispose();
     super.dispose();
   }
@@ -250,6 +257,8 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     // critter hop and the item and car bob hold a still pose. Sim time keeps the cars, skids, sparks and the rabbit.
     final lightTime = toyLightTime(context, view.time);
     final ownCar = _focus == null ? null : _ownCar(view);
+    // The clay look is on while the host app's new-look switch is (a RallyClayScope above the board says so).
+    final clay = RallyClayScope.of(context);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -270,6 +279,9 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             // The new look's art, or null for today's board.
             art: _artFor(RallyArtScope.maybeOf(context)),
             headingHold: _headings,
+            clay: clay,
+            clayKit: clay ? _clayKit : null,
+            devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
           ),
         ),
         // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
@@ -341,7 +353,21 @@ class RallyBoardPainter extends CustomPainter {
     this.daylight = false,
     this.art,
     this.headingHold,
+    this.clay = false,
+    this.clayKit,
+    this.devicePixelRatio = 1,
   });
+
+  /// Whether the board draws the clay look (new look, from the host app's switch): the cached clay ground in place of the
+  /// board edge and track paths, clay scenery, items and cars in place of the sprite path. False is today's board.
+  final bool clay;
+
+  /// The caches the clay look draws from, owned by the board ([RallyBoard]). Null with [clay] on makes the painter use
+  /// caches of its own for one frame and free them after it.
+  final RallyClayKit? clayKit;
+
+  /// Device pixels per logical pixel: the clay pictures are built at it.
+  final double devicePixelRatio;
 
   /// The new look's sprites, or null for today's board (byte for byte). Non-null is the new-look signal: the ground, board
   /// edge and track paint in the v7 values.
@@ -396,7 +422,11 @@ class RallyBoardPainter extends CustomPainter {
     final time = view.time;
     final sceneryTime = lightTime ?? time;
     final newLook = art != null;
-    paintRallyBoardEdge(canvas, stage, daylight: daylight, newLook: newLook);
+    final ownKit = clay && clayKit == null ? RallyClayKit() : null;
+    final kit = clay ? (clayKit ?? ownKit)! : null;
+    kit?.devicePixelRatio = devicePixelRatio;
+    // The clay ground's tiles carry the board's rim.
+    if (!clay) paintRallyBoardEdge(canvas, stage, daylight: daylight, newLook: newLook);
     paintRallyTrack(
       canvas,
       stage,
@@ -408,6 +438,7 @@ class RallyBoardPainter extends CustomPainter {
       daylight: daylight,
       carSize: view.carSize,
       newLook: newLook,
+      clay: kit?.ground,
     );
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {
@@ -424,7 +455,8 @@ class RallyBoardPainter extends CustomPainter {
       lightTime: sceneryTime,
       daylight: daylight,
       carSize: view.carSize,
-      sprites: art?.items,
+      sprites: clay ? null : art?.items,
+      clay: kit?.scenery,
     );
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
     double? from;
@@ -441,7 +473,8 @@ class RallyBoardPainter extends CustomPainter {
         maxSum: upTo,
         withGlow: true,
         daylight: daylight,
-        art: art,
+        art: clay ? null : art,
+        clay: kit?.scenery,
       );
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: rallyFallbackBody);
@@ -456,8 +489,9 @@ class RallyBoardPainter extends CustomPainter {
         toyLook: toyLook,
         daylight: daylight,
         scale: view.carSize,
-        art: art,
+        art: clay ? null : art,
         headingHold: headingHold,
+        clay: clay,
       );
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }
@@ -470,10 +504,30 @@ class RallyBoardPainter extends CustomPainter {
       minSum: from,
       withGlow: true,
       daylight: daylight,
-      art: art,
+      art: clay ? null : art,
+      clay: kit?.scenery,
     );
+    ownKit?.dispose();
   }
 
   @override
   bool shouldRepaint(RallyBoardPainter oldDelegate) => true;
+}
+
+/// The clay look's caches: the ground tiles and the scenery pictures (shared by the scenery and the items). Hold ui
+/// images: the board that owns a kit calls [dispose] when it goes away.
+class RallyClayKit {
+  final ground = RallyClayGround();
+  final scenery = RallyClayScenery();
+
+  /// Sets the pixel ratio both caches build at; a change rebuilds them on their next draw.
+  set devicePixelRatio(double value) {
+    ground.devicePixelRatio = value;
+    scenery.devicePixelRatio = value;
+  }
+
+  void dispose() {
+    ground.dispose();
+    scenery.dispose();
+  }
 }

@@ -207,7 +207,7 @@ packages/party_host/test/polish1_render_test.dart	runAsync(	1
 packages/party_host/test/polish_b0_render_test.dart	runAsync(	1
 packages/party_host/test/rally_art_memory_test.dart	Stopwatch(	1
 packages/party_host/test/rally_art_memory_test.dart	runAsync(	5
-packages/party_host/test/rally_art_provider_test.dart	runAsync(	12
+packages/party_host/test/rally_art_provider_test.dart	runAsync(	13
 packages/party_host/test/rally_game_screen_test.dart	runAsync(	1
 packages/party_host/test/score_row_reason_render_test.dart	runAsync(	2
 packages/party_host/test/shop_demo_test.dart	runAsync(	2
@@ -254,6 +254,7 @@ packages/rally_game/test/rally_light_record_support.dart	runAsync(	1
 packages/rally_game/test/rally_light_record_day_test.dart	runAsync(	6
 packages/rally_game/test/rally_light_record_test.dart	runAsync(	1
 packages/rally_game/test/rally_lighting_test.dart	runAsync(	8
+packages/rally_game/test/rally_clay_look_golden_test.dart	runAsync(	1
 packages/rally_game/test/rally_off_look_golden_test.dart	runAsync(	1
 packages/rally_game/test/rally_scenery_test.dart	runAsync(	1
 packages/test_game/test/arena_character_test.dart	runAsync(	4

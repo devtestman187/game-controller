@@ -337,6 +337,20 @@ void main() {
       await settle(tester);
     }
 
+    testWidgets('the clay look follows the switch once the art is loaded, and only then', (tester) async {
+      tester.view.physicalSize = _size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = (await tester.runAsync(() => _container(loader: () => _art([]))))!;
+      await tester.pumpWidget(app(container, day: true, phone: false, scope: true, board: hostView(phone: false)));
+      expect(painter(tester)!.clay, isFalse, reason: 'switch off: today\'s board');
+      await switchTo(tester, container, on: true);
+      expect(painter(tester)!.clay, isTrue, reason: 'switch on and the art loaded: clay');
+      await switchTo(tester, container, on: false);
+      expect(painter(tester)!.clay, isFalse, reason: 'switch off again');
+    });
+
     for (final day in [true, false]) {
       for (final phone in [false, true]) {
         final name = '${day ? 'day' : 'night'}, ${phone ? 'phone follow camera' : 'TV whole board'}';

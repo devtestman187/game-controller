@@ -9,7 +9,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_assets/asset_manifest.dart' show assetPackage;
-import 'package:rally_game/rally_game.dart' show RallyArt, RallyArtScope;
+import 'package:rally_game/rally_game.dart' show RallyArt, RallyArtScope, RallyClayScope;
 import 'package:toy_look/toy_look.dart' show ToyBoardTime, ToyTime;
 
 import 'look_providers.dart' show lookSettingsProvider;
@@ -115,6 +115,12 @@ class RallyArtScopeRoot extends ConsumerWidget {
     final time = ToyBoardTime.maybeOf(context);
     // Idempotent: the source ignores the light it already knows.
     if (art != null && time != null) art.carLights?.prefetch(time == ToyTime.day);
-    return RallyArtScope(art: art, child: child);
+    // The clay look follows the same switch and the same load: it is on once the art is (until batch B retires the
+    // sprite art), so a switch that is off, a load in flight and a failed load all stay today's board.
+    final switchOn = ref.watch(lookSettingsProvider.select((settings) => settings.newLook));
+    return RallyClayScope(
+      clay: switchOn && art != null,
+      child: RallyArtScope(art: art, child: child),
+    );
   }
 }
