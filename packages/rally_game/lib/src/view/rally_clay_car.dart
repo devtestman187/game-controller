@@ -9,7 +9,9 @@
 /// 2 eyes with glints, 2 cheeks), 2 more paths at night (the lamp glow). Low is 12 paths and 2 circles: one hard shadow,
 /// the outline, the hull, head, the two near wheels, both lamps and the key; no blur, no highlights, no far wheels.
 ///
-/// The accessories are S2b. Bob, sparks, skids and the CPU badge are today's code paths and are not drawn here.
+/// The roof accessory (S2b) is drawn at normal detail only, over the head: up to 4 more paths (ears and crown), the ink
+/// outline stays one stroke. So normal is at most 22 paths by day and 24 at night. Inner ear paper uses `dayLit` and
+/// stays cream at night. Bob, sparks, skids and the CPU badge are today's code paths and are not drawn here.
 library;
 
 import 'dart:math' as math;
@@ -33,6 +35,10 @@ const _brass = Color(0xFFE3AE3E);
 const _lampGlow = Color(0xFFFFD27A);
 const _lampNight = Color(0xFFFFF4D0);
 const _cheek = Color(0xFFFF7FA8);
+const _paper = Color(0xFFFFF0DC);
+const _paperShade = Color(0xFFF0D8B8);
+const _navy = Color(0xFF2B2A5A);
+const _gold = Color(0xFFFFE08A);
 const _white = Color(0xFFFFFFFF);
 
 const _cpuMix = 0.3;
@@ -41,10 +47,94 @@ const _shadowBlurShare = 0.04;
 
 /// One part in the car's own frame: center (forward u, sideways v, up z) and radii, all in Blender units.
 class _Part {
-  const _Part(this.u, this.v, this.z, this.ru, this.rv, this.rz, this.base, {this.outline = true, this.lamp = false});
+  const _Part(
+    this.u,
+    this.v,
+    this.z,
+    this.ru,
+    this.rv,
+    this.rz,
+    this.base, {
+    this.outline = true,
+    this.lamp = false,
+    this.dayLit = false,
+  });
   final double u, v, z, ru, rv, rz;
   final Color base;
   final bool outline, lamp;
+
+  /// Keeps the day color at night (the cream paper parts of the accessories).
+  final bool dayLit;
+}
+
+/// The roof accessory as groups of parts, in the car's frame. A group is drawn as one: its parts in order, the groups
+/// far to near. [first] groups come before the sorted ones. [facing] says the car's front turns toward the viewer.
+({List<List<_Part>> first, List<List<_Part>> sorted}) _accessoryGroups(
+  ToyAccessory accessory,
+  Color body, {
+  required bool facing,
+}) {
+  const none = <List<_Part>>[];
+  switch (accessory) {
+    case ToyAccessory.ears:
+      return (
+        first: none,
+        sorted: [
+          for (final sd in const [-1.0, 1.0])
+            [
+              _Part(-0.02, sd * 0.16, 0.70, 0.075, 0.085, 0.09, body),
+              _Part(0.04, sd * 0.16, 0.69, 0.035, 0.05, 0.055, _paper, outline: false, dayLit: true),
+            ],
+        ],
+      );
+    case ToyAccessory.antenna:
+      return (
+        first: none,
+        sorted: [
+          [
+            const _Part(0, 0, 0.84, 0.014, 0.014, 0.10, _navy, outline: false),
+            const _Part(0, 0, 0.97, 0.05, 0.05, 0.05, _paper),
+          ],
+        ],
+      );
+    case ToyAccessory.bow:
+      return (
+        first: none,
+        sorted: [
+          [
+            for (final sd in const [-1.0, 1.0]) _Part(-0.02, 0.13 + sd * 0.085, 0.72, 0.05, 0.07, 0.035, _paper),
+            const _Part(-0.02, 0.13, 0.73, 0.03, 0.03, 0.03, _paperShade),
+          ],
+        ],
+      );
+    case ToyAccessory.cap:
+      const dome = _Part(-0.02, 0, 0.66, 0.20, 0.20, 0.12, _paper);
+      const brim = _Part(0.17, 0, 0.64, 0.12, 0.17, 0.025, _navy);
+      return (
+        first: none,
+        sorted: [
+          facing ? [dome, brim] : [brim, dome],
+        ],
+      );
+    case ToyAccessory.crown:
+      return (
+        first: [
+          [const _Part(0, 0, 0.71, 0.15, 0.15, 0.04, _gold)],
+        ],
+        sorted: [
+          for (final pt in const [(0.10, 0.0), (-0.05, -0.09), (-0.05, 0.09)])
+            [_Part(pt.$1, pt.$2, 0.79, 0.03, 0.03, 0.07, _gold)],
+        ],
+      );
+    case ToyAccessory.tuft:
+      return (
+        first: none,
+        sorted: [
+          for (final v in const [(-0.07, 0.75, 0.06), (0.0, 0.79, 0.07), (0.07, 0.76, 0.06)])
+            [_Part(0, v.$1, v.$2, 0.05, 0.045, v.$3, _navy, outline: false)],
+        ],
+      );
+  }
 }
 
 /// Draws the clay car body of [car] with [look] at [yaw] radians, [lift] height tiles up (the bob), scaled by [scale].
@@ -105,6 +195,20 @@ void paintRallyClayCar(
   ];
   final bodies = [for (final p in parts) ellipsoid(p)];
 
+  // The accessory (normal detail only; low draws none): its groups, far to near, drawn over the head.
+  final groups = <List<_Part>>[];
+  if (normal) {
+    final acc = _accessoryGroups(look.accessory, base, facing: facing);
+    final sorted = [...acc.sorted]
+      ..sort((a, b) => _depth(ellipsoid(a.first).center).compareTo(_depth(ellipsoid(b.first).center)));
+    groups
+      ..addAll(acc.first)
+      ..addAll(sorted);
+  }
+  final accessoryBodies = [
+    for (final g in groups) [for (final p in g) ellipsoid(p)],
+  ];
+
   final unit = (stage.project(car.x + cosY * k, car.y + sinY * k) - stage.project(car.x, car.y)).distance;
   final tw = stage.tileWidth;
 
@@ -120,6 +224,11 @@ void paintRallyClayCar(
   final silhouettes = Path();
   for (var i = 0; i < parts.length; i++) {
     if (parts[i].outline) silhouettes.addPath(bodies[i].outline(view).path, Offset.zero);
+  }
+  for (var g = 0; g < groups.length; g++) {
+    for (var i = 0; i < groups[g].length; i++) {
+      if (groups[g][i].outline) silhouettes.addPath(accessoryBodies[g][i].outline(view).path, Offset.zero);
+    }
   }
   ClayInk.outline(canvas, [silhouettes], width: math.max(2.0, unit * 0.06));
 
@@ -143,6 +252,12 @@ void paintRallyClayCar(
       body.paint(canvas, view, ClayShades(p.base, day: daylight), highlight: normal && i < 2 ? 0.6 : 0);
     }
     if (i == 1 && facing) _paintFace(canvas, view, car, cosY, sinY, k, daylight: daylight, normal: normal);
+  }
+  for (var g = 0; g < groups.length; g++) {
+    for (var i = 0; i < groups[g].length; i++) {
+      final p = groups[g][i];
+      accessoryBodies[g][i].paint(canvas, view, ClayShades(p.base, day: daylight, dayLit: p.dayLit), highlight: 0);
+    }
   }
 }
 

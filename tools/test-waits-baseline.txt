@@ -245,6 +245,7 @@ packages/rally_game/test/rally_art_scope_test.dart	runAsync(	2
 packages/rally_game/test/rally_art_test.dart	runAsync(	1
 packages/rally_game/test/rally_camera_test.dart	runAsync(	2
 packages/rally_game/test/rally_car_lights_test.dart	runAsync(	5
+packages/rally_game/test/rally_clay_accessories_test.dart	runAsync(	2
 packages/rally_game/test/rally_glow_pools_test.dart	runAsync(	11
 packages/rally_game/test/rally_hot_window_test.dart	runAsync(	2
 packages/rally_game/test/rally_light_bob_test.dart	runAsync(	1

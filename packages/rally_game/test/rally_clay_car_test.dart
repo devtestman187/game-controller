@@ -116,18 +116,18 @@ void main() {
   group('per-car budget', () {
     final headings = [for (var i = 0; i < 16; i++) i * math.pi / 8 + 0.2];
 
-    test('normal day: at most 20 paths and 30 draws at every heading', () {
+    test('normal day: at most 22 paths and 30 draws at every heading (S2b: ears add 4)', () {
       for (final h in headings) {
         final c = _paint(heading: h);
-        expect(c.paths, lessThanOrEqualTo(20), reason: 'paths at $h');
+        expect(c.paths, lessThanOrEqualTo(22), reason: 'paths at $h');
         expect(c.draws.length, lessThanOrEqualTo(30), reason: 'draws at $h');
       }
     });
 
-    test('normal night: at most 22 paths and 32 draws (the lamp glow adds two)', () {
+    test('normal night: at most 24 paths and 32 draws (the lamp glow adds two, the ears four)', () {
       for (final h in headings) {
         final c = _paint(heading: h, daylight: false);
-        expect(c.paths, lessThanOrEqualTo(22), reason: 'paths at $h');
+        expect(c.paths, lessThanOrEqualTo(24), reason: 'paths at $h');
         expect(c.draws.length, lessThanOrEqualTo(32), reason: 'draws at $h');
       }
     });
