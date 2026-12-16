@@ -7,7 +7,8 @@ import 'package:toy_look/toy_look.dart';
 import 'rally_light_record_support.dart' show demoView;
 
 /// Reference pictures of today's Rally look, made at the commit before the Toy Town restyle. With no new-look art the
-/// board must still draw them pixel for pixel. Regenerate only for a deliberate change to the old look.
+/// board must still draw them pixel for pixel. Regenerate only for a deliberate change to the old look. The pictures
+/// were made on Windows, where check.sh runs; another OS may differ in anti-aliasing.
 
 const _size = Size(960, 540);
 const _boundary = Key('rally-off-look-boundary');
