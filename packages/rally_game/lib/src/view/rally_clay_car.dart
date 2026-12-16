@@ -48,6 +48,9 @@ const _nightRim = Color(0xFF8F8391);
 /// The night rim is half its stroke wide, so 4 logical px of stroke is a 2 px rim.
 const _nightRimMinWidth = 4.0;
 
+/// The ink band outside the night rim is at least 2 logical px wide (G5; the test floor is 1.5).
+const _nightInkMinBand = 2.0;
+
 const _cpuMix = 0.3;
 const _cpuGrey = Color(0xFF9A9A9A);
 const _shadowBlurShare = 0.04;
@@ -243,6 +246,18 @@ void paintRallyClayCar(
   if (daylight) {
     ClayInk.outline(canvas, [silhouettes], width: width);
   } else {
+    // G5: first the same outline once more in the ink, wider by a band on each side, so a thin dark line shows outside
+    // the light rim (the rim alone is under 3:1 on the road bevel band, the boost pad and the puddle). The band is
+    // max(2.0, unit * 0.03) logical px, the same unit scaling as the rim; low detail keeps it.
+    final band = math.max(_nightInkMinBand, unit * 0.03);
+    canvas.drawPath(
+      silhouettes,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width + 2 * band
+        ..strokeJoin = StrokeJoin.round
+        ..color = ClayInk.color,
+    );
     canvas.drawPath(
       silhouettes,
       Paint()

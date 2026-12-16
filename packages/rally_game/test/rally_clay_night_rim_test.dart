@@ -19,21 +19,37 @@ final _tv = RallyStage.fit(const Size(960, 540));
 RallyCarView _car() =>
     RallyCarView(id: 'a', x: 6.5, y: 3.5, heading: 0, speed: 3, driftTier: 0, boostRemaining: 0, progress: 3, lap: 0);
 
-RecordingCanvas _paintCar({RallyStage? stage}) {
+RecordingCanvas _paintCar({RallyStage? stage, bool daylight = false}) {
   final canvas = RecordingCanvas();
-  paintRallyCar(canvas, stage ?? _tv, _car(), const RallyCarLook(body: Color(0xFFE0573F)), daylight: false, clay: true);
+  paintRallyCar(
+    canvas,
+    stage ?? _tv,
+    _car(),
+    const RallyCarLook(body: Color(0xFFE0573F)),
+    daylight: daylight,
+    clay: true,
+  );
   return canvas;
 }
 
-/// The night rim as painted: the stroke with the largest box.
+/// The ink hairline outside the night rim (G5): the dark ink the clay car uses.
+const _ink = Color(0xFF1E1646);
+
+/// The night rim as painted: the outline stroke that is not the ink band (the largest box among the rim-colored ones).
 RecDraw _rim(RecordingCanvas c) {
   final strokes = [
     for (final d in c.draws)
-      if (d.kind == RecKind.path && d.style == PaintingStyle.stroke) d,
+      if (d.kind == RecKind.path && d.style == PaintingStyle.stroke && d.color != _ink.toARGB32()) d,
   ];
   strokes.sort((a, b) => (b.bounds.width * b.bounds.height).compareTo(a.bounds.width * a.bounds.height));
   return strokes.first;
 }
+
+/// Every outline-sized stroke in the order painted (the ink band and the rim).
+List<RecDraw> _outlineStrokes(RecordingCanvas c) => [
+  for (final d in c.draws)
+    if (d.kind == RecKind.path && d.style == PaintingStyle.stroke && d.strokeWidth >= 2) d,
+];
 
 double _lum(Color c) {
   double lin(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
@@ -57,7 +73,7 @@ RallyTrack _trackWith(RallyItemKind kind) => RallyTrack(
 );
 
 /// Every fill the clay item paints at night, in order; a see-through one is laid over the fill before it.
-List<Color> _nightFills(RallyItemKind kind) {
+List<Color> _nightFills(RallyItemKind kind, {bool daylight = false}) {
   final clay = RallyClayScenery();
   addTearDown(clay.dispose);
   final c = RecordingCanvas();
@@ -67,7 +83,7 @@ List<Color> _nightFills(RallyItemKind kind) {
     RallyView(track: _trackWith(kind), time: 1.5, cars: const []),
     detail: RallyDetail.normal,
     time: 1.5,
-    daylight: false,
+    daylight: daylight,
     clay: clay,
   );
   final out = <Color>[];
@@ -93,28 +109,87 @@ void main() {
       'night grass (levels -2..2)': () => rallyV7GrassNight,
     };
 
-    // A surface under 3:1 is not fixed here: a color change is main's call. Measured at night, rim 8f8391: road bevel band
-    // 1.925:1; boost pad 1.145:1 to 1.312:1 (the arrow ink 4.628:1); puddle 1.068:1 and 2.180:1 (the shine 2.712:1).
-    const main = 'main decides the color change (rim against the surface is under 3:1)';
-    const skips = {'road bevel band': main, 'boost pad (every fill)': main, 'puddle (every fill)': main};
+    // The rim alone is under 3:1 on the bevel band, the pad and the puddle (G4). G5 strokes the ink outside the rim, so
+    // the car edge always has the ink as well: the rim is the light line, the ink the dark one. Those three are
+    // "info" cases. Measured at night with rim 8f8391 (the rim alone): road bevel band 1.925:1; boost pad 1.145:1 to
+    // 1.312:1; puddle 1.068:1 and 2.180:1.
+    const rimOnly = {'road bevel band': 1.925, 'boost pad (every fill)': 1.145, 'puddle (every fill)': 1.068};
 
     for (final MapEntry(key: name, value: read) in surfaces.entries) {
-      test(skip: skips[name], '$name: the rim is at least 3:1', () {
-        final rim = Color(_rim(_paintCar()).color);
-        final colors = read();
-        expect(colors, isNotEmpty);
-        final ratios = [for (final c in colors) _ratio(rim, c)];
-        final lines = [
-          for (var i = 0; i < colors.length; i++)
-            '${colors[i].toARGB32().toRadixString(16)} ${ratios[i].toStringAsFixed(3)}:1',
-        ];
-        expect(
-          ratios.reduce(math.min),
-          greaterThanOrEqualTo(3),
-          reason: '$name: rim ${rim.toARGB32().toRadixString(16)} against ${lines.join('; ')}',
-        );
-      });
+      if (rimOnly.containsKey(name)) {
+        test('info: $name: the better of rim and ink is no worse than the rim alone was', () {
+          final rim = Color(_rim(_paintCar()).color);
+          final colors = read();
+          expect(colors, isNotEmpty);
+          final best = <double>[];
+          final lines = <String>[];
+          for (final c in colors) {
+            final r = _ratio(rim, c), i = _ratio(_ink, c);
+            best.add(math.max(r, i));
+            lines.add('${c.toARGB32().toRadixString(16)} rim ${r.toStringAsFixed(3)} ink ${i.toStringAsFixed(3)}');
+          }
+          // ignore: avoid_print
+          print('INFO night $name: ${lines.join('; ')}');
+          expect(best.reduce(math.min), greaterThanOrEqualTo(rimOnly[name]! - 0.05), reason: lines.join('; '));
+        });
+      } else {
+        test('$name: the rim is at least 3:1', () {
+          final rim = Color(_rim(_paintCar()).color);
+          final colors = read();
+          expect(colors, isNotEmpty);
+          final ratios = [for (final c in colors) _ratio(rim, c)];
+          final lines = [
+            for (var i = 0; i < colors.length; i++)
+              '${colors[i].toARGB32().toRadixString(16)} ${ratios[i].toStringAsFixed(3)}:1',
+          ];
+          expect(
+            ratios.reduce(math.min),
+            greaterThanOrEqualTo(3),
+            reason: '$name: rim ${rim.toARGB32().toRadixString(16)} against ${lines.join('; ')}',
+          );
+        });
+      }
     }
+
+    test('the rim against the ink hairline is at least 3:1 (4.63 expected)', () {
+      final rim = Color(_rim(_paintCar()).color);
+      expect(_ratio(rim, _ink), greaterThanOrEqualTo(3));
+      expect(_ratio(rim, _ink), closeTo(4.63, 0.05));
+    });
+
+    test('info: day ink against the day bevel band, pad faces and puddle fills', () {
+      final dayRoad = ClayShades(rallyV7RoadDay, day: true);
+      final days = <String, List<Color>>{
+        'road bevel band': [_over(dayRoad.hi.withValues(alpha: _bevelAlpha), rallyV7RoadDay)],
+        'boost pad (every fill)': _nightFills(RallyItemKind.pad, daylight: true),
+        'puddle (every fill)': _nightFills(RallyItemKind.puddle, daylight: true),
+      };
+      for (final MapEntry(key: name, value: colors) in days.entries) {
+        expect(colors, isNotEmpty);
+        // ignore: avoid_print
+        print(
+          'INFO day $name: ${[for (final c in colors) '${c.toARGB32().toRadixString(16)} ink ${_ratio(_ink, c).toStringAsFixed(3)}'].join('; ')}',
+        );
+      }
+    });
+  });
+
+  group('G5: the ink hairline outside the night rim', () {
+    test('night: an ink stroke on the outline, wider than the rim, drawn before it; the band is at least 1.5 px', () {
+      final strokes = _outlineStrokes(_paintCar());
+      final inkAt = strokes.indexWhere((d) => d.color == _ink.toARGB32());
+      final rimAt = strokes.indexWhere((d) => d.color != _ink.toARGB32());
+      expect(inkAt, isNonNegative, reason: 'no ink outline stroke at night');
+      expect(inkAt, lessThan(rimAt), reason: 'the ink is drawn before the rim');
+      final ink = strokes[inkAt], rim = strokes[rimAt];
+      expect(ink.strokeWidth, greaterThan(rim.strokeWidth));
+      expect((ink.strokeWidth - rim.strokeWidth) / 2, greaterThanOrEqualTo(1.5));
+    });
+
+    test('day: no ink stroke wider than the day outline is added (one outline stroke)', () {
+      final strokes = _outlineStrokes(_paintCar(daylight: true));
+      expect(strokes, hasLength(1));
+    });
   });
 
   test(
@@ -141,31 +216,35 @@ void main() {
       // A small tolerance (24 of 255 a channel): on a slanted edge the pixel after the antialiased edge is mostly rim.
       bool isRim(Color c) =>
           (c.r - rim.r).abs() * 255 <= 24 && (c.g - rim.g).abs() * 255 <= 24 && (c.b - rim.b).abs() * 255 <= 24;
-      bool isRoad(Color c) =>
-          (c.r - rallyV7RoadNight.r).abs() * 255 <= 3 &&
-          (c.g - rallyV7RoadNight.g).abs() * 255 <= 3 &&
-          (c.b - rallyV7RoadNight.b).abs() * 255 <= 3;
 
-      // The stroke is centered on the silhouette edge and the fills cover its inner half, so the rim shows `strokeWidth / 2`
-      // wide. Walk in from the stroke box's middle row (from the left) and its middle column (from the top): the first
-      // pixel that is not road is the antialiased outer edge, and the pixel after it is full rim color. With the edge
-      // pixel that is a rim of about 2 px; a thinner rim would already show the fill there.
+      bool isInk(Color c) =>
+          (c.r - _ink.r).abs() * 255 <= 24 && (c.g - _ink.g).abs() * 255 <= 24 && (c.b - _ink.b).abs() * 255 <= 24;
+
+      // Walk in from the stroke box's middle row (from the left) and its middle column (from the top) to the first
+      // rim-colored pixel, then back out: an ink pixel must lie within 3 px past the rim (G5), the dark line that keeps
+      // the light rim readable on the bevel band, the pad and the puddle.
       final cx = rimDraw.bounds.center.dx.round();
       final cy = rimDraw.bounds.center.dy.round();
-      var x = rimDraw.bounds.left.floor() - 4;
-      while (x < 959 && isRoad(at(x, cy))) {
+      var x = rimDraw.bounds.left.floor() - 8;
+      while (x < 959 && !isRim(at(x, cy))) {
         x++;
       }
-      var y = rimDraw.bounds.top.floor() - 4;
-      while (y < 539 && isRoad(at(cx, y))) {
+      var y = rimDraw.bounds.top.floor() - 8;
+      while (y < 539 && !isRim(at(cx, y))) {
         y++;
       }
       String hex(Color c) => c.toARGB32().toRadixString(16);
-      expect(isRim(at(x + 1, cy)), isTrue, reason: 'row $cy: edge x=$x ${hex(at(x, cy))}, next ${hex(at(x + 1, cy))}');
+      bool inkWithin(Color Function(int) pixel, int rimAt) =>
+          [for (var d = 1; d <= 3; d++) pixel(rimAt - d)].any(isInk);
       expect(
-        isRim(at(cx, y + 1)),
+        inkWithin((i) => at(i, cy), x),
         isTrue,
-        reason: 'column $cx: edge y=$y ${hex(at(cx, y))}, next ${hex(at(cx, y + 1))}',
+        reason: 'row $cy: rim at x=$x, before it ${[for (var d = 1; d <= 4; d++) hex(at(x - d, cy))]}',
+      );
+      expect(
+        inkWithin((i) => at(cx, i), y),
+        isTrue,
+        reason: 'column $cx: rim at y=$y, before it ${[for (var d = 1; d <= 4; d++) hex(at(cx, y - d))]}',
       );
       expect(rimDraw.strokeWidth / 2, greaterThanOrEqualTo(2));
     },

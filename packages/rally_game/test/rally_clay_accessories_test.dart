@@ -100,12 +100,13 @@ void main() {
       }
     });
 
-    test('night: at most 24 paths and 32 draws for every accessory at every heading', () {
+    // G5: the night ink band outside the rim is one more path (24 to 25, 32 to 33).
+    test('night: at most 25 paths and 33 draws for every accessory at every heading', () {
       for (final acc in ToyAccessory.values) {
         for (final h in headings) {
           final c = _record(acc, heading: h, day: false);
-          expect(c.paths, lessThanOrEqualTo(24), reason: '${acc.name} paths at $h');
-          expect(c.draws.length, lessThanOrEqualTo(32), reason: '${acc.name} draws at $h');
+          expect(c.paths, lessThanOrEqualTo(25), reason: '${acc.name} paths at $h');
+          expect(c.draws.length, lessThanOrEqualTo(33), reason: '${acc.name} draws at $h');
         }
       }
     });

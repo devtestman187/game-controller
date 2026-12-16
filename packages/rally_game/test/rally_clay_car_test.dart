@@ -64,12 +64,13 @@ RecDraw _outline(RecordingCanvas c, [int color = _ink]) {
 
 /// The outline as finally painted, in any color: the stroked path with the largest box.
 RecDraw _widestStroke(RecordingCanvas c) {
-  final strokes = [
-    for (final d in c.draws)
-      if (d.kind == RecKind.path && d.style == PaintingStyle.stroke) d,
-  ];
-  strokes.sort((a, b) => (b.bounds.width * b.bounds.height).compareTo(a.bounds.width * a.bounds.height));
-  return strokes.first;
+  // At night the ink band (G5) and the rim share one path; the rim is drawn last, so on equal boxes the last one wins.
+  RecDraw? best;
+  for (final d in c.draws) {
+    if (d.kind != RecKind.path || d.style != PaintingStyle.stroke) continue;
+    if (best == null || d.bounds.width * d.bounds.height >= best.bounds.width * best.bounds.height) best = d;
+  }
+  return best!;
 }
 
 double _lum(Color c) {
@@ -135,29 +136,34 @@ void main() {
       }
     });
 
-    test('normal night: at most 24 paths and 32 draws (the lamp glow adds two, the ears four)', () {
+    // G5: the night ink band outside the rim is one more path (24 to 25, 32 to 33).
+    test('normal night: at most 25 paths and 33 draws (the lamp glow adds two, the ears four, the ink band one)', () {
       for (final h in headings) {
         final c = _paint(heading: h, daylight: false);
-        expect(c.paths, lessThanOrEqualTo(24), reason: 'paths at $h');
-        expect(c.draws.length, lessThanOrEqualTo(32), reason: 'draws at $h');
+        expect(c.paths, lessThanOrEqualTo(25), reason: 'paths at $h');
+        expect(c.draws.length, lessThanOrEqualTo(33), reason: 'draws at $h');
       }
     });
 
-    test('low: at most 12 paths and 16 draws, nothing blurred, and fewer draws than normal', () {
-      for (final h in headings) {
-        for (final day in [true, false]) {
-          final low = _paint(heading: h, detail: RallyDetail.low, daylight: day);
-          expect(low.paths, lessThanOrEqualTo(12), reason: 'paths at $h day=$day');
-          expect(low.draws.length, lessThanOrEqualTo(16), reason: 'draws at $h day=$day');
-          expect(_blurred(low), 0, reason: 'blur at $h day=$day');
-          expect(
-            low.draws.length,
-            lessThan(_paint(heading: h, daylight: day).draws.length),
-            reason: 'vs normal',
-          );
+    // G5: low keeps the night ink band, so low night is one path and one draw more (13 and 17); low day stays 12 and 16.
+    test(
+      'low: at most 12 paths and 16 draws by day (13 and 17 at night), nothing blurred, fewer draws than normal',
+      () {
+        for (final h in headings) {
+          for (final day in [true, false]) {
+            final low = _paint(heading: h, detail: RallyDetail.low, daylight: day);
+            expect(low.paths, lessThanOrEqualTo(day ? 12 : 13), reason: 'paths at $h day=$day');
+            expect(low.draws.length, lessThanOrEqualTo(day ? 16 : 17), reason: 'draws at $h day=$day');
+            expect(_blurred(low), 0, reason: 'blur at $h day=$day');
+            expect(
+              low.draws.length,
+              lessThan(_paint(heading: h, daylight: day).draws.length),
+              reason: 'vs normal',
+            );
+          }
         }
-      }
-    });
+      },
+    );
 
     test('normal blurs the shadow and the highlights; night adds the lamp glow blur', () {
       expect(_blurred(_paint()), greaterThanOrEqualTo(3));
