@@ -6,7 +6,6 @@ import 'package:party_host/src/city/city_demo_snapshot.dart';
 import 'package:party_host/src/city/stop_cards.dart' show stopBuildId, stopCards;
 import 'package:party_host/src/city/stubs.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/host_map_home.dart';
 import 'package:party_host/src/ui/map_home_stage.dart';
 import 'package:party_host/src/ui/map_home_stop.dart';

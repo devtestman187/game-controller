@@ -5,7 +5,6 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/rules.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/map_home_stage.dart';
 import 'package:party_host/src/ui/stop_reveal_map.dart';
 import 'package:protocol/protocol.dart';

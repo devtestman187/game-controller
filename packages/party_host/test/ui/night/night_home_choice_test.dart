@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/night/night_home_route.dart';
 
 import '../../support/lobby_harness.dart';

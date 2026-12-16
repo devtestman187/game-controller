@@ -15,7 +15,6 @@ import 'package:party_host/src/city/city_snapshot.dart';
 import 'package:party_host/src/city/stop_cards.dart' show stopBuildId, stopCards;
 import 'package:party_host/src/city/stubs.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/opening_plan.dart';
 import 'package:party_host/src/title/title_clock.dart';
 import 'package:party_host/src/ui/map_home_stage.dart';

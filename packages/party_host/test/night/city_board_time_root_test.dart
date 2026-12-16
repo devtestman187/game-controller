@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 
 import '../support/fake_prefs.dart';
 

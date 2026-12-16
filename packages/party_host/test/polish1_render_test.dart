@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/night_setup_widgets.dart' show NightSetupRow;
 
 import 'support/all_looks.dart';

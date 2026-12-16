@@ -2,7 +2,6 @@ import 'package:connection/connection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/host_map_home.dart';
 
 import '../support/host_harness.dart';

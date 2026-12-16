@@ -19,7 +19,6 @@ import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/stop_reveal_map.dart';
 
 import '../support/all_looks.dart';

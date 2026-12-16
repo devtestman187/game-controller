@@ -8,7 +8,6 @@ import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/night_flow.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
 import 'package:party_host/src/night/night_flow_provider.dart';
-import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/ui/last_round_beat.dart';
 import 'package:party_host/testing.dart';
 
