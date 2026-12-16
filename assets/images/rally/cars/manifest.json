@@ -2398,115 +2398,115 @@
    },
    "shadow_h00": {
     "file": "day/shadow_h00.webp",
-    "anchorX": 82,
+    "anchorX": 79,
     "anchorY": 44,
-    "offsetX": 110,
+    "offsetX": 113,
     "offsetY": 204
    },
    "shadow_h01": {
     "file": "day/shadow_h01.webp",
-    "anchorX": 77,
-    "anchorY": 47,
-    "offsetX": 115,
-    "offsetY": 201
+    "anchorX": 70,
+    "anchorY": 46,
+    "offsetX": 122,
+    "offsetY": 202
    },
    "shadow_h02": {
     "file": "day/shadow_h02.webp",
-    "anchorX": 73,
+    "anchorX": 66,
     "anchorY": 48,
-    "offsetX": 119,
+    "offsetX": 126,
     "offsetY": 200
    },
    "shadow_h03": {
     "file": "day/shadow_h03.webp",
-    "anchorX": 87,
-    "anchorY": 48,
-    "offsetX": 105,
-    "offsetY": 200
+    "anchorX": 80,
+    "anchorY": 46,
+    "offsetX": 112,
+    "offsetY": 202
    },
    "shadow_h04": {
     "file": "day/shadow_h04.webp",
-    "anchorX": 104,
-    "anchorY": 45,
-    "offsetX": 88,
-    "offsetY": 203
+    "anchorX": 97,
+    "anchorY": 44,
+    "offsetX": 95,
+    "offsetY": 204
    },
    "shadow_h05": {
     "file": "day/shadow_h05.webp",
-    "anchorX": 111,
-    "anchorY": 42,
-    "offsetX": 81,
-    "offsetY": 206
+    "anchorX": 106,
+    "anchorY": 41,
+    "offsetX": 86,
+    "offsetY": 207
    },
    "shadow_h06": {
     "file": "day/shadow_h06.webp",
-    "anchorX": 113,
-    "anchorY": 42,
-    "offsetX": 79,
-    "offsetY": 206
+    "anchorX": 107,
+    "anchorY": 40,
+    "offsetX": 85,
+    "offsetY": 208
    },
    "shadow_h07": {
     "file": "day/shadow_h07.webp",
-    "anchorX": 114,
-    "anchorY": 47,
-    "offsetX": 78,
-    "offsetY": 201
+    "anchorX": 105,
+    "anchorY": 46,
+    "offsetX": 87,
+    "offsetY": 202
    },
    "shadow_h08": {
     "file": "day/shadow_h08.webp",
-    "anchorX": 100,
-    "anchorY": 54,
-    "offsetX": 92,
-    "offsetY": 194
+    "anchorX": 97,
+    "anchorY": 53,
+    "offsetX": 95,
+    "offsetY": 195
    },
    "shadow_h09": {
     "file": "day/shadow_h09.webp",
-    "anchorX": 85,
+    "anchorX": 80,
     "anchorY": 59,
-    "offsetX": 107,
+    "offsetX": 112,
     "offsetY": 189
    },
    "shadow_h10": {
     "file": "day/shadow_h10.webp",
-    "anchorX": 75,
+    "anchorX": 66,
     "anchorY": 62,
-    "offsetX": 117,
+    "offsetX": 126,
     "offsetY": 186
    },
    "shadow_h11": {
     "file": "day/shadow_h11.webp",
-    "anchorX": 74,
+    "anchorX": 71,
     "anchorY": 59,
-    "offsetX": 118,
+    "offsetX": 121,
     "offsetY": 189
    },
    "shadow_h12": {
     "file": "day/shadow_h12.webp",
-    "anchorX": 82,
-    "anchorY": 55,
-    "offsetX": 110,
-    "offsetY": 193
+    "anchorX": 78,
+    "anchorY": 53,
+    "offsetX": 114,
+    "offsetY": 195
    },
    "shadow_h13": {
     "file": "day/shadow_h13.webp",
-    "anchorX": 87,
-    "anchorY": 47,
-    "offsetX": 105,
-    "offsetY": 201
+    "anchorX": 81,
+    "anchorY": 46,
+    "offsetX": 111,
+    "offsetY": 202
    },
    "shadow_h14": {
     "file": "day/shadow_h14.webp",
-    "anchorX": 86,
-    "anchorY": 43,
-    "offsetX": 106,
-    "offsetY": 205
+    "anchorX": 80,
+    "anchorY": 40,
+    "offsetX": 112,
+    "offsetY": 208
    },
    "shadow_h15": {
     "file": "day/shadow_h15.webp",
-    "anchorX": 87,
-    "anchorY": 43,
-    "offsetX": 105,
-    "offsetY": 205
+    "anchorX": 80,
+    "anchorY": 41,
+    "offsetX": 112,
+    "offsetY": 207
    }
   },
   "night": {
