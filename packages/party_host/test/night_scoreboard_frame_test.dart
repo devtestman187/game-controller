@@ -334,13 +334,21 @@ void main() {
     );
   });
 
-  testWidgets('between the rounds the footer is the night\'s two buttons and no row wears a crown', (tester) async {
+  testWidgets('between the rounds the footer is the night\'s two buttons, Settings and no row wears a crown', (
+    tester,
+  ) async {
     await _pumpScoreboard(tester, const Size(640, 360), names: _sixNames, points: _sixPoints);
 
     expect(
       find.descendant(of: find.byKey(_footerKey), matching: find.byType(HostButton)),
-      findsNWidgets(2),
-      reason: 'Shape Race and the Bumper Round are the way on between rounds',
+      findsNWidgets(3),
+      reason: 'Settings, Shape Race and the Bumper Round: the way on is the two games',
+    );
+    expect(find.descendant(of: find.byKey(_footerKey), matching: find.byKey(_shapeRaceKey)), findsOneWidget);
+    expect(find.descendant(of: find.byKey(_footerKey), matching: find.byKey(_bumperKey)), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(_footerKey), matching: find.byKey(const Key('nightSettings'))),
+      findsOneWidget,
     );
     expect(find.byKey(_backKey), findsNothing);
     for (final id in _sixPoints.keys) {

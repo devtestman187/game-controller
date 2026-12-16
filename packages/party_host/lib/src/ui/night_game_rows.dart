@@ -42,19 +42,26 @@ class _SpeedValue extends StatelessWidget {
 /// speed and car size) when the pool names Wind-Up Rally, then the easiest and hardest rows. It reads the settings
 /// and saves each change through the settings' notifier; a night already running shows them read-only.
 class NightGameRows extends ConsumerWidget {
-  const NightGameRows({super.key});
+  const NightGameRows({super.key, this.editWhileRunning = false});
+
+  /// Whether the rows may be changed while a night runs: the settings screen between games sets it (every round reads
+  /// the settings afresh); the setup screen leaves it off, so a running night's setup shows read-only.
+  final bool editWhileRunning;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Stretched, so each row gets the width the list gives it, as it does when it is a direct child of the list.
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows(ref));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows(ref, editWhileRunning: editWhileRunning),
+    );
   }
 
   /// The rows as separate widgets, for a list that wants them as its own children (the night setup list builds only
   /// what it shows, and a row's height changing inside one child would move the list's extent during layout).
-  static List<Widget> rows(WidgetRef ref) {
+  static List<Widget> rows(WidgetRef ref, {bool editWhileRunning = false}) {
     final settings = ref.watch(nightSettingsProvider);
-    final isRunning = ref.watch(partyNightProvider) != null;
+    final isRunning = !editWhileRunning && ref.watch(partyNightProvider) != null;
     final rallyOffered = ref.watch(rallyOfferedProvider);
     void change(NightSettings next) => ref.read(nightSettingsProvider.notifier).update(next);
     Level tier(String mapId) => mapTierLevel(ref.read(arenaMapLibraryProvider).value, mapId);

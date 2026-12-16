@@ -58,6 +58,10 @@ abstract final class NightText {
   static const finalScores = 'Final scores';
   static const backToGames = 'Back to games';
 
+  /// The between-games footer's button that opens the game settings, and that screen's title.
+  static const settings = 'Settings';
+  static const gameSettings = 'Game settings';
+
   /// Under a City Rush champion's name: the Plaza distance alone decided it.
   static const crownPlaza = 'Closest to the Plaza';
 

@@ -96,7 +96,8 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
 # 2026-12-14 (followups2 slice D): 229 after the mounted-across-rounds S-map-time-reveal case (map_redesign_cases_test.dart).
 # 2026-12-15 (carsize S2d): 230 after the W7 Car size 50% case (wind_up_rally_night_test.dart).
 # 2026-12-15 (city-rush-look 1b item 3): 231 after the New look City Rush end-screen case (city_look_on_round_test.dart).
-real=231
+# 2026-12-15 (race-bar S5b): 232 after the map home Settings button case (maphome_settings_test.dart).
+real=232
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder

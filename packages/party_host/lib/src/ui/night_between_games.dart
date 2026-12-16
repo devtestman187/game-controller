@@ -19,12 +19,14 @@ import '../night/variant.dart';
 import '../providers.dart';
 import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
+import 'controller_menus.dart' show HostOnly;
 import 'games_screen.dart';
 import 'host_button.dart';
 import 'last_round_beat.dart';
 import 'leave_round.dart';
 import 'night_end_ask.dart';
 import 'night_footer_buttons.dart';
+import 'night_game_settings_screen.dart';
 import 'night_next_footer.dart';
 import 'night_pick_open.dart';
 import 'variant_round.dart';
@@ -105,9 +107,32 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
   /// The way on to round [next]: the night picks the next game (director, shuffle, playlist or vote):
   /// its name, why, and "Start now"; otherwise the host picks with the two game buttons.
   List<Widget> nextFooter(int next) {
-    if (!nightPicksNext) return [gameButtons()];
+    if (!nightPicksNext) return [settingsButton(), gameButtons()];
     final line = nextGameLine(next);
-    return [if (line != null) NightNextText(text: line), NightStartNowButton(onPressed: () => startPicked(next))];
+    return [
+      if (line != null) NightNextText(text: line),
+      settingsButton(),
+      NightStartNowButton(onPressed: () => startPicked(next)),
+    ];
+  }
+
+  /// The "Settings" button: opens the game settings between two games. It is the host's: a player's pad cannot reach it
+  /// ([HostOnly]), the remote, the keyboard and a touch can.
+  Widget settingsButton() => HostOnly(
+    child: SizedBox(
+      width: nightFooterButtonWidthFor(context, NightText.settings),
+      child: HostButton(
+        key: const Key('nightSettings'),
+        label: NightText.settings,
+        icon: Icons.settings,
+        onPressed: openGameSettings,
+      ),
+    ),
+  );
+
+  /// Opens the game settings screen over this one.
+  void openGameSettings() {
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NightGameSettingsScreen())));
   }
 
   /// Whether the night picks the next game (director, shuffle, playlist or vote) rather than the host.

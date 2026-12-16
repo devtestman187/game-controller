@@ -38,6 +38,9 @@ class NightMapHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<NightMapHomeScreen> createState() => _NightMapHomeScreenState();
 }
 
+/// How far the Settings button stands from the screen's left and bottom edges.
+const _settingsInsetPx = 16.0;
+
 class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with NightBetweenGames<NightMapHomeScreen> {
   @override
   void initState() {
@@ -107,6 +110,17 @@ class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with Ni
     return Stack(
       children: [
         Positioned.fill(child: frame),
+        // The Settings button stands at the bottom middle, between the two lower corner lines, while the way on (lower
+        // right) is up; the beat covers it.
+        if (night != null && !night.isOver)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: _settingsInsetPx,
+            child: Center(
+              child: MapHomeAtHowTo(flow: beat, builder: (_) => settingsButton()),
+            ),
+          ),
         Positioned.fill(
           child: MapHomeBeat(flow: beat, timed: !nightPicksNext, onUp: (up) => _beatUp = up),
         ),

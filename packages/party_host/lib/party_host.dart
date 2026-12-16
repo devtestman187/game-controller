@@ -119,6 +119,7 @@ export 'src/ui/night/night_lobby_screen.dart' show NightLobbyScreen;
 export 'src/ui/night_end_ask.dart' show askToEndNight;
 export 'src/ui/night_footer_buttons.dart';
 export 'src/ui/night_game_rows.dart' show NightGameRows;
+export 'src/ui/night_game_settings_screen.dart' show NightGameSettingsScreen;
 export 'src/ui/night_reveal_screen.dart';
 export 'src/ui/night_scoreboard_screen.dart';
 export 'src/ui/night_setup_screen.dart';
