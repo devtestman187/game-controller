@@ -90,9 +90,18 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   /// of the round, or on the results screen, never repaints the board (lighting standard T2).
   late final bool _daylight;
 
+  /// This board's hold on its light's car sprites (taken while the race is in its countdown), the source it came from,
+  /// and the per-race latch: once the race leaves the countdown the board draws sprite cars or code cars, whichever it
+  /// had at that moment, until the race ends (a car light that lands later waits for the next race).
+  RallyCarsHandle? _cars;
+  RallyCarLights? _carLights;
+  bool _carsLatched = false;
+  RallySpriteSet? _latchedCars;
+
   @override
   void initState() {
     super.initState();
+    _carsLatched = widget.frame.view.phase != RallyPhase.countdown;
     // Read once and not watched: [ToyBoardTime.maybeOf] would register a dependency, which initState may not do. No
     // scope above means night.
     _daylight = context.getInheritedWidgetOfExactType<ToyBoardTime>()?.time == ToyTime.day;
@@ -130,14 +139,59 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncCars(RallyArtScope.maybeOf(context));
+  }
+
+  /// Follows the art's car source: takes the hold for this board's light while it may still switch to sprite cars, and
+  /// lets go of a hold on a source that is gone (the switch went off, or the art reloaded).
+  void _syncCars(RallyArt? art) {
+    final lights = art?.carLights;
+    if (!identical(lights, _carLights)) {
+      _dropCars();
+      _carLights = lights;
+      _latchedCars = null;
+    }
+    if (lights != null && _cars == null && !_carsLatched) {
+      _cars = lights.acquire(_daylight)..addListener(_carsArrived);
+    }
+  }
+
+  void _dropCars() {
+    _cars?.removeListener(_carsArrived);
+    _cars?.release();
+    _cars = null;
+  }
+
+  void _carsArrived() {
+    if (mounted) setState(() {});
+  }
+
+  /// The race left its countdown: keep what the board has now. A hold that has nothing to show is let go, so it does
+  /// not keep its light from the other one.
+  void _latchCars() {
+    _carsLatched = true;
+    _latchedCars = _cars?.sprites;
+    if (_latchedCars == null) _dropCars();
+  }
+
+  @override
   void didUpdateWidget(RallyBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
     _follow(oldWidget.frame.view, widget.frame.view);
     if (identical(oldWidget.frame, widget.frame)) return;
     final prev = oldWidget.frame.view;
     final next = widget.frame.view;
-    // A new race starts with a countdown: the held headings of the last race do not seed its first frame.
-    if (prev.phase != RallyPhase.countdown && next.phase == RallyPhase.countdown) _headings.clear();
+    if (!_carsLatched && next.phase != RallyPhase.countdown) _latchCars();
+    // A new race starts with a countdown: the held headings of the last race do not seed its first frame, and the
+    // board may take sprite cars again.
+    if (prev.phase != RallyPhase.countdown && next.phase == RallyPhase.countdown) {
+      _headings.clear();
+      _carsLatched = false;
+      _latchedCars = null;
+      _syncCars(RallyArtScope.maybeOf(context));
+    }
     _addSkids(next);
     final looks = rallyCarLooks(next, widget.context);
     final fresh = rallyToastsBetween(prev, next, _namesOf(next, looks), looks);
@@ -148,6 +202,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _dropCars();
     _pools.dispose();
     _ticker.dispose();
     super.dispose();
@@ -213,7 +268,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             padRects: widget.context.padRects,
             daylight: _daylight,
             // The new look's art, or null for today's board.
-            art: RallyArtScope.maybeOf(context),
+            art: _artFor(RallyArtScope.maybeOf(context)),
             headingHold: _headings,
           ),
         ),
@@ -240,6 +295,13 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
         RallyCountdownBanner(view: view, goRemaining: _goLeft > 0 ? _goLeft : null),
       ],
     );
+  }
+
+  /// The art this board draws: the scope's art with this board's own car sprites (its latched light), or the art as it
+  /// is when the cars are not a per-light source.
+  RallyArt? _artFor(RallyArt? scope) {
+    if (scope == null || scope.carLights == null) return scope;
+    return scope.withCars(_carsLatched ? _latchedCars : _cars?.sprites);
   }
 
   /// Each car's name for a toast: the player's, or the colour and "CPU".

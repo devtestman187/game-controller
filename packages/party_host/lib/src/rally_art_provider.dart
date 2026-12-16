@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_assets/asset_manifest.dart' show assetPackage;
 import 'package:rally_game/rally_game.dart' show RallyArt, RallyArtScope;
+import 'package:toy_look/toy_look.dart' show ToyBoardTime, ToyTime;
 
 import 'look_providers.dart' show lookSettingsProvider;
 
@@ -60,12 +61,15 @@ void _freeAfterFrame(void Function() free) {
 }
 
 /// Loads the City props manifest and decodes the [rallySceneryKeys] images from the bundled assets. [readText] reads
-/// the manifests and [decode] one image, both by asset path; tests pass their own. The car sprites (every key, day and
+/// the manifests and [decode] one image, both by asset path; tests pass their own. The item sprites (every key, day and
 /// night) load with the scenery under one rule: if either group fails, the whole load fails and the board stays today's.
-/// The item sprites (every key, day and night) load under the same rule.
+/// The car sprites are not decoded here: the art holds a per-light source that decodes one light of cars at a time (a
+/// board holds its light, [RallyArtScopeRoot] decodes the coming game's light ahead) and frees it through
+/// [scheduleFree] (after the next frame by default).
 Future<RallyArt> loadRallyArt({
   Future<String> Function(String path)? readText,
   Future<ui.Image> Function(String path)? decode,
+  void Function(void Function() free)? scheduleFree,
 }) async {
   const folder = 'packages/$assetPackage/images/city/props';
   const carsFolder = 'packages/$assetPackage/images/rally/cars';
@@ -77,12 +81,13 @@ Future<RallyArt> loadRallyArt({
   final read = decode ?? _decode;
   return RallyArt.fromManifests(
     scenery: manifest,
-    cars: carsManifest,
+    lightCars: carsManifest,
     items: itemsManifest,
     decode: (file) => read('$folder/$file'),
-    decodeCars: (file) => read('$carsFolder/$file'),
+    decodeLightCars: (file) => read('$carsFolder/$file'),
     decodeItems: (file) => read('$itemsFolder/$file'),
     sceneryOnly: rallySceneryKeys,
+    scheduleFree: scheduleFree ?? _freeAfterFrame,
   );
 }
 
@@ -97,13 +102,19 @@ Future<ui.Image> _decode(String path) async {
 }
 
 /// Gives the Rally board below it the art of [rallyArtProvider]: no art while the switch is off, while it loads and
-/// when the load failed, so the board is today's board.
+/// when the load failed, so the board is today's board. It also tells the art's car source which light the coming game
+/// draws ([ToyBoardTime]), so that light's cars decode before the board asks for them.
 class RallyArtScopeRoot extends ConsumerWidget {
   const RallyArtScopeRoot({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      RallyArtScope(art: ref.watch(rallyArtProvider).value, child: child);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final art = ref.watch(rallyArtProvider).value;
+    final time = ToyBoardTime.maybeOf(context);
+    // Idempotent: the source ignores the light it already knows.
+    if (art != null && time != null) art.carLights?.prefetch(time == ToyTime.day);
+    return RallyArtScope(art: art, child: child);
+  }
 }

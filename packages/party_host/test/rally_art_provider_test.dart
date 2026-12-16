@@ -30,8 +30,12 @@ int _keysPerSet(String manifestPath) =>
             as Map<String, Object?>)
         .length;
 
-/// The images one load decodes: 13 scenery keys, every car key and every item key, a day image and a night image each.
-final _imageCount = 26 + 2 * _keysPerSet(_carsManifestPath) + 2 * _keysPerSet(_itemsManifestPath);
+/// The images one load decodes: 13 scenery keys and every item key, a day image and a night image each. The car sprites
+/// decode later, one light at a time.
+final _imageCount = 26 + 2 * _keysPerSet(_itemsManifestPath);
+
+/// The car images of one light.
+final _carsOneLight = _keysPerSet(_carsManifestPath);
 const _size = Size(960, 540);
 const _boundary = Key('rally-art-provider-boundary');
 
@@ -102,8 +106,9 @@ void main() {
   test('the default loader decodes only Rally keys, both sets, from the City props manifest', () async {
     final images = <ui.Image>[];
     final art = await _art(images);
-    expect(images, hasLength(_imageCount), reason: '13 keys, every car key and every item key, day and night');
-    expect(art.cars, isNotNull);
+    expect(images, hasLength(_imageCount), reason: '13 keys and every item key, day and night; no car yet');
+    expect(art.cars, isNull);
+    expect(art.carLights, isNotNull);
     expect(art.items, isNotNull);
     for (final key in _keys) {
       expect(art.scenery.spriteFor(key, daylight: true), isNotNull, reason: '$key by day');
@@ -159,6 +164,32 @@ void main() {
     expect(images.map((image) => image.debugDisposed), everyElement(isFalse), reason: 'held until the next frame');
     await tester.pump();
     expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'freed on switch off');
+  });
+
+  testWidgets('switch off frees a decoded light of cars too, after the next frame, and only one light was decoded', (
+    tester,
+  ) async {
+    final images = <ui.Image>[];
+    final container = (await tester.runAsync(() => _container(loader: () => _art(images))))!;
+    final held = await tester.runAsync(() async {
+      _setSwitch(container, on: true);
+      final art = (await container.read(rallyArtProvider.future))!;
+      final handle = art.carLights!.acquire(true);
+      while (handle.sprites == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      return handle;
+    });
+    expect(held!.sprites, isNotNull);
+    expect(images, hasLength(_imageCount + _carsOneLight), reason: 'one light of cars, not both');
+    await tester.runAsync(() async {
+      _setSwitch(container, on: false);
+      expect(await container.read(rallyArtProvider.future), isNull);
+    });
+    expect(images.map((image) => image.debugDisposed), contains(isFalse), reason: 'held until the next frame');
+    await tester.pump();
+    expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'everything freed, cars included');
+    expect(held.sprites, isNull);
   });
 
   test('switch off while loading: the art that arrives is freed on arrival', () async {
@@ -343,7 +374,8 @@ void main() {
 
           await switchTo(tester, container, on: true);
           expect(painter(tester)!.art, isNotNull, reason: 'on: the board is handed the art');
-          expect(images, hasLength(_imageCount));
+          expect(images, hasLength(_imageCount + _carsOneLight), reason: 'and one light of cars, the board\'s');
+          expect(painter(tester)!.art!.cars, isNotNull, reason: 'the board draws its light\'s sprite cars');
 
           await switchTo(tester, container, on: false);
           expect(tester.takeException(), isNull);

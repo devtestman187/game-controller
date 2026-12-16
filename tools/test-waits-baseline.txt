@@ -205,7 +205,9 @@ packages/party_host/test/opening_render_test.dart	runAsync(	1
 packages/party_host/test/phone_fit_option_c_test.dart	runAsync(	5
 packages/party_host/test/polish1_render_test.dart	runAsync(	1
 packages/party_host/test/polish_b0_render_test.dart	runAsync(	1
-packages/party_host/test/rally_art_provider_test.dart	runAsync(	9
+packages/party_host/test/rally_art_memory_test.dart	Stopwatch(	1
+packages/party_host/test/rally_art_memory_test.dart	runAsync(	5
+packages/party_host/test/rally_art_provider_test.dart	runAsync(	12
 packages/party_host/test/rally_game_screen_test.dart	runAsync(	1
 packages/party_host/test/score_row_reason_render_test.dart	runAsync(	2
 packages/party_host/test/shop_demo_test.dart	runAsync(	2
@@ -242,6 +244,7 @@ packages/puzzle_game/test/worker_face_pixels_test.dart	runAsync(	2
 packages/rally_game/test/rally_art_scope_test.dart	runAsync(	2
 packages/rally_game/test/rally_art_test.dart	runAsync(	1
 packages/rally_game/test/rally_camera_test.dart	runAsync(	2
+packages/rally_game/test/rally_car_lights_test.dart	runAsync(	5
 packages/rally_game/test/rally_glow_pools_test.dart	runAsync(	11
 packages/rally_game/test/rally_hot_window_test.dart	runAsync(	2
 packages/rally_game/test/rally_light_bob_test.dart	runAsync(	1
