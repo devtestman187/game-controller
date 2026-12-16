@@ -66,6 +66,9 @@ class RallyClayGround {
   /// How many tiles have been built in all (a frame that finds its tiles built adds none).
   int buildCount = 0;
 
+  /// How many times the key (light, board unit, pixel ratio, track) changed, so every tile was dropped and rebuilt.
+  int keyRebuilds = 0;
+
   /// How many tiles are alive now.
   int get liveCount => _tiles.length;
 
@@ -105,6 +108,7 @@ class RallyClayGround {
 
   void _sync(RallyStage stage, RallyTrack track, bool daylight) {
     if (_daylight == daylight && _unit == stage.unit && _dpr == devicePixelRatio && identical(_track, track)) return;
+    keyRebuilds++;
     _disposeImages();
     _daylight = daylight;
     _unit = stage.unit;

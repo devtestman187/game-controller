@@ -526,6 +526,12 @@ class RallyClayKit {
     scenery.devicePixelRatio = value;
   }
 
+  /// How many times the ground's key changed (see [RallyClayGround.keyRebuilds]).
+  int get groundRebuilds => ground.keyRebuilds;
+
+  /// How many times the scenery's key changed (see [RallyClayScenery.keyRebuilds]).
+  int get sceneryRebuilds => scenery.keyRebuilds;
+
   void dispose() {
     ground.dispose();
     scenery.dispose();

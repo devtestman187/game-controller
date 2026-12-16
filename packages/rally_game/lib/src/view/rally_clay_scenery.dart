@@ -189,6 +189,9 @@ class RallyClayScenery {
   /// How many pictures have been built in all (a frame that finds its pictures built adds none).
   int buildCount = 0;
 
+  /// How many times the key (light, board unit, pixel ratio) changed, so every picture was dropped and rebuilt.
+  int keyRebuilds = 0;
+
   /// How many pictures are alive now.
   int get liveCount => _plants.length;
 
@@ -238,6 +241,7 @@ class RallyClayScenery {
 
   void _sync(bool daylight, double unit) {
     if (_daylight == daylight && _unit == unit && _dpr == devicePixelRatio) return;
+    keyRebuilds++;
     _disposeImages();
     _daylight = daylight;
     _unit = unit;
