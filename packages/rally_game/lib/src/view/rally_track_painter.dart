@@ -19,6 +19,7 @@ import '../sim/rally_track.dart';
 import '../sim/rally_view.dart';
 import 'rally_detail.dart';
 import 'rally_stage.dart';
+import 'rally_v7_look.dart';
 
 /// The colors of the sparks behind a drifting car: tier 1 yellow-ish, tier 2 orange.
 const rallySparkTier1 = CityPalette.gold;
@@ -112,11 +113,16 @@ void paintRallyTrack(
   double time = 0,
   bool daylight = false,
   double carSize = 1,
+  bool newLook = false,
 }) {
-  _paintGrass(canvas, stage, daylight: daylight);
+  if (newLook) {
+    _paintGrassV7(canvas, stage, daylight: daylight);
+  } else {
+    _paintGrass(canvas, stage, daylight: daylight);
+  }
   final edges = rallyRoadEdgePoints(track);
-  _paintRoad(canvas, stage, track, edges, detail);
-  _paintCurbs(canvas, stage, track, edges);
+  _paintRoad(canvas, stage, track, edges, detail, newLook: newLook, daylight: daylight);
+  _paintCurbs(canvas, stage, track, edges, newLook: newLook, daylight: daylight);
   if (detail == RallyDetail.normal && skids.isNotEmpty) {
     _paintSkids(canvas, stage, skids, rallySkidColor(daylight: daylight), carSize);
   }
@@ -164,9 +170,38 @@ void _paintGrass(Canvas canvas, RallyStage stage, {required bool daylight}) {
   canvas.drawPath(dark, _fill(daylight ? CityDayPalette.grassDark : CityPalette.tray));
 }
 
+/// The new look's ground: every tile in its v7 shade ([rallyV7GrassLevel]), five paths, one per shade.
+void _paintGrassV7(Canvas canvas, RallyStage stage, {required bool daylight}) {
+  final shades = [for (var s = 0; s < 5; s++) Path()];
+  for (var y = 0; y < RallyRules.boardTiles; y++) {
+    for (var x = 0; x < RallyRules.boardTiles; x++) {
+      final d = _diamond(stage, x, y);
+      shades[rallyV7GrassLevel(x, y) + 2]
+        ..moveTo(d[0].dx, d[0].dy)
+        ..lineTo(d[1].dx, d[1].dy)
+        ..lineTo(d[2].dx, d[2].dy)
+        ..lineTo(d[3].dx, d[3].dy)
+        ..close();
+    }
+  }
+  for (var s = 0; s < 5; s++) {
+    canvas.drawPath(shades[s], _fill(rallyV7GrassColor(s - 2, daylight: daylight)));
+  }
+}
+
 /// The ribbon on the screen: faces below the top at normal detail (the two near edges, one path
-/// per shade), the top as one ring path, its ink outline, and the center dashes.
-void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdges edges, RallyDetail detail) {
+/// per shade), the top as one ring path, its ink outline, and the center dashes. With [newLook] the surface is the v7
+/// road, by day or at night before the tint.
+void _paintRoad(
+  Canvas canvas,
+  RallyStage stage,
+  RallyTrack track,
+  RallyRoadEdges edges,
+  RallyDetail detail, {
+  bool newLook = false,
+  bool daylight = false,
+}) {
+  final roadColour = newLook ? (daylight ? rallyV7RoadDay : rallyV7RoadNight) : CityDayPalette.road;
   final n = edges.progress.length;
   final step = track.length / n;
   Offset up(Offset p) => stage.project(p.dx, p.dy);
@@ -188,8 +223,8 @@ void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdge
         _addQuad(oy >= ox ? leftShade : rightShade, up(a), up(b), down(b), down(a));
       }
     }
-    canvas.drawPath(leftShade, _fill(cityDarken(CityDayPalette.road, _leftFaceDarken)));
-    canvas.drawPath(rightShade, _fill(cityDarken(CityDayPalette.road, _rightFaceDarken)));
+    canvas.drawPath(leftShade, _fill(cityDarken(roadColour, _leftFaceDarken)));
+    canvas.drawPath(rightShade, _fill(cityDarken(roadColour, _rightFaceDarken)));
   }
 
   // The top is a ring: the left edge loop and the right edge loop, filled even-odd.
@@ -203,7 +238,7 @@ void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdge
     }
     top.close();
   }
-  canvas.drawPath(top, _fill(CityDayPalette.road));
+  canvas.drawPath(top, _fill(roadColour));
   if (detail == RallyDetail.normal) {
     canvas.drawPath(
       top,
@@ -238,8 +273,16 @@ void _paintRoad(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdge
 }
 
 /// Curb stripes along both ribbon edges, inside the road edge: stripes alternate between the
-/// district color of that quarter of the loop (by arc length) and paper white. Five paths.
-void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdges edges) {
+/// district color of that quarter of the loop (by arc length) and paper white. Five paths. With [newLook] the four
+/// colors are the v7 corner colours and the white is the cream curb top.
+void _paintCurbs(
+  Canvas canvas,
+  RallyStage stage,
+  RallyTrack track,
+  RallyRoadEdges edges, {
+  bool newLook = false,
+  bool daylight = false,
+}) {
   final n = edges.progress.length;
   final half = track.roadWidth / 2;
   final district = [for (var q = 0; q < _curbDistricts.length; q++) Path()];
@@ -265,9 +308,9 @@ void _paintCurbs(Canvas canvas, RallyStage stage, RallyTrack track, RallyRoadEdg
     }
   }
   for (var q = 0; q < district.length; q++) {
-    canvas.drawPath(district[q], _fill(CityPalette.districtColour(_curbDistricts[q])));
+    canvas.drawPath(district[q], _fill(newLook ? rallyV7Stripes[q] : CityPalette.districtColour(_curbDistricts[q])));
   }
-  canvas.drawPath(white, _fill(CityPalette.paper));
+  canvas.drawPath(white, _fill(newLook ? (daylight ? rallyV7CurbDay : rallyV7CurbNight) : CityPalette.paper));
 }
 
 /// The newest [rallyMaxSkids] skid marks as two short wheel lines each, in one stroked path.

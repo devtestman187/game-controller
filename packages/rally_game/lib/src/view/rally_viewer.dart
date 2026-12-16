@@ -274,7 +274,8 @@ class RallyBoardPainter extends CustomPainter {
     this.art,
   });
 
-  /// The new look's sprites, or null for today's board (byte for byte). The painter only carries it for now.
+  /// The new look's sprites, or null for today's board (byte for byte). Non-null is the new-look signal: the ground, board
+  /// edge and track paint in the v7 values.
   final RallyArt? art;
 
   /// Whether the board is drawn as day (lighting standard T2): the sky-blue backdrop, no lamp pools or glow halos, and
@@ -321,7 +322,8 @@ class RallyBoardPainter extends CustomPainter {
     final stage = stageFor(size);
     final time = view.time;
     final sceneryTime = lightTime ?? time;
-    paintRallyBoardEdge(canvas, stage, daylight: daylight);
+    final newLook = art != null;
+    paintRallyBoardEdge(canvas, stage, daylight: daylight, newLook: newLook);
     paintRallyTrack(
       canvas,
       stage,
@@ -332,6 +334,7 @@ class RallyBoardPainter extends CustomPainter {
       time: time,
       daylight: daylight,
       carSize: view.carSize,
+      newLook: newLook,
     );
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {

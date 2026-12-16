@@ -17,6 +17,7 @@ import '../sim/rally_rules.dart';
 import 'rally_detail.dart';
 import 'rally_scenery.dart';
 import 'rally_stage.dart';
+import 'rally_v7_look.dart';
 
 /// The pool light caps (lighting.md section 2): a pool lifts the ground by at most 63/255 and no colour byte passes 235.
 const rallyGlowCaps = ToyGlowCaps();
@@ -43,6 +44,10 @@ bool _rallyGlowPale(int tx, int ty) => false;
 const rallyBoardEdgeDepth = 0.45;
 const _edgeLeftDarken = 0.6;
 const _edgeRightDarken = 0.75;
+
+/// The new look's face shares: City's slab (city_painter.dart) darkens its left face by 0.30 and its right by 0.46.
+const _newLeftDarken = 0.30;
+const _newRightDarken = 0.46;
 
 /// A tree's ground shadow: its width and height in tiles, and its color.
 const _shadowWidthTiles = 0.62;
@@ -106,8 +111,16 @@ class RallyLightPools {
 /// Draws the board's thickness: two slab faces under the near edges, the left one and the right
 /// one, in two paths. Drawn first, so the grass covers its top. By day ([daylight]) the faces darken City's day dark
 /// grass; at night the tray.
-void paintRallyBoardEdge(Canvas canvas, RallyStage stage, {bool daylight = false}) {
-  final base = daylight ? CityDayPalette.grassDark : CityPalette.tray;
+///
+/// With [newLook] the faces hang from the level-0 v7 grass and darken by City's new-look shares, as City's slab does.
+void paintRallyBoardEdge(Canvas canvas, RallyStage stage, {bool daylight = false, bool newLook = false}) {
+  final base = newLook
+      ? rallyV7GrassColor(0, daylight: daylight)
+      : daylight
+      ? CityDayPalette.grassDark
+      : CityPalette.tray;
+  final leftDarken = newLook ? _newLeftDarken : _edgeLeftDarken;
+  final rightDarken = newLook ? _newRightDarken : _edgeRightDarken;
   final n = RallyRules.boardTiles.toDouble();
   Offset up(double x, double y) => stage.project(x, y);
   Offset down(double x, double y) => stage.project(x, y, -rallyBoardEdgeDepth);
@@ -118,8 +131,8 @@ void paintRallyBoardEdge(Canvas canvas, RallyStage stage, {bool daylight = false
     ..lineTo(down(x0, y0).dx, down(x0, y0).dy)
     ..close();
   canvas
-    ..drawPath(face(0, n, n, n), Paint()..color = cityDarken(base, _edgeLeftDarken))
-    ..drawPath(face(n, n, n, 0), Paint()..color = cityDarken(base, _edgeRightDarken));
+    ..drawPath(face(0, n, n, n), Paint()..color = cityDarken(base, leftDarken))
+    ..drawPath(face(n, n, n, 0), Paint()..color = cityDarken(base, rightDarken));
 }
 
 /// Draws a soft shadow on the ground under every tree in [items], all in one path. Normal detail only. By day

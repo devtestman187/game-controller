@@ -9,7 +9,8 @@ import 'package:toy_look/toy_look.dart';
 
 import 'rally_light_record_support.dart' show demoView;
 
-/// The art scope: with no art, or art that nothing paints yet, the board is today's board, byte for byte.
+/// The art scope: with no art the board is today's board, byte for byte. With art (the new look) the ground, edge and
+/// track paint in the v7 look (A2), so the frame differs; switching the art off again restores today's frame.
 
 const _size = Size(960, 540);
 const _boundary = Key('rally-art-boundary');
@@ -133,7 +134,7 @@ void main() {
       final mode = (day: day, phone: phone);
       final name = '${day ? 'day' : 'night'}, ${phone ? 'phone follow camera' : 'TV whole board'}';
 
-      testWidgets('$name: the viewer board with a scope but no art painting is the no-scope frame', (tester) async {
+      testWidgets('$name: the viewer board with art differs, and switched off is the no-scope frame', (tester) async {
         tester.view.physicalSize = _size;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -144,7 +145,11 @@ void main() {
 
         await tester.pumpWidget(_app(mode, scope: true, art: _art()));
         final withArt = await _frame(tester);
-        expect(withArt, orderedEquals(today), reason: 'art that nothing paints yet changes no pixel');
+        expect(
+          withArt,
+          isNot(orderedEquals(today)),
+          reason: 'with art the ground, edge and track paint in the v7 look',
+        );
 
         await tester.pumpWidget(_app(mode, scope: true));
         final off = await _frame(tester);
@@ -174,7 +179,7 @@ void main() {
   }
 
   for (final day in [true, false]) {
-    testWidgets('${day ? 'day' : 'night'}: the host view with a scope but no art painting is the no-scope frame', (
+    testWidgets('${day ? 'day' : 'night'}: the host view with art differs, and switched off is the no-scope frame', (
       tester,
     ) async {
       tester.view.physicalSize = _size;
@@ -199,7 +204,7 @@ void main() {
 
       await tester.pumpWidget(_app(mode, scope: true, art: _art(), board: hostView()));
       final withArt = await _frame(tester);
-      expect(withArt, orderedEquals(today));
+      expect(withArt, isNot(orderedEquals(today)));
 
       await tester.pumpWidget(_app(mode, scope: true, board: hostView()));
       expect(await _frame(tester), orderedEquals(today));
