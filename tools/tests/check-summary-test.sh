@@ -99,7 +99,8 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
 # 2026-12-15 (race-bar S5b): 232 after the map home Settings button case (maphome_settings_test.dart).
 # 2026-12-15 (race-bar S5c): 234 after the W8 race bar and W9 Settings-between-games cases (race_bar_cases_test.dart).
 # 2026-12-15 (race-bar fix1): 235 after the how-to wait that runs out under Game settings case (maphome_settings_test.dart).
-real=235
+# 2026-12-15 (race-bar fix2): 236 after the how-to wait that runs out under the End night dialog case (maphome_settings_test.dart).
+real=236
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder

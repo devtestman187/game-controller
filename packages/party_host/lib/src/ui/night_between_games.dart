@@ -208,7 +208,12 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
 
   /// "End the party night?" (design section 4): Yes clears the night and goes
   /// back to the games, No — or a tap outside — leaves it running.
-  Future<void> askToEnd(BuildContext context) => askToEndNight(context, ref);
+  /// A how-to wait that ran out under the dialog starts its round once the dialog closes with the night running on.
+  Future<void> askToEnd(BuildContext context) async {
+    await askToEndNight(context, ref);
+    if (!mounted || ref.read(partyNightProvider) == null) return;
+    ref.read(nightFlowControllerProvider)?.retryHowTo();
+  }
 
   /// Escape asks to end the night, as Back does, except while the last round's beat is up: the beat covers the frame,
   /// so a stray Escape must not open the dialog under it (SPEC S5). Follows the beat live.
