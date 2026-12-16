@@ -20,6 +20,7 @@ import 'package:toy_look/toy_look.dart';
 import '../sim/rally_view.dart';
 import 'rally_art.dart';
 import 'rally_car_sprites.dart';
+import 'rally_clay_car.dart';
 import 'rally_detail.dart';
 import 'rally_lighting.dart' show rallyTreeShadowColor;
 import 'rally_stage.dart';
@@ -132,11 +133,28 @@ void paintRallyCar(
   double scale = 1,
   RallyArt? art,
   Map<String, int>? headingHold,
+  bool clay = false,
 }) {
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
   final yaw = car.heading + driftSide * (car.drifting ? _driftYawDegrees[tier] : 0.0) * math.pi / 180;
   final bob = normal && car.speed > 0.5 ? _bobTiles * scale * math.sin((lightTime ?? time) * _bobSpeed) : 0.0;
+  if (clay) {
+    // The clay look (new look, behind the switch): live at the true heading; the bob and key turn are today's.
+    paintRallyClayCar(
+      canvas,
+      stage,
+      car,
+      look,
+      yaw: yaw,
+      lift: bob,
+      scale: scale,
+      detail: detail,
+      daylight: daylight,
+      keyAngle: car.speed > _keyRestSpeed ? 2 * math.pi * _keyTurnsPerSecond * (lightTime ?? time) : 0.0,
+    );
+    return;
+  }
   final sprites = art?.cars;
   final slot = look.colourSlot;
   if (sprites != null &&
