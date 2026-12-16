@@ -188,6 +188,15 @@ final class NightFlowController {
     }
   }
 
+  /// Starts the round of a how-to card whose wait ran out while a screen over the frame was up (the game settings): the
+  /// step the timer runs, once more. Nothing while the wait still runs or the flow is not at a how-to card.
+  void retryHowTo() {
+    if (_disposed || _flow.stage != NightStage.howTo || _timer != null) return;
+    final round = _flow.round;
+    final last = _flow.isLastRound;
+    if (hooks?.startRound(round, last) ?? false) _apply(NightRoundStarted(round, last));
+  }
+
   /// The round in play is over: its end, then its scoreboard after the results' pause. Only while a round is played.
   /// A round that ends paused carries on no more: the pausables resume, with no event of their own.
   void roundEnded() {

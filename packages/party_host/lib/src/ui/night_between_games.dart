@@ -130,9 +130,16 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
     ),
   );
 
-  /// Opens the game settings screen over this one.
+  /// Opens the game settings screen over this one. When Settings closes, a how-to wait that ran out while it was up
+  /// starts its round now, as the timer would have (the round start refuses a route that is not the top one).
   void openGameSettings() {
-    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NightGameSettingsScreen())));
+    unawaited(_showGameSettings());
+  }
+
+  Future<void> _showGameSettings() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NightGameSettingsScreen()));
+    if (!mounted) return;
+    ref.read(nightFlowControllerProvider)?.retryHowTo();
   }
 
   /// Whether the night picks the next game (director, shuffle, playlist or vote) rather than the host.
