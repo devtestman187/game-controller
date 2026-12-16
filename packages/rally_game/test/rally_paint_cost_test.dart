@@ -58,6 +58,31 @@ RallyArt _fixtureArt() {
   );
 }
 
+/// A cars group with every key the sprite car draws (16 headings, 6 colours, 6 accessories, 4 key frames), day and night.
+RallySpriteSet _fixtureCars() {
+  Map<String, RallySprite> build() {
+    final map = <String, RallySprite>{};
+    for (var h = 0; h < 16; h++) {
+      final hh = 'h${h.toString().padLeft(2, '0')}';
+      final keys = [
+        'shadow_$hh',
+        for (final c in ['blue', 'orange', 'purple', 'teal', 'pink', 'yellow']) ...[
+          'body_${c}_$hh',
+          'acc_ears_${c}_$hh',
+        ],
+        for (final a in ['antenna', 'bow', 'cap', 'tuft', 'crown']) 'acc_${a}_$hh',
+        for (var k = 0; k < 4; k++) 'key_${hh}_f$k',
+      ];
+      for (final key in keys) {
+        map[key] = (image: _image(8, 16), anchor: const ui.Offset(4, 15));
+      }
+    }
+    return map;
+  }
+
+  return RallySpriteSet(day: build(), night: build(), tilePx: 256);
+}
+
 /// Eight cars spread over the loop, every heading, every accessory, some drifting.
 List<RallyCarView> _cars() => [
   for (var i = 0; i < 8; i++)
@@ -144,6 +169,44 @@ void main() {
         '${canvas.sprites} sprites',
       );
       expect(canvas.sprites, greaterThan(0), reason: 'the new look draws the scenery from sprites');
+      expect(canvas.paths, lessThanOrEqualTo(400));
+      expect(canvas.draws.length, lessThanOrEqualTo(400));
+    }
+  });
+
+  test('the new look with sprite cars (fixture art with a cars group) stays within 400 paths and draws', () {
+    final cars = _cars();
+    final view = RallyView(track: RallyTrack.loopA, time: 1.5, cars: cars);
+    final looks = {
+      for (final c in cars)
+        c.id: RallyCarLook(
+          body: Color(0xFF3060E0 + cars.indexOf(c) * 0x101010),
+          colourSlot: cars.indexOf(c) % 6 + 1,
+          accessory: ToyAccessory.values[cars.indexOf(c) % ToyAccessory.values.length],
+          cpu: c.kind == SlotKind.cpu,
+        ),
+    };
+    final skids = [for (var i = 0; i < rallyMaxSkids; i++) RallySkid(3.5 + i * 0.05, 2.5, 0.3)];
+    final scenery = _fixtureArt();
+    final carSet = _fixtureCars();
+    final art = RallyArt(scenery: scenery.scenery, cars: carSet);
+    addTearDown(art.dispose);
+    for (final daylight in [false, true]) {
+      final canvas = _SpriteCanvas();
+      RallyBoardPainter(
+        view: view,
+        looks: looks,
+        skids: skids,
+        daylight: daylight,
+        art: art,
+        headingHold: <String, int>{},
+      ).paint(canvas, const Size(1920, 1080));
+      // ignore: avoid_print
+      print(
+        'paint cost new look + cars ${daylight ? 'day' : 'night'}: ${canvas.paths} paths, '
+        '${canvas.draws.length} draw calls, ${canvas.sprites} sprites',
+      );
+      expect(canvas.sprites, greaterThan(24 + 8 * 3), reason: 'scenery sprites plus 8 cars of shadow, body, accessory');
       expect(canvas.paths, lessThanOrEqualTo(400));
       expect(canvas.draws.length, lessThanOrEqualTo(400));
     }

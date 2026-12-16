@@ -75,6 +75,9 @@ class RallyBoard extends StatefulWidget {
 class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateMixin {
   final _skids = <RallySkid>[];
   final _pools = RallyLightPools();
+
+  /// The sprite cars' last heading by car id (the hold band of the heading pick).
+  final _headings = <String, int>{};
   final _toasts = RallyToastQueue();
   double _goLeft = 0;
   late final Ticker _ticker;
@@ -207,8 +210,9 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             cameraFocus: _focus,
             padRects: widget.context.padRects,
             daylight: _daylight,
-            // The new look's art, or null for today's board. Nothing paints with it yet.
+            // The new look's art, or null for today's board.
             art: RallyArtScope.maybeOf(context),
+            headingHold: _headings,
           ),
         ),
         // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
@@ -272,11 +276,16 @@ class RallyBoardPainter extends CustomPainter {
     this.padRects = const [],
     this.daylight = false,
     this.art,
+    this.headingHold,
   });
 
   /// The new look's sprites, or null for today's board (byte for byte). Non-null is the new-look signal: the ground, board
   /// edge and track paint in the v7 values.
   final RallyArt? art;
+
+  /// The last sprite heading of each car by car id, kept by the board's owner so a car near the edge of two headings
+  /// does not flicker. Written while painting sprite cars; null keeps none (and the code car never reads it).
+  final Map<String, int>? headingHold;
 
   /// Whether the board is drawn as day (lighting standard T2): the sky-blue backdrop, no lamp pools or glow halos, and
   /// City's day trunk, leaves and flowers. The round latches it once, when it starts ([RallyBoard]).
@@ -382,6 +391,8 @@ class RallyBoardPainter extends CustomPainter {
         toyLook: toyLook,
         daylight: daylight,
         scale: view.carSize,
+        art: art,
+        headingHold: headingHold,
       );
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
     }

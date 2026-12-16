@@ -60,17 +60,24 @@ void _freeAfterFrame(void Function() free) {
 }
 
 /// Loads the City props manifest and decodes the [rallySceneryKeys] images from the bundled assets. [readText] reads
-/// the manifest and [decode] one image, both by asset path; tests pass their own. No cars or items art exists yet.
+/// the manifests and [decode] one image, both by asset path; tests pass their own. The car sprites (every key, day and
+/// night) load with the scenery under one rule: if either group fails, the whole load fails and the board stays today's.
+/// No items art exists yet.
 Future<RallyArt> loadRallyArt({
   Future<String> Function(String path)? readText,
   Future<ui.Image> Function(String path)? decode,
 }) async {
   const folder = 'packages/$assetPackage/images/city/props';
-  final manifest = await (readText ?? rootBundle.loadString)('$folder/manifest.json');
+  const carsFolder = 'packages/$assetPackage/images/rally/cars';
+  final readManifest = readText ?? rootBundle.loadString;
+  final manifest = await readManifest('$folder/manifest.json');
+  final carsManifest = await readManifest('$carsFolder/manifest.json');
   final read = decode ?? _decode;
   return RallyArt.fromManifests(
     scenery: manifest,
+    cars: carsManifest,
     decode: (file) => read('$folder/$file'),
+    decodeCars: (file) => read('$carsFolder/$file'),
     sceneryOnly: rallySceneryKeys,
   );
 }

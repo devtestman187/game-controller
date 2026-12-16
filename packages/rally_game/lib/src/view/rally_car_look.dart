@@ -34,10 +34,19 @@ RallyCarLook rallyCarLookFor({
 }) {
   if (car.kind == SlotKind.cpu) {
     final character = ToyCharacter(colourSlot: _freeSlot(usedSlots), accessory: ToyAccessory.antenna);
-    return RallyCarLook(body: character.colourIn(colors), accessory: character.accessory, cpu: true);
+    return RallyCarLook(
+      body: character.colourIn(colors),
+      accessory: character.accessory,
+      cpu: true,
+      colourSlot: character.colourSlot,
+    );
   }
   final character = ToyCharacter.of(choice, number);
-  return RallyCarLook(body: character.colourIn(colors), accessory: character.accessory);
+  return RallyCarLook(
+    body: character.colourIn(colors),
+    accessory: character.accessory,
+    colourSlot: character.colourSlot,
+  );
 }
 
 /// The look of every car in [view], by car ID. A car's number is its roster entry's, else its

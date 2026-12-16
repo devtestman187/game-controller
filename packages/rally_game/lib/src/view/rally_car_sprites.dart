@@ -1,0 +1,107 @@
+/// Wind-Up Rally cars from sprites (new look): the heading pick, the draw order and the sprite keys.
+///
+/// The art has 16 headings (hNN is NN * 22.5 degrees in tile space, the sense of [rallyHeadingIndex]), a shadow, a body
+/// per colour, an accessory and a four-frame wind-up key. One tile width is [RallySpriteSet.tilePx] sprite pixels.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' show Canvas, ColorFilter, FilterQuality, Offset, Paint, Rect;
+
+import 'package:toy_look/toy_look.dart' show ToyAccessory, ToyCharacter;
+
+import '../sim/rally_view.dart';
+import 'rally_art.dart';
+import 'rally_stage.dart';
+
+/// How many degrees past a heading's own half step (11.25) the yaw may drift before the pick moves off it.
+const _holdBandDegrees = 3.0;
+const _stepDegrees = 22.5;
+
+/// The nearest of the 16 headings to [yaw] radians (0 along +x in tile space, turning toward +y). With a [previous]
+/// index, it stays until the yaw is more than 11.25 + 3 degrees from that heading's centre, so a car on the edge of two
+/// headings does not flicker.
+int rallyCarHeading16(double yaw, {int? previous}) {
+  final step = math.pi / 8;
+  if (previous != null) {
+    var diff = (yaw - previous * step) % (2 * math.pi);
+    if (diff > math.pi) diff -= 2 * math.pi;
+    if (diff.abs() <= (_stepDegrees / 2 + _holdBandDegrees) * math.pi / 180) return previous;
+  }
+  return (yaw / step).round() % 16;
+}
+
+/// True when the wind-up key draws behind the body at heading [index] (the front faces the viewer): the same rule as the
+/// code car's, and the manifest's `keyBehind` list (0 to 5 and 15).
+bool rallyCarKeyBehind(int index) {
+  final a = index * math.pi / 8;
+  return math.cos(a) + math.sin(a) > 1e-6;
+}
+
+/// The key's frame, 0 to 3, for a spin phase of [angle] radians: four frames cover 60 degrees.
+int rallyCarKeyFrame(double angle) => ((angle * 180 / math.pi) / 15).floor() % 4;
+
+/// A computer car's 30% mix toward grey 0x9A, as a color filter matrix (rows R, G, B, A; offsets in 0 to 255 units).
+const rallyCarCpuMatrix = <double>[
+  0.7, 0, 0, 0, 46.2, //
+  0, 0.7, 0, 0, 46.2, //
+  0, 0, 0.7, 0, 46.2, //
+  0, 0, 0, 1, 0, //
+];
+
+/// The six body colours' names in colour-slot order (the manifest's `colors`).
+const _colourNames = ['blue', 'orange', 'purple', 'teal', 'pink', 'yellow'];
+
+String _hh(int index) => 'h${index.toString().padLeft(2, '0')}';
+
+/// Draws the sprite car: shadow, the key when it is behind, body, accessory, then the key otherwise. Returns false and
+/// draws nothing when [cars] lacks a sprite this car needs (the caller then draws the code car).
+bool paintRallyCarSprites(
+  Canvas canvas,
+  RallyStage stage,
+  RallySpriteSet cars,
+  RallyCarView car, {
+  required double yaw,
+  required int colourSlot,
+  required ToyAccessory accessory,
+  required bool cpu,
+  required double keyAngle,
+  required double lift,
+  required bool daylight,
+  required double scale,
+  Map<String, int>? headingHold,
+}) {
+  if (colourSlot < ToyCharacter.firstSlot || colourSlot > ToyCharacter.lastSlot) return false;
+  final index = rallyCarHeading16(yaw, previous: headingHold?[car.id]);
+  final hh = _hh(index);
+  final colour = _colourNames[colourSlot - ToyCharacter.firstSlot];
+  RallySprite? get(String key) => cars.spriteFor(key, daylight: daylight);
+  final shadow = get('shadow_$hh');
+  final body = get('body_${colour}_$hh');
+  final acc = get(accessory == ToyAccessory.ears ? 'acc_ears_${colour}_$hh' : 'acc_${accessory.name}_$hh');
+  final key = get('key_${hh}_f${rallyCarKeyFrame(keyAngle)}');
+  if (shadow == null || body == null || acc == null || key == null) return false;
+  headingHold?[car.id] = index;
+
+  final k = stage.tileWidth / cars.tilePx * scale;
+  final ground = stage.project(car.x, car.y);
+  final raised = stage.project(car.x, car.y, lift);
+  void draw(RallySprite s, Offset at, {Paint? paint}) {
+    final w = s.image.width.toDouble(), h = s.image.height.toDouble();
+    canvas.drawImageRect(
+      s.image,
+      Rect.fromLTWH(0, 0, w, h),
+      Rect.fromLTWH(at.dx - s.anchor.dx * k, at.dy - s.anchor.dy * k, w * k, h * k),
+      paint ?? (Paint()..filterQuality = FilterQuality.low),
+    );
+  }
+
+  final tinted = Paint()
+    ..filterQuality = FilterQuality.low
+    ..colorFilter = cpu ? const ColorFilter.matrix(rallyCarCpuMatrix) : null;
+  draw(shadow, ground);
+  if (rallyCarKeyBehind(index)) draw(key, raised);
+  draw(body, raised, paint: tinted);
+  draw(acc, raised, paint: tinted);
+  if (!rallyCarKeyBehind(index)) draw(key, raised);
+  return true;
+}

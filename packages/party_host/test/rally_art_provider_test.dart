@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -19,6 +20,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// after the switch goes off, and never sharing an image with the City props. The images are tiny ones made in code.
 
 const _manifestPath = '../../assets/images/city/props/manifest.json';
+const _carsManifestPath = '../../assets/images/rally/cars/manifest.json';
+
+/// The images one load decodes: 13 scenery keys and every car key, a day image and a night image each.
+final _imageCount =
+    26 +
+    2 *
+        (((jsonDecode(File(_carsManifestPath).readAsStringSync()) as Map<String, Object?>)['sets']!
+                    as Map<String, Object?>)['day']!
+                as Map<String, Object?>)
+            .length;
 const _size = Size(960, 540);
 const _boundary = Key('rally-art-provider-boundary');
 
@@ -50,7 +61,7 @@ Future<ui.Image> _tinyImage() async {
 
 /// The art from the real City props manifest, limited to Rally's keys, with every decoded image added to [images].
 Future<RallyArt> _art(List<ui.Image> images) => loadRallyArt(
-  readText: (_) async => File(_manifestPath).readAsStringSync(),
+  readText: (path) async => File(path.contains('/rally/cars/') ? _carsManifestPath : _manifestPath).readAsStringSync(),
   decode: (_) async {
     final image = await _tinyImage();
     images.add(image);
@@ -83,8 +94,8 @@ void main() {
   test('the default loader decodes only Rally keys, both sets, from the City props manifest', () async {
     final images = <ui.Image>[];
     final art = await _art(images);
-    expect(images, hasLength(26), reason: '13 keys, a day image and a night image each');
-    expect(art.cars, isNull);
+    expect(images, hasLength(_imageCount), reason: '13 keys and every car key, day and night');
+    expect(art.cars, isNotNull);
     expect(art.items, isNull);
     for (final key in _keys) {
       expect(art.scenery.spriteFor(key, daylight: true), isNotNull, reason: '$key by day');
@@ -106,7 +117,7 @@ void main() {
     _setSwitch(container, on: true);
     final art = await container.read(rallyArtProvider.future);
     expect(art, isNotNull);
-    expect(images, hasLength(26));
+    expect(images, hasLength(_imageCount));
     await Future<void>.delayed(Duration.zero);
     expect(images.map((image) => image.debugDisposed), everyElement(isFalse), reason: 'held while on');
   });
@@ -136,7 +147,7 @@ void main() {
       _setSwitch(container, on: false);
       expect(await container.read(rallyArtProvider.future), isNull);
     });
-    expect(images, hasLength(26));
+    expect(images, hasLength(_imageCount));
     expect(images.map((image) => image.debugDisposed), everyElement(isFalse), reason: 'held until the next frame');
     await tester.pump();
     expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'freed on switch off');
@@ -153,7 +164,7 @@ void main() {
 
     gate.complete(await _art(images));
     expect(await pending, isNull);
-    expect(images, hasLength(26));
+    expect(images, hasLength(_imageCount));
     expect(images.map((image) => image.debugDisposed), everyElement(isTrue), reason: 'disposed on arrival');
   });
 
@@ -186,7 +197,7 @@ void main() {
     });
     expect(city, isNotNull);
     expect(cityImages, hasLength(2));
-    expect(rallyImages, hasLength(26));
+    expect(rallyImages, hasLength(_imageCount));
     expect(
       rallyImages.any(cityImages.contains),
       isFalse,
@@ -324,7 +335,7 @@ void main() {
 
           await switchTo(tester, container, on: true);
           expect(painter(tester)!.art, isNotNull, reason: 'on: the board is handed the art');
-          expect(images, hasLength(26));
+          expect(images, hasLength(_imageCount));
 
           await switchTo(tester, container, on: false);
           expect(tester.takeException(), isNull);

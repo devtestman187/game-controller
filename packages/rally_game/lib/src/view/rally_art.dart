@@ -108,6 +108,7 @@ final class RallyArt {
     String? cars,
     String? items,
     required Future<ui.Image> Function(String file) decode,
+    Future<ui.Image> Function(String file)? decodeCars,
     Set<String>? sceneryOnly,
   }) async {
     final loaded = <RallySpriteSet>[];
@@ -115,7 +116,7 @@ final class RallyArt {
       final sceneryGroup = await RallySpriteSet.fromManifest(scenery, decode, only: sceneryOnly);
       loaded.add(sceneryGroup);
       RallySpriteSet? carGroup;
-      if (cars != null) loaded.add(carGroup = await RallySpriteSet.fromManifest(cars, decode));
+      if (cars != null) loaded.add(carGroup = await RallySpriteSet.fromManifest(cars, decodeCars ?? decode));
       RallySpriteSet? itemGroup;
       if (items != null) loaded.add(itemGroup = await RallySpriteSet.fromManifest(items, decode));
       return RallyArt(scenery: sceneryGroup, cars: carGroup, items: itemGroup);

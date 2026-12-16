@@ -18,6 +18,8 @@ import 'package:flutter/painting.dart' show HSLColor;
 import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_view.dart';
+import 'rally_art.dart';
+import 'rally_car_sprites.dart';
 import 'rally_detail.dart';
 import 'rally_lighting.dart' show rallyTreeShadowColor;
 import 'rally_stage.dart';
@@ -30,7 +32,12 @@ class RallyCarLook {
     this.accessory = ToyAccessory.ears,
     this.face = ToyFace.smile,
     this.cpu = false,
+    this.colourSlot,
   });
+
+  /// The character's colour slot, 1 to 6, which picks the sprite car's body. Null (a look made from a color alone)
+  /// draws the code car even with art on.
+  final int? colourSlot;
 
   final Color body;
   final ToyAccessory accessory;
@@ -123,11 +130,34 @@ void paintRallyCar(
   ToyLook? toyLook,
   bool daylight = false,
   double scale = 1,
+  RallyArt? art,
+  Map<String, int>? headingHold,
 }) {
   final normal = detail == RallyDetail.normal;
   final tier = car.driftTier.clamp(0, _driftYawDegrees.length - 1);
   final yaw = car.heading + driftSide * (car.drifting ? _driftYawDegrees[tier] : 0.0) * math.pi / 180;
   final bob = normal && car.speed > 0.5 ? _bobTiles * scale * math.sin((lightTime ?? time) * _bobSpeed) : 0.0;
+  final sprites = art?.cars;
+  final slot = look.colourSlot;
+  if (sprites != null &&
+      slot != null &&
+      paintRallyCarSprites(
+        canvas,
+        stage,
+        sprites,
+        car,
+        yaw: yaw,
+        colourSlot: slot,
+        accessory: look.accessory,
+        cpu: look.cpu,
+        keyAngle: car.speed > _keyRestSpeed ? 2 * math.pi * _keyTurnsPerSecond * (lightTime ?? time) : 0.0,
+        lift: bob,
+        daylight: daylight,
+        scale: scale,
+        headingHold: headingHold,
+      )) {
+    return;
+  }
   final m = _Model(stage, car.x, car.y, yaw, bob, scale);
   final tw = stage.tileWidth;
   final ink = math.max(_minOutlinePx, tw * _outlineShare);
