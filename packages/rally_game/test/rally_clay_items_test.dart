@@ -254,6 +254,50 @@ void main() {
     });
   });
 
+  group('F5 the bolt and the shield read as a bolt and a shield', () {
+    // The pictures are read back as pixels at 3 device pixels per logical pixel (a plain async test, no runAsync).
+    Future<({int w, int h, List<int> px})> pixels(String key, {required bool daylight}) async {
+      final clay = RallyClayScenery(devicePixelRatio: 3);
+      final built = clay.build(key, daylight: daylight, unit: stage.unit);
+      final data = await built.image.toByteData();
+      final out = (w: built.image.width, h: built.image.height, px: data!.buffer.asUint8List().toList());
+      built.image.dispose();
+      clay.dispose();
+      return out;
+    }
+
+    // Opaque pixels per row (alpha over half).
+    List<int> rowWidths(({int w, int h, List<int> px}) p) => [
+      for (var y = 0; y < p.h; y++)
+        [for (var x = 0; x < p.w; x++) p.px[(y * p.w + x) * 4 + 3]].where((a) => a > 128).length,
+    ];
+
+    test('the night bolt is the day bolt: its colors keep the day value at night', () async {
+      final day = await pixels('bolt', daylight: true);
+      final night = await pixels('bolt', daylight: false);
+      expect(night.w, day.w);
+      expect(night.h, day.h);
+      expect(night.px, day.px, reason: 'a bolt is a lit pickup: gold at night, not olive');
+      final dayShield = await pixels('shield', daylight: true);
+      final nightShield = await pixels('shield', daylight: false);
+      expect(nightShield.px, isNot(dayShield.px), reason: 'the shield still takes the night shade');
+    });
+
+    test('the shield has a flat top edge and one lowest point', () async {
+      final rows = rowWidths(await pixels('shield', daylight: true));
+      final first = rows.indexWhere((n) => n > 0);
+      final last = rows.lastIndexWhere((n) => n > 0);
+      final height = last - first + 1;
+      final widest = rows.reduce(math.max);
+      expect(widest, greaterThan(20));
+      // A flat top: a little below the top the shield is already almost as wide as it ever gets.
+      expect(rows[first + (0.08 * height).round()], greaterThanOrEqualTo(0.8 * widest), reason: 'flat top');
+      // A pointed bottom: a little above the lowest row it is narrow, and the last row is a short tip.
+      expect(rows[last - (0.08 * height).round()], lessThanOrEqualTo(0.35 * widest), reason: 'pointed bottom');
+      expect(rows[last], lessThanOrEqualTo(0.15 * widest), reason: 'one lowest point');
+    });
+  });
+
   group('contrast (graphics floor 3:1, as rally_day_ground_contrast_test)', () {
     const floor = 3.0;
 

@@ -9,7 +9,7 @@
 library;
 
 import 'dart:typed_data';
-import 'dart:ui' show Canvas, Color, FilterQuality, Image, Offset, Paint, PictureRecorder, Rect;
+import 'dart:ui' show Canvas, Color, FilterQuality, Image, Offset, Paint, Path, PictureRecorder, Rect;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -73,33 +73,120 @@ const rallyClayItemKeys = ['bolt', 'shield', 'cone', 'rabbit'];
 _Blob _billboard(double sx, double sy, double r, Color color, {double rz = 0}) =>
     _Blob(sx, -sx, sy / ClayView.heightFactor, r, r, rz == 0 ? r : rz, color);
 
-/// The bolt: a zigzag of overlapping gold beads on a plane that faces the viewer, 0.3 tile up on the screen.
-List<_Blob> _boltBlobs() {
-  const zig = [Offset(0.05, 0.28), Offset(-0.03, 0.04), Offset(0.07, 0.03), Offset(-0.05, -0.28)];
-  final out = <_Blob>[];
-  for (var i = 0; i + 1 < zig.length; i++) {
-    final a = zig[i], b = zig[i + 1];
-    final steps = ((b - a).distance / 0.045).ceil();
-    for (var s = 0; s <= steps; s++) {
-      final p = Offset.lerp(a, b, s / steps)!;
-      out.add(_billboard(p.dx, 0.3 + p.dy, 0.058, CityPalette.gold));
-    }
+/// An upright extruded plate that faces the viewer (the bolt and the shield): a flat outline in screen tile units
+/// ([Offset.dx] right of the foot, [Offset.dy] up, as the flat item code uses) pushed back [_plateThickness] true tiles.
+/// Its front face, the upward-facing edges (the visible top and shoulders) are lit by Lambert like a prism's faces.
+class _Plate {
+  const _Plate(this.outline, this.color, {this.dayLit = false, this.mark = const []});
+  final List<Offset> outline;
+  final Color color;
+
+  /// Keeps the day shades at night (a bolt is a lit pickup).
+  final bool dayLit;
+
+  /// A highlight bar drawn on the front face, in the same screen tile units.
+  final List<Offset> mark;
+}
+
+const _plateThickness = 0.05;
+const _plateFront = ClayV3(0.7071067811865476, 0.7071067811865476, 0);
+
+/// The world point of a plate point [p] (screen tile units) pushed [back] true tiles away from the viewer.
+ClayV3 _onPlate(Offset p, double back) =>
+    ClayV3(p.dx - back * _plateFront.x, -p.dx - back * _plateFront.y, p.dy / ClayView.heightFactor);
+
+/// The heater shield's outline: a flat top, straight sides, then both sides curve in to one point below.
+List<Offset> _shieldOutline() {
+  const top = 0.5, halfWide = 0.16, shoulder = 0.3;
+  const p0 = Offset(halfWide, shoulder), c1 = Offset(halfWide, 0.17), c2 = Offset(0.07, 0.12), p3 = Offset(0, 0.03);
+  Offset cubic(double t) {
+    final u = 1 - t;
+    return p0 * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + p3 * (t * t * t);
   }
-  return out;
+
+  final right = [for (var i = 0; i <= 4; i++) cubic(i / 5)];
+  return [
+    const Offset(-halfWide, top),
+    const Offset(halfWide, top),
+    ...right,
+    p3,
+    for (final p in right.reversed) Offset(-p.dx, p.dy),
+  ];
+}
+
+/// The bolt's zigzag, the same silhouette as the flat bolt, floating 0.3 tile up.
+final _boltOutline = [
+  for (final p in const [
+    Offset(0.0, 0.30),
+    Offset(0.12, 0.30),
+    Offset(0.04, 0.08),
+    Offset(0.13, 0.08),
+    Offset(-0.06, -0.30),
+    Offset(-0.02, -0.02),
+    Offset(-0.11, -0.02),
+  ])
+    Offset(p.dx, 0.3 + p.dy),
+];
+
+final _plates = {
+  'bolt': _Plate(_boltOutline, CityPalette.gold, dayLit: true),
+  'shield': _Plate(
+    _shieldOutline(),
+    CityPalette.sky,
+    mark: const [Offset(-0.12, 0.45), Offset(-0.07, 0.45), Offset(-0.07, 0.25), Offset(-0.12, 0.25)],
+  ),
+};
+
+/// The visible faces of [plate] (the sides facing up, then the front face) and its highlight bar, ready to draw.
+({List<ClayFace> faces, Path? mark, Color markColor}) _plateFaces(_Plate plate, ClayView view, bool daylight) {
+  final shades = ClayShades(plate.color, day: daylight, dayLit: plate.dayLit);
+  final o = plate.outline;
+  var area = 0.0;
+  for (var i = 0; i < o.length; i++) {
+    final a = o[i], b = o[(i + 1) % o.length];
+    area += a.dx * b.dy - b.dx * a.dy;
+  }
+  ClayFace face(List<ClayV3> corners, ClayV3 normal) {
+    var mid = const ClayV3(0, 0, 0);
+    for (final c in corners) {
+      mid = mid + c;
+    }
+    mid = mid * (1 / corners.length);
+    final ndl = normal.dot(ClayView.sun);
+    return ClayFace(
+      path: Path()..addPolygon([for (final c in corners) view.project(c)], true),
+      normal: normal,
+      ndl: ndl,
+      depth: mid.dot(ClayView.viewer),
+      color: ClayPrism.faceColor(shades, ndl),
+    );
+  }
+
+  final sides = <ClayFace>[];
+  for (var i = 0; i < o.length; i++) {
+    final a = o[i], b = o[(i + 1) % o.length];
+    // The outward normal of an edge of the plate (the edge cross the front direction, turned for the winding).
+    var normal = (_onPlate(b, 0) - _onPlate(a, 0)).cross(_plateFront).unit;
+    if (area > 0) normal = normal * -1;
+    if (normal.dot(ClayView.viewer) <= 1e-9) continue;
+    sides.add(
+      face([_onPlate(a, 0), _onPlate(b, 0), _onPlate(b, _plateThickness), _onPlate(a, _plateThickness)], normal),
+    );
+  }
+  sides.sort((p, q) => p.depth.compareTo(q.depth));
+  final front = face([for (final p in o) _onPlate(p, 0)], _plateFront);
+  Path? mark;
+  if (plate.mark.isNotEmpty) {
+    // A hair in front of the face so the bar is never lost in the face.
+    mark = Path()..addPolygon([for (final p in plate.mark) view.project(_onPlate(p, -0.002))], true);
+  }
+  final markColor = ClayPrism.faceColor(ClayShades(CityPalette.paper, day: daylight), front.ndl);
+  return (faces: [...sides, front], mark: mark, markColor: markColor);
 }
 
 List<_Blob> _blobsFor(String key, {bool daylight = true}) {
   const flowerSpots = [(-0.02, -0.06, 0.25), (-0.11, 0.05, 0.2), (0.1, 0.07, 0.19)];
   switch (key) {
-    case 'bolt':
-      return _boltBlobs();
-    case 'shield':
-      return [
-        // A badge: a broad top over a narrower point, the shine on the top left.
-        const _Blob(0, 0, 0.3 / ClayView.heightFactor - 0.17, 0.09, 0.09, 0.16, CityPalette.sky),
-        const _Blob(0, 0, 0.3 / ClayView.heightFactor + 0.06, 0.17, 0.17, 0.19, CityPalette.sky),
-        const _Blob(0.04, 0.15, 0.3 / ClayView.heightFactor + 0.1, 0.04, 0.04, 0.05, CityPalette.paper),
-      ];
     case 'cone':
       return const [
         _Blob(0, 0, 0.03, 0.17, 0.17, 0.03, CityPalette.woodDark),
@@ -206,20 +293,27 @@ class RallyClayScenery {
     buildCount++;
     final tw = rallyTileUnits * unit;
     final view = ClayView((x, y, h) => Offset((x - y) * tw / 2, (x + y) * tw / 4 - h * tw));
+    final plate = _plates[key];
+    final plateLook = plate == null ? null : _plateFaces(plate, view, daylight);
     final ellipsoids = <(ClayEllipsoid, _Blob)>[
-      for (final b in _blobsFor(key, daylight: daylight))
-        (
-          ClayEllipsoid(
-            center: ClayV3(b.x, b.y, b.z),
-            axes: const [ClayV3(1, 0, 0), ClayV3(0, 1, 0), ClayV3(0, 0, 1)],
-            radii: [b.rx, b.ry, b.rz],
+      if (plate == null)
+        for (final b in _blobsFor(key, daylight: daylight))
+          (
+            ClayEllipsoid(
+              center: ClayV3(b.x, b.y, b.z),
+              axes: const [ClayV3(1, 0, 0), ClayV3(0, 1, 0), ClayV3(0, 0, 1)],
+              radii: [b.rx, b.ry, b.rz],
+            ),
+            b,
           ),
-          b,
-        ),
     ];
     final ink = (tw * 0.02).clamp(1.0, double.infinity);
     var bounds = Rect.zero;
-    final silhouettes = [for (final (e, _) in ellipsoids) e.outline(view).path];
+    final silhouettes = [
+      for (final (e, _) in ellipsoids) e.outline(view).path,
+      if (plateLook != null)
+        for (final f in plateLook.faces) f.path,
+    ];
     for (final p in silhouettes) {
       bounds = bounds == Rect.zero ? p.getBounds() : bounds.expandToInclude(p.getBounds());
     }
@@ -232,6 +326,12 @@ class RallyClayScenery {
     ClayInk.outline(canvas, silhouettes, width: ink);
     for (final (e, b) in ellipsoids) {
       e.paint(canvas, view, ClayShades(b.color, day: daylight));
+    }
+    if (plateLook != null) {
+      for (final f in plateLook.faces) {
+        canvas.drawPath(f.path, Paint()..color = f.color);
+      }
+      if (plateLook.mark != null) canvas.drawPath(plateLook.mark!, Paint()..color = plateLook.markColor);
     }
     final picture = recorder.endRecording();
     final image = picture.toImageSync((bounds.width * dpr).ceil(), (bounds.height * dpr).ceil());
