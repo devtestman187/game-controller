@@ -13,6 +13,10 @@ import '../sim/rally_view.dart';
 import 'rally_art.dart';
 import 'rally_stage.dart';
 
+/// The sprite car's size against the art contract (one tile width is `tilePx` sprite pixels): the art is drawn this many
+/// times larger so its alpha box is at least the code car's. It does not depend on `tilePx`, so denser art keeps it.
+const rallySpriteCarScale = 2.9;
+
 /// How many degrees past a heading's own half step (11.25) the yaw may drift before the pick moves off it.
 const _holdBandDegrees = 3.0;
 const _stepDegrees = 22.5;
@@ -82,7 +86,7 @@ bool paintRallyCarSprites(
   if (shadow == null || body == null || acc == null || key == null) return false;
   headingHold?[car.id] = index;
 
-  final k = stage.tileWidth / cars.tilePx * scale;
+  final k = stage.tileWidth / cars.tilePx * scale * rallySpriteCarScale;
   final ground = stage.project(car.x, car.y);
   final raised = stage.project(car.x, car.y, lift);
   void draw(RallySprite s, Offset at, {Paint? paint}) {

@@ -207,10 +207,11 @@ void main() {
       expect(_drawn(paint(_car(speed: 0.2), teal, time: 0.03), names)[1], 'night:key_h00_f0');
     });
 
-    test('the sprite sits with its anchor on the car and is 1/256 of a tile per pixel, times the car size', () {
+    test('the sprite sits with its anchor on the car and is 1/256 of a tile per pixel, times car size and 2.9', () {
+      expect(rallySpriteCarScale, 2.9);
       final canvas = paint(_car(), teal, scale: 0.5);
       final foot = _stage.project(6.5, 3.5);
-      final k = _stage.tileWidth / 256 * 0.5;
+      final k = _stage.tileWidth / 256 * 0.5 * 2.9;
       final body = canvas.dsts[2];
       expect(body.width, closeTo(4 * k, 1e-6));
       expect(body.left, closeTo(foot.dx - 2 * k, 1e-6));
@@ -273,8 +274,10 @@ void main() {
     });
   });
 
-  group('size against the code car (real sprites, car size 0.5)', () {
+  group('size against the code car (real 256 and fake 512 sprites, car size 0.5 and 1.0)', () {
     late RallySpriteSet real;
+    late RallySpriteSet fake512;
+    final boxes = <String, ui.Rect>{};
     setUpAll(() async {
       real = await RallySpriteSet.fromManifest(
         File('$_cars/manifest.json').readAsStringSync(),
@@ -288,12 +291,35 @@ void main() {
         },
         only: {
           for (var h = 0; h < 16; h++) ...[
+            'shadow_h${h.toString().padLeft(2, '0')}',
             'body_blue_h${h.toString().padLeft(2, '0')}',
             'acc_antenna_h${h.toString().padLeft(2, '0')}',
             'key_h${h.toString().padLeft(2, '0')}_f0',
           ],
         },
       );
+    });
+    // The same art at twice the density: every image drawn at 2x, every anchor doubled, tilePx 512.
+    setUpAll(() {
+      RallySprite twice(RallySprite s) {
+        final w = s.image.width * 2, h = s.image.height * 2;
+        final recorder = ui.PictureRecorder();
+        final c = ui.Canvas(recorder)..scale(2);
+        c.drawImage(s.image, ui.Offset.zero, ui.Paint());
+        final picture = recorder.endRecording();
+        final image = picture.toImageSync(w, h);
+        picture.dispose();
+        return (image: image, anchor: s.anchor * 2);
+      }
+
+      final map = <String, RallySprite>{};
+      for (var h = 0; h < 16; h++) {
+        final hh = 'h${h.toString().padLeft(2, '0')}';
+        for (final key in ['shadow_$hh', 'body_blue_$hh', 'acc_antenna_$hh', 'key_${hh}_f0']) {
+          map[key] = twice(real.spriteFor(key, daylight: true)!);
+        }
+      }
+      fake512 = RallySpriteSet(day: map, night: map, tilePx: 512);
     });
     tearDownAll(() => real.dispose());
 
@@ -314,49 +340,92 @@ void main() {
       return ui.Rect.fromLTRB(minX.toDouble(), minY.toDouble(), maxX.toDouble(), maxY.toDouble()).shift(-s.anchor);
     }
 
-    Future<void> compare(RallyStage stage, String where) async {
-      var worst = double.infinity;
+    Future<ui.Rect> cachedBox(RallySpriteSet set, String key) async {
+      final id = '${set.tilePx}:$key';
+      return boxes[id] ??= await alphaBox(set.spriteFor(key, daylight: true)!);
+    }
+
+    /// The worst (smallest) and best (largest) linear ratio over the 16 headings of the sprite car's alpha box (body,
+    /// accessory and key, drawn at the scale the painter really used) to the code car's box.
+    Future<({double worst, double best})> ratios(RallyStage stage, RallySpriteSet set, double scale) async {
+      var worst = double.infinity, best = 0.0;
+      const look = RallyCarLook(
+        body: ui.Color(0xFF3060E0),
+        colourSlot: ToyCharacter.firstSlot,
+        accessory: ToyAccessory.antenna,
+      );
       for (var h = 0; h < 16; h++) {
         final hh = 'h${h.toString().padLeft(2, '0')}';
         var box = ui.Rect.zero;
         var first = true;
         for (final key in ['body_blue_$hh', 'acc_antenna_$hh', 'key_${hh}_f0']) {
-          final b = await alphaBox(real.spriteFor(key, daylight: true)!);
+          final b = await cachedBox(set, key);
           box = first ? b : box.expandToInclude(b);
           first = false;
         }
-        final k = stage.tileWidth / 256 * 0.5;
-        final spriteArea = box.width * k * box.height * k;
-        final canvas = RecordingCanvas();
+        // The painter's own draw gives the pixel size of one sprite pixel (the body is the third draw).
+        final sprites = _SpriteCanvas();
         paintRallyCar(
-          canvas,
+          sprites,
           stage,
           _car(heading: h * 22.5 * math.pi / 180),
-          const RallyCarLook(body: ui.Color(0xFF3060E0), accessory: ToyAccessory.antenna),
-          scale: 0.5,
+          look,
+          scale: scale,
+          daylight: true,
+          art: _art(set),
         );
+        expect(sprites.images.length, 4, reason: 'a sprite car, not the code car');
+        final k = sprites.dsts[2].width / sprites.images[2].width;
+        final spriteArea = box.width * k * box.height * k;
+        final canvas = RecordingCanvas();
+        paintRallyCar(canvas, stage, _car(heading: h * 22.5 * math.pi / 180), look, scale: scale);
         final body = [
           for (final d in canvas.draws)
             if (!d.blurred) d.bounds,
         ];
         final code = body.reduce((a, b) => a.expandToInclude(b));
-        worst = math.min(worst, math.sqrt(spriteArea / (code.width * code.height)));
+        final ratio = math.sqrt(spriteArea / (code.width * code.height));
+        worst = math.min(worst, ratio);
+        best = math.max(best, ratio);
       }
-      // ignore: avoid_print
-      print('$where worst sprite/code size ratio (linear): ${worst.toStringAsFixed(3)}');
-      expect(worst, greaterThanOrEqualTo(1), reason: '$where: the alpha box is not smaller than the code car');
+      return (worst: worst, best: best);
     }
 
-    // Skipped, open for the owner: at the contract's 256 sprite px per tile the car is 0.348 of the code car's size
-    // (linear, worst heading, TV and phone alike), so it needs about 2.9 times the contract scale to pass.
-    const open = 'sprite car is 0.348 of the code car at 256 px per tile; scale needs an owner decision';
+    const phoneSize = ui.Size(844, 390);
+    RallyStage phone() =>
+        rallyCameraStage(phoneSize, rallyFreeArea(phoneSize, const [], const []), const ui.Offset(6.5, 3.5));
 
-    test('TV whole board', () => compare(_stage, 'tv'), skip: open);
+    Future<void> atLeastAsBig(RallyStage stage, String where) async {
+      for (final (name, set) in [('real 256', real), ('fake 512', fake512)]) {
+        for (final scale in [0.5, 1.0]) {
+          final r = await ratios(stage, set, scale);
+          // ignore: avoid_print
+          print('$where $name car size $scale worst sprite/code ratio (linear): ${r.worst.toStringAsFixed(3)}');
+          expect(r.worst, greaterThanOrEqualTo(1), reason: '$where $name size $scale: the alpha box is not smaller');
+        }
+      }
+    }
 
-    test('phone follow camera', () {
-      const size = ui.Size(844, 390);
-      final stage = rallyCameraStage(size, rallyFreeArea(size, const [], const []), const ui.Offset(6.5, 3.5));
-      return compare(stage, 'phone');
-    }, skip: open);
+    test('TV whole board', () => atLeastAsBig(_stage, 'tv'));
+
+    test('phone follow camera', () => atLeastAsBig(phone(), 'phone'));
+
+    test('the sprite box is at most 1.25 times the code car at its worst heading (no density or stage dependence)', () async {
+      final worsts = <double>[];
+      for (final stage in [_stage, phone()]) {
+        for (final set in [real, fake512]) {
+          for (final scale in [0.5, 1.0]) {
+            final r = await ratios(stage, set, scale);
+            // ignore: avoid_print
+            print(
+              'tilePx ${set.tilePx} size $scale worst ${r.worst.toStringAsFixed(3)} best ${r.best.toStringAsFixed(3)}',
+            );
+            expect(r.worst, lessThanOrEqualTo(1.25), reason: 'tilePx ${set.tilePx} size $scale');
+            worsts.add(r.worst);
+          }
+        }
+      }
+      expect(worsts, isNotEmpty);
+    });
   });
 }
