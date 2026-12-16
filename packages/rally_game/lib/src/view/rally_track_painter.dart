@@ -17,6 +17,7 @@ import 'package:toy_look/toy_look.dart';
 import '../sim/rally_rules.dart';
 import '../sim/rally_track.dart';
 import '../sim/rally_view.dart';
+import 'rally_clay_ground.dart';
 import 'rally_detail.dart';
 import 'rally_stage.dart';
 import 'rally_v7_look.dart';
@@ -114,15 +115,21 @@ void paintRallyTrack(
   bool daylight = false,
   double carSize = 1,
   bool newLook = false,
+  RallyClayGround? clay,
 }) {
-  if (newLook) {
-    _paintGrassV7(canvas, stage, daylight: daylight);
+  if (clay != null) {
+    // The clay look: the cached ground tiles (board rim, grass, road and curbs) in place of the per-frame paths.
+    clay.paint(canvas, stage, track, daylight: daylight);
   } else {
-    _paintGrass(canvas, stage, daylight: daylight);
+    if (newLook) {
+      _paintGrassV7(canvas, stage, daylight: daylight);
+    } else {
+      _paintGrass(canvas, stage, daylight: daylight);
+    }
+    final edges = rallyRoadEdgePoints(track);
+    _paintRoad(canvas, stage, track, edges, detail, newLook: newLook, daylight: daylight);
+    _paintCurbs(canvas, stage, track, edges, newLook: newLook, daylight: daylight);
   }
-  final edges = rallyRoadEdgePoints(track);
-  _paintRoad(canvas, stage, track, edges, detail, newLook: newLook, daylight: daylight);
-  _paintCurbs(canvas, stage, track, edges, newLook: newLook, daylight: daylight);
   if (detail == RallyDetail.normal && skids.isNotEmpty) {
     _paintSkids(canvas, stage, skids, rallySkidColor(daylight: daylight), carSize);
   }
