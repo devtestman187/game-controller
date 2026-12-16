@@ -29,6 +29,7 @@ export 'src/view/rally_car_sprites.dart'
         rallyCarKeyFrame,
         rallyCarSpriteTurn,
         rallySpriteCarScale;
+export 'src/view/rally_clay_scenery.dart';
 export 'src/view/rally_content_fit.dart';
 export 'src/view/rally_detail.dart';
 export 'src/view/rally_detail_scope.dart';

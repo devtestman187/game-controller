@@ -40,6 +40,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_track.dart';
 import 'rally_art.dart';
+import 'rally_clay_scenery.dart';
 import 'rally_detail.dart';
 import 'rally_stage.dart';
 
@@ -219,10 +220,11 @@ void paintRallyScenery(
   bool withGlow = false,
   bool daylight = false,
   RallyArt? art,
+  RallyClayScenery? clay,
 }) {
   final normal = detail == RallyDetail.normal;
   Map<RallySceneryItem, String?>? keys;
-  if (art != null) {
+  if (art != null || clay != null) {
     final list = rallySceneryKeys(items);
     keys = Map.identity();
     for (var i = 0; i < items.length; i++) {
@@ -236,7 +238,12 @@ void paintRallyScenery(
     final seed = item.tx * 31 + item.ty * 7 + item.variant;
     final sway = normal ? rallyTreeSway(time, seed) : 0.0;
     final key = keys?[item];
-    final sprite = key == null ? null : art!.scenery.spriteFor(key, daylight: daylight);
+    if (clay != null && key != null && (item.kind == _tree || item.kind == _flower)) {
+      // The clay look (new look only): the plant is its cached clay picture; it carries its own flowers and berries.
+      clay.paint(canvas, stage, key, _foot(stage, item), daylight: daylight, sway: sway);
+      continue;
+    }
+    final sprite = key == null || art == null ? null : art.scenery.spriteFor(key, daylight: daylight);
     if (sprite != null) {
       // Under the new look the City prop sprite stands on the item's ground point (shadows are baked into it).
       final hop = item.kind == RallySceneryKind.critter ? math.sin(2 * math.pi * time / 1.4 + seed).abs() * 0.12 : 0.0;
