@@ -360,6 +360,7 @@ class RallyBoardPainter extends CustomPainter {
       lightTime: sceneryTime,
       daylight: daylight,
       carSize: view.carSize,
+      sprites: art?.items,
     );
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
     double? from;

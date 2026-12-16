@@ -19,7 +19,9 @@ import 'package:toy_look/toy_look.dart';
 import '../sim/rally_rules.dart';
 import '../sim/rally_track.dart';
 import '../sim/rally_view.dart';
+import 'rally_art.dart' show RallySpriteSet;
 import 'rally_detail.dart';
+import 'rally_item_sprites.dart';
 import 'rally_lighting.dart' show rallyTreeShadowColor;
 import 'rally_stage.dart';
 
@@ -63,7 +65,9 @@ const _barSlant = 0.25;
 /// Draws the items, the rabbit's warning and the rabbit for [view] on [canvas]. [time] is the
 /// sim clock in seconds: the rabbit's warning blink and hop keep it. [lightTime] (default [time]) is the light clock
 /// for the item bob. At [RallyDetail.low] each item is fewer paths and nothing bobs. [daylight] takes City's day
-/// shadow (violet) instead of the night navy for every item and the rabbit.
+/// shadow (violet) instead of the night navy for every item and the rabbit. With an items group [sprites] the bolt, shield,
+/// cone and rabbit draw from it (a kind whose sprites are missing stays code); the pad, puddle and warning stripe are
+/// always code. [rabbitFacesLeft] mirrors the rabbit sprite, which faces screen-right; today's code rabbit always faces right.
 void paintRallyItems(
   Canvas canvas,
   RallyStage stage,
@@ -73,6 +77,8 @@ void paintRallyItems(
   double? lightTime,
   bool daylight = false,
   double carSize = 1,
+  RallySpriteSet? sprites,
+  bool rabbitFacesLeft = false,
 }) {
   final normal = detail == RallyDetail.normal;
   final light = lightTime ?? time;
@@ -88,6 +94,21 @@ void paintRallyItems(
   for (final item in drawn) {
     final frame = _Frame(stage, track, item.spec, item.at, shadow, carSize);
     final bob = normal ? _bobTiles * math.sin(light * 3 + item.index) : 0.0;
+    final key = rallyItemSpriteKey(item.spec.kind);
+    if (sprites != null &&
+        key != null &&
+        paintRallyItemSprite(
+          canvas,
+          sprites,
+          key,
+          ground: frame.centre(),
+          lift: item.spec.kind == RallyItemKind.cone ? 0 : bob * carSize * stage.tileWidth,
+          tileWidth: stage.tileWidth,
+          scale: carSize,
+          daylight: daylight,
+        )) {
+      continue;
+    }
     switch (item.spec.kind) {
       case RallyItemKind.pad:
         _paintPad(canvas, frame, normal);
@@ -101,7 +122,24 @@ void paintRallyItems(
         _paintCone(canvas, frame, normal);
     }
   }
-  if (view.rabbitActive) _paintRabbit(canvas, stage, track, time, normal, shadow, carSize);
+  if (view.rabbitActive) {
+    final c = _crossing(track);
+    if (sprites != null &&
+        paintRallyItemSprite(
+          canvas,
+          sprites,
+          rallyRabbitSpriteKey,
+          ground: stage.project(c.x, c.y),
+          lift: (normal ? math.sin(time * 9).abs() * 0.12 : 0.0) * carSize * stage.tileWidth,
+          tileWidth: stage.tileWidth,
+          scale: carSize,
+          daylight: daylight,
+          mirror: rabbitFacesLeft,
+        )) {
+      return;
+    }
+    _paintRabbit(canvas, stage, track, time, normal, shadow, carSize);
+  }
 }
 
 /// An item's place and the road's direction there, to turn road-frame points into screen points.

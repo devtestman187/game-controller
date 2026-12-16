@@ -83,6 +83,17 @@ RallySpriteSet _fixtureCars() {
   return RallySpriteSet(day: build(), night: build(), tilePx: 256);
 }
 
+/// An items group with the four sprite items and their shadows, day and night.
+RallySpriteSet _fixtureItems() {
+  Map<String, RallySprite> build() => {
+    for (final key in ['bolt', 'shield', 'cone', 'rabbit']) ...{
+      key: (image: _image(8, 16), anchor: const ui.Offset(4, 15)),
+      'shadow_$key': (image: _image(8, 4), anchor: const ui.Offset(4, 2)),
+    },
+  };
+  return RallySpriteSet(day: build(), night: build(), tilePx: 256);
+}
+
 /// Eight cars spread over the loop, every heading, every accessory, some drifting.
 List<RallyCarView> _cars() => [
   for (var i = 0; i < 8; i++)
@@ -207,6 +218,49 @@ void main() {
         '${canvas.draws.length} draw calls, ${canvas.sprites} sprites',
       );
       expect(canvas.sprites, greaterThan(24 + 8 * 3), reason: 'scenery sprites plus 8 cars of shadow, body, accessory');
+      expect(canvas.paths, lessThanOrEqualTo(400));
+      expect(canvas.draws.length, lessThanOrEqualTo(400));
+    }
+  });
+
+  test('the new look with sprite cars and sprite items (fixture art) stays within 400 paths and draws', () {
+    final cars = _cars();
+    final view = RallyView(
+      track: RallyTrack.loopA,
+      time: 1.5,
+      cars: cars,
+      rabbitWarningRemaining: 1,
+      rabbitActive: true,
+    );
+    final looks = {
+      for (final c in cars)
+        c.id: RallyCarLook(
+          body: Color(0xFF3060E0 + cars.indexOf(c) * 0x101010),
+          colourSlot: cars.indexOf(c) % 6 + 1,
+          accessory: ToyAccessory.values[cars.indexOf(c) % ToyAccessory.values.length],
+          cpu: c.kind == SlotKind.cpu,
+        ),
+    };
+    final skids = [for (var i = 0; i < rallyMaxSkids; i++) RallySkid(3.5 + i * 0.05, 2.5, 0.3)];
+    final scenery = _fixtureArt();
+    final art = RallyArt(scenery: scenery.scenery, cars: _fixtureCars(), items: _fixtureItems());
+    addTearDown(art.dispose);
+    for (final daylight in [false, true]) {
+      final canvas = _SpriteCanvas();
+      RallyBoardPainter(
+        view: view,
+        looks: looks,
+        skids: skids,
+        daylight: daylight,
+        art: art,
+        headingHold: <String, int>{},
+      ).paint(canvas, const Size(1920, 1080));
+      // ignore: avoid_print
+      print(
+        'paint cost new look + cars + items ${daylight ? 'day' : 'night'}: ${canvas.paths} paths, '
+        '${canvas.draws.length} draw calls, ${canvas.sprites} sprites',
+      );
+      expect(canvas.sprites, greaterThan(24 + 8 * 3 + 2), reason: 'scenery, 8 cars and the items from sprites');
       expect(canvas.paths, lessThanOrEqualTo(400));
       expect(canvas.draws.length, lessThanOrEqualTo(400));
     }

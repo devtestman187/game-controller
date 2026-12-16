@@ -22,14 +22,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _manifestPath = '../../assets/images/city/props/manifest.json';
 const _carsManifestPath = '../../assets/images/rally/cars/manifest.json';
 
-/// The images one load decodes: 13 scenery keys and every car key, a day image and a night image each.
-final _imageCount =
-    26 +
-    2 *
-        (((jsonDecode(File(_carsManifestPath).readAsStringSync()) as Map<String, Object?>)['sets']!
-                    as Map<String, Object?>)['day']!
-                as Map<String, Object?>)
-            .length;
+const _itemsManifestPath = '../../assets/images/rally/items/manifest.json';
+
+int _keysPerSet(String manifestPath) =>
+    (((jsonDecode(File(manifestPath).readAsStringSync()) as Map<String, Object?>)['sets']!
+                as Map<String, Object?>)['day']!
+            as Map<String, Object?>)
+        .length;
+
+/// The images one load decodes: 13 scenery keys, every car key and every item key, a day image and a night image each.
+final _imageCount = 26 + 2 * _keysPerSet(_carsManifestPath) + 2 * _keysPerSet(_itemsManifestPath);
 const _size = Size(960, 540);
 const _boundary = Key('rally-art-provider-boundary');
 
@@ -61,7 +63,13 @@ Future<ui.Image> _tinyImage() async {
 
 /// The art from the real City props manifest, limited to Rally's keys, with every decoded image added to [images].
 Future<RallyArt> _art(List<ui.Image> images) => loadRallyArt(
-  readText: (path) async => File(path.contains('/rally/cars/') ? _carsManifestPath : _manifestPath).readAsStringSync(),
+  readText: (path) async => File(
+    path.contains('/rally/cars/')
+        ? _carsManifestPath
+        : path.contains('/rally/items/')
+        ? _itemsManifestPath
+        : _manifestPath,
+  ).readAsStringSync(),
   decode: (_) async {
     final image = await _tinyImage();
     images.add(image);
@@ -94,9 +102,9 @@ void main() {
   test('the default loader decodes only Rally keys, both sets, from the City props manifest', () async {
     final images = <ui.Image>[];
     final art = await _art(images);
-    expect(images, hasLength(_imageCount), reason: '13 keys and every car key, day and night');
+    expect(images, hasLength(_imageCount), reason: '13 keys, every car key and every item key, day and night');
     expect(art.cars, isNotNull);
-    expect(art.items, isNull);
+    expect(art.items, isNotNull);
     for (final key in _keys) {
       expect(art.scenery.spriteFor(key, daylight: true), isNotNull, reason: '$key by day');
       expect(art.scenery.spriteFor(key, daylight: false), isNotNull, reason: '$key by night');
