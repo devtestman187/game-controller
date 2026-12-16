@@ -93,6 +93,7 @@ class RallyToastQueue {
         _show(t);
         _waiting.clear();
       } else {
+        _waiting.removeWhere((w) => w.kind != RallyToastKind.finish);
         _waiting.add(t);
       }
     }

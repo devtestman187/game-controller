@@ -118,4 +118,30 @@ void main() {
     q.tick(0.6);
     expect(q.visible, isEmpty);
   });
+
+  test('a second finish drops a waiting boost', () {
+    final q = RallyToastQueue()
+      ..add([_finish('Pink finished!')])
+      ..add([_boost('waiting boost')])
+      ..add([_finish('Blue finished!')]);
+    expect(_shown(q), ['Pink finished!']);
+    q.tick(1.3);
+    expect(_shown(q), ['Blue finished!']);
+    q.tick(2.6);
+    expect(q.visible, isEmpty);
+    expect(q.isIdle, isTrue);
+  });
+
+  test('a second finish drops a waiting last call', () {
+    final q = RallyToastQueue()
+      ..add([_finish('Pink finished!')])
+      ..add([_last()])
+      ..add([_finish('Blue finished!')]);
+    expect(_shown(q), ['Pink finished!']);
+    q.tick(1.3);
+    expect(_shown(q), ['Blue finished!']);
+    q.tick(2.6);
+    expect(q.visible, isEmpty);
+    expect(q.isIdle, isTrue);
+  });
 }
