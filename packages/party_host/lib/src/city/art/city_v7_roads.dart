@@ -33,7 +33,7 @@ const _minLinePx = 0.75;
 /// An unbuilt tile's joints and centre dashes: how much darker than the paving by day, how opaque the dash colour is by
 /// night, and the length of a dash and of its gap in line widths.
 const _jointDarken = 0.14;
-const _jointNightAlpha = 0.6;
+const _jointNightAlpha = 0.45;
 const _dashLines = 3.0;
 
 /// Points per rounded corner.

@@ -300,6 +300,49 @@ void main() {
     expect(colourGap(_at(pixels, cell, 0.96, 0.04), _roadDay), lessThanOrEqualTo(3), reason: 'inner corner is square');
   });
 
+  testWidgets(
+    'unbuilt centre dashes are faint: at night at most half the curb and at most 55% of the line; the centre is darker than the curb, day and night',
+    (tester) async {
+      // Cell (5, 3) is a straight tile of the lane, closed on both gy sides, so its centre line runs to both edges.
+      const lane = (gx: 5, gy: 3);
+      final empty = await _render(tester, newLook: true, daylight: false, built: 0);
+      final curb = _at(empty, lane, 0.05, 0.5);
+      final paving = _at(empty, lane, _probeU, _probeV);
+      final curbLum = _luminance(curb);
+      // A dash pixel is any pixel the dash has lit, even partly: the centre line is thin, so its edge pixels are faint.
+      final threshold = _luminance(paving) + 0.1 * (curbLum - _luminance(paving));
+      var lit = 0;
+      var samples = 0;
+      var brightest = 0.0;
+      for (var k = 1; k < 100; k++) {
+        final t = k / 100;
+        for (final gy in [0.5 - 0.5 * t, 0.5 + 0.5 * t]) {
+          final l = _luminance(_at(empty, lane, 0.5, gy));
+          samples++;
+          if (l > threshold) {
+            lit++;
+            brightest = math.max(brightest, l);
+          }
+        }
+      }
+      final ratio = brightest / curbLum;
+      final coverage = lit / samples;
+      // ignore: avoid_print
+      print('NIGHT DASH/CURB ${ratio.toStringAsFixed(2)} DASH COVERAGE ${(coverage * 100).toStringAsFixed(1)}%');
+      expect(ratio, lessThanOrEqualTo(0.5), reason: 'the brightest dash pixel against the curb');
+      expect(coverage, lessThanOrEqualTo(0.55), reason: 'share of the centre line covered by dashes');
+      for (final daylight in [true, false]) {
+        final pixels = daylight ? await _render(tester, newLook: true, daylight: true, built: 0) : empty;
+        final edge = _at(pixels, lane, 0.05, 0.5);
+        expect(
+          _luminance(_at(pixels, lane, _probeU, _probeV)),
+          lessThan(_luminance(edge)),
+          reason: '${daylight ? 'day' : 'night'}: the unbuilt centre is darker than its curb',
+        );
+      }
+    },
+  );
+
   testWidgets('with the switch off the overlay is the old tiles, whatever the new constants say', (tester) async {
     final pixels = await _render(tester, newLook: false, daylight: true, built: 5);
     final probe = _at(pixels, _firstCell, _probeU, _probeV);
