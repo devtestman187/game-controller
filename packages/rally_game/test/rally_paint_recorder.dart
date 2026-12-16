@@ -6,9 +6,12 @@ enum RecKind { path, circle, oval, arc, line, image, other }
 
 /// One recorded draw call: its kind, its bounds, its color, style and whether its paint blurs.
 class RecDraw {
-  RecDraw(this.kind, this.bounds, this.color, this.style, this.blurred);
+  RecDraw(this.kind, this.bounds, this.color, this.style, this.blurred, [this.strokeWidth = 0]);
 
   final RecKind kind;
+
+  /// The paint's stroke width (0 for a fill). Not part of [signature].
+  final double strokeWidth;
   final Rect bounds;
   final int color;
   final PaintingStyle style;
@@ -27,8 +30,16 @@ class RecordingCanvas implements Canvas {
   Offset _shift = Offset.zero;
   final _saved = <Offset>[];
 
-  void _add(RecKind kind, Rect bounds, Paint paint) =>
-      draws.add(RecDraw(kind, bounds.shift(_shift), paint.color.toARGB32(), paint.style, paint.maskFilter != null));
+  void _add(RecKind kind, Rect bounds, Paint paint) => draws.add(
+    RecDraw(
+      kind,
+      bounds.shift(_shift),
+      paint.color.toARGB32(),
+      paint.style,
+      paint.maskFilter != null,
+      paint.strokeWidth,
+    ),
+  );
 
   @override
   void save() => _saved.add(_shift);

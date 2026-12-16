@@ -36,11 +36,12 @@ RecordingCanvas _paint({
   double speed = 3,
   double time = 0,
   Color body = const Color(0xFFE0573F),
+  RallyStage? stage,
 }) {
   final canvas = RecordingCanvas();
   paintRallyCar(
     canvas,
-    _stage,
+    stage ?? _stage,
     _car(heading: heading, speed: speed),
     _look(body),
     detail: detail,
@@ -51,11 +52,21 @@ RecordingCanvas _paint({
   return canvas;
 }
 
-/// The ink outline: the stroked ink path with the largest box (the smile is a small ink stroke too).
-RecDraw _outline(RecordingCanvas c) {
+/// The outline: the stroked path with the largest box in [color] (the smile is a small ink stroke too).
+RecDraw _outline(RecordingCanvas c, [int color = _ink]) {
   final strokes = [
     for (final d in c.draws)
-      if (d.kind == RecKind.path && d.style == PaintingStyle.stroke && d.color == _ink) d,
+      if (d.kind == RecKind.path && d.style == PaintingStyle.stroke && d.color == color) d,
+  ];
+  strokes.sort((a, b) => (b.bounds.width * b.bounds.height).compareTo(a.bounds.width * a.bounds.height));
+  return strokes.first;
+}
+
+/// The outline as finally painted, in any color: the stroked path with the largest box.
+RecDraw _widestStroke(RecordingCanvas c) {
+  final strokes = [
+    for (final d in c.draws)
+      if (d.kind == RecKind.path && d.style == PaintingStyle.stroke) d,
   ];
   strokes.sort((a, b) => (b.bounds.width * b.bounds.height).compareTo(a.bounds.width * a.bounds.height));
   return strokes.first;
@@ -189,43 +200,46 @@ void main() {
   });
 
   group('body colors read against the road', () {
-    // The hull's darkest shade reaches the silhouette edge, so it is the body color the eye reads against the road.
-    // Measured skips (not look changes): every night slot is under 3:1 against the night road, and day slot 6 is under
-    // 3:1 against the day road. The ratios are the measured values; the look needs an owner call.
-    const nightSkip = <int, String>{
-      1: 'Measured 1.215:1 night body edge; a lighter night rim needs an owner call.',
-      2: 'Measured 1.160:1 night body edge; a lighter night rim needs an owner call.',
-      3: 'Measured 1.095:1 night body edge; a lighter night rim needs an owner call.',
-      4: 'Measured 1.419:1 night body edge; a lighter night rim needs an owner call.',
-      5: 'Measured 1.024:1 night body edge; a lighter night rim needs an owner call.',
-      6: 'Measured 1.489:1 night body edge; a lighter night rim needs an owner call.',
-    };
+    // The outline (the grown silhouette drawn behind the fills) carries readability for weak bodies, the orange slot
+    // most. The bare body edge measured: night 1.215, 1.160, 1.095, 1.419, 1.024, 1.489 for slots 1-6; day slot 6 2.864.
     for (var slot = 1; slot <= 6; slot++) {
-      test(
-        'slot $slot day: the outline ink is what is drawn, and the body edge is at least 3:1 against the day road',
-        () {
+      for (final daylight in [true, false]) {
+        test('slot $slot ${daylight ? 'day' : 'night'}: the painted outline is at least 3:1 against the road', () {
           final body = ToyColors.sunny.player(slot);
-          final outline = _outline(_paint(body: body));
-          expect(outline.color, _ink);
-          final ratio = _ratio(ClayShades(body, day: true).dark, _roadDay);
+          final outline = _widestStroke(_paint(body: body, daylight: daylight));
+          final ratio = _ratio(Color(outline.color), daylight ? _roadDay : rallyV7RoadNight);
           expect(
             ratio,
             greaterThanOrEqualTo(3),
-            reason: 'day body edge ${ratio.toStringAsFixed(3)}:1 against the day road',
+            reason: '${daylight ? 'day' : 'night'} outline ${ratio.toStringAsFixed(3)}:1 against the road',
           );
-        },
-        skip: slot == 6 ? 'Measured 2.864:1 day body edge; a darker slot 6 rim needs an owner call.' : null,
-      );
-
-      test('slot $slot night: the body edge is at least 3:1 against the night road', () {
-        final body = ToyColors.sunny.player(slot);
-        final ratio = _ratio(ClayShades(body, day: false).dark, rallyV7RoadNight);
-        expect(
-          ratio,
-          greaterThanOrEqualTo(3),
-          reason: 'night body edge ${ratio.toStringAsFixed(3)}:1 against the night road',
-        );
-      }, skip: nightSkip[slot]);
+        });
+      }
     }
+
+    test('day keeps the dark ink outline; night paints a light rim instead', () {
+      expect(_widestStroke(_paint()).color, _ink);
+      final night = _widestStroke(_paint(daylight: false)).color;
+      expect(night, isNot(_ink));
+      expect(_lum(Color(night)), greaterThan(_lum(const Color(_ink))));
+    });
+
+    test('night rim is at least 2 logical px wide on the 960x540 TV board', () {
+      final tv = RallyStage.fit(const Size(960, 540));
+      final night = _paint(daylight: false, stage: tv);
+      final rim = _widestStroke(night);
+      // The stroke is centered on the silhouette edge and the fills cover the inner half: the rim is half the width.
+      final boxes = [
+        for (final d in night.draws.skip(night.draws.indexOf(rim) + 1))
+          if (d.kind == RecKind.path && d.style == PaintingStyle.fill && !d.blurred) d.bounds,
+      ];
+      final fills = boxes.reduce((a, b) => a.expandToInclude(b));
+      final grown = rim.bounds.inflate(rim.strokeWidth / 2);
+      expect(fills.left - grown.left, greaterThanOrEqualTo(2));
+      expect(fills.top - grown.top, greaterThanOrEqualTo(2));
+      expect(grown.right - fills.right, greaterThanOrEqualTo(2));
+      expect(grown.bottom - fills.bottom, greaterThanOrEqualTo(2));
+      expect(rim.strokeWidth / 2, greaterThanOrEqualTo(2));
+    });
   });
 }

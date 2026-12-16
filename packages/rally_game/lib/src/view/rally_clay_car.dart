@@ -16,7 +16,7 @@ library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show BlurStyle, Canvas, Color, MaskFilter, Offset, Paint, PaintingStyle, Path, StrokeCap;
+import 'dart:ui' show BlurStyle, Canvas, Color, MaskFilter, Offset, Paint, PaintingStyle, Path, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
@@ -40,6 +40,13 @@ const _paperShade = Color(0xFFF0D8B8);
 const _navy = Color(0xFF2B2A5A);
 const _gold = Color(0xFFFFE08A);
 const _white = Color(0xFFFFFFFF);
+
+/// The night outline: the paper cream mixed halfway toward the ink, the darkest mix that keeps at least 3:1 against
+/// the night road (measured 3.045:1 against `rallyV7RoadNight`).
+const _nightRim = Color(0xFF8F8391);
+
+/// The night rim is half its stroke wide, so 4 logical px of stroke is a 2 px rim.
+const _nightRimMinWidth = 4.0;
 
 const _cpuMix = 0.3;
 const _cpuGrey = Color(0xFF9A9A9A);
@@ -230,7 +237,21 @@ void paintRallyClayCar(
       if (groups[g][i].outline) silhouettes.addPath(accessoryBodies[g][i].outline(view).path, Offset.zero);
     }
   }
-  ClayInk.outline(canvas, [silhouettes], width: math.max(2.0, unit * 0.06));
+  // Day: the dark ink. Night: a light warm rim, twice the minimum width (the rim is half the stroke), so the car
+  // reads against the dark road.
+  final width = math.max(daylight ? 2.0 : _nightRimMinWidth, unit * 0.06);
+  if (daylight) {
+    ClayInk.outline(canvas, [silhouettes], width: width);
+  } else {
+    canvas.drawPath(
+      silhouettes,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round
+        ..color = _nightRim,
+    );
+  }
 
   // Parts far to near: the farther the viewer-side depth, the earlier.
   final order = List<int>.generate(parts.length, (i) => i)
