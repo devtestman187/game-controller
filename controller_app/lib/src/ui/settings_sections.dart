@@ -274,8 +274,43 @@ class _GameSection extends ConsumerWidget {
           sliderKey: const Key('controlsOpacitySlider'),
           onChanged: (v) => n.update(s.copyWith(opacity: v)),
         ),
+        const _RaceBarRow(),
         const _FrameRateRow(),
       ],
+    );
+  }
+}
+
+/// How much of the Rally race bar's paper shows (race bar S3b). The thumb follows the finger on this row's own value, and
+/// the setting is saved once, when the finger lifts.
+class _RaceBarRow extends ConsumerStatefulWidget {
+  const _RaceBarRow();
+
+  @override
+  ConsumerState<_RaceBarRow> createState() => _RaceBarRowState();
+}
+
+class _RaceBarRowState extends ConsumerState<_RaceBarRow> {
+  /// The value under the finger while it is down; null the rest of the time.
+  double? _dragging;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(controlsSettingsProvider);
+    final value = _dragging ?? s.raceBarOpacity;
+    return _SliderRow(
+      label: SettingsText.raceBar,
+      value: value,
+      valueText: SettingsText.share(value),
+      min: ControlsSettings.minRaceBarOpacity,
+      // The floor to 100% in steps of 10%.
+      divisions: ((ControlsSettings.maxOpacity - ControlsSettings.minRaceBarOpacity) * 10).round(),
+      sliderKey: const Key('raceBarOpacitySlider'),
+      onChanged: (v) => setState(() => _dragging = v),
+      onChangeEnd: (v) {
+        setState(() => _dragging = null);
+        ref.read(controlsSettingsProvider.notifier).update(s.copyWith(raceBarOpacity: v));
+      },
     );
   }
 }

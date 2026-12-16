@@ -12,6 +12,7 @@ import '../night/night_flow_provider.dart';
 import '../night/party_night.dart';
 import '../night/round_results.dart';
 import '../providers.dart';
+import '../race_bar_opacity.dart';
 import '../text/arena_text.dart';
 import '../text/host_text.dart';
 import '../text/night_text.dart';
@@ -220,6 +221,7 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
               // The race bar is hidden while the results card is up over this view (race bar S3a). It is not the
               // governor's flag: the bar is shown whether or not the governor watches this phone.
               child: RallyHudLook(
+                opacity: ref.watch(raceBarOpacityProvider),
                 hidden: _stage == _Stage.results && result != null,
                 child: LayoutBuilder(
                   builder: (context, box) {

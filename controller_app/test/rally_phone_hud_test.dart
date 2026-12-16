@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:controller/src/controls_settings.dart';
 import 'package:controller/src/gyro.dart';
 import 'package:controller/src/layout.dart' show phonePxPerMm;
 import 'package:controller/src/ui/joined_view.dart' show leftPadRects, rightPadRects;
@@ -299,6 +300,63 @@ void main() {
     expect(bar.inflate(0.5).contains(drift.bottomRight), isTrue, reason: 'on the second line, still inside the bar');
     expect(tester.takeException(), isNull);
   });
+
+  // Race bar S3b: at the setting's floor the bar's paper shows through most, and every text still passes the standard and
+  // 4.5:1 against the paper blended over black (the darkest thing under it) and over the road's brightest.
+  for (final size in const [Size(844, 390), Size(640, 360), Size(390, 844)]) {
+    final label = '${size.width.toInt()}x${size.height.toInt()}';
+    testWidgets('the phone HUD at the race bar floor opacity at $label: floors and 4.5:1 over black and road', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final split = size.width > size.height;
+      final ViewContext ctx = (
+        roster: {for (var i = 1; i <= 6; i++) 'p$i': (number: i, name: 'Player $i')},
+        playerId: 'p3',
+        wholeMatch: false,
+        padRects: leftPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, split: split),
+        hudRects: rightPadRects(size, mode: PadMode.halves, mm: phonePxPerMm, faceHidden: split, split: split),
+        pxPerMm: phonePxPerMm,
+        characters: const {},
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ToyLookScope(
+            look: ToyLook.build(palette: ToyPalette.sunny, tv: false),
+            child: RallyHudLook(
+              opacity: ControlsSettings.minRaceBarOpacity,
+              child: SizedBox.fromSize(
+                size: size,
+                child: Builder(
+                  builder: (context) => rallyModule.createViewer(const {}).build(context, RallyFrame.of(_view()), ctx),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      final rows = probeReadability(tester, screen: 'rally-phone-hud-floor', size: label);
+      expect(rows, isNotEmpty);
+      expect([
+        for (final r in rows)
+          if (!r.passes) '${r.key} (${r.failure}, ${r.px} px)',
+      ], isEmpty);
+      final fill =
+          ((tester.widget<Container>(find.byKey(const ValueKey('phone-race-bar'))).decoration!) as BoxDecoration)
+              .color!;
+      expect(fill.a, closeTo(ControlsSettings.minRaceBarOpacity, 0.01), reason: 'the bar runs at the floor');
+      final ink = tester.widget<Text>(find.byKey(const ValueKey('phone-lap'))).style!.color!;
+      for (final under in [const Color(0xFF000000), const Color(0xFFEFE8DC)]) {
+        final seen = Color.alphaBlend(fill, under);
+        expect(_contrast(ink, seen), greaterThanOrEqualTo(4.5), reason: 'LAP over $under at the floor');
+      }
+    });
+  }
 
   // F6: the status pill's room (withPill, handed to the game the way the joined phone does) never covers the place pill,
   // and the place text is drawn once, in the camera (follow) view at the two phones of the readability probe.

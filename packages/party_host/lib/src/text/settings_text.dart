@@ -51,6 +51,7 @@ abstract final class SettingsText {
   static const gameOnThisPhone = 'Game on this phone';
   static const gameOnThisPhoneLine = 'How much you can see the buttons when a game is behind them';
   static const opacity = 'Button visibility (opacity)';
+  static const raceBar = 'Race bar';
   static const frameRate = 'Frame rate (test)';
   static const frameRateLine = 'For testing: fewer pictures a second saves battery but looks less smooth';
   static const controlStats = 'Control stats';

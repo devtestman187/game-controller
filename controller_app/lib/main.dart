@@ -40,6 +40,8 @@ Future<void> main() async {
         prefsProvider.overrideWithValue(prefs),
         // The host package's settings and consent answers are these prefs.
         party.prefsProvider.overrideWith((ref) => ref.watch(prefsProvider)),
+        // The Rally race bar's see-through amount is this phone's setting; the host phone's race reads it here.
+        party.raceBarOpacityProvider.overrideWith((ref) => ref.watch(controlsSettingsProvider).raceBarOpacity),
         party.toyShadersProvider.overrideWithValue(shaders),
         // The map's corners live: window lights, walkers and chimney smoke.
         party.cityLifeProvider.overrideWithValue(true),

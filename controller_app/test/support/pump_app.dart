@@ -138,6 +138,8 @@ Future<void> pumpFaked(
       // saved in the same prefs, as the app's root gives them
       // (design sentry-consent.md).
       party.prefsProvider.overrideWith((ref) => ref.watch(prefsProvider)),
+      // The host phone's race bar reads this phone's see-through setting, as the app's root gives it.
+      party.raceBarOpacityProvider.overrideWith((ref) => ref.watch(controlsSettingsProvider).raceBarOpacity),
       // Auto's palette at midday, so no test turns Night after 19:00 (Claude's
       // 4a review: the TV's tests did). A test about the palette passes its
       // own clock, [clock], rather than overriding this one twice.

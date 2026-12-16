@@ -167,6 +167,7 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
             // The Rally phone HUD hides while the results card is up: the card turns the halves split off, which moves the
             // pads and squeezes the HUD's free area (race bar S3a). Its see-through amount is the setting's (S3b).
             child: RallyHudLook(
+              opacity: ref.watch(controlsSettingsProvider.select((s) => s.raceBarOpacity)),
               hidden: ref.watch(viewResultProvider) != null,
               child: FrameView(
                 // A result end is held back, so the last frame stays under the

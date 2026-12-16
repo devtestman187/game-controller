@@ -192,6 +192,7 @@ class _SliderRow extends StatelessWidget {
     this.min = 0,
     this.max = 1,
     this.divisions,
+    this.onChangeEnd,
     this.trailing,
     this.hint,
   });
@@ -205,6 +206,9 @@ class _SliderRow extends StatelessWidget {
   final int? divisions;
   final Key sliderKey;
   final void Function(double)? onChanged;
+
+  /// Called once when the finger lifts, for a row that saves on release rather than on every tick.
+  final void Function(double)? onChangeEnd;
   final Widget? trailing;
 
   /// The space above a row, which puts it apart from the one before it.
@@ -247,6 +251,7 @@ class _SliderRow extends StatelessWidget {
                   max: max,
                   divisions: divisions,
                   onChanged: onChanged,
+                  onChangeEnd: onChangeEnd,
                   semanticFormatterCallback: (_) => valueText,
                 ),
               ),
