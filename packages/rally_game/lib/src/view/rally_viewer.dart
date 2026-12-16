@@ -11,6 +11,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_ranking.dart' show SlotKind;
 import '../sim/rally_view.dart';
+import 'rally_art.dart';
 import 'rally_camera.dart';
 import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
@@ -206,6 +207,8 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             cameraFocus: _focus,
             padRects: widget.context.padRects,
             daylight: _daylight,
+            // The new look's art, or null for today's board. Nothing paints with it yet.
+            art: RallyArtScope.maybeOf(context),
           ),
         ),
         // The follow view's phone HUD replaces the clock, the places strip and the bottom toasts.
@@ -268,7 +271,11 @@ class RallyBoardPainter extends CustomPainter {
     this.cameraFocus,
     this.padRects = const [],
     this.daylight = false,
+    this.art,
   });
+
+  /// The new look's sprites, or null for today's board (byte for byte). The painter only carries it for now.
+  final RallyArt? art;
 
   /// Whether the board is drawn as day (lighting standard T2): the sky-blue backdrop, no lamp pools or glow halos, and
   /// City's day trunk, leaves and flowers. The round latches it once, when it starts ([RallyBoard]).
