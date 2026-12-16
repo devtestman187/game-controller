@@ -14,6 +14,7 @@ import '../sim/rally_view.dart';
 import 'bolt_painter.dart';
 import 'rally_camera.dart' show rallyFreeArea;
 import 'rally_car_painter.dart' show RallyCarLook;
+import 'rally_hud_look.dart';
 import 'rally_minimap.dart';
 import 'rally_toasts.dart';
 import 'rally_viewer.dart' show rallyFallbackBody;
@@ -77,6 +78,10 @@ class RallyPhoneHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hudLook = RallyHudLook.maybeOf(context);
+    // The app hides the HUD while a results card is up, so it never squeezes into the room the card leaves.
+    if (hudLook?.hidden ?? false) return const SizedBox.shrink();
+    final paperOpacity = hudLook?.opacity ?? 1.0;
     final look = ToyLookScope.of(context);
     final own = view.cars.where((c) => c.id == ownId).firstOrNull;
     if (own == null) return const SizedBox.shrink();
@@ -117,7 +122,7 @@ class RallyPhoneHud extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _bar(look, font, inner, own, lap),
+                        _bar(look, font, inner, own, lap, paperOpacity),
                         SizedBox(height: pad * 0.5),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +139,7 @@ class RallyPhoneHud extends StatelessWidget {
                                       child: Opacity(
                                         key: ValueKey('toast-$i'),
                                         opacity: (toasts[i].ttl / 0.3).clamp(0.0, 1.0),
-                                        child: rallyToastPill(look, font, toasts[i], stack),
+                                        child: rallyToastPill(look, font, toasts[i], stack, paperOpacity: paperOpacity),
                                       ),
                                     ),
                                 ],
@@ -173,8 +178,9 @@ class RallyPhoneHud extends StatelessWidget {
 
   /// The race bar, [width] wide: one rounded paper bar holding, in a row, the LAP, the gold place chip, the bolt with its
   /// count and the drift charge filling the rest. The charge goes on a second line inside the bar only when the row has no
-  /// room left for it at this text size. The bar carries `phone-race-bar`.
-  Widget _bar(ToyLook look, double font, double width, RallyCarView own, int lap) {
+  /// room left for it at this text size. The bar carries `phone-race-bar`. Its paper is at [paperOpacity]; nothing else
+  /// in it fades.
+  Widget _bar(ToyLook look, double font, double width, RallyCarView own, int lap, double paperOpacity) {
     final ink = look.colors.ink;
     final outline = look.sizes.outlineWidth;
     final padH = font * 0.5;
@@ -208,7 +214,9 @@ class RallyPhoneHud extends StatelessWidget {
       width: width,
       padding: EdgeInsets.symmetric(horizontal: padH, vertical: font * 0.2),
       decoration: BoxDecoration(
-        color: look.colors.paper,
+        color: paperOpacity >= 1.0
+            ? look.colors.paper
+            : look.colors.paper.withValues(alpha: look.colors.paper.a * paperOpacity.clamp(0.0, 1.0)),
         borderRadius: BorderRadius.circular(font * 0.9),
         border: Border.all(color: ink, width: outline),
       ),

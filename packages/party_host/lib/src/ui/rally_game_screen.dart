@@ -217,32 +217,37 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
               // Only a phone host that plays here is watched; a tablet and the joined phones keep the full look.
               enabled: ref.watch(ownPlayerIdProvider) != null && !ref.watch(wholeMatchProvider),
               monitor: ref.read(hostDeviceMonitorProvider),
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final pad = padClearanceFor(context, ref.watch(hostPadProvider), box.biggest);
-                  return RallyHostView(
-                    key: ValueKey(_race),
-                    host: ref.read(gameHostProvider),
-                    slots: [for (final p in _racers) RallySlot(p.id, SlotKind.phone)],
-                    playerIds: [for (final p in _racers) p.id],
-                    laps: widget.laps,
-                    help: widget.help,
-                    drift: widget.drift,
-                    timerScale: widget.timerScale,
-                    speed: widget.speed,
-                    carSize: widget.carSize,
-                    round: _round,
-                    paused: paused,
-                    abandon: ref.read(hostAbandonProvider),
-                    onClock: _clocked,
-                    onFinished: _finished,
-                    playerId: ref.watch(ownPlayerIdProvider),
-                    wholeMatch: ref.watch(wholeMatchProvider),
-                    padRects: pad.rects,
-                    hudRects: pad.hudRects,
-                    pxPerMm: pad.pxPerMm,
-                  );
-                },
+              // The race bar is hidden while the results card is up over this view (race bar S3a). It is not the
+              // governor's flag: the bar is shown whether or not the governor watches this phone.
+              child: RallyHudLook(
+                hidden: _stage == _Stage.results && result != null,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final pad = padClearanceFor(context, ref.watch(hostPadProvider), box.biggest);
+                    return RallyHostView(
+                      key: ValueKey(_race),
+                      host: ref.read(gameHostProvider),
+                      slots: [for (final p in _racers) RallySlot(p.id, SlotKind.phone)],
+                      playerIds: [for (final p in _racers) p.id],
+                      laps: widget.laps,
+                      help: widget.help,
+                      drift: widget.drift,
+                      timerScale: widget.timerScale,
+                      speed: widget.speed,
+                      carSize: widget.carSize,
+                      round: _round,
+                      paused: paused,
+                      abandon: ref.read(hostAbandonProvider),
+                      onClock: _clocked,
+                      onFinished: _finished,
+                      playerId: ref.watch(ownPlayerIdProvider),
+                      wholeMatch: ref.watch(wholeMatchProvider),
+                      padRects: pad.rects,
+                      hudRects: pad.hudRects,
+                      pxPerMm: pad.pxPerMm,
+                    );
+                  },
+                ),
               ),
             ),
           ),

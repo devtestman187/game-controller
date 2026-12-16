@@ -206,15 +206,17 @@ class RallyToastLayer extends StatelessWidget {
       rallyToastPill(look, font, toast, maxWidth);
 }
 
-/// A paper pill with an ink edge, a coloured swatch, and ink text of at most two lines.
-Widget rallyToastPill(ToyLook look, double font, RallyToast toast, double maxWidth) {
+/// A paper pill with an ink edge, a coloured swatch, and ink text of at most two lines. [paperOpacity] fades only the
+/// pill's paper; the edge, the swatch and the text stay opaque.
+Widget rallyToastPill(ToyLook look, double font, RallyToast toast, double maxWidth, {double paperOpacity = 1.0}) {
   final ink = look.colors.ink;
+  final paper = look.colors.paper;
   return ConstrainedBox(
     constraints: BoxConstraints(maxWidth: maxWidth),
     child: Container(
       padding: EdgeInsets.symmetric(horizontal: font * 0.6, vertical: font * 0.3),
       decoration: BoxDecoration(
-        color: look.colors.paper,
+        color: paperOpacity >= 1.0 ? paper : paper.withValues(alpha: paper.a * paperOpacity.clamp(0.0, 1.0)),
         borderRadius: BorderRadius.circular(font * 2),
         border: Border.all(color: ink, width: look.sizes.outlineWidth),
       ),

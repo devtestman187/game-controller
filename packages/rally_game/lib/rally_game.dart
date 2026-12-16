@@ -25,6 +25,7 @@ export 'src/view/rally_detail.dart';
 export 'src/view/rally_detail_scope.dart';
 export 'src/view/rally_host_view.dart';
 export 'src/view/rally_hud.dart';
+export 'src/view/rally_hud_look.dart';
 export 'src/view/rally_item_painter.dart';
 export 'src/view/rally_lighting.dart';
 export 'src/view/rally_minimap.dart';

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_kit/game_kit.dart';
 import 'package:party_host/party_host.dart' as party;
+import 'package:rally_game/rally_game.dart' show RallyHudLook;
 
 import '../gyro.dart';
 import '../layout_corner.dart';
@@ -163,33 +164,45 @@ class _JoinedViewState extends ConsumerState<JoinedView> {
           Visibility(
             visible: drawn,
             maintainState: true,
-            child: FrameView(
-              // A result end is held back, so the last frame stays under the
-              // results card (M14 design section 9).
-              views: ref.watch(gameViewEventsProvider),
-              registry: ref.watch(gameRegistryProvider),
-              stats: stats,
-              // The client's clock is the one frame arrivals are taken on (D3).
-              nowMs: () => client.nowMs,
-              playerId: ref.watch(identityProvider).controllerId,
-              // A tablet has the room for both sides of a phones match (m12-
-              // phone-layout §0.6); a phone draws its own.
-              wholeMatch: ref.watch(isTabletProvider),
-              padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, split: split),
-              // The right hand's controls: the clock area keeps clear of them (B-044).
-              // The status pill at the top center is one of them while it shows.
-              hudRects: withPill(
-                rightPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, faceHidden: faceHidden, split: split),
-                window.biggest,
-                ref.watch(pillObstructionProvider),
+            // The Rally phone HUD hides while the results card is up: the card turns the halves split off, which moves the
+            // pads and squeezes the HUD's free area (race bar S3a). Its see-through amount is the setting's (S3b).
+            child: RallyHudLook(
+              hidden: ref.watch(viewResultProvider) != null,
+              child: FrameView(
+                // A result end is held back, so the last frame stays under the
+                // results card (M14 design section 9).
+                views: ref.watch(gameViewEventsProvider),
+                registry: ref.watch(gameRegistryProvider),
+                stats: stats,
+                // The client's clock is the one frame arrivals are taken on (D3).
+                nowMs: () => client.nowMs,
+                playerId: ref.watch(identityProvider).controllerId,
+                // A tablet has the room for both sides of a phones match (m12-
+                // phone-layout §0.6); a phone draws its own.
+                wholeMatch: ref.watch(isTabletProvider),
+                padRects: leftPadRects(window.biggest, mode: mode, mm: mm, sticks: sticks, split: split),
+                // The right hand's controls: the clock area keeps clear of them (B-044).
+                // The status pill at the top center is one of them while it shows.
+                hudRects: withPill(
+                  rightPadRects(
+                    window.biggest,
+                    mode: mode,
+                    mm: mm,
+                    sticks: sticks,
+                    faceHidden: faceHidden,
+                    split: split,
+                  ),
+                  window.biggest,
+                  ref.watch(pillObstructionProvider),
+                ),
+                // The screen's own density: the game keeps the other side's
+                // mirror's marks at a physical size by it (rule 7).
+                pxPerMm: mm,
+                // The last frame drawn, so the results card can show the
+                // picture the round left (M14 r5 5).
+                onDrawn: (snapshot) => ref.read(viewDrawnProvider.notifier).drawn(snapshot),
+                onSounds: (names) => _play(ref, names),
               ),
-              // The screen's own density: the game keeps the other side's
-              // mirror's marks at a physical size by it (rule 7).
-              pxPerMm: mm,
-              // The last frame drawn, so the results card can show the
-              // picture the round left (M14 r5 5).
-              onDrawn: (snapshot) => ref.read(viewDrawnProvider.notifier).drawn(snapshot),
-              onSounds: (names) => _play(ref, names),
             ),
           ),
         ],
