@@ -64,9 +64,58 @@ const _cream = Color(0xFFFFF6EA);
 const _orange = Color(0xFFE8803A);
 const _ink = Color(0xFF3A2A22);
 
+/// The keys of the clay item pictures (S4): the four items that are one upright picture each. They stand on the same
+/// cache as the plants; the pad, puddle and warning stripe lie flat on the road and are drawn live.
+const rallyClayItemKeys = ['bolt', 'shield', 'cone', 'rabbit'];
+
+/// A blob of a picture that faces the viewer, placed by its screen offset: [sx] tiles right of the foot and [sy] tiles
+/// up (screen tile units, as the flat item code uses). Along the screen's right (x up by [sx], y down by [sx]).
+_Blob _billboard(double sx, double sy, double r, Color color, {double rz = 0}) =>
+    _Blob(sx, -sx, sy / ClayView.heightFactor, r, r, rz == 0 ? r : rz, color);
+
+/// The bolt: a zigzag of overlapping gold beads on a plane that faces the viewer, 0.3 tile up on the screen.
+List<_Blob> _boltBlobs() {
+  const zig = [Offset(0.05, 0.28), Offset(-0.03, 0.04), Offset(0.07, 0.03), Offset(-0.05, -0.28)];
+  final out = <_Blob>[];
+  for (var i = 0; i + 1 < zig.length; i++) {
+    final a = zig[i], b = zig[i + 1];
+    final steps = ((b - a).distance / 0.045).ceil();
+    for (var s = 0; s <= steps; s++) {
+      final p = Offset.lerp(a, b, s / steps)!;
+      out.add(_billboard(p.dx, 0.3 + p.dy, 0.058, CityPalette.gold));
+    }
+  }
+  return out;
+}
+
 List<_Blob> _blobsFor(String key, {bool daylight = true}) {
   const flowerSpots = [(-0.02, -0.06, 0.25), (-0.11, 0.05, 0.2), (0.1, 0.07, 0.19)];
   switch (key) {
+    case 'bolt':
+      return _boltBlobs();
+    case 'shield':
+      return [
+        // A badge: a broad top over a narrower point, the shine on the top left.
+        const _Blob(0, 0, 0.3 / ClayView.heightFactor - 0.17, 0.09, 0.09, 0.16, CityPalette.sky),
+        const _Blob(0, 0, 0.3 / ClayView.heightFactor + 0.06, 0.17, 0.17, 0.19, CityPalette.sky),
+        const _Blob(0.04, 0.15, 0.3 / ClayView.heightFactor + 0.1, 0.04, 0.04, 0.05, CityPalette.paper),
+      ];
+    case 'cone':
+      return const [
+        _Blob(0, 0, 0.03, 0.17, 0.17, 0.03, CityPalette.woodDark),
+        _Blob(0, 0, 0.13, 0.15, 0.15, 0.13, CityPalette.warn),
+        _Blob(0, 0, 0.3, 0.11, 0.11, 0.12, CityPalette.warn),
+        _Blob(0, 0, 0.23, 0.13, 0.13, 0.035, CityPalette.paper),
+        _Blob(0, 0, 0.46, 0.065, 0.065, 0.11, CityPalette.warn),
+        _Blob(0, 0, 0.55, 0.03, 0.03, 0.04, CityPalette.warn),
+      ];
+    case 'rabbit':
+      return [
+        const _Blob(0, 0, 0.22, 0.19, 0.19, 0.17, CityPalette.paper),
+        _billboard(-0.067, 0.14 + 0.23, 0.05, CityPalette.paper, rz: 0.16),
+        _billboard(0.067, 0.14 + 0.23, 0.05, CityPalette.paper, rz: 0.16),
+        const _Blob(0.148, 0.055, 0.32, 0.022, 0.022, 0.022, CityPalette.ink),
+      ];
     case 'lamp':
       // A post, a foot and a round head whose centre is 0.4 tile up on the screen (where the glow halo is centred):
       // true heights are drawn at 0.6124 of their size, so the head's true height is 0.4 / 0.6124. Lit gold at night.

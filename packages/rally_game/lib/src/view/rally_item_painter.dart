@@ -7,6 +7,10 @@
 /// 3 (1), puddle 2 (1), cone 4 (2), the warning stripe 2 (1) and the rabbit 2 (1). Loop A holds 14
 /// items, about 37 paths, so the whole layer is at most about 42 with the rabbit.
 ///
+/// Under the clay look (a [RallyClayScenery] passed as `clay`, new look only) the bolt, shield, cone and rabbit are one cached
+/// picture each (the bolt and shield and the rabbit keep a shadow oval at normal detail), and the pad, puddle and warning
+/// stripe are live flat clay shapes: pad 4-5 draws (2 at low), puddle 3 (1), stripe 2 (1). Loop A's layer is about 37 draws.
+///
 /// Draw order: the caller draws the track first, then this layer, then the cars. Inside the layer:
 /// the warning stripe (flat on the road), the items back to front by `x + y`, then the rabbit.
 library;
@@ -20,6 +24,7 @@ import '../sim/rally_rules.dart';
 import '../sim/rally_track.dart';
 import '../sim/rally_view.dart';
 import 'rally_art.dart' show RallySpriteSet;
+import 'rally_clay_scenery.dart';
 import 'rally_detail.dart';
 import 'rally_item_sprites.dart';
 import 'rally_lighting.dart' show rallyTreeShadowColor;
@@ -79,13 +84,15 @@ void paintRallyItems(
   double carSize = 1,
   RallySpriteSet? sprites,
   bool rabbitFacesLeft = false,
+  RallyClayScenery? clay,
 }) {
   final normal = detail == RallyDetail.normal;
   final light = lightTime ?? time;
   final track = view.track;
   final shadow = rallyTreeShadowColor(daylight: daylight);
+  final shades = clay == null ? null : ClayShades(CityPalette.warn, day: daylight);
   if (view.rabbitWarning) {
-    _paintWarning(canvas, stage, track, view.rabbitWarningRemaining, time, normal, carSize);
+    _paintWarning(canvas, stage, track, view.rabbitWarningRemaining, time, normal, carSize, shades);
   }
   final drawn = [
     for (final i in rallyVisibleItems(view))
@@ -94,6 +101,10 @@ void paintRallyItems(
   for (final item in drawn) {
     final frame = _Frame(stage, track, item.spec, item.at, shadow, carSize);
     final bob = normal ? _bobTiles * math.sin(light * 3 + item.index) : 0.0;
+    if (clay != null) {
+      _paintClayItem(canvas, clay, frame, item.spec.kind, normal, bob, daylight);
+      continue;
+    }
     final key = rallyItemSpriteKey(item.spec.kind);
     if (sprites != null &&
         key != null &&
@@ -124,6 +135,13 @@ void paintRallyItems(
   }
   if (view.rabbitActive) {
     final c = _crossing(track);
+    if (clay != null) {
+      final hop = (normal ? math.sin(time * 9).abs() * 0.12 : 0.0) * carSize * stage.tileWidth;
+      final foot = stage.project(c.x, c.y);
+      if (normal) _shadow(canvas, foot, stage.tileWidth * carSize, 0.15, shadow);
+      _paintClayPicture(canvas, clay, 'rabbit', stage, foot, lift: hop, scale: carSize, daylight: daylight);
+      return;
+    }
     if (sprites != null &&
         paintRallyItemSprite(
           canvas,
@@ -300,6 +318,124 @@ void _paintCone(Canvas canvas, _Frame f, bool normal) {
   canvas.drawPath(body, _line(CityPalette.ink, _ink(t)));
 }
 
+/// How thick the clay pad slab is, in true tiles (a flat slab on the road).
+const _clayPadThickness = 0.065;
+
+/// One clay item (the new look). The bolt, shield and cone are one cached picture each (the bolt and shield float, so
+/// they bob and keep a shadow oval at normal detail); the pad and the puddle lie flat on the road and are drawn live.
+void _paintClayItem(
+  Canvas canvas,
+  RallyClayScenery clay,
+  _Frame f,
+  RallyItemKind kind,
+  bool normal,
+  double bob,
+  bool daylight,
+) {
+  switch (kind) {
+    case RallyItemKind.pad:
+      _paintClayPad(canvas, f, normal, daylight);
+    case RallyItemKind.puddle:
+      _paintClayPuddle(canvas, f, normal, daylight);
+    case RallyItemKind.bolt || RallyItemKind.shield:
+      if (normal) _shadow(canvas, f.centre(), f.tile, 0.12, f.shadow);
+      _paintClayPicture(
+        canvas,
+        clay,
+        kind.name,
+        f.stage,
+        f.centre(),
+        lift: bob * f.tile,
+        scale: f.scale,
+        daylight: daylight,
+      );
+    case RallyItemKind.cone:
+      _paintClayPicture(canvas, clay, 'cone', f.stage, f.centre(), scale: f.scale, daylight: daylight);
+  }
+}
+
+/// Draws the cached picture [key] with its foot at [foot], raised [lift] px and shrunk about the foot by [scale].
+void _paintClayPicture(
+  Canvas canvas,
+  RallyClayScenery clay,
+  String key,
+  RallyStage stage,
+  Offset foot, {
+  double lift = 0,
+  double scale = 1,
+  required bool daylight,
+}) {
+  final at = foot.translate(0, -lift);
+  if (scale == 1) {
+    clay.paint(canvas, stage, key, at, daylight: daylight);
+    return;
+  }
+  canvas
+    ..save()
+    ..translate(at.dx, at.dy)
+    ..scale(scale, scale);
+  clay.paint(canvas, stage, key, Offset.zero, daylight: daylight);
+  canvas.restore();
+}
+
+/// A clay boost pad: a flat orange slab with lit top and shaded sides, and a dark block arrow on the top. Normal detail
+/// adds the ink outline behind the slab; low detail is the top and the arrow.
+void _paintClayPad(Canvas canvas, _Frame f, bool normal, bool daylight) {
+  final shades = ClayShades(CityPalette.warn, day: daylight);
+  final view = ClayView((x, y, h) => f.stage.project(x, y, h));
+  Offset world(double u, double v) =>
+      Offset(f.at.dx + f.tx * u * f.scale - f.ty * v * f.scale, f.at.dy + f.ty * u * f.scale + f.tx * v * f.scale);
+  final slab = ClayPrism(
+    footprint: [world(-0.42, -0.6), world(0.42, -0.6), world(0.42, 0.6), world(-0.42, 0.6)],
+    z0: 0,
+    z1: _clayPadThickness * f.scale,
+  );
+  final faces = slab.faces(view, shades);
+  final top = faces.firstWhere((face) => face.normal.z > 0.5);
+  if (normal) {
+    final outline = Path();
+    for (final face in faces) {
+      outline.addPath(face.path, Offset.zero);
+    }
+    canvas.drawPath(outline, _line(CityPalette.ink, 2 * _ink(f.tile)));
+    for (final face in faces) {
+      if (!identical(face, top)) canvas.drawPath(face.path, _fill(face.color));
+    }
+  }
+  canvas.drawPath(top.path, _fill(top.color));
+  final h = _clayPadThickness * ClayView.heightFactor;
+  final arrow = _polygon([
+    f.road(-0.4, -0.12, h),
+    f.road(0.05, -0.12, h),
+    f.road(0.05, -0.32, h),
+    f.road(0.4, 0, h),
+    f.road(0.05, 0.32, h),
+    f.road(0.05, 0.12, h),
+    f.road(-0.4, 0.12, h),
+  ]);
+  canvas.drawPath(arrow, _fill(CityPalette.ink));
+}
+
+/// A clay puddle: a flat blue blob with a darker rim, a lit body and a small shine. Low detail is the body alone.
+void _paintClayPuddle(Canvas canvas, _Frame f, bool normal, bool daylight) {
+  const sides = 12;
+  final shades = ClayShades(CityPalette.water, day: daylight);
+  Path blob(double scale, double shift) => _polygon([
+    for (var i = 0; i < sides; i++)
+      f.road(
+        shift + math.cos(2 * math.pi * i / sides) * (0.5 + 0.08 * math.sin(i * 2.3)) * scale,
+        shift + math.sin(2 * math.pi * i / sides) * (0.42 + 0.07 * math.cos(i * 1.7)) * scale,
+      ),
+  ]);
+  if (normal) canvas.drawPath(blob(1, 0), _fill(shades.dark));
+  canvas.drawPath(blob(normal ? 0.86 : 1, normal ? -0.02 : 0), _fill(normal ? shades.lit : shades.mid));
+  if (!normal) return;
+  canvas.drawPath(
+    _polygon([f.road(-0.2, -0.12), f.road(0.02, -0.18), f.road(0.1, -0.06), f.road(-0.12, -0.02)]),
+    _fill(CityPalette.paper.withValues(alpha: 0.8)),
+  );
+}
+
 /// Where the rabbit crosses: the road point at its progress and the road's direction there.
 ({double x, double y, double tx, double ty}) _crossing(RallyTrack track) {
   final p = track.pointAt(track.rabbitProgress);
@@ -316,8 +452,9 @@ void _paintWarning(
   double remaining,
   double time,
   bool normal,
-  double scale,
-) {
+  double scale, [
+  ClayShades? clayShades,
+]) {
   final c = _crossing(track);
   final half = RallyRules.roadWidthTiles / 2;
   Offset at(double u, double v) =>
@@ -329,7 +466,9 @@ void _paintWarning(
     at(_stripeHalfLength, half),
     at(-_stripeHalfLength, half),
   ]);
-  canvas.drawPath(band, _fill(CityPalette.warn.withValues(alpha: normal ? 0.55 + 0.4 * blink : 0.9)));
+  // Under the clay look the band is the clay orange's lit shade and the bars are the ink, a little stronger.
+  final bandColor = clayShades?.lit ?? CityPalette.warn;
+  canvas.drawPath(band, _fill(bandColor.withValues(alpha: normal ? 0.55 + 0.4 * blink : 0.9)));
   if (!normal) return;
   final bars = Path();
   const count = 4;
@@ -346,7 +485,7 @@ void _paintWarning(
       Offset.zero,
     );
   }
-  canvas.drawPath(bars, _fill(CityPalette.ink.withValues(alpha: 0.7)));
+  canvas.drawPath(bars, _fill(CityPalette.ink.withValues(alpha: clayShades == null ? 0.7 : 0.85)));
 }
 
 /// The rabbit: a round white body with long ears, hopping on the crossing.
