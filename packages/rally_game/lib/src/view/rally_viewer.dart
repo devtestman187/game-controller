@@ -136,6 +136,8 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     if (identical(oldWidget.frame, widget.frame)) return;
     final prev = oldWidget.frame.view;
     final next = widget.frame.view;
+    // A new race starts with a countdown: the held headings of the last race do not seed its first frame.
+    if (prev.phase != RallyPhase.countdown && next.phase == RallyPhase.countdown) _headings.clear();
     _addSkids(next);
     final looks = rallyCarLooks(next, widget.context);
     final fresh = rallyToastsBetween(prev, next, _namesOf(next, looks), looks);
