@@ -144,6 +144,30 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('one race bar holds the LAP, the place chip, the bolt and the drift charge; the map is under it', (
+      tester,
+    ) async {
+      await _pump(tester, const Size(390, 844), _ctx(playerId: 'p1', wholeMatch: false));
+      final bar = tester.getRect(find.byKey(const ValueKey('phone-race-bar')));
+      for (final key in ['phone-lap', 'phone-place-pill', 'phone-bolt', 'phone-bolts', 'statusProgress']) {
+        final r = tester.getRect(find.byKey(ValueKey(key)));
+        expect(bar.inflate(0.5).expandToInclude(r), bar.inflate(0.5), reason: '$key is inside the bar $bar');
+      }
+      final map = tester.getRect(find.byKey(const ValueKey('phone-minimap')));
+      expect(map.top, greaterThanOrEqualTo(bar.bottom - 0.5), reason: 'the map is under the bar');
+      expect(map.right, lessThanOrEqualTo(bar.right + 0.5), reason: 'the map is inside the bar width');
+      expect(find.byKey(const ValueKey('phone-race-bar')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the race bar keeps today paper color, fully opaque', (tester) async {
+      await _pump(tester, const Size(390, 844), _ctx(playerId: 'p1', wholeMatch: false));
+      final look = ToyLook.build(palette: ToyPalette.sunny, tv: false);
+      final box = tester.widget<Container>(find.byKey(const ValueKey('phone-race-bar'))).decoration! as BoxDecoration;
+      expect(box.color, look.colors.paper);
+      expect(box.color!.a, 1.0);
+    });
+
     testWidgets('the whole-board view keeps the places strip and no phone HUD', (tester) async {
       await _pump(tester, const Size(1280, 800), _ctx(playerId: 'p1', wholeMatch: true));
       expect(find.byKey(const ValueKey('row-p1')), findsOneWidget);

@@ -1,7 +1,8 @@
-/// The Wind-Up Rally phone's HUD in the follow view: the LAP pill, the place pill and the bolt pill top left with the
-/// toasts under them, the mini-map top right. Everything slides past the app's readouts
-/// ([ViewContext.hudRects]) like the TV's HUD does, and every size comes from the box's width with a
-/// floor of 16 logical px for the text.
+/// The Wind-Up Rally phone's HUD in the follow view: one rounded race bar across the top of the free area (the LAP, the gold
+/// place chip, the bolt with its count and the drift charge filling the rest of the row), the toasts under it, and the
+/// mini-map top right under it. The free area is the camera's own ([rallyFreeArea]: between the app's pads and under its
+/// readouts), so nothing covers a pad or a readout. The text sizes come from today's rules: a floor of 16 logical px in
+/// portrait, a floor of 24 in the landscape column.
 library;
 
 import 'dart:math' as math;
@@ -13,7 +14,6 @@ import '../sim/rally_view.dart';
 import 'bolt_painter.dart';
 import 'rally_camera.dart' show rallyFreeArea;
 import 'rally_car_painter.dart' show RallyCarLook;
-import 'rally_hud.dart' show RallyClearLayout;
 import 'rally_minimap.dart';
 import 'rally_toasts.dart';
 import 'rally_viewer.dart' show rallyFallbackBody;
@@ -33,7 +33,7 @@ String rallyOrdinal(int n) {
 }
 
 /// The phone HUD for the car [ownId] in [view]: [looks] gives each car's dot its color, [toasts] are
-/// the news under the pills.
+/// the news under the race bar.
 class RallyPhoneHud extends StatelessWidget {
   const RallyPhoneHud({
     super.key,
@@ -54,7 +54,7 @@ class RallyPhoneHud extends StatelessWidget {
   /// The app's pads: with [hudRects] they bound the free area the HUD lives in (the camera's own).
   final List<Rect> padRects;
 
-  /// Text size as a share of the box width, and its floor in logical px.
+  /// Text size as a share of the box width, and its floor in logical px (the portrait rule).
   static const _fontShare = 0.05;
   static const _fontFloor = 16.0;
 
@@ -67,9 +67,13 @@ class RallyPhoneHud extends StatelessWidget {
   static const _columnFontShare = 0.055;
   static const _columnFontFloor = 24.0;
 
-  /// The drift bar's height as a share of the column's text size: 0.7 of the 24 px floor is 16.8 px of the design box, which
+  /// The drift bar's height as a share of the text size: 0.7 of the 24 px floor is 16.8 px of the design box, which
   /// is over 10 logical px on the smallest phone.
   static const _driftBarShare = 0.7;
+
+  /// The least width the drift charge gets on the bar's first row, in text sizes; a row with less room beside the LAP, the
+  /// place chip and the bolt puts the charge on a second line inside the same bar.
+  static const _driftMinFonts = 3.0;
 
   @override
   Widget build(BuildContext context) {
@@ -79,67 +83,71 @@ class RallyPhoneHud extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final w = box.maxWidth;
-        final font = math.max(_fontFloor, w * _fontShare);
-        final pad = math.max(8.0, w * 0.02);
-        final lap = math.min(own.lap + 1, view.laps);
-        // Landscape: the pads leave only the column between them, and the HUD lives in it.
         final free = rallyFreeArea(box.biggest, padRects, hudRects);
-        if (free.width < w - 1) return _column(look, free, own, lap);
+        // Landscape: the pads leave only the column between them, and the HUD lives in it.
+        final column = free.width < w - 1;
+        final font = column
+            ? math.max(_columnFontFloor, free.height * _columnFontShare)
+            : math.max(_fontFloor, w * _fontShare);
+        final pad = column ? math.max(8.0, math.min(free.width, free.height) * 0.04) : math.max(8.0, w * 0.02);
+        final inner = math.max(0.0, free.width - 2 * pad);
+        final side = math.min(
+          inner,
+          column
+              ? math.max(_mapFloor, math.min(free.width * 0.25, free.height * 0.4))
+              : math.max(_mapFloor, w * _mapShare),
+        );
+        // The messages stop short of the map, so the two never meet.
+        final stack = math.max(0.0, inner - side - pad);
+        final lap = math.min(own.lap + 1, view.laps);
         return Stack(
           children: [
-            Positioned.fill(
-              child: CustomSingleChildLayout(
-                delegate: RallyClearLayout(
-                  horizontal: -1,
-                  sideInset: pad,
-                  edgeInset: pad,
-                  gap: pad,
-                  hudRects: hudRects,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: pad,
-                      runSpacing: pad * 0.5,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+            Positioned.fromRect(
+              rect: free,
+              child: Padding(
+                padding: EdgeInsets.all(pad),
+                // The content is as tall as it needs: in a free area squeezed short (the results card, S3 hides the HUD
+                // there) the rest is cut at the area's edge instead of overflowing onto a pad or readout.
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _pill(look, font, 'LAP $lap/${view.laps}', const ValueKey('phone-lap'), look.colors.paper),
-                        _pill(
-                          look,
-                          font,
-                          '${rallyOrdinal(own.place)} of ${view.cars.length}',
-                          const ValueKey('phone-place'),
-                          CityPalette.gold,
+                        _bar(look, font, inner, own, lap),
+                        SizedBox(height: pad * 0.5),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: stack,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (var i = 0; i < toasts.length; i++)
+                                    Padding(
+                                      padding: EdgeInsets.only(bottom: pad * 0.5),
+                                      child: Opacity(
+                                        key: ValueKey('toast-$i'),
+                                        opacity: (toasts[i].ttl / 0.3).clamp(0.0, 1.0),
+                                        child: rallyToastPill(look, font, toasts[i], stack),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: pad),
+                            _map(look, side),
+                          ],
                         ),
-                        _boltPill(look, font, own.bolts),
                       ],
                     ),
-                    for (var i = 0; i < toasts.length; i++)
-                      Padding(
-                        padding: EdgeInsets.only(top: pad * 0.5),
-                        child: Opacity(
-                          key: ValueKey('toast-$i'),
-                          opacity: (toasts[i].ttl / 0.3).clamp(0.0, 1.0),
-                          child: rallyToastPill(look, font, toasts[i], w * 0.6),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            Positioned.fill(
-              child: CustomSingleChildLayout(
-                delegate: RallyClearLayout(
-                  horizontal: 1,
-                  sideInset: pad,
-                  edgeInset: pad,
-                  gap: pad,
-                  hudRects: hudRects,
-                  width: math.max(_mapFloor, w * _mapShare),
-                ),
-                child: _map(look, math.max(_mapFloor, w * _mapShare)),
               ),
             ),
           ],
@@ -148,64 +156,88 @@ class RallyPhoneHud extends StatelessWidget {
     );
   }
 
-  /// The landscape HUD, inside the [free] area (everything right of the left pad, under the top bar): the pills, the drift
-  /// bar and the toasts stacked at its top left, the mini-map in its top right corner. Nothing leaves the area, so nothing
-  /// covers a pad or the top bar.
-  Widget _column(ToyLook look, Rect free, RallyCarView own, int lap) {
-    final font = math.max(_columnFontFloor, free.height * _columnFontShare);
-    final pad = math.max(8.0, math.min(free.width, free.height) * 0.04);
-    final inner = math.max(0.0, free.width - 2 * pad);
-    final side = math.min(inner, math.max(_mapFloor, math.min(free.width * 0.25, free.height * 0.4)));
-    // The left stack stops short of the map, so the two never meet.
-    final stack = math.max(0.0, inner - side - pad);
-    return Stack(
-      children: [
-        Positioned.fromRect(
-          rect: free,
-          child: Stack(
-            children: [
-              Positioned(
-                left: pad,
-                top: pad,
-                width: stack,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _pill(look, font, 'LAP $lap/${view.laps}', const ValueKey('phone-lap'), look.colors.paper),
-                    SizedBox(height: pad * 0.5),
-                    _pill(
-                      look,
-                      font,
-                      '${rallyOrdinal(own.place)} of ${view.cars.length}',
-                      const ValueKey('phone-place'),
-                      CityPalette.gold,
-                    ),
-                    SizedBox(height: pad * 0.5),
-                    _boltPill(look, font, own.bolts),
-                    SizedBox(height: pad * 0.5),
-                    _driftBar(look, font * _driftBarShare, stack, own.driftCharge),
-                    for (var i = 0; i < toasts.length; i++)
-                      Padding(
-                        padding: EdgeInsets.only(top: pad * 0.5),
-                        child: Opacity(
-                          key: ValueKey('toast-$i'),
-                          opacity: (toasts[i].ttl / 0.3).clamp(0.0, 1.0),
-                          child: rallyToastPill(look, font, toasts[i], stack),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Positioned(right: pad, top: pad, width: side, height: side, child: _map(look, side)),
-            ],
-          ),
+  /// The width [text] takes in the pill style at [font], one line.
+  double _textWidth(ToyLook look, double font, String text) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: look.type.button.copyWith(fontSize: font),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width.ceilToDouble() + 1;
+  }
+
+  /// The race bar, [width] wide: one rounded paper bar holding, in a row, the LAP, the gold place chip, the bolt with its
+  /// count and the drift charge filling the rest. The charge goes on a second line inside the bar only when the row has no
+  /// room left for it at this text size. The bar carries `phone-race-bar`.
+  Widget _bar(ToyLook look, double font, double width, RallyCarView own, int lap) {
+    final ink = look.colors.ink;
+    final outline = look.sizes.outlineWidth;
+    final padH = font * 0.5;
+    final gap = font * 0.6;
+    final lapText = 'LAP $lap/${view.laps}';
+    final placeText = '${rallyOrdinal(own.place)} of ${view.cars.length}';
+    final lapW = _textWidth(look, font, lapText);
+    final placeW = _textWidth(look, font, placeText) + 2 * font * 0.6 + 2 * outline;
+    final boltW = font * statusBoltWidthShare / 0.75 + font * 0.2 + _textWidth(look, font, '${own.bolts}');
+    final rowInner = width - 2 * (padH + outline);
+    final needed = lapW + gap + placeW + gap + boltW + gap + font * _driftMinFonts;
+    final wrap = needed > rowInner;
+    final driftHeight = font * _driftBarShare;
+    final items = <Widget>[
+      Container(
+        key: const ValueKey('phone-lap-pill'),
+        child: Text(
+          lapText,
+          key: const ValueKey('phone-lap'),
+          style: look.type.button.copyWith(fontSize: font, color: ink),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
         ),
-      ],
+      ),
+      _pill(look, font, placeText, const ValueKey('phone-place'), CityPalette.gold),
+      _boltItem(look, font, own.bolts),
+    ];
+    return Container(
+      key: const ValueKey('phone-race-bar'),
+      width: width,
+      padding: EdgeInsets.symmetric(horizontal: padH, vertical: font * 0.2),
+      decoration: BoxDecoration(
+        color: look.colors.paper,
+        borderRadius: BorderRadius.circular(font * 0.9),
+        border: Border.all(color: ink, width: outline),
+      ),
+      child: wrap
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // A Wrap, so a squeezed bar (a narrow free area) breaks the items onto more lines instead of overflowing.
+                Wrap(
+                  spacing: gap,
+                  runSpacing: font * 0.2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: items,
+                ),
+                SizedBox(height: font * 0.2),
+                _driftBar(look, driftHeight, double.infinity, own.driftCharge),
+              ],
+            )
+          : Row(
+              children: [
+                for (final item in items) ...[item, SizedBox(width: gap)],
+                Expanded(child: _driftBar(look, driftHeight, double.infinity, own.driftCharge)),
+              ],
+            ),
     );
   }
 
-  /// The drift charge as a bar the width of the column: empty at 0, full at 1.
+  /// The drift charge as a bar [width] wide: empty at 0, full at 1.
   Widget _driftBar(ToyLook look, double height, double width, double charge) {
     final ink = look.colors.ink;
     final radius = BorderRadius.circular(height / 2);
@@ -248,38 +280,30 @@ class RallyPhoneHud extends StatelessWidget {
     );
   }
 
-  /// The bolt pill: the painted bolt in the pill's ink, then the car's [bolts] in the other pills' text. The pill is paper
-  /// like the LAP pill and carries `phone-bolts-pill`, the bolt `phone-bolt`, the count `phone-bolts`.
-  Widget _boltPill(ToyLook look, double font, int bolts) {
+  /// The bolt and the car's [bolts] in the bar's text: the painted bolt in the ink, then the count. The item carries
+  /// `phone-bolts-pill`, the bolt `phone-bolt`, the count `phone-bolts`.
+  Widget _boltItem(ToyLook look, double font, int bolts) {
     final ink = look.colors.ink;
-    return Container(
+    return Row(
       key: const ValueKey('phone-bolts-pill'),
-      padding: EdgeInsets.symmetric(horizontal: font * 0.4, vertical: font * 0.3),
-      decoration: BoxDecoration(
-        color: look.colors.paper,
-        borderRadius: BorderRadius.circular(font * 2),
-        border: Border.all(color: ink, width: look.sizes.outlineWidth),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            key: const ValueKey('phone-bolt'),
-            width: font * statusBoltWidthShare / 0.75,
-            height: font,
-            child: CustomPaint(painter: StatusBoltPainter(ink)),
-          ),
-          SizedBox(width: font * 0.2),
-          Text(
-            '$bolts',
-            key: const ValueKey('phone-bolts'),
-            style: look.type.button.copyWith(fontSize: font, color: ink),
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          key: const ValueKey('phone-bolt'),
+          width: font * statusBoltWidthShare / 0.75,
+          height: font,
+          child: CustomPaint(painter: StatusBoltPainter(ink)),
+        ),
+        SizedBox(width: font * 0.2),
+        Text(
+          '$bolts',
+          key: const ValueKey('phone-bolts'),
+          style: look.type.button.copyWith(fontSize: font, color: ink),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 
@@ -288,7 +312,7 @@ class RallyPhoneHud extends StatelessWidget {
     final ink = look.colors.ink;
     return Container(
       key: ValueKey('${key.value}-pill'),
-      padding: EdgeInsets.symmetric(horizontal: font * 0.6, vertical: font * 0.3),
+      padding: EdgeInsets.symmetric(horizontal: font * 0.6, vertical: font * 0.2),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(font * 2),

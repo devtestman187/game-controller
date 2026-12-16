@@ -19,21 +19,15 @@ import 'support/test_font.dart';
 /// ellipsized, the count meets the age-6 text floor (14 px) and 4.5:1 contrast, the count follows the car's bolts, and no
 /// number shows without an own car. Each case also names the branch of RallyPhoneHud that drew the pills.
 ///
-/// Branches: with the halves pads both landscape sizes take the stacked column (the free area is narrower than the box).
-/// With no pads the free area is the whole box, so 844x390 takes the side-by-side Row.
+/// Since the race bar (S1) the three items always sit side by side in the one bar, with or without pads.
 const _sizes = <Size>[Size(640, 360), Size(844, 390)];
 
-/// Which branch of RallyPhoneHud drew the pills.
-enum _Branch { stacked, sideBySide }
-
-/// The branch from rects only: stacked (the column) when the bolt pill's top is at or below the place pill's bottom;
-/// side by side (the Row) when the bolt pill's left is at or right of the place pill's right and the tops are within 1 px.
-_Branch _branchOf(WidgetTester tester) {
+/// The bolt pill's left is at or right of the place pill's right and the centers are within 2 px (one row).
+void _expectSideBySide(WidgetTester tester) {
   final place = tester.getRect(find.byKey(const ValueKey('phone-place-pill')));
   final bolts = tester.getRect(find.byKey(const ValueKey('phone-bolts-pill')));
-  if (bolts.top >= place.bottom - 0.5) return _Branch.stacked;
-  if (bolts.left >= place.right - 0.5 && (bolts.top - place.top).abs() <= 1) return _Branch.sideBySide;
-  throw TestFailure('the bolt pill $bolts is neither under nor beside the place pill $place');
+  expect(bolts.left, greaterThanOrEqualTo(place.right - 0.5), reason: 'the bolt $bolts is right of the place $place');
+  expect((bolts.center.dy - place.center.dy).abs(), lessThan(2), reason: 'the bolt and place share a row');
 }
 
 double _luminance(Color c) {
@@ -74,12 +68,7 @@ RallyView _view({required int bolts}) {
 
 /// One bolt pill case: [halves] gives the real halves pads (false: no pads at all), and [branch] is the branch the
 /// pills must take.
-Future<void> _checkBoltPill(
-  WidgetTester tester, {
-  required Size size,
-  required bool halves,
-  required _Branch branch,
-}) async {
+Future<void> _checkBoltPill(WidgetTester tester, {required Size size, required bool halves}) async {
   final label = '${size.width.toInt()}x${size.height.toInt()}';
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -125,7 +114,7 @@ Future<void> _checkBoltPill(
   expect(pill, findsOneWidget, reason: 'the bolt pill is drawn');
   expect(bolt, findsOneWidget, reason: 'the bolt is drawn');
   expect(count, findsOneWidget, reason: 'the count is drawn');
-  expect(_branchOf(tester), branch, reason: 'the pills at $label take the other branch of RallyPhoneHud');
+  _expectSideBySide(tester);
   expect(tester.widget<Text>(count).data, '999');
   final painted = find.descendant(of: bolt, matching: find.byType(CustomPaint));
   expect(painted, findsWidgets);
@@ -196,7 +185,8 @@ Future<void> _checkBoltPill(
   }
 
   // 4.5:1: the count against its own pill's fill.
-  final fill = ((tester.widget<Container>(pill).decoration!) as BoxDecoration).color!;
+  final fill =
+      ((tester.widget<Container>(find.byKey(const ValueKey('phone-race-bar'))).decoration!) as BoxDecoration).color!;
   final ink = tester.widget<Text>(count).style!.color!;
   expect(_contrast(ink, fill), greaterThanOrEqualTo(4.5), reason: 'count contrast');
 
@@ -218,18 +208,18 @@ Future<void> _checkBoltPill(
 void main() {
   setUpAll(loadHostFonts);
 
-  // The landscape phones with the halves pads: the stacked column at both sizes.
+  // The landscape phones with the halves pads: the three items side by side in the bar at both sizes.
   for (final size in _sizes) {
     final label = '${size.width.toInt()}x${size.height.toInt()}';
-    testWidgets('the bolt pill at $label with halves pads: stacked column, bolt and 999 drawn, nothing clipped, floor, '
-        'contrast, follows the count', (tester) {
-      return _checkBoltPill(tester, size: size, halves: true, branch: _Branch.stacked);
+    testWidgets('the bolt pill at $label with halves pads: side by side in the bar, bolt and 999 drawn, nothing '
+        'clipped, floor, contrast, follows the count', (tester) {
+      return _checkBoltPill(tester, size: size, halves: true);
     });
   }
 
-  // The Row branch: with no pads the free area is the whole box, so the three pills sit side by side at 844x390.
-  testWidgets('the bolt pill at 844x390 with no pads: side-by-side Row, bolt and 999 drawn, nothing clipped, floor, '
-      'contrast, follows the count', (tester) {
-    return _checkBoltPill(tester, size: const Size(844, 390), halves: false, branch: _Branch.sideBySide);
+  // With no pads the free area is the whole box: the same bar, wider.
+  testWidgets('the bolt pill at 844x390 with no pads: side by side in the bar, bolt and 999 drawn, nothing clipped, '
+      'floor, contrast, follows the count', (tester) {
+    return _checkBoltPill(tester, size: const Size(844, 390), halves: false);
   });
 }
