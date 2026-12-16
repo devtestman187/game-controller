@@ -250,6 +250,7 @@ packages/rally_game/test/rally_light_record_support.dart	runAsync(	1
 packages/rally_game/test/rally_light_record_day_test.dart	runAsync(	6
 packages/rally_game/test/rally_light_record_test.dart	runAsync(	1
 packages/rally_game/test/rally_lighting_test.dart	runAsync(	8
+packages/rally_game/test/rally_off_look_golden_test.dart	runAsync(	1
 packages/rally_game/test/rally_scenery_test.dart	runAsync(	1
 packages/test_game/test/arena_character_test.dart	runAsync(	4
 packages/test_game/test/arena_coin_paint_test.dart	runAsync(	2
