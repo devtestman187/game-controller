@@ -339,7 +339,8 @@ class RallyBoardPainter extends CustomPainter {
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {
       if (!daylight) pools?.paint(canvas, stage, scenery);
-      paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
+      // Under the new look the tree sprites carry their own shadows.
+      if (!newLook) paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
     }
     paintRallyItems(
       canvas,
@@ -366,6 +367,7 @@ class RallyBoardPainter extends CustomPainter {
         maxSum: upTo,
         withGlow: true,
         daylight: daylight,
+        art: art,
       );
       from = upTo;
       final look = looks[car.id] ?? const RallyCarLook(body: rallyFallbackBody);
@@ -392,6 +394,7 @@ class RallyBoardPainter extends CustomPainter {
       minSum: from,
       withGlow: true,
       daylight: daylight,
+      art: art,
     );
   }
 
