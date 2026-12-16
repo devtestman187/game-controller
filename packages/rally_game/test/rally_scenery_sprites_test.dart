@@ -214,10 +214,10 @@ void main() {
     final nonImage = withArt.draws.length - withArt.images.length;
     expect(rallyGlowBudget, 73);
     expect(glowOnly.draws.length, 73);
-    // Night: 8 trunk rims and 4 lamp halos. Day: the 8 rims only.
-    expect(nonImage, 12);
+    // Night: the sprites draw no tree rims (their trunks are in the art), so only the 4 lamp halos. Day: none.
+    expect(nonImage, 4);
     final day = _paint(art: art, withGlow: true, daylight: true);
-    expect(day.draws.length - day.images.length, 8);
+    expect(day.draws.length - day.images.length, 0);
   });
 
   test('an item whose key is missing falls back to the code drawing, the rest stay sprites', () {

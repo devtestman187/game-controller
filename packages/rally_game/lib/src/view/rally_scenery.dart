@@ -365,8 +365,8 @@ void paintRallySceneryGlow(
 /// The glow of one tree or bush [item] at clock [time]: the trunk rim and the lit spots. Other kinds draw nothing. By
 /// [daylight] the spots are plain day flowers and berries, one small circle each, and there is no halo.
 ///
-/// With [sprited] the item was drawn from its City prop sprite, which carries its own flowers and berries: no flowers,
-/// berries or halos are drawn on a tree or bush (a tree keeps its trunk rim), and a lamp gets its night halo centred on
+/// With [sprited] the item was drawn from its City prop sprite, which carries its own trunk, flowers and berries: no
+/// trunk rim, flowers, berries or halos are drawn on a tree or bush, and a lamp gets its night halo centred on
 /// the sprite's lamp head ([_lampHeadTiles] above the foot, as City's new look places it). [seed] is the item's flicker seed.
 void _paintGlow(
   Canvas canvas,
@@ -391,7 +391,8 @@ void _paintGlow(
     return;
   }
   if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) return;
-  if (sprited && item.kind == RallySceneryKind.flower) return;
+  // A sprited tree or bush is its whole sprite: no trunk rim, no flowers, no berries, no halos.
+  if (sprited) return;
   final tile = stage.tileWidth;
   final sway = rallyTreeSway(time, item.tx * 31 + item.ty * 7 + item.variant);
   final spots = rallyGlowSpots(stage, item, sway: sway, daylight: daylight);
@@ -408,7 +409,6 @@ void _paintGlow(
         ..strokeWidth = math.max(0.02 * tile, 1),
     );
   }
-  if (sprited) return;
   for (final s in spots) {
     if (daylight) {
       canvas.drawCircle(s.at, s.radius, Paint()..color = s.color);

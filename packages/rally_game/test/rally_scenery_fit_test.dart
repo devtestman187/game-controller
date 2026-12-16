@@ -69,6 +69,9 @@ _SpriteCanvas _paint(
   return canvas;
 }
 
+/// The draws that are not sprite images: rims, flowers, berries and halos.
+int _nonImageDraws(_SpriteCanvas canvas) => canvas.draws.where((d) => d.kind != RecKind.image).length;
+
 const _lamp = RallySceneryItem(RallySceneryKind.lamp, 3, 6);
 const _tree = RallySceneryItem(RallySceneryKind.tree, 5, 6);
 const _bush = RallySceneryItem(RallySceneryKind.flower, 4, 4);
@@ -103,10 +106,11 @@ void main() {
 
   for (final daylight in [false, true]) {
     final when = daylight ? 'day' : 'night';
-    test('$when: a tree sprite keeps only its trunk rim, no flowers or halos', () {
+    test('$when: a tree sprite draws no rim, flowers or halos (only its image)', () {
       final canvas = _paint(_tv, const [_tree], art: _art(), daylight: daylight);
+      expect(_nonImageDraws(canvas), 0, reason: 'the sprite carries its own trunk, flowers and berries');
+      expect(canvas.count(RecKind.line), 0, reason: 'no trunk rim line over the sprite');
       expect(canvas.count(RecKind.circle), 0, reason: 'the sprite carries its own flowers');
-      expect(canvas.count(RecKind.line), 1, reason: 'the rim line stays');
       expect(canvas.images, 1);
     });
 
@@ -117,13 +121,19 @@ void main() {
     });
   }
 
-  test('night, whole verge with art: 8 trunk rims and 4 lamp halos besides the 25 sprites, no berries', () {
+  test('night, whole verge with art: no tree rims, 4 lamp halos besides the 25 sprites, no berries', () {
     final canvas = _paint(_tv, rallyScenery(RallyTrack.loopA), art: _art());
     expect(canvas.images, 25);
-    expect(canvas.count(RecKind.line), 8);
+    expect(canvas.count(RecKind.line), 0);
     expect(canvas.count(RecKind.circle), 4);
-    expect(canvas.draws.length - canvas.images, 12);
+    expect(_nonImageDraws(canvas), 4);
     expect(rallyGlowBudget, 73);
+  });
+
+  test('day, whole verge with art: the 25 sprites and nothing else (no rims, no halos)', () {
+    final canvas = _paint(_tv, rallyScenery(RallyTrack.loopA), art: _art(), daylight: true);
+    expect(canvas.images, 25);
+    expect(_nonImageDraws(canvas), 0);
   });
 
   test('off: no art draws exactly the same as art with no sprites, glow and all', () {
