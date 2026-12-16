@@ -62,6 +62,19 @@ class _ControlsClaimState extends ConsumerState<ControlsClaim> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Marks controls only the host's own remote, keyboard or touch may use.
+/// The players' pads ([ControllerMenus]) never press, focus or leave the
+/// focus on anything below it; the remote's OK still works there.
+class HostOnly extends InheritedWidget {
+  const HostOnly({super.key, required super.child});
+
+  /// Whether [context] sits below a [HostOnly].
+  static bool of(BuildContext? context) => context?.getInheritedWidgetOfExactType<HostOnly>() != null;
+
+  @override
+  bool updateShouldNotify(HostOnly oldWidget) => false;
+}
+
 enum _Key { up, down, left, right, a, b }
 
 /// Lets the players' phones work every screen of the host like the remote
@@ -227,7 +240,38 @@ class _ControllerMenusState extends ConsumerState<ControllerMenus> {
   /// Whether A would press something where the focus is.
   static bool _pressable(FocusNode? node) {
     final context = node?.context;
-    return context != null && Actions.maybeFind<ActivateIntent>(context) != null;
+    return context != null && !HostOnly.of(context) && Actions.maybeFind<ActivateIntent>(context) != null;
+  }
+
+  /// Whether the top screen has something only the host may press, and
+  /// nothing a pad may: there the pad's B does nothing either.
+  static bool _onlyHostControls(FocusNode? focus) {
+    final scope = focus?.nearestScope ?? FocusManager.instance.rootScope;
+    var hostOnly = false;
+    for (final node in scope.traversalDescendants) {
+      final context = node.context;
+      if (context == null || Actions.maybeFind<ActivateIntent>(context) == null) continue;
+      if (!HostOnly.of(context)) return false;
+      hostOnly = true;
+    }
+    return hostOnly;
+  }
+
+  /// A direction landed on a [HostOnly] node: keep going the same way until
+  /// the focus is on something a pad may press, else go back to [from].
+  ///
+  /// The focus manager applies a focus change in a microtask, so this runs
+  /// one step per microtask, after it.
+  static void _leaveHostOnly(FocusNode from, TraversalDirection direction, [int step = 0]) {
+    scheduleMicrotask(() {
+      final here = FocusManager.instance.primaryFocus;
+      if (here == null || !HostOnly.of(here.context)) return;
+      if (step >= 32 || !here.focusInDirection(direction)) {
+        if (from.context != null) from.requestFocus();
+        return;
+      }
+      _leaveHostOnly(from, direction, step + 1);
+    });
   }
 
   /// Puts the focus on the first thing A can press on the top screen, if it
@@ -256,12 +300,15 @@ class _ControllerMenusState extends ConsumerState<ControllerMenus> {
           _focusSomethingPressable();
           return;
         }
-        focus!.focusInDirection(switch (key) {
+        final direction = switch (key) {
           _Key.up => TraversalDirection.up,
           _Key.down => TraversalDirection.down,
           _Key.left => TraversalDirection.left,
           _ => TraversalDirection.right,
-        });
+        };
+        focus!.focusInDirection(direction);
+        // Never on a host-only control: step past it, or back where it was.
+        _leaveHostOnly(focus, direction);
         // A direction never leaves the focus where A can't press.
         _focusSomethingPressable();
       case _Key.a:
@@ -282,6 +329,8 @@ class _ControllerMenusState extends ConsumerState<ControllerMenus> {
       case _Key.b:
         // The navigator of whatever has the focus: the screen or a dialog.
         final context = focus?.context;
+        // A screen of host-only controls is the host's alone.
+        if (HostOnly.of(context) || _onlyHostControls(focus)) return;
         if (context != null) Navigator.maybeOf(context)?.maybePop();
     }
   }
