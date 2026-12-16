@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/art/city_house_sprites_provider.dart';
 import 'package:party_host/src/city/art/city_prop_sprites.dart';
-import 'package:rally_game/rally_game.dart';
+import 'package:rally_game/rally_game.dart' hide rallySceneryKeys;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The Rally art provider (New look switch): null off, loaded on, an error value on a failed load, freed one frame
