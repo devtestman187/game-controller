@@ -243,6 +243,16 @@ void paintRallyScenery(
       clay.paint(canvas, stage, key, _foot(stage, item), daylight: daylight, sway: sway);
       continue;
     }
+    if (clay != null && key != null && (item.kind == _lamp || item.kind == _critter)) {
+      // Clay lamp, hen and fox: the cached picture (the hop only moves where it is drawn). Critters are left out at low
+      // detail, as today; the lamp's night halo is today's, centred on the lamp head.
+      if (normal || item.kind != _critter) {
+        final hop = item.kind == _critter ? math.sin(2 * math.pi * time / 1.4 + seed).abs() * 0.12 : 0.0;
+        clay.paint(canvas, stage, key, _foot(stage, item, hop), daylight: daylight);
+      }
+      if (withGlow && normal) _paintGlow(canvas, stage, item, time, daylight, sprited: true, seed: seed);
+      continue;
+    }
     final sprite = key == null || art == null ? null : art.scenery.spriteFor(key, daylight: daylight);
     if (sprite != null) {
       // Under the new look the City prop sprite stands on the item's ground point (shadows are baked into it).

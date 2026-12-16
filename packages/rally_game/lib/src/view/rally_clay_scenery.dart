@@ -15,8 +15,11 @@ import 'package:toy_look/toy_look.dart';
 
 import 'rally_stage.dart';
 
-/// The keys of the plants the cache can draw (the City prop keys of the trees, bushes and flowers).
+/// The keys the cache can draw (the City prop keys of the trees, bushes and flowers, then the lamp, hen and fox).
 const rallyClayPlantKeys = [
+  'lamp',
+  'hen',
+  'fox',
   'pine_light',
   'pine_dark',
   'ball_light',
@@ -57,9 +60,44 @@ class _Blob {
   final Color color;
 }
 
-List<_Blob> _blobsFor(String key) {
+const _cream = Color(0xFFFFF6EA);
+const _orange = Color(0xFFE8803A);
+const _ink = Color(0xFF3A2A22);
+
+List<_Blob> _blobsFor(String key, {bool daylight = true}) {
   const flowerSpots = [(-0.02, -0.06, 0.25), (-0.11, 0.05, 0.2), (0.1, 0.07, 0.19)];
   switch (key) {
+    case 'lamp':
+      // A post, a foot and a round head whose centre is 0.4 tile up on the screen (where the glow halo is centred):
+      // true heights are drawn at 0.6124 of their size, so the head's true height is 0.4 / 0.6124. Lit gold at night.
+      const headZ = 0.4 / ClayView.heightFactor;
+      return [
+        const _Blob(0, 0, 0.02, 0.07, 0.07, 0.025, _trunk),
+        const _Blob(0, 0, headZ / 2, 0.022, 0.022, headZ / 2, _trunk),
+        _Blob(0, 0, headZ, 0.085, 0.085, 0.085, daylight ? _cream : const Color(0xFFFFD84A)),
+      ];
+    case 'hen':
+      // Faces right (toward +x, -y on the board): tail, body, head, comb, beak, eye.
+      return const [
+        _Blob(-0.08, 0.08, 0.11, 0.04, 0.03, 0.05, _cream),
+        _Blob(0, 0, 0.075, 0.09, 0.07, 0.07, _cream),
+        _Blob(0.07, -0.07, 0.14, 0.045, 0.045, 0.045, _cream),
+        _Blob(0.07, -0.07, 0.19, 0.02, 0.02, 0.025, Color(0xFFE5484D)),
+        _Blob(0.115, -0.115, 0.14, 0.02, 0.012, 0.012, Color(0xFFFFA83A)),
+        _Blob(0.095, -0.08, 0.155, 0.012, 0.012, 0.012, _ink),
+      ];
+    case 'fox':
+      return const [
+        _Blob(-0.2, 0.2, 0.1, 0.04, 0.03, 0.03, _cream),
+        _Blob(-0.14, 0.14, 0.1, 0.09, 0.04, 0.04, _orange),
+        _Blob(0, 0, 0.09, 0.13, 0.07, 0.08, _orange),
+        _Blob(0.1, -0.14, 0.21, 0.02, 0.02, 0.04, _orange),
+        _Blob(0.13, -0.08, 0.21, 0.02, 0.02, 0.04, _orange),
+        _Blob(0.11, -0.11, 0.15, 0.06, 0.055, 0.055, _orange),
+        _Blob(0.16, -0.16, 0.14, 0.03, 0.025, 0.025, _cream),
+        _Blob(0.185, -0.185, 0.145, 0.012, 0.012, 0.012, _ink),
+        _Blob(0.14, -0.1, 0.17, 0.012, 0.012, 0.012, _ink),
+      ];
     case 'pine_light' || 'pine_dark':
       final leaf = key == 'pine_light' ? _leafLight : _leafDark;
       return [
@@ -117,7 +155,7 @@ class RallyClayScenery {
     final tw = rallyTileUnits * unit;
     final view = ClayView((x, y, h) => Offset((x - y) * tw / 2, (x + y) * tw / 4 - h * tw));
     final ellipsoids = <(ClayEllipsoid, _Blob)>[
-      for (final b in _blobsFor(key))
+      for (final b in _blobsFor(key, daylight: daylight))
         (
           ClayEllipsoid(
             center: ClayV3(b.x, b.y, b.z),
