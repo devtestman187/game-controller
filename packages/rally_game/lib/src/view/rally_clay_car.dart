@@ -22,6 +22,7 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_view.dart';
 import 'rally_car_painter.dart' show RallyCarLook;
+import 'rally_clay_palette.dart';
 import 'rally_detail.dart';
 import 'rally_lighting.dart' show rallyTreeShadowColor;
 import 'rally_stage.dart';
@@ -29,21 +30,20 @@ import 'rally_stage.dart';
 /// Tiles per Blender unit, as the sprites were drawn in the game (0.45 / 1.16 * 2.9).
 const _unitTiles = 0.45 / 1.16 * 2.9;
 
-const _tyre = Color(0xFF2E2A4A);
-const _hub = Color(0xFFFFF0C8);
-const _brass = Color(0xFFE3AE3E);
-const _lampGlow = Color(0xFFFFD27A);
-const _lampNight = Color(0xFFFFF4D0);
-const _cheek = Color(0xFFFF7FA8);
-const _paper = Color(0xFFFFF0DC);
-const _paperShade = Color(0xFFF0D8B8);
-const _navy = Color(0xFF2B2A5A);
-const _gold = Color(0xFFFFE08A);
-const _white = Color(0xFFFFFFFF);
+const _tyre = rallyClayTyre;
+const _hub = rallyClayHub;
+const _brass = rallyClayBrass;
+const _lampGlow = rallyClayLampGlow;
+const _lampNight = rallyClayLampNight;
+const _cheek = rallyClayCheek;
+const _paper = rallyClayPaper;
+const _paperShade = rallyClayPaperShade;
+const _navy = rallyClayNavy;
+const _gold = rallyClayGold;
+const _white = rallyClayWhite;
 
-/// The night outline: the paper cream mixed halfway toward the ink, the darkest mix that keeps at least 3:1 against
-/// the night road (measured 3.045:1 against `rallyV7RoadNight`).
-const _nightRim = Color(0xFF8F8391);
+/// The night outline (the colour itself is in rally_clay_palette.dart).
+const _nightRim = rallyClayNightRim;
 
 /// The night rim is half its stroke wide, so 4 logical px of stroke is a 2 px rim.
 const _nightRimMinWidth = 4.0;
@@ -52,7 +52,7 @@ const _nightRimMinWidth = 4.0;
 const _nightInkMinBand = 2.0;
 
 const _cpuMix = 0.3;
-const _cpuGrey = Color(0xFF9A9A9A);
+const _cpuGrey = rallyClayCpuGrey;
 const _shadowBlurShare = 0.04;
 
 /// One part in the car's own frame: center (forward u, sideways v, up z) and radii, all in Blender units.

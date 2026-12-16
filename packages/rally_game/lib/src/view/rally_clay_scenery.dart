@@ -13,6 +13,7 @@ import 'dart:ui' show Canvas, Color, FilterQuality, Image, Offset, Paint, Path, 
 
 import 'package:toy_look/toy_look.dart';
 
+import 'rally_clay_palette.dart';
 import 'rally_stage.dart';
 
 /// The keys the cache can draw (the City prop keys of the trees, bushes and flowers, then the lamp, hen and fox).
@@ -40,17 +41,17 @@ class RallyClayPlant {
   final Offset anchor;
 }
 
-const _trunk = Color(0xFF8A5A3A);
-const _leafLight = Color(0xFF66C46C);
-const _leafDark = Color(0xFF2F9158);
-const _bushLight = Color(0xFF5BBE6A);
-const _bushDark = Color(0xFF2A8A52);
+const _trunk = rallyClayTrunk;
+const _leafLight = rallyClayLeafLight;
+const _leafDark = rallyClayLeafDark;
+const _bushLight = rallyClayBushLight;
+const _bushDark = rallyClayBushDark;
 
 const _flowerColors = {
-  'flower_pink': Color(0xFFFF7FB0),
-  'flower_yellow': Color(0xFFFFD84A),
-  'flower_white': Color(0xFFFFF6EA),
-  'flower_lavender': Color(0xFFB79BFF),
+  'flower_pink': rallyClayFlowerPink,
+  'flower_yellow': rallyClayFlowerYellow,
+  'flower_white': rallyClayFlowerWhite,
+  'flower_lavender': rallyClayFlowerLavender,
 };
 
 /// One ellipsoid of a plant, around the foot: center (x, y on the ground, z up) and radii, in true tiles.
@@ -60,9 +61,9 @@ class _Blob {
   final Color color;
 }
 
-const _cream = Color(0xFFFFF6EA);
-const _orange = Color(0xFFE8803A);
-const _ink = Color(0xFF3A2A22);
+const _cream = rallyClayCream;
+const _orange = rallyClayOrange;
+const _ink = rallyClayInk;
 
 /// The keys of the clay item pictures (S4): the four items that are one upright picture each. They stand on the same
 /// cache as the plants; the pad, puddle and warning stripe lie flat on the road and are drawn live.
@@ -210,7 +211,7 @@ List<_Blob> _blobsFor(String key, {bool daylight = true}) {
       return [
         const _Blob(0, 0, 0.02, 0.07, 0.07, 0.025, _trunk),
         const _Blob(0, 0, headZ / 2, 0.022, 0.022, headZ / 2, _trunk),
-        _Blob(0, 0, headZ, 0.085, 0.085, 0.085, daylight ? _cream : const Color(0xFFFFD84A)),
+        _Blob(0, 0, headZ, 0.085, 0.085, 0.085, daylight ? _cream : rallyClayLampLitGold),
       ];
     case 'hen':
       // Faces right (toward +x, -y on the board): tail, body, head, comb, beak, eye.
@@ -218,8 +219,8 @@ List<_Blob> _blobsFor(String key, {bool daylight = true}) {
         _Blob(-0.08, 0.08, 0.11, 0.04, 0.03, 0.05, _cream),
         _Blob(0, 0, 0.075, 0.09, 0.07, 0.07, _cream),
         _Blob(0.07, -0.07, 0.14, 0.045, 0.045, 0.045, _cream),
-        _Blob(0.07, -0.07, 0.19, 0.02, 0.02, 0.025, Color(0xFFE5484D)),
-        _Blob(0.115, -0.115, 0.14, 0.02, 0.012, 0.012, Color(0xFFFFA83A)),
+        _Blob(0.07, -0.07, 0.19, 0.02, 0.02, 0.025, rallyClayCombRed),
+        _Blob(0.115, -0.115, 0.14, 0.02, 0.012, 0.012, rallyClayBeakOrange),
         _Blob(0.095, -0.08, 0.155, 0.012, 0.012, 0.012, _ink),
       ];
     case 'fox':
