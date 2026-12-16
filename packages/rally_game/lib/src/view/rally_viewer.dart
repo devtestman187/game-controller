@@ -36,9 +36,6 @@ const _goSeconds = 0.8;
 /// A gap in sim time longer than this (seconds) snaps the camera instead of easing.
 const _cameraSnapSeconds = 1.0;
 
-/// At most this many toasts show at once.
-const _maxShown = 3;
-
 /// Draws the race from frames of [RallyFrame]. [detail] is the paint detail for slow screens.
 final class RallyViewer implements GameViewer {
   const RallyViewer({this.detail = RallyDetail.normal});
@@ -77,7 +74,7 @@ class RallyBoard extends StatefulWidget {
 class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateMixin {
   final _skids = <RallySkid>[];
   final _pools = RallyLightPools();
-  var _toasts = <RallyToast>[];
+  final _toasts = RallyToastQueue();
   double _goLeft = 0;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -138,10 +135,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     _addSkids(next);
     final looks = rallyCarLooks(next, widget.context);
     final fresh = rallyToastsBetween(prev, next, _namesOf(next, looks), looks);
-    if (fresh.isNotEmpty) {
-      _toasts = [..._toasts, ...fresh];
-      if (_toasts.length > _maxShown) _toasts = _toasts.sublist(_toasts.length - _maxShown);
-    }
+    if (fresh.isNotEmpty) _toasts.add(fresh);
     if (prev.phase == RallyPhase.countdown && next.phase == RallyPhase.racing) _goLeft = _goSeconds;
     _wake();
   }
@@ -163,7 +157,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
 
   /// Runs the ticker while something has a clock to count down.
   void _wake() {
-    final busy = _toasts.isNotEmpty || _goLeft > 0;
+    final busy = !_toasts.isIdle || _goLeft > 0;
     if (busy && !_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();
@@ -176,10 +170,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
     final dt = (elapsed - _last).inMicroseconds / Duration.microsecondsPerSecond;
     _last = elapsed;
     setState(() {
-      _toasts = [
-        for (final t in _toasts)
-          if (t.ttl - dt > 0) RallyToast(text: t.text, color: t.color, ttl: t.ttl - dt),
-      ];
+      _toasts.tick(dt);
       _goLeft = math.max(0, _goLeft - dt);
       _wake();
     });
@@ -223,7 +214,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             view: view,
             ownId: ownCar.id,
             looks: looks,
-            toasts: _toasts,
+            toasts: _toasts.visible,
             hudRects: widget.context.hudRects,
             padRects: widget.context.padRects,
           )
@@ -235,7 +226,7 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             cpuNames: cpuNames,
             hudRects: widget.context.hudRects,
           ),
-          RallyToastLayer(toasts: _toasts, hudRects: widget.context.hudRects),
+          RallyToastLayer(toasts: _toasts.visible, hudRects: widget.context.hudRects),
         ],
         RallyCountdownBanner(view: view, goRemaining: _goLeft > 0 ? _goLeft : null),
       ],

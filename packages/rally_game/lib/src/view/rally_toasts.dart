@@ -12,11 +12,16 @@ import '../sim/rally_view.dart';
 import 'rally_car_painter.dart' show RallyCarLook;
 import 'rally_hud.dart' show RallyClearLayout;
 
+/// What a toast is about. The order is its priority: a finish beats the last call, which beats a boost.
+enum RallyToastKind { boost, lastCall, finish }
+
 /// One line of news over the race. [ttl] is the seconds it has left on screen.
 class RallyToast {
-  const RallyToast({required this.text, required this.color, required this.ttl});
+  const RallyToast({required this.text, required this.color, required this.ttl, this.kind = RallyToastKind.boost});
 
   final String text;
+
+  final RallyToastKind kind;
 
   /// The colour of the swatch at the pill's left edge.
   final Color color;
@@ -55,13 +60,85 @@ List<RallyToast> rallyToastsBetween(
       boosts.add(RallyToast(text: '$name: double drift boost!', color: color, ttl: _toastTtl));
     }
     if (!was.finished && car.finished) {
-      finishes.add(RallyToast(text: '$name finished!', color: color, ttl: _toastTtl));
+      finishes.add(RallyToast(text: '$name finished!', color: color, ttl: _toastTtl, kind: RallyToastKind.finish));
     }
   }
   final lastCall = prev.lastCallRemaining == 0 && next.lastCallRemaining > 0
-      ? const [RallyToast(text: 'Last call!', color: _neutral, ttl: _toastTtl)]
+      ? const [RallyToast(text: 'Last call!', color: _neutral, ttl: _toastTtl, kind: RallyToastKind.lastCall)]
       : const <RallyToast>[];
   return [...boosts, ...lastCall, ...finishes].take(_maxToasts).toList();
+}
+
+/// One message at a time. A finish shows at once and drops anything waiting; a last call or boost waits for
+/// the shown message to have been up [minShown] seconds. A newer boost replaces a waiting boost, and a
+/// boost never interrupts a shown last call or finish. Pure logic: the caller feeds it frames and clock ticks.
+class RallyToastQueue {
+  /// The least time, in seconds, a shown message stays before the next one replaces it.
+  static const minShown = 1.2;
+
+  RallyToast? _shown;
+  double _age = 0;
+  final _waiting = <RallyToast>[];
+
+  /// What to draw: nothing, or the one shown message.
+  List<RallyToast> get visible => [?_shown];
+
+  /// Whether nothing is shown or waiting, so no clock needs to run.
+  bool get isIdle => _shown == null && _waiting.isEmpty;
+
+  /// Takes the news from one frame.
+  void add(Iterable<RallyToast> fresh) {
+    for (final t in fresh.where((t) => t.kind == RallyToastKind.finish)) {
+      if (_shown == null || _shown!.kind != RallyToastKind.finish) {
+        _show(t);
+        _waiting.clear();
+      } else {
+        _waiting.add(t);
+      }
+    }
+    for (final t in fresh.where((t) => t.kind != RallyToastKind.finish)) {
+      if (t.kind == RallyToastKind.boost || t.kind == RallyToastKind.lastCall) {
+        _waiting.removeWhere((w) => w.kind == t.kind);
+      }
+      _waiting.add(t);
+    }
+    if (_shown == null) _promote();
+  }
+
+  /// Moves the clock on by [dt] seconds.
+  void tick(double dt) {
+    final shown = _shown;
+    if (shown != null) {
+      _age += dt;
+      final left = shown.ttl - dt;
+      _shown = left > 0 ? RallyToast(text: shown.text, color: shown.color, ttl: left, kind: shown.kind) : null;
+    }
+    if (_waiting.isEmpty) return;
+    final now = _shown;
+    // Lower news never cuts a shown message short: it waits until that one has run its time.
+    if (now == null || (_age >= minShown && _best().kind.index >= now.kind.index)) _promote();
+  }
+
+  RallyToast _best() {
+    var best = _waiting.first;
+    for (final w in _waiting) {
+      if (w.kind.index > best.kind.index) best = w;
+    }
+    return best;
+  }
+
+  void _show(RallyToast t) {
+    _shown = t;
+    _age = 0;
+  }
+
+  /// Shows the best waiting message: highest priority, oldest first.
+  void _promote() {
+    if (_waiting.isEmpty) return;
+    final best = _best();
+    _waiting.remove(best);
+    _show(best);
+  }
 }
 
 /// The toasts on screen, stacked at the bottom centre. The caller owns the timers: each toast's
