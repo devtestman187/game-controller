@@ -195,6 +195,10 @@ double rallyTreeSway(double time, int seed) => toyTreeSway(time, seed).dx / toyT
 
 const _glowTiles = 0.5;
 const _poleHeight = 0.5;
+
+/// Where the City lamp sprite's head is, in tiles above its foot: City's new look puts the lamp head (and its glow) 0.4
+/// tile up (city_life_lamps.dart, `_poleHeightTiles`). The code lamp's pole is taller ([_poleHeight]) and is unchanged.
+const _lampHeadTiles = 0.4;
 const _poleWidthTiles = 0.04;
 const _headRadiusTiles = 0.085;
 const _centreRadiusTiles = 0.045;
@@ -240,7 +244,7 @@ void paintRallyScenery(
       if (normal || item.kind != RallySceneryKind.critter) {
         _paintSprite(canvas, _foot(stage, item, hop), sprite, stage.tileWidth, art!.scenery.tilePx);
       }
-      if (withGlow && normal) _paintGlow(canvas, stage, item, time, daylight);
+      if (withGlow && normal) _paintGlow(canvas, stage, item, time, daylight, sprited: true, seed: seed);
       continue;
     }
     switch (item.kind) {
@@ -360,8 +364,34 @@ void paintRallySceneryGlow(
 
 /// The glow of one tree or bush [item] at clock [time]: the trunk rim and the lit spots. Other kinds draw nothing. By
 /// [daylight] the spots are plain day flowers and berries, one small circle each, and there is no halo.
-void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double time, bool daylight) {
+///
+/// With [sprited] the item was drawn from its City prop sprite, which carries its own flowers and berries: no flowers,
+/// berries or halos are drawn on a tree or bush (a tree keeps its trunk rim), and a lamp gets its night halo centred on
+/// the sprite's lamp head ([_lampHeadTiles] above the foot, as City's new look places it). [seed] is the item's flicker seed.
+void _paintGlow(
+  Canvas canvas,
+  RallyStage stage,
+  RallySceneryItem item,
+  double time,
+  bool daylight, {
+  bool sprited = false,
+  int seed = 0,
+}) {
+  if (sprited && item.kind == RallySceneryKind.lamp) {
+    if (daylight) return;
+    final glow = rallyLampGlow(time, seed);
+    final head = _foot(stage, item, _lampHeadTiles);
+    final radius = glow.diameterTiles * stage.tileWidth / 2;
+    final gold = toyLightClamp(CityPalette.gold);
+    canvas.drawCircle(
+      head,
+      radius,
+      Paint()..shader = Gradient.radial(head, radius, [gold.withValues(alpha: glow.alpha), gold.withValues(alpha: 0)]),
+    );
+    return;
+  }
   if (item.kind != RallySceneryKind.tree && item.kind != RallySceneryKind.flower) return;
+  if (sprited && item.kind == RallySceneryKind.flower) return;
   final tile = stage.tileWidth;
   final sway = rallyTreeSway(time, item.tx * 31 + item.ty * 7 + item.variant);
   final spots = rallyGlowSpots(stage, item, sway: sway, daylight: daylight);
@@ -378,6 +408,7 @@ void _paintGlow(Canvas canvas, RallyStage stage, RallySceneryItem item, double t
         ..strokeWidth = math.max(0.02 * tile, 1),
     );
   }
+  if (sprited) return;
   for (final s in spots) {
     if (daylight) {
       canvas.drawCircle(s.at, s.radius, Paint()..color = s.color);

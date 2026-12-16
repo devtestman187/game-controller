@@ -206,7 +206,7 @@ void main() {
     }
   });
 
-  test('glow caps are unchanged with art on: the same glow draws as without, at most 73', () {
+  test('glow caps hold with art on: the budget is 73 and the sprites draw fewer (B4: the sprites carry their own)', () {
     final art = _art();
     final withArt = _paint(art: art, withGlow: true);
     final glowOnly = _SpriteCanvas();
@@ -214,10 +214,10 @@ void main() {
     final nonImage = withArt.draws.length - withArt.images.length;
     expect(rallyGlowBudget, 73);
     expect(glowOnly.draws.length, 73);
-    expect(nonImage, 73);
-    // Day: the same count of small flower circles.
+    // Night: 8 trunk rims and 4 lamp halos. Day: the 8 rims only.
+    expect(nonImage, 12);
     final day = _paint(art: art, withGlow: true, daylight: true);
-    expect(day.draws.length - day.images.length, 73);
+    expect(day.draws.length - day.images.length, 8);
   });
 
   test('an item whose key is missing falls back to the code drawing, the rest stay sprites', () {
