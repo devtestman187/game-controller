@@ -120,13 +120,23 @@ double _distance(int a, int b) =>
         ((a & 0xFF) - (b & 0xFF)).abs()) /
     3;
 
-/// Where on a tile the built-versus-unbuilt probe looks: off the stud, inside the road and inside the patch.
-const _probeU = 0.5;
+/// Where on a tile the built-versus-unbuilt probe looks: off the stud, inside the road and inside the paving, and off
+/// the unbuilt tile's centre dashes (which run along u 0.5 or v 0.5) and joints.
+const _probeU = 0.3;
 const _probeV = 0.28;
 
 /// The least built-versus-unbuilt fill contrast at night, 2.5:1 (today's is 8.7 and 147; the night values file sets the road).
 const _nightFillRatioFloor = 2.5;
 const _nightFillDistanceFloor = 15.0;
+
+// The unbuilt paving by day (grey stone) and the least it must read against the grass; at night the curb line is
+// measured against the grass instead, because the night paving is near-black like the night grass.
+const _pavingDay = 0x9AA19F;
+const _grassRatioFloorDay = 1.5;
+const _curbGrassRatioFloorNight = 3.0;
+
+/// Cog Hill's second tile, a bend (open on gx low and gy high); its gx low / gy high corner is cut away to the grass.
+const _bend = (gx: 3, gy: 3);
 
 /// The cell every contrast reads: the first tile of the first road.
 const _firstCell = (gx: 3, gy: 2);
@@ -167,33 +177,92 @@ void main() {
       }
     });
 
-    testWidgets('$name: an unbuilt tile shows a dashed cream edge round a darker patch', (tester) async {
+    testWidgets('$name: an unbuilt bend has the road shape: curb on its sides and round its corner, not grass', (
+      tester,
+    ) async {
       final empty = await _render(tester, newLook: true, daylight: daylight, built: 0);
       final curb = daylight ? _curbDay : _dashNight;
-      final centre = _stage.centreOf(_firstCell);
-      var dash = 0, gaps = 0;
-      // Walk the patch's left corner to its top corner along its edge, a tenth of a tile in from the tile's edge.
-      for (var i = 0; i < 80; i++) {
-        final t = i / 79;
-        final p = _stage.project(_firstCell.gx + 0.1 + 0.4 * t, _firstCell.gy + 0.1);
-        var onDash = false;
-        for (var dx = -1; dx <= 1; dx++) {
-          for (var dy = -1; dy <= 1; dy++) {
-            if (colourGap(empty.at(p.dx.round() + dx, p.dy.round() + dy), curb) <= 8) onDash = true;
-          }
-        }
-        if (onDash) {
-          dash++;
-        } else {
-          gaps++;
+      // Cog Hill's second tile is a bend: open on gx low and gy high, so those two sides are curbed and joined by an arc.
+      expect(colourGap(_at(empty, _bend, 0.05, 0.5), curb), lessThanOrEqualTo(3), reason: 'curb on gx low');
+      expect(colourGap(_at(empty, _bend, 0.5, 0.95), curb), lessThanOrEqualTo(3), reason: 'curb on gy high');
+      // On the arc of the rounded corner, 0.27 tile from its centre: curb, where the old patch showed grass.
+      expect(
+        colourGap(_at(empty, _bend, 0.129, 0.871), curb),
+        lessThanOrEqualTo(3),
+        reason: 'curb on the rounded corner',
+      );
+      expect(_at(empty, _bend, 0.04, 0.96), isNot(curb), reason: 'the corner is cut away outside the curb');
+    });
+
+    testWidgets('$name: unbuilt tiles of a road show a joint at the cell edge', (tester) async {
+      final empty = await _render(tester, newLook: true, daylight: daylight, built: 0);
+      // The lane's third and fourth tiles meet at gy 4; a quarter in from the centre line, so no dash is on the spot.
+      const cell = (gx: 5, gy: 3);
+      final joint = _stage.project(cell.gx + 0.25, cell.gy + 1.0);
+      final paving = _at(empty, cell, 0.25, 0.8);
+      final grass = _at(empty, _bend, 0.04, 0.96);
+      var best = 0.0;
+      for (var dx = -1; dx <= 1; dx++) {
+        for (var dy = -1; dy <= 1; dy++) {
+          final p = empty.at(joint.dx.round() + dx, joint.dy.round() + dy);
+          best = math.max(best, math.min(_distance(p, paving), _distance(p, grass)));
         }
       }
-      expect(dash, greaterThan(8), reason: 'dashes of the edge colour');
-      expect(gaps, greaterThan(8), reason: 'and gaps between them');
-      // The patch is darker than the cream it is edged with.
-      expect(_luminance(empty.at(centre.dx.round(), centre.dy.round())), lessThan(_luminance(curb)));
+      expect(
+        best,
+        greaterThan(8),
+        reason: 'a line differs from the paving beside it, and the cell edge is not bare grass',
+      );
     });
+
+    for (final built in [0, 5]) {
+      testWidgets('$name: two roads side by side keep a curb between them (built $built)', (tester) async {
+        final pixels = await _render(tester, newLook: true, daylight: daylight, built: built);
+        final curb = built == 0
+            ? (daylight ? _curbDay : _dashNight)
+            : (daylight ? _curbDay : cityV7Lit(const Color(0xFF4E3E14), daylight: false).toARGB32() & 0xFFFFFF);
+        // Cog Hill's tile (4, 3) and the lane's tile (5, 3) share the line gx 5.
+        final between = _stage.project(5.0, 3.5);
+        var onCurb = false;
+        for (var dx = -1; dx <= 1; dx++) {
+          if (colourGap(pixels.at(between.dx.round() + dx, between.dy.round()), curb) <= 3) onCurb = true;
+        }
+        expect(onCurb, isTrue, reason: 'curb between the roads');
+        final left = _stage.project(4.7, 3.5), right = _stage.project(5.3, 3.5);
+        // The cream road and the cream curb are 7 apart by day, so the floor is 4.
+        expect(colourGap(pixels.at(left.dx.round(), left.dy.round()), curb), greaterThan(4), reason: 'road, not curb');
+        expect(
+          colourGap(pixels.at(right.dx.round(), right.dy.round()), curb),
+          greaterThan(4),
+          reason: 'road, not curb',
+        );
+      });
+    }
   }
+
+  testWidgets('day: unbuilt paving is grey stone, darker than built cream, and 1.5:1 against the grass', (
+    tester,
+  ) async {
+    final empty = await _render(tester, newLook: true, daylight: true, built: 0);
+    final paving = _at(empty, _firstCell, _probeU, _probeV);
+    final grass = _at(empty, _bend, 0.04, 0.96);
+    expect(colourGap(paving, _pavingDay), lessThanOrEqualTo(3), reason: 'the day paving colour');
+    expect(_luminance(paving), lessThan(_luminance(_roadDay)), reason: 'darker than built cream');
+    final ratio = _ratio(paving, grass);
+    // ignore: avoid_print
+    print('DAY PAVING vs GRASS ${ratio.toStringAsFixed(2)}');
+    expect(ratio, greaterThanOrEqualTo(_grassRatioFloorDay));
+  });
+
+  testWidgets('night: the unbuilt curb line is at least 3:1 against the neighbouring grass', (tester) async {
+    final empty = await _render(tester, newLook: true, daylight: false, built: 0);
+    final curb = _at(empty, _bend, 0.05, 0.5);
+    final grass = _at(empty, _bend, 0.04, 0.96);
+    final ratio = _ratio(curb, grass);
+    // ignore: avoid_print
+    print('NIGHT CURB vs GRASS ${ratio.toStringAsFixed(2)}');
+    expect(ratio, greaterThanOrEqualTo(_curbGrassRatioFloorNight));
+  });
 
   testWidgets('night: built against unbuilt is at least 2.5:1 on the road of every owner colour', (tester) async {
     final built = await _render(tester, newLook: true, daylight: false, built: 5);

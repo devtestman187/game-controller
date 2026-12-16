@@ -2,8 +2,9 @@
 /// rounded corners where a road turns. Only used while the New look switch is on; the old tiles never read this file.
 ///
 /// A built tile is the road surface with its curbs; the owner's stud goes over it, so the owner's colour still shows.
-/// An unbuilt tile is a dug-out patch of the grass with a dashed curb-colored edge, so an empty slot never reads as a
-/// parking lot and is told apart from a built tile at a glance.
+/// An unbuilt tile has the same joined shape (open sides, rounded turns, curbs) with a muted sunken paving, a faint
+/// dashed centre line and a joint at each cell edge, so a road of empty slots reads as one path and is told apart
+/// from a built tile at a glance.
 ///
 /// The night values are the pre-tint paint of the ground values file. These tiles are drawn above the dusk tint, so at
 /// night they are composited with the same tint here, which is the color the ground under the tint shows.
@@ -15,7 +16,6 @@ import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Path, StrokeJ
 import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
-import 'city_v7_ground.dart';
 import 'city_v7_palette.dart';
 
 // The road colours are defined in city_v7_palette.dart; cityV7RoadNight keeps its existing importers working.
@@ -30,11 +30,11 @@ const _curbLineDarken = 0.16;
 const _lineUnits = 1.2;
 const _minLinePx = 0.75;
 
-/// An unbuilt tile: how far its patch sits in from the tile's edge (a share of the tile) and how much darker than the
-/// grass it is, by day and by night.
-const cityV7PatchInset = 0.1;
-const cityV7PatchDarkenDay = 0.22;
-const cityV7PatchDarkenNight = 0.85;
+/// An unbuilt tile's joints and centre dashes: how much darker than the paving by day, how opaque the dash colour is by
+/// night, and the length of a dash and of its gap in line widths.
+const _jointDarken = 0.14;
+const _jointNightAlpha = 0.6;
+const _dashLines = 3.0;
 
 /// Points per rounded corner.
 const _arcSteps = 7;
@@ -139,23 +139,48 @@ void paintCityV7RoadTile(
   Color? fill,
 }) {
   final lineWidth = math.max(_lineUnits * stage.unit, _minLinePx);
-  final curb = cityV7Lit(daylight ? cityV7CurbDay : cityV7CurbNight, daylight: daylight);
+  final curbInset = [for (final side in open) side ? cityV7CurbShare : 0.0];
   if (!built) {
-    final grass = cityV7GrassColor(cityV7GrassLevel(cell.gx, cell.gy), daylight: daylight);
-    final darker = cityDarken(grass, daylight ? cityV7PatchDarkenDay : cityV7PatchDarkenNight);
-    final patch = _path(
-      _outline(stage, cell, List.filled(4, cityV7PatchInset), open, cityV7CornerRadius - cityV7PatchInset),
+    // The same joined shape as a built tile; by night the curb is the untinted dash colour so the path's outline is lit.
+    final edge = daylight ? cityV7CurbDay : cityV7DashNight;
+    final paving = cityV7Lit(daylight ? cityV7PavingDay : cityV7PavingNight, daylight: daylight);
+    canvas.drawPath(_path(_outline(stage, cell, const [0, 0, 0, 0], open, cityV7CornerRadius)), Paint()..color = edge);
+    canvas.drawPath(
+      _path(_outline(stage, cell, curbInset, open, cityV7CornerRadius - cityV7CurbShare)),
+      Paint()..color = paving,
     );
-    canvas.drawPath(patch, Paint()..color = cityV7Lit(darker, daylight: daylight));
-    paintDashedEdge(canvas, patch, _line(daylight ? cityV7CurbDay : cityV7DashNight, lineWidth));
+    final faint = daylight ? cityDarken(paving, _jointDarken) : edge.withValues(alpha: _jointNightAlpha);
+    // Where a neighbour of the same road touches a side: a joint across the cell edge, and half a centre dash running
+    // to its middle, so a run of cells reads as one path whose slots can still be counted.
+    final joints = Path();
+    final centre = Path();
+    for (var side = 0; side < 4; side++) {
+      if (open[side]) continue;
+      final onX = side < 2;
+      final fixed = onX ? cell.gx + (side == 0 ? 0 : 1) : cell.gy + (side == 2 ? 0 : 1);
+      final lo = (onX ? cell.gy : cell.gx) + curbInset[onX ? 2 : 0];
+      final hi = (onX ? cell.gy : cell.gx) + 1 - curbInset[onX ? 3 : 1];
+      final a = onX ? stage.project(fixed.toDouble(), lo) : stage.project(lo, fixed.toDouble());
+      final b = onX ? stage.project(fixed.toDouble(), hi) : stage.project(hi, fixed.toDouble());
+      joints
+        ..moveTo(a.dx, a.dy)
+        ..lineTo(b.dx, b.dy);
+      final mid = onX ? stage.project(fixed.toDouble(), cell.gy + 0.5) : stage.project(cell.gx + 0.5, fixed.toDouble());
+      final c = stage.project(cell.gx + 0.5, cell.gy + 0.5);
+      centre
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(mid.dx, mid.dy);
+    }
+    canvas.drawPath(joints, _line(faint, lineWidth));
+    paintDashedEdge(canvas, centre, _line(faint, lineWidth), on: _dashLines * lineWidth, off: _dashLines * lineWidth);
     return;
   }
+  final curb = cityV7Lit(daylight ? cityV7CurbDay : cityV7CurbNight, daylight: daylight);
   final road = !daylight && fill != null
       ? cityV7Lit(fill, daylight: false)
       : cityV7Lit(daylight ? cityV7RoadDay : cityV7RoadNight, daylight: daylight);
   final outer = _path(_outline(stage, cell, const [0, 0, 0, 0], open, cityV7CornerRadius));
   canvas.drawPath(outer, Paint()..color = curb);
-  final curbInset = [for (final side in open) side ? cityV7CurbShare : 0.0];
   final innerPoints = _outline(stage, cell, curbInset, open, cityV7CornerRadius - cityV7CurbShare, lined: open);
   canvas.drawPath(_path(innerPoints), Paint()..color = road);
   canvas.drawPath(_lines(innerPoints), _line(cityDarken(curb, _curbLineDarken), lineWidth));

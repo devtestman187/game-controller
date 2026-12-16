@@ -45,8 +45,14 @@ const cityV7RoadNight = Color(0xFF4C3A00);
 const cityV7CurbDay = Color(0xFFFFF7E4);
 const cityV7CurbNight = Color(0xFF4E3E14);
 
-/// Dashed edge of an unbuilt tile at night (city_v7_roads.dart).
+/// Curb, centre dashes and joints of an unbuilt road at night, drawn untinted so the path's outline stays lit
+/// (city_v7_roads.dart).
 const cityV7DashNight = Color(0xFFEBEBE4);
+
+/// Unbuilt road paving: sunken grey stone by day, and at night (before the tint) the near-black of the sunken
+/// patch it replaces (city_v7_roads.dart).
+const cityV7PavingDay = Color(0xFF9AA19F);
+const cityV7PavingNight = Color(0xFF050800);
 
 /// Plaza glow colour (city_glow_field.dart).
 const cityV7PlazaHue = Color(0xFFFFD696);
