@@ -57,7 +57,7 @@ void main() {
         );
       }
       final cars = art.cars!;
-      expect(cars.tilePx, 256);
+      expect(cars.tilePx, 512);
       final manifest = jsonDecode(File('$_cars/manifest.json').readAsStringSync()) as Map<String, Object?>;
       final sets = manifest['sets']! as Map<String, Object?>;
       for (final set in ['day', 'night']) {

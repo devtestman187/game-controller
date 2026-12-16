@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -134,6 +135,16 @@ void main() {
       if (faces) behind.add(i);
     }
     expect(behind, [0, 1, 2, 3, 4, 5, 15], reason: 'the manifest keyBehind list');
+  });
+
+  test('the real manifest keyBehind list equals the code car rule at all 16 headings', () {
+    final manifest = jsonDecode(File('$_cars/manifest.json').readAsStringSync()) as Map<String, Object?>;
+    final listed = (manifest['keyBehind']! as List<Object?>).cast<String>().toSet();
+    expect(listed, {'h00', 'h01', 'h02', 'h03', 'h04', 'h05', 'h15'});
+    for (var i = 0; i < 16; i++) {
+      final hh = 'h${i.toString().padLeft(2, '0')}';
+      expect(listed.contains(hh), rallyCarKeyBehind(i), reason: '$hh in the manifest against the code rule');
+    }
   });
 
   test('the key frame is the spin phase over 60 degrees in 4 steps', () {
