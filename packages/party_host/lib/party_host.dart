@@ -67,14 +67,7 @@ export 'src/players_away.dart';
 export 'src/prefs.dart';
 export 'src/providers.dart';
 export 'src/race_bar_opacity.dart';
-export 'src/rally_art_provider.dart'
-    show
-        RallyArtScopeRoot,
-        RallyClayScopeRoot,
-        loadRallyArt,
-        rallyArtLoaderProvider,
-        rallyArtProvider,
-        rallySceneryKeys;
+export 'src/rally_art_provider.dart' show RallyClayScopeRoot;
 export 'src/saved_pairings.dart';
 export 'src/screen_awake.dart';
 export 'src/session_uploader.dart';

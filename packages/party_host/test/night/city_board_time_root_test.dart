@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
-import 'package:rally_game/rally_game.dart' show RallyArt, RallyArtScope, RallySpriteSet;
+import 'package:rally_game/rally_game.dart' show RallyClayScope;
 
 import '../support/fake_prefs.dart';
 
@@ -57,39 +57,28 @@ const _cityRush = NightSettings(length: NightLength.five, cityRush: true);
 RoundResult _pointsRound(Map<String, int> points) => RoundResult(game: 'puzzle', points: points);
 
 void main() {
-  testWidgets('the root also hands the boards below it the Rally art: none while the switch is off, art once on', (
+  testWidgets('the root also tells the boards below it whether the clay look is on: no while the switch is off', (
     tester,
   ) async {
-    final art = RallyArt(
-      scenery: RallySpriteSet(day: const {}, night: const {}, tilePx: 384),
-    );
-    final withArt = ProviderContainer(
-      overrides: [
-        prefsProvider.overrideWithValue(FakePrefs()),
-        lookClockProvider.overrideWithValue(() => DateTime(2026, 12, 13, 12)),
-        rallyArtLoaderProvider.overrideWithValue(() async => art),
-      ],
-    );
-    addTearDown(withArt.dispose);
-    RallyArt? seen = art;
+    final container = _container(clock: () => DateTime(2026, 12, 13, 12));
+    var seen = true;
     await tester.pumpWidget(
       UncontrolledProviderScope(
-        container: withArt,
+        container: container,
         child: CityBoardTimeRoot(
           child: Builder(
             builder: (context) {
-              seen = RallyArtScope.maybeOf(context);
+              seen = RallyClayScope.of(context);
               return const SizedBox();
             },
           ),
         ),
       ),
     );
-    expect(seen, isNull, reason: 'the switch is off by default');
-    withArt.read(lookSettingsProvider.notifier).setNewLook(true);
-    await tester.runAsync(() => withArt.read(rallyArtProvider.future));
+    expect(seen, isFalse, reason: 'the switch is off by default');
+    container.read(lookSettingsProvider.notifier).setNewLook(true);
     await tester.pump();
-    expect(seen, same(art));
+    expect(seen, isTrue);
   });
 
   testWidgets('the default Look draws day at noon and night at 2 am', (tester) async {

@@ -1,5 +1,5 @@
 // Probe for the Wind-Up Rally look (test): how long the engine takes to build and raster the same eight-car CPU race
-// frames with the New look (test) switch off and on. It measures only; the ratio case fails when it cannot measure
+// frames with today's look (clay off) and with the clay look on. It measures only; the ratio case fails when it cannot measure
 // (no frames), never on the ratio. The CLAY_FRAMES case (New look on, 20 s) also fails when a p90 is over 16.7 ms.
 //
 // Run it per AVD with the emulator night, which takes the test file from the environment:
@@ -16,19 +16,18 @@
 // fixed 960x540 view.
 //
 // Read the result with the Grep tool, pattern `RALLY LOOK PROBE`: one line,
-// `RALLY LOOK PROBE ratio on/off median=<x> p95=<y> decoded_mb=<z>` (the two ratios are on over off, of the engine's
-// build plus raster ms per frame; decoded_mb is the art's decoded memory). Pattern `CLAY_FRAMES` gives the New look's
-// build and raster p50 and p90 in ms, over 20 s.
+// `RALLY LOOK PROBE ratio on/off median=<x> p95=<y>` (the two ratios are clay on over clay off, of the engine's
+// build plus raster ms per frame). Pattern `CLAY_FRAMES` gives the New look's build and raster p50 and p90 in ms,
+// over 20 s.
 //
 // The scene: eight computer cars on loopA, recorded once from the sim, then replayed frame by frame through the real
-// board painter, the same frames for both modes. The art is the real City props manifest, decoded by loadRallyArt.
+// board painter, the same frames for both modes.
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:party_host/party_host.dart' show loadRallyArt;
 import 'package:rally_game/rally_game.dart';
 import 'package:toy_look/toy_look.dart' show ToyAccessory;
 
@@ -61,20 +60,21 @@ final _looks = {
     ),
 };
 
-final _frame = ValueNotifier<(RallyView, RallyArt?)?>(null);
+/// The frame on screen: the view, and the clay kit when the clay look is on (null is today's look).
+final _frame = ValueNotifier<(RallyView, RallyClayKit?)?>(null);
 
 Widget _app() => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
     child: SizedBox.fromSize(
       size: _size,
-      child: ValueListenableBuilder<(RallyView, RallyArt?)?>(
+      child: ValueListenableBuilder<(RallyView, RallyClayKit?)?>(
         valueListenable: _frame,
         builder: (context, frame, _) => frame == null
             ? const SizedBox.shrink()
             : CustomPaint(
                 size: _size,
-                painter: RallyBoardPainter(view: frame.$1, looks: _looks, art: frame.$2),
+                painter: RallyBoardPainter(view: frame.$1, looks: _looks, clay: frame.$2 != null, clayKit: frame.$2),
               ),
       ),
     ),
@@ -88,9 +88,9 @@ double _p90Of(List<double> values) {
   return sorted[math.max(0, (0.9 * sorted.length).ceil() - 1)];
 }
 
-/// Replays [views] up to index [end] with [art] (null is the switch off) and returns the engine's timings for the
+/// Replays [views] up to index [end] with [kit] (null is today's look) and returns the engine's timings for the
 /// frames after the warm-up.
-Future<List<ui.FrameTiming>> _replay(WidgetTester tester, List<RallyView> views, RallyArt? art, int end) async {
+Future<List<ui.FrameTiming>> _replay(WidgetTester tester, List<RallyView> views, RallyClayKit? kit, int end) async {
   final timings = <ui.FrameTiming>[];
   var counting = false;
   void onTimings(List<ui.FrameTiming> batch) {
@@ -102,13 +102,13 @@ Future<List<ui.FrameTiming>> _replay(WidgetTester tester, List<RallyView> views,
   binding.addTimingsCallback(onTimings);
   try {
     for (var i = 0; i < _warmupFrames; i++) {
-      _frame.value = (views[i], art);
+      _frame.value = (views[i], kit);
       await tester.pump();
     }
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     counting = true;
     for (var i = _warmupFrames; i < end; i++) {
-      _frame.value = (views[i], art);
+      _frame.value = (views[i], kit);
       await tester.pump();
     }
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
@@ -160,31 +160,29 @@ Future<List<ui.FrameTiming>> _replayClay(
   return timings;
 }
 
-/// Replays [views] with [art] (null is the switch off) and returns each frame's build plus raster ms from the engine.
-Future<List<double>> _run(WidgetTester tester, List<RallyView> views, RallyArt? art) async {
-  final timings = await _replay(tester, views, art, _warmupFrames + _measuredFrames);
+/// Replays [views] with [kit] (null is today's look) and returns each frame's build plus raster ms from the engine.
+Future<List<double>> _run(WidgetTester tester, List<RallyView> views, RallyClayKit? kit) async {
+  final timings = await _replay(tester, views, kit, _warmupFrames + _measuredFrames);
   return [for (final t in timings) (t.buildDuration + t.rasterDuration).inMicroseconds / 1000];
 }
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('rally look probe: eight CPU cars on loopA, switch off then on', (tester) async {
+  testWidgets('rally look probe: eight CPU cars on loopA, today\'s look then clay', (tester) async {
     tester.view.physicalSize = _size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final views = _recordRace(_warmupFrames + _measuredFrames);
     await tester.pumpWidget(_app());
     final off = await _run(tester, views, null);
-    final art = await tester.runAsync(loadRallyArt);
-    expect(art, isNotNull, reason: 'the Rally art did not load');
-    final decodedMb = (art!.decodedBytes / (1024 * 1024)).toStringAsFixed(2);
+    final kit = RallyClayKit();
     final List<double> on;
     try {
-      on = await _run(tester, views, art);
+      on = await _run(tester, views, kit);
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
-      art.dispose();
+      kit.dispose();
     }
     await tester.pumpWidget(const SizedBox.shrink());
     expect(off, isNotEmpty, reason: 'the off pass measured no frames');
@@ -193,12 +191,12 @@ void main() {
     // ignore: avoid_print
     print(
       'RALLY LOOK PROBE ratio on/off median=${ratio(medianOf(on), medianOf(off))} '
-      'p95=${ratio(p95Of(on), p95Of(off))} decoded_mb=$decodedMb',
+      'p95=${ratio(p95Of(on), p95Of(off))}',
     );
   });
 
   testWidgets('rally look clay frames: clay phone-host board, 20 s, build and raster p50 and p90', (tester) async {
-    // The device's own view size and pixel ratio: no override. No art: the clay look draws no sprites.
+    // The device's own view size and pixel ratio: no override.
     final ratio = tester.view.devicePixelRatio;
     final views = _recordRace(_warmupFrames + _clayFrames);
     final kit = RallyClayKit();

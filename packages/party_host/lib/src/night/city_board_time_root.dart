@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
 
-import '../rally_art_provider.dart' show RallyArtScopeRoot, RallyClayScopeRoot;
+import '../rally_art_provider.dart' show RallyClayScopeRoot;
 import 'city_night_provider.dart';
 
 /// Puts [ToyBoardTime] above every TV route, from the coming game's time. This is the one place the City family
@@ -45,7 +45,7 @@ class _CityBoardTimeRootState extends ConsumerState<CityBoardTimeRoot> {
     _isDay = comingGameIsDay(ref);
     return ToyBoardTime(
       time: _isDay ? ToyTime.day : ToyTime.night,
-      child: RallyClayScopeRoot(child: RallyArtScopeRoot(child: widget.child)),
+      child: RallyClayScopeRoot(child: widget.child),
     );
   }
 }
