@@ -38,4 +38,6 @@ export 'src/view/rally_snapshot.dart';
 export 'src/view/rally_stage.dart';
 export 'src/view/rally_toasts.dart';
 export 'src/view/rally_track_painter.dart';
+export 'src/view/rally_v7_look.dart'
+    show rallyV7GrassDay, rallyV7GrassNight, rallyV7RoadDay, rallyV7RoadNight, rallyV7CurbDay, rallyV7CurbNight;
 export 'src/view/rally_viewer.dart';
