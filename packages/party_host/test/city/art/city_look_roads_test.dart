@@ -125,6 +125,9 @@ double _distance(int a, int b) =>
 const _probeU = 0.3;
 const _probeV = 0.28;
 
+/// Where the night dash cap test centres its scan across the centre line (the line runs along u 0.5).
+const _acrossU = 0.5;
+
 /// The least built-versus-unbuilt fill contrast at night, 2.5:1 (today's is 8.7 and 147; the night values file sets the road).
 const _nightFillRatioFloor = 2.5;
 const _nightFillDistanceFloor = 15.0;
@@ -311,18 +314,23 @@ void main() {
       final curbLum = _luminance(curb);
       // A dash pixel is any pixel the dash has lit, even partly: the centre line is thin, so its edge pixels are faint.
       final threshold = _luminance(paving) + 0.1 * (curbLum - _luminance(paving));
+      // At each step along the centre line (0.1 to 0.9 of the cell, so the joints at the cell edges do not count) the
+      // brightest pixel across the line, out to the dash width plus 2 px each side, stands for that step.
+      final cellPx = (_stage.project(1, 0) - _stage.project(0, 0)).distance;
+      final halfAcross = (math.max(1.2 * _stage.unit, 0.75) / 2 + 2) / cellPx;
       var lit = 0;
       var samples = 0;
       var brightest = 0.0;
-      for (var k = 1; k < 100; k++) {
-        final t = k / 100;
-        for (final gy in [0.5 - 0.4 * t, 0.5 + 0.4 * t]) {
-          final l = _luminance(_at(empty, lane, 0.5, gy));
-          samples++;
-          if (l > threshold) {
-            lit++;
-            brightest = math.max(brightest, l);
-          }
+      for (var k = 0; k <= 160; k++) {
+        final gy = 0.1 + 0.8 * k / 160;
+        var best = 0.0;
+        for (var j = -8; j <= 8; j++) {
+          best = math.max(best, _luminance(_at(empty, lane, _acrossU + halfAcross * j / 8, gy)));
+        }
+        samples++;
+        if (best > threshold) {
+          lit++;
+          brightest = math.max(brightest, best);
         }
       }
       final ratio = brightest / curbLum;
@@ -331,10 +339,11 @@ void main() {
       print('NIGHT DASH/CURB ${ratio.toStringAsFixed(2)} DASH COVERAGE ${(coverage * 100).toStringAsFixed(1)}%');
       expect(
         lit,
-        greaterThanOrEqualTo(3),
+        greaterThanOrEqualTo(samples * 0.2),
         reason: 'dash pixels found on the centre line: a lost dash or a mis-aimed sample line fails',
       );
-      expect(ratio, greaterThan(0.1), reason: 'the brightest dash pixel is lit against the paving');
+      // A thin anti-aliased line peaks near 0.2 of the curb (alpha 0.45 in linear light), so 0.15 is the presence floor.
+      expect(ratio, greaterThan(0.15), reason: 'the brightest dash pixel is lit against the paving');
       expect(ratio, lessThanOrEqualTo(0.5), reason: 'the brightest dash pixel against the curb');
       expect(coverage, lessThanOrEqualTo(0.55), reason: 'share of the centre line covered by dashes');
       for (final daylight in [true, false]) {
