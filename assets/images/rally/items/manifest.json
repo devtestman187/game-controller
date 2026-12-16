@@ -1,0 +1,138 @@
+{
+ "version": 2,
+ "tilePx": 256,
+ "canvasPx": 192,
+ "anchor": [
+  68,
+  136
+ ],
+ "items": [
+  "bolt",
+  "shield",
+  "cone",
+  "rabbit"
+ ],
+ "view": "facing the camera; rabbit side view facing screen-right",
+ "drawOrder": [
+  "shadow_<item>",
+  "<item> (may bob or hop: the shadow stays)"
+ ],
+ "sets": {
+  "day": {
+   "shadow_bolt": {
+    "file": "day/shadow_bolt.webp",
+    "anchorX": 8,
+    "anchorY": 30,
+    "offsetX": 60,
+    "offsetY": 106
+   },
+   "bolt": {
+    "file": "day/bolt.webp",
+    "anchorX": 29,
+    "anchorY": 100,
+    "offsetX": 39,
+    "offsetY": 36
+   },
+   "shadow_shield": {
+    "file": "day/shadow_shield.webp",
+    "anchorX": 0,
+    "anchorY": 27,
+    "offsetX": 68,
+    "offsetY": 109
+   },
+   "shield": {
+    "file": "day/shield.webp",
+    "anchorX": 36,
+    "anchorY": 88,
+    "offsetX": 32,
+    "offsetY": 48
+   },
+   "shadow_cone": {
+    "file": "day/shadow_cone.webp",
+    "anchorX": 32,
+    "anchorY": 23,
+    "offsetX": 36,
+    "offsetY": 113
+   },
+   "cone": {
+    "file": "day/cone.webp",
+    "anchorX": 36,
+    "anchorY": 79,
+    "offsetX": 32,
+    "offsetY": 57
+   },
+   "shadow_rabbit": {
+    "file": "day/shadow_rabbit.webp",
+    "anchorX": 30,
+    "anchorY": 27,
+    "offsetX": 38,
+    "offsetY": 109
+   },
+   "rabbit": {
+    "file": "day/rabbit.webp",
+    "anchorX": 49,
+    "anchorY": 92,
+    "offsetX": 19,
+    "offsetY": 44
+   }
+  },
+  "night": {
+   "shadow_bolt": {
+    "file": "night/shadow_bolt.webp",
+    "anchorX": 8,
+    "anchorY": 30,
+    "offsetX": 60,
+    "offsetY": 106
+   },
+   "bolt": {
+    "file": "night/bolt.webp",
+    "anchorX": 29,
+    "anchorY": 100,
+    "offsetX": 39,
+    "offsetY": 36
+   },
+   "shadow_shield": {
+    "file": "night/shadow_shield.webp",
+    "anchorX": 0,
+    "anchorY": 27,
+    "offsetX": 68,
+    "offsetY": 109
+   },
+   "shield": {
+    "file": "night/shield.webp",
+    "anchorX": 36,
+    "anchorY": 88,
+    "offsetX": 32,
+    "offsetY": 48
+   },
+   "shadow_cone": {
+    "file": "night/shadow_cone.webp",
+    "anchorX": 28,
+    "anchorY": 23,
+    "offsetX": 40,
+    "offsetY": 113
+   },
+   "cone": {
+    "file": "night/cone.webp",
+    "anchorX": 36,
+    "anchorY": 79,
+    "offsetX": 32,
+    "offsetY": 57
+   },
+   "shadow_rabbit": {
+    "file": "night/shadow_rabbit.webp",
+    "anchorX": 30,
+    "anchorY": 27,
+    "offsetX": 38,
+    "offsetY": 109
+   },
+   "rabbit": {
+    "file": "night/rabbit.webp",
+    "anchorX": 49,
+    "anchorY": 92,
+    "offsetX": 19,
+    "offsetY": 44
+   }
+  }
+ }
+}
