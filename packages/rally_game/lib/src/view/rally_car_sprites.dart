@@ -17,12 +17,13 @@ import 'rally_stage.dart';
 /// times larger so its alpha box is at least the code car's. It does not depend on `tilePx`, so denser art keeps it.
 const rallySpriteCarScale = 2.9;
 
-/// How many degrees past a heading's own half step (11.25) the yaw may drift before the pick moves off it.
-const _holdBandDegrees = 3.0;
+/// How many degrees past a heading's own half step (11.25) the yaw may drift before the pick moves off it. The picked
+/// sprite is turned on screen by [rallyCarSpriteTurn], so the band only stops flicker; it is small to keep that turn small.
+const _holdBandDegrees = 2.0;
 const _stepDegrees = 22.5;
 
 /// The nearest of the 16 headings to [yaw] radians (0 along +x in tile space, turning toward +y). With a [previous]
-/// index, it stays until the yaw is more than 11.25 + 3 degrees from that heading's centre, so a car on the edge of two
+/// index, it stays until the yaw is more than 11.25 + 2 degrees from that heading's centre, so a car on the edge of two
 /// headings does not flicker.
 int rallyCarHeading16(double yaw, {int? previous}) {
   final step = math.pi / 8;
@@ -32,6 +33,20 @@ int rallyCarHeading16(double yaw, {int? previous}) {
     if (diff.abs() <= (_stepDegrees / 2 + _holdBandDegrees) * math.pi / 180) return previous;
   }
   return (yaw / step).round() % 16;
+}
+
+double _screenAngle(RallyStage stage, double yaw) {
+  final d = stage.project(math.cos(yaw), math.sin(yaw)) - stage.project(0, 0);
+  return math.atan2(d.dy, d.dx);
+}
+
+/// The turn in radians (clockwise on screen, folded into -pi to pi) that carries the baked sprite of heading [index] onto
+/// the true [yaw]: the screen angle of [yaw] minus the screen angle of the heading's own direction, both after the
+/// iso projection of [stage]. Drawing the sprite turned by this makes its nose point exactly along the true heading.
+double rallyCarSpriteTurn(RallyStage stage, double yaw, int index) {
+  var d = (_screenAngle(stage, yaw) - _screenAngle(stage, index * math.pi / 8)) % (2 * math.pi);
+  if (d > math.pi) d -= 2 * math.pi;
+  return d;
 }
 
 /// True when the wind-up key draws behind the body at heading [index] (the front faces the viewer): the same rule as the
@@ -102,10 +117,23 @@ bool paintRallyCarSprites(
   final tinted = Paint()
     ..filterQuality = FilterQuality.low
     ..colorFilter = cpu ? const ColorFilter.matrix(rallyCarCpuMatrix) : null;
-  draw(shadow, ground);
-  if (rallyCarKeyBehind(index)) draw(key, raised);
-  draw(body, raised, paint: tinted);
-  draw(acc, raised, paint: tinted);
-  if (!rallyCarKeyBehind(index)) draw(key, raised);
+  final turn = rallyCarSpriteTurn(stage, yaw, index);
+  void turned(Offset pivot, void Function() paint) {
+    canvas
+      ..save()
+      ..translate(pivot.dx, pivot.dy)
+      ..rotate(turn)
+      ..translate(-pivot.dx, -pivot.dy);
+    paint();
+    canvas.restore();
+  }
+
+  turned(ground, () => draw(shadow, ground));
+  turned(raised, () {
+    if (rallyCarKeyBehind(index)) draw(key, raised);
+    draw(body, raised, paint: tinted);
+    draw(acc, raised, paint: tinted);
+    if (!rallyCarKeyBehind(index)) draw(key, raised);
+  });
   return true;
 }

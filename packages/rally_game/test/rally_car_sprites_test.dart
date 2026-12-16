@@ -95,7 +95,7 @@ List<String> _drawn(_SpriteCanvas canvas, Map<ui.Image, String> names) => [
 ];
 
 void main() {
-  group('heading pick (16 headings of 22.5 degrees, 3 degree hold band)', () {
+  group('heading pick (16 headings of 22.5 degrees, 2 degree hold band)', () {
     double deg(double d) => d * math.pi / 180;
 
     test('the nearest of 16 with no hold', () {
@@ -111,9 +111,10 @@ void main() {
       expect(rallyCarHeading16(deg(359)), 0);
     });
 
-    test('a held index stays until the yaw is 14.25 degrees from its centre', () {
+    test('a held index stays until the yaw is 13.25 degrees from its centre', () {
       expect(rallyCarHeading16(deg(13), previous: 0), 0, reason: '13 is inside the band, though 1 is nearer');
-      expect(rallyCarHeading16(deg(14), previous: 0), 0);
+      expect(rallyCarHeading16(deg(13.2), previous: 0), 0);
+      expect(rallyCarHeading16(deg(13.3), previous: 0), 1);
       expect(rallyCarHeading16(deg(14.5), previous: 0), 1);
       expect(rallyCarHeading16(deg(11), previous: 1), 1, reason: '11.5 from 22.5');
       expect(rallyCarHeading16(deg(8), previous: 1), 0, reason: '14.5 from 22.5');
@@ -122,7 +123,8 @@ void main() {
       expect(rallyCarHeading16(deg(350), previous: 0), 0, reason: 'the wrap at 360');
       expect(rallyCarHeading16(deg(2), previous: 15), 0, reason: '24.5 from 337.5');
       expect(rallyCarHeading16(deg(-8), previous: 15), 0, reason: '14.5 from 337.5 is out; 0 is nearer');
-      expect(rallyCarHeading16(deg(-9), previous: 15), 15, reason: '13.5 from 337.5 is inside the band');
+      expect(rallyCarHeading16(deg(-9.5), previous: 15), 15, reason: '13 from 337.5 is inside the band');
+      expect(rallyCarHeading16(deg(-9), previous: 15), 0, reason: '13.5 from 337.5 is outside the 13.25 band');
     });
   });
 

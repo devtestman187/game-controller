@@ -22,7 +22,13 @@ export 'src/view/rally_camera.dart';
 export 'src/view/rally_car_look.dart';
 export 'src/view/rally_car_painter.dart';
 export 'src/view/rally_car_sprites.dart'
-    show rallyCarCpuMatrix, rallyCarHeading16, rallyCarKeyBehind, rallyCarKeyFrame, rallySpriteCarScale;
+    show
+        rallyCarCpuMatrix,
+        rallyCarHeading16,
+        rallyCarKeyBehind,
+        rallyCarKeyFrame,
+        rallyCarSpriteTurn,
+        rallySpriteCarScale;
 export 'src/view/rally_content_fit.dart';
 export 'src/view/rally_detail.dart';
 export 'src/view/rally_detail_scope.dart';
