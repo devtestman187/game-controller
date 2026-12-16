@@ -316,7 +316,7 @@ void main() {
       var brightest = 0.0;
       for (var k = 1; k < 100; k++) {
         final t = k / 100;
-        for (final gy in [0.5 - 0.5 * t, 0.5 + 0.5 * t]) {
+        for (final gy in [0.5 - 0.4 * t, 0.5 + 0.4 * t]) {
           final l = _luminance(_at(empty, lane, 0.5, gy));
           samples++;
           if (l > threshold) {
@@ -329,6 +329,12 @@ void main() {
       final coverage = lit / samples;
       // ignore: avoid_print
       print('NIGHT DASH/CURB ${ratio.toStringAsFixed(2)} DASH COVERAGE ${(coverage * 100).toStringAsFixed(1)}%');
+      expect(
+        lit,
+        greaterThanOrEqualTo(3),
+        reason: 'dash pixels found on the centre line: a lost dash or a mis-aimed sample line fails',
+      );
+      expect(ratio, greaterThan(0.1), reason: 'the brightest dash pixel is lit against the paving');
       expect(ratio, lessThanOrEqualTo(0.5), reason: 'the brightest dash pixel against the curb');
       expect(coverage, lessThanOrEqualTo(0.55), reason: 'share of the centre line covered by dashes');
       for (final daylight in [true, false]) {
@@ -337,7 +343,7 @@ void main() {
         expect(
           _luminance(_at(pixels, lane, _probeU, _probeV)),
           lessThan(_luminance(edge)),
-          reason: '${daylight ? 'day' : 'night'}: the unbuilt centre is darker than its curb',
+          reason: '${daylight ? 'day' : 'night'}: unbuilt paving darker than its curb',
         );
       }
     },
