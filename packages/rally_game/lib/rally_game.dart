@@ -17,18 +17,9 @@ export 'src/sim/rally_view.dart';
 export 'src/sim/steer.dart';
 export 'src/sim/steering_help.dart';
 export 'src/view/bolt_painter.dart';
-export 'src/view/rally_art.dart';
 export 'src/view/rally_camera.dart';
 export 'src/view/rally_car_look.dart';
 export 'src/view/rally_car_painter.dart';
-export 'src/view/rally_car_sprites.dart'
-    show
-        rallyCarCpuMatrix,
-        rallyCarHeading,
-        rallyCarKeyBehind,
-        rallyCarKeyFrame,
-        rallyCarSpriteTurn,
-        rallySpriteCarScale;
 export 'src/view/rally_clay_ground.dart';
 export 'src/view/rally_clay_scenery.dart';
 export 'src/view/rally_clay_scope.dart';
@@ -39,7 +30,6 @@ export 'src/view/rally_host_view.dart';
 export 'src/view/rally_hud.dart';
 export 'src/view/rally_hud_look.dart';
 export 'src/view/rally_item_painter.dart';
-export 'src/view/rally_item_sprites.dart' show rallyItemCodeHeights, rallyItemSpriteKey, rallyRabbitSpriteKey;
 export 'src/view/rally_lighting.dart';
 export 'src/view/rally_minimap.dart';
 export 'src/view/rally_module.dart';

@@ -11,7 +11,6 @@ import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_ranking.dart' show SlotKind;
 import '../sim/rally_view.dart';
-import 'rally_art.dart';
 import 'rally_camera.dart';
 import 'rally_car_look.dart';
 import 'rally_car_painter.dart';
@@ -82,8 +81,6 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   /// The clay look's caches (ground tiles, scenery pictures); empty until a clay frame paints. Freed with the board.
   final _clayKit = RallyClayKit();
 
-  /// The sprite cars' last heading by car id (the hold band of the heading pick).
-  final _headings = <String, int>{};
   final _toasts = RallyToastQueue();
   double _goLeft = 0;
   late final Ticker _ticker;
@@ -96,18 +93,9 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   /// of the round, or on the results screen, never repaints the board (lighting standard T2).
   late final bool _daylight;
 
-  /// This board's hold on its light's car sprites (taken while the race is in its countdown), the source it came from,
-  /// and the per-race latch: once the race leaves the countdown the board draws sprite cars or code cars, whichever it
-  /// had at that moment, until the race ends (a car light that lands later waits for the next race).
-  RallyCarsHandle? _cars;
-  RallyCarLights? _carLights;
-  bool _carsLatched = false;
-  RallySpriteSet? _latchedCars;
-
   @override
   void initState() {
     super.initState();
-    _carsLatched = widget.frame.view.phase != RallyPhase.countdown;
     // Read once and not watched: [ToyBoardTime.maybeOf] would register a dependency, which initState may not do. No
     // scope above means night.
     _daylight = context.getInheritedWidgetOfExactType<ToyBoardTime>()?.time == ToyTime.day;
@@ -145,59 +133,12 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncCars(RallyArtScope.maybeOf(context));
-  }
-
-  /// Follows the art's car source: takes the hold for this board's light while it may still switch to sprite cars, and
-  /// lets go of a hold on a source that is gone (the switch went off, or the art reloaded).
-  void _syncCars(RallyArt? art) {
-    final lights = art?.carLights;
-    if (!identical(lights, _carLights)) {
-      _dropCars();
-      _carLights = lights;
-      _latchedCars = null;
-    }
-    if (lights != null && _cars == null && !_carsLatched) {
-      _cars = lights.acquire(_daylight)..addListener(_carsArrived);
-    }
-  }
-
-  void _dropCars() {
-    _cars?.removeListener(_carsArrived);
-    _cars?.release();
-    _cars = null;
-  }
-
-  void _carsArrived() {
-    if (mounted) setState(() {});
-  }
-
-  /// The race left its countdown: keep what the board has now. A hold that has nothing to show is let go, so it does
-  /// not keep its light from the other one.
-  void _latchCars() {
-    _carsLatched = true;
-    _latchedCars = _cars?.sprites;
-    if (_latchedCars == null) _dropCars();
-  }
-
-  @override
   void didUpdateWidget(RallyBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
     _follow(oldWidget.frame.view, widget.frame.view);
     if (identical(oldWidget.frame, widget.frame)) return;
     final prev = oldWidget.frame.view;
     final next = widget.frame.view;
-    if (!_carsLatched && next.phase != RallyPhase.countdown) _latchCars();
-    // A new race starts with a countdown: the held headings of the last race do not seed its first frame, and the
-    // board may take sprite cars again.
-    if (prev.phase != RallyPhase.countdown && next.phase == RallyPhase.countdown) {
-      _headings.clear();
-      _carsLatched = false;
-      _latchedCars = null;
-      _syncCars(RallyArtScope.maybeOf(context));
-    }
     _addSkids(next);
     final looks = rallyCarLooks(next, widget.context);
     final fresh = rallyToastsBetween(prev, next, _namesOf(next, looks), looks);
@@ -208,7 +149,6 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
 
   @override
   void dispose() {
-    _dropCars();
     _pools.dispose();
     _clayKit.dispose();
     _ticker.dispose();
@@ -276,9 +216,6 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
             cameraFocus: _focus,
             padRects: widget.context.padRects,
             daylight: _daylight,
-            // The new look's art, or null for today's board.
-            art: _artFor(RallyArtScope.maybeOf(context)),
-            headingHold: _headings,
             clay: clay,
             clayKit: clay ? _clayKit : null,
             devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
@@ -307,13 +244,6 @@ class _RallyBoardState extends State<RallyBoard> with SingleTickerProviderStateM
         RallyCountdownBanner(view: view, goRemaining: _goLeft > 0 ? _goLeft : null),
       ],
     );
-  }
-
-  /// The art this board draws: the scope's art with this board's own car sprites (its latched light), or the art as it
-  /// is when the cars are not a per-light source.
-  RallyArt? _artFor(RallyArt? scope) {
-    if (scope == null || scope.carLights == null) return scope;
-    return scope.withCars(_carsLatched ? _latchedCars : _cars?.sprites);
   }
 
   /// Each car's name for a toast: the player's, or the colour and "CPU".
@@ -351,15 +281,13 @@ class RallyBoardPainter extends CustomPainter {
     this.cameraFocus,
     this.padRects = const [],
     this.daylight = false,
-    this.art,
-    this.headingHold,
     this.clay = false,
     this.clayKit,
     this.devicePixelRatio = 1,
   });
 
   /// Whether the board draws the clay look (new look, from the host app's switch): the cached clay ground in place of the
-  /// board edge and track paths, clay scenery, items and cars in place of the sprite path. False is today's board.
+  /// board edge and track paths, clay scenery, items and cars in place of the code ones. False is today's board.
   final bool clay;
 
   /// The caches the clay look draws from, owned by the board ([RallyBoard]). Null with [clay] on makes the painter use
@@ -368,14 +296,6 @@ class RallyBoardPainter extends CustomPainter {
 
   /// Device pixels per logical pixel: the clay pictures are built at it.
   final double devicePixelRatio;
-
-  /// The new look's sprites, or null for today's board (byte for byte). Non-null is the new-look signal: the ground, board
-  /// edge and track paint in the v7 values.
-  final RallyArt? art;
-
-  /// The last sprite heading of each car by car id, kept by the board's owner so a car near the edge of two headings
-  /// does not flicker. Written while painting sprite cars; null keeps none (and the code car never reads it).
-  final Map<String, int>? headingHold;
 
   /// Whether the board is drawn as day (lighting standard T2): the sky-blue backdrop, no lamp pools or glow halos, and
   /// City's day trunk, leaves and flowers. The round latches it once, when it starts ([RallyBoard]).
@@ -421,12 +341,11 @@ class RallyBoardPainter extends CustomPainter {
     final stage = stageFor(size);
     final time = view.time;
     final sceneryTime = lightTime ?? time;
-    final newLook = art != null;
     final ownKit = clay && clayKit == null ? RallyClayKit() : null;
     final kit = clay ? (clayKit ?? ownKit)! : null;
     kit?.devicePixelRatio = devicePixelRatio;
     // The clay ground's tiles carry the board's rim.
-    if (!clay) paintRallyBoardEdge(canvas, stage, daylight: daylight, newLook: newLook);
+    if (!clay) paintRallyBoardEdge(canvas, stage, daylight: daylight);
     paintRallyTrack(
       canvas,
       stage,
@@ -437,14 +356,12 @@ class RallyBoardPainter extends CustomPainter {
       time: time,
       daylight: daylight,
       carSize: view.carSize,
-      newLook: newLook,
       clay: kit?.ground,
     );
     final scenery = rallyScenery(view.track);
     if (detail == RallyDetail.normal) {
       if (!daylight) pools?.paint(canvas, stage, scenery);
-      // Under the new look the tree sprites carry their own shadows.
-      if (!newLook) paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
+      paintRallyTreeShadows(canvas, stage, scenery, detail: detail, daylight: daylight);
     }
     paintRallyItems(
       canvas,
@@ -455,7 +372,6 @@ class RallyBoardPainter extends CustomPainter {
       lightTime: sceneryTime,
       daylight: daylight,
       carSize: view.carSize,
-      sprites: clay ? null : art?.items,
       clay: kit?.scenery,
     );
     final cars = [...view.cars]..sort((a, b) => (a.x + a.y).compareTo(b.x + b.y));
@@ -473,7 +389,6 @@ class RallyBoardPainter extends CustomPainter {
         maxSum: upTo,
         withGlow: true,
         daylight: daylight,
-        art: clay ? null : art,
         clay: kit?.scenery,
       );
       from = upTo;
@@ -489,8 +404,6 @@ class RallyBoardPainter extends CustomPainter {
         toyLook: toyLook,
         daylight: daylight,
         scale: view.carSize,
-        art: clay ? null : art,
-        headingHold: headingHold,
         clay: clay,
       );
       if (car.kind == SlotKind.cpu) paintRallyCpuBadge(canvas, stage, car, detail: detail);
@@ -504,7 +417,6 @@ class RallyBoardPainter extends CustomPainter {
       minSum: from,
       withGlow: true,
       daylight: daylight,
-      art: clay ? null : art,
       clay: kit?.scenery,
     );
     ownKit?.dispose();

@@ -21,25 +21,11 @@ library;
 
 import 'dart:math' as math;
 import 'dart:ui'
-    show
-        BlendMode,
-        Canvas,
-        Color,
-        FilterQuality,
-        Gradient,
-        Offset,
-        Paint,
-        PaintingStyle,
-        Path,
-        Rect,
-        Shader,
-        StrokeCap,
-        StrokeJoin;
+    show BlendMode, Canvas, Color, Gradient, Offset, Paint, PaintingStyle, Path, Rect, Shader, StrokeCap, StrokeJoin;
 
 import 'package:toy_look/toy_look.dart';
 
 import '../sim/rally_track.dart';
-import 'rally_art.dart';
 import 'rally_clay_scenery.dart';
 import 'rally_detail.dart';
 import 'rally_stage.dart';
@@ -170,19 +156,6 @@ List<String?> rallySceneryKeys(List<RallySceneryItem> items) {
   ];
 }
 
-/// Draws [sprite] with its anchor on [foot]; one tile width of the board is the art's [tilePx] pixels.
-void _paintSprite(Canvas canvas, Offset foot, RallySprite sprite, double tileWidth, int tilePx) {
-  final k = tileWidth / tilePx;
-  final w = sprite.image.width.toDouble();
-  final h = sprite.image.height.toDouble();
-  canvas.drawImageRect(
-    sprite.image,
-    Rect.fromLTWH(0, 0, w, h),
-    Rect.fromLTWH(foot.dx - sprite.anchor.dx * k, foot.dy - sprite.anchor.dy * k, w * k, h * k),
-    Paint()..filterQuality = FilterQuality.low,
-  );
-}
-
 /// The sway of the tree seeded [seed] at clock [time], from -1 to 1: the kit's tree sway ([toyTreeSway]) as a unitless
 /// scalar. It is 0 at t = 0.
 double rallyTreeSway(double time, int seed) => toyTreeSway(time, seed).dx / toyTreeSwayUnits;
@@ -219,12 +192,11 @@ void paintRallyScenery(
   double? maxSum,
   bool withGlow = false,
   bool daylight = false,
-  RallyArt? art,
   RallyClayScenery? clay,
 }) {
   final normal = detail == RallyDetail.normal;
   Map<RallySceneryItem, String?>? keys;
-  if (art != null || clay != null) {
+  if (clay != null) {
     final list = rallySceneryKeys(items);
     keys = Map.identity();
     for (var i = 0; i < items.length; i++) {
@@ -249,17 +221,6 @@ void paintRallyScenery(
       if (normal || item.kind != _critter) {
         final hop = item.kind == _critter ? math.sin(2 * math.pi * time / 1.4 + seed).abs() * 0.12 : 0.0;
         clay.paint(canvas, stage, key, _foot(stage, item, hop), daylight: daylight);
-      }
-      if (withGlow && normal) _paintGlow(canvas, stage, item, time, daylight, sprited: true, seed: seed);
-      continue;
-    }
-    final sprite = key == null || art == null ? null : art.scenery.spriteFor(key, daylight: daylight);
-    if (sprite != null) {
-      // Under the new look the City prop sprite stands on the item's ground point (shadows are baked into it).
-      final hop = item.kind == RallySceneryKind.critter ? math.sin(2 * math.pi * time / 1.4 + seed).abs() * 0.12 : 0.0;
-      // Critters are left out at low detail, as today.
-      if (normal || item.kind != RallySceneryKind.critter) {
-        _paintSprite(canvas, _foot(stage, item, hop), sprite, stage.tileWidth, art!.scenery.tilePx);
       }
       if (withGlow && normal) _paintGlow(canvas, stage, item, time, daylight, sprited: true, seed: seed);
       continue;

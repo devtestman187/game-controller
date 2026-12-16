@@ -1,7 +1,7 @@
 /// The Toy Town v7 values of the new look's ground, board edge and track (Rally restyle A2). They are copies of City
 /// Rush's new-look values (the host app's city_v7_palette.dart and city_v7_ground.dart), which this package cannot import.
 /// Night values are the ones before the night tint, as City paints them: the tint still goes over the board.
-/// Nothing here is read unless a [RallyArt] is present.
+/// The clay look's ground and its tests read them.
 library;
 
 import 'dart:math' as math;

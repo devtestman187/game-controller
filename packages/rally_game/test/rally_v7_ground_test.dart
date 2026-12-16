@@ -8,8 +8,8 @@ import 'package:toy_look/toy_look.dart';
 
 import 'rally_paint_recorder.dart';
 
-/// A.2 of the Rally restyle: with the new look on (a [RallyArt] is present) the ground, the board edge and the track
-/// paint in the v7 toy-town values. The literals below come from the locked ground values file (grass shades, road,
+/// A.2 of the Rally restyle: with `newLook` on the track and the board edge paint in the v7 toy-town values (the clay
+/// ground reads the same values). The literals below come from the locked ground values file (grass shades, road,
 /// curb) and the House wall colours of the four districts, never from running the code under test.
 
 typedef _Fill = ({Path path, int color, PaintingStyle style});
@@ -132,27 +132,13 @@ void main() {
     }
   });
 
-  test('the board painter takes the new look from its art, and paints today\'s board with none', () {
-    RecordingCanvas paint({RallyArt? art, required bool daylight}) {
+  test('the board painter with clay off paints today\'s board: none of the v7 road values', () {
+    for (final daylight in [true, false]) {
       final view = RallyView(track: RallyTrack.loopA, time: 1.5, cars: const []);
       final canvas = RecordingCanvas();
-      RallyBoardPainter(
-        view: view,
-        looks: const {},
-        daylight: daylight,
-        art: art,
-      ).paint(canvas, const Size(1920, 1080));
-      return canvas;
-    }
-
-    final art = RallyArt(
-      scenery: RallySpriteSet(day: const {}, night: const {}, tilePx: 384),
-    );
-    for (final daylight in [true, false]) {
-      final off = paint(daylight: daylight).draws.map((d) => d.color).toSet();
-      final on = paint(art: art, daylight: daylight).draws.map((d) => d.color).toSet();
-      expect(on, contains(daylight ? 0xFFFCF8D2 : 0xFF4C3A00));
-      expect(off, isNot(contains(daylight ? 0xFFFCF8D2 : 0xFF4C3A00)));
+      RallyBoardPainter(view: view, looks: const {}, daylight: daylight).paint(canvas, const Size(1920, 1080));
+      final colours = canvas.draws.map((d) => d.color).toSet();
+      expect(colours, isNot(contains(daylight ? 0xFFFCF8D2 : 0xFF4C3A00)));
     }
   });
 

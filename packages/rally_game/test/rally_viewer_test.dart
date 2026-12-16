@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,54 +60,6 @@ RallyFrame _frame(
   double count = 0,
 }) =>
     RallyFrame.of(RallyView(track: RallyTrack.loopA, time: time, cars: cars, phase: phase, countdownRemaining: count));
-
-/// One sprite per key for the 16 headings, day and night, so a phone car draws from sprites.
-RallySpriteSet _carSprites() {
-  Map<String, RallySprite> build() {
-    final map = <String, RallySprite>{};
-    for (var h = 0; h < 16; h++) {
-      final hh = 'h${h.toString().padLeft(2, '0')}';
-      final keys = [
-        'shadow_$hh',
-        for (final c in ['blue', 'orange', 'purple', 'teal', 'pink', 'yellow']) ...[
-          'body_${c}_$hh',
-          'acc_ears_${c}_$hh',
-        ],
-        for (final a in ['antenna', 'bow', 'cap', 'tuft', 'crown']) 'acc_${a}_$hh',
-        for (var k = 0; k < 4; k++) 'key_${hh}_f$k',
-      ];
-      for (final key in keys) {
-        map[key] = (image: _tinyImage(), anchor: const ui.Offset(2, 3));
-      }
-    }
-    return map;
-  }
-
-  return RallySpriteSet(day: build(), night: build(), tilePx: 256);
-}
-
-ui.Image _tinyImage() {
-  final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder).drawRect(const ui.Rect.fromLTWH(0, 0, 4, 4), ui.Paint());
-  final picture = recorder.endRecording();
-  final image = picture.toImageSync(4, 4);
-  picture.dispose();
-  return image;
-}
-
-Widget _spriteBoard(Size size, RallyFrame frame, RallyArt art) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: ToyLookScope(
-    look: ToyLook.build(palette: ToyPalette.sunny, tv: true),
-    child: RallyArtScope(
-      art: art,
-      child: SizedBox.fromSize(
-        size: size,
-        child: RallyBoard(frame: frame, context: _ctx()),
-      ),
-    ),
-  ),
-);
 
 Future<void> _pump(WidgetTester tester, Size size, RallyFrame frame) async {
   tester.view.physicalSize = size;
@@ -239,36 +190,5 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Go!'), findsNothing);
-  });
-
-  testWidgets('a car held at one heading in race 1 does not seed race 2: its first frame picks the nearest heading', (
-    tester,
-  ) async {
-    const size = Size(1280, 800);
-    final art = RallyArt(
-      scenery: RallySpriteSet(day: const {}, night: const {}, tilePx: 384),
-      cars: _carSprites(),
-    );
-    addTearDown(art.dispose);
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    RallyBoardPainter painter() => tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((c) => c.painter)
-        .whereType<RallyBoardPainter>()
-        .single;
-
-    // Race 1: heading 0 rad is sprite heading 0, which the board holds for p1 (the _car default heading is 0.5).
-    await tester.pumpWidget(_spriteBoard(size, _frame([_car('p1', heading: 0)]), art));
-    expect(painter().headingHold?['p1'], 0);
-
-    // Race 2 starts (countdown) with p1 at 0.22 rad, 12.6 degrees: the nearest of the 16 headings is 1 (its centre is
-    // 22.5 degrees, its half step 11.25), but the held 0 would keep it, since 12.6 is inside 0's 14.25 degree band.
-    await tester.pumpWidget(
-      _spriteBoard(size, _frame([_car('p1', heading: 0.22)], time: 0, phase: RallyPhase.countdown, count: 2.4), art),
-    );
-    expect(painter().headingHold?['p1'], 1);
   });
 }
