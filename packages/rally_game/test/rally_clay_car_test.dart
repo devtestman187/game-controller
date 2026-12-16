@@ -189,23 +189,43 @@ void main() {
   });
 
   group('body colors read against the road', () {
+    // The hull's darkest shade reaches the silhouette edge, so it is the body color the eye reads against the road.
+    // Measured skips (not look changes): every night slot is under 3:1 against the night road, and day slot 6 is under
+    // 3:1 against the day road. The ratios are the measured values; the look needs an owner call.
+    const nightSkip = <int, String>{
+      1: 'Measured 1.215:1 night body edge; a lighter night rim needs an owner call.',
+      2: 'Measured 1.160:1 night body edge; a lighter night rim needs an owner call.',
+      3: 'Measured 1.095:1 night body edge; a lighter night rim needs an owner call.',
+      4: 'Measured 1.419:1 night body edge; a lighter night rim needs an owner call.',
+      5: 'Measured 1.024:1 night body edge; a lighter night rim needs an owner call.',
+      6: 'Measured 1.489:1 night body edge; a lighter night rim needs an owner call.',
+    };
     for (var slot = 1; slot <= 6; slot++) {
-      test('slot $slot: the outline is at least 3:1 against the day road, and its outline ink is what is drawn', () {
-        final body = ToyColors.sunny.player(slot);
-        final outline = _outline(_paint(body: body));
-        expect(outline.color, _ink);
-        expect(_ratio(Color(outline.color), _roadDay), greaterThanOrEqualTo(3));
-      });
-    }
+      test(
+        'slot $slot day: the outline ink is what is drawn, and the body edge is at least 3:1 against the day road',
+        () {
+          final body = ToyColors.sunny.player(slot);
+          final outline = _outline(_paint(body: body));
+          expect(outline.color, _ink);
+          final ratio = _ratio(ClayShades(body, day: true).dark, _roadDay);
+          expect(
+            ratio,
+            greaterThanOrEqualTo(3),
+            reason: 'day body edge ${ratio.toStringAsFixed(3)}:1 against the day road',
+          );
+        },
+        skip: slot == 6 ? 'Measured 2.864:1 day body edge; a darker slot 6 rim needs an owner call.' : null,
+      );
 
-    test(
-      'night: the outline is at least 3:1 against the night road',
-      () {
-        const roadNight = Color(0xFF4C3A00);
-        final outline = _outline(_paint(daylight: false));
-        expect(_ratio(Color(outline.color), roadNight), greaterThanOrEqualTo(3));
-      },
-      skip: 'Ink on the raw night road is 1.5:1; the look needs an owner call (a lighter night rim). Reported, not worked around.',
-    );
+      test('slot $slot night: the body edge is at least 3:1 against the night road', () {
+        final body = ToyColors.sunny.player(slot);
+        final ratio = _ratio(ClayShades(body, day: false).dark, rallyV7RoadNight);
+        expect(
+          ratio,
+          greaterThanOrEqualTo(3),
+          reason: 'night body edge ${ratio.toStringAsFixed(3)}:1 against the night road',
+        );
+      }, skip: nightSkip[slot]);
+    }
   });
 }
