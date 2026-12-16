@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'dart:ui' show Color, Size;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,54 @@ import 'package:toy_look/toy_look.dart';
 import 'rally_paint_recorder.dart';
 
 final _stage = RallyStage.fit(const Size(1920, 1080));
+
+/// A canvas that also counts `drawImageRect` (the sprite draws) as draw calls.
+class _SpriteCanvas extends RecordingCanvas {
+  int sprites = 0;
+
+  @override
+  void drawImageRect(ui.Image image, ui.Rect src, ui.Rect dst, ui.Paint paint) {
+    sprites++;
+    draws.add(RecDraw(RecKind.image, dst, 0, ui.PaintingStyle.fill, false));
+  }
+}
+
+/// A solid image of [w] x [h] made at once (no waiting).
+ui.Image _image(int w, int h) {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), ui.Paint());
+  final picture = recorder.endRecording();
+  final image = picture.toImageSync(w, h);
+  picture.dispose();
+  return image;
+}
+
+/// Fixture art with the 13 scenery keys, day and night (8x16 images, anchor (4, 15), 384 px per tile).
+RallyArt _fixtureArt() {
+  const keys = [
+    'lamp',
+    'pine_light',
+    'ball_dark',
+    'pine_dark',
+    'ball_light',
+    'bush_light',
+    'bush_dark',
+    'flower_pink',
+    'flower_yellow',
+    'flower_white',
+    'flower_lavender',
+    'hen',
+    'fox',
+  ];
+  RallySprite sprite() => (image: _image(8, 16), anchor: const ui.Offset(4, 15));
+  return RallyArt(
+    scenery: RallySpriteSet(
+      day: {for (final k in keys) k: sprite()},
+      night: {for (final k in keys) k: sprite()},
+      tilePx: 384,
+    ),
+  );
+}
 
 /// Eight cars spread over the loop, every heading, every accessory, some drifting.
 List<RallyCarView> _cars() => [
@@ -71,6 +120,33 @@ void main() {
     // ignore: avoid_print
     print('board painter normal: ${canvas.paths} paths, ${canvas.draws.length} draw calls');
     expect(canvas.paths, lessThanOrEqualTo(400));
+  });
+
+  test('the new look (fixture art: ground, track, sprite scenery, 8 cars, skids) stays within 400 paths and draws', () {
+    final cars = _cars();
+    final view = RallyView(track: RallyTrack.loopA, time: 1.5, cars: cars);
+    final looks = {for (final c in cars) c.id: RallyCarLook(body: Color(0xFF3060E0 + cars.indexOf(c) * 0x101010))};
+    final skids = [for (var i = 0; i < rallyMaxSkids; i++) RallySkid(3.5 + i * 0.05, 2.5, 0.3)];
+    final art = _fixtureArt();
+    addTearDown(art.scenery.dispose);
+    for (final daylight in [false, true]) {
+      final canvas = _SpriteCanvas();
+      RallyBoardPainter(
+        view: view,
+        looks: looks,
+        skids: skids,
+        daylight: daylight,
+        art: art,
+      ).paint(canvas, const Size(1920, 1080));
+      // ignore: avoid_print
+      print(
+        'paint cost new look ${daylight ? 'day' : 'night'}: ${canvas.paths} paths, ${canvas.draws.length} draw calls, '
+        '${canvas.sprites} sprites',
+      );
+      expect(canvas.sprites, greaterThan(0), reason: 'the new look draws the scenery from sprites');
+      expect(canvas.paths, lessThanOrEqualTo(400));
+      expect(canvas.draws.length, lessThanOrEqualTo(400));
+    }
   });
 
   test('the board with every item, the rabbit and its warning, and 8 cars stays within 400 paths', () {
