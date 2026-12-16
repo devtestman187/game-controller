@@ -13,6 +13,7 @@ import '../night/party_night.dart';
 import '../night/round_results.dart';
 import '../providers.dart';
 import '../race_bar_opacity.dart';
+import '../rally_art_provider.dart' show RallyArtScopeRoot;
 import '../text/arena_text.dart';
 import '../text/host_text.dart';
 import '../text/night_text.dart';
@@ -226,27 +227,29 @@ class _RallyGameScreenState extends ConsumerState<RallyGameScreen> {
                 child: LayoutBuilder(
                   builder: (context, box) {
                     final pad = padClearanceFor(context, ref.watch(hostPadProvider), box.biggest);
-                    return RallyHostView(
-                      key: ValueKey(_race),
-                      host: ref.read(gameHostProvider),
-                      slots: [for (final p in _racers) RallySlot(p.id, SlotKind.phone)],
-                      playerIds: [for (final p in _racers) p.id],
-                      laps: widget.laps,
-                      help: widget.help,
-                      drift: widget.drift,
-                      timerScale: widget.timerScale,
-                      speed: widget.speed,
-                      carSize: widget.carSize,
-                      round: _round,
-                      paused: paused,
-                      abandon: ref.read(hostAbandonProvider),
-                      onClock: _clocked,
-                      onFinished: _finished,
-                      playerId: ref.watch(ownPlayerIdProvider),
-                      wholeMatch: ref.watch(wholeMatchProvider),
-                      padRects: pad.rects,
-                      hudRects: pad.hudRects,
-                      pxPerMm: pad.pxPerMm,
+                    return RallyArtScopeRoot(
+                      child: RallyHostView(
+                        key: ValueKey(_race),
+                        host: ref.read(gameHostProvider),
+                        slots: [for (final p in _racers) RallySlot(p.id, SlotKind.phone)],
+                        playerIds: [for (final p in _racers) p.id],
+                        laps: widget.laps,
+                        help: widget.help,
+                        drift: widget.drift,
+                        timerScale: widget.timerScale,
+                        speed: widget.speed,
+                        carSize: widget.carSize,
+                        round: _round,
+                        paused: paused,
+                        abandon: ref.read(hostAbandonProvider),
+                        onClock: _clocked,
+                        onFinished: _finished,
+                        playerId: ref.watch(ownPlayerIdProvider),
+                        wholeMatch: ref.watch(wholeMatchProvider),
+                        padRects: pad.rects,
+                        hudRects: pad.hudRects,
+                        pxPerMm: pad.pxPerMm,
+                      ),
                     );
                   },
                 ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart';
+import 'package:party_host/party_host.dart' show lookSettingsProvider, rallyArtLoaderProvider, rallyArtProvider;
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/variant.dart';
 import 'package:party_host/src/providers.dart';
@@ -88,6 +90,26 @@ void main() {
     for (final w in tester.widgetList(find.byType(CustomPaint)))
       if (w is CustomPaint && w.painter is RallyBoardPainter) w.painter! as RallyBoardPainter,
   ].single;
+
+  testWidgets('the rally screen hands its board the art of the New look, and none while it is off', (tester) async {
+    await startedContext(tester, [
+      rallyArtLoaderProvider.overrideWithValue(
+        () async => RallyArt(
+          scenery: RallySpriteSet(day: const {}, night: const {}, tilePx: 384),
+        ),
+      ),
+    ]);
+    expect(boardPainter(tester).art, isNull, reason: 'the switch is off by default');
+    final container = ProviderScope.containerOf(tester.element(find.byType(RallyBoard)));
+    container.read(lookSettingsProvider.notifier).setNewLook(true);
+    await tester.runAsync(() => container.read(rallyArtProvider.future));
+    await tester.pump();
+    expect(boardPainter(tester).art, isNotNull, reason: 'the scope around the host view hands over the art');
+    container.read(lookSettingsProvider.notifier).setNewLook(false);
+    await tester.pump();
+    await tester.pump();
+    expect(boardPainter(tester).art, isNull);
+  });
 
   testWidgets('a phone host that plays here follows its own car, not the whole-board fit', (tester) async {
     await startedContext(tester, [

@@ -197,6 +197,7 @@ packages/party_host/test/live_stats_lifecycle_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_share_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_test.dart	DateTime.now(	2
 packages/party_host/test/live_stats_unmarked_test.dart	DateTime.now(	2
+packages/party_host/test/night/city_board_time_root_test.dart	runAsync(	1
 packages/party_host/test/night_seats_pool_test.dart	runAsync(	2
 packages/party_host/test/night_start_render_test.dart	runAsync(	2
 packages/party_host/test/night_vote_test.dart	Stopwatch(	1
@@ -204,6 +205,8 @@ packages/party_host/test/opening_render_test.dart	runAsync(	1
 packages/party_host/test/phone_fit_option_c_test.dart	runAsync(	5
 packages/party_host/test/polish1_render_test.dart	runAsync(	1
 packages/party_host/test/polish_b0_render_test.dart	runAsync(	1
+packages/party_host/test/rally_art_provider_test.dart	runAsync(	9
+packages/party_host/test/rally_game_screen_test.dart	runAsync(	1
 packages/party_host/test/score_row_reason_render_test.dart	runAsync(	2
 packages/party_host/test/shop_demo_test.dart	runAsync(	2
 packages/party_host/test/stats_test_support.dart	DateTime.now(	2
