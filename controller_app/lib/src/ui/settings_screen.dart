@@ -6,6 +6,7 @@ import 'package:party_host/party_host.dart'
     show
         HostText,
         LookAndSoundSection,
+        NightGameRows,
         PhoneText,
         SettingsText,
         StatsScreen,
@@ -90,6 +91,7 @@ class SettingsScreen extends ConsumerWidget {
         _SticksSection(),
         SizedBox(height: ToySizes.space12),
         _GameSection(),
+        _PartyNightGamesSection(),
         SizedBox(height: ToySizes.space12),
         _StatsSection(),
         SizedBox(height: ToySizes.space12),

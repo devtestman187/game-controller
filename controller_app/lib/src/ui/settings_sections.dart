@@ -281,6 +281,22 @@ class _GameSection extends ConsumerWidget {
   }
 }
 
+/// The night's game rows (the rally's laps and so on, the easiest and hardest), for a phone that hosts: they edit the
+/// settings of the night this phone hosts, which every round reads afresh (race bar S5c). Nothing for a phone that only
+/// joined, and nothing, not even the gap above it, until this phone hosts.
+class _PartyNightGamesSection extends ConsumerWidget {
+  const _PartyNightGamesSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(hostingProvider) == null) return const SizedBox.shrink();
+    return const Padding(
+      padding: EdgeInsets.only(top: ToySizes.space12),
+      child: _Section(title: SettingsText.partyNightGames, children: [NightGameRows(editWhileRunning: true)]),
+    );
+  }
+}
+
 /// How much of the Rally race bar's paper shows (race bar S3b). The thumb follows the finger on this row's own value, and
 /// the setting is saved once, when the finger lifts.
 class _RaceBarRow extends ConsumerStatefulWidget {

@@ -50,6 +50,7 @@ abstract final class SettingsText {
   static String stickTravelHint(int percent) => 'full at $percent% of the travel';
   static const gameOnThisPhone = 'Game on this phone';
   static const gameOnThisPhoneLine = 'How much you can see the buttons when a game is behind them';
+  static const partyNightGames = 'Party night games';
   static const opacity = 'Button visibility (opacity)';
   static const raceBar = 'Race bar';
   static const frameRate = 'Frame rate (test)';

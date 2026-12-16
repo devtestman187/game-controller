@@ -46,6 +46,7 @@ controller_app/test/readability_test.dart	runAsync(	1
 controller_app/test/remoteshop1a_phone_render_test.dart	runAsync(	1
 controller_app/test/right_pad_rects_test.dart	runAsync(	2
 controller_app/test/round_strip_png_test.dart	runAsync(	2
+controller_app/test/settings_night_games_test.dart	runAsync(	3
 controller_app/test/settings_stats_row_test.dart	runAsync(	4
 controller_app/test/sky_holds_test.dart	runAsync(	1
 controller_app/test/sound_test.dart	runAsync(	1
