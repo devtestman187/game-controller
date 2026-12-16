@@ -304,7 +304,7 @@ void main() {
   });
 
   testWidgets(
-    'unbuilt centre dashes are faint: at night at most half the curb and at most 55% of the line; the centre is darker than the curb, day and night',
+    'unbuilt centre dashes are faint: at night at most 0.3 of the curb and at most 55% of the line; the centre is darker than the curb, day and night',
     (tester) async {
       // Cell (5, 3) is a straight tile of the lane, closed on both gy sides, so its centre line runs to both edges.
       const lane = (gx: 5, gy: 3);
@@ -344,7 +344,7 @@ void main() {
       );
       // A thin anti-aliased line peaks near 0.2 of the curb (alpha 0.45 in linear light), so 0.15 is the presence floor.
       expect(ratio, greaterThan(0.15), reason: 'the brightest dash pixel is lit against the paving');
-      expect(ratio, lessThanOrEqualTo(0.5), reason: 'the brightest dash pixel against the curb');
+      expect(ratio, lessThanOrEqualTo(0.3), reason: 'the brightest dash pixel against the curb');
       expect(coverage, lessThanOrEqualTo(0.55), reason: 'share of the centre line covered by dashes');
       for (final daylight in [true, false]) {
         final pixels = daylight ? await _render(tester, newLook: true, daylight: true, built: 0) : empty;
