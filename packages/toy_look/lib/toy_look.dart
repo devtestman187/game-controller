@@ -7,6 +7,11 @@
 /// package only, and rules code never imports it.
 library;
 
+export 'src/clay/clay_ellipsoid.dart';
+export 'src/clay/clay_ink.dart';
+export 'src/clay/clay_prism.dart';
+export 'src/clay/clay_shades.dart';
+export 'src/clay/clay_view.dart';
 export 'src/look_choice.dart';
 export 'src/page_transitions.dart';
 export 'src/route_observer.dart';
