@@ -1,6 +1,6 @@
 // Probe for the Wind-Up Rally look (test): how long the engine takes to build and raster the same eight-car CPU race
-// frames with the New look (test) switch off and on. It measures only; it fails when it cannot measure (no frames),
-// never on the ratio.
+// frames with the New look (test) switch off and on. It measures only; the ratio case fails when it cannot measure
+// (no frames), never on the ratio. The CLAY_FRAMES case (New look on, 20 s) also fails when a p90 is over 16.7 ms.
 //
 // Run it per AVD with the emulator night, which takes the test file from the environment:
 //
@@ -12,10 +12,12 @@
 //
 // Read the result with the Grep tool, pattern `RALLY LOOK PROBE`: one line,
 // `RALLY LOOK PROBE ratio on/off median=<x> p95=<y> decoded_mb=<z>` (the two ratios are on over off, of the engine's
-// build plus raster ms per frame; decoded_mb is the art's decoded memory).
+// build plus raster ms per frame; decoded_mb is the art's decoded memory). Pattern `CLAY_FRAMES` gives the New look's
+// build and raster p50 and p90 in ms, over 20 s.
 //
 // The scene: eight computer cars on loopA, recorded once from the sim, then replayed frame by frame through the real
 // board painter, the same frames for both modes. The art is the real City props manifest, decoded by loadRallyArt.
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -30,6 +32,8 @@ import '../test/support/ease_probe_stats.dart';
 const _size = Size(960, 540);
 const _warmupFrames = 60;
 const _measuredFrames = 240;
+const _clayFrames = 20 * 60; // 20 s at 60 frames a second
+const _frameBudgetMs = 16.7;
 
 /// The race, recorded: [count] views, 1/60 s apart, of eight computer cars.
 List<RallyView> _recordRace(int count) {
@@ -71,15 +75,21 @@ Widget _app() => Directionality(
   ),
 );
 
-/// Replays [views] with [art] (null is the switch off) and returns each frame's build plus raster ms from the engine.
-Future<List<double>> _run(WidgetTester tester, List<RallyView> views, RallyArt? art) async {
-  final ms = <double>[];
+/// The 90th percentile of [values] by the nearest-rank rule: the value at rank ceil(0.9 n) of the sorted list.
+double _p90Of(List<double> values) {
+  if (values.isEmpty) throw StateError('no frames were measured');
+  final sorted = [...values]..sort();
+  return sorted[math.max(0, (0.9 * sorted.length).ceil() - 1)];
+}
+
+/// Replays [views] up to index [end] with [art] (null is the switch off) and returns the engine's timings for the
+/// frames after the warm-up.
+Future<List<ui.FrameTiming>> _replay(WidgetTester tester, List<RallyView> views, RallyArt? art, int end) async {
+  final timings = <ui.FrameTiming>[];
   var counting = false;
-  void onTimings(List<ui.FrameTiming> timings) {
+  void onTimings(List<ui.FrameTiming> batch) {
     if (!counting) return;
-    for (final t in timings) {
-      ms.add((t.buildDuration + t.rasterDuration).inMicroseconds / 1000);
-    }
+    timings.addAll(batch);
   }
 
   final binding = WidgetsBinding.instance;
@@ -91,7 +101,7 @@ Future<List<double>> _run(WidgetTester tester, List<RallyView> views, RallyArt? 
     }
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     counting = true;
-    for (var i = _warmupFrames; i < _warmupFrames + _measuredFrames; i++) {
+    for (var i = _warmupFrames; i < end; i++) {
       _frame.value = (views[i], art);
       await tester.pump();
     }
@@ -100,7 +110,13 @@ Future<List<double>> _run(WidgetTester tester, List<RallyView> views, RallyArt? 
   } finally {
     binding.removeTimingsCallback(onTimings);
   }
-  return ms;
+  return timings;
+}
+
+/// Replays [views] with [art] (null is the switch off) and returns each frame's build plus raster ms from the engine.
+Future<List<double>> _run(WidgetTester tester, List<RallyView> views, RallyArt? art) async {
+  final timings = await _replay(tester, views, art, _warmupFrames + _measuredFrames);
+  return [for (final t in timings) (t.buildDuration + t.rasterDuration).inMicroseconds / 1000];
 }
 
 void main() {
@@ -132,5 +148,36 @@ void main() {
       'RALLY LOOK PROBE ratio on/off median=${ratio(medianOf(on), medianOf(off))} '
       'p95=${ratio(p95Of(on), p95Of(off))} decoded_mb=$decodedMb',
     );
+  });
+
+  testWidgets('rally look clay frames: New look on, 20 s, build and raster p50 and p90', (tester) async {
+    tester.view.physicalSize = _size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final views = _recordRace(_warmupFrames + _clayFrames);
+    await tester.pumpWidget(_app());
+    final art = await tester.runAsync(loadRallyArt);
+    expect(art, isNotNull, reason: 'the Rally art did not load');
+    final loaded = art!;
+    final List<ui.FrameTiming> timings;
+    try {
+      timings = await _replay(tester, views, loaded, views.length);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      loaded.dispose();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(timings, isNotEmpty, reason: 'the New look pass measured no frames');
+    final build = [for (final t in timings) t.buildDuration.inMicroseconds / 1000];
+    final raster = [for (final t in timings) t.rasterDuration.inMicroseconds / 1000];
+    final buildP90 = _p90Of(build);
+    final rasterP90 = _p90Of(raster);
+    // ignore: avoid_print
+    print(
+      'CLAY_FRAMES build_p50=${medianOf(build).toStringAsFixed(2)} build_p90=${buildP90.toStringAsFixed(2)} '
+      'raster_p50=${medianOf(raster).toStringAsFixed(2)} raster_p90=${rasterP90.toStringAsFixed(2)}',
+    );
+    expect(buildP90, lessThanOrEqualTo(_frameBudgetMs), reason: 'build p90 is over $_frameBudgetMs ms');
+    expect(rasterP90, lessThanOrEqualTo(_frameBudgetMs), reason: 'raster p90 is over $_frameBudgetMs ms');
   });
 }

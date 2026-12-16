@@ -158,6 +158,7 @@ Play cases for the Wind-Up Rally night slices (plan batch 4, slice 4g). They are
 | W8 | A Wind-Up Rally race on a phone (the race bar), then its results card | The bar is up while the race runs, never more than one message under it, and nothing of the bar or a message once the results card is up | phone host, one own player | packages/party_host/test/systest/race_bar_cases_test.dart |
 | W9 | Between games, change Laps from the TV Settings screen (remote), then start the next Wind-Up Rally race. A player pad presses A on Settings | The pad cannot open the screen. The remote can, Laps saves as 3, and the next race runs 3 laps | TV host, shuffle pick, pool with only Wind-Up Rally | packages/party_host/test/systest/race_bar_cases_test.dart |
 | W5 | Set the night's Drift to Slow (the default and the Kids preset are Normal), then run a Wind-Up Rally race | The race runs on Slow: a drift starts after a 0.45 s hold and tier 1 comes at 0.5 s of drift | tablet host, 2 phones | packages/party_host/test/systest/wind_up_rally_night_test.dart |
+| W10 | Wind-Up Rally look switched on (New look), 20 s of a race replayed through the board painter (frame-time probe, not a systest) | The engine's build and raster p90 are each 16.7 ms or less; the probe prints `CLAY_FRAMES build_p50 build_p90 raster_p50 raster_p90` | emulator night (probe), 8 computer cars on loopA, no phones | tv_test_app/integration_test/rally_look_probe_emu_test.dart |
 
 guards1, tools6, docs1, tune5: no gameplay change; regression only.
 
