@@ -115,12 +115,20 @@ class RallyArtScopeRoot extends ConsumerWidget {
     final time = ToyBoardTime.maybeOf(context);
     // Idempotent: the source ignores the light it already knows.
     if (art != null && time != null) art.carLights?.prefetch(time == ToyTime.day);
-    // The clay look follows the same switch and the same load: it is on once the art is (until batch B retires the
-    // sprite art), so a switch that is off, a load in flight and a failed load all stay today's board.
+    return RallyArtScope(art: art, child: child);
+  }
+}
+
+/// Tells the Rally board below it whether the clay look is on: it follows the New look switch alone (it watches only
+/// [lookSettingsProvider] newLook), so it neither waits for the sprite art to load nor goes off when that load fails.
+class RallyClayScopeRoot extends ConsumerWidget {
+  const RallyClayScopeRoot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final switchOn = ref.watch(lookSettingsProvider.select((settings) => settings.newLook));
-    return RallyClayScope(
-      clay: switchOn && art != null,
-      child: RallyArtScope(art: art, child: child),
-    );
+    return RallyClayScope(clay: switchOn, child: child);
   }
 }

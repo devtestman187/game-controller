@@ -264,7 +264,7 @@ void main() {
       required bool scope,
       required Widget board,
     }) {
-      final content = scope ? RallyArtScopeRoot(child: board) : board;
+      final content = scope ? RallyClayScopeRoot(child: RallyArtScopeRoot(child: board)) : board;
       return UncontrolledProviderScope(
         container: container,
         child: Directionality(
@@ -337,7 +337,7 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('the clay look follows the switch once the art is loaded, and only then', (tester) async {
+    testWidgets('the clay look follows the switch', (tester) async {
       tester.view.physicalSize = _size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -346,7 +346,7 @@ void main() {
       await tester.pumpWidget(app(container, day: true, phone: false, scope: true, board: hostView(phone: false)));
       expect(painter(tester)!.clay, isFalse, reason: 'switch off: today\'s board');
       await switchTo(tester, container, on: true);
-      expect(painter(tester)!.clay, isTrue, reason: 'switch on and the art loaded: clay');
+      expect(painter(tester)!.clay, isTrue, reason: 'switch on: clay');
       await switchTo(tester, container, on: false);
       expect(painter(tester)!.clay, isFalse, reason: 'switch off again');
     });
@@ -398,23 +398,12 @@ void main() {
           expect(await frame(tester), orderedEquals(today), reason: 'on then off is the never-on frame');
         });
 
-        testWidgets('$name: a failed load draws today\'s art', (tester) async {
+        testWidgets('$name: a failed load hands the board no art, and the clay stays on', (tester) async {
           tester.view.physicalSize = _size;
           tester.view.devicePixelRatio = 1.0;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final container = (await tester.runAsync(() => _container(loader: () async => throw StateError('no art'))))!;
-
-          await tester.pumpWidget(
-            app(
-              container,
-              day: day,
-              phone: phone,
-              scope: false,
-              board: hostView(phone: phone),
-            ),
-          );
-          final today = await frame(tester);
 
           await tester.pumpWidget(
             app(
@@ -428,7 +417,7 @@ void main() {
           await switchTo(tester, container, on: true);
           expect(container.read(rallyArtProvider).hasError, isTrue);
           expect(painter(tester)!.art, isNull, reason: 'an error value hands the board no art');
-          expect(await frame(tester), orderedEquals(today));
+          expect(painter(tester)!.clay, isTrue, reason: 'the clay look does not depend on the art load');
         });
       }
     }
