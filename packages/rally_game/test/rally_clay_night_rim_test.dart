@@ -111,16 +111,22 @@ void main() {
 
     // The rim alone is under 3:1 on the bevel band, the pad and the puddle (G4). G5 strokes the ink outside the rim, so
     // the car edge always has the ink as well: the rim is the light line, the ink the dark one. Those three are
-    // "info" cases. Measured at night with rim 8f8391 (the rim alone): road bevel band 1.925:1; boost pad 1.145:1 to
-    // 1.312:1; puddle 1.068:1 and 2.180:1.
-    const rimOnly = {'road bevel band': 1.925, 'boost pad (every fill)': 1.145, 'puddle (every fill)': 1.068};
+    // "info" cases. Each floor is one fill's better of rim and ink, as the INFO line prints it at night, minus 0.05,
+    // in the order the fills are painted (the pad's fourth fill is the ink itself, so its value is the rim against ink).
+    const betterFloors = {
+      'road bevel band': [2.354],
+      'boost pad (every fill)': [5.325, 3.990, 6.020, 4.578],
+      'puddle (every fill)': [2.130, 4.891, 12.502],
+    };
 
     for (final MapEntry(key: name, value: read) in surfaces.entries) {
-      if (rimOnly.containsKey(name)) {
-        test('info: $name: the better of rim and ink is no worse than the rim alone was', () {
+      if (betterFloors.containsKey(name)) {
+        test('info: $name: each fill\'s better of rim and ink is no worse than its floor', () {
           final rim = Color(_rim(_paintCar()).color);
           final colors = read();
           expect(colors, isNotEmpty);
+          final floors = betterFloors[name]!;
+          expect(colors, hasLength(floors.length), reason: 'fill count changed');
           final best = <double>[];
           final lines = <String>[];
           for (final c in colors) {
@@ -130,7 +136,9 @@ void main() {
           }
           // ignore: avoid_print
           print('INFO night $name: ${lines.join('; ')}');
-          expect(best.reduce(math.min), greaterThanOrEqualTo(rimOnly[name]! - 0.05), reason: lines.join('; '));
+          for (var k = 0; k < floors.length; k++) {
+            expect(best[k], greaterThanOrEqualTo(floors[k]), reason: '${lines[k]} (floor ${floors[k]})');
+          }
         });
       } else {
         test('$name: the rim is at least 3:1', () {
@@ -155,6 +163,21 @@ void main() {
       final rim = Color(_rim(_paintCar()).color);
       expect(_ratio(rim, _ink), greaterThanOrEqualTo(3));
       expect(_ratio(rim, _ink), closeTo(4.63, 0.05));
+    });
+
+    test('night rule: the rim against the ink is at least 3:1, and every surface is at least 2.0:1 against the better of rim and ink', () {
+      final rim = Color(_rim(_paintCar()).color);
+      expect(_ratio(rim, _ink), greaterThanOrEqualTo(3));
+      for (final MapEntry(key: name, value: read) in surfaces.entries) {
+        for (final c in read()) {
+          final better = math.max(_ratio(rim, c), _ratio(_ink, c));
+          expect(
+            better,
+            greaterThanOrEqualTo(2.0),
+            reason: '$name ${c.toARGB32().toRadixString(16)}: rim ${rim.toARGB32().toRadixString(16)}',
+          );
+        }
+      }
     });
 
     test('info: day ink against the day bevel band, pad faces and puddle fills', () {
