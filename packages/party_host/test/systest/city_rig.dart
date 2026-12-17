@@ -15,6 +15,7 @@ import 'package:party_host/src/city/stop_cards.dart';
 import 'package:party_host/src/city/stop_reveal_steps.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
+import 'package:party_host/src/night/night_flow.dart' show NightStage;
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:protocol/protocol.dart' show ChoicePickMessage, ChoicesMessage;
@@ -148,14 +149,19 @@ final class CityRig {
   RoundResult solo(Map<String, int> points) => roundResult(points: points, winners: {points.keys.first});
 
   /// Records [result] as a game on the night and the flow, and runs the flow to the stop's start.
-  Future<void> play(RoundResult result) async {
+  ///
+  /// [atMapHome] (default none) runs once for each map home this game passes, awaited, before the flow step that leaves
+  /// it: the how-to card of a game after the first (before the round starts) and the scoreboard (before its stop starts).
+  Future<void> play(RoundResult result, {Future<void> Function()? atMapHome}) async {
     final flow = container.read(nightFlowControllerProvider)!;
+    if (flow.flow.stage == NightStage.howTo) await atMapHome?.call();
     flow.startNow();
     container.read(partyNightProvider.notifier).recordRound(result);
     flow
       ..roundEnded()
-      ..next()
       ..next();
+    await atMapHome?.call();
+    flow.next();
     await t.until(() => container.read(cityStopProvider) != null);
   }
 
@@ -284,6 +290,7 @@ Future<String> playWholeNight(
   void Function(ProviderContainer container)? onOpen,
   Future<void> Function(int game)? afterPay,
   bool Function()? pauseWhile,
+  Future<void> Function(int game)? atMapHome,
 }) async {
   final rig = await CityRig.open(
     tester,
@@ -295,7 +302,8 @@ Future<String> playWholeNight(
     overrides: overrides,
   );
   // Hooks for a device night that watches the host (the Godot night): [onOpen] gets the host's container once the night
-  // is open, [afterPay] runs after each game's pay, where the scoreboard shows. Both default to nothing.
+  // is open, [afterPay] runs after each game's pay, and [atMapHome] runs at each map home (see CityRig.play). All default
+  // to nothing.
   onOpen?.call(rig.container);
   // [pauseWhile] holds while another activity is in front of Flutter: settle then skips every pump (see Systest).
   rig.t.pauseWhile = pauseWhile;
@@ -312,7 +320,7 @@ Future<String> playWholeNight(
 
   for (var game = 1; game <= _nightRounds; game++) {
     final winner = (game - 1) % seats.length;
-    await rig.play(_round(rig, winner));
+    await rig.play(_round(rig, winner), atMapHome: atMapHome == null ? null : () => atMapHome(game));
     rig.pay({for (final id in seats) id: _bolts(rig, id, winner, game)});
     expect(night.gamesPlayed, game);
     for (final id in seats) {

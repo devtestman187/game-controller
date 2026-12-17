@@ -24,6 +24,8 @@
 # GODOT_TV_NIGHT_CAP_SECS is the hard cap for the whole run (default 900). Every adb call has its own 30 s limit. The
 # logs live under tv_test_app/build/tvnight/ (untracked, overwritten each run): tvnight.log (the test output) and
 # logcat.txt (the device log of the run, captured with its own 30 s limit).
+# GODOT_HOLD_S (default 12) is how long each map home is held with Godot in front. During the drive a screenshot is taken
+# every 5 s (at most 60) into tv_test_app/build/tvnight/shots/shot-NN-<seconds since drive start>.png.
 # Prints the `GODOT NIGHT` lines, then PASS godot tv night (<s>s) or FAIL godot tv night: <reason>.
 # Exit code: 0 pass, 1 fail, 2 bad use.
 set -euo pipefail
@@ -42,6 +44,11 @@ adb_t() { timeout "$adb_secs" adb "$@"; }
 verdict() {
   local f="$1" code="$2"
   if [ "$code" = 0 ] && grep -Eq 'GODOT NIGHT done crown .+ visits [1-9][0-9]*' "$f" && grep -Eq 'All tests passed[.!]' "$f"; then
+    # A run whose map homes gave fewer than 3 usable stats reports measured nothing.
+    if grep -q 'GODOT NIGHT p95 too few reports' "$f"; then
+      echo "FAIL too few stats"
+      return 1
+    fi
     echo PASS
     return 0
   fi
@@ -60,6 +67,24 @@ verdict() {
   else echo "FAIL tests failed"
   fi
   return 1
+}
+
+# p95_line <logfile>: the `GODOT NIGHT p95 ...` summary line of the run; prints nothing when there is none.
+p95_line() {
+  grep -E 'GODOT NIGHT p95 ' "$1" | tail -n 1 || true
+}
+
+# shot_loop <serial> <dir>: every 5 s one `adb exec-out screencap -p` into <dir>/shot-NN-<seconds since start>.png, at
+# most 60 shots, each adb call with its own 10 s limit. Runs until it is killed.
+shot_loop() {
+  local ser="$1" dir="$2" n=0 t0=$SECONDS f
+  while [ "$n" -lt 60 ]; do
+    n=$((n + 1))
+    f="$(printf '%s/shot-%02d-%d.png' "$dir" "$n" "$((SECONDS - t0))")"
+    timeout 10 adb -s "$ser" exec-out screencap -p >"$f" 2>/dev/null || true
+    [ -s "$f" ] || rm -f "$f"
+    sleep 5
+  done
 }
 
 # tool_path <path>: the path as the Windows tools (Gradle, Java) read it: cygpath -m when cygpath exists, else unchanged.
@@ -135,6 +160,9 @@ self_test() {
   printf '%s\n%s\n' "$ready" 'Error waiting for a debug connection: The log reader stopped unexpectedly' >"$d/notstarted"
   printf '%s\n%s\n%s\n%s\n%s\n' "$ready" 'Uninstalling old version com.thumbparty.tv.godottest' "$visit" "$done3" \
     "$ok" >"$d/uninstalled"
+  local sum='GODOT NIGHT p95 worst 24.5 ms over 31 reports (visits 2+)' few='GODOT NIGHT p95 too few reports'
+  printf '%s\n%s\n%s\n%s\n' "$ready" "$sum" "$done3" "$ok" >"$d/pass-sum"
+  printf '%s\n%s\n%s\n%s\n' "$ready" "$few" "$done3" "$ok" >"$d/few"
   printf "package: name='com.thumbparty.tv.godottest' versionCode='1' versionName='1.0'\n" >"$d/badging-godot"
   printf "package: name='com.thumbparty.tv' versionCode='1' versionName='1.0'\n" >"$d/badging-plain"
   # case name | log | exit code | expected verdict.
@@ -145,11 +173,18 @@ self_test() {
     "no-visit|novisit|0|FAIL no Godot visit" "tests-failed|failed|1|FAIL tests failed" \
     "all-lines-but-exit-1|pass|1|FAIL tests failed" "build-failed|build|1|FAIL build failed" \
     "install-failed|install|1|FAIL install failed (INSTALL_FAILED_INSUFFICIENT_STORAGE)" \
-    "app-not-started|notstarted|1|FAIL app did not start"; do
+    "app-not-started|notstarted|1|FAIL app did not start" "pass-with-summary|pass-sum|0|PASS" \
+    "too-few-stats|few|0|FAIL too few stats" "too-few-stats-but-exit-1|few|1|FAIL tests failed"; do
     IFS='|' read -r name file code want <<<"$c"
     got="$(verdict "$d/$file" "$code" || true)"
     if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
   done
+  # p95 summary passthrough: the summary line is printed after PASS; nothing on a log without one.
+  got="$(p95_line "$d/pass-sum" || true)"
+  want='GODOT NIGHT p95 worst 24.5 ms over 31 reports (visits 2+)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test p95-line-passthrough"; else echo "FAIL self-test p95-line-passthrough (got: $got)"; bad=1; fi
+  got="$(p95_line "$d/pass" || true)"
+  if [ -z "$got" ]; then echo "PASS self-test p95-line-absent"; else echo "FAIL self-test p95-line-absent (got: $got)"; bad=1; fi
   # tool_path: a Git Bash path becomes a Windows mixed path when cygpath exists; without cygpath it is unchanged.
   got="$(tool_path /e/x/y.pck)"
   if command -v cygpath >/dev/null 2>&1; then want=E:/x/y.pck; else want=/e/x/y.pck; fi
@@ -215,7 +250,12 @@ left=$((cap - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
 export GODOT_TEST=true GODOT_TEST_PCK="$pack_abs"
 apk=tv_test_app/build/app/outputs/flutter-apk/app-profile.apk
-defines=(--dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_LOOK=$look")
+hold="${GODOT_HOLD_S:-12}"
+case "$hold" in
+  '' | *[!0-9]*) echo "GODOT_HOLD_S must be whole seconds (got: $hold)" >&2; exit 2 ;;
+esac
+defines=(--dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_LOOK=$look"
+  "--dart-define=GODOT_HOLD_S=$hold")
 # Build first, then run the apk: flutter drive without a binary reads the plain app id, not the .godottest one.
 set +e
 (cd tv_test_app && timeout "$left" flutter build apk --profile --target=integration_test/godot_night_tv_test.dart \
@@ -239,12 +279,19 @@ else
 fi
 left=$((cap - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
+shots="$out_dir/shots"
+mkdir -p "$shots"
 set +e
+# Screenshots across the drive (the loop is killed when the drive ends).
+shot_loop "$serial" "$shots" &
+shot_pid=$!
 (cd tv_test_app && timeout "$left" flutter drive --profile \
   --use-application-binary=build/app/outputs/flutter-apk/app-profile.apk \
   --driver=test_driver/integration_test.dart --target=integration_test/godot_night_tv_test.dart -d "$serial" \
   "${defines[@]}") >>"$log" 2>&1
 code=$?
+kill "$shot_pid" 2>/dev/null
+wait "$shot_pid" 2>/dev/null
 set -e
 timeout "$adb_secs" adb -s "$serial" logcat -d >"$logcat" 2>/dev/null || true
 scrub "$log"
@@ -254,6 +301,7 @@ result="$(verdict "$log" "$code" || true)"
 warn="$(uninstall_warn "$log")"
 if [ "$result" = PASS ]; then
   echo "PASS godot tv night ($((SECONDS - start))s)"
+  p95_line "$log"
   if [ -n "$warn" ]; then echo "$warn"; fi
   exit 0
 fi

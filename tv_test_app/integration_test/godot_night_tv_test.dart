@@ -20,6 +20,9 @@ import 'package:tvtest/src/godot_host.dart';
 
 import '../../packages/party_host/test/systest/city_rig.dart';
 
+/// How long each map home is held with Godot in front, in real seconds (tools/godot-tv-night.sh passes GODOT_HOLD_S).
+const godotHoldS = int.fromEnvironment('GODOT_HOLD_S', defaultValue: 12);
+
 /// Wraps the real surface and notes when the host called launch and front.
 final class _TimedSurface implements GodotSurface {
   _TimedSurface(this._inner, this._clock, {required this.onFront});
@@ -54,21 +57,47 @@ final class _Visit {
 
   final int frontAtMs;
   int? shownAtMs;
+  int? leftAtMs;
   int? godotMs;
   bool fellBack = false;
-  final fps = <int>[];
-  final p95 = <double>[];
-  final draws = <int>[];
+
+  /// The stats reports that arrived between this visit's shown and its leave.
+  final reports = <_Report>[];
 
   String get line {
     final shownAt = shownAtMs;
     final switchMs = shownAt == null ? 'never shown' : '${shownAt - frontAtMs} ms';
-    final stats = fps.isEmpty
+    final stats = reports.isEmpty
         ? 'stats none'
-        : 'stats ${fps.length} fps worst ${fps.reduce(min)} last ${fps.last} '
-              'p95 worst ${p95.reduce(max)} ms last ${p95.last} ms draws worst ${draws.reduce(max)} last ${draws.last}';
+        : 'stats ${reports.length} reports p95 worst ${reports.map((r) => r.p95).reduce(max).toStringAsFixed(1)} ms '
+              'fps worst ${reports.map((r) => r.fps).reduce(min)} draws max ${reports.map((r) => r.draws).reduce(max)}';
     return 'switch $switchMs godot ${godotMs == null ? 'n/a' : '$godotMs ms'} $stats fallback ${fellBack ? 'yes' : 'no'}';
   }
+}
+
+/// One `stats` report and when it arrived (the test clock).
+final class _Report {
+  const _Report(this.atMs, this.fps, this.p95, this.draws);
+
+  final int atMs;
+  final int fps;
+  final double p95;
+  final int draws;
+}
+
+/// The summary line: the worst p95 over the reports of visits 2 and later, leaving out any report that arrived within
+/// 1 s of its visit's shown (the warm-up frame); `too few reports` under 3.
+String _p95Summary(List<_Visit> visits) {
+  final counted = <double>[];
+  for (var i = 1; i < visits.length; i++) {
+    final shownAt = visits[i].shownAtMs;
+    if (shownAt == null) continue;
+    for (final r in visits[i].reports) {
+      if (r.atMs - shownAt >= 1000) counted.add(r.p95);
+    }
+  }
+  if (counted.length < 3) return 'p95 too few reports';
+  return 'p95 worst ${counted.reduce(max).toStringAsFixed(1)} ms over ${counted.length} reports (visits 2+)';
 }
 
 void main() {
@@ -121,6 +150,9 @@ void main() {
             fellBack = true;
             if (visits.isNotEmpty) visits.last.fellBack = true;
           }
+          if (!h.godotInFront && visits.isNotEmpty && visits.last.leftAtMs == null) {
+            visits.last.leftAtMs = clock.elapsedMilliseconds;
+          }
         }
 
         h.addListener(changed);
@@ -137,10 +169,9 @@ void main() {
                   visit.godotMs = m.ms;
                 }
               case GodotStats():
-                if (visit != null && h.godotInFront) {
-                  visit.fps.add(m.fps);
-                  visit.p95.add(m.p95Ms);
-                  visit.draws.add(m.draws);
+                // Matched to the visit by arrival: after its shown and before its leave.
+                if (visit != null && visit.shownAtMs != null && visit.leftAtMs == null) {
+                  visit.reports.add(_Report(now, m.fps, m.p95Ms, m.draws));
                 }
               default:
                 break;
@@ -149,8 +180,11 @@ void main() {
         );
       }
 
-      // The scoreboard after each game is the map home: give Godot time to show it and to send a few stats.
-      Future<void> dwell(int game) => tester.runAsync(() async {
+      // Every map home (each scoreboard, and each how-to card after a stop) is held with Godot in front for [godotHoldS]
+      // real seconds, between its shown and the flow step that leaves it (the rig runs this hook there). Real waits only:
+      // Flutter is stopped behind Godot, so a pump would never return.
+      var held = 0;
+      Future<void> hold(int game) => tester.runAsync(() async {
         Future<void> waitFor(bool Function() test, int capMs) async {
           final until = clock.elapsedMilliseconds + capMs;
           while (!test() && clock.elapsedMilliseconds < until) {
@@ -158,10 +192,23 @@ void main() {
           }
         }
 
-        await waitFor(() => home?.godotInFront ?? false, 8000);
-        if (!(home?.godotInFront ?? false)) return;
-        await waitFor(() => visits.isNotEmpty && visits.last.shownAtMs != null, 6000);
-        await Future<void>.delayed(const Duration(seconds: 3));
+        // A new visit (not one already held) that Godot has shown.
+        await waitFor(() => visits.length > held && visits[held].shownAtMs != null, 14000);
+        if (visits.length <= held || visits[held].shownAtMs == null) return;
+        final visit = visits[held];
+        held++;
+        final n = held;
+        final t = DateTime.now();
+        String two(int v) => v.toString().padLeft(2, '0');
+        // ignore: avoid_print
+        print(
+          'GODOT NIGHT hold visit $n start +${(clock.elapsedMilliseconds / 1000).round()}s '
+          'at ${two(t.hour)}:${two(t.minute)}:${two(t.second)}',
+        );
+        final until = clock.elapsedMilliseconds + godotHoldS * 1000;
+        while (clock.elapsedMilliseconds < until && visit.leftAtMs == null) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
       });
 
       final maps = await tester.runAsync(ArenaMapLibrary.load);
@@ -174,7 +221,7 @@ void main() {
         onOpen: watch,
         // A stopped Flutter activity behind Godot gets no frames, so a pump would never return.
         pauseWhile: () => home?.godotInFront ?? false,
-        afterPay: dwell,
+        atMapHome: hold,
       );
       timer.cancel();
       for (final s in subs) {
@@ -189,6 +236,7 @@ void main() {
       for (var i = 0; i < visits.length; i++) {
         say('visit ${i + 1} ${visits[i].line}');
       }
+      say(_p95Summary(visits));
       say('timer largest gap $maxGapMs ms of a 1000 ms timer while Godot in front ($ticks ticks)');
       say('heartbeat n/a (the host does not expose heartbeat gaps without a protocol change)');
       say('fallbacks ${fellBack ? 1 : 0}');
