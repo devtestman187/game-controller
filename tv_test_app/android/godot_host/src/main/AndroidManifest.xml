@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Godot runs in its own process, so a Godot crash or exit cannot take
+             the Flutter app down. Landscape like the TV app. -->
+        <activity
+            android:name="com.thumbparty.godothost.TestGodotActivity"
+            android:exported="false"
+            android:process=":godot"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|density|uiMode" />
+    </application>
+</manifest>

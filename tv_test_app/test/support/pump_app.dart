@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/testing.dart';
@@ -56,6 +57,7 @@ Future<FakeHostService> pumpApp(
   HostViewState? state,
   bool settle = true,
   DateTime Function()? clock,
+  List<Override> overrides = const [],
 }) async {
   sounds = FakeSoundPlayer();
   awake = FakeScreenAwake();
@@ -83,6 +85,7 @@ Future<FakeHostService> pumpApp(
         toyTvProvider.overrideWithValue(true),
         lookClockProvider.overrideWithValue(clock ?? () => DateTime(2026, 11, 8, 12)),
         if (localPlayer != null) localPlayerSourceProvider.overrideWithValue(localPlayer),
+        ...overrides,
       ],
       // A still sky above the app, as every widget test that settles needs
       // (the sky drifts for as long as a menu is open).

@@ -24,3 +24,11 @@ plugins {
 }
 
 include(":app")
+// The Godot test module is part of a build only with ORG_GRADLE_PROJECT_godotTest=true.
+// On Windows, Flutter upper-cases the names of the variables it passes on, so
+// that spelling never reaches Gradle; GODOT_TEST=true is the same switch there.
+if (providers.gradleProperty("godotTest").orNull == "true" ||
+    providers.environmentVariable("GODOT_TEST").orNull == "true"
+) {
+    include(":godot_host")
+}

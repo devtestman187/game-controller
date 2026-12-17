@@ -73,3 +73,13 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// The Godot test module, only for a build made with godotTest=true.
+// (GODOT_TEST=true in the environment is the same switch; see settings.gradle.kts.)
+if (providers.gradleProperty("godotTest").orNull == "true" ||
+    providers.environmentVariable("GODOT_TEST").orNull == "true"
+) {
+    dependencies {
+        implementation(project(":godot_host"))
+    }
+}

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart';
 
+import '../../godot_test.dart';
 import '../../tv_text.dart';
+import '../godot_test_screen.dart';
 import '../haptic_panel_screen.dart';
 import '../latency_screen.dart';
 import '../shader_spike_screen.dart';
@@ -144,7 +146,7 @@ class _NarrowHome extends StatelessWidget {
 /// take two: the six of them need about 1055). The version and the protocol
 /// moved to the pairing panel: they don't fit beside the title at the TV's
 /// type.
-class Header extends StatelessWidget {
+class Header extends ConsumerWidget {
   const Header({super.key, required this.state});
 
   /// Below this window width the buttons are compact, so the header keeps to
@@ -154,7 +156,8 @@ class Header extends StatelessWidget {
   final HostViewState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final godotTest = ref.watch(godotTestEnabledProvider);
     return LayoutBuilder(
       builder: (context, constraints) => Wrap(
         spacing: ToySizes.space8,
@@ -163,7 +166,7 @@ class Header extends StatelessWidget {
         children: [
           const _HeaderTitle(),
           _HostStatus(state: state),
-          ..._headerButtons(context, compact: constraints.maxWidth < compactWidth),
+          ..._headerButtons(context, compact: constraints.maxWidth < compactWidth, godotTest: godotTest),
         ],
       ),
     );
@@ -216,7 +219,7 @@ class _HostStatus extends StatelessWidget {
 
 /// The buttons to the other screens, and the first-launch consent prompt:
 /// always in view at the top, so the remote reaches them with Up.
-List<Widget> _headerButtons(BuildContext context, {required bool compact}) => [
+List<Widget> _headerButtons(BuildContext context, {required bool compact, required bool godotTest}) => [
   HostButton(
     key: const Key('openPlay'),
     label: HostText.playTitle,
@@ -261,6 +264,14 @@ List<Widget> _headerButtons(BuildContext context, {required bool compact}) => [
     compact: compact,
     onPressed: () => _open(context, const StatsScreen()),
   ),
+  // Only in a GODOT_TEST build: starts the Godot test pack.
+  if (godotTest)
+    HostButton(
+      label: 'Godot test',
+      icon: Icons.rocket_launch_outlined,
+      compact: compact,
+      onPressed: () => _open(context, const GodotTestScreen()),
+    ),
   // Asks the adult about sharing stats on the first launch (M9).
   const FirstLaunchConsent(),
 ];
