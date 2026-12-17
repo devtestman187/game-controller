@@ -224,7 +224,8 @@ packages/party_host/test/systest/seating_test.dart	runAsync(	3
 packages/party_host/test/systest/stop_countdown_support.dart	runAsync(	1
 packages/party_host/test/systest/stop_countdown_wire_test.dart	runAsync(	1
 packages/party_host/test/systest/systest_support.dart	Stopwatch(	1
-packages/party_host/test/systest/systest_support.dart	runAsync(	4
+packages/party_host/test/systest/systest_support.dart	runAsync(	5
+packages/party_host/test/systest/godot_night_test.dart	runAsync(	1
 packages/party_host/test/title/title_picture_test.dart	runAsync(	2
 packages/party_host/test/title/title_sky_test.dart	Stopwatch(	1
 packages/party_host/test/ui/night/night_lobby_picture_test.dart	runAsync(	2

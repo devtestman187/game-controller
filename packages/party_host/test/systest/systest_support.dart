@@ -127,7 +127,12 @@ final class Systest {
 
   /// Null by default, so every systest settles as always. A device night sets it to "another activity is in front".
   bool Function()? pauseWhile;
-  static const _pauseSlice = Duration(milliseconds: 100);
+
+  /// The real time one paused settle waits, and how long the hook may hold in a row (counted in those slices, across
+  /// settles) before the night fails. A test of the cap shortens both.
+  Duration pauseSlice = const Duration(milliseconds: 100);
+  Duration pauseCap = const Duration(seconds: 120);
+  Duration _pausedFor = Duration.zero;
 
   /// Lets go of everything the host holds, so no timer is left running (a widget test fails on one).
   Future<void> close() async {
@@ -161,14 +166,20 @@ final class Systest {
   /// [done] holds) and a zero pump, and stops early when [done] holds. The last step moves the clock by [time].
   ///
   /// While [pauseWhile] returns true (a device night with another activity in front of Flutter, which gets no frames),
-  /// it waits in real [_pauseSlice] slices and skips every pump; once it returns false it pumps as above.
+  /// it waits one real [pauseSlice] and returns without any pump; once it returns false it pumps as above.
   Future<void> settle({Duration time = _settleStep, bool Function()? done}) async {
     final paused = pauseWhile;
-    if (paused != null) {
-      while (paused()) {
-        await tester.runAsync(() => Future<void>.delayed(_pauseSlice));
+    if (paused != null && paused()) {
+      // Never blocks: the night's own work (the fired schedule, the votes) runs between settles, and it is what ends
+      // the pause. One real slice gives sockets and real timers their time; no pump, so no frame is waited for.
+      _pausedFor += pauseSlice;
+      if (_pausedFor > pauseCap) {
+        fail('Godot stayed in front $pauseCap (godotInFront never fell); Flutter got no frames');
       }
+      await tester.runAsync(() => Future<void>.delayed(pauseSlice));
+      return;
     }
+    _pausedFor = Duration.zero;
     if (listener is! InProcessListener) {
       for (var round = 0; round < _socketRounds; round++) {
         await tester.runAsync(() => _waitForSocket(done));
@@ -215,9 +226,12 @@ final class Systest {
 
   /// Settles until [done] holds, or fails after about [limit] of the clock.
   Future<void> until(bool Function() done, {Duration limit = const Duration(seconds: 10)}) async {
-    for (var spent = Duration.zero; !done(); spent += _settleStep) {
+    var spent = Duration.zero;
+    while (!done()) {
       if (spent > limit) fail('the state was not reached in $limit');
       await settle(done: done);
+      // A paused settle moves no clock: the pause has its own cap.
+      if (_pausedFor == Duration.zero) spent += _settleStep;
     }
   }
 
@@ -370,17 +384,27 @@ final _open = <Systest>[];
 /// A widget test whose hosts are closed at its end, however it ends.
 /// A [skip] that is a reason string or true skips the test (testWidgets takes only a bool, so the reason is for the
 /// reader of the call).
-void systestWidgets(String description, Future<void> Function(WidgetTester tester) body, {Object? skip}) {
-  testWidgets(description, (tester) async {
-    try {
-      await body(tester);
-    } finally {
-      for (final systest in _open) {
-        await systest.close();
+void systestWidgets(
+  String description,
+  Future<void> Function(WidgetTester tester) body, {
+  Object? skip,
+  Timeout? timeout,
+}) {
+  testWidgets(
+    description,
+    (tester) async {
+      try {
+        await body(tester);
+      } finally {
+        for (final systest in _open) {
+          await systest.close();
+        }
+        _open.clear();
       }
-      _open.clear();
-    }
-  }, skip: skip != null && skip != false);
+    },
+    skip: skip != null && skip != false,
+    timeout: timeout,
+  );
 }
 
 /// Prefs that keep every string in a JSON file under [directory], so a second instance on the same directory reads
