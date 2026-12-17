@@ -1,0 +1,123 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/city/city_night.dart';
+import 'package:party_host/src/godot/feed_codec.dart';
+import 'package:party_host/src/night/city_broadcaster.dart';
+
+const _players = [
+  FeedPlayer(id: 'p0', name: 'Ada', color: 0xFFE53935, seat: 0),
+  FeedPlayer(id: 'p1', name: 'Ben', color: 0xFF1E88E5, seat: 1),
+];
+
+List<FeedMessage> _feedMessages() => [
+  const FeedInit(look: 'night', lightsPer: 3, headlights: true, players: _players),
+  const FeedHome(
+    seq: 4,
+    city: {'roadLength': 12, 'tokens': <Object?>[]},
+    vote: FeedVote(options: ['Riverside', 'Hill'], counts: [2, 1], leftMs: 9000),
+    wait: FeedWait(totalMs: 30000, leftMs: 12000),
+    title: 'Pick a road',
+    line: 'Two players want the ferry.',
+  ),
+  const FeedHome(seq: 5, city: {}, title: 'Waiting'),
+  const FeedShow(seq: 6),
+  const FeedHide(seq: 7),
+  const FeedBye(),
+];
+
+List<GodotMessage> _godotMessages() => [
+  const GodotHello(token: '0123456789abcdef0123456789abcdef'),
+  const GodotReady(),
+  const GodotShown(seq: 4, ms: 120),
+  const GodotStats(fps: 60, p95Ms: 16.5, draws: 412),
+];
+
+void main() {
+  group('the envelope', () {
+    test('Dart messages have the literal wire shape', () {
+      expect(const FeedShow(seq: 3).toJson(), {'v': 1, 't': 'show', 'seq': 3});
+      expect(const FeedBye().toJson(), {'v': 1, 't': 'bye'});
+    });
+
+    test('Godot messages have the literal wire shape', () {
+      expect(const GodotShown(seq: 3, ms: 120).toJson(), {'v': 1, 't': 'shown', 'seq': 3, 'ms': 120});
+      expect(const GodotReady().toJson(), {'v': 1, 't': 'ready'});
+    });
+
+    test('every Dart message round-trips through toJson and decodeFeed', () {
+      for (final message in _feedMessages()) {
+        final decoded = decodeFeed(jsonEncode(message.toJson()));
+        expect(decoded, isNotNull, reason: '${message.toJson()['t']} decodes');
+        expect(decoded!.toJson(), message.toJson());
+      }
+    });
+
+    test('every Godot message round-trips through toJson and decodeGodot', () {
+      for (final message in _godotMessages()) {
+        final decoded = decodeGodot(jsonEncode(message.toJson()));
+        expect(decoded, isNotNull, reason: '${message.toJson()['t']} decodes');
+        expect(decoded!.toJson(), message.toJson());
+      }
+    });
+
+    test('a wrong v decodes to null in both directions', () {
+      expect(decodeFeed('{"v":2,"t":"show","seq":1}'), isNull);
+      expect(decodeFeed('{"v":1.0,"t":"show","seq":1}'), isNull);
+      expect(decodeGodot('{"v":2,"t":"ready"}'), isNull);
+      expect(decodeGodot('{"t":"ready"}'), isNull);
+    });
+
+    test('an unknown t decodes to null', () {
+      expect(decodeFeed('{"v":1,"t":"dragon"}'), isNull);
+      expect(decodeGodot('{"v":1,"t":"dragon"}'), isNull);
+    });
+
+    test('a message of the other direction decodes to null', () {
+      expect(decodeGodot('{"v":1,"t":"show","seq":1}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"ready"}'), isNull);
+    });
+
+    test('a missing or wrong-typed field decodes to null', () {
+      expect(decodeFeed('{"v":1,"t":"show"}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"show","seq":"1"}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"init","look":"night","lightsPer":3,"headlights":true}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"init","look":"dusk","lightsPer":3,"headlights":true,"players":[]}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"home","seq":1,"city":{},"title":"x","vote":{"options":["a"]}}'), isNull);
+      expect(decodeGodot('{"v":1,"t":"shown","seq":1}'), isNull);
+      expect(decodeGodot('{"v":1,"t":"stats","fps":60,"p95Ms":"slow","draws":1}'), isNull);
+      expect(decodeGodot('{"v":1,"t":"hello","token":7}'), isNull);
+    });
+
+    test('garbage decodes to null and never throws', () {
+      for (final frame in ['', 'not json', '[1,2]', '"x"', '{', 'null']) {
+        expect(decodeFeed(frame), isNull, reason: 'feed: $frame');
+        expect(decodeGodot(frame), isNull, reason: 'godot: $frame');
+      }
+    });
+  });
+
+  test('a FeedHome for a 6-player night stays under 4096 UTF-8 bytes', () {
+    final night = CityNight.start(playerIds: [for (var i = 0; i < 6; i++) 'p$i']);
+    for (var i = 0; i < 6; i++) {
+      for (var save = 0; save <= i; save++) {
+        night.saveBolts('p$i');
+      }
+    }
+    final home = FeedHome(
+      seq: 12,
+      city: cityStateOf(night)!.toPayload(),
+      vote: const FeedVote(
+        options: ['Riverside Ferry', 'Brokenbridge Lane', 'Hilltop Road', 'Market Street'],
+        counts: [2, 1, 0, 3],
+        leftMs: 9000,
+      ),
+      wait: const FeedWait(totalMs: 30000, leftMs: 12000),
+      title: 'Choose the next tile',
+      line: 'Six players are on the road tonight.',
+    );
+    final bytes = utf8.encode(jsonEncode(home.toJson())).length;
+    expect(bytes, lessThan(4096));
+    expect(decodeFeed(jsonEncode(home.toJson()))?.toJson(), home.toJson());
+  });
+}
