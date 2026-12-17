@@ -277,12 +277,13 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     if (mounted) setState(() {});
   }
 
-  /// The ground pools of the lit lamps, one small image that is baked into the built layer. It is rebuilt only when
-  /// the lit set (or a lamp's hue) changes. [_glowAsked] is the key of the set last asked for, [_glowImageKey] the key
-  /// of the set the image shows.
+  /// The ground pools of the lit lamps, one small image that the overlay draws live (it is not part of the built layer's
+  /// bake or its key). It is rebuilt only when the lit set (or a lamp's hue) changes. [_glowShown] is our own handle of
+  /// the field's image (the field disposes its image when a newer one lands, while the painter of the frame may still
+  /// hold it); [_glowOn] is whether the lit set has any pool to draw now.
   final GlowFieldImage _glow = GlowFieldImage();
-  String? _glowAsked;
-  String? _glowImageKey;
+  ui.Image? _glowShown;
+  bool _glowOn = false;
 
   /// How many times the glow field was recomputed (a lit-set change each).
   @visibleForTesting
@@ -341,7 +342,10 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _builtLayer.onChanged = _onBaked;
     _blockerLayer.onChanged = _onBlockersBaked;
     _glow.onChanged = () {
-      _glowImageKey = _glowAsked;
+      final previous = _glowShown;
+      _glowShown = _glow.image?.clone();
+      // The painter of this frame still holds the old handle: it goes after the next frame.
+      if (previous != null) WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
       _glowInstalledAt = _glow.rebuildCount;
       if (mounted) setState(() {});
     };
@@ -574,12 +578,14 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     _blockerLayer.dispose();
     _blockers?.image.dispose();
     _glow.dispose();
+    _glowShown?.dispose();
     _patterns.clear();
     super.dispose();
   }
 
-  /// Rebakes the built layer when its key changed: the key is the built tiles of seated roads (with their themes), the lit
-  /// lamps, the stage's placement, the size, the pixel ratio and the daylight flag.
+  /// Rebakes the built layer when its key changed: the key is the built tiles of seated roads (with their themes), the
+  /// stage's placement, the size, the pixel ratio and the daylight flag. The lit lamps are not in it: their glow is drawn
+  /// live by the overlay, so lighting a lamp rebuilds the glow field and bakes nothing.
   void _bakeIfNeeded(CityLayout layout, double pixelRatio, {required bool newLook}) {
     final themes = cityRoadThemes(citySeatSlots(widget.snapshot, slotOf: widget.slotOf));
     final roads = [
@@ -587,10 +593,10 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
         if (road.isSeated && road.builtTiles > 0 && themes[road.seat] != null) road,
     ];
     // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
-    // changes; the bake waits until the image of the current set is there. By day there are no pools, so no lamps.
+    // changes. By day there are no pools, so no lamps.
     // With the New look and the props loaded the v7 pools replace them: every lamp, every plaza post and the plaza glow,
-    // all lit at night, a fixed set (the field is built once, not per frame). They go in the built layer, which the
-    // overlay draws above the dusk tint, so the tint never dims them.
+    // all lit at night, a fixed set (the field is built once, not per frame). The overlay draws them above the dusk
+    // tint, so the tint never dims them.
     final v7Pools = newLook && _propSprites != null && !widget.daylight && widget.lights;
     final glowLamps = [
       if (v7Pools) ...cityV7GlowLamps(_propSprites!.placements),
@@ -605,14 +611,12 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
             tileIndex: spot.tileIndex,
           ),
     ];
-    String? glowKey;
+    // The glow is drawn live by the overlay, so the bake neither waits for it nor carries it. The field's own change
+    // rebuilds the view when its new image lands.
     if (glowLamps.isNotEmpty) {
-      glowKey = '${newLook ? 'look' : 'plain'}|${glowLitKey(glowLamps)}';
-      _glowAsked = glowKey;
       unawaited(_glow.update(glowLamps, (tx, ty) => cityPaleCells.contains((gx: tx, gy: ty))));
-      // Not there yet: the glow's own change rebuilds the view, and the bake runs then.
-      if (_glowImageKey != glowKey) return;
     }
+    if (_glowOn != glowLamps.isNotEmpty) setState(() => _glowOn = glowLamps.isNotEmpty);
     final key = cityBuiltLayerKey(
       built: {
         for (final road in roads)
@@ -620,7 +624,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
             '${road.seat}:$i:${themes[road.seat]!.slot}:${themes[road.seat]!.pattern.name}',
         if (layout.camera != null) 'camera:${layout.camera.hashCode}',
       },
-      lit: {..._litLamps, if (glowKey != null) 'glow:$glowKey'},
+      lit: const {},
       size: layout.size,
       devicePixelRatio: pixelRatio,
       daylight: widget.daylight,
@@ -632,16 +636,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
             key: key,
             size: layout.size,
             devicePixelRatio: pixelRatio,
-            record: (canvas) => _recordBuiltTiles(
-              canvas,
-              layout.stage,
-              roads,
-              themes,
-              _patterns,
-              shaders,
-              glow: glowKey == null ? null : _glow.image,
-              glowTexelsPerTile: _glow.texelsPerTile,
-            ),
+            record: (canvas) => _recordBuiltTiles(canvas, layout.stage, roads, themes, _patterns, shaders),
           )
           .whenComplete(() {
             for (final shader in shaders) {
@@ -815,6 +810,11 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     newLook: newLook,
                     pawns: newLook ? _pawnSprites : null,
                     builtImage: _builtLayer.image,
+                    glow: _glowOn ? _glowShown : null,
+                    glowMatrix: _glowOn && _glowShown != null
+                        ? _groundOf(layout.stage)
+                              .multiplied(Matrix4.diagonal3Values(1 / _glow.texelsPerTile, 1 / _glow.texelsPerTile, 1))
+                        : null,
                     fadeFrom: _fadeFrom,
                     fade: _fadeFrom == null ? 1 : _fade.value,
                     showNames: widget.showNames,
@@ -860,10 +860,8 @@ void _recordBuiltTiles(
   List<CityRoadScene> roads,
   Map<int, CityRoadTheme?> themes,
   CityRoadPatterns patterns,
-  List<ui.Shader> shaders, {
-  ui.Image? glow,
-  int glowTexelsPerTile = 4,
-}) {
+  List<ui.Shader> shaders,
+) {
   final ground = _groundOf(stage)
       .multiplied(Matrix4.diagonal3Values(_patternGridUnits / _patternImagePx, _patternGridUnits / _patternImagePx, 1));
   final fill = ui.Paint();
@@ -883,15 +881,6 @@ void _recordBuiltTiles(
       canvas.drawPath(diamond, fill);
       canvas.drawPath(diamond, edge);
     }
-  }
-  // The glow field through the ground transform, plain srcOver (the pools are premultiplied, so no screen blend).
-  if (glow != null) {
-    canvas.save();
-    canvas.transform(
-      _groundOf(stage).multiplied(Matrix4.diagonal3Values(1 / glowTexelsPerTile, 1 / glowTexelsPerTile, 1)).storage,
-    );
-    canvas.drawImage(glow, ui.Offset.zero, ui.Paint()..filterQuality = ui.FilterQuality.low);
-    canvas.restore();
   }
 }
 

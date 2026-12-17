@@ -128,8 +128,18 @@ final class CityOverlayPainter extends CustomPainter {
     this.newLook = false,
     this.pawns,
     this.nightMix,
+    this.glow,
+    this.glowMatrix,
   }) : spec = paint,
        super(repaint: clock);
+
+  /// The glow field's image (the lit lamps' ground pools), drawn live once above the baked built layer and below the
+  /// shimmer and the studs; null draws none. The map view owns the handle and keeps it alive while a painter holds it.
+  final ui.Image? glow;
+
+  /// The transform that places [glow] on the screen: the ground plane's transform scaled by one over the field's
+  /// texels per tile. Null draws no glow.
+  final Matrix4? glowMatrix;
 
   /// The Toy Pawn images while they are loaded; the characters are drawn from them (with New look on), else as code.
   final CityPawnSprites? pawns;
@@ -276,8 +286,8 @@ final class CityOverlayPainter extends CustomPainter {
     }
     tiles.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
     if (newLook) {
-      // The v7 roads are flat, so the stud of a built tile goes on right after its road; the baked pattern layer (the
-      // old look's tile tops) is left out.
+      // The v7 roads are flat; the baked pattern layer (the old look's tile tops) is left out. The glow goes over the
+      // road tiles and under the studs.
       for (final tile in tiles) {
         paintCityV7RoadTile(
           canvas,
@@ -288,6 +298,9 @@ final class CityOverlayPainter extends CustomPainter {
           open: tile.open,
           fill: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
         );
+      }
+      _paintGlow(canvas);
+      for (final tile in tiles) {
         if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
       }
       _paintShimmer(canvas);
@@ -307,10 +320,12 @@ final class CityOverlayPainter extends CustomPainter {
       );
     }
     if (baked == null) {
+      _paintGlow(canvas);
       _paintShimmer(canvas);
       return;
     }
-    // One image for every built tile's pattern and edge, then the owners' studs on top of it.
+    // One image for every built tile's pattern and edge, then the glow (once, never faded with either image), then
+    // the owners' studs on top of it.
     final old = fadeFrom;
     if (old != null && fade < 1) {
       _drawBaked(canvas, old, 1 - fade);
@@ -318,6 +333,7 @@ final class CityOverlayPainter extends CustomPainter {
     } else {
       _drawBaked(canvas, baked, 1);
     }
+    _paintGlow(canvas);
     _paintShimmer(canvas);
     for (final tile in tiles) {
       if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
@@ -405,6 +421,18 @@ final class CityOverlayPainter extends CustomPainter {
           ..shader = ui.Gradient.linear(start, end, colors, stops),
       );
     }
+  }
+
+  /// The glow field through [glowMatrix], plain srcOver (the pools are premultiplied, so no screen blend).
+  void _paintGlow(Canvas canvas) {
+    final image = glow;
+    final matrix = glowMatrix;
+    if (image == null || matrix == null) return;
+    canvas
+      ..save()
+      ..transform(matrix.storage)
+      ..drawImage(image, Offset.zero, Paint()..filterQuality = FilterQuality.low)
+      ..restore();
   }
 
   void _drawBaked(Canvas canvas, ui.Image image, double alpha) {
@@ -575,6 +603,8 @@ final class CityOverlayPainter extends CustomPainter {
       oldDelegate.nightMix != nightMix ||
       !identical(oldDelegate.builtImage, builtImage) ||
       !identical(oldDelegate.fadeFrom, fadeFrom) ||
+      !identical(oldDelegate.glow, glow) ||
+      oldDelegate.glowMatrix != glowMatrix ||
       oldDelegate.fade != fade ||
       oldDelegate.showNames != showNames ||
       !identical(oldDelegate.clock, clock) ||

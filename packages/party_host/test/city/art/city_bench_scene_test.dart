@@ -101,23 +101,24 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a lamp toggle in the bench starts a crossfade: halfway both images are drawn', (tester) async {
+  testWidgets('a lamp toggle in the bench rebuilds the glow and starts no crossfade: the glow is not baked', (
+    tester,
+  ) async {
     await _pump(tester);
-    await _settleUntil(tester, () => _overlay(tester).builtImage != null);
+    await _settleUntil(tester, () => _overlay(tester).builtImage != null && _overlay(tester).glow != null);
     expect(_overlay(tester).builtImage, isNotNull, reason: 'the first bake landed');
     expect(_overlay(tester).fadeFrom, isNull, reason: 'the first bake just appears');
+    int glowRebuilds() => (tester.state(find.byType(CityMapView)) as dynamic).glowRebuildCount as int;
+    final glowBefore = glowRebuilds();
+    final firstGlow = _overlay(tester).glow;
 
-    // The bench unlights one lamp every five seconds, through the real map.
+    // The bench unlights one lamp every five seconds, through the real map: the glow field follows, the bake does not.
     await tester.pump(const Duration(seconds: 5));
-    await _settleUntil(tester, () => _overlay(tester).fadeFrom != null);
-    final fading = _overlay(tester);
-    expect(fading.fadeFrom, isNotNull, reason: 'the toggle rebaked, so the new image fades in over the old one');
-
-    await tester.pump(const Duration(milliseconds: 150));
-    final half = _overlay(tester);
-    expect(half.fade, closeTo(0.5, 0.1));
-    expect(_alphasOf(half, half.fadeFrom!), hasLength(1));
-    expect(_alphasOf(half, half.builtImage!), hasLength(1));
+    await _settleUntil(tester, () => !identical(_overlay(tester).glow, firstGlow));
+    expect(glowRebuilds(), greaterThan(glowBefore), reason: 'the toggle rebuilt the glow field');
+    expect(_overlay(tester).glow, isNot(same(firstGlow)), reason: 'the overlay draws the new glow image');
+    expect(_overlay(tester).fadeFrom, isNull, reason: 'the toggle baked nothing, so there is no crossfade');
+    expect(_alphasOf(_overlay(tester), _overlay(tester).builtImage!), [1.0]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

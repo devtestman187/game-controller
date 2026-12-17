@@ -109,17 +109,19 @@ void main() {
     expect(identical(raster.last, nightImage), isFalse);
   });
 
-  testWidgets('night with lit lamps, then all lamps unlit with the built tiles kept: the layer rebakes', (
+  testWidgets('night with lit lamps, then all lamps unlit with the built tiles kept: the glow follows, no rebake', (
     tester,
   ) async {
     final raster = _Raster();
     await _show(tester, _snap(6), raster);
     await _settle(tester, raster, 1);
     final before = raster.started;
+    final glowBefore = _glowRebuilds(tester);
     // Built tiles stay at 6; only the lit set empties (the lamp override reads every lamp as unlit).
     await _show(tester, _snap(6), raster, reset: false, lampLit: (roadId, tileIndex) => 0);
     await _settle(tester, raster, before + 1);
-    expect(raster.started, before + 1);
+    expect(raster.started, before, reason: 'the lit lamps are not in the bake key: the glow is drawn live');
     expect(raster.finished, raster.started);
+    expect(_glowRebuilds(tester), glowBefore, reason: 'no lamp is lit, so no pool is asked for');
   });
 }
