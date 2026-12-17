@@ -58,6 +58,46 @@ void main() {
     expect(settles, 5, reason: 'five 10 ms slices fit the 50 ms cap; the sixth fails');
   }, timeout: _ten);
 
+  systestWidgets('Godot coming to the front during a pump that never returns does not stall settle; no pumps overlap', (
+    tester,
+  ) async {
+    final t = await openSystest(tester);
+    t.pauseSlice = const Duration(milliseconds: 10);
+    var inFront = false;
+    var calls = 0;
+    var running = 0;
+    var overlapped = false;
+    final gates = <Completer<void>>[];
+    // The activity stops before the frame is drawn: this pump returns only when Flutter is back in front.
+    t.pumpFrame = (time) {
+      calls++;
+      if (running > 0) overlapped = true;
+      running++;
+      if (calls > 1) {
+        running--;
+        return Future<void>.value(); // Flutter is in front again: a frame is drawn at once
+      }
+      final gate = Completer<void>();
+      gates.add(gate);
+      inFront = true; // Godot comes to the front while the pump is pending
+      return gate.future.whenComplete(() => running--);
+    };
+    t.pauseWhile = () => inFront;
+
+    // Without the fix this await never returns (the test timeout fails it).
+    await t.settle();
+    expect(calls, 1, reason: 'the stuck pump was started once');
+    await t.settle();
+    expect(calls, 1, reason: 'still in front: no new pump while the old one is pending');
+
+    // Flutter comes back: the frame is drawn, the pending pump returns, then settle pumps again.
+    inFront = false;
+    gates.first.complete();
+    await t.settle();
+    expect(calls, 2);
+    expect(overlapped, isFalse, reason: 'the second pump started only after the first returned');
+  }, timeout: _ten);
+
   systestWidgets('with no pause hook settle pumps at once', (tester) async {
     final t = await openSystest(tester);
     var fired = false;

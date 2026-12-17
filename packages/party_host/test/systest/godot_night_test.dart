@@ -140,6 +140,9 @@ final class _Godot {
     await home.endNight();
     await _socket?.close();
   });
+
+  /// The bye frame reaches the fake client over the socket a moment after endNight returns: wait for it.
+  Future<void> byeArrived() => _until(() => ofType('bye').isNotEmpty);
 }
 
 /// What one night produced, to compare between the 2D and the Godot night.
@@ -253,6 +256,7 @@ void main() {
     }
 
     await godot.end();
+    await godot.byeArrived();
     expect(godot.ofType('bye'), hasLength(1));
   });
 

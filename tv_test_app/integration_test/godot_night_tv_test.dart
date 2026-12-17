@@ -194,9 +194,11 @@ void main() {
 
         // A new visit (not one already held) that Godot has shown.
         await waitFor(() => visits.length > held && visits[held].shownAtMs != null, 14000);
-        if (visits.length <= held || visits[held].shownAtMs == null) return;
+        if (visits.length <= held) return;
         final visit = visits[held];
+        // A visit is counted as held even if Godot never showed it, so the next hold waits for the next visit.
         held++;
+        if (visit.shownAtMs == null) return;
         final n = held;
         final t = DateTime.now();
         String two(int v) => v.toString().padLeft(2, '0');

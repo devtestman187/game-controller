@@ -282,7 +282,11 @@ left=$((cap - (SECONDS - start)))
 shots="$out_dir/shots"
 mkdir -p "$shots"
 set +e
-# Screenshots across the drive (the loop is killed when the drive ends).
+# Screenshots across the drive (the loop is killed when the drive ends, or when this script is interrupted or stopped).
+shot_pid=''
+stop_shots() { if [ -n "$shot_pid" ]; then kill "$shot_pid" 2>/dev/null || true; fi; }
+trap 'stop_shots; exit 130' INT
+trap 'stop_shots; exit 143' TERM
 shot_loop "$serial" "$shots" &
 shot_pid=$!
 (cd tv_test_app && timeout "$left" flutter drive --profile \
@@ -290,8 +294,9 @@ shot_pid=$!
   --driver=test_driver/integration_test.dart --target=integration_test/godot_night_tv_test.dart -d "$serial" \
   "${defines[@]}") >>"$log" 2>&1
 code=$?
-kill "$shot_pid" 2>/dev/null
+stop_shots
 wait "$shot_pid" 2>/dev/null
+trap - INT TERM
 set -e
 timeout "$adb_secs" adb -s "$serial" logcat -d >"$logcat" 2>/dev/null || true
 scrub "$log"

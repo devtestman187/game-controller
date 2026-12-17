@@ -134,6 +134,10 @@ final class Systest {
   Duration pauseCap = const Duration(seconds: 120);
   Duration _pausedFor = Duration.zero;
 
+  /// How settle moves the clock and draws a frame. A device night's pump waits for a real frame; a test of the pause
+  /// swaps in one that does not return until "Flutter is back in front".
+  late Future<void> Function(Duration) pumpFrame = (time) => tester.pump(time);
+
   /// Lets go of everything the host holds, so no timer is left running (a widget test fails on one).
   Future<void> close() async {
     if (_closed) return;
@@ -169,25 +173,79 @@ final class Systest {
   /// it waits one real [pauseSlice] and returns without any pump; once it returns false it pumps as above.
   Future<void> settle({Duration time = _settleStep, bool Function()? done}) async {
     final paused = pauseWhile;
-    if (paused != null && paused()) {
-      // Never blocks: the night's own work (the fired schedule, the votes) runs between settles, and it is what ends
-      // the pause. One real slice gives sockets and real timers their time; no pump, so no frame is waited for.
-      _pausedFor += pauseSlice;
-      if (_pausedFor > pauseCap) {
-        fail('Godot stayed in front $pauseCap (godotInFront never fell); Flutter got no frames');
-      }
-      await tester.runAsync(() => Future<void>.delayed(pauseSlice));
-      return;
-    }
+    if (paused != null && paused()) return _pauseOnce();
     _pausedFor = Duration.zero;
+    // A pump left pending when Godot came to the front must return before any new one starts: no two overlap.
+    if (!await _awaitPending()) return _pauseOnce();
     if (listener is! InProcessListener) {
       for (var round = 0; round < _socketRounds; round++) {
         await tester.runAsync(() => _waitForSocket(done));
-        await tester.pump(Duration.zero);
+        if (!await _pump(Duration.zero)) return _pauseOnce();
         if (done != null && done()) break;
       }
     }
-    await tester.pump(time);
+    if (!await _pump(time)) return _pauseOnce();
+  }
+
+  /// Never blocks: the night's own work (the fired schedule, the votes) runs between settles, and it is what ends the
+  /// pause. One real slice gives sockets and real timers their time; no pump, so no frame is waited for.
+  Future<void> _pauseOnce() async {
+    _pausedFor += pauseSlice;
+    if (_pausedFor > pauseCap) {
+      fail('Godot stayed in front $pauseCap (godotInFront never fell); Flutter got no frames');
+    }
+    await tester.runAsync(() => Future<void>.delayed(pauseSlice));
+  }
+
+  /// The pump still waiting for a frame, when Godot came to the front while it ran. Only a night with [pauseWhile] set
+  /// tracks it; every other test awaits its pumps directly.
+  Future<void>? _pending;
+
+  /// Pumps once. With [pauseWhile] set, a pump that has not returned when Godot is in front is left pending (the
+  /// activity stopped before the frame was drawn) and this returns false. True when the pump returned.
+  Future<bool> _pump(Duration time) {
+    final paused = pauseWhile;
+    if (paused == null) return pumpFrame(time).then((_) => true);
+    final pending = _pending = pumpFrame(time)..ignore();
+    return _race(pending, paused);
+  }
+
+  /// False while a stuck pump is still pending and Godot is in front; true when none is pending or it returned.
+  Future<bool> _awaitPending() async {
+    final pending = _pending;
+    final paused = pauseWhile;
+    if (pending == null || paused == null) return true;
+    return _race(pending, paused);
+  }
+
+  /// Waits (in real time) for [pump] to return, or for [paused] to turn true. A pump that returns while Godot is not
+  /// in front for [pauseCap] never will: that fails the night rather than hanging it.
+  Future<bool> _race(Future<void> pump, bool Function() paused) async {
+    var returned = false;
+    Object? error;
+    StackTrace? stack;
+    unawaited(
+      pump.then<void>(
+        (_) => returned = true,
+        onError: (Object e, StackTrace s) {
+          error = e;
+          stack = s;
+          returned = true;
+        },
+      ),
+    );
+    final waited = Stopwatch()..start();
+    await tester.runAsync(() async {
+      while (!returned && !paused()) {
+        if (waited.elapsed > pauseCap) fail('a pump did not return in $pauseCap while Flutter was in front');
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+    });
+    if (!returned) return false;
+    _pending = null;
+    final e = error;
+    if (e != null) Error.throwWithStackTrace(e, stack!);
+    return true;
   }
 
   /// How many times a socket settle alternates between the real event loop and the fake zone. Measured: with
