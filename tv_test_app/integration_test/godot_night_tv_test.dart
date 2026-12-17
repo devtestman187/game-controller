@@ -17,6 +17,7 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
 import 'package:test_game/test_game.dart' show ArenaMapLibrary;
 import 'package:tvtest/src/godot_host.dart';
+import 'package:tvtest/src/godot_night_stats.dart';
 
 import '../../packages/party_host/test/systest/city_rig.dart';
 
@@ -62,7 +63,7 @@ final class _Visit {
   bool fellBack = false;
 
   /// The stats reports that arrived between this visit's shown and its leave.
-  final reports = <_Report>[];
+  final reports = <NightReport>[];
 
   String get line {
     final shownAt = shownAtMs;
@@ -71,33 +72,9 @@ final class _Visit {
         ? 'stats none'
         : 'stats ${reports.length} reports p95 worst ${reports.map((r) => r.p95).reduce(max).toStringAsFixed(1)} ms '
               'fps worst ${reports.map((r) => r.fps).reduce(min)} draws max ${reports.map((r) => r.draws).reduce(max)}';
-    return 'switch $switchMs godot ${godotMs == null ? 'n/a' : '$godotMs ms'} $stats fallback ${fellBack ? 'yes' : 'no'}';
+    final window = visitWindowText(NightVisitStats(shownAtMs, reports));
+    return 'switch $switchMs godot ${godotMs == null ? 'n/a' : '$godotMs ms'} $stats $window fallback ${fellBack ? 'yes' : 'no'}';
   }
-}
-
-/// One `stats` report and when it arrived (the test clock).
-final class _Report {
-  const _Report(this.atMs, this.fps, this.p95, this.draws);
-
-  final int atMs;
-  final int fps;
-  final double p95;
-  final int draws;
-}
-
-/// The summary line: the worst p95 over the reports of visits 2 and later, leaving out any report that arrived within
-/// 1 s of its visit's shown (the warm-up frame); `too few reports` under 3.
-String _p95Summary(List<_Visit> visits) {
-  final counted = <double>[];
-  for (var i = 1; i < visits.length; i++) {
-    final shownAt = visits[i].shownAtMs;
-    if (shownAt == null) continue;
-    for (final r in visits[i].reports) {
-      if (r.atMs - shownAt >= 1000) counted.add(r.p95);
-    }
-  }
-  if (counted.length < 3) return 'p95 too few reports';
-  return 'p95 worst ${counted.reduce(max).toStringAsFixed(1)} ms over ${counted.length} reports (visits 2+)';
 }
 
 void main() {
@@ -171,7 +148,7 @@ void main() {
               case GodotStats():
                 // Matched to the visit by arrival: after its shown and before its leave.
                 if (visit != null && visit.shownAtMs != null && visit.leftAtMs == null) {
-                  visit.reports.add(_Report(now, m.fps, m.p95Ms, m.draws));
+                  visit.reports.add(NightReport(now, m.fps, m.p95Ms, m.draws));
                 }
               default:
                 break;
@@ -238,7 +215,9 @@ void main() {
       for (var i = 0; i < visits.length; i++) {
         say('visit ${i + 1} ${visits[i].line}');
       }
-      say(_p95Summary(visits));
+      final nightVisits = [for (final v in visits) NightVisitStats(v.shownAtMs, v.reports)];
+      say(p95Summary(nightVisits));
+      say(firstWindowSummary(nightVisits));
       say('timer largest gap $maxGapMs ms of a 1000 ms timer while Godot in front ($ticks ticks)');
       say('heartbeat n/a (the host does not expose heartbeat gaps without a protocol change)');
       say('fallbacks ${fellBack ? 1 : 0}');

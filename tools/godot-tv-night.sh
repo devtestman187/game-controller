@@ -25,7 +25,8 @@
 # logs live under tv_test_app/build/tvnight/ (untracked, overwritten each run): tvnight.log (the test output) and
 # logcat.txt (the device log of the run, captured with its own 30 s limit).
 # GODOT_HOLD_S (default 12) is how long each map home is held with Godot in front. During the drive a screenshot is taken
-# every 5 s (at most 60) into tv_test_app/build/tvnight/shots/shot-NN-<seconds since drive start>.png.
+# every 5 s (at most 60) into tv_test_app/build/tvnight/shots/run-<UTC date-time>/shot-NN-<seconds since drive start>.png
+# (one folder per run; older runs' folders are kept).
 # Prints the `GODOT NIGHT` lines, then PASS godot tv night (<s>s) or FAIL godot tv night: <reason>.
 # Exit code: 0 pass, 1 fail, 2 bad use.
 set -euo pipefail
@@ -72,6 +73,16 @@ verdict() {
 # p95_line <logfile>: the `GODOT NIGHT p95 ...` summary line of the run; prints nothing when there is none.
 p95_line() {
   grep -E 'GODOT NIGHT p95 ' "$1" | tail -n 1 || true
+}
+
+# fw_line <logfile>: the `GODOT NIGHT first-window ...` line of the run; prints nothing when there is none.
+fw_line() {
+  grep -E 'GODOT NIGHT first-window ' "$1" | tail -n 1 || true
+}
+
+# run_shots_dir: this run's screenshot folder, <out_dir>/shots/run-<UTC date-time to the second>. Not created here.
+run_shots_dir() {
+  printf '%s/shots/run-%s' "$out_dir" "$(date -u +%Y-%m-%d-%H%M%S)"
 }
 
 # shot_loop <serial> <dir>: every 5 s one `adb exec-out screencap -p` into <dir>/shot-NN-<seconds since start>.png, at
@@ -161,7 +172,9 @@ self_test() {
   printf '%s\n%s\n%s\n%s\n%s\n' "$ready" 'Uninstalling old version com.thumbparty.tv.godottest' "$visit" "$done3" \
     "$ok" >"$d/uninstalled"
   local sum='GODOT NIGHT p95 worst 24.5 ms over 31 reports (visits 2+)' few='GODOT NIGHT p95 too few reports'
+  local fw='GODOT NIGHT first-window worst 33.3 ms (visit 2); rest worst 25.8 ms over 6 reports (visits 2+)'
   printf '%s\n%s\n%s\n%s\n' "$ready" "$sum" "$done3" "$ok" >"$d/pass-sum"
+  printf '%s\n%s\n%s\n%s\n%s\n' "$ready" "$sum" "$fw" "$done3" "$ok" >"$d/pass-fw"
   printf '%s\n%s\n%s\n%s\n' "$ready" "$few" "$done3" "$ok" >"$d/few"
   printf "package: name='com.thumbparty.tv.godottest' versionCode='1' versionName='1.0'\n" >"$d/badging-godot"
   printf "package: name='com.thumbparty.tv' versionCode='1' versionName='1.0'\n" >"$d/badging-plain"
@@ -185,6 +198,19 @@ self_test() {
   if [ "$got" = "$want" ]; then echo "PASS self-test p95-line-passthrough"; else echo "FAIL self-test p95-line-passthrough (got: $got)"; bad=1; fi
   got="$(p95_line "$d/pass" || true)"
   if [ -z "$got" ]; then echo "PASS self-test p95-line-absent"; else echo "FAIL self-test p95-line-absent (got: $got)"; bad=1; fi
+  # first-window passthrough: the line is printed after PASS and after the p95 line.
+  got="$(fw_line "$d/pass-fw" || true)"
+  want='GODOT NIGHT first-window worst 33.3 ms (visit 2); rest worst 25.8 ms over 6 reports (visits 2+)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test first-window-line-passthrough"; else echo "FAIL self-test first-window-line-passthrough (got: $got)"; bad=1; fi
+  # one folder per run: two calls a second apart differ, and both sit under <out_dir>/shots/.
+  local s1 s2 shots_ok=1
+  s1="$(run_shots_dir)"
+  sleep 1
+  s2="$(run_shots_dir)"
+  [ "$s1" != "$s2" ] || shots_ok=0
+  case "$s1" in "$out_dir/shots/run-"*) ;; *) shots_ok=0 ;; esac
+  case "$s2" in "$out_dir/shots/run-"*) ;; *) shots_ok=0 ;; esac
+  if [ "$shots_ok" = 1 ]; then echo "PASS self-test shots-folder-per-run"; else echo "FAIL self-test shots-folder-per-run ($s1 $s2)"; bad=1; fi
   # tool_path: a Git Bash path becomes a Windows mixed path when cygpath exists; without cygpath it is unchanged.
   got="$(tool_path /e/x/y.pck)"
   if command -v cygpath >/dev/null 2>&1; then want=E:/x/y.pck; else want=/e/x/y.pck; fi
@@ -279,8 +305,9 @@ else
 fi
 left=$((cap - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
-shots="$out_dir/shots"
+shots="$(run_shots_dir)"
 mkdir -p "$shots"
+echo "shots: $shots"
 set +e
 # Screenshots across the drive (the loop is killed when the drive ends, or when this script is interrupted or stopped).
 shot_pid=''
@@ -307,6 +334,7 @@ warn="$(uninstall_warn "$log")"
 if [ "$result" = PASS ]; then
   echo "PASS godot tv night ($((SECONDS - start))s)"
   p95_line "$log"
+  fw_line "$log"
   if [ -n "$warn" ]; then echo "$warn"; fi
   exit 0
 fi
