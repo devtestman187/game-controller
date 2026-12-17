@@ -40,11 +40,9 @@ dependencies {
 // Copies the pack named by the environment variable GODOT_TEST_PCK into the
 // module's generated assets, as godot-test.pck, before assets are merged.
 val godotPackPath = providers.environmentVariable("GODOT_TEST_PCK")
-val copyGodotPack by tasks.registering(Copy::class) {
-    from(godotPackPath.map { file(it) }.orElse(layout.buildDirectory.file("missing-godot-test.pck").map { it.asFile }))
-    rename { "godot-test.pck" }
-    into(layout.buildDirectory.dir("generated/godotAssets"))
-    doFirst {
+// Its own task, so it runs even when the Copy below has no real source (variable unset).
+val checkGodotPack by tasks.registering {
+    doLast {
         val path = godotPackPath.orNull
         if (path.isNullOrBlank() || !file(path).isFile) {
             throw GradleException(
@@ -53,5 +51,11 @@ val copyGodotPack by tasks.registering(Copy::class) {
             )
         }
     }
+}
+val copyGodotPack by tasks.registering(Copy::class) {
+    dependsOn(checkGodotPack)
+    from(godotPackPath.map { file(it) }.orElse(layout.buildDirectory.file("missing-godot-test.pck").map { it.asFile }))
+    rename { "godot-test.pck" }
+    into(layout.buildDirectory.dir("generated/godotAssets"))
 }
 tasks.named("preBuild") { dependsOn(copyGodotPack) }
