@@ -7,8 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart'
-    show AsyncValue, AsyncValueExtensions, ProviderContainer, ProviderScope, ProviderSubscription;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer, ProviderScope;
 import 'package:toy_look/toy_look.dart';
 
 import '../../look_providers.dart' show lookSettingsProvider;
@@ -39,6 +38,8 @@ import 'city_road_patterns.dart';
 import 'city_road_theme.dart';
 import 'city_scene.dart';
 import 'city_slot_map.dart' show CitySlotOf, citySeatSlots;
+import 'city_sprite_follow.dart';
+import 'city_sprite_target.dart' show citySpritePawnTargetPx, citySpriteTargetPx;
 import 'city_structures_paint.dart' show CityStructureMark;
 import 'city_token_glide.dart';
 
@@ -149,17 +150,32 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   Ticker? _ticker;
 
   /// The house images while they are loaded (see [_followHouseSprites]); the painted houses are drawn without them.
-  CityHouseSprites? _houseSprites;
-  ProviderContainer? _houseSpritesContainer;
-  ProviderSubscription<Object?>? _houseSpritesSubscription;
+  /// Each follows one member of its family: this view's time of day at the device's decode size. At dusk the old member is
+  /// held until the new one has landed (see [CitySpriteFollow]).
+  late final _houses = CitySpriteFollow<CityHouseSprites>(
+    onChange: _spritesChanged,
+    standIn: (held, daylight) => held.standingIn(daylight: daylight),
+  );
+  CityHouseSprites? get _houseSprites => _houses.valueFor(widget.daylight);
 
   /// The prop images (lamps and posts) while they are loaded, followed like the houses; null otherwise.
-  CityPropSprites? _propSprites;
-  ProviderSubscription<Object?>? _propSpritesSubscription;
+  late final _props = CitySpriteFollow<CityPropSprites>(
+    onChange: _spritesChanged,
+    standIn: (held, daylight) => held.standingIn(daylight: daylight),
+  );
+  CityPropSprites? get _propSprites => _props.valueFor(widget.daylight);
 
   /// The Toy Pawn images while they are loaded, followed like the props; null otherwise (the code characters are drawn).
-  CityPawnSprites? _pawnSprites;
-  ProviderSubscription<Object?>? _pawnSpritesSubscription;
+  /// Both sets are held (the pawn eases between them), at the decode size of the token's head.
+  late final _pawns = CitySpriteFollow<CityPawnSprites>(onChange: _spritesChanged);
+  CityPawnSprites? get _pawnSprites => _pawns.valueFor(widget.daylight);
+
+  /// The decode sizes of this device, measured once: the map's own zoom (the camera) never changes them.
+  ({int house, int prop, int pawn})? _spriteTargets;
+
+  void _spritesChanged() {
+    if (mounted) setState(() {});
+  }
 
   /// Where each player's token stood at the last snapshot, and the clock time at which a player's token last
   /// moved up a tile (their character cheers for a second). The map is replaced, never changed in place, so the
@@ -359,6 +375,7 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
   void didUpdateWidget(CityMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.daylight != widget.daylight) {
+      _followHouseSprites();
       // The static image holds the ground colors: build a new one.
       final old = _cache;
       _cache = CityStaticCache();
@@ -489,9 +506,10 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     }
   }
 
-  /// Follows [cityHouseSpritesProvider] for as long as this view lives: [_houseSprites] is its value while the sprites
-  /// are loaded, and null while they load, when the load failed, and when the New look switch is off. A map outside
-  /// any ProviderScope has none.
+  /// Follows the house, prop and pawn sprite members for this view's time of day and the device's decode size, for as
+  /// long as this view lives: [_houseSprites] is the loaded set, the old one while a new time of day loads, and null
+  /// before the first load, when the load failed, and when the New look switch is off. A map outside any ProviderScope
+  /// has none.
   void _followHouseSprites() {
     final ProviderContainer container;
     try {
@@ -499,36 +517,24 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     } on StateError {
       return;
     }
-    if (identical(container, _houseSpritesContainer)) return;
-    _houseSpritesSubscription?.close();
-    _propSpritesSubscription?.close();
-    _pawnSpritesSubscription?.close();
-    _houseSpritesContainer = container;
-    CityPawnSprites? pawnsIn(Object? value) =>
-        value is AsyncValue<CityPawnSprites?> && value.hasValue && !value.isLoading ? value.value : null;
-    _pawnSprites = pawnsIn(container.read(cityPawnSpritesProvider));
-    _pawnSpritesSubscription = container.listen(cityPawnSpritesProvider, (_, next) {
-      final sprites = pawnsIn(next);
-      if (identical(sprites, _pawnSprites)) return;
-      setState(() => _pawnSprites = sprites);
-    });
-    CityPropSprites? propsIn(Object? value) =>
-        value is AsyncValue<CityPropSprites?> && value.hasValue && !value.isLoading ? value.value : null;
-    _propSprites = propsIn(container.read(cityPropSpritesProvider));
-    _propSpritesSubscription = container.listen(cityPropSpritesProvider, (_, next) {
-      final sprites = propsIn(next);
-      if (identical(sprites, _propSprites)) return;
-      setState(() => _propSprites = sprites);
-    });
-    CityHouseSprites? loadedIn(Object? value) =>
-        value is AsyncValue<CityHouseSprites?> && value.hasValue && !value.isLoading ? value.value : null;
-    // The value now is taken without a rebuild: this runs inside a build.
-    _houseSprites = loadedIn(container.read(cityHouseSpritesProvider));
-    _houseSpritesSubscription = container.listen(cityHouseSpritesProvider, (_, next) {
-      final sprites = loadedIn(next);
-      if (identical(sprites, _houseSprites)) return;
-      setState(() => _houseSprites = sprites);
-    });
+    final view = View.of(context);
+    final targets = _spriteTargets ??= () {
+      final screen = view.physicalSize / view.devicePixelRatio;
+      final ratio = view.devicePixelRatio;
+      return (
+        house: citySpriteTargetPx(screen: screen, devicePixelRatio: ratio, manifestTilePx: cityHouseManifestTilePx),
+        prop: citySpriteTargetPx(screen: screen, devicePixelRatio: ratio, manifestTilePx: cityPropManifestTilePx),
+        pawn: citySpritePawnTargetPx(screen: screen, devicePixelRatio: ratio, manifestTilePx: cityPawnManifestTilePx),
+      );
+    }();
+    // The value now is taken without a rebuild: this runs inside a build. A change of time of day moves to the member
+    // for it and keeps drawing the old sprites until the new ones land.
+    final pawnKey = cityPawnSpriteKey(container, target: targets.pawn);
+    _pawns.follow(container, pawnKey, cityPawnSpritesFamily(pawnKey));
+    final propKey = cityPropSpriteKey(container, daylight: widget.daylight, target: targets.prop);
+    _props.follow(container, propKey, cityPropSpritesFamily(propKey));
+    final houseKey = cityHouseSpriteKey(container, daylight: widget.daylight, target: targets.house);
+    _houses.follow(container, houseKey, cityHouseSpritesFamily(houseKey));
   }
 
   /// The New look switch, read without a listen: it changes the sprites, and the build that follows them reads it again.
@@ -565,9 +571,9 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
 
   @override
   void dispose() {
-    _houseSpritesSubscription?.close();
-    _propSpritesSubscription?.close();
-    _pawnSpritesSubscription?.close();
+    _houses.close();
+    _props.close();
+    _pawns.close();
     _stopLife();
     _cache.dispose();
     _treeSprites?.dispose();

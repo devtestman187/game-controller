@@ -1,5 +1,10 @@
-/// The app-level owner of the house, prop and pawn sprites (City Rush, New look (test) switch): each group loads
-/// both sets once when the switch turns on, is held while it stays on, and is freed after the next frame once it turns off.
+/// The app-level owner of the house, prop and pawn sprites (City Rush, New look (test) switch): each group is a family keyed
+/// by [CitySpriteKey] (which time of day, and the decode size). A member loads only its set at its size, is held while
+/// something listens and the switch stays on, and is freed after the next frame once it is let go or the switch turns off.
+///
+/// The old plain providers ([cityHouseSpritesProvider] and its two siblings) are the member with the key
+/// [citySpriteAllKey]: both sets at full size, kept alive. The map uses them (through [cityHouseSpriteKey] and its
+/// siblings) only when a test has replaced the old zero-argument loader.
 library;
 
 import 'dart:ui' as ui;
@@ -14,28 +19,82 @@ import 'city_house_sprites.dart';
 import 'city_pawn_sprites.dart';
 import 'city_prop_sprites.dart';
 
-/// Where the sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes the
-/// 32 images.
-final cityHouseSpriteLoaderProvider = Provider<Future<CityHouseSprites> Function()>((ref) => loadCityHouseSprites);
+/// Which sprites a family member loads: the [daylight] set (null: both) decoded at [target] px per tile width (null: full
+/// size).
+typedef CitySpriteKey = ({bool? daylight, int? target});
 
-/// The sprites: null while the switch is off, a value once both sets have loaded, an error when the load failed. The
-/// map reads this and draws its own houses until there is a value (and when there is an error).
+/// The key of the old plain providers: both sets, full size.
+const citySpriteAllKey = (daylight: null, target: null);
+
+/// The tile widths, in px, of the bundled sprite sources: the cap of the decode size of each group.
+const cityHouseManifestTilePx = 384;
+const cityPropManifestTilePx = 384;
+const cityPawnManifestTilePx = 256;
+
+Future<CityHouseSprites> _loadAllHouses() => loadCityHouseSprites();
+Future<CityPropSprites> _loadAllProps() => loadCityPropSprites();
+Future<CityPawnSprites> _loadAllPawns() => loadCityPawnSprites();
+
+/// Where the sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes the
+/// 32 images. A test that replaces this gets its loader for every member of [cityHouseSpritesFamily], and the map then
+/// follows [cityHouseSpritesProvider] (see [cityHouseSpriteKey]).
+final cityHouseSpriteLoaderProvider = Provider<Future<CityHouseSprites> Function()>((ref) => _loadAllHouses);
+
+/// The per-key loader of the house sprites, used while the plain loader is the default: reads the bundled manifest and
+/// decodes one set at the key's size.
+final cityHouseSpriteKeyLoaderProvider = Provider<Future<CityHouseSprites> Function(CitySpriteKey)>(
+  (ref) =>
+      (key) => loadCityHouseSprites(daylight: key.daylight, targetTilePx: key.target),
+);
+
+/// The member of the house sprites for a time of day and a decode size: null while the switch is off, a value once its
+/// set has loaded, an error when the load failed. Not kept alive: it is freed (after the next frame) when the last
+/// listener lets go, so the map holds the old member until the new one has landed.
 ///
-/// A failed load is not retried: the map stays on the painter until the switch is turned off and on.
-final cityHouseSpritesProvider = FutureProvider<CityHouseSprites?>((ref) async {
+/// A failed load is not retried: the map keeps what it draws until the switch is turned off and on.
+final cityHouseSpritesFamily = FutureProvider.autoDispose.family<CityHouseSprites?, CitySpriteKey>((ref, key) {
+  final plain = ref.read(cityHouseSpriteLoaderProvider);
+  final keyed = ref.read(cityHouseSpriteKeyLoaderProvider);
+  return _held<CityHouseSprites>(
+    ref,
+    key,
+    identical(plain, _loadAllHouses) ? () => keyed(key) : plain,
+    (sprites) => sprites.dispose(),
+  );
+}, retry: (_, _) => null);
+
+/// The sprites of both sets at full size: the member [citySpriteAllKey].
+final cityHouseSpritesProvider = cityHouseSpritesFamily(citySpriteAllKey);
+
+/// The key the map follows for [daylight] and the device's decode size [target]: [citySpriteAllKey] when a test has
+/// replaced the plain loader.
+CitySpriteKey cityHouseSpriteKey(ProviderContainer container, {required bool daylight, required int target}) =>
+    identical(container.read(cityHouseSpriteLoaderProvider), _loadAllHouses)
+    ? (daylight: daylight, target: target)
+    : citySpriteAllKey;
+
+/// Loads one member: null while the switch is off; the sprites once loaded, freed if the member was let go while decoding;
+/// freed after the next frame when the member is let go later.
+Future<T?> _held<T extends Object>(
+  Ref ref,
+  CitySpriteKey key,
+  Future<T> Function() load,
+  void Function(T sprites) free,
+) async {
   if (!ref.watch(lookSettingsProvider.select((settings) => settings.newLook))) return null;
-  final load = ref.read(cityHouseSpriteLoaderProvider);
+  if (key == citySpriteAllKey) ref.keepAlive();
   var disposed = false;
   ref.onDispose(() => disposed = true);
   final sprites = await load();
   if (disposed) {
-    // The switch went off (or the app closed) while the images were decoding: nothing will ever draw them.
-    sprites.dispose();
+    // The switch went off (or the member was let go, or the app closed) while the images were decoding: nothing will
+    // ever draw them.
+    free(sprites);
     return null;
   }
-  ref.onDispose(() => _freeAfterFrame(sprites.dispose));
+  ref.onDispose(() => _freeAfterFrame(() => free(sprites)));
   return sprites;
-}, retry: (_, _) => null);
+}
 
 /// Frees held sprites after the next frame, not the moment the switch goes off: the map's painters of the frame on screen
 /// may still hold them until the map has rebuilt without them.
@@ -47,44 +106,67 @@ void _freeAfterFrame(void Function() free) {
 
 /// Where the prop sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes
 /// the 49 images.
-final cityPropSpriteLoaderProvider = Provider<Future<CityPropSprites> Function()>((ref) => loadCityPropSprites);
+final cityPropSpriteLoaderProvider = Provider<Future<CityPropSprites> Function()>((ref) => _loadAllProps);
+
+/// The per-key loader of the prop sprites, used while the plain loader is the default.
+final cityPropSpriteKeyLoaderProvider = Provider<Future<CityPropSprites> Function(CitySpriteKey)>(
+  (ref) =>
+      (key) => loadCityPropSprites(daylight: key.daylight, targetTilePx: key.target),
+);
 
 /// The prop sprites, held under the same rules as the houses: null while the switch is off, loaded when it turns on,
-/// held while it stays on, freed when it goes off (and freed on arrival when it went off mid-load).
-final cityPropSpritesProvider = FutureProvider<CityPropSprites?>((ref) async {
-  if (!ref.watch(lookSettingsProvider.select((settings) => settings.newLook))) return null;
-  final load = ref.read(cityPropSpriteLoaderProvider);
-  var disposed = false;
-  ref.onDispose(() => disposed = true);
-  final sprites = await load();
-  if (disposed) {
-    sprites.dispose();
-    return null;
-  }
-  ref.onDispose(() => _freeAfterFrame(sprites.dispose));
-  return sprites;
+/// held while something listens, freed when it goes off or is let go (and freed on arrival when that happened mid-load).
+final cityPropSpritesFamily = FutureProvider.autoDispose.family<CityPropSprites?, CitySpriteKey>((ref, key) {
+  final plain = ref.read(cityPropSpriteLoaderProvider);
+  final keyed = ref.read(cityPropSpriteKeyLoaderProvider);
+  return _held<CityPropSprites>(
+    ref,
+    key,
+    identical(plain, _loadAllProps) ? () => keyed(key) : plain,
+    (sprites) => sprites.dispose(),
+  );
 }, retry: (_, _) => null);
+
+/// The prop sprites of both sets at full size: the member [citySpriteAllKey].
+final cityPropSpritesProvider = cityPropSpritesFamily(citySpriteAllKey);
+
+/// The key the map follows for the props; see [cityHouseSpriteKey].
+CitySpriteKey cityPropSpriteKey(ProviderContainer container, {required bool daylight, required int target}) =>
+    identical(container.read(cityPropSpriteLoaderProvider), _loadAllProps)
+    ? (daylight: daylight, target: target)
+    : citySpriteAllKey;
 
 /// Where the pawn sprites come from, so a test can supply its own. The default reads the bundled manifest and decodes
 /// the 45 images.
-final cityPawnSpriteLoaderProvider = Provider<Future<CityPawnSprites> Function()>((ref) => loadCityPawnSprites);
+final cityPawnSpriteLoaderProvider = Provider<Future<CityPawnSprites> Function()>((ref) => _loadAllPawns);
 
-/// The pawn sprites, held under the same rules as the props: null while the switch is off, loaded when it turns on,
-/// held while it stays on, freed when it goes off (and freed on arrival when it went off mid-load). A failed load is an
-/// error value; the map keeps drawing the code pawn.
-final cityPawnSpritesProvider = FutureProvider<CityPawnSprites?>((ref) async {
-  if (!ref.watch(lookSettingsProvider.select((settings) => settings.newLook))) return null;
-  final load = ref.read(cityPawnSpriteLoaderProvider);
-  var disposed = false;
-  ref.onDispose(() => disposed = true);
-  final sprites = await load();
-  if (disposed) {
-    sprites.dispose();
-    return null;
-  }
-  ref.onDispose(() => _freeAfterFrame(sprites.dispose));
-  return sprites;
+/// The per-key loader of the pawn sprites, used while the plain loader is the default.
+final cityPawnSpriteKeyLoaderProvider = Provider<Future<CityPawnSprites> Function(CitySpriteKey)>(
+  (ref) =>
+      (key) => loadCityPawnSprites(daylight: key.daylight, targetTilePx: key.target),
+);
+
+/// The pawn sprites, held under the same rules as the props. A failed load is an error value; the map keeps drawing the
+/// code pawn. The map asks for both sets (the pawn eases between them), so only the decode size is in its key.
+final cityPawnSpritesFamily = FutureProvider.autoDispose.family<CityPawnSprites?, CitySpriteKey>((ref, key) {
+  final plain = ref.read(cityPawnSpriteLoaderProvider);
+  final keyed = ref.read(cityPawnSpriteKeyLoaderProvider);
+  return _held<CityPawnSprites>(
+    ref,
+    key,
+    identical(plain, _loadAllPawns) ? () => keyed(key) : plain,
+    (sprites) => sprites.dispose(),
+  );
 }, retry: (_, _) => null);
+
+/// The pawn sprites of both sets at full size: the member [citySpriteAllKey].
+final cityPawnSpritesProvider = cityPawnSpritesFamily(citySpriteAllKey);
+
+/// The key the map follows for the pawns at the decode size [target]; see [cityHouseSpriteKey].
+CitySpriteKey cityPawnSpriteKey(ProviderContainer container, {required int target}) =>
+    identical(container.read(cityPawnSpriteLoaderProvider), _loadAllPawns)
+    ? (daylight: null, target: target)
+    : citySpriteAllKey;
 
 /// Loads the manifest and the 32 images from the bundled assets. With [daylight] only that set's 16 images are decoded;
 /// with a [targetTilePx] below the manifest's tile width they are decoded smaller (see [CityHouseSprites.fromManifest]).

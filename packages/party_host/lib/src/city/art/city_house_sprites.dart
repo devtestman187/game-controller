@@ -42,7 +42,17 @@ final class CityHouseSprites {
     // ignore: prefer_initializing_formals
   }) : _day = day,
        // ignore: prefer_initializing_formals
-       _night = night;
+       _night = night,
+       _borrowed = false;
+
+  CityHouseSprites._view(Map<String, CityHouseSprite> set, this.tilePx) : _day = set, _night = set, _borrowed = true;
+
+  /// A view that answers with this object's [daylight] set whichever time of day is asked for, so a map whose time of
+  /// day has changed keeps drawing this set until the new one has loaded. It owns no images: [dispose] does nothing, and
+  /// it must not be drawn after this object is disposed.
+  CityHouseSprites standingIn({required bool daylight}) => CityHouseSprites._view(daylight ? _day : _night, tilePx);
+
+  final bool _borrowed;
 
   /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the entry's file name.
   ///
@@ -148,10 +158,11 @@ final class CityHouseSprites {
 
   /// The bytes the decoded images take (width x height x 4, both sets summed).
   int get decodedBytes =>
-      [..._day.values, ..._night.values].fold(0, (sum, s) => sum + s.image.width * s.image.height * 4);
+      [..._day.values, if (!_borrowed) ..._night.values].fold(0, (sum, s) => sum + s.image.width * s.image.height * 4);
 
-  /// Frees the decoded images. The sprites must not be drawn afterwards.
+  /// Frees the decoded images. The sprites must not be drawn afterwards. A [standingIn] view frees nothing.
   void dispose() {
+    if (_borrowed) return;
     final seen = <ui.Image>{};
     for (final sprite in [..._day.values, ..._night.values]) {
       if (seen.add(sprite.image)) sprite.image.dispose();

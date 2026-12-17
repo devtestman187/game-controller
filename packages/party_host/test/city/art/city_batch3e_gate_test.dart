@@ -104,6 +104,8 @@ Future<({Uint8List rgba, CityPropSprites props})> _nightMapFrame(WidgetTester te
         prefsProvider.overrideWithValue(prefs),
         cityLifeProvider.overrideWithValue(false),
         cityHouseSpriteLoaderProvider.overrideWithValue(fixtureSprites),
+        // The real props at full size, both sets: the plain provider this test reads is the one the map draws.
+        cityPropSpriteLoaderProvider.overrideWithValue(loadCityPropSprites),
       ],
       child: ToyLookScope(
         look: ToyLook.build(palette: ToyPalette.sunny, tv: false),

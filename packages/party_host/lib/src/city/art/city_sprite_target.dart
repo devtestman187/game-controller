@@ -4,7 +4,10 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'city_character.dart' show cityPawnHeadRadiusPx;
 import 'city_grid.dart' show cityStageHeight, cityStageWidth, cityTileUnits;
+import 'city_map_view.dart' show cityMinTokenDiameterDp;
+import 'city_overlay_painter.dart' show cityTokenHeadUnits;
 import 'map_drift.dart' show mapCoverZoom;
 
 /// Decodes the image of [file] at [scale] (0 to 1) of its own size: the width is round(source width x [scale]).
@@ -41,6 +44,18 @@ int citySpriteTargetPx({required ui.Size screen, required double devicePixelRati
   final cover = cityTileUnits * unit * devicePixelRatio * mapCoverZoom;
   final mapScreen = cityMapScreenTilePx * devicePixelRatio;
   return citySpriteBucket(math.max(cover, mapScreen), manifestTilePx);
+}
+
+/// The pixels per tile width to decode the pawn sprites at: sized by the token's own head, not by the tile. A pawn is
+/// drawn with its head [cityPawnHeadRadiusPx] source px in radius at a head diameter of [cityTokenHeadUnits] x 2 stage
+/// units (never under [cityMinTokenDiameterDp] logical px), so the source holds [manifestTilePx] / (2 x
+/// [cityPawnHeadRadiusPx]) tile-width px per head-diameter px. The larger of the title zoom and the map screen decides.
+int citySpritePawnTargetPx({required ui.Size screen, required double devicePixelRatio, required int manifestTilePx}) {
+  final unit = math.min(screen.width / cityStageWidth, screen.height / cityStageHeight);
+  double headDiameter(double logicalPxPerUnit) =>
+      math.max(2 * cityTokenHeadUnits * logicalPxPerUnit, cityMinTokenDiameterDp);
+  final head = math.max(headDiameter(unit * mapCoverZoom), headDiameter(cityMapScreenTilePx / cityTileUnits));
+  return citySpriteBucket(head * devicePixelRatio * manifestTilePx / (2 * cityPawnHeadRadiusPx), manifestTilePx);
 }
 
 /// The tile width the images really get: [targetTilePx] when it is smaller than the manifest's [tilePx] and a scaled
