@@ -26,7 +26,7 @@ verdict() { # <case> <1 if ok>
 bash tools/godot-tv-night.sh --self-test >"$out" 2>&1
 rc=$?
 ok=0
-[ "$rc" = 0 ] && ! grep -q '^FAIL' "$out" && [ "$(grep -c '^PASS self-test' "$out")" -ge 8 ] && ok=1
+[ "$rc" = 0 ] && ! grep -q '^FAIL' "$out" && [ "$(grep -c '^PASS self-test' "$out")" -ge 11 ] && ok=1
 verdict self-test "$ok"
 
 env -u ANDROID_SERIAL bash tools/godot-tv-night.sh "$dir/none.pck" >"$out" 2>&1

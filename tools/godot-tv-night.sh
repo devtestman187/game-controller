@@ -41,10 +41,20 @@ verdict() {
   elif grep -q 'A crash report has been written to' "$f"; then echo "FAIL flutter tool crash"
   elif grep -q 'GODOT NIGHT skipped' "$f"; then echo "FAIL test skipped (GODOT_HOST was not on)"
   elif grep -Eq 'GODOT NIGHT done crown .+ visits 0' "$f"; then echo "FAIL no Godot visit"
+  elif grep -Eq 'BUILD FAILED|Gradle task .* failed' "$f"; then echo "FAIL build failed"
   elif ! grep -Eq 'GODOT NIGHT done crown .+ visits [0-9]+' "$f"; then echo "FAIL no done line"
   else echo "FAIL tests failed"
   fi
   return 1
+}
+
+# tool_path <path>: the path as the Windows tools (Gradle, Java) read it: cygpath -m when cygpath exists, else unchanged.
+tool_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$1" 2>/dev/null || printf '%s\n' "$1"
+  else
+    printf '%s\n' "$1"
+  fi
 }
 
 self_test() {
@@ -58,6 +68,8 @@ self_test() {
   printf '%s\n%s\nA crash report has been written to x\n' "$ready" "$done3" >"$d/crash"
   printf '%s\n%s\n' 'GODOT NIGHT skipped: GODOT_HOST is not on' "$ok" >"$d/skipped"
   printf '%s\n%s\n%s\n' "$ready" "$visit" "$ok" >"$d/nodone"
+  printf '%s\n%s\n%s\n%s\n' "$ready" 'Execution failed for task '"'"':godot_host:checkGodotPack'"'"'.' \
+    'Gradle task assembleDebug failed' 'BUILD FAILED in 12s' >"$d/build"
   printf '%s\n%s\n%s\n' "$ready" "$done0" "$ok" >"$d/novisit"
   printf '%s\n%s\n00:30 +0 -1: Some tests failed.\n' "$ready" "$done3" >"$d/failed"
   # case name | log | exit code | expected verdict.
@@ -65,11 +77,17 @@ self_test() {
   for c in "pass|pass|0|PASS" "cap-reached|cap|124|FAIL cap reached" "crash-report|crash|1|FAIL flutter tool crash" \
     "skipped|skipped|0|FAIL test skipped (GODOT_HOST was not on)" "no-done-line|nodone|0|FAIL no done line" \
     "no-visit|novisit|0|FAIL no Godot visit" "tests-failed|failed|1|FAIL tests failed" \
-    "all-lines-but-exit-1|pass|1|FAIL tests failed"; do
+    "all-lines-but-exit-1|pass|1|FAIL tests failed" "build-failed|build|1|FAIL build failed"; do
     IFS='|' read -r name file code want <<<"$c"
     got="$(verdict "$d/$file" "$code" || true)"
     if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
   done
+  # tool_path: a Git Bash path becomes a Windows mixed path when cygpath exists; without cygpath it is unchanged.
+  got="$(tool_path /e/x/y.pck)"
+  if command -v cygpath >/dev/null 2>&1; then want=E:/x/y.pck; else want=/e/x/y.pck; fi
+  if [ "$got" = "$want" ]; then echo "PASS self-test pack-path-with-cygpath"; else echo "FAIL self-test pack-path-with-cygpath (got: $got)"; bad=1; fi
+  got="$(PATH=/nonexistent tool_path /e/x/y.pck)"
+  if [ "$got" = /e/x/y.pck ]; then echo "PASS self-test pack-path-no-cygpath"; else echo "FAIL self-test pack-path-no-cygpath (got: $got)"; bad=1; fi
   return "$bad"
 }
 
@@ -91,7 +109,7 @@ esac
 start=$SECONDS
 fail() { echo "FAIL godot tv night: $1"; exit 1; }
 [ -f "$pack" ] || fail "pack missing"
-pack_abs="$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")"
+pack_abs="$(tool_path "$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")")"
 serial="$ANDROID_SERIAL"
 mkdir -p "$out_dir"
 
