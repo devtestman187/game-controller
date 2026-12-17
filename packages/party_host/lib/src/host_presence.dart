@@ -23,8 +23,18 @@ final hostAwayProvider = Provider<ValueListenable<bool>>((ref) => const NeverAwa
 class HostPresence {
   /// [nowMs] is the clock the hidden time is measured on; [graceS] is how
   /// long the app may stay hidden before the round is abandoned (30 s).
-  HostPresence({required this.host, required this.onAbandon, int Function()? nowMs, this.graceS = 30})
-    : _nowMs = nowMs ?? _monotonicMs;
+  HostPresence({
+    required this.host,
+    required this.onAbandon,
+    int Function()? nowMs,
+    this.graceS = 30,
+    this.godotInFront,
+  }) : _nowMs = nowMs ?? _monotonicMs;
+
+  /// True while the Godot map home is in front (a `GodotMapHome.godotInFront`
+  /// getter fits). The host counts as present then: no away report, no
+  /// server restart, no abandon. Null means Godot is never in front.
+  final bool Function()? godotInFront;
 
   /// The host whose server and advertising [shown] restarts.
   final HostService host;
@@ -47,6 +57,9 @@ class HostPresence {
   /// The app went to the background or the screen locked.
   void hidden() {
     if (_disposed || _hiddenAtMs != null) return;
+    // Godot in front: the host is present, so nothing starts. A later real
+    // hide starts its own grace period.
+    if (godotInFront?.call() ?? false) return;
     // One period until it's shown: a second report of the same background
     // doesn't restart the grace period.
     _hiddenAtMs = _nowMs();
@@ -65,6 +78,13 @@ class HostPresence {
     if (_disposed || at == null) return;
     final awayMs = _nowMs() - at;
     _hiddenAtMs = null;
+    // Godot came to the front during the away period: no restart, no abandon;
+    // just tell the phones the host is back.
+    if (godotInFront?.call() ?? false) {
+      host.gameHost.hostAway(null);
+      _away.value = false;
+      return;
+    }
     // The server and the advertising come back first, while the game is
     // still paused, so a phone can reconnect before the pause ends.
     await host.resume();

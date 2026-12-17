@@ -126,6 +126,79 @@ void main() {
       expect(abandoned, 0, reason: 'the grace counts from the first hidden report');
     });
 
+    group('with Godot in front', () {
+      var inFront = true;
+      HostPresence godotPresence() =>
+          HostPresence(host: host, onAbandon: abandon, nowMs: () => clockMs, godotInFront: () => inFront);
+
+      setUp(() => inFront = true);
+
+      test('hidden 60 s then shown: no away, no restart, no abandon', () async {
+        final p = godotPresence();
+        addTearDown(p.dispose);
+        p.hidden();
+        expect(p.away.value, isFalse);
+        expect(host.gameHost.hostAways, isEmpty, reason: 'phones hear no host away');
+
+        clockMs = 60000;
+        await p.shown();
+        expect(host.resumes, 0);
+        expect(abandoned, 0);
+        expect(host.gameHost.hostAways, isEmpty);
+        expect(p.away.value, isFalse);
+      });
+
+      test('godot not in front: hidden and shown behave as before', () async {
+        inFront = false;
+        final p = godotPresence();
+        addTearDown(p.dispose);
+        p.hidden();
+        expect(p.away.value, isTrue);
+        expect(host.gameHost.hostAways, [30]);
+
+        clockMs = 31000;
+        await p.shown();
+        expect(host.resumes, 1);
+        expect(abandoned, 1);
+        expect(host.gameHost.hostAways, [30, null]);
+      });
+
+      test('a hide during Godot, then Godot leaves, does not abandon on show', () async {
+        final p = godotPresence();
+        addTearDown(p.dispose);
+        p.hidden();
+        clockMs = 60000;
+        inFront = false;
+        await p.shown();
+        expect(abandoned, 0);
+        expect(host.resumes, 0);
+        expect(p.away.value, isFalse);
+
+        // A real hide afterwards starts a fresh grace period.
+        clockMs = 70000;
+        p.hidden();
+        expect(p.away.value, isTrue);
+        clockMs = 80000;
+        await p.shown();
+        expect(abandoned, 0, reason: '10 s into a fresh period is inside the grace');
+        expect(host.resumes, 1);
+      });
+
+      test('a real hide, then Godot comes to the front: shown ends the away without restart or abandon', () async {
+        inFront = false;
+        final p = godotPresence();
+        addTearDown(p.dispose);
+        p.hidden();
+        clockMs = 60000;
+        inFront = true;
+        await p.shown();
+        expect(p.away.value, isFalse);
+        expect(abandoned, 0);
+        expect(host.resumes, 0);
+        expect(host.gameHost.hostAways, [30, null], reason: 'phones that were told away hear the host is back');
+      });
+    });
+
     test('dispose stops listening: later lifecycle reports do nothing', () async {
       final p = presence();
       p.dispose();
