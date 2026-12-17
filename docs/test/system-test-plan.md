@@ -463,6 +463,14 @@ Written first, in map motion mo1, before any motion code. The play tests are ski
 | S-motion-times | The same board at day, dusk and night | Each look moves; the dusk tint is in the tree sprites | map motion mo4 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo4) |
 | S-motion-hosts | A tablet TV host and a phone host | The clear-space checks of S-motion-trees hold at both sizes | map motion mo4 | `packages/party_host/test/systest/map_motion_cases_test.dart` (skipped until mo4) |
 
+### city night memory cases (added Dec 16)
+
+A manual emulator probe for the City Rush night look; the unit tests named in the row pin the code paths.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-city-night-memory | A phone host (about 2868x1320 px) starting City Rush at night with the new look on, then the same with the look off, on an emulator memory probe at fixed 1x pixel ratio; plus auto day/night at 21:09 for 60 s | Peak memory with the look on is within 25 MB of look off and at most 380 MB; the map bakes 4 times or fewer at home; the auto run stays flat over 60 s; this shows the look's extra memory is gone, not that the iOS kill is fixed (that is checked on the iPhone) | city night memory (Dec 16) | No, a manual emulator probe; unit tests: `packages/party_host/test/city/art/city_glow_bake_test.dart`, `city_overlay_glow_test.dart`, `city_sprite_scaled_load_test.dart`, `city_sprite_family_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
