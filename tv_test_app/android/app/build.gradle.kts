@@ -82,4 +82,11 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
     dependencies {
         implementation(project(":godot_host"))
     }
+    // Godot maps res:// onto the APK assets, and it reads the pack from there
+    // directly, so the pack must be stored uncompressed.
+    android {
+        androidResources {
+            noCompress += "pck"
+        }
+    }
 }
