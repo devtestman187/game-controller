@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart';
 
 import '../godot_test.dart';
+import '../swap_probe.dart';
 
 /// The Godot test (only in a build made with GODOT_TEST): two buttons start the
 /// Godot pack in its own process, with the Compatibility or the Mobile
@@ -49,6 +50,20 @@ class _GodotTestScreenState extends ConsumerState<GodotTestScreen> {
     });
   }
 
+  bool _probing = false;
+
+  // Step 0 of the Godot TV host plan: about 13 minutes of swaps, logged as
+  // KEEPALIVE lines (see swap_probe.dart).
+  Future<void> _swapProbe() async {
+    if (_probing) return;
+    _probing = true;
+    setState(() => _status = 'Swap probe running (about 13 minutes).');
+    await SwapProbe(native: _channel, nowMs: () => DateTime.now().millisecondsSinceEpoch).run();
+    _probing = false;
+    if (!mounted) return;
+    setState(() => _status = 'Swap probe done.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final look = ToyLookScope.of(context);
@@ -72,6 +87,8 @@ class _GodotTestScreenState extends ConsumerState<GodotTestScreen> {
                     ),
                     const SizedBox(width: ToySizes.space8),
                     HostButton(label: 'Mobile', icon: Icons.play_arrow, onPressed: () => _launch('mobile')),
+                    const SizedBox(width: ToySizes.space8),
+                    HostButton(label: 'Swap probe', icon: Icons.swap_horiz, onPressed: _swapProbe),
                   ],
                 ),
                 const SizedBox(height: ToySizes.space16),
