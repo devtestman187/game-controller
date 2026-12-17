@@ -57,6 +57,8 @@ class GodotMapHome extends ChangeNotifier {
   bool _fallback = false;
   bool _wantShown = false;
   bool _inFront = false;
+  // Godot is in front because of the launch, before `ready` (its screen is not shown yet).
+  bool _loading = false;
   int _seq = 0;
   FeedInit? _init;
   FeedHome? _latest;
@@ -65,7 +67,10 @@ class GodotMapHome extends ChangeNotifier {
   bool get isFallback => _fallback;
 
   /// True while the Godot screen is shown and in front. False before ready, between visits and after a fallback.
-  bool get godotInFront => _inFront;
+  ///
+  /// The launch brings the Godot activity to the front at once, so it counts as in front from the moment `launch`
+  /// returns until `ready` (then it is shown) or a [leaveHome] before `ready` (then Flutter is brought back).
+  bool get godotInFront => _inFront || _loading;
 
   /// Map home starts. Godot is launched the first time this runs in a night.
   Future<void> enterHome({
@@ -96,6 +101,10 @@ class GodotMapHome extends ChangeNotifier {
     _subs.add(server.messages.listen(_onMessage));
     await _surface.launch(server.port, server.token);
     if (_server != server || _fallback) return;
+    if (!_ready) {
+      _loading = true;
+      notifyListeners();
+    }
     _readyTimer = _timer(_readyTimeout, _giveUp);
   }
 
@@ -115,6 +124,13 @@ class GodotMapHome extends ChangeNotifier {
   /// Map home ends: Godot hides and Flutter comes back. Godot keeps running for the next visit.
   void leaveHome() {
     _wantShown = false;
+    if (_loading && !_fallback) {
+      // Godot came to the front with the launch and is still loading: Flutter comes back, Godot keeps loading.
+      _loading = false;
+      _surface.back().ignore();
+      notifyListeners();
+      return;
+    }
     if (_fallback || !_ready || !_inFront) return;
     _server?.send(FeedHide(seq: _seq));
     _setFront(false);
@@ -143,8 +159,9 @@ class GodotMapHome extends ChangeNotifier {
     _init = null;
     _latest = null;
     _seq = 0;
-    final wasFront = _inFront;
+    final wasFront = godotInFront;
     _inFront = false;
+    _loading = false;
     if (wasFront || server != null) notifyListeners();
   }
 
@@ -168,6 +185,7 @@ class GodotMapHome extends ChangeNotifier {
       final init = _init;
       if (init != null) _server?.send(init);
       if (_wantShown) {
+        _loading = false; // _sendHomeAndShow sets _inFront in the same step
         unawaited(_sendHomeAndShow());
       } else {
         _sendHome();
@@ -207,8 +225,9 @@ class GodotMapHome extends ChangeNotifier {
     _readyTimer?.cancel();
     _readyTimer = null;
     _closeSounds();
-    final wasFront = _inFront;
+    final wasFront = godotInFront;
     _inFront = false;
+    _loading = false;
     final server = _server;
     _server = null;
     for (final sub in _subs) {

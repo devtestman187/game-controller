@@ -172,6 +172,8 @@ void main() {
         mount: true,
         overrides: [godotHostEnabledProvider.overrideWithValue(true), godotSurfaceProvider.overrideWithValue(surface)],
         onOpen: watch,
+        // A stopped Flutter activity behind Godot gets no frames, so a pump would never return.
+        pauseWhile: () => home?.godotInFront ?? false,
         afterPay: dwell,
       );
       timer.cancel();

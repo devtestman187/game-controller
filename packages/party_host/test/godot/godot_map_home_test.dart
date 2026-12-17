@@ -178,6 +178,42 @@ void main() {
     expect(log.last, 'front');
   });
 
+  test('Godot counts as in front from the launch; ready then shows it as before', () async {
+    await home.enterHome(init: _init, city: _city, title: 'Pick a road');
+    expect(home.godotInFront, isTrue, reason: 'the launch brings the Godot activity to the front');
+    final client = _Client([]);
+    await client.connect(surface);
+    client.say(const GodotReady());
+    await _until(() => client.ofType('show').isNotEmpty);
+    expect(home.godotInFront, isTrue);
+    expect(log, ['launch', 'front']);
+  });
+
+  test('leaving the home before ready brings Flutter back; a late ready sends no show; a new visit shows', () async {
+    await home.enterHome(init: _init, city: _city, title: 'Pick a road');
+    home.leaveHome();
+    await _until(() => log.contains('back'));
+    expect(log, ['launch', 'back']);
+    expect(home.godotInFront, isFalse);
+
+    final client = _Client([]);
+    await client.connect(surface);
+    client.say(const GodotReady());
+    await _until(() => client.ofType('home').isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect([for (final f in client.frames) f['t']], ['init', 'home']);
+    expect(log, ['launch', 'back'], reason: 'no front() and no second back()');
+    expect(home.godotInFront, isFalse);
+    expect(home.isFallback, isFalse);
+
+    await home.enterHome(init: _init, city: _city, title: 'Again');
+    await _until(() => client.ofType('show').isNotEmpty);
+    await _until(() => log.length == 3);
+    expect(log, ['launch', 'back', 'front']);
+    expect(client.ofType('home').last['title'], 'Again');
+    expect(home.godotInFront, isTrue);
+  });
+
   test('vote counts and the wait bar stream live', () async {
     final client = await readyClient();
     home.update(

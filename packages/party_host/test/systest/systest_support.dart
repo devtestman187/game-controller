@@ -125,6 +125,10 @@ final class Systest {
   final _subs = <StreamSubscription<Message>>[];
   bool _closed = false;
 
+  /// Null by default, so every systest settles as always. A device night sets it to "another activity is in front".
+  bool Function()? pauseWhile;
+  static const _pauseSlice = Duration(milliseconds: 100);
+
   /// Lets go of everything the host holds, so no timer is left running (a widget test fails on one).
   Future<void> close() async {
     if (_closed) return;
@@ -155,7 +159,16 @@ final class Systest {
   /// event loop and the test's fake zone in turn (a write is queued in the fake zone and runs only on a pump), so
   /// a socket link alternates [_socketRounds] times between a real wait of up to [_socketWait] (left early once
   /// [done] holds) and a zero pump, and stops early when [done] holds. The last step moves the clock by [time].
+  ///
+  /// While [pauseWhile] returns true (a device night with another activity in front of Flutter, which gets no frames),
+  /// it waits in real [_pauseSlice] slices and skips every pump; once it returns false it pumps as above.
   Future<void> settle({Duration time = _settleStep, bool Function()? done}) async {
+    final paused = pauseWhile;
+    if (paused != null) {
+      while (paused()) {
+        await tester.runAsync(() => Future<void>.delayed(_pauseSlice));
+      }
+    }
     if (listener is! InProcessListener) {
       for (var round = 0; round < _socketRounds; round++) {
         await tester.runAsync(() => _waitForSocket(done));

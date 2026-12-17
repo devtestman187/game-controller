@@ -283,6 +283,7 @@ Future<String> playWholeNight(
   List<Override> overrides = const [],
   void Function(ProviderContainer container)? onOpen,
   Future<void> Function(int game)? afterPay,
+  bool Function()? pauseWhile,
 }) async {
   final rig = await CityRig.open(
     tester,
@@ -296,6 +297,8 @@ Future<String> playWholeNight(
   // Hooks for a device night that watches the host (the Godot night): [onOpen] gets the host's container once the night
   // is open, [afterPay] runs after each game's pay, where the scoreboard shows. Both default to nothing.
   onOpen?.call(rig.container);
+  // [pauseWhile] holds while another activity is in front of Flutter: settle then skips every pump (see Systest).
+  rig.t.pauseWhile = pauseWhile;
   final seats = rig.seats;
   expect(rig.localId, isNull);
   expect(seats, hasLength(phones));
