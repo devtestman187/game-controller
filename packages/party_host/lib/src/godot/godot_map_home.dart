@@ -1,0 +1,229 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../night/map_home_sounds.dart';
+import 'feed_codec.dart';
+import 'feed_server.dart';
+
+/// The platform side of the Godot renderer. The app supplies the real one (a platform channel); tests supply a fake.
+abstract interface class GodotSurface {
+  /// Starts the Godot activity with the feed's [port] and [token].
+  Future<void> launch(int port, String token);
+
+  /// Brings the Godot activity to the front.
+  Future<void> front();
+
+  /// Brings the Flutter activity back to the front.
+  Future<void> back();
+
+  /// Ends the Godot activity (used when the feed is given up on; a normal night end is the feed's `bye`).
+  Future<void> finish();
+}
+
+/// Starts a timer. Tests pass a fake so the ready timeout needs no waiting.
+typedef GodotTimerFactory = Timer Function(Duration after, void Function() onFire);
+
+/// Drives the Godot map home for one night. The Dart host stays the authority: this only sends what is on screen and
+/// listens for `ready`. Godot sends no flow commands.
+///
+/// Per night: [enterHome] at each map home start, [update] on every change while it shows, [leaveHome] when it ends,
+/// [endNight] at night end. The first [enterHome] starts the [FeedServer] and launches Godot; later ones reuse it.
+///
+/// Fallback: if Godot says no `ready` within [readyTimeout] of the launch, or its client disconnects mid-night, the
+/// rest of the night uses today's 2D map home. Nothing pauses or waits. Read [isFallback] and [godotInFront]
+/// (this notifies on every change of either): the 2D map home shows whenever [godotInFront] is false, and
+/// the host counts as present while [godotInFront] is true.
+class GodotMapHome extends ChangeNotifier {
+  GodotMapHome({
+    required this._surface,
+    GodotTimerFactory? timer,
+    this._container,
+    this._readyTimeout = const Duration(seconds: 10),
+  }) : _timer = timer ?? Timer.new;
+
+  final GodotSurface _surface;
+  final GodotTimerFactory _timer;
+  final ProviderContainer? _container;
+  final Duration _readyTimeout;
+
+  FeedServer? _server;
+  final List<StreamSubscription<Object?>> _subs = [];
+  Timer? _readyTimer;
+  ProviderSubscription<void>? _sounds;
+  bool _starting = false;
+  bool _ready = false;
+  bool _fallback = false;
+  bool _wantShown = false;
+  bool _inFront = false;
+  int _seq = 0;
+  FeedInit? _init;
+  FeedHome? _latest;
+
+  /// True once the night has given up on Godot: the 2D map home shows for the rest of the night.
+  bool get isFallback => _fallback;
+
+  /// True while the Godot screen is shown and in front. False before ready, between visits and after a fallback.
+  bool get godotInFront => _inFront;
+
+  /// Map home starts. Godot is launched the first time this runs in a night.
+  Future<void> enterHome({
+    required FeedInit init,
+    required Map<String, Object?> city,
+    FeedVote? vote,
+    FeedWait? wait,
+    required String title,
+    String? line,
+  }) async {
+    if (_fallback) return;
+    _init ??= init;
+    _wantShown = true;
+    _latest = FeedHome(seq: 0, city: city, vote: vote, wait: wait, title: title, line: line);
+    if (_server != null || _starting) {
+      if (_ready) await _sendHomeAndShow();
+      return;
+    }
+    _starting = true;
+    final server = await FeedServer.start();
+    _server = server;
+    _starting = false;
+    _subs.add(
+      server.connected.listen((up) {
+        if (!up) _giveUp();
+      }),
+    );
+    _subs.add(server.messages.listen(_onMessage));
+    await _surface.launch(server.port, server.token);
+    if (_server != server || _fallback) return;
+    _readyTimer = _timer(_readyTimeout, _giveUp);
+  }
+
+  /// The city, vote or wait bar changed. Sent at once (also while hidden, so the next show is current).
+  void update({
+    required Map<String, Object?> city,
+    FeedVote? vote,
+    FeedWait? wait,
+    required String title,
+    String? line,
+  }) {
+    if (_fallback) return;
+    _latest = FeedHome(seq: 0, city: city, vote: vote, wait: wait, title: title, line: line);
+    if (_ready) _sendHome();
+  }
+
+  /// Map home ends: Godot hides and Flutter comes back. Godot keeps running for the next visit.
+  void leaveHome() {
+    _wantShown = false;
+    if (_fallback || !_ready || !_inFront) return;
+    _server?.send(FeedHide(seq: _seq));
+    _setFront(false);
+    _surface.back().ignore();
+  }
+
+  /// The night ends: sends `bye` (Godot finishes itself), stops the feed and resets for the next night.
+  Future<void> endNight() async {
+    final server = _server;
+    _server = null;
+    _readyTimer?.cancel();
+    _readyTimer = null;
+    _closeSounds();
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    _subs.clear();
+    if (server != null) {
+      if (_ready && !_fallback) server.send(const FeedBye());
+      await server.close();
+    }
+    _ready = false;
+    _fallback = false;
+    _wantShown = false;
+    _starting = false;
+    _init = null;
+    _latest = null;
+    _seq = 0;
+    final wasFront = _inFront;
+    _inFront = false;
+    if (wasFront || server != null) notifyListeners();
+  }
+
+  void _onMessage(GodotMessage message) {
+    // An extra hello, shown and stats need no action here.
+    if (message is GodotReady && !_ready && !_fallback) {
+      _ready = true;
+      _readyTimer?.cancel();
+      final init = _init;
+      if (init != null) _server?.send(init);
+      if (_wantShown) {
+        unawaited(_sendHomeAndShow());
+      } else {
+        _sendHome();
+      }
+    }
+  }
+
+  void _sendHome() {
+    final latest = _latest;
+    if (latest == null) return;
+    _seq++;
+    _server?.send(
+      FeedHome(
+        seq: _seq,
+        city: latest.city,
+        vote: latest.vote,
+        wait: latest.wait,
+        title: latest.title,
+        line: latest.line,
+      ),
+    );
+  }
+
+  Future<void> _sendHomeAndShow() async {
+    _sendHome();
+    _server?.send(FeedShow(seq: _seq));
+    if (_inFront) return;
+    _setFront(true);
+    _holdSounds();
+    await _surface.front();
+  }
+
+  void _giveUp() {
+    if (_fallback || _server == null) return;
+    _fallback = true;
+    _wantShown = false;
+    _readyTimer?.cancel();
+    _readyTimer = null;
+    _closeSounds();
+    final wasFront = _inFront;
+    _inFront = false;
+    final server = _server;
+    _server = null;
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    _subs.clear();
+    if (server != null) unawaited(server.close());
+    if (wasFront) _surface.back().ignore();
+    _surface.finish().ignore();
+    notifyListeners();
+  }
+
+  void _setFront(bool value) {
+    if (_inFront == value) return;
+    _inFront = value;
+    if (!value) _closeSounds();
+    notifyListeners();
+  }
+
+  void _holdSounds() {
+    final container = _container;
+    if (container == null || _sounds != null) return;
+    _sounds = container.listen(mapHomeSoundsProvider, (_, _) {});
+  }
+
+  void _closeSounds() {
+    _sounds?.close();
+    _sounds = null;
+  }
+}

@@ -1,0 +1,295 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/godot/feed_codec.dart';
+import 'package:party_host/src/godot/godot_map_home.dart';
+import 'package:party_host/src/night/map_home_sounds.dart';
+
+final class _FakeTimer implements Timer {
+  _FakeTimer(this.onFire);
+  final void Function() onFire;
+  bool cancelled = false;
+  bool fired = false;
+
+  void fire() {
+    if (cancelled || fired) return;
+    fired = true;
+    onFire();
+  }
+
+  @override
+  void cancel() => cancelled = true;
+  @override
+  bool get isActive => !cancelled && !fired;
+  @override
+  int get tick => fired ? 1 : 0;
+}
+
+final class _FakeSurface implements GodotSurface {
+  _FakeSurface(this.log);
+  final List<String> log;
+  int? port;
+  String? token;
+  int launches = 0;
+
+  @override
+  Future<void> launch(int port, String token) async {
+    this.port = port;
+    this.token = token;
+    launches++;
+    log.add('launch');
+  }
+
+  @override
+  Future<void> front() async => log.add('front');
+  @override
+  Future<void> back() async => log.add('back');
+  @override
+  Future<void> finish() async => log.add('finish');
+}
+
+/// A fake Godot: connects to the real FeedServer, records the frames the host sends (as their type, in the shared log).
+final class _Client {
+  _Client(this.log);
+  final List<String> log;
+  final List<Map<String, Object?>> frames = [];
+  late WebSocket socket;
+
+  Future<void> connect(_FakeSurface surface) async {
+    socket = await WebSocket.connect('ws://127.0.0.1:${surface.port}/feed');
+    socket.listen((Object? data) {
+      final m = jsonDecode(data! as String) as Map<String, Object?>;
+      frames.add(m);
+      log.add(m['t']! as String);
+    }, onError: (Object _) {});
+    socket.add(jsonEncode(GodotHello(token: surface.token!).toJson()));
+  }
+
+  void say(GodotMessage m) => socket.add(jsonEncode(m.toJson()));
+
+  List<Map<String, Object?>> ofType(String t) => [
+    for (final f in frames)
+      if (f['t'] == t) f,
+  ];
+}
+
+Future<void> _until(bool Function() test) async {
+  for (var i = 0; i < 400 && !test(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  expect(test(), isTrue, reason: 'timed out waiting');
+}
+
+const _init = FeedInit(
+  look: 'night',
+  lightsPer: 2,
+  headlights: false,
+  players: [FeedPlayer(id: 'p0', name: 'Ada', color: 0xFFE53935, seat: 0)],
+);
+
+const _city = <String, Object?>{'tiles': 3};
+
+void main() {
+  late List<String> log;
+  late _FakeSurface surface;
+  late _FakeTimer? timer;
+  late GodotMapHome home;
+
+  setUp(() {
+    log = [];
+    surface = _FakeSurface(log);
+    timer = null;
+    home = GodotMapHome(
+      surface: surface,
+      timer: (after, onFire) {
+        expect(after, const Duration(seconds: 10));
+        return timer = _FakeTimer(onFire);
+      },
+    );
+    addTearDown(() => home.endNight());
+  });
+
+  Future<_Client> readyClient() async {
+    await home.enterHome(init: _init, city: _city, title: 'Pick a road');
+    final client = _Client([]);
+    await client.connect(surface);
+    client.say(const GodotReady());
+    await _until(() => client.ofType('show').isNotEmpty);
+    return client;
+  }
+
+  test('init, home, show arrive in order and front() follows; hide calls back()', () async {
+    final client = await readyClient();
+    expect(surface.launches, 1);
+    expect([for (final f in client.frames) f['t']], ['init', 'home', 'show']);
+    expect(log, ['launch', 'front']);
+    expect(client.ofType('init').single['look'], 'night');
+    expect(client.ofType('init').single['lightsPer'], 2);
+    expect(client.ofType('init').single['headlights'], false);
+    expect((client.ofType('init').single['players']! as List).length, 1);
+    expect(client.ofType('home').single['title'], 'Pick a road');
+    expect(client.ofType('show').single['seq'], client.ofType('home').single['seq']);
+    expect(home.godotInFront, isTrue);
+    expect(home.isFallback, isFalse);
+
+    home.leaveHome();
+    await _until(() => client.ofType('hide').isNotEmpty);
+    await _until(() => log.contains('back'));
+    expect(client.frames.last['t'], 'hide');
+    expect(log, ['launch', 'front', 'back']);
+    expect(home.godotInFront, isFalse);
+  });
+
+  test('a later visit reuses the running Godot: no second launch, no second init', () async {
+    final client = await readyClient();
+    home.leaveHome();
+    await _until(() => client.ofType('hide').isNotEmpty);
+    await home.enterHome(init: _init, city: _city, title: 'Again');
+    await _until(() => client.ofType('show').length == 2);
+    expect(surface.launches, 1);
+    expect(client.ofType('init').length, 1);
+    expect(client.ofType('home').last['title'], 'Again');
+    expect(client.ofType('show').last['seq'], client.ofType('home').last['seq']);
+    expect(log.last, 'front');
+  });
+
+  test('vote counts and the wait bar stream live', () async {
+    final client = await readyClient();
+    home.update(
+      city: _city,
+      vote: const FeedVote(options: ['A', 'B'], counts: [1, 0], leftMs: 9000),
+      wait: const FeedWait(totalMs: 30000, leftMs: 12000),
+      title: 'Pick a road',
+    );
+    home.update(
+      city: _city,
+      vote: const FeedVote(options: ['A', 'B'], counts: [1, 2], leftMs: 8000),
+      wait: const FeedWait(totalMs: 30000, leftMs: 11000),
+      title: 'Pick a road',
+    );
+    await _until(() => client.ofType('home').length == 3);
+    final last = client.ofType('home').last;
+    expect((last['vote']! as Map)['counts'], [1, 2]);
+    expect((last['vote']! as Map)['leftMs'], 8000);
+    expect((last['wait']! as Map)['leftMs'], 11000);
+    final seqs = [for (final h in client.ofType('home')) h['seq']! as int];
+    expect(seqs, [seqs[0], seqs[0] + 1, seqs[0] + 2]);
+  });
+
+  test('a killed client falls back to 2D at once, and nothing stalls', () async {
+    final client = await readyClient();
+    await client.socket.close();
+    await _until(() => home.isFallback);
+    expect(home.godotInFront, isFalse);
+    expect(log.last, anyOf('back', 'finish'));
+    expect(log, contains('back'));
+    final before = log.length;
+    home.update(city: _city, title: 'x');
+    home.leaveHome();
+    await home.enterHome(init: _init, city: _city, title: 'y');
+    expect(log.length, before, reason: 'no more calls to Godot for the rest of the night');
+    expect(surface.launches, 1);
+  });
+
+  test('no ready in 10 s falls back; a late ready is ignored', () async {
+    await home.enterHome(init: _init, city: _city, title: 'Pick a road');
+    final client = _Client([]);
+    await client.connect(surface);
+    expect(home.isFallback, isFalse);
+    timer!.fire();
+    expect(home.isFallback, isTrue);
+    expect(home.godotInFront, isFalse);
+    expect(log, isNot(contains('front')));
+    client.say(const GodotReady());
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(client.ofType('show'), isEmpty);
+    expect(home.godotInFront, isFalse);
+    expect(home.isFallback, isTrue);
+  });
+
+  test('ready in time cancels the timeout', () async {
+    await readyClient();
+    expect(timer!.cancelled, isTrue);
+    timer!.fire();
+    expect(home.isFallback, isFalse);
+  });
+
+  test('an extra hello from the client is ignored', () async {
+    final client = await readyClient();
+    client.say(GodotHello(token: surface.token!));
+    client.say(const GodotHello(token: 'other'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(home.isFallback, isFalse);
+    expect(home.godotInFront, isTrue);
+    expect(client.ofType('init').length, 1);
+  });
+
+  test('switching back during an open vote leaves the vote running', () async {
+    final client = await readyClient();
+    home.update(
+      city: _city,
+      vote: const FeedVote(options: ['A', 'B'], counts: [0, 0], leftMs: 9000),
+      title: 'Pick a road',
+    );
+    home.leaveHome();
+    await _until(() => log.contains('back'));
+    // The vote goes on in Dart: counts keep coming and the next show carries the latest.
+    home.update(
+      city: _city,
+      vote: const FeedVote(options: ['A', 'B'], counts: [2, 1], leftMs: 4000),
+      title: 'Pick a road',
+    );
+    await home.enterHome(init: _init, city: _city, title: 'Pick a road');
+    await _until(() => client.ofType('show').length == 2);
+    final homes = client.ofType('home');
+    expect((homes[homes.length - 2]['vote']! as Map)['counts'], [2, 1]);
+    expect(home.isFallback, isFalse);
+    expect(client.ofType('hide').length, 1);
+  });
+
+  test('bye at night end, and the next night starts clean', () async {
+    final client = await readyClient();
+    await home.endNight();
+    await _until(() => client.ofType('bye').isNotEmpty);
+    expect(home.godotInFront, isFalse);
+    await home.endNight(); // twice is harmless
+    await home.enterHome(init: _init, city: _city, title: 'Next night');
+    expect(surface.launches, 2);
+  });
+
+  test('the sounds listener is held while Godot is in front, and released on hide and on fallback', () async {
+    var built = 0;
+    var disposed = 0;
+    final container = ProviderContainer(
+      overrides: [
+        mapHomeSoundsProvider.overrideWith((ref) {
+          built++;
+          ref.onDispose(() => disposed++);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final h = GodotMapHome(surface: surface, timer: (a, f) => _FakeTimer(f), container: container);
+    addTearDown(h.endNight);
+    await h.enterHome(init: _init, city: _city, title: 't');
+    final client = _Client([]);
+    await client.connect(surface);
+    expect(built, 0, reason: 'not in front yet');
+    client.say(const GodotReady());
+    await _until(() => client.ofType('show').isNotEmpty);
+    expect((built, disposed), (1, 0));
+
+    h.leaveHome();
+    await _until(() => disposed == 1);
+    await h.enterHome(init: _init, city: _city, title: 't');
+    await _until(() => built == 2);
+    expect(disposed, 1);
+
+    await client.socket.close();
+    await _until(() => h.isFallback);
+    await _until(() => disposed == 2);
+  });
+}
