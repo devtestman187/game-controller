@@ -17,6 +17,19 @@ final nightPacingProvider = Provider<NightPacing>((ref) => const NightPacing());
 /// The scheduler the night's timers use; null is real time, a test overrides it with a fake clock.
 final nightScheduleProvider = Provider<NightSchedule?>((ref) => null);
 
+/// Counts the events the night's flow accepts, so code that follows the night with no screen (the Godot map home) hears
+/// each step: the flow controller has no change signal of its own. Read the stage from the controller itself.
+final nightFlowEventProvider = NotifierProvider<NightFlowEventNotifier, int>(NightFlowEventNotifier.new);
+
+/// Holds the count behind [nightFlowEventProvider].
+class NightFlowEventNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// Tells the listeners that the flow moved.
+  void moved() => state++;
+}
+
 /// The controller of the night running now, or null when none runs. It stays the same while the night changes and is
 /// built again only when a night starts or ends early or is cleared; a night loaded after rounds were played
 /// resumes at their scoreboard, and a Quick night loaded after its last round has no controller, a City Rush one
@@ -42,10 +55,13 @@ final nightFlowControllerProvider = Provider<NightFlowController?>((ref) {
   // another surface in front a stopped screen draws none.
   void onEvent(NightEvent event) {
     admit(event);
-    if (event is! NightScoreboard) return;
-    final next = event.round + 1;
-    ref.read(nightVoteProvider.notifier).openForNext(nextRound: next, lastRound: event.lastRound);
-    if (!event.lastRound) ref.read(nightPickProvider.notifier).prepareNext(next);
+    if (event is NightScoreboard) {
+      final next = event.round + 1;
+      ref.read(nightVoteProvider.notifier).openForNext(nextRound: next, lastRound: event.lastRound);
+      if (!event.lastRound) ref.read(nightPickProvider.notifier).prepareNext(next);
+    }
+    // Last, so a listener sees the vote this event opened.
+    ref.read(nightFlowEventProvider.notifier).moved();
   }
 
   controller = played > 0

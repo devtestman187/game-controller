@@ -74,6 +74,22 @@ void main() {
       expect(created, 0);
     });
 
+    test('unset: the night hooks attach nothing and no Godot surface is created', () {
+      var created = 0;
+      final container = ProviderContainer(
+        overrides: [
+          godotSurfaceProvider.overrideWith((ref) {
+            created++;
+            return _CountingSurface();
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(godotHomeDriverProvider);
+      expect(created, 0);
+      expect(container.read(godotMapHomeProvider), isNull);
+    });
+
     test('set: one map home over the surface', () {
       var created = 0;
       final container = ProviderContainer(

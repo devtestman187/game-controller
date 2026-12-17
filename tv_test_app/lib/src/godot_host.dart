@@ -44,6 +44,14 @@ class ChannelGodotSurface implements GodotSurface {
 /// The real surface. Only read when [godotHostEnabledProvider] is on.
 final godotSurfaceProvider = Provider<GodotSurface>((ref) => ChannelGodotSurface());
 
+/// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
+/// Does nothing, and reads none of the night, when the build has the gate off. The app watches it for its whole life.
+final godotHomeDriverProvider = Provider<void>((ref) {
+  final home = ref.watch(godotMapHomeProvider);
+  if (home == null) return;
+  attachGodotHome(ref, home);
+});
+
 /// The TV's one Godot map home controller, or null when the build has the gate off.
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {
   if (!ref.watch(godotHostEnabledProvider)) return null;

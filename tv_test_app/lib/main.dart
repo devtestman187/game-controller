@@ -6,6 +6,7 @@ import 'package:party_host/party_host.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/debug_start.dart';
+import 'src/godot_host.dart';
 import 'src/keyboard_player.dart';
 import 'src/tv_host_presence.dart';
 import 'src/tv_host_setup.dart';
@@ -80,6 +81,8 @@ class TvTestApp extends ConsumerWidget {
     // The TV's host presence for the app's whole life (M16 item 2): hidden
     // while the app is hidden, so the phones it hosts show the away card.
     ref.watch(tvHostPresenceProvider);
+    // The Godot map home's hooks into the night (GODOT_HOST builds only; a no-op otherwise).
+    ref.watch(godotHomeDriverProvider);
     return ToyLookScope(
       look: look,
       child: Shortcuts(

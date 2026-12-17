@@ -29,11 +29,20 @@ abstract interface class VoteHandle {
   void dispose();
 }
 
+/// A [VoteHandle] that also shows how the votes stand while the round is open, for the Godot map home.
+abstract interface class LiveVoteHandle implements VoteHandle {
+  /// Fires when a pick is made, changed or taken back.
+  Stream<void> get picks;
+
+  /// The votes each game holds now, by card id; a game nobody picked is missing.
+  Map<String, int> get counts;
+}
+
 /// Starts a vote round for [setup] lasting [duration], or returns null when no phone can vote.
 typedef VoteStarter = VoteHandle? Function(ChoiceRoundSetup setup, Duration duration);
 
 /// A [VoteHandle] over a started [ChoiceRound] and the [OldPhoneChoices] that play its old phones.
-final class ServerVoteHandle implements VoteHandle {
+final class ServerVoteHandle implements LiveVoteHandle {
   /// Wraps [round], which must be started, and [oldPhones].
   ServerVoteHandle({required this.round, required this.oldPhones}) {
     if (round.isClosed) {
@@ -54,6 +63,19 @@ final class ServerVoteHandle implements VoteHandle {
 
   @override
   Future<Map<String, ChoiceOutcome>> get done => _done.future;
+
+  @override
+  Stream<void> get picks => round.changes;
+
+  @override
+  Map<String, int> get counts {
+    final counts = <String, int>{};
+    for (final pick in round.heldPicks.values) {
+      final id = pick.cardId;
+      if (id != null) counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
+  }
 
   @override
   Map<String, ChoiceOutcome> closeNow() {
@@ -110,7 +132,13 @@ final nightVoteDurationProvider = Provider<Duration>((_) => voteDuration);
 /// A vote for one round: what is offered, the seconds left and, once it has closed, what it settled.
 final class NightVoteState {
   /// Groups the vote of [round] over [offered]; [result] is null while the vote is open.
-  const NightVoteState({required this.round, required this.offered, required this.secondsLeft, this.result});
+  const NightVoteState({
+    required this.round,
+    required this.offered,
+    required this.secondsLeft,
+    this.result,
+    this.counts = const {},
+  });
 
   /// The round, counting from 1, the vote picks the game for.
   final int round;
@@ -124,6 +152,10 @@ final class NightVoteState {
   /// What the vote settled, or null while it is open.
   final VoteResult? result;
 
+  /// The votes each offered game holds now, by game id, while the vote is open and the handle can tell; a game nobody
+  /// picked is missing. Empty when the handle cannot tell, and once the vote has closed.
+  final Map<String, int> counts;
+
   /// Whether the phones can still vote.
   bool get isOpen => result == null;
 }
@@ -132,6 +164,7 @@ final class NightVoteState {
 class NightVoteNotifier extends Notifier<NightVoteState?> {
   VoteHandle? _handle;
   Timer? _tick;
+  StreamSubscription<void>? _picksSub;
 
   @override
   NightVoteState? build() {
@@ -165,6 +198,9 @@ class NightVoteNotifier extends Notifier<NightVoteState?> {
     _handle = handle;
     state = NightVoteState(round: round, offered: offered, secondsLeft: duration.inSeconds);
     _tick = Timer.periodic(_countdownTick, (_) => _onTick());
+    if (handle is LiveVoteHandle) {
+      _picksSub = handle.picks.listen((_) => _onPicks(handle));
+    }
     final outcomes = await handle.done;
     // The container may have been disposed while the vote was open; then there is no state left to settle.
     if (!ref.mounted) return;
@@ -209,7 +245,23 @@ class NightVoteNotifier extends Notifier<NightVoteState?> {
   void _onTick() {
     final open = state;
     if (open == null || !open.isOpen || open.secondsLeft <= 0) return;
-    state = NightVoteState(round: open.round, offered: open.offered, secondsLeft: open.secondsLeft - 1);
+    state = NightVoteState(
+      round: open.round,
+      offered: open.offered,
+      secondsLeft: open.secondsLeft - 1,
+      counts: open.counts,
+    );
+  }
+
+  void _onPicks(LiveVoteHandle handle) {
+    final open = state;
+    if (_handle != handle || open == null || !open.isOpen) return;
+    state = NightVoteState(
+      round: open.round,
+      offered: open.offered,
+      secondsLeft: open.secondsLeft,
+      counts: handle.counts,
+    );
   }
 
   void _finish(NightVoteState open, Map<String, ChoiceOutcome> outcomes) {
@@ -225,6 +277,8 @@ class NightVoteNotifier extends Notifier<NightVoteState?> {
   void _release() {
     _tick?.cancel();
     _tick = null;
+    unawaited(_picksSub?.cancel());
+    _picksSub = null;
     _handle?.dispose();
     _handle = null;
   }
