@@ -11,7 +11,10 @@
 #               pools, off = lights off, day = the day board
 #   --self-test reads canned logs through the verdict function (no adb, flutter or device), then stops
 #
-# The godotTest build is 32-bit only (the app's gradle block drops the other ABIs). `flutter test` has no ABI switch of
+# The night runs as a profile build (`flutter drive --profile`, driver tv_test_app/test_driver/integration_test.dart): a
+# debug build is about 225 MB with a 96 MB kernel blob, which fails INSTALL_FAILED_INSUFFICIENT_STORAGE on the TV, and
+# its Flutter timings are wrong. The Godot library is the same Maven artifact in every build mode.
+# The godotTest build is 32-bit only (the app's gradle block drops the other ABIs). `flutter drive` has no ABI switch of
 # its own: it builds for the device's primary ABI, so the device must report armeabi-v7a, which this script checks first.
 # GODOT_TV_NIGHT_CAP_SECS is the hard cap for the whole run (default 900). Every adb call has its own 30 s limit. The
 # logs live under tv_test_app/build/tvnight/ (untracked, overwritten each run): tvnight.log (the test output) and
@@ -33,7 +36,7 @@ adb_t() { timeout "$adb_secs" adb "$@"; }
 # verdict <logfile> <exit code>: prints PASS, or FAIL <first reason that fits>; returns 0 only for PASS.
 verdict() {
   local f="$1" code="$2"
-  if [ "$code" = 0 ] && grep -Eq 'GODOT NIGHT done crown .+ visits [1-9][0-9]*' "$f" && grep -q 'All tests passed!' "$f"; then
+  if [ "$code" = 0 ] && grep -Eq 'GODOT NIGHT done crown .+ visits [1-9][0-9]*' "$f" && grep -Eq 'All tests passed[.!]' "$f"; then
     echo PASS
     return 0
   fi
@@ -42,6 +45,10 @@ verdict() {
   elif grep -q 'GODOT NIGHT skipped' "$f"; then echo "FAIL test skipped (GODOT_HOST was not on)"
   elif grep -Eq 'GODOT NIGHT done crown .+ visits 0' "$f"; then echo "FAIL no Godot visit"
   elif grep -Eq 'BUILD FAILED|Gradle task .* failed' "$f"; then echo "FAIL build failed"
+  elif grep -Eq 'Failure \[INSTALL_FAILED_' "$f"; then
+    local word
+    word="$(grep -Eo 'Failure \[INSTALL_FAILED_[A-Z_]+' "$f" | head -n 1)"
+    echo "FAIL install failed (${word#Failure [})"
   elif ! grep -Eq 'GODOT NIGHT done crown .+ visits [0-9]+' "$f"; then echo "FAIL no done line"
   else echo "FAIL tests failed"
   fi
@@ -64,6 +71,8 @@ self_test() {
   local done3='GODOT NIGHT done crown seat 2 visits 5' done0='GODOT NIGHT done crown seat 2 visits 0'
   local ok='00:30 +1: All tests passed!'
   printf '%s\n%s\n%s\n%s\n' "$ready" "$visit" "$done3" "$ok" >"$d/pass"
+  printf '%s\n%s\n%s\n%s\n' "$ready" "$visit" "$done3" '00:30 +1: All tests passed.' >"$d/pass-driver"
+  printf '%s\n%s\n' "$ready" 'Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]' >"$d/install"
   printf '%s\n%s\n%s\n' "$ready" "$visit" "$done3" >"$d/cap"
   printf '%s\n%s\nA crash report has been written to x\n' "$ready" "$done3" >"$d/crash"
   printf '%s\n%s\n' 'GODOT NIGHT skipped: GODOT_HOST is not on' "$ok" >"$d/skipped"
@@ -74,10 +83,12 @@ self_test() {
   printf '%s\n%s\n00:30 +0 -1: Some tests failed.\n' "$ready" "$done3" >"$d/failed"
   # case name | log | exit code | expected verdict.
   local c name file code want got
-  for c in "pass|pass|0|PASS" "cap-reached|cap|124|FAIL cap reached" "crash-report|crash|1|FAIL flutter tool crash" \
+  for c in "pass|pass|0|PASS" "pass-driver-line|pass-driver|0|PASS" "cap-reached|cap|124|FAIL cap reached" \
+    "crash-report|crash|1|FAIL flutter tool crash" \
     "skipped|skipped|0|FAIL test skipped (GODOT_HOST was not on)" "no-done-line|nodone|0|FAIL no done line" \
     "no-visit|novisit|0|FAIL no Godot visit" "tests-failed|failed|1|FAIL tests failed" \
-    "all-lines-but-exit-1|pass|1|FAIL tests failed" "build-failed|build|1|FAIL build failed"; do
+    "all-lines-but-exit-1|pass|1|FAIL tests failed" "build-failed|build|1|FAIL build failed" \
+    "install-failed|install|1|FAIL install failed (INSTALL_FAILED_INSUFFICIENT_STORAGE)"; do
     IFS='|' read -r name file code want <<<"$c"
     got="$(verdict "$d/$file" "$code" || true)"
     if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
@@ -132,7 +143,8 @@ left=$((cap - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
 export GODOT_TEST=true GODOT_TEST_PCK="$pack_abs"
 set +e
-(cd tv_test_app && timeout "$left" flutter test "$test_file" -d "$serial" \
+(cd tv_test_app && timeout "$left" flutter drive --profile --driver=test_driver/integration_test.dart \
+  --target=integration_test/godot_night_tv_test.dart -d "$serial" \
   --dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_LOOK=$look") >"$log" 2>&1
 code=$?
 set -e
