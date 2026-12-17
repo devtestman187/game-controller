@@ -64,18 +64,18 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
     super.dispose();
   }
 
-  /// With the vote as picker, the phones vote for the next round's game while this scoreboard shows. Not after the last
-  /// round, and not with another picker.
+  /// A catch-up only. The night's flow opens the vote of the next game as its scoreboard begins, with no frame (see
+  /// nightFlowControllerProvider); this runs the same idempotent step for a scoreboard reached some other way (a
+  /// resumed night, a return from the games), where no scoreboard event came.
   void _startVote() {
     if (!mounted) return;
     final night = ref.read(partyNightProvider);
     final votes = ref.read(nightVoteProvider.notifier);
-    // A settled vote of the round before must not stay on a scoreboard that starts none.
-    if (night == null || night.isOver || ref.read(nightSettingsProvider).picker != NightPicker.vote) {
+    if (night == null) {
       votes.cancel();
       return;
     }
-    unawaited(votes.run(night.round + 1));
+    votes.openForNext(nextRound: night.round + 1, lastRound: night.isOver);
   }
 
   /// The controller's timer reached the next round: the variant the night chose opens its game, and the controller
@@ -151,10 +151,11 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
   /// "Next: game, why" for round [next] once the night has picked its game, else null (a vote not settled yet).
   String? nextGameLine(int next) {
     final pick = ref.watch(nightPickProvider);
-    if (ref.read(nightSettingsProvider).picker != NightPicker.vote && pick?.round != next) {
+    if (pick?.round != next) {
+      // The flow makes this pick as the scoreboard begins; this is the catch-up for a scoreboard reached another way.
       // The pick for a round stays the same once made, so making it now is what the how-to card would show.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(nightPickProvider.notifier).pickFor(next);
+        if (mounted) ref.read(nightPickProvider.notifier).prepareNext(next);
       });
     }
     final shown = pick?.round == next ? pick : null;

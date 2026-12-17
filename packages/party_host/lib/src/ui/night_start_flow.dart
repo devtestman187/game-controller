@@ -11,6 +11,7 @@ import '../night/night_awards.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_settings.dart';
 import '../night/night_state.dart';
+import '../night/night_vote.dart';
 import '../night/opening_broadcaster.dart';
 import '../night/opening_plan.dart';
 import '../night/party_night.dart';
@@ -56,6 +57,8 @@ mixin NightStartFlow<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     isStarting = true;
     try {
       if (ref.read(nightSettingsProvider).picker == NightPicker.vote) {
+        // The vote opens now, with no frame; a vote left from an earlier night is dropped first.
+        ref.read(nightVoteProvider.notifier).openFirst();
         final voted = await Navigator.of(context)
             .push<bool>(MaterialPageRoute(builder: (_) => const NightVoteScreen()));
         if (voted != true || !mounted) return;

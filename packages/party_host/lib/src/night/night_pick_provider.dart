@@ -67,6 +67,14 @@ class NightPickNotifier extends Notifier<NightPick?> {
     return pick;
   }
 
+  /// Makes the pick for [next] ahead of its how-to card, so the scoreboard can name it ("Next: ..."). Not with the vote
+  /// as picker: its pick waits for the vote's result. The night's flow asks it as the scoreboard begins, so it needs
+  /// no screen on show; asked again, it gives the same pick.
+  void prepareNext(int next) {
+    if (ref.read(nightSettingsProvider).picker == NightPicker.vote) return;
+    pickFor(next);
+  }
+
   /// The director's pick for [round], from the pool and the night's totals so far.
   NightPick? _directorPick(int round, NightSettings settings) {
     final night = ref.read(partyNightProvider);

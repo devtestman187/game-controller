@@ -26,21 +26,14 @@ class NightVoteScreen extends ConsumerStatefulWidget {
 }
 
 class _NightVoteScreenState extends ConsumerState<NightVoteScreen> {
-  /// The round the vote picks the game for: the night has not started, so it is the first.
-  static const _firstRound = 1;
-
   Timer? _shown;
 
+  // The vote itself is opened by the way into this screen (night_start_flow.dart), not by a frame: this screen only
+  // shows it. With no phone to vote it is settled already when this screen mounts, so the winner's wait starts here.
   @override
   void initState() {
     super.initState();
-    // A vote left from an earlier night must not stand in for this one.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final vote = ref.read(nightVoteProvider.notifier);
-      vote.cancel();
-      unawaited(vote.run(_firstRound));
-    });
+    _onVote(ref.read(nightVoteProvider));
   }
 
   @override

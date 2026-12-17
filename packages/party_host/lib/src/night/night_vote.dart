@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import 'night_pick_provider.dart';
+import 'night_settings.dart';
 import 'party_night.dart';
 import 'variant.dart';
 import 'vote_round.dart';
@@ -169,6 +170,24 @@ class NightVoteNotifier extends Notifier<NightVoteState?> {
     if (!ref.mounted) return;
     final open = state;
     if (_handle == handle && open != null && open.isOpen) _finish(open, outcomes);
+  }
+
+  /// Opens the vote for the night's first game: a vote left from an earlier night is dropped first. It runs from the
+  /// start's button press, not from a frame, so it needs no screen on show.
+  void openFirst() {
+    cancel();
+    unawaited(run(1));
+  }
+
+  /// Between two games: with the vote as picker, opens the vote for [nextRound]; after the last round ([lastRound]) or
+  /// with another picker it opens none and drops a settled vote of the round before. Asked again, it changes nothing.
+  /// The night's flow asks it as the scoreboard begins, so it needs no screen on show.
+  void openForNext({required int nextRound, required bool lastRound}) {
+    if (lastRound || ref.read(nightSettingsProvider).picker != NightPicker.vote) {
+      cancel();
+      return;
+    }
+    unawaited(run(nextRound));
   }
 
   /// The result of the vote for [round], or null when none was run for it. A vote still open is closed now.

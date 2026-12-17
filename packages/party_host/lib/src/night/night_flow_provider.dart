@@ -5,8 +5,10 @@ import 'city_night_provider.dart';
 import 'city_stop_provider.dart';
 import 'late_join.dart';
 import 'night_director.dart';
+import 'night_flow.dart';
 import 'night_flow_controller.dart';
 import 'night_pick_provider.dart';
+import 'night_vote.dart';
 import 'party_night.dart';
 
 /// How long each night card stays; a test overrides it.
@@ -35,7 +37,17 @@ final nightFlowControllerProvider = Provider<NightFlowController?>((ref) {
   DirectorReason? reasonFor(int round) => ref.read(nightPickProvider.notifier).pickFor(round)?.reason;
   // A phone that joined late enters at a how-to card, before that round's seats are read (late_join.dart).
   late final NightFlowController controller;
-  final onEvent = admitAtHowTo(ref, () => controller);
+  final admit = admitAtHowTo(ref, () => controller);
+  // The vote and the pick for the next round start as the scoreboard begins, not when a screen draws a frame: with
+  // another surface in front a stopped screen draws none.
+  void onEvent(NightEvent event) {
+    admit(event);
+    if (event is! NightScoreboard) return;
+    final next = event.round + 1;
+    ref.read(nightVoteProvider.notifier).openForNext(nextRound: next, lastRound: event.lastRound);
+    if (!event.lastRound) ref.read(nightPickProvider.notifier).prepareNext(next);
+  }
+
   controller = played > 0
       ? NightFlowController.resumed(
           rounds: length.rounds,
