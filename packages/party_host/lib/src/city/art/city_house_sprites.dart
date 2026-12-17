@@ -15,6 +15,7 @@ import 'package:toy_look/toy_look.dart';
 
 import 'city_grid.dart';
 import 'city_props.dart';
+import 'city_sprite_target.dart';
 
 /// The pixels one tile width takes in the placeholder sprites.
 const citySpriteTilePx = 512;
@@ -44,15 +45,31 @@ final class CityHouseSprites {
        _night = night;
 
   /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the entry's file name.
+  ///
+  /// With [daylight] given only that set is read (the other stays empty: [spriteFor] has none, so the painter draws);
+  /// with it null both sets load, as before. With a [targetTilePx] below the manifest's tile width, and a [decodeScaled]
+  /// to do it, each image is decoded at s = target / manifest tile width of its size, and the anchors and [tilePx] are
+  /// scaled by s, so the draw code (one tile width of the image = one tile width on screen) is unchanged. Without a
+  /// [decodeScaled] the images stay at full size.
+  ///
   /// Throws a [FormatException] for an entry that is not whole numbers, or whose anchor plus offset is not
   /// [citySpriteCanvasAnchor]: a load that fails leaves the map on the painter.
-  static Future<CityHouseSprites> fromManifest(String manifest, Future<ui.Image> Function(String file) decode) async {
+  static Future<CityHouseSprites> fromManifest(
+    String manifest,
+    Future<ui.Image> Function(String file) decode, {
+    bool? daylight,
+    int? targetTilePx,
+    CitySpriteScaledDecode? decodeScaled,
+  }) async {
     final json = jsonDecode(manifest) as Map<String, Object?>;
     if (json['version'] != 2) throw FormatException('House manifest version ${json['version']}, wanted 2');
     final sets = json['sets']! as Map<String, Object?>;
     final loaded = <String, Map<String, CityHouseSprite>>{};
+    final sourceTilePx = (json['tilePx']! as num).toInt();
+    final tilePx = citySpriteEffectiveTilePx(sourceTilePx, targetTilePx, canScale: decodeScaled != null);
+    final s = tilePx / sourceTilePx;
     try {
-      for (final set in const ['day', 'night']) {
+      for (final set in daylight == null ? const ['day', 'night'] : [if (daylight) 'day' else 'night']) {
         final entries = sets[set]! as Map<String, Object?>;
         final sprites = loaded[set] = <String, CityHouseSprite>{};
         for (final entry in entries.entries) {
@@ -64,8 +81,9 @@ final class CityHouseSprites {
           if (ui.Offset((anchorX + offsetX).toDouble(), (anchorY + offsetY).toDouble()) != citySpriteCanvasAnchor) {
             throw FormatException('House sprite $set/${entry.key}: anchor + offset is not $citySpriteCanvasAnchor');
           }
-          final image = await decode(fields['file']! as String);
-          sprites[entry.key] = (image: image, anchor: ui.Offset(anchorX.toDouble(), anchorY.toDouble()));
+          final file = fields['file']! as String;
+          final image = s < 1 ? await decodeScaled!(file, s) : await decode(file);
+          sprites[entry.key] = (image: image, anchor: ui.Offset(anchorX * s, anchorY * s));
         }
       }
     } on Object {
@@ -78,7 +96,7 @@ final class CityHouseSprites {
       }
       rethrow;
     }
-    return CityHouseSprites(day: loaded['day']!, night: loaded['night']!, tilePx: (json['tilePx']! as num).toInt());
+    return CityHouseSprites(day: loaded['day'] ?? const {}, night: loaded['night'] ?? const {}, tilePx: tilePx);
   }
 
   static int _whole(Map<String, Object?> fields, String name, String set, String key) {

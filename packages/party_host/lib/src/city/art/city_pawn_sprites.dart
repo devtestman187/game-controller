@@ -12,6 +12,8 @@ library;
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'city_sprite_target.dart';
+
 /// One pawn layer: its image and the rectangle it covers on the shared canvas, in image pixels.
 typedef CityPawnSprite = ({ui.Image image, ui.Rect rect});
 
@@ -32,42 +34,54 @@ final class CityPawnSprites {
        _night = night;
 
   /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the entry's file name.
+  /// [daylight], [targetTilePx] and [decodeScaled] work as for the house sprites: one set only (null: both), images
+  /// decoded at s = target / manifest tile width, and the rects, [anchor], [tilePx] and [canvasPx] scaled by s.
   /// Anything wrong with the manifest, or a decode that throws, frees what was decoded so far and throws.
-  static Future<CityPawnSprites> fromManifest(String manifest, Future<ui.Image> Function(String file) decode) async {
+  static Future<CityPawnSprites> fromManifest(
+    String manifest,
+    Future<ui.Image> Function(String file) decode, {
+    bool? daylight,
+    int? targetTilePx,
+    CitySpriteScaledDecode? decodeScaled,
+  }) async {
     final loaded = <String, Map<String, CityPawnSprite>>{};
     try {
       final json = jsonDecode(manifest) as Map<String, Object?>;
       if (json['version'] != 1) throw FormatException('Pawn manifest version ${json['version']}, wanted 1');
       final sets = json['sets']! as Map<String, Object?>;
       final anchor = json['anchor']! as List<Object?>;
+      final sourceTilePx = (json['tilePx']! as num).toInt();
+      final tilePx = citySpriteEffectiveTilePx(sourceTilePx, targetTilePx, canScale: decodeScaled != null);
+      final s = tilePx / sourceTilePx;
       final result = (
-        tilePx: (json['tilePx']! as num).toInt(),
-        canvasPx: (json['canvasPx']! as num).toInt(),
-        anchor: ui.Offset((anchor[0]! as num).toDouble(), (anchor[1]! as num).toDouble()),
+        tilePx: tilePx,
+        canvasPx: ((json['canvasPx']! as num) * s).round(),
+        anchor: ui.Offset((anchor[0]! as num) * s, (anchor[1]! as num) * s),
         colors: _names(json['colors']),
         accessories: _names(json['accessories']),
         faces: _names(json['faces']),
       );
-      for (final set in const ['day', 'night']) {
+      for (final set in daylight == null ? const ['day', 'night'] : [if (daylight) 'day' else 'night']) {
         final entries = sets[set]! as Map<String, Object?>;
         final sprites = loaded[set] = <String, CityPawnSprite>{};
         for (final entry in entries.entries) {
           final fields = entry.value! as Map<String, Object?>;
-          final image = await decode(fields['file']! as String);
+          final file = fields['file']! as String;
+          final image = s < 1 ? await decodeScaled!(file, s) : await decode(file);
           sprites[entry.key] = (
             image: image,
             rect: ui.Rect.fromLTWH(
-              (fields['x']! as num).toDouble(),
-              (fields['y']! as num).toDouble(),
-              (fields['w']! as num).toDouble(),
-              (fields['h']! as num).toDouble(),
+              (fields['x']! as num) * s,
+              (fields['y']! as num) * s,
+              (fields['w']! as num) * s,
+              (fields['h']! as num) * s,
             ),
           );
         }
       }
       return CityPawnSprites(
-        day: loaded['day']!,
-        night: loaded['night']!,
+        day: loaded['day'] ?? const {},
+        night: loaded['night'] ?? const {},
         colors: result.colors,
         accessories: result.accessories,
         faces: result.faces,

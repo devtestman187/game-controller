@@ -10,6 +10,8 @@ library;
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'city_sprite_target.dart';
+
 /// One prop image and the pixel of it that sits on the prop's spot.
 typedef CityPropSprite = ({ui.Image image, ui.Offset anchor});
 
@@ -109,28 +111,38 @@ final class CityPropSprites {
   /// Reads [manifest] (the JSON above) and decodes each listed image with [decode], called with the entry's file name.
   /// A decode that throws frees what was decoded so far and rethrows.
   ///
+  /// [daylight], [targetTilePx] and [decodeScaled] work as for the house sprites: one set only (null: both), images
+  /// decoded at s = target / manifest tile width, and the anchors, [tilePx] and [canvasPx] scaled by s.
+  ///
   /// Entries named in [skip] are not decoded (their placements stay in the list, and [spriteFor] has none for them): a sprite
   /// the map never draws costs no memory.
   static Future<CityPropSprites> fromManifest(
     String manifest,
     Future<ui.Image> Function(String file) decode, {
     Set<String> skip = const {},
+    bool? daylight,
+    int? targetTilePx,
+    CitySpriteScaledDecode? decodeScaled,
   }) async {
     final json = jsonDecode(manifest) as Map<String, Object?>;
     if (json['version'] != 2) throw FormatException('Prop manifest version ${json['version']}, wanted 2');
     final sets = json['sets']! as Map<String, Object?>;
     final loaded = <String, Map<String, CityPropSprite>>{};
+    final sourceTilePx = (json['tilePx']! as num).toInt();
+    final tilePx = citySpriteEffectiveTilePx(sourceTilePx, targetTilePx, canScale: decodeScaled != null);
+    final s = tilePx / sourceTilePx;
     try {
-      for (final set in const ['day', 'night']) {
+      for (final set in daylight == null ? const ['day', 'night'] : [if (daylight) 'day' else 'night']) {
         final entries = sets[set]! as Map<String, Object?>;
         final sprites = loaded[set] = <String, CityPropSprite>{};
         for (final entry in entries.entries) {
           if (skip.contains(entry.key)) continue;
           final fields = entry.value! as Map<String, Object?>;
-          final image = await decode(fields['file']! as String);
+          final file = fields['file']! as String;
+          final image = s < 1 ? await decodeScaled!(file, s) : await decode(file);
           sprites[entry.key] = (
             image: image,
-            anchor: ui.Offset((fields['anchorX']! as num).toDouble(), (fields['anchorY']! as num).toDouble()),
+            anchor: ui.Offset((fields['anchorX']! as num) * s, (fields['anchorY']! as num) * s),
           );
         }
       }
@@ -144,14 +156,14 @@ final class CityPropSprites {
       rethrow;
     }
     return CityPropSprites(
-      day: loaded['day']!,
-      night: loaded['night']!,
+      day: loaded['day'] ?? const {},
+      night: loaded['night'] ?? const {},
       placements: [
         for (final placement in json['placements']! as List<Object?>)
           CityPropPlacement.fromJson(placement! as Map<String, Object?>),
       ],
-      tilePx: (json['tilePx']! as num).toInt(),
-      canvasPx: (json['canvasPx']! as num).toInt(),
+      tilePx: tilePx,
+      canvasPx: ((json['canvasPx']! as num) * s).round(),
     );
   }
 

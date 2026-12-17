@@ -86,11 +86,19 @@ final cityPawnSpritesProvider = FutureProvider<CityPawnSprites?>((ref) async {
   return sprites;
 }, retry: (_, _) => null);
 
-/// Loads the manifest and the 32 images from the bundled assets.
-Future<CityHouseSprites> loadCityHouseSprites() async {
+/// Loads the manifest and the 32 images from the bundled assets. With [daylight] only that set's 16 images are decoded;
+/// with a [targetTilePx] below the manifest's tile width they are decoded smaller (see [CityHouseSprites.fromManifest]).
+/// The defaults load both sets at full size.
+Future<CityHouseSprites> loadCityHouseSprites({bool? daylight, int? targetTilePx}) async {
   const folder = 'packages/$assetPackage/images/city/houses';
   final manifest = await rootBundle.loadString('$folder/manifest.json');
-  return CityHouseSprites.fromManifest(manifest, (file) => _decode('$folder/$file'));
+  return CityHouseSprites.fromManifest(
+    manifest,
+    (file) => _decode('$folder/$file'),
+    daylight: daylight,
+    targetTilePx: targetTilePx,
+    decodeScaled: (file, scale) => _decodeScaled('$folder/$file', scale),
+  );
 }
 
 /// The prop sprites the map never draws, so they are not decoded: the plaza slab (the code slab stays).
@@ -98,22 +106,67 @@ const cityPropSkippedSprites = {'plaza_slab'};
 
 /// Loads the manifest and the images from the bundled assets, except [cityPropSkippedSprites]. [decode] reads one image by
 /// its asset path; tests pass their own.
-Future<CityPropSprites> loadCityPropSprites({Future<ui.Image> Function(String path)? decode}) async {
+Future<CityPropSprites> loadCityPropSprites({
+  Future<ui.Image> Function(String path)? decode,
+  bool? daylight,
+  int? targetTilePx,
+}) async {
   const folder = 'packages/$assetPackage/images/city/props';
   final manifest = await rootBundle.loadString('$folder/manifest.json');
   final read = decode ?? _decode;
-  return CityPropSprites.fromManifest(manifest, (file) => read('$folder/$file'), skip: cityPropSkippedSprites);
+  return CityPropSprites.fromManifest(
+    manifest,
+    (file) => read('$folder/$file'),
+    skip: cityPropSkippedSprites,
+    daylight: daylight,
+    targetTilePx: targetTilePx,
+    // A test's own [decode] is full size: only the bundled decode can be scaled.
+    decodeScaled: decode == null ? (file, scale) => _decodeScaled('$folder/$file', scale) : null,
+  );
 }
 
 /// Loads the pawn manifest and its images from the bundled assets. [decode] reads one image by its asset path; tests
 /// pass their own.
-Future<CityPawnSprites> loadCityPawnSprites({Future<ui.Image> Function(String path)? decode}) async {
+Future<CityPawnSprites> loadCityPawnSprites({
+  Future<ui.Image> Function(String path)? decode,
+  bool? daylight,
+  int? targetTilePx,
+}) async {
   const folder = 'packages/$assetPackage/images/city/pawns';
   final manifest = await rootBundle.loadString('$folder/manifest.json');
   final read = decode ?? _decode;
-  return CityPawnSprites.fromManifest(manifest, (file) => read('$folder/$file'));
+  return CityPawnSprites.fromManifest(
+    manifest,
+    (file) => read('$folder/$file'),
+    daylight: daylight,
+    targetTilePx: targetTilePx,
+    decodeScaled: decode == null ? (file, scale) => _decodeScaled('$folder/$file', scale) : null,
+  );
 }
 
+/// Decodes the bundled image at [path] at [scale] of its size: the width is round(source width x [scale]), the height
+/// follows. The codec is told the target width, so the full-size pixels are never held.
+Future<ui.Image> _decodeScaled(String path, double scale) async {
+  final data = await rootBundle.load(path);
+  final buffer = await ui.ImmutableBuffer.fromUint8List(data.buffer.asUint8List());
+  try {
+    final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      final codec = await descriptor.instantiateCodec(targetWidth: (descriptor.width * scale).round());
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
+    } finally {
+      descriptor.dispose();
+    }
+  } finally {
+    buffer.dispose();
+  }
+}
+
+/// Full-size decode of the bundled image at [path].
 Future<ui.Image> _decode(String path) async {
   final data = await rootBundle.load(path);
   final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
