@@ -286,8 +286,8 @@ final class CityOverlayPainter extends CustomPainter {
     }
     tiles.sort((a, b) => _depthOf(a.cell).compareTo(_depthOf(b.cell)));
     if (newLook) {
-      // The v7 roads are flat; the baked pattern layer (the old look's tile tops) is left out. The glow goes over the
-      // road tiles and under the studs.
+      // The v7 roads are flat; the baked pattern layer (the old look's tile tops) is left out. The new look draws no
+      // glow (it keeps m17.17's unlit ground), whatever image the view passes.
       for (final tile in tiles) {
         paintCityV7RoadTile(
           canvas,
@@ -299,7 +299,6 @@ final class CityOverlayPainter extends CustomPainter {
           fill: tile.built ? tile.chosen ?? cityPlayerColour(tile.seat) : null,
         );
       }
-      _paintGlow(canvas);
       for (final tile in tiles) {
         if (tile.built) _paintStud(canvas, stage, tile.cell, tile.chosen ?? cityPlayerColour(tile.seat));
       }

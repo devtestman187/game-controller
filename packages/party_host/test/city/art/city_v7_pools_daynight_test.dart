@@ -100,15 +100,14 @@ int glowRebuilds(WidgetTester tester) => (tester.state(find.byType(CityMapView))
 
 void main() {
   group('the pools follow the day and night switch', () {
-    testWidgets('night, props loaded: the glow field holds the v7 pools only; today\'s lamp pools are not in it', (
-      tester,
-    ) async {
-      expect(cityLampSpots(), isNotEmpty, reason: 'today\'s lamp pools exist as a set the field could take');
-      await pump(tester, daylight: false, newLook: true);
-      // With the props loaded, the view takes its pools from the v7 lamp list alone (city_map_view.dart:579-583):
-      // one field, built once, for the v7 set.
-      expect(glowRebuilds(tester), 1, reason: 'one field: the v7 pools, not today\'s lamp pools as well');
-    });
+    testWidgets(
+      'night, props loaded, new look: no glow field is built at all (the look keeps m17.17\'s unlit ground)',
+      (tester) async {
+        expect(cityLampSpots(), isNotEmpty, reason: 'today\'s lamp pools exist as a set the field could take');
+        await pump(tester, daylight: false, newLook: true);
+        expect(glowRebuilds(tester), 0, reason: 'the new look draws no glow, so the field is never built unseen');
+      },
+    );
 
     testWidgets('day, props loaded: neither set of pools is drawn', (tester) async {
       await pump(tester, daylight: true, newLook: true);

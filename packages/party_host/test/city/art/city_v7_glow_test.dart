@@ -211,16 +211,14 @@ void main() {
 
     int rebuilds(WidgetTester tester) => (tester.state(find.byType(CityMapView)) as dynamic).glowRebuildCount as int;
 
-    testWidgets('night, New look, props loaded: the v7 pools are built once; a rebuild does not repeat it', (
-      tester,
-    ) async {
+    testWidgets('night, New look, props loaded: no pool field is built, and a rebuild builds none', (tester) async {
       await pump(tester, dusk: true, newLook: true);
-      expect(rebuilds(tester), 1, reason: 'one field for the whole lit set');
+      expect(rebuilds(tester), 0, reason: 'the new look draws no glow, so no field is built unseen');
       tester.element(find.byType(CityMapView)).markNeedsBuild();
       await tester.pump();
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
-      expect(rebuilds(tester), 1, reason: 'the same lit set rebuilds nothing');
+      expect(rebuilds(tester), 0);
     });
 
     testWidgets('day with the New look: no pools', (tester) async {

@@ -124,25 +124,35 @@ void main() {
   for (final newLook in [false, true]) {
     final name = newLook ? 'new look' : 'plain look';
 
-    testWidgets('$name: the glow is above the baked image and below the studs', (tester) async {
-      final glow = (await tester.runAsync(() => _solid(0xFF00FF00, _grid * _texels, _grid * _texels)))!;
-      final baked = (await tester.runAsync(() => _solid(0xFF0000FF, _size.width.toInt(), _size.height.toInt())))!;
-      addTearDown(glow.dispose);
-      addTearDown(baked.dispose);
+    testWidgets(
+      newLook
+          ? '$name: a glow image passed in draws nothing; the frame equals the scene with no glow'
+          : '$name: the glow is above the baked image and below the studs',
+      (tester) async {
+        final glow = (await tester.runAsync(() => _solid(0xFF00FF00, _grid * _texels, _grid * _texels)))!;
+        final baked = (await tester.runAsync(() => _solid(0xFF0000FF, _size.width.toInt(), _size.height.toInt())))!;
+        addTearDown(glow.dispose);
+        addTearDown(baked.dispose);
 
-      final without = await _render(tester, _painter(newLook: newLook, baked: baked));
-      expect(_at(without, _poolCentre), isNot(_green), reason: 'no glow image, no green');
+        final without = await _render(tester, _painter(newLook: newLook, baked: baked));
+        expect(_at(without, _poolCentre), isNot(_green), reason: 'no glow image, no green');
 
-      final lit = await _render(tester, _painter(newLook: newLook, baked: baked, glow: glow));
-      expect(
-        _at(lit, _poolCentre),
-        _green,
-        reason: 'the glow covers the ground (and the baked layer when it is drawn)',
-      );
-      final stud = _at(lit, _studCentre);
-      expect(stud, isNot(_green), reason: 'the stud is drawn over the glow');
-      expect(stud, isNot(_blue));
-    });
+        final lit = await _render(tester, _painter(newLook: newLook, baked: baked, glow: glow));
+        if (newLook) {
+          expect(_at(lit, _poolCentre), _at(without, _poolCentre), reason: 'the new look keeps m17.17\'s unlit ground');
+          expect(lit, without, reason: 'the whole frame is the same: no glow in the new look');
+          return;
+        }
+        expect(
+          _at(lit, _poolCentre),
+          _green,
+          reason: 'the glow covers the ground (and the baked layer when it is drawn)',
+        );
+        final stud = _at(lit, _studCentre);
+        expect(stud, isNot(_green), reason: 'the stud is drawn over the glow');
+        expect(stud, isNot(_blue));
+      },
+    );
   }
 
   testWidgets('a new glow image repaints the overlay; the same one does not', (tester) async {

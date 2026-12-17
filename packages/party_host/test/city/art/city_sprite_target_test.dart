@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/city/art/city_sprite_target.dart';
 
 /// The decode size: the bucket function and the per-device target. Expected values are worked by hand from the spec
-/// (fit tile width = 129.5 x min(w / 1920, h / 1080) logical px; title/lobby zoom 1.2 of the fit; map screen tile width
+/// (cover tile width = 129.5 x max(w / 1920, h / 1080) logical px; title/lobby zoom 1.2 of the fit; map screen tile width
 /// 80 logical px; buckets 128, 192, 256, 384, 512, capped at the manifest's tile width).
 
 void main() {
@@ -66,10 +66,13 @@ void main() {
         (const ui.Size(956, 440), 3.0),
         (const ui.Size(1920, 1080), 1.0),
         (const ui.Size(1280, 800), 2.0),
+        (const ui.Size(1024, 768), 2.0),
+        (const ui.Size(1000, 1000), 2.0),
         (const ui.Size(800, 360), 2.625),
         (const ui.Size(2560, 1600), 2.0),
       ]) {
-        final unit = size.width / 1920 < size.height / 1080 ? size.width / 1920 : size.height / 1080;
+        // The title map and the night lobby draw the stage at the cover fit: the larger of the two ratios.
+        final unit = size.width / 1920 > size.height / 1080 ? size.width / 1920 : size.height / 1080;
         final cover = 129.5 * unit * dpr * 1.2;
         final map = 80 * dpr;
         final largest = cover > map ? cover : map;
@@ -77,6 +80,35 @@ void main() {
         expect(target, anyOf(greaterThanOrEqualTo(largest), 384), reason: '$size at $dpr');
         expect(citySpriteBuckets, contains(target));
       }
+    });
+
+    // A square screen: the cover fit is 0.9259 (1000 / 1080), tile 129.5 x 0.9259 x 2 x 1.2 = 287.8 physical: bucket 384.
+    test('a square screen is sized by the cover fit, not the contain fit', () {
+      expect(citySpriteTargetPx(screen: const ui.Size(1000, 1000), devicePixelRatio: 2, manifestTilePx: 512), 384);
+    });
+  });
+
+  group('citySpritePawnTargetPx', () {
+    // The pawn's head diameter in physical px, from the cover fit (title zoom 1.2) and the map screen's 80 px tile:
+    // head 30 units in radius; at least 24 logical px. The source holds 126 head px per manifest tile.
+    for (final (size, dpr) in [
+      (const ui.Size(956, 440), 3.0),
+      (const ui.Size(1280, 800), 2.0),
+      (const ui.Size(1024, 768), 2.0),
+    ]) {
+      test('the head is covered on $size at $dpr', () {
+        final unit = size.width / 1920 > size.height / 1080 ? size.width / 1920 : size.height / 1080;
+        final title = 60 * unit * 1.2 < 24 ? 24 : 60 * unit * 1.2;
+        final mapScreen = 60 * 80 / 129.5 < 24 ? 24 : 60 * 80 / 129.5;
+        final headPhysical = (title > mapScreen ? title : mapScreen) * dpr;
+        final target = citySpritePawnTargetPx(screen: size, devicePixelRatio: dpr, manifestTilePx: 512);
+        expect(target * 126 / 512, greaterThanOrEqualTo(headPhysical), reason: '$size at $dpr');
+      });
+    }
+
+    // 1024 x 768 at 2x: cover fit 0.7111, head 60 x 0.7111 x 1.2 = 51.2 logical = 102.4 physical; x 512 / 126 = 416: 512.
+    test('a 1024 x 768 tablet gets the 512 pawn bucket', () {
+      expect(citySpritePawnTargetPx(screen: const ui.Size(1024, 768), devicePixelRatio: 2, manifestTilePx: 512), 512);
     });
   });
 }

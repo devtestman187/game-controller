@@ -36,11 +36,12 @@ int citySpriteBucket(double neededPx, int manifestTilePx) {
 /// The pixels per tile width to decode the sprites at on a device with a [screen] (logical px) and [devicePixelRatio].
 ///
 /// The tile width is measured in physical pixels at the largest zoom any of the device's map views uses, so none of
-/// them draws a sprite larger than its pixels: the title and lobby map is the fit of the 1920 x 1080 stage into the
-/// screen, zoomed [mapCoverZoom]; the map screen's camera is an absolute [cityMapScreenTilePx] logical px per tile. The
-/// larger of the two decides, rounded up to a bucket (capped at [manifestTilePx]).
+/// them draws a sprite larger than its pixels: the title and lobby map is the cover fit of the 1920 x 1080 stage onto the
+/// screen (the larger of the two ratios, as the title scene and the night lobby draw it), zoomed [mapCoverZoom]; the map
+/// screen's camera is an absolute [cityMapScreenTilePx] logical px per tile. The larger of the two decides, rounded up to
+/// a bucket (capped at [manifestTilePx]).
 int citySpriteTargetPx({required ui.Size screen, required double devicePixelRatio, required int manifestTilePx}) {
-  final unit = math.min(screen.width / cityStageWidth, screen.height / cityStageHeight);
+  final unit = math.max(screen.width / cityStageWidth, screen.height / cityStageHeight);
   final cover = cityTileUnits * unit * devicePixelRatio * mapCoverZoom;
   final mapScreen = cityMapScreenTilePx * devicePixelRatio;
   return citySpriteBucket(math.max(cover, mapScreen), manifestTilePx);
@@ -49,9 +50,10 @@ int citySpriteTargetPx({required ui.Size screen, required double devicePixelRati
 /// The pixels per tile width to decode the pawn sprites at: sized by the token's own head, not by the tile. A pawn is
 /// drawn with its head [cityPawnHeadRadiusPx] source px in radius at a head diameter of [cityTokenHeadUnits] x 2 stage
 /// units (never under [cityMinTokenDiameterDp] logical px), so the source holds [manifestTilePx] / (2 x
-/// [cityPawnHeadRadiusPx]) tile-width px per head-diameter px. The larger of the title zoom and the map screen decides.
+/// [cityPawnHeadRadiusPx]) tile-width px per head-diameter px. The larger of the title zoom (at the cover fit, like
+/// [citySpriteTargetPx]) and the map screen decides.
 int citySpritePawnTargetPx({required ui.Size screen, required double devicePixelRatio, required int manifestTilePx}) {
-  final unit = math.min(screen.width / cityStageWidth, screen.height / cityStageHeight);
+  final unit = math.max(screen.width / cityStageWidth, screen.height / cityStageHeight);
   double headDiameter(double logicalPxPerUnit) =>
       math.max(2 * cityTokenHeadUnits * logicalPxPerUnit, cityMinTokenDiameterDp);
   final head = math.max(headDiameter(unit * mapCoverZoom), headDiameter(cityMapScreenTilePx / cityTileUnits));

@@ -600,14 +600,12 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
     ];
     // The ground pools of the lit lamps of seated roads, in each road's lamp hue. The field is rebuilt only when this set
     // changes. By day there are no pools, so no lamps.
-    // With the New look and the props loaded the v7 pools replace them: every lamp, every plaza post and the plaza glow,
-    // all lit at night, a fixed set (the field is built once, not per frame). The overlay draws them above the dusk
-    // tint, so the tint never dims them.
-    final v7Pools = newLook && _propSprites != null && !widget.daylight && widget.lights;
+    // The New look draws no glow (it keeps m17.17's look), so its field is never built.
     final glowLamps = [
-      if (v7Pools) ...cityV7GlowLamps(_propSprites!.placements),
       for (final spot
-          in widget.daylight || !widget.lights || _propSprites != null ? const <CityLampSpot>[] : cityLampSpots())
+          in newLook || widget.daylight || !widget.lights || _propSprites != null
+              ? const <CityLampSpot>[]
+              : cityLampSpots())
         if (_litLamps.contains(cityLampKey(spot.roadId, spot.tileIndex)) && themes[citySeatOf(spot.roadId)] != null)
           GlowLamp(
             gx: spot.gx,
@@ -816,8 +814,8 @@ class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin
                     newLook: newLook,
                     pawns: newLook ? _pawnSprites : null,
                     builtImage: _builtLayer.image,
-                    glow: _glowOn ? _glowShown : null,
-                    glowMatrix: _glowOn && _glowShown != null
+                    glow: _glowOn && !newLook ? _glowShown : null,
+                    glowMatrix: _glowOn && !newLook && _glowShown != null
                         ? _groundOf(layout.stage)
                               .multiplied(Matrix4.diagonal3Values(1 / _glow.texelsPerTile, 1 / _glow.texelsPerTile, 1))
                         : null,

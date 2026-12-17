@@ -9,8 +9,9 @@ library;
 import 'dart:async';
 import 'dart:ui' as ui;
 
-/// The key that says whether the baked image is still right: the built tile set, the lit lamp set, the logical size,
-/// the device pixel ratio and the daylight flag. Set order never matters.
+/// The key that says whether the baked image is still right: the built tile set, the logical size, the device
+/// pixel ratio and the daylight flag. The lit lamp set is no longer in it (the glow is drawn live; callers pass an empty
+/// [lit]). Set order never matters.
 String cityBuiltLayerKey({
   required Set<String> built,
   required Set<String> lit,
