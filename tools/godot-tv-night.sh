@@ -16,6 +16,11 @@
 # its Flutter timings are wrong. The Godot library is the same Maven artifact in every build mode.
 # The godotTest build is 32-bit only (the app's gradle block drops the other ABIs). `flutter drive` has no ABI switch of
 # its own: it builds for the device's primary ABI, so the device must report armeabi-v7a, which this script checks first.
+# The apk is built first (`flutter build apk --profile`, same defines) and then run with `flutter drive
+# --use-application-binary`. The godotTest build adds the .godottest app id suffix only when GODOT_TEST=true; `flutter
+# drive` with no binary read the plain id (com.thumbparty.tv), so its install retry uninstalled the real app and its
+# launch waited on the wrong package. With the apk, the package comes from the apk, and the script stops if it is the
+# plain id.
 # GODOT_TV_NIGHT_CAP_SECS is the hard cap for the whole run (default 900). Every adb call has its own 30 s limit. The
 # logs live under tv_test_app/build/tvnight/ (untracked, overwritten each run): tvnight.log (the test output) and
 # logcat.txt (the device log of the run, captured with its own 30 s limit).
@@ -49,6 +54,8 @@ verdict() {
     local word
     word="$(grep -Eo 'Failure \[INSTALL_FAILED_[A-Z_]+' "$f" | head -n 1)"
     echo "FAIL install failed (${word#Failure [})"
+  elif grep -q 'Error waiting for a debug connection' "$f" && ! grep -Eq 'GODOT NIGHT done crown .+ visits [0-9]+' "$f"; then
+    echo "FAIL app did not start"
   elif ! grep -Eq 'GODOT NIGHT done crown .+ visits [0-9]+' "$f"; then echo "FAIL no done line"
   else echo "FAIL tests failed"
   fi
@@ -62,6 +69,50 @@ tool_path() {
   else
     printf '%s\n' "$1"
   fi
+}
+
+# uninstall_warn <logfile>: prints the WARN line when the flutter tool uninstalled an app; prints nothing otherwise.
+uninstall_warn() {
+  if grep -q 'Uninstalling old version' "$1"; then echo 'WARN the flutter tool uninstalled an app'; fi
+  return 0
+}
+
+# badging_package <text file>: the package name from an aapt `dump badging` text (its `package: name=` line).
+badging_package() {
+  awk -F"'" '/^package: name=/ { print $2; exit }' "$1"
+}
+
+# package_verdict <package>: PASS, or FAIL when the package is the plain app id (installing it would replace the real app).
+package_verdict() {
+  if [ "$1" = com.thumbparty.tv ]; then
+    echo 'FAIL wrong package (would replace the real app)'
+    return 1
+  fi
+  echo PASS
+  return 0
+}
+
+# apk_package <apk>: prints the apk's package name with aapt2 (or aapt) from PATH or the Android SDK build-tools.
+# Returns 1 with no output when no aapt is found.
+apk_package() {
+  local apk="$1" root bt bin='' cand
+  if command -v aapt2 >/dev/null 2>&1; then
+    bin=aapt2
+  elif command -v aapt >/dev/null 2>&1; then
+    bin=aapt
+  else
+    root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+    [ -n "$root" ] || return 1
+    bt="$(cygpath -u "$root" 2>/dev/null || printf '%s' "$root")/build-tools"
+    for cand in "$bt"/*/aapt.exe "$bt"/*/aapt "$bt"/*/aapt2.exe "$bt"/*/aapt2; do
+      if [ -f "$cand" ]; then bin="$cand"; fi
+    done
+    [ -n "$bin" ] || return 1
+  fi
+  case "$(basename "$bin")" in
+    aapt2*) "$bin" dump packagename "$apk" 2>/dev/null | tr -d '\r' | head -n 1 ;;
+    *) "$bin" dump badging "$apk" 2>/dev/null | awk -F"'" '/^package: name=/ { print $2; exit }' ;;
+  esac
 }
 
 self_test() {
@@ -81,6 +132,11 @@ self_test() {
     'Gradle task assembleDebug failed' 'BUILD FAILED in 12s' >"$d/build"
   printf '%s\n%s\n%s\n' "$ready" "$done0" "$ok" >"$d/novisit"
   printf '%s\n%s\n00:30 +0 -1: Some tests failed.\n' "$ready" "$done3" >"$d/failed"
+  printf '%s\n%s\n' "$ready" 'Error waiting for a debug connection: The log reader stopped unexpectedly' >"$d/notstarted"
+  printf '%s\n%s\n%s\n%s\n%s\n' "$ready" 'Uninstalling old version com.thumbparty.tv.godottest' "$visit" "$done3" \
+    "$ok" >"$d/uninstalled"
+  printf "package: name='com.thumbparty.tv.godottest' versionCode='1' versionName='1.0'\n" >"$d/badging-godot"
+  printf "package: name='com.thumbparty.tv' versionCode='1' versionName='1.0'\n" >"$d/badging-plain"
   # case name | log | exit code | expected verdict.
   local c name file code want got
   for c in "pass|pass|0|PASS" "pass-driver-line|pass-driver|0|PASS" "cap-reached|cap|124|FAIL cap reached" \
@@ -88,7 +144,8 @@ self_test() {
     "skipped|skipped|0|FAIL test skipped (GODOT_HOST was not on)" "no-done-line|nodone|0|FAIL no done line" \
     "no-visit|novisit|0|FAIL no Godot visit" "tests-failed|failed|1|FAIL tests failed" \
     "all-lines-but-exit-1|pass|1|FAIL tests failed" "build-failed|build|1|FAIL build failed" \
-    "install-failed|install|1|FAIL install failed (INSTALL_FAILED_INSUFFICIENT_STORAGE)"; do
+    "install-failed|install|1|FAIL install failed (INSTALL_FAILED_INSUFFICIENT_STORAGE)" \
+    "app-not-started|notstarted|1|FAIL app did not start"; do
     IFS='|' read -r name file code want <<<"$c"
     got="$(verdict "$d/$file" "$code" || true)"
     if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
@@ -99,6 +156,21 @@ self_test() {
   if [ "$got" = "$want" ]; then echo "PASS self-test pack-path-with-cygpath"; else echo "FAIL self-test pack-path-with-cygpath (got: $got)"; bad=1; fi
   got="$(PATH=/nonexistent tool_path /e/x/y.pck)"
   if [ "$got" = /e/x/y.pck ]; then echo "PASS self-test pack-path-no-cygpath"; else echo "FAIL self-test pack-path-no-cygpath (got: $got)"; bad=1; fi
+  # uninstall warning: a second line when the flutter tool uninstalled an app; none on a clean log.
+  got="$(uninstall_warn "$d/uninstalled" || true)"
+  want='WARN the flutter tool uninstalled an app'
+  if [ "$got" = "$want" ]; then echo "PASS self-test uninstall-warned"; else echo "FAIL self-test uninstall-warned (got: $got)"; bad=1; fi
+  got="$(uninstall_warn "$d/pass" || true)"
+  if [ -z "$got" ]; then echo "PASS self-test uninstall-not-warned"; else echo "FAIL self-test uninstall-not-warned (got: $got)"; bad=1; fi
+  # package check: the apk package is read from the badging text; the plain app id is refused.
+  got="$(badging_package "$d/badging-godot" || true)"
+  want=com.thumbparty.tv.godottest
+  if [ "$got" = "$want" ]; then echo "PASS self-test badging-package"; else echo "FAIL self-test badging-package (got: $got)"; bad=1; fi
+  got="$(package_verdict com.thumbparty.tv || true)"
+  want='FAIL wrong package (would replace the real app)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test wrong-package-refused"; else echo "FAIL self-test wrong-package-refused (got: $got)"; bad=1; fi
+  got="$(package_verdict com.thumbparty.tv.godottest || true)"
+  if [ "$got" = PASS ]; then echo "PASS self-test godottest-package-ok"; else echo "FAIL self-test godottest-package-ok (got: $got)"; bad=1; fi
   return "$bad"
 }
 
@@ -142,10 +214,36 @@ adb_t -s "$serial" logcat -c >/dev/null 2>&1 || true
 left=$((cap - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
 export GODOT_TEST=true GODOT_TEST_PCK="$pack_abs"
+apk=tv_test_app/build/app/outputs/flutter-apk/app-profile.apk
+defines=(--dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_LOOK=$look")
+# Build first, then run the apk: flutter drive without a binary reads the plain app id, not the .godottest one.
 set +e
-(cd tv_test_app && timeout "$left" flutter drive --profile --driver=test_driver/integration_test.dart \
-  --target=integration_test/godot_night_tv_test.dart -d "$serial" \
-  --dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_LOOK=$look") >"$log" 2>&1
+(cd tv_test_app && timeout "$left" flutter build apk --profile --target=integration_test/godot_night_tv_test.dart \
+  "${defines[@]}") >"$log" 2>&1
+bcode=$?
+set -e
+if [ "$bcode" != 0 ]; then
+  scrub "$log"
+  if [ "$bcode" = 124 ]; then fail "cap reached"; fi
+  fail "build failed (log $log)"
+fi
+pkg="$(apk_package "$apk" 2>/dev/null || true)"
+if [ -z "$pkg" ]; then
+  echo "WARN no aapt found: the apk package was not checked"
+else
+  pv="$(package_verdict "$pkg" || true)"
+  if [ "$pv" != PASS ]; then
+    echo "$pv"
+    exit 1
+  fi
+fi
+left=$((cap - (SECONDS - start)))
+[ "$left" -gt 0 ] || fail "cap reached"
+set +e
+(cd tv_test_app && timeout "$left" flutter drive --profile \
+  --use-application-binary=build/app/outputs/flutter-apk/app-profile.apk \
+  --driver=test_driver/integration_test.dart --target=integration_test/godot_night_tv_test.dart -d "$serial" \
+  "${defines[@]}") >>"$log" 2>&1
 code=$?
 set -e
 timeout "$adb_secs" adb -s "$serial" logcat -d >"$logcat" 2>/dev/null || true
@@ -153,8 +251,12 @@ scrub "$log"
 scrub "$logcat"
 grep 'GODOT NIGHT' "$log" || true
 result="$(verdict "$log" "$code" || true)"
+warn="$(uninstall_warn "$log")"
 if [ "$result" = PASS ]; then
   echo "PASS godot tv night ($((SECONDS - start))s)"
+  if [ -n "$warn" ]; then echo "$warn"; fi
   exit 0
 fi
-fail "${result#FAIL } (log $log)"
+echo "FAIL godot tv night: ${result#FAIL } (log $log)"
+if [ -n "$warn" ]; then echo "$warn"; fi
+exit 1
