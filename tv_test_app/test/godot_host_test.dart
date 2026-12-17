@@ -42,6 +42,15 @@ void main() {
       expect(calls.single.arguments, {'port': 40123, 'token': 'abcdef0123456789abcdef0123456789'});
     });
 
+    test('launch with a look adds the look arguments next to the port and token', () async {
+      await ChannelGodotSurface(lookArgs: godotLookArgs('night')).launch(40123, 'abcdef0123456789abcdef0123456789');
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': 'abcdef0123456789abcdef0123456789',
+        'look': ['--lightsper=2', '--headlights=0'],
+      });
+    });
+
     test('front, back and finish are plain calls with those names', () async {
       final surface = ChannelGodotSurface();
       await surface.front();
@@ -54,6 +63,29 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
       await ChannelGodotSurface().front();
       await ChannelGodotSurface().launch(1, 'x');
+    });
+  });
+
+  group('the GODOT_LOOK choice', () {
+    test('each look names the Godot project switches', () {
+      expect(godotLookArgs('night'), ['--lightsper=2', '--headlights=0']);
+      expect(godotLookArgs('pools'), ['--lamps=pools']);
+      expect(godotLookArgs('off'), ['--lights=none']);
+      expect(godotLookArgs('day'), isEmpty, reason: 'day is the feed init look, not a switch');
+    });
+
+    test('no look is today: no arguments and the night look in the feed', () {
+      expect(godotLook, isEmpty);
+      expect(godotLookArgs(''), isEmpty);
+      expect(godotFeedLook(''), 'night');
+      expect(godotFeedLook('night'), 'night');
+      expect(godotFeedLook('pools'), 'night');
+      expect(godotFeedLook('off'), 'night');
+      expect(godotFeedLook('day'), 'day');
+    });
+
+    test('a look nobody knows is an error, not a silent default', () {
+      expect(() => godotLookArgs('dusk'), throwsArgumentError);
     });
   });
 

@@ -281,6 +281,8 @@ Future<String> playWholeNight(
   ArenaMapLibrary? maps,
   bool mount = false,
   List<Override> overrides = const [],
+  void Function(ProviderContainer container)? onOpen,
+  Future<void> Function(int game)? afterPay,
 }) async {
   final rig = await CityRig.open(
     tester,
@@ -291,6 +293,9 @@ Future<String> playWholeNight(
     mount: mount,
     overrides: overrides,
   );
+  // Hooks for a device night that watches the host (the Godot night): [onOpen] gets the host's container once the night
+  // is open, [afterPay] runs after each game's pay, where the scoreboard shows. Both default to nothing.
+  onOpen?.call(rig.container);
   final seats = rig.seats;
   expect(rig.localId, isNull);
   expect(seats, hasLength(phones));
@@ -310,6 +315,7 @@ Future<String> playWholeNight(
     for (final id in seats) {
       expect(night.bolts(id), rig.expected[id], reason: 'game $game pay of $id');
     }
+    await afterPay?.call(game);
     if (game == _gateRound) {
       final gateWinner = seats[winner];
       final rival = gateRivals(night, gateWinner).first;

@@ -20,7 +20,8 @@ Godot connects to `ws://127.0.0.1:<port>/feed`.
 
 ### How the port and token reach Godot (Android)
 
-The Flutter app calls the platform channel `thumbparty/godot_host`, method `launch`, with `{port: int, token: String}`.
+The Flutter app calls the platform channel `thumbparty/godot_host`, method `launch`, with `{port: int, token: String}`
+and, only for a measuring night, `look`: a list of Godot project look switches such as `--lightsper=2`.
 `MainActivity` starts `HostGodotActivity` with a plain `startActivity` and the intent extras `port` (int) and `token`
 (String). `HostGodotActivity.getCommandLine()` adds them as Godot user arguments, after the `--` separator that the
 Godot Android library passes through to the engine:
@@ -28,6 +29,12 @@ Godot Android library passes through to the engine:
 ```
 --feed-port=<n> --feed-token=<32 hex characters>
 ```
+
+`look` travels as the intent extra `look` (a string array) and `HostGodotActivity` appends each entry after the two
+arguments above. The app picks them with `--dart-define=GODOT_LOOK=<name>` (empty, the default: none, today's
+behavior): `night` is `--lightsper=2 --headlights=0`, `pools` is `--lamps=pools`, `off` is `--lights=none`, and `day`
+adds none but sets the feed `init` look to `day`. These are the Godot project's own switches (its `look.gd`); they win
+over the `init` values there. `tools/godot-tv-night.sh` passes the choice.
 
 In GDScript, read them with `OS.get_cmdline_user_args()` and split each entry on the first `=`. Arguments before the
 `--` belong to the engine; these two are only for the project. If either is missing, the project must not connect.

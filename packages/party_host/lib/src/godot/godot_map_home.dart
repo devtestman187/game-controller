@@ -148,7 +148,19 @@ class GodotMapHome extends ChangeNotifier {
     if (wasFront || server != null) notifyListeners();
   }
 
+  /// Read-only: what Godot reports (`ready`, `shown` and `stats`), as it arrives. For night logs and measuring only;
+  /// nothing in the night reads it.
+  Stream<GodotMessage> get reports => _reports.stream;
+  final StreamController<GodotMessage> _reports = StreamController<GodotMessage>.broadcast();
+
+  @override
+  void dispose() {
+    unawaited(_reports.close());
+    super.dispose();
+  }
+
   void _onMessage(GodotMessage message) {
+    if (message is! GodotHello) _reports.add(message);
     // An extra hello, shown and stats need no action here.
     if (message is GodotReady && !_ready && !_fallback) {
       _ready = true;

@@ -35,7 +35,12 @@ class MainActivity : FlutterActivity() {
         godotChannel = channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HOST_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "launch" -> hostLaunch(call.argument<Int>("port"), call.argument<String>("token"), result)
+                "launch" -> hostLaunch(
+                    call.argument<Int>("port"),
+                    call.argument<String>("token"),
+                    call.argument<List<String>>("look"),
+                    result,
+                )
                 "front" -> hostSwap(result) { Intent(this, it).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) }
                 "finish" -> hostSwap(result) {
                     Intent(this, it).putExtra("finish", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
@@ -51,12 +56,17 @@ class MainActivity : FlutterActivity() {
 
     // Godot TV host (Step 2): the feed's port and token travel as intent extras; the launch is a plain
     // startActivity. A build without the Godot module answers "not available". Never moveTaskToBack.
-    private fun hostLaunch(port: Int?, token: String?, result: MethodChannel.Result) {
+    // "look" is the optional list of Godot look switches (docs/godot-feed.md); absent: none are added.
+    private fun hostLaunch(port: Int?, token: String?, look: List<String>?, result: MethodChannel.Result) {
         if (port == null || token == null) {
             result.error("bad_args", "launch needs port and token", null)
             return
         }
-        hostSwap(result) { Intent(this, it).putExtra("port", port).putExtra("token", token) }
+        hostSwap(result) {
+            val intent = Intent(this, it).putExtra("port", port).putExtra("token", token)
+            if (!look.isNullOrEmpty()) intent.putExtra("look", look.toTypedArray())
+            intent
+        }
     }
 
     private fun hostSwap(result: MethodChannel.Result, intent: (Class<*>) -> Intent) {

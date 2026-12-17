@@ -9,12 +9,35 @@ const bool godotHostEnabled = bool.fromEnvironment('GODOT_HOST');
 /// The flag as a provider, so a test can switch it on (the const is fixed at compile time).
 final godotHostEnabledProvider = Provider<bool>((ref) => godotHostEnabled);
 
+/// The Godot look for a measuring night, set with `--dart-define=GODOT_LOOK=night|pools|off|day`. Empty (the default)
+/// adds no launch argument and keeps the feed's night look: today's behavior.
+const String godotLook = String.fromEnvironment('GODOT_LOOK');
+
+/// The Godot project's look switches (read from its look.gd) for [look]: `night` is 2 lights per mesh with the
+/// headlights off, `pools` the lamp pools without lamp lights, `off` no lights. `day` and empty add none (day is the
+/// feed's own `init` look, see [godotFeedLook]). An unknown name is an error.
+List<String> godotLookArgs(String look) => switch (look) {
+  '' || 'day' => const [],
+  'night' => const ['--lightsper=2', '--headlights=0'],
+  'pools' => const ['--lamps=pools'],
+  'off' => const ['--lights=none'],
+  _ => throw ArgumentError.value(look, 'GODOT_LOOK', 'must be night, pools, off or day'),
+};
+
+/// The `look` the feed's `init` carries: `day` for the day look, `night` for every other.
+String godotFeedLook(String look) => look == 'day' ? 'day' : 'night';
+
 /// The Godot activity, driven over the platform channel to MainActivity. `launch` carries the feed's port and token
-/// as intent extras; `front` and `back` swap the two activities with REORDER_TO_FRONT; `finish` ends Godot.
+/// (and, when [lookArgs] is not empty, the Godot look switches as `look`) as intent extras; `front` and `back` swap the
+/// two activities with REORDER_TO_FRONT; `finish` ends Godot.
 /// A build without the Godot module answers nothing useful: every call is then a quiet no-op, and the night falls
 /// back to the 2D map home when Godot never says `ready`.
 class ChannelGodotSurface implements GodotSurface {
-  ChannelGodotSurface([MethodChannel? channel]) : _channel = channel ?? const MethodChannel('thumbparty/godot_host');
+  ChannelGodotSurface({MethodChannel? channel, this.lookArgs = const []})
+    : _channel = channel ?? const MethodChannel('thumbparty/godot_host');
+
+  /// The Godot project's look arguments added to every launch.
+  final List<String> lookArgs;
 
   final MethodChannel _channel;
 
@@ -29,7 +52,8 @@ class ChannelGodotSurface implements GodotSurface {
   }
 
   @override
-  Future<void> launch(int port, String token) => _call('launch', {'port': port, 'token': token});
+  Future<void> launch(int port, String token) =>
+      _call('launch', {'port': port, 'token': token, if (lookArgs.isNotEmpty) 'look': lookArgs});
 
   @override
   Future<void> front() => _call('front');
@@ -42,14 +66,14 @@ class ChannelGodotSurface implements GodotSurface {
 }
 
 /// The real surface. Only read when [godotHostEnabledProvider] is on.
-final godotSurfaceProvider = Provider<GodotSurface>((ref) => ChannelGodotSurface());
+final godotSurfaceProvider = Provider<GodotSurface>((ref) => ChannelGodotSurface(lookArgs: godotLookArgs(godotLook)));
 
 /// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
 /// Does nothing, and reads none of the night, when the build has the gate off. The app watches it for its whole life.
 final godotHomeDriverProvider = Provider<void>((ref) {
   final home = ref.watch(godotMapHomeProvider);
   if (home == null) return;
-  attachGodotHome(ref, home);
+  attachGodotHome(ref, home, look: godotFeedLook(godotLook));
 });
 
 /// The TV's one Godot map home controller, or null when the build has the gate off.

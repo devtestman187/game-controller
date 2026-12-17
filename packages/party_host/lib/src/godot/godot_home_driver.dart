@@ -27,8 +27,8 @@ const _defaultWaitTick = Duration(milliseconds: 500);
 /// The map home shows (a City Rush night only) at each scoreboard until its stop starts, then again at the next game's
 /// how-to card once that stop has ended. The stop itself is Flutter's. [home.endNight] runs when the night ends or is
 /// abandoned.
-void attachGodotHome(Ref ref, GodotMapHome home, {Duration waitTick = _defaultWaitTick}) {
-  final driver = _Driver(ref, home, waitTick);
+void attachGodotHome(Ref ref, GodotMapHome home, {Duration waitTick = _defaultWaitTick, String look = 'night'}) {
+  final driver = _Driver(ref, home, waitTick, look);
   ref.onDispose(driver.dispose);
   void listen<T>(ProviderListenable<T> provider) => ref.listen<T>(provider, (_, _) => driver.sync());
   listen(partyNightProvider);
@@ -41,11 +41,12 @@ void attachGodotHome(Ref ref, GodotMapHome home, {Duration waitTick = _defaultWa
 }
 
 final class _Driver {
-  _Driver(this._ref, this._home, this._waitTick);
+  _Driver(this._ref, this._home, this._waitTick, this._look);
 
   final Ref _ref;
   final GodotMapHome _home;
   final Duration _waitTick;
+  final String _look;
 
   bool _started = false;
   bool _shown = false;
@@ -175,6 +176,6 @@ final class _Driver {
         }
       }
     }
-    return FeedInit(look: 'night', lightsPer: 2, headlights: false, players: players);
+    return FeedInit(look: _look, lightsPer: 2, headlights: false, players: players);
   }
 }

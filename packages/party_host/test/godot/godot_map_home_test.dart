@@ -121,6 +121,28 @@ void main() {
     return client;
   }
 
+  test('ready, shown and stats from Godot reach a listener, in order, with their numbers', () async {
+    final seen = <GodotMessage>[];
+    final sub = home.reports.listen(seen.add);
+    addTearDown(sub.cancel);
+    await home.enterHome(init: _init, city: _city, title: 'Pick a road');
+    final client = _Client([]);
+    await client.connect(surface);
+    client.say(const GodotReady());
+    await _until(() => client.ofType('show').isNotEmpty);
+    client.say(const GodotShown(seq: 1, ms: 120));
+    client.say(const GodotStats(fps: 58, p95Ms: 21.5, draws: 412));
+    await _until(() => seen.length == 3);
+    expect([for (final m in seen) m.type], ['ready', 'shown', 'stats']);
+    final shown = seen[1] as GodotShown;
+    expect((shown.seq, shown.ms), (1, 120));
+    final stats = seen[2] as GodotStats;
+    expect((stats.fps, stats.p95Ms, stats.draws), (58, 21.5, 412));
+    // Reading the reports changes nothing: the night still shows the one home and no fallback.
+    expect(home.isFallback, isFalse);
+    expect(home.godotInFront, isTrue);
+  });
+
   test('init, home, show arrive in order and front() follows; hide calls back()', () async {
     final client = await readyClient();
     expect(surface.launches, 1);

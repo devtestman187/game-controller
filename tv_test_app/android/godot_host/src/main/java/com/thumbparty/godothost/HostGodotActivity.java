@@ -46,6 +46,13 @@ public class HostGodotActivity extends GodotActivity {
         String token = getIntent().getStringExtra("token");
         if (port > 0) args.add("--feed-port=" + port);
         if (token != null && !token.isEmpty()) args.add("--feed-token=" + token);
+        // Look switches from the host ("--lightsper=2" and so on), also user args; none when the extra is absent.
+        String[] look = getIntent().getStringArrayExtra("look");
+        if (look != null) {
+            for (String a : look) {
+                if (a != null && a.startsWith("--")) args.add(a);
+            }
+        }
         return args;
     }
 
