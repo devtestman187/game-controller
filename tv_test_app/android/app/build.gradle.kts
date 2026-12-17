@@ -85,6 +85,16 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
     // Godot maps res:// onto the APK assets, and it reads the pack from there
     // directly, so the pack must be stored uncompressed.
     android {
+        // The test build installs beside the TV's real app, and is 32-bit only
+        // (build it with --target-platform android-arm).
+        defaultConfig {
+            applicationIdSuffix = ".godottest"
+        }
+        packaging {
+            jniLibs {
+                excludes += setOf("lib/arm64-v8a/**", "lib/x86_64/**", "lib/x86/**")
+            }
+        }
         androidResources {
             noCompress += "pck"
         }

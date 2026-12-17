@@ -33,6 +33,41 @@ class MainActivity : FlutterActivity() {
             }
         }
         godotChannel = channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HOST_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "launch" -> hostLaunch(call.argument<Int>("port"), call.argument<String>("token"), result)
+                "front" -> hostSwap(result) { Intent(this, it).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) }
+                "finish" -> hostSwap(result) {
+                    Intent(this, it).putExtra("finish", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                }
+                "back" -> {
+                    startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                    result.success("ok")
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    // Godot TV host (Step 2): the feed's port and token travel as intent extras; the launch is a plain
+    // startActivity. A build without the Godot module answers "not available". Never moveTaskToBack.
+    private fun hostLaunch(port: Int?, token: String?, result: MethodChannel.Result) {
+        if (port == null || token == null) {
+            result.error("bad_args", "launch needs port and token", null)
+            return
+        }
+        hostSwap(result) { Intent(this, it).putExtra("port", port).putExtra("token", token) }
+    }
+
+    private fun hostSwap(result: MethodChannel.Result, intent: (Class<*>) -> Intent) {
+        val activity = try {
+            Class.forName(HOST_ACTIVITY)
+        } catch (e: ClassNotFoundException) {
+            result.success("not available")
+            return
+        }
+        startActivity(intent(activity))
+        result.success("ok")
     }
 
     // Step 0 keep-alive probe. The host activity exists only in a godotTest
@@ -97,6 +132,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val GODOT_CHANNEL = "thumbparty/godot_test"
+        const val HOST_CHANNEL = "thumbparty/godot_host"
         const val GODOT_ACTIVITY = "com.thumbparty.godothost.TestGodotActivity"
         const val HOST_ACTIVITY = "com.thumbparty.godothost.HostGodotActivity"
         const val GODOT_REQUEST = 4217

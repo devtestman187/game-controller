@@ -40,6 +40,12 @@ public class HostGodotActivity extends GodotActivity {
         for (int i = 1; i < parts.length; i++) {
             if (!parts[i].isEmpty()) args.add(parts[i]);
         }
+        // The feed's port and token (Step 2): user args after "--", read in Godot with
+        // OS.get_cmdline_user_args(). See docs/godot-feed.md.
+        int port = getIntent().getIntExtra("port", 0);
+        String token = getIntent().getStringExtra("token");
+        if (port > 0) args.add("--feed-port=" + port);
+        if (token != null && !token.isEmpty()) args.add("--feed-token=" + token);
         return args;
     }
 

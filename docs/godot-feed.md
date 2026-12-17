@@ -16,8 +16,24 @@ The feed is how the TV's Dart host drives a Godot renderer. It is used on the TV
 The host starts a `FeedServer` and gets a port and a token. Each run has a new token: 32 lowercase hex characters from
 a secure random source.
 
-Godot connects to `ws://127.0.0.1:<port>/feed`. The port and token reach Godot through the intent extras when the
-renderer is launched. That wiring is a later step; this page only defines the messages.
+Godot connects to `ws://127.0.0.1:<port>/feed`.
+
+### How the port and token reach Godot (Android)
+
+The Flutter app calls the platform channel `thumbparty/godot_host`, method `launch`, with `{port: int, token: String}`.
+`MainActivity` starts `HostGodotActivity` with a plain `startActivity` and the intent extras `port` (int) and `token`
+(String). `HostGodotActivity.getCommandLine()` adds them as Godot user arguments, after the `--` separator that the
+Godot Android library passes through to the engine:
+
+```
+--feed-port=<n> --feed-token=<32 hex characters>
+```
+
+In GDScript, read them with `OS.get_cmdline_user_args()` and split each entry on the first `=`. Arguments before the
+`--` belong to the engine; these two are only for the project. If either is missing, the project must not connect.
+Other channel methods: `front` and `back` (activity swap with `FLAG_ACTIVITY_REORDER_TO_FRONT`) and `finish`. A
+build without the Godot module answers `not available`. Not run on a device yet: the form follows the existing
+`args` handling that the Step 0 probe proved.
 
 Only one client may be connected at a time. The first frame from a client must be a `hello` with the token.
 
