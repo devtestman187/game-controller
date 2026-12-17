@@ -15,7 +15,7 @@ import '../look_providers.dart' show toyTvProvider;
 import '../night/city_audio_provider.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
-import '../night/night_final.dart';
+import '../night/map_home_sounds.dart';
 import '../providers.dart';
 import '../text/night_text.dart';
 import 'city_sentence.dart';
@@ -56,10 +56,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   // The host log.
   late final LogSink _log;
 
-  // The stop's music and sounds, and whether the first state was handed to them.
+  // The stop's sounds the panel's own timing sets (the countdown tick, the reveal's tile sounds).
   CityAudio? _audio;
-  bool _audioStarted = false;
-  List<StopReveal>? _heardReveal;
 
   // The reveal the cached steps were made for, and those steps.
   List<StopReveal>? _stepsReveal;
@@ -90,13 +88,8 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
   Widget build(BuildContext context) {
     final CityAudio audio = ref.watch(cityAudioProvider);
     _audio = audio;
-    ref.listen(cityStopProvider, (_, next) => _sound(audio, next));
-    if (!_audioStarted) {
-      _audioStarted = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _sound(audio, ref.read(cityStopProvider));
-      });
-    }
+    // The stop's state sounds (reveal, lead) come from a listener that needs no widget; the panel only keeps it up.
+    ref.watch(mapHomeSoundsProvider);
     final stop = ref.watch(cityStopProvider);
     final night = ref.watch(cityNightProvider);
     if (stop == null || night == null) return const SizedBox.shrink();
@@ -170,26 +163,6 @@ class _CityStopPanelState extends ConsumerState<CityStopPanel> {
         gateParts: isOnHostScreen(players[stop.controller.gateWinner]) ? null : revealGateParts(stop, nameOf, seatOf),
       ),
     );
-  }
-
-  /// Hands the stop's state to the music. The theme plays all along under the map ([CityThemeHold]) and is never
-  /// started or stopped here: the picks keep it as it is, the reveal brings its lead in (swelling near the Plaza) and
-  /// plays the reveal's sounds, and after the reveal the lead goes back down (the night's final map keeps it up).
-  void _sound(CityAudio audio, CityStopState? next) {
-    final reveal = next?.reveal;
-    if (next == null || reveal == null) {
-      _heardReveal = null;
-      audio.setNearPlaza(false);
-      audio.setLeadUp(next == null && ref.read(nightFinalProvider));
-      return;
-    }
-    final after = next.after;
-    audio.setNearPlaza(after != null && cityNearPlaza(after));
-    audio.setLeadUp(true);
-    if (!identical(_heardReveal, reveal)) {
-      _heardReveal = reveal;
-      audio.onEvents(cityRevealEvents(reveal));
-    }
   }
 
   /// The reveal's steps, worked out once per reveal so a repaint does not restart the map's timers; null while
