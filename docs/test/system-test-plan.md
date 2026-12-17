@@ -471,6 +471,15 @@ A manual emulator probe for the City Rush night look; the unit tests named in th
 |---|---|---|---|---|
 | S-city-night-memory | A phone host (about 2868x1320 px) starting City Rush at night with the new look on, then the same with the look off, on an emulator memory probe at fixed 1x pixel ratio; plus auto day/night at 21:09 for 60 s | Peak memory with the look on is within 25 MB of look off and at most 380 MB; the map bakes 4 times or fewer at home; the auto run stays flat over 60 s; this shows the look's extra memory is gone, not that the iOS kill is fixed (that is checked on the iPhone) | city night memory (Dec 16) | No, a manual emulator probe; unit tests: `packages/party_host/test/city/art/city_glow_bake_test.dart`, `city_overlay_glow_test.dart`, `city_sprite_scaled_load_test.dart`, `city_sprite_family_test.dart` |
 
+### Godot-host night cases (added Dec 17)
+
+The real host UI does not call the Godot map home yet, so the test calls `GodotMapHome` itself where map home starts and ends. The night under it (votes, points, timers) is the real 2D night's code, run once without Godot and once with it.
+
+| Id | Play | Must see | From batch | Automated? |
+|---|---|---|---|---|
+| S-godot-night | A 3-phone, 3-round night with Vote, run once as the 2D night and once in Godot-host mode with a fake feed client over the real feed server | Same totals (9, 6, 3), same vote counts and same close times as the 2D night; one launch and one `init`; `show` and `hide` once per map home in night order; vote counts and the wait bar stream live; `bye` at night end | godot-host step 2 (E) | `packages/party_host/test/systest/godot_night_test.dart` |
+| S-godot-kill | The same night, the Godot client killed during round 2's vote | The night falls back to 2D with no stall: the vote closes on its own 5 s timer, same points as the 2D night; no more calls to Godot in round 3 | godot-host step 2 (E) | `packages/party_host/test/systest/godot_night_test.dart` |
+
 ## 3. Short-term improvements
 
 **S1 "systest" gap batch, before B9.** One helper in `packages/party_host/test/support/`: `startHost()` plus N `ControllerClient`s plus one `wire_phone` without the `choices` capability. 4 to 6 tests: (1) a 3-phone night per picker mode incl. Vote; (2) a phone drops mid-vote and the vote settles; (3) an old phone in a night gets `OldPhoneChoices` answers; (4) real-disk night save (temp dir, host restart reads it back); (5) an over-grace drop removes the player and the night goes on; (6) optional: a phone joins late. Size: one batch, about $5-15 driver run. No app code change expected; a failing test becomes a bug row.
