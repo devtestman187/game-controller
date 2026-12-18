@@ -12,6 +12,18 @@ import 'hosting.dart';
 /// and sends `input`; this file is what those inputs run on the phone. A build without the Godot module has none of
 /// it: [godotMapHomeProvider] is null and nothing here does anything.
 
+/// The user arg that turns Godot's touch UI on (the wordless leave icon). Godot's own touch detection is unproven on
+/// Android, so the phone says it outright; the TV passes nothing.
+const phoneGodotTouchArg = '--touch-ui=1';
+
+/// The user args of every Godot launch on this phone: the look's switches, then [phoneGodotTouchArg].
+List<String> phoneGodotLookArgs(String look) => [...godotLookArgs(look), phoneGodotTouchArg];
+
+/// The Godot surface of this phone: the real channel, with the look and the touch switch on every launch.
+final phoneGodotSurfaceProvider = Provider<party.GodotSurface>(
+  (ref) => ChannelGodotSurface(lookArgs: phoneGodotLookArgs(godotLook)),
+);
+
 /// The vote card this phone's own player tapped in Godot, as the index `i` of the vote's offered list (the same `i` as
 /// the `vote` input) and the round of that vote; null when none. The driver sends it back to Godot as `myPick`.
 typedef PhoneVotePick = ({int round, int index});

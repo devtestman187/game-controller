@@ -7,7 +7,9 @@ import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/host/phone_godot.dart';
 import 'package:controller/src/host/phone_host.dart';
 import 'package:controller/src/providers.dart' show gameShownProvider;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_kit/game_kit.dart' show RoundResult;
@@ -115,6 +117,48 @@ void main() {
       await tester.runAsync(() => ChannelGodotSurface().launch(1, 'token'));
       await tester.runAsync(() => ChannelGodotSurface().front());
       await finish(tester, host);
+    });
+  });
+
+  group('the touch UI switch', () {
+    // The phone passes --touch-ui=1 to Godot with every launch (Android's touch detection is unproven); the TV passes
+    // nothing of the kind.
+    Future<Map<Object?, Object?>> launchArgs(WidgetTester tester, party.GodotSurface surface) async {
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('thumbparty/godot_host');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'ok';
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+      );
+      await tester.runAsync(() => surface.launch(40123, 'abcdef0123456789abcdef0123456789'));
+      expect(calls.single.method, 'launch');
+      return calls.single.arguments as Map<Object?, Object?>;
+    }
+
+    testWidgets('the phone host\'s surface launches Godot with --touch-ui=1', (tester) async {
+      await pumpHostApp(tester);
+      final host = await enterHostMode(tester, gameList: false);
+      final surface = hostContainer(tester).read(godotSurfaceProvider);
+      final args = await launchArgs(tester, surface);
+      expect(args['look'], ['--touch-ui=1']);
+      expect(args['port'], 40123);
+      await tester.runAsync(host.dispose);
+    });
+
+    test('the touch switch comes after the look switches', () {
+      expect(phoneGodotLookArgs('night'), ['--lightsper=2', '--headlights=0', '--touch-ui=1']);
+      expect(phoneGodotLookArgs(''), ['--touch-ui=1']);
+    });
+
+    testWidgets('the TV\'s surface (the plain default) passes no touch switch', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final args = await launchArgs(tester, container.read(godotSurfaceProvider));
+      expect(args.containsKey('look'), isFalse);
+      expect(args, {'port': 40123, 'token': 'abcdef0123456789abcdef0123456789'});
     });
   });
 

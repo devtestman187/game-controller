@@ -180,6 +180,25 @@ void main() {
       await tester.runAsync(host.dispose);
     });
 
+    testWidgets('Godot dies while in front (the feed drops), then a hide of 31 s: the phone is away', (tester) async {
+      final host = await hostWith(tester);
+      expect(home.godotInFront, isTrue);
+      // The :godot process is killed: the feed's socket closes, the map home gives up and nothing is in front (the real
+      // give-up is covered in party_host's godot_map_home_test; the fake stands for its result here).
+      inFront = false;
+      expect(home.godotInFront, isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      expect(host.away.value, isTrue, reason: 'host_away is sent: nothing is behind the hide now');
+      nowMs += 31000;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await until(tester, () => !host.away.value, () => 'The host did not come back');
+      await tester.runAsync(host.dispose);
+    });
+
     testWidgets('the whole trip behind Godot, then a real hide of 31 s: the second one is away', (tester) async {
       final host = await hostWith(tester);
       // Out behind Godot and back (Godot sent to the back: leave, or the visit ended): not away.

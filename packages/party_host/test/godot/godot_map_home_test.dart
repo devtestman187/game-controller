@@ -252,6 +252,19 @@ void main() {
     expect(surface.launches, 1);
   });
 
+  test('Godot dies while in front (the socket closes): not in front, fallback, and the listeners are told', () async {
+    final client = await readyClient();
+    expect(home.godotInFront, isTrue);
+    expect(home.isFallback, isFalse);
+    var told = 0;
+    home.addListener(() => told++);
+    await client.socket.close();
+    await _until(() => home.isFallback);
+    expect(home.godotInFront, isFalse, reason: 'nothing is in front once the feed is gone');
+    expect(told, greaterThan(0));
+    expect(log, containsAllInOrder(['front', 'back', 'finish']));
+  });
+
   test('no ready in 10 s falls back; a late ready is ignored', () async {
     await home.enterHome(init: _init, city: _city, title: 'Pick a road');
     final client = _Client([]);

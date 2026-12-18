@@ -39,6 +39,8 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // With the Godot map home in front the app reports hidden but this phone still hosts: the presence, the stats, the
   // controller screen and the music treat that as shown (godot-phone). A build without Godot has nothing in front.
   godotInFrontOverride,
+  // The Godot surface opens Godot with the touch UI on (--touch-ui=1); the TV's default passes nothing.
+  godotSurfaceProvider.overrideWith((ref) => ref.watch(phoneGodotSurfaceProvider)),
   // What Godot's buttons run on this phone: its own Start, its own vote, its own checks.
   godotTapsProvider.overrideWith((ref) => ref.watch(phoneGodotTapsProvider)),
   // How this phone runs a game: the rate "Frame rate (test)" saves in Settings,
