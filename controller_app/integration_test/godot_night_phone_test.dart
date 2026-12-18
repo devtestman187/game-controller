@@ -19,6 +19,7 @@
 // here changes the night beyond that.
 // ignore_for_file: implementation_imports
 import 'dart:io';
+import 'dart:math' show min;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,8 +30,10 @@ import 'package:party_host/party_host.dart' as party;
 import 'package:party_host/src/godot/feed_codec.dart';
 import 'package:party_host/src/night/city_stop_provider.dart' show cityStopProvider;
 import 'package:party_host/src/night/night_flow.dart' show NightStage;
+import 'package:party_host/src/night/night_flow_controller.dart' show NightPacing;
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/ui/night_map_home_screen.dart' show NightMapHomeScreen;
 
 import '../test/support/host_app.dart';
 
@@ -62,7 +65,12 @@ void main() {
     'a phone-hosted City Rush night plays to its end with Godot drawing the map home',
     (tester) async {
       final clock = Stopwatch()..start();
-      await pumpHostApp(tester);
+      // The how-to card starts its round by itself after its wait; the script's screencap and adb take seconds, so this
+      // night's how-to card waits 9 s (the 10 s most a how-to card may stay) with a 5 s scoreboard to stay playable (the
+      // gap under 15 s). Each action asserts the stage is still the how-to card when it lands.
+      const pacing = NightPacing(scoreboard: Duration(seconds: 5), howTo: Duration(seconds: 9));
+      expect(pacing.isPlayable, isTrue);
+      await pumpHostApp(tester, extra: [nightPacingProvider.overrideWithValue(pacing)]);
       final host = await enterHostMode(tester, gameList: false);
       final container = hostContainer(tester);
       final home = container.read(godotMapHomeProvider);
@@ -172,7 +180,7 @@ void main() {
         }
         // The visit starts when Godot is in front at the how-to card after the stop and has shown it.
         expect(
-          await waitHowToWindow(visit, 120000),
+          await waitHowToWindow(visit, 90000),
           isTrue,
           reason:
               'visit $visit: Godot did not show the how-to map home (in front ${godot.godotInFront}, '
@@ -185,6 +193,9 @@ void main() {
         );
         _say('visit $visit shown +${(clock.elapsedMilliseconds / 1000).round()}s');
         await sleep(2000); // the button rects reach logcat on the next frame
+        // The how-to card has not started its round by itself (its wait is longer than the script's reaction).
+        expect(flow.flow.stage, NightStage.howTo, reason: 'visit $visit: the how-to wait ran out before the action');
+        expect(godot.godotInFront, isTrue, reason: 'visit $visit: Godot left before the action');
         _say('ACT $visit $action');
         final stageBefore = flow.flow.stage;
 
@@ -199,6 +210,7 @@ void main() {
             // BACK while Godot is in front: Godot goes to the back, the 2D map home shows, no host_away.
             final out = await waitFor(() => !godot.godotInFront, 30000);
             expect(out, isTrue, reason: 'BACK did not take Godot out of the front');
+            expect(flow.flow.stage, NightStage.howTo, reason: 'BACK landed after the how-to card started its round');
             await tester.pump(const Duration(milliseconds: 500));
             expect(godot.isFallback, isFalse, reason: 'BACK must not give Godot up');
             expect(
@@ -212,6 +224,11 @@ void main() {
             final gone = await waitFor(() => godot.isFallback, 40000);
             expect(gone, isTrue, reason: 'killing :godot did not end in a fallback');
             expect(godot.godotInFront, isFalse);
+            expect(
+              flow.flow.stage,
+              NightStage.howTo,
+              reason: 'the kill landed after the how-to card started its round',
+            );
             await tester.pump(const Duration(milliseconds: 500));
             expect(
               find.byKey(const Key('mapShopRail')),
@@ -222,12 +239,28 @@ void main() {
           default:
             // The visit after a back: 3D again (Godot is in front and shown), held for the hold time.
             expect(godot.godotInFront, isTrue, reason: 'the visit after a back is 3D again');
-            await sleep(godotHoldS * 1000);
+            // Held for the hold time, but under the how-to wait (9 s, 2 s of it spent): the card must not start the round.
+            await sleep(min(godotHoldS, 5) * 1000);
+            expect(flow.flow.stage, NightStage.howTo, reason: 'the how-to card started its round during the hold');
+            expect(godot.godotInFront, isTrue, reason: 'Godot stayed in front for the hold');
         }
         if (action == 'tap') {
           // The real Start opened the next game's route; this night does not play it: the flow steps stand for the round.
           await sleep(godotHoldS * 1000);
+          // Godot is out of front now (the round began), so frames draw. The game route is ended as a game's leave does
+          // (a pop), so the 2D map home is the current route again for the next how-to card's auto start and the checks.
           await tester.pump();
+          final mapHome = find.byType(NightMapHomeScreen, skipOffstage: false);
+          if (!ModalRoute.of(tester.element(mapHome))!.isCurrent) {
+            Navigator.of(tester.element(mapHome)).pop();
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+          }
+          expect(
+            ModalRoute.of(tester.element(mapHome))!.isCurrent,
+            isTrue,
+            reason: 'the 2D map home is the current route again after the game route',
+          );
         } else {
           flow.startNow();
         }
