@@ -85,6 +85,8 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
     // Godot maps res:// onto the APK assets, and it reads the pack from there
     // directly, so the pack must be stored uncompressed.
     android {
+        // The shared host channel handler (packages/godot_host/android/wiring) joins the app only here.
+        sourceSets.getByName("main").java.srcDir("../../../packages/godot_host/android/wiring")
         // The test build installs beside the TV's real app, and is 32-bit only
         // (build it with --target-platform android-arm).
         defaultConfig {

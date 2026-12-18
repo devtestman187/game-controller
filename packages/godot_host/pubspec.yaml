@@ -1,0 +1,26 @@
+name: godot_host
+description: >-
+  The Dart side of the Godot host: the GODOT_HOST gate and the platform channel that starts, swaps and ends the Godot
+  activity. The Android side (a Gradle module and a channel handler) lives in android/ and joins an app only in a
+  godotTest build. This package declares no Flutter plugin on purpose: a declared plugin would be registered in every
+  build.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.38.0'
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  party_host:
+    path: ../party_host
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

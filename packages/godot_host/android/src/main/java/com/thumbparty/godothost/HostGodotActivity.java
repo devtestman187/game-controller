@@ -9,7 +9,7 @@ import java.util.List;
 import org.godotengine.godot.GodotActivity;
 
 /**
- * Step 0 keep-alive probe: one Godot activity in the ":godot" process that
+ * The Godot host activity: one Godot activity in the ":godot" process that
  * stays alive while Flutter's MainActivity is brought to the front and back.
  * Every lifecycle call is logged to logcat tag KEEPALIVE. An intent with the
  * extra finish=true ends it.

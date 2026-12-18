@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:godot_host/godot_host.dart';
 import 'package:party_host/party_host.dart';
-import 'package:tvtest/src/godot_host.dart';
 
 class _CountingSurface implements GodotSurface {
   @override
@@ -63,6 +63,34 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
       await ChannelGodotSurface().front();
       await ChannelGodotSurface().launch(1, 'x');
+    });
+
+    test('with no handler registered every call is a quiet "not available"', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+      final surface = ChannelGodotSurface(lookArgs: godotLookArgs('night'));
+      await expectLater(surface.launch(40123, 'abcdef0123456789abcdef0123456789'), completes);
+      await expectLater(surface.front(), completes);
+      await expectLater(surface.back(), completes);
+      await expectLater(surface.finish(), completes);
+      expect(calls, isEmpty, reason: 'nothing reached a handler');
+    });
+
+    test('a native "not available" answer is not an error either', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'not available';
+      });
+      final surface = ChannelGodotSurface();
+      await expectLater(surface.launch(1, 'x'), completes);
+      await expectLater(surface.finish(), completes);
+      expect(calls.map((c) => c.method), ['launch', 'finish']);
+    });
+
+    test('a failing native call is swallowed too', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'bad_args');
+      });
+      await expectLater(ChannelGodotSurface().launch(1, 'x'), completes);
     });
   });
 

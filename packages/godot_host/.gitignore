@@ -1,0 +1,3 @@
+# Flutter writes these when it sees the android/ folder; the package registers no plugin and ships neither.
+.flutter-plugins-dependencies
+android/app/

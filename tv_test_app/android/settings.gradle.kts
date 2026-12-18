@@ -31,4 +31,5 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
     providers.environmentVariable("GODOT_TEST").orNull == "true"
 ) {
     include(":godot_host")
+    project(":godot_host").projectDir = file("../../packages/godot_host/android")
 }

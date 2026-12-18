@@ -17,6 +17,7 @@ workspace:
   - packages/rally_game
   - packages/party_host
   - packages/toy_look
+  - packages/godot_host
   - assets
 
 # Build hook settings (they must live in the workspace root). flutter_soloud

@@ -16,6 +16,8 @@ dependencies:
     path: ../packages/connection
   game_assets:
     path: ../assets
+  godot_host:
+    path: ../packages/godot_host
   metrics:
     path: ../packages/metrics
   party_host:

@@ -12,11 +12,11 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:godot_host/godot_host.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
 import 'package:test_game/test_game.dart' show ArenaMapLibrary;
-import 'package:tvtest/src/godot_host.dart';
 import 'package:tvtest/src/godot_night_stats.dart';
 
 import '../../packages/party_host/test/systest/city_rig.dart';

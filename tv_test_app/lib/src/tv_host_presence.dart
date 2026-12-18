@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:godot_host/godot_host.dart';
 import 'package:party_host/party_host.dart' as party;
-
-import 'godot_host.dart';
 
 /// The app's navigator, so the host presence can leave the round it can't show
 /// from outside the widget tree (M16 item 2): the TV went away for longer than
