@@ -40,8 +40,11 @@ Future<CityRig> _open(WidgetTester tester, int players, Size device, int games) 
   return rig;
 }
 
-/// Opens the vote for [round] (the map home is voting while it runs); the returned future ends it.
+/// Opens the vote for [round] (the map home is voting while it runs); the returned future ends it. The night's flow
+/// already opened this round's vote at its scoreboard and it ran out during the stop, so the test drops that settled
+/// vote first and opens its own (run does nothing while the state holds the round).
 Future<void> Function() _openVote(WidgetTester tester, CityRig rig, int round) {
+  rig.container.read(nightVoteProvider.notifier).cancel();
   final run = rig.container.read(nightVoteProvider.notifier).run(round);
   return () async {
     for (final phone in rig.t.phones) {
