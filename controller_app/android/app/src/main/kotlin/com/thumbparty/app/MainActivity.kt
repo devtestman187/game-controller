@@ -1,5 +1,6 @@
 package com.thumbparty.app
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.view.Surface
@@ -8,6 +9,7 @@ import android.os.PowerManager
 import android.os.Process
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
@@ -37,6 +39,18 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Godot host wiring (packages/godot_host/android/wiring): present only in a godotTest build; a normal
+        // build has no such class and registers nothing.
+        try {
+            Class.forName(HOST_WIRING).getMethod("install", Activity::class.java, BinaryMessenger::class.java)
+                .invoke(null, this, flutterEngine.dartExecutor.binaryMessenger)
+        } catch (e: ClassNotFoundException) {
+            // Normal build.
+        }
+    }
+
+    private companion object {
+        const val HOST_WIRING = "com.thumbparty.godothost.GodotHostWiring"
     }
 
     /**

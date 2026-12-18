@@ -73,3 +73,32 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// The Godot test module, only for a build made with godotTest=true.
+// (GODOT_TEST=true in the environment is the same switch; see settings.gradle.kts.)
+if (providers.gradleProperty("godotTest").orNull == "true" ||
+    providers.environmentVariable("GODOT_TEST").orNull == "true"
+) {
+    dependencies {
+        implementation(project(":godot_host"))
+    }
+    // Godot maps res:// onto the APK assets, and it reads the pack from there
+    // directly, so the pack must be stored uncompressed.
+    android {
+        // The shared host channel handler (packages/godot_host/android/wiring) joins the app only here.
+        sourceSets.getByName("main").java.srcDir("../../../packages/godot_host/android/wiring")
+        // The test build installs beside the phone's real app. It keeps arm64-v8a and
+        // x86_64 (the Godot libraries), and drops the 32-bit ABIs.
+        defaultConfig {
+            applicationIdSuffix = ".godottest"
+        }
+        packaging {
+            jniLibs {
+                excludes += setOf("lib/armeabi-v7a/**", "lib/x86/**")
+            }
+        }
+        androidResources {
+            noCompress += "pck"
+        }
+    }
+}
