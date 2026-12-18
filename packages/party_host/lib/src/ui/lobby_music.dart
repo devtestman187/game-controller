@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../city/city_audio.dart';
+import '../host_presence.dart' show hostGodotInFrontProvider;
 import '../music_loop.dart';
 import '../night/city_audio_provider.dart';
 import '../providers.dart';
@@ -105,6 +106,12 @@ class HostMusic {
 
   /// Whether the app is shown.
   bool _shown = true;
+
+  /// Whether the app is in a hidden stretch, and whether that stretch began while the Godot map home was in front.
+  /// Godot's activity takes the window, but the host is present: such a stretch counts as shown, so the music plays on
+  /// under the 3D map home as under the 2D one.
+  bool _hiddenStretch = false;
+  bool _hiddenBehindGodot = false;
 
   /// The loop the player was given, or null when no music plays, and whether
   /// it is paused where it is.
@@ -418,7 +425,15 @@ class HostMusic {
   }
 
   void _onState(AppLifecycleState state) {
-    final shown = _isShown(state);
+    final reportedShown = _isShown(state);
+    if (reportedShown) {
+      _hiddenStretch = false;
+      _hiddenBehindGodot = false;
+    } else if (!_hiddenStretch) {
+      _hiddenStretch = true;
+      _hiddenBehindGodot = _ref.read(hostGodotInFrontProvider)();
+    }
+    final shown = reportedShown || _hiddenBehindGodot;
     if (shown == _shown) return;
     _shown = shown;
     appShown.value = shown;

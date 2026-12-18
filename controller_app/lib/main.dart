@@ -11,6 +11,7 @@ import 'src/app_info.dart';
 import 'src/consent_migration.dart';
 import 'src/host/host_overrides.dart';
 import 'src/host/hosting.dart';
+import 'src/host/phone_godot.dart';
 import 'src/host/phone_host_setup.dart';
 import 'src/providers.dart';
 import 'src/ui/controller_screen.dart';
@@ -94,6 +95,8 @@ class ControllerApp extends ConsumerWidget {
     // Holds the screen on while this phone is joined to a TV (owner 1A). A
     // listener, not a watch, so the root does not rebuild each time it changes.
     ref.listen(clientKeepAwakeProvider, (_, _) {});
+    // The Godot map home follows the night while this phone hosts; with the gate off it does nothing.
+    ref.listen(phoneGodotDriverProvider, (_, _) {});
     return party.ToyLookScope(
       look: look,
       child: MaterialApp(

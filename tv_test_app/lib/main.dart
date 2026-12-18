@@ -53,6 +53,8 @@ Future<void> main() async {
         // The TV's away state, so the phones that show the game say it is
         // waiting for the host while the app is hidden (M16 item 2).
         hostAwayProvider.overrideWith((ref) => ref.watch(tvHostPresenceProvider).away),
+        // The host's music plays on while the Godot map home is in front (nothing in front: a build without Godot).
+        godotInFrontOverride,
         // This is the TV (M13): the TV's type and sizes, and the shader it
         // just loaded.
         toyTvProvider.overrideWithValue(true),

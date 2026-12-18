@@ -111,8 +111,25 @@ class _ControllerScreenState extends ConsumerState<ControllerScreen> with Widget
     });
   }
 
+  /// Whether the app is in a stretch away from the front, and whether that stretch began behind the Godot map home. The
+  /// app reports hidden then, but this phone still hosts and no pad is up: nothing is paused, and nothing resumed.
+  bool _awayStretch = false;
+  bool _awayBehindGodot = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final behindGodot = _awayBehindGodot;
+      _awayStretch = false;
+      _awayBehindGodot = false;
+      if (behindGodot) return;
+    } else {
+      if (!_awayStretch) {
+        _awayStretch = true;
+        _awayBehindGodot = ref.read(party.hostGodotInFrontProvider)();
+      }
+      if (_awayBehindGodot) return;
+    }
     // Both screens hear this: the host route's and the controller's still
     // below it, which must not search for a TV either (m12 §2.7).
     final hosting = _hosting || (ref.read(hostingProvider)?.live ?? false);

@@ -11,6 +11,13 @@ import 'host_service.dart';
 /// goes away, so the TV never pauses this way.
 final hostAwayProvider = Provider<ValueListenable<bool>>((ref) => const NeverAway());
 
+/// Whether the Godot map home is in front right now. While it is, the app reports hidden (Godot's activity has the
+/// window) but the host is present: the presence, the stats, the controller screen and the music treat it as shown.
+/// A hosting app overrides it with its `GodotMapHome.godotInFront`; the default is never in front.
+final hostGodotInFrontProvider = Provider<bool Function()>((ref) => _neverInFront);
+
+bool _neverInFront() => false;
+
 /// Pauses the game while the host app is hidden, and ends the round when it
 /// stays hidden longer than [graceS] and one is playing (m12 §2.10). The host's game host hears
 /// both events through its `hostAway`, so the phones that show the game can

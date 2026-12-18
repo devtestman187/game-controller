@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:godot_host/godot_host.dart';
 import 'package:party_host/party_host.dart' as party;
 
 import '../gyro.dart';
@@ -16,6 +17,7 @@ import '../ui/pill_obstruction.dart';
 import 'host_monitor.dart';
 import 'hosting.dart';
 import 'hosting_frame_rate.dart';
+import 'phone_godot.dart';
 import 'phone_host_setup.dart';
 
 /// The `party_host` providers this app supplies, in the app's root scope
@@ -34,6 +36,11 @@ List<Override> phoneHostOverrides({required party.HostDirectories directories}) 
   // round hidden too long is abandoned (m12 §2.10). Before the first host
   // there is no round to pause.
   party.hostAwayProvider.overrideWith((ref) => ref.watch(hostingProvider)?.away ?? const party.NeverAway()),
+  // With the Godot map home in front the app reports hidden but this phone still hosts: the presence, the stats, the
+  // controller screen and the music treat that as shown (godot-phone). A build without Godot has nothing in front.
+  godotInFrontOverride,
+  // What Godot's buttons run on this phone: its own Start, its own vote, its own checks.
+  godotTapsProvider.overrideWith((ref) => ref.watch(phoneGodotTapsProvider)),
   // How this phone runs a game: the rate "Frame rate (test)" saves in Settings,
   // which the host screens read when a round starts (m12 §0.5).
   party.hostingSettingsProvider.overrideWith((ref) => hostingSettingsAt(ref.watch(hostingFrameRateProvider))),

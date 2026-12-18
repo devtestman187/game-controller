@@ -18,6 +18,8 @@ dependencies:
     path: ../packages/connection
   game_kit:
     path: ../packages/game_kit
+  godot_host:
+    path: ../packages/godot_host
   metrics:
     path: ../packages/metrics
   party_host:

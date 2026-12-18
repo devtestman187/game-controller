@@ -168,4 +168,37 @@ void main() {
       expect(created, 1);
     });
   });
+
+  group('godotInFrontOverride (the host counts as present while Godot is in front)', () {
+    test('a build with the gate off: nothing is ever in front', () {
+      final container = ProviderContainer(overrides: [godotInFrontOverride]);
+      addTearDown(container.dispose);
+      expect(container.read(hostGodotInFrontProvider)(), isFalse);
+    });
+
+    test('follows the map home: in front reads true, back reads false, at the time of the call', () {
+      final home = _FrontHome();
+      addTearDown(home.dispose);
+      final container = ProviderContainer(
+        overrides: [godotMapHomeProvider.overrideWithValue(home), godotInFrontOverride],
+      );
+      addTearDown(container.dispose);
+      final inFront = container.read(hostGodotInFrontProvider);
+      expect(inFront(), isFalse);
+      home.front = true;
+      expect(inFront(), isTrue);
+      home.front = false;
+      expect(inFront(), isFalse);
+    });
+  });
+}
+
+/// A map home whose front flag the test sets.
+final class _FrontHome extends GodotMapHome {
+  _FrontHome() : super(surface: _CountingSurface());
+
+  bool front = false;
+
+  @override
+  bool get godotInFront => front;
 }

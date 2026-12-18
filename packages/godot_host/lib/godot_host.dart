@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:party_host/party_host.dart';
 
 /// Whether this build runs the Godot map home. Set with `--dart-define=GODOT_HOST=true`, together with the Gradle
@@ -80,6 +81,14 @@ final godotHomeDriverProvider = Provider<void>((ref) {
 /// default) on the TV, which then never answers an `input`, shows no Godot buttons and ignores `leave`. A hosting app
 /// overrides it.
 final godotTapsProvider = Provider<GodotTaps?>((ref) => null);
+
+/// Tells party_host's host-present seam whether the Godot map home is in front: the music, the stats and the screens of
+/// a hosting app treat that as shown, as the presence does. A hosting app adds it to its overrides (false everywhere
+/// while the build has the gate off).
+final Override godotInFrontOverride = hostGodotInFrontProvider.overrideWith((ref) {
+  final home = ref.watch(godotMapHomeProvider);
+  return () => home?.godotInFront ?? false;
+});
 
 /// The TV's one Godot map home controller, or null when the build has the gate off.
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {

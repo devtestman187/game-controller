@@ -25,6 +25,8 @@ class HostingNotifier extends Notifier<PhoneHost?> {
     final start = ref.read(party.hostStartLogProvider);
     final host = ref.read(phoneHostBuilderProvider)(_inputs(ref), playsHere: playsHere);
     start.step(party.HostStartStep.hostBuilt);
+    // With the Godot map home in front the host counts as present (set before the host starts and builds its presence).
+    host.godotInFront = ref.read(party.hostGodotInFrontProvider);
     // Whether this phone draws the game itself, before the host starts: the
     // screens read it as soon as they open, and a phone that shows the game is
     // the screen and pairs nobody (m12 bug 1108a rules A, D).

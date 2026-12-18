@@ -26,6 +26,7 @@ class HostScreen extends ConsumerStatefulWidget {
 
 class _HostScreenState extends ConsumerState<HostScreen> {
   late final AppLifecycleListener _lifecycle;
+  bool _hiddenBehindGodot = false;
 
   @override
   void initState() {
@@ -42,7 +43,17 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     // start it again the moment the app is shown (s5c). The route owns this
     // listener rather than the presence, which only exists once the server has
     // started and so could not be listened to from here.
-    _lifecycle = AppLifecycleListener(onShow: () => unawaited(ref.read(party.soundPlayerProvider).restart()));
+    // A hide behind the Godot map home is no hide: the engine kept playing, so the show that ends it restarts nothing.
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _hiddenBehindGodot = ref.read(party.hostGodotInFrontProvider)(),
+      onShow: () {
+        if (_hiddenBehindGodot) {
+          _hiddenBehindGodot = false;
+          return;
+        }
+        unawaited(ref.read(party.soundPlayerProvider).restart());
+      },
+    );
     // The route's first frame ends the start's log (m12 bug 1108b): the time
     // it took to get here is the freeze the player sees after picking a mode.
     WidgetsBinding.instance.addPostFrameCallback((_) {

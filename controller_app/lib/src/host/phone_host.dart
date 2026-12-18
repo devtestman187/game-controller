@@ -115,8 +115,15 @@ class PhoneHost {
   /// one.
   final int Function()? _nowMs;
 
+  /// True while the Godot map home is in front (null: never). The app reports hidden then, but this phone still hosts:
+  /// the presence and the stats treat it as shown. Set by the app before [start].
+  bool Function()? godotInFront;
+
   party.HostPresence? _presence;
   AppLifecycleListener? _lifecycle;
+
+  /// The app's pause began behind Godot, so the matching resume is not one to retry the stats for.
+  bool _pausedBehindGodot = false;
   StreamSubscription<ClientSnapshot>? _paired;
   final _disposed = Completer<void>();
   bool _started = false;
@@ -160,15 +167,30 @@ class PhoneHost {
       );
       _notePaired(client);
     }
-    final presence = _presence = party.HostPresence(host: service, onAbandon: abandon, nowMs: _nowMs);
+    final presence = _presence = party.HostPresence(
+      host: service,
+      onAbandon: abandon,
+      nowMs: _nowMs,
+      godotInFront: () => godotInFront?.call() ?? false,
+    );
     _lifecycle = AppLifecycleListener(
       onHide: presence.hidden,
       onShow: () => unawaited(presence.shown()),
       // The system stops the host's timers once the app is in the background,
       // so the session is ended and queued there, and the queue is retried
-      // when the app is back (B-019).
-      onPause: () => _statsStep(_app.stats.pause, 'Stats pause'),
-      onResume: () => _statsStep(_app.stats.resume, 'Stats resume'),
+      // when the app is back (B-019). Behind the Godot map home the app is
+      // hidden too, but the host's timers run on: nothing to end or retry.
+      onPause: () {
+        _pausedBehindGodot = godotInFront?.call() ?? false;
+        if (!_pausedBehindGodot) _statsStep(_app.stats.pause, 'Stats pause');
+      },
+      onResume: () {
+        if (_pausedBehindGodot) {
+          _pausedBehindGodot = false;
+          return;
+        }
+        _statsStep(_app.stats.resume, 'Stats resume');
+      },
     );
     _started = true;
   }

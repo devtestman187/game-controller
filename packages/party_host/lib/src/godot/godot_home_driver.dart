@@ -72,17 +72,21 @@ final class GodotTaps {
 /// abandoned.
 ///
 /// An `input` from Godot (docs/godot-feed.md) reaches [taps], only when the same tap on the host screen would work;
-/// with no [taps] every input is ignored.
+/// with no [taps] every input is ignored. [resyncOn] names providers outside the night whose change makes the driver
+/// read `voteHere` and `myPick` again (a hosting device's own pick).
 void attachGodotHome(
   Ref ref,
   GodotMapHome home, {
   Duration waitTick = _defaultWaitTick,
   String look = 'night',
   GodotTaps? taps,
+  List<ProviderListenable<Object?>> resyncOn = const [],
 }) {
   final driver = _Driver(ref, home, waitTick, look, taps);
   ref.onDispose(driver.dispose);
   void listen<T>(ProviderListenable<T> provider) => ref.listen<T>(provider, (_, _) => driver.sync());
+  // What the device's own taps read (its pick) changes outside the night's state: a change there is read again.
+  resyncOn.forEach(listen);
   listen(partyNightProvider);
   listen(cityNightProvider);
   listen(nightVoteProvider);
