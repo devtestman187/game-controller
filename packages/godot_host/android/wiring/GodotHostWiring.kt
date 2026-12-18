@@ -1,7 +1,10 @@
 package com.thumbparty.godothost
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
+import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
@@ -32,8 +35,14 @@ object GodotHostWiring {
                     result,
                 )
                 "front" -> swap(activity, result) { Intent(activity, it).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) }
-                "finish" -> swap(activity, result) {
-                    Intent(activity, it).putExtra("finish", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                "finish" -> if (godotProcessAlive(activity)) {
+                    swap(activity, result) {
+                        Intent(activity, it).putExtra("finish", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                    }
+                } else {
+                    // A finish intent would start a new ":godot" process just to end it, and cover Flutter for a moment.
+                    Log.i("KEEPALIVE", "finish skipped: no :godot process")
+                    result.success("ok")
                 }
                 "back" -> {
                     activity.startActivity(
@@ -44,6 +53,13 @@ object GodotHostWiring {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** True when this app's ":godot" process is running. */
+    private fun godotProcessAlive(activity: Activity): Boolean {
+        val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val processes = manager.runningAppProcesses ?: return false
+        return processes.any { it.processName == activity.packageName + ":godot" }
     }
 
     private fun launch(activity: Activity, port: Int?, token: String?, look: List<String>?, result: MethodChannel.Result) {
