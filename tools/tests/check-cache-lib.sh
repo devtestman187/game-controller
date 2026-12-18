@@ -3,10 +3,11 @@
 # check-cache-rename-test.sh): sourced, never run on its own. It is not named *-test.sh,
 # so tools/selftest.sh does not run it.
 #
-# The copy is a temp git repo: check.sh, check-par.sh, check-cache.sh and affected.sh under tools/, and
+# The copy is a temp git repo: check.sh, check-par.sh, check-cache.sh, affected.sh and proc-lib.sh (the wall
+# limit, CHECK_MAX_S) under tools/, and
 # package folders with path dependencies: connection and kit depend on protocol, host on connection, arena
 # on kit; look, metrics, puzzle, phone and tv depend on nothing. The dart and flutter stubs (CHECK_DART,
-# CHECK_FLUTTER) log "<folder> <args>" to STUB_LOG; STUB_FAIL_SUITE names the folder whose test fails.
+# CHECK_FLUTTER) log "<folder> <args>" to STUB_LOG; STUB_FAIL_SUITE names the folder whose test fails; STUB_HANG_SUITE names the one whose test never ends.
 # A caller gets: set_env, run, calls, ran, cached, cache_rows, edit, prime, report, finish, and the
 # variables repo, cache, out, SUITES, ALL. A test file starts from a fresh copy, so a case that needs a
 # filled cache calls prime first (a run whose result no case asserts).
@@ -53,7 +54,7 @@ ALL="arena connection host kit look metrics phone protocol puzzle tv" # the same
 
 # The copy: the four scripts under tools/ and a git repo (the key reads the tree through git).
 mkdir -p "$repo/tools"
-for script in check.sh check-par.sh check-cache.sh affected.sh; do
+for script in check.sh check-par.sh check-cache.sh affected.sh proc-lib.sh; do
   [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
 done
 git init -q "$repo"
@@ -93,6 +94,7 @@ echo "$(basename "$PWD") $*" >> "${STUB_LOG:?}"
 case "${1:-}" in
   format | analyze) rc=0 ;;
   *)
+    if [ "$(basename "$PWD")" = "${STUB_HANG_SUITE:-none}" ]; then sleep 120; fi # STUB_HANG_SUITE: this suite never ends
     if [ "$(basename "$PWD")" = "${STUB_FAIL_SUITE:-none}" ]; then
       echo "+1 -1: Some tests failed."
       echo "  Expected: the stub's rule"
@@ -112,7 +114,7 @@ done
 
 set_env() { # set_env [NAME=value ...]: a fresh stub environment, then these overrides
   unset CHECK_JOBS CHECK_FAIL_FAST CHECK_SKIP CHECK_CACHE
-  export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter" STUB_FAIL_SUITE=none
+  export STUB_LOG="$tmp/calls.txt" CHECK_DART="$tmp/dart" CHECK_FLUTTER="$tmp/flutter" STUB_FAIL_SUITE=none STUB_HANG_SUITE=none
   for assignment in "$@"; do export "$assignment"; done
 }
 

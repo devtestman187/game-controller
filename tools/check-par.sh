@@ -36,13 +36,13 @@ run_parallel_suites() {
       hit[i]=1
       epoch_of[i]="$cache_epoch" # each lookup overwrites the global, so keep this suite's time for its line
     else
+      key_of[i]="${cache_key:-}" # saved before the wait: reap_finished re-keys other suites and overwrites cache_key
       while [ ${#active[@]} -ge "$jobs" ]; do
         sleep 0.2
         reap_finished
         heartbeat
       done
       start_suite "$i" "$name" "$dir" "$cmd"
-      key_of[i]="${cache_key:-}"
     fi
   done
   while [ ${#active[@]} -gt 0 ]; do
@@ -59,7 +59,6 @@ run_parallel_suites() {
     else
       read -r rc secs < "$logs/${line_name[i]}.status"
       print_result "${line_name[i]}" "$rc" "$secs" "$logs/${line_name[i]}.log"
-      if [ "$cache" = 1 ] && [ "$rc" = 0 ]; then cache_record_if_same "${line_name[i]}" "${key_of[i]:-}"; fi
     fi
   done
 }
@@ -82,10 +81,13 @@ start_suite() {
 
 # reap_finished: drops each active suite whose status file exists, and reaps its process.
 reap_finished() {
-  local kept=() i
+  local kept=() i rc secs
   for i in ${active[@]+"${active[@]}"}; do
     if [ -f "$logs/${line_name[i]}.status" ]; then
       wait "${pid_of[i]}"
+      # A pass is recorded as its suite finishes, so a run stopped by its wall cap keeps the rows it earned.
+      read -r rc secs < "$logs/${line_name[i]}.status"
+      if [ "$cache" = 1 ] && [ "$rc" = 0 ]; then cache_record_if_same "${line_name[i]}" "${key_of[i]:-}"; fi
     else
       kept+=("$i")
     fi
