@@ -140,13 +140,13 @@ expect "an untracked tools test gives tools" "tools" "$(run)"
 # The real repo: controller_app has no dependents, protocol reaches every package and app.
 expect "controller_app gives phone only" "phone" "$(real_run controller_app/lib/main.dart)"
 expect "a protocol change reaches every dependent" \
-  "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv')" \
+  "$(printf 'protocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ngodot')" \
   "$(real_run packages/protocol/lib/x.dart)"
 expect "--deps host lists party_host, its nine package folders, then its extra reads assets and docs/briefs/m17/m17prep" \
   "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\nassets\ndocs/briefs/m17/m17prep')" \
   "$(real_run --deps host)"
 expect "a real tools/affected.sh change gives every test suite" \
-  "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ntools\nrunner')" \
+  "$(printf 'waits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ngodot\ntools\nrunner')" \
   "$(real_run tools/affected.sh)"
 (cd "$real" && bash tools/affected.sh >/dev/null 2>&1)
 expect "the real repo's own git status run exits 0" 0 "$?"
@@ -159,13 +159,22 @@ expect "--deps look lists its closure, then the two lint board folders" \
 expect "--deps-all gives look both board folders" 2 \
   "$(real_run --deps-all | grep -cE '^look packages/(party_host|rally_game)$')"
 # An extra read selects look itself; the path's own package still selects its own dependents
-# (rally_game: rally, host, phone, tv; party_host: host, phone, tv), and nothing else.
+# (rally_game: rally, host, phone, tv, godot; party_host: host, phone, tv, godot), and nothing else.
 expect "a change under packages/rally_game selects look and what rally_game already selects" \
-  "$(printf 'look\nrally\nhost\nphone\ntv')" \
+  "$(printf 'look\nrally\nhost\nphone\ntv\ngodot')" \
   "$(real_run packages/rally_game/lib/x.dart)"
 expect "a change under packages/party_host selects look and what party_host already selects" \
-  "$(printf 'look\nhost\nphone\ntv')" \
+  "$(printf 'look\nhost\nphone\ntv\ngodot')" \
   "$(real_run packages/party_host/lib/x.dart)"
+# The Godot host package (godot_host) depends on party_host, and phone and tv read it (extra reads).
+expect "--deps godot lists party_host's closure, then packages/godot_host" \
+  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\npackages/godot_host')" \
+  "$(real_run --deps godot)"
+expect "a change under packages/godot_host selects godot, phone and tv (phone and tv read it)" \
+  "$(printf 'phone\ntv\ngodot')" \
+  "$(real_run packages/godot_host/lib/godot_host.dart)"
+expect "--deps phone lists packages/godot_host as an extra read" 1 "$(real_run --deps phone | grep -cx 'packages/godot_host')"
+expect "--deps tv lists packages/godot_host as an extra read" 1 "$(real_run --deps tv | grep -cx 'packages/godot_host')"
 
 # Foreign reads: tests that read folders outside their path dependencies (host reads assets/ and
 # docs/briefs/m17/m17prep; phone reads docs/briefs/m17/m17prep and site/). Each folder is an extra read.
