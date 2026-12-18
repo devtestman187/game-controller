@@ -140,8 +140,14 @@ void main() {
   late _LiveHandle handle;
   late NightFlowController flow;
   late _Client client;
+  late int starts;
+  late List<String> votes;
+  late bool playsHere;
 
   setUp(() {
+    starts = 0;
+    votes = [];
+    playsHere = true;
     surface = _FakeSurface();
     home = GodotMapHome(surface: surface, timer: (after, onFire) => _FakeTimer());
     handle = _LiveHandle();
@@ -164,7 +170,18 @@ void main() {
       nightPlayer('p1', 1),
       nightPlayer('p2', 2, 'Ada'),
     ]);
-    container.read(Provider<void>((ref) => attachGodotHome(ref, home, waitTick: const Duration(milliseconds: 20))));
+    // The screen's Start tap calls the flow's startNow first (night_between_games.dart startPicked); the test's tap does too.
+    final taps = GodotTaps(
+      start: () {
+        starts++;
+        container.read(nightFlowControllerProvider)!.startNow();
+      },
+      vote: votes.add,
+      playsHere: () => playsHere,
+    );
+    container.read(
+      Provider<void>((ref) => attachGodotHome(ref, home, waitTick: const Duration(milliseconds: 20), taps: taps)),
+    );
     container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
     flow = container.read(nightFlowControllerProvider)!;
     client = _Client();
@@ -240,6 +257,121 @@ void main() {
     await _until(() => client.ofType('bye').isNotEmpty);
     expect(client.ofType('bye'), hasLength(1));
     expect(home.godotInFront, isFalse);
+  });
+
+  group('input from Godot', () {
+    void send(Map<String, Object?> body) => client.socket.add(jsonEncode({'v': 1, 't': 'input', ...body}));
+
+    Future<void> toHowTo() async {
+      await toFirstScoreboard();
+      flow.next();
+      await _until(() => client.ofType('hide').length == 1);
+      (container.read(cityStopProvider.notifier) as _HeldStop).gate!.complete();
+      await _until(() => client.ofType('show').length == 2);
+      expect(flow.flow.stage.name, 'howTo');
+    }
+
+    List<String> offeredIds() => [for (final v in container.read(nightVoteProvider)!.offered) v.id];
+
+    test('start at the how-to card does what the Start tap does: the round begins', () async {
+      await toHowTo();
+      send({'what': 'start'});
+      await _until(() => starts == 1);
+      expect(flow.flow.stage.name, 'round');
+    });
+
+    test('next at the how-to card is accepted the same way', () async {
+      await toHowTo();
+      send({'what': 'next'});
+      await _until(() => starts == 1);
+      expect(flow.flow.stage.name, 'round');
+    });
+
+    test('start and next while the scoreboard shows are ignored (no Start button there)', () async {
+      await toFirstScoreboard();
+      send({'what': 'start'});
+      send({'what': 'next'});
+      send({'what': 'vote', 'i': 0}); // a sentinel that is accepted, so the two above have been read
+      await _until(() => votes.isNotEmpty);
+      expect(starts, 0);
+      expect(flow.flow.stage.name, 'scoreboard');
+    });
+
+    test('start is ignored while the stop runs, and after the round has begun', () async {
+      await toFirstScoreboard();
+      flow.next();
+      await _until(() => client.ofType('hide').length == 1);
+      send({'what': 'start'});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(starts, 0, reason: 'the stop is on');
+      (container.read(cityStopProvider.notifier) as _HeldStop).gate!.complete();
+      await _until(() => client.ofType('show').length == 2);
+      send({'what': 'start'});
+      await _until(() => starts == 1);
+      send({'what': 'start'});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(starts, 1, reason: 'the round is in play, so the button is gone');
+    });
+
+    test('vote i for the host player while the vote is open reaches the vote tap with that card', () async {
+      await toFirstScoreboard();
+      final ids = offeredIds();
+      expect(ids.length, greaterThan(1));
+      send({'what': 'vote', 'i': 1});
+      await _until(() => votes.isNotEmpty);
+      expect(votes, [ids[1]]);
+    });
+
+    test('vote is ignored when i is out of range', () async {
+      await toFirstScoreboard();
+      final ids = offeredIds();
+      send({'what': 'vote', 'i': ids.length});
+      send({'what': 'vote', 'i': 99});
+      send({'what': 'vote', 'i': 0}); // a sentinel that is accepted, so the two above have been read
+      await _until(() => votes.isNotEmpty);
+      expect(votes, [ids[0]]);
+    });
+
+    test('vote is ignored once the vote has closed', () async {
+      await toFirstScoreboard();
+      // Closes the vote for the next game, round 2 (round 1 has just been played).
+      container.read(nightVoteProvider.notifier).takeResult(2);
+      expect(container.read(nightVoteProvider)!.isOpen, isFalse);
+      send({'what': 'vote', 'i': 0});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(votes, isEmpty, reason: 'the vote is closed');
+    });
+
+    test('vote is ignored when the device does not play here', () async {
+      await toFirstScoreboard();
+      playsHere = false;
+      send({'what': 'vote', 'i': 0});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(votes, isEmpty);
+      playsHere = true;
+      send({'what': 'vote', 'i': 0});
+      await _until(() => votes.length == 1);
+    });
+
+    test('vote at the how-to card is ignored (no vote is shown there)', () async {
+      await toHowTo();
+      send({'what': 'vote', 'i': 0});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(votes, isEmpty);
+    });
+
+    test('malformed inputs are ignored and the feed keeps working', () async {
+      await toHowTo();
+      client.socket.add('not json');
+      client.socket.add('{"v":1,"t":"input"}');
+      client.socket.add('{"v":1,"t":"input","what":"vote","i":"x"}');
+      send({'what': 'dance'});
+      send({'what': 'vote'});
+      send({'what': 'start'}); // sentinel
+      await _until(() => starts == 1);
+      expect(votes, isEmpty);
+      expect(flow.flow.stage.name, 'round');
+    });
   });
 
   test('no map home, no calls: a round in play never touches Godot', () async {

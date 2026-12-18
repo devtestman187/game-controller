@@ -9,7 +9,8 @@ The feed is how the TV's Dart host drives a Godot renderer. It is used on the TV
 - **The Dart host stays the authority.** It decides what is on screen, when, and for how long. Godot draws what it is
   told and reports back.
 - **Godot never sends flow commands.** Godot may say hello, say it is ready, report that a screen is shown, and report
-  frame stats. It never asks for a screen, a vote, or a change of state.
+  frame stats. It never asks for a screen, a vote, or a change of state. It may report a tap (`input`); Dart checks
+  that against the rules of the same tap on the host screen and does nothing if it would not work there.
 
 ## Connection
 
@@ -100,6 +101,31 @@ Examples:
 | `ready` | none | Godot is up and can take `show` and `home`. |
 | `shown` | `seq`, `ms` | The screen `seq` is on the display, `ms` after the host's `show`. |
 | `stats` | `fps`, `p95Ms`, `draws` | Frame numbers for the host to log. `p95Ms` is the 95th-percentile frame time in milliseconds. |
+| `input` | `what`, `i`? | A tap on one of Godot's own buttons. `what` is `start`, `next` or `vote`; `vote` also carries `i`, an integer from 0. |
+
+### `input`
+
+Godot only reports the tap; Dart decides. The host runs the same code the host screen's own tap runs, and only when
+that tap would work now. Anything else is ignored, with nothing sent back, and the connection stays open.
+
+- `start` and `next`: accepted only while the map home shows at the next game's how-to card, in a night that picks its
+  next game itself (not the host-picks or rotating night), that is not over, with no stop running. It does what the
+  map home's Start game button does. While the scoreboard shows, during a stop or once the round has begun, it is
+  ignored.
+- `vote` with `i`: accepted only for the hosting device's own player, only when that device plays here, only while the
+  vote is open and shown at the scoreboard, and only when `i` is an index into the vote's `options` (0 to
+  `options.length - 1`). It does what tapping that card does. Out of range, closed, at the how-to card, or a device that
+  only shows the game: ignored.
+- A frame with an unknown `what`, a missing or non-integer `i`, a negative `i`, or the wrong `v` is dropped and logged.
+  It never reaches the night.
+
+```json
+{"v": 1, "t": "input", "what": "start"}
+```
+
+```json
+{"v": 1, "t": "input", "what": "vote", "i": 1}
+```
 
 Examples:
 

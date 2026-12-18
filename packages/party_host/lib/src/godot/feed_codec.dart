@@ -236,6 +236,27 @@ final class GodotStats extends GodotMessage {
   Map<String, Object?> payload() => {'fps': fps, 'p95Ms': p95Ms, 'draws': draws};
 }
 
+/// What `input` can ask for: the map home's Start button, its Next, or a vote tap.
+const godotInputKinds = ['start', 'next', 'vote'];
+
+/// A tap on Godot's own button, passed to the host to check. The host accepts it only when the same tap on the host
+/// screen would work.
+final class GodotInput extends GodotMessage {
+  const GodotInput({required this.what, this.index});
+
+  /// One of [godotInputKinds].
+  final String what;
+
+  /// For `vote`: the position in the vote's offered list, from 0. Null for the others.
+  final int? index;
+
+  @override
+  String get type => 'input';
+
+  @override
+  Map<String, Object?> payload() => {'what': what, if (index != null) 'i': index};
+}
+
 /// The decoded frame for [frame], or null when it is not a feed message this build knows (wrong `v`, unknown `t`,
 /// a missing or wrong field, or not JSON at all).
 FeedMessage? decodeFeed(String frame) {
@@ -260,6 +281,7 @@ GodotMessage? decodeGodot(String frame) {
     'ready' => const GodotReady(),
     'shown' => _shown(json),
     'stats' => _stats(json),
+    'input' => _input(json),
     _ => null,
   };
 }
@@ -314,6 +336,14 @@ GodotMessage? _shown(Map<String, Object?> json) {
   final seq = json['seq'];
   final ms = json['ms'];
   return seq is int && ms is int ? GodotShown(seq: seq, ms: ms) : null;
+}
+
+GodotMessage? _input(Map<String, Object?> json) {
+  final what = json['what'];
+  if (what is! String || !godotInputKinds.contains(what)) return null;
+  if (what != 'vote') return GodotInput(what: what);
+  final index = json['i'];
+  return index is int && index >= 0 ? GodotInput(what: what, index: index) : null;
 }
 
 GodotMessage? _stats(Map<String, Object?> json) {

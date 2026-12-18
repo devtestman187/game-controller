@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:math';
 
@@ -105,6 +106,7 @@ final class FeedServer {
       (Object? data) {
         if (accepted) {
           final message = data is String ? decodeGodot(data) : null;
+          if (message == null) developer.log('ignored a frame it could not read', name: 'godot_feed');
           if (message != null && !_closed) _messages.add(message);
           return;
         }

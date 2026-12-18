@@ -97,6 +97,43 @@ void main() {
     });
   });
 
+  group('the input message', () {
+    test('has the literal wire shape', () {
+      expect(const GodotInput(what: 'start').toJson(), {'v': 1, 't': 'input', 'what': 'start'});
+      expect(const GodotInput(what: 'next').toJson(), {'v': 1, 't': 'input', 'what': 'next'});
+      expect(const GodotInput(what: 'vote', index: 2).toJson(), {'v': 1, 't': 'input', 'what': 'vote', 'i': 2});
+    });
+
+    test('decodes start, next and vote from literal frames', () {
+      final start = decodeGodot('{"v":1,"t":"input","what":"start"}');
+      expect(start, isA<GodotInput>());
+      expect((start! as GodotInput).what, 'start');
+      expect((decodeGodot('{"v":1,"t":"input","what":"next"}')! as GodotInput).what, 'next');
+      final vote = decodeGodot('{"v":1,"t":"input","what":"vote","i":3}')! as GodotInput;
+      expect(vote.what, 'vote');
+      expect(vote.index, 3);
+    });
+
+    test('a malformed input decodes to null and never throws', () {
+      for (final frame in [
+        '{"v":1,"t":"input"}',
+        '{"v":1,"t":"input","what":"dance"}',
+        '{"v":1,"t":"input","what":7}',
+        '{"v":1,"t":"input","what":"vote"}',
+        '{"v":1,"t":"input","what":"vote","i":"1"}',
+        '{"v":1,"t":"input","what":"vote","i":1.5}',
+        '{"v":1,"t":"input","what":"vote","i":-1}',
+        '{"v":2,"t":"input","what":"start"}',
+      ]) {
+        expect(decodeGodot(frame), isNull, reason: frame);
+      }
+    });
+
+    test('an input is not a Dart-to-Godot message', () {
+      expect(decodeFeed('{"v":1,"t":"input","what":"start"}'), isNull);
+    });
+  });
+
   test('a FeedHome for a 6-player night stays under 4096 UTF-8 bytes', () {
     final night = CityNight.start(playerIds: [for (var i = 0; i < 6; i++) 'p$i']);
     for (var i = 0; i < 6; i++) {

@@ -31,6 +31,10 @@ import 'night_next_footer.dart';
 import 'night_pick_open.dart';
 import 'variant_round.dart';
 
+/// Whether a night with [picker] picks the next game itself (director, shuffle, playlist or vote) rather than the host:
+/// the map home's Start game button exists only then. The Godot map home asks the same.
+bool nightPicksNextFor(NightPicker picker) => picker != NightPicker.host && picker != NightPicker.rotating;
+
 /// What a screen shown between a night's games does the same way, whatever it draws (map-home B2): it hooks itself to
 /// the night's flow so the controller starts the next round through it, opens the vote of the next game, plays the
 /// celebration once when the night is won, asks before the night ends (Back and Escape), and covers its frame with
@@ -144,8 +148,7 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
 
   /// Whether the night picks the next game (director, shuffle, playlist or vote) rather than the host.
   bool get nightPicksNext {
-    final picker = ref.watch(nightSettingsProvider.select((s) => s.picker));
-    return picker != NightPicker.host && picker != NightPicker.rotating;
+    return nightPicksNextFor(ref.watch(nightSettingsProvider.select((s) => s.picker)));
   }
 
   /// "Next: game, why" for round [next] once the night has picked its game, else null (a vote not settled yet).
