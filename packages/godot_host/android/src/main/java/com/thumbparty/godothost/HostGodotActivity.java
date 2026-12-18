@@ -4,10 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Process;
 import android.util.Log;
-import androidx.fragment.app.FragmentActivity;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.List;
 import org.godotengine.godot.GodotActivity;
@@ -22,7 +18,7 @@ public class HostGodotActivity extends GodotActivity {
     private static final String PACK_ASSET = "godot-test.pck";
     private static final String TAG = "KEEPALIVE";
     private static int createCount = 0;
-    /** True once onCreate chose to end at once; the engine was never started. */
+    /** True once onCreate chose to end at once. */
     private boolean ending = false;
 
     private static void log(String what) {
@@ -67,14 +63,15 @@ public class HostGodotActivity extends GodotActivity {
         createCount++;
         log("onCreate count=" + createCount + " pid=" + Process.myPid());
         if (shouldEndAtOnce(savedInstanceState, getIntent())) {
-            // Restored by Android after the ":godot" process died, or started
-            // without anything to show: end now, so the Flutter activity beneath shows.
-            // GodotActivity.onCreate is what starts the engine, so it is skipped:
-            // FragmentActivity.onCreate (its parent) runs instead, to satisfy Android.
+            // After the ":godot" process was killed, Dart's own finish intent (finish=true,
+            // REORDER_TO_FRONT) created this activity in a new process: the finish=true
+            // check is the one that fires. Saved state (an Android restore) and a launch
+            // with no feed port/token are the other guards. End now, so Flutter's activity shows.
             log("onCreate ends at once saved=" + (savedInstanceState != null));
             ending = true;
             finish();
-            callFragmentActivityOnCreate();
+            // The engine starts once on an already-finishing activity and is destroyed with it.
+            super.onCreate(null);
             return;
         }
         super.onCreate(savedInstanceState);
@@ -92,21 +89,6 @@ public class HostGodotActivity extends GodotActivity {
         if (intent.hasExtra("args")) return false;
         String token = intent.getStringExtra("token");
         return intent.getIntExtra("port", 0) <= 0 || token == null || token.isEmpty();
-    }
-
-    /** Runs FragmentActivity.onCreate, skipping GodotActivity (and so the engine). */
-    private void callFragmentActivityOnCreate() {
-        try {
-            MethodHandle handle = MethodHandles.lookup().findSpecial(
-                FragmentActivity.class, "onCreate",
-                MethodType.methodType(void.class, Bundle.class), HostGodotActivity.class);
-            handle.invoke(this, (Bundle) null);
-        } catch (Throwable t) {
-            // Not possible on this runtime: nothing was started yet, so the
-            // normal parent call (which starts a Godot that is destroyed at once) is the fallback.
-            log("skip-engine route failed " + t);
-            super.onCreate(null);
-        }
     }
 
     @Override
