@@ -248,6 +248,8 @@ void main() {
       ownClientOf(host).disconnect();
       await until(tester, () => !ownClientOf(host).snapshot.isConnected, () => 'The own player stayed connected');
       expect(taps.canVote(), isFalse);
+      await tester.pump();
+      expect(home.sent.last.voteHere, isFalse, reason: 'Godot hides the vote buttons while the own player cannot vote');
 
       home.input.add(const GodotInput(what: 'vote', index: 1));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
