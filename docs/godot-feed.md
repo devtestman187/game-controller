@@ -1,10 +1,10 @@
 # Godot feed
 
-The feed is how the TV's Dart host drives a Godot renderer. It is used on the TV only.
+The feed is how a Dart host (the TV, or a hosting phone or tablet) drives a Godot renderer.
 
 ## Purpose and rules
 
-- **TV only.** Phones never see it.
+- **Host only.** Joined phones never see it.
 - **Loopback only.** The Dart host listens on `127.0.0.1` on a free port. Nothing on the LAN can reach it.
 - **The Dart host stays the authority.** It decides what is on screen, when, and for how long. Godot draws what it is
   told and reports back.
@@ -66,7 +66,21 @@ that alters the meaning of a field, or removes one, raises `v`. Adding an option
 | `t` | Fields | Meaning |
 |---|---|---|
 | `init` | `look`, `lightsPer`, `headlights`, `players` | Sets up the table. `look` is `day` or `night`. `players` lists `{id, name, color, seat}`; `color` is an ARGB int. |
-| `home` | `seq`, `city`, `vote`?, `wait`?, `title`, `line`? | The city picture and what is written with it. `city` is the map from the city state encoder, passed through as is. `vote` is `{options, counts, leftMs}`. `wait` is `{totalMs, leftMs}`. |
+| `home` | `seq`, `city`, `vote`?, `wait`?, `title`, `line`?, `startWords`?, `voteHere`?, `myPick`? | The city picture and what is written with it. `city` is the map from the city state encoder, passed through as is. `vote` is `{options, counts, leftMs}`. `wait` is `{totalMs, leftMs}`. `startWords`, `voteHere` and `myPick` are for a hosting phone or tablet only (see below). |
+
+`startWords`, `voteHere` and `myPick` follow the rule "show = accept": a button is on screen exactly when a tap on it
+would be accepted. A receiver that does not know them ignores them, and a missing field means "no button".
+
+- `startWords` (string): the words of the 2D Start/Next button, the same words the 2D screen shows. Present only at the
+  next game's how-to card, in a night that picks its next game itself, not over, with no stop running: exactly when a
+  `start` or `next` input would be accepted. Absent means no button.
+- `voteHere` (bool): true while the hosting device's own player may vote now (the vote is open and shown at the
+  scoreboard, the device plays here, and the device's own check says a vote would land): exactly when a `vote` input
+  would be accepted. False or absent: no vote buttons.
+- `myPick` (card id): the device's own player's current pick, only while the vote shows and when it is known. Absent
+  means none.
+
+The TV sends none of the three (its `input` is ignored).
 | `show` | `seq` | Shows the screen named by `seq`. Godot answers with `shown`. |
 | `hide` | `seq` | Hides the screen named by `seq`. |
 | `bye` | none | The host is closing the feed. |
@@ -101,7 +115,7 @@ Examples:
 | `ready` | none | Godot is up and can take `show` and `home`. |
 | `shown` | `seq`, `ms` | The screen `seq` is on the display, `ms` after the host's `show`. |
 | `stats` | `fps`, `p95Ms`, `draws` | Frame numbers for the host to log. `p95Ms` is the 95th-percentile frame time in milliseconds. |
-| `input` | `what`, `i`? | A tap on one of Godot's own buttons. `what` is `start`, `next` or `vote`; `vote` also carries `i`, an integer from 0. |
+| `input` | `what`, `i`? | A tap on one of Godot's own buttons. `what` is `start`, `next`, `vote` or `leave`; `vote` also carries `i`, an integer from 0. |
 
 ### `input`
 
@@ -116,6 +130,14 @@ that tap would work now. Anything else is ignored, with nothing sent back, and t
   vote is open and shown at the scoreboard, and only when `i` is an index into the vote's `options` (0 to
   `options.length - 1`). It does what tapping that card does. Out of range, closed, at the how-to card, or a device that
   only shows the game: ignored.
+- `leave` (Android Back, or Godot's dots icon, on a hosting phone or tablet only): Godot hides and goes to the back
+  for the rest of this map-home visit, and the 2D map home (with its own Back dialog and menu) comes to the front. The
+  next map home is 3D again. Ignored while no map home shows, and ignored on the TV.
+- **Async rule.** An accepted `start`, `next` or `vote` runs the same callback the 2D tap runs, synchronously and
+  fire-and-forget, as the 2D button does. Anything asynchronous inside it fails exactly as a 2D tap's would. A
+  callback that throws is logged, and the next input is still handled.
+- On a hosting phone or tablet the map home stays 2D (Godot never comes to the front) where the host picks the next game
+  by hand and when the night is over; the TV is unchanged.
 - A frame with an unknown `what`, a missing or non-integer `i`, a negative `i`, or the wrong `v` is dropped and logged.
   It never reaches the night.
 

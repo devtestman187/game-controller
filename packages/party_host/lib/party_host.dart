@@ -44,6 +44,7 @@ export 'src/crash/sentry_reporter.dart';
 export 'src/device_sampler.dart';
 export 'src/godot/godot_home_driver.dart' show GodotTaps, attachGodotHome;
 export 'src/godot/godot_map_home.dart' show GodotMapHome, GodotSurface;
+export 'src/godot/godot_start_registry.dart' show GodotStartRegistry, godotStartRegistryProvider;
 export 'src/host_device_monitor.dart';
 export 'src/host_directories.dart';
 export 'src/host_identity.dart';

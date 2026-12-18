@@ -57,6 +57,8 @@ class GodotMapHome extends ChangeNotifier {
   bool _fallback = false;
   bool _wantShown = false;
   bool _inFront = false;
+  // The device asked for 2D for the rest of this map-home visit; cleared when the visit ends.
+  bool _twoD = false;
   // Godot is in front because of the launch, before `ready` (its screen is not shown yet).
   bool _loading = false;
   int _seq = 0;
@@ -80,11 +82,24 @@ class GodotMapHome extends ChangeNotifier {
     FeedWait? wait,
     required String title,
     String? line,
+    String? startWords,
+    bool? voteHere,
+    String? myPick,
   }) async {
     if (_fallback) return;
     _init ??= init;
     _wantShown = true;
-    _latest = FeedHome(seq: 0, city: city, vote: vote, wait: wait, title: title, line: line);
+    _latest = FeedHome(
+      seq: 0,
+      city: city,
+      vote: vote,
+      wait: wait,
+      title: title,
+      line: line,
+      startWords: startWords,
+      voteHere: voteHere,
+      myPick: myPick,
+    );
     if (_server != null || _starting) {
       if (_ready) await _sendHomeAndShow();
       return;
@@ -115,14 +130,38 @@ class GodotMapHome extends ChangeNotifier {
     FeedWait? wait,
     required String title,
     String? line,
+    String? startWords,
+    bool? voteHere,
+    String? myPick,
   }) {
     if (_fallback) return;
-    _latest = FeedHome(seq: 0, city: city, vote: vote, wait: wait, title: title, line: line);
+    _latest = FeedHome(
+      seq: 0,
+      city: city,
+      vote: vote,
+      wait: wait,
+      title: title,
+      line: line,
+      startWords: startWords,
+      voteHere: voteHere,
+      myPick: myPick,
+    );
     if (_ready) _sendHome();
+  }
+
+  /// The device asked for the 2D map home (`leave`): Godot hides and goes to the back for the rest of this map-home
+  /// visit, and [godotInFront] reads false from now. The next [enterHome] brings it back; [leaveHome] ends the visit.
+  void sendToBack() {
+    if (_fallback || !_ready || !_inFront) return;
+    _twoD = true;
+    _server?.send(FeedHide(seq: _seq));
+    _setFront(false);
+    _surface.back().ignore();
   }
 
   /// Map home ends: Godot hides and Flutter comes back. Godot keeps running for the next visit.
   void leaveHome() {
+    _twoD = false;
     _wantShown = false;
     if (_loading && !_fallback) {
       // Godot came to the front with the launch and is still loading: Flutter comes back, Godot keeps loading.
@@ -155,6 +194,7 @@ class GodotMapHome extends ChangeNotifier {
     _ready = false;
     _fallback = false;
     _wantShown = false;
+    _twoD = false;
     _starting = false;
     _init = null;
     _latest = null;
@@ -205,12 +245,16 @@ class GodotMapHome extends ChangeNotifier {
         wait: latest.wait,
         title: latest.title,
         line: latest.line,
+        startWords: latest.startWords,
+        voteHere: latest.voteHere,
+        myPick: latest.myPick,
       ),
     );
   }
 
   Future<void> _sendHomeAndShow() async {
     _sendHome();
+    if (_twoD) return;
     _server?.send(FeedShow(seq: _seq));
     if (_inFront) return;
     _setFront(true);

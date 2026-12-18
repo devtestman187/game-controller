@@ -11,10 +11,12 @@ import '../night/city_stop_provider.dart';
 import '../night/night_flow.dart';
 import '../night/night_flow_provider.dart';
 import '../night/night_settings.dart';
+import '../night/night_state.dart';
 import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../night/vote_round.dart';
 import '../providers.dart';
+import '../text/map_home_text.dart';
 import '../text/night_text.dart';
 import '../ui/map_home_way_on.dart' show mapHomeWaysOn;
 import '../ui/night_between_games.dart' show nightPicksNextFor;
@@ -30,8 +32,17 @@ const _defaultWaitTick = Duration(milliseconds: 500);
 final class GodotTaps {
   /// [start] is the map home's Start game button (what `startPicked` runs in night_between_games.dart). [vote] is the
   /// hosting device's own vote tap on a card id (what its choices screen runs for a tapped card). [playsHere] says
-  /// whether this device plays here (a hosting phone that only shows the game does not vote).
-  const GodotTaps({required this.start, required this.vote, this.playsHere = _always});
+  /// whether this device plays here (a hosting phone that only shows the game does not vote). [canVote] is the device's
+  /// own check that a vote would land now (a round is on, not ended, not locked), which party_host cannot see; the
+  /// driver's `voteHere` and its vote rule both need it. [myPick] is the card id the device's own player has picked, or
+  /// null when none or unknown.
+  const GodotTaps({
+    required this.start,
+    required this.vote,
+    this.playsHere = _always,
+    this.canVote = _always,
+    this.myPick = _noPick,
+  });
 
   /// Presses the map home's Start game button.
   final void Function() start;
@@ -42,7 +53,14 @@ final class GodotTaps {
   /// Whether this device plays here.
   final bool Function() playsHere;
 
+  /// Whether a vote tap would land now on this device.
+  final bool Function() canVote;
+
+  /// The device's own player's current pick (a card id), or null.
+  final String? Function() myPick;
+
   static bool _always() => true;
+  static String? _noPick() => null;
 }
 
 /// Follows the night from the flow and the state, with no widget, and tells [home] when a map home starts, changes and
@@ -110,35 +128,51 @@ final class _Driver {
     try {
       switch (message.what) {
         case 'start' || 'next':
-          if (_startWorks()) taps.start();
+          if (_shown && _startRule()) taps.start();
         case 'vote':
           final id = _voteCardAt(message.index, taps);
           if (id != null) taps.vote(id);
+        case 'leave':
+          if (_shown) _home.sendToBack();
       }
     } on Object catch (error) {
       developer.log('an input could not be run: $error', name: 'godot_feed');
     }
   }
 
-  /// Whether the Start game button works now: the map home is up at the how-to card of a night that picks its next game,
-  /// not over, with no stop running. These are the checks the screen's button follows (night_map_home_screen.dart).
-  bool _startWorks() {
-    if (!_shown || _ref.read(cityStopProvider) != null) return false;
+  /// The one rule for the Start/Next button: whether the 2D button works now (a night that picks its next game, not over,
+  /// at the how-to card, with no stop running; these are the checks night_map_home_screen.dart follows). It fills
+  /// `startWords` and decides whether `start` and `next` are accepted.
+  bool _startRule() {
+    if (_ref.read(cityStopProvider) != null) return false;
     final night = _ref.read(partyNightProvider);
     if (night == null || night.isOver) return false;
     if (!nightPicksNextFor(_ref.read(nightSettingsProvider).picker)) return false;
     return mapHomeWaysOn(_ref.read(nightFlowControllerProvider), isOnTop: false);
   }
 
-  /// The id of vote card [index] when the hosting device's own player may tap it now, else null: the vote is open and
-  /// shown (the scoreboard's, not the how-to card's), the device plays here, and [index] is in the offered list.
-  String? _voteCardAt(int? index, GodotTaps taps) {
-    if (index == null || !_shown || !taps.playsHere()) return null;
-    if (_ref.read(nightFlowControllerProvider)?.flow.stage != NightStage.scoreboard) return null;
+  /// The one rule for the vote: the vote is open and shown (the scoreboard's, not the how-to card's), the device plays
+  /// here, and the device's own check says a vote would land. It fills `voteHere` and decides whether `vote` is accepted.
+  bool _voteRule(GodotTaps taps) {
+    if (!taps.playsHere() || !taps.canVote()) return false;
+    if (_ref.read(nightFlowControllerProvider)?.flow.stage != NightStage.scoreboard) return false;
     final vote = _ref.read(nightVoteProvider);
-    if (vote == null || !vote.isOpen || index < 0 || index >= vote.offered.length) return null;
+    return vote != null && vote.isOpen;
+  }
+
+  /// The id of vote card [index] when the hosting device's own player may tap it now, else null: [_voteRule] holds and
+  /// [index] is in the offered list.
+  String? _voteCardAt(int? index, GodotTaps taps) {
+    if (index == null || !_shown || !_voteRule(taps)) return null;
+    final vote = _ref.read(nightVoteProvider)!;
+    if (index < 0 || index >= vote.offered.length) return null;
     return vote.offered[index].id;
   }
+
+  /// Whether a hosting device keeps this map home in 2D: the host picks the game (the two game buttons) or the night is
+  /// over (Back to games). The TV has no taps and shows Godot as before.
+  bool _staysTwoD(NightState night) =>
+      _taps != null && (night.isOver || !nightPicksNextFor(_ref.read(nightSettingsProvider).picker));
 
   void sync() {
     if (_disposed) return;
@@ -159,7 +193,9 @@ final class _Driver {
     _lastStage = stage;
 
     final shows =
-        !stopActive && ((stage == NightStage.scoreboard && !_stopRan) || (stage == NightStage.howTo && _stopRan));
+        !stopActive &&
+        !_staysTwoD(night) &&
+        ((stage == NightStage.scoreboard && !_stopRan) || (stage == NightStage.howTo && _stopRan));
     if (!shows) {
       _leave();
       return;
@@ -190,19 +226,51 @@ final class _Driver {
     }
     final cityPayload = cityMessage.toPayload();
     const title = NightText.partyNight;
-    final key = jsonEncode([cityPayload, feedVote?.toJson(), wait?.toJson(), title]);
+    // What Godot may offer is what its input would be accepted for: the same rule functions as the input path.
+    final taps = _taps;
+    String? startWords;
+    bool? voteHere;
+    String? myPick;
+    if (taps != null) {
+      try {
+        if (inHowTo && _startRule()) startWords = MapHomeText.startGame(night.round + 1);
+        voteHere = !inHowTo && _voteRule(taps);
+        if (feedVote != null) myPick = taps.myPick();
+      } on Object catch (error) {
+        developer.log('a tap rule could not be read: $error', name: 'godot_feed');
+        voteHere = false;
+      }
+    }
+    final key = jsonEncode([cityPayload, feedVote?.toJson(), wait?.toJson(), title, startWords, voteHere, myPick]);
     if (!_shown) {
       _shown = true;
       _started = true;
       _lastSent = key;
       unawaited(
         _home
-            .enterHome(init: _initOf(city.playerIds), city: cityPayload, vote: feedVote, wait: wait, title: title)
+            .enterHome(
+              init: _initOf(city.playerIds),
+              city: cityPayload,
+              vote: feedVote,
+              wait: wait,
+              title: title,
+              startWords: startWords,
+              voteHere: voteHere,
+              myPick: myPick,
+            )
             .catchError((Object _) {}),
       );
     } else if (key != _lastSent) {
       _lastSent = key;
-      _home.update(city: cityPayload, vote: feedVote, wait: wait, title: title);
+      _home.update(
+        city: cityPayload,
+        vote: feedVote,
+        wait: wait,
+        title: title,
+        startWords: startWords,
+        voteHere: voteHere,
+        myPick: myPick,
+      );
     }
     if (inHowTo) {
       _waitTimer ??= Timer.periodic(_waitTick, (_) => _tickWait());

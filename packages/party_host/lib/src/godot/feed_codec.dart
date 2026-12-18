@@ -109,7 +109,17 @@ final class FeedInit extends FeedMessage {
 
 /// The city picture and what is on the screen with it. [city] is the map from the city state encoder, passed through.
 final class FeedHome extends FeedMessage {
-  const FeedHome({required this.seq, required this.city, this.vote, this.wait, required this.title, this.line});
+  const FeedHome({
+    required this.seq,
+    required this.city,
+    this.vote,
+    this.wait,
+    required this.title,
+    this.line,
+    this.startWords,
+    this.voteHere,
+    this.myPick,
+  });
 
   final int seq;
   final Map<String, Object?> city;
@@ -117,6 +127,16 @@ final class FeedHome extends FeedMessage {
   final FeedWait? wait;
   final String title;
   final String? line;
+
+  /// The words of the map home's Start or Next button (the 2D button's own), only when a `start` input would be
+  /// accepted now. Null: no button.
+  final String? startWords;
+
+  /// Whether the device's own player may vote now (a `vote` input would be accepted). Null: not sent (a TV).
+  final bool? voteHere;
+
+  /// The card id the device's own player has picked, when known.
+  final String? myPick;
 
   @override
   String get type => 'home';
@@ -129,6 +149,9 @@ final class FeedHome extends FeedMessage {
     'wait': ?wait?.toJson(),
     'title': title,
     'line': ?line,
+    'startWords': ?startWords,
+    'voteHere': ?voteHere,
+    'myPick': ?myPick,
   };
 }
 
@@ -236,8 +259,9 @@ final class GodotStats extends GodotMessage {
   Map<String, Object?> payload() => {'fps': fps, 'p95Ms': p95Ms, 'draws': draws};
 }
 
-/// What `input` can ask for: the map home's Start button, its Next, or a vote tap.
-const godotInputKinds = ['start', 'next', 'vote'];
+/// What `input` can ask for: the map home's Start button, its Next, a vote tap, or `leave` (the device shows the 2D map
+/// home for the rest of this map-home visit).
+const godotInputKinds = ['start', 'next', 'vote', 'leave'];
 
 /// A tap on Godot's own button, passed to the host to check. The host accepts it only when the same tap on the host
 /// screen would work.
@@ -324,7 +348,23 @@ FeedMessage? _home(Map<String, Object?> json) {
   final wait = json['wait'] == null ? null : FeedWait._fromJson(json['wait']);
   if (json['vote'] != null && vote == null) return null;
   if (json['wait'] != null && wait == null) return null;
-  return FeedHome(seq: seq, city: city, vote: vote, wait: wait, title: title, line: lineRaw as String?);
+  final startWords = json['startWords'];
+  final voteHere = json['voteHere'];
+  final myPick = json['myPick'];
+  if (startWords != null && startWords is! String) return null;
+  if (voteHere != null && voteHere is! bool) return null;
+  if (myPick != null && myPick is! String) return null;
+  return FeedHome(
+    seq: seq,
+    city: city,
+    vote: vote,
+    wait: wait,
+    title: title,
+    line: lineRaw as String?,
+    startWords: startWords as String?,
+    voteHere: voteHere as bool?,
+    myPick: myPick as String?,
+  );
 }
 
 GodotMessage? _hello(Map<String, Object?> json) {

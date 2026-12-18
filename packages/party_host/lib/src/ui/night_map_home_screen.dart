@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../city/art/city_grid.dart';
+import '../godot/godot_start_registry.dart';
 import '../look_providers.dart' show toyTvProvider;
 import '../night/city_stop_provider.dart';
 import '../night/night_final.dart';
@@ -42,15 +43,26 @@ class NightMapHomeScreen extends ConsumerStatefulWidget {
 const _settingsInsetPx = 16.0;
 
 class _NightMapHomeScreenState extends ConsumerState<NightMapHomeScreen> with NightBetweenGames<NightMapHomeScreen> {
+  late final GodotStartRegistry _startRegistry;
+
+  /// The Start tap a `start` input from Godot runs: the screen's own `startPicked` for the next game.
+  void _startFromGodot() {
+    final night = ref.read(partyNightProvider);
+    if (night == null || !mounted) return;
+    startPicked(night.round + 1);
+  }
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    _startRegistry = ref.read(godotStartRegistryProvider)..register(_startFromGodot);
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    _startRegistry.clear(_startFromGodot);
     super.dispose();
   }
 

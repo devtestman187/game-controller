@@ -73,8 +73,13 @@ final godotSurfaceProvider = Provider<GodotSurface>((ref) => ChannelGodotSurface
 final godotHomeDriverProvider = Provider<void>((ref) {
   final home = ref.watch(godotMapHomeProvider);
   if (home == null) return;
-  attachGodotHome(ref, home, look: godotFeedLook(godotLook));
+  attachGodotHome(ref, home, look: godotFeedLook(godotLook), taps: ref.watch(godotTapsProvider));
 });
+
+/// The taps of a hosting device (a phone or tablet): what Godot's buttons run, and the checks for them. Null (the
+/// default) on the TV, which then never answers an `input`, shows no Godot buttons and ignores `leave`. A hosting app
+/// overrides it.
+final godotTapsProvider = Provider<GodotTaps?>((ref) => null);
 
 /// The TV's one Godot map home controller, or null when the build has the gate off.
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {

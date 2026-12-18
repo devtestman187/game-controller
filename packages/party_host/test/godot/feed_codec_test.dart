@@ -97,6 +97,51 @@ void main() {
     });
   });
 
+  group('the phone fields of home and leave', () {
+    test('home carries startWords, voteHere and myPick exactly when set', () {
+      const plain = FeedHome(seq: 1, city: {}, title: 'x');
+      expect(plain.toJson(), {'v': 1, 't': 'home', 'seq': 1, 'city': <String, Object?>{}, 'title': 'x'});
+      const full = FeedHome(seq: 2, city: {}, title: 'x', startWords: 'Start game 3', voteHere: true, myPick: 'card-a');
+      expect(full.toJson(), {
+        'v': 1,
+        't': 'home',
+        'seq': 2,
+        'city': <String, Object?>{},
+        'title': 'x',
+        'startWords': 'Start game 3',
+        'voteHere': true,
+        'myPick': 'card-a',
+      });
+      const no = FeedHome(seq: 3, city: {}, title: 'x', voteHere: false);
+      expect(no.toJson()['voteHere'], false);
+    });
+
+    test('home with the phone fields decodes from a literal frame, a wrong type decodes to null', () {
+      final home =
+          decodeFeed(
+                '{"v":1,"t":"home","seq":2,"city":{},"title":"x","startWords":"Start game 3","voteHere":true,"myPick":"card-a"}',
+              )!
+              as FeedHome;
+      expect(home.startWords, 'Start game 3');
+      expect(home.voteHere, isTrue);
+      expect(home.myPick, 'card-a');
+      final bare = decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x"}')! as FeedHome;
+      expect(bare.startWords, isNull);
+      expect(bare.voteHere, isNull);
+      expect(bare.myPick, isNull);
+      expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","startWords":5}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","voteHere":"yes"}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","myPick":7}'), isNull);
+    });
+
+    test('input leave has the literal wire shape and decodes', () {
+      expect(const GodotInput(what: 'leave').toJson(), {'v': 1, 't': 'input', 'what': 'leave'});
+      final leave = decodeGodot('{"v":1,"t":"input","what":"leave"}');
+      expect((leave! as GodotInput).what, 'leave');
+      expect(godotInputKinds, ['start', 'next', 'vote', 'leave']);
+    });
+  });
+
   group('the input message', () {
     test('has the literal wire shape', () {
       expect(const GodotInput(what: 'start').toJson(), {'v': 1, 't': 'input', 'what': 'start'});
