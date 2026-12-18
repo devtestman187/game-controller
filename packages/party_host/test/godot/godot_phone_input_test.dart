@@ -149,7 +149,7 @@ void main() {
   late List<String> votes;
   late int startCalls;
   late bool canVoteNow;
-  late String? pickNow;
+  late int? pickNow;
   late int throwTimes;
 
   /// Sets the night up; [withTaps] false is the TV (no taps). The start tap is the registry's, as in the app.
@@ -285,9 +285,9 @@ void main() {
 
     test('myPick carries the device player pick while the vote shows', () async {
       await open();
-      pickNow = 'card-x';
+      pickNow = 1;
       await toFirstScoreboard();
-      expect(lastHome()['myPick'], 'card-x');
+      expect(lastHome()['myPick'], 1);
     });
 
     test('with no taps (the TV) none of the three fields is sent and a leave changes nothing', () async {

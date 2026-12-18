@@ -84,7 +84,7 @@ class GodotMapHome extends ChangeNotifier {
     String? line,
     String? startWords,
     bool? voteHere,
-    String? myPick,
+    int? myPick,
   }) async {
     if (_fallback) return;
     _init ??= init;
@@ -132,7 +132,7 @@ class GodotMapHome extends ChangeNotifier {
     String? line,
     String? startWords,
     bool? voteHere,
-    String? myPick,
+    int? myPick,
   }) {
     if (_fallback) return;
     _latest = FeedHome(

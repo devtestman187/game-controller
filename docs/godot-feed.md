@@ -77,7 +77,8 @@ would be accepted. A receiver that does not know them ignores them, and a missin
 - `voteHere` (bool): true while the hosting device's own player may vote now (the vote is open and shown at the
   scoreboard, the device plays here, and the device's own check says a vote would land): exactly when a `vote` input
   would be accepted. False or absent: no vote buttons.
-- `myPick` (card id): the device's own player's current pick, only while the vote shows and when it is known. Absent
+- `myPick` (int): the index, in the vote's `options` list, of the device's own player's current pick (the same `i` as
+  in `input {what:"vote", i}`). It is not a card id. Sent only while the vote shows and when it is known. Absent
   means none.
 
 The TV sends none of the three (its `input` is ignored).

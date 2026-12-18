@@ -135,8 +135,8 @@ final class FeedHome extends FeedMessage {
   /// Whether the device's own player may vote now (a `vote` input would be accepted). Null: not sent (a TV).
   final bool? voteHere;
 
-  /// The card id the device's own player has picked, when known.
-  final String? myPick;
+  /// The index (in the vote's options list) of the device's own player's pick, when known.
+  final int? myPick;
 
   @override
   String get type => 'home';
@@ -353,7 +353,7 @@ FeedMessage? _home(Map<String, Object?> json) {
   final myPick = json['myPick'];
   if (startWords != null && startWords is! String) return null;
   if (voteHere != null && voteHere is! bool) return null;
-  if (myPick != null && myPick is! String) return null;
+  if (myPick != null && myPick is! int) return null;
   return FeedHome(
     seq: seq,
     city: city,
@@ -363,7 +363,7 @@ FeedMessage? _home(Map<String, Object?> json) {
     line: lineRaw as String?,
     startWords: startWords as String?,
     voteHere: voteHere as bool?,
-    myPick: myPick as String?,
+    myPick: myPick as int?,
   );
 }
 

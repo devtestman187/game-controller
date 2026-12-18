@@ -34,8 +34,8 @@ final class GodotTaps {
   /// hosting device's own vote tap on a card id (what its choices screen runs for a tapped card). [playsHere] says
   /// whether this device plays here (a hosting phone that only shows the game does not vote). [canVote] is the device's
   /// own check that a vote would land now (a round is on, not ended, not locked), which party_host cannot see; the
-  /// driver's `voteHere` and its vote rule both need it. [myPick] is the card id the device's own player has picked, or
-  /// null when none or unknown.
+  /// driver's `voteHere` and its vote rule both need it. [myPick] is the index, in the vote's offered list, of the device's own player's pick (the
+  /// same i as a vote input), or null when none or unknown.
   const GodotTaps({
     required this.start,
     required this.vote,
@@ -56,11 +56,11 @@ final class GodotTaps {
   /// Whether a vote tap would land now on this device.
   final bool Function() canVote;
 
-  /// The device's own player's current pick (a card id), or null.
-  final String? Function() myPick;
+  /// The device's own player's current pick (an index into the vote's options), or null.
+  final int? Function() myPick;
 
   static bool _always() => true;
-  static String? _noPick() => null;
+  static int? _noPick() => null;
 }
 
 /// Follows the night from the flow and the state, with no widget, and tells [home] when a map home starts, changes and
@@ -230,7 +230,7 @@ final class _Driver {
     final taps = _taps;
     String? startWords;
     bool? voteHere;
-    String? myPick;
+    int? myPick;
     if (taps != null) {
       try {
         if (inHowTo && _startRule()) startWords = MapHomeText.startGame(night.round + 1);

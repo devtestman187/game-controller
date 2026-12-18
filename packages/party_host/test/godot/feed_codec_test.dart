@@ -101,7 +101,7 @@ void main() {
     test('home carries startWords, voteHere and myPick exactly when set', () {
       const plain = FeedHome(seq: 1, city: {}, title: 'x');
       expect(plain.toJson(), {'v': 1, 't': 'home', 'seq': 1, 'city': <String, Object?>{}, 'title': 'x'});
-      const full = FeedHome(seq: 2, city: {}, title: 'x', startWords: 'Start game 3', voteHere: true, myPick: 'card-a');
+      const full = FeedHome(seq: 2, city: {}, title: 'x', startWords: 'Start game 3', voteHere: true, myPick: 2);
       expect(full.toJson(), {
         'v': 1,
         't': 'home',
@@ -110,7 +110,7 @@ void main() {
         'title': 'x',
         'startWords': 'Start game 3',
         'voteHere': true,
-        'myPick': 'card-a',
+        'myPick': 2,
       });
       const no = FeedHome(seq: 3, city: {}, title: 'x', voteHere: false);
       expect(no.toJson()['voteHere'], false);
@@ -119,19 +119,20 @@ void main() {
     test('home with the phone fields decodes from a literal frame, a wrong type decodes to null', () {
       final home =
           decodeFeed(
-                '{"v":1,"t":"home","seq":2,"city":{},"title":"x","startWords":"Start game 3","voteHere":true,"myPick":"card-a"}',
+                '{"v":1,"t":"home","seq":2,"city":{},"title":"x","startWords":"Start game 3","voteHere":true,"myPick":2}',
               )!
               as FeedHome;
       expect(home.startWords, 'Start game 3');
       expect(home.voteHere, isTrue);
-      expect(home.myPick, 'card-a');
+      expect(home.myPick, 2);
       final bare = decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x"}')! as FeedHome;
       expect(bare.startWords, isNull);
       expect(bare.voteHere, isNull);
       expect(bare.myPick, isNull);
       expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","startWords":5}'), isNull);
       expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","voteHere":"yes"}'), isNull);
-      expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","myPick":7}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","myPick":"card-a"}'), isNull);
+      expect(decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x","myPick":1.5}'), isNull);
     });
 
     test('input leave has the literal wire shape and decodes', () {
