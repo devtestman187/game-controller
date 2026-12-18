@@ -144,7 +144,11 @@ void main() {
   late List<String> votes;
   late bool playsHere;
 
+  /// The night's own timers (after, fire) the flow asked for, in order: a test fires one by hand to move its fake time on.
+  late List<(Duration, void Function())> scheduled;
+
   setUp(() {
+    scheduled = [];
     starts = 0;
     votes = [];
     playsHere = true;
@@ -159,7 +163,10 @@ void main() {
         arenaMapLibraryProvider.overrideWith((ref) => testMaps()),
         nightRandomProvider.overrideWithValue(Random(1)),
         voteStarterProvider.overrideWithValue((setup, duration) => handle),
-        nightScheduleProvider.overrideWithValue((after, fire) => _FakeTimer()),
+        nightScheduleProvider.overrideWithValue((after, fire) {
+          scheduled.add((after, fire));
+          return _FakeTimer();
+        }),
         cityStopProvider.overrideWith(_HeldStop.new),
         cityStopRoundsProvider.overrideWithValue(null),
       ],
@@ -248,6 +255,50 @@ void main() {
       await _until(() => client.ofType('hide').length == 2);
       expect(surface.calls, ['launch', 'front', 'back', 'front', 'back']);
       expect(client.ofType('init'), hasLength(1), reason: 'the second visit reuses the running Godot');
+    },
+  );
+
+  // City Rush timing as the app runs it (the phone night test acts on it): the scoreboard shows Godot for its 8 s with no
+  // Start button, the stop then takes Godot away, and only the how-to card after the stop has the Start button.
+  test(
+    'scoreboard: Godot in front without Start; 8 s on the stop hides it; the how-to card after it has Start',
+    () async {
+      await toFirstScoreboard();
+      expect(flow.flow.stage.name, 'scoreboard');
+      expect(home.godotInFront, isTrue);
+      expect(
+        client.ofType('home').last.containsKey('startWords'),
+        isFalse,
+        reason: 'no Start button at the scoreboard',
+      );
+      final eight = scheduled.where((t) => t.$1 == const Duration(seconds: 8)).toList();
+      expect(eight, hasLength(1), reason: 'the scoreboard waits 8 s before the stop');
+
+      // Start from Godot at the scoreboard is ignored: the registered Start has nothing to run yet.
+      client.socket.add(jsonEncode({'v': 1, 't': 'input', 'what': 'start'}));
+      client.socket.add(jsonEncode({'v': 1, 't': 'input', 'what': 'vote', 'i': 0})); // sentinel, accepted
+      await _until(() => votes.isNotEmpty);
+      expect(starts, 0);
+      expect(container.read(cityStopProvider), isNull, reason: 'the stop has not begun before the 8 s are over');
+
+      eight.single.$2(); // the 8 s are over
+      await _until(() => client.ofType('hide').length == 1);
+      expect(container.read(cityStopProvider), isNotNull, reason: 'the stop runs now');
+      expect(home.godotInFront, isFalse, reason: 'Godot is out of front while the stop runs');
+      expect(flow.flow.stage.name, 'scoreboard');
+      client.socket.add(jsonEncode({'v': 1, 't': 'input', 'what': 'start'}));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(starts, 0, reason: 'no Start while the stop runs');
+
+      (container.read(cityStopProvider.notifier) as _HeldStop).gate!.complete();
+      await _until(() => client.ofType('show').length == 2);
+      expect(flow.flow.stage.name, 'howTo');
+      expect(home.godotInFront, isTrue);
+      // No game was recorded in this harness, so the next game is the first (the app's own would read "Start game 2").
+      await _until(() => client.ofType('home').last['startWords'] == 'Start game 1');
+      client.socket.add(jsonEncode({'v': 1, 't': 'input', 'what': 'start'}));
+      await _until(() => starts == 1);
+      expect(flow.flow.stage.name, 'round');
     },
   );
 

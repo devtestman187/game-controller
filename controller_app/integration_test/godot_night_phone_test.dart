@@ -6,7 +6,10 @@
 //   ANDROID_SERIAL=<device> bash tools/godot-phone-night.sh <pack.pck>
 //
 // Skips (with a printed reason) unless --dart-define=GODOT_HOST=true. Four map homes are held (after rounds 1 to 4); the
-// script acts on each by a marker line `GODOT PHONE ACT <visit> <action>` and this test checks the effect from Dart:
+// script acts on each by a marker line `GODOT PHONE ACT <visit> <action>` and this test checks the effect from Dart. A
+// visit is the how-to card after a round's stop (the only map home with a Start button): the scoreboard shows Godot for
+// its 8 s, the City Rush stop takes it away (the test draws frames then so the stop can finish), and the how-to card
+// brings it back:
 //   visit 1 `tap`   the script taps Godot's Start button (its rect is in logcat); the night must move on.
 //   visit 2 `back`  the script sends KEYCODE_BACK: the 2D map home is in front, no host_away, Godot is not given up.
 //   visit 3 `hold`  nothing: the visit after a back is 3D again.
@@ -24,6 +27,7 @@ import 'package:godot_host/godot_host.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:party_host/party_host.dart' as party;
 import 'package:party_host/src/godot/feed_codec.dart';
+import 'package:party_host/src/night/city_stop_provider.dart' show cityStopProvider;
 import 'package:party_host/src/night/night_flow.dart' show NightStage;
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
@@ -71,28 +75,6 @@ void main() {
         if (host.away.value) awayEvents++;
       });
 
-      // Each visit: when Godot came to the front, when it was shown, when it left.
-      final frontAt = <int>[];
-      final leftAt = <int?>[];
-      final shown = <int>{};
-      var fellBackAtMs = -1;
-      void changed() {
-        final now = clock.elapsedMilliseconds;
-        if (godot.godotInFront && frontAt.length == leftAt.length) {
-          frontAt.add(now);
-          leftAt.add(null);
-        } else if (!godot.godotInFront && leftAt.isNotEmpty && leftAt.last == null) {
-          leftAt[leftAt.length - 1] = now;
-        }
-        if (godot.isFallback && fellBackAtMs < 0) fellBackAtMs = now;
-      }
-
-      godot.addListener(changed);
-      final sub = godot.reports.listen((GodotMessage m) {
-        if (m is GodotShown) shown.add(frontAt.length);
-      });
-      addTearDown(sub.cancel);
-
       // Real-time waits only while Godot is in front: Flutter is stopped behind it, so a pump would never return.
       Future<bool> waitFor(bool Function() test, int capMs) async {
         return (await tester.runAsync(() async {
@@ -121,10 +103,60 @@ void main() {
       final me = container.read(party.gamePlayersProvider).where((p) => p.ownPlayer || p.local).map((p) => p.id);
       final who = me.isEmpty ? 'p1' : me.first;
 
+      // A visit is the how-to card after a round's stop (the only map home with a Start button): when Godot came to the
+      // front at the how-to card, when it left, and how many times Godot reported the how-to card shown. The scoreboard
+      // before the stop also shows Godot (without Start); it is not a visit.
+      final frontAt = <int>[];
+      final leftAt = <int?>[];
+      var howToShown = 0;
+      var fellBackAtMs = -1;
+      void changed() {
+        final now = clock.elapsedMilliseconds;
+        if (godot.godotInFront && flow.flow.stage == NightStage.howTo && frontAt.length == leftAt.length) {
+          frontAt.add(now);
+          leftAt.add(null);
+        } else if (!godot.godotInFront && leftAt.isNotEmpty && leftAt.last == null) {
+          leftAt[leftAt.length - 1] = now;
+        }
+        if (godot.isFallback && fellBackAtMs < 0) fellBackAtMs = now;
+      }
+
+      godot.addListener(changed);
+      final sub = godot.reports.listen((GodotMessage m) {
+        if (m is GodotShown && flow.flow.stage == NightStage.howTo) howToShown++;
+      });
+      addTearDown(sub.cancel);
+
+      // The scoreboard (Godot in front for what is left of its 8 s), then the City Rush stop (Godot out of front), then the
+      // how-to card (Godot in front again, with Start). Flutter draws frames only while Godot is not in front, so the stop
+      // can finish; it is closed early the way its hold timer closes it, so the night does not wait its 30 s per stop.
+      Future<bool> waitHowToWindow(int visit, int capMs) async {
+        bool ready() =>
+            godot.godotInFront && flow.flow.stage == NightStage.howTo && howToShown >= visit && frontAt.length >= visit;
+        final until = clock.elapsedMilliseconds + capMs;
+        Object? closed;
+        while (!ready() && clock.elapsedMilliseconds < until && !godot.isFallback) {
+          if (godot.godotInFront) {
+            await sleep(50);
+            continue;
+          }
+          final round = container.read(cityStopProvider)?.controller.round;
+          if (round != null && !round.isClosed && !identical(round, closed)) {
+            closed = round;
+            round.close();
+          }
+          await tester.pump();
+          await sleep(100);
+        }
+        return ready();
+      }
+
       final actions = ['tap', 'back', 'hold', 'kill'];
       var startMovedOn = false;
       for (var round = 1; round <= 5; round++) {
         night.recordRound(RoundResult(game: 'puzzle', winners: {who}, points: {who: 1}));
+        // The first route swaps to the night's map home (2D, with the registered Start) once a round is on the night.
+        await tester.pump();
         flow.roundEnded();
         flow.next();
         await tester.pump();
@@ -138,12 +170,18 @@ void main() {
           flow.startNow();
           continue;
         }
-        // The visit starts when Godot has been brought to the front and has shown the map home.
+        // The visit starts when Godot is in front at the how-to card after the stop and has shown it.
         expect(
-          await waitFor(() => godot.godotInFront && shown.contains(visit), 30000),
+          await waitHowToWindow(visit, 120000),
           isTrue,
           reason:
-              'visit $visit: Godot did not show the map home (in front ${godot.godotInFront}, fallback ${godot.isFallback})',
+              'visit $visit: Godot did not show the how-to map home (in front ${godot.godotInFront}, '
+              'stage ${flow.flow.stage}, stop ${container.read(cityStopProvider) != null}, fallback ${godot.isFallback})',
+        );
+        expect(
+          container.read(party.godotStartRegistryProvider).isRegistered,
+          isTrue,
+          reason: 'visit $visit: the 2D map home is not mounted behind Godot, so Start has nothing to run',
         );
         _say('visit $visit shown +${(clock.elapsedMilliseconds / 1000).round()}s');
         await sleep(2000); // the button rects reach logcat on the next frame
