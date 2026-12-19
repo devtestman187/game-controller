@@ -18,6 +18,7 @@ import '../night/vote_round.dart';
 import '../providers.dart';
 import '../text/map_home_text.dart';
 import '../text/night_text.dart';
+import '../text/variant_text.dart';
 import '../ui/map_home_way_on.dart' show mapHomeWaysOn;
 import '../ui/night_between_games.dart' show nightPicksNextFor;
 import 'feed_codec.dart';
@@ -214,7 +215,7 @@ final class _Driver {
     final feedVote = vote == null || !vote.isOpen
         ? null
         : FeedVote(
-            options: [for (final v in vote.offered) v.id],
+            options: [for (final v in vote.offered) variantLabel(v)],
             counts: [for (final v in vote.offered) vote.counts[v.id] ?? 0],
             leftMs: vote.secondsLeft * 1000,
           );

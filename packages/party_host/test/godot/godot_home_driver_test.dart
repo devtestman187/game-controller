@@ -226,7 +226,24 @@ void main() {
       return vote != null && ((vote as Map)['counts']! as List).first == 1;
     });
     final vote = client.ofType('home').last['vote']! as Map;
-    expect(vote['options'], offered);
+    // The card titles as the phones and the 2D vote strip show them, written out by hand.
+    const cardTitles = {
+      'shapeRace:easy': 'Shapes Easy',
+      'shapeRace:medium': 'Shapes Med',
+      'shapeRace:hard': 'Shapes Hard',
+      'arenaRace:playroom': 'Race Playroo',
+      'arenaRace:block-castle': 'Race Block C',
+      'arenaRace:toy-factory': 'Race Toy Fac',
+      'bumperRound:pinball': 'Pinball',
+      'bumperRound:block-castle': 'Block Castle',
+      'bumperRound:toy-factory': 'Toy Factory',
+      'bumperRound:spinning-tops': 'Spinning Top',
+      'windUpRally:loop_a': 'Wind-Up',
+    };
+    expect(vote['options'], [for (final id in offered) cardTitles[id]], reason: 'the card titles, not the variant ids');
+    for (final option in vote['options']! as List) {
+      expect(option as String, isNot(contains(':')), reason: 'no internal id in the card text');
+    }
     expect(vote['counts'], [1, ...List.filled(offered.length - 1, 0)]);
     expect((client.ofType('home').last['wait']! as Map)['totalMs'], 5000);
   });

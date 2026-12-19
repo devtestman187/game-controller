@@ -35,4 +35,11 @@ void main() {
       expect(variantLabel(variant).length, lessThanOrEqualTo(maxVariantLabelLength), reason: variant.id);
     }
   });
+
+  test('every variant the vote can offer has its own title', () {
+    final variants = launchVariants((_) => Level.medium);
+    expect(variants, hasLength(11), reason: 'the vote draws from the eleven launch variants');
+    final titles = [for (final variant in variants) variantLabel(variant)];
+    expect(titles.toSet(), hasLength(titles.length), reason: 'titles: $titles');
+  });
 }
