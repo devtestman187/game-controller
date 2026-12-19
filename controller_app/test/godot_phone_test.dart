@@ -122,7 +122,7 @@ void main() {
 
   group('the touch UI switch', () {
     // The phone passes --touch-ui=1 to Godot with every launch (Android's touch detection is unproven); the TV passes
-    // nothing of the kind.
+    // --touch-ui=0, so Godot does not ask Android, which answers "touch" on a TV.
     Future<Map<Object?, Object?>> launchArgs(WidgetTester tester, party.GodotSurface surface) async {
       final calls = <MethodCall>[];
       const channel = MethodChannel('thumbparty/godot_host');
@@ -153,12 +153,15 @@ void main() {
       expect(phoneGodotLookArgs(''), ['--touch-ui=1']);
     });
 
-    testWidgets('the TV\'s surface (the plain default) passes no touch switch', (tester) async {
+    testWidgets('the TV\'s surface (the plain default) launches Godot with --touch-ui=0', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final args = await launchArgs(tester, container.read(godotSurfaceProvider));
-      expect(args.containsKey('look'), isFalse);
-      expect(args, {'port': 40123, 'token': 'abcdef0123456789abcdef0123456789'});
+      expect(args, {
+        'port': 40123,
+        'token': 'abcdef0123456789abcdef0123456789',
+        'look': ['--touch-ui=0'],
+      });
     });
   });
 

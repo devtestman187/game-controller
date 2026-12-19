@@ -95,7 +95,7 @@ void main() {
       var fellBack = false;
       int? readyMs;
       final surface = _TimedSurface(
-        ChannelGodotSurface(lookArgs: godotLookArgs(godotLook)),
+        ChannelGodotSurface(lookArgs: godotLaunchArgs(godotLook, touch: false)),
         clock,
         onFront: () => visits.add(_Visit(clock.elapsedMilliseconds)),
       );

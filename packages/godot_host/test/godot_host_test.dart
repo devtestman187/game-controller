@@ -117,6 +117,41 @@ void main() {
     });
   });
 
+  group('the touch UI switch on every launch', () {
+    test('the TV says --touch-ui=0 and a phone says --touch-ui=1', () {
+      expect(godotTouchArg(touch: false), '--touch-ui=0');
+      expect(godotTouchArg(touch: true), '--touch-ui=1');
+    });
+
+    test('the look switches come first, then the touch switch', () {
+      expect(godotLaunchArgs('night', touch: false), ['--lightsper=2', '--headlights=0', '--touch-ui=0']);
+      expect(godotLaunchArgs('', touch: false), ['--touch-ui=0']);
+      expect(godotLaunchArgs('night', touch: true), ['--lightsper=2', '--headlights=0', '--touch-ui=1']);
+      expect(godotLaunchArgs('', touch: true), ['--touch-ui=1']);
+    });
+
+    test('the TV default surface launches with --touch-ui=0, with no look set', () async {
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('thumbparty/godot_host');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'ok';
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+      );
+      expect(godotLook, isEmpty);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(godotSurfaceProvider).launch(40123, 'abcdef0123456789abcdef0123456789');
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': 'abcdef0123456789abcdef0123456789',
+        'look': ['--touch-ui=0'],
+      });
+    });
+  });
+
   group('the GODOT_HOST gate', () {
     test('unset: no Godot surface is created and there is no map home', () {
       var created = 0;

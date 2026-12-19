@@ -28,6 +28,16 @@ List<String> godotLookArgs(String look) => switch (look) {
 /// The `look` the feed's `init` carries: `day` for the day look, `night` for every other.
 String godotFeedLook(String look) => look == 'day' ? 'day' : 'night';
 
+/// The touch UI switch of a Godot launch: `--touch-ui=1` on a phone (Godot's own touch detection is unproven on Android,
+/// so the phone says so), `--touch-ui=0` on the TV (Godot would otherwise ask Android, which answers "touch" on a TV).
+String godotTouchArg({required bool touch}) => '--touch-ui=${touch ? 1 : 0}';
+
+/// The user args of a Godot launch: the look's switches (see [godotLookArgs]), then the touch switch (see [godotTouchArg]).
+List<String> godotLaunchArgs(String look, {required bool touch}) => [
+  ...godotLookArgs(look),
+  godotTouchArg(touch: touch),
+];
+
 /// The Godot activity, driven over the platform channel to MainActivity. `launch` carries the feed's port and token
 /// (and, when [lookArgs] is not empty, the Godot look switches as `look`) as intent extras; `front` and `back` swap the
 /// two activities with REORDER_TO_FRONT; `finish` ends Godot.
@@ -67,7 +77,9 @@ class ChannelGodotSurface implements GodotSurface {
 }
 
 /// The real surface. Only read when [godotHostEnabledProvider] is on.
-final godotSurfaceProvider = Provider<GodotSurface>((ref) => ChannelGodotSurface(lookArgs: godotLookArgs(godotLook)));
+final godotSurfaceProvider = Provider<GodotSurface>(
+  (ref) => ChannelGodotSurface(lookArgs: godotLaunchArgs(godotLook, touch: false)),
+);
 
 /// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
 /// Does nothing, and reads none of the night, when the build has the gate off. The app watches it for its whole life.
