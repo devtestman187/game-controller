@@ -494,7 +494,7 @@ void main() {
       final first = container.read(cityNightProvider)!.structures.first.cell;
       expect((home['structures']! as List).first, containsPair('gx', first.gx));
       expect((home['structures']! as List).first, containsPair('gy', first.gy));
-      for (final absent in ['won', 'lastRound', 'me', 'next', 'bridge', 'startWords', 'voteHere']) {
+      for (final absent in ['lastRound', 'me', 'next', 'bridge', 'startWords', 'voteHere']) {
         expect(home.containsKey(absent), isFalse, reason: '$absent is not sent here');
       }
       expect(client.ofType('init').single['districts'], {
@@ -544,7 +544,6 @@ void main() {
       expect(home['next'], {'round': 'Game 5', 'text': 'Next: the vote winner'});
       expect(home['line'], 'Last game!', reason: 'the vote is still on the screen state, as in 2D');
       expect(home.containsKey('lastRound'), isFalse, reason: 'no chip while the vote state is there');
-      expect(home.containsKey('won'), isFalse);
       expect(home.containsKey('startWords'), isFalse);
       container.read(nightPickProvider.notifier).pickFor(5);
       await _until(() => (lastHome()['next']! as Map)['text'] != 'Next: the vote winner');
@@ -578,7 +577,7 @@ void main() {
       expect(home['title'], 'After game 4 of 5');
       expect(home['standings'], standingsAfterFour);
       expect(home['me'], {'id': 'p1', 'words': '20 Bolts'});
-      for (final absent in ['line', 'lastGame', 'won', 'lastRound', 'next', 'bridge']) {
+      for (final absent in ['line', 'lastGame', 'lastRound', 'next', 'bridge']) {
         expect(home.containsKey(absent), isFalse, reason: '$absent is for the TV or the how-to card');
       }
     });

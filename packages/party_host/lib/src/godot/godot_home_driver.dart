@@ -331,7 +331,6 @@ final class _Driver {
     final isVoting = !isFinal && _ref.read(nightVoteProvider) != null;
     String? line;
     var lastGame = false;
-    String? won;
     var lastRound = false;
     if (isTv) {
       final outcome = isFinal ? finalOutcome(night, city, roster) : null;
@@ -342,11 +341,8 @@ final class _Driver {
       );
       line = header.line;
       lastGame = header.lastGame;
-      // The chip is built unless the vote strip stands in its slot; its results words need an open stop, so none here.
-      if (!isVoting) {
-        lastRound = night.isNextRoundTheLast;
-        won = mapHomeResults(night, roster, stopOpen: false);
-      }
+      // The chip is built unless the vote strip stands in its slot.
+      if (!isVoting) lastRound = night.isNextRoundTheLast;
     }
     final me = isTv ? null : roster.where(isOnHostScreen).firstOrNull;
     FeedNext? next;
@@ -370,7 +366,6 @@ final class _Driver {
       line: line,
       fields: FeedHomeFields(
         lastGame: lastGame,
-        won: won,
         lastRound: lastRound,
         standings: [
           for (final s in cityStandings(citySnapshot(city)))

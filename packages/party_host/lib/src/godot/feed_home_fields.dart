@@ -108,7 +108,6 @@ final class FeedBridge {
 final class FeedHomeFields {
   const FeedHomeFields({
     this.lastGame = false,
-    this.won,
     this.lastRound = false,
     this.standings,
     this.me,
@@ -119,9 +118,6 @@ final class FeedHomeFields {
 
   /// The header's line is the last-game banner: the bolt and "x2" follow its words.
   final bool lastGame;
-
-  /// The chip's results words ("Ada won this game"), when 2D builds that banner.
-  final String? won;
 
   /// The chip's double-points banner shows.
   final bool lastRound;
@@ -135,7 +131,6 @@ final class FeedHomeFields {
   /// The fields that are set, ready to merge into the `home` payload.
   Map<String, Object?> toJson() => {
     if (lastGame) 'lastGame': true,
-    'won': ?won,
     if (lastRound) 'lastRound': true,
     if (standings != null) 'standings': [for (final s in standings!) s.toJson()],
     'me': ?me?.toJson(),
@@ -147,10 +142,8 @@ final class FeedHomeFields {
   /// The fields [json] (a whole `home` payload) holds, or null when one of them has the wrong type.
   static FeedHomeFields? fromJson(Map<String, Object?> json) {
     final lastGame = json['lastGame'];
-    final won = json['won'];
     final lastRound = json['lastRound'];
     if (lastGame != null && lastGame is! bool) return null;
-    if (won != null && won is! String) return null;
     if (lastRound != null && lastRound is! bool) return null;
     final standings = _list(json['standings'], FeedStanding._fromJson);
     final structures = _list(json['structures'], FeedStructure._fromJson);
@@ -164,7 +157,6 @@ final class FeedHomeFields {
     if (json['bridge'] != null && bridge == null) return null;
     return FeedHomeFields(
       lastGame: lastGame == true,
-      won: won as String?,
       lastRound: lastRound == true,
       standings: standings,
       me: me,

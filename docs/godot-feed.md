@@ -66,7 +66,7 @@ that alters the meaning of a field, or removes one, raises `v`. Adding an option
 | `t` | Fields | Meaning |
 |---|---|---|
 | `init` | `look`, `lightsPer`, `headlights`, `players`, `districts`? | Sets up the table. `look` is `day` or `night`. `players` lists `{id, name, color, seat}`; `color` is an ARGB int. `districts` is `{roadId: name}` for the four corner districts, the names the 2D map paints on its pills (`cog-hill` is "Cog Hill", `candy-harbour` is "Candy Harbor", `lantern-ridge` is "Lantern Ridge", `pepper-park` is "Pepper Park"). |
-| `home` | `seq`, `city`, `vote`?, `wait`?, `title`, `line`?, `startWords`?, `voteHere`?, `myPick`?, `lastGame`?, `won`?, `lastRound`?, `standings`?, `me`?, `next`?, `structures`?, `bridge`? | The city picture and what is written with it. `city` is the map from the city state encoder, passed through as is. `vote` is `{options, counts, leftMs}`. `wait` is `{totalMs, leftMs}`. `title`, `line` and the fields after `myPick` are what the 2D map home says (see "What the 2D map home says"). `startWords`, `voteHere` and `myPick` are for a hosting phone or tablet only (see below). |
+| `home` | `seq`, `city`, `vote`?, `wait`?, `title`, `line`?, `startWords`?, `voteHere`?, `myPick`?, `lastGame`?, `lastRound`?, `standings`?, `me`?, `next`?, `structures`?, `bridge`? | The city picture and what is written with it. `city` is the map from the city state encoder, passed through as is. `vote` is `{options, counts, leftMs}`. `wait` is `{totalMs, leftMs}`. `title`, `line` and the fields after `myPick` are what the 2D map home says (see "What the 2D map home says"). `startWords`, `voteHere` and `myPick` are for a hosting phone or tablet only (see below). |
 | `show` | `seq` | Shows the screen named by `seq`. Godot answers with `shown`. |
 | `hide` | `seq` | Hides the screen named by `seq`. |
 | `bye` | none | The host is closing the feed. |
@@ -99,7 +99,6 @@ sent only when true.
 | `title` | always | The header's first line: `After game 3 of 5`; on the final map `Final scores`. |
 | `line` | TV only | The header's second line with no stop running: the final map's reason (`Closest to the Plaza`, ...), else `Last game!` while a vote's state is on screen and the next game is the last, else `Closest to the Plaza leads`. |
 | `lastGame` | TV only, only when true | The line is `Last game!`: the bolt and "x2" follow its words. |
-| `won` | TV only, when 2D shows it | The chip's results words (`Ada won this game`). 2D builds them only while a stop's choices are open, so the map home between games never has them; the field is in the feed for a later use and is absent today. |
 | `lastRound` | TV only, only when true | The chip's double-points banner shows (the next game is the night's last and no vote's state is on screen). |
 | `standings` | always | `[{id, rank, toGo, bolts}]`, best first, numbers only. Players level on both numbers share a rank (1, 1, 3). |
 | `me` | hosting phone or tablet with its own player | `{id, words}`: the rail's Bolts tile words (`20 Bolts`, `1 Bolt`). |

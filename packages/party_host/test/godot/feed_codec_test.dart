@@ -188,7 +188,6 @@ void main() {
       line: 'Last game!',
       fields: FeedHomeFields(
         lastGame: true,
-        won: 'Ada won this game',
         lastRound: true,
         standings: [
           FeedStanding(id: 'p0', rank: 1, toGo: 2, bolts: 7),
@@ -210,7 +209,6 @@ void main() {
         'title': 'After game 3 of 5',
         'line': 'Last game!',
         'lastGame': true,
-        'won': 'Ada won this game',
         'lastRound': true,
         'standings': [
           {'id': 'p0', 'rank': 1, 'toGo': 2, 'bolts': 7},
@@ -244,7 +242,6 @@ void main() {
     test('decode from a literal frame, and every wrong type drops the frame', () {
       final home = decodeFeed(jsonEncode(full.toJson()))! as FeedHome;
       expect(home.fields.lastGame, isTrue);
-      expect(home.fields.won, 'Ada won this game');
       expect(home.fields.lastRound, isTrue);
       expect(home.fields.standings!.last.bolts, 7);
       expect(home.fields.me!.words, '7 Bolts');
@@ -257,7 +254,6 @@ void main() {
       const head = '{"v":1,"t":"home","seq":2,"city":{},"title":"x",';
       for (final bad in [
         '"lastGame":"yes"',
-        '"won":4',
         '"lastRound":1',
         '"standings":{}',
         '"standings":[{"id":"p0","rank":"1","toGo":2,"bolts":7}]',
@@ -323,7 +319,6 @@ void main() {
       line: 'Closest to the Plaza leads',
       fields: FeedHomeFields(
         lastGame: true,
-        won: 'Player 1, Player 2 and Player 3 won this game',
         lastRound: true,
         standings: [for (var i = 0; i < players; i++) FeedStanding(id: ids[i], rank: i + 1, toGo: 5, bolts: 100 + i)],
         me: const FeedMe(id: 'p0', words: '100 Bolts'),
