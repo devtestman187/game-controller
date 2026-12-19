@@ -291,12 +291,14 @@ Future<String> playWholeNight(
   Future<void> Function(int game)? afterPay,
   bool Function()? pauseWhile,
   Future<void> Function(int game)? atMapHome,
+  NightPicker picker = NightPicker.host,
 }) async {
   final rig = await CityRig.open(
     tester,
     remotePhones: phones,
     localPlayer: false,
     look: HostLook.tv,
+    picker: picker,
     maps: maps,
     mount: mount,
     overrides: overrides,

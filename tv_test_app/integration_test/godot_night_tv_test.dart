@@ -17,6 +17,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
 import 'package:party_host/src/godot/godot_home_driver.dart' show systemCalmProvider;
+import 'package:party_host/src/night/night_settings.dart' show NightPicker;
 import 'package:test_game/test_game.dart' show ArenaMapLibrary;
 import 'package:tvtest/src/godot_night_stats.dart';
 
@@ -208,6 +209,7 @@ void main() {
       final seat = await playWholeNight(
         tester,
         5,
+        picker: NightPicker.vote,
         maps: maps,
         mount: true,
         overrides: [
