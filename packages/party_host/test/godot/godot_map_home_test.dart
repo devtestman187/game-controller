@@ -329,6 +329,15 @@ void main() {
     await home.endNight(); // twice is harmless
     await home.enterHome(init: _init, city: _city, title: 'Next night');
     expect(surface.launches, 2);
+    // The new night's Godot gets its own init before its first home, even though the last night sent the same one.
+    final second = _Client([]);
+    await second.connect(surface);
+    second.say(const GodotReady());
+    await _until(() => second.ofType('show').isNotEmpty);
+    expect(second.frames.first['t'], 'init');
+    expect(second.ofType('init'), hasLength(1));
+    expect(second.ofType('init').single['look'], 'night');
+    expect((second.ofType('init').single['players']! as List).length, 1);
   });
 
   test('the sounds listener is held while Godot is in front, and released on hide and on fallback', () async {
