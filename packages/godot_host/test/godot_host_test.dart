@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +131,38 @@ void main() {
       expect(godotLaunchArgs('', touch: true), ['--touch-ui=1']);
     });
 
+    test('keep-running is added last when asked for, and absent by default', () {
+      expect(godotLaunchArgs('night', touch: false, keepRunning: true), [
+        '--lightsper=2',
+        '--headlights=0',
+        '--touch-ui=0',
+        '--keep-running=1',
+      ]);
+      expect(godotLaunchArgs('', touch: true, keepRunning: true), ['--touch-ui=1', '--keep-running=1']);
+      expect(godotLaunchArgs('night', touch: true), ['--lightsper=2', '--headlights=0', '--touch-ui=1']);
+      expect(godotLaunchArgs('', touch: true), ['--touch-ui=1']);
+    });
+
+    test('an iOS surface launches with --keep-running=1 last', () async {
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('thumbparty/godot_host');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'ok';
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+      );
+      final container = ProviderContainer(overrides: [godotKeepsRunningProvider.overrideWithValue(true)]);
+      addTearDown(container.dispose);
+      await container.read(godotSurfaceProvider).launch(40123, 'abcdef0123456789abcdef0123456789');
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': 'abcdef0123456789abcdef0123456789',
+        'look': ['--touch-ui=0', '--keep-running=1'],
+      });
+    });
+
     test('the TV default surface launches with --touch-ui=0, with no look set', () async {
       final calls = <MethodCall>[];
       const channel = MethodChannel('thumbparty/godot_host');
@@ -149,6 +182,43 @@ void main() {
         'token': 'abcdef0123456789abcdef0123456789',
         'look': ['--touch-ui=0'],
       });
+    });
+  });
+
+  group('the keep-running switch (iOS only)', () {
+    // A test run is never a release iOS build (kIsWeb is false here too), so the platform is set by hand.
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('on for iOS, off for every other platform', () {
+      const expected = {
+        TargetPlatform.iOS: true,
+        TargetPlatform.android: false,
+        TargetPlatform.macOS: false,
+        TargetPlatform.windows: false,
+        TargetPlatform.linux: false,
+        TargetPlatform.fuchsia: false,
+      };
+      for (final entry in expected.entries) {
+        debugDefaultTargetPlatformOverride = entry.key;
+        final container = ProviderContainer();
+        final value = container.read(godotKeepsRunningProvider);
+        container.dispose();
+        expect(value, entry.value, reason: '${entry.key}');
+      }
+    });
+
+    test('the map home keeps its feed for the app run only when the switch is on', () {
+      for (final keep in [true, false]) {
+        final container = ProviderContainer(
+          overrides: [
+            godotHostEnabledProvider.overrideWithValue(true),
+            godotSurfaceProvider.overrideWith((ref) => _CountingSurface()),
+            godotKeepsRunningProvider.overrideWithValue(keep),
+          ],
+        );
+        addTearDown(container.dispose);
+        expect(container.read(godotMapHomeProvider)!.keepsRunning, keep);
+      }
     });
   });
 

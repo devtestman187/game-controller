@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -32,10 +33,16 @@ String godotFeedLook(String look) => look == 'day' ? 'day' : 'night';
 /// so the phone says so), `--touch-ui=0` on the TV (Godot would otherwise ask Android, which answers "touch" on a TV).
 String godotTouchArg({required bool touch}) => '--touch-ui=${touch ? 1 : 0}';
 
-/// The user args of a Godot launch: the look's switches (see [godotLookArgs]), then the touch switch (see [godotTouchArg]).
-List<String> godotLaunchArgs(String look, {required bool touch}) => [
+/// Whether a Godot launch keeps the engine running (`--keep-running=1`): on iOS only, where the engine can start once per
+/// app run and must never quit (see docs/godot-feed.md, "Keep running"). Android and the TV are unchanged.
+final godotKeepsRunningProvider = Provider<bool>((ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+
+/// The user args of a Godot launch: the look's switches (see [godotLookArgs]), then the touch switch (see [godotTouchArg]),
+/// then `--keep-running=1` when [keepRunning] is true (see [godotKeepsRunningProvider]).
+List<String> godotLaunchArgs(String look, {required bool touch, bool keepRunning = false}) => [
   ...godotLookArgs(look),
   godotTouchArg(touch: touch),
+  if (keepRunning) '--keep-running=1',
 ];
 
 /// The Godot activity, driven over the platform channel to MainActivity. `launch` carries the feed's port and token
@@ -78,7 +85,9 @@ class ChannelGodotSurface implements GodotSurface {
 
 /// The real surface. Only read when [godotHostEnabledProvider] is on.
 final godotSurfaceProvider = Provider<GodotSurface>(
-  (ref) => ChannelGodotSurface(lookArgs: godotLaunchArgs(godotLook, touch: false)),
+  (ref) => ChannelGodotSurface(
+    lookArgs: godotLaunchArgs(godotLook, touch: false, keepRunning: ref.watch(godotKeepsRunningProvider)),
+  ),
 );
 
 /// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
@@ -111,7 +120,11 @@ final Override godotInFrontOverride = hostGodotInFrontProvider.overrideWith((ref
 /// The TV's one Godot map home controller, or null when the build has the gate off.
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {
   if (!ref.watch(godotHostEnabledProvider)) return null;
-  final home = GodotMapHome(surface: ref.watch(godotSurfaceProvider), container: ref.container);
+  final home = GodotMapHome(
+    surface: ref.watch(godotSurfaceProvider),
+    container: ref.container,
+    keepsRunning: ref.watch(godotKeepsRunningProvider),
+  );
   ref.onDispose(home.dispose);
   return home;
 });

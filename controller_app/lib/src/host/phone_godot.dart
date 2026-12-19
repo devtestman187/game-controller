@@ -13,12 +13,15 @@ import 'hosting.dart';
 /// it: [godotMapHomeProvider] is null and nothing here does anything.
 
 /// The user args of every Godot launch on this phone: the look's switches, then the touch UI on (the wordless leave icon;
-/// see [godotLaunchArgs]). Godot's own touch detection is unproven on Android, so the phone says it outright.
-List<String> phoneGodotLookArgs(String look) => godotLaunchArgs(look, touch: true);
+/// see [godotLaunchArgs]), then keep-running on iOS (see [godotKeepsRunningProvider]). Godot's own touch detection is
+/// unproven on Android, so the phone says it outright.
+List<String> phoneGodotLookArgs(String look, {bool keepRunning = false}) =>
+    godotLaunchArgs(look, touch: true, keepRunning: keepRunning);
 
-/// The Godot surface of this phone: the real channel, with the look and the touch switch on every launch.
+/// The Godot surface of this phone: the real channel, with the look, the touch switch and keep-running on every launch.
 final phoneGodotSurfaceProvider = Provider<party.GodotSurface>(
-  (ref) => ChannelGodotSurface(lookArgs: phoneGodotLookArgs(godotLook)),
+  (ref) =>
+      ChannelGodotSurface(lookArgs: phoneGodotLookArgs(godotLook, keepRunning: ref.watch(godotKeepsRunningProvider))),
 );
 
 /// The vote card this phone's own player tapped in Godot, as the index `i` of the vote's offered list (the same `i` as
