@@ -104,7 +104,8 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
 # 2026-12-17 (godot-host run 8 stall): 244 after the pump-pending-while-Godot-in-front case (settle_pause_test.dart); the
 # static count was already 243 on the branch tip, so this also catches up the earlier drift from 238.
 # 2026-12-17 (godot-phone slice B): 245 after the S-godot-input case (godot_input_night_test.dart).
-real=245
+# 2026-12-19 (godot-match 3, D3): 247 after the two S-godot-home-2d cases (godot_home_matches_2d_test.dart).
+real=247
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder
