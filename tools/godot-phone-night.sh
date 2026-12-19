@@ -23,6 +23,7 @@
 # date-time>/ (untracked): drive.log (the test output), logcat.txt, actor.txt (what the script did) and one screenshot per
 # visit (visit-N.png). The serial is replaced by <device> in the kept logs.
 # The FEED init line's touch= (the phone's layout) must be 1: touch=0, a missing FEED init line or one without touch= is a FAIL.
+# The navigation bar (dumpsys window InsetsSource) must be hidden at every visit 1-4 (BARS lines): shown is a FAIL.
 # Prints the `GODOT PHONE` lines, then PASS godot phone night (<s>s) or FAIL godot phone night: <reason>.
 # Exit code: 0 pass, 1 fail, 2 bad use.
 set -euo pipefail
@@ -50,10 +51,22 @@ layout_verdict() {
   esac
 }
 
+# bars_state <dumpsys file>: the navigation bar from the InsetsSource lines of `dumpsys window` (not the control or frame
+# provider lines): shown if any has visible=true, else hidden if one has visible=false, else unknown.
+bars_state() {
+  local lines
+  lines="$(grep 'InsetsSource id=' "$1" | grep 'type=navigationBars' | grep -v -E 'InsetsSourceControl|InsetsFrameProvider' || true)"
+  case "$lines" in
+    *visible=true*) echo shown ;;
+    *visible=false*) echo hidden ;;
+    *) echo unknown ;;
+  esac
+}
+
 # verdict <drive log> <actor file> <exit code> [logcat file]: prints PASS, or FAIL <first reason that fits>; returns 0 only
 # for PASS. The layout check (layout_verdict) runs last, on the logcat file when given, else on the drive log.
 verdict() {
-  local f="$1" a="$2" code="$3" lay
+  local f="$1" a="$2" code="$3" lay bar_v
   if [ "$code" = 124 ]; then echo "FAIL cap reached"; return 1; fi
   if grep -q 'A crash report has been written to' "$f"; then echo "FAIL flutter tool crash"; return 1; fi
   if grep -q 'GODOT PHONE skipped' "$f"; then echo "FAIL test skipped (GODOT_HOST was not on)"; return 1; fi
@@ -67,6 +80,11 @@ verdict() {
     if ! grep -Eq "^ACTED $v (tap|back|kill) ok" "$a" 2>/dev/null; then echo "FAIL no adb action at visit $v"; return 1; fi
   done
   if ! grep -q '^LEAVE-BUTTON ok' "$a" 2>/dev/null; then echo "FAIL no GODOT-BUTTON leave line (touch UI)"; return 1; fi
+  bar_v="$(awk '$1 == "BARS" && $3 == "shown" { print $2; exit }' "$a" 2>/dev/null || true)"
+  if [ -n "$bar_v" ]; then echo "FAIL the system bar covers the 3D map at visit $bar_v"; return 1; fi
+  for v in 1 2 3 4; do
+    if ! grep -Eq "^BARS $v hidden" "$a" 2>/dev/null; then echo "FAIL system bar not checked at visit $v"; return 1; fi
+  done
   if ! lay="$(layout_verdict "${4:-$f}" "$f")"; then echo "$lay"; return 1; fi
   echo PASS
   return 0
@@ -120,7 +138,9 @@ self_test() {
   printf '%s\n' "$ok" >"$d/nodone.log"
   printf '%s\n%s\n' "$done_ok" '00:30 +0 -1: Some tests failed.' >"$d/failed.log"
   printf '%s\n' 'GODOT PHONE skipped: GODOT_HOST is not on' >"$d/skipped.log"
-  printf 'ACTED 1 tap ok\nACTED 2 back ok\nACTED 4 kill ok (am kill)\nLEAVE-BUTTON ok\n' >"$d/actor-ok.txt"
+  printf 'ACTED 1 tap ok\nACTED 2 back ok\nACTED 4 kill ok (am kill)\nLEAVE-BUTTON ok\nBARS 1 hidden\nBARS 2 hidden\nBARS 3 hidden\nBARS 4 hidden\n' >"$d/actor-ok.txt"
+  printf 'ACTED 1 tap ok\nACTED 2 back ok\nACTED 4 kill ok (am kill)\nLEAVE-BUTTON ok\nBARS 1 hidden\nBARS 2 shown\nBARS 3 hidden\nBARS 4 hidden\n' >"$d/actor-bars-shown.txt"
+  printf 'ACTED 1 tap ok\nACTED 2 back ok\nACTED 4 kill ok (am kill)\nLEAVE-BUTTON ok\nBARS 1 hidden\nBARS 2 hidden\nBARS 4 hidden\n' >"$d/actor-bars-missing.txt"
   printf 'ACTED 1 tap ok\nACTED 2 back ok\nLEAVE-BUTTON ok\n' >"$d/actor-nokill.txt"
   printf 'ACTED 1 tap ok\nACTED 2 back ok\nACTED 4 kill ok\n' >"$d/actor-noleave.txt"
   printf 'FAIL start button not in logcat\n' >"$d/actor-fail.txt"
@@ -130,6 +150,8 @@ self_test() {
     "skipped|skipped.log|actor-ok.txt|0|FAIL test skipped (GODOT_HOST was not on)" \
     "cap|pass.log|actor-ok.txt|124|FAIL cap reached" "no-kill|pass.log|actor-nokill.txt|0|FAIL no adb action at visit 4" \
     "no-leave|pass.log|actor-noleave.txt|0|FAIL no GODOT-BUTTON leave line (touch UI)" \
+    "verdict-bars-shown|pass.log|actor-bars-shown.txt|0|FAIL the system bar covers the 3D map at visit 2" \
+    "verdict-bars-missing|pass.log|actor-bars-missing.txt|0|FAIL system bar not checked at visit 3" \
     "actor-failed|pass.log|actor-fail.txt|0|FAIL start button not in logcat" \
     "layout-touch0|pass-touch0.log|actor-ok.txt|0|FAIL the phone drew the TV layout (touch=0)" \
     "layout-no-feed-init|pass-nofeed.log|actor-ok.txt|0|FAIL no FEED init line (layout not reported)" \
@@ -174,6 +196,17 @@ self_test() {
   got="$(GODOT_LOOK= look_define || true)"
   if [ "$got" = '--dart-define=GODOT_LOOK=' ]; then echo "PASS self-test look-empty-follows"; else echo "FAIL self-test look-empty-follows (got: $got)"; bad=1; fi
   if (GODOT_LOOK=dusk look_define) >/dev/null 2>&1; then echo "FAIL self-test look-unknown-rejected"; bad=1; else echo "PASS self-test look-unknown-rejected"; fi
+  # the system bar state from a dumpsys file: shown, hidden (the statusBars line is ignored), unknown; a control line alone is unknown.
+  printf '%s\n' 'InsetsSource id=56d20001 type=navigationBars frame=[0,1529][2560,1600] visible=true flags=SUPPRESS_SCRIM|ANIMATE_RESIZING sideHint=BOTTOM' >"$d/bars-shown.txt"
+  printf '%s\n' 'InsetsSource id=56d20001 type=navigationBars frame=[0,1600][2560,1600] visible=false flags=SUPPRESS_SCRIM' 'InsetsSource id=56d20002 type=statusBars frame=[0,0][2560,80] visible=true' >"$d/bars-hidden.txt"
+  printf '%s\n' 'mCurrentFocus=Window{1 u0 com.example}' >"$d/bars-unknown.txt"
+  printf '%s\n' 'InsetsSourceControl id=56d20001 type=navigationBars visible=true' >"$d/bars-control.txt"
+  for c in "bars-shown|bars-shown.txt|shown" "bars-hidden|bars-hidden.txt|hidden" "bars-unknown|bars-unknown.txt|unknown" \
+    "bars-control-only|bars-control.txt|unknown"; do
+    IFS='|' read -r name file want <<<"$c"
+    got="$(bars_state "$d/$file" || true)"
+    if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
+  done
   return "$bad"
 }
 
@@ -263,6 +296,8 @@ actor() {
       read -r visit action <<<"$(act_lines "$log" | sed -n "${seen}p")"
       timeout 15 adb -s "$serial" exec-out screencap -p >"$run_dir/visit-$visit.png" 2>/dev/null || true
       [ -s "$run_dir/visit-$visit.png" ] || rm -f "$run_dir/visit-$visit.png"
+      adb_t -s "$serial" shell dumpsys window 2>/dev/null | tr -d '\r' | grep 'InsetsSource id=' >"$run_dir/bars-$visit.txt" || true
+      echo "BARS $visit $(bars_state "$run_dir/bars-$visit.txt")" >>"$actor_out"
       adb_t -s "$serial" logcat -d >"$logcat" 2>/dev/null || true
       case "$action" in
         tap)
