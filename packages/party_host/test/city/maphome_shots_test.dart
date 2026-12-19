@@ -15,6 +15,7 @@ import 'package:party_host/src/night/night_settings.dart' show NightPicker;
 
 import '../support/all_looks.dart';
 import '../support/countdown_rig.dart';
+import '../support/new_look_shot.dart';
 import '../support/toy_fonts.dart';
 import '../systest/city_rig.dart';
 import '../systest/maphome_tv_support.dart' show everyoneSaves, gameScreenOverrides, mountInDevice, playGame;
@@ -45,6 +46,7 @@ final _folder = Platform.environment[_folderVariable];
 /// Writes the screen as it is drawn to `<folder>/<name>.png` at pixel ratio 1.
 Future<void> _shot(WidgetTester tester, Size device, String name) async {
   await tester.pump();
+  await settleShotLook(tester);
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   await tester.runAsync(() async {
     final image = await layer.toImage(Offset.zero & device);

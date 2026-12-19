@@ -10,6 +10,7 @@ import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/testing.dart' show FakeHostService, sampleState;
 
 import '../support/all_looks.dart';
+import '../support/new_look_shot.dart' show shotBoardTime;
 import 'city_rig.dart';
 
 // The shared pieces of the map-home Part B play tests (maphome_tv_test.dart, maphome_flow_test.dart).
@@ -136,7 +137,7 @@ class _DeviceApp extends ConsumerWidget {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: toyTheme(look),
-        builder: hostFrameBuilder,
+        builder: (context, child) => shotBoardTime(hostFrameBuilder(context, child)),
         home: const NightScoreboardScreen(),
       ),
     );
