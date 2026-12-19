@@ -1,0 +1,561 @@
+{
+  "curbShare": 0.11,
+  "cornerRadius": 0.32,
+  "innerRadius": 0.21,
+  "roads": [
+    {
+      "id": "cog-hill",
+      "seat": 0,
+      "cells": [
+        {
+          "gx": 3,
+          "gy": 2,
+          "open": [
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 3,
+          "gy": 3,
+          "open": [
+            true,
+            false,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 3,
+          "open": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 4,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 5,
+          "open": [
+            true,
+            false,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 5,
+          "gy": 5,
+          "open": [
+            false,
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "candy-harbour",
+      "seat": 1,
+      "cells": [
+        {
+          "gx": 9,
+          "gy": 2,
+          "open": [
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 9,
+          "gy": 3,
+          "open": [
+            false,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 3,
+          "open": [
+            true,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 4,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 5,
+          "open": [
+            false,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 7,
+          "gy": 5,
+          "open": [
+            true,
+            false,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pepper-park",
+      "seat": 2,
+      "cells": [
+        {
+          "gx": 9,
+          "gy": 10,
+          "open": [
+            true,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 9,
+          "gy": 9,
+          "open": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 9,
+          "open": [
+            true,
+            false,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 8,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 7,
+          "open": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 7,
+          "gy": 7,
+          "open": [
+            true,
+            false,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lantern-ridge",
+      "seat": 3,
+      "cells": [
+        {
+          "gx": 3,
+          "gy": 10,
+          "open": [
+            true,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 3,
+          "gy": 9,
+          "open": [
+            true,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 9,
+          "open": [
+            false,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 8,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 7,
+          "open": [
+            true,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 5,
+          "gy": 7,
+          "open": [
+            false,
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cog-hill-lane",
+      "seat": 4,
+      "cells": [
+        {
+          "gx": 4,
+          "gy": 2,
+          "open": [
+            true,
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "gx": 5,
+          "gy": 2,
+          "open": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 5,
+          "gy": 3,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 5,
+          "gy": 4,
+          "open": [
+            true,
+            false,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 6,
+          "gy": 4,
+          "open": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 6,
+          "gy": 5,
+          "open": [
+            true,
+            true,
+            false,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "candy-harbour-lane",
+      "seat": 5,
+      "cells": [
+        {
+          "gx": 10,
+          "gy": 4,
+          "open": [
+            false,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "gx": 9,
+          "gy": 4,
+          "open": [
+            true,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 9,
+          "gy": 5,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 9,
+          "gy": 6,
+          "open": [
+            false,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 8,
+          "gy": 6,
+          "open": [
+            false,
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "gx": 7,
+          "gy": 6,
+          "open": [
+            true,
+            false,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pepper-park-lane",
+      "seat": 6,
+      "cells": [
+        {
+          "gx": 8,
+          "gy": 10,
+          "open": [
+            false,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "gx": 7,
+          "gy": 10,
+          "open": [
+            true,
+            false,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 7,
+          "gy": 9,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 7,
+          "gy": 8,
+          "open": [
+            false,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 6,
+          "gy": 8,
+          "open": [
+            true,
+            false,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 6,
+          "gy": 7,
+          "open": [
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lantern-ridge-lane",
+      "seat": 7,
+      "cells": [
+        {
+          "gx": 2,
+          "gy": 8,
+          "open": [
+            true,
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "gx": 3,
+          "gy": 8,
+          "open": [
+            false,
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "gx": 3,
+          "gy": 7,
+          "open": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "gx": 3,
+          "gy": 6,
+          "open": [
+            true,
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "gx": 4,
+          "gy": 6,
+          "open": [
+            false,
+            false,
+            true,
+            true
+          ]
+        },
+        {
+          "gx": 5,
+          "gy": 6,
+          "open": [
+            false,
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    }
+  ],
+  "colours": {
+    "day": {
+      "paving": "#ff9aa19f",
+      "curb": "#fffff7e4",
+      "dash": "#ff848a89",
+      "builtCurb": "#fffff7e4",
+      "builtFill": "#fffcf8d2"
+    },
+    "night": {
+      "paving": "#ff0c1327",
+      "curb": "#ff302e31",
+      "dash": "#73ebebe4",
+      "builtCurb": "#ff302e31",
+      "builtRoad": "#ff2f2c27",
+      "fillBySeat": [
+        "#ff205c9f",
+        "#ff885437",
+        "#ff5c45a6",
+        "#ff137377",
+        "#ff883d6c",
+        "#ff827027",
+        "#ff205c9f",
+        "#ff885437"
+      ]
+    }
+  }
+}
