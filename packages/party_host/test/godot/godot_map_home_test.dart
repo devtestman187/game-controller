@@ -415,4 +415,83 @@ void main() {
       expect(((client.ofType('init').last['players']! as List).last as Map)['name'], 'Bo');
     });
   });
+
+  group('keepsRunning: one feed for the whole app run', () {
+    GodotMapHome keepingHome() {
+      final keep = GodotMapHome(surface: surface, keepsRunning: true, timer: (after, onFire) => _FakeTimer(onFire));
+      addTearDown(keep.endNight);
+      return keep;
+    }
+
+    test(
+      'three nights reuse the same port and token, and a reconnecting client gets init and home each night',
+      () async {
+        final keep = keepingHome();
+        final ports = <int>{};
+        final tokens = <String>{};
+        for (final title in ['Night one', 'Night two', 'Night three']) {
+          await keep.enterHome(init: _init, city: _city, title: title);
+          ports.add(surface.port!);
+          tokens.add(surface.token!);
+          final client = _Client([]);
+          await client.connect(surface);
+          client.say(const GodotReady());
+          await _until(() => client.ofType('show').isNotEmpty);
+          expect([for (final f in client.frames) f['t']], ['init', 'home', 'show'], reason: title);
+          expect(client.ofType('home').single['title'], title);
+          await keep.endNight();
+        }
+        expect(ports, hasLength(1));
+        expect(tokens, hasLength(1));
+        expect(surface.launches, 3);
+      },
+    );
+
+    test('without keepsRunning each night gets a new token, as today', () async {
+      final tokens = <String>[];
+      for (var night = 0; night < 2; night++) {
+        await home.enterHome(init: _init, city: _city, title: 'Night');
+        tokens.add(surface.token!);
+        await home.endNight();
+      }
+      expect(tokens[0], isNot(tokens[1]));
+    });
+
+    test('a port taken on a later night gives 2D for that night, and the night after works', () async {
+      final keep = keepingHome();
+      await keep.enterHome(init: _init, city: _city, title: 'Night one');
+      final first = _Client([]);
+      await first.connect(surface);
+      first.say(const GodotReady());
+      await _until(() => first.ofType('show').isNotEmpty);
+      final port = surface.port!;
+      await keep.endNight();
+
+      final blocker = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+      var notified = 0;
+      keep.addListener(() => notified++);
+      final launchesBefore = surface.launches;
+      try {
+        await keep.enterHome(init: _init, city: _city, title: 'Night two');
+        expect(keep.isFallback, isTrue);
+        expect(keep.godotInFront, isFalse);
+        expect(surface.launches, launchesBefore, reason: 'no launch when the port is taken');
+        expect(notified, greaterThan(0), reason: 'listeners are told');
+      } finally {
+        await blocker.close(force: true);
+      }
+
+      await keep.endNight();
+      await keep.enterHome(init: _init, city: _city, title: 'Night three');
+      expect(keep.isFallback, isFalse);
+      expect(surface.port, port);
+      expect(surface.launches, launchesBefore + 1);
+      final client = _Client([]);
+      await client.connect(surface);
+      client.say(const GodotReady());
+      await _until(() => client.ofType('show').isNotEmpty);
+      expect([for (final f in client.frames) f['t']], ['init', 'home', 'show']);
+      expect(client.ofType('home').single['title'], 'Night three');
+    });
+  });
 }

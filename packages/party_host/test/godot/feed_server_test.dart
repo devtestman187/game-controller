@@ -105,4 +105,21 @@ void main() {
     expect(jsonDecode(text), {'v': 1, 't': 'show', 'seq': 3});
     expect(decodeFeed(text)?.toJson(), {'v': 1, 't': 'show', 'seq': 3});
   });
+
+  test('a given port and token are used as given', () async {
+    final first = await FeedServer.start();
+    final port = first.port;
+    await first.close();
+    const token = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+    final server = await FeedServer.start(port: port, token: token);
+    addTearDown(server.close);
+    expect(server.port, port);
+    expect(server.token, token);
+  });
+
+  test('a port already in use throws SocketException and leaves its owner alone', () async {
+    final taken = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => taken.close(force: true));
+    await expectLater(FeedServer.start(port: taken.port), throwsA(isA<SocketException>()));
+  });
 }

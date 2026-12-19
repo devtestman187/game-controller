@@ -38,11 +38,17 @@ final class FeedServer {
   WebSocket? _client;
   bool _closed = false;
 
-  /// Binds 127.0.0.1 on a free port. [random] supplies the token; the default is a secure random source.
+  /// Binds 127.0.0.1 on [port] (0: a free one). [token] is used as given; without it a new one is made, with [random]
+  /// as its source (the default is a secure random source). A port already in use throws a [SocketException].
   /// A client that does not send a good hello within [helloTimeout] is closed.
-  static Future<FeedServer> start({Random? random, Duration helloTimeout = const Duration(seconds: 2)}) async {
-    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final server = FeedServer._(http, _newToken(random ?? Random.secure()), helloTimeout);
+  static Future<FeedServer> start({
+    Random? random,
+    Duration helloTimeout = const Duration(seconds: 2),
+    int port = 0,
+    String? token,
+  }) async {
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+    final server = FeedServer._(http, token ?? _newToken(random ?? Random.secure()), helloTimeout);
     http.listen(server._onRequest, onError: (Object _) {});
     return server;
   }

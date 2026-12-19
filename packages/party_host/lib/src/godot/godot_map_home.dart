@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,12 +43,18 @@ class GodotMapHome extends ChangeNotifier {
     GodotTimerFactory? timer,
     this._container,
     this._readyTimeout = const Duration(seconds: 10),
+    this.keepsRunning = false,
   }) : _timer = timer ?? Timer.new;
 
   final GodotSurface _surface;
   final GodotTimerFactory _timer;
   final ProviderContainer? _container;
   final Duration _readyTimeout;
+
+  /// True on iOS: Godot is started once per app run and stays running, so each night reuses the first night's port and token.
+  final bool keepsRunning;
+  int? _runPort;
+  String? _runToken;
 
   FeedServer? _server;
   final List<StreamSubscription<Object?>> _subs = [];
@@ -113,7 +120,25 @@ class GodotMapHome extends ChangeNotifier {
       return;
     }
     _starting = true;
-    final server = await FeedServer.start();
+    final FeedServer server;
+    if (keepsRunning && _runPort != null) {
+      try {
+        server = await FeedServer.start(port: _runPort!, token: _runToken);
+      } on SocketException {
+        // The port is taken: this night uses 2D. The next night tries the same port again.
+        _starting = false;
+        _wantShown = false;
+        _fallback = true;
+        notifyListeners();
+        return;
+      }
+    } else {
+      server = await FeedServer.start();
+    }
+    if (keepsRunning) {
+      _runPort = server.port;
+      _runToken = server.token;
+    }
     _server = server;
     _starting = false;
     _subs.add(
