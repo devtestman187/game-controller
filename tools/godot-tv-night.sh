@@ -119,8 +119,9 @@ layout_step() {
 }
 
 # free_space_line <df text>: one line with the free space on /data from `df /data` text (the Available column, in 1K blocks).
+# The mount is the sixth column and may be /data/user/0 on a TV, so match its prefix; the last matching line wins.
 free_space_line() {
-  printf '%s\n' "$1" | awk '$NF == "/data" && NF >= 4 { print "TV free space on /data: " $4 " KB"; f = 1; exit } END { if (!f) print "TV free space on /data: unknown" }'
+  printf '%s\n' "$1" | awk 'NF >= 6 && $6 ~ /^\/data/ { free = $4; f = 1 } END { if (f) print "TV free space on /data: " free " KB"; else print "TV free space on /data: unknown" }'
 }
 
 # run_shots_dir: this run's screenshot folder, <out_dir>/shots/run-<UTC date-time to the second>. Not created here.
@@ -318,6 +319,11 @@ self_test() {
 /dev/block/dm-4 5000 4000 1000 80% /data' || true)"
   want='TV free space on /data: 1000 KB'
   if [ "$got" = "$want" ]; then echo "PASS self-test free-space-line"; else echo "FAIL self-test free-space-line (got: $got)"; bad=1; fi
+  # the TV's real df line: the mount is the last column's neighbour (/data/user/0), not /data.
+  got="$(free_space_line 'Filesystem 1K-blocks Used Available Use% Mounted on
+/dev/block/mmcblk0p50 4277040 3841872 330372 93% /data/user/0' || true)"
+  want='TV free space on /data: 330372 KB'
+  if [ "$got" = "$want" ]; then echo "PASS self-test free-space-real-line"; else echo "FAIL self-test free-space-real-line (got: $got)"; bad=1; fi
   got="$(free_space_line '' || true)"
   want='TV free space on /data: unknown'
   if [ "$got" = "$want" ]; then echo "PASS self-test free-space-unknown"; else echo "FAIL self-test free-space-unknown (got: $got)"; bad=1; fi

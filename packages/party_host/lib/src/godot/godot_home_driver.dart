@@ -205,7 +205,8 @@ final class _Driver {
 
   /// Whether this map home stays in 2D. A hand-pick night stays 2D on every device (the two game buttons lead on, and
   /// the TV's 3D view would cover them). Otherwise a hosting device stays in 2D once the night is over (Back to games);
-  /// the TV has no taps, so it stays in 2D only on the final map, where the last scoreboard has no button either.
+  /// the TV has no taps, so it stays in 2D on the final map, where 2D's Back to games button is there. The last
+  /// scoreboard before the final stop has no button in 2D, so it stays in 3D.
   bool _staysTwoD(NightState night) {
     if (!nightPicksNextFor(_ref.read(nightSettingsProvider).picker)) return true;
     if (_taps != null) return night.isOver;
