@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,7 +63,9 @@ class GodotMapHome extends ChangeNotifier {
   // Godot is in front because of the launch, before `ready` (its screen is not shown yet).
   bool _loading = false;
   int _seq = 0;
+  // The init the host wants Godot to have, and the JSON of the one last sent (null: none sent yet this night).
   FeedInit? _init;
+  String? _sentInit;
   FeedHome? _latest;
 
   /// True once the night has given up on Godot: the 2D map home shows for the rest of the night.
@@ -88,7 +91,7 @@ class GodotMapHome extends ChangeNotifier {
     FeedHomeFields fields = const FeedHomeFields(),
   }) async {
     if (_fallback) return;
-    _init ??= init;
+    _init = init;
     _wantShown = true;
     _latest = FeedHome(
       seq: 0,
@@ -103,7 +106,10 @@ class GodotMapHome extends ChangeNotifier {
       fields: fields,
     );
     if (_server != null || _starting) {
-      if (_ready) await _sendHomeAndShow();
+      if (_ready) {
+        _sendInitIfChanged();
+        await _sendHomeAndShow();
+      }
       return;
     }
     _starting = true;
@@ -126,7 +132,10 @@ class GodotMapHome extends ChangeNotifier {
   }
 
   /// The city, vote or wait bar changed. Sent at once (also while hidden, so the next show is current).
+  ///
+  /// A changed [init] (a phone joined late, or the look changed) goes out before the home; an unchanged one is not sent.
   void update({
+    FeedInit? init,
     required Map<String, Object?> city,
     FeedVote? vote,
     FeedWait? wait,
@@ -138,6 +147,7 @@ class GodotMapHome extends ChangeNotifier {
     FeedHomeFields fields = const FeedHomeFields(),
   }) {
     if (_fallback) return;
+    if (init != null) _init = init;
     _latest = FeedHome(
       seq: 0,
       city: city,
@@ -150,7 +160,10 @@ class GodotMapHome extends ChangeNotifier {
       myPick: myPick,
       fields: fields,
     );
-    if (_ready) _sendHome();
+    if (_ready) {
+      _sendInitIfChanged();
+      _sendHome();
+    }
   }
 
   /// The device asked for the 2D map home (`leave`): Godot hides and goes to the back for the rest of this map-home
@@ -201,6 +214,7 @@ class GodotMapHome extends ChangeNotifier {
     _twoD = false;
     _starting = false;
     _init = null;
+    _sentInit = null;
     _latest = null;
     _seq = 0;
     final wasFront = godotInFront;
@@ -226,8 +240,7 @@ class GodotMapHome extends ChangeNotifier {
     if (message is GodotReady && !_ready && !_fallback) {
       _ready = true;
       _readyTimer?.cancel();
-      final init = _init;
-      if (init != null) _server?.send(init);
+      _sendInitIfChanged();
       if (_wantShown) {
         _loading = false; // _sendHomeAndShow sets _inFront in the same step
         unawaited(_sendHomeAndShow());
@@ -235,6 +248,16 @@ class GodotMapHome extends ChangeNotifier {
         _sendHome();
       }
     }
+  }
+
+  /// Sends the wanted init when its JSON differs from the one last sent (Godot is ready by now). Never twice the same.
+  void _sendInitIfChanged() {
+    final init = _init;
+    if (init == null) return;
+    final json = jsonEncode(init.toJson());
+    if (json == _sentInit) return;
+    _sentInit = json;
+    _server?.send(init);
   }
 
   void _sendHome() {

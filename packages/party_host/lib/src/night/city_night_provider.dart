@@ -22,13 +22,15 @@ final cityNightProvider = NotifierProvider<CityNightNotifier, CityNight?>(CityNi
 /// Whether the coming game (index gamesPlayed) is a day board, as the lobby and the opening show it. With a night it is
 /// [CityNight.boardTimeFor]; before the night exists (the lobby) it is the first-game rule the night will start with.
 bool comingGameIsDay(WidgetRef ref) =>
-    _comingGameIsDay(ref.watch(lookSettingsProvider), ref.watch(cityNightProvider), ref.read(lookClockProvider)());
+    comingGameIsDayFor(ref.watch(lookSettingsProvider), ref.watch(cityNightProvider), ref.read(lookClockProvider)());
 
 /// [comingGameIsDay] read once, for code that runs outside a build (a start flow, a broadcast): the same rule, no watch.
 bool comingGameIsDayNow(WidgetRef ref) =>
-    _comingGameIsDay(ref.read(lookSettingsProvider), ref.read(cityNightProvider), ref.read(lookClockProvider)());
+    comingGameIsDayFor(ref.read(lookSettingsProvider), ref.read(cityNightProvider), ref.read(lookClockProvider)());
 
-bool _comingGameIsDay(LookSettings settings, CityNight? night, DateTime now) {
+/// The one rule behind [comingGameIsDay] and [comingGameIsDayNow]; also for code with no widget ref (the Godot driver),
+/// which passes what it read.
+bool comingGameIsDayFor(LookSettings settings, CityNight? night, DateTime now) {
   if (night != null) return night.boardTimeFor(night.gamesPlayed, mapTime: settings.mapTime);
   return boardIsDay(settings.mapTime, gameIndex: 0, firstGameDay: firstGameIsDay(settings.choice, now));
 }

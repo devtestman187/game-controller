@@ -34,7 +34,8 @@ Godot Android library passes through to the engine:
 `look` travels as the intent extra `look` (a string array) and `HostGodotActivity` appends each entry after the two
 arguments above. The app picks them with `--dart-define=GODOT_LOOK=<name>` (empty, the default: none, today's
 behavior): `night` is `--lightsper=2 --headlights=0`, `pools` is `--lamps=pools`, `off` is `--lights=none`, and `day`
-adds none but sets the feed `init` look to `day`. These are the Godot project's own switches (its `look.gd`); they win
+adds none but sets the feed `init` look to `day`. With no choice the `init` look follows the night, day or night per
+game as the 2D map does; a choice given always wins. These are the Godot project's own switches (its `look.gd`); they win
 over the `init` values there. `tools/godot-tv-night.sh` passes the choice.
 
 In GDScript, read them with `OS.get_cmdline_user_args()` and split each entry on the first `=`. Arguments before the
@@ -65,7 +66,7 @@ that alters the meaning of a field, or removes one, raises `v`. Adding an option
 
 | `t` | Fields | Meaning |
 |---|---|---|
-| `init` | `look`, `lightsPer`, `headlights`, `players`, `districts`? | Sets up the table. `look` is `day` or `night`. `players` lists `{id, name, color, seat}`; `color` is an ARGB int. `districts` is `{roadId: name}` for the four corner districts, the names the 2D map paints on its pills (`cog-hill` is "Cog Hill", `candy-harbour` is "Candy Harbor", `lantern-ridge` is "Lantern Ridge", `pepper-park` is "Pepper Park"). |
+| `init` | `look`, `lightsPer`, `headlights`, `players`, `districts`? | Sets up the table. It can come again in a night: whenever its content differs from the one last sent (a phone joined late, or the next game's board is the other time of day), it is sent before the next `home`; an unchanged one is never sent twice. `look` is `day` or `night`. `players` lists `{id, name, color, seat}`; `color` is an ARGB int. `districts` is `{roadId: name}` for the four corner districts, the names the 2D map paints on its pills (`cog-hill` is "Cog Hill", `candy-harbour` is "Candy Harbor", `lantern-ridge` is "Lantern Ridge", `pepper-park` is "Pepper Park"). |
 | `home` | `seq`, `city`, `vote`?, `wait`?, `title`, `line`?, `startWords`?, `voteHere`?, `myPick`?, `lastGame`?, `lastRound`?, `standings`?, `me`?, `next`?, `structures`?, `bridge`? | The city picture and what is written with it. `city` is the map from the city state encoder, passed through as is. `vote` is `{options, counts, leftMs}`. `wait` is `{totalMs, leftMs}`. `title`, `line` and the fields after `myPick` are what the 2D map home says (see "What the 2D map home says"). `startWords`, `voteHere` and `myPick` are for a hosting phone or tablet only (see below). |
 | `show` | `seq` | Shows the screen named by `seq`. Godot answers with `shown`. |
 | `hide` | `seq` | Hides the screen named by `seq`. |

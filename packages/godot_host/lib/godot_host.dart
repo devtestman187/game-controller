@@ -11,7 +11,7 @@ const bool godotHostEnabled = bool.fromEnvironment('GODOT_HOST');
 final godotHostEnabledProvider = Provider<bool>((ref) => godotHostEnabled);
 
 /// The Godot look for a measuring night, set with `--dart-define=GODOT_LOOK=night|pools|off|day`. Empty (the default)
-/// adds no launch argument and keeps the feed's night look: today's behavior.
+/// adds no launch argument, and the feed's `init` look follows the night (day or night per game, as the 2D map does).
 const String godotLook = String.fromEnvironment('GODOT_LOOK');
 
 /// The Godot project's look switches (read from its look.gd) for [look]: `night` is 2 lights per mesh with the
@@ -74,7 +74,13 @@ final godotSurfaceProvider = Provider<GodotSurface>((ref) => ChannelGodotSurface
 final godotHomeDriverProvider = Provider<void>((ref) {
   final home = ref.watch(godotMapHomeProvider);
   if (home == null) return;
-  attachGodotHome(ref, home, look: godotFeedLook(godotLook), taps: ref.watch(godotTapsProvider));
+  // An explicit GODOT_LOOK wins; unset (empty) follows the night, as the 2D map does.
+  attachGodotHome(
+    ref,
+    home,
+    look: godotLook.isEmpty ? null : godotFeedLook(godotLook),
+    taps: ref.watch(godotTapsProvider),
+  );
 });
 
 /// The taps of a hosting device (a phone or tablet): what Godot's buttons run, and the checks for them. Null (the

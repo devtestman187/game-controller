@@ -10,6 +10,7 @@ import '../city/art/city_marks.dart' show cityDistrictNames;
 import '../city/art/city_standing.dart';
 import '../city/city_night.dart';
 import '../city/city_snapshot.dart';
+import '../look_providers.dart' show lookClockProvider, lookSettingsProvider;
 import '../night/city_broadcaster.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
@@ -82,6 +83,9 @@ final class GodotTaps {
 /// how-to card once that stop has ended. The stop itself is Flutter's. [home.endNight] runs when the night ends or is
 /// abandoned.
 ///
+/// [look] is the feed's `day` or `night`, fixed for the whole build (a measuring night sets it). Null (the default) follows
+/// the night: each `init` carries `day` or `night` as the 2D map does for the coming game ([comingGameIsDayFor]).
+///
 /// An `input` from Godot (docs/godot-feed.md) reaches [taps], only when the same tap on the host screen would work;
 /// with no [taps] every input is ignored. [resyncOn] names providers outside the night whose change makes the driver
 /// read `voteHere` and `myPick` again (a hosting device's own pick).
@@ -89,7 +93,7 @@ void attachGodotHome(
   Ref ref,
   GodotMapHome home, {
   Duration waitTick = _defaultWaitTick,
-  String look = 'night',
+  String? look,
   GodotTaps? taps,
   List<ProviderListenable<Object?>> resyncOn = const [],
 }) {
@@ -121,7 +125,7 @@ final class _Driver {
   final Ref _ref;
   final GodotMapHome _home;
   final Duration _waitTick;
-  final String _look;
+  final String? _look;
   final GodotTaps? _taps;
   StreamSubscription<GodotMessage>? _inputs;
 
@@ -264,7 +268,9 @@ final class _Driver {
         voteHere = false;
       }
     }
+    final init = _initOf(city.playerIds, city);
     final key = jsonEncode([
+      init.toJson(),
       cityPayload,
       feedVote?.toJson(),
       wait?.toJson(),
@@ -282,7 +288,7 @@ final class _Driver {
       unawaited(
         _home
             .enterHome(
-              init: _initOf(city.playerIds),
+              init: init,
               city: cityPayload,
               vote: feedVote,
               wait: wait,
@@ -298,6 +304,7 @@ final class _Driver {
     } else if (key != _lastSent) {
       _lastSent = key;
       _home.update(
+        init: init,
         city: cityPayload,
         vote: feedVote,
         wait: wait,
@@ -415,7 +422,10 @@ final class _Driver {
     unawaited(_home.endNight());
   }
 
-  FeedInit _initOf(List<String> nightIds) {
+  FeedInit _initOf(List<String> nightIds, CityNight city) {
+    final look =
+        _look ??
+        (comingGameIsDayFor(_ref.read(lookSettingsProvider), city, _ref.read(lookClockProvider)()) ? 'day' : 'night');
     final roster = _ref.read(gamePlayersProvider);
     final players = <FeedPlayer>[];
     for (var seat = 0; seat < nightIds.length; seat++) {
@@ -427,6 +437,6 @@ final class _Driver {
         }
       }
     }
-    return FeedInit(look: _look, lightsPer: 2, headlights: false, players: players, districts: cityDistrictNames);
+    return FeedInit(look: look, lightsPer: 2, headlights: false, players: players, districts: cityDistrictNames);
   }
 }

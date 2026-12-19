@@ -61,6 +61,7 @@ final class KeepHome extends GodotMapHome {
 
   @override
   void update({
+    FeedInit? init,
     required Map<String, Object?> city,
     FeedVote? vote,
     FeedWait? wait,

@@ -137,6 +137,10 @@ Future<void> _until(bool Function() test) async {
 /// True while a group runs the TV (the driver has no taps); false is a hosting phone or tablet.
 bool _tv = false;
 
+/// True while a group lets the look follow the night (no look given to the driver); false passes [_explicitLook].
+bool _follow = false;
+String _explicitLook = 'night';
+
 void main() {
   late _FakeSurface surface;
   late GodotMapHome home;
@@ -171,6 +175,7 @@ void main() {
           scheduled.add((after, fire));
           return _FakeTimer();
         }),
+        lookClockProvider.overrideWithValue(() => DateTime(2026, 6, 1, 12)),
         cityStopProvider.overrideWith(_HeldStop.new),
         cityStopRoundsProvider.overrideWithValue(null),
       ],
@@ -194,7 +199,11 @@ void main() {
             playsHere: () => playsHere,
           );
     container.read(
-      Provider<void>((ref) => attachGodotHome(ref, home, waitTick: const Duration(milliseconds: 20), taps: taps)),
+      Provider<void>(
+        (ref) => _follow
+            ? attachGodotHome(ref, home, waitTick: const Duration(milliseconds: 20), taps: taps)
+            : attachGodotHome(ref, home, waitTick: const Duration(milliseconds: 20), look: _explicitLook, taps: taps),
+      ),
     );
     container.read(partyNightProvider.notifier).start(length: NightLength.five, awards: threeAwards);
     flow = container.read(nightFlowControllerProvider)!;
@@ -596,6 +605,84 @@ void main() {
       expect(lastHome()['startWords'], 'Start game 5');
       expect(lastHome()['me'], {'id': 'p1', 'words': '20 Bolts'});
       await _until(() => (lastHome()['next']! as Map)['startsIn'] == 'Starts in 5 s');
+    });
+  });
+
+  group('the init follows the night', () {
+    setUpAll(() => _follow = true);
+    tearDownAll(() {
+      _follow = false;
+      _explicitLook = 'night';
+    });
+
+    String lookOfLastInit() => client.ofType('init').last['look']! as String;
+
+    test('a phone that joins late is in the init Godot gets, before the home that shows the token', () async {
+      await toFirstScoreboard();
+      expect(client.ofType('init'), hasLength(1));
+      (container.read(gamePlayersProvider.notifier) as TestRoster).put([
+        GamePlayer(id: 'p1', number: 1, local: !_tv),
+        nightPlayer('p2', 2, 'Ada'),
+        nightPlayer('p3', 3, 'Cy'),
+      ]);
+      expect(container.read(cityNightProvider.notifier).lateJoin('p3'), isTrue);
+      await _until(() => client.ofType('init').length == 2);
+      final players = client.ofType('init').last['players']! as List;
+      expect([for (final p in players) (p as Map)['name']], ['P1', 'Ada', 'Cy']);
+      expect([for (final p in players) (p as Map)['seat']], [0, 1, 2]);
+      expect((players.last as Map)['color'], isA<int>());
+      expect((players.last as Map)['id'], 'p3');
+      final order = client.order;
+      final at = order.lastIndexOf('init');
+      await _until(() => client.order.length > at + 1);
+      expect(client.order[at + 1], 'home', reason: 'the init comes right before the home that carries the new token');
+      expect(
+        (client.frames[at + 1]['city']! as Map).toString(),
+        contains('p3'),
+        reason: 'that home shows the late joiner',
+      );
+    });
+
+    test('nothing changed: no second init over a whole visit with live updates', () async {
+      await toFirstScoreboard();
+      handle.setCounts({container.read(nightVoteProvider)!.offered.first.id: 1});
+      await _until(() => client.ofType('home').length >= 2);
+      expect(client.ofType('init'), hasLength(1));
+    });
+
+    test('Mix alternates over three games: Day, Night, Day', () async {
+      // The clock is fixed at noon in setUp, so game 0 is a day board (Auto look).
+      final looks = <String>[];
+      await toFirstScoreboard();
+      looks.add(lookOfLastInit());
+      container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+      await _until(() => client.ofType('init').length == 2);
+      looks.add(lookOfLastInit());
+      container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+      await _until(() => client.ofType('init').length == 3);
+      looks.add(lookOfLastInit());
+      expect(looks, ['day', 'night', 'day']);
+    });
+
+    test('Day and Night settings hold for every game', () async {
+      container.read(lookSettingsProvider.notifier).setMapTime(MapTime.day);
+      await toFirstScoreboard();
+      expect(lookOfLastInit(), 'day');
+      container.read(lookSettingsProvider.notifier).setMapTime(MapTime.night);
+      container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+      await _until(() => client.ofType('init').length == 2);
+      expect(lookOfLastInit(), 'night');
+    });
+  });
+
+  group('an explicit look wins over the night', () {
+    setUpAll(() => _explicitLook = 'day');
+    tearDownAll(() => _explicitLook = 'night');
+
+    test('look day stays day when the night setting says Night', () async {
+      container.read(lookSettingsProvider.notifier).setMapTime(MapTime.night);
+      await toFirstScoreboard();
+      expect(client.ofType('init').single['look'], 'day');
     });
   });
 

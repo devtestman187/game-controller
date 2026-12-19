@@ -363,4 +363,47 @@ void main() {
     await _until(() => h.isFallback);
     await _until(() => disposed == 2);
   });
+
+  group('the init follows the night', () {
+    const joined = FeedInit(
+      look: 'night',
+      lightsPer: 2,
+      headlights: false,
+      players: [
+        FeedPlayer(id: 'p0', name: 'Ada', color: 0xFFE53935, seat: 0),
+        FeedPlayer(id: 'p1', name: 'Bo', color: 0xFF1E88E5, seat: 1),
+      ],
+    );
+
+    test('a changed init at enterHome goes out before the home and the show', () async {
+      final client = await readyClient();
+      home.leaveHome();
+      await _until(() => client.ofType('hide').isNotEmpty);
+      await home.enterHome(init: joined, city: _city, title: 'Again');
+      await _until(() => client.ofType('show').length == 2);
+      expect([for (final f in client.frames) f['t']], ['init', 'home', 'show', 'hide', 'init', 'home', 'show']);
+      final players = client.ofType('init').last['players']! as List;
+      expect([for (final p in players) (p as Map)['name']], ['Ada', 'Bo']);
+      expect([for (final p in players) (p as Map)['seat']], [0, 1]);
+      expect((players.last as Map)['color'], 0xFF1E88E5);
+    });
+
+    test('an unchanged init is never sent twice', () async {
+      final client = await readyClient();
+      home.leaveHome();
+      await _until(() => client.ofType('hide').isNotEmpty);
+      await home.enterHome(init: _init, city: _city, title: 'Again');
+      await _until(() => client.ofType('show').length == 2);
+      expect(client.ofType('init'), hasLength(1));
+    });
+
+    test('an init that changes while the map shows goes out before the next home', () async {
+      final client = await readyClient();
+      home.update(init: joined, city: _city, title: 'Pick a road');
+      home.update(init: joined, city: _city, title: 'Pick a road again');
+      await _until(() => client.ofType('home').length == 3);
+      expect([for (final f in client.frames) f['t']], ['init', 'home', 'show', 'init', 'home', 'home']);
+      expect(((client.ofType('init').last['players']! as List).last as Map)['name'], 'Bo');
+    });
+  });
 }
