@@ -230,11 +230,25 @@ void main() {
               reason: 'the kill landed after the how-to card started its round',
             );
             await tester.pump(const Duration(milliseconds: 500));
-            expect(
-              find.byKey(const Key('mapShopRail')),
-              findsOneWidget,
-              reason: 'the 2D map home shows after the kill',
-            );
+            // The diagnostic below logs what is on screen when the 2D map home's rail is missing after the Godot process is killed; the check after it still decides.
+            final railAtFirstLook = find.byKey(const Key('mapShopRail')).evaluate().isNotEmpty;
+            if (!railAtFirstLook) {
+              final keys = find
+                  .byWidgetPredicate((w) => w.key is ValueKey<String>)
+                  .evaluate()
+                  .map((e) => (e.widget.key! as ValueKey<String>).value)
+                  .toSet();
+              _say('DIAG no rail; stage ${flow.flow.stage} size ${tester.view.physicalSize} keys $keys');
+              final t0 = clock.elapsedMilliseconds;
+              while (clock.elapsedMilliseconds - t0 < 5000 && find.byKey(const Key('mapShopRail')).evaluate().isEmpty) {
+                await sleep(100);
+                await tester.pump();
+              }
+              _say(
+                'DIAG rail ${find.byKey(const Key('mapShopRail')).evaluate().isEmpty ? 'still missing' : 'appeared'} after ${clock.elapsedMilliseconds - t0} ms; stage ${flow.flow.stage}',
+              );
+            }
+            expect(railAtFirstLook, isTrue, reason: 'the 2D map home shows after the kill');
             _say('visit $visit kill: night carries on in 2D');
           default:
             // The visit after a back: 3D again (Godot is in front and shown), held for the hold time.
