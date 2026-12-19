@@ -47,6 +47,7 @@ final class FakeGodotHome extends party.GodotMapHome {
     String? startWords,
     bool? voteHere,
     int? myPick,
+    FeedHomeFields fields = const FeedHomeFields(),
   }) async {
     front = true;
     sent.add((startWords: startWords, voteHere: voteHere, myPick: myPick));
@@ -62,6 +63,7 @@ final class FakeGodotHome extends party.GodotMapHome {
     String? startWords,
     bool? voteHere,
     int? myPick,
+    FeedHomeFields fields = const FeedHomeFields(),
   }) => sent.add((startWords: startWords, voteHere: voteHere, myPick: myPick));
 
   @override
