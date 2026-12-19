@@ -38,6 +38,8 @@ public class HostGodotActivity extends GodotActivity {
             args.add("--rendering-method");
             args.add("mobile");
         }
+        // Godot's own activity leaves the system bars over the 3D view; --fullscreen hides them as the Flutter activity does.
+        args.add("--fullscreen");
         args.add("--");
         for (int i = 1; i < parts.length; i++) {
             if (!parts[i].isEmpty()) args.add(parts[i]);
