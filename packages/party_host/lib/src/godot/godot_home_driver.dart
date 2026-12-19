@@ -39,15 +39,15 @@ import 'godot_map_home.dart';
 /// How often the wait bar moves while the next game's how-to card waits.
 const _defaultWaitTick = Duration(milliseconds: 500);
 
-/// The code a tap on the host screen runs, handed in by the screen that owns it (a widget's State holds the context
-/// that opening a game needs). The driver calls these only for an `input` it has checked against the rules the screen's
-/// own button follows; the rules of the night stay where they are.
 /// Whether the system asks for reduced motion, read at each sync (a change shows in the next init or home).
 final systemCalmProvider = Provider<bool Function()>(
   (ref) =>
       () => PlatformDispatcher.instance.accessibilityFeatures.disableAnimations,
 );
 
+/// The code a tap on the host screen runs, handed in by the screen that owns it (a widget's State holds the context
+/// that opening a game needs). The driver calls these only for an `input` it has checked against the rules the screen's
+/// own button follows; the rules of the night stay where they are.
 final class GodotTaps {
   /// [start] is the map home's Start game button (what `startPicked` runs in night_between_games.dart). [vote] is the
   /// hosting device's own vote tap on a card id (what its choices screen runs for a tapped card). [playsHere] says
