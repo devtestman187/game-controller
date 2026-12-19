@@ -106,6 +106,7 @@ when true; `lastRound` is a string, sent only when the chip shows.
 | `next` | the next game's how-to card, in a night that picks its game | `{round, text, startsIn?}`. `round` is the small line (`Game 5`). `text` is the next-game line (`Next: Bumper Round`), or `Next: the vote winner` while no pick for that round is made. `startsIn` (`Starts in 6 s`) only on a hosting phone or tablet, counted down to the next whole second as the card does, so it changes each second. |
 | `structures` | when there are any | `[{id, kind, gx, gy}]`, the winners' buildings, oldest first: `id` is the owner, `kind` the structure kind's name, `gx` and `gy` the ground tile. |
 | `bridge` | when the gate's tag shows | `{open, words}` with the gate tag's own words (`Bridge open`). 2D draws the tag only for an open bridge, so a closed gate sends nothing. |
+| `voteStrip` | TV only, whenever the night has a vote | One of two shapes. Open: `{words, seconds, games}`: `words` is `Vote on your phones!`, `seconds` the countdown (`24 s`), `games` the offered titles joined with ` or ` (`Pinball or Shapes Med`). Settled: `{result}`, `Pinball wins!` or `Pinball by luck!`, the same choice as 2D. Absent on a host with taps (phones and tablets keep their vote cards) and in how-to. Wrong types, or a shape with fields missing, drop the frame. |
 
 The driver reads the night and never makes a pick or changes it; it listens to every provider it reads, so a change is
 sent.
@@ -122,6 +123,16 @@ Examples:
  "vote": {"options": ["Riverside", "Hill"], "counts": [2, 1], "leftMs": 9000},
  "wait": {"totalMs": 30000, "leftMs": 12000},
  "title": "Pick a road", "line": "Two players want the ferry."}
+```
+
+```json
+{"v": 1, "t": "home", "seq": 5, "city": {"...": "city state"}, "title": "Pick a road",
+ "voteStrip": {"words": "Vote on your phones!", "seconds": "24 s", "games": "Pinball or Shapes Med"}}
+```
+
+```json
+{"v": 1, "t": "home", "seq": 6, "city": {"...": "city state"}, "title": "Pick a road",
+ "voteStrip": {"result": "Pinball wins!"}}
 ```
 
 ```json

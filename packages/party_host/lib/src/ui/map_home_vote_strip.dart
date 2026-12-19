@@ -68,7 +68,7 @@ class MapHomeVoteStrip extends ConsumerWidget {
             ],
           ),
           Text(
-            vote.offered.map(variantLabel).join(' or '),
+            offeredVariantLabels(vote.offered),
             key: const Key('mapHomeVoteGames'),
             style: style,
             maxLines: 1,

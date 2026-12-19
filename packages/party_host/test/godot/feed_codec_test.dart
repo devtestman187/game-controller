@@ -316,7 +316,7 @@ void main() {
   });
 
   /// A home with every field filled, for [players] players, as the busiest night sends it.
-  FeedHome busiest(int players) {
+  FeedHome busiest(int players, {FeedVoteStrip? strip}) {
     final ids = [for (var i = 0; i < players; i++) 'p$i'];
     final night = CityNight.start(playerIds: ids);
     for (var i = 0; i < players; i++) {
@@ -345,9 +345,92 @@ void main() {
           for (var i = 0; i < 12; i++) FeedStructure(id: ids[i % players], kind: 'shapeHexagon', gx: 11, gy: 12),
         ],
         bridge: const FeedBridge(open: true, words: 'Bridge open'),
+        voteStrip: strip,
       ),
     );
   }
+
+  group('the vote strip of the TV home', () {
+    const open = FeedVoteStrip.open(words: 'Vote on your phones!', seconds: '24 s', games: 'Pinball or Shapes Med');
+    const settled = FeedVoteStrip.settled(result: 'Pinball wins!');
+
+    test('an open strip has the literal wire shape', () {
+      const home = FeedHome(
+        seq: 1,
+        city: {},
+        title: 'x',
+        fields: FeedHomeFields(voteStrip: open),
+      );
+      expect(home.toJson()['voteStrip'], {
+        'words': 'Vote on your phones!',
+        'seconds': '24 s',
+        'games': 'Pinball or Shapes Med',
+      });
+    });
+
+    test('a settled strip has the literal wire shape', () {
+      const home = FeedHome(
+        seq: 1,
+        city: {},
+        title: 'x',
+        fields: FeedHomeFields(voteStrip: settled),
+      );
+      expect(home.toJson()['voteStrip'], {'result': 'Pinball wins!'});
+    });
+
+    test('a home without a strip carries no voteStrip key', () {
+      expect(const FeedHome(seq: 1, city: {}, title: 'x').toJson().containsKey('voteStrip'), isFalse);
+    });
+
+    test('both shapes decode from literal frames, and a bare home has none', () {
+      const head = '{"v":1,"t":"home","seq":2,"city":{},"title":"x",';
+      final o =
+          decodeFeed(
+                '$head"voteStrip":{"words":"Vote on your phones!","seconds":"24 s","games":"Pinball or Shapes Med"}}',
+              )!
+              as FeedHome;
+      expect(o.fields.voteStrip!.words, 'Vote on your phones!');
+      expect(o.fields.voteStrip!.seconds, '24 s');
+      expect(o.fields.voteStrip!.games, 'Pinball or Shapes Med');
+      expect(o.fields.voteStrip!.result, isNull);
+      final s = decodeFeed('$head"voteStrip":{"result":"Pinball wins!"}}')! as FeedHome;
+      expect(s.fields.voteStrip!.result, 'Pinball wins!');
+      expect(s.fields.voteStrip!.words, isNull);
+      final bare = decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x"}')! as FeedHome;
+      expect(bare.fields.voteStrip, isNull);
+    });
+
+    test('a wrong-typed or incomplete strip drops the frame', () {
+      const head = '{"v":1,"t":"home","seq":2,"city":{},"title":"x",';
+      for (final bad in [
+        '"voteStrip":"Pinball wins!"',
+        '"voteStrip":{}',
+        '"voteStrip":{"words":1,"seconds":"24 s","games":"Pinball or Shapes Med"}',
+        '"voteStrip":{"words":"Vote on your phones!","seconds":"24 s"}',
+        '"voteStrip":{"result":5}',
+      ]) {
+        expect(decodeFeed('$head$bad}'), isNull, reason: bad);
+      }
+    });
+
+    test('the worst strip on a 6-player home stays under 4096 UTF-8 bytes', () {
+      // The two longest vote titles (12 characters each) in the widest shape, open and settled.
+      const worstOpen = FeedVoteStrip.open(
+        words: 'Vote on your phones!',
+        seconds: '30 s',
+        games: 'Spinning Top or Block Castle',
+      );
+      const worstSettled = FeedVoteStrip.settled(result: 'Spinning Top wins!');
+      for (final strip in [worstOpen, worstSettled]) {
+        final home = busiest(6, strip: strip);
+        final bytes = utf8.encode(jsonEncode(home.toJson())).length;
+        // ignore: avoid_print
+        print('six players, vote strip: $bytes bytes');
+        expect(bytes, lessThan(4096));
+        expect(decodeFeed(jsonEncode(home.toJson()))?.toJson(), home.toJson());
+      }
+    });
+  });
 
   test('a FeedHome with every field filled for 6 players stays under 4096 UTF-8 bytes', () {
     final home = busiest(6);

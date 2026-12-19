@@ -103,6 +103,33 @@ final class FeedBridge {
   }
 }
 
+/// The TV's vote strip: an open vote ([words], [seconds] left, the offered [games]) or a settled one ([result]). Only the
+/// fields of one shape are set; a null field is not on the wire.
+final class FeedVoteStrip {
+  const FeedVoteStrip.open({required String this.words, required String this.seconds, required String this.games})
+    : result = null;
+
+  const FeedVoteStrip.settled({required String this.result}) : words = null, seconds = null, games = null;
+
+  final String? words;
+  final String? seconds;
+  final String? games;
+  final String? result;
+
+  Map<String, Object?> toJson() => {'words': ?words, 'seconds': ?seconds, 'games': ?games, 'result': ?result};
+
+  static FeedVoteStrip? _fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final result = json['result'];
+    if (result is String) return FeedVoteStrip.settled(result: result);
+    final words = json['words'];
+    final seconds = json['seconds'];
+    final games = json['games'];
+    if (words is! String || seconds is! String || games is! String) return null;
+    return FeedVoteStrip.open(words: words, seconds: seconds, games: games);
+  }
+}
+
 /// The 2D map home's words and numbers sent with a `home` message, beyond the title and the line. A null field and a
 /// false flag are not on the wire.
 final class FeedHomeFields {
@@ -114,6 +141,7 @@ final class FeedHomeFields {
     this.next,
     this.structures,
     this.bridge,
+    this.voteStrip,
   });
 
   /// The header's line is the last-game banner: the bolt and "x2" follow its words.
@@ -128,6 +156,9 @@ final class FeedHomeFields {
   final List<FeedStructure>? structures;
   final FeedBridge? bridge;
 
+  /// The TV's vote strip; null when no strip is on the screen (phones never send one).
+  final FeedVoteStrip? voteStrip;
+
   /// The fields that are set, ready to merge into the `home` payload.
   Map<String, Object?> toJson() => {
     if (lastGame) 'lastGame': true,
@@ -137,6 +168,7 @@ final class FeedHomeFields {
     'next': ?next?.toJson(),
     if (structures != null) 'structures': [for (final s in structures!) s.toJson()],
     'bridge': ?bridge?.toJson(),
+    'voteStrip': ?voteStrip?.toJson(),
   };
 
   /// The fields [json] (a whole `home` payload) holds, or null when one of them has the wrong type.
@@ -155,6 +187,8 @@ final class FeedHomeFields {
     if (json['me'] != null && me == null) return null;
     if (json['next'] != null && next == null) return null;
     if (json['bridge'] != null && bridge == null) return null;
+    final voteStrip = json['voteStrip'] == null ? null : FeedVoteStrip._fromJson(json['voteStrip']);
+    if (json['voteStrip'] != null && voteStrip == null) return null;
     return FeedHomeFields(
       lastGame: lastGame == true,
       lastRound: lastRound as String?,
@@ -163,6 +197,7 @@ final class FeedHomeFields {
       next: next,
       structures: structures,
       bridge: bridge,
+      voteStrip: voteStrip,
     );
   }
 }

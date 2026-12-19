@@ -65,6 +65,9 @@ String variantLabel(Variant variant) {
   }
 }
 
+/// The offered games' short titles on one line, "A or B": the 2D vote strip and the TV's vote strip both draw this.
+String offeredVariantLabels(Iterable<Variant> offered) => offered.map(variantLabel).join(' or ');
+
 /// The full name of [variant] for the vote card's detail line.
 String variantDetail(Variant variant) {
   final mapId = variant.mapId ?? '';
