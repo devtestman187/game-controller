@@ -6,6 +6,7 @@ import android.os.Process;
 import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
+import org.godotengine.godot.Godot;
 import org.godotengine.godot.GodotActivity;
 
 /**
@@ -38,7 +39,8 @@ public class HostGodotActivity extends GodotActivity {
             args.add("--rendering-method");
             args.add("mobile");
         }
-        // Godot's own activity leaves the system bars over the 3D view; --fullscreen hides them as the Flutter activity does.
+        // --fullscreen only sets Godot's immersive flag (without it Godot thinks it is windowed). The bars
+        // are hidden in onWindowFocusChanged, because Godot skips hiding them when the flag is already set.
         args.add("--fullscreen");
         args.add("--");
         for (int i = 1; i < parts.length; i++) {
@@ -91,6 +93,20 @@ public class HostGodotActivity extends GodotActivity {
         if (intent.hasExtra("args")) return false;
         String token = intent.getStringExtra("token");
         return intent.getIntExtra("port", 0) <= 0 || token == null || token.isEmpty();
+    }
+
+    /**
+     * Hides the system bars whenever this window gets focus: Godot's own call
+     * is skipped once the --fullscreen flag is set. The second argument (override)
+     * makes Godot hide both bars.
+     */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !ending) {
+            Godot godot = getGodot();
+            if (godot != null) godot.enableImmersiveMode(true, true);
+        }
     }
 
     @Override
