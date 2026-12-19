@@ -274,6 +274,65 @@ void main() {
     });
   });
 
+  group('godotHostOn (the 3D home is on with the flag, and in an iOS release build)', () {
+    // A test run is never a release iOS build (kReleaseMode and kIsWeb are false here too), so release, web and the
+    // platform are fed in by hand.
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    const platforms = [
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.fuchsia,
+    ];
+
+    test('with the flag on it is true on every platform, release or not, web or not', () {
+      for (final platform in platforms) {
+        for (final release in [false, true]) {
+          for (final web in [false, true]) {
+            expect(
+              godotHostOn(flag: true, release: release, web: web, platform: platform),
+              isTrue,
+              reason: '$platform release=$release web=$web',
+            );
+          }
+        }
+      }
+    });
+
+    test('with the flag off only a release iOS build that is not web is on', () {
+      const rows = [
+        (TargetPlatform.iOS, false, false, false),
+        (TargetPlatform.iOS, true, false, true),
+        (TargetPlatform.iOS, true, true, false),
+        (TargetPlatform.iOS, false, true, false),
+        (TargetPlatform.android, true, false, false),
+        (TargetPlatform.macOS, true, false, false),
+        (TargetPlatform.windows, true, false, false),
+        (TargetPlatform.linux, true, false, false),
+        (TargetPlatform.fuchsia, true, false, false),
+      ];
+      for (final (platform, release, web, expected) in rows) {
+        expect(
+          godotHostOn(flag: false, release: release, web: web, platform: platform),
+          expected,
+          reason: '$platform release=$release web=$web',
+        );
+      }
+    });
+
+    test('the provider is off on every platform in a test run (flag off, not a release build)', () {
+      for (final platform in platforms) {
+        debugDefaultTargetPlatformOverride = platform;
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        expect(container.read(godotHostEnabledProvider), isFalse, reason: '$platform');
+      }
+    });
+  });
+
   group('godotInFrontOverride (the host counts as present while Godot is in front)', () {
     test('a build with the gate off: nothing is ever in front', () {
       final container = ProviderContainer(overrides: [godotInFrontOverride]);

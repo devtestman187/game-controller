@@ -4,12 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:party_host/party_host.dart';
 
-/// Whether this build runs the Godot map home. Set with `--dart-define=GODOT_HOST=true`, together with the Gradle
-/// property that adds the Godot module to the APK. Off: no Godot code path runs.
+/// The build flag for the Godot map home. Set with `--dart-define=GODOT_HOST=true`, together with the Gradle
+/// property that adds the Godot module to the APK. Off: the flag alone turns nothing on (see [godotHostOn]: an iOS
+/// release build has the 3D home on without it).
 const bool godotHostEnabled = bool.fromEnvironment('GODOT_HOST');
 
-/// The flag as a provider, so a test can switch it on (the const is fixed at compile time).
-final godotHostEnabledProvider = Provider<bool>((ref) => godotHostEnabled);
+/// Whether the Godot map home is on: with the flag, or in an iOS release build that is not web (the 3D home is the
+/// iOS home there). Android and the TV keep the flag alone. A test run is never a release iOS build, so tests feed in
+/// [release], [web] and [platform] by hand.
+bool godotHostOn({required bool flag, required bool release, required bool web, required TargetPlatform platform}) =>
+    flag || (release && !web && platform == TargetPlatform.iOS);
+
+/// Whether the Godot map home is on in this build, read from the flag, the release mode, the web check and the platform
+/// (see [godotHostOn]). A test can switch it on with an override.
+final godotHostEnabledProvider = Provider<bool>(
+  (ref) => godotHostOn(flag: godotHostEnabled, release: kReleaseMode, web: kIsWeb, platform: defaultTargetPlatform),
+);
 
 /// The Godot look for a measuring night, set with `--dart-define=GODOT_LOOK=night|pools|off|day`. Empty (the default)
 /// adds no launch argument, and the feed's `init` look follows the night (day or night per game, as the 2D map does).
@@ -117,7 +127,7 @@ final Override godotInFrontOverride = hostGodotInFrontProvider.overrideWith((ref
   return () => home?.godotInFront ?? false;
 });
 
-/// The TV's one Godot map home controller, or null when the build has the gate off.
+/// The app's one Godot map home controller, or null when the Godot home is off (see [godotHostEnabledProvider]).
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {
   if (!ref.watch(godotHostEnabledProvider)) return null;
   final home = GodotMapHome(
