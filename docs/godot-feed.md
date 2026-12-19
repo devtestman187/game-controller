@@ -70,7 +70,7 @@ that alters the meaning of a field, or removes one, raises `v`. Adding an option
 | `home` | `seq`, `city`, `vote`?, `wait`?, `title`, `line`?, `startWords`?, `voteHere`?, `myPick`?, `lastGame`?, `lastRound`?, `standings`?, `me`?, `next`?, `structures`?, `bridge`? | The city picture and what is written with it. `city` is the map from the city state encoder, passed through as is. `vote` is `{options, counts, leftMs}`. `wait` is `{totalMs, leftMs}`. `title`, `line` and the fields after `myPick` are what the 2D map home says (see "What the 2D map home says"). `startWords`, `voteHere` and `myPick` are for a hosting phone or tablet only (see below). |
 | `show` | `seq` | Shows the screen named by `seq`. Godot answers with `shown`. |
 | `hide` | `seq` | Hides the screen named by `seq`. |
-| `bye` | none | The host is closing the feed. |
+| `bye` | none | The host is closing the feed. Godot quits, unless it was started with `--keep-running=1` (see "Keep running"): then it hides if shown and waits for the close. |
 
 `startWords`, `voteHere` and `myPick` follow the rule "show = accept": a button is on screen exactly when a tap on it
 would be accepted. A receiver that does not know them ignores them, and a missing field means "no button".
@@ -208,7 +208,27 @@ Examples:
 | `4009` | Another client is already connected. |
 | `1000` | The host shuts the feed down. |
 
-A client that closes ends the connection. The host then reports it as disconnected and keeps running.
+A client that closes ends the connection. The host then reports it as disconnected and keeps running. When Godot sees
+the connection close (any code, or a first connect that fails), it quits, unless it was started with `--keep-running=1`.
+
+## Keep running (`--keep-running=1`)
+
+For iOS, where the engine can start only once per app run and must never quit. The project argument `--keep-running=1`
+(a user argument like `--touch-ui=`; it is not a look option and does not change the `FEED init` log line) changes only
+what happens on `bye` and on a close. Without it nothing changes: Godot quits on both.
+
+With it, Godot never quits on its own:
+
+- `bye`: hides if shown, then waits for the close.
+- A close (any code, also a first connect that fails): hides if shown, ends the quality visit as a hide does, drops
+  the night's board, pawns, players and state, and connects again with a fresh socket every 0.25 s (steady, one try at a
+  time) until one opens. The log lines are `FEED closed code=<n>`, then `FEED waiting` once, then
+  `FEED connected night=<n>` and `FEED ready`.
+- The host keeps the same port and token for the whole app run, so a running engine needs no new address. A new socket
+  sends `hello` with the token, then `ready` after one drawn frame, exactly as at first start; the next `init` and `home`
+  are drawn as for a first night. The quality level, the loaded scenes and the fonts stay.
+- A frame from an older socket is never heard, and a `ready` or `shown` still waiting for a drawn frame from the older
+  night is dropped.
 
 ## Size
 
