@@ -16,6 +16,7 @@ import 'package:godot_host/godot_host.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:party_host/party_host.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
+import 'package:party_host/src/godot/godot_home_driver.dart' show systemCalmProvider;
 import 'package:test_game/test_game.dart' show ArenaMapLibrary;
 import 'package:tvtest/src/godot_night_stats.dart';
 
@@ -122,6 +123,19 @@ void main() {
         final h = container.read(godotMapHomeProvider)!;
         home = h;
         container.read(godotHomeDriverProvider);
+        // The driver sends `still: true` in init when the map stands still: the life switch, Effects, or the device's own
+        // "remove animations" setting. The night turns life on, so a still init would measure a map that does not move.
+        final still =
+            !container.read(cityLifeProvider) ||
+            container.read(systemCalmProvider)() ||
+            !container.read(lookSettingsProvider).effects;
+        expect(
+          still,
+          isFalse,
+          reason:
+              'the init sent has still: true, so the 2D map stands still: check the life switch (cityLifeProvider), '
+              'Effects (lookSettingsProvider), or the device\'s "remove animations" setting (systemCalmProvider)',
+        );
         void changed() {
           if (h.isFallback && !fellBack) {
             fellBack = true;
@@ -196,7 +210,11 @@ void main() {
         5,
         maps: maps,
         mount: true,
-        overrides: [godotHostEnabledProvider.overrideWithValue(true), godotSurfaceProvider.overrideWithValue(surface)],
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotSurfaceProvider.overrideWithValue(surface),
+          cityLifeProvider.overrideWithValue(true),
+        ],
         onOpen: watch,
         // A stopped Flutter activity behind Godot gets no frames, so a pump would never return.
         pauseWhile: () => home?.godotInFront ?? false,

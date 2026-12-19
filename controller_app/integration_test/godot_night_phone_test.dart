@@ -28,6 +28,7 @@ import 'package:godot_host/godot_host.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:party_host/party_host.dart' as party;
 import 'package:party_host/src/godot/feed_codec.dart';
+import 'package:party_host/src/godot/godot_home_driver.dart' show systemCalmProvider;
 import 'package:party_host/src/night/city_stop_provider.dart' show cityStopProvider;
 import 'package:party_host/src/night/night_flow.dart' show NightStage;
 import 'package:party_host/src/night/night_flow_controller.dart' show NightPacing;
@@ -70,12 +71,28 @@ void main() {
       // gap under 15 s). Each action asserts the stage is still the how-to card when it lands.
       const pacing = NightPacing(scoreboard: Duration(seconds: 5), howTo: Duration(seconds: 9));
       expect(pacing.isPlayable, isTrue);
-      await pumpHostApp(tester, extra: [nightPacingProvider.overrideWithValue(pacing)]);
+      await pumpHostApp(
+        tester,
+        extra: [nightPacingProvider.overrideWithValue(pacing), party.cityLifeProvider.overrideWithValue(true)],
+      );
       final host = await enterHostMode(tester, gameList: false);
       final container = hostContainer(tester);
       final home = container.read(godotMapHomeProvider);
       expect(home, isNotNull, reason: 'GODOT_HOST is on, so the phone has a Godot map home');
       final godot = home!;
+      // The driver sends `still: true` in init when the map stands still: the life switch, Effects, or the device's own
+      // "remove animations" setting. The night turns life on, so a still init would measure a map that does not move.
+      final still =
+          !container.read(party.cityLifeProvider) ||
+          container.read(systemCalmProvider)() ||
+          !container.read(party.lookSettingsProvider).effects;
+      expect(
+        still,
+        isFalse,
+        reason:
+            'the init sent has still: true, so the 2D map stands still: check the life switch (cityLifeProvider), '
+            'Effects (lookSettingsProvider), or the device\'s "remove animations" setting (systemCalmProvider)',
+      );
 
       // host_away is counted for the whole night: Godot in front, a back and a kill must never send one.
       var awayEvents = 0;
