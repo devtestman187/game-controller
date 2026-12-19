@@ -179,6 +179,7 @@ packages/party_host/test/city/city_stop_seat_plan_test.dart	runAsync(	2
 packages/party_host/test/city/countdown_render_test.dart	runAsync(	4
 packages/party_host/test/city/face_seat_surfaces_test.dart	runAsync(	2
 packages/party_host/test/city/flow4b_render_test.dart	runAsync(	6
+packages/party_host/test/city/godot_icons_export_test.dart	runAsync(	1
 packages/party_host/test/city/maphome_shots_test.dart	runAsync(	1
 packages/party_host/test/city/maphome_tv_shots_test.dart	runAsync(	1
 packages/party_host/test/city/night_reveal_shot_test.dart	runAsync(	1

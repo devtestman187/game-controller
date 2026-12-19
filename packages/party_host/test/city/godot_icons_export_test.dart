@@ -2,7 +2,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:party_host/src/ui/city_face.dart';
 
 import '../support/godot_icons_art.dart';
 import '../support/toy_fonts.dart';
@@ -52,6 +55,23 @@ double _goldShare(Uint8List px) {
     if (r > 0xA0 && g > 0x78 && b < 0xB0 && r >= g && r - b > 0x50) gold++;
   }
   return all == 0 ? 0 : gold / all;
+}
+
+/// The number of pixels in a 256 px comparison picture.
+const _pixels256 = 256 * 256;
+
+/// How many of the pixels differ by more than 24 levels in any channel.
+int _differingPixels(Uint8List a, Uint8List b) {
+  var n = 0;
+  for (var i = 0; i < a.length; i += 4) {
+    for (var k = 0; k < 4; k++) {
+      if ((a[i + k] - b[i + k]).abs() > 24) {
+        n++;
+        break;
+      }
+    }
+  }
+  return n;
 }
 
 void main() {
@@ -212,4 +232,46 @@ void main() {
     File('${directory.path}/contact.png').writeAsBytesSync(await pngBytes(await contactSheet(icons)));
     expect(File('${directory.path}/icons.png').lengthSync(), greaterThan(1000));
   }, skip: _folder == null ? 'set $_folderVariable to a folder to write the atlas' : false);
+
+  group('the copies match the 2D status icons at 64 px (at most 2% of pixels differ by more than 24 levels)', () {
+    // The copy's 256 px cell holds its 240 px picture 8 px in from each edge. The 2D icon is 60 logical px inside 2 px
+    // of padding in a 64 logical px boundary, rendered at pixelRatio 4, so both pictures are 256 px with the icon in
+    // the same place and no resampling.
+    Future<void> expectSame(WidgetTester tester, String name, CityStatusIconKind kind) async {
+      final copy = icons.firstWhere((i) => i.name == name).image;
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: CityStatusIcon(kind: kind, size: 60),
+              ),
+            ),
+          ),
+        ),
+      );
+      final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
+      await tester.runAsync(() async {
+        final twoD = await boundary.toImage(pixelRatio: 4);
+        expect(twoD.width, 256);
+        expect(twoD.height, 256);
+        final twoDPixels = await straightRgba(twoD);
+        final copyPixels = await straightRgba(copy);
+        final differing = _differingPixels(twoDPixels, copyPixels);
+        expect(
+          differing / _pixels256,
+          lessThanOrEqualTo(0.02),
+          reason: '$name: $differing of $_pixels256 px differ by more than 24 levels',
+        );
+      });
+    }
+
+    testWidgets('star', (tester) => expectSame(tester, 'star', CityStatusIconKind.star));
+    testWidgets('bolt', (tester) => expectSame(tester, 'bolt', CityStatusIconKind.bolt));
+    testWidgets('check', (tester) => expectSame(tester, 'check', CityStatusIconKind.check));
+  });
 }
