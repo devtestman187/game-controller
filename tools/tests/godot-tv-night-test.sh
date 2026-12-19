@@ -35,6 +35,14 @@ ok=0
 [ "$rc" = 2 ] && grep -q 'ANDROID_SERIAL' "$out" && ok=1
 verdict no-serial-is-bad-use "$ok"
 
+for n in 1 9 x; do
+  ANDROID_SERIAL=none GODOT_PLAYERS=$n bash tools/godot-tv-night.sh "$dir/none.pck" >"$out" 2>&1
+  rc=$?
+  ok=0
+  [ "$rc" = 2 ] && grep -q 'GODOT_PLAYERS' "$out" && ok=1
+  verdict "players-$n-is-bad-use" "$ok"
+done
+
 ANDROID_SERIAL=none bash tools/godot-tv-night.sh >"$out" 2>&1
 rc=$?
 ok=0

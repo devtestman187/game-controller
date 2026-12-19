@@ -1,4 +1,4 @@
-// The TV Godot night: one whole City Rush night with five fake phones, with the real Godot map home attached (the app's
+// The TV Godot night: one whole City Rush night with fake phones (five by default), with the real Godot map home attached (the app's
 // GodotMapHome and platform-channel GodotSurface, driven by the step 2F driver), so the Godot activity shows each map
 // home on the device. Run it with tools/godot-tv-night.sh, which builds the 32-bit Godot test APK:
 //
@@ -25,6 +25,9 @@ import '../../packages/party_host/test/systest/city_rig.dart';
 
 /// How long each map home is held with Godot in front, in real seconds (tools/godot-tv-night.sh passes GODOT_HOLD_S).
 const godotHoldS = int.fromEnvironment('GODOT_HOLD_S', defaultValue: 12);
+
+/// How many fake phones play the night (tools/godot-tv-night.sh passes GODOT_PLAYERS).
+const godotPlayers = int.fromEnvironment('GODOT_PLAYERS', defaultValue: 5);
 
 /// Wraps the real surface and notes when the host called launch and front.
 final class _TimedSurface implements GodotSurface {
@@ -208,7 +211,7 @@ void main() {
       final maps = await tester.runAsync(ArenaMapLibrary.load);
       final seat = await playWholeNight(
         tester,
-        5,
+        godotPlayers,
         picker: NightPicker.vote,
         maps: maps,
         mount: true,

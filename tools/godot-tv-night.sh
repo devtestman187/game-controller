@@ -24,6 +24,7 @@
 # GODOT_TV_NIGHT_CAP_SECS is the hard cap for the whole run (default 900). Every adb call has its own 30 s limit. The
 # logs live under tv_test_app/build/tvnight/ (untracked, overwritten each run): tvnight.log (the test output) and
 # logcat.txt (the device log of the run, captured with its own 30 s limit).
+# GODOT_PLAYERS (default 5, 2 to 8) is how many fake phones play the night.
 # GODOT_HOLD_S (default 12) is how long each map home is held with Godot in front. During the drive a screenshot is taken
 # every 5 s (at most 60) into tv_test_app/build/tvnight/shots/run-<UTC date-time>/shot-NN-<seconds since drive start>.png
 # (one folder per run; older runs' folders are kept).
@@ -352,6 +353,11 @@ case "$look" in
   night | pools | off | day) ;;
   *) echo "look must be night, pools, off or day (got: $look)" >&2; exit 2 ;;
 esac
+players="${GODOT_PLAYERS:-5}"
+case "$players" in
+  [2-8]) ;;
+  *) echo "GODOT_PLAYERS must be 2 to 8 (got: $players)" >&2; exit 2 ;;
+esac
 
 start=$SECONDS
 fail() { echo "FAIL godot tv night: $1"; exit 1; }
@@ -384,7 +390,7 @@ case "$hold" in
   '' | *[!0-9]*) echo "GODOT_HOLD_S must be whole seconds (got: $hold)" >&2; exit 2 ;;
 esac
 defines=(--dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_LOOK=$look"
-  "--dart-define=GODOT_HOLD_S=$hold")
+  "--dart-define=GODOT_HOLD_S=$hold" "--dart-define=GODOT_PLAYERS=$players")
 # Build first, then run the apk: flutter drive without a binary reads the plain app id, not the .godottest one.
 set +e
 (cd tv_test_app && timeout "$left" flutter build apk --profile --target=integration_test/godot_night_tv_test.dart \
