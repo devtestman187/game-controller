@@ -128,8 +128,10 @@ void paintCityGateMarker(
   label.dispose();
 }
 
-/// What the pill says.
-String _text(bool open) => open ? 'Bridge open' : 'Bridge closed';
+/// What the pill says. The Godot feed sends the same words.
+String cityGateWords(bool open) => open ? 'Bridge open' : 'Bridge closed';
+
+String _text(bool open) => cityGateWords(open);
 
 /// The pill's font size in pixels: its share of the pill's height, and at least 12 physical pixels.
 double _fontPx({required bool phone, required double unit, required double pixelRatio}) =>

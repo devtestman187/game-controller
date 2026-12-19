@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_assets/asset_manifest.dart';
 
-import '../night/night_captions.dart';
 import '../night/night_final.dart';
 import '../night/night_flow_controller.dart';
 import '../night/night_flow_provider.dart';
@@ -17,13 +16,13 @@ import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../night/variant.dart';
 import '../providers.dart';
-import '../text/night_setup_text.dart';
 import '../text/night_text.dart';
 import 'controller_menus.dart' show HostOnly;
 import 'games_screen.dart';
 import 'host_button.dart';
 import 'last_round_beat.dart';
 import 'leave_round.dart';
+import 'map_home_words.dart' show nextGameWords;
 import 'night_end_ask.dart';
 import 'night_footer_buttons.dart';
 import 'night_game_settings_screen.dart';
@@ -161,13 +160,7 @@ mixin NightBetweenGames<T extends ConsumerStatefulWidget> on ConsumerState<T> im
         if (mounted) ref.read(nightPickProvider.notifier).prepareNext(next);
       });
     }
-    final shown = pick?.round == next ? pick : null;
-    if (shown == null) return null;
-    final why = shown.reason;
-    return NightText.nextGame(
-      NightSetupText.gameName(shown.variant.game),
-      why == null ? null : directorReasonPhrase(why),
-    );
+    return nextGameWords(pick?.round == next ? pick : null);
   }
 
   /// The two game buttons of a night where the host picks (Shape Race and the Bumper Round).

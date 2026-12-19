@@ -5,11 +5,18 @@ import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../city/art/city_gate.dart' show cityGateWords;
+import '../city/art/city_marks.dart' show cityDistrictNames;
+import '../city/art/city_standing.dart';
+import '../city/city_night.dart';
+import '../city/city_snapshot.dart';
 import '../night/city_broadcaster.dart';
 import '../night/city_night_provider.dart';
 import '../night/city_stop_provider.dart';
+import '../night/night_final.dart';
 import '../night/night_flow.dart';
 import '../night/night_flow_provider.dart';
+import '../night/night_pick_provider.dart';
 import '../night/night_settings.dart';
 import '../night/night_state.dart';
 import '../night/night_vote.dart';
@@ -19,7 +26,10 @@ import '../providers.dart';
 import '../text/map_home_text.dart';
 import '../text/night_text.dart';
 import '../text/variant_text.dart';
+import '../ui/host_seat.dart' show isOnHostScreen;
 import '../ui/map_home_way_on.dart' show mapHomeWaysOn;
+import '../ui/map_home_words.dart';
+import '../ui/map_shop/map_shop_text.dart' show MapShopText;
 import '../ui/night_between_games.dart' show nightPicksNextFor;
 import 'feed_codec.dart';
 import 'godot_map_home.dart';
@@ -90,6 +100,12 @@ void attachGodotHome(
   resyncOn.forEach(listen);
   listen(partyNightProvider);
   listen(cityNightProvider);
+  // What the words and fields read: the roster (names, the own player), the settings' picker, the night's pick for the next
+  // game and whether the final map shows.
+  listen(gamePlayersProvider);
+  listen(nightSettingsProvider);
+  listen(nightPickProvider);
+  listen(nightFinalProvider);
   listen(nightVoteProvider);
   listen(cityStopProvider);
   listen(nightFlowControllerProvider);
@@ -230,7 +246,9 @@ final class _Driver {
       wait = null;
     }
     final cityPayload = cityMessage.toPayload();
-    const title = NightText.partyNight;
+    final isFinal = _ref.read(nightFinalProvider);
+    final title = mapHomeTitle(isFinal: isFinal, game: night.round, games: city.rules.nightGames);
+    final words = _wordsOf(night, city, isFinal: isFinal, inHowTo: inHowTo, wait: wait);
     // What Godot may offer is what its input would be accepted for: the same rule functions as the input path.
     final taps = _taps;
     String? startWords;
@@ -246,7 +264,17 @@ final class _Driver {
         voteHere = false;
       }
     }
-    final key = jsonEncode([cityPayload, feedVote?.toJson(), wait?.toJson(), title, startWords, voteHere, myPick]);
+    final key = jsonEncode([
+      cityPayload,
+      feedVote?.toJson(),
+      wait?.toJson(),
+      title,
+      words.line,
+      words.fields.toJson(),
+      startWords,
+      voteHere,
+      myPick,
+    ]);
     if (!_shown) {
       _shown = true;
       _started = true;
@@ -259,9 +287,11 @@ final class _Driver {
               vote: feedVote,
               wait: wait,
               title: title,
+              line: words.line,
               startWords: startWords,
               voteHere: voteHere,
               myPick: myPick,
+              fields: words.fields,
             )
             .catchError((Object _) {}),
       );
@@ -272,9 +302,11 @@ final class _Driver {
         vote: feedVote,
         wait: wait,
         title: title,
+        line: words.line,
         startWords: startWords,
         voteHere: voteHere,
         myPick: myPick,
+        fields: words.fields,
       );
     }
     if (inHowTo) {
@@ -282,6 +314,80 @@ final class _Driver {
     } else {
       _stopWaitTimer();
     }
+  }
+
+  /// What the 2D map home writes, from the same functions it calls (docs/godot-feed.md): the header's line (TV only) and
+  /// the optional fields. Reads the night and the providers; changes nothing and makes no pick.
+  ({String? line, FeedHomeFields fields}) _wordsOf(
+    NightState night,
+    CityNight city, {
+    required bool isFinal,
+    required bool inHowTo,
+    required FeedWait? wait,
+  }) {
+    final roster = _ref.read(gamePlayersProvider);
+    final isTv = _taps == null;
+    // map_home_stage.dart: the vote strip stands in the banner's slot while a vote's state is there (not on the final map).
+    final isVoting = !isFinal && _ref.read(nightVoteProvider) != null;
+    String? line;
+    var lastGame = false;
+    String? won;
+    var lastRound = false;
+    if (isTv) {
+      final outcome = isFinal ? finalOutcome(night, city, roster) : null;
+      final header = mapHomeHeaderLine(
+        outcome: outcome,
+        isVoting: isVoting,
+        isNextRoundTheLast: night.isNextRoundTheLast,
+      );
+      line = header.line;
+      lastGame = header.lastGame;
+      // The chip is built unless the vote strip stands in its slot; its results words need an open stop, so none here.
+      if (!isVoting) {
+        lastRound = night.isNextRoundTheLast;
+        won = mapHomeResults(night, roster, stopOpen: false);
+      }
+    }
+    final me = isTv ? null : roster.where(isOnHostScreen).firstOrNull;
+    FeedNext? next;
+    if (inHowTo && nightPicksNextFor(_ref.read(nightSettingsProvider).picker)) {
+      final round = night.round + 1;
+      final pick = _ref.read(nightPickProvider);
+      String? startsIn;
+      if (!isTv && wait != null && wait.totalMs > 0) {
+        final filled = 1 - wait.leftMs / wait.totalMs;
+        startsIn = MapHomeText.startsIn(mapHomeSecondsLeft(Duration(milliseconds: wait.totalMs), filled));
+      }
+      next = FeedNext(
+        round: MapHomeText.roundLine(round),
+        text: nextGameWords(pick?.round == round ? pick : null) ?? MapHomeText.nextVoteWinner,
+        startsIn: startsIn,
+      );
+    }
+    final structures = city.structures;
+    final gate = city.board.gate;
+    return (
+      line: line,
+      fields: FeedHomeFields(
+        lastGame: lastGame,
+        won: won,
+        lastRound: lastRound,
+        standings: [
+          for (final s in cityStandings(citySnapshot(city)))
+            FeedStanding(id: s.playerId, rank: s.rank, toGo: s.tilesToGo, bolts: s.bolts),
+        ],
+        me: me == null ? null : FeedMe(id: me.id, words: MapShopText.bolts(city.bolts(me.id))),
+        next: next,
+        structures: structures.isEmpty
+            ? null
+            : [
+                for (final s in structures)
+                  FeedStructure(id: s.ownerId, kind: s.kind.name, gx: s.cell.gx, gy: s.cell.gy),
+              ],
+        // city_overlay_painter.dart draws the gate's tag only for an open bridge.
+        bridge: gate != null && city.board.gateOpen ? FeedBridge(open: true, words: cityGateWords(true)) : null,
+      ),
+    );
   }
 
   void _tickWait() {
@@ -326,6 +432,6 @@ final class _Driver {
         }
       }
     }
-    return FeedInit(look: _look, lightsPer: 2, headlights: false, players: players);
+    return FeedInit(look: _look, lightsPer: 2, headlights: false, players: players, districts: cityDistrictNames);
   }
 }

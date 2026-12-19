@@ -76,6 +76,9 @@ const _districts = [
   (cornerId: 'pepper-park', label: 'Pepper Park', center: Offset(1257, 889)),
 ];
 
+/// The names the map paints on the four corner districts, by corner (road) id. The Godot feed sends the same names.
+final cityDistrictNames = <String, String>{for (final district in _districts) district.cornerId: district.label};
+
 /// The Bolts strip's top and height on the stage: y 930 to 1040.
 const _stripTopUnits = 930.0;
 const _stripHeightUnits = 110.0;

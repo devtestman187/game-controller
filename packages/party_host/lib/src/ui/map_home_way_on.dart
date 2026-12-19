@@ -10,6 +10,7 @@ import '../night/night_flow_controller.dart';
 import '../text/map_home_text.dart';
 import 'host_button.dart';
 import 'map_home_header.dart';
+import 'map_home_words.dart';
 import 'night_footer_buttons.dart';
 
 /// How often [MapHomeAtHowTo] looks at the flow again: the controller tells nobody when it moves, and a card is on screen
@@ -254,7 +255,7 @@ class _WaitBarState extends State<MapHomeWaitBar> with SingleTickerProviderState
         AnimatedBuilder(
           animation: _fill,
           builder: (context, _) => Text(
-            label((widget.wait.inSeconds * (1 - _fill.value)).ceil()),
+            label(mapHomeSecondsLeft(widget.wait, _fill.value)),
             key: const Key('mapHomeStartsIn'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

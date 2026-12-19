@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:connection/connection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toy_look/toy_look.dart';
@@ -12,7 +11,6 @@ import '../city/art/city_standing.dart';
 import '../city/city_snapshot.dart';
 import '../night/city_night_provider.dart';
 import '../night/night_final.dart';
-import '../night/night_state.dart';
 import '../night/night_vote.dart';
 import '../night/party_night.dart';
 import '../providers.dart';
@@ -32,6 +30,7 @@ import 'map_home_reveal.dart';
 import 'map_home_stop.dart';
 import 'map_home_thumby.dart';
 import 'map_home_vote_strip.dart';
+import 'map_home_words.dart';
 import 'night_widgets.dart';
 import 'phone_extra_lines.dart';
 import 'stop_countdown_overlay.dart';
@@ -129,7 +128,7 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
     ];
     final beforeMap = stop?.before?.withoutBolts();
     final steps = stop?.revealSteps;
-    final results = open == null ? null : _winners(party, roster);
+    final results = mapHomeResults(party, roster, stopOpen: open != null);
     // Device dp per frame px, for the text floors: they are in logical px, so the device's pixel ratio stays out.
     final frameInfo = HostFrameInfo.maybeOf(context);
     final pixelRatio = frameInfo?.scale ?? 1.0;
@@ -149,23 +148,24 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
               builder: (context, progress, _) {
                 // The tiles are going down until the last one has held; a saver's pill and the gate come after.
                 final tilesDown = stop != null && stop.isReveal && mapHomeRevealEnded(progress, steps);
-                final String line;
-                // City Rush's last game gets the bolt and "x2" after its words (lesstext M4).
-                var lastGame = false;
-                if (outcome != null) {
-                  line = outcome.reason ?? MapHomeText.closestLeads;
-                } else if (open != null) {
-                  line = open.seatCount <= _pillSeats
+                // The line a running stop gives; with none, the shared rule picks (the Godot feed asks it too).
+                final String? stopLine;
+                if (open != null) {
+                  stopLine = open.seatCount <= _pillSeats
                       ? MapHomeText.shopOnPhone
                       : MapHomeText.lockedIn(open.lockedIds.length, open.seatCount);
                 } else if (stop != null && stop.isReveal && !tilesDown) {
-                  line = MapHomeText.tilesGoingDown;
-                } else if (isVoting && party.isNextRoundTheLast) {
-                  line = NightText.lastGameBanner;
-                  lastGame = true;
+                  stopLine = MapHomeText.tilesGoingDown;
                 } else {
-                  line = MapHomeText.closestLeads;
+                  stopLine = null;
                 }
+                // City Rush's last game gets the bolt and "x2" after its words (lesstext M4).
+                final (:line, :lastGame) = mapHomeHeaderLine(
+                  outcome: outcome,
+                  stopLine: stopLine,
+                  isVoting: isVoting,
+                  isNextRoundTheLast: party.isNextRoundTheLast,
+                );
                 return Stack(
                   fit: StackFit.expand,
                   children: [
@@ -219,9 +219,11 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
                     ),
                     MapHomeHeader(
                       stage: stage,
-                      title: isFinal
-                          ? NightText.finalScores
-                          : MapHomeText.afterGame(stop?.game ?? party.round, night.rules.nightGames),
+                      title: mapHomeTitle(
+                        isFinal: isFinal,
+                        game: stop?.game ?? party.round,
+                        games: night.rules.nightGames,
+                      ),
                       line: line,
                       lastGame: lastGame,
                       lockDots: open != null && open.seatCount > _pillSeats
@@ -359,16 +361,5 @@ class _MapHomeStageState extends ConsumerState<MapHomeStage> {
         ),
       ),
     );
-  }
-
-  /// The players who won the round just played, from the points it paid, or null when it paid nobody.
-  static String? _winners(NightState party, List<GamePlayer> roster) {
-    final rows = party.rows(roster).where((r) => r.roundPoints > 0).toList();
-    if (rows.isEmpty) return null;
-    final best = rows.fold(0, (most, r) => math.max(most, r.roundPoints));
-    return MapHomeText.roundWon([
-      for (final r in rows)
-        if (r.roundPoints == best) NightText.playerName(r.nickname, r.number),
-    ]);
   }
 }

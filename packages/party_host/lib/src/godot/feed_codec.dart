@@ -6,6 +6,10 @@ library;
 
 import 'dart:convert';
 
+import 'feed_home_fields.dart';
+
+export 'feed_home_fields.dart';
+
 /// The feed version. A frame with any other `v` is ignored.
 const int feedVersion = 1;
 
@@ -87,13 +91,22 @@ sealed class FeedMessage {
 
 /// Sets up the table: the look, the lights per player, the headlights, and the seats.
 final class FeedInit extends FeedMessage {
-  const FeedInit({required this.look, required this.lightsPer, required this.headlights, required this.players});
+  const FeedInit({
+    required this.look,
+    required this.lightsPer,
+    required this.headlights,
+    required this.players,
+    this.districts,
+  });
 
   /// `day` or `night`.
   final String look;
   final int lightsPer;
   final bool headlights;
   final List<FeedPlayer> players;
+
+  /// The names the 2D map paints on the four corner districts, by road id. Null: not sent.
+  final Map<String, String>? districts;
 
   @override
   String get type => 'init';
@@ -104,6 +117,7 @@ final class FeedInit extends FeedMessage {
     'lightsPer': lightsPer,
     'headlights': headlights,
     'players': [for (final p in players) p.toJson()],
+    'districts': ?districts,
   };
 }
 
@@ -119,6 +133,7 @@ final class FeedHome extends FeedMessage {
     this.startWords,
     this.voteHere,
     this.myPick,
+    this.fields = const FeedHomeFields(),
   });
 
   final int seq;
@@ -138,6 +153,9 @@ final class FeedHome extends FeedMessage {
   /// The index (in the vote's options list) of the device's own player's pick, when known.
   final int? myPick;
 
+  /// What the 2D map home says besides the title and the line (docs/godot-feed.md): each field only when it applies.
+  final FeedHomeFields fields;
+
   @override
   String get type => 'home';
 
@@ -152,6 +170,7 @@ final class FeedHome extends FeedMessage {
     'startWords': ?startWords,
     'voteHere': ?voteHere,
     'myPick': ?myPick,
+    ...fields.toJson(),
   };
 }
 
@@ -334,7 +353,18 @@ FeedMessage? _init(Map<String, Object?> json) {
   final players = _players(json['players']);
   if (look is! String || (look != 'day' && look != 'night')) return null;
   if (lightsPer is! int || headlights is! bool || players == null) return null;
-  return FeedInit(look: look, lightsPer: lightsPer, headlights: headlights, players: players);
+  final districtsRaw = json['districts'];
+  Map<String, String>? districts;
+  if (districtsRaw != null) {
+    if (districtsRaw is! Map<String, Object?>) return null;
+    districts = {};
+    for (final entry in districtsRaw.entries) {
+      final name = entry.value;
+      if (name is! String) return null;
+      districts[entry.key] = name;
+    }
+  }
+  return FeedInit(look: look, lightsPer: lightsPer, headlights: headlights, players: players, districts: districts);
 }
 
 FeedMessage? _home(Map<String, Object?> json) {
@@ -354,6 +384,8 @@ FeedMessage? _home(Map<String, Object?> json) {
   if (startWords != null && startWords is! String) return null;
   if (voteHere != null && voteHere is! bool) return null;
   if (myPick != null && myPick is! int) return null;
+  final fields = FeedHomeFields.fromJson(json);
+  if (fields == null) return null;
   return FeedHome(
     seq: seq,
     city: city,
@@ -364,6 +396,7 @@ FeedMessage? _home(Map<String, Object?> json) {
     startWords: startWords as String?,
     voteHere: voteHere as bool?,
     myPick: myPick as int?,
+    fields: fields,
   );
 }
 

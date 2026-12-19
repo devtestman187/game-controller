@@ -7,6 +7,7 @@ import 'package:connection/connection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/party_host.dart';
+import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/stop_controller.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
 import 'package:party_host/src/night/city_night_provider.dart';
@@ -133,6 +134,9 @@ Future<void> _until(bool Function() test) async {
   expect(test(), isTrue, reason: 'timed out waiting');
 }
 
+/// True while a group runs the TV (the driver has no taps); false is a hosting phone or tablet.
+bool _tv = false;
+
 void main() {
   late _FakeSurface surface;
   late GodotMapHome home;
@@ -173,19 +177,22 @@ void main() {
     );
     addTearDown(container.dispose);
     addTearDown(() => home.endNight());
+    // On a hosting phone or tablet the first player plays on the host's own screen.
     (container.read(gamePlayersProvider.notifier) as TestRoster).put([
-      nightPlayer('p1', 1),
+      GamePlayer(id: 'p1', number: 1, local: !_tv),
       nightPlayer('p2', 2, 'Ada'),
     ]);
     // The screen's Start tap calls the flow's startNow first (night_between_games.dart startPicked); the test's tap does too.
-    final taps = GodotTaps(
-      start: () {
-        starts++;
-        container.read(nightFlowControllerProvider)!.startNow();
-      },
-      vote: votes.add,
-      playsHere: () => playsHere,
-    );
+    final taps = _tv
+        ? null
+        : GodotTaps(
+            start: () {
+              starts++;
+              container.read(nightFlowControllerProvider)!.startNow();
+            },
+            vote: votes.add,
+            playsHere: () => playsHere,
+          );
     container.read(
       Provider<void>((ref) => attachGodotHome(ref, home, waitTick: const Duration(milliseconds: 20), taps: taps)),
     );
@@ -439,6 +446,157 @@ void main() {
       await _until(() => starts == 1);
       expect(votes, isEmpty);
       expect(flow.flow.stage.name, 'round');
+    });
+  });
+
+  // What the 2D map home says between games (batch godot-match 3): every field is written out by hand here, from the
+  // rules (five games, 6 tiles to a road, first place 5 Bolts, second 3, no double points before game 5).
+  void playGames(int games) {
+    for (var i = 0; i < games; i++) {
+      container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+    }
+    final city = container.read(cityNightProvider)!;
+    city.moveToken('p1', 4);
+    city.moveToken('p2', 3);
+  }
+
+  Future<void> toHowToCard() async {
+    await toFirstScoreboard();
+    flow.next();
+    await _until(() => client.ofType('hide').length == 1);
+    (container.read(cityStopProvider.notifier) as _HeldStop).gate!.complete();
+    await _until(() => client.ofType('show').length == 2);
+    expect(flow.flow.stage.name, 'howTo');
+  }
+
+  Map<String, Object?> lastHome() => client.ofType('home').last;
+
+  const standingsAfterFour = [
+    {'id': 'p1', 'rank': 1, 'toGo': 1, 'bolts': 20},
+    {'id': 'p2', 'rank': 2, 'toGo': 2, 'bolts': 12},
+  ];
+
+  group('home fields on the TV', () {
+    setUpAll(() => _tv = true);
+    tearDownAll(() => _tv = false);
+
+    test('the last scoreboard: the title, the last-game line and bolt, the standings, the structures', () async {
+      playGames(4);
+      await toFirstScoreboard();
+      final home = lastHome();
+      expect(home['title'], 'After game 4 of 5');
+      expect(home['line'], 'Last game!');
+      expect(home['lastGame'], isTrue);
+      expect(home['standings'], standingsAfterFour);
+      expect((home['structures']! as List).length, 4);
+      expect((home['structures']! as List).first, containsPair('id', 'p1'));
+      expect((home['structures']! as List).first, containsPair('kind', 'trophyKiosk'));
+      final first = container.read(cityNightProvider)!.structures.first.cell;
+      expect((home['structures']! as List).first, containsPair('gx', first.gx));
+      expect((home['structures']! as List).first, containsPair('gy', first.gy));
+      for (final absent in ['won', 'lastRound', 'me', 'next', 'bridge', 'startWords', 'voteHere']) {
+        expect(home.containsKey(absent), isFalse, reason: '$absent is not sent here');
+      }
+      expect(client.ofType('init').single['districts'], {
+        'cog-hill': 'Cog Hill',
+        'candy-harbour': 'Candy Harbor',
+        'lantern-ridge': 'Lantern Ridge',
+        'pepper-park': 'Pepper Park',
+      });
+    });
+
+    test('an earlier scoreboard says who leads, and has no bolt', () async {
+      playGames(2);
+      await toFirstScoreboard();
+      final home = lastHome();
+      expect(home['title'], 'After game 2 of 5');
+      expect(home['line'], 'Closest to the Plaza leads');
+      expect(home.containsKey('lastGame'), isFalse);
+      expect(home.containsKey('structures'), isTrue);
+    });
+
+    test('players level on both numbers share a rank, in the roster order', () async {
+      await toFirstScoreboard();
+      final home = lastHome();
+      expect(home['title'], 'After game 0 of 5');
+      expect(home['standings'], [
+        {'id': 'p1', 'rank': 1, 'toGo': 5, 'bolts': 0},
+        {'id': 'p2', 'rank': 1, 'toGo': 5, 'bolts': 0},
+      ]);
+      expect(home.containsKey('structures'), isFalse, reason: 'none stand yet');
+    });
+
+    test('the bridge tag shows only for an open gate, with the gate words', () async {
+      final city = container.read(cityNightProvider)!;
+      city.board.placeGate(Gate(roadId: city.tokenOf('p1')!.roadId, tileIndex: 2, kind: GateKind.brokenBridge));
+      await toFirstScoreboard();
+      expect(lastHome().containsKey('bridge'), isFalse, reason: 'a closed gate has no tag in 2D');
+      city.board.openGate();
+      container.read(cityNightProvider.notifier).commit();
+      await _until(() => lastHome().containsKey('bridge'));
+      expect(lastHome()['bridge'], {'open': true, 'words': 'Bridge open'});
+    });
+
+    test('the how-to card names the next game with no countdown words; a pick changes the line', () async {
+      playGames(4);
+      await toHowToCard();
+      var home = lastHome();
+      expect(home['next'], {'round': 'Game 5', 'text': 'Next: the vote winner'});
+      expect(home['line'], 'Last game!', reason: 'the vote is still on the screen state, as in 2D');
+      expect(home.containsKey('lastRound'), isFalse, reason: 'no chip while the vote state is there');
+      expect(home.containsKey('won'), isFalse);
+      expect(home.containsKey('startWords'), isFalse);
+      container.read(nightPickProvider.notifier).pickFor(5);
+      await _until(() => (lastHome()['next']! as Map)['text'] != 'Next: the vote winner');
+      home = lastHome();
+      expect([
+        'Next: Shape Race',
+        'Next: Bumper Round',
+        'Next: Wind-Up Rally',
+      ], contains((home['next']! as Map)['text']));
+      expect((home['next']! as Map)['round'], 'Game 5');
+      expect((home['next']! as Map).containsKey('startsIn'), isFalse);
+    });
+
+    test('the final map: Final scores, the reason, no bolt', () async {
+      playGames(5);
+      container.read(cityNightProvider)!.markStopDone(5);
+      await toFirstScoreboard();
+      final home = lastHome();
+      expect(home['title'], 'Final scores');
+      expect(home['line'], 'Closest to the Plaza');
+      expect(home.containsKey('lastGame'), isFalse);
+      expect(home.containsKey('lastRound'), isFalse);
+    });
+  });
+
+  group('home fields on a hosting phone', () {
+    test('the scoreboard: no line or bolt, the standings and the own Bolts words', () async {
+      playGames(4);
+      await toFirstScoreboard();
+      final home = lastHome();
+      expect(home['title'], 'After game 4 of 5');
+      expect(home['standings'], standingsAfterFour);
+      expect(home['me'], {'id': 'p1', 'words': '20 Bolts'});
+      for (final absent in ['line', 'lastGame', 'won', 'lastRound', 'next', 'bridge']) {
+        expect(home.containsKey(absent), isFalse, reason: '$absent is for the TV or the how-to card');
+      }
+    });
+
+    test('a single Bolt reads "1 Bolt", as the rail does', () async {
+      container.read(cityNightProvider)!.saveBolts('p1');
+      container.read(cityNightProvider)!.spend('p1', 1);
+      await toFirstScoreboard();
+      expect(lastHome()['me'], {'id': 'p1', 'words': '1 Bolt'});
+    });
+
+    test('the how-to card: the next game, and the seconds counting down as the card does', () async {
+      playGames(4);
+      await toHowToCard();
+      expect(lastHome()['next'], {'round': 'Game 5', 'text': 'Next: the vote winner', 'startsIn': 'Starts in 6 s'});
+      expect(lastHome()['startWords'], 'Start game 5');
+      expect(lastHome()['me'], {'id': 'p1', 'words': '20 Bolts'});
+      await _until(() => (lastHome()['next']! as Map)['startsIn'] == 'Starts in 5 s');
     });
   });
 

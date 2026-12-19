@@ -180,6 +180,178 @@ void main() {
     });
   });
 
+  group('the home fields of the 2D map home', () {
+    const full = FeedHome(
+      seq: 9,
+      city: {},
+      title: 'After game 3 of 5',
+      line: 'Last game!',
+      fields: FeedHomeFields(
+        lastGame: true,
+        won: 'Ada won this game',
+        lastRound: true,
+        standings: [
+          FeedStanding(id: 'p0', rank: 1, toGo: 2, bolts: 7),
+          FeedStanding(id: 'p1', rank: 1, toGo: 2, bolts: 7),
+        ],
+        me: FeedMe(id: 'p0', words: '7 Bolts'),
+        next: FeedNext(round: 'Game 4', text: 'Next: Bumper Round', startsIn: 'Starts in 6 s'),
+        structures: [FeedStructure(id: 'p0', kind: 'trophyKiosk', gx: 3, gy: 4)],
+        bridge: FeedBridge(open: true, words: 'Bridge open'),
+      ),
+    );
+
+    test('have the literal wire shape, and a plain home carries none', () {
+      expect(full.toJson(), {
+        'v': 1,
+        't': 'home',
+        'seq': 9,
+        'city': <String, Object?>{},
+        'title': 'After game 3 of 5',
+        'line': 'Last game!',
+        'lastGame': true,
+        'won': 'Ada won this game',
+        'lastRound': true,
+        'standings': [
+          {'id': 'p0', 'rank': 1, 'toGo': 2, 'bolts': 7},
+          {'id': 'p1', 'rank': 1, 'toGo': 2, 'bolts': 7},
+        ],
+        'me': {'id': 'p0', 'words': '7 Bolts'},
+        'next': {'round': 'Game 4', 'text': 'Next: Bumper Round', 'startsIn': 'Starts in 6 s'},
+        'structures': [
+          {'id': 'p0', 'kind': 'trophyKiosk', 'gx': 3, 'gy': 4},
+        ],
+        'bridge': {'open': true, 'words': 'Bridge open'},
+      });
+      expect(const FeedHome(seq: 1, city: {}, title: 'x').toJson(), {
+        'v': 1,
+        't': 'home',
+        'seq': 1,
+        'city': <String, Object?>{},
+        'title': 'x',
+      });
+      const noStart = FeedHome(
+        seq: 2,
+        city: {},
+        title: 'x',
+        fields: FeedHomeFields(
+          next: FeedNext(round: 'Game 2', text: 'Next: the vote winner'),
+        ),
+      );
+      expect((noStart.toJson()['next']! as Map).containsKey('startsIn'), isFalse);
+    });
+
+    test('decode from a literal frame, and every wrong type drops the frame', () {
+      final home = decodeFeed(jsonEncode(full.toJson()))! as FeedHome;
+      expect(home.fields.lastGame, isTrue);
+      expect(home.fields.won, 'Ada won this game');
+      expect(home.fields.lastRound, isTrue);
+      expect(home.fields.standings!.last.bolts, 7);
+      expect(home.fields.me!.words, '7 Bolts');
+      expect(home.fields.next!.startsIn, 'Starts in 6 s');
+      expect(home.fields.structures!.single.gy, 4);
+      expect(home.fields.bridge!.open, isTrue);
+      final bare = decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x"}')! as FeedHome;
+      expect(bare.fields.lastGame, isFalse);
+      expect(bare.fields.standings, isNull);
+      const head = '{"v":1,"t":"home","seq":2,"city":{},"title":"x",';
+      for (final bad in [
+        '"lastGame":"yes"',
+        '"won":4',
+        '"lastRound":1',
+        '"standings":{}',
+        '"standings":[{"id":"p0","rank":"1","toGo":2,"bolts":7}]',
+        '"standings":[{"id":"p0","rank":1,"toGo":2}]',
+        '"me":{"id":"p0"}',
+        '"me":{"id":1,"words":"x"}',
+        '"next":{"round":"Game 4"}',
+        '"next":{"round":"Game 4","text":"x","startsIn":6}',
+        '"structures":[{"id":"p0","kind":"trophyKiosk","gx":3}]',
+        '"structures":[{"id":"p0","kind":2,"gx":3,"gy":4}]',
+        '"bridge":{"open":"yes","words":"x"}',
+        '"bridge":{"open":true}',
+      ]) {
+        expect(decodeFeed('$head$bad}'), isNull, reason: bad);
+      }
+    });
+
+    test('init carries the district names, and wrong types drop the frame', () {
+      const init = FeedInit(
+        look: 'night',
+        lightsPer: 2,
+        headlights: false,
+        players: _players,
+        districts: {'cog-hill': 'Cog Hill', 'pepper-park': 'Pepper Park'},
+      );
+      expect(init.toJson()['districts'], {'cog-hill': 'Cog Hill', 'pepper-park': 'Pepper Park'});
+      expect(
+        const FeedInit(
+          look: 'day',
+          lightsPer: 2,
+          headlights: false,
+          players: _players,
+        ).toJson().containsKey('districts'),
+        isFalse,
+      );
+      final back = decodeFeed(jsonEncode(init.toJson()))! as FeedInit;
+      expect(back.districts, {'cog-hill': 'Cog Hill', 'pepper-park': 'Pepper Park'});
+      const head = '{"v":1,"t":"init","look":"day","lightsPer":2,"headlights":false,"players":[],';
+      expect(decodeFeed('$head"districts":["Cog Hill"]}'), isNull);
+      expect(decodeFeed('$head"districts":{"cog-hill":3}}'), isNull);
+    });
+  });
+
+  /// A home with every field filled, for [players] players, as the busiest night sends it.
+  FeedHome busiest(int players) {
+    final ids = [for (var i = 0; i < players; i++) 'p$i'];
+    final night = CityNight.start(playerIds: ids);
+    for (var i = 0; i < players; i++) {
+      for (var save = 0; save <= i; save++) {
+        night.saveBolts('p$i');
+      }
+    }
+    return FeedHome(
+      seq: 12,
+      city: cityStateOf(night)!.toPayload(),
+      vote: const FeedVote(
+        options: ['Shapes Easy', 'Shapes Med', 'Pinball', 'Block Castle', 'Wind-Up', 'Toy Factory'],
+        counts: [2, 1, 0, 3, 0, 1],
+        leftMs: 9000,
+      ),
+      wait: const FeedWait(totalMs: 30000, leftMs: 12000),
+      title: 'After game 4 of 5',
+      line: 'Closest to the Plaza leads',
+      fields: FeedHomeFields(
+        lastGame: true,
+        won: 'Player 1, Player 2 and Player 3 won this game',
+        lastRound: true,
+        standings: [for (var i = 0; i < players; i++) FeedStanding(id: ids[i], rank: i + 1, toGo: 5, bolts: 100 + i)],
+        me: const FeedMe(id: 'p0', words: '100 Bolts'),
+        next: const FeedNext(round: 'Game 5', text: 'Next: the vote winner', startsIn: 'Starts in 6 s'),
+        structures: [
+          for (var i = 0; i < 12; i++) FeedStructure(id: ids[i % players], kind: 'shapeHexagon', gx: 11, gy: 12),
+        ],
+        bridge: const FeedBridge(open: true, words: 'Bridge open'),
+      ),
+    );
+  }
+
+  test('a FeedHome with every field filled for 6 players stays under 4096 UTF-8 bytes', () {
+    final home = busiest(6);
+    final bytes = utf8.encode(jsonEncode(home.toJson())).length;
+    // ignore: avoid_print
+    print('six players, everything filled: $bytes bytes');
+    expect(bytes, lessThan(4096));
+    expect(decodeFeed(jsonEncode(home.toJson()))?.toJson(), home.toJson());
+  });
+
+  test('the 8-player size is measured', () {
+    final bytes = utf8.encode(jsonEncode(busiest(8).toJson())).length;
+    // ignore: avoid_print
+    print('eight players, everything filled: $bytes bytes');
+    expect(bytes, lessThan(6144));
+  });
+
   test('a FeedHome for a 6-player night stays under 4096 UTF-8 bytes', () {
     final night = CityNight.start(playerIds: [for (var i = 0; i < 6; i++) 'p$i']);
     for (var i = 0; i < 6; i++) {

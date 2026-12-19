@@ -85,6 +85,7 @@ class GodotMapHome extends ChangeNotifier {
     String? startWords,
     bool? voteHere,
     int? myPick,
+    FeedHomeFields fields = const FeedHomeFields(),
   }) async {
     if (_fallback) return;
     _init ??= init;
@@ -99,6 +100,7 @@ class GodotMapHome extends ChangeNotifier {
       startWords: startWords,
       voteHere: voteHere,
       myPick: myPick,
+      fields: fields,
     );
     if (_server != null || _starting) {
       if (_ready) await _sendHomeAndShow();
@@ -133,6 +135,7 @@ class GodotMapHome extends ChangeNotifier {
     String? startWords,
     bool? voteHere,
     int? myPick,
+    FeedHomeFields fields = const FeedHomeFields(),
   }) {
     if (_fallback) return;
     _latest = FeedHome(
@@ -145,6 +148,7 @@ class GodotMapHome extends ChangeNotifier {
       startWords: startWords,
       voteHere: voteHere,
       myPick: myPick,
+      fields: fields,
     );
     if (_ready) _sendHome();
   }
@@ -248,6 +252,7 @@ class GodotMapHome extends ChangeNotifier {
         startWords: latest.startWords,
         voteHere: latest.voteHere,
         myPick: latest.myPick,
+        fields: latest.fields,
       ),
     );
   }
