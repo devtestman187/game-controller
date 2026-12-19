@@ -138,8 +138,9 @@ void paintCityCharacter(
   _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
 }
 
-/// The pawn body's head is this many pixels in radius on the sprite canvas (the body crop is 126 px across and its top
-/// is the head's top), so a head of [paintCityCharacter]'s `headRadius` is one canvas pixel times `headRadius` over this.
+/// The pawn body's head is this many pixels in radius on the sprite canvas at [cityPawnManifestTilePx] (the body crop is
+/// 126 px across and its top is the head's top). A set decoded at another tile width has this times its tile width over
+/// [cityPawnManifestTilePx] px in radius.
 const cityPawnHeadRadiusPx = 63.0;
 
 /// The accessory is drawn this much larger, about its own center, when the head is at the readability floor, and the
@@ -190,14 +191,16 @@ void _paintPawn(
   required double nightMix,
   required double? minHeadRadius,
 }) {
-  final scale = headRadius / cityPawnHeadRadiusPx;
+  // The head's radius in this set's sprite pixels: the 256 px figure scaled to the set's tile width.
+  final headPx = cityPawnHeadRadiusPx * pawns.tilePx / cityPawnManifestTilePx;
+  final scale = headRadius / headPx;
   final colour = pawns.colors[slot];
   final accessory = pawns.accessories[seat % pawns.accessories.length];
   final accessoryKey = accessory == 'ears' ? 'acc_ears_$colour' : 'acc_$accessory';
   final faceKey = 'face_${absent ? 'oops' : _pawnFace(face)}';
   final grow = _accessoryScale(headRadius, minHeadRadius);
   final bodyTop = pawns.spriteFor('body_$colour', daylight: true)!.rect.top;
-  final headCentre = foot + Offset(0, (bodyTop + cityPawnHeadRadiusPx - pawns.anchor.dy) * scale + bob);
+  final headCentre = foot + Offset(0, (bodyTop + headPx - pawns.anchor.dy) * scale + bob);
   final board = absent
       ? ColorFilter.mode(CityPalette.board.withValues(alpha: cityAbsentMixShare), BlendMode.srcATop)
       : null;

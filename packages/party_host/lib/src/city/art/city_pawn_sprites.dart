@@ -14,6 +14,9 @@ import 'dart:ui' as ui;
 
 import 'city_sprite_target.dart';
 
+/// The pawn manifest's tile width, in px: the sprites as bundled are drawn at this many px per tile.
+const cityPawnManifestTilePx = 256;
+
 /// One pawn layer: its image and the rectangle it covers on the shared canvas, in image pixels.
 typedef CityPawnSprite = ({ui.Image image, ui.Rect rect});
 

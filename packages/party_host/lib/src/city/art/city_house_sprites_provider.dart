@@ -29,7 +29,6 @@ const citySpriteAllKey = (daylight: null, target: null);
 /// The tile widths, in px, of the bundled sprite sources: the cap of the decode size of each group.
 const cityHouseManifestTilePx = 384;
 const cityPropManifestTilePx = 384;
-const cityPawnManifestTilePx = 256;
 
 Future<CityHouseSprites> _loadAllHouses() => loadCityHouseSprites();
 Future<CityPropSprites> _loadAllProps() => loadCityPropSprites();

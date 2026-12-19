@@ -119,6 +119,7 @@ packages/party_host/test/city/art/city_camera_plan_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_character_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_pawn_lantern_test.dart	runAsync(	7
 packages/party_host/test/city/art/city_pawn_paint_test.dart	runAsync(	1
+packages/party_host/test/city/art/city_pawn_scale_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_pawn_gate_test.dart	runAsync(	2
 packages/party_host/test/city/art/city_pawn_sprites_test.dart	runAsync(	1
 packages/party_host/test/city/art/city_day_ground_test.dart	runAsync(	2

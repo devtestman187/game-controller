@@ -31,7 +31,7 @@ import 'city_opening_layer.dart';
 import 'city_overlay_painter.dart';
 import 'city_paint_spec.dart';
 import 'city_painter.dart';
-import 'city_pawn_sprites.dart' show CityPawnSprites;
+import 'city_pawn_sprites.dart' show CityPawnSprites, cityPawnManifestTilePx;
 import 'city_plan.dart';
 import 'city_prop_sprites.dart' show CityPropSprites;
 import 'city_road_patterns.dart';
