@@ -161,8 +161,9 @@ that tap would work now. Anything else is ignored, with nothing sent back, and t
 - **Async rule.** An accepted `start`, `next` or `vote` runs the same callback the 2D tap runs, synchronously and
   fire-and-forget, as the 2D button does. Anything asynchronous inside it fails exactly as a 2D tap's would. A
   callback that throws is logged, and the next input is still handled.
-- On a hosting phone or tablet the map home stays 2D (Godot never comes to the front) where the host picks the next game
-  by hand and when the night is over; the TV is unchanged.
+- The map home stays 2D (Godot never comes to the front) where the night is picked by hand (`host`, `rotating`): on every
+  device, the TV too. Otherwise a hosting phone or tablet stays 2D when the night is over; the TV, which has no taps,
+  stays 2D only on the final map. The how-to bar is sent only with its Next card.
 - A frame with an unknown `what`, a missing or non-integer `i`, a negative `i`, or the wrong `v` is dropped and logged.
   It never reaches the night.
 

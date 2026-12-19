@@ -19,7 +19,8 @@ import 'systest_support.dart';
 // S-godot-home-gaps (docs/test/system-test-plan.md): what godot_home_matches_2d_test.dart does not compare with the 2D map
 // home on a TV. A vote night is played to the how-to card of game 5: the header's second line with its bolt and "x2", the
 // winners' structures and the bridge's tag are compared with what the 2D screen draws or gives its painters. A night where
-// the host picks is played too: the top-right chip and the missing next-game line. The final map is not here: the feed sends
+// the director picks is played too: the top-right chip and the next-game line. A night the host picks sends no home message
+// to the TV (it stays 2D), so it is not here. The final map is not here: the feed sends
 // no home message for it (see the plan's row).
 
 /// The 2D header's second line, and whether the bolt and "x2" stand after it (inside the header's own pill).
@@ -180,9 +181,9 @@ void main() {
   });
 
   systestWidgets(
-    'S-godot-home-gaps: a night where the host picks, the chip before the last game and no next-game line',
+    'S-godot-home-gaps: a night the director picks, the chip before the last game and the next-game line',
     (tester) async {
-      final rig = await openTv(tester, 3);
+      final rig = await openTv(tester, 3, picker: NightPicker.director);
       final home = _attach(rig);
       final seats = rig.seats;
       final scoreboards = <int, Map<String, Object?>>{};
@@ -207,9 +208,9 @@ void main() {
         _compareChip(tester, home, lastRound: game == 4, where: where);
         _compareLastGame(tester, home, lastGame: false, where: where);
         howTos[game] = home.last!;
-        // The host picks the next game: the card has no next-game line, in the message and on screen.
-        expect(home.last!.containsKey('next'), isFalse, reason: '$where: no next in a night the host picks');
-        expect(key('mapHomeNext'), findsNothing, reason: '$where: no next-game line on 2D');
+        // The director picks the next game: the card has the next-game line, in the message and on screen.
+        expect(home.last!.containsKey('next'), isTrue, reason: '$where: next in a night the director picks');
+        expect(key('mapHomeNext'), findsOneWidget, reason: '$where: next-game line on 2D');
         expect(textOf(tester, key('mapHomeTitle')), home.last!['title'], reason: '$where: the map home is on screen');
       }
 

@@ -373,13 +373,13 @@ void main() {
       expect(home.godotInFront, isFalse);
     });
 
-    test('without taps a hand-pick night still shows Godot (unchanged)', () async {
+    test('without taps a hand-pick night stays in 2D too', () async {
       await open(withTaps: false, picker: NightPicker.host);
       flow.startNow();
       flow.roundEnded();
       flow.next();
-      await _until(() => surface.port != null);
-      expect(surface.calls, ['launch']);
+      await _pause();
+      expect(surface.calls, isEmpty);
     });
 
     test('with taps a night that is over stays in 2D; without taps it shows as before', () async {
@@ -406,6 +406,19 @@ void main() {
       flow.next();
       await _until(() => surface.port != null);
       expect(surface.calls, ['launch']);
+    });
+
+    test('without taps the final night (the stop committed) stays in 2D', () async {
+      await open(withTaps: false);
+      container.read(cityNightProvider)!.markStopDone(5);
+      for (var i = 0; i < 5; i++) {
+        container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}));
+      }
+      flow.startNow();
+      flow.roundEnded();
+      flow.next();
+      await _pause();
+      expect(surface.calls, isEmpty);
     });
   });
 }

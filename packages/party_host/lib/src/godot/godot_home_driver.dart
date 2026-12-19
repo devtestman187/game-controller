@@ -203,10 +203,14 @@ final class _Driver {
     return vote.offered[index].id;
   }
 
-  /// Whether a hosting device keeps this map home in 2D: the host picks the game (the two game buttons) or the night is
-  /// over (Back to games). The TV has no taps and shows Godot as before.
-  bool _staysTwoD(NightState night) =>
-      _taps != null && (night.isOver || !nightPicksNextFor(_ref.read(nightSettingsProvider).picker));
+  /// Whether this map home stays in 2D. A hand-pick night stays 2D on every device (the two game buttons lead on, and
+  /// the TV's 3D view would cover them). Otherwise a hosting device stays in 2D once the night is over (Back to games);
+  /// the TV has no taps, so it stays in 2D only on the final map, where the last scoreboard has no button either.
+  bool _staysTwoD(NightState night) {
+    if (!nightPicksNextFor(_ref.read(nightSettingsProvider).picker)) return true;
+    if (_taps != null) return night.isOver;
+    return _ref.read(nightFinalProvider);
+  }
 
   void sync() {
     if (_disposed) return;
@@ -248,8 +252,9 @@ final class _Driver {
             counts: [for (final v in vote.offered) vote.counts[v.id] ?? 0],
             leftMs: vote.secondsLeft * 1000,
           );
+    // The how-to bar comes only with its Next card (the same condition _wordsOf uses for `next`), never alone.
     final FeedWait? wait;
-    if (inHowTo) {
+    if (inHowTo && nightPicksNextFor(_ref.read(nightSettingsProvider).picker)) {
       final total = flow.pacing.howTo.inMilliseconds;
       if (!_shown) _waitLeftMs = total;
       wait = FeedWait(totalMs: total, leftMs: _waitLeftMs);

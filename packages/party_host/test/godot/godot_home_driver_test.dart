@@ -18,6 +18,7 @@ import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_pick_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
 import 'package:party_host/src/night/night_vote.dart';
+import 'package:party_host/src/ui/map_home_words.dart';
 
 import '../support/fake_prefs.dart';
 import '../support/host_harness.dart';
@@ -575,22 +576,15 @@ void main() {
       expect((home['next']! as Map).containsKey('startsIn'), isFalse);
     });
 
-    test('the final map: Final scores, the reason, no bolt', () async {
-      playGames(5);
-      container.read(cityNightProvider)!.markStopDone(5);
-      await toFirstScoreboard();
-      final home = lastHome();
-      expect(home['title'], 'Final scores');
-      expect(home['line'], 'Closest to the Plaza');
-      expect(home.containsKey('lastGame'), isFalse);
-      expect(home.containsKey('lastRound'), isFalse);
+    test('the final map title is Final scores (the TV stays 2D there, so the driver sends no frame to read)', () {
+      expect(mapHomeTitle(isFinal: true, game: 5, games: 5), 'Final scores');
     });
   });
 
   group('the last-game chip words on the TV, no vote', () {
     setUpAll(() {
       _tv = true;
-      _picker = NightPicker.host;
+      _picker = NightPicker.director;
     });
     tearDownAll(() {
       _tv = false;
