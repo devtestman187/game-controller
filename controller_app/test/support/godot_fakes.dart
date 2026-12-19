@@ -55,6 +55,7 @@ final class FakeGodotHome extends party.GodotMapHome {
 
   @override
   void update({
+    FeedInit? init,
     required Map<String, Object?> city,
     FeedVote? vote,
     FeedWait? wait,
