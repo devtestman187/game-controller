@@ -92,15 +92,15 @@ The TV sends none of the three (its `input` is ignored).
 Godot draws only the words and numbers it gets, so `home` carries everything the 2D map home shows between games. Every
 value comes from the same function the 2D screen calls (`ui/map_home_words.dart`, `city_standing.dart`, `city_gate.dart`,
 `city_marks.dart`), never from a copy of the words. Every field below is optional: a receiver that does not know one
-ignores it, a field of the wrong type drops the frame, and the feed version stays 1. A flag (`lastGame`, `lastRound`) is
-sent only when true.
+ignores it, a field of the wrong type drops the frame, and the feed version stays 1. The flag `lastGame` is sent only
+when true; `lastRound` is a string, sent only when the chip shows.
 
 | Field | Sent | Value |
 |---|---|---|
 | `title` | always | The header's first line: `After game 3 of 5`; on the final map `Final scores`. |
 | `line` | TV only | The header's second line with no stop running: the final map's reason (`Closest to the Plaza`, ...), else `Last game!` while a vote's state is on screen and the next game is the last, else `Closest to the Plaza leads`. |
 | `lastGame` | TV only, only when true | The line is `Last game!`: the bolt and "x2" follow its words. |
-| `lastRound` | TV only, only when true | The chip's double-points banner shows (the next game is the night's last and no vote's state is on screen). |
+| `lastRound` | TV only, only when the chip shows | The chip's banner words, `Last game!` (the text 2D's `NightLastRoundBanner(cityRush: true)` draws). Present when the next game is the night's last and no vote's state is on screen; absent otherwise. "x2" is the mark's own symbol, not part of the words. |
 | `standings` | always | `[{id, rank, toGo, bolts}]`, best first, numbers only. Players level on both numbers share a rank (1, 1, 3). |
 | `me` | hosting phone or tablet with its own player | `{id, words}`: the rail's Bolts tile words (`20 Bolts`, `1 Bolt`). |
 | `next` | the next game's how-to card, in a night that picks its game | `{round, text, startsIn?}`. `round` is the small line (`Game 5`). `text` is the next-game line (`Next: Bumper Round`), or `Next: the vote winner` while no pick for that round is made. `startsIn` (`Starts in 6 s`) only on a hosting phone or tablet, counted down to the next whole second as the card does, so it changes each second. |

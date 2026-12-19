@@ -80,7 +80,7 @@ final class _LiveHandle implements LiveVoteHandle {
 
 final class _FixedSettings extends NightSettingsNotifier {
   @override
-  NightSettings build() => const NightSettings(length: NightLength.five, cityRush: true, picker: NightPicker.vote);
+  NightSettings build() => NightSettings(length: NightLength.five, cityRush: true, picker: _picker);
 }
 
 /// A stop the test ends by hand: it only holds the stop state, as the real stop does while the panel shows.
@@ -133,6 +133,9 @@ Future<void> _until(bool Function() test) async {
   }
   expect(test(), isTrue, reason: 'timed out waiting');
 }
+
+/// Who picks the next game: the vote, unless a group lets the host pick (no vote's state on screen).
+NightPicker _picker = NightPicker.vote;
 
 /// True while a group runs the TV (the driver has no taps); false is a hosting phone or tablet.
 bool _tv = false;
@@ -575,6 +578,30 @@ void main() {
       expect(home['line'], 'Closest to the Plaza');
       expect(home.containsKey('lastGame'), isFalse);
       expect(home.containsKey('lastRound'), isFalse);
+    });
+  });
+
+  group('the last-game chip words on the TV, no vote', () {
+    setUpAll(() {
+      _tv = true;
+      _picker = NightPicker.host;
+    });
+    tearDownAll(() {
+      _tv = false;
+      _picker = NightPicker.vote;
+    });
+
+    test('the next game is the last: the banner words are sent', () async {
+      playGames(4);
+      await toFirstScoreboard();
+      expect(lastHome()['lastRound'], 'Last game!');
+      expect(lastHome().containsKey('lastGame'), isFalse, reason: 'no vote, so the header has no bolt line');
+    });
+
+    test('the next game is not the last: no words', () async {
+      playGames(2);
+      await toFirstScoreboard();
+      expect(lastHome().containsKey('lastRound'), isFalse);
     });
   });
 

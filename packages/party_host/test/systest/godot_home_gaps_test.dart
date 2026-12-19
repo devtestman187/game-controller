@@ -65,7 +65,7 @@ void _compareChip(WidgetTester tester, KeepHome home, {required bool lastRound, 
     findsNothing,
     reason: '$where: no vote is on screen',
   );
-  if (lastRound) expect(msg['lastRound'], true, reason: '$where: the flag is a true');
+  if (lastRound) expect(msg['lastRound'], 'Last game!', reason: '$where: the banner words');
 }
 
 /// The structures the 2D map view hands its painter, as `owner:kind:gx,gy`, oldest first.
@@ -218,8 +218,8 @@ void main() {
         expect(scoreboards[game]!.containsKey('lastRound'), isFalse, reason: 'game $game scoreboard');
         expect(howTos[game]!.containsKey('lastRound'), isFalse, reason: 'game $game how-to card');
       }
-      expect(scoreboards[4]!['lastRound'], true);
-      expect(howTos[4]!['lastRound'], true);
+      expect(scoreboards[4]!['lastRound'], 'Last game!');
+      expect(howTos[4]!['lastRound'], 'Last game!');
       expect(howTos[4]!['title'], 'After game 4 of 5');
       expect(howTos[4]!['line'], 'Closest to the Plaza leads', reason: 'no vote, so no last-game line');
       expect(tester.takeException(), isNull);

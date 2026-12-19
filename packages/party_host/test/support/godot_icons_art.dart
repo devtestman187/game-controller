@@ -63,8 +63,7 @@ Future<ui.Image> _paint(int width, int height, void Function(Canvas canvas) draw
   return Future.value(image);
 }
 
-/// The face of [seat] wearing the color of [slot], with its number badge: the 2D face cannot be drawn without it
-/// (paintCityCharacter always paints the badge).
+/// The face of [seat] wearing the color of [slot], without the number badge (Godot draws the number itself).
 Future<ui.Image> paintFace(int seat, int slot, ToyLook look) => _paint(iconCell, iconCell, (canvas) {
   const edge = (iconCell - iconContent) / 2;
   canvas.translate(edge, edge);
@@ -81,6 +80,7 @@ Future<ui.Image> paintFace(int seat, int slot, ToyLook look) => _paint(iconCell,
     look: look,
     color: Color(playerColors[slot]),
     shadow: false,
+    badge: false,
   );
 });
 

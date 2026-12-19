@@ -338,7 +338,7 @@ final class _Driver {
     final isVoting = !isFinal && _ref.read(nightVoteProvider) != null;
     String? line;
     var lastGame = false;
-    var lastRound = false;
+    String? lastRound;
     if (isTv) {
       final outcome = isFinal ? finalOutcome(night, city, roster) : null;
       final header = mapHomeHeaderLine(
@@ -349,7 +349,8 @@ final class _Driver {
       line = header.line;
       lastGame = header.lastGame;
       // The chip is built unless the vote strip stands in its slot.
-      if (!isVoting) lastRound = night.isNextRoundTheLast;
+      // The words 2D's NightLastRoundBanner(cityRush: true) draws.
+      if (!isVoting && night.isNextRoundTheLast) lastRound = NightText.lastGameBanner;
     }
     final me = isTv ? null : roster.where(isOnHostScreen).firstOrNull;
     FeedNext? next;

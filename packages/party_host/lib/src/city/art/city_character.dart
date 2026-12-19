@@ -87,7 +87,8 @@ CityRing cityRingFor(int seat) {
 /// the board colour. With a [pixelRatio] the badge digit is kept at least 12 physical pixels. A [color] is the
 /// player's chosen color and replaces the seat's own; the ring, accessory and badge stay by seat. The head
 /// wears [face] and, with the ring, accessory and badge, sits [bob] canvas units lower (negative is higher); the
-/// shadow stays on the ground; with [shadow] false there is none.
+/// shadow stays on the ground; with [shadow] false there is none. With [badge] false the number badge is not painted
+/// (the default paints it, as 2D always has).
 void paintCityCharacter(
   Canvas canvas, {
   required Offset foot,
@@ -103,6 +104,7 @@ void paintCityCharacter(
   CityPawnSprites? pawns,
   double nightMix = 0,
   double? minHeadRadius,
+  bool badge = true,
 }) {
   if (pawns != null) {
     final slot = _pawnSlot(seat, color);
@@ -122,6 +124,7 @@ void paintCityCharacter(
         shadow: shadow,
         nightMix: nightMix,
         minHeadRadius: minHeadRadius,
+        badge: badge,
       );
       return;
     }
@@ -135,7 +138,7 @@ void paintCityCharacter(
   paintToyFace(canvas, face, headCentre, headRadius, look.sizes.outlineWidth, look.colors);
   final accessory = ToyAccessory.values[seat % ToyAccessory.values.length];
   paintAccessory(canvas, accessory, headCentre, headRadius, body, look);
-  _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
+  if (badge) _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
 }
 
 /// The pawn body's head is this many pixels in radius on the sprite canvas at [cityPawnManifestTilePx] (the body crop is
@@ -190,6 +193,7 @@ void _paintPawn(
   required bool shadow,
   required double nightMix,
   required double? minHeadRadius,
+  required bool badge,
 }) {
   // The head's radius in this set's sprite pixels: the 256 px figure scaled to the set's tile width.
   final headPx = cityPawnHeadRadiusPx * pawns.tilePx / cityPawnManifestTilePx;
@@ -239,7 +243,7 @@ void _paintPawn(
   final mix = nightMix.clamp(0.0, 1.0);
   if (mix < 1) drawSet(true, 1);
   if (mix > 0) drawSet(false, mix);
-  _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
+  if (badge) _paintBadge(canvas, headCentre, headRadius, seat, look, pixelRatio);
 }
 
 void _paintShadow(Canvas canvas, Offset foot, double headRadius) {

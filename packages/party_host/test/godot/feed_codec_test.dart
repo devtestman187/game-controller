@@ -188,7 +188,7 @@ void main() {
       line: 'Last game!',
       fields: FeedHomeFields(
         lastGame: true,
-        lastRound: true,
+        lastRound: 'Last game!',
         standings: [
           FeedStanding(id: 'p0', rank: 1, toGo: 2, bolts: 7),
           FeedStanding(id: 'p1', rank: 1, toGo: 2, bolts: 7),
@@ -209,7 +209,7 @@ void main() {
         'title': 'After game 3 of 5',
         'line': 'Last game!',
         'lastGame': true,
-        'lastRound': true,
+        'lastRound': 'Last game!',
         'standings': [
           {'id': 'p0', 'rank': 1, 'toGo': 2, 'bolts': 7},
           {'id': 'p1', 'rank': 1, 'toGo': 2, 'bolts': 7},
@@ -242,7 +242,7 @@ void main() {
     test('decode from a literal frame, and every wrong type drops the frame', () {
       final home = decodeFeed(jsonEncode(full.toJson()))! as FeedHome;
       expect(home.fields.lastGame, isTrue);
-      expect(home.fields.lastRound, isTrue);
+      expect(home.fields.lastRound, 'Last game!');
       expect(home.fields.standings!.last.bolts, 7);
       expect(home.fields.me!.words, '7 Bolts');
       expect(home.fields.next!.startsIn, 'Starts in 6 s');
@@ -250,11 +250,13 @@ void main() {
       expect(home.fields.bridge!.open, isTrue);
       final bare = decodeFeed('{"v":1,"t":"home","seq":2,"city":{},"title":"x"}')! as FeedHome;
       expect(bare.fields.lastGame, isFalse);
+      expect(bare.fields.lastRound, isNull);
       expect(bare.fields.standings, isNull);
       const head = '{"v":1,"t":"home","seq":2,"city":{},"title":"x",';
       for (final bad in [
         '"lastGame":"yes"',
         '"lastRound":1',
+        '"lastRound":true',
         '"standings":{}',
         '"standings":[{"id":"p0","rank":"1","toGo":2,"bolts":7}]',
         '"standings":[{"id":"p0","rank":1,"toGo":2}]',
@@ -319,7 +321,7 @@ void main() {
       line: 'Closest to the Plaza leads',
       fields: FeedHomeFields(
         lastGame: true,
-        lastRound: true,
+        lastRound: 'Last game!',
         standings: [for (var i = 0; i < players; i++) FeedStanding(id: ids[i], rank: i + 1, toGo: 5, bolts: 100 + i)],
         me: const FeedMe(id: 'p0', words: '100 Bolts'),
         next: const FeedNext(round: 'Game 5', text: 'Next: the vote winner', startsIn: 'Starts in 6 s'),

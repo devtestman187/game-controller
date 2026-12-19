@@ -130,6 +130,19 @@ void main() {
     }
   });
 
+  test('a face has no number badge: the clear ground where the badge disc sat stays clear', () {
+    // The head is 46 / 2 / 1.26 = 18.25 reference px in radius, 240 / 46 px per reference px, centered in the 256 cell.
+    // The badge disc sat 0.8 radii right and down of the head's center with a radius of 0.4; the probe is 0.3 radii
+    // below its center, inside the disc and outside the head, the ring and every accessory.
+    const radiusPx = 46 / 2 / 1.26 * 240 / 46;
+    const x = 128 + 0.8 * radiusPx;
+    const y = 128 + 1.1 * radiusPx;
+    for (var seat = 0; seat < 8; seat++) {
+      final alpha = _alphaAt(pixels[faceName(seat, 0)]!, 256, x.round(), y.round());
+      expect(alpha, 0, reason: 'seat $seat: the badge disc is painted at ${x.round()}, ${y.round()}');
+    }
+  });
+
   test('every picture leaves 4 px of clear ground all round', () {
     for (final i in icons) {
       expect(_margin(pixels[i.name]!, i.image.width, i.image.height), greaterThanOrEqualTo(4), reason: i.name);
@@ -233,7 +246,7 @@ void main() {
     expect(File('${directory.path}/icons.png').lengthSync(), greaterThan(1000));
   }, skip: _folder == null ? 'set $_folderVariable to a folder to write the atlas' : false);
 
-  group('the copies match the 2D status icons at 64 px (at most 2% of pixels differ by more than 24 levels)', () {
+  group('the star, bolt and check copies match the 2D status icons at 256 px (at most 2% of pixels differ by more than 24 levels)', () {
     // The copy's 256 px cell holds its 240 px picture 8 px in from each edge. The 2D icon is 60 logical px inside 2 px
     // of padding in a 64 logical px boundary, rendered at pixelRatio 4, so both pictures are 256 px with the icon in
     // the same place and no resampling.

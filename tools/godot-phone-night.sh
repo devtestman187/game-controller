@@ -17,6 +17,8 @@
 # the pack in the job file). The heavy machine lock (name godot-phone-night) is taken as emu-night takes it.
 # GODOT_PHONE_NIGHT_CAP_SECS is the hard cap for the whole run (default 900); every adb call has its own 30 s limit and
 # `flutter drive` runs under `timeout` (never past 120 s per call of its own: the drive is one run under the cap).
+# GODOT_LOOK (default night when unset; a set value wins; empty follows the night per game) is passed as the GODOT_LOOK
+# define: night = 2 lights per mesh, headlights off and a feed look of night for every game.
 # GODOT_HOLD_S (default 12) is how long a map home is held. The run folder is controller_app/build/godotphone/run-<UTC
 # date-time>/ (untracked): drive.log (the test output), logcat.txt, actor.txt (what the script did) and one screenshot per
 # visit (visit-N.png). The serial is replaced by <device> in the kept logs.
@@ -75,6 +77,17 @@ godot_pid() {
   awk -v p="$pkg:godot" '$NF == p { print $2; exit }' "$1"
 }
 
+# look_define: prints the Godot look define for the build. GODOT_LOOK unset means `night` (this script measures the fixed
+# night: 2 lights per mesh, headlights off, and a feed look of night for every game); a set GODOT_LOOK wins; an empty one
+# passes an empty define, so the look follows the night as the 2D map does (no light switches). Returns 1 on an unknown name.
+look_define() {
+  local look="${GODOT_LOOK-night}"
+  case "$look" in
+    '' | night | pools | off | day) printf '%s\n' "--dart-define=GODOT_LOOK=$look" ;;
+    *) echo "GODOT_LOOK must be night, pools, off or day (got: $look)" >&2; return 1 ;;
+  esac
+}
+
 self_test() {
   local d=controller_app/build/godotphone/selftest bad=0 got want
   mkdir -p "$d"
@@ -119,6 +132,14 @@ self_test() {
   printf '%s\n' 'u0_a99 1234 100 1 0 0 0 S com.thumbparty.app.godottest' 'u0_a99 1300 100 1 0 0 0 S com.thumbparty.app.godottest:godot' >"$d/ps.txt"
   got="$(godot_pid "$d/ps.txt")"
   if [ "$got" = 1300 ]; then echo "PASS self-test godot-pid"; else echo "FAIL self-test godot-pid (got: $got)"; bad=1; fi
+  # the Godot look define: unset means night, a set value wins, an empty one follows the night; an unknown name is bad use.
+  got="$(unset GODOT_LOOK; look_define || true)"
+  if [ "$got" = '--dart-define=GODOT_LOOK=night' ]; then echo "PASS self-test look-default-night"; else echo "FAIL self-test look-default-night (got: $got)"; bad=1; fi
+  got="$(GODOT_LOOK=day look_define || true)"
+  if [ "$got" = '--dart-define=GODOT_LOOK=day' ]; then echo "PASS self-test look-set-wins"; else echo "FAIL self-test look-set-wins (got: $got)"; bad=1; fi
+  got="$(GODOT_LOOK= look_define || true)"
+  if [ "$got" = '--dart-define=GODOT_LOOK=' ]; then echo "PASS self-test look-empty-follows"; else echo "FAIL self-test look-empty-follows (got: $got)"; bad=1; fi
+  if (GODOT_LOOK=dusk look_define) >/dev/null 2>&1; then echo "FAIL self-test look-unknown-rejected"; bad=1; else echo "PASS self-test look-unknown-rejected"; fi
   return "$bad"
 }
 
@@ -132,6 +153,7 @@ fi
 case "${GODOT_HOLD_S:-12}" in
   '' | *[!0-9]*) echo "GODOT_HOLD_S must be whole seconds (got: ${GODOT_HOLD_S:-})" >&2; exit 2 ;;
 esac
+look_arg="$(look_define)" || exit 2
 pack="$1"
 start=$SECONDS
 fail() { echo "FAIL godot phone night: $1"; exit 1; }
@@ -185,7 +207,7 @@ left=$((cap - (SECONDS - start)))
 [ "$left" -gt 0 ] || fail "cap reached"
 export GODOT_TEST=true GODOT_TEST_PCK="$pack_abs"
 hold="${GODOT_HOLD_S:-12}"
-defines=(--dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_HOLD_S=$hold")
+defines=(--dart-define=GODOT_TEST=true --dart-define=GODOT_HOST=true "--dart-define=GODOT_HOLD_S=$hold" "$look_arg")
 target=integration_test/godot_night_phone_test.dart
 set +e
 (cd controller_app && timeout "$left" flutter build apk --profile --target="$target" "${defines[@]}") >"$log" 2>&1
