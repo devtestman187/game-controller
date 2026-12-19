@@ -131,6 +131,7 @@ void main() {
           if (_stage(rig) != NightStage.scoreboard) return;
           // The vote is open: the header's second line is the last-game line only before the night's last game.
           scoreboards[game] = _compareLastGame(tester, home, lastGame: game == 4, where: 'game $game scoreboard');
+          compareVoteStrip(tester, home, where: 'game $game scoreboard');
         },
       );
       final controller = rig.container.read(cityStopProvider)!.controller;
@@ -176,6 +177,13 @@ void main() {
     expect(scoreboards[4]!['line'], 'Last game!');
     expect(scoreboards[4]!['lastGame'], true);
     expect(scoreboards[4]!.containsKey('lastRound'), isFalse, reason: 'the vote strip stands in the chip\'s slot');
+    for (final game in [1, 2, 3, 4]) {
+      expect(
+        scoreboards[game]!['voteStrip'],
+        containsPair('words', 'Vote on your phones!'),
+        reason: 'game $game: vote open',
+      );
+    }
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -68,10 +68,16 @@ final class _LiveHandle implements LiveVoteHandle {
   Stream<void> get picks => _picks.stream;
   @override
   Future<Map<String, ChoiceOutcome>> get done => _done.future;
+
+  /// Closes with the counts the test set: one outcome per card that has votes, so the settled result follows them.
   @override
   Map<String, ChoiceOutcome> closeNow() {
-    if (!_done.isCompleted) _done.complete(const {});
-    return const {};
+    final outcomes = {
+      for (final (i, e) in counts.entries.indexed)
+        'voter$i': ChoiceOutcome(cardId: e.key, count: e.value, byDefault: false),
+    };
+    if (!_done.isCompleted) _done.complete(outcomes);
+    return outcomes;
   }
 
   @override
@@ -579,6 +585,45 @@ void main() {
     test('the final map title is Final scores (the TV stays 2D there, so the driver sends no frame to read)', () {
       expect(mapHomeTitle(isFinal: true, game: 5, games: 5), 'Final scores');
     });
+
+    test(
+      'the vote strip while the vote is open: the call to vote, 5 seconds, the offered games joined by " or "',
+      () async {
+        await toFirstScoreboard();
+        final options = (lastHome()['vote']! as Map)['options']! as List;
+        expect(options.length, greaterThan(1), reason: 'a join needs two games or more');
+        expect(lastHome()['voteStrip'], {
+          'words': 'Vote on your phones!',
+          'seconds': '5 s',
+          'games': options.join(' or '),
+        });
+      },
+    );
+
+    test('the vote strip settled by votes: the winner with "wins!", sent when the vote closes', () async {
+      await toFirstScoreboard();
+      final options = (lastHome()['vote']! as Map)['options']! as List;
+      final first = container.read(nightVoteProvider)!.offered.first.id;
+      handle.setCounts({first: 2});
+      expect(container.read(nightVoteProvider.notifier).takeResult(2), isNotNull, reason: 'round 2 closes');
+      await _until(() => lastHome()['voteStrip'] is Map && (lastHome()['voteStrip']! as Map).containsKey('result'));
+      expect(lastHome()['voteStrip'], {'result': '${options.first} wins!'});
+    });
+
+    test('the vote strip settled by luck (no votes): one of the offered games with "by luck!"', () async {
+      await toFirstScoreboard();
+      final options = (lastHome()['vote']! as Map)['options']! as List;
+      expect(container.read(nightVoteProvider.notifier).takeResult(2), isNotNull, reason: 'round 2 closes');
+      await _until(() => lastHome()['voteStrip'] is Map && (lastHome()['voteStrip']! as Map).containsKey('result'));
+      expect(container.read(nightVoteProvider)!.result!.byChance, isTrue, reason: 'no votes, so the choice is by luck');
+      expect([for (final o in options) '$o by luck!'], contains((lastHome()['voteStrip']! as Map)['result']));
+    });
+
+    test('the how-to card has no vote strip (no vote is shown there)', () async {
+      playGames(4);
+      await toHowToCard();
+      expect(lastHome().containsKey('voteStrip'), isFalse, reason: 'the how-to card shows the Next card, not a vote');
+    });
   });
 
   group('the last-game chip words on the TV, no vote', () {
@@ -613,7 +658,7 @@ void main() {
       expect(home['title'], 'After game 4 of 5');
       expect(home['standings'], standingsAfterFour);
       expect(home['me'], {'id': 'p1', 'words': '20 Bolts'});
-      for (final absent in ['line', 'lastGame', 'lastRound', 'next', 'bridge']) {
+      for (final absent in ['line', 'lastGame', 'lastRound', 'next', 'bridge', 'voteStrip']) {
         expect(home.containsKey(absent), isFalse, reason: '$absent is for the TV or the how-to card');
       }
     });

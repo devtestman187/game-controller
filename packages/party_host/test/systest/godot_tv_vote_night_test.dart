@@ -4,6 +4,8 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/night/night_flow.dart' show NightStage;
 import 'package:party_host/src/night/night_flow_provider.dart';
 import 'package:party_host/src/night/night_settings.dart';
+import 'package:party_host/src/night/night_vote.dart';
+import 'package:party_host/src/text/variant_text.dart';
 
 import 'city_rig.dart';
 import 'godot_home_support.dart';
@@ -20,6 +22,29 @@ final class _Visit {
 
   final NightStage stage;
   final Map<String, Object?>? message;
+}
+
+/// The strip's words in the message against the words 2D's MapHomeVoteStrip writes, from the same functions and the live
+/// vote. No 2D map home is mounted in this harness, so the on-screen comparison is in godot_home_gaps_test.dart.
+void _expectStripWords(KeepHome home, ProviderContainer container, {required String where}) {
+  final strip = home.last!['voteStrip'] as Map<String, Object?>?;
+  final vote = container.read(nightVoteProvider);
+  if (vote == null) {
+    expect(strip, isNull, reason: '$where: no vote, no strip');
+    return;
+  }
+  final result = vote.result;
+  if (result != null) {
+    final name = variantLabel(result.variant);
+    final words = result.byChance ? VoteText.byChance(name) : VoteText.wins(name);
+    expect(strip, {'result': words}, reason: '$where: the settled result');
+    return;
+  }
+  expect(strip, {
+    'words': VoteText.voteNow,
+    'seconds': VoteText.secondsLeft(vote.secondsLeft),
+    'games': offeredVariantLabels(vote.offered),
+  }, reason: '$where: the open vote');
 }
 
 void main() {
@@ -42,6 +67,7 @@ void main() {
           await tester.pump();
           final stage = container.read(nightFlowControllerProvider)!.flow.stage;
           visits.add(_Visit(stage, home.last));
+          if (stage == NightStage.scoreboard) _expectStripWords(home, container, where: 'visit ${visits.length}');
         },
       );
 
@@ -57,6 +83,11 @@ void main() {
           if (v.stage == NightStage.howTo) v.message!,
       ];
       expect(scoreboards.any((m) => m.containsKey('vote')), isTrue, reason: 'a scoreboard frame carries the vote');
+      expect(
+        scoreboards.any((m) => m.containsKey('voteStrip')),
+        isTrue,
+        reason: 'a scoreboard frame carries the vote strip',
+      );
       expect(
         howTos.any((m) => m.containsKey('next') && m.containsKey('wait')),
         isTrue,

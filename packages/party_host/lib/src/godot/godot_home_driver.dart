@@ -350,7 +350,10 @@ final class _Driver {
     final roster = _ref.read(gamePlayersProvider);
     final isTv = _taps == null;
     // map_home_stage.dart: the vote strip stands in the banner's slot while a vote's state is there (not on the final map).
-    final isVoting = !isFinal && _ref.read(nightVoteProvider) != null;
+    final vote = _ref.read(nightVoteProvider);
+    final isVoting = !isFinal && vote != null;
+    // The TV's vote strip stands on the scoreboard only (not the how-to card, not the final map), as 2D's strip does.
+    final stripVote = isTv && !inHowTo && !isFinal ? vote : null;
     String? line;
     var lastGame = false;
     String? lastRound;
@@ -404,7 +407,23 @@ final class _Driver {
               ],
         // city_overlay_painter.dart draws the gate's tag only for an open bridge.
         bridge: gate != null && city.board.gateOpen ? FeedBridge(open: true, words: cityGateWords(true)) : null,
+        voteStrip: stripVote == null ? null : _voteStripOf(stripVote),
       ),
+    );
+  }
+
+  /// The TV's vote strip, the words 2D's MapHomeVoteStrip draws: while the vote is open the call to vote, the seconds left
+  /// and the offered games; once it has settled the winner, "by luck" when no one or a tie chose it. Same words and join as 2D.
+  FeedVoteStrip _voteStripOf(NightVoteState vote) {
+    final result = vote.result;
+    if (result != null) {
+      final name = variantLabel(result.variant);
+      return FeedVoteStrip.settled(result: result.byChance ? VoteText.byChance(name) : VoteText.wins(name));
+    }
+    return FeedVoteStrip.open(
+      words: VoteText.voteNow,
+      seconds: VoteText.secondsLeft(vote.secondsLeft),
+      games: offeredVariantLabels(vote.offered),
     );
   }
 

@@ -93,6 +93,32 @@ String? textOf(WidgetTester tester, Finder finder) {
   return tester.widget<Text>(finder).data;
 }
 
+/// The TV's vote strip (the last `home` message) against the 2D strip on screen: while the vote is open, the call to vote,
+/// the seconds and the offered games; once it has settled, the result. With no `voteStrip` in the message, no vote is on screen.
+void compareVoteStrip(WidgetTester tester, KeepHome home, {required String where}) {
+  final strip = home.last!['voteStrip'] as Map<String, Object?>?;
+  final shown = key('mapHomeVoteStrip');
+  if (strip == null) {
+    expect(
+      find.descendant(of: shown, matching: find.byType(DecoratedBox)),
+      findsNothing,
+      reason: '$where: no vote on screen',
+    );
+    return;
+  }
+  if (strip.containsKey('result')) {
+    expect(textOf(tester, key('mapHomeVoteResult')), strip['result'], reason: '$where: the settled result');
+    return;
+  }
+  expect(
+    find.descendant(of: shown, matching: find.text(strip['words']! as String)),
+    findsOneWidget,
+    reason: '$where: the call to vote',
+  );
+  expect(textOf(tester, key('mapHomeVoteSeconds')), strip['seconds'], reason: '$where: the seconds left');
+  expect(textOf(tester, key('mapHomeVoteGames')), strip['games'], reason: '$where: the offered games');
+}
+
 /// The first text inside the widget with the key [name], or null when there is none.
 String? firstTextIn(WidgetTester tester, String name) {
   final inside = find.descendant(of: key(name), matching: find.byType(Text));
