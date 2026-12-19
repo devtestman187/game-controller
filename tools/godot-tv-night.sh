@@ -106,6 +106,23 @@ layout_result() {
   fi
 }
 
+# layout_step <result> <flutter log> <logcat>: the layout check of a finished run, the same code the run and the self-test use.
+# The FEED init line is in the logcat file, so logcat is read; the flutter log is read only when logcat has no FEED init line.
+# Sets LAYOUT_RESULT to the result after the check, and prints the note line (no touch=, an older pack) when there is one.
+layout_step() {
+  local src="$3" note
+  if ! grep -q 'FEED init' "$3" && grep -q 'FEED init' "$2"; then src="$2"; fi
+  LAYOUT_RESULT="$(layout_result "$1" "$src")"
+  note="$(touch_verdict "$src" || true)"
+  if [ -n "$note" ] && [ "${note#FAIL}" = "$note" ]; then echo "$note"; fi
+  return 0
+}
+
+# free_space_line <df text>: one line with the free space on /data from `df /data` text (the Available column, in 1K blocks).
+free_space_line() {
+  printf '%s\n' "$1" | awk '$NF == "/data" && NF >= 4 { print "TV free space on /data: " $4 " KB"; f = 1; exit } END { if (!f) print "TV free space on /data: unknown" }'
+}
+
 # run_shots_dir: this run's screenshot folder, <out_dir>/shots/run-<UTC date-time to the second>. Not created here.
 run_shots_dir() {
   printf '%s/shots/run-%s' "$out_dir" "$(date -u +%Y-%m-%d-%H%M%S)"
@@ -280,6 +297,30 @@ self_test() {
   if [ "$got" = PASS ]; then echo "PASS self-test no-touch-keeps-pass"; else echo "FAIL self-test no-touch-keeps-pass (got: $got)"; bad=1; fi
   got="$(layout_result 'FAIL tests failed' "$d/layout-touch1" || true)"
   if [ "$got" = 'FAIL tests failed' ]; then echo "PASS self-test touch-one-keeps-earlier-fail"; else echo "FAIL self-test touch-one-keeps-earlier-fail (got: $got)"; bad=1; fi
+  # the real run's layout check (layout_step, the same call as the run): the FEED init line is in the logcat file, and the
+  # flutter log has none. A touch=1 in logcat fails a PASS; touch=0 in logcat keeps it; logcat wins over the flutter log.
+  printf '%s\n%s\n' "$ready" "$ok" >"$d/flutter-plain"
+  LAYOUT_RESULT=''
+  layout_step PASS "$d/flutter-plain" "$d/layout-touch1" || true
+  got="$LAYOUT_RESULT"
+  want='FAIL the TV drew the phone layout (touch=1)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test logcat-touch1-fails-a-pass"; else echo "FAIL self-test logcat-touch1-fails-a-pass (got: $got)"; bad=1; fi
+  LAYOUT_RESULT=''
+  layout_step PASS "$d/flutter-plain" "$d/layout-touch0" || true
+  got="$LAYOUT_RESULT"
+  if [ "$got" = PASS ]; then echo "PASS self-test logcat-touch0-keeps-pass"; else echo "FAIL self-test logcat-touch0-keeps-pass (got: $got)"; bad=1; fi
+  LAYOUT_RESULT=''
+  layout_step PASS "$d/layout-touch1" "$d/layout-touch0" || true
+  got="$LAYOUT_RESULT"
+  if [ "$got" = PASS ]; then echo "PASS self-test logcat-line-wins"; else echo "FAIL self-test logcat-line-wins (got: $got)"; bad=1; fi
+  # storage failure: the free space line comes from the df /data text (Available is the fourth column, in 1K blocks).
+  got="$(free_space_line 'Filesystem 1K-blocks Used Available Use% Mounted on
+/dev/block/dm-4 5000 4000 1000 80% /data' || true)"
+  want='TV free space on /data: 1000 KB'
+  if [ "$got" = "$want" ]; then echo "PASS self-test free-space-line"; else echo "FAIL self-test free-space-line (got: $got)"; bad=1; fi
+  got="$(free_space_line '' || true)"
+  want='TV free space on /data: unknown'
+  if [ "$got" = "$want" ]; then echo "PASS self-test free-space-unknown"; else echo "FAIL self-test free-space-unknown (got: $got)"; bad=1; fi
   return "$bad"
 }
 
@@ -378,9 +419,8 @@ scrub "$log"
 scrub "$logcat"
 grep 'GODOT NIGHT' "$log" || true
 result="$(verdict "$log" "$code" || true)"
-result="$(layout_result "$result" "$log")"
-layout="$(touch_verdict "$log" || true)"
-if [ -n "$layout" ] && [ "${layout#FAIL}" = "$layout" ]; then echo "$layout"; fi
+layout_step "$result" "$log" "$logcat"
+result="$LAYOUT_RESULT"
 warn="$(uninstall_warn "$log")"
 if [ "$result" = PASS ]; then
   echo "PASS godot tv night ($((SECONDS - start))s)"
@@ -390,5 +430,11 @@ if [ "$result" = PASS ]; then
   exit 0
 fi
 echo "FAIL godot tv night: ${result#FAIL } (log $log)"
+case "$result" in
+  *INSUFFICIENT_STORAGE*)
+    # one line with the TV's free space; the df call has its own adb time limit (adb_t).
+    free_space_line "$(adb_t -s "$serial" shell df /data 2>/dev/null | tr -d '\r' || true)"
+    ;;
+esac
 if [ -n "$warn" ]; then echo "$warn"; fi
 exit 1
