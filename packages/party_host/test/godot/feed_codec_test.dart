@@ -297,6 +297,22 @@ void main() {
       expect(decodeFeed('$head"districts":["Cog Hill"]}'), isNull);
       expect(decodeFeed('$head"districts":{"cog-hill":3}}'), isNull);
     });
+
+    test('init carries still only when it is true; absent is still off, any other value drops the frame', () {
+      const still = FeedInit(look: 'day', lightsPer: 2, headlights: false, players: _players, still: true);
+      expect(still.toJson()['still'], isTrue);
+      expect(
+        const FeedInit(look: 'day', lightsPer: 2, headlights: false, players: _players).toJson().containsKey('still'),
+        isFalse,
+      );
+      expect((decodeFeed(jsonEncode(still.toJson())) as FeedInit).still, isTrue);
+      const whole = '{"v":1,"t":"init","look":"day","lightsPer":2,"headlights":false,"players":[]';
+      expect((decodeFeed('$whole}') as FeedInit).still, isFalse);
+      expect((decodeFeed('$whole,"still":true}') as FeedInit).still, isTrue);
+      expect(decodeFeed('$whole,"still":false}'), isNull);
+      expect(decodeFeed('$whole,"still":1}'), isNull);
+      expect(decodeFeed('$whole,"still":"yes"}'), isNull);
+    });
   });
 
   /// A home with every field filled, for [players] players, as the busiest night sends it.

@@ -97,6 +97,7 @@ final class FeedInit extends FeedMessage {
     required this.headlights,
     required this.players,
     this.districts,
+    this.still = false,
   });
 
   /// `day` or `night`.
@@ -108,6 +109,10 @@ final class FeedInit extends FeedMessage {
   /// The names the 2D map paints on the four corner districts, by road id. Null: not sent.
   final Map<String, String>? districts;
 
+  /// True when the 2D map stands still now (reduced motion, Effects off, or no life): Godot stops its motion too.
+  /// Sent only when true; absent means it moves.
+  final bool still;
+
   @override
   String get type => 'init';
 
@@ -117,6 +122,7 @@ final class FeedInit extends FeedMessage {
     'lightsPer': lightsPer,
     'headlights': headlights,
     'players': [for (final p in players) p.toJson()],
+    'still': ?(still ? true : null),
     'districts': ?districts,
   };
 }
@@ -364,7 +370,17 @@ FeedMessage? _init(Map<String, Object?> json) {
       districts[entry.key] = name;
     }
   }
-  return FeedInit(look: look, lightsPer: lightsPer, headlights: headlights, players: players, districts: districts);
+  // Absent means moving; true means still; any other value (false included) drops the frame.
+  final stillRaw = json['still'];
+  if (stillRaw != null && stillRaw != true) return null;
+  return FeedInit(
+    look: look,
+    lightsPer: lightsPer,
+    headlights: headlights,
+    players: players,
+    districts: districts,
+    still: stillRaw == true,
+  );
 }
 
 FeedMessage? _home(Map<String, Object?> json) {

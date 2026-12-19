@@ -10,6 +10,7 @@ import 'package:party_host/party_host.dart';
 import 'package:party_host/src/city/board.dart';
 import 'package:party_host/src/city/stop_controller.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
+import 'package:party_host/src/godot/godot_home_driver.dart' show systemCalmProvider;
 import 'package:party_host/src/night/city_night_provider.dart';
 import 'package:party_host/src/night/city_stop_provider.dart';
 import 'package:party_host/src/night/night_flow_controller.dart';
@@ -143,6 +144,8 @@ bool _tv = false;
 /// True while a group lets the look follow the night (no look given to the driver); false passes [_explicitLook].
 bool _follow = false;
 String _explicitLook = 'night';
+bool _calm = false;
+bool _life = true;
 
 void main() {
   late _FakeSurface surface;
@@ -159,6 +162,7 @@ void main() {
   late List<(Duration, void Function())> scheduled;
 
   setUp(() {
+    _calm = false;
     scheduled = [];
     starts = 0;
     votes = [];
@@ -181,6 +185,8 @@ void main() {
         lookClockProvider.overrideWithValue(() => DateTime(2026, 6, 1, 12)),
         cityStopProvider.overrideWith(_HeldStop.new),
         cityStopRoundsProvider.overrideWithValue(null),
+        cityLifeProvider.overrideWith((ref) => _life),
+        systemCalmProvider.overrideWithValue(() => _calm),
       ],
     );
     addTearDown(container.dispose);
@@ -699,6 +705,54 @@ void main() {
       container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
       await _until(() => client.ofType('init').length == 2);
       expect(lookOfLastInit(), 'night');
+    });
+  });
+
+  group('the still flag follows the 2D map', () {
+    bool stillOfLastInit() => client.ofType('init').last['still'] == true;
+
+    test('Effects on, the system not asking for calm, life on: no still key', () async {
+      await toFirstScoreboard();
+      expect(client.ofType('init').single.containsKey('still'), isFalse);
+    });
+
+    test('the system asks for calm: still is true in the first init', () async {
+      _calm = true;
+      await toFirstScoreboard();
+      expect(client.ofType('init').single['still'], isTrue);
+    });
+
+    test('Effects off: still is true in the first init', () async {
+      container.read(lookSettingsProvider.notifier).setEffects(false);
+      await toFirstScoreboard();
+      expect(client.ofType('init').single['still'], isTrue);
+    });
+
+    test('Effects turned off mid-night: a new init with still reaches Godot before the next home', () async {
+      await toFirstScoreboard();
+      expect(stillOfLastInit(), isFalse);
+      container.read(lookSettingsProvider.notifier).setEffects(false);
+      await _until(() => client.ofType('init').length == 2);
+      expect(stillOfLastInit(), isTrue);
+      await _until(() => client.order.last == 'home');
+    });
+
+    test('the system asks for calm mid-night: the next round picks it up in the init', () async {
+      await toFirstScoreboard();
+      _calm = true;
+      container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+      await _until(() => client.ofType('init').length == 2);
+      expect(stillOfLastInit(), isTrue);
+    });
+
+    group('the life switch off', () {
+      setUpAll(() => _life = false);
+      tearDownAll(() => _life = true);
+
+      test('no map life means the 2D map stands still: still is true', () async {
+        await toFirstScoreboard();
+        expect(client.ofType('init').single['still'], isTrue);
+      });
     });
   });
 

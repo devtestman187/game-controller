@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -41,6 +42,12 @@ const _defaultWaitTick = Duration(milliseconds: 500);
 /// The code a tap on the host screen runs, handed in by the screen that owns it (a widget's State holds the context
 /// that opening a game needs). The driver calls these only for an `input` it has checked against the rules the screen's
 /// own button follows; the rules of the night stay where they are.
+/// Whether the system asks for reduced motion, read at each sync (a change shows in the next init or home).
+final systemCalmProvider = Provider<bool Function()>(
+  (ref) =>
+      () => PlatformDispatcher.instance.accessibilityFeatures.disableAnimations,
+);
+
 final class GodotTaps {
   /// [start] is the map home's Start game button (what `startPicked` runs in night_between_games.dart). [vote] is the
   /// hosting device's own vote tap on a card id (what its choices screen runs for a tapped card). [playsHere] says
@@ -114,6 +121,8 @@ void attachGodotHome(
   listen(cityStopProvider);
   listen(nightFlowControllerProvider);
   listen(nightFlowEventProvider);
+  // The Effects switch is read into the init's still flag, so a change is sent at once.
+  listen(lookSettingsProvider);
   driver.sync();
 }
 
@@ -438,6 +447,17 @@ final class _Driver {
         }
       }
     }
-    return FeedInit(look: look, lightsPer: 2, headlights: false, players: players, districts: cityDistrictNames);
+    return FeedInit(
+      look: look,
+      lightsPer: 2,
+      headlights: false,
+      players: players,
+      districts: cityDistrictNames,
+      still: _stillNow(),
+    );
   }
+
+  /// The 2D map stands still when it has no life, the system asks for calm, or Effects is off (city_map_view.dart).
+  bool _stillNow() =>
+      !_ref.read(cityLifeProvider) || _ref.read(systemCalmProvider)() || !_ref.read(lookSettingsProvider).effects;
 }
