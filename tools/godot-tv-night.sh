@@ -28,7 +28,8 @@
 # every 5 s (at most 60) into tv_test_app/build/tvnight/shots/run-<UTC date-time>/shot-NN-<seconds since drive start>.png
 # (one folder per run; older runs' folders are kept).
 # Prints the `GODOT NIGHT` lines, then PASS godot tv night (<s>s) or FAIL godot tv night: <reason>. The FEED init line's
-# touch= (the TV's --touch-ui, 0 or 1) is checked too: touch=1 is a FAIL (the TV drew the phone layout); none is a note.
+# touch= (the TV's --touch-ui, 0 or 1) is checked too: touch=1 is a FAIL (the TV drew the phone layout); a missing FEED
+# init line, or one without touch=, is a FAIL as well.
 # Exit code: 0 pass, 1 fail, 2 bad use.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -81,20 +82,21 @@ fw_line() {
   grep -E 'GODOT NIGHT first-window ' "$1" | tail -n 1 || true
 }
 
-# touch_verdict <logfile>: reads the touch= value of the FEED init line. touch=1 (the TV drew the phone layout) prints
-# FAIL and returns 1; touch=0 prints nothing; no touch= (an older pack) prints one note and is no FAIL.
+# touch_verdict <logfile>: reads the touch= value of the FEED init line. touch=0 prints nothing and returns 0. Anything else
+# is a FAIL with its reason and returns 1: touch=1 (the TV drew the phone layout), no FEED init line, or no touch= on it.
 touch_verdict() {
   local v
+  if ! grep -q 'FEED init' "$1"; then echo 'FAIL no FEED init line (layout not reported)'; return 1; fi
   v="$(grep -E 'FEED init' "$1" | grep -Eo 'touch=[01]' | tail -n 1 || true)"
   case "$v" in
     touch=1) echo 'FAIL the TV drew the phone layout (touch=1)'; return 1 ;;
     touch=0) return 0 ;;
-    *) echo 'layout not reported (older pack)'; return 0 ;;
+    *) echo 'FAIL layout not reported (no touch= on FEED init)'; return 1 ;;
   esac
 }
 
-# layout_result <result> <logfile>: the result after the layout check. A PASS whose FEED init says touch=1 is a FAIL;
-# any other result is kept as it is.
+# layout_result <result> <logfile>: the result after the layout check. A PASS that the layout check fails is a FAIL with
+# that reason; any other result is kept as it is.
 layout_result() {
   local r="$1" layout
   if layout="$(touch_verdict "$2")"; then
@@ -108,13 +110,11 @@ layout_result() {
 
 # layout_step <result> <flutter log> <logcat>: the layout check of a finished run, the same code the run and the self-test use.
 # The FEED init line is in the logcat file, so logcat is read; the flutter log is read only when logcat has no FEED init line.
-# Sets LAYOUT_RESULT to the result after the check, and prints the note line (no touch=, an older pack) when there is one.
+# Sets LAYOUT_RESULT to the result after the check.
 layout_step() {
-  local src="$3" note
+  local src="$3"
   if ! grep -q 'FEED init' "$3" && grep -q 'FEED init' "$2"; then src="$2"; fi
   LAYOUT_RESULT="$(layout_result "$1" "$src")"
-  note="$(touch_verdict "$src" || true)"
-  if [ -n "$note" ] && [ "${note#FAIL}" = "$note" ]; then echo "$note"; fi
   return 0
 }
 
@@ -224,6 +224,7 @@ self_test() {
   printf '%s\n%s\n%s\n%s\n' "$ready" 'FEED init look=night touch=1' "$done3" "$ok" >"$d/layout-touch1"
   printf '%s\n%s\n%s\n%s\n' "$ready" 'FEED init look=night touch=0' "$done3" "$ok" >"$d/layout-touch0"
   printf '%s\n%s\n%s\n%s\n' "$ready" 'FEED init look=night' "$done3" "$ok" >"$d/layout-none"
+  printf '%s\n%s\n%s\n' "$ready" "$done3" "$ok" >"$d/layout-absent"
   printf "package: name='com.thumbparty.tv.godottest' versionCode='1' versionName='1.0'\n" >"$d/badging-godot"
   printf "package: name='com.thumbparty.tv' versionCode='1' versionName='1.0'\n" >"$d/badging-plain"
   # case name | log | exit code | expected verdict.
@@ -287,15 +288,22 @@ self_test() {
   got="$(touch_verdict "$d/layout-touch0" || true)"
   if [ -z "$got" ]; then echo "PASS self-test touch-zero-quiet"; else echo "FAIL self-test touch-zero-quiet (got: $got)"; bad=1; fi
   got="$(touch_verdict "$d/layout-none" || true)"
-  want='layout not reported (older pack)'
-  if [ "$got" = "$want" ]; then echo "PASS self-test no-touch-note"; else echo "FAIL self-test no-touch-note (got: $got)"; bad=1; fi
+  want='FAIL layout not reported (no touch= on FEED init)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test no-touch-fails"; else echo "FAIL self-test no-touch-fails (got: $got)"; bad=1; fi
+  got="$(touch_verdict "$d/layout-absent" || true)"
+  want='FAIL no FEED init line (layout not reported)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test no-feed-init-fails"; else echo "FAIL self-test no-feed-init-fails (got: $got)"; bad=1; fi
   got="$(layout_result PASS "$d/layout-touch1" || true)"
   want='FAIL the TV drew the phone layout (touch=1)'
   if [ "$got" = "$want" ]; then echo "PASS self-test touch-one-fails-a-pass"; else echo "FAIL self-test touch-one-fails-a-pass (got: $got)"; bad=1; fi
   got="$(layout_result PASS "$d/layout-touch0" || true)"
   if [ "$got" = PASS ]; then echo "PASS self-test touch-zero-keeps-pass"; else echo "FAIL self-test touch-zero-keeps-pass (got: $got)"; bad=1; fi
   got="$(layout_result PASS "$d/layout-none" || true)"
-  if [ "$got" = PASS ]; then echo "PASS self-test no-touch-keeps-pass"; else echo "FAIL self-test no-touch-keeps-pass (got: $got)"; bad=1; fi
+  want='FAIL layout not reported (no touch= on FEED init)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test no-touch-fails-a-pass"; else echo "FAIL self-test no-touch-fails-a-pass (got: $got)"; bad=1; fi
+  got="$(layout_result PASS "$d/layout-absent" || true)"
+  want='FAIL no FEED init line (layout not reported)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test no-feed-init-fails-a-pass"; else echo "FAIL self-test no-feed-init-fails-a-pass (got: $got)"; bad=1; fi
   got="$(layout_result 'FAIL tests failed' "$d/layout-touch1" || true)"
   if [ "$got" = 'FAIL tests failed' ]; then echo "PASS self-test touch-one-keeps-earlier-fail"; else echo "FAIL self-test touch-one-keeps-earlier-fail (got: $got)"; bad=1; fi
   # the real run's layout check (layout_step, the same call as the run): the FEED init line is in the logcat file, and the

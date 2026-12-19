@@ -22,6 +22,7 @@
 # GODOT_HOLD_S (default 12) is how long a map home is held. The run folder is controller_app/build/godotphone/run-<UTC
 # date-time>/ (untracked): drive.log (the test output), logcat.txt, actor.txt (what the script did) and one screenshot per
 # visit (visit-N.png). The serial is replaced by <device> in the kept logs.
+# The FEED init line's touch= (the phone's layout) must be 1: touch=0, a missing FEED init line or one without touch= is a FAIL.
 # Prints the `GODOT PHONE` lines, then PASS godot phone night (<s>s) or FAIL godot phone night: <reason>.
 # Exit code: 0 pass, 1 fail, 2 bad use.
 set -euo pipefail
@@ -34,9 +35,25 @@ pkg=com.thumbparty.app.godottest
 adb_secs=30
 adb_t() { timeout "$adb_secs" adb "$@"; }
 
-# verdict <drive log> <actor file> <exit code>: prints PASS, or FAIL <first reason that fits>; returns 0 only for PASS.
+# layout_verdict <layout source> <drive log>: the touch= of the FEED init line, read from the layout source (the logcat file)
+# or, when that has no FEED init line, from the drive log. touch=1 (the phone drew the phone layout) prints nothing and
+# returns 0; anything else prints a FAIL reason and returns 1: touch=0, no FEED init line, or no touch= on it.
+layout_verdict() {
+  local src="$1" v
+  if ! grep -q 'FEED init' "$src" && grep -q 'FEED init' "$2"; then src="$2"; fi
+  if ! grep -q 'FEED init' "$src"; then echo 'FAIL no FEED init line (layout not reported)'; return 1; fi
+  v="$(grep -E 'FEED init' "$src" | grep -Eo 'touch=[01]' | tail -n 1 || true)"
+  case "$v" in
+    touch=1) return 0 ;;
+    touch=0) echo 'FAIL the phone drew the TV layout (touch=0)'; return 1 ;;
+    *) echo 'FAIL layout not reported (no touch= on FEED init)'; return 1 ;;
+  esac
+}
+
+# verdict <drive log> <actor file> <exit code> [logcat file]: prints PASS, or FAIL <first reason that fits>; returns 0 only
+# for PASS. The layout check (layout_verdict) runs last, on the logcat file when given, else on the drive log.
 verdict() {
-  local f="$1" a="$2" code="$3"
+  local f="$1" a="$2" code="$3" lay
   if [ "$code" = 124 ]; then echo "FAIL cap reached"; return 1; fi
   if grep -q 'A crash report has been written to' "$f"; then echo "FAIL flutter tool crash"; return 1; fi
   if grep -q 'GODOT PHONE skipped' "$f"; then echo "FAIL test skipped (GODOT_HOST was not on)"; return 1; fi
@@ -50,6 +67,7 @@ verdict() {
     if ! grep -Eq "^ACTED $v (tap|back|kill) ok" "$a" 2>/dev/null; then echo "FAIL no adb action at visit $v"; return 1; fi
   done
   if ! grep -q '^LEAVE-BUTTON ok' "$a" 2>/dev/null; then echo "FAIL no GODOT-BUTTON leave line (touch UI)"; return 1; fi
+  if ! lay="$(layout_verdict "${4:-$f}" "$f")"; then echo "$lay"; return 1; fi
   echo PASS
   return 0
 }
@@ -92,7 +110,12 @@ self_test() {
   local d=controller_app/build/godotphone/selftest bad=0 got want
   mkdir -p "$d"
   local done_ok='GODOT PHONE done visits 4 away 0 fallback 1 slow 0' ok='00:30 +1: All tests passed!'
-  printf '%s\n%s\n' "$done_ok" "$ok" >"$d/pass.log"
+  printf '%s\n%s\n%s\n' "$done_ok" 'FEED init look=night touch=1' "$ok" >"$d/pass.log"
+  printf '%s\n%s\n' "$done_ok" "$ok" >"$d/pass-nofeed.log"
+  printf '%s\n%s\n%s\n' "$done_ok" 'FEED init look=night touch=0' "$ok" >"$d/pass-touch0.log"
+  printf '%s\n%s\n%s\n' "$done_ok" 'FEED init look=night' "$ok" >"$d/pass-notouch.log"
+  printf 'FEED init look=night touch=0\n' >"$d/logcat-touch0.txt"
+  printf 'FEED init look=night touch=1\n' >"$d/logcat-touch1.txt"
   printf '%s\n%s\n' 'GODOT PHONE done visits 4 away 1 fallback 1 slow 0' "$ok" >"$d/away.log"
   printf '%s\n' "$ok" >"$d/nodone.log"
   printf '%s\n%s\n' "$done_ok" '00:30 +0 -1: Some tests failed.' >"$d/failed.log"
@@ -107,11 +130,22 @@ self_test() {
     "skipped|skipped.log|actor-ok.txt|0|FAIL test skipped (GODOT_HOST was not on)" \
     "cap|pass.log|actor-ok.txt|124|FAIL cap reached" "no-kill|pass.log|actor-nokill.txt|0|FAIL no adb action at visit 4" \
     "no-leave|pass.log|actor-noleave.txt|0|FAIL no GODOT-BUTTON leave line (touch UI)" \
-    "actor-failed|pass.log|actor-fail.txt|0|FAIL start button not in logcat"; do
+    "actor-failed|pass.log|actor-fail.txt|0|FAIL start button not in logcat" \
+    "layout-touch0|pass-touch0.log|actor-ok.txt|0|FAIL the phone drew the TV layout (touch=0)" \
+    "layout-no-feed-init|pass-nofeed.log|actor-ok.txt|0|FAIL no FEED init line (layout not reported)" \
+    "layout-no-touch|pass-notouch.log|actor-ok.txt|0|FAIL layout not reported (no touch= on FEED init)"; do
     IFS='|' read -r name log act code want <<<"$c"
     got="$(verdict "$d/$log" "$d/$act" "$code" || true)"
     if [ "$got" = "$want" ]; then echo "PASS self-test $name"; else echo "FAIL self-test $name (got: $got)"; bad=1; fi
   done
+  # the layout comes from the logcat file when it has the FEED init line (the drive log has none here); touch=1 there passes.
+  got="$(verdict "$d/pass-nofeed.log" "$d/actor-ok.txt" 0 "$d/logcat-touch1.txt" || true)"
+  if [ "$got" = PASS ]; then echo "PASS self-test logcat-touch1-passes"; else echo "FAIL self-test logcat-touch1-passes (got: $got)"; bad=1; fi
+  got="$(verdict "$d/pass-nofeed.log" "$d/actor-ok.txt" 0 "$d/logcat-touch0.txt" || true)"
+  want='FAIL the phone drew the TV layout (touch=0)'
+  if [ "$got" = "$want" ]; then echo "PASS self-test logcat-touch0-fails"; else echo "FAIL self-test logcat-touch0-fails (got: $got)"; bad=1; fi
+  got="$(verdict "$d/pass.log" "$d/actor-ok.txt" 0 "$d/logcat-touch0.txt" || true)"
+  if [ "$got" = "$want" ]; then echo "PASS self-test logcat-wins-over-log"; else echo "FAIL self-test logcat-wins-over-log (got: $got)"; bad=1; fi
   # the button centre from a logcat line (x 100 y 200 w 50 h 30 -> 125 215), the last line wins, none -> failure.
   printf '%s\n' 'I godot: GODOT-BUTTON start 1 2 3 4' 'I godot: GODOT-BUTTON leave 10 10 40 40' \
     'I godot: GODOT-BUTTON start 100 200 50 30' >"$d/logcat.txt"
@@ -282,7 +316,7 @@ scrub "$log"
 scrub "$logcat"
 scrub "$actor_out"
 grep 'GODOT PHONE' "$log" || true
-result="$(verdict "$log" "$actor_out" "$code" || true)"
+result="$(verdict "$log" "$actor_out" "$code" "$logcat" || true)"
 slow="$(slow_lines "$log" | wc -l | tr -d ' ')"
 if [ "$result" = PASS ]; then
   echo "PASS godot phone night ($((SECONDS - start))s, run $run_dir, slow visits $slow)"
