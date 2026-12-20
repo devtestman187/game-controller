@@ -826,6 +826,102 @@ void main() {
     });
   });
 
+  group('keepsRunning: the ready limit counts 1 s ticks while resumed', () {
+    late List<_FakeTick> readyTicks;
+    late List<String> steps;
+    late AppLifecycleState? state;
+    _FakeTimer? oneShot;
+
+    setUp(() {
+      readyTicks = [];
+      steps = [];
+      state = AppLifecycleState.resumed;
+      oneShot = null;
+    });
+
+    GodotMapHome limited({bool keeps = true}) {
+      final h = GodotMapHome(
+        surface: surface,
+        keepsRunning: keeps,
+        timer: (after, onFire) => oneShot = _FakeTimer(onFire),
+        tick: (every, onTick) {
+          expect(every, const Duration(seconds: 1));
+          final t = _FakeTick(onTick);
+          readyTicks.add(t);
+          return t;
+        },
+        lifecycle: () => state,
+        onStep: (step, note) => steps.add('${step.name}${note.isEmpty ? '' : ' $note'}'),
+      );
+      addTearDown(h.endNight);
+      return h;
+    }
+
+    // Launches and connects a fake Godot that is not ready yet: returns that client.
+    Future<_Client> launched(GodotMapHome h) async {
+      await h.enterHome(init: _init, city: _city, title: 'Pick a road');
+      final client = _Client([]);
+      await client.connect(surface);
+      await _until(() => steps.contains('connected'));
+      return client;
+    }
+
+    // The ready limit is the first tick (the stall watch only starts once Godot is in front).
+    void fire(int times) {
+      for (var i = 0; i < times; i++) {
+        readyTicks.first.fire();
+      }
+    }
+
+    bool gaveUp() => steps.any((s) => s.startsWith('problem'));
+
+    test('ten resumed ticks without ready give up with not ready in time', () async {
+      final h = limited();
+      await launched(h);
+      fire(9);
+      expect(gaveUp(), isFalse);
+      fire(1);
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'problem not ready in time', 'finish']);
+    });
+
+    test('ticks while paused do not count, and a pause starts the count again', () async {
+      final h = limited();
+      await launched(h);
+      fire(9);
+      state = AppLifecycleState.paused;
+      fire(5);
+      state = AppLifecycleState.resumed;
+      fire(1);
+      expect(gaveUp(), isFalse);
+      fire(8);
+      expect(gaveUp(), isFalse);
+      fire(1);
+      expect(gaveUp(), isTrue);
+    });
+
+    test('Android: the one-shot ready timer gives up and no ready tick exists', () async {
+      final h = limited(keeps: false);
+      await launched(h);
+      expect(readyTicks, isEmpty);
+      oneShot!.fire();
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'problem not ready in time', 'finish']);
+      expect(readyTicks, isEmpty);
+    });
+
+    test('a ready after nine ticks stops the count: later ticks do nothing', () async {
+      final h = limited();
+      final client = await launched(h);
+      fire(9);
+      client.say(const GodotReady());
+      await _until(() => steps.contains('ready'));
+      expect(readyTicks.first.cancelled, isTrue);
+      fire(10);
+      expect(gaveUp(), isFalse);
+    });
+  });
+
   group('onStep: the steps a night records for the run record', () {
     late List<String> steps;
     late List<_FakeTick> stepTicks;
@@ -929,8 +1025,9 @@ void main() {
       await client.connect(surface);
       client.say(const GodotReady());
       await _until(() => client.ofType('show').isNotEmpty);
+      // The first tick was the ready limit, cancelled by `ready`; the stall watch is the last one.
       for (var i = 0; i < 10; i++) {
-        stepTicks.single.fire();
+        stepTicks.last.fire();
       }
       expect(h.isFallback, isTrue);
       await h.endNight();

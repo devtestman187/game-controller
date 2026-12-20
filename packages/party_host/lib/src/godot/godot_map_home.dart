@@ -83,6 +83,9 @@ class GodotMapHome extends ChangeNotifier {
   FeedServer? _server;
   final List<StreamSubscription<Object?>> _subs = [];
   Timer? _readyTimer;
+  // keepsRunning only (iOS): the ready limit as 1 s ticks while resumed, instead of [_readyTimer].
+  Timer? _readyWatch;
+  int _readyQuiet = 0;
   ProviderSubscription<void>? _sounds;
   bool _starting = false;
   bool _ready = false;
@@ -205,7 +208,11 @@ class GodotMapHome extends ChangeNotifier {
       _loading = true;
       notifyListeners();
     }
-    _readyTimer = _timer(_readyTimeout, () => _giveUp('not ready in time'));
+    if (keepsRunning) {
+      _startReadyWatch();
+    } else {
+      _readyTimer = _timer(_readyTimeout, () => _giveUp('not ready in time'));
+    }
   }
 
   /// The feed for [night], or null when that night ended before the feed was up (its server is closed again).
@@ -306,6 +313,7 @@ class GodotMapHome extends ChangeNotifier {
     _server = null;
     _readyTimer?.cancel();
     _readyTimer = null;
+    _stopReadyWatch();
     _closeSounds();
     for (final sub in _subs) {
       unawaited(sub.cancel());
@@ -342,6 +350,7 @@ class GodotMapHome extends ChangeNotifier {
   @override
   void dispose() {
     _stopWatch();
+    _stopReadyWatch();
     unawaited(_reports.close());
     super.dispose();
   }
@@ -356,6 +365,32 @@ class GodotMapHome extends ChangeNotifier {
     _watch?.cancel();
     _watch = null;
     _quiet = 0;
+  }
+
+  void _startReadyWatch() {
+    _readyWatch?.cancel();
+    _readyQuiet = 0;
+    _readyWatch = _tick(const Duration(seconds: 1), _onReadyTick);
+  }
+
+  void _stopReadyWatch() {
+    _readyWatch?.cancel();
+    _readyWatch = null;
+    _readyQuiet = 0;
+  }
+
+  // Counts ticks, never wall time: a block of the main thread at launch also blocks Dart, so one overdue one-shot
+  // timer would fire before a queued `ready` is handled. Like the stall watch, a paused or inactive app starts over.
+  void _onReadyTick() {
+    final state = _lifecycle();
+    if (state != null && state != AppLifecycleState.resumed) {
+      _readyQuiet = 0;
+      return;
+    }
+    final limit = _readyTimeout.inSeconds < 1 ? 1 : _readyTimeout.inSeconds;
+    if (++_readyQuiet < limit) return;
+    _stopReadyWatch();
+    _giveUp('not ready in time');
   }
 
   // Counts ticks, never wall time: a frozen app in the background must not add up to a stall.
@@ -385,6 +420,7 @@ class GodotMapHome extends ChangeNotifier {
       _ready = true;
       _step(GodotStep.ready);
       _readyTimer?.cancel();
+      _stopReadyWatch();
       _sendInitIfChanged();
       if (_wantShown) {
         _loading = false; // _sendHomeAndShow sets _inFront in the same step
@@ -445,6 +481,7 @@ class GodotMapHome extends ChangeNotifier {
     _wantShown = false;
     _readyTimer?.cancel();
     _readyTimer = null;
+    _stopReadyWatch();
     _closeSounds();
     final wasFront = godotInFront;
     _inFront = false;
