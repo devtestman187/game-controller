@@ -20,6 +20,10 @@ public enum GodotHostNames {
     public static let look = "look"
     public static let record = "record"
     public static let test = "test"
+    // The loading cover (answers in handle(method:arguments:reply:)): cover takes `words` and `record`.
+    public static let cover = "cover"
+    public static let uncover = "uncover"
+    public static let words = "words"
 }
 
 public enum GodotHostResult {
@@ -64,6 +68,8 @@ public final class GodotHostController {
     private var runLog: GodotRunLog?
     private var logObserved = false
     private var inBackground = false
+    // The loading cover while it is up (on the window, over everything), else nil.
+    private var cover: GodotCoverView?
     // The strdup copies of the engine arguments live for the whole app run. The engine copies them, but we keep them
     // anyway so no pointer it might hold ever dangles.
     private var keptArgv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
@@ -87,6 +93,64 @@ public final class GodotHostController {
         }
     }
 
+    /// Handles one channel call and answers through `reply`. `cover` answers on the next turn of the main run loop, so
+    /// the cover is on screen before the caller starts the engine; every other call answers at once. MUST be called on
+    /// the main thread.
+    public func handle(method: String, arguments: Any?, reply: @escaping (GodotHostResult) -> Void) {
+        switch method {
+        case GodotHostNames.cover:
+            showCover(arguments, reply: reply)
+        case GodotHostNames.uncover:
+            reply(hideCover())
+        default:
+            reply(handle(method: method, arguments: arguments))
+        }
+    }
+
+    private func showCover(_ arguments: Any?, reply: @escaping (GodotHostResult) -> Void) {
+        let map = arguments as? [String: Any]
+        openRunLog(map?[GodotHostNames.record] as? String)
+        if cover != nil {
+            // A second cover while one is up changes nothing.
+        } else if let made = GodotCoverView(words: (map?[GodotHostNames.words] as? String) ?? "") {
+            cover = made
+            made.view.layoutIfNeeded()
+            CATransaction.flush()
+            let width = Int(made.size.width)
+            let height = Int(made.size.height)
+            runLog?.line("cover", note: "up size \(width)x\(height) side \(godot_shim_screen_side())")
+        } else {
+            runLog?.line("cover", note: "no window")
+        }
+        // The answer comes on the next turn of the main run loop: the cover is drawn before the engine blocks the thread.
+        DispatchQueue.main.async {
+            reply(.ok("ok"))
+        }
+    }
+
+    private func hideCover() -> GodotHostResult {
+        if cover == nil { return .ok("ok") }
+        let milliseconds = cover?.millisecondsUp() ?? 0
+        cover?.remove()
+        cover = nil
+        runLog?.line("cover", note: "down after \(milliseconds) ms")
+        return .ok("ok")
+    }
+
+    // Opens the run log when the call names a folder and it is not open yet. Safe to call again: a log that is open stays
+    // as it is (never opened or rotated a second time).
+    private func openRunLog(_ folder: String?) {
+        if runLog == nil {
+            if let folder = folder, !folder.isEmpty {
+                runLog = GodotRunLog(folder: folder)
+                if let log = runLog {
+                    godot_shim_set_log_fd(log.descriptor)
+                    observeLog()
+                }
+            }
+        }
+    }
+
     private func launch(_ arguments: Any?) -> GodotHostResult {
         let map = arguments as? [String: Any]
         guard let port = map?[GodotHostNames.port] as? Int,
@@ -102,15 +166,7 @@ public final class GodotHostController {
         }
 
         let testKind = map?[GodotHostNames.test] as? String
-        if runLog == nil {
-            if let folder = map?[GodotHostNames.record] as? String, !folder.isEmpty {
-                runLog = GodotRunLog(folder: folder)
-                if let log = runLog {
-                    godot_shim_set_log_fd(log.descriptor)
-                    observeLog()
-                }
-            }
-        }
+        openRunLog(map?[GodotHostNames.record] as? String)
         if testKind == "noready" {
             // The engine is not started (or, when it already runs, not shown): the Dart side sees a quiet answer.
             runLog?.line("problem", note: "test noready")

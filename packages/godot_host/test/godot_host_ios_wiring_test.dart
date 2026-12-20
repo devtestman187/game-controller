@@ -109,6 +109,10 @@ void main() {
     final launchStart = swift.indexOf('private func launch(');
     final launchEnd = swift.indexOf('private func mapFilePath');
     final launchBody = launchStart < 0 || launchEnd < launchStart ? '' : swift.substring(launchStart, launchEnd);
+    // the log is opened by one idempotent helper, shared by launch and cover (slice E)
+    final openStart = swift.indexOf('private func openRunLog(');
+    final openEnd = swift.indexOf('private func launch(');
+    final openLogBody = openStart < 0 || openEnd < openStart ? '' : swift.substring(openStart, openEnd);
 
     test('the argument names are the Dart ones: record and test', () {
       expect(swift, contains('public static let record = "record"'));
@@ -158,8 +162,11 @@ void main() {
         'memory',
         'heat',
         'problem',
+        // the loading cover (slice E): an unknown step to the Dart parser, which skips the line
+        'cover',
       };
-      final text = swift + logFile.readAsStringSync();
+      final text =
+          swift + logFile.readAsStringSync() + File('ios/Sources/GodotHost/GodotCoverView.swift').readAsStringSync();
       final used = RegExp(r'\.line\("(\w+)"').allMatches(text).map((m) => m.group(1)!).toSet();
       final timer = RegExp(r'append\("(\w+)"').allMatches(text).map((m) => m.group(1)!).toSet();
       expect(used.difference(allowed), isEmpty);
@@ -179,7 +186,7 @@ void main() {
     });
 
     test('no record argument means no log: every write goes through the optional log', () {
-      expect(launchBody, contains('if runLog == nil'));
+      expect(openLogBody, contains('if runLog == nil'));
       final writes = RegExp(r'^.*\.line\(.*$', multiLine: true).allMatches(swift).map((m) => m.group(0)!);
       for (final line in writes) {
         expect(line, contains('runLog?.'), reason: line);
@@ -211,7 +218,9 @@ void main() {
       }
       // registered once, from the function the Swift side calls before the engine starts
       expect(RegExp('atexit\\(').allMatches(shim).length, 1);
-      expect(launchBody.indexOf('godot_shim_set_log_fd('), lessThan(launchBody.indexOf('godot_shim_start(')));
+      expect(openLogBody, contains('godot_shim_set_log_fd('));
+      expect(launchBody.indexOf('openRunLog('), greaterThan(-1));
+      expect(launchBody.indexOf('openRunLog('), lessThan(launchBody.indexOf('godot_shim_start(')));
     });
 
     test('the shim and the header agree on the new functions', () {
@@ -311,6 +320,151 @@ void main() {
       expect(swift, contains('didEnterBackgroundNotification'));
       expect(swift, contains('willEnterForegroundNotification'));
       expect(logFile.readAsStringSync(), contains('repeating: .seconds(10)'));
+    });
+  });
+
+  group('the native loading cover (slice E)', () {
+    String readOrEmpty(String path) => File(path).existsSync() ? File(path).readAsStringSync() : '';
+    final swift = readOrEmpty('ios/Sources/GodotHost/GodotHostController.swift');
+    final cover = readOrEmpty('ios/Sources/GodotHost/GodotCoverView.swift');
+    // (the methods are named showCover and hideCover: a method named like the `cover` property could confuse the compiler)
+    final coverStart = swift.indexOf('private func showCover(');
+    final coverEnd = swift.indexOf('private func hideCover(');
+    final coverBody = coverStart < 0 || coverEnd < coverStart ? '' : swift.substring(coverStart, coverEnd);
+    final uncoverStart = swift.indexOf('private func hideCover(');
+    final uncoverEnd = swift.indexOf('private func openRunLog(');
+    final uncoverBody = uncoverStart < 0 || uncoverEnd < uncoverStart ? '' : swift.substring(uncoverStart, uncoverEnd);
+
+    test('the picture is a JPEG in the package resources and Package.swift copies it', () {
+      final picture = File('ios/Sources/GodotHost/Resources/LoadingMap.jpg');
+      expect(picture.existsSync(), isTrue);
+      final bytes = picture.readAsBytesSync();
+      expect(bytes.length, greaterThan(1000));
+      expect(bytes.sublist(0, 3), [0xFF, 0xD8, 0xFF]);
+      expect(File('ios/Package.swift').readAsStringSync(), contains('.copy("Resources/LoadingMap.jpg")'));
+      expect(cover, contains('Bundle.module'));
+      expect(cover, contains('"LoadingMap"'));
+      expect(cover, contains('"jpg"'));
+    });
+
+    test('the controller has the call names and answers cover and uncover', () {
+      expect(swift, contains('public static let cover = "cover"'));
+      expect(swift, contains('public static let uncover = "uncover"'));
+      expect(swift, contains('public static let words = "words"'));
+      expect(swift, contains('case GodotHostNames.cover:'));
+      expect(swift, contains('case GodotHostNames.uncover:'));
+      expect(coverBody, contains('map?[GodotHostNames.words] as? String'));
+      expect(coverBody, contains('map?[GodotHostNames.record] as? String'));
+    });
+
+    test('cover answers on the next turn of the main run loop, after it is drawn', () {
+      expect(swift, contains('reply: @escaping (GodotHostResult) -> Void'));
+      final flush = coverBody.indexOf('CATransaction.flush()');
+      final answer = coverBody.indexOf('DispatchQueue.main.async');
+      expect(coverBody.indexOf('layoutIfNeeded()'), greaterThan(-1));
+      expect(cover.indexOf('layoutIfNeeded()'), greaterThan(-1));
+      expect(flush, greaterThan(-1));
+      expect(answer, greaterThan(flush));
+      expect(coverBody.indexOf('reply('), greaterThan(answer));
+      // the app glue uses the answering form for every call
+      final delegate = File('../../controller_app/ios/Runner/AppDelegate.swift').readAsStringSync();
+      expect(delegate, contains('method: call.method, arguments: call.arguments,'));
+      expect(delegate, contains('reply:'));
+    });
+
+    test('the view goes on the window, never on the root view', () {
+      expect(cover, contains('window.addSubview('));
+      expect(cover, isNot(contains('rootViewController')));
+      expect(cover, contains('UIWindowScene'));
+      expect(cover, contains('.foregroundActive'));
+      expect(cover, contains('isKeyWindow'));
+      expect(cover, contains('autoresizingMask = [.flexibleWidth, .flexibleHeight]'));
+      expect(cover, contains('isUserInteractionEnabled = true'));
+    });
+
+    test('a second cover while one is up changes nothing', () {
+      final guard = coverBody.indexOf('if cover != nil');
+      expect(guard, greaterThan(-1));
+      expect(guard, lessThan(coverBody.indexOf('GodotCoverView(')));
+      expect(guard, lessThan(coverBody.indexOf('.line("cover"')));
+    });
+
+    test('uncover removes at once, is safe with none up, and answers', () {
+      expect(uncoverBody, contains('cover?.remove()'));
+      expect(uncoverBody, contains('cover = nil'));
+      expect(uncoverBody, contains('return .ok("ok")'));
+      expect(uncoverBody, isNot(contains('animate')));
+      expect(cover, isNot(contains('UIView.animate')));
+      expect(cover, contains('removeFromSuperview()'));
+    });
+
+    test('the log lines: up with size and side, down with the time', () {
+      expect(
+        coverBody,
+        contains('.line("cover", note: "up size \\(width)x\\(height) side \\(godot_shim_screen_side())")'),
+      );
+      expect(uncoverBody, contains('.line("cover", note: "down after \\(milliseconds) ms")'));
+      expect(coverBody, contains('.line("cover", note: "no window")'));
+    });
+
+    test('cover opens the run log through the helper and launch does not open it a second time', () {
+      expect(coverBody, contains('openRunLog('));
+      final launchStart = swift.indexOf('private func launch(');
+      final launchEnd = swift.indexOf('private func mapFilePath');
+      final launchBody = swift.substring(launchStart, launchEnd);
+      expect(launchBody, contains('openRunLog('));
+      expect(launchBody, isNot(contains('GodotRunLog(')));
+      final openStart = swift.indexOf('private func openRunLog(');
+      final helper = swift.substring(openStart, launchStart);
+      expect(helper, contains('if runLog == nil'));
+      expect(helper, contains('GodotRunLog(folder:'));
+      expect(helper, contains('observeLog()'));
+      expect(RegExp(r'GodotRunLog\(folder:').allMatches(swift).length, 1);
+    });
+
+    test('the words: rounded bold, 28 pt phone and 40 pt iPad, two lines, shrink to 70 percent, centered', () {
+      expect(cover, contains('weight: .bold'));
+      expect(cover, contains('withDesign(.rounded)'));
+      expect(cover, contains('.pad'));
+      expect(cover, contains('40'));
+      expect(cover, contains('28'));
+      expect(cover, contains('numberOfLines = 2'));
+      expect(cover, contains('adjustsFontSizeToFitWidth = true'));
+      expect(cover, contains('minimumScaleFactor = 0.7'));
+      expect(cover, contains('textAlignment = .center'));
+      expect(cover, contains('textColor = .white'));
+    });
+
+    test('the picture fills and is clipped; the panel sits in the safe area with a large white spinner', () {
+      expect(cover, contains('contentMode = .scaleAspectFill'));
+      expect(cover, contains('clipsToBounds = true'));
+      expect(cover, contains('safeAreaLayoutGuide'));
+      expect(cover, contains('UIActivityIndicatorView(style: .large)'));
+      expect(cover, contains('color = .white'));
+      expect(cover, contains('startAnimating()'));
+      expect(cover, contains('cornerRadius'));
+    });
+
+    test('the panel is one accessibility element that reads the words', () {
+      expect(cover, contains('isAccessibilityElement = true'));
+      expect(cover, contains('accessibilityLabel = words'));
+    });
+
+    test('no picture means the plain night color, with the same words', () {
+      expect(cover, contains('if let image'));
+      expect(cover, contains('backgroundColor = '));
+    });
+
+    test('no force unwrap in the new Swift', () {
+      final forced = RegExp(r'[A-Za-z0-9_\)\]]!(?!=)');
+      for (final text in [cover, coverBody, uncoverBody]) {
+        for (final line in text.split('\n')) {
+          if (line.trimLeft().startsWith('//')) continue;
+          expect(forced.hasMatch(line), isFalse, reason: line);
+        }
+      }
+      expect(cover, isNotEmpty);
+      expect(coverBody, isNotEmpty);
     });
   });
 }

@@ -52,6 +52,7 @@ let package = Package(
             resources: [
                 .copy("Resources/PrivacyInfo.xcprivacy"),
                 .copy("Resources/GodotLicenses.txt"),
+                .copy("Resources/LoadingMap.jpg"),
             ]
         ),
     ],

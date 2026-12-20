@@ -27,6 +27,13 @@ void main() {
     });
   }
 
+  // The cover calls: Swift now; the Dart and Kotlin sides get them in later slices (the Dart channel side, slice D).
+  for (final name in ['cover', 'uncover', 'words']) {
+    test('"$name" is a quoted string in the Swift file', () {
+      expect(RegExp('["\']$name["\']').hasMatch(read(swiftPath)), isTrue);
+    });
+  }
+
   test('the Swift file has the no_window answer, and the shim has the engine-ready flag', () {
     expect(read(swiftPath), contains('no_window'));
     expect(read('ios/Sources/GodotHostShim/GodotHostShim.mm'), contains('sEngineMainOk'));

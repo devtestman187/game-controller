@@ -25,14 +25,19 @@ import UIKit
         name: godotHostChannelName, binaryMessenger: registrar.messenger())
       // Dart calls arrive on the main thread.
       channel.setMethodCallHandler { call, result in
-        switch GodotHostController.shared.handle(method: call.method, arguments: call.arguments) {
-        case .ok(let s):
-          result(s)
-        case .error(let code, let message):
-          result(FlutterError(code: code, message: message, details: nil))
-        case .notImplemented:
-          result(FlutterMethodNotImplemented)
-        }
+        // The answer may come on a later turn of the run loop (the loading cover is drawn first).
+        GodotHostController.shared.handle(
+          method: call.method, arguments: call.arguments,
+          reply: { answer in
+            switch answer {
+            case .ok(let s):
+              result(s)
+            case .error(let code, let message):
+              result(FlutterError(code: code, message: message, details: nil))
+            case .notImplemented:
+              result(FlutterMethodNotImplemented)
+            }
+          })
       }
       godotChannel = channel
     }
