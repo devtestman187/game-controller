@@ -45,6 +45,16 @@ export 'src/device_sampler.dart';
 export 'src/godot/godot_home_driver.dart' show GodotTaps, attachGodotHome;
 export 'src/godot/godot_map_home.dart' show GodotMapHome, GodotSurface;
 export 'src/godot/godot_open_vote.dart' show GodotOpenVote, godotOpenVoteProvider;
+export 'src/godot/godot_run_record.dart'
+    show
+        GodotStep,
+        GodotRecordLine,
+        GodotRunVerdict,
+        verdictOf,
+        GodotBlock,
+        godotAllowed,
+        filterReport,
+        buildProblemReport;
 export 'src/godot/godot_start_registry.dart' show GodotStartRegistry, godotStartRegistryProvider;
 export 'src/host_device_monitor.dart';
 export 'src/host_directories.dart';
