@@ -18,10 +18,13 @@ import 'hosting.dart';
 List<String> phoneGodotLookArgs(String look, {bool keepRunning = false}) =>
     godotLaunchArgs(look, touch: true, keepRunning: keepRunning);
 
-/// The Godot surface of this phone: the real channel, with the look, the touch switch and keep-running on every launch.
+/// The Godot surface of this phone: the real channel, with the look, the touch switch and keep-running on every launch,
+/// and on iOS the run record's folder (see [channelGodotSurface]).
 final phoneGodotSurfaceProvider = Provider<party.GodotSurface>(
-  (ref) =>
-      ChannelGodotSurface(lookArgs: phoneGodotLookArgs(godotLook, keepRunning: ref.watch(godotKeepsRunningProvider))),
+  (ref) => channelGodotSurface(
+    ref,
+    lookArgs: phoneGodotLookArgs(godotLook, keepRunning: ref.watch(godotKeepsRunningProvider)),
+  ),
 );
 
 /// The vote card this phone's own player tapped in Godot, as the index `i` of the vote's offered list (the same `i` as

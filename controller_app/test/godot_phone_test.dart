@@ -2,6 +2,9 @@
 // systest; here a fake map home stands in for it and the rest is the phone's real wiring: its own client, its host,
 // the night's vote and the lifecycle.
 // ignore_for_file: implementation_imports
+import 'dart:io';
+
+import 'package:controller/src/host/host_overrides.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
 import 'package:controller/src/host/hosting.dart';
 import 'package:controller/src/host/phone_godot.dart';
@@ -159,9 +162,39 @@ void main() {
       final host = await enterHostMode(tester, gameList: false);
       final surface = hostContainer(tester).read(godotSurfaceProvider);
       final args = await launchArgs(tester, surface);
-      expect(args['look'], ['--touch-ui=1']);
-      expect(args['port'], 40123);
+      // The whole map: with keep-running off (Android) nothing else goes along, no record folder and no test kind.
+      expect(args, {
+        'port': 40123,
+        'token': 'abcdef0123456789abcdef0123456789',
+        'look': ['--touch-ui=1'],
+      });
       await tester.runAsync(host.dispose);
+    });
+
+    // The iOS crash record (batch A3) lives on this launch: without the folder there is no native log, no engine log and
+    // no test problem. It goes through the app's own overrides, as a phone's launch does.
+    testWidgets('with keep-running and a run record, the phone\'s launch names the folder and takes the test once', (
+      tester,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('godot-phone-record-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = ProviderContainer(
+        overrides: [
+          ...phoneHostOverrides(directories: TempHostDirectories(dir)),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => party.GodotRunStore(dir: dir, version: '1.0.0')),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(godotTestProblemProvider.notifier).arm(GodotTestProblem.hang);
+      final launch = {
+        'port': 40123,
+        'token': 'abcdef0123456789abcdef0123456789',
+        'look': ['--touch-ui=1', '--keep-running=1'],
+        'record': dir.path,
+      };
+      expect(await launchArgs(tester, container.read(godotSurfaceProvider)), {...launch, 'test': 'hang'});
+      expect(await launchArgs(tester, container.read(godotSurfaceProvider)), launch, reason: 'one launch only');
     });
 
     test('the touch switch comes after the look switches', () {

@@ -111,15 +111,20 @@ class ChannelGodotSurface implements GodotSurface {
 }
 
 /// The real surface. Only read when [godotHostEnabledProvider] is on.
-final godotSurfaceProvider = Provider<GodotSurface>((ref) {
+final godotSurfaceProvider = Provider<GodotSurface>(
+  (ref) => channelGodotSurface(
+    ref,
+    lookArgs: godotLaunchArgs(godotLook, touch: false, keepRunning: ref.watch(godotKeepsRunningProvider)),
+  ),
+);
+
+/// The channel surface with the run record's folder and the armed test kind on its launches. Every app builds its
+/// surface here, also one that overrides [godotSurfaceProvider], so none can leave the record out.
+GodotSurface channelGodotSurface(Ref ref, {required List<String> lookArgs}) {
   // The store is null unless keep-running is on (see godotRunStoreProvider), so the folder goes only with it.
   final store = ref.watch(godotRunStoreProvider);
-  return ChannelGodotSurface(
-    lookArgs: godotLaunchArgs(godotLook, touch: false, keepRunning: ref.watch(godotKeepsRunningProvider)),
-    record: store?.dir.path,
-    takeTest: () => _takeTestKind(ref),
-  );
-});
+  return ChannelGodotSurface(lookArgs: lookArgs, record: store?.dir.path, takeTest: () => _takeTestKind(ref));
+}
 
 /// A test problem for the iOS 3D map's crash capture (batch A3): the next launch with a run store sends it, once.
 enum GodotTestProblem { none, crash, exit, hang, noready }
