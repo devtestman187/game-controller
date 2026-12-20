@@ -5,3 +5,9 @@ Read(**/tvmem/**)
 Edit(**/tvmem/**)
 # tools/refusals_files.dart tokenizer character set: a dollar sign before the digits, not a cost
 ;,!~+\$0123456789$_singleQuotedDollar
+# the crash record's own path filter and its test's made-up paths (godot_run_record.dart and its test; owner-approved)
+final _userPath = RegExp(r'(/Users/|/home/|/Containers/|C:\\Users\\)\S*', caseSensitive: false);
+expect(filterReport('/Users/ada/Library/x.log'), '/Users/<path>');
+expect(filterReport('C:\\Users\\ada\\AppData'), 'C:\\Users\\<path>');
+expect(filterReport('/home/ada/x'), '/home/<path>');
+'id 123e4567-e89b-12d3-a456-426614174000 at /Users/ada/x fe80::1 took 28.8 ms v=1.0.17';
