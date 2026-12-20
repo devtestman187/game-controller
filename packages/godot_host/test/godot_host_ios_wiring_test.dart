@@ -9,6 +9,8 @@ const _ids = <String>[
   '7A60D01A2F0000020000A002', // package product dependency
   '7A60D01A2F0000030000A003', // build file in the Frameworks phase
   '7A60D01A2F0000040000A004', // Godot map file run script
+  '7A60D01A2F0000050000A005', // Runner/PrivacyInfo.xcprivacy file reference
+  '7A60D01A2F0000060000A006', // its build file in the Resources phase
 ];
 
 void main() {
@@ -40,6 +42,43 @@ void main() {
     for (final id in _ids) {
       expect(defined, contains(id));
     }
+  });
+
+  test('the Runner has a privacy manifest wired into the project (review F5)', () {
+    final manifest = File('../../controller_app/ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
+    for (final code in ['C617.1', 'E174.1', '35F9.1']) {
+      expect(manifest, contains('<string>$code</string>'), reason: code);
+    }
+    expect(manifest, contains('NSPrivacyAccessedAPICategoryFileTimestamp'));
+    expect(manifest, contains('NSPrivacyAccessedAPICategoryDiskSpace'));
+    expect(manifest, contains('NSPrivacyAccessedAPICategorySystemBootTime'));
+    const fileRef = '7A60D01A2F0000050000A005';
+    const buildFile = '7A60D01A2F0000060000A006';
+    // file reference: path in the Runner group, which has path = Runner
+    expect(
+      pbx,
+      contains(
+        '$fileRef /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; '
+        'path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };',
+      ),
+    );
+    // build file points at the file reference
+    expect(
+      pbx,
+      contains(
+        '$buildFile /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = $fileRef '
+        '/* PrivacyInfo.xcprivacy */; };',
+      ),
+    );
+    // listed in the Runner group (the group that holds Info.plist) and in the app's Resources phase
+    final group = RegExp(r'/\* Runner \*/ = \{\s*isa = PBXGroup;\s*children = \(([^)]*)\)').firstMatch(pbx)!;
+    expect(group.group(1), contains(fileRef));
+    expect(group.group(1), contains('Info.plist'));
+    final phase = RegExp(r'97C146EC1CF9000F007C117D /\* Resources \*/ = \{\s*isa = PBXResourcesBuildPhase;[^)]*\)')
+        .firstMatch(pbx)!;
+    expect(phase.group(0), contains('$buildFile /* PrivacyInfo.xcprivacy in Resources */'));
+    // the package keeps its own copy
+    expect(File('ios/Sources/GodotHost/Resources/PrivacyInfo.xcprivacy').existsSync(), isTrue);
   });
 
   test('AppDelegate registers the Godot channel', () {

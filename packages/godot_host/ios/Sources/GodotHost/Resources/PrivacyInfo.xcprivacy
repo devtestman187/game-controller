@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The reason codes below are not checked against Apple's list. -->
+<!-- The reason codes are on Apple's public list. The app's own copy (Runner/PrivacyInfo.xcprivacy) is the one the
+     store checks; this copy stays so the package carries its manifest too. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
