@@ -62,11 +62,18 @@ List<String> godotLaunchArgs(String look, {required bool touch, bool keepRunning
 /// A build without the Godot module answers nothing useful: every call is then a quiet no-op, and the night falls
 /// back to the 2D map home when Godot never says `ready`.
 class ChannelGodotSurface implements GodotSurface {
-  ChannelGodotSurface({MethodChannel? channel, this.lookArgs = const []})
+  ChannelGodotSurface({MethodChannel? channel, this.lookArgs = const [], this.record, this.testKind})
     : _channel = channel ?? const MethodChannel('thumbparty/godot_host');
 
   /// The Godot project's look arguments added to every launch.
   final List<String> lookArgs;
+
+  /// The run store's folder (`record`), sent with a launch only when set: the iOS keep-running build with a store.
+  final String? record;
+
+  /// The armed test kind (`test`: crash, exit, hang or noready). Sent only with a [record] folder, so never without
+  /// keep-running and a store.
+  final String? testKind;
 
   final MethodChannel _channel;
 
@@ -81,8 +88,13 @@ class ChannelGodotSurface implements GodotSurface {
   }
 
   @override
-  Future<void> launch(int port, String token) =>
-      _call('launch', {'port': port, 'token': token, if (lookArgs.isNotEmpty) 'look': lookArgs});
+  Future<void> launch(int port, String token) => _call('launch', {
+    'port': port,
+    'token': token,
+    if (lookArgs.isNotEmpty) 'look': lookArgs,
+    if (record != null) 'record': record,
+    if (record != null && testKind != null) 'test': testKind,
+  });
 
   @override
   Future<void> front() => _call('front');
@@ -95,11 +107,14 @@ class ChannelGodotSurface implements GodotSurface {
 }
 
 /// The real surface. Only read when [godotHostEnabledProvider] is on.
-final godotSurfaceProvider = Provider<GodotSurface>(
-  (ref) => ChannelGodotSurface(
+final godotSurfaceProvider = Provider<GodotSurface>((ref) {
+  // The store is null unless keep-running is on (see godotRunStoreProvider), so the folder goes only with it.
+  final store = ref.watch(godotRunStoreProvider);
+  return ChannelGodotSurface(
     lookArgs: godotLaunchArgs(godotLook, touch: false, keepRunning: ref.watch(godotKeepsRunningProvider)),
-  ),
-);
+    record: store?.dir.path,
+  );
+});
 
 /// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
 /// Does nothing, and reads none of the night, when the build has the gate off. The app watches it for its whole life.

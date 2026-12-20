@@ -227,6 +227,91 @@ void main() {
     });
   });
 
+  group('the record folder and the test kind on a launch (batch A3, slice 3a)', () {
+    late List<MethodCall> calls;
+    const channel = MethodChannel('thumbparty/godot_host');
+    const token = 'abcdef0123456789abcdef0123456789';
+
+    setUp(() {
+      calls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'ok';
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    });
+
+    test('a record folder goes with the launch, next to the port and token', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-record-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await ChannelGodotSurface(record: dir.path).launch(40123, token);
+      expect(calls.single.arguments, {'port': 40123, 'token': token, 'record': dir.path});
+    });
+
+    test('a test kind goes with the record folder as test', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-record-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await ChannelGodotSurface(record: dir.path, testKind: 'crash').launch(40123, token);
+      expect(calls.single.arguments, {'port': 40123, 'token': token, 'record': dir.path, 'test': 'crash'});
+    });
+
+    test('a test kind without a record folder sends neither key', () async {
+      await ChannelGodotSurface(testKind: 'hang').launch(40123, token);
+      expect(calls.single.arguments, {'port': 40123, 'token': token});
+    });
+
+    test('keep-running on with a store: the surface launch names the store folder', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-record-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = ProviderContainer(
+        overrides: [
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(godotSurfaceProvider).launch(40123, token);
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': token,
+        'look': ['--touch-ui=0', '--keep-running=1'],
+        'record': dir.path,
+      });
+    });
+
+    test('keep-running off with a store: the launch map is today\'s map, with no record', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-record-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = ProviderContainer(
+        overrides: [
+          godotKeepsRunningProvider.overrideWithValue(false),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(godotSurfaceProvider).launch(40123, token);
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': token,
+        'look': ['--touch-ui=0'],
+      });
+    });
+
+    test('keep-running on with no store: the launch map has no record and no test', () async {
+      final container = ProviderContainer(overrides: [godotKeepsRunningProvider.overrideWithValue(true)]);
+      addTearDown(container.dispose);
+      await container.read(godotSurfaceProvider).launch(40123, token);
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': token,
+        'look': ['--touch-ui=0', '--keep-running=1'],
+      });
+    });
+  });
+
   group('the GODOT_HOST gate', () {
     test('unset: no Godot surface is created and there is no map home', () {
       var created = 0;
