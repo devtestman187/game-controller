@@ -32,9 +32,17 @@ final class GodotRunStore {
     if (current.existsSync()) {
       final lines = _readLines(current);
       final verdict = verdictOf(lines);
+      // A run that reached the prepared step ends the preparing count: the next death starts again.
+      if (lines.any((line) => GodotRecordLine.parse(line)?.step == GodotStep.prepared)) _deleteCount();
       if (verdict.bad) {
-        final block = GodotBlock(version: _crashedVersion(lines), reason: verdict.reason, at: _stamp);
-        _file('block.json').writeAsStringSync(block.toJson());
+        final crashed = _crashedVersion(lines);
+        if (verdict.lastStep == GodotStep.prepare && _countVersion() != crashed) {
+          // The first death while preparing: count it, block only if the next run dies there too.
+          _guard(() => _file('prepare.json').writeAsStringSync(jsonEncode({'version': crashed})));
+        } else {
+          final block = GodotBlock(version: crashed, reason: verdict.reason, at: _stamp);
+          _file('block.json').writeAsStringSync(block.toJson());
+        }
         _file('problem.log').writeAsStringSync('${lines.join('\n')}\n');
         for (final name in _runFiles) {
           _keepProblemLog(name);
@@ -127,10 +135,33 @@ final class GodotRunStore {
   bool get allowed => godotAllowed(version: version, block: _readBlock());
 
   /// Removes the block.
-  void allowAgain() => _guard(() {
-    final file = _file('block.json');
+  void allowAgain() {
+    _guard(() {
+      final file = _file('block.json');
+      if (file.existsSync()) file.deleteSync();
+    });
+    _deleteCount();
+  }
+
+  /// Removes the count of deaths while preparing. A missing or broken count file is no count.
+  void _deleteCount() => _guard(() {
+    final file = _file('prepare.json');
     if (file.existsSync()) file.deleteSync();
   });
+
+  /// The version named by the count file of deaths while preparing, or null when there is none or it cannot be read.
+  String? _countVersion() {
+    try {
+      final file = _file('prepare.json');
+      if (!file.existsSync()) return null;
+      final json = jsonDecode(file.readAsStringSync());
+      final counted = json is Map ? json['version'] : null;
+      return counted is String ? counted : null;
+    } on Object catch (_) {
+      // Unreadable counts as no count.
+      return null;
+    }
+  }
 
   /// The lines of the kept last-problem record, or null when there is none.
   List<String>? get lastProblem {

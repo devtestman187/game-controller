@@ -67,6 +67,69 @@ void main() {
     expect(next.lastProblem, containsAll([_app, '$_at launch', '$_at shown']));
   });
 
+  group('a run that ended while preparing 3D (iOS loading screen)', () {
+    test('one death while preparing allows the version and keeps its lines', () {
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      final next = _store('1.0.17')..begin(_app);
+      expect(next.allowed, isTrue);
+      expect(next.lastProblem, containsAll([_app, '$_at prepare']));
+    });
+
+    test('two deaths in a row while preparing block the version', () {
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      final next = _store('1.0.17')..begin(_app);
+      expect(next.allowed, isFalse);
+      expect(GodotBlock.fromJson(_read('block.json'))?.version, '1.0.17');
+    });
+
+    test('a death, a prepared run, then a death allows again', () {
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare, GodotStep.prepared, GodotStep.hidden, GodotStep.finish]);
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      final next = _store('1.0.17')..begin(_app);
+      expect(next.allowed, isTrue);
+    });
+
+    test('a death, a 2D-only run, then a death blocks', () {
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      _play(_store('1.0.17')..begin(_app), [GodotStep.launch, GodotStep.hidden, GodotStep.finish]);
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      final next = _store('1.0.17')..begin(_app);
+      expect(next.allowed, isFalse);
+    });
+
+    test('a death of another version counts as none', () {
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      _play(_store('1.0.18')..begin(_app18), [GodotStep.prepare]);
+      final next = _store('1.0.18')..begin(_app18);
+      expect(next.allowed, isTrue);
+    });
+
+    test('an unreadable count file counts as none', () {
+      final judged = _store('1.0.17')..begin(_app);
+      _play(judged, [GodotStep.prepare]);
+      final afterDeath = _store('1.0.17')..begin(_app);
+      expect(afterDeath.allowed, isTrue);
+      File('${dir.path}/prepare.json').writeAsStringSync('{not json');
+      _play(afterDeath, [GodotStep.prepare]);
+      final next = _store('1.0.17')..begin(_app);
+      expect(next.allowed, isTrue);
+    });
+
+    test('allowAgain clears the count, so the next death allows again', () {
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      _play(_store('1.0.17')..begin(_app), [GodotStep.prepare]);
+      final blocked = _store('1.0.17')..begin(_app);
+      expect(blocked.allowed, isFalse);
+      blocked.allowAgain();
+      expect(File('${dir.path}/prepare.json').existsSync(), isFalse);
+      _play(blocked, [GodotStep.prepare]);
+      final next = _store('1.0.17')..begin(_app);
+      expect(next.allowed, isTrue);
+    });
+  });
+
   test('a run that ended in the background leaves no block', () {
     _play(_store('1.0.17')..begin(_app), [..._onScreen, GodotStep.background]);
     final next = _store('1.0.17')..begin(_app);
