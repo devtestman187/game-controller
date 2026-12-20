@@ -16,6 +16,7 @@ controller_app/test/host_chip_test.dart	runAsync(	4
 controller_app/test/host_focus_pad_test.dart	runAsync(	6
 controller_app/test/host_frame_wiring_test.dart	runAsync(	2
 controller_app/test/host_gyro_test.dart	runAsync(	1
+controller_app/test/host_launch_prepare_test.dart	runAsync(	2
 controller_app/test/host_lifecycle_test.dart	runAsync(	5
 controller_app/test/host_menu_code_row_test.dart	runAsync(	2
 controller_app/test/host_menu_fit_test.dart	runAsync(	2
