@@ -153,6 +153,16 @@ void main() {
       expect(phoneGodotLookArgs(''), ['--touch-ui=1']);
     });
 
+    test('keep-running adds --keep-running=1 after the touch switch, and only when asked', () {
+      expect(phoneGodotLookArgs('night', keepRunning: true), [
+        '--lightsper=2',
+        '--headlights=0',
+        '--touch-ui=1',
+        '--keep-running=1',
+      ]);
+      expect(phoneGodotLookArgs('night'), isNot(contains('--keep-running=1')));
+    });
+
     testWidgets('the TV\'s surface (the plain default) launches Godot with --touch-ui=0', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);

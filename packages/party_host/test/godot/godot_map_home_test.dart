@@ -825,4 +825,141 @@ void main() {
       });
     });
   });
+
+  group('onStep: the steps a night records for the run record', () {
+    late List<String> steps;
+    late List<_FakeTick> stepTicks;
+    _FakeTimer? readyTimer;
+
+    setUp(() {
+      steps = [];
+      stepTicks = [];
+      readyTimer = null;
+    });
+
+    GodotMapHome recorded({bool keeps = false}) {
+      final h = GodotMapHome(
+        surface: surface,
+        keepsRunning: keeps,
+        timer: (after, onFire) => readyTimer = _FakeTimer(onFire),
+        tick: (every, onTick) {
+          final t = _FakeTick(onTick);
+          stepTicks.add(t);
+          return t;
+        },
+        lifecycle: () => AppLifecycleState.resumed,
+        onStep: (step, note) => steps.add('${step.name}${note.isEmpty ? '' : ' $note'}'),
+      );
+      addTearDown(h.endNight);
+      return h;
+    }
+
+    // Launches, connects, is ready and shows the map: returns the fake Godot client.
+    Future<_Client> shownNight(GodotMapHome h, String title) async {
+      await h.enterHome(init: _init, city: _city, title: title);
+      final client = _Client([]);
+      await client.connect(surface);
+      client.say(const GodotReady());
+      await _until(() => client.ofType('show').isNotEmpty);
+      final before = steps.length;
+      client.say(const GodotShown(seq: 1, ms: 0));
+      await _until(() => steps.length > before);
+      return client;
+    }
+
+    test('a normal night records launch, connected, ready, shown, hidden and finish, in that order', () async {
+      final h = recorded();
+      await shownNight(h, 'Night one');
+      h.leaveHome();
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'ready', 'shown', 'hidden', 'finish']);
+    });
+
+    test('two nights on keepsRunning each record launch to finish', () async {
+      final h = recorded(keeps: true);
+      await shownNight(h, 'Night one');
+      h.leaveHome();
+      await h.endNight();
+      await shownNight(h, 'Night two');
+      h.leaveHome();
+      await h.endNight();
+      const night = ['launch', 'connected', 'ready', 'shown', 'hidden', 'finish'];
+      expect(steps, [...night, ...night]);
+    });
+
+    test('a ready timeout records the problem and one finish; the night end adds no second finish', () async {
+      final h = recorded();
+      await h.enterHome(init: _init, city: _city, title: 'Pick a road');
+      final client = _Client([]);
+      await client.connect(surface);
+      await _until(() => steps.contains('connected'));
+      readyTimer!.fire();
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'problem not ready in time', 'finish']);
+    });
+
+    test('a disconnect while shown records problem disconnected and one finish', () async {
+      final h = recorded();
+      final client = await shownNight(h, 'Night one');
+      await client.socket.close();
+      await _until(() => h.isFallback);
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'ready', 'shown', 'problem disconnected', 'finish']);
+    });
+
+    test('a port taken on a later night records problem port taken and finish, then nothing more', () async {
+      final h = recorded(keeps: true);
+      await shownNight(h, 'Night one');
+      final port = surface.port!;
+      await h.endNight();
+      final blocker = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+      try {
+        await h.enterHome(init: _init, city: _city, title: 'Night two');
+      } finally {
+        await blocker.close(force: true);
+      }
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'ready', 'shown', 'finish', 'problem port taken', 'finish']);
+    });
+
+    test('a stall records problem stopped drawing and one finish; later nights add no steps', () async {
+      final h = recorded(keeps: true);
+      await h.enterHome(init: _init, city: _city, title: 'Night one');
+      final client = _Client([]);
+      await client.connect(surface);
+      client.say(const GodotReady());
+      await _until(() => client.ofType('show').isNotEmpty);
+      for (var i = 0; i < 10; i++) {
+        stepTicks.single.fire();
+      }
+      expect(h.isFallback, isTrue);
+      await h.endNight();
+      await h.enterHome(init: _init, city: _city, title: 'Night two');
+      await h.endNight();
+      expect(steps, ['launch', 'connected', 'ready', 'problem stopped drawing', 'finish']);
+    });
+
+    test('a throwing onStep does not stop the night', () async {
+      final h = GodotMapHome(
+        surface: surface,
+        timer: (after, onFire) => _FakeTimer(onFire),
+        onStep: (step, note) => throw StateError('callback fails'),
+      );
+      addTearDown(h.endNight);
+      await h.enterHome(init: _init, city: _city, title: 'Night one');
+      final client = _Client([]);
+      await client.connect(surface);
+      client.say(const GodotReady());
+      await _until(() => client.ofType('show').isNotEmpty);
+      expect(h.godotInFront, isTrue);
+      expect(h.isFallback, isFalse);
+    });
+
+    test('without onStep the surface calls are launch, front, back', () async {
+      await readyClient();
+      home.leaveHome();
+      await home.endNight();
+      expect(log, ['launch', 'front', 'back']);
+    });
+  });
 }

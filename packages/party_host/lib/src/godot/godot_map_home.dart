@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../night/map_home_sounds.dart';
 import 'feed_codec.dart';
 import 'feed_server.dart';
+import 'godot_run_record.dart';
 
 /// The platform side of the Godot renderer. The app supplies the real one (a platform channel); tests supply a fake.
 abstract interface class GodotSurface {
@@ -49,9 +50,14 @@ class GodotMapHome extends ChangeNotifier {
     this.keepsRunning = false,
     GodotTickFactory? tick,
     AppLifecycleState? Function()? lifecycle,
+    this.onStep,
   }) : _timer = timer ?? Timer.new,
        _tick = tick ?? _periodic,
        _lifecycle = lifecycle ?? _binding;
+
+  /// Records the night's steps for the run record (see godot_run_record.dart). Null: nothing is recorded. A note is
+  /// empty unless the step says why (a `problem` says what went wrong).
+  final void Function(GodotStep step, String note)? onStep;
 
   static Timer _periodic(Duration every, void Function() onTick) => Timer.periodic(every, (_) => onTick());
 
@@ -90,6 +96,8 @@ class GodotMapHome extends ChangeNotifier {
   int _seq = 0;
   // iOS only: Godot stopped drawing with its socket open. Lasts for the rest of the app run: later nights stay 2D.
   bool _stalled = false;
+  // A launch happened since the last `finish` step: the night end records one.
+  bool _launched = false;
   Timer? _watch;
   int _quiet = 0;
   // The init the host wants Godot to have, and the JSON of the one last sent (null: none sent yet this night).
@@ -155,6 +163,8 @@ class GodotMapHome extends ChangeNotifier {
       _fallback = true;
       // An older night's launch may have fronted Godot and left it for this night.
       _surface.back().ignore();
+      _step(GodotStep.problem, 'port taken');
+      _finishStep();
       notifyListeners();
       return;
     }
@@ -167,10 +177,16 @@ class GodotMapHome extends ChangeNotifier {
     _starting = false;
     _subs.add(
       server.connected.listen((up) {
-        if (!up) _giveUp();
+        if (up) {
+          _step(GodotStep.connected);
+        } else {
+          _giveUp('disconnected');
+        }
       }),
     );
     _subs.add(server.messages.listen(_onMessage));
+    _launched = true;
+    _step(GodotStep.launch);
     await _surface.launch(server.port, server.token);
     if (_night != night) {
       // The night ended while `launch` ran. On iOS the launch fronts Godot with nothing to end it, so Flutter comes
@@ -187,7 +203,7 @@ class GodotMapHome extends ChangeNotifier {
       _loading = true;
       notifyListeners();
     }
-    _readyTimer = _timer(_readyTimeout, _giveUp);
+    _readyTimer = _timer(_readyTimeout, () => _giveUp('not ready in time'));
   }
 
   /// The feed for [night], or null when that night ended before the feed was up (its server is closed again).
@@ -259,6 +275,7 @@ class GodotMapHome extends ChangeNotifier {
     _server?.send(FeedHide(seq: _seq));
     _setFront(false);
     _surface.back().ignore();
+    _step(GodotStep.hidden);
   }
 
   /// Map home ends: Godot hides and Flutter comes back. Godot keeps running for the next visit.
@@ -269,6 +286,7 @@ class GodotMapHome extends ChangeNotifier {
       // Godot came to the front with the launch and is still loading: Flutter comes back, Godot keeps loading.
       _loading = false;
       _surface.back().ignore();
+      _step(GodotStep.hidden);
       notifyListeners();
       return;
     }
@@ -276,6 +294,7 @@ class GodotMapHome extends ChangeNotifier {
     _server?.send(FeedHide(seq: _seq));
     _setFront(false);
     _surface.back().ignore();
+    _step(GodotStep.hidden);
   }
 
   /// The night ends: sends `bye` (Godot finishes itself), stops the feed and resets for the next night.
@@ -309,6 +328,7 @@ class GodotMapHome extends ChangeNotifier {
     // Android's `bye` closes the Godot screen; on iOS it stays over the app until Flutter is brought back.
     if (keepsRunning && wasFront) _surface.back().ignore();
     if (wasFront || server != null) notifyListeners();
+    if (_launched) _finishStep();
     await closed;
   }
 
@@ -349,15 +369,17 @@ class GodotMapHome extends ChangeNotifier {
     }
     if (++_quiet < 10) return;
     _stalled = true;
-    _giveUp();
+    _giveUp('stopped drawing');
   }
 
   void _onMessage(GodotMessage message) {
     _quiet = 0;
     if (message is! GodotHello) _reports.add(message);
     // An extra hello, shown and stats need no action here.
+    if (message is GodotShown) _step(GodotStep.shown);
     if (message is GodotReady && !_ready && !_fallback) {
       _ready = true;
+      _step(GodotStep.ready);
       _readyTimer?.cancel();
       _sendInitIfChanged();
       if (_wantShown) {
@@ -409,8 +431,10 @@ class GodotMapHome extends ChangeNotifier {
     await _surface.front();
   }
 
-  void _giveUp() {
+  void _giveUp(String reason) {
     if (_fallback || _server == null) return;
+    _step(GodotStep.problem, reason);
+    _finishStep();
     _fallback = true;
     _wantShown = false;
     _readyTimer?.cancel();
@@ -430,6 +454,23 @@ class GodotMapHome extends ChangeNotifier {
     if (wasFront) _surface.back().ignore();
     _surface.finish().ignore();
     notifyListeners();
+  }
+
+  /// Records [step] through [onStep]. A callback that throws must not break the night.
+  void _step(GodotStep step, [String note = '']) {
+    final record = onStep;
+    if (record == null) return;
+    try {
+      record(step, note);
+    } on Object catch (_) {
+      // The run record is for reading later; the night goes on without it.
+    }
+  }
+
+  /// Records `finish` and clears [_launched], so the next night end records none unless it launched again.
+  void _finishStep() {
+    _launched = false;
+    _step(GodotStep.finish);
   }
 
   void _setFront(bool value) {
