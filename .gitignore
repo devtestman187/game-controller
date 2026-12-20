@@ -45,3 +45,6 @@ docs/briefs/**/.start
 
 # Flutter regenerates these on every pub get / build and the tests rewrite them: churn, not source (tune3)
 tv_test_app/windows/flutter/generated_*
+
+# Python bytecode written by the tool tests
+__pycache__/
