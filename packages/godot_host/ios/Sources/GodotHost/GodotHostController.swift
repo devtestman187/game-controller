@@ -152,7 +152,7 @@ public final class GodotHostController {
             keptArgv = argv  // never freed
         }
 
-        runLog?.line("launch")
+        runLog?.line("launch", note: "side \(godot_shim_screen_side())")
         let code = godot_shim_start(Int32(count), keptArgv)
         if code == -2 {
             // No window yet: not a failure of the engine, so a later launch retries.
@@ -163,7 +163,7 @@ public final class GodotHostController {
             runLog?.line("problem", note: "start code \(code)")
             return .error(code: "engine_failed", message: "the engine did not start (code \(code))")
         }
-        runLog?.line("view")
+        runLog?.line("view", note: "turn guard \(godot_shim_turn_guard()) side \(godot_shim_screen_side())")
         started = true
         showFull()
         arm()
@@ -246,7 +246,7 @@ public final class GodotHostController {
         hidden = false
         godot_shim_show()
         godot_shim_set_frame_rate(fullRate)
-        runLog?.line("shown")
+        runLog?.line("shown", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
 
@@ -254,7 +254,7 @@ public final class GodotHostController {
         hidden = true
         godot_shim_hide()
         godot_shim_set_frame_rate(hiddenRate)
-        runLog?.line("hidden")
+        runLog?.line("hidden", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
 
@@ -265,7 +265,7 @@ public final class GodotHostController {
         let ticker = ArmTicker { [weak self] in
             guard let self = self else { return }
             self.armed = true
-            self.runLog?.line("firstFrame")
+            self.runLog?.line("firstFrame", note: "side \(godot_shim_screen_side())")
             self.observeScenes()
             // The app was already active when the engine started, so its first "focus in" never came: send it once.
             if UIApplication.shared.applicationState == .active { _ = godot_shim_scene_event(0) }

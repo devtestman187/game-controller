@@ -52,6 +52,8 @@ static float sOwnRate = 0;
 // them and must not touch Swift or Objective-C objects.
 static volatile int sLogFd = -1;
 static bool sExitHookRegistered = false;
+// What the turn guard did, for the run log: -1 not run yet, 0 the method was not found, 1 it was swapped.
+static int sGuardState = -1;
 
 static UIView *GodotContainerView(void) {
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -72,8 +74,12 @@ static void GodotPropagateNothing(id self, SEL _cmd) {}
 static void GodotKeepAppPreferences(void) {
   Method method = class_getInstanceMethod([GDTViewController class],
                                           sel_registerName("propagateUIPreferencesToRootViewController"));
-  if (method == NULL) return;
+  if (method == NULL) {
+    sGuardState = 0;
+    return;
+  }
   method_setImplementation(method, (IMP)GodotPropagateNothing);
+  sGuardState = 1;
 }
 
 int godot_shim_start(int argc, char *const *argv) {
@@ -127,6 +133,21 @@ int godot_shim_start(int argc, char *const *argv) {
 bool godot_shim_started(void) {
   if (![NSThread isMainThread]) return false;
   return sStarted;
+}
+
+int32_t godot_shim_turn_guard(void) {
+  return (int32_t)sGuardState;
+}
+
+int32_t godot_shim_screen_side(void) {
+  if (![NSThread isMainThread]) return 0;
+  // The same scene the container view is put in: the foreground active window scene.
+  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+    if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+    if (scene.activationState != UISceneActivationStateForegroundActive) continue;
+    return (int32_t)((UIWindowScene *)scene).effectiveGeometry.interfaceOrientation;
+  }
+  return 0;
 }
 
 void godot_shim_show(void) {

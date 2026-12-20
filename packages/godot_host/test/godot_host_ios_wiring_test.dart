@@ -169,9 +169,9 @@ void main() {
     });
 
     test('launch is written before the engine starts and view after it returned 0', () {
-      final launch = launchBody.indexOf('.line("launch")');
+      final launch = launchBody.indexOf('.line("launch"');
       final start = launchBody.indexOf('godot_shim_start(');
-      final view = launchBody.indexOf('.line("view")');
+      final view = launchBody.indexOf('.line("view"');
       expect(launch, greaterThan(-1));
       expect(start, greaterThan(launch));
       expect(view, greaterThan(start));
@@ -249,6 +249,34 @@ void main() {
       expect(swap, lessThan(body.indexOf('apple_embedded_main(argc')));
     });
 
+    test('the run log says which way the screen is turned: the shim keeps the turn guard state', () {
+      expect(header, contains('#include <stdint.h>'));
+      expect(header, contains('int32_t godot_shim_turn_guard(void);'));
+      expect(header, contains('int32_t godot_shim_screen_side(void);'));
+      expect(shim, contains('static int sGuardState = -1;'));
+      expect(shim, contains('int32_t godot_shim_turn_guard(void) {'));
+      expect(shim, contains('int32_t godot_shim_screen_side(void) {'));
+      // The swap records both branches: 0 when the method is not found, 1 when it was swapped.
+      final guard = shim.indexOf('static void GodotKeepAppPreferences(void)');
+      final start = shim.indexOf('int godot_shim_start(');
+      expect(guard, greaterThan(-1));
+      expect(start, greaterThan(guard));
+      final body = shim.substring(guard, start);
+      expect(body, contains('sGuardState = 0;'));
+      expect(body, contains('sGuardState = 1;'));
+    });
+
+    test('the run log says which way the screen is turned: the controller writes the notes', () {
+      expect(swift, contains('.line("launch", note: "side \\(godot_shim_screen_side())")'));
+      expect(swift, contains('.line("firstFrame", note: "side \\(godot_shim_screen_side())")'));
+      expect(swift, contains('.line("shown", note: "side \\(godot_shim_screen_side())")'));
+      expect(swift, contains('.line("hidden", note: "side \\(godot_shim_screen_side())")'));
+      expect(
+        swift,
+        contains('.line("view", note: "turn guard \\(godot_shim_turn_guard()) side \\(godot_shim_screen_side())")'),
+      );
+    });
+
     test('no signal handler anywhere', () {
       final all = [swift, shim, header, logFile.existsSync() ? logFile.readAsStringSync() : 'missing'];
       for (final text in all) {
@@ -274,9 +302,9 @@ void main() {
     test('the ten second memory line stops when hidden or in the background', () {
       final show = swift.substring(swift.indexOf('private func showFull()'), swift.indexOf('private func hideSlow()'));
       final hide = swift.substring(swift.indexOf('private func hideSlow()'), swift.indexOf('private func arm()'));
-      expect(show, contains('.line("shown")'));
+      expect(show, contains('.line("shown"'));
       expect(show, contains('updateTimer()'));
-      expect(hide, contains('.line("hidden")'));
+      expect(hide, contains('.line("hidden"'));
       expect(hide, contains('updateTimer()'));
       expect(swift, contains('didReceiveMemoryWarningNotification'));
       expect(swift, contains('thermalStateDidChangeNotification'));

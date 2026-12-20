@@ -7,6 +7,7 @@
 #define GODOT_HOST_SHIM_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +35,14 @@ bool godot_shim_scene_event(int kind);
 
 /// True after a successful godot_shim_start.
 bool godot_shim_started(void);
+
+/// The turn guard's state, for the run log: -1 not run yet, 0 the engine's orientation helper was not found, 1 it was
+/// swapped for the empty one. Any thread.
+int32_t godot_shim_turn_guard(void);
+
+/// The interface orientation number of the window scene the shim shows the engine in (0 when there is no scene). Main
+/// thread only; 0 from another thread.
+int32_t godot_shim_screen_side(void);
 
 // The functions below may be called from any thread.
 
