@@ -1,10 +1,12 @@
 import CoreHaptics
 import Flutter
+import GodotHost
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var haptics: HapticsChannel?
+  private var godotChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -17,6 +19,22 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ControllerHaptics") {
       haptics = HapticsChannel(messenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GodotHost") {
+      let channel = FlutterMethodChannel(
+        name: godotHostChannelName, binaryMessenger: registrar.messenger())
+      // Dart calls arrive on the main thread.
+      channel.setMethodCallHandler { call, result in
+        switch GodotHostController.shared.handle(method: call.method, arguments: call.arguments) {
+        case .ok(let s):
+          result(s)
+        case .error(let code, let message):
+          result(FlutterError(code: code, message: message, details: nil))
+        case .notImplemented:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+      godotChannel = channel
     }
   }
 }
