@@ -144,8 +144,11 @@ final class Systest {
     _closed = true;
     // The tree goes first: a mounted widget that reads a provider on a frame would otherwise read a disposed container.
     try {
-      // A device night can end with a pump still waiting for its frame; the pump below may not start before it returns.
-      await _awaitPending();
+      // A device night can end with a pump still waiting for its frame, even with Godot still in front; the pump below
+      // may not start before it returns. [pauseCap] bounds the wait.
+      while (!await _awaitPending()) {
+        await _pauseOnce();
+      }
       await tester.pumpWidget(const SizedBox.shrink());
     } finally {
       // Even if the pump throws, the container must still be disposed and the subscriptions cancelled.

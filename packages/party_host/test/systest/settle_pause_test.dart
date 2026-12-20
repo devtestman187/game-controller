@@ -134,6 +134,32 @@ void main() {
     expect(tester.takeException(), isNull);
   }, timeout: _ten);
 
+  systestWidgets('close waits for a pending pump while Godot is still in front', (tester) async {
+    final t = await openSystest(tester);
+    t.pauseSlice = const Duration(milliseconds: 10);
+    final gate = Completer<void>();
+    var asked = 0;
+    var closing = false;
+    var inFront = false;
+    t.pumpFrame = (time) => TestAsyncUtils.guard<void>(() {
+      inFront = true;
+      return gate.future;
+    });
+    t.pauseWhile = () {
+      // Godot leaves a little after the close began, and only then is the owed frame drawn.
+      if (closing && ++asked > 3) {
+        inFront = false;
+        if (!gate.isCompleted) gate.complete();
+      }
+      return inFront;
+    };
+    await t.settle();
+    closing = true;
+    await t.close();
+    expect(tester.takeException(), isNull);
+    expect(gate.isCompleted, isTrue);
+  }, timeout: _ten);
+
   test('the rig a device night runs checks with expectSync only: a pump may be pending at any of its checks', () {
     final rig = File('test/systest/city_rig.dart').readAsStringSync();
     expect(RegExp(r'\bexpect\(').allMatches(rig), isEmpty);
