@@ -43,6 +43,57 @@ void main() {
     }
   });
 
+  group('the shim sets the frame rate with the right type (review F1, F8)', () {
+    final shim = read('ios/Sources/GodotHostShim/GodotHostShim.mm');
+    // The engine declares `float preferredFrameRate`; a float travels in a float register on arm64, so an
+    // NSInteger cast or an objc_msgSend call with an integer type reads and writes the wrong register.
+    test('declares the property as float', () {
+      expect(RegExp(r'@property\(nonatomic\)\s+float\s+preferredFrameRate;').hasMatch(shim), isTrue);
+    });
+    test('has no integer or objc_msgSend path for the rate', () {
+      expect(shim, isNot(contains('objc_msgSend')));
+      expect(shim, isNot(contains('NSInteger')));
+      expect(RegExp(r'static\s+float\s+sOwnRate').hasMatch(shim), isTrue);
+    });
+    test('sets the property directly, without stopping and starting the display link', () {
+      final start = shim.indexOf('void godot_shim_set_frame_rate');
+      final end = shim.indexOf('bool godot_shim_scene_event');
+      final body = shim.substring(start, end);
+      expect(body, contains('view.preferredFrameRate ='));
+      expect(body, isNot(contains('stopRendering')));
+      expect(body, isNot(contains('startRendering')));
+    });
+  });
+
+  test('Swift forwards one focus-in after arming when the app is active (review F3)', () {
+    final swift = read(swiftPath);
+    final arm = swift.indexOf('private func arm()');
+    final observe = swift.indexOf('private func observeScenes()');
+    final body = swift.substring(arm, observe);
+    expect(body, contains('observeScenes()'));
+    expect(RegExp(r'applicationState\s*==\s*\.active').hasMatch(body), isTrue);
+    expect(body.indexOf('godot_shim_scene_event(0)'), greaterThan(body.indexOf('observeScenes()')));
+    // a hidden Godot is put back to the slow rate after the focus-in
+    expect(
+      body.indexOf('godot_shim_set_frame_rate(self.hiddenRate)'),
+      greaterThan(body.indexOf('godot_shim_scene_event(0)')),
+    );
+  });
+
+  test('show re-attaches the view when its window changed (review F7)', () {
+    final shim = read('ios/Sources/GodotHostShim/GodotHostShim.mm');
+    final start = shim.indexOf('void godot_shim_show');
+    final end = shim.indexOf('void godot_shim_hide');
+    final body = shim.substring(start, end);
+    expect(body, contains('view.window == nil'));
+    expect(body, contains('GodotContainerView()'));
+    expect(body, contains('addSubview:view'));
+  });
+
+  test('Package.swift links IOSurface (review F9)', () {
+    expect(read('ios/Package.swift'), contains('.linkedFramework("IOSurface")'));
+  });
+
   test('Package.swift names the three engine zips', () {
     final text = read('ios/Package.swift');
     expect(text, contains('Engine/libgodot.ios.release.xcframework.zip'));

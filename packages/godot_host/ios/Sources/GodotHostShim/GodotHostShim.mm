@@ -7,9 +7,10 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
-#import <objc/message.h>
 
 @interface GDTView : UIView
+// A float in the engine (godot_view_apple_embedded.h): never read or write it through an integer-typed call.
+@property(nonatomic) float preferredFrameRate;
 - (void)startRendering;
 - (void)stopRendering;
 @end
@@ -37,7 +38,7 @@ static bool sEngineMainOk = false;  // apple_embedded_main returned 0: never cal
 static int sStartResult = 0;
 static bool sStarted = false;
 static bool sRateSaved = false;
-static NSInteger sOwnRate = 0;
+static float sOwnRate = 0;
 
 static UIView *GodotContainerView(void) {
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -106,6 +107,14 @@ void godot_shim_show(void) {
   if (![NSThread isMainThread] || !sStarted) return;
   UIView *view = sController.view;
   view.hidden = NO;
+  if (view.window == nil) {
+    // The window changed (a second iPad window, or a scene that reconnected): attach again.
+    UIView *container = GodotContainerView();
+    if (container != nil) {
+      view.frame = container.bounds;
+      [container addSubview:view];
+    }
+  }
   [view.superview bringSubviewToFront:view];
 }
 
@@ -117,23 +126,13 @@ void godot_shim_hide(void) {
 void godot_shim_set_frame_rate(int fps) {
   if (![NSThread isMainThread] || !sStarted) return;
   GDTView *view = sController.godotView;
-  SEL setter = @selector(setPreferredFrameRate:);
-  if (![view respondsToSelector:setter]) return;
+  // Only the property is set: the engine's own setter restarts its display link when it can render. No stop or start
+  // here, so a call from a notification block never replaces the link in the middle of a frame.
   if (!sRateSaved) {
-    SEL getter = @selector(preferredFrameRate);
-    if ([view respondsToSelector:getter]) {
-      sOwnRate = ((NSInteger(*)(id, SEL))objc_msgSend)(view, getter);
-      sRateSaved = true;
-    }
+    sOwnRate = view.preferredFrameRate;  // read once, before the first change
+    sRateSaved = true;
   }
-  NSInteger rate = fps;
-  if (fps == 0) {
-    if (!sRateSaved) return;  // no way to know the view's own rate: leave it alone
-    rate = sOwnRate;
-  }
-  [view stopRendering];
-  ((void (*)(id, SEL, NSInteger))objc_msgSend)(view, setter, rate);
-  [view startRendering];
+  view.preferredFrameRate = (fps == 0) ? sOwnRate : (float)fps;
 }
 
 bool godot_shim_scene_event(int kind) {

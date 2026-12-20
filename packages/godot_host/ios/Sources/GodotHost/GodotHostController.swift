@@ -170,6 +170,9 @@ public final class GodotHostController {
             guard let self = self else { return }
             self.armed = true
             self.observeScenes()
+            // The app was already active when the engine started, so its first "focus in" never came: send it once.
+            if UIApplication.shared.applicationState == .active { _ = godot_shim_scene_event(0) }
+            // The engine's focus-in restarts full speed: a hidden Godot goes back to the slow rate.
             if self.hidden { godot_shim_set_frame_rate(self.hiddenRate) }
         }
         self.ticker = ticker

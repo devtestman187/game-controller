@@ -39,6 +39,7 @@ let package = Package(
                 .linkedFramework("Security"),
                 .linkedFramework("UserNotifications"),
                 .linkedFramework("Network"),
+                .linkedFramework("IOSurface"),
                 .linkedFramework("UIKit"),
                 .linkedFramework("Foundation"),
                 .linkedLibrary("c++"),
