@@ -192,12 +192,8 @@ void main() {
     final look = _look();
     final painted = await _render(
       tester,
-      (canvas) => CityDuskCutoutPainter(
-        layout: layout,
-        sprites: houses,
-        look: look,
-        tint: cityDuskTint,
-      ).paint(canvas, _size),
+      (canvas) =>
+          CityDuskCutoutPainter(layout: layout, sprites: houses, look: look, tint: cityDuskTint).paint(canvas, _size),
     );
     final reference = await _render(tester, (canvas) => _referenceCut(canvas, layout, houses, look));
     expect(listEquals(painted, reference), isTrue, reason: 'the cut pixels changed');
