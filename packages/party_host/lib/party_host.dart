@@ -55,6 +55,7 @@ export 'src/godot/godot_run_record.dart'
         godotAllowed,
         filterReport,
         buildProblemReport;
+export 'src/godot/godot_run_store.dart' show GodotRunStore;
 export 'src/godot/godot_start_registry.dart' show GodotStartRegistry, godotStartRegistryProvider;
 export 'src/host_device_monitor.dart';
 export 'src/host_directories.dart';
