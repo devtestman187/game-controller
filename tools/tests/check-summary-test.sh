@@ -107,7 +107,7 @@ run() { # <check.sh args>: runs check.sh on the stubs, storing rc and out
 # 2026-12-19 (godot-match 3, D3): 247 after the two S-godot-home-2d cases (godot_home_matches_2d_test.dart).
 # 2026-12-19 (godot-match 3, D4): 249 after the two S-godot-home-gaps cases (godot_home_gaps_test.dart).
 # 2026-12-19 (godot-match 3, N2): 250 after the S-godot-tv-vote-night case (godot_tv_vote_night_test.dart).
-real=250
+real=253
 count_tail="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest)"
 
 # (a) a passing run's last line ends with the static count of the real systest folder
