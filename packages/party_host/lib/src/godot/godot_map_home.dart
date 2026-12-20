@@ -375,8 +375,9 @@ class GodotMapHome extends ChangeNotifier {
   void _onMessage(GodotMessage message) {
     _quiet = 0;
     if (message is! GodotHello) _reports.add(message);
-    // An extra hello, shown and stats need no action here.
-    if (message is GodotShown) _step(GodotStep.shown);
+    // An extra hello and stats need no action here. A shown counts only while Godot is in front: one that arrives after
+    // the home was left (hidden is already recorded) is not a position.
+    if (message is GodotShown && _inFront) _step(GodotStep.shown);
     if (message is GodotReady && !_ready && !_fallback) {
       _ready = true;
       _step(GodotStep.ready);
@@ -386,7 +387,9 @@ class GodotMapHome extends ChangeNotifier {
         _loading = false; // _sendHomeAndShow sets _inFront in the same step
         unawaited(_sendHomeAndShow());
       } else {
+        // The player left while Godot loaded: Godot stays behind Flutter, so the run's position is hidden.
         _sendHome();
+        _step(GodotStep.hidden);
       }
     }
   }

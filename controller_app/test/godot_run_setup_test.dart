@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:controller/src/app_info.dart';
@@ -78,6 +79,39 @@ void main() {
 
   test('on the test host there are no run overrides', () async {
     expect(await godotRunOverrides(), isEmpty);
+  });
+
+  test('on iOS a support folder that throws gives no overrides, so the app still opens', () async {
+    final overrides = await godotRunOverrides(ios: true, supportDir: () async => throw StateError('no folder'));
+    expect(overrides, isEmpty);
+  });
+
+  test('on iOS a support folder that never answers gives no overrides after the timeout', () async {
+    final never = Completer<Directory>();
+    final overrides = await godotRunOverrides(
+      ios: true,
+      supportDir: () => never.future,
+      timeout: const Duration(milliseconds: 20),
+    );
+    expect(overrides, isEmpty);
+  });
+
+  test('on iOS the support folder gives one override: the run store', () async {
+    final overrides = await godotRunOverrides(ios: true, supportDir: () async => base);
+    expect(overrides, hasLength(1));
+  });
+
+  test('not on iOS: no overrides, and the support folder is never asked for', () async {
+    var asked = 0;
+    final overrides = await godotRunOverrides(
+      ios: false,
+      supportDir: () async {
+        asked++;
+        return base;
+      },
+    );
+    expect(overrides, isEmpty);
+    expect(asked, 0);
   });
 
   test('a blocked run shows no map home and launches no surface', () {

@@ -125,6 +125,48 @@ void main() {
       ]);
     });
 
+    test('inactive, hidden, paused, then resumed: exactly one background and one foreground', () {
+      final dir = _tempDir();
+      final container = _container(counts: _Counts(), keepsRunning: true, dir: dir);
+      final home = container.read(godotMapHomeProvider)!;
+      home.onStep!(GodotStep.launch, '');
+      _lifecycle(AppLifecycleState.inactive);
+      _lifecycle(AppLifecycleState.hidden);
+      _lifecycle(AppLifecycleState.paused);
+      _lifecycle(AppLifecycleState.resumed);
+      home.onStep!(GodotStep.finish, '');
+      expect(_steps(dir), [
+        GodotStep.app,
+        GodotStep.launch,
+        GodotStep.background,
+        GodotStep.foreground,
+        GodotStep.finish,
+      ]);
+    });
+
+    test('detached between launch and finish records one background', () {
+      final dir = _tempDir();
+      final container = _container(counts: _Counts(), keepsRunning: true, dir: dir);
+      final home = container.read(godotMapHomeProvider)!;
+      home.onStep!(GodotStep.launch, '');
+      _lifecycle(AppLifecycleState.detached);
+      expect(_steps(dir), [GodotStep.app, GodotStep.launch, GodotStep.background]);
+    });
+
+    test('an inactive app as the last thing is not a bad verdict', () {
+      final dir = _tempDir();
+      final container = _container(counts: _Counts(), keepsRunning: true, dir: dir);
+      final home = container.read(godotMapHomeProvider)!;
+      home.onStep!(GodotStep.launch, '');
+      home.onStep!(GodotStep.ready, '');
+      home.onStep!(GodotStep.shown, '');
+      _lifecycle(AppLifecycleState.inactive);
+      final lines = File('${dir.path}/current.log').readAsLinesSync();
+      final verdict = verdictOf(lines);
+      expect(verdict.bad, isFalse);
+      expect(verdict.lastStep, GodotStep.background);
+    });
+
     test('hidden before any launch records nothing', () {
       final dir = _tempDir();
       final container = _container(counts: _Counts(), keepsRunning: true, dir: dir);

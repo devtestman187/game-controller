@@ -28,9 +28,20 @@ GodotRunStore Function() godotRunStoreMaker({required Directory base, String? os
 }
 
 /// The overrides of the run store: none unless this is the iOS app, where the store lives in the app's support folder.
-/// Android, the TV and Windows make the same calls as before.
-Future<List<Override>> godotRunOverrides() async {
-  if (kIsWeb || !Platform.isIOS) return const [];
-  final support = await getApplicationSupportDirectory();
-  return [godotRunStoreMakerProvider.overrideWithValue(godotRunStoreMaker(base: support))];
+/// Android, the TV and Windows make the same calls as before. main() awaits this before runApp, so any error, and a
+/// support folder that takes longer than [timeout], gives no overrides: the app still opens (the 3D home then has no
+/// run record and stays as it was). [ios], [supportDir] and [timeout] are for tests; the app passes none of them.
+Future<List<Override>> godotRunOverrides({
+  bool? ios,
+  Future<Directory> Function()? supportDir,
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  final isIos = ios ?? (!kIsWeb && Platform.isIOS);
+  if (!isIos) return const [];
+  try {
+    final support = await (supportDir ?? getApplicationSupportDirectory)().timeout(timeout);
+    return [godotRunStoreMakerProvider.overrideWithValue(godotRunStoreMaker(base: support))];
+  } on Object {
+    return const [];
+  }
 }

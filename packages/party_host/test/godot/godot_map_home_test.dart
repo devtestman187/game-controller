@@ -955,6 +955,31 @@ void main() {
       expect(h.isFallback, isFalse);
     });
 
+    test('a shown that arrives after the home was left is not recorded: the last step stays hidden', () async {
+      final h = recorded();
+      final client = await shownNight(h, 'Night one');
+      final seen = <GodotMessage>[];
+      final sub = h.reports.listen(seen.add);
+      addTearDown(sub.cancel);
+      h.leaveHome();
+      client.say(const GodotShown(seq: 2, ms: 0));
+      client.say(const GodotStats(fps: 60, p95Ms: 10, draws: 1));
+      await _until(() => seen.any((m) => m is GodotStats));
+      expect(steps, ['launch', 'connected', 'ready', 'shown', 'hidden']);
+    });
+
+    test('a ready after the player left during loading records hidden right after ready', () async {
+      final h = recorded();
+      await h.enterHome(init: _init, city: _city, title: 'Night one');
+      h.leaveHome();
+      final client = _Client([]);
+      await client.connect(surface);
+      await _until(() => steps.contains('connected'));
+      client.say(const GodotReady());
+      await _until(() => steps.contains('ready'));
+      expect(steps, ['launch', 'hidden', 'connected', 'ready', 'hidden']);
+    });
+
     test('without onStep the surface calls are launch, front, back', () async {
       await readyClient();
       home.leaveHome();

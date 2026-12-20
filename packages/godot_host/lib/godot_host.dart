@@ -141,7 +141,10 @@ final godotRunStoreProvider = Provider<GodotRunStore?>((ref) {
 });
 
 /// Records the map home's steps into the run store and follows the run: a launch opens it, a finish closes it. Between
-/// a launch and a finish, a background (hidden or paused) and the foreground that follows it are recorded too.
+/// a launch and a finish, a background and the foreground that follows it are recorded too. A background is the first
+/// of inactive, hidden, paused or detached (iOS can report only `inactive` when the app is closed from the app
+/// switcher); one background is recorded until the foreground (`resumed`). Only the iOS keep-running build has a run
+/// store, so Android, the TV and Windows have no tracker and are unchanged.
 final class _GodotRunTracker with WidgetsBindingObserver {
   _GodotRunTracker(this._store);
 
@@ -161,7 +164,10 @@ final class _GodotRunTracker with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_inRun) return;
-    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
       if (_backgrounded) return;
       _backgrounded = true;
       _store.step(GodotStep.background);
