@@ -441,4 +441,39 @@ void main() {
       await tester.runAsync(host.dispose);
     });
   });
+
+  group('the map follows the Map setting (no GODOT_LOOK set)', () {
+    // The phone's look comes from the Map setting, as the TV's does: Day shows the day map, Night the night map.
+    testWidgets('Map Day: the first init says day', (tester) async {
+      final home = await pumpWithGodot(
+        tester,
+        extra: [party.lookSettingsProvider.overrideWith(() => _MapTimeLook(party.MapTime.day))],
+      );
+      final host = await hostAtScoreboard(tester);
+      await until(tester, () => home.looks.isNotEmpty, () => 'No init was sent: sent ${home.sent}');
+      expect(home.looks.first, 'day');
+      await finish(tester, host);
+    });
+
+    testWidgets('Map Night: the first init says night', (tester) async {
+      final home = await pumpWithGodot(
+        tester,
+        extra: [party.lookSettingsProvider.overrideWith(() => _MapTimeLook(party.MapTime.night))],
+      );
+      final host = await hostAtScoreboard(tester);
+      await until(tester, () => home.looks.isNotEmpty, () => 'No init was sent: sent ${home.sent}');
+      expect(home.looks.first, 'night');
+      await finish(tester, host);
+    });
+  });
+}
+
+/// The Map setting fixed for a test: the look settings with only the map's time set.
+final class _MapTimeLook extends party.LookSettingsNotifier {
+  _MapTimeLook(this._mapTime);
+
+  final party.MapTime _mapTime;
+
+  @override
+  party.LookSettings build() => party.LookSettings(mapTime: _mapTime);
 }

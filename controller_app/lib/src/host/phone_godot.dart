@@ -96,7 +96,8 @@ final phoneGodotDriverProvider = Provider<void>((ref) {
   party.attachGodotHome(
     ref,
     home,
-    look: godotFeedLook(godotLook),
+    // An explicit GODOT_LOOK wins; unset (empty) follows the Map setting, as the TV's does.
+    look: godotLook.isEmpty ? null : godotFeedLook(godotLook),
     taps: ref.watch(phoneGodotTapsProvider),
     resyncOn: [phoneVotePickProvider],
   );

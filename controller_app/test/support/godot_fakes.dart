@@ -26,6 +26,9 @@ final class FakeGodotHome extends party.GodotMapHome {
 
   final input = StreamController<GodotMessage>.broadcast();
   final sent = <SentHome>[];
+
+  /// The look of every init the driver sent, in order (`day` or `night`).
+  final looks = <String>[];
   bool front = false;
   int backs = 0;
   int ends = 0;
@@ -50,6 +53,7 @@ final class FakeGodotHome extends party.GodotMapHome {
     FeedHomeFields fields = const FeedHomeFields(),
   }) async {
     front = true;
+    looks.add(init.look);
     sent.add((startWords: startWords, voteHere: voteHere, myPick: myPick));
   }
 
@@ -65,7 +69,10 @@ final class FakeGodotHome extends party.GodotMapHome {
     bool? voteHere,
     int? myPick,
     FeedHomeFields fields = const FeedHomeFields(),
-  }) => sent.add((startWords: startWords, voteHere: voteHere, myPick: myPick));
+  }) {
+    if (init != null) looks.add(init.look);
+    sent.add((startWords: startWords, voteHere: voteHere, myPick: myPick));
+  }
 
   @override
   void sendToBack() {
