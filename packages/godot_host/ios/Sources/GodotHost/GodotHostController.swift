@@ -175,7 +175,7 @@ public final class GodotHostController {
         }
 
         if started {
-            showFull()
+            parkFull()
             if let kind = testKind { armTest(kind) }
             return .ok("ok")
         }
@@ -221,7 +221,7 @@ public final class GodotHostController {
         }
         runLog?.line("view", note: "turn guard \(godot_shim_turn_guard()) side \(godot_shim_screen_side())")
         started = true
-        showFull()
+        parkFull()
         arm()
         if let kind = testKind { armTest(kind) }
         return .ok("ok")
@@ -303,6 +303,16 @@ public final class GodotHostController {
         godot_shim_show()
         godot_shim_set_frame_rate(fullRate)
         runLog?.line("shown", note: "side \(godot_shim_screen_side())")
+        updateTimer()
+    }
+
+    /// The view sits in the window below the app's own view, drawing at the full rate: the app still shows, and Godot
+    /// draws its first frame unseen. `front` (showFull) brings it over the app once Godot has said it drew.
+    private func parkFull() {
+        hidden = false
+        godot_shim_park()
+        godot_shim_set_frame_rate(fullRate)
+        runLog?.line("parked", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
 

@@ -92,9 +92,38 @@ void main() {
     final start = shim.indexOf('void godot_shim_show');
     final end = shim.indexOf('void godot_shim_hide');
     final body = shim.substring(start, end);
-    expect(body, contains('view.window == nil'));
+    expect(body, contains('view.superview != container'));
     expect(body, contains('GodotContainerView()'));
     expect(body, contains('addSubview:view'));
+    expect(body, contains('bringSubviewToFront:view'));
+  });
+
+  test('park puts the view in the key window below the root view, and the first attach parks', () {
+    final shim = read('ios/Sources/GodotHostShim/GodotHostShim.mm');
+    expect(read('ios/Sources/GodotHostShim/include/GodotHostShim.h'), contains('void godot_shim_park(void);'));
+    final parkView = shim.substring(
+      shim.indexOf('static bool GodotParkView'),
+      shim.indexOf('// The engine\'s Apple setup'),
+    );
+    expect(parkView, contains('insertSubview:view belowSubview:root'));
+    expect(parkView, contains('view.frame = window.bounds'));
+    expect(parkView, contains('view.hidden = NO'));
+    final start = shim.substring(shim.indexOf('int godot_shim_start'), shim.indexOf('bool godot_shim_started'));
+    expect(start, contains('GodotParkView(view)'));
+    expect(start, isNot(contains('bringSubviewToFront')));
+    final controller = read('ios/Sources/GodotHost/GodotHostController.swift');
+    final launch = controller.substring(
+      controller.indexOf('private func launch('),
+      controller.indexOf('private func armTest'),
+    );
+    expect(launch, isNot(contains('showFull()')));
+    expect('parkFull()'.allMatches(launch), hasLength(2));
+    final park = controller.substring(
+      controller.indexOf('private func parkFull()'),
+      controller.indexOf('private func hideSlow()'),
+    );
+    expect(park, contains('godot_shim_park()'));
+    expect(park, contains('.line("parked"'));
   });
 
   test('Package.swift links IOSurface (review F9)', () {

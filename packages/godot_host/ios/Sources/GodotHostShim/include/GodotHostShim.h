@@ -19,7 +19,12 @@ extern "C" {
 /// A positive value is the engine's own failure code. Never exits the app. argv is not logged.
 int godot_shim_start(int argc, char *const *argv);
 
-/// Shows the engine's view (topmost). Does nothing before a successful start.
+/// Parks the engine's view in the key window below the app's own view: visible to the engine (it keeps drawing), covered
+/// by the app. Does nothing before a successful start.
+void godot_shim_park(void);
+
+/// Shows the engine's view (topmost, over the app). Moves it back from the parked place first. Does nothing before a
+/// successful start.
 void godot_shim_show(void);
 
 /// Hides the engine's view (it stays in the view tree). Does nothing before a successful start.

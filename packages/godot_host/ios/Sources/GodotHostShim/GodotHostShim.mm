@@ -55,15 +55,36 @@ static bool sExitHookRegistered = false;
 // What the turn guard did, for the run log: -1 not run yet, 0 the method was not found, 1 it was swapped.
 static int sGuardState = -1;
 
-static UIView *GodotContainerView(void) {
+static UIWindow *GodotKeyWindow(void) {
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
     if (![scene isKindOfClass:[UIWindowScene class]]) continue;
     if (scene.activationState != UISceneActivationStateForegroundActive) continue;
     for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-      if (window.isKeyWindow && window.rootViewController != nil) return window.rootViewController.view;
+      if (window.isKeyWindow && window.rootViewController != nil) return window;
     }
   }
   return nil;
+}
+
+static UIView *GodotContainerView(void) {
+  return GodotKeyWindow().rootViewController.view;
+}
+
+// Puts the engine's view in the key window directly below the app's own view: the engine keeps drawing there, and the
+// app's view covers it. False when there is no window yet.
+static bool GodotParkView(UIView *view) {
+  UIWindow *window = GodotKeyWindow();
+  UIView *root = window.rootViewController.view;
+  if (window == nil || root == nil) return false;
+  view.frame = window.bounds;
+  view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+  view.hidden = NO;
+  if (root.superview == window) {
+    [window insertSubview:view belowSubview:root];
+  } else {
+    [window insertSubview:view atIndex:0];
+  }
+  return true;
 }
 
 // The engine's Apple setup patches our root view controller with its own orientation rules. Its default allows only one
@@ -111,17 +132,13 @@ int godot_shim_start(int argc, char *const *argv) {
 
   // Attach step: a later call retries only this part when no window was ready yet (-2). The engine is never started
   // twice.
-  UIView *container = GodotContainerView();
-  if (container == nil) {
+  GDTViewController *controller = sController;
+  UIView *view = controller.view;
+  // The first attach parks the view below the app's own view: the engine renders, the player still sees the app.
+  if (!GodotParkView(view)) {
     sStartResult = -2;
     return sStartResult;
   }
-  GDTViewController *controller = sController;
-  UIView *view = controller.view;
-  view.frame = container.bounds;
-  view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-  [container addSubview:view];
-  [container bringSubviewToFront:view];
   // Never addChildViewController, never present, never viewDidAppear: the view is only a subview.
   [controller.godotView startRendering];
 
@@ -150,17 +167,21 @@ int32_t godot_shim_screen_side(void) {
   return 0;
 }
 
+void godot_shim_park(void) {
+  if (![NSThread isMainThread] || !sStarted) return;
+  GodotParkView(sController.view);
+}
+
 void godot_shim_show(void) {
   if (![NSThread isMainThread] || !sStarted) return;
   UIView *view = sController.view;
   view.hidden = NO;
-  if (view.window == nil) {
-    // The window changed (a second iPad window, or a scene that reconnected): attach again.
-    UIView *container = GodotContainerView();
-    if (container != nil) {
-      view.frame = container.bounds;
-      [container addSubview:view];
-    }
+  UIView *container = GodotContainerView();
+  if (container != nil && view.superview != container) {
+    // Parked below the app's view, or the window changed (a second iPad window, a scene that reconnected): move the
+    // view into the app's view again.
+    view.frame = container.bounds;
+    [container addSubview:view];
   }
   [view.superview bringSubviewToFront:view];
 }

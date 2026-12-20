@@ -255,7 +255,19 @@ void main() {
     night.say(const GodotReady());
     await night.got('show');
     expect(night.types, ['init', 'home', 'show']);
-    expect(home.godotInFront, isTrue);
+    expect(home.godotInFront, isFalse, reason: 'parked until Godot has drawn the map');
+    night.say(GodotShown(seq: night.frames.last['seq']! as int, ms: 5));
+    while (!home.godotInFront) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(surface.calls.last, 'front');
+  });
+
+  test('the prepare ends with back and uncover and never calls front', () async {
+    await succeeded();
+    expect(surface.calls, ['cover', 'start', 'back', 'uncover']);
+    expect(surface.calls, isNot(contains('front')));
+    expect(home.godotInFront, isFalse);
   });
 
   test('a second prepare does nothing', () async {

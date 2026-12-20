@@ -164,6 +164,8 @@ void main() {
         'problem',
         // the loading cover (slice E): an unknown step to the Dart parser, which skips the line
         'cover',
+        // the parked view (iOS park): also an unknown step to the Dart parser, which skips the line
+        'parked',
       };
       final text =
           swift + logFile.readAsStringSync() + File('ios/Sources/GodotHost/GodotCoverView.swift').readAsStringSync();

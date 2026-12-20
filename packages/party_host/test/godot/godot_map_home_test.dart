@@ -524,6 +524,9 @@ void main() {
       client.say(const GodotReady());
       await _until(() => client.ofType('show').isNotEmpty);
       expect(client.ofType('home').first['title'], title);
+      // Godot is parked until it has drawn: its shown brings it to the front.
+      client.say(GodotShown(seq: client.ofType('show').last['seq']! as int, ms: 10));
+      await _until(() => keep.godotInFront);
       return client;
     }
 
@@ -553,6 +556,8 @@ void main() {
         await _until(() => client.ofType('show').isNotEmpty);
         gate.complete();
         await entering;
+        client.say(GodotShown(seq: client.ofType('show').last['seq']! as int, ms: 10));
+        await _until(() => keep.godotInFront);
         for (final t in timers) {
           t.fire();
         }
@@ -675,7 +680,7 @@ void main() {
       test('keepsRunning: a night that ends while Godot still loads sends back once', () async {
         final keep = watched();
         await keep.enterHome(init: _init, city: _city, title: 'Loading');
-        expect(keep.godotInFront, isTrue);
+        expect(keep.godotInFront, isFalse, reason: 'parked behind Flutter');
         log.clear();
         await keep.endNight();
         expect(backs(), 1);
@@ -922,6 +927,114 @@ void main() {
     });
   });
 
+  group('keepsRunning: Godot stays parked behind Flutter until its first drawn frame', () {
+    late List<_FakeTick> parkTicks;
+    late List<String> steps;
+
+    GodotMapHome parking({bool keeps = true}) {
+      final h = GodotMapHome(
+        surface: surface,
+        keepsRunning: keeps,
+        timer: (after, onFire) => _FakeTimer(onFire),
+        tick: (every, onTick) {
+          final t = _FakeTick(onTick);
+          parkTicks.add(t);
+          return t;
+        },
+        lifecycle: () => AppLifecycleState.resumed,
+        onStep: (step, note) => steps.add('${step.name}${note.isEmpty ? '' : ' $note'}'),
+      );
+      addTearDown(h.endNight);
+      return h;
+    }
+
+    // Launches, connects and says ready: the host has sent home and show, Godot has not drawn yet.
+    Future<_Client> readyParked(GodotMapHome h) async {
+      await h.enterHome(init: _init, city: _city, title: 'Pick a road');
+      final client = _Client([]);
+      await client.connect(surface);
+      client.say(const GodotReady());
+      await _until(() => client.ofType('show').isNotEmpty);
+      return client;
+    }
+
+    int showSeq(_Client c) => c.ofType('show').last['seq']! as int;
+
+    setUp(() {
+      parkTicks = [];
+      steps = [];
+    });
+
+    test('front waits for the shown of the show seq, then is called once', () async {
+      final h = parking();
+      expect(h.godotInFront, isFalse);
+      final client = await readyParked(h);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(log, ['launch'], reason: 'parked: nothing fronts before Godot has drawn');
+      expect(h.godotInFront, isFalse);
+      client.say(GodotShown(seq: showSeq(client), ms: 12));
+      await _until(() => h.godotInFront);
+      expect(log, ['launch', 'front']);
+      expect(steps, ['launch', 'connected', 'ready', 'shown']);
+    });
+
+    test('a shown with an older seq does not front', () async {
+      final h = parking();
+      final client = await readyParked(h);
+      final seen = <GodotMessage>[];
+      final sub = h.reports.listen(seen.add);
+      addTearDown(sub.cancel);
+      client.say(GodotShown(seq: showSeq(client) - 1, ms: 12));
+      await _until(() => seen.any((m) => m is GodotShown));
+      expect(h.godotInFront, isFalse);
+      expect(log, ['launch']);
+      expect(steps, isNot(contains('shown')));
+      client.say(GodotShown(seq: showSeq(client), ms: 12));
+      await _until(() => h.godotInFront);
+      expect(log, ['launch', 'front']);
+    });
+
+    test('leaveHome while parked brings Flutter back and records hidden', () async {
+      final h = parking();
+      await readyParked(h);
+      log.clear();
+      h.leaveHome();
+      expect(log, ['back']);
+      expect(steps.last, 'hidden');
+      expect(h.godotInFront, isFalse);
+    });
+
+    test('no shown within the ready watch gives up: not shown in time, back, 2D', () async {
+      final h = parking();
+      await readyParked(h);
+      log.clear();
+      for (var i = 0; i < 9; i++) {
+        parkTicks.last.fire();
+      }
+      expect(h.isFallback, isFalse, reason: '9 quiet ticks are still within the limit');
+      parkTicks.last.fire();
+      expect(h.isFallback, isTrue);
+      expect(steps, contains('problem not shown in time'));
+      expect(log, contains('back'));
+      expect(h.godotInFront, isFalse);
+    });
+
+    test('endNight while parked brings Flutter back', () async {
+      final h = parking();
+      await readyParked(h);
+      log.clear();
+      await h.endNight();
+      expect(log.where((e) => e == 'back'), hasLength(1));
+    });
+
+    test('Android: front follows the show at once, as before', () async {
+      final h = parking(keeps: false);
+      await readyParked(h);
+      await _until(() => h.godotInFront);
+      expect(log, ['launch', 'front']);
+    });
+  });
+
   group('onStep: the steps a night records for the run record', () {
     late List<String> steps;
     late List<_FakeTick> stepTicks;
@@ -1025,6 +1138,8 @@ void main() {
       await client.connect(surface);
       client.say(const GodotReady());
       await _until(() => client.ofType('show').isNotEmpty);
+      client.say(GodotShown(seq: client.ofType('show').last['seq']! as int, ms: 10));
+      await _until(() => h.godotInFront);
       // The first tick was the ready limit, cancelled by `ready`; the stall watch is the last one.
       for (var i = 0; i < 10; i++) {
         stepTicks.last.fire();
@@ -1033,7 +1148,7 @@ void main() {
       await h.endNight();
       await h.enterHome(init: _init, city: _city, title: 'Night two');
       await h.endNight();
-      expect(steps, ['launch', 'connected', 'ready', 'problem stopped drawing', 'finish']);
+      expect(steps, ['launch', 'connected', 'ready', 'shown', 'problem stopped drawing', 'finish']);
     });
 
     test('a throwing onStep does not stop the night', () async {

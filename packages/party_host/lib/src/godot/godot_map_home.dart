@@ -101,6 +101,10 @@ class GodotMapHome extends ChangeNotifier {
   final List<GodotStats> _stats = [];
   // Godot is in front because of the launch, before `ready` (its screen is not shown yet).
   bool _loading = false;
+  // keepsRunning only (iOS): Godot runs behind Flutter, parked, from the launch until its first drawn frame. The 2D map
+  // keeps showing meanwhile. [_parkedSeq] is the show whose `shown` ends the parking (0: none sent yet).
+  bool _parked = false;
+  int _parkedSeq = 0;
   int _seq = 0;
   // iOS only: Godot stopped drawing with its socket open. Lasts for the rest of the app run: later nights stay 2D.
   bool _stalled = false;
@@ -219,8 +223,14 @@ class GodotMapHome extends ChangeNotifier {
     // A Godot that was already running can be ready before `launch` returns: then there is nothing to wait for.
     if (_ready) return;
     if (_wantShown) {
-      _loading = true;
-      notifyListeners();
+      if (keepsRunning) {
+        // The launch parks Godot behind Flutter: the 2D map stays up until Godot has drawn.
+        _parked = true;
+        _parkedSeq = 0;
+      } else {
+        _loading = true;
+        notifyListeners();
+      }
     }
     if (keepsRunning) {
       _startReadyWatch();
@@ -305,6 +315,14 @@ class GodotMapHome extends ChangeNotifier {
   void leaveHome() {
     _twoD = false;
     _wantShown = false;
+    if (_parked && !_fallback) {
+      // Godot is parked behind Flutter and has not drawn yet: it goes hidden, the 2D map keeps showing.
+      if (_ready) _server?.send(FeedHide(seq: _seq));
+      _unpark();
+      _step(GodotStep.hidden);
+      notifyListeners();
+      return;
+    }
     if (_loading && !_fallback) {
       // Godot came to the front with the launch and is still loading: Flutter comes back, Godot keeps loading.
       _loading = false;
@@ -348,9 +366,10 @@ class GodotMapHome extends ChangeNotifier {
     final wasFront = godotInFront;
     _inFront = false;
     _loading = false;
+    final wasParked = _unpark();
     _stopWatch();
     // Android's `bye` closes the Godot screen; on iOS it stays over the app until Flutter is brought back.
-    if (keepsRunning && wasFront) _surface.back().ignore();
+    if (keepsRunning && wasFront && !wasParked) _surface.back().ignore();
     if (wasFront || server != null) notifyListeners();
     if (_launched) _finishStep();
     await closed;
@@ -365,6 +384,7 @@ class GodotMapHome extends ChangeNotifier {
   void dispose() {
     final outcome = _prepareOutcome;
     if (outcome != null && !outcome.isCompleted) outcome.complete('disposed'); // the prepare still takes its cover down
+    _unpark();
     _stopWatch();
     _stopReadyWatch();
     unawaited(_reports.close());
@@ -406,7 +426,18 @@ class GodotMapHome extends ChangeNotifier {
     final limit = _readyTimeout.inSeconds < 1 ? 1 : _readyTimeout.inSeconds;
     if (++_readyQuiet < limit) return;
     _stopReadyWatch();
-    _giveUp('not ready in time');
+    _giveUp(_parked && _ready ? 'not shown in time' : 'not ready in time');
+  }
+
+  /// A parked view ends hidden: Flutter comes back over it. True when Godot was parked. Any ready watch that waits
+  /// for the first drawn frame ends with it.
+  bool _unpark() {
+    if (!_parked) return false;
+    _parked = false;
+    _parkedSeq = 0;
+    if (_ready) _stopReadyWatch();
+    _surface.back().ignore();
+    return true;
   }
 
   // Counts ticks, never wall time: a frozen app in the background must not add up to a stall.
@@ -430,7 +461,14 @@ class GodotMapHome extends ChangeNotifier {
     if (message is! GodotHello) _reports.add(message);
     // An extra hello needs no action here. A shown counts only while Godot is in front: one that arrives after
     // the home was left (hidden is already recorded) is not a position. Stats count the same way (the visit's note).
-    if (message is GodotShown && _inFront) _step(GodotStep.shown);
+    if (message is GodotShown) {
+      if (_parked && _ready && _parkedSeq != 0 && message.seq == _parkedSeq) {
+        // Godot has drawn the map behind Flutter: now it comes to the front.
+        unawaited(_frontAfterShown());
+      } else if (_inFront) {
+        _step(GodotStep.shown);
+      }
+    }
     if (message is GodotStats && _inFront) _stats.add(message);
     if (message is GodotReady && !_ready && !_fallback) {
       _ready = true;
@@ -440,7 +478,8 @@ class GodotMapHome extends ChangeNotifier {
       _sendInitIfChanged();
       if (_wantShown) {
         _loading = false; // _sendHomeAndShow sets _inFront in the same step
-        unawaited(_sendHomeAndShow());
+        // iOS: Godot stays parked and draws behind Flutter; its `shown` for this show brings it to the front.
+        unawaited(_sendHomeAndShow(park: keepsRunning));
       } else {
         // The player left while Godot loaded: Godot stays behind Flutter, so the run's position is hidden.
         _sendHome();
@@ -479,14 +518,33 @@ class GodotMapHome extends ChangeNotifier {
     );
   }
 
-  Future<void> _sendHomeAndShow() async {
+  /// Sends the home and the show. With [park] (the first show after a launch on iOS) Godot is not fronted: it stays
+  /// parked until its `shown` for this show arrives, and the ready watch runs again meanwhile.
+  Future<void> _sendHomeAndShow({bool park = false}) async {
     _sendHome();
     if (_twoD) return;
     _server?.send(FeedShow(seq: _seq));
+    if (park && !_inFront) {
+      _parked = true;
+      _parkedSeq = _seq;
+      _startReadyWatch();
+      return;
+    }
     if (_inFront) return;
     _setFront(true);
     _holdSounds();
     await _surface.front();
+  }
+
+  /// Godot drew the parked map: it comes to the front, and the visit counts as shown.
+  Future<void> _frontAfterShown() async {
+    _parked = false;
+    _parkedSeq = 0;
+    _stopReadyWatch();
+    _setFront(true);
+    _holdSounds();
+    await _surface.front();
+    _step(GodotStep.shown);
   }
 
   void _giveUp(String reason) {
@@ -502,6 +560,7 @@ class GodotMapHome extends ChangeNotifier {
     final wasFront = godotInFront;
     _inFront = false;
     _loading = false;
+    final wasParked = _unpark();
     _stopWatch();
     final server = _server;
     _server = null;
@@ -510,7 +569,7 @@ class GodotMapHome extends ChangeNotifier {
     }
     _subs.clear();
     if (server != null) unawaited(_closeFeed(server));
-    if (wasFront) _surface.back().ignore();
+    if (wasFront && !wasParked) _surface.back().ignore();
     _surface.finish().ignore();
     notifyListeners();
   }
