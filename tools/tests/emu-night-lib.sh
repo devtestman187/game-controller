@@ -9,6 +9,9 @@ out="$dir/emu-night-test.out"
 # The night takes the machine-wide heavy lock; the tests use their own folder under $dir, never the real one.
 export MACHINE_LOCK_DIR="$(pwd)/$dir/lockroot/heavy"
 unset MACHINE_LOCK_OWNER MACHINE_LOCK_SKIP
+# Each test's nights log in its own folder: the two tests run side by side, and one shared log let one empty it
+# while the other read its verdict (Dec 19: a rare "no first stop line" in emu-night-test.sh).
+export EMU_NIGHT_LOG_DIR="$dir/night"
 
 fails=0
 verdict() { # <case> <ok 0/1>

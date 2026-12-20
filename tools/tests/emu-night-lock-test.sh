@@ -25,6 +25,11 @@ ok=0
 [ "$rc" = 0 ] && grep -q '^PASS emulator night' "$out" && grep -qx held "$fake/lock-seen" && [ ! -d "$MACHINE_LOCK_DIR" ] && ok=1
 verdict lock-held-during-night-and-gone-after-pass "$ok"
 
+# That night logged in this test's own folder, not in one the other emu-night test writes too.
+ok=0
+grep -q 'EMU LATCH ok' "$dir/night/emu-night.log" 2>/dev/null && grep -q 'EMU LATCH ok' "$out" && ok=1
+verdict night-log-is-this-tests-own "$ok"
+
 : >"$fake/lock-seen"
 FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=1 FAKE_FLUTTER_OUT='00:30 +0 -1: Some tests failed.' EMU_NIGHT_TEST_FILE="$dir/reuse-test.dart" \
   EMU_NIGHT_EMULATOR_SH="$rec" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh >"$out" 2>&1

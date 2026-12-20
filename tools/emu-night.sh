@@ -28,7 +28,7 @@
 # adb get-state must say "device", else FAIL names the serial. A FAIL stops only the emulator this run started
 # (ANDROID_SERIAL, 60 s limit).
 # Logs and the self-test's canned logs live under tv_test_app/build/emu/ (controller_app/build/emu/ with
-# --phone-host; untracked, overwritten each run).
+# --phone-host; untracked, overwritten each run). EMU_NIGHT_LOG_DIR names another folder (the tools tests use it).
 # EMU_NIGHT_IMPELLER=on|off (default on): off runs flutter test with --no-enable-impeller (the older Skia renderer).
 # For the emulator's software modes (the fallback, not the default): Impeller on their software graphics killed the
 # emulator under the moving City Rush map (Dec 12). Results with it off say nothing about Impeller, which Android
@@ -42,7 +42,7 @@ export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 cap="${EMU_NIGHT_CAP_SECS:-420}"
 test_file="${EMU_NIGHT_TEST_FILE:-tv_test_app/integration_test/city_night_emu_test.dart}"
-emu_dir=tv_test_app/build/emu
+emu_dir="${EMU_NIGHT_LOG_DIR:-tv_test_app/build/emu}"
 log="$emu_dir/emu-night.log"
 adb_secs="${EMU_NIGHT_ADB_SECS:-30}" # one limit per adb call (install and wait-for-device would take 180; none here)
 overall="${EMU_NIGHT_OVERALL_SECS:-570}" # 150 s per set + 300 s per emulator + 120 s margin
@@ -170,7 +170,7 @@ done
 if [ "$phone" = 1 ]; then # the phone-host mode: its own AVD, cap, emu folder, test target and run folder
   [ "$avd_set" = 1 ] || avd=m7_android12
   [ -n "${EMU_NIGHT_CAP_SECS:-}" ] || cap=600
-  emu_dir=controller_app/build/emu
+  emu_dir="${EMU_NIGHT_LOG_DIR:-controller_app/build/emu}"
   log="$emu_dir/emu-night.log"
   test_file="${EMU_NIGHT_TEST_FILE:-controller_app/integration_test/}"
   run_dir=controller_app

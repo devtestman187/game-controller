@@ -56,6 +56,11 @@ ok=0
 [ "$rc" = 0 ] && grep -q '^PASS emulator night' "$out" && ok=1
 verdict phone-matching-avd-passes "$ok"
 
+# That night logged in this test's own folder, not in one the other emu-night test writes too.
+ok=0
+grep -q 'EMU LATCH ok' "$dir/night/emu-night.log" 2>/dev/null && grep -q 'EMU LATCH ok' "$out" && ok=1
+verdict night-log-is-this-tests-own "$ok"
+
 # A running emulator of another AVD is not used: no match, the (fake) launcher starts nothing, so "no device".
 FAKE_AVD=m8_pixel_tablet FAKE_FLUTTER_RC=0 FAKE_FLUTTER_OUT="$phone_ok" \
   EMU_NIGHT_EMULATOR_SH="$fake/emulator-launcher" PATH="$fake:$PATH" timeout 100 bash tools/emu-night.sh --phone-host >"$out" 2>&1
