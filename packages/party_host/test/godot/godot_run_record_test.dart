@@ -176,6 +176,42 @@ void main() {
       expect(front.bad, isTrue);
       expect(front.lastStep, GodotStep.shown);
     });
+
+    test('a death at prepare is bad, at prepare', () {
+      final verdict = verdictOf(_run('prepare'));
+      expect(verdict.bad, isTrue);
+      expect(verdict.lastStep, GodotStep.prepare);
+    });
+
+    test('several prepare lines in a row keep the position at prepare', () {
+      final verdict = verdictOf(_run('prepare|prepare'));
+      expect(verdict.bad, isTrue);
+      expect(verdict.lastStep, GodotStep.prepare);
+    });
+
+    test('prepare with the app backgrounded last is not bad', () {
+      final verdict = verdictOf(_run('prepare|background'));
+      expect(verdict.bad, isFalse);
+      expect(verdict.lastStep, GodotStep.background);
+    });
+
+    test('prepare then prepared is not bad', () {
+      final verdict = verdictOf(_run('prepare|prepared'));
+      expect(verdict.bad, isFalse);
+      expect(verdict.lastStep, GodotStep.prepared);
+    });
+
+    test('prepare, prepared, then a launch that dies on the next night is bad at launch', () {
+      final verdict = verdictOf(_run('prepare|prepared|launch'));
+      expect(verdict.bad, isTrue);
+      expect(verdict.lastStep, GodotStep.launch);
+    });
+
+    test('prepare, problem, finish is not bad', () {
+      final verdict = verdictOf(_run('prepare|problem|finish'));
+      expect(verdict.bad, isFalse);
+      expect(verdict.lastStep, GodotStep.finish);
+    });
   });
 
   group('the version block', () {

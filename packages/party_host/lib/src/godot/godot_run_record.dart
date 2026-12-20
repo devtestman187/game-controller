@@ -8,6 +8,8 @@ import 'dart:convert';
 enum GodotStep {
   app,
   launch,
+  prepare,
+  prepared,
   view,
   firstFrame,
   connected,
@@ -29,6 +31,7 @@ const _notPosition = {GodotStep.app, GodotStep.memory, GodotStep.heat};
 /// Position steps that mean the run was still on screen or starting when the record stopped.
 const _badPosition = {
   GodotStep.launch,
+  GodotStep.prepare,
   GodotStep.view,
   GodotStep.firstFrame,
   GodotStep.connected,
@@ -116,6 +119,7 @@ final class GodotRunVerdict {
 /// position is background they only update the step that foreground returns to.
 const _backgroundKeeps = {
   GodotStep.launch,
+  GodotStep.prepare,
   GodotStep.view,
   GodotStep.firstFrame,
   GodotStep.connected,
