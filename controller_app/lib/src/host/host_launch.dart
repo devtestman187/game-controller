@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:party_host/party_host.dart' show ToyWipeRoute;
 
+import '../providers.dart';
 import 'host_screen.dart';
 import 'host_start_sheet.dart';
 import 'hosting.dart';
@@ -13,9 +14,14 @@ bool _preparing = false;
 /// Starts this phone's host with the choice the sheet returned, then opens the host screen on it.
 ///
 /// When the 3D map has a prepare to run ([phoneGodotPrepareProvider]), the host starts only after it has ended, and
-/// its failure does not stop hosting. If the screen is gone by then, nothing starts and nothing opens.
+/// its failure does not stop hosting. The launch button's panel is swapped whenever the TV client's status changes, so
+/// only the app's navigator counts after the prepare: if it is still there, the host starts and the route opens, even
+/// when [context] is gone. The one exception is a TV that connected during the prepare (not connected before, connected
+/// after): then nothing starts, and the pad for that TV shows. If the app itself is gone, nothing starts and nothing
+/// opens.
 ///
-/// The caller checks that [context] is still mounted after the sheet; this reads [ref] only after that check.
+/// The caller checks that [context] is still mounted after the sheet. This reads [context] and [ref] only before the
+/// prepare; after it, only the navigator and the client read before it are used.
 Future<void> launchHosting(BuildContext context, WidgetRef ref, HostChoice choice) async {
   if (_preparing) return;
   final hosting = ref.read(hostingProvider.notifier);
@@ -25,6 +31,8 @@ Future<void> launchHosting(BuildContext context, WidgetRef ref, HostChoice choic
     await _startAndOpen(hosting, navigator, choice);
     return;
   }
+  final client = ref.read(clientProvider);
+  final connectedBefore = client.snapshot.isConnected;
   _preparing = true;
   try {
     await prepare();
@@ -33,7 +41,8 @@ Future<void> launchHosting(BuildContext context, WidgetRef ref, HostChoice choic
   } finally {
     _preparing = false;
   }
-  if (!context.mounted) return;
+  if (!navigator.mounted) return;
+  if (!connectedBefore && client.snapshot.isConnected) return;
   await _startAndOpen(hosting, navigator, choice);
 }
 

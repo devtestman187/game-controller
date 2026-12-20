@@ -1,7 +1,8 @@
 part of 'godot_map_home.dart';
 
 /// The extra platform calls for the iOS loading screen. Kept apart from [GodotSurface] so that surface's many fakes
-/// need no change; only the app's real iOS surface implements both.
+/// need no change. ChannelGodotSurface implements both and also serves Android; needsPrepare is what keeps it iOS only
+/// (keepsRunning).
 abstract interface class GodotPrepareSurface {
   /// Puts a cover (a picture with [words] and a spinner) over the app, and returns once it is on screen.
   Future<void> cover(String words);
@@ -79,7 +80,7 @@ extension GodotMapHomePrepare on GodotMapHome {
           subs.add(
             server.connected.listen((up) {
               if (up) {
-                _step(GodotStep.connected);
+                _step(GodotStep.prepare, 'connected');
               } else {
                 end('closed before shown');
               }
@@ -90,12 +91,12 @@ extension GodotMapHomePrepare on GodotMapHome {
             server.messages.listen((message) {
               if (message is GodotReady && !ready) {
                 ready = true;
-                _step(GodotStep.ready);
+                _step(GodotStep.prepare, 'ready');
                 server.send(godotSampleInit());
                 server.send(sample);
                 server.send(FeedShow(seq: sample.seq));
               } else if (message is GodotShown && message.seq == sample.seq) {
-                _step(GodotStep.shown);
+                _step(GodotStep.prepare, 'shown');
                 end(null);
               }
             }),

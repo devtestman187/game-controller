@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
 import 'package:party_host/src/godot/godot_map_home.dart';
+import 'package:party_host/src/godot/godot_run_record.dart';
+import 'package:party_host/src/godot/godot_run_store.dart';
 
 final class _FakeTimer implements Timer {
   _FakeTimer(this.onFire);
@@ -226,7 +228,14 @@ void main() {
     expect(surface.coverWords, [_words]);
     expect(client.types, ['init', 'home', 'show', 'bye']);
     expect(client.frames[2]['seq'], 1);
-    expect(steps, ['prepare cover', 'prepare launch', 'connected', 'ready', 'shown', 'prepared']);
+    expect(steps, [
+      'prepare cover',
+      'prepare launch',
+      'prepare connected',
+      'prepare ready',
+      'prepare shown',
+      'prepared',
+    ]);
     expect(inFront, isFalse);
     expect(home.godotInFront, isFalse);
     expect(home.needsPrepare, isFalse);
@@ -393,6 +402,81 @@ void main() {
       await android.prepare(words: _words);
       expect(surface.calls, isEmpty);
       expect(steps, isEmpty);
+    });
+  });
+
+  group('the run store judges the prepare steps (iOS loading screen)', () {
+    late Directory tmp;
+    const at = '2026-12-19T10:00:00.000Z';
+    const app = '$at app v=1.0.17 build=42 os=iOS 26 model=iPad';
+
+    setUp(() {
+      tmp = Directory.systemTemp.createTempSync('godot_prepare_steps_');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+    });
+
+    GodotRunStore store(Directory dir) =>
+        GodotRunStore(dir: dir, version: '1.0.17', now: () => DateTime.utc(2026, 12, 19, 10));
+
+    /// Writes the steps as the app reports them: `prepare cover` is step prepare with the note cover.
+    void play(GodotRunStore run, List<String> reported) {
+      for (final line in reported) {
+        final parts = line.split(' ');
+        final note = parts.length > 1 ? parts.sublist(1).join(' ') : null;
+        run.step(GodotStep.values.byName(parts.first), note: note);
+      }
+    }
+
+    test('a death at each cut before prepared: the first leaves the version allowed, the second blocks it', () async {
+      await succeeded();
+      final reported = List<String>.of(steps);
+      expect(reported, [
+        'prepare cover',
+        'prepare launch',
+        'prepare connected',
+        'prepare ready',
+        'prepare shown',
+        'prepared',
+      ]);
+      // Cuts after cover, launch, connected, ready and shown: every prefix that stops before `prepared`.
+      for (var cut = 1; cut < reported.length; cut++) {
+        final dir = Directory('${tmp.path}/cut$cut');
+        final dead = reported.take(cut).toList();
+        play(store(dir)..begin(app), dead);
+        final second = store(dir)..begin(app);
+        expect(second.allowed, isTrue, reason: 'one death after ${dead.last}');
+        play(second, dead);
+        final third = store(dir)..begin(app);
+        expect(third.allowed, isFalse, reason: 'two deaths after ${dead.last}');
+      }
+    });
+
+    test('a whole prepare that reaches prepared is not a death, twice in a row', () async {
+      await succeeded();
+      final reported = List<String>.of(steps);
+      final dir = Directory('${tmp.path}/whole');
+      final first = store(dir)..begin(app);
+      play(first, reported);
+      final second = store(dir)..begin(app);
+      expect(second.allowed, isTrue);
+      play(second, reported);
+      final third = store(dir)..begin(app);
+      expect(third.allowed, isTrue);
+    });
+
+    test('a failed prepare (problem, then finish) is not a death, twice in a row', () async {
+      surface.startResult = false;
+      await home.prepare(words: _words);
+      final reported = List<String>.of(steps);
+      expect(reported, ['prepare cover', 'prepare launch', 'problem start failed', 'finish']);
+      final dir = Directory('${tmp.path}/failed');
+      final first = store(dir)..begin(app);
+      play(first, reported);
+      final second = store(dir)..begin(app);
+      expect(second.allowed, isTrue);
+      play(second, reported);
+      final third = store(dir)..begin(app);
+      expect(third.allowed, isTrue);
     });
   });
 }

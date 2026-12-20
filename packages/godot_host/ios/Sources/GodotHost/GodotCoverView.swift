@@ -67,13 +67,15 @@ final class GodotCoverView {
 
         let safe = root.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            panel.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 24),
-            panel.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -24),
+            // The panel hugs its content and sits centered; it never runs edge to edge.
+            panel.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            panel.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor, constant: 24),
+            panel.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -24),
             panel.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -32),
             stack.topAnchor.constraint(equalTo: panel.topAnchor, constant: 20),
             stack.bottomAnchor.constraint(equalTo: panel.bottomAnchor, constant: -20),
-            stack.leadingAnchor.constraint(equalTo: panel.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: panel.trailingAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: panel.leadingAnchor, constant: 32),
+            stack.trailingAnchor.constraint(equalTo: panel.trailingAnchor, constant: -32),
             label.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
         ])
 
@@ -117,7 +119,8 @@ final class GodotCoverView {
         return base
     }
 
-    // The picture ships as a package resource. `.copy` keeps its folder, so look there first, then at the top.
+    // The picture ships as a package resource. `.copy` keeps its folder, so the code tries the Resources folder first,
+    // then the top level.
     private static func loadPicture() -> UIImage? {
         let bundle = Bundle.module
         let url = bundle.url(forResource: "LoadingMap", withExtension: "jpg", subdirectory: "Resources")

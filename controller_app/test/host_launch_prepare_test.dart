@@ -121,6 +121,65 @@ void main() {
     expect(log.hostStarts, 0);
     expect(log.routes, 0);
   });
+
+  testWidgets(
+    'the button is gone after the prepare, but the app is still there: the host starts and the route opens once',
+    (tester) async {
+      final log = _Log();
+      final gate = Completer<void>();
+      final app = await _pumpLauncher(tester, log: log, prepare: () => gate.future);
+
+      unawaited(launchHosting(app.context, app.ref, HostChoice.onPhone));
+      await tester.pump();
+      app.hideButton();
+      await tester.pump();
+      gate.complete();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(app.container.read(hostingProvider), isNotNull);
+      expect(log.hostStarts, 1);
+      expect(log.routes, 1);
+      await _stopHost(tester, app);
+    },
+  );
+
+  testWidgets('a TV that connects during the prepare: no host, no route, no exception', (tester) async {
+    final log = _Log();
+    final gate = Completer<void>();
+    final app = await _pumpLauncher(tester, log: log, prepare: () => gate.future);
+
+    unawaited(launchHosting(app.context, app.ref, HostChoice.onPhone));
+    await tester.pump();
+    app.connectTv();
+    await tester.pump();
+    gate.complete();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(app.container.read(hostingProvider), isNull);
+    expect(log.hostStarts, 0);
+    expect(log.routes, 0);
+  });
+
+  testWidgets('a TV already connected before the prepare: the host starts and the route opens, as today', (
+    tester,
+  ) async {
+    final log = _Log();
+    final gate = Completer<void>();
+    final app = await _pumpLauncher(tester, log: log, prepare: () => gate.future);
+
+    app.connectTv();
+    unawaited(launchHosting(app.context, app.ref, HostChoice.onPhone));
+    await tester.pump();
+    gate.complete();
+    await tester.pump();
+
+    expect(app.container.read(hostingProvider), isNotNull);
+    expect(log.hostStarts, 1);
+    expect(log.routes, 1);
+    await _stopHost(tester, app);
+  });
 }
 
 /// Stops the test's host on real async work, then lets the timers the screens left (pad sends, 16 ms) run out, so the
@@ -159,9 +218,18 @@ class _Launcher {
   BuildContext? _context;
   WidgetRef? _ref;
   late ProviderContainer container;
+  late FakeClient tv;
+
+  /// The launch button's screen; hiding it swaps it out, as a status change swaps the panel, and the app stays.
+  final ValueNotifier<bool> buttonShown = ValueNotifier<bool>(true);
 
   BuildContext get context => _context!;
   WidgetRef get ref => _ref!;
+
+  void hideButton() => buttonShown.value = false;
+
+  /// The TV connects: its client reports connected.
+  void connectTv() => tv.emit(const ClientSnapshot(status: ClientStatus.connected));
 
   /// Stops the host a test started. Run it through `tester.runAsync`: the host's stop completes on real async work,
   /// which the fake-async zone of `testWidgets` never finishes, so the test would hang at its end.
@@ -180,6 +248,7 @@ Future<_Launcher> _pumpLauncher(
   addTearDown(() => dir.deleteSync(recursive: true));
   SharedPreferences.setMockInitialValues({});
   final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+  final tv = FakeClient();
   final container = ProviderContainer(
     overrides: [
       ...phoneHostOverrides(directories: TempHostDirectories(dir)),
@@ -188,7 +257,7 @@ Future<_Launcher> _pumpLauncher(
       identityProvider.overrideWithValue(
         const ControllerIdentity(controllerId: 'phone-1', name: 'Phone', platform: 'test', appVersion: 't'),
       ),
-      tvClientProvider.overrideWithValue(FakeClient()),
+      tvClientProvider.overrideWithValue(tv),
       discoveryProvider.overrideWithValue(FakeDiscovery()),
       party.advertiserProvider.overrideWithValue(party_test.FakeAdvertiser()),
       party.soundPlayerProvider.overrideWithValue(party_test.FakeSoundPlayer()),
@@ -203,7 +272,9 @@ Future<_Launcher> _pumpLauncher(
     log.order.add('host started');
   });
 
-  final launcher = _Launcher()..container = container;
+  final launcher = _Launcher()
+    ..container = container
+    ..tv = tv;
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -212,13 +283,18 @@ Future<_Launcher> _pumpLauncher(
         child: MaterialApp(
           theme: party.toyTheme(container.read(party.toyLookProvider)),
           navigatorObservers: [_RouteLog(log)],
-          home: Consumer(
-            builder: (context, ref, _) {
-              launcher
-                .._context = context
-                .._ref = ref;
-              return const SizedBox();
-            },
+          home: ValueListenableBuilder<bool>(
+            valueListenable: launcher.buttonShown,
+            builder: (_, shown, _) => shown
+                ? Consumer(
+                    builder: (context, ref, _) {
+                      launcher
+                        .._context = context
+                        .._ref = ref;
+                      return const SizedBox();
+                    },
+                  )
+                : const SizedBox(),
           ),
         ),
       ),
