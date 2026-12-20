@@ -154,10 +154,14 @@ class GodotMapHome extends ChangeNotifier {
     _subs.add(server.messages.listen(_onMessage));
     await _surface.launch(server.port, server.token);
     if (_server != server || _fallback) return;
+    // Left while `launch` was running: the launch brought Godot to the front, so Flutter has to come back.
+    if (!_wantShown) _surface.back().ignore();
     // A Godot that was already running can be ready before `launch` returns: then there is nothing to wait for.
     if (_ready) return;
-    _loading = true;
-    notifyListeners();
+    if (_wantShown) {
+      _loading = true;
+      notifyListeners();
+    }
     _readyTimer = _timer(_readyTimeout, _giveUp);
   }
 

@@ -576,5 +576,41 @@ void main() {
       expect(keep.isFallback, isFalse);
       expect(keep.godotInFront, isTrue);
     });
+
+    for (final readyFirst in [true, false]) {
+      final order = readyFirst ? 'ready comes before' : 'ready comes after';
+      test('leaving the home while launch still runs brings Flutter back; $order launch returns', () async {
+        for (final h in [home, keepingHome()]) {
+          log.clear();
+          final launched = surface.launches;
+          final gate = surface.launchGate = Completer<void>();
+          final entering = h.enterHome(init: _init, city: _city, title: 'Short visit');
+          await _until(() => surface.launches == launched + 1);
+          final client = _Client([]);
+          await client.connect(surface);
+          h.leaveHome();
+          if (readyFirst) {
+            client.say(const GodotReady());
+            await _until(() => client.ofType('home').isNotEmpty);
+          }
+          gate.complete();
+          await entering;
+          expect(log, ['launch', 'back'], reason: 'the launch brought Godot to the front, nobody wants it there');
+          expect(h.godotInFront, isFalse);
+          if (!readyFirst) {
+            client.say(const GodotReady());
+            await _until(() => client.ofType('home').isNotEmpty);
+            expect(h.godotInFront, isFalse);
+          }
+
+          await h.enterHome(init: _init, city: _city, title: 'Again');
+          await _until(() => client.ofType('show').isNotEmpty);
+          expect(log, ['launch', 'back', 'front']);
+          expect(h.godotInFront, isTrue);
+          expect(h.isFallback, isFalse);
+          await h.endNight();
+        }
+      });
+    }
   });
 }
