@@ -112,15 +112,22 @@ public final class GodotHostController {
         args.append("--feed-port=\(port)")
         args.append("--feed-token=\(secret)")
 
+        // Built once: a retry after "no window" reuses the same argv (the engine copies it on its first start).
         let count = args.count
-        let argv = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: count + 1)
-        for (index, arg) in args.enumerated() {
-            argv[index] = strdup(arg)
+        if keptArgv == nil {
+            let argv = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: count + 1)
+            for (index, arg) in args.enumerated() {
+                argv[index] = strdup(arg)
+            }
+            argv[count] = nil
+            keptArgv = argv  // never freed
         }
-        argv[count] = nil
-        keptArgv = argv  // never freed
 
-        let code = godot_shim_start(Int32(count), argv)
+        let code = godot_shim_start(Int32(count), keptArgv)
+        if code == -2 {
+            // No window yet: not a failure of the engine, so a later launch retries.
+            return .error(code: "no_window", message: "no window to show the map in yet")
+        }
         if code != 0 {
             failureCode = code
             return .error(code: "engine_failed", message: "the engine did not start (code \(code))")

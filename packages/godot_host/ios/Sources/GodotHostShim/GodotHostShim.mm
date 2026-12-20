@@ -33,6 +33,7 @@ void godot_apple_embedded_plugins_deinitialize() {}
 static GDTViewController *sController = nil;  // strong: the engine's own reference is weak
 static GDTAppDelegateService *sService = nil;  // created on the first scene event
 static bool sStartCalled = false;
+static bool sEngineMainOk = false;  // apple_embedded_main returned 0: never call it again
 static int sStartResult = 0;
 static bool sStarted = false;
 static bool sRateSaved = false;
@@ -51,30 +52,38 @@ static UIView *GodotContainerView(void) {
 
 int godot_shim_start(int argc, char *const *argv) {
   if (![NSThread isMainThread]) return -4;
-  if (sStartCalled) return sStartResult;
-  sStartCalled = true;
+  if (sStarted) return 0;
+  if (sStartCalled && !sEngineMainOk) return sStartResult;
 
-  // Referenced directly (not through NSClassFromString) so the linker pulls these objects from the archive.
-  GDTViewController *controller = [[GDTViewController alloc] init];
-  if (controller == nil) {
-    sStartResult = -1;
-    return sStartResult;
+  if (!sEngineMainOk) {
+    sStartCalled = true;
+
+    // Referenced directly (not through NSClassFromString) so the linker pulls these objects from the archive.
+    GDTViewController *created = [[GDTViewController alloc] init];
+    if (created == nil) {
+      sStartResult = -1;
+      return sStartResult;
+    }
+    sController = created;
+    GDTAppDelegateService.viewController = created;
+
+    // The engine copies argv; the caller keeps it alive anyway. Never logged.
+    int result = apple_embedded_main(argc, const_cast<char **>(argv));
+    if (result != 0) {
+      sStartResult = result;  // kept; the app is never exited from here
+      return sStartResult;
+    }
+    sEngineMainOk = true;
   }
-  sController = controller;
-  GDTAppDelegateService.viewController = controller;
 
-  // The engine copies argv; the caller keeps it alive anyway. Never logged.
-  int result = apple_embedded_main(argc, const_cast<char **>(argv));
-  if (result != 0) {
-    sStartResult = result;  // kept; the app is never exited from here
-    return sStartResult;
-  }
-
+  // Attach step: a later call retries only this part when no window was ready yet (-2). The engine is never started
+  // twice.
   UIView *container = GodotContainerView();
   if (container == nil) {
     sStartResult = -2;
     return sStartResult;
   }
+  GDTViewController *controller = sController;
   UIView *view = controller.view;
   view.frame = container.bounds;
   view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;

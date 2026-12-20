@@ -12,8 +12,9 @@
 extern "C" {
 #endif
 
-/// Starts the engine once. 0 = started. A second call returns the first call's result.
-/// Negative: -1 engine classes missing, -2 no window to put the view in, -4 not the main thread.
+/// Starts the engine once. 0 = started. A later call returns the first call's result, except after -2: then only the
+/// attach step is retried (the engine is never started twice).
+/// Negative: -1 engine classes missing, -2 no window to put the view in yet (retry later), -4 not the main thread.
 /// A positive value is the engine's own failure code. Never exits the app. argv is not logged.
 int godot_shim_start(int argc, char *const *argv);
 

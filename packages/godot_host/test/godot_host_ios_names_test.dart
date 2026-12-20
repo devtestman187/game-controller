@@ -27,6 +27,11 @@ void main() {
     });
   }
 
+  test('the Swift file has the no_window answer, and the shim has the engine-ready flag', () {
+    expect(read(swiftPath), contains('no_window'));
+    expect(read('ios/Sources/GodotHostShim/GodotHostShim.mm'), contains('sEngineMainOk'));
+  });
+
   test('the Swift file does not import Flutter', () {
     expect(read(swiftPath), isNot(contains('import Flutter')));
   });
