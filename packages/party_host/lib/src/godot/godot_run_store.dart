@@ -6,6 +6,12 @@ import 'dart:io';
 
 import 'godot_run_record.dart';
 
+/// The most of a native or engine log that a kept problem record holds, from its end.
+const godotLogKeepBytes = 256 * 1024;
+
+/// The run files that follow `current.log` through the rotation.
+const _runFiles = ['native.log', 'godot.log'];
+
 /// The run store for one app folder and one app [version].
 final class GodotRunStore {
   GodotRunStore({required this.dir, required this.version, DateTime Function()? now}) : _now = now ?? DateTime.now;
@@ -29,6 +35,13 @@ final class GodotRunStore {
         final block = GodotBlock(version: _crashedVersion(lines), reason: verdict.reason, at: _stamp);
         _file('block.json').writeAsStringSync(block.toJson());
         _file('problem.log').writeAsStringSync('${lines.join('\n')}\n');
+        for (final name in _runFiles) {
+          _keepProblemLog(name);
+        }
+      }
+      // The run files go first: a failed move of current.log then leaves none of them live.
+      for (final name in _runFiles) {
+        _rotateRunFile(name);
       }
       final prev2 = _file('prev-2.log');
       if (prev2.existsSync()) prev2.deleteSync();
@@ -36,8 +49,63 @@ final class GodotRunStore {
       if (prev1.existsSync()) prev1.renameSync(prev2.path);
       current.renameSync(prev1.path);
     }
+    for (final name in _runFiles) {
+      _guard(() {
+        final live = _file(name);
+        if (live.existsSync()) live.deleteSync();
+      });
+    }
     current.writeAsStringSync('$appLine\n');
   });
+
+  /// Moves one run file back one step, each move on its own: a failure leaves the others and current.log alone. No
+  /// live copy of [name] is left behind, even when its move failed.
+  void _rotateRunFile(String name) {
+    _guard(() {
+      final prev2 = _file('prev-2.$name');
+      if (prev2.existsSync()) prev2.deleteSync();
+    });
+    _guard(() {
+      final prev1 = _file('prev-1.$name');
+      if (prev1.existsSync()) prev1.renameSync(_file('prev-2.$name').path);
+    });
+    _guard(() {
+      final live = _file(name);
+      if (live.existsSync()) live.renameSync(_file('prev-1.$name').path);
+    });
+    _guard(() {
+      final live = _file(name);
+      if (live.existsSync()) live.deleteSync();
+    });
+  }
+
+  /// Keeps the last [godotLogKeepBytes] of the live [name] as `problem.$name`, cut at a line start. The old problem copy
+  /// is replaced, or deleted when the judged run has no [name].
+  void _keepProblemLog(String name) => _guard(() {
+    final problem = _file('problem.$name');
+    if (problem.existsSync()) problem.deleteSync();
+    final live = _file(name);
+    if (live.existsSync()) _copyTail(live, problem);
+  });
+
+  /// Writes the last [godotLogKeepBytes] of [from] to [to]. Only that tail is read; when the file is longer, the first
+  /// partial line is dropped so the copy starts at a line start.
+  void _copyTail(File from, File to) {
+    final reader = from.openSync();
+    try {
+      final length = reader.lengthSync();
+      final start = length > godotLogKeepBytes ? length - godotLogKeepBytes : 0;
+      reader.setPositionSync(start);
+      List<int> bytes = reader.readSync(length - start);
+      if (start > 0) {
+        final cut = bytes.indexOf(0x0a);
+        bytes = cut < 0 ? const <int>[] : bytes.sublist(cut + 1);
+      }
+      to.writeAsBytesSync(bytes);
+    } finally {
+      reader.closeSync();
+    }
+  }
 
   /// Appends one line for [step] to the live record and flushes it to disk before it returns.
   void step(GodotStep step, {String? note}) => _guard(() {

@@ -149,4 +149,92 @@ void main() {
     expect(store.allowed, isTrue);
     expect(File('${dir.path}/block.json').existsSync(), isFalse);
   });
+
+  test('begin moves the native and engine logs back with current.log: prev-1 becomes prev-2', () {
+    _play(_store('1.0.17')..begin(_app), [GodotStep.launch, GodotStep.finish]);
+    _write('native.log', 'native 1\n');
+    _write('godot.log', 'engine 1\n');
+    _store('1.0.17').begin(_app);
+    expect(_read('prev-1.native.log'), 'native 1\n');
+    expect(_read('prev-1.godot.log'), 'engine 1\n');
+    expect(_exists('native.log'), isFalse);
+    expect(_exists('godot.log'), isFalse);
+    _write('native.log', 'native 2\n');
+    _write('godot.log', 'engine 2\n');
+    _store('1.0.17').begin(_app);
+    expect(_read('prev-1.native.log'), 'native 2\n');
+    expect(_read('prev-2.native.log'), 'native 1\n');
+    expect(_read('prev-1.godot.log'), 'engine 2\n');
+    expect(_read('prev-2.godot.log'), 'engine 1\n');
+    expect(_exists('native.log'), isFalse);
+    expect(_exists('godot.log'), isFalse);
+  });
+
+  test('a missing native log does not stop the engine log move, the rotation or the new current.log', () {
+    _play(_store('1.0.17')..begin(_app), [GodotStep.launch, GodotStep.finish]);
+    _write('godot.log', 'engine 1\n');
+    expect(() => _store('1.0.17').begin(_app18), returnsNormally);
+    expect(_read('prev-1.godot.log'), 'engine 1\n');
+    expect(_exists('prev-1.native.log'), isFalse);
+    expect(_read('prev-1.log'), contains('finish'));
+    expect(_read('current.log'), '$_app18\n');
+  });
+
+  test('a native log whose move fails is still not live, and the other moves and the new current.log go on', () {
+    _play(_store('1.0.17')..begin(_app), [GodotStep.launch, GodotStep.finish]);
+    _write('native.log', 'native 1\n');
+    _write('godot.log', 'engine 1\n');
+    Directory('${dir.path}/prev-1.native.log').createSync();
+    expect(() => _store('1.0.17').begin(_app18), returnsNormally);
+    expect(_read('prev-1.godot.log'), 'engine 1\n');
+    expect(_exists('native.log'), isFalse);
+    expect(_read('prev-1.log'), contains('finish'));
+    expect(_read('current.log'), '$_app18\n');
+  });
+
+  test('no live native or engine log survives begin, even without a current.log', () {
+    _write('native.log', 'stray\n');
+    _write('godot.log', 'stray\n');
+    _store('1.0.17').begin(_app);
+    expect(_exists('native.log'), isFalse);
+    expect(_exists('godot.log'), isFalse);
+    expect(_exists('prev-1.native.log'), isFalse);
+    expect(_exists('prev-1.godot.log'), isFalse);
+  });
+
+  test('a bad run keeps at most the last 256 KB of its native log, cut at a line start', () {
+    _play(_store('1.0.17')..begin(_app), _onScreen);
+    // 10000 lines of 68 bytes each (67 characters and a newline): 680000 bytes in all.
+    final lines = [for (var i = 0; i < 10000; i++) 'L${i.toString().padLeft(5, '0')} ${'x' * 60}'];
+    _write('native.log', '${lines.join('\n')}\n');
+    _write('godot.log', 'engine\n');
+    _store('1.0.17').begin(_app18);
+    // The last 262144 bytes start at offset 417856, inside line 6144; the cut moves to line 6145 at 417860.
+    final kept = _read('problem.native.log');
+    expect(kept.length, 262140);
+    expect(kept.split('\n').first, 'L06145 ${'x' * 60}');
+    expect(kept.endsWith('L09999 ${'x' * 60}\n'), isTrue);
+    expect(_read('problem.godot.log'), 'engine\n');
+  });
+
+  test('a later bad run replaces the problem logs of an earlier one, and deletes the engine one when it has none', () {
+    _play(_store('1.0.17')..begin(_app), _onScreen);
+    _write('native.log', 'old native\n');
+    _write('godot.log', 'old engine\n');
+    final second = _store('1.0.17')..begin(_app18);
+    expect(_read('problem.native.log'), 'old native\n');
+    expect(_read('problem.godot.log'), 'old engine\n');
+    _play(second, _onScreen);
+    _write('native.log', 'new native\n');
+    _store('1.0.17').begin(_app18);
+    expect(_read('problem.native.log'), 'new native\n');
+    expect(_exists('problem.godot.log'), isFalse);
+  });
+}
+
+bool _exists(String name) => File('${dir.path}/$name').existsSync();
+
+void _write(String name, String text) {
+  dir.createSync(recursive: true);
+  File('${dir.path}/$name').writeAsStringSync(text);
 }
