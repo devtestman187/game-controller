@@ -94,8 +94,9 @@ void main() {
     expect(text.split('\n').first, 'Godot Engine 4.8-stable and the parts built into it: licenses');
     expect(text, contains('Godot Engine'));
     expect(text, contains('Permission is hereby granted'));
-    // MoltenVK is not in the engine's own list on this build, so only AccessKit is named.
+    // MoltenVK is not in the engine's own list, so its notice is a section of its own.
     expect(text, contains('AccessKit'));
+    expect(text, contains('The Brenwill Workshop Ltd.'));
     final manifest = File('ios/Package.swift').readAsStringSync();
     expect(manifest, contains('.copy("Resources/GodotLicenses.txt")'));
   });

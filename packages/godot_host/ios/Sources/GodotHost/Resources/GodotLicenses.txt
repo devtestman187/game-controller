@@ -519,6 +519,20 @@ SOFTWARE.
    files: thirdparty/zstd/*
    copyright: Meta Platforms, Inc. and affiliates.
    license: BSD-3-clause
+== Also in this package: MoltenVK ==
+MoltenVK is a separate library beside the engine, not part of the engine's own list above.
+-- MoltenVK
+   Copyright (c) 2015-2026 The Brenwill Workshop Ltd.
+   license: Apache-2.0
+-- SPIRV-Tools (inside MoltenVK)
+   Copyright (c) 2015-2020 The Khronos Group Inc.
+   Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+   license: Apache-2.0
+-- cereal (inside MoltenVK)
+   Copyright (c) 2013-2022, Randolph Voorhies, Shane Grant
+   license: BSD-3-clause
+SPIRV-Cross, also inside MoltenVK, is in the engine's list above. The full texts of these licenses follow below.
+
 == Full license texts ==
 -- Apache-2.0
 Apache License
