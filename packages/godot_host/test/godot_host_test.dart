@@ -453,6 +453,29 @@ void main() {
       expect(container.read(godotMapHomeProvider), isNotNull);
     });
 
+    test('godotAllowAgainProvider clears the block and asks the map home again, as godotAllowAgain does', () {
+      final dir = Directory.systemTemp.createTempSync('godot-host-allow-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}${Platform.pathSeparator}block.json')
+          .writeAsStringSync(const GodotBlock(version: '1.0.0', reason: 'test', at: '2026-12-19T00:00:00Z').toJson());
+      final container = ProviderContainer(
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+          godotSurfaceProvider.overrideWith((ref) => _CountingSurface()),
+          partyNightProvider.overrideWith(_NoNight.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final store = container.read(godotRunStoreProvider)!;
+      expect(store.allowed, isFalse);
+      expect(container.read(godotMapHomeProvider), isNull);
+      container.read(godotAllowAgainProvider)();
+      expect(store.allowed, isTrue);
+      expect(container.read(godotMapHomeProvider), isNotNull);
+    });
+
     test('godotAllowAgain with a hosted night running allows the store but does not rebuild the home', () {
       final dir = Directory.systemTemp.createTempSync('godot-host-allow-');
       addTearDown(() => dir.deleteSync(recursive: true));

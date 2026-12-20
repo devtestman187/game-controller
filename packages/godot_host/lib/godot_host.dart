@@ -156,6 +156,12 @@ void godotAllowAgain(Ref ref) {
   ref.invalidate(godotMapHomeProvider);
 }
 
+/// The Diagnostics screen's "Turn 3D map on": [godotAllowAgain] with the screen's own ref.
+final godotAllowAgainProvider = Provider<void Function()>(
+  (ref) =>
+      () => godotAllowAgain(ref),
+);
+
 /// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
 /// Does nothing, and reads none of the night, when the build has the gate off. The app watches it for its whole life.
 final godotHomeDriverProvider = Provider<void>((ref) {

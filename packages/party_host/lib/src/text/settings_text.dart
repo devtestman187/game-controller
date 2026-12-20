@@ -256,4 +256,19 @@ abstract final class SettingsText {
   static String logHeading(int lines) => 'Log (newest last, $lines lines)';
   static const hostLogHeading = 'Host log (this phone is the host):';
   static const questionMark = '?';
+
+  /// The 3D map section (Diagnostics, shown with keep-running on and a run store), approved Dec 19: use these exactly.
+  static const map3dHeading = '3D map';
+  static const map3dProblemRow = 'Last 3D map problem';
+  static const map3dNone = 'None';
+  static const map3dRow = '3D map';
+  static const map3dOn = 'On';
+  static const map3dOffAfterProblem = 'Off after a problem';
+  static const map3dTurnOn = 'Turn 3D map on';
+  static const map3dTestCrash = 'Test a 3D crash';
+  static const map3dTestChoiceCrash = 'Crash';
+  static const map3dTestChoiceAppCloses = 'App closes';
+  static const map3dTestChoiceFreeze = 'Freeze';
+  static const map3dTestChoiceNeverStarts = 'Never starts';
+  static const map3dTestChoiceNone = 'No test';
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:godot_host/godot_host.dart';
 import 'package:party_host/party_host.dart' as party;
 import 'package:party_host/party_host.dart' show HostText, PhoneText, SettingsText, ToyCard, ToyLookScope, ToySizes;
 import 'package:protocol/protocol.dart';
@@ -327,8 +328,35 @@ String buildReport(WidgetRef ref) {
     ..writeln()
     ..writeln(log.export());
   _writeHostLog(b, ref);
+  _writeGodotReports(b, ref);
   b.write(sessionReport(lastSessionSummary(ref)));
   return b.toString();
+}
+
+/// Adds the 3D map's kept problem and its last runs, only with keep-running on and a run store (on Android, TV and
+/// Windows the report is unchanged). Every player name and id the app knows is cut from both, and the two parts share
+/// 60,000 characters.
+void _writeGodotReports(StringBuffer b, WidgetRef ref) {
+  if (!ref.read(godotKeepsRunningProvider)) return;
+  final store = ref.read(godotRunStoreProvider);
+  if (store == null) return;
+  final identity = ref.read(identityProvider);
+  final names = [identity.name];
+  final ids = [identity.controllerId];
+  // The host's roster is read only when this phone hosts, as the host log is.
+  if (ref.read(hostingProvider)?.live ?? false) {
+    for (final p in ref.read(party.gamePlayersProvider)) {
+      if (p.nickname != null) names.add(p.nickname!);
+      ids.add(p.id);
+    }
+  }
+  const cap = 60000;
+  final problem = store.problemReport(maxChars: cap, names: names, ids: ids);
+  if (problem != null) b.writeln(problem);
+  final room = cap - (problem == null ? 0 : problem.length + 1) - 1;
+  if (room <= 0) return;
+  final lastRuns = store.lastRunsReport(maxChars: room, names: names, ids: ids);
+  if (lastRuns != null) b.writeln(lastRuns);
 }
 
 /// Adds the host's own log, on a phone that is hosting (s5c): a sound error
