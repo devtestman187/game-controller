@@ -35,12 +35,16 @@ final class _FakeSurface implements GodotSurface {
   String? token;
   int launches = 0;
 
+  /// When set, `launch` returns only once this completes (an engine that is slow to answer the app).
+  Completer<void>? launchGate;
+
   @override
   Future<void> launch(int port, String token) async {
     this.port = port;
     this.token = token;
     launches++;
     log.add('launch');
+    await launchGate?.future;
   }
 
   @override
@@ -492,6 +496,85 @@ void main() {
       await _until(() => client.ofType('show').isNotEmpty);
       expect([for (final f in client.frames) f['t']], ['init', 'home', 'show']);
       expect(client.ofType('home').single['title'], 'Night three');
+    });
+
+    Future<_Client> playNight(GodotMapHome keep, String title) async {
+      await keep.enterHome(init: _init, city: _city, title: title);
+      final client = _Client([]);
+      await client.connect(surface);
+      client.say(const GodotReady());
+      await _until(() => client.ofType('show').isNotEmpty);
+      expect(client.ofType('home').first['title'], title);
+      return client;
+    }
+
+    test(
+      'a running Godot that is ready before launch returns keeps its night: the ready timer never ends it',
+      () async {
+        final timers = <_FakeTimer>[];
+        final keep = GodotMapHome(
+          surface: surface,
+          keepsRunning: true,
+          timer: (after, onFire) {
+            final t = _FakeTimer(onFire);
+            timers.add(t);
+            return t;
+          },
+        );
+        addTearDown(keep.endNight);
+        await playNight(keep, 'Night one');
+        await keep.endNight();
+
+        final gate = surface.launchGate = Completer<void>();
+        final entering = keep.enterHome(init: _init, city: _city, title: 'Night two');
+        await _until(() => surface.launches == 2);
+        final client = _Client([]);
+        await client.connect(surface);
+        client.say(const GodotReady());
+        await _until(() => client.ofType('show').isNotEmpty);
+        gate.complete();
+        await entering;
+        for (final t in timers) {
+          t.fire();
+        }
+        expect(keep.isFallback, isFalse);
+        expect(keep.godotInFront, isTrue);
+      },
+    );
+
+    test('a night that ends while its feed is still starting never launches Godot', () async {
+      for (final h in [home, keepingHome()]) {
+        final before = surface.launches;
+        final entering = h.enterHome(init: _init, city: _city, title: 'Too short');
+        await h.endNight();
+        await entering;
+        expect(surface.launches, before);
+        expect(h.godotInFront, isFalse);
+        expect(h.isFallback, isFalse);
+      }
+    });
+
+    test('a new night right after one that ended while its feed was starting still gets Godot', () async {
+      final keep = keepingHome();
+      await playNight(keep, 'Night one');
+      await keep.endNight();
+      final entering = keep.enterHome(init: _init, city: _city, title: 'Too short');
+      final ending = keep.endNight();
+      await playNight(keep, 'Night three');
+      await Future.wait([entering, ending]);
+      expect(keep.isFallback, isFalse);
+      expect(keep.godotInFront, isTrue);
+      expect(surface.launches, 2, reason: 'nights one and three');
+    });
+
+    test('a new night that starts while the last one is still closing is not wiped by it', () async {
+      final keep = keepingHome();
+      await playNight(keep, 'Night one');
+      final ending = keep.endNight();
+      await playNight(keep, 'Night two');
+      await ending;
+      expect(keep.isFallback, isFalse);
+      expect(keep.godotInFront, isTrue);
     });
   });
 }

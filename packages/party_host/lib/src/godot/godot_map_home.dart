@@ -56,6 +56,11 @@ class GodotMapHome extends ChangeNotifier {
   int? _runPort;
   String? _runToken;
 
+  // Goes up when a night ends, so a start that was still waiting knows its night is over.
+  int _night = 0;
+  // Done once every feed asked for so far has let go of its port. Only [keepsRunning] waits for it: it needs that port.
+  Future<void> _portFree = Future<void>.value();
+
   FeedServer? _server;
   final List<StreamSubscription<Object?>> _subs = [];
   Timer? _readyTimer;
@@ -120,21 +125,21 @@ class GodotMapHome extends ChangeNotifier {
       return;
     }
     _starting = true;
-    final FeedServer server;
-    if (keepsRunning && _runPort != null) {
-      try {
-        server = await FeedServer.start(port: _runPort!, token: _runToken);
-      } on SocketException {
-        // The port is taken: this night uses 2D. The next night tries the same port again.
-        _starting = false;
-        _wantShown = false;
-        _fallback = true;
-        notifyListeners();
-        return;
-      }
-    } else {
-      server = await FeedServer.start();
+    final night = _night;
+    final FeedServer? server;
+    try {
+      server = await _startFeed(night);
+    } on SocketException {
+      if (!keepsRunning || _runPort == null) rethrow;
+      if (night != _night) return;
+      // The port is taken: this night uses 2D. The next night tries the same port again.
+      _starting = false;
+      _wantShown = false;
+      _fallback = true;
+      notifyListeners();
+      return;
     }
+    if (server == null) return; // the night ended meanwhile; what is here now belongs to the next one
     if (keepsRunning) {
       _runPort = server.port;
       _runToken = server.token;
@@ -149,11 +154,37 @@ class GodotMapHome extends ChangeNotifier {
     _subs.add(server.messages.listen(_onMessage));
     await _surface.launch(server.port, server.token);
     if (_server != server || _fallback) return;
-    if (!_ready) {
-      _loading = true;
-      notifyListeners();
-    }
+    // A Godot that was already running can be ready before `launch` returns: then there is nothing to wait for.
+    if (_ready) return;
+    _loading = true;
+    notifyListeners();
     _readyTimer = _timer(_readyTimeout, _giveUp);
+  }
+
+  /// The feed for [night], or null when that night ended before the feed was up (its server is closed again).
+  Future<FeedServer?> _startFeed(int night) async {
+    final before = _portFree;
+    final settled = Completer<void>();
+    _portFree = settled.future;
+    try {
+      if (keepsRunning) await before;
+      if (night != _night) return null;
+      final port = keepsRunning ? _runPort : null;
+      final server = port == null ? await FeedServer.start() : await FeedServer.start(port: port, token: _runToken);
+      if (night == _night) return server;
+      await server.close();
+      return null;
+    } finally {
+      settled.complete();
+    }
+  }
+
+  /// Closes [server]; the next feed on the same port waits for this.
+  Future<void> _closeFeed(FeedServer server) {
+    final closing = server.close();
+    // A close that fails must not stop a later night: that night finds out when it asks for the port.
+    _portFree = Future.wait([_portFree, closing.then<void>((_) {}, onError: (Object _) {})]);
+    return closing;
   }
 
   /// The city, vote or wait bar changed. Sent at once (also while hidden, so the next show is current).
@@ -220,6 +251,7 @@ class GodotMapHome extends ChangeNotifier {
 
   /// The night ends: sends `bye` (Godot finishes itself), stops the feed and resets for the next night.
   Future<void> endNight() async {
+    _night++;
     final server = _server;
     _server = null;
     _readyTimer?.cancel();
@@ -229,10 +261,9 @@ class GodotMapHome extends ChangeNotifier {
       unawaited(sub.cancel());
     }
     _subs.clear();
-    if (server != null) {
-      if (_ready && !_fallback) server.send(const FeedBye());
-      await server.close();
-    }
+    if (server != null && _ready && !_fallback) server.send(const FeedBye());
+    // Everything is reset before the wait for the close, so a night that starts meanwhile is not wiped.
+    final closed = server == null ? null : _closeFeed(server);
     _ready = false;
     _fallback = false;
     _wantShown = false;
@@ -246,6 +277,7 @@ class GodotMapHome extends ChangeNotifier {
     _inFront = false;
     _loading = false;
     if (wasFront || server != null) notifyListeners();
+    await closed;
   }
 
   /// Read-only: what Godot reports (`ready`, `shown` and `stats`), as it arrives. For night logs and measuring only;
@@ -331,7 +363,7 @@ class GodotMapHome extends ChangeNotifier {
       unawaited(sub.cancel());
     }
     _subs.clear();
-    if (server != null) unawaited(server.close());
+    if (server != null) unawaited(_closeFeed(server));
     if (wasFront) _surface.back().ignore();
     _surface.finish().ignore();
     notifyListeners();
