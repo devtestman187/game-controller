@@ -120,6 +120,22 @@ void main() {
     });
   });
 
+  group('keep-running on iOS with no run record', () {
+    testWidgets('no map home: the 2D map home shows, Godot is not in front, and the night goes on', (tester) async {
+      await pumpHostApp(
+        tester,
+        extra: [godotHostEnabledProvider.overrideWithValue(true), godotKeepsRunningProvider.overrideWithValue(true)],
+      );
+      final host = await hostAtScoreboard(tester);
+      final container = hostContainer(tester);
+      expect(container.read(godotMapHomeProvider), isNull);
+      expect(container.read(party.hostGodotInFrontProvider)(), isFalse);
+      expect(find.byKey(const Key('mapShopRail')), findsOneWidget, reason: 'the 2D map home');
+      expect(container.read(party.partyNightProvider)!.isOver, isFalse, reason: 'round 1 of 5: the night goes on');
+      await finish(tester, host);
+    });
+  });
+
   group('the touch UI switch', () {
     // The phone passes --touch-ui=1 to Godot with every launch (Android's touch detection is unproven); the TV passes
     // --touch-ui=0, so Godot does not ask Android, which answers "touch" on a TV.

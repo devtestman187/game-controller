@@ -58,15 +58,18 @@ void main() {
     expect(first?.note, 'v=$appVersion build=0 os=Test_OS_1 model=unknown');
   });
 
-  test('a second maker call in the same folder keeps the first run as prev-1.log', () {
+  test('a second maker call returns the same store and begins no second run', () {
     final maker = godotRunStoreMaker(base: base, os: 'test-os', now: fixedNow);
-    maker();
-    maker();
+    final first = maker();
+    first.step(party.GodotStep.launch);
+    first.step(party.GodotStep.shown);
 
-    final prev1 = File('${base.path}/godot-run/prev-1.log').readAsLinesSync();
-    expect(party.GodotRecordLine.parse(prev1.first)?.step, party.GodotStep.app);
-    expect(File('${base.path}/godot-run/current.log').existsSync(), isTrue);
-    expect(File('${base.path}/godot-run/prev-2.log').existsSync(), isFalse);
+    final second = maker();
+    expect(identical(second, first), isTrue);
+    expect(second.allowed, isTrue);
+    final lines = File('${base.path}/godot-run/current.log').readAsLinesSync();
+    expect(lines.where((line) => party.GodotRecordLine.parse(line)?.step == party.GodotStep.app), hasLength(1));
+    expect(File('${base.path}/godot-run/prev-1.log').existsSync(), isFalse);
   });
 
   test('a previous run that ended on shown blocks this version and keeps its problem record', () {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -209,11 +211,14 @@ void main() {
 
     test('the map home keeps its feed for the app run only when the switch is on', () {
       for (final keep in [true, false]) {
+        final dir = Directory.systemTemp.createTempSync('godot-host-keep-');
+        addTearDown(() => dir.deleteSync(recursive: true));
         final container = ProviderContainer(
           overrides: [
             godotHostEnabledProvider.overrideWithValue(true),
             godotSurfaceProvider.overrideWith((ref) => _CountingSurface()),
             godotKeepsRunningProvider.overrideWithValue(keep),
+            godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
           ],
         );
         addTearDown(container.dispose);

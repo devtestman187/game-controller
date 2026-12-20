@@ -112,8 +112,22 @@ final class GodotRunVerdict {
   final String reason;
 }
 
+/// Steps an app in the background can still write (its views load and settle while the phone is away). While the
+/// position is background they only update the step that foreground returns to.
+const _backgroundKeeps = {
+  GodotStep.launch,
+  GodotStep.view,
+  GodotStep.firstFrame,
+  GodotStep.connected,
+  GodotStep.ready,
+  GodotStep.shown,
+  GodotStep.hidden,
+};
+
 /// Reads the record lines. Bad when the run's position is one of [_badPosition], or exit or problem after a launch.
-/// Foreground returns the position to the step before the matching background.
+/// Background moves the position to background (a second background line changes nothing). While in the background,
+/// the steps in [_backgroundKeeps] only update the step that foreground returns to, and finish, exit and problem still
+/// replace the position. Foreground does nothing unless the position is background.
 GodotRunVerdict verdictOf(List<String> lines) {
   var launched = false;
   GodotStep? position;
@@ -121,16 +135,20 @@ GodotRunVerdict verdictOf(List<String> lines) {
   for (final text in lines) {
     final line = GodotRecordLine.parse(text);
     if (line == null || _notPosition.contains(line.step)) continue;
-    switch (line.step) {
-      case GodotStep.background:
-        if (position != GodotStep.background) beforeBackground = position;
+    final step = line.step;
+    if (step == GodotStep.background) {
+      if (position != GodotStep.background) {
+        beforeBackground = position;
         position = GodotStep.background;
-      case GodotStep.foreground:
-        position = beforeBackground;
-      case final step:
-        position = step;
+      }
+    } else if (step == GodotStep.foreground) {
+      if (position == GodotStep.background) position = beforeBackground;
+    } else if (position == GodotStep.background && _backgroundKeeps.contains(step)) {
+      beforeBackground = step;
+    } else {
+      position = step;
     }
-    if (line.step == GodotStep.launch) launched = true;
+    if (step == GodotStep.launch) launched = true;
   }
   final endedBadly =
       _badPosition.contains(position) || ((position == GodotStep.exit || position == GodotStep.problem) && launched);

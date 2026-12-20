@@ -86,12 +86,17 @@ void main() {
       expect(container.read(godotRunStoreProvider)!.allowed, isFalse);
     });
 
-    test('no store (no maker, or keeps-running off): the home exists and onStep is null, as today', () {
-      final cases = [
-        (keepsRunning: true, dir: false),
-        (keepsRunning: false, dir: false),
-        (keepsRunning: false, dir: true),
-      ];
+    test('keeps running with no maker: no map home (the 2D home), and the surface is never made', () {
+      final counts = _Counts();
+      final container = _container(counts: counts, keepsRunning: true);
+      expect(container.read(godotRunStoreProvider), isNull);
+      expect(container.read(godotMapHomeProvider), isNull);
+      expect(counts.surfaces, 0);
+      expect(counts.launches, 0);
+    });
+
+    test('keeps running off with no maker, or with a maker: the 3D home exists and onStep is null, as today', () {
+      final cases = [(keepsRunning: false, dir: false), (keepsRunning: false, dir: true)];
       for (final c in cases) {
         final dir = c.dir ? _tempDir() : null;
         final counts = _Counts();

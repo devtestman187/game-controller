@@ -131,6 +131,51 @@ void main() {
       expect(verdict.bad, isFalse);
       expect(verdict.lastStep, GodotStep.hidden);
     });
+
+    test('steps that arrive while in the background keep the position in the background', () {
+      final quiet = verdictOf(_run('launch|background|ready|shown'));
+      expect(quiet.bad, isFalse);
+      expect(quiet.lastStep, GodotStep.background);
+    });
+
+    test('a background run that comes back to the foreground is bad at the last step it reached', () {
+      final back = verdictOf(_run('launch|background|ready|shown|foreground'));
+      expect(back.bad, isTrue);
+      expect(back.lastStep, GodotStep.shown);
+    });
+
+    test('hidden while in the background is what foreground returns to', () {
+      final back = verdictOf(_run('launch|background|shown|hidden|foreground'));
+      expect(back.bad, isFalse);
+      expect(back.lastStep, GodotStep.hidden);
+    });
+
+    test('a run that exits after a background is bad', () {
+      final exit = verdictOf(_run('launch|shown|background|exit'));
+      expect(exit.bad, isTrue);
+      expect(exit.lastStep, GodotStep.exit);
+    });
+
+    test('a finish after a background replaces the position, so foreground does nothing', () {
+      final done = verdictOf(_run('launch|shown|background|finish|foreground'));
+      expect(done.bad, isFalse);
+      expect(done.lastStep, GodotStep.finish);
+    });
+
+    test('a second background line changes nothing', () {
+      final back = verdictOf(_run('launch|shown|background|background|foreground'));
+      expect(back.bad, isTrue);
+      expect(back.lastStep, GodotStep.shown);
+      final still = verdictOf(_run('launch|shown|background|background'));
+      expect(still.bad, isFalse);
+      expect(still.lastStep, GodotStep.background);
+    });
+
+    test('foreground outside the background does nothing', () {
+      final front = verdictOf(_run('launch|shown|foreground'));
+      expect(front.bad, isTrue);
+      expect(front.lastStep, GodotStep.shown);
+    });
   });
 
   group('the version block', () {

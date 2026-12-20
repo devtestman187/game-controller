@@ -133,7 +133,8 @@ final Override godotInFrontOverride = hostGodotInFrontProvider.overrideWith((ref
 final godotRunStoreMakerProvider = Provider<GodotRunStore Function()?>((ref) => null);
 
 /// The run store of the iOS keep-running build, or null: null when [godotKeepsRunningProvider] is off or there is no
-/// maker. The maker runs once per provider life, so `begin` runs once.
+/// maker. With keep-running on and a null store, [godotMapHomeProvider] is null too. The maker runs once per provider
+/// life, so `begin` runs once.
 final godotRunStoreProvider = Provider<GodotRunStore?>((ref) {
   if (!ref.watch(godotKeepsRunningProvider)) return null;
   final maker = ref.watch(godotRunStoreMakerProvider);
@@ -180,11 +181,13 @@ final class _GodotRunTracker with WidgetsBindingObserver {
 }
 
 /// The app's one Godot map home controller, or null when the Godot home is off (see [godotHostEnabledProvider]). With a
-/// run store that blocks this version, null too: the 2D home is used and nothing is shown. The surface is read only
-/// after that check.
+/// run store that blocks this version, null too. With keep-running on and no run store, null too: no crash protection
+/// means no 3D home, so the 2D home is used and nothing is shown. Off iOS (keep-running off) a missing store still gives
+/// the 3D home. The surface is read only after these checks.
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {
   if (!ref.watch(godotHostEnabledProvider)) return null;
   final store = ref.watch(godotRunStoreProvider);
+  if (store == null && ref.watch(godotKeepsRunningProvider)) return null;
   if (store != null && !store.allowed) return null;
   final tracker = store == null ? null : _GodotRunTracker(store);
   if (tracker != null) {
