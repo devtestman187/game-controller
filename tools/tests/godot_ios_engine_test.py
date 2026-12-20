@@ -4,6 +4,7 @@
 Run through tools/tests/godot-ios-engine-test.sh, which prints PASS <case> / FAIL <case> per case
 and exits 1 on any fail. Expected values are literals written from the brief, never from the tool.
 """
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -127,11 +128,11 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(out[8:24], b'#1/20'.ljust(16))
         size = int(out[56:66])
         body = out[68:68 + size]
-        self.assertEqual(len(body) % 8, 0)
+        self.assertEqual(len(body) % 8, 4)  # so that the next header starts at 0 mod 8 (see test_case9)
         self.assertEqual(body[:20], b'__.SYMDEF SORTED'.ljust(20, b'\0'))
         self.assertEqual(struct.unpack_from('<I', body, 20)[0], 16)
         entries = [struct.unpack_from('<II', body, 24 + 8 * i) for i in range(2)]
-        self.assertEqual(struct.unpack_from('<I', body, 40)[0], 12)
+        self.assertEqual(struct.unpack_from('<I', body, 40)[0], 16)  # 12 bytes of names padded to 16
         strs = body[44:44 + 12]
         self.assertEqual([strs[so:strs.index(b'\0', so)] for so, _ in entries], [b'_bar', b'_foo'])
         self.assertEqual(entries[0][0], 0)
@@ -279,6 +280,54 @@ class EngineTests(unittest.TestCase):
                     self.assertEqual(z.read(i.filename), main_bytes[i.filename])
                 plist = plistlib.loads(z.read(xc + '/Info.plist'))
                 self.assertEqual([x['LibraryIdentifier'] for x in plist['AvailableLibraries']], [SLICE])
+
+
+    def test_case9_every_member_header_starts_at_0_mod_8(self):
+        # Apple's ld wants 8-byte aligned members. Input members here are aligned (header 60 + body is a
+        # multiple of 8, as ranlib writes them); the rebuilt archive must keep every header at 0 mod 8,
+        # for any number of table entries and any string length.
+        def aligned(name, obj):
+            n = len(name)
+            while (n + len(obj)) % 8 != 4:
+                n += 1
+            return _hdr(b'#1/%d' % n, n + len(obj)) + name.encode().ljust(n, b'\0') + obj
+        for extra in range(0, 5):
+            syms = [('_s%d' % i, 'def') for i in range(extra)] + [('_x' * (extra + 1), 'def')]
+            a = aligned('a.o', macho_obj([('_main', 'def')]))
+            b = aligned('b.o', macho_obj(syms))
+            c = aligned('c.o', macho_obj([('_c', 'def')]))
+            out, _removed, _count = self.run_strip(ar_archive(a, b, c))
+            members = self.tool.read_ar(out)
+            self.assertEqual([m.name for m in members], ['__.SYMDEF SORTED', 'b.o', 'c.o'])
+            self.assertEqual([m.offset % 8 for m in members], [0, 0, 0], 'extra=%d' % extra)
+
+    def test_case10_size_limits_warn_and_fail(self):
+        a = ar_member('a.o', macho_obj([('_main', 'def')]))
+        b = ar_member('b.o', macho_obj([('_foo', 'def')]))
+        tpz = make_tpz(os.path.join(self.tmp, 'x.tpz'), ar_archive(a, b), EMPTY, EMPTY)
+        out = os.path.join(self.tmp, 'o.zip')
+        size = self.tool.build_engine(tpz, out)['size']
+        self.assertGreater(size, 100)
+        # the real limits are 50 MiB (warning) and 100 MiB (error)
+        self.assertEqual(self.tool.WARN_BYTES, 50 * 1024 * 1024)
+        self.assertEqual(self.tool.MAX_BYTES, 100 * 1024 * 1024)
+        saved = (self.tool.WARN_BYTES, self.tool.MAX_BYTES)
+        self.addCleanup(lambda: (setattr(self.tool, 'WARN_BYTES', saved[0]),
+                                 setattr(self.tool, 'MAX_BYTES', saved[1])))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.tool.build_engine(tpz, out)
+        self.assertEqual(err.getvalue(), '')
+        self.tool.WARN_BYTES = size - 1
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.tool.build_engine(tpz, out)
+        self.assertIn('warning', err.getvalue())
+        self.assertIn('50 MiB', err.getvalue())
+        self.tool.MAX_BYTES = size - 1
+        with self.assertRaisesRegex(self.tool.ToolError, '100 MiB'):
+            self.tool.build_engine(tpz, os.path.join(self.tmp, 'o2.zip'))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'o2.zip')))
 
 
 def main():

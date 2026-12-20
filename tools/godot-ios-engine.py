@@ -167,8 +167,9 @@ def build_archive(members, entries):
     byte for byte in their original order. entries: sorted (symbol bytes, index into members)."""
     strings = b''.join(sym + b'\0' for sym, _ in entries)
     n = len(entries)
-    # the table data is 20 (name) + 4 + 8n + 4 + strings, padded so that it is a multiple of 8
-    pad = (-(28 + 8 * n + len(strings))) % 8
+    # The string table is padded to a multiple of 8, as ranlib does. The table data is then 4 mod 8, so the
+    # next header (8 + 60 + table_len) and every later one that was aligned in the source starts at 0 mod 8.
+    pad = (-len(strings)) % 8
     table_len = 28 + 8 * n + len(strings) + pad
     offsets = []
     off = 8 + 60 + table_len
