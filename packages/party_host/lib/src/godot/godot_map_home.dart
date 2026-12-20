@@ -9,6 +9,9 @@ import '../night/map_home_sounds.dart';
 import 'feed_codec.dart';
 import 'feed_server.dart';
 import 'godot_run_record.dart';
+import 'godot_sample_home.dart';
+
+part 'godot_map_home_prepare.dart';
 
 /// The platform side of the Godot renderer. The app supplies the real one (a platform channel); tests supply a fake.
 abstract interface class GodotSurface {
@@ -105,6 +108,10 @@ class GodotMapHome extends ChangeNotifier {
   bool _launched = false;
   Timer? _watch;
   int _quiet = 0;
+  // iOS: the loading-screen prepare (see godot_map_home_prepare.dart). Tried once per app run; [_preparing] is set while it runs.
+  bool _prepareTried = false;
+  Future<void>? _preparing;
+  Completer<String?>? _prepareOutcome;
   // The init the host wants Godot to have, and the JSON of the one last sent (null: none sent yet this night).
   FeedInit? _init;
   String? _sentInit;
@@ -132,6 +139,13 @@ class GodotMapHome extends ChangeNotifier {
     int? myPick,
     FeedHomeFields fields = const FeedHomeFields(),
   }) async {
+    final preparing = _preparing;
+    if (preparing != null) {
+      // The loading screen owns the feed until it ends: this visit waits, then goes on (or stays 2D if it stalled).
+      final night = _night;
+      await preparing;
+      if (night != _night) return;
+    }
     if (_fallback || _stalled) return;
     _init = init;
     _wantShown = true;
@@ -349,6 +363,8 @@ class GodotMapHome extends ChangeNotifier {
 
   @override
   void dispose() {
+    final outcome = _prepareOutcome;
+    if (outcome != null && !outcome.isCompleted) outcome.complete('disposed'); // the prepare still takes its cover down
     _stopWatch();
     _stopReadyWatch();
     unawaited(_reports.close());
