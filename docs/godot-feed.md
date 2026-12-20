@@ -230,6 +230,13 @@ With it, Godot never quits on its own:
 - A frame from an older socket is never heard, and a `ready` or `shown` still waiting for a drawn frame from the older
   night is dropped.
 
+## Preparing before hosting (iOS)
+
+On iOS the app prepares the map once per app run, before the host starts. The Dart side opens the feed on the run's
+port, starts Godot, and sends a sample `init`, `home` (seq 1) and `show`. It waits for Godot's `shown` for that seq,
+then sends `bye` and closes the feed. Godot keeps running (`--keep-running=1`), and the first real night joins the same
+run on the same port and token. The pack is unchanged, so Godot's side needs no change.
+
 ## Size
 
 A `home` message for a six-player night must stay under 4096 UTF-8 bytes, with every field above filled (twelve
