@@ -36,7 +36,7 @@ Widget _logBlock(BuildContext context, WidgetRef ref) {
 /// per label and value. A group that needs attention takes the bad fill
 /// (M13 3c).
 class _Section extends StatelessWidget {
-  const _Section(this.title, this.rows, {this.highlight = false});
+  const _Section(this.title, this.rows, {super.key, this.highlight = false, this.footer = const []});
 
   /// A row's label against the look's button height: the 150 px it has always
   /// had on the phone.
@@ -45,6 +45,9 @@ class _Section extends StatelessWidget {
   final String title;
   final List<(String, String)> rows;
   final bool highlight;
+
+  /// Widgets under the rows (buttons), each full width with a gap above it.
+  final List<Widget> footer;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +76,19 @@ class _Section extends StatelessWidget {
                           Expanded(child: SelectableText(value)),
                         ],
                       ),
+              ),
+            if (footer.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: ToySizes.space8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < footer.length; i++) ...[
+                      if (i > 0) const SizedBox(height: ToySizes.space8),
+                      footer[i],
+                    ],
+                  ],
+                ),
               ),
           ],
         ),

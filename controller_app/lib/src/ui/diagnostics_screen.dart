@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:godot_host/godot_host.dart';
 import 'package:party_host/party_host.dart' as party;
-import 'package:party_host/party_host.dart' show HostText, PhoneText, SettingsText, ToyCard, ToyLookScope, ToySizes;
+import 'package:party_host/party_host.dart'
+    show HostText, PhoneText, SettingsText, ToyButton, ToyCard, ToyLookScope, ToySizes;
 import 'package:protocol/protocol.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -16,6 +17,7 @@ import '../providers.dart';
 import 'diagnostics_view_section.dart';
 import 'labels.dart';
 
+part 'diagnostics_3d_section.dart';
 part 'diagnostics_screen_widgets.dart';
 
 /// The log lines the screen shows: the tail of a longer log.
@@ -69,6 +71,9 @@ class DiagnosticsScreen extends ConsumerWidget {
             _reconnectsSection(ref),
             _sessionSection(ref),
             _thisPhoneSection(ref),
+            if (ref.watch(godotKeepsRunningProvider)) ...[
+              if (ref.watch(godotRunStoreProvider) case final store?) _Map3dSection(store),
+            ],
             if (summary != null && summary.isNotEmpty) DiagnosticsViewSection(summary: summary),
             _logBlock(context, ref),
           ],
