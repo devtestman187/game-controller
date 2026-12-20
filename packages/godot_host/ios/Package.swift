@@ -49,7 +49,10 @@ let package = Package(
             name: "GodotHost",
             dependencies: ["GodotHostShim"],
             path: "Sources/GodotHost",
-            resources: [.copy("Resources/PrivacyInfo.xcprivacy")]
+            resources: [
+                .copy("Resources/PrivacyInfo.xcprivacy"),
+                .copy("Resources/GodotLicenses.txt"),
+            ]
         ),
     ],
     cxxLanguageStandard: .cxx17

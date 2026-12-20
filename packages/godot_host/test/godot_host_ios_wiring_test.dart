@@ -86,4 +86,17 @@ void main() {
     expect(delegate, contains('godotHostChannelName'));
     expect(delegate, contains('GodotHostController.shared.handle'));
   });
+
+  test('the package ships the engine license texts (copied into the app)', () {
+    final licenses = File('ios/Sources/GodotHost/Resources/GodotLicenses.txt');
+    expect(licenses.existsSync(), isTrue);
+    final text = licenses.readAsStringSync();
+    expect(text.split('\n').first, 'Godot Engine 4.8-stable and the parts built into it: licenses');
+    expect(text, contains('Godot Engine'));
+    expect(text, contains('Permission is hereby granted'));
+    // MoltenVK is not in the engine's own list on this build, so only AccessKit is named.
+    expect(text, contains('AccessKit'));
+    final manifest = File('ios/Package.swift').readAsStringSync();
+    expect(manifest, contains('.copy("Resources/GodotLicenses.txt")'));
+  });
 }
