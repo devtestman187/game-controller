@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:connection/connection.dart' show GamePlayer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
@@ -205,11 +206,17 @@ final class _Driver {
 
   /// Whether this map home stays in 2D. A hand-pick night stays 2D on every device (the two game buttons lead on, and
   /// the TV's 3D view would cover them). Otherwise a hosting device stays in 2D once the night is over (Back to games);
-  /// the TV has no taps, so it stays in 2D on the final map, where 2D's Back to games button is there. The last
-  /// scoreboard before the final stop has no button in 2D, so it stays in 3D.
+  /// the TV has no taps, so it stays in 2D on the final map, where 2D's Back to games button is there. A hosting device
+  /// also stays in 2D at the scoreboard of the night's last game, recorded or not: the scoreboard comes before the
+  /// record, so night.isOver is still false there. The last scoreboard before the final stop has no button in 2D, so it
+  /// stays in 3D on the TV.
   bool _staysTwoD(NightState night) {
     if (!nightPicksNextFor(_ref.read(nightSettingsProvider).picker)) return true;
-    if (_taps != null) return night.isOver;
+    if (_taps != null) {
+      final flow = _ref.read(nightFlowControllerProvider)?.flow;
+      final lastScoreboard = flow != null && flow.stage == NightStage.scoreboard && flow.isLastRound;
+      return night.isOver || lastScoreboard;
+    }
     return _ref.read(nightFinalProvider);
   }
 
@@ -283,7 +290,7 @@ final class _Driver {
         voteHere = false;
       }
     }
-    final init = _initOf(city.playerIds, city);
+    final init = _initOf(city.playerIds, city, night);
     final key = jsonEncode([
       init.toJson(),
       cityPayload,
@@ -457,19 +464,16 @@ final class _Driver {
     unawaited(_home.endNight());
   }
 
-  FeedInit _initOf(List<String> nightIds, CityNight city) {
+  FeedInit _initOf(List<String> nightIds, CityNight city, NightState night) {
     final look =
         _look ??
         (comingGameIsDayFor(_ref.read(lookSettingsProvider), city, _ref.read(lookClockProvider)()) ? 'day' : 'night');
     final roster = _ref.read(gamePlayersProvider);
     final players = <FeedPlayer>[];
     for (var seat = 0; seat < nightIds.length; seat++) {
-      for (final p in roster) {
-        if (p.id == nightIds[seat]) {
-          players.add(
-            FeedPlayer(id: p.id, name: NightText.playerName(p.nickname, p.number), color: p.color, seat: seat),
-          );
-        }
+      final p = _playerOf(nightIds[seat], roster, night);
+      if (p != null) {
+        players.add(FeedPlayer(id: p.id, name: NightText.playerName(p.nickname, p.number), color: p.color, seat: seat));
       }
     }
     return FeedInit(
@@ -480,6 +484,17 @@ final class _Driver {
       districts: cityDistrictNames,
       still: _stillNow(),
     );
+  }
+
+  /// The player behind a token: the roster when they are in it, else what the night remembers of them, so a phone that
+  /// dropped out keeps its name, color and seat. Null for an id the night has never met.
+  GamePlayer? _playerOf(String id, List<GamePlayer> roster, NightState night) {
+    for (final p in roster) {
+      if (p.id == id) return p;
+    }
+    final seen = night.seen[id];
+    if (seen == null) return null;
+    return GamePlayer(id: id, number: seen.number, nickname: seen.nickname, character: seen.character);
   }
 
   /// The 2D map stands still when it has no life, the system asks for calm, or Effects is off (city_map_view.dart).

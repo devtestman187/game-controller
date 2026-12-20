@@ -239,6 +239,31 @@ void main() {
     await _until(() => client.ofType('show').isNotEmpty);
   }
 
+  /// The rest of toFirstScoreboard, for a round ended by endRoundInAppOrder: the first map home's Godot connects and shows.
+  Future<void> connectToScoreboard() async {
+    await _until(() => surface.port != null);
+    await client.connect(surface);
+    await _until(() => client.ofType('show').isNotEmpty);
+  }
+
+  /// The round in play ends the way the app's Next does (game_screen.dart _next): the round ends, the flow moves on, then the record.
+  void endRoundInAppOrder() {
+    flow.roundEnded();
+    flow.next();
+    container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+  }
+
+  /// From a scoreboard to the next round's start: the gap's stop runs (held until the test lets it go), then the how-to card's Start.
+  Future<void> startNextGame() async {
+    final stop = container.read(cityStopProvider.notifier) as _HeldStop;
+    flow.next();
+    await _until(() => stop.gate != null && !stop.gate!.isCompleted);
+    stop.gate!.complete();
+    await _until(() => flow.flow.stage.name == 'howTo');
+    flow.startNow();
+    await _until(() => flow.flow.stage.name == 'round');
+  }
+
   test('init, home and show come at the first map home, with the vote and the live counts', () async {
     await toFirstScoreboard();
     expect(client.order.take(3), ['init', 'home', 'show']);
@@ -680,6 +705,50 @@ void main() {
     });
   });
 
+  group('a hosting phone after its games', () {
+    test('the scoreboard before the last game still shows 3D', () async {
+      flow.startNow();
+      endRoundInAppOrder();
+      await connectToScoreboard();
+      for (var game = 2; game <= 4; game++) {
+        await startNextGame();
+        endRoundInAppOrder();
+      }
+      expect(flow.flow.stage.name, 'scoreboard');
+      await _until(() => surface.calls.last == 'front');
+      await _until(() => client.order.last == 'show');
+      expect(flow.flow.isLastRound, isFalse, reason: 'round 4 of 5 is not the last game');
+    });
+
+    test('the last game: its scoreboard does not flash 3D, recorded or not', () async {
+      flow.startNow();
+      endRoundInAppOrder();
+      await connectToScoreboard();
+      for (var game = 2; game <= 4; game++) {
+        await startNextGame();
+        endRoundInAppOrder();
+      }
+      await _until(() => surface.calls.last == 'front');
+      await startNextGame();
+      final frontsBefore = surface.calls.where((c) => c == 'front').length;
+      final showsBefore = client.ofType('show').length;
+      expect(flow.flow.isLastRound, isTrue);
+      flow.roundEnded();
+      flow.next();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(
+        surface.calls.where((c) => c == 'front').length,
+        frontsBefore,
+        reason: 'the last scoreboard, not yet recorded, must not bring 3D up',
+      );
+      expect(client.ofType('show').length, showsBefore, reason: 'and no show frame for it');
+      container.read(partyNightProvider.notifier).recordRound(roundResult(points: {'p1': 2, 'p2': 1}, winners: {'p1'}));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(surface.calls.where((c) => c == 'front').length, frontsBefore);
+      expect(client.ofType('show').length, showsBefore);
+    });
+  });
+
   group('the init follows the night', () {
     setUpAll(() => _follow = true);
     tearDownAll(() {
@@ -720,6 +789,35 @@ void main() {
       handle.setCounts({container.read(nightVoteProvider)!.offered.first.id: 1});
       await _until(() => client.ofType('home').length >= 2);
       expect(client.ofType('init'), hasLength(1));
+    });
+
+    test('a player who drops out keeps the name, color and seat the roster gave them', () async {
+      flow.startNow();
+      endRoundInAppOrder();
+      await connectToScoreboard();
+      Map<String, Object?> playerOf(Map<String, Object?> init, String id) =>
+          (init['players']! as List).cast<Map<String, Object?>>().singleWhere((p) => p['id'] == id);
+      final before = playerOf(client.ofType('init').single, 'p2');
+      (container.read(gamePlayersProvider.notifier) as TestRoster).put([GamePlayer(id: 'p1', number: 1, local: !_tv)]);
+      // Give the driver its sync; a new init may or may not follow, and the last one Godot got must still list p2.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final init = client.ofType('init').last;
+      expect([for (final p in init['players']! as List) (p as Map)['name']], ['P1', 'Ada']);
+      final after = playerOf(init, 'p2');
+      expect(after['name'], 'Ada');
+      expect(after['color'], before['color']);
+      expect(after['seat'], 1);
+    });
+
+    test('a saved night with nobody back yet: the init still lists every token\'s player', () async {
+      final roster = container.read(gamePlayersProvider.notifier) as TestRoster;
+      final colors = {for (final p in container.read(gamePlayersProvider)) p.id: p.color};
+      roster.put([]);
+      await toFirstScoreboard();
+      final players = client.ofType('init').single['players']! as List;
+      expect([for (final p in players) (p as Map)['name']], ['P1', 'Ada']);
+      expect([for (final p in players) (p as Map)['seat']], [0, 1]);
+      expect([for (final p in players) (p as Map)['color']], [colors['p1'], colors['p2']]);
     });
 
     test('Mix alternates over three games: Day, Night, Day', () async {
