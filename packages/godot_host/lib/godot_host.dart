@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:party_host/party_host.dart';
@@ -127,13 +128,68 @@ final Override godotInFrontOverride = hostGodotInFrontProvider.overrideWith((ref
   return () => home?.godotInFront ?? false;
 });
 
-/// The app's one Godot map home controller, or null when the Godot home is off (see [godotHostEnabledProvider]).
+/// Makes the run store for the app's folder and app version, and calls `begin` on it once with the app line. A hosting
+/// app overrides this (W3b); null (the default) means no run record. Only read with [godotKeepsRunningProvider] on.
+final godotRunStoreMakerProvider = Provider<GodotRunStore Function()?>((ref) => null);
+
+/// The run store of the iOS keep-running build, or null: null when [godotKeepsRunningProvider] is off or there is no
+/// maker. The maker runs once per provider life, so `begin` runs once.
+final godotRunStoreProvider = Provider<GodotRunStore?>((ref) {
+  if (!ref.watch(godotKeepsRunningProvider)) return null;
+  final maker = ref.watch(godotRunStoreMakerProvider);
+  return maker?.call();
+});
+
+/// Records the map home's steps into the run store and follows the run: a launch opens it, a finish closes it. Between
+/// a launch and a finish, a background (hidden or paused) and the foreground that follows it are recorded too.
+final class _GodotRunTracker with WidgetsBindingObserver {
+  _GodotRunTracker(this._store);
+
+  final GodotRunStore _store;
+  bool _inRun = false;
+  bool _backgrounded = false;
+
+  void onStep(GodotStep step, String note) {
+    if (step == GodotStep.launch) _inRun = true;
+    if (step == GodotStep.finish) {
+      _inRun = false;
+      _backgrounded = false;
+    }
+    _store.step(step, note: note.isEmpty ? null : note);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_inRun) return;
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      if (_backgrounded) return;
+      _backgrounded = true;
+      _store.step(GodotStep.background);
+    } else if (state == AppLifecycleState.resumed) {
+      if (!_backgrounded) return;
+      _backgrounded = false;
+      _store.step(GodotStep.foreground);
+    }
+  }
+}
+
+/// The app's one Godot map home controller, or null when the Godot home is off (see [godotHostEnabledProvider]). With a
+/// run store that blocks this version, null too: the 2D home is used and nothing is shown. The surface is read only
+/// after that check.
 final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {
   if (!ref.watch(godotHostEnabledProvider)) return null;
+  final store = ref.watch(godotRunStoreProvider);
+  if (store != null && !store.allowed) return null;
+  final tracker = store == null ? null : _GodotRunTracker(store);
+  if (tracker != null) {
+    WidgetsBinding.instance.addObserver(tracker);
+    ref.onDispose(() => WidgetsBinding.instance.removeObserver(tracker));
+  }
   final home = GodotMapHome(
     surface: ref.watch(godotSurfaceProvider),
     container: ref.container,
     keepsRunning: ref.watch(godotKeepsRunningProvider),
+    onStep: tracker?.onStep,
   );
   ref.onDispose(home.dispose);
   return home;
