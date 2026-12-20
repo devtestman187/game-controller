@@ -34,13 +34,13 @@ def load_tool():
 
 def macho_obj(syms):
     """A 64-bit little-endian Mach-O object. syms: (name, kind), kind 'def' (global, defined),
-    'priv' (private extern, defined) or 'undef'. No sections; one LC_SYMTAB."""
+    'priv' (private extern, defined), 'local' (defined, not external) or 'undef'. No sections; one LC_SYMTAB."""
     strtab = bytearray(b'\0')
     nlist = b''
     for name, kind in syms:
         off = len(strtab)
         strtab += name.encode() + b'\0'
-        ntype = {'def': 0x0F, 'priv': 0x1F, 'undef': 0x01}[kind]
+        ntype = {'def': 0x0F, 'priv': 0x1F, 'local': 0x0E, 'undef': 0x01}[kind]
         nsect = 0 if kind == 'undef' else 1
         nlist += struct.pack('<IBBHQ', off, ntype, nsect, 0, 0)
     symoff = 32 + 24
@@ -218,12 +218,15 @@ class EngineTests(unittest.TestCase):
             godot_out = self.tool.read_ar(z.read(GODOT_XC + '/' + SLICE + '/libgodot.a'))
             self.assertEqual([m.name for m in godot_out], ['__.SYMDEF SORTED', 'b.o', 'c.o'])
 
-    def test_case7_private_and_undefined_left_out_and_non_macho_named(self):
+    def test_case7_private_extern_listed_local_and_undefined_left_out_and_non_macho_named(self):
+        # hidden-visibility (private extern, N_EXT|N_PEXT) symbols are linkable between objects, so they
+        # are listed; a non-external local (bit 0x01 clear) and an undefined reference are not.
         a = ar_member('a.o', macho_obj([('_main', 'def')]))
-        b = ar_member('b.o', macho_obj([('_pub', 'def'), ('_priv', 'priv'), ('_undef_ref', 'undef')]))
+        b = ar_member('b.o', macho_obj([('_pub', 'def'), ('_priv', 'priv'), ('_loc', 'local'),
+                                        ('_undef_ref', 'undef')]))
         out, _removed, count = self.run_strip(ar_archive(a, b))
-        self.assertEqual(self.tool.read_symdef(out), [('_pub', 'b.o')])
-        self.assertEqual(count, 1)
+        self.assertEqual(self.tool.read_symdef(out), [('_priv', 'b.o'), ('_pub', 'b.o')])
+        self.assertEqual(count, 2)
         junk = ar_member('junk.o', b'this is not a mach-o object, just text.')
         with self.assertRaises(self.tool.ToolError) as cm:
             self.run_strip(ar_archive(a, junk))

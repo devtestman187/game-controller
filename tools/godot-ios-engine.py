@@ -10,6 +10,10 @@ libgodot.a loses the one member that defines _main (the Swift app-start object).
 sure that _main is defined by nothing else, and that no remaining member of the three libraries needs a
 symbol that only the removed member defined. The symbol table of libgodot.a is rebuilt.
 
+A symbol counts as global when its N_EXT bit is set. Hidden-visibility symbols (N_PEXT, "private extern")
+are included: they are still linkable between objects, so the table must list them and the removed-member
+check must see them. Non-external locals and undefined references are not listed.
+
 Stdlib only (Python 3). Usage:
     python tools/godot-ios-engine.py --templates <x.tpz> --out <engine.zip>
 """
@@ -53,7 +57,7 @@ class Member:
 
 
 class MachO:
-    """Global symbols of one object: defs are defined and global (private externs left out),
+    """Global symbols of one object: defs are defined and global (private externs included),
     undefs are the references (nlist entries with type 0 and value 0)."""
 
     def __init__(self, defs, undefs):
@@ -109,8 +113,9 @@ def _need(obj, off, n, label):
 def macho_symbols(obj, label):
     """Read the LC_SYMTAB of a 64-bit little-endian Mach-O object (no sections needed).
     Stab entries (n_type & 0xe0) are skipped. Type bits: 0 = undefined (a reference when n_value is 0,
-    a common symbol when not), 0x0e = defined in a section, 0x02 = absolute. Global = N_EXT and not
-    N_PEXT. A member that is not 64-bit Mach-O is an error naming it."""
+    a common symbol when not), 0x0e = defined in a section, 0x02 = absolute. Global = n_type & 0x01 (N_EXT),
+    whether or not N_PEXT (0x10) is set, so private externs count. A member that is not 64-bit Mach-O is an
+    error naming it."""
     if len(obj) < 32 or struct.unpack_from('<I', obj, 0)[0] != MACHO64_MAGIC:
         raise ToolError(f'member {label} is not a 64-bit Mach-O object')
     ncmds = struct.unpack_from('<I', obj, 16)[0]
@@ -145,7 +150,7 @@ def macho_symbols(obj, label):
         if t == 0 and value == 0:
             undefs.add(name)
         elif t in (0x0E, 0x02) or t == 0:
-            if (ntype & 0x01) and not (ntype & 0x10):
+            if ntype & 0x01:
                 defs.add(name)
     return MachO(defs, undefs)
 
