@@ -15,11 +15,12 @@ are included: they are still linkable between objects, so the table must list th
 check must see them. Non-external locals and undefined references are not listed.
 
 Stdlib only (Python 3). Usage:
-    python tools/godot-ios-engine.py --templates <x.tpz> --out <engine.zip>
+    python tools/godot-ios-engine.py --templates <x.tpz> --out <engine.zip> [--split-dir <dir>]
 """
 import argparse
 import hashlib
 import io
+import os
 import plistlib
 import struct
 import sys
@@ -37,6 +38,7 @@ MACHO64_MAGIC = 0xFEEDFACF
 LC_SYMTAB = 2
 WARN_BYTES = 50 * 1024 * 1024
 MAX_BYTES = 100 * 1024 * 1024
+SPLIT_MAX_BYTES = 90 * 1024 * 1024
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 
 
@@ -289,8 +291,18 @@ def _zip_bytes(files):
     return buf.getvalue()
 
 
-def build_engine(templates_path, out_path):
-    """Write the engine zip to out_path. Returns a dict with sha256, size, removed and symbols."""
+def _split_zips(files):
+    """One zip per xcframework: only its own files, same bytes and same zip rules as the main zip."""
+    out = {}
+    for xc, _lib in XCFRAMEWORKS:
+        prefix = xc + '/'
+        out[xc] = _zip_bytes({p: d for p, d in files.items() if p.startswith(prefix)})
+    return out
+
+
+def build_engine(templates_path, out_path, split_dir=None):
+    """Write the engine zip to out_path, and with split_dir one zip per xcframework in that folder.
+    Returns a dict with sha256, size, removed, symbols and split (name, sha256, size per split zip)."""
     with zipfile.ZipFile(templates_path) as tpz:
         try:
             ios_bytes = tpz.read('templates/ios.zip')
@@ -319,19 +331,33 @@ def build_engine(templates_path, out_path):
         raise ToolError(f'engine zip is {len(data)} bytes, over the 100 MiB limit')
     if len(data) > WARN_BYTES:
         print(f'warning: engine zip is {len(data)} bytes, over 50 MiB', file=sys.stderr)
+    split = []
+    if split_dir is not None:
+        split_data = _split_zips(files)
+        for xc, zdata in split_data.items():
+            if len(zdata) > SPLIT_MAX_BYTES:
+                raise ToolError(f'split zip {xc}.zip is {len(zdata)} bytes, over the 90 MiB limit')
+        os.makedirs(split_dir, exist_ok=True)
+        for xc, zdata in split_data.items():
+            name = xc + '.zip'
+            with open(os.path.join(split_dir, name), 'wb') as f:
+                f.write(zdata)
+            split.append({'name': name, 'sha256': hashlib.sha256(zdata).hexdigest(), 'size': len(zdata)})
     with open(out_path, 'wb') as f:
         f.write(data)
     return {'sha256': hashlib.sha256(data).hexdigest(), 'size': len(data),
-            'removed': removed, 'symbols': symbols}
+            'removed': removed, 'symbols': symbols, 'split': split}
 
 
 def main(argv):
     ap = argparse.ArgumentParser(description='Build the device-only Godot iOS engine zip.')
     ap.add_argument('--templates', required=True, help='the official export templates .tpz')
     ap.add_argument('--out', required=True, help='the output zip')
+    ap.add_argument('--split-dir', default=None,
+                    help='also write one zip per xcframework (<folder name>.zip) into this folder')
     args = ap.parse_args(argv)
     try:
-        result = build_engine(args.templates, args.out)
+        result = build_engine(args.templates, args.out, split_dir=args.split_dir)
     except ToolError as e:
         print(f'error: {e}', file=sys.stderr)
         return 1
@@ -339,6 +365,8 @@ def main(argv):
     print(f"size {result['size']}")
     print(f"removed member {result['removed']}")
     print(f"symbols {result['symbols']}")
+    for s in result['split']:
+        print(f"split {s['name']} {s['sha256']} {s['size']}")
     return 0
 
 

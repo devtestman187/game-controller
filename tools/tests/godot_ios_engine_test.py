@@ -232,6 +232,54 @@ class EngineTests(unittest.TestCase):
             self.run_strip(ar_archive(a, junk))
         self.assertIn('junk.o', str(cm.exception))
 
+    def test_case8_split_zips_one_per_xcframework(self):
+        a = ar_member('a.o', macho_obj([('_main', 'def'), ('_helper_a', 'def')]))
+        b = ar_member('b.o', macho_obj([('_foo', 'def'), ('_bar', 'undef')]))
+        c = ar_member('c.o', macho_obj([('_bar', 'def')]))
+        molten = ar_archive(ar_member('mvk.o', macho_obj([('_mvk_init', 'def')])))
+        access = ar_archive(ar_member('ak.o', macho_obj([('_ak_init', 'def')])))
+        tpz = make_tpz(os.path.join(self.tmp, 'x.tpz'), ar_archive(a, b, c), molten, access)
+        main_zip = os.path.join(self.tmp, 'engine.zip')
+        split1 = os.path.join(self.tmp, 'split1')
+        split2 = os.path.join(self.tmp, 'split2')
+        summary = self.tool.build_engine(tpz, main_zip, split_dir=split1)
+        self.tool.build_engine(tpz, os.path.join(self.tmp, 'engine2.zip'), split_dir=split2)
+        self.assertEqual(sorted(x['name'] for x in summary['split']), [
+            'AccessKit.xcframework.zip',
+            'MoltenVK.xcframework.zip',
+            'libgodot.ios.release.xcframework.zip',
+        ])
+        expected = {
+            'libgodot.ios.release.xcframework': ['libgodot.ios.release.xcframework/Info.plist',
+                                                 'libgodot.ios.release.xcframework/ios-arm64/libgodot.a'],
+            'MoltenVK.xcframework': ['MoltenVK.xcframework/Info.plist',
+                                     'MoltenVK.xcframework/ios-arm64/libMoltenVK.a'],
+            'AccessKit.xcframework': ['AccessKit.xcframework/Info.plist',
+                                      'AccessKit.xcframework/ios-arm64/libaccesskit.a'],
+        }
+        with zipfile.ZipFile(main_zip) as zm:
+            main_bytes = {i.filename: zm.read(i.filename) for i in zm.infolist()}
+        for xc, _lib in XC_LIBS:
+            name = xc + '.zip'
+            with open(os.path.join(split1, name), 'rb') as f:
+                d1 = f.read()
+            with open(os.path.join(split2, name), 'rb') as f:
+                d2 = f.read()
+            self.assertEqual(hashlib.sha256(d1).hexdigest(), hashlib.sha256(d2).hexdigest())
+            entry = [x for x in summary['split'] if x['name'] == name][0]
+            self.assertEqual(entry['sha256'], hashlib.sha256(d1).hexdigest())
+            self.assertEqual(entry['size'], len(d1))
+            with zipfile.ZipFile(io.BytesIO(d1)) as z:
+                infos = z.infolist()
+                self.assertEqual([i.filename for i in infos], expected[xc])
+                for i in infos:
+                    self.assertEqual(i.date_time, (1980, 1, 1, 0, 0, 0))
+                    self.assertEqual(i.external_attr >> 16, 0o644)
+                    self.assertEqual(i.create_system, 3)
+                    self.assertEqual(z.read(i.filename), main_bytes[i.filename])
+                plist = plistlib.loads(z.read(xc + '/Info.plist'))
+                self.assertEqual([x['LibraryIdentifier'] for x in plist['AvailableLibraries']], [SLICE])
+
 
 def main():
     suite = unittest.TestLoader().loadTestsFromTestCase(EngineTests)

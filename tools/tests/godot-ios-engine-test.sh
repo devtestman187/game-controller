@@ -3,7 +3,8 @@
 # Mach-O objects in BSD ar archives and a fake .tpz. Cases: _main removed and the symbol table rebuilt;
 # _main defined exactly once; a reference left only to the removed object fails (from the same archive,
 # or from MoltenVK); _main left in AccessKit fails; zip shape, ios-arm64 only, 1980 timestamps, identical
-# bytes twice; private externs left out of the table; a non-Mach-O member named in the error.
+# bytes twice; private externs listed in the table, undefined and non-external symbols left out; a non-Mach-O
+# member named in the error; --split-dir writes one zip per xcframework with the same bytes.
 # Runs tools/tests/godot_ios_engine_test.py with python3 if present, else python. The Python file prints
 # PASS <case> / FAIL <case> per case and the exit code is 1 on any fail.
 #
