@@ -153,6 +153,8 @@ class GodotMapHome extends ChangeNotifier {
       _starting = false;
       _wantShown = false;
       _fallback = true;
+      // An older night's launch may have fronted Godot and left it for this night.
+      _surface.back().ignore();
       notifyListeners();
       return;
     }

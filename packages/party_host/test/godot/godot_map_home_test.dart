@@ -724,6 +724,23 @@ void main() {
         expect(backs(), 0);
       });
 
+      test('keepsRunning: a newer night whose port is taken brings Flutter back over an older launch', () async {
+        final keep = watched();
+        final gate = surface.launchGate = Completer<void>();
+        final entering = keep.enterHome(init: _init, city: _city, title: 'Short');
+        await _until(() => surface.launches == 1);
+        final port = surface.port!;
+        await keep.endNight();
+        final taken = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+        addTearDown(taken.close);
+        final newer = keep.enterHome(init: _init, city: _city, title: 'Newer');
+        log.clear();
+        gate.complete(); // the older launch returns while the newer night still wants the map
+        await Future.wait([entering, newer]);
+        expect(surface.launches, 1);
+        expect(backs(), 1);
+      });
+
       test('keepsRunning: 9 quiet ticks and then stats keep 3D; the count starts over', () async {
         final keep = watched();
         final client = await playNight(keep, 'Night one');
