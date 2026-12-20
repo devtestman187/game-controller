@@ -191,6 +191,9 @@ bool godotAllowed({required String version, GodotBlock? block}) => block == null
 final _webAddress = RegExp(r'(?:wss?|https?)://\S+', caseSensitive: false);
 final _userPath = RegExp(r'(/Users/|/home/|/Containers/|C:\\Users\\)\S*', caseSensitive: false);
 final _uuid = RegExp(r'\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b');
+
+/// The map's own warnings name a player by id, which may be from an earlier run's night.
+final _quotedPlayer = RegExp(r"\bplayer '[^'\r\n]*");
 final _key = RegExp(r'\b[0-9a-fA-F]{32}\b');
 final _ipv4 = RegExp(r'(?<!v=)\b(?:\d{1,3}\.){3}\d{1,3}\b');
 final _ipv6 = RegExp(
@@ -206,6 +209,7 @@ String filterReport(String text, {Iterable<String> names = const [], Iterable<St
       .replaceAll(_webAddress, '<address>')
       .replaceAllMapped(_userPath, (m) => '${m[1]}<path>')
       .replaceAll(_uuid, '<id>')
+      .replaceAll(_quotedPlayer, "player '<id>")
       .replaceAll(_key, '<key>')
       .replaceAll(_ipv4, '<address>')
       .replaceAll(_ipv6, '<address>');

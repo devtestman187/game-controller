@@ -223,6 +223,13 @@ void main() {
       expect(filterReport('id p0 ok', ids: ['p0']), 'id <id> ok');
     });
 
+    test('the player id in an engine warning goes even when no id is known', () {
+      const line = "map home: player 'p7' has no number seat; its pawn is skipped";
+      const filtered = "map home: player '<id>' has no number seat; its pawn is skipped";
+      expect(filterReport(line), filtered);
+      expect(filterReport(filtered), filtered);
+    });
+
     test('keys, addresses, URLs and UUIDs are replaced', () {
       expect(filterReport('0123456789abcdef0123456789abcdef'), '<key>');
       expect(filterReport('192.168.1.20'), '<address>');
