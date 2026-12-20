@@ -146,7 +146,8 @@ String? _takeTestKind(Ref ref) {
 }
 
 /// Lets the 3D map home count again after a problem (batch A3): clears the store's block and asks [godotMapHomeProvider]
-/// again. Never while a hosted night is running: the block is cleared and the home counts from the next night. With no
+/// again. Never while a hosted night is running: the block is cleared and the home counts from the next night
+/// ([godotMapHomeProvider] asks again when the night ends). With no
 /// run store it does nothing.
 void godotAllowAgain(Ref ref) {
   final store = ref.read(godotRunStoreProvider);
@@ -254,7 +255,13 @@ final godotMapHomeProvider = Provider<GodotMapHome?>((ref) {
   if (!ref.watch(godotHostEnabledProvider)) return null;
   final store = ref.watch(godotRunStoreProvider);
   if (store == null && ref.watch(godotKeepsRunningProvider)) return null;
-  if (store != null && !store.allowed) return null;
+  if (store != null && !store.allowed) {
+    // "Turn 3D map on" during a night waits for that night to end: ask again then.
+    ref.listen(partyNightProvider, (_, night) {
+      if (night == null && store.allowed) ref.invalidateSelf();
+    });
+    return null;
+  }
   final tracker = store == null ? null : _GodotRunTracker(store);
   if (tracker != null) {
     WidgetsBinding.instance.addObserver(tracker);

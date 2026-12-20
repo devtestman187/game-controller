@@ -264,7 +264,7 @@ void main() {
       expect(swift, contains('thermalStateDidChangeNotification'));
       expect(swift, contains('didEnterBackgroundNotification'));
       expect(swift, contains('willEnterForegroundNotification'));
-      expect(logFile.readAsStringSync(), contains('repeating: 10'));
+      expect(logFile.readAsStringSync(), contains('repeating: .seconds(10)'));
     });
   });
 }

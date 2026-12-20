@@ -1,7 +1,7 @@
 // NOT COMPILED: written on a PC with no Swift or Xcode.
 //
 // Plain C entry points to the Godot engine inside the app. No Godot headers, only Foundation types.
-// EVERY function must be called on the main thread; called from another thread, each returns at once and does nothing
+// Every function down to godot_shim_started must be called on the main thread; called from another thread, each returns at once and does nothing
 // (godot_shim_start returns -4, godot_shim_scene_event and godot_shim_started return false).
 #ifndef GODOT_HOST_SHIM_H
 #define GODOT_HOST_SHIM_H

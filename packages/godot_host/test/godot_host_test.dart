@@ -34,6 +34,8 @@ class _NoNight extends PartyNight {
 class _HostedNight extends PartyNight {
   @override
   NightState? build() => NightState.start(length: NightLength.three, awards: NightAward.values.take(3).toList());
+
+  void over() => state = null;
 }
 
 void main() {
@@ -496,6 +498,32 @@ void main() {
       container.read(allowAgainProbe)();
       expect(store.allowed, isTrue);
       expect(container.read(godotMapHomeProvider), isNull, reason: 'the home counts from the next night');
+      (container.read(partyNightProvider.notifier) as _HostedNight).over();
+      expect(
+        container.read(godotMapHomeProvider),
+        isNotNull,
+        reason: 'the night is over: the next one has the 3D home',
+      );
+    });
+
+    test('a night that ends while the 3D map is still off leaves it off', () {
+      final dir = Directory.systemTemp.createTempSync('godot-host-allow-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}${Platform.pathSeparator}block.json')
+          .writeAsStringSync(const GodotBlock(version: '1.0.0', reason: 'test', at: '2026-12-19T00:00:00Z').toJson());
+      final container = ProviderContainer(
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+          godotSurfaceProvider.overrideWith((ref) => _CountingSurface()),
+          partyNightProvider.overrideWith(_HostedNight.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(container.read(godotMapHomeProvider), isNull);
+      (container.read(partyNightProvider.notifier) as _HostedNight).over();
+      expect(container.read(godotMapHomeProvider), isNull);
     });
 
     test('godotAllowAgain with no store does nothing', () {

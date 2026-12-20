@@ -40,7 +40,7 @@ final class GodotRunLog {
     func startTimer() {
         if timer != nil { return }
         let source = DispatchSource.makeTimerSource(queue: queue)
-        source.schedule(deadline: .now() + 10, repeating: 10)
+        source.schedule(deadline: .now() + 10, repeating: .seconds(10))
         source.setEventHandler { [weak self] in
             self?.append("memory", nil)
         }
