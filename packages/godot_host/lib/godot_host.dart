@@ -132,13 +132,18 @@ final Override godotInFrontOverride = hostGodotInFrontProvider.overrideWith((ref
 /// app overrides this (W3b); null (the default) means no run record. Only read with [godotKeepsRunningProvider] on.
 final godotRunStoreMakerProvider = Provider<GodotRunStore Function()?>((ref) => null);
 
-/// The run store of the iOS keep-running build, or null: null when [godotKeepsRunningProvider] is off or there is no
-/// maker. With keep-running on and a null store, [godotMapHomeProvider] is null too. The maker runs once per provider
-/// life, so `begin` runs once.
+/// The run store of the iOS keep-running build, or null: null when [godotKeepsRunningProvider] is off, there is no
+/// maker or the maker throws. With keep-running on and a null store, [godotMapHomeProvider] is null too. The maker runs
+/// once per provider life, so `begin` runs once.
 final godotRunStoreProvider = Provider<GodotRunStore?>((ref) {
   if (!ref.watch(godotKeepsRunningProvider)) return null;
   final maker = ref.watch(godotRunStoreMakerProvider);
-  return maker?.call();
+  try {
+    return maker?.call();
+  } on Object {
+    // A store that cannot be made is no store: the 2D home is used and the night goes on.
+    return null;
+  }
 });
 
 /// Records the map home's steps into the run store and follows the run: a launch opens it, a finish closes it. Between

@@ -95,6 +95,19 @@ void main() {
       expect(counts.launches, 0);
     });
 
+    test('a maker that throws: no run store and no map home (the 2D home), and nothing throws', () {
+      final container = ProviderContainer(
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => throw const FileSystemException('no folder')),
+        ],
+      );
+      addTearDown(container.dispose);
+      expect(container.read(godotRunStoreProvider), isNull);
+      expect(container.read(godotMapHomeProvider), isNull);
+    });
+
     test('keeps running off with no maker, or with a maker: the 3D home exists and onStep is null, as today', () {
       final cases = [(keepsRunning: false, dir: false), (keepsRunning: false, dir: true)];
       for (final c in cases) {
