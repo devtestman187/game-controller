@@ -218,7 +218,12 @@ void main() {
       depth: 1.0,
       afterPlaza: false,
       lit: false,
-      paint: (Canvas canvas) => canvas.drawRect(right, Paint()..color = const Color(0xFF000000)),
+      paint: (Canvas canvas) => canvas.drawRect(
+        right,
+        Paint()
+          ..color = const Color(0xFF000000)
+          ..blendMode = BlendMode.dstOut,
+      ),
     );
     final frame = await _frame(tester, houses: houses, props: props, cut: true, extraShapes: [occluder]);
     expect(
@@ -243,7 +248,12 @@ void main() {
       depth: 1.0,
       afterPlaza: false,
       lit: false,
-      paint: (Canvas canvas) => canvas.drawRect(house, Paint()..color = const Color(0xFF000000)),
+      paint: (Canvas canvas) => canvas.drawRect(
+        house,
+        Paint()
+          ..color = const Color(0xFF000000)
+          ..blendMode = BlendMode.dstOut,
+      ),
     );
     final frame = await _frame(tester, houses: houses, props: props, cut: true, extraShapes: [occluder]);
     expect(_px(frame, house.center), _white);

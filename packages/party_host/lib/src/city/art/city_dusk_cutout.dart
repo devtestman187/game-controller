@@ -29,6 +29,10 @@ import 'city_v7_palette.dart' show cityV7DuskSlabWhite;
 
 /// One shape of the cut: [lit] shapes are taken out of the tint, the others are put back into it. [depth] and [afterPlaza]
 /// place it in the still layer's draw order, and [paint] draws its silhouette (any opaque colour; only alpha counts).
+///
+/// The painter calls [paint] for every shape and opens no layer per shape. So an unlit shape's [paint] takes its own
+/// silhouette out of the cut: it draws with [BlendMode.dstOut] (a layer of its own, if it draws more than one thing). A
+/// lit shape draws normally, which adds it to the cut.
 typedef CityCutShape = ({double depth, bool afterPlaza, bool lit, void Function(Canvas canvas) paint});
 
 /// Every shape of the night cut on [layout], in the order the still layer draws them: the houses and (with [newLook] and
@@ -44,6 +48,10 @@ List<CityCutShape> cityDuskCutShapes({
 }) {
   final stage = layout.stage;
   final cut = Paint()..filterQuality = FilterQuality.medium;
+  // An unlit prop takes its silhouette out of the cut directly (one paint for them all, see [CityCutShape]).
+  final unlitCut = Paint()
+    ..filterQuality = FilterQuality.medium
+    ..blendMode = BlendMode.dstOut;
   final shapes = <CityCutShape>[];
   if (sprites != null) {
     for (final cornerId in cityDistrictBlocks.keys) {
@@ -73,19 +81,20 @@ List<CityCutShape> cityDuskCutShapes({
     for (final placement in cityStillProps(litProps)) {
       final sprite = litProps.spriteFor(placement.sprite, daylight: false);
       if (sprite == null) continue;
+      // Lamps, posts and the fountain are lit; trees, bushes and flowers are under the tint, and where one stands in
+      // front of a lit shape it takes its own silhouette back out of the cut (the walk below).
+      final lit = cityLitPropNames.contains(placement.sprite);
       shapes.add((
         depth: cityPropDepth(placement),
         afterPlaza: placement.z > 0 || cityPropDepth(placement) > cityPlazaDepth,
-        // Lamps, posts and the fountain are lit; trees, bushes and flowers are under the tint, and where one stands in
-        // front of a lit shape it takes its own silhouette back out of the cut (the walk below).
-        lit: cityLitPropNames.contains(placement.sprite),
+        lit: lit,
         paint: (canvas) {
           final image = sprite.image;
           canvas.drawImageRect(
             image,
             Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
             cityPropRect(litProps, stage, placement, sprite),
-            cut,
+            lit ? cut : unlitCut,
           );
         },
       ));
@@ -109,7 +118,12 @@ List<CityCutShape> cityDuskCutShapes({
           depth: (cell.gx + cell.gy).toDouble(),
           afterPlaza: false,
           lit: false,
-          paint: (Canvas canvas) => paintCityTree(canvas, stage, cell, look),
+          // A tree is several draws that overlap, so it keeps one layer of its own, cut out in one step.
+          paint: (Canvas canvas) {
+            canvas.saveLayer(null, Paint()..blendMode = BlendMode.dstOut);
+            paintCityTree(canvas, stage, cell, look);
+            canvas.restore();
+          },
         ),
     ...extraShapes,
     if (newLook)
@@ -164,7 +178,7 @@ final class CityDuskCutoutPainter extends CustomPainter {
     canvas.saveLayer(area, Paint());
     canvas.drawRect(area, Paint()..color = tint);
     // The cut is built in its own layer, then taken out of the tint in one step: a lit shape adds to it, an unlit one
-    // drawn later takes its silhouette out of it again.
+    // drawn later takes its silhouette out of it again (each shape does its own blend, see [CityCutShape]).
     canvas.saveLayer(area, Paint()..blendMode = BlendMode.dstOut);
     for (final shape in cityDuskCutShapes(
       layout: layout,
@@ -174,13 +188,7 @@ final class CityDuskCutoutPainter extends CustomPainter {
       look: look,
       extraShapes: extraShapes,
     )) {
-      if (shape.lit) {
-        shape.paint(canvas);
-      } else {
-        canvas.saveLayer(area, Paint()..blendMode = BlendMode.dstOut);
-        shape.paint(canvas);
-        canvas.restore();
-      }
+      shape.paint(canvas);
     }
     canvas.restore();
     canvas.restore();
