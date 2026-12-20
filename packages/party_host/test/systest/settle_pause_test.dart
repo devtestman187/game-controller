@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'systest_support.dart';
@@ -97,6 +99,46 @@ void main() {
     expect(calls, 2);
     expect(overlapped, isFalse, reason: 'the second pump started only after the first returned');
   }, timeout: _ten);
+
+  systestWidgets('with a pump still pending plain expect throws, expectSync checks, and close waits for that pump', (
+    tester,
+  ) async {
+    final t = await openSystest(tester);
+    var inFront = false;
+    final gate = Completer<void>();
+    // As the real pump: guarded, and it returns only when Flutter is back in front.
+    t.pumpFrame = (time) => TestAsyncUtils.guard<void>(() {
+      inFront = true;
+      return gate.future;
+    });
+    var drawNext = false;
+    t.pauseWhile = () {
+      if (drawNext && !gate.isCompleted) gate.complete(); // whoever waits for the owed frame gets it
+      return inFront;
+    };
+    await t.settle();
+    inFront = false; // Flutter is in front again, but its frame is not drawn yet
+
+    Object? conflict;
+    try {
+      expect(1, 1);
+    } on FlutterError catch (e) {
+      conflict = e;
+    }
+    expectSync(conflict.toString(), contains('Guarded function conflict'));
+    expectSync(1, 1);
+
+    // The night may end here: closing the host pumps, so it must let the pending pump return first.
+    drawNext = true;
+    await t.close();
+    expect(tester.takeException(), isNull);
+  }, timeout: _ten);
+
+  test('the rig a device night runs checks with expectSync only: a pump may be pending at any of its checks', () {
+    final rig = File('test/systest/city_rig.dart').readAsStringSync();
+    expect(RegExp(r'\bexpect\(').allMatches(rig), isEmpty);
+    expect(RegExp(r'\bexpectSync\(').allMatches(rig), isNotEmpty);
+  });
 
   systestWidgets('with no pause hook settle pumps at once', (tester) async {
     final t = await openSystest(tester);

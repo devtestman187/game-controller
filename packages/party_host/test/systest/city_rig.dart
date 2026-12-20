@@ -187,7 +187,7 @@ final class CityRig {
     final after = shown.after;
     if (before == null || after == null) fail('a shown reveal carries the boards before and after the stop');
     final steps = revealSteps(before: before, after: after, reveal: reveals);
-    expect(scheduler.asked.last, Duration(milliseconds: max(_revealHoldMinMs, revealHoldFor(steps))));
+    expectSync(scheduler.asked.last, Duration(milliseconds: max(_revealHoldMinMs, revealHoldFor(steps))));
     scheduler.fires.last();
     await t.until(() => container.read(cityStopProvider) == null);
     return reveals;
@@ -209,7 +209,7 @@ final class CityRig {
   Future<void> gatePick(String winner, String rival) async {
     final controller = container.read(cityStopProvider)!.controller;
     final pick = controller.round!;
-    expect(pick.players, [winner], reason: 'only the gate winner is asked');
+    expectSync(pick.players, [winner], reason: 'only the gate winner is asked');
     final cardId = '$gateCardPrefix$rival';
     if (winner == localId) {
       pick.pick(winner, pickId: cardId, locked: true);
@@ -310,8 +310,8 @@ Future<String> playWholeNight(
   // [pauseWhile] holds while another activity is in front of Flutter: settle then skips every pump (see Systest).
   rig.t.pauseWhile = pauseWhile;
   final seats = rig.seats;
-  expect(rig.localId, isNull);
-  expect(seats, hasLength(phones));
+  expectSync(rig.localId, isNull);
+  expectSync(seats, hasLength(phones));
   final night = rig.night;
 
   CityStopState? shown;
@@ -324,9 +324,9 @@ Future<String> playWholeNight(
     final winner = (game - 1) % seats.length;
     await rig.play(_round(rig, winner), atMapHome: atMapHome == null ? null : () => atMapHome(game));
     rig.pay({for (final id in seats) id: _bolts(rig, id, winner, game)});
-    expect(night.gamesPlayed, game);
+    expectSync(night.gamesPlayed, game);
     for (final id in seats) {
-      expect(night.bolts(id), rig.expected[id], reason: 'game $game pay of $id');
+      expectSync(night.bolts(id), rig.expected[id], reason: 'game $game pay of $id');
     }
     await afterPay?.call(game);
     if (game == _gateRound) {
@@ -338,32 +338,32 @@ Future<String> playWholeNight(
           .offers
           .lastWhere((o) => o.cards.any((c) => c.id.startsWith(gateCardPrefix)));
       final expectedRivals = phones - 1 < ChoicesMessage.maxCards ? phones - 1 : ChoicesMessage.maxCards;
-      expect(offer.cards, hasLength(expectedRivals), reason: 'the gate offer lists at most 6 rivals');
-      expect(offer.cards.any((c) => c.id == '$gateCardPrefix$gateWinner'), isFalse, reason: 'no self gate');
-      expect(night.board.gate?.roadId, night.tokenOf(rival)?.roadId, reason: 'the gate stands on the rival road');
+      expectSync(offer.cards, hasLength(expectedRivals), reason: 'the gate offer lists at most 6 rivals');
+      expectSync(offer.cards.any((c) => c.id == '$gateCardPrefix$gateWinner'), isFalse, reason: 'no self gate');
+      expectSync(night.board.gate?.roadId, night.tokenOf(rival)?.roadId, reason: 'the gate stands on the rival road');
     }
     final reveals = await rig.finishStop(game);
     final state = shown;
     shown = null;
-    expect(state, isNotNull, reason: 'game $game: the reveal was shown');
-    expect({for (final r in reveals) r.playerId}, ids, reason: 'game $game: every seat is in the reveal');
-    expect(reveals, hasLength(phones));
+    expectSync(state, isNotNull, reason: 'game $game: the reveal was shown');
+    expectSync({for (final r in reveals) r.playerId}, ids, reason: 'game $game: every seat is in the reveal');
+    expectSync(reveals, hasLength(phones));
     for (final CitySnapshot snapshot in [?state?.before, ?state?.after]) {
-      expect({for (final t in snapshot.tokens) t.playerId}, ids, reason: 'game $game: every seat has a token');
+      expectSync({for (final t in snapshot.tokens) t.playerId}, ids, reason: 'game $game: every seat has a token');
     }
     for (final id in seats) {
-      expect(night.bolts(id), rig.expected[id], reason: 'game $game Bolts of $id after the stop');
+      expectSync(night.bolts(id), rig.expected[id], reason: 'game $game Bolts of $id after the stop');
     }
   }
 
   for (final phone in rig.t.phones) {
-    expect(phone.offers, isNotEmpty, reason: '${phone.id} was offered cards');
+    expectSync(phone.offers, isNotEmpty, reason: '${phone.id} was offered cards');
     for (final offer in phone.offers) {
-      expect(offer.cards.length, inInclusiveRange(1, ChoicesMessage.maxCards), reason: '${phone.id} offer size');
+      expectSync(offer.cards.length, inInclusiveRange(1, ChoicesMessage.maxCards), reason: '${phone.id} offer size');
     }
   }
-  expect(rig.container.read(partyNightProvider)!.isOver, isTrue);
-  expect(night.champions(), isNotEmpty);
-  expect(tester.takeException(), isNull);
+  expectSync(rig.container.read(partyNightProvider)!.isOver, isTrue);
+  expectSync(night.champions(), isNotEmpty);
+  expectSync(tester.takeException(), isNull);
   return night.champions().first;
 }
