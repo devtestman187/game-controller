@@ -8,6 +8,14 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 
+#import <execinfo.h>
+#import <mach/mach.h>
+#import <os/proc.h>
+#import <stdio.h>
+#import <stdlib.h>
+#import <time.h>
+#import <unistd.h>
+
 @interface GDTView : UIView
 // A float in the engine (godot_view_apple_embedded.h): never read or write it through an integer-typed call.
 @property(nonatomic) float preferredFrameRate;
@@ -39,6 +47,10 @@ static int sStartResult = 0;
 static bool sStarted = false;
 static bool sRateSaved = false;
 static float sOwnRate = 0;
+// The open native.log descriptor, set from Swift before the engine starts. Plain C globals: the exit hook below reads
+// them and must not touch Swift or Objective-C objects.
+static volatile int sLogFd = -1;
+static bool sExitHookRegistered = false;
 
 static UIView *GodotContainerView(void) {
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -151,4 +163,64 @@ bool godot_shim_scene_event(int kind) {
   IMP imp = [sService methodForSelector:selector];
   ((void (*)(id, SEL, id))imp)(sService, selector, nil);
   return true;
+}
+
+// Runs when the process ends through exit(): writes one line and the stack to the descriptor that is already open, and
+// syncs. Only C calls on stack buffers; no Swift, no Objective-C, no heap use of our own.
+static void GodotExitHook(void) {
+  int fd = sLogFd;
+  if (fd < 0) return;
+  char line[64];
+  time_t now = time(NULL);
+  struct tm parts;
+  if (gmtime_r(&now, &parts) != NULL) {
+    int length = snprintf(line, sizeof(line), "%04d-%02d-%02dT%02d:%02d:%02dZ exit\n", parts.tm_year + 1900,
+                          parts.tm_mon + 1, parts.tm_mday, parts.tm_hour, parts.tm_min, parts.tm_sec);
+    if (length > 0 && length < (int)sizeof(line)) {
+      ssize_t written = write(fd, line, (size_t)length);
+      (void)written;
+    }
+  }
+  void *frames[64];
+  int count = backtrace(frames, 64);
+  if (count > 0) backtrace_symbols_fd(frames, count, fd);
+  fsync(fd);
+}
+
+void godot_shim_set_log_fd(int fd) {
+  sLogFd = fd;
+  if (fd >= 0 && !sExitHookRegistered) {
+    sExitHookRegistered = true;
+    atexit(GodotExitHook);
+  }
+}
+
+int godot_shim_footprint_mb(void) {
+  task_vm_info_data_t info;
+  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+  kern_return_t result = task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count);
+  if (result != KERN_SUCCESS) return 0;
+  return (int)(info.phys_footprint / (1024ULL * 1024ULL));
+}
+
+int godot_shim_free_mb(void) {
+  return (int)(os_proc_available_memory() / (1024ULL * 1024ULL));
+}
+
+void godot_shim_test_fault(int kind) {
+  switch (kind) {
+    case 0: {
+      volatile int *nothing = nullptr;
+      *nothing = 1;  // a write through a null pointer
+      break;
+    }
+    case 1:
+      exit(3);
+      break;
+    case 2:
+      for (;;) sleep(1000);  // the calling thread never returns
+      break;
+    default:
+      break;
+  }
 }

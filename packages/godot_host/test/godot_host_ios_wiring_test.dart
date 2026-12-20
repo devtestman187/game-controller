@@ -100,4 +100,171 @@ void main() {
     final manifest = File('ios/Package.swift').readAsStringSync();
     expect(manifest, contains('.copy("Resources/GodotLicenses.txt")'));
   });
+
+  group('the native record and the engine log (batch A3, slice 2)', () {
+    final swift = File('ios/Sources/GodotHost/GodotHostController.swift').readAsStringSync();
+    final shim = File('ios/Sources/GodotHostShim/GodotHostShim.mm').readAsStringSync();
+    final header = File('ios/Sources/GodotHostShim/include/GodotHostShim.h').readAsStringSync();
+    final logFile = File('ios/Sources/GodotHost/GodotRunLog.swift');
+    final launchStart = swift.indexOf('private func launch(');
+    final launchEnd = swift.indexOf('private func mapFilePath');
+    final launchBody = launchStart < 0 || launchEnd < launchStart ? '' : swift.substring(launchStart, launchEnd);
+
+    test('the argument names are the Dart ones: record and test', () {
+      expect(swift, contains('public static let record = "record"'));
+      expect(swift, contains('public static let test = "test"'));
+      expect(launchBody, contains('map?[GodotHostNames.record] as? String'));
+      expect(launchBody, contains('map?[GodotHostNames.test] as? String'));
+    });
+
+    test('--log-file comes before the -- separator, the look arguments after it', () {
+      final logFlag = launchBody.indexOf('"--log-file"');
+      final separator = launchBody.indexOf('args.append("--")');
+      final look = launchBody.indexOf('args.append(contentsOf: look');
+      expect(logFlag, greaterThan(launchBody.indexOf('"--audio-driver"')));
+      expect(separator, greaterThan(logFlag));
+      expect(look, greaterThan(separator));
+      expect(launchBody, contains('godot.log'));
+    });
+
+    test('argv is built once and reused after "no window"', () {
+      expect(launchBody, contains('if keptArgv == nil {'));
+      expect(RegExp(r'strdup\(').allMatches(swift).length, 1);
+      expect(launchBody, contains('godot_shim_start(Int32(count), keptArgv)'));
+    });
+
+    test('the run log file opens native.log, appends and syncs', () {
+      expect(logFile.existsSync(), isTrue);
+      final text = logFile.readAsStringSync();
+      expect(text, contains('native.log'));
+      expect(text, contains('O_APPEND'));
+      expect(text, contains('fsync('));
+      expect(text, contains('thermalState'));
+      expect(text, contains('godot_shim_footprint_mb()'));
+      expect(text, contains('godot_shim_free_mb()'));
+      expect(text, contains('DispatchQueue(label:'));
+      expect(text, contains('queue.sync'));
+    });
+
+    test('the lines use only the record steps, in the controller and the log', () {
+      const allowed = {
+        'launch',
+        'view',
+        'firstFrame',
+        'shown',
+        'hidden',
+        'background',
+        'foreground',
+        'memory',
+        'heat',
+        'problem',
+      };
+      final text = swift + logFile.readAsStringSync();
+      final used = RegExp(r'\.line\("(\w+)"').allMatches(text).map((m) => m.group(1)!).toSet();
+      final timer = RegExp(r'append\("(\w+)"').allMatches(text).map((m) => m.group(1)!).toSet();
+      expect(used.difference(allowed), isEmpty);
+      expect(timer.difference(allowed), isEmpty);
+      expect(used, containsAll(<String>['launch', 'view', 'firstFrame', 'shown', 'hidden', 'problem']));
+      expect(used, containsAll(<String>['background', 'foreground', 'memory', 'heat']));
+    });
+
+    test('launch is written before the engine starts and view after it returned 0', () {
+      final launch = launchBody.indexOf('.line("launch")');
+      final start = launchBody.indexOf('godot_shim_start(');
+      final view = launchBody.indexOf('.line("view")');
+      expect(launch, greaterThan(-1));
+      expect(start, greaterThan(launch));
+      expect(view, greaterThan(start));
+      expect(launchBody, contains('"start code \\(code)"'));
+    });
+
+    test('no record argument means no log: every write goes through the optional log', () {
+      expect(launchBody, contains('if runLog == nil'));
+      final writes = RegExp(r'^.*\.line\(.*$', multiLine: true).allMatches(swift).map((m) => m.group(0)!);
+      for (final line in writes) {
+        expect(line, contains('runLog?.'), reason: line);
+      }
+    });
+
+    test('the token and the argument list are never given to the log', () {
+      final text = swift + logFile.readAsStringSync();
+      for (final line in text.split('\n')) {
+        if (line.contains('runLog') || line.contains('.line(')) {
+          expect(RegExp(r'token|secret|args|argv', caseSensitive: false).hasMatch(line), isFalse, reason: line);
+        }
+      }
+    });
+
+    test('the exit hook exists in the shim and writes to the open descriptor only', () {
+      expect(shim, contains('atexit('));
+      expect(shim, contains('backtrace('));
+      expect(shim, contains('backtrace_symbols_fd('));
+      final start = shim.indexOf('static void GodotExitHook');
+      final end = shim.indexOf('void godot_shim_set_log_fd');
+      expect(start, greaterThan(-1));
+      expect(end, greaterThan(start));
+      final body = shim.substring(start, end);
+      expect(body, contains('fsync('));
+      expect(body, contains(' exit'));
+      for (final banned in ['malloc', 'new ', 'NSString', '@"', 'NSLog', '[[', 'std::']) {
+        expect(body, isNot(contains(banned)), reason: banned);
+      }
+      // registered once, from the function the Swift side calls before the engine starts
+      expect(RegExp('atexit\\(').allMatches(shim).length, 1);
+      expect(launchBody.indexOf('godot_shim_set_log_fd('), lessThan(launchBody.indexOf('godot_shim_start(')));
+    });
+
+    test('the shim and the header agree on the new functions', () {
+      for (final name in [
+        'void godot_shim_set_log_fd(int fd)',
+        'int godot_shim_footprint_mb(void)',
+        'int godot_shim_free_mb(void)',
+        'void godot_shim_test_fault(int kind)',
+      ]) {
+        expect(header, contains('$name;'), reason: name);
+        expect(shim, contains('$name {'), reason: name);
+      }
+      expect(shim, contains('phys_footprint'));
+      expect(shim, contains('os_proc_available_memory()'));
+      expect(shim, contains('#import <os/proc.h>'));
+      expect(shim, contains('#import <mach/mach.h>'));
+      expect(shim, contains('#import <execinfo.h>'));
+    });
+
+    test('no signal handler anywhere', () {
+      final all = [swift, shim, header, logFile.existsSync() ? logFile.readAsStringSync() : 'missing'];
+      for (final text in all) {
+        expect(text, isNot(contains('signal(')));
+        expect(text, isNot(contains('sigaction')));
+        expect(text, isNot(contains('NSSetUncaughtExceptionHandler')));
+      }
+      expect(logFile.existsSync(), isTrue);
+    });
+
+    test('the test kinds are armed for one launch, five seconds after the view is shown', () {
+      for (final kind in ['crash', 'exit', 'hang', 'noready']) {
+        expect(swift, contains('"$kind"'), reason: kind);
+      }
+      expect(swift, contains('.now() + 5'));
+      expect(swift, contains('"test \\(kind)"'));
+      expect(swift, contains('"test noready"'));
+      expect(launchBody, contains('armTest('));
+      expect(shim, contains('volatile'));
+      expect(shim, contains('exit(3)'));
+    });
+
+    test('the ten second memory line stops when hidden or in the background', () {
+      final show = swift.substring(swift.indexOf('private func showFull()'), swift.indexOf('private func hideSlow()'));
+      final hide = swift.substring(swift.indexOf('private func hideSlow()'), swift.indexOf('private func arm()'));
+      expect(show, contains('.line("shown")'));
+      expect(show, contains('updateTimer()'));
+      expect(hide, contains('.line("hidden")'));
+      expect(hide, contains('updateTimer()'));
+      expect(swift, contains('didReceiveMemoryWarningNotification'));
+      expect(swift, contains('thermalStateDidChangeNotification'));
+      expect(swift, contains('didEnterBackgroundNotification'));
+      expect(swift, contains('willEnterForegroundNotification'));
+      expect(logFile.readAsStringSync(), contains('repeating: 10'));
+    });
+  });
 }

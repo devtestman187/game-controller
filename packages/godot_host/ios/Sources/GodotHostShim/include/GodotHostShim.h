@@ -35,6 +35,22 @@ bool godot_shim_scene_event(int kind);
 /// True after a successful godot_shim_start.
 bool godot_shim_started(void);
 
+// The functions below may be called from any thread.
+
+/// Gives the shim the open run-record descriptor (negative = none). The first call with a good descriptor registers the
+/// exit hook, once. Call it before godot_shim_start.
+void godot_shim_set_log_fd(int fd);
+
+/// The app's memory footprint in MB (0 when the system does not answer).
+int godot_shim_footprint_mb(void);
+
+/// The memory the app may still use in MB (0 when the system does not answer).
+int godot_shim_free_mb(void);
+
+/// Debug only, for the test kinds: 0 writes through a null pointer, 1 calls exit(3), 2 never returns. Other values do
+/// nothing.
+void godot_shim_test_fault(int kind);
+
 #ifdef __cplusplus
 }
 #endif

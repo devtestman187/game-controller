@@ -18,6 +18,8 @@ public enum GodotHostNames {
     public static let port = "port"
     public static let token = "token"
     public static let look = "look"
+    public static let record = "record"
+    public static let test = "test"
 }
 
 public enum GodotHostResult {
@@ -58,6 +60,10 @@ public final class GodotHostController {
     private var armed = false
     private var ticker: ArmTicker?
     private var observers: [NSObjectProtocol] = []
+    // The native record: nil when the launch call named no record folder (then nothing is logged).
+    private var runLog: GodotRunLog?
+    private var logObserved = false
+    private var inBackground = false
     // The strdup copies of the engine arguments live for the whole app run. The engine copies them, but we keep them
     // anyway so no pointer it might hold ever dangles.
     private var keptArgv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
@@ -94,8 +100,27 @@ public final class GodotHostController {
         if failureCode != nil {
             return .error(code: "engine_failed", message: "the engine failed earlier in this run")
         }
+
+        let testKind = map?[GodotHostNames.test] as? String
+        if runLog == nil {
+            if let folder = map?[GodotHostNames.record] as? String, !folder.isEmpty {
+                runLog = GodotRunLog(folder: folder)
+                if let log = runLog {
+                    godot_shim_set_log_fd(log.descriptor)
+                    observeLog()
+                }
+            }
+        }
+        if testKind == "noready" {
+            // The engine is not started (or, when it already runs, not shown): the Dart side sees a quiet answer.
+            runLog?.line("problem", note: "test noready")
+            if started { hideSlow() }
+            return .ok("ok")
+        }
+
         if started {
             showFull()
+            if let kind = testKind { armTest(kind) }
             return .ok("ok")
         }
 
@@ -104,8 +129,12 @@ public final class GodotHostController {
             "--rendering-method", "mobile",
             "--rendering-driver", "metal",
             "--audio-driver", "Dummy",
-            "--",
         ]
+        if let folder = map?[GodotHostNames.record] as? String, !folder.isEmpty {
+            args.append("--log-file")
+            args.append((folder as NSString).appendingPathComponent("godot.log"))
+        }
+        args.append("--")
         if let look = map?[GodotHostNames.look] as? [String] {
             args.append(contentsOf: look.filter { $0.hasPrefix("--") })
         }
@@ -123,6 +152,7 @@ public final class GodotHostController {
             keptArgv = argv  // never freed
         }
 
+        runLog?.line("launch")
         let code = godot_shim_start(Int32(count), keptArgv)
         if code == -2 {
             // No window yet: not a failure of the engine, so a later launch retries.
@@ -130,12 +160,74 @@ public final class GodotHostController {
         }
         if code != 0 {
             failureCode = code
+            runLog?.line("problem", note: "start code \(code)")
             return .error(code: "engine_failed", message: "the engine did not start (code \(code))")
         }
+        runLog?.line("view")
         started = true
         showFull()
         arm()
+        if let kind = testKind { armTest(kind) }
         return .ok("ok")
+    }
+
+    /// The test kinds (only when the launch call named one): five seconds after the view is shown, write the line, then
+    /// make the fault. An unknown kind does nothing. `noready` is handled in `launch`.
+    private func armTest(_ kind: String) {
+        let fault: Int32
+        switch kind {
+        case "crash": fault = 0
+        case "exit": fault = 1
+        case "hang": fault = 2
+        default: return
+        }
+        // The controller is a singleton that lives for the whole run, so the closure holds it strongly.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            self.runLog?.line("problem", note: "test \(kind)")
+            godot_shim_test_fault(fault)
+        }
+    }
+
+    // The app-level lines: memory warnings, thermal changes, background and foreground. Added once, with the log.
+    private func observeLog() {
+        if logObserved { return }
+        logObserved = true
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.runLog?.line("memory", note: "warning")
+        })
+        observers.append(center.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.runLog?.line("heat")
+        })
+        observers.append(center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self = self else { return }
+            self.inBackground = true
+            self.runLog?.line("background")
+            self.updateTimer()
+        })
+        observers.append(center.addObserver(
+            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self = self else { return }
+            self.inBackground = false
+            self.runLog?.line("foreground")
+            self.updateTimer()
+        })
+    }
+
+    // One timer for the 10 second memory line: on while the view is shown and the app is in front.
+    private func updateTimer() {
+        if started && !hidden && !inBackground {
+            runLog?.startTimer()
+        } else {
+            runLog?.stopTimer()
+        }
     }
 
     /// The map file: `<executable name>.pck` in the bundle root, or in the folder named by the Info.plist key
@@ -154,12 +246,16 @@ public final class GodotHostController {
         hidden = false
         godot_shim_show()
         godot_shim_set_frame_rate(fullRate)
+        runLog?.line("shown")
+        updateTimer()
     }
 
     private func hideSlow() {
         hidden = true
         godot_shim_hide()
         godot_shim_set_frame_rate(hiddenRate)
+        runLog?.line("hidden")
+        updateTimer()
     }
 
     // Arming is the design note's rule: scene events reach the engine only after it has started with result 0 and a
@@ -169,6 +265,7 @@ public final class GodotHostController {
         let ticker = ArmTicker { [weak self] in
             guard let self = self else { return }
             self.armed = true
+            self.runLog?.line("firstFrame")
             self.observeScenes()
             // The app was already active when the engine started, so its first "focus in" never came: send it once.
             if UIApplication.shared.applicationState == .active { _ = godot_shim_scene_event(0) }
