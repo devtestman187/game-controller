@@ -18,6 +18,24 @@ class _CountingSurface implements GodotSurface {
   Future<void> finish() async {}
 }
 
+/// Hands a test the godotAllowAgain call, with a Ref from a provider (the call takes a ref, not a container).
+final allowAgainProbe = Provider<void Function()>(
+  (ref) =>
+      () => godotAllowAgain(ref),
+);
+
+/// No night on this host: the night's state is null.
+class _NoNight extends PartyNight {
+  @override
+  NightState? build() => null;
+}
+
+/// A night running on this host: the night's state is not null.
+class _HostedNight extends PartyNight {
+  @override
+  NightState? build() => NightState.start(length: NightLength.three, awards: NightAward.values.take(3).toList());
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -254,13 +272,20 @@ void main() {
     test('a test kind goes with the record folder as test', () async {
       final dir = Directory.systemTemp.createTempSync('godot-host-record-');
       addTearDown(() => dir.deleteSync(recursive: true));
-      await ChannelGodotSurface(record: dir.path, testKind: 'crash').launch(40123, token);
+      await ChannelGodotSurface(record: dir.path, takeTest: () => 'crash').launch(40123, token);
       expect(calls.single.arguments, {'port': 40123, 'token': token, 'record': dir.path, 'test': 'crash'});
     });
 
-    test('a test kind without a record folder sends neither key', () async {
-      await ChannelGodotSurface(testKind: 'hang').launch(40123, token);
+    test('a test kind without a record folder sends neither key, and is not taken', () async {
+      var taken = 0;
+      await ChannelGodotSurface(
+        takeTest: () {
+          taken++;
+          return 'hang';
+        },
+      ).launch(40123, token);
       expect(calls.single.arguments, {'port': 40123, 'token': token});
+      expect(taken, 0, reason: 'with no record folder the armed test stays armed for a launch that has one');
     });
 
     test('keep-running on with a store: the surface launch names the store folder', () async {
@@ -309,6 +334,152 @@ void main() {
         'token': token,
         'look': ['--touch-ui=0', '--keep-running=1'],
       });
+    });
+  });
+
+  group('the armed test problem and allowing the 3D map again (batch A3, slice 3b)', () {
+    late List<MethodCall> calls;
+    const channel = MethodChannel('thumbparty/godot_host');
+    const token = 'abcdef0123456789abcdef0123456789';
+
+    setUp(() {
+      calls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'ok';
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    });
+
+    ProviderContainer storeContainer(Directory dir) => ProviderContainer(
+      overrides: [
+        godotKeepsRunningProvider.overrideWithValue(true),
+        godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+      ],
+    );
+
+    test('the armed test problem is none by default', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(godotTestProblemProvider), GodotTestProblem.none);
+    });
+
+    test('a launch with a kind sends it once, and the next launch sends no test', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-armed-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = storeContainer(dir);
+      addTearDown(container.dispose);
+      container.read(godotTestProblemProvider.notifier).arm(GodotTestProblem.crash);
+      final surface = container.read(godotSurfaceProvider);
+      await surface.launch(40123, token);
+      await surface.launch(40123, token);
+      expect(calls.map((call) => call.arguments), [
+        {
+          'port': 40123,
+          'token': token,
+          'look': ['--touch-ui=0', '--keep-running=1'],
+          'record': dir.path,
+          'test': 'crash',
+        },
+        {
+          'port': 40123,
+          'token': token,
+          'look': ['--touch-ui=0', '--keep-running=1'],
+          'record': dir.path,
+        },
+      ]);
+      expect(container.read(godotTestProblemProvider), GodotTestProblem.none);
+    });
+
+    test('each kind is sent under its own name', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-armed-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = storeContainer(dir);
+      addTearDown(container.dispose);
+      final surface = container.read(godotSurfaceProvider);
+      for (final kind in [
+        GodotTestProblem.crash,
+        GodotTestProblem.exit,
+        GodotTestProblem.hang,
+        GodotTestProblem.noready,
+      ]) {
+        container.read(godotTestProblemProvider.notifier).arm(kind);
+        await surface.launch(40123, token);
+      }
+      expect(calls.map((call) => (call.arguments as Map)['test']), ['crash', 'exit', 'hang', 'noready']);
+    });
+
+    test('none sends no test key', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-armed-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = storeContainer(dir);
+      addTearDown(container.dispose);
+      await container.read(godotSurfaceProvider).launch(40123, token);
+      expect((calls.single.arguments as Map).containsKey('test'), isFalse);
+    });
+
+    test('with no store the armed kind is not taken: no test key, and it stays armed', () async {
+      final container = ProviderContainer(overrides: [godotKeepsRunningProvider.overrideWithValue(true)]);
+      addTearDown(container.dispose);
+      container.read(godotTestProblemProvider.notifier).arm(GodotTestProblem.crash);
+      await container.read(godotSurfaceProvider).launch(40123, token);
+      expect((calls.single.arguments as Map).containsKey('test'), isFalse);
+      expect(container.read(godotTestProblemProvider), GodotTestProblem.crash);
+    });
+
+    test('godotAllowAgain clears the block and asks the map home again when no night runs', () {
+      final dir = Directory.systemTemp.createTempSync('godot-host-allow-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}${Platform.pathSeparator}block.json')
+          .writeAsStringSync(const GodotBlock(version: '1.0.0', reason: 'test', at: '2026-12-19T00:00:00Z').toJson());
+      final container = ProviderContainer(
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+          godotSurfaceProvider.overrideWith((ref) => _CountingSurface()),
+          partyNightProvider.overrideWith(_NoNight.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final store = container.read(godotRunStoreProvider)!;
+      expect(store.allowed, isFalse);
+      expect(container.read(godotMapHomeProvider), isNull);
+      container.read(allowAgainProbe)();
+      expect(store.allowed, isTrue);
+      expect(container.read(godotMapHomeProvider), isNotNull);
+    });
+
+    test('godotAllowAgain with a hosted night running allows the store but does not rebuild the home', () {
+      final dir = Directory.systemTemp.createTempSync('godot-host-allow-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}${Platform.pathSeparator}block.json')
+          .writeAsStringSync(const GodotBlock(version: '1.0.0', reason: 'test', at: '2026-12-19T00:00:00Z').toJson());
+      final container = ProviderContainer(
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+          godotSurfaceProvider.overrideWith((ref) => _CountingSurface()),
+          partyNightProvider.overrideWith(_HostedNight.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final store = container.read(godotRunStoreProvider)!;
+      expect(container.read(godotMapHomeProvider), isNull);
+      container.read(allowAgainProbe)();
+      expect(store.allowed, isTrue);
+      expect(container.read(godotMapHomeProvider), isNull, reason: 'the home counts from the next night');
+    });
+
+    test('godotAllowAgain with no store does nothing', () {
+      final container = ProviderContainer(overrides: [godotKeepsRunningProvider.overrideWithValue(false)]);
+      addTearDown(container.dispose);
+      expect(container.read(godotRunStoreProvider), isNull);
+      expect(() => container.read(allowAgainProbe)(), returnsNormally);
     });
   });
 

@@ -62,7 +62,7 @@ List<String> godotLaunchArgs(String look, {required bool touch, bool keepRunning
 /// A build without the Godot module answers nothing useful: every call is then a quiet no-op, and the night falls
 /// back to the 2D map home when Godot never says `ready`.
 class ChannelGodotSurface implements GodotSurface {
-  ChannelGodotSurface({MethodChannel? channel, this.lookArgs = const [], this.record, this.testKind})
+  ChannelGodotSurface({MethodChannel? channel, this.lookArgs = const [], this.record, this.takeTest})
     : _channel = channel ?? const MethodChannel('thumbparty/godot_host');
 
   /// The Godot project's look arguments added to every launch.
@@ -71,9 +71,9 @@ class ChannelGodotSurface implements GodotSurface {
   /// The run store's folder (`record`), sent with a launch only when set: the iOS keep-running build with a store.
   final String? record;
 
-  /// The armed test kind (`test`: crash, exit, hang or noready). Sent only with a [record] folder, so never without
-  /// keep-running and a store.
-  final String? testKind;
+  /// Takes the armed test kind (`test`: crash, exit, hang or noready) for one launch, or null for none. Called at launch
+  /// and only with a [record] folder, so a test never goes without keep-running and a store, and stays armed until then.
+  final String? Function()? takeTest;
 
   final MethodChannel _channel;
 
@@ -88,13 +88,17 @@ class ChannelGodotSurface implements GodotSurface {
   }
 
   @override
-  Future<void> launch(int port, String token) => _call('launch', {
-    'port': port,
-    'token': token,
-    if (lookArgs.isNotEmpty) 'look': lookArgs,
-    if (record != null) 'record': record,
-    if (record != null && testKind != null) 'test': testKind,
-  });
+  Future<void> launch(int port, String token) {
+    final folder = record;
+    final test = folder == null ? null : takeTest?.call();
+    return _call('launch', {
+      'port': port,
+      'token': token,
+      if (lookArgs.isNotEmpty) 'look': lookArgs,
+      'record': ?folder,
+      'test': ?test,
+    });
+  }
 
   @override
   Future<void> front() => _call('front');
@@ -113,8 +117,44 @@ final godotSurfaceProvider = Provider<GodotSurface>((ref) {
   return ChannelGodotSurface(
     lookArgs: godotLaunchArgs(godotLook, touch: false, keepRunning: ref.watch(godotKeepsRunningProvider)),
     record: store?.dir.path,
+    takeTest: () => _takeTestKind(ref),
   );
 });
+
+/// A test problem for the iOS 3D map's crash capture (batch A3): the next launch with a run store sends it, once.
+enum GodotTestProblem { none, crash, exit, hang, noready }
+
+/// The test problem armed for the next launch. In memory only: it is never saved, so an app start begins with none.
+final class GodotTestProblemNotifier extends Notifier<GodotTestProblem> {
+  @override
+  GodotTestProblem build() => GodotTestProblem.none;
+
+  void arm(GodotTestProblem kind) => state = kind;
+}
+
+/// The test problem for the next launch (see [GodotTestProblem]): the launch takes it and sets it back to none.
+final godotTestProblemProvider = NotifierProvider<GodotTestProblemNotifier, GodotTestProblem>(
+  GodotTestProblemNotifier.new,
+);
+
+/// Takes the armed test problem for one launch: its wire name, or null for none. The armed problem is cleared here.
+String? _takeTestKind(Ref ref) {
+  final kind = ref.read(godotTestProblemProvider);
+  if (kind == GodotTestProblem.none) return null;
+  ref.read(godotTestProblemProvider.notifier).arm(GodotTestProblem.none);
+  return kind.name;
+}
+
+/// Lets the 3D map home count again after a problem (batch A3): clears the store's block and asks [godotMapHomeProvider]
+/// again. Never while a hosted night is running: the block is cleared and the home counts from the next night. With no
+/// run store it does nothing.
+void godotAllowAgain(Ref ref) {
+  final store = ref.read(godotRunStoreProvider);
+  if (store == null) return;
+  store.allowAgain();
+  if (ref.read(partyNightProvider) != null) return;
+  ref.invalidate(godotMapHomeProvider);
+}
 
 /// Follows the night from the flow and the state and tells the Godot map home when a map home starts, changes and ends.
 /// Does nothing, and reads none of the night, when the build has the gate off. The app watches it for its whole life.
