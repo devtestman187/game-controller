@@ -50,6 +50,9 @@ abstract final class HostText {
   static const join = 'Join';
   static const code = 'Code';
   static const start = 'Start';
+
+  /// The iOS loading screen's words while the 3D map is readied (owner approved).
+  static const preparingMap = 'Getting the map ready...';
   static const leave = 'Leave';
   static const leftSide = '◀ Left';
   static const rightSide = 'Right ▶';

@@ -40,6 +40,7 @@ export 'src/crash/crash_names.dart';
 export 'src/crash/crash_reporter.dart';
 export 'src/crash/crash_start.dart';
 export 'src/crash/scrub.dart';
+export 'src/crash/sentry_app_hang.dart';
 export 'src/crash/sentry_reporter.dart';
 export 'src/device_sampler.dart';
 export 'src/godot/godot_home_driver.dart' show GodotTaps, attachGodotHome;
