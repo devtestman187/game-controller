@@ -61,7 +61,7 @@ List<String> godotLaunchArgs(String look, {required bool touch, bool keepRunning
 /// two activities with REORDER_TO_FRONT; `finish` ends Godot.
 /// A build without the Godot module answers nothing useful: every call is then a quiet no-op, and the night falls
 /// back to the 2D map home when Godot never says `ready`.
-class ChannelGodotSurface implements GodotSurface {
+class ChannelGodotSurface implements GodotSurface, GodotPrepareSurface {
   ChannelGodotSurface({MethodChannel? channel, this.lookArgs = const [], this.record, this.takeTest})
     : _channel = channel ?? const MethodChannel('thumbparty/godot_host');
 
@@ -87,18 +87,43 @@ class ChannelGodotSurface implements GodotSurface {
     }
   }
 
+  /// The arguments of a `launch`: the port, the token, the look (when set), the record folder (when set) and [test]
+  /// (when given). Shared by [launch] and [start], so the two cannot drift apart.
+  Map<String, Object?> _launchArgs(int port, String token, String? test) {
+    final folder = record;
+    return {'port': port, 'token': token, if (lookArgs.isNotEmpty) 'look': lookArgs, 'record': ?folder, 'test': ?test};
+  }
+
   @override
   Future<void> launch(int port, String token) {
     final folder = record;
     final test = folder == null ? null : takeTest?.call();
-    return _call('launch', {
-      'port': port,
-      'token': token,
-      if (lookArgs.isNotEmpty) 'look': lookArgs,
-      'record': ?folder,
-      'test': ?test,
-    });
+    return _call('launch', _launchArgs(port, token, test));
   }
+
+  /// Starts the engine like [launch] but with no test kind: an armed kind stays armed for a normal launch. False when the
+  /// call fails, when there is no native side, or when the native side refuses ("not available").
+  @override
+  Future<bool> start(int port, String token) async {
+    try {
+      final answer = await _channel.invokeMethod<String>('launch', _launchArgs(port, token, null));
+      return answer != 'not available';
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Puts the cover up with [words] (and the record folder, when set). Answers once it is on screen.
+  @override
+  Future<void> cover(String words) {
+    final folder = record;
+    return _call('cover', {'words': words, 'record': ?folder});
+  }
+
+  @override
+  Future<void> uncover() => _call('uncover');
 
   @override
   Future<void> front() => _call('front');
@@ -226,8 +251,8 @@ final class _GodotRunTracker with WidgetsBindingObserver {
   bool _backgrounded = false;
 
   void onStep(GodotStep step, String note) {
-    if (step == GodotStep.launch) _inRun = true;
-    if (step == GodotStep.finish) {
+    if (step == GodotStep.launch || step == GodotStep.prepare) _inRun = true;
+    if (step == GodotStep.finish || step == GodotStep.prepared) {
       _inRun = false;
       _backgrounded = false;
     }

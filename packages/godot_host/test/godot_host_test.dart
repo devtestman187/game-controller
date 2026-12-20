@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:godot_host/godot_host.dart';
@@ -114,6 +115,141 @@ void main() {
         throw PlatformException(code: 'bad_args');
       });
       await expectLater(ChannelGodotSurface().launch(1, 'x'), completes);
+    });
+  });
+
+  group('the iOS prepare calls: cover, start and uncover', () {
+    late List<MethodCall> calls;
+    const channel = MethodChannel('thumbparty/godot_host');
+    const token = 'abcdef0123456789abcdef0123456789';
+
+    setUp(() {
+      calls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'ok';
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    });
+
+    test('cover sends the words, and the record folder when there is one', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-cover-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await ChannelGodotSurface().cover('Getting the map ready');
+      await ChannelGodotSurface(record: dir.path).cover('Getting the map ready');
+      expect(calls.map((c) => c.method), ['cover', 'cover']);
+      expect(calls[0].arguments, {'words': 'Getting the map ready'});
+      expect(calls[1].arguments, {'words': 'Getting the map ready', 'record': dir.path});
+    });
+
+    test('uncover is a plain call with no arguments', () async {
+      await ChannelGodotSurface().uncover();
+      expect(calls.single.method, 'uncover');
+      expect(calls.single.arguments, isNull);
+    });
+
+    test('uncover with no native side or a failing native call is swallowed', () async {
+      await expectLater(ChannelGodotSurface().uncover(), completes);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'bad_args');
+      });
+      await expectLater(ChannelGodotSurface().uncover(), completes);
+    });
+
+    test('start sends the same launch keys as a normal launch, and returns true on success', () async {
+      final ok = await ChannelGodotSurface(lookArgs: godotLookArgs('night')).start(40123, token);
+      expect(ok, isTrue);
+      expect(calls.single.method, 'launch');
+      expect(calls.single.arguments, {
+        'port': 40123,
+        'token': token,
+        'look': ['--lightsper=2', '--headlights=0'],
+      });
+    });
+
+    test('start with a record folder sends it, and never sends a test key or takes the armed kind', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-start-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      var taken = 0;
+      final ok = await ChannelGodotSurface(
+        record: dir.path,
+        takeTest: () {
+          taken++;
+          return 'crash';
+        },
+      ).start(40123, token);
+      expect(ok, isTrue);
+      expect(calls.single.arguments, {'port': 40123, 'token': token, 'record': dir.path});
+      expect(taken, 0);
+    });
+
+    test('start is false on a platform exception, on a missing native side and on a native refusal', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'bad_args');
+      });
+      expect(await ChannelGodotSurface().start(1, 'x'), isFalse);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+      expect(await ChannelGodotSurface().start(1, 'x'), isFalse);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        return 'not available';
+      });
+      expect(await ChannelGodotSurface().start(1, 'x'), isFalse);
+    });
+
+    test('an armed test kind is still armed after start, through the real provider', () async {
+      final dir = Directory.systemTemp.createTempSync('godot-host-start-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = ProviderContainer(
+        overrides: [
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotRunStoreMakerProvider.overrideWithValue(() => GodotRunStore(dir: dir, version: '1.0.0')),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(godotTestProblemProvider.notifier).arm(GodotTestProblem.crash);
+      final surface = container.read(godotSurfaceProvider) as GodotPrepareSurface;
+      expect(await surface.start(40123, token), isTrue);
+      expect((calls.single.arguments as Map).containsKey('test'), isFalse);
+      expect(container.read(godotTestProblemProvider), GodotTestProblem.crash);
+    });
+
+    test('a background during prepare is recorded, and not after prepared', () {
+      final dir = Directory.systemTemp.createTempSync('godot-host-prepare-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = ProviderContainer(
+        overrides: [
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(true),
+          godotSurfaceProvider.overrideWithValue(_CountingSurface()),
+          godotRunStoreMakerProvider.overrideWithValue(() {
+            final store = GodotRunStore(dir: dir, version: '1.0.0');
+            store.begin(
+              GodotRecordLine.appLine(
+                time: '2026-12-20T10:00:00Z',
+                version: '1.0.0',
+                build: 1,
+                os: 'test',
+                model: 'test',
+              ).toLine(),
+            );
+            return store;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final home = container.read(godotMapHomeProvider)!;
+      home.onStep!(GodotStep.prepare, '');
+      WidgetsBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      WidgetsBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      home.onStep!(GodotStep.prepared, '');
+      WidgetsBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      final steps = [
+        for (final line in File('${dir.path}/current.log').readAsLinesSync()) GodotRecordLine.parse(line)!.step,
+      ];
+      expect(steps, [GodotStep.app, GodotStep.prepare, GodotStep.background, GodotStep.foreground, GodotStep.prepared]);
     });
   });
 
