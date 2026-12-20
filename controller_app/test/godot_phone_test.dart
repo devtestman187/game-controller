@@ -466,6 +466,98 @@ void main() {
       await finish(tester, host);
     });
   });
+
+  // The app's prepare provider (iOS only): the real map home on the phone's own overrides, with a fake surface that can
+  // prepare. No widget is pumped: prepare runs real async work, so these are plain tests.
+  group("the app's prepare provider", () {
+    ProviderContainer phoneContainer({
+      required bool keepsRunning,
+      required _PrepareSurface surface,
+      List<Override> extra = const [],
+    }) {
+      final dir = Directory.systemTemp.createTempSync('godot-phone-prepare-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final container = ProviderContainer(
+        overrides: [
+          ...phoneHostOverrides(directories: TempHostDirectories(dir)),
+          godotHostEnabledProvider.overrideWithValue(true),
+          godotKeepsRunningProvider.overrideWithValue(keepsRunning),
+          godotRunStoreMakerProvider.overrideWithValue(() => party.GodotRunStore(dir: dir, version: '1.0.0')),
+          phoneGodotSurfaceProvider.overrideWithValue(surface),
+          ...extra,
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('null on Android (keep-running off)', () {
+      final container = phoneContainer(keepsRunning: false, surface: _PrepareSurface());
+      expect(container.read(phoneGodotPrepareProvider), isNull);
+    });
+
+    test('null when the 3D map is blocked (no map home)', () {
+      final container = phoneContainer(
+        keepsRunning: true,
+        surface: _PrepareSurface(),
+        extra: [godotMapHomeProvider.overrideWithValue(null)],
+      );
+      expect(container.read(phoneGodotPrepareProvider), isNull);
+    });
+
+    test('null when a test problem is armed', () {
+      final container = phoneContainer(keepsRunning: true, surface: _PrepareSurface());
+      container.read(godotTestProblemProvider.notifier).arm(GodotTestProblem.hang);
+      expect(container.read(phoneGodotPrepareProvider), isNull);
+    });
+
+    test('not null on iOS, where the map home needs its prepare', () {
+      final container = phoneContainer(keepsRunning: true, surface: _PrepareSurface());
+      expect(container.read(phoneGodotPrepareProvider), isNotNull);
+    });
+
+    test(
+      'runs once: the cover gets the words, the engine starts, the cover comes down, then the provider reads null',
+      () async {
+        final surface = _PrepareSurface();
+        final container = phoneContainer(keepsRunning: true, surface: surface);
+        final prepare = container.read(phoneGodotPrepareProvider)!;
+        await prepare();
+        expect(surface.calls, ['cover Getting the map ready...', 'start', 'uncover']);
+        expect(container.read(phoneGodotPrepareProvider), isNull);
+      },
+    );
+  });
+}
+
+/// A surface for the app's prepare tests: it records the cover, the start and the uncover, and its engine never starts
+/// (start answers false), so a prepare ends at once.
+final class _PrepareSurface implements party.GodotSurface, party.GodotPrepareSurface {
+  final List<String> calls = [];
+
+  @override
+  Future<void> launch(int port, String token) async {}
+
+  @override
+  Future<void> front() async {}
+
+  @override
+  Future<void> back() async {}
+
+  @override
+  Future<void> finish() async {}
+
+  @override
+  Future<void> cover(String words) async => calls.add('cover $words');
+
+  @override
+  Future<bool> start(int port, String token) async {
+    calls.add('start');
+    return false;
+  }
+
+  @override
+  Future<void> uncover() async => calls.add('uncover');
 }
 
 /// The Map setting fixed for a test: the look settings with only the map's time set.

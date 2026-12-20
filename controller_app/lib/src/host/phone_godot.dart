@@ -86,6 +86,32 @@ int? _myPick(Ref ref) {
   return pick.index;
 }
 
+/// The iOS prepare of the Godot map home on this phone (see [party.GodotMapHomePrepare]): null, or the function that runs
+/// it now. It is null unless the 3D map is on, the home needs its prepare, and no "Test a 3D crash" kind is armed. The
+/// function pauses Sentry's hang watch for the prepare (the engine's first start freezes the app for seconds) and
+/// resumes it in a finally. Nothing it does throws out of it, so a failed prepare never stops hosting. Once it has run,
+/// the next read is null, because the home then needs no prepare.
+final phoneGodotPrepareProvider = Provider<Future<void> Function()?>((ref) {
+  final home = ref.watch(godotMapHomeProvider);
+  if (home == null || !home.needsPrepare) return null;
+  if (ref.watch(godotTestProblemProvider) != GodotTestProblem.none) return null;
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  return () async {
+    try {
+      await party.pauseAppHangTracking();
+      await home.prepare(words: party.HostText.preparingMap);
+    } on Object catch (_) {
+      // Never throws out: the prepare stops where it failed, and hosting goes on.
+    } finally {
+      try {
+        await party.resumeAppHangTracking();
+      } on Object catch (_) {}
+      if (!disposed) ref.invalidateSelf();
+    }
+  };
+});
+
 /// Follows the night and drives the Godot map home, only while this phone hosts ([gameShownProvider]), and tells Godot
 /// the night is over when the host stops. A phone that stops hosting drops the driver with its listeners. The app
 /// listens to it for its whole life; with the gate off it reads nothing of the night.
