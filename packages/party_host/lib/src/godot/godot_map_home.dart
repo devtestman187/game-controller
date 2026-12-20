@@ -168,7 +168,7 @@ class GodotMapHome extends ChangeNotifier {
     if (_server != null || _starting) {
       if (_ready) {
         _sendInitIfChanged();
-        await _sendHomeAndShow();
+        await _sendHomeAndShow(park: _parked);
       }
       return;
     }
@@ -544,7 +544,7 @@ class GodotMapHome extends ChangeNotifier {
     _setFront(true);
     _holdSounds();
     await _surface.front();
-    _step(GodotStep.shown);
+    if (_inFront) _step(GodotStep.shown);
   }
 
   void _giveUp(String reason) {

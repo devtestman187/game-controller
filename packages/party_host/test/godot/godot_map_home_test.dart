@@ -66,8 +66,15 @@ final class _FakeSurface implements GodotSurface {
     await launchGate?.future;
   }
 
+  /// When set, `front` returns only once this completes (an engine that is slow to bring Godot forward).
+  Completer<void>? frontGate;
+
   @override
-  Future<void> front() async => log.add('front');
+  Future<void> front() async {
+    log.add('front');
+    await frontGate?.future;
+  }
+
   @override
   Future<void> back() async => log.add('back');
   @override
@@ -1032,6 +1039,63 @@ void main() {
       await readyParked(h);
       await _until(() => h.godotInFront);
       expect(log, ['launch', 'front']);
+    });
+
+    test('a second enterHome while parked does not front; only the second show fronts', () async {
+      final h = parking();
+      final client = await readyParked(h);
+      final firstSeq = showSeq(client);
+      final seen = <GodotMessage>[];
+      final sub = h.reports.listen(seen.add);
+      addTearDown(sub.cancel);
+      await h.enterHome(init: _init, city: _city, title: 'Pick a road');
+      await _until(() => client.ofType('show').length == 2);
+      expect(log, ['launch'], reason: 'still parked: the new show does not bring Godot forward');
+      expect(h.godotInFront, isFalse);
+      final secondSeq = showSeq(client);
+      expect(secondSeq, isNot(firstSeq));
+      client.say(GodotShown(seq: firstSeq, ms: 12));
+      await _until(() => seen.whereType<GodotShown>().length == 1);
+      expect(h.godotInFront, isFalse);
+      expect(log, ['launch']);
+      expect(steps, isNot(contains('shown')));
+      client.say(GodotShown(seq: secondSeq, ms: 12));
+      await _until(() => h.godotInFront);
+      expect(log, ['launch', 'front']);
+    });
+
+    test('a second enterHome while parked, then leaveHome: back, not in front, and no stall', () async {
+      final h = parking();
+      final client = await readyParked(h);
+      await h.enterHome(init: _init, city: _city, title: 'Pick a road');
+      await _until(() => client.ofType('show').length == 2);
+      log.clear();
+      h.leaveHome();
+      expect(log, ['back']);
+      expect(h.godotInFront, isFalse);
+      for (var i = 0; i < 12; i++) {
+        for (final t in parkTicks) {
+          t.fire();
+        }
+      }
+      expect(steps.where((s) => s.contains('stopped drawing')), isEmpty);
+      expect(h.isFallback, isFalse);
+    });
+
+    test('leaveHome during the front await records no shown after hidden', () async {
+      final h = parking();
+      final client = await readyParked(h);
+      final gate = Completer<void>();
+      surface.frontGate = gate;
+      client.say(GodotShown(seq: showSeq(client), ms: 12));
+      await _until(() => h.godotInFront);
+      expect(log, ['launch', 'front'], reason: 'front is still awaiting its completion');
+      h.leaveHome();
+      expect(steps.last, 'hidden');
+      gate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(steps.last, 'hidden', reason: 'a shown after hidden is not a position');
+      expect(steps, isNot(contains('shown')));
     });
   });
 
