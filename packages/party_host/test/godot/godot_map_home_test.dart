@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:party_host/src/godot/feed_codec.dart';
@@ -26,6 +27,24 @@ final class _FakeTimer implements Timer {
   bool get isActive => !cancelled && !fired;
   @override
   int get tick => fired ? 1 : 0;
+}
+
+/// A periodic tick the test fires by hand.
+final class _FakeTick implements Timer {
+  _FakeTick(this.onTick);
+  final void Function() onTick;
+  bool cancelled = false;
+
+  void fire() {
+    if (!cancelled) onTick();
+  }
+
+  @override
+  void cancel() => cancelled = true;
+  @override
+  bool get isActive => !cancelled;
+  @override
+  int get tick => 0;
 }
 
 final class _FakeSurface implements GodotSurface {
@@ -612,5 +631,181 @@ void main() {
         }
       });
     }
+
+    group('end of night and stall watch', () {
+      late List<_FakeTick> ticks;
+      late AppLifecycleState? lifecycle;
+
+      _FakeTick? live() {
+        for (final t in ticks.reversed) {
+          if (t.isActive) return t;
+        }
+        return null;
+      }
+
+      GodotMapHome watched({bool keeps = true}) {
+        ticks = [];
+        lifecycle = AppLifecycleState.resumed;
+        final h = GodotMapHome(
+          surface: surface,
+          keepsRunning: keeps,
+          timer: (after, onFire) => _FakeTimer(onFire),
+          tick: (every, onTick) {
+            expect(every, const Duration(seconds: 1));
+            final t = _FakeTick(onTick);
+            ticks.add(t);
+            return t;
+          },
+          lifecycle: () => lifecycle,
+        );
+        addTearDown(h.endNight);
+        return h;
+      }
+
+      int backs() => log.where((e) => e == 'back').length;
+
+      test('keepsRunning: a night that ends with Godot in front sends back once', () async {
+        final keep = watched();
+        await playNight(keep, 'Night one');
+        log.clear();
+        await keep.endNight();
+        expect(backs(), 1);
+      });
+
+      test('keepsRunning: a night that ends while Godot still loads sends back once', () async {
+        final keep = watched();
+        await keep.enterHome(init: _init, city: _city, title: 'Loading');
+        expect(keep.godotInFront, isTrue);
+        log.clear();
+        await keep.endNight();
+        expect(backs(), 1);
+      });
+
+      test('Android: the end of a night sends no back', () async {
+        final android = watched(keeps: false);
+        await playNight(android, 'Night one');
+        log.clear();
+        await android.endNight();
+        expect(backs(), 0);
+      });
+
+      test('keepsRunning: a night that ends while Godot is not in front sends no back', () async {
+        final keep = watched();
+        await playNight(keep, 'Night one');
+        keep.leaveHome();
+        log.clear();
+        await keep.endNight();
+        expect(backs(), 0);
+      });
+
+      test('keepsRunning: a night that ended during launch sends back when launch returns', () async {
+        final keep = watched();
+        final gate = surface.launchGate = Completer<void>();
+        final entering = keep.enterHome(init: _init, city: _city, title: 'Short');
+        await _until(() => surface.launches == 1);
+        await keep.endNight();
+        log.clear();
+        gate.complete();
+        await entering;
+        expect(backs(), 1);
+        expect(keep.godotInFront, isFalse);
+      });
+
+      test('keepsRunning: a night that ended during launch sends no back when a newer night wants the map', () async {
+        final keep = watched();
+        final gate = surface.launchGate = Completer<void>();
+        final entering = keep.enterHome(init: _init, city: _city, title: 'Short');
+        await _until(() => surface.launches == 1);
+        await keep.endNight();
+        final newer = keep.enterHome(init: _init, city: _city, title: 'Newer');
+        log.clear();
+        gate.complete();
+        await Future.wait([entering, newer]);
+        expect(backs(), 0);
+      });
+
+      test('keepsRunning: 9 quiet ticks and then stats keep 3D; the count starts over', () async {
+        final keep = watched();
+        final client = await playNight(keep, 'Night one');
+        for (var i = 0; i < 9; i++) {
+          live()!.fire();
+        }
+        client.say(const GodotStats(fps: 58, p95Ms: 21.5, draws: 400));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        for (var i = 0; i < 9; i++) {
+          live()!.fire();
+        }
+        expect(keep.godotInFront, isTrue);
+        expect(keep.isFallback, isFalse);
+      });
+
+      test('keepsRunning: 10 quiet ticks give up on 3D and bring Flutter back', () async {
+        final keep = watched();
+        await playNight(keep, 'Night one');
+        log.clear();
+        for (var i = 0; i < 10; i++) {
+          live()?.fire();
+        }
+        expect(keep.isFallback, isTrue);
+        expect(keep.godotInFront, isFalse);
+        expect(backs(), 1);
+      });
+
+      test('keepsRunning: quiet ticks while the app is inactive never give up', () async {
+        final keep = watched();
+        await playNight(keep, 'Night one');
+        lifecycle = AppLifecycleState.inactive;
+        for (var i = 0; i < 30; i++) {
+          live()!.fire();
+        }
+        lifecycle = AppLifecycleState.resumed;
+        for (var i = 0; i < 9; i++) {
+          live()!.fire();
+        }
+        expect(keep.godotInFront, isTrue);
+        expect(keep.isFallback, isFalse);
+      });
+
+      test('keepsRunning: a null lifecycle counts as resumed', () async {
+        final keep = watched();
+        await playNight(keep, 'Night one');
+        lifecycle = null;
+        for (var i = 0; i < 10; i++) {
+          live()?.fire();
+        }
+        expect(keep.isFallback, isTrue);
+      });
+
+      test('keepsRunning: no watch while hidden, and none on Android', () async {
+        final keep = watched();
+        expect(live(), isNull, reason: 'nothing in front yet');
+        await playNight(keep, 'Night one');
+        expect(live(), isNotNull);
+        keep.leaveHome();
+        expect(live(), isNull, reason: 'hidden');
+        await keep.endNight();
+        expect(live(), isNull);
+
+        final android = watched(keeps: false);
+        await playNight(android, 'Night one');
+        expect(ticks, isEmpty, reason: 'Android never starts the watch');
+      });
+
+      test('keepsRunning: after a stall the next night stays 2D and never launches Godot', () async {
+        final keep = watched();
+        await playNight(keep, 'Night one');
+        for (var i = 0; i < 10; i++) {
+          live()?.fire();
+        }
+        expect(keep.isFallback, isTrue);
+        await keep.endNight();
+        final launches = surface.launches;
+        log.clear();
+        await keep.enterHome(init: _init, city: _city, title: 'Night two');
+        expect(surface.launches, launches);
+        expect(keep.godotInFront, isFalse);
+        expect(log, isNot(contains('front')));
+      });
+    });
   });
 }

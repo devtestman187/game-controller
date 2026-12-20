@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../night/map_home_sounds.dart';
@@ -27,6 +27,9 @@ abstract interface class GodotSurface {
 /// Starts a timer. Tests pass a fake so the ready timeout needs no waiting.
 typedef GodotTimerFactory = Timer Function(Duration after, void Function() onFire);
 
+/// Starts a repeating tick. Tests pass a fake so the stall watch needs no waiting.
+typedef GodotTickFactory = Timer Function(Duration every, void Function() onTick);
+
 /// Drives the Godot map home for one night. The Dart host stays the authority: this only sends what is on screen and
 /// listens for `ready`. Godot sends no flow commands.
 ///
@@ -44,10 +47,20 @@ class GodotMapHome extends ChangeNotifier {
     this._container,
     this._readyTimeout = const Duration(seconds: 10),
     this.keepsRunning = false,
-  }) : _timer = timer ?? Timer.new;
+    GodotTickFactory? tick,
+    AppLifecycleState? Function()? lifecycle,
+  }) : _timer = timer ?? Timer.new,
+       _tick = tick ?? _periodic,
+       _lifecycle = lifecycle ?? _binding;
+
+  static Timer _periodic(Duration every, void Function() onTick) => Timer.periodic(every, (_) => onTick());
+
+  static AppLifecycleState? _binding() => WidgetsBinding.instance.lifecycleState;
 
   final GodotSurface _surface;
   final GodotTimerFactory _timer;
+  final GodotTickFactory _tick;
+  final AppLifecycleState? Function() _lifecycle;
   final ProviderContainer? _container;
   final Duration _readyTimeout;
 
@@ -75,6 +88,10 @@ class GodotMapHome extends ChangeNotifier {
   // Godot is in front because of the launch, before `ready` (its screen is not shown yet).
   bool _loading = false;
   int _seq = 0;
+  // iOS only: Godot stopped drawing with its socket open. Lasts for the rest of the app run: later nights stay 2D.
+  bool _stalled = false;
+  Timer? _watch;
+  int _quiet = 0;
   // The init the host wants Godot to have, and the JSON of the one last sent (null: none sent yet this night).
   FeedInit? _init;
   String? _sentInit;
@@ -102,7 +119,7 @@ class GodotMapHome extends ChangeNotifier {
     int? myPick,
     FeedHomeFields fields = const FeedHomeFields(),
   }) async {
-    if (_fallback) return;
+    if (_fallback || _stalled) return;
     _init = init;
     _wantShown = true;
     _latest = FeedHome(
@@ -153,6 +170,12 @@ class GodotMapHome extends ChangeNotifier {
     );
     _subs.add(server.messages.listen(_onMessage));
     await _surface.launch(server.port, server.token);
+    if (_night != night) {
+      // The night ended while `launch` ran. On iOS the launch fronts Godot with nothing to end it, so Flutter comes
+      // back, unless a newer night already wants the map (its own launch or show handles the front).
+      if (keepsRunning && !_wantShown) _surface.back().ignore();
+      return;
+    }
     if (_server != server || _fallback) return;
     // Left while `launch` was running: the launch brought Godot to the front, so Flutter has to come back.
     if (!_wantShown) _surface.back().ignore();
@@ -280,6 +303,9 @@ class GodotMapHome extends ChangeNotifier {
     final wasFront = godotInFront;
     _inFront = false;
     _loading = false;
+    _stopWatch();
+    // Android's `bye` closes the Godot screen; on iOS it stays over the app until Flutter is brought back.
+    if (keepsRunning && wasFront) _surface.back().ignore();
     if (wasFront || server != null) notifyListeners();
     await closed;
   }
@@ -291,11 +317,41 @@ class GodotMapHome extends ChangeNotifier {
 
   @override
   void dispose() {
+    _stopWatch();
     unawaited(_reports.close());
     super.dispose();
   }
 
+  void _startWatch() {
+    if (!keepsRunning || _watch != null) return;
+    _quiet = 0;
+    _watch = _tick(const Duration(seconds: 1), _onTick);
+  }
+
+  void _stopWatch() {
+    _watch?.cancel();
+    _watch = null;
+    _quiet = 0;
+  }
+
+  // Counts ticks, never wall time: a frozen app in the background must not add up to a stall.
+  void _onTick() {
+    if (!_inFront) {
+      _stopWatch();
+      return;
+    }
+    final state = _lifecycle();
+    if (state != null && state != AppLifecycleState.resumed) {
+      _quiet = 0; // an inactive app stops Godot's drawing on purpose
+      return;
+    }
+    if (++_quiet < 10) return;
+    _stalled = true;
+    _giveUp();
+  }
+
   void _onMessage(GodotMessage message) {
+    _quiet = 0;
     if (message is! GodotHello) _reports.add(message);
     // An extra hello, shown and stats need no action here.
     if (message is GodotReady && !_ready && !_fallback) {
@@ -361,6 +417,7 @@ class GodotMapHome extends ChangeNotifier {
     final wasFront = godotInFront;
     _inFront = false;
     _loading = false;
+    _stopWatch();
     final server = _server;
     _server = null;
     for (final sub in _subs) {
@@ -376,7 +433,12 @@ class GodotMapHome extends ChangeNotifier {
   void _setFront(bool value) {
     if (_inFront == value) return;
     _inFront = value;
-    if (!value) _closeSounds();
+    if (value) {
+      _startWatch();
+    } else {
+      _stopWatch();
+      _closeSounds();
+    }
     notifyListeners();
   }
 
