@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/app_info.dart';
 import 'src/consent_migration.dart';
+import 'src/host/godot_run_setup.dart';
 import 'src/host/host_overrides.dart';
 import 'src/host/hosting.dart';
 import 'src/host/phone_godot.dart';
@@ -33,6 +34,8 @@ Future<void> main() async {
   );
   // The fonts' licences, for the licence page only, so nothing waits for them.
   unawaited(party.registerToyFontLicenses());
+  // The iOS Godot run record (W3b); empty on every other build.
+  final godotRun = await godotRunOverrides();
   runApp(
     ProviderScope(
       // The host's inputs live in the root scope (m12 §3): the host route, the
@@ -60,6 +63,7 @@ Future<void> main() async {
         party.crashLobbyProvider.overrideWith((ref) => ref.watch(phoneCrashLobbyProvider)),
         launchConsentAskProvider.overrideWithValue(true),
         ...phoneHostOverrides(directories: const PhoneHostDirectories()),
+        ...godotRun,
       ],
       child: const ControllerApp(),
     ),
