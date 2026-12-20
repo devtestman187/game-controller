@@ -10,6 +10,7 @@
 
 #import <execinfo.h>
 #import <mach/mach.h>
+#import <objc/runtime.h>
 #import <os/proc.h>
 #import <stdio.h>
 #import <stdlib.h>
@@ -63,6 +64,18 @@ static UIView *GodotContainerView(void) {
   return nil;
 }
 
+// The engine's Apple setup patches our root view controller with its own orientation rules. Its default allows only one
+// landscape side, so a phone held the other way turns over and stays that way. This empty method replaces that one
+// helper before the engine starts, so Flutter's orientation choice is the one that applies.
+static void GodotPropagateNothing(id self, SEL _cmd) {}
+
+static void GodotKeepAppPreferences(void) {
+  Method method = class_getInstanceMethod([GDTViewController class],
+                                          sel_registerName("propagateUIPreferencesToRootViewController"));
+  if (method == NULL) return;
+  method_setImplementation(method, (IMP)GodotPropagateNothing);
+}
+
 int godot_shim_start(int argc, char *const *argv) {
   if (![NSThread isMainThread]) return -4;
   if (sStarted) return 0;
@@ -72,6 +85,7 @@ int godot_shim_start(int argc, char *const *argv) {
     sStartCalled = true;
 
     // Referenced directly (not through NSClassFromString) so the linker pulls these objects from the archive.
+    GodotKeepAppPreferences();
     GDTViewController *created = [[GDTViewController alloc] init];
     if (created == nil) {
       sStartResult = -1;

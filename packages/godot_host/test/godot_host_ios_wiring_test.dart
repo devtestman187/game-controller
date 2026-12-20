@@ -231,6 +231,24 @@ void main() {
       expect(shim, contains('#import <execinfo.h>'));
     });
 
+    test('the engine cannot turn the screen: its orientation helper is swapped before the start', () {
+      // The engine's helper patches our root view controller with its own orientation rules. The shim swaps that
+      // helper for an empty method before the engine starts, so Flutter's orientation choice is the one that applies.
+      final start = shim.indexOf('int godot_shim_start(');
+      final end = shim.indexOf('bool godot_shim_started(void)');
+      expect(start, greaterThan(-1));
+      expect(end, greaterThan(start));
+      final body = shim.substring(start, end);
+      expect(shim, contains('#import <objc/runtime.h>'));
+      expect(shim, contains('static void GodotPropagateNothing(id self, SEL _cmd) {}'));
+      expect(shim, contains('sel_registerName("propagateUIPreferencesToRootViewController")'));
+      expect(shim, contains('method_setImplementation('));
+      final swap = body.indexOf('GodotKeepAppPreferences();');
+      expect(swap, greaterThan(-1));
+      expect(swap, lessThan(body.indexOf('[[GDTViewController alloc] init]')));
+      expect(swap, lessThan(body.indexOf('apple_embedded_main(argc')));
+    });
+
     test('no signal handler anywhere', () {
       final all = [swift, shim, header, logFile.existsSync() ? logFile.readAsStringSync() : 'missing'];
       for (final text in all) {
