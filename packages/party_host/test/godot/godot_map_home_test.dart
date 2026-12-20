@@ -980,6 +980,59 @@ void main() {
       expect(steps, ['launch', 'hidden', 'connected', 'ready', 'hidden']);
     });
 
+    test('two stats in one visit give one hidden note with the lowest fps, the worst p95 and the most draws', () async {
+      final h = recorded();
+      final client = await shownNight(h, 'Night one');
+      final seen = <GodotMessage>[];
+      final sub = h.reports.listen(seen.add);
+      addTearDown(sub.cancel);
+      client.say(const GodotStats(fps: 59, p95Ms: 12.0, draws: 200));
+      client.say(const GodotStats(fps: 61, p95Ms: 17.24, draws: 231));
+      await _until(() => seen.whereType<GodotStats>().length == 2);
+      h.leaveHome();
+      expect(steps.last, 'hidden stats 2 fps 59 p95 17.2 draws 231');
+    });
+
+    test('the next visit starts clean: its note holds only its own stats', () async {
+      final h = recorded();
+      final client = await shownNight(h, 'Night one');
+      final seen = <GodotMessage>[];
+      final sub = h.reports.listen(seen.add);
+      addTearDown(sub.cancel);
+      client.say(const GodotStats(fps: 59, p95Ms: 12.0, draws: 200));
+      client.say(const GodotStats(fps: 61, p95Ms: 17.24, draws: 231));
+      await _until(() => seen.whereType<GodotStats>().length == 2);
+      h.leaveHome();
+      await h.enterHome(init: _init, city: _city, title: 'Night one again');
+      await _until(() => client.ofType('show').length == 2);
+      client.say(const GodotStats(fps: 40, p95Ms: 30.0, draws: 150));
+      await _until(() => seen.whereType<GodotStats>().length == 3);
+      h.leaveHome();
+      expect(steps.last, 'hidden stats 1 fps 40 p95 30.0 draws 150');
+    });
+
+    test('a visit with no stats keeps the empty hidden note', () async {
+      final h = recorded();
+      await shownNight(h, 'Night one');
+      h.leaveHome();
+      expect(steps.last, 'hidden');
+    });
+
+    test('stats that arrive after the map was left do not count in the next visit', () async {
+      final h = recorded();
+      final client = await shownNight(h, 'Night one');
+      final seen = <GodotMessage>[];
+      final sub = h.reports.listen(seen.add);
+      addTearDown(sub.cancel);
+      h.leaveHome();
+      client.say(const GodotStats(fps: 10, p95Ms: 90.0, draws: 999));
+      await _until(() => seen.whereType<GodotStats>().length == 1);
+      await h.enterHome(init: _init, city: _city, title: 'Night one again');
+      await _until(() => client.ofType('show').length == 2);
+      h.leaveHome();
+      expect(steps.last, 'hidden');
+    });
+
     test('without onStep the surface calls are launch, front, back', () async {
       await readyClient();
       home.leaveHome();

@@ -91,6 +91,8 @@ class GodotMapHome extends ChangeNotifier {
   bool _inFront = false;
   // The device asked for 2D for the rest of this map-home visit; cleared when the visit ends.
   bool _twoD = false;
+  // The stats Godot sent while in front during this visit. Cleared when a visit starts and when it ends.
+  final List<GodotStats> _stats = [];
   // Godot is in front because of the launch, before `ready` (its screen is not shown yet).
   bool _loading = false;
   int _seq = 0;
@@ -275,7 +277,7 @@ class GodotMapHome extends ChangeNotifier {
     _server?.send(FeedHide(seq: _seq));
     _setFront(false);
     _surface.back().ignore();
-    _step(GodotStep.hidden);
+    _visitHidden();
   }
 
   /// Map home ends: Godot hides and Flutter comes back. Godot keeps running for the next visit.
@@ -294,7 +296,7 @@ class GodotMapHome extends ChangeNotifier {
     _server?.send(FeedHide(seq: _seq));
     _setFront(false);
     _surface.back().ignore();
-    _step(GodotStep.hidden);
+    _visitHidden();
   }
 
   /// The night ends: sends `bye` (Godot finishes itself), stops the feed and resets for the next night.
@@ -375,9 +377,10 @@ class GodotMapHome extends ChangeNotifier {
   void _onMessage(GodotMessage message) {
     _quiet = 0;
     if (message is! GodotHello) _reports.add(message);
-    // An extra hello and stats need no action here. A shown counts only while Godot is in front: one that arrives after
-    // the home was left (hidden is already recorded) is not a position.
+    // An extra hello needs no action here. A shown counts only while Godot is in front: one that arrives after
+    // the home was left (hidden is already recorded) is not a position. Stats count the same way (the visit's note).
     if (message is GodotShown && _inFront) _step(GodotStep.shown);
+    if (message is GodotStats && _inFront) _stats.add(message);
     if (message is GodotReady && !_ready && !_fallback) {
       _ready = true;
       _step(GodotStep.ready);
@@ -480,12 +483,28 @@ class GodotMapHome extends ChangeNotifier {
     if (_inFront == value) return;
     _inFront = value;
     if (value) {
+      _stats.clear();
       _startWatch();
     } else {
       _stopWatch();
       _closeSounds();
     }
     notifyListeners();
+  }
+
+  /// The `hidden` step that ends a visit Godot was in front for. Its note is the visit's stats (see [_statsNote]).
+  void _visitHidden() {
+    _step(GodotStep.hidden, _statsNote());
+    _stats.clear();
+  }
+
+  /// `stats N fps MIN p95 WORST draws MAX` for this visit, or empty when no stats came in.
+  String _statsNote() {
+    if (_stats.isEmpty) return '';
+    final fps = _stats.map((s) => s.fps).reduce((a, b) => a < b ? a : b);
+    final p95 = _stats.map((s) => s.p95Ms).reduce((a, b) => a > b ? a : b);
+    final draws = _stats.map((s) => s.draws).reduce((a, b) => a > b ? a : b);
+    return 'stats ${_stats.length} fps $fps p95 ${p95.toStringAsFixed(1)} draws $draws';
   }
 
   void _holdSounds() {

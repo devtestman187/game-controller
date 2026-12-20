@@ -141,6 +141,17 @@ void main() {
     );
   });
 
+  test('a hidden note with stats is written as one line and reads back unchanged', () {
+    final store = _store('1.0.17')..begin(_app);
+    store.step(GodotStep.launch);
+    store.step(GodotStep.hidden, note: 'stats 2 fps 59 p95 17.2 draws 231');
+    const line = '$_at hidden stats 2 fps 59 p95 17.2 draws 231';
+    expect(_read('current.log'), '$_app\n$_at launch\n$line\n');
+    expect(GodotRecordLine.parse(line)?.note, 'stats 2 fps 59 p95 17.2 draws 231');
+    expect(GodotRecordLine.parse(line)?.toLine(), line);
+    expect(filterReport(line), line);
+  });
+
   test('allowAgain removes the block', () {
     _play(_store('1.0.17')..begin(_app), _onScreen);
     final store = _store('1.0.17')..begin(_app);
