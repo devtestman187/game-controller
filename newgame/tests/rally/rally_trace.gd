@@ -81,6 +81,19 @@ func events() -> Array:
 	return _data["events"]
 
 
+## The seed the Dart race drew from.
+func recorded_seed() -> int:
+	var value: float = _data["seed"]
+	return int(value)
+
+
+## The tick that seat finished on, or -1 when it never finished.
+func finish_tick(seat: String) -> int:
+	var ticks: Dictionary = _data["finishTicks"]
+	var tick: float = ticks.get(seat, -1.0)
+	return int(tick)
+
+
 ## The names of one car's events in one step, in order.
 func events_of(seat: String, step: int) -> Array[String]:
 	var out: Array[String] = []
