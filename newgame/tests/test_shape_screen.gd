@@ -243,7 +243,7 @@ func test_the_text_is_readable_at_three_sizes_calm_and_warning() -> void:
 			await settle()
 			var r := Readability.check(scene, Vector2(size))
 			eq(r.faults, [] as Array[String], "faults at %s with %s s" % [size, left])
-			eq(r.seen, 1, "texts")
+			eq(r.seen, 2, "the clock and Grab")
 		unmount()
 
 
