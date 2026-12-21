@@ -30,7 +30,7 @@ static func board_mesh(puzzle: Puzzle, material: Material) -> ArrayMesh:
 	_plate(m, Constants.BOARD, Kit.CREAM)
 	for piece in puzzle.pieces:
 		var at := Constants.BOARD.position + piece.target
-		_line(m, Transform2D(deg_to_rad(piece.target_angle_deg), at) * _corners(piece.outline))
+		_line(m, Transform2D(deg_to_rad(piece.target_angle_deg), at) * rim_of(piece.outline))
 	return m.mesh(material)
 
 
@@ -51,7 +51,7 @@ static func tray_mesh(material: Material) -> ArrayMesh:
 ## The piece around its own center, unturned: a wall, a slanted bevel and a flat top. The underside is never seen.
 static func piece_mesh(piece: Piece, material: Material) -> ArrayMesh:
 	var m := Models.Mesher.new()
-	var rim := _corners(piece.outline)
+	var rim := rim_of(piece.outline)
 	var top := _drawn_in(rim, BEVEL)
 	for i in rim.size():
 		var j := (i + 1) % rim.size()
@@ -72,7 +72,8 @@ static func piece_mesh(piece: Piece, material: Material) -> ArrayMesh:
 	return m.mesh(material)
 
 
-static func _corners(outline: Outline) -> PackedVector2Array:
+## The corners around the outline's center, unturned; a circle gets as many as its mesh has.
+static func rim_of(outline: Outline) -> PackedVector2Array:
 	if outline.kind == Outline.Kind.CIRCLE:
 		return Outline.regular_corners(CIRCLE_CORNERS, outline.radius)
 	return outline.points

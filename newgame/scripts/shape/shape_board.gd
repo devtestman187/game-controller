@@ -69,6 +69,11 @@ func nearest_free_slot(piece: int) -> int:
 	return best
 
 
+## The target the piece in hand would snap into if it were dropped now, or -1.
+func drop_slot() -> int:
+	return -1 if held < 0 else _matching_slot(held)
+
+
 ## Lets go of the piece in hand where it is, without judging the place.
 func put_down() -> void:
 	if held < 0:
@@ -158,6 +163,7 @@ func _drop(events: Array[ShapeEvent]) -> void:
 	var lie := lies[piece]
 	held = -1
 	_put_on_top(lie)
+	# The same question drop_slot() answers while the piece is still in hand.
 	var slot := _matching_slot(piece)
 	if slot >= 0:
 		lie.state = Lie.State.LOCKED
