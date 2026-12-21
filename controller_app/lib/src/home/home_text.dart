@@ -31,6 +31,9 @@ abstract final class HomeText {
   /// The trial build's button on an iPhone (a placeholder, gone with the trial).
   static const speedTrial = 'Speed test (trial)';
 
+  /// Shown when the speed test's engine did not start (a placeholder, gone with the trial).
+  static const speedTrialNotStarted = 'Speed test did not start';
+
   /// The settings entry that shows the coach marks again.
   static const showTips = 'Show tips';
 

@@ -13,21 +13,41 @@ import 'support/pump_app.dart';
 
 const _label = 'Speed test (trial)';
 
-/// The calls on the Godot channel, in order; `launch` answers [answer].
-List<MethodCall> _godotCalls(WidgetTester tester, {List<String>? answers}) {
+/// The calls on the Godot channel, in order; `launch` answers the next of [answers] ('throw' makes it throw). Each call
+/// is also added to [events] by its method name, so a test can see the screen-awake calls in the same order.
+List<MethodCall> _godotCalls(WidgetTester tester, {List<String>? answers, List<String>? events}) {
   final calls = <MethodCall>[];
   const channel = MethodChannel('thumbparty/godot_host');
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
     calls.add(call);
+    events?.add(call.method);
     if (call.method != 'launch' || answers == null || answers.isEmpty) return 'ok';
-    return answers.removeAt(0);
+    final answer = answers.removeAt(0);
+    if (answer == 'throw') throw StateError('engine crashed');
+    return answer;
   });
   addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
   return calls;
 }
 
+/// Records the screen-awake calls in [events] as 'awake on' or 'awake off'.
+class _FakeAwake implements party.ScreenAwake {
+  _FakeAwake(this.events);
+
+  final List<String> events;
+
+  @override
+  Future<void> set(bool on) async => events.add(on ? 'awake on' : 'awake off');
+}
+
 /// Home of an unpaired landscape phone, its coach marks seen. The safe area is an iPhone's: 47 at each side, 21 below.
-Future<void> _home(WidgetTester tester, {bool isIOS = true, bool tablet = false, party.GodotRunStore? store}) async {
+Future<void> _home(
+  WidgetTester tester, {
+  bool isIOS = true,
+  bool tablet = false,
+  party.GodotRunStore? store,
+  List<String>? events,
+}) async {
   await pumpApp(
     tester,
     isIOS: isIOS,
@@ -36,7 +56,11 @@ Future<void> _home(WidgetTester tester, {bool isIOS = true, bool tablet = false,
     saved: {'showTips': false},
     screen: const Size(844, 390),
     padding: const FakeViewPadding(left: 47, right: 47, bottom: 21),
-    extra: [if (store != null) godotRunStoreProvider.overrideWithValue(store)],
+    // The real wakelock's platform call never answers inside a widget test, so every Home gets the fake.
+    extra: [
+      if (store != null) godotRunStoreProvider.overrideWithValue(store),
+      party.screenAwakeProvider.overrideWithValue(_FakeAwake(events ?? [])),
+    ],
   );
   await settle(tester);
 }
@@ -89,6 +113,45 @@ void main() {
     expect([for (final c in calls) c.method], ['launch']);
     await _tap(tester);
     expect([for (final c in calls) c.method], ['launch', 'launch', 'front']);
+  });
+
+  testWidgets('the screen is kept awake before the front, and again on the second tap', (tester) async {
+    final events = <String>[];
+    _godotCalls(tester, events: events);
+    await _home(tester, events: events);
+    await _tap(tester);
+    expect(events, ['awake on', 'launch', 'front']);
+    await _tap(tester);
+    expect(events, ['awake on', 'launch', 'front', 'awake on', 'front']);
+  });
+
+  testWidgets('a start that fails turns the screen awake back off and shows the message', (tester) async {
+    final events = <String>[];
+    _godotCalls(tester, answers: ['not available'], events: events);
+    await _home(tester, events: events);
+    await _tap(tester);
+    expect(events, ['awake on', 'launch', 'awake off']);
+    expect(find.text('Speed test did not start'), findsOneWidget);
+  });
+
+  testWidgets('the tap after a failed start tries again and fronts the engine', (tester) async {
+    final events = <String>[];
+    _godotCalls(tester, answers: ['not available'], events: events);
+    await _home(tester, events: events);
+    await _tap(tester);
+    await _tap(tester);
+    expect(events, ['awake on', 'launch', 'awake off', 'awake on', 'launch', 'front']);
+  });
+
+  testWidgets('a start that throws turns the screen awake off, shows the message, and tries again', (tester) async {
+    final events = <String>[];
+    _godotCalls(tester, answers: ['throw'], events: events);
+    await _home(tester, events: events);
+    await _tap(tester);
+    expect(events, ['awake on', 'launch', 'awake off']);
+    expect(find.text('Speed test did not start'), findsOneWidget);
+    await _tap(tester);
+    expect(events, ['awake on', 'launch', 'awake off', 'awake on', 'launch', 'front']);
   });
 
   testWidgets("the launch names the run record's folder, so the engine's log is shared", (tester) async {
