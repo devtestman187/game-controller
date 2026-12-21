@@ -1,0 +1,153 @@
+## The 8 cars with their drivers, wheels and wind-up keys: their meshes, and where each one is at a scene time.
+extends RefCounted
+
+const Track := preload("res://scripts/track.gd")
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+
+const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown", "cap", "bow"]
+const WHEEL_RADIUS := 0.55
+const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25),
+	Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)]
+const DRIVER_AT := Vector3(0, 1.05, 0.25)
+## Makes the farthest head at least 29 px on an 844x390 phone.
+const DRIVER_SCALE := 1.32
+
+var cars: Array[Node3D] = []
+var wheels: MultiMeshInstance3D
+var keys: MultiMeshInstance3D
+
+var _kit: Kit
+var _drivers := Track.drivers()
+var _states: Array[Dictionary] = []
+
+
+func _init(kit: Kit) -> void:
+	_kit = kit
+
+
+func build(parent: Node) -> void:
+	var blank: Array[Transform3D] = []
+	blank.resize(Track.CARS * 4)
+	blank.fill(Transform3D.IDENTITY)
+	wheels = _kit.multi(_wheel_mesh(), "Wheels", blank, true, parent)
+	keys = _kit.multi(_key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
+	for i in Track.CARS:
+		var car := _kit.instance(_body_mesh(Kit.COLORS[i]), "Car%d" % i, true, parent)
+		var driver := _kit.instance(_driver_mesh(Kit.COLORS[i], HATS[i]), "Driver", true, car)
+		driver.position = DRIVER_AT
+		cars.append(car)
+		_states.append({})
+
+
+func place(t: float) -> void:
+	for i in cars.size():
+		_place_car(i, t)
+
+
+func airborne(car: int) -> bool:
+	return _states[car].airborne
+
+
+## Laps finished plus one, from 1.
+func lap(car: int) -> int:
+	return maxi(1, floori((_states[car].s - Track.FINISH) / Track.LAP) + 1)
+
+
+## Car numbers, the leader first.
+func places() -> Array[int]:
+	var order: Array[int] = []
+	for i in cars.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return _states[a].s > _states[b].s)
+	return order
+
+
+func _place_car(i: int, t: float) -> void:
+	var state := Track.car(_drivers[i], t)
+	_states[i] = state
+	var road := Track.at(state.s, state.lateral)
+	var basis := Basis.looking_at(road.forward) * Basis(Vector3.RIGHT, state.pitch) * Basis(Vector3.BACK, state.lean)
+	var car := cars[i]
+	car.transform = Transform3D(basis, road.pos + Vector3.UP * state.height)
+	# The driver's face stays toward the viewer whichever way the car drives.
+	(car.get_node("Driver") as Node3D).basis = (basis.inverse() * Basis(Vector3.RIGHT, -0.6)).scaled_local(
+		Vector3.ONE * DRIVER_SCALE)
+	var spin := Basis(Vector3.RIGHT, -fposmod(state.s / WHEEL_RADIUS, TAU))
+	for w in 4:
+		wheels.multimesh.set_instance_transform(i * 4 + w, car.transform * Transform3D(spin, WHEEL_AT[w]))
+	var wind := Basis(Vector3.BACK, fposmod(t * 4.0 + i, TAU))
+	keys.multimesh.set_instance_transform(i, car.transform * Transform3D(wind, Vector3(0, 1.0, 2.25)))
+
+
+func _body_mesh(color: Color) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	m.block(Vector3.ZERO, Vector2(1.9, 4.0), Vector2(0.35, 1.2), Vector2(0.75, 0.25), color)
+	m.block(Vector3(0, 0, -1.15), Vector2(0.5, 1.3), Vector2(1.15, 1.27), Vector2(0.2, 0.05), Kit.WHITE)
+	m.block(Vector3(0, 0, 0.35), Vector2(1.5, 1.5), Vector2(1.15, 1.35), Vector2(0.5, 0.1), color.darkened(0.3))
+	m.box(Vector3(0, 0.5, -2.0), Vector3(1.4, 0.25, 0.2), Kit.INK)
+	for x: float in [-0.55, 0.55]:
+		m.ball(Vector3(x, 0.85, -1.97), Vector3(0.22, 0.22, 0.14), Color("#fff6b0"), Vector2i(8, 4))
+	return m.mesh(_kit.material)
+
+
+## Built around the neck, the face toward +Z. The head is big so it reads from across the room.
+func _driver_mesh(color: Color, hat: String) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	var head := Vector3(0, 1.25, 0)
+	m.cylinder(Vector3(0, 0.3, 0), Vector3(0.62, 0.42, 0.6), color.darkened(0.15))
+	m.ball(head, Vector3(1.0, 0.95, 0.95), color.lightened(0.45), Vector2i(14, 9))
+	for x: float in [-0.34, 0.34]:
+		m.ball(head + Vector3(x, 0.08, 0.9), Vector3(0.15, 0.19, 0.09), Kit.INK, Vector2i(8, 4))
+		m.ball(head + Vector3(x * 1.7, -0.2, 0.77), Vector3(0.14, 0.09, 0.08), Color("#f28b8b"), Vector2i(6, 3))
+	m.ball(head + Vector3(0, -0.34, 0.87), Vector3(0.24, 0.09, 0.09), Kit.INK, Vector2i(8, 4))
+	_hat(m, head, color.darkened(0.2), hat)
+	return m.mesh(_kit.material)
+
+
+static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> void:
+	var top := head + Vector3(0, 0.95, 0)
+	match hat:
+		"ears":
+			for x: float in [-0.65, 0.65]:
+				m.ball(top + Vector3(x, -0.1, 0), Vector3(0.34, 0.45, 0.2), deep, Vector2i(8, 5))
+		"antenna":
+			m.cylinder(top + Vector3(0, 0.3, 0), Vector3(0.07, 0.07, 0.6), Kit.INK, 6)
+			m.ball(top + Vector3(0, 0.68, 0), Vector3.ONE * 0.22, Kit.WHITE, Vector2i(8, 5))
+		"bow":
+			for x: float in [-1.0, 1.0]:
+				m.cylinder(top + Vector3(x * 0.32, 0.12, 0), Vector3(0.04, 0.3, 0.55), Kit.WHITE, 8,
+					Basis(Vector3.BACK, -x * PI / 2.0))
+			m.ball(top + Vector3(0, 0.12, 0), Vector3.ONE * 0.16, deep, Vector2i(8, 4))
+		"cap":
+			m.ball(head + Vector3(0, 0.45, 0), Vector3(1.03, 0.68, 0.98), deep, Vector2i(12, 4), PI / 2.0)
+			m.box(head + Vector3(0, 0.5, 0.95), Vector3(0.9, 0.12, 0.6), deep)
+		"tuft":
+			for x: float in [-1.0, 0.0, 1.0]:
+				m.cylinder(top + Vector3(x * 0.24, 0.18, 0), Vector3(0.18, 0.0, 0.6), Kit.WOOD, 7,
+					Basis(Vector3.BACK, -x * 0.5))
+		"crown":
+			var gold := Color("#ffd23f")
+			m.cylinder(top + Vector3(0, 0.02, 0), Vector3(0.55, 0.62, 0.3), gold, 10)
+			for i in 5:
+				var a := TAU * i / 5.0 + PI / 2.0
+				m.cylinder(top + Vector3(cos(a) * 0.48, 0.33, sin(a) * 0.48), Vector3(0.17, 0.0, 0.4), gold, 6)
+
+
+func _wheel_mesh() -> ArrayMesh:
+	var m := Models.Mesher.new()
+	var side := Basis(Vector3.BACK, PI / 2.0)
+	m.cylinder(Vector3.ZERO, Vector3(WHEEL_RADIUS, WHEEL_RADIUS, 0.45), Kit.INK, 12, side)
+	m.cylinder(Vector3.ZERO, Vector3(0.25, 0.25, 0.5), Kit.CREAM, 8, side)
+	m.box(Vector3.ZERO, Vector3(0.54, 0.09, 0.8), Color("#8a8a86"))
+	return m.mesh(_kit.material)
+
+
+## The wind-up key at the back of a car; it turns around its stem.
+func _key_mesh() -> ArrayMesh:
+	var m := Models.Mesher.new()
+	var metal := Color("#c9ced6")
+	m.cylinder(Vector3.ZERO, Vector3(0.11, 0.11, 0.6), metal, 6, Basis(Vector3.RIGHT, PI / 2.0))
+	for x: float in [-0.35, 0.35]:
+		m.ball(Vector3(x, 0, 0.35), Vector3(0.34, 0.26, 0.09), metal, Vector2i(8, 4))
+	return m.mesh(_kit.material)

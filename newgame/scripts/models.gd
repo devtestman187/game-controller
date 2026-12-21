@@ -21,27 +21,23 @@ class Mesher:
 		out.surface_set_material(0, material)
 		return out
 
-	## One triangle facing the side its normals point to, whatever order the corners come in.
-	func tri(a: Vector3, b: Vector3, c: Vector3, color: Color, na: Vector3, nb: Vector3, nc: Vector3) -> void:
+	## One triangle (3 corners, 3 normals) facing the side its normals point to, whatever order the corners come in.
+	func tri(p: PackedVector3Array, color: Color, n: PackedVector3Array) -> void:
 		# Godot's front faces are clockwise.
-		if (b - a).cross(c - a).dot(na + nb + nc) > 0.0:
-			_add(a, na, color)
-			_add(c, nc, color)
-			_add(b, nb, color)
-		else:
-			_add(a, na, color)
-			_add(b, nb, color)
-			_add(c, nc, color)
+		var clockwise := (p[1] - p[0]).cross(p[2] - p[0]).dot(n[0] + n[1] + n[2]) <= 0.0
+		for i: int in ([0, 1, 2] if clockwise else [0, 2, 1]):
+			_add(p[i], n[i], color)
 
 	func flat(a: Vector3, b: Vector3, c: Vector3, color: Color, out: Vector3) -> void:
 		var n := (b - a).cross(c - a).normalized()
 		if n.dot(out) < 0.0:
 			n = -n
-		tri(a, b, c, color, n, n, n)
+		tri([a, b, c], color, [n, n, n])
 
-	func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, out := Vector3.UP) -> void:
-		flat(a, b, c, color, out)
-		flat(a, c, d, color, out)
+	## Four corners in order around the face.
+	func quad(corners: PackedVector3Array, color: Color, out := Vector3.UP) -> void:
+		flat(corners[0], corners[1], corners[2], color, out)
+		flat(corners[0], corners[2], corners[3], color, out)
 
 	func box(center: Vector3, size: Vector3, color: Color, turn := Basis.IDENTITY) -> void:
 		for axis in 3:
@@ -52,64 +48,66 @@ class Mesher:
 				u[(axis + 1) % 3] = 1.0
 				var v := Vector3.ZERO
 				v[(axis + 2) % 3] = 1.0
-				var corners: Array[Vector3] = []
+				var corners := PackedVector3Array()
 				for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 					corners.append(center + turn * ((out + u * k.x + v * k.y) * size * 0.5))
-				quad(corners[0], corners[1], corners[2], corners[3], color, turn * out)
+				quad(corners, color, turn * out)
 
-	## A round side from radius r0 (bottom) to r1 (top) along the turned Y axis, with flat ends.
-	func cylinder(center: Vector3, r0: float, r1: float, height: float, color: Color, segments := 10,
-			turn := Basis.IDENTITY) -> void:
+	## A round side along the turned Y axis, with flat ends. shape is (bottom radius, top radius, height).
+	func cylinder(center: Vector3, shape: Vector3, color: Color, segments := 10, turn := Basis.IDENTITY) -> void:
 		var up := turn * Vector3.UP
-		var low := center - up * height * 0.5
-		var high := center + up * height * 0.5
+		var low := center - up * shape.z * 0.5
+		var high := center + up * shape.z * 0.5
+		var r0 := shape.x
+		var r1 := shape.y
 		for i in segments:
 			var a := turn * Vector3(cos(TAU * i / segments), 0, sin(TAU * i / segments))
 			var b := turn * Vector3(cos(TAU * (i + 1) / segments), 0, sin(TAU * (i + 1) / segments))
-			var slope := (r0 - r1) / height
+			var slope := (r0 - r1) / shape.z
 			var na := (a + up * slope).normalized()
 			var nb := (b + up * slope).normalized()
-			tri(low + a * r0, low + b * r0, high + b * r1, color, na, nb, nb)
+			tri([low + a * r0, low + b * r0, high + b * r1], color, [na, nb, nb])
 			if r1 > 0.0:
-				tri(low + a * r0, high + b * r1, high + a * r1, color, na, nb, na)
-				tri(high, high + a * r1, high + b * r1, color, up, up, up)
-			tri(low, low + a * r0, low + b * r0, color, -up, -up, -up)
+				tri([low + a * r0, high + b * r1, high + a * r1], color, [na, nb, na])
+				tri([high, high + a * r1, high + b * r1], color, [up, up, up])
+			tri([low, low + a * r0, low + b * r0], color, [-up, -up, -up])
 
-	## A smooth ball or egg. from_ring cuts off the bottom, for caps and domes.
-	func ball(center: Vector3, radii: Vector3, color: Color, segments := 10, rings := 6, turn := Basis.IDENTITY,
-			to_angle := PI) -> void:
-		for r in rings:
-			for s in segments:
-				var p: Array[Vector3] = []
-				var n: Array[Vector3] = []
+	## A smooth ball or egg. detail is (segments, rings); to_angle cuts off the bottom, for caps and domes.
+	func ball(center: Vector3, radii: Vector3, color: Color, detail := Vector2i(10, 6), to_angle := PI) -> void:
+		for r in detail.y:
+			for s in detail.x:
+				var p := PackedVector3Array()
+				var n := PackedVector3Array()
 				for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-					var down := to_angle * (r + k.y) / rings
-					var round := TAU * (s + k.x) / segments
-					var unit := Vector3(sin(down) * cos(round), cos(down), sin(down) * sin(round))
-					p.append(center + turn * (unit * radii))
-					n.append((turn * (unit / radii)).normalized())
+					var down := to_angle * (r + k.y) / detail.y
+					var around := TAU * (s + k.x) / detail.x
+					var unit := Vector3(sin(down) * cos(around), cos(down), sin(down) * sin(around))
+					p.append(center + unit * radii)
+					n.append((unit / radii).normalized())
 				if r > 0:
-					tri(p[0], p[1], p[2], color, n[0], n[1], n[2])
-				if r < rings - 1 or to_angle < PI:
-					tri(p[0], p[2], p[3], color, n[0], n[2], n[3])
+					tri([p[0], p[1], p[2]], color, [n[0], n[1], n[2]])
+				if r < detail.y - 1 or to_angle < PI:
+					tri([p[0], p[2], p[3]], color, [n[0], n[2], n[3]])
 
-	## A rounded-rectangle block from y0 to y1, with a soft top edge: the toy shape of car bodies and walls.
-	func block(center: Vector3, size: Vector2, y0: float, y1: float, corner: float, bevel: float, color: Color) -> void:
-		var rim := _rounded(size, corner)
-		var inner := _rounded(size - Vector2.ONE * bevel * 2.0, maxf(corner - bevel, 0.02))
+	## A rounded-rectangle block with a soft top edge: the toy shape of car bodies and walls. span is (bottom y,
+	## top y) and edge is (corner radius, bevel).
+	func block(center: Vector3, size: Vector2, span: Vector2, edge: Vector2, color: Color) -> void:
+		var bevel := edge.y
+		var rim := _rounded(size, edge.x)
+		var inner := _rounded(size - Vector2.ONE * bevel * 2.0, maxf(edge.x - bevel, 0.02))
 		var count := rim.size()
-		var top := center + Vector3(0, y1, 0)
+		var top := center + Vector3(0, span.y, 0)
 		for i in count:
 			var j := (i + 1) % count
-			var a := center + Vector3(rim[i].x, y0, rim[i].y)
-			var b := center + Vector3(rim[j].x, y0, rim[j].y)
-			var c := center + Vector3(rim[j].x, y1 - bevel, rim[j].y)
-			var d := center + Vector3(rim[i].x, y1 - bevel, rim[i].y)
+			var a := center + Vector3(rim[i].x, span.x, rim[i].y)
+			var b := center + Vector3(rim[j].x, span.x, rim[j].y)
+			var c := center + Vector3(rim[j].x, span.y - bevel, rim[j].y)
+			var d := center + Vector3(rim[i].x, span.y - bevel, rim[i].y)
 			var out := Vector3(rim[i].x + rim[j].x, 0, rim[i].y + rim[j].y)
-			quad(a, b, c, d, color, out)
-			var e := center + Vector3(inner[i].x, y1, inner[i].y)
-			var f := center + Vector3(inner[j].x, y1, inner[j].y)
-			quad(d, c, f, e, color, out + Vector3.UP)
+			quad([a, b, c, d], color, out)
+			var e := center + Vector3(inner[i].x, span.y, inner[i].y)
+			var f := center + Vector3(inner[j].x, span.y, inner[j].y)
+			quad([d, c, f, e], color, out + Vector3.UP)
 			flat(top, e, f, color, Vector3.UP)
 
 	## A flat disc or ellipse lying on the ground: baked shade, the plaza.
@@ -128,7 +126,7 @@ class Mesher:
 	static func _rounded(size: Vector2, corner: float) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		var half := size * 0.5 - Vector2.ONE * corner
-		var centers := [Vector2(half.x, half.y), Vector2(-half.x, half.y), Vector2(-half.x, -half.y),
+		var centers: Array[Vector2] = [Vector2(half.x, half.y), Vector2(-half.x, half.y), Vector2(-half.x, -half.y),
 			Vector2(half.x, -half.y)]
 		for q in 4:
 			for i in 4:

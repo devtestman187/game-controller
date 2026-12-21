@@ -32,9 +32,12 @@ static func decode(packet: PackedByteArray) -> Dictionary:
 	if packet.size() != SIZE:
 		return {}
 	var data: Variant = JSON.parse_string(packet.get_string_from_ascii())
-	if not data is Dictionary or not data.has("seq") or not data.has("sent_usec"):
+	if not data is Dictionary:
 		return {}
-	return {"seq": int(data.seq), "sent_usec": int(data.sent_usec)}
+	var fields: Dictionary = data
+	if not fields.has("seq") or not fields.has("sent_usec"):
+		return {}
+	return {"seq": int(fields.seq), "sent_usec": int(fields.sent_usec)}
 
 
 func open() -> bool:

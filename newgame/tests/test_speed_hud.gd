@@ -3,18 +3,20 @@ extends "res://tests/case.gd"
 
 const Flags := preload("res://scripts/flags.gd")
 const Readability := preload("res://tests/readability.gd")
+const Speed := preload("res://scripts/speed.gd")
+const Hud := preload("res://scripts/hud.gd")
 const PHONE := Vector2i(844, 390)
 ## The player colors, written out: a driver's head is its car's color, lightened by 0.45.
 const PLAYERS: Array[String] = ["#2e86de", "#f08a24", "#8e5cc9", "#1aa59a", "#e84393", "#f2c230", "#d63031",
 	"#7cc242"]
 
 
-func _scene(size: Vector2i, args: Array = []) -> Node3D:
-	var scene: Node = load("res://scenes/speed.tscn").instantiate()
+func _scene(size: Vector2i, args: Array = []) -> Speed:
+	var scene: Speed = (load("res://scenes/speed.tscn") as PackedScene).instantiate()
 	scene.set("flags", Flags.parse(PackedStringArray(args)))
 	await mount(scene, size)
 	scene.set_process(false)
-	return scene as Node3D
+	return scene
 
 
 func test_hud_and_final_numbers_are_readable_at_all_sizes() -> void:
@@ -38,7 +40,7 @@ func test_hud_shows_the_lap_and_the_heads_in_place_order() -> void:
 		scene.set_time(t)
 		var order: Array[int] = scene.places()
 		var shown: Array[int] = []
-		for head: Control in scene.hud.heads:
+		for head: Hud.Head in scene.hud.heads:
 			shown.append(head.car)
 		eq(shown, order, "heads at %.0f s" % t)
 		eq(scene.hud.lap_label.text, "Lap %d" % scene.lap(order[0]), "lap at %.0f s" % t)
@@ -69,13 +71,16 @@ func test_every_driver_head_is_at_least_29_px_on_a_phone() -> void:
 	var scene := await _scene(PHONE)
 	var heads: Array[PackedVector3Array] = []
 	for i in 8:
-		var arrays: Array = scene.cars[i].get_node("Driver").mesh.surface_get_arrays(0)
+		var mesh := (scene.cars[i].get_node("Driver") as MeshInstance3D).mesh as ArrayMesh
+		var arrays := mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		var want := Color(PLAYERS[i]).lightened(0.45)
 		var points := PackedVector3Array()
-		for v in arrays[Mesh.ARRAY_VERTEX].size():
-			var c: Color = arrays[Mesh.ARRAY_COLOR][v]
+		for v in vertices.size():
+			var c := colors[v]
 			if absf(c.r - want.r) + absf(c.g - want.g) + absf(c.b - want.b) < 0.02:
-				points.append(arrays[Mesh.ARRAY_VERTEX][v])
+				points.append(vertices[v])
 		check(points.size() > 100, "head of car %d found" % i)
 		heads.append(points)
 	var smallest := INF

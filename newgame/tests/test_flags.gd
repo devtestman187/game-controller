@@ -1,8 +1,11 @@
 extends "res://tests/case.gd"
 
 
-func _parse(args: Array) -> RefCounted:
-	return load("res://scripts/flags.gd").parse(PackedStringArray(args))
+const Flags := preload("res://scripts/flags.gd")
+
+
+func _parse(args: Array) -> Flags:
+	return Flags.parse(PackedStringArray(args))
 
 
 func test_defaults() -> void:

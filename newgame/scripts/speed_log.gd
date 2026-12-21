@@ -66,7 +66,8 @@ func add(dt_ms: float, engine: Dictionary = {}, extra: Dictionary = {}) -> Strin
 		return ""
 	_last = engine
 	for part: Dictionary in [_window, _run]:
-		part.ms.append(dt_ms)
+		var frames: Array[float] = part.ms
+		frames.append(dt_ms)
 		part.gpu += engine.get("gpu_ms", 0.0)
 		part.cpu += engine.get("cpu_ms", 0.0)
 	_window_ms += dt_ms

@@ -3,16 +3,17 @@
 extends "res://tests/case.gd"
 
 const Flags := preload("res://scripts/flags.gd")
+const Speed := preload("res://scripts/speed.gd")
 const ROAD_HALF := 3.2
 const CAR_HALF := Vector2(1.2, 1.9)
 
 
-func _scene(args: Array = [], size := Vector2i(1280, 800)) -> Node3D:
-	var scene: Node = load("res://scenes/speed.tscn").instantiate()
+func _scene(args: Array = [], size := Vector2i(1280, 800)) -> Speed:
+	var scene: Speed = (load("res://scenes/speed.tscn") as PackedScene).instantiate()
 	scene.set("flags", Flags.parse(PackedStringArray(args)))
 	await mount(scene, size)
 	scene.set_process(false)
-	return scene as Node3D
+	return scene
 
 
 ## Signed distance of a ground point from the road's centerline.
@@ -23,10 +24,14 @@ func _off_center(p: Vector3) -> float:
 
 func _triangles(mesh: Mesh) -> int:
 	var total := 0
-	for s in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(s)
-		var index: Variant = arrays[Mesh.ARRAY_INDEX]
-		var count: int = index.size() if index != null and index.size() > 0 else arrays[Mesh.ARRAY_VERTEX].size()
+	for s in (mesh as ArrayMesh).get_surface_count():
+		var arrays := (mesh as ArrayMesh).surface_get_arrays(s)
+		# No index array reads as an empty one.
+		var index := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			index = arrays[Mesh.ARRAY_INDEX]
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var count := index.size() if index.size() > 0 else vertices.size()
 		total += count / 3
 	return total
 
@@ -34,13 +39,13 @@ func _triangles(mesh: Mesh) -> int:
 func _node_triangles(node: Node) -> int:
 	var total := 0
 	if node is MeshInstance3D:
-		total += _triangles(node.mesh)
+		total += _triangles((node as MeshInstance3D).mesh)
 	for child in node.get_children():
 		total += _node_triangles(child)
 	return total
 
 
-func _poses(scene: Node3D) -> Array:
+func _poses(scene: Speed) -> Array:
 	var out := []
 	for car: Node3D in scene.cars:
 		out.append(car.global_transform)

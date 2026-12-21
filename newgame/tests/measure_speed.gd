@@ -4,6 +4,7 @@
 extends SceneTree
 
 const Flags := preload("res://scripts/flags.gd")
+const Speed := preload("res://scripts/speed.gd")
 const TIMES: Array[float] = [0.0, 1.3, 2.9, 4.6, 7.2]
 
 
@@ -17,7 +18,7 @@ func _run() -> void:
 	view.size = Vector2i(1920, 1080)
 	view.own_world_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var scene: Node = load("res://scenes/speed.tscn").instantiate()
+	var scene: Speed = (load("res://scenes/speed.tscn") as PackedScene).instantiate()
 	scene.flags = Flags.parse(OS.get_cmdline_user_args())
 	view.add_child(scene)
 	root.add_child(view)

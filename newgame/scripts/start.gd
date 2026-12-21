@@ -10,7 +10,7 @@ const SCENES: Array[Dictionary] = [{"name": "speed", "title": "Speed test", "pat
 ## Set before adding to the tree to replace the command line (tests).
 var args: Variant = null
 var quit_app := func() -> void: get_tree().quit()
-var flags: RefCounted
+var flags: Flags
 var current: Node = null
 var buttons: Array[Button] = []
 
@@ -36,9 +36,10 @@ func open(scene_name: String) -> bool:
 	for entry in SCENES:
 		if entry.name == scene_name:
 			close()
-			current = load(entry.path).instantiate()
-			current.flags = flags
-			current.finished.connect(_on_finished)
+			current = (load(entry.path) as PackedScene).instantiate()
+			# By name: every test scene has these two, but they share no base script.
+			current.set("flags", flags)
+			current.connect("finished", _on_finished)
 			_show_page(false)
 			add_child(current)
 			return true
@@ -102,10 +103,10 @@ func _build() -> void:
 		b.name = "Pick_" + entry.name
 		b.text = entry.title
 		b.add_theme_font_override("font", Style.title_font())
-		for state in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
+		for state: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
 				"font_hover_pressed_color"]:
 			b.add_theme_color_override(state, Style.INK)
-		for state in ["normal", "hover", "pressed"]:
+		for state: String in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(state, _box(true, Style.INK, 2))
 		b.add_theme_stylebox_override("focus", _box(false, Style.ACCENT, 8))
 		b.pressed.connect(open.bind(entry.name))

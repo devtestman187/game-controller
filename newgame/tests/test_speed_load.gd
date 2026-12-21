@@ -2,14 +2,12 @@
 extends "res://tests/case.gd"
 
 const Flags := preload("res://scripts/flags.gd")
+const Speed := preload("res://scripts/speed.gd")
+const StandIn := preload("res://scripts/stand_in.gd")
 
 
-func _stand_in() -> RefCounted:
-	return load("res://scripts/stand_in.gd").new()
-
-
-func _scene(args: Array = []) -> Node:
-	var scene: Node = load("res://scenes/speed.tscn").instantiate()
+func _scene(args: Array = []) -> Speed:
+	var scene: Speed = (load("res://scenes/speed.tscn") as PackedScene).instantiate()
 	scene.set("flags", Flags.parse(PackedStringArray(args)))
 	await mount(scene, Vector2i(1280, 800))
 	scene.set_process(false)
@@ -28,21 +26,19 @@ func _median_ms(work: Callable) -> float:
 
 
 func test_a_busy_loop_of_4_ms_takes_4_to_5_ms() -> void:
-	var load_script: GDScript = load("res://scripts/stand_in.gd")
-	var took := _median_ms(func() -> void: load_script.busy(4))
+	var took := _median_ms(func() -> void: StandIn.busy(4))
 	check(took >= 4.0 and took <= 5.0, "busy(4) took %.3f ms" % took)
 
 
 func test_a_message_is_300_bytes_and_decodes() -> void:
-	var load_script: GDScript = load("res://scripts/stand_in.gd")
-	var packet: PackedByteArray = load_script.encode(7, 123456)
+	var packet: PackedByteArray = StandIn.encode(7, 123456)
 	eq(packet.size(), 300, "bytes")
-	eq(load_script.decode(packet), {"seq": 7, "sent_usec": 123456}, "decoded")
-	eq(load_script.decode(packet.slice(0, 299)), {}, "a short packet is refused")
+	eq(StandIn.decode(packet), {"seq": 7, "sent_usec": 123456}, "decoded")
+	eq(StandIn.decode(packet.slice(0, 299)), {}, "a short packet is refused")
 
 
 func test_every_message_goes_out_and_comes_back() -> void:
-	var link := _stand_in()
+	var link := StandIn.new()
 	eq(link.open(), true, "loopback sockets")
 	for i in 120:
 		link.exchange()

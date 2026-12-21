@@ -4,16 +4,20 @@
 extends SceneTree
 
 const LIMIT_SECONDS := 100.0
+const Case := preload("res://tests/case.gd")
 
 
 ## Collects engine and script errors, so a test that stops on an error cannot pass.
 class Catcher extends Logger:
 	var errors: PackedStringArray = []
 
-	func _log_error(_function: String, file: String, line: int, code: String, rationale: String,
-			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+	# The engine fixes this override's 8 values, over the limit of 5 parameters, so they are taken as one list:
+	# function, file, line, code, rationale, editor_notify, error_type, script_backtraces.
+	func _log_error(...what: Array) -> void:
+		var error_type: int = what[6]
 		if error_type != ERROR_TYPE_WARNING:
-			errors.append("%s:%d %s" % [file, line, rationale if rationale != "" else code])
+			var rationale: String = what[4]
+			errors.append("%s:%d %s" % [what[1], what[2], rationale if rationale != "" else str(what[3])])
 
 
 var _catcher := Catcher.new()
@@ -65,14 +69,14 @@ func _run_file(path: String) -> void:
 		_report(file, ["script failed to load"])
 		return
 	var names: Array[String] = []
-	for m in script.get_script_method_list():
+	for m: Dictionary in script.get_script_method_list():
 		if str(m.name).begins_with("test_"):
 			names.append(m.name)
 	if names.is_empty():
 		_report(file, ["no tests in file"])
 		return
 	for n in names:
-		var case: RefCounted = script.new()
+		var case: Case = script.new()
 		case.tree = self
 		_catcher.errors.clear()
 		await case.call(n)

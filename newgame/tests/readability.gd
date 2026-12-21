@@ -17,18 +17,21 @@ static func check(root: Node, screen: Vector2) -> Dictionary:
 
 
 static func _walk(node: Node, state: Dictionary) -> void:
-	if (node is CanvasItem or node is CanvasLayer or node is Node3D) and not node.visible:
+	if (node is CanvasItem or node is CanvasLayer or node is Node3D) and node.get("visible") == false:
 		return
+	var backs: Array = state.backs
+	var faults: Array[String] = state.faults
+	var panel := node as Control
 	if node is ColorRect:
-		state.backs.append([node.get_global_rect(), _tinted(node, node.color)])
+		backs.append([panel.get_global_rect(), _tinted(panel, (node as ColorRect).color)])
 	elif node is Panel or node is PanelContainer:
-		var box := (node as Control).get_theme_stylebox("panel") as StyleBoxFlat
+		var box := panel.get_theme_stylebox("panel") as StyleBoxFlat
 		if box != null and box.draw_center:
-			state.backs.append([node.get_global_rect(), _tinted(node, box.bg_color)])
-	elif (node is Label or node is Button) and node.text != "":
-		_check_text(node, state)
+			backs.append([panel.get_global_rect(), _tinted(panel, box.bg_color)])
+	elif (node is Label or node is Button) and node.get("text") != "":
+		_check_text(panel, state)
 	elif node is RichTextLabel:
-		state.faults.append("%s: RichTextLabel is not measured, use Label" % node.name)
+		faults.append("%s: RichTextLabel is not measured, use Label" % node.name)
 	for child in node.get_children():
 		_walk(child, state)
 
@@ -40,28 +43,11 @@ static func _check_text(c: Control, state: Dictionary) -> void:
 	var floor_px := (14.0 if phone else screen.y * 0.025)
 	if c.has_meta("small_label"):
 		floor_px = 12.0 if phone else screen.y * 0.02
-	var font := c.get_theme_font("font")
-	var size := c.get_theme_font_size("font_size")
-	var px: float = size * c.get_global_transform().get_scale().y
+	var px: float = c.get_theme_font_size("font_size") * c.get_global_transform().get_scale().y
 	var box := c.get_global_rect()
-	var need := font.get_multiline_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-	var lines: int = c.text.count("\n") + 1
-	var cut := false
-	if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF:
-		lines = c.get_line_count()
-		cut = c.get_visible_line_count() < lines or c.get_minimum_size().x > c.size.x + 0.5
-	else:
-		if c is Button:
-			need += c.get_theme_stylebox("normal").get_minimum_size()
-			cut = c.autowrap_mode != TextServer.AUTOWRAP_OFF
-		else:
-			cut = c.get_visible_line_count() < c.get_line_count()
-		cut = cut or need.x > c.size.x + 0.5 or need.y > c.size.y + 0.5
-	var parent := c.get_parent()
-	while parent is Control:
-		if parent.clip_contents and not parent.get_global_rect().grow(0.5).encloses(box):
-			cut = true
-		parent = parent.get_parent()
+	var fit := _lines_and_cut(c)
+	var lines: int = fit.lines
+	var cut: bool = fit.cut or _cut_by_a_parent(c, box)
 
 	var faults: Array[String] = []
 	if px < floor_px - 0.01:
@@ -77,8 +63,38 @@ static func _check_text(c: Control, state: Dictionary) -> void:
 		faults.append("no background panel over 3D")
 	elif contrast < 4.5:
 		faults.append("contrast %.2f" % contrast)
+	var all: Array[String] = state.faults
 	for f in faults:
-		state.faults.append("%s: %s" % [c.name, f])
+		all.append("%s: %s" % [c.name, f])
+
+
+## {"lines": int, "cut": bool}: how many lines the text takes, and whether its own box cuts it off.
+static func _lines_and_cut(c: Control) -> Dictionary:
+	var label := c as Label
+	if label != null and label.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		var wrapped := label.get_line_count()
+		return {"lines": wrapped, "cut": label.get_visible_line_count() < wrapped
+			or label.get_minimum_size().x > label.size.x + 0.5}
+	var text: String = c.get("text")
+	var need := c.get_theme_font("font").get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		c.get_theme_font_size("font_size"))
+	var cut := false
+	var button := c as Button
+	if button != null:
+		need += button.get_theme_stylebox("normal").get_minimum_size()
+		cut = button.autowrap_mode != TextServer.AUTOWRAP_OFF
+	else:
+		cut = label.get_visible_line_count() < label.get_line_count()
+	return {"lines": text.count("\n") + 1, "cut": cut or need.x > c.size.x + 0.5 or need.y > c.size.y + 0.5}
+
+
+static func _cut_by_a_parent(c: Control, box: Rect2) -> bool:
+	var parent := c.get_parent() as Control
+	while parent != null:
+		if parent.clip_contents and not parent.get_global_rect().grow(0.5).encloses(box):
+			return true
+		parent = parent.get_parent() as Control
+	return false
 
 
 ## The lowest contrast over the color states of the text; -1 when there is nothing to measure against.
@@ -86,7 +102,8 @@ static func _worst_contrast(c: Control, box: Rect2, state: Dictionary) -> float:
 	var under: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
 	var found := false
 	for b: Array in state.backs:
-		if (b[0] as Rect2).grow(0.5).encloses(box):
+		var back: Rect2 = b[0]
+		if back.grow(0.5).encloses(box):
 			under = under.blend(b[1])
 			found = true
 	var states := [["font_color", ""]]

@@ -2,6 +2,8 @@
 ## --shadows=<0|1>. A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
+const Flags := preload("res://scripts/flags.gd")
+
 var scene := ""
 var seconds := 300
 var quit := false
@@ -12,8 +14,8 @@ var shadows := true
 var errors: Array[String] = []
 
 
-static func parse(args: PackedStringArray) -> RefCounted:
-	var f := new()
+static func parse(args: PackedStringArray) -> Flags:
+	var f := Flags.new()
 	for a in args:
 		f._take(a)
 	return f

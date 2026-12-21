@@ -1,17 +1,18 @@
 extends "res://tests/case.gd"
 
 const Readability := preload("res://tests/readability.gd")
+const Start := preload("res://scripts/start.gd")
 
 
-func _start(args: Array, size := Vector2i(1280, 800)) -> Control:
-	var page: Control = load("res://scenes/start.tscn").instantiate()
+func _start(args: Array, size := Vector2i(1280, 800)) -> Start:
+	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray(args)
 	await mount(page, size)
 	return page
 
 
 func _key(page: Control, code: Key) -> void:
-	for down in [true, false]:
+	for down: bool in [true, false]:
 		var e := InputEventKey.new()
 		e.keycode = code
 		e.physical_keycode = code
@@ -29,7 +30,7 @@ func test_readable_at_three_sizes() -> void:
 
 
 func test_ok_opens_the_focused_scene_and_back_returns() -> void:
-	var page: Control = await _start([])
+	var page := await _start([])
 	eq(page.current, null, "no scene at first")
 	await _key(page, KEY_DOWN)
 	await _key(page, KEY_ENTER)
@@ -41,7 +42,7 @@ func test_ok_opens_the_focused_scene_and_back_returns() -> void:
 
 
 func test_android_back_request() -> void:
-	var page: Control = await _start(["--scene=speed"])
+	var page := await _start(["--scene=speed"])
 	var quits := [0]
 	page.quit_app = func() -> void: quits[0] += 1
 	check(page.current != null, "--scene opens at once")
@@ -53,7 +54,7 @@ func test_android_back_request() -> void:
 
 
 func test_tap_opens_and_remote_ok_button_is_an_accept() -> void:
-	var page: Control = await _start([])
+	var page := await _start([])
 	page.buttons[0].pressed.emit()
 	check(page.current != null, "press opened the scene")
 	var e := InputEventJoypadButton.new()
@@ -64,21 +65,21 @@ func test_tap_opens_and_remote_ok_button_is_an_accept() -> void:
 
 func test_quit_flag_ends_the_app_after_the_scene() -> void:
 	for args: Array in [["--scene=speed", "--quit"], ["--scene=speed"]]:
-		var page: Control = await _start(args)
+		var page := await _start(args)
 		var quits := [0]
 		page.quit_app = func() -> void: quits[0] += 1
-		page.current.finished.emit()
+		page.current.emit_signal("finished")
 		eq(quits[0], 1 if args.has("--quit") else 0, "quits for %s" % [args])
 
 
 func test_unknown_scene_stays_on_start_page() -> void:
-	var page: Control = await _start(["--scene=nothing"])
+	var page := await _start(["--scene=nothing"])
 	eq(page.current, null, "no scene")
 	eq(page.flags.errors.size(), 1, "logged")
 
 
 func test_table_has_the_speed_test() -> void:
-	var table: Array = load("res://scripts/start.gd").SCENES
+	var table: Array = Start.SCENES
 	eq(table.size(), 1, "entries")
 	eq(table[0].name, "speed", "name")
 	eq(table[0].title, "Speed test", "title")

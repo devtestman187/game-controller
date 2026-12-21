@@ -4,7 +4,7 @@ const Readability := preload("res://tests/readability.gd")
 
 
 func _faults(fixture: String, size: Vector2i) -> Array[String]:
-	var node: Node = load("res://tests/fixtures/%s.tscn" % fixture).instantiate()
+	var node: Node = (load("res://tests/fixtures/%s.tscn" % fixture) as PackedScene).instantiate()
 	await mount(node, size)
 	return Readability.check(node, Vector2(size)).faults
 
