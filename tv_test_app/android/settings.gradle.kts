@@ -32,4 +32,6 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
 ) {
     include(":godot_host")
     project(":godot_host").projectDir = file("../../packages/godot_host/android")
+    // The step 0 test apk is built offline: a missing part fails the build instead of being fetched.
+    if (providers.environmentVariable("STEP0").orNull == "true") gradle.startParameter.isOffline = true
 }

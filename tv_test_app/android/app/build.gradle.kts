@@ -84,17 +84,32 @@ if (providers.gradleProperty("godotTest").orNull == "true" ||
     }
     // Godot maps res:// onto the APK assets, and it reads the pack from there
     // directly, so the pack must be stored uncompressed.
+    // STEP0=true (newgame/tools/build-android.sh): the step 0 speed test apk. It has its own id and label, the one
+    // CPU type named by STEP0_ABI, and a Godot test activity that can be started from outside (with step0_args).
+    val step0 = providers.environmentVariable("STEP0").orNull == "true"
+    val step0Abi = providers.environmentVariable("STEP0_ABI").orNull
+    if (step0 && step0Abi != "armeabi-v7a" && step0Abi != "arm64-v8a") {
+        throw GradleException("STEP0=true needs STEP0_ABI to be armeabi-v7a or arm64-v8a (got: ${step0Abi ?: "unset"}).")
+    }
+    val keptAbi = if (step0) step0Abi else "armeabi-v7a"
+    if (step0) {
+        androidComponents {
+            onVariants { variant -> variant.sources.manifests.addStaticManifestFile("src/step0/AndroidManifest.xml") }
+        }
+    }
     android {
         // The shared host channel handler (packages/godot_host/android/wiring) joins the app only here.
         sourceSets.getByName("main").java.srcDir("../../../packages/godot_host/android/wiring")
         // The test build installs beside the TV's real app, and is 32-bit only
         // (build it with --target-platform android-arm).
         defaultConfig {
-            applicationIdSuffix = ".godottest"
+            applicationIdSuffix = if (step0) ".step0" else ".godottest"
         }
         packaging {
             jniLibs {
-                excludes += setOf("lib/arm64-v8a/**", "lib/x86_64/**", "lib/x86/**")
+                excludes += listOf("armeabi-v7a", "arm64-v8a", "x86_64", "x86")
+                    .filter { it != keptAbi }
+                    .map { "lib/$it/**" }
             }
         }
         androidResources {

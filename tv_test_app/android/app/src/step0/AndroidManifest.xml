@@ -1,0 +1,11 @@
+<!-- Only merged into a STEP0=true test build (app/build.gradle.kts). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="TP step0" tools:replace="android:label">
+        <!-- Startable from outside, so each test run can pass its own flags. -->
+        <activity
+            android:name="com.thumbparty.godothost.TestGodotActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

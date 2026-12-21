@@ -23,8 +23,18 @@ public class TestGodotActivity extends GodotActivity {
             args.add("--rendering-method");
             args.add("mobile");
         }
-        // User args: the test scene quits itself after its tour.
         args.add("--");
+        if (getPackageName().endsWith(".step0")) {
+            // The step 0 speed test apk: no flags opens the start page; the launch may name some, space-separated.
+            String extra = getIntent().getStringExtra("step0_args");
+            if (extra != null) {
+                for (String flag : extra.trim().split("\\s+")) {
+                    if (flag.startsWith("--") && flag.length() > 2) args.add(flag);
+                }
+            }
+            return args;
+        }
+        // User args: the test scene quits itself after its tour.
         args.add("--tour-quit");
         return args;
     }
