@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -91,7 +92,7 @@ void main() {
     final licenses = File('ios/Sources/GodotHost/Resources/GodotLicenses.txt');
     expect(licenses.existsSync(), isTrue);
     final text = licenses.readAsStringSync();
-    expect(text.split('\n').first, 'Godot Engine 4.8-stable and the parts built into it: licenses');
+    expect(const LineSplitter().convert(text).first, 'Godot Engine 4.8-stable and the parts built into it: licenses');
     expect(text, contains('Godot Engine'));
     expect(text, contains('Permission is hereby granted'));
     // MoltenVK is not in the engine's own list, so its notice is a section of its own.
