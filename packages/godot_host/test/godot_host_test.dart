@@ -14,6 +14,8 @@ class _CountingSurface implements GodotSurface {
   @override
   Future<void> front() async {}
   @override
+  Future<void> park() async {}
+  @override
   Future<void> back() async {}
   @override
   Future<void> finish() async {}
@@ -81,6 +83,11 @@ void main() {
       await surface.back();
       await surface.finish();
       expect(calls.map((c) => c.method), ['front', 'back', 'finish']);
+    });
+
+    test('park is a plain call named park', () async {
+      await ChannelGodotSurface().park();
+      expect(calls.map((c) => c.method), ['park']);
     });
 
     test('a missing native side is not an error', () async {

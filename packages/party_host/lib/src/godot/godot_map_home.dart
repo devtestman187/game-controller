@@ -24,6 +24,9 @@ abstract interface class GodotSurface {
   /// Brings the Flutter activity back to the front.
   Future<void> back();
 
+  /// iOS only: the Godot view draws behind the app, which still shows. Android never calls it.
+  Future<void> park();
+
   /// Ends the Godot activity (used when the feed is given up on; a normal night end is the feed's `bye`).
   Future<void> finish();
 }
@@ -168,7 +171,7 @@ class GodotMapHome extends ChangeNotifier {
     if (_server != null || _starting) {
       if (_ready) {
         _sendInitIfChanged();
-        await _sendHomeAndShow(park: _parked);
+        await _sendHomeAndShow();
       }
       return;
     }
@@ -479,7 +482,7 @@ class GodotMapHome extends ChangeNotifier {
       if (_wantShown) {
         _loading = false; // _sendHomeAndShow sets _inFront in the same step
         // iOS: Godot stays parked and draws behind Flutter; its `shown` for this show brings it to the front.
-        unawaited(_sendHomeAndShow(park: keepsRunning));
+        unawaited(_sendHomeAndShow());
       } else {
         // The player left while Godot loaded: Godot stays behind Flutter, so the run's position is hidden.
         _sendHome();
@@ -518,18 +521,23 @@ class GodotMapHome extends ChangeNotifier {
     );
   }
 
-  /// Sends the home and the show. With [park] (the first show after a launch on iOS) Godot is not fronted: it stays
-  /// parked until its `shown` for this show arrives, and the ready watch runs again meanwhile.
-  Future<void> _sendHomeAndShow({bool park = false}) async {
+  /// Sends the home and the show. On iOS (keepsRunning) a show while Godot is not in front parks it first: Godot stays
+  /// behind Flutter until its `shown` for this show arrives, and the ready watch runs again meanwhile.
+  Future<void> _sendHomeAndShow() async {
     _sendHome();
     if (_twoD) return;
-    _server?.send(FeedShow(seq: _seq));
-    if (park && !_inFront) {
+    if (keepsRunning && !_inFront) {
+      final seq = _seq;
       _parked = true;
-      _parkedSeq = _seq;
+      _parkedSeq = seq;
+      await _surface.park();
+      // A leave during the park already sent back (_unpark): then this show is not sent.
+      if (!_parked || _parkedSeq != seq) return;
+      _server?.send(FeedShow(seq: seq));
       _startReadyWatch();
       return;
     }
+    _server?.send(FeedShow(seq: _seq));
     if (_inFront) return;
     _setFront(true);
     _holdSounds();

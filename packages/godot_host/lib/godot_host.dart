@@ -132,6 +132,9 @@ class ChannelGodotSurface implements GodotSurface, GodotPrepareSurface {
   Future<void> back() => _call('back');
 
   @override
+  Future<void> park() => _call('park');
+
+  @override
   Future<void> finish() => _call('finish');
 }
 

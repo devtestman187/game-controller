@@ -16,6 +16,8 @@ final class _NoSurface implements GodotSurface {
   @override
   Future<void> front() async {}
   @override
+  Future<void> park() async {}
+  @override
   Future<void> back() async {}
   @override
   Future<void> finish() async {}

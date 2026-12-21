@@ -14,6 +14,7 @@ public enum GodotHostNames {
     public static let launch = "launch"
     public static let front = "front"
     public static let back = "back"
+    public static let park = "park"
     public static let finish = "finish"
     public static let port = "port"
     public static let token = "token"
@@ -83,6 +84,9 @@ public final class GodotHostController {
             return launch(arguments)
         case GodotHostNames.front:
             if started { showFull() }
+            return .ok("ok")
+        case GodotHostNames.park:
+            if started { parkFull() }
             return .ok("ok")
         case GodotHostNames.back, GodotHostNames.finish:
             // Finish is the same as back: the engine never quits and is never torn down.

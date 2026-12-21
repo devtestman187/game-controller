@@ -43,6 +43,8 @@ final class _FakeSurface implements GodotSurface {
   @override
   Future<void> front() async => calls.add('front');
   @override
+  Future<void> park() async => calls.add('park');
+  @override
   Future<void> back() async => calls.add('back');
   @override
   Future<void> finish() async => calls.add('finish');

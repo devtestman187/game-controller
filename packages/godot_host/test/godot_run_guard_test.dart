@@ -26,6 +26,8 @@ class _GuardSurface implements GodotSurface {
   Future<void> front() async {}
 
   @override
+  Future<void> park() async {}
+  @override
   Future<void> back() async {}
 
   @override

@@ -359,6 +359,13 @@ void main() {
       expect(coverBody, contains('map?[GodotHostNames.record] as? String'));
     });
 
+    test('the park call name exists, and the park case calls parkFull', () {
+      expect(swift, contains('public static let park = "park"'));
+      final at = swift.indexOf('case GodotHostNames.park:');
+      expect(at, greaterThan(0));
+      expect(swift.substring(at, at + 120), contains('parkFull()'));
+    });
+
     test('cover answers on the next turn of the main run loop, after it is drawn', () {
       expect(swift, contains('reply: @escaping (GodotHostResult) -> Void'));
       final flush = coverBody.indexOf('CATransaction.flush()');

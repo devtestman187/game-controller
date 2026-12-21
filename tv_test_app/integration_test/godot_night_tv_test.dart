@@ -51,6 +51,8 @@ final class _TimedSurface implements GodotSurface {
   }
 
   @override
+  Future<void> park() => _inner.park();
+  @override
   Future<void> back() => _inner.back();
 
   @override

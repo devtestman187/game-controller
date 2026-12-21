@@ -90,6 +90,8 @@ final class _PrepSurface implements GodotSurface, GodotPrepareSurface {
   @override
   Future<void> front() async => calls.add('front');
   @override
+  Future<void> park() async {}
+  @override
   Future<void> back() async {
     calls.add('back');
     if (backThrows) throw StateError('no back');
@@ -105,6 +107,8 @@ final class _PlainSurface implements GodotSurface {
   Future<void> launch(int port, String token) async {}
   @override
   Future<void> front() async {}
+  @override
+  Future<void> park() async {}
   @override
   Future<void> back() async {}
   @override
