@@ -46,6 +46,16 @@ func test_every_optional_field_is_accepted() -> void:
 	check(puzzle != null and puzzle.pieces[0].kind == "dot", "kind read")
 
 
+## puzzle.schema.json sets no least length on these two.
+func test_empty_notes_and_schema_are_accepted() -> void:
+	var data := _good()
+	data.merge({"$schema": "", "notes": ""})
+	var loader := Loader.new()
+	var puzzle := loader.parse(JSON.stringify(data), "tiny")
+	eq(loader.error, "", "error")
+	check(puzzle != null, "puzzle")
+
+
 func test_text_that_is_not_an_object_is_refused() -> void:
 	_rejects([1], "file: not a JSON object")
 	var loader := Loader.new()

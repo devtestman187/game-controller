@@ -12,6 +12,12 @@ const ROTATION_SPEED_DEG_PER_S := 180.0
 const STICK_DEAD_ZONE := 0.15
 ## The pickup reach is multiplied by this (today's default).
 const PICKUP_RANGE := 1.0
+## A round lasts this long (today's timeLimitS).
+const TIME_LIMIT_S := 120.0
+## The clock warns below this many seconds left (today's warningS).
+const WARNING_S := 15.0
+## A piece held this long shows where it fits (today's hintDelayS).
+const HINT_DELAY_S := 10.0
 
 ## The speed of the pointer at full push.
 const POINTER_SPEED_PER_S := 48.0

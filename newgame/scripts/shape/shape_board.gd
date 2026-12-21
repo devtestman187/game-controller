@@ -1,5 +1,5 @@
 ## The rules of one board and one player: moving, picking up, turning and dropping. Positions are field units. There
-## is no clock here: a round steps the board and decides when it ends.
+## is no clock here: a round (shape_round.gd) steps the board and decides when it ends.
 extends RefCounted
 
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
@@ -53,6 +53,34 @@ func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
 		else:
 			_pick_up(events)
 	return events
+
+
+## The nearest free target the piece fits, however far and however turned, or -1.
+func nearest_free_slot(piece: int) -> int:
+	var best := -1
+	var best_distance := INF
+	for slot in lies.size():
+		if is_nan(_free_angle(piece, slot)):
+			continue
+		var distance := lies[piece].pos.distance_to(target_at(slot))
+		if distance < best_distance:
+			best = slot
+			best_distance = distance
+	return best
+
+
+## Lets go of the piece in hand where it is, without judging the place.
+func put_down() -> void:
+	if held < 0:
+		return
+	lies[held].state = Lie.State.LOOSE
+	_put_on_top(lies[held])
+	held = -1
+
+
+func _put_on_top(lie: Lie) -> void:
+	lie.layer = _next_layer
+	_next_layer += 1
 
 
 func _move(push: Vector2) -> void:
@@ -129,8 +157,7 @@ func _drop(events: Array[ShapeEvent]) -> void:
 	var piece := held
 	var lie := lies[piece]
 	held = -1
-	lie.layer = _next_layer
-	_next_layer += 1
+	_put_on_top(lie)
 	var slot := _matching_slot(piece)
 	if slot >= 0:
 		lie.state = Lie.State.LOCKED
@@ -152,6 +179,13 @@ func _fit_angle(piece: int, slot: int) -> float:
 	return NAN if turn < 0 else puzzle.pieces[slot].target_angle_deg + turn
 
 
+## The fitting angle of a slot no piece has filled yet, else NAN.
+func _free_angle(piece: int, slot: int) -> float:
+	if lies.any(func(other: Lie) -> bool: return other.slot == slot):
+		return NAN
+	return _fit_angle(piece, slot)
+
+
 ## The nearest free target the piece is close enough to, in place and angle, or -1.
 func _matching_slot(piece: int) -> int:
 	var outline := puzzle.pieces[piece].outline
@@ -159,8 +193,8 @@ func _matching_slot(piece: int) -> int:
 	var best := -1
 	var best_distance := Constants.POSITION_TOLERANCE * 2 * outline.radius
 	for slot in lies.size():
-		var angle := _fit_angle(piece, slot)
-		if is_nan(angle) or lies.any(func(other: Lie) -> bool: return other.slot == slot):
+		var angle := _free_angle(piece, slot)
+		if is_nan(angle):
 			continue
 		var distance := lie.pos.distance_to(target_at(slot))
 		var error := Outline.angle_error_deg(lie.angle_deg, angle, outline.symmetry_deg())

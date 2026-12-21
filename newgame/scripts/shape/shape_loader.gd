@@ -97,9 +97,10 @@ func _puzzle(data: Dictionary, want_id: String) -> Puzzle:
 	_check_keys(data, PUZZLE_REQUIRED, PUZZLE_OPTIONAL, "")
 	if error != "":
 		return puzzle
+	# The game ignores these two, and the schema lets them be empty.
 	for key: String in ["$schema", "notes"]:
-		if data.has(key):
-			_text(data, key, "")
+		if not data.get(key, "") is String:
+			_fail(key, "want text")
 	var format: Variant = data.get("format", 1)
 	if not _is_number(format) or float(format) != 1.0:
 		_fail("format", "want 1")
