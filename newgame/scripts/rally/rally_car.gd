@@ -1,0 +1,256 @@
+## One car of the simulation. Positions are in tiles, heading in radians (0 points right, positive turns clockwise on
+## screen because y grows down).
+extends RefCounted
+
+const Steer := preload("res://scripts/rally/steer.gd")
+const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const DriftTiming := preload("res://scripts/rally/drift_timing.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
+
+## Moments the game may react to, each listed once, on the step it happens. PAD_BOOST comes from the items.
+enum Event { DRIFT_TIER_1, DRIFT_TIER_2, RELEASE_BOOST, WALL_BUMP, PAD_BOOST }
+
+var id: String
+## This car's cruise speed: the usual one times the race's speed setting. Items slow it through speed_scale only.
+var cruise: float
+var x: float
+var y: float
+var heading: float
+var speed: float
+## Outside slow factor (puddles, cones); 1 means none.
+var speed_scale := 1.0
+var boost_remaining := 0.0
+var boost_factor := Rules.BOOST_SPEED_FACTOR
+## How fast drift time counts toward the levels (1, or the catch-up factor).
+var drift_charge_factor := 1.0
+var drift_timing := DriftTiming.Timing.NORMAL
+var bolts := 0
+var bolts_this_lap := 0
+var has_shield := false
+var laps_completed := 0
+## True once the car has run all the laps of the race.
+var finished := false
+## True when the last step pushed the car back onto the road.
+var bumped := false
+
+# Steer ramp.
+var _held := Steer.Kind.NONE
+var _held_s := 0.0
+# Drift.
+var _drift_dir := Steer.Kind.NONE
+var _drift_s := 0.0
+
+var _wall_slow_remaining := 0.0
+# Distance followed along the loop, with no wrap at the line.
+var _is_tracked := false
+var _tracked := 0.0
+var _max_tracked := 0.0
+# Events of the current step.
+var _events: Array[Event] = []
+
+
+func _init(car_id: String, at_x: float, at_y: float, facing: float, cruise_factor := 1.0) -> void:
+	id = car_id
+	x = at_x
+	y = at_y
+	heading = facing
+	cruise = Rules.CRUISE_TILES_PER_S * cruise_factor
+	speed = cruise
+
+
+## Progress plus whole laps. Once track_distance has run it is the followed distance; before that, a car behind the
+## line counts as negative progress, not almost a full lap.
+func race_distance(track: RallyTrack) -> float:
+	if _is_tracked:
+		return _tracked
+	var p := track.nearest_progress(x, y)
+	if laps_completed == 0 and p > track.length() / 2.0:
+		p -= track.length()
+	return p + laps_completed * track.length()
+
+
+## Follows the car along the loop and counts laps by the farthest distance reached, so going back and forth over the
+## line never counts twice. Returns how many laps this call added.
+func track_distance(track: RallyTrack) -> int:
+	var first := not _is_tracked
+	var next := race_distance(track)
+	var length := track.length()
+	if not first:
+		var delta := track.nearest_progress(x, y) - fposmod(_tracked, length)
+		if delta > length / 2.0:
+			delta -= length
+		if delta < -length / 2.0:
+			delta += length
+		next = _tracked + delta
+	_is_tracked = true
+	_tracked = next
+	if first or next > _max_tracked:
+		_max_tracked = next
+	var laps := maxi(0, floori(_max_tracked / length))
+	var added := 0 if first else laps - laps_completed
+	laps_completed = laps
+	return added
+
+
+func drifting() -> bool:
+	return _drift_dir != Steer.Kind.NONE
+
+
+func drift_direction() -> Steer.Kind:
+	return _drift_dir
+
+
+func drift_seconds() -> float:
+	return _drift_s
+
+
+## 0 before level 1, then 1 and 2.
+func drift_tier() -> int:
+	if not drifting():
+		return 0
+	if _drift_s >= Rules.DRIFT_TIER_2_S:
+		return 2
+	return 1 if _drift_s >= DriftTiming.tier_1_s(drift_timing) else 0
+
+
+## 0 at drift start, rising with the drift time to 1 at level 2; 0 when not drifting.
+func drift_charge() -> float:
+	return minf(1.0, _drift_s / Rules.DRIFT_TIER_2_S) if drifting() else 0.0
+
+
+## How far the nose points into the corner while drifting.
+func drift_nose_offset_rad() -> float:
+	return Steer.sign_of(_drift_dir) * deg_to_rad(Rules.DRIFT_NOSE_DEG)
+
+
+## Share of the full turn rate the car would use this step if told `steer`.
+func steer_factor(steer: Steer.Kind) -> float:
+	var held := _held_s if steer == _held else 0.0
+	var t := clampf(held / Rules.STEER_RAMP_S, 0.0, 1.0)
+	return Rules.STEER_RAMP_START_FACTOR + (1.0 - Rules.STEER_RAMP_START_FACTOR) * t
+
+
+## Starts or extends a boost. Boosts never stack: the longer one wins.
+func grant_boost(seconds: float) -> void:
+	boost_remaining = maxf(boost_remaining, seconds)
+	boost_factor = Rules.BOOST_SPEED_FACTOR
+
+
+## Advances the car by `dt` seconds and returns the events of this step only.
+func step(dt: float, steer: Steer.Kind, track: RallyTrack,
+		help := SteeringHelp.Help.LIGHT) -> Array[Event]:
+	_events.clear()
+	var bumped_last := bumped
+	bumped = false
+	if boost_remaining > 0.0:
+		boost_remaining = maxf(0.0, boost_remaining - dt)
+	if _wall_slow_remaining > 0.0:
+		_wall_slow_remaining = maxf(0.0, _wall_slow_remaining - dt)
+
+	var tier_before := drift_tier()
+	_update_held(steer)
+	_update_speed()
+	if help != SteeringHelp.Help.OFF:
+		_apply_help(dt, steer, track, help, bumped_last)
+	_apply_steering(dt, steer)
+	_note_drift_tiers(tier_before)
+	x += cos(heading) * speed * dt
+	y += sin(heading) * speed * dt
+	_handle_walls(track)
+	if bumped:
+		_events.append(Event.WALL_BUMP)
+		_wall_slow_remaining = Rules.WALL_SLOW_S
+		_drift_dir = Steer.Kind.NONE
+		_drift_s = 0.0
+		_update_speed()
+	return _events.duplicate()
+
+
+func _note_drift_tiers(tier_before: int) -> void:
+	var now := drift_tier()
+	if tier_before < 1 and now >= 1:
+		_events.append(Event.DRIFT_TIER_1)
+	if tier_before < 2 and now >= 2:
+		_events.append(Event.DRIFT_TIER_2)
+
+
+# A changed steer ends a drift and restarts the ramp.
+func _update_held(steer: Steer.Kind) -> void:
+	if steer == _held:
+		return
+	if drifting():
+		_end_drift_with_boost()
+	_held = steer
+	_held_s = 0.0
+
+
+func _end_drift_with_boost() -> void:
+	var tier := drift_tier()
+	_drift_dir = Steer.Kind.NONE
+	_drift_s = 0.0
+	if tier == 0:
+		return
+	grant_boost(Rules.DRIFT_BOOST_TIER_2_S if tier == 2 else Rules.DRIFT_BOOST_TIER_1_S)
+	_events.append(Event.RELEASE_BOOST)
+
+
+func _apply_steering(dt: float, steer: Steer.Kind) -> void:
+	if steer == Steer.Kind.NONE:
+		return
+	var factor := steer_factor(steer)
+	var drift := Rules.DRIFT_TURN_RATE_FACTOR if drifting() else 1.0
+	heading += Steer.sign_of(steer) * Rules.STEER_RATE_RAD_PER_S * _turn_scale() * factor * drift * dt
+	if drifting():
+		_drift_s += dt * _turn_scale() * drift_charge_factor
+	_held_s += dt * _turn_scale()
+	if (not drifting() and _held_s >= DriftTiming.hold_s(drift_timing)
+			and speed > cruise * Rules.DRIFT_MIN_SPEED_FACTOR):
+		_drift_dir = steer
+		_drift_s = 0.0
+
+
+# Light and Strong: ease the heading toward the road.
+func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: SteeringHelp.Help, bumped_last: bool) -> void:
+	var edge := track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES
+	var rate := 0.0
+	if bumped_last or track.distance_to_centerline(x, y) >= edge:
+		rate = Rules.WALL_TURN_RATE_RAD_PER_S
+	elif help == SteeringHelp.Help.STRONG and steer == Steer.Kind.NONE:
+		rate = Rules.STRONG_ALIGN_RATE_RAD_PER_S
+	else:
+		return
+	var along := track.tangent_at(track.nearest_progress(x, y))
+	var error := fposmod(atan2(along.y, along.x) - heading, TAU)
+	if error > PI:
+		error -= TAU
+	var max_turn := rate * _turn_scale() * dt
+	heading += clampf(error, -max_turn, max_turn)
+
+
+# Turn rates grow with the speed setting, so corners keep their shape (1 at the usual speed).
+func _turn_scale() -> float:
+	return cruise / Rules.CRUISE_TILES_PER_S
+
+
+func _update_speed() -> void:
+	var s := cruise * speed_scale
+	if boost_remaining > 0.0:
+		s *= boost_factor
+	if _wall_slow_remaining > 0.0:
+		s *= 1.0 - Rules.WALL_SPEED_LOSS
+	speed = s
+
+
+# Pushes a car that left the road back to the road edge.
+func _handle_walls(track: RallyTrack) -> void:
+	if track.is_on_road(x, y):
+		return
+	var c := track.point_at(track.nearest_progress(x, y))
+	var dist := sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y))
+	if dist <= 0.0:
+		return
+	var edge := track.road_width / 2.0
+	x = c.x + (x - c.x) / dist * edge
+	y = c.y + (y - c.y) / dist * edge
+	bumped = true

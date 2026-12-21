@@ -1,0 +1,103 @@
+## Every Wind-Up Rally rule number, with its unit in the name; no other rules file hard-codes one. The values are those
+## of today's RallyRules, so that both games race the same. The board and road size live in rally_track_data.gd.
+extends RefCounted
+
+## The usual car speed; the race's speed setting multiplies it.
+const CRUISE_TILES_PER_S := 1.4
+## A boost multiplies the cruise speed by this (+50%).
+const BOOST_SPEED_FACTOR := 1.5
+
+## A turn begins at this share of the full steer rate, so a tap nudges the car only a little.
+const STEER_RAMP_START_FACTOR := 0.6
+## The steer rate reaches full after this long.
+const STEER_RAMP_S := 0.3
+## Full turn rate of a car at the usual speed.
+const STEER_RATE_RAD_PER_S := 2.0
+
+## A drifting car turns wider than a gripping one, so level 2 comes before a 90-degree corner's exit.
+const DRIFT_TURN_RATE_FACTOR := 0.4
+## Steer held this long starts a drift (the Normal drift setting).
+const DRIFT_HOLD_S := 0.3
+## Only a car faster than this share of its cruise speed drifts.
+const DRIFT_MIN_SPEED_FACTOR := 0.6
+## Drift time that reaches the first boost level (the Normal drift setting).
+const DRIFT_TIER_1_S := 0.3
+## Drift time that reaches the second boost level, for every drift setting.
+const DRIFT_TIER_2_S := 1.2
+## Boost earned by letting go at level 1.
+const DRIFT_BOOST_TIER_1_S := 0.6
+## Boost earned by letting go at level 2.
+const DRIFT_BOOST_TIER_2_S := 1.2
+## How far the nose points into the turn while drifting.
+const DRIFT_NOSE_DEG := 25.0
+
+## Share of the speed lost after touching a wall.
+const WALL_SPEED_LOSS := 0.15
+## How long the wall speed loss lasts.
+const WALL_SLOW_S := 0.5
+
+## Light and Strong help turn a wall-scraping car back at this rate; it beats the steer rate, so a car cannot stay stuck.
+const WALL_TURN_RATE_RAD_PER_S := 3.0
+## Strong help eases an unsteered car toward the road at this rate.
+const STRONG_ALIGN_RATE_RAD_PER_S := 0.6
+## A car this close to the road edge (or bumped last step) counts as scraping.
+const WALL_SCRAPE_MARGIN_TILES := 0.05
+
+## Start grid: how far each of the two lanes is from the middle.
+const GRID_LANE_OFFSET_TILES := 0.4
+## Start grid: how far behind the line the first row waits.
+const GRID_FIRST_ROW_TILES := 0.5
+## Start grid: distance from one row to the next.
+const GRID_ROW_SPACING_TILES := 0.8
+
+## Boost from driving over a pad.
+const PAD_BOOST_S := 1.5
+## Every this many bolts give a boost.
+const BOLTS_PER_BOOST := 3
+## Boost from a full set of bolts.
+const BOLT_BOOST_S := 0.8
+## Share of the speed lost in a puddle.
+const PUDDLE_SPEED_LOSS := 0.4
+## How long a puddle slows.
+const PUDDLE_S := 1.0
+## A drifting car loses only this share of the puddle's normal loss.
+const PUDDLE_DRIFTING_FACTOR := 0.5
+## Share of the speed lost on a cone.
+const CONE_SPEED_LOSS := 0.25
+## How long a cone slows.
+const CONE_S := 0.6
+## Share of the speed lost on hitting the rabbit.
+const RABBIT_SPEED_LOSS := 0.25
+## How long the rabbit slows.
+const RABBIT_SLOW_S := 0.6
+## Time from one rabbit crossing to the next.
+const RABBIT_PERIOD_S := 12.0
+## Warning shown this long before a crossing.
+const RABBIT_WARN_S := 1.5
+## How long one crossing lasts.
+const RABBIT_CROSS_S := 0.8
+## A car this close along the road to the rabbit's spot is hit.
+const RABBIT_HIT_HALF_LENGTH_TILES := 0.4
+## A car this close to an item picks it up or hits it.
+const ITEM_PICKUP_RADIUS_TILES := 0.4
+## Light catch-up: the back half picks up a shield from this far.
+const SHIELD_RADIUS_BACK_HALF_TILES := 0.8
+
+## Half the width of a car; cars closer than twice this overlap.
+const CAR_RADIUS_TILES := 0.15
+## Share of an overlap removed each step, split between the two cars.
+const CONTACT_SEPARATION_SHARE := 0.5
+
+## Laps of a normal race.
+const LAPS_NORMAL := 5
+## Laps of a kids race.
+const LAPS_KIDS := 3
+## Cars stay frozen this long at the start.
+const COUNTDOWN_S := 3
+## Time the others get after the first car finishes.
+const LAST_CALL_S := 20
+## A race ends at the latest after this long, times the night's timer scale.
+const HARD_STOP_S := 150
+
+## Light catch-up: the back half charges drift this much faster.
+const CATCH_UP_CHARGE_FACTOR := 1.25

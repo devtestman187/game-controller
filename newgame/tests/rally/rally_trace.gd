@@ -71,6 +71,38 @@ func steps() -> int:
 	return int(count)
 
 
+## Seconds per step.
+func dt() -> float:
+	return _data["dt"]
+
+
+## Every [step, seat, name] of the race's events.
+func events() -> Array:
+	return _data["events"]
+
+
+## The names of one car's events in one step, in order.
+func events_of(seat: String, step: int) -> Array[String]:
+	var out: Array[String] = []
+	for event: Array in events():
+		if event[1] == seat and roundi(event[0]) == step:
+			out.append(event[2])
+	return out
+
+
+## Every [step, seat, name] the recorder worked out from the states.
+func marks() -> Array:
+	return _data["marks"]
+
+
+## The step before which that seat's phone drops; past the last step when it never does.
+func dropped_at(seat: String) -> int:
+	for drop: Array in _data["drops"]:
+		if drop[1] == seat:
+			return roundi(drop[0])
+	return steps() + 1
+
+
 ## The recorded states, each {step, phase, cars, ...}.
 func states() -> Array:
 	return _data["states"]
