@@ -94,27 +94,14 @@ func finish_tick(seat: String) -> int:
 	return int(tick)
 
 
-## The names of one car's events in one step, in order.
-func events_of(seat: String, step: int) -> Array[String]:
-	var out: Array[String] = []
-	for event: Array in events():
-		if event[1] == seat and roundi(event[0]) == step:
-			out.append(event[2])
-	return out
-
-
 ## Every [step, seat, name] the recorder worked out from the states.
 func marks() -> Array:
 	return _data["marks"]
 
 
-## The names of one car's marks in one step that are among `kinds`, in order.
-func marks_of(seat: String, step: int, kinds: Array[String]) -> Array[String]:
-	var out: Array[String] = []
-	for mark: Array in marks():
-		if mark[1] == seat and roundi(mark[0]) == step and kinds.has(mark[2]):
-			out.append(mark[2])
-	return out
+## How the race ended: allFinished, lastCall or hardStop.
+func end() -> String:
+	return _data["end"]
 
 
 ## Every draw from the race's random generator, in order.
