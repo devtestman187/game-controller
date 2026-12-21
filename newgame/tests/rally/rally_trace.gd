@@ -95,6 +95,25 @@ func marks() -> Array:
 	return _data["marks"]
 
 
+## The names of one car's marks in one step that are among `kinds`, in order.
+func marks_of(seat: String, step: int, kinds: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for mark: Array in marks():
+		if mark[1] == seat and roundi(mark[0]) == step and kinds.has(mark[2]):
+			out.append(mark[2])
+	return out
+
+
+## Every draw from the race's random generator, in order.
+func draws() -> Array:
+	return _data["rng"]
+
+
+## When the rabbit's first crossing began, in seconds.
+func rabbit_first_start() -> float:
+	return _data["rabbitFirstStart"]
+
+
 ## The step before which that seat's phone drops; past the last step when it never does.
 func dropped_at(seat: String) -> int:
 	for drop: Array in _data["drops"]:

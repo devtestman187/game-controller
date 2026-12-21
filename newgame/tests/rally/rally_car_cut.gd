@@ -1,17 +1,15 @@
-## How far into a recorded race a car can be replayed with the car rules alone. Worked out from the trace only (marks,
-## events and recorded states), never from where the replayed car differs. Three things not yet ported can touch a car,
-## and the replay of that car ends before the first of them:
-## 1. an item or the rabbit: the step before the car's first item mark or padBoost event;
-## 2. contact: recorded states may be 10 steps apart, so each pair of cars is joined by straight lines between two
+## How far into a recorded race a car can be replayed with the car, item and rabbit rules. Worked out from the trace
+## only (marks and recorded states), never from where the replayed car differs. Two things not yet ported can touch a
+## car, and the replay of that car ends before the first of them:
+## 1. contact: recorded states may be 10 steps apart, so each pair of cars is joined by straight lines between two
 ##    states; if they come within the touching distance plus a margin, both end at the earlier state;
-## 3. catch-up (the place logic): a car recorded in the back half at either of two states, and drifting at the later one
+## 2. catch-up (the place logic): a car recorded in the back half at either of two states, and drifting at the later one
 ##    or with a catchUp mark between them, ends at the earlier state.
 extends RefCounted
 
 const RallyTrace := preload("res://tests/rally/rally_trace.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
-const ITEM_MARKS: Array[String] = ["bolt", "shield", "shieldPop", "cone", "puddle", "rabbit"]
 ## Over 10 steps a turning car strays up to about this far from the straight line between its two recorded places.
 const CONTACT_MARGIN_TILES := 0.1
 
@@ -19,21 +17,9 @@ const CONTACT_MARGIN_TILES := 0.1
 ## The last step to compare, for each seat in seat order.
 static func last_steps(trace: RallyTrace) -> Array[int]:
 	var out: Array[int] = []
-	for seat: String in trace.seats():
-		out.append(mini(_before_items(trace, seat), mini(_before_contact(trace, out.size()),
-				_before_catch_up(trace, out.size()))))
+	for i in trace.seats().size():
+		out.append(mini(_before_contact(trace, i), _before_catch_up(trace, i)))
 	return out
-
-
-static func _before_items(trace: RallyTrace, seat: String) -> int:
-	var last := trace.steps()
-	for mark: Array in trace.marks():
-		if mark[1] == seat and ITEM_MARKS.has(mark[2]):
-			last = mini(last, roundi(mark[0]) - 1)
-	for event: Array in trace.events():
-		if event[1] == seat and event[2] == "padBoost":
-			last = mini(last, roundi(event[0]) - 1)
-	return last
 
 
 static func _before_contact(trace: RallyTrace, index: int) -> int:
