@@ -11,8 +11,9 @@ const CAR_HALF := Vector2(1.2, 1.9)
 func _scene(args: Array = [], size := Vector2i(1280, 800)) -> Speed:
 	var scene: Speed = (load("res://scenes/speed.tscn") as PackedScene).instantiate()
 	scene.set("flags", Flags.parse(PackedStringArray(args)))
+	# Off before it enters the tree: real frames never move the scene, only the test does.
+	scene.process_mode = Node.PROCESS_MODE_DISABLED
 	await mount(scene, size)
-	scene.set_process(false)
 	return scene
 
 
@@ -199,7 +200,12 @@ func test_shadows_msaa_and_scale_flags_are_applied() -> void:
 
 
 func test_finished_is_sent_once_when_the_seconds_are_over() -> void:
+	# Every real frame is slow while the scene loads, so any real time that reaches the scene shows up below.
+	var stall := func() -> void: OS.delay_msec(150)
+	tree.process_frame.connect(stall)
 	var scene := await _scene(["--seconds=2"])
+	tree.process_frame.disconnect(stall)
+	eq(scene.time, 0.0, "scene time before the test moves it")
 	var sent := [0]
 	scene.finished.connect(func() -> void: sent[0] += 1)
 	scene.advance(1.9)
