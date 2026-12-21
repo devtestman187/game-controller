@@ -8,6 +8,8 @@ const HostEvent := preload("res://scripts/join/host_event.gd")
 const HostRules := preload("res://scripts/join/host_rules.gd")
 const Link := preload("res://scripts/join/host_link.gd")
 
+## The port the game's host listens on, so a player types the address alone. Unprivileged and not in common use.
+const DEFAULT_PORT := 47810
 ## Connections still in their handshake; a phone on the same network needs well under a second.
 const MAX_PENDING := 8
 const HANDSHAKE_MS := 3000

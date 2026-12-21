@@ -1,0 +1,100 @@
+## Draws the Host page: the code, the address to type and the 8 seats, or why there is no hosting. Sizes and places
+## are shares of the safe area's height, so they hold the readability floors on a phone and a TV alike.
+extends Control
+
+const Codec := preload("res://scripts/join/codec.gd")
+const Style := preload("res://scripts/style.gd")
+
+const TAKEN_COLOR := Style.INK
+const FREE_COLOR := Style.CARD
+## [top, font size] of each line, as shares of the height.
+const TITLE_SHARE := Vector2(0.02, 0.07)
+const CAPTION_SHARE := Vector2(0.11, 0.05)
+const CODE_SHARE := Vector2(0.19, 0.2)
+const ADDRESS_SHARE := Vector2(0.45, 0.07)
+const COUNT_SHARE := Vector2(0.71, 0.05)
+const PROBLEM_SHARE := Vector2(0.35, 0.07)
+const SEAT_TOP_SHARE := 0.57
+const SEAT_SIDE_SHARE := 0.12
+const SEAT_FONT_SHARE := 0.06
+## A seat is at most this share of the width, and the gap between two is this share of a seat.
+const SEAT_WIDTH_SHARE := 0.1
+const SEAT_GAP_SHARE := 0.25
+
+var _title := _line("Title", "Host", Style.title_font())
+var _caption := _line("Caption", "Code", Style.number_font())
+var _code := _line("Code", "", Style.title_font())
+var _address := _line("Address", "", Style.number_font())
+var _count := _line("Count", "", Style.number_font())
+var _problem := _line("Problem", "Can't host now.\nClose the other game.", Style.number_font())
+var _seats: Array[ColorRect] = []
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_problem.visible = false
+	for seat in range(1, Codec.SEATS + 1):
+		var box := ColorRect.new()
+		box.name = "Seat%d" % seat
+		var number := Style.label(str(seat), Style.title_font(), 16)
+		number.name = "Number"
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		box.add_child(number)
+		add_child(box)
+		_seats.append(box)
+	show_seats([])
+
+
+func lay_out(area: Rect2) -> void:
+	var lines: Dictionary[Label, Vector2] = {_title: TITLE_SHARE, _caption: CAPTION_SHARE, _code: CODE_SHARE,
+		_address: ADDRESS_SHARE, _count: COUNT_SHARE, _problem: PROBLEM_SHARE}
+	for line: Label in lines:
+		line.add_theme_font_size_override("font_size", int(area.size.y * lines[line].y))
+		line.position = area.position + Vector2(0, area.size.y * lines[line].x)
+		line.size = Vector2(area.size.x, 0)
+	_lay_out_seats(area)
+
+
+func show_address(address: String) -> void:
+	_address.text = "Address: " + address if address != "" else "No Wi-Fi address"
+
+
+func show_code(code: String) -> void:
+	_code.text = code
+
+
+func show_seats(taken: Array[int]) -> void:
+	for i in _seats.size():
+		var full := taken.has(i + 1)
+		_seats[i].color = TAKEN_COLOR if full else FREE_COLOR
+		var number := _seats[i].get_child(0) as Label
+		number.add_theme_color_override("font_color", Style.PAPER if full else Style.INK)
+	_count.text = "%d of %d players" % [taken.size(), Codec.SEATS]
+
+
+## Hosting did not start: the message takes the place of everything a player would join with.
+func show_problem() -> void:
+	_problem.visible = true
+	for node: Control in [_caption, _code, _address, _count] + _seats:
+		node.visible = false
+
+
+func _line(node_name: String, text: String, font: Font) -> Label:
+	var line := Style.label(text, font, 16)
+	line.name = node_name
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(line)
+	return line
+
+
+func _lay_out_seats(area: Rect2) -> void:
+	var side := minf(area.size.y * SEAT_SIDE_SHARE, area.size.x * SEAT_WIDTH_SHARE)
+	var step := side * (1.0 + SEAT_GAP_SHARE)
+	var left := (area.size.x - step * _seats.size() + side * SEAT_GAP_SHARE) * 0.5
+	for i in _seats.size():
+		_seats[i].position = area.position + Vector2(left + step * i, area.size.y * SEAT_TOP_SHARE)
+		_seats[i].size = Vector2(side, side)
+		var number := _seats[i].get_child(0) as Label
+		number.add_theme_font_size_override("font_size", int(area.size.y * SEAT_FONT_SHARE))
+		number.size = Vector2(side, side)

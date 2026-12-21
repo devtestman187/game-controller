@@ -78,8 +78,11 @@ func test_unknown_scene_stays_on_start_page() -> void:
 	eq(page.flags.errors.size(), 1, "logged")
 
 
-func test_table_has_the_speed_test() -> void:
+func test_table_has_the_speed_test_and_host_and_join() -> void:
 	var table: Array = Start.SCENES
-	eq(table.size(), 1, "entries")
+	eq(table.size(), 2, "entries")
 	eq(table[0].name, "speed", "name")
 	eq(table[0].title, "Speed test", "title")
+	if table.size() > 1:
+		eq(table[1].name, "join", "name")
+		eq(table[1].title, "Host and join", "title")

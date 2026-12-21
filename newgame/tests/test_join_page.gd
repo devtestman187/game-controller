@@ -1,0 +1,93 @@
+## The Host and Join scene: its two buttons with a TV remote and by touch, the Join placeholder, the way back through
+## the start page, and readability.
+extends "res://tests/join_page_case.gd"
+
+const Start := preload("res://scripts/start.gd")
+
+
+func _key(on: Control, code: Key) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		on.get_viewport().push_input(e)
+	await settle()
+
+
+func _tap(on: Control) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = on.get_global_rect().get_center()
+		e.global_position = e.position
+		e.pressed = down
+		on.get_viewport().push_input(e)
+	await settle()
+
+
+func test_entry_offers_host_and_join_with_host_focused() -> void:
+	await open_page()
+	eq(page.host_button.text, "Host", "first button")
+	eq(page.join_button.text, "Join", "second button")
+	check(page.host_button.has_focus(), "Host has focus")
+	eq(page.host, null, "no host before the button")
+
+
+func test_remote_down_and_ok_opens_the_join_placeholder() -> void:
+	await open_page()
+	await _key(page, KEY_DOWN)
+	await _key(page, KEY_ENTER)
+	check(page.soon.visible, "placeholder shown")
+	check(not page.join_button.is_visible_in_tree(), "entry hidden")
+	check(page.back_button.has_focus(), "Back has focus")
+	eq(page.host, null, "Join starts no host")
+
+
+func test_touch_reaches_both_buttons() -> void:
+	await open_page()
+	await _tap(page.join_button)
+	check(page.soon.visible, "tap on Join")
+	await open_page()
+	await _tap(page.host_button)
+	check(page.host != null, "tap on Host")
+
+
+func test_back_button_asks_to_leave() -> void:
+	await open_page()
+	var asked := [0]
+	page.back_requested.connect(func() -> void: asked[0] += 1)
+	page.join_button.pressed.emit()
+	await settle()
+	await _tap(page.back_button)
+	eq(asked[0], 1, "back_requested")
+
+
+func test_back_through_the_start_page_frees_the_port() -> void:
+	var start: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
+	start.args = PackedStringArray([])
+	await mount(start, Vector2i(1280, 800))
+	check(start.open("join"), "start page knows the scene")
+	var scene: JoinPage = start.current
+	scene.bind_address = LOOPBACK
+	scene.port = 0
+	scene.addresses = func() -> PackedStringArray: return PackedStringArray([MADE_UP])
+	scene.host_button.pressed.emit()
+	var port := scene.host.server.port()
+	check(port > 0 and not port_is_free(port), "hosting")
+	await _key(start, KEY_ESCAPE)
+	eq(start.current, null, "scene closed")
+	check(port_is_free(port), "port free after Back")
+
+
+func test_entry_and_placeholder_are_readable_at_three_sizes() -> void:
+	for size: Vector2i in SIZES:
+		await open_page(size)
+		var entry: Dictionary = Readability.check(page, Vector2(size))
+		eq(entry.faults, [] as Array[String], "entry faults at %s" % size)
+		eq(entry.seen, 3, "entry texts: title and two buttons")
+		page.join_button.pressed.emit()
+		await settle()
+		var soon: Dictionary = Readability.check(page, Vector2(size))
+		eq(soon.faults, [] as Array[String], "placeholder faults at %s" % size)
+		eq(soon.seen, 2, "placeholder texts: line and Back")
