@@ -96,12 +96,13 @@ func submit_code(code: String) -> bool:
 	return true
 
 
-## Sticks are -1 to 1. False when not playing or the line is too far behind to take more.
-func send_input(x: float, y: float, buttons: int) -> bool:
+## Sticks are -1 to 1. Returns the number the input was sent with, which a state's ack answers, or 0 when nothing was
+## sent: not playing, or the line is too far behind to take more.
+func send_input(x: float, y: float, buttons: int) -> int:
 	if _state != State.PLAYING:
-		return false
+		return 0
 	_input_seq += 1
-	return _send(Message.input(_input_seq, _axis(x), _axis(y), buttons & Codec.MAX_BUTTONS))
+	return _input_seq if _send(Message.input(_input_seq, _axis(x), _axis(y), buttons & Codec.MAX_BUTTONS)) else 0
 
 
 func step(delta_ms: int) -> void:

@@ -13,8 +13,8 @@ func test_joins_with_the_code_and_gets_a_seat() -> void:
 func test_sends_inputs_and_receives_states() -> void:
 	start()
 	var player := seated()
-	check(player.send_input(0.5, -1.0, 3), "first input sent")
-	check(player.send_input(0.0, 0.0, 0), "second input sent")
+	eq(player.send_input(0.5, -1.0, 3), 1, "first input sent")
+	eq(player.send_input(0.0, 0.0, 0), 2, "second input sent")
 	check(until(func() -> bool: return events.size() >= 3), "inputs arrive")
 	eq(events.slice(1), ["input 1 seq 1", "input 1 seq 2"], "inputs at the host")
 	check(server.send_state(1, 7, 2), "state sent")
@@ -26,7 +26,7 @@ func test_sends_inputs_and_receives_states() -> void:
 func test_an_impossible_input_does_not_get_the_player_dropped() -> void:
 	start()
 	var player := seated()
-	check(player.send_input(NAN, 5.0, 0), "sent")
+	eq(player.send_input(NAN, 5.0, 0), 1, "sent")
 	check(until(func() -> bool: return events.size() >= 2), "input arrives")
 	eq(events, ["joined 1", "input 1 seq 1"] as Array[String], "accepted")
 	eq(player.state(), JoinClient.State.PLAYING, "still playing")
@@ -151,7 +151,7 @@ func test_close_leaves_the_host_at_once() -> void:
 	player.close()
 	eq(player.state(), JoinClient.State.IDLE, "idle")
 	check(until(func() -> bool: return events.has("gone 1")), "host told: %s" % [events])
-	check(not player.send_input(0.0, 0.0, 0), "nothing sent after")
+	eq(player.send_input(0.0, 0.0, 0), 0, "nothing sent after")
 
 
 ## The client is stepped no further after it leaves the tree, so only _exit_tree can have closed the socket.
