@@ -1,0 +1,42 @@
+## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
+## --shadows=<0|1>. A bad value keeps the default and adds one line to errors.
+extends RefCounted
+
+var scene := ""
+var seconds := 300
+var quit := false
+var scale := 1.0
+var msaa := 2
+var work_ms := 4
+var shadows := true
+var errors: Array[String] = []
+
+
+static func parse(args: PackedStringArray) -> RefCounted:
+	var f := new()
+	for a in args:
+		f._take(a)
+	return f
+
+
+func _take(arg: String) -> void:
+	var eq := arg.find("=")
+	var key := arg if eq < 0 else arg.left(eq)
+	var value := "" if eq < 0 else arg.substr(eq + 1)
+	match key:
+		"--scene" when value != "":
+			scene = value
+		"--seconds" when value.is_valid_int() and value.to_int() > 0:
+			seconds = value.to_int()
+		"--quit" when eq < 0:
+			quit = true
+		"--scale" when value.is_valid_float() and value.to_float() >= 0.5 and value.to_float() <= 1.0:
+			scale = value.to_float()
+		"--msaa" when value in ["0", "2", "4"]:
+			msaa = value.to_int()
+		"--work-ms" when value.is_valid_int() and value.to_int() >= 0:
+			work_ms = value.to_int()
+		"--shadows" when value in ["0", "1"]:
+			shadows = value == "1"
+		_:
+			errors.append("bad flag ignored: " + arg)

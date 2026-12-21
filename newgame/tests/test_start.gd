@@ -1,0 +1,84 @@
+extends "res://tests/case.gd"
+
+const Readability := preload("res://tests/readability.gd")
+
+
+func _start(args: Array, size := Vector2i(1280, 800)) -> Control:
+	var page: Control = load("res://scenes/start.tscn").instantiate()
+	page.args = PackedStringArray(args)
+	await mount(page, size)
+	return page
+
+
+func _key(page: Control, code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		page.get_viewport().push_input(e)
+	await settle()
+
+
+func test_readable_at_three_sizes() -> void:
+	for size: Vector2i in SIZES:
+		var page: Control = await _start([], size)
+		var r: Dictionary = Readability.check(page, Vector2(size))
+		eq(r.faults, [] as Array[String], "faults at %s" % size)
+		check(r.seen >= 3, "texts seen %d" % r.seen)
+
+
+func test_ok_opens_the_focused_scene_and_back_returns() -> void:
+	var page: Control = await _start([])
+	eq(page.current, null, "no scene at first")
+	await _key(page, KEY_DOWN)
+	await _key(page, KEY_ENTER)
+	check(page.current != null, "OK opened a scene")
+	await _key(page, KEY_ESCAPE)
+	eq(page.current, null, "Back closed it")
+	await _key(page, KEY_ENTER)
+	check(page.current != null, "OK works again after Back")
+
+
+func test_android_back_request() -> void:
+	var page: Control = await _start(["--scene=speed"])
+	var quits := [0]
+	page.quit_app = func() -> void: quits[0] += 1
+	check(page.current != null, "--scene opens at once")
+	page.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	eq(page.current, null, "Back closed the scene")
+	eq(quits[0], 0, "not quit")
+	page.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	eq(quits[0], 1, "Back on the start page quits")
+
+
+func test_tap_opens_and_remote_ok_button_is_an_accept() -> void:
+	var page: Control = await _start([])
+	page.buttons[0].pressed.emit()
+	check(page.current != null, "press opened the scene")
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_A
+	e.pressed = true
+	check(e.is_action_pressed("ui_accept"), "joypad A is ui_accept")
+
+
+func test_quit_flag_ends_the_app_after_the_scene() -> void:
+	for args: Array in [["--scene=speed", "--quit"], ["--scene=speed"]]:
+		var page: Control = await _start(args)
+		var quits := [0]
+		page.quit_app = func() -> void: quits[0] += 1
+		page.current.finished.emit()
+		eq(quits[0], 1 if args.has("--quit") else 0, "quits for %s" % [args])
+
+
+func test_unknown_scene_stays_on_start_page() -> void:
+	var page: Control = await _start(["--scene=nothing"])
+	eq(page.current, null, "no scene")
+	eq(page.flags.errors.size(), 1, "logged")
+
+
+func test_table_has_the_speed_test() -> void:
+	var table: Array = load("res://scripts/start.gd").SCENES
+	eq(table.size(), 1, "entries")
+	eq(table[0].name, "speed", "name")
+	eq(table[0].title, "Speed test", "title")

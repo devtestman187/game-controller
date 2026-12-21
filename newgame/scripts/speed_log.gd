@@ -1,0 +1,141 @@
+## Frame speed numbers. Call add() once a frame with the frame time; it prints one SPEED line every 10 s, and
+## finish() prints the SPEED-FINAL line for the whole run. The first 5 s are left out.
+extends RefCounted
+
+const Style := preload("res://scripts/style.gd")
+const SKIP_MS := 5000.0
+const WINDOW_MS := 10000.0
+
+var scene: String
+## size (Vector2i, the drawing size), scale, msaa, renderer.
+var info: Dictionary
+
+var _elapsed_ms := 0.0
+var _window_ms := 0.0
+var _window := {"ms": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
+var _run := {"ms": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
+var _last := {}
+var _final := {}
+
+
+func _init(scene_name: String, run_info: Dictionary) -> void:
+	scene = scene_name
+	info = run_info
+
+
+## The engine's numbers for one frame. Turn measuring on first:
+## RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
+static func sample(viewport: Viewport) -> Dictionary:
+	var rid := viewport.get_viewport_rid()
+	return {
+		"gpu_ms": RenderingServer.viewport_get_measured_render_time_gpu(rid),
+		"cpu_ms": RenderingServer.viewport_get_measured_render_time_cpu(rid),
+		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"prims": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		"static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+	}
+
+
+## frames, avg_ms, p95_ms (nearest rank), max_ms, over20 and over33 (strictly over 20 and 33.3 ms).
+static func stats(ms: Array[float]) -> Dictionary:
+	var sorted := ms.duplicate()
+	sorted.sort()
+	var n := sorted.size()
+	var total := 0.0
+	var over20 := 0
+	var over33 := 0
+	for v: float in sorted:
+		total += v
+		over20 += int(v > 20.0)
+		over33 += int(v > 33.3)
+	return {
+		"frames": n,
+		"avg_ms": total / n if n else 0.0,
+		"p95_ms": sorted[ceili(n * 95 / 100.0) - 1] if n else 0.0,
+		"max_ms": sorted[n - 1] if n else 0.0,
+		"over20": over20,
+		"over33": over33,
+	}
+
+
+## Returns the SPEED line when this frame completes a 10 s window, else "".
+func add(dt_ms: float, engine: Dictionary = {}, extra: Dictionary = {}) -> String:
+	var started_at := _elapsed_ms
+	_elapsed_ms += dt_ms
+	if started_at < SKIP_MS:
+		return ""
+	_last = engine
+	for part: Dictionary in [_window, _run]:
+		part.ms.append(dt_ms)
+		part.gpu += engine.get("gpu_ms", 0.0)
+		part.cpu += engine.get("cpu_ms", 0.0)
+	_window_ms += dt_ms
+	if _window_ms < WINDOW_MS:
+		return ""
+	var line := _line("SPEED", _numbers(_window), extra)
+	print(line)
+	_window = {"ms": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
+	_window_ms = 0.0
+	return line
+
+
+func finish(extra: Dictionary = {}) -> String:
+	_final = _numbers(_run)
+	var line := _line("SPEED-FINAL", _final, extra)
+	print(line)
+	return line
+
+
+## Short rows with the final numbers, for the screen. Valid after finish().
+func screen_rows() -> Array[String]:
+	var n := _final
+	return [
+		"%s: %d frames, %.0f s" % [scene, n.frames, n.seconds],
+		"avg %.2f ms   p95 %.2f ms" % [n.avg_ms, n.p95_ms],
+		"slowest %.2f ms" % n.max_ms,
+		"over 20 ms: %d   over 33 ms: %d" % [n.over20, n.over33],
+		"gpu %.2f ms   cpu %.2f ms" % [n.gpu_ms, n.cpu_ms],
+		"draws %d   triangles %d" % [n.draws, n.prims],
+		"memory %.1f MB" % n.static_mb,
+		"%dx%d  scale %.2f  msaa %d" % [info.size.x, info.size.y, info.scale, info.msaa],
+		str(info.renderer),
+	]
+
+
+## A full-screen panel with the rows, large enough to read from a photo.
+static func panel(rows: Array[String], screen: Vector2) -> Control:
+	var back := ColorRect.new()
+	back.name = "SpeedPanel"
+	back.color = Style.PAPER
+	back.size = screen
+	for i in rows.size():
+		var row := Style.label(rows[i], Style.number_font(), int(screen.y * 0.06))
+		row.name = "Row%d" % i
+		row.position = Vector2(screen.x * 0.06, screen.y * (0.08 + 0.095 * i))
+		back.add_child(row)
+	return back
+
+
+func _numbers(part: Dictionary) -> Dictionary:
+	var ms: Array[float] = part.ms
+	var out := stats(ms)
+	var total := 0.0
+	for v in ms:
+		total += v
+	out.seconds = total / 1000.0
+	out.gpu_ms = part.gpu / maxi(ms.size(), 1)
+	out.cpu_ms = part.cpu / maxi(ms.size(), 1)
+	out.draws = _last.get("draws", 0)
+	out.prims = _last.get("prims", 0)
+	out.static_mb = _last.get("static_mb", 0.0)
+	return out
+
+
+func _line(prefix: String, n: Dictionary, extra: Dictionary) -> String:
+	var line := ("%s scene=%s seconds=%.1f frames=%d avg_ms=%.2f p95_ms=%.2f max_ms=%.2f over20=%d over33=%d"
+		+ " gpu_ms=%.2f cpu_ms=%.2f draws=%d prims=%d static_mb=%.1f size=%dx%d scale=%.2f msaa=%d renderer=%s") % [
+		prefix, scene, n.seconds, n.frames, n.avg_ms, n.p95_ms, n.max_ms, n.over20, n.over33, n.gpu_ms, n.cpu_ms,
+		n.draws, n.prims, n.static_mb, info.size.x, info.size.y, info.scale, info.msaa, info.renderer]
+	for key: String in extra:
+		line += " %s=%s" % [key, extra[key]]
+	return line
