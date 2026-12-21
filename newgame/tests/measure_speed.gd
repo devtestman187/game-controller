@@ -1,6 +1,6 @@
 ## A real window run of the speed scene at 1920x1080 that prints one line of the engine's frame counts.
 ## godot --path newgame --script res://tests/measure_speed.gd -- [user flags]
-## The counts include the shadow passes. They are the most seen over several scene times.
+## The counts include the shadow passes and the HUD. They are the most seen over several scene times.
 extends SceneTree
 
 const Flags := preload("res://scripts/flags.gd")

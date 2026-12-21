@@ -72,13 +72,17 @@ func test_each_car_is_under_3000_triangles() -> void:
 
 func test_window_run_stays_under_triangle_and_draw_limits() -> void:
 	var out := []
+	# The window run measures the renderer this test run asked for.
+	var method := RenderingServer.get_current_rendering_method()
 	var code := OS.execute(OS.get_executable_path(), ["--path", ProjectSettings.globalize_path("res://"),
-		"--rendering-method", "gl_compatibility", "--script", "res://tests/measure_speed.gd"], out, true)
-	var found := RegEx.create_from_string("MEASURE draws=(\\d+) prims=(\\d+)").search("\n".join(PackedStringArray(out)))
+		"--rendering-method", method, "--script", "res://tests/measure_speed.gd"], out, true)
+	var found := RegEx.create_from_string("MEASURE draws=(\\d+) prims=(\\d+) renderer=(\\w+)").search(
+		"\n".join(PackedStringArray(out)))
 	eq(code, 0, "window run exit code")
 	check(found != null, "window run printed its counts")
 	if found == null:
 		return
+	eq(found.get_string(3), method, "renderer of the window run")
 	var draws := found.get_string(1).to_int()
 	var prims := found.get_string(2).to_int()
 	print(found.get_string(0))

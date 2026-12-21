@@ -111,7 +111,8 @@ static func panel(rows: Array[String], screen: Vector2) -> Control:
 	for i in rows.size():
 		var row := Style.label(rows[i], Style.number_font(), int(screen.y * 0.06))
 		row.name = "Row%d" % i
-		row.position = Vector2(screen.x * 0.06, screen.y * (0.08 + 0.095 * i))
+		# Room for 10 rows.
+		row.position = Vector2(screen.x * 0.06, screen.y * (0.05 + 0.092 * i))
 		back.add_child(row)
 	return back
 

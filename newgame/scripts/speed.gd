@@ -2,6 +2,8 @@
 ## that moves is placed from the scene time alone (set_time), so the same time gives the same picture.
 ## Standing things are one merged mesh plus MultiMeshes and have their shade baked on the ground; only what moves
 ## casts a real shadow.
+## Each picture also does the stand-in work of the real game (stand_in.gd). Frame numbers go to speed_log.gd, and the
+## final ones stay on screen after --seconds.
 extends Node3D
 
 signal finished
@@ -9,6 +11,9 @@ signal finished
 const Flags := preload("res://scripts/flags.gd")
 const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
+const StandIn := preload("res://scripts/stand_in.gd")
+const Hud := preload("res://scripts/hud.gd")
+const SpeedLog := preload("res://scripts/speed_log.gd")
 
 const COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a"),
 	Color("#e84393"), Color("#f2c230"), Color("#d63031"), Color("#7cc242")]
@@ -26,6 +31,8 @@ const WHEEL_RADIUS := 0.55
 const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25),
 	Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)]
 const DRIVER_AT := Vector3(0, 1.05, 0.25)
+## Makes the farthest head at least 29 px on an 844x390 phone.
+const DRIVER_SCALE := 1.32
 ## The sun's travel direction: shade falls to the right and toward the viewer.
 const SUN := Vector3(0.45, -1.0, 0.35)
 const FOV := 30.0
@@ -40,7 +47,13 @@ var keys: MultiMeshInstance3D
 var rabbit: MeshInstance3D
 var sun: DirectionalLight3D
 var camera: Camera3D
+var hud: Hud
+var stand_in := StandIn.new()
+## The SPEED-FINAL line, empty until --seconds is over.
+var final_line := ""
 
+var _log: SpeedLog
+var _last_usec := 0
 var _drivers: Array[Dictionary] = []
 var _states: Array[Dictionary] = []
 var _material := StandardMaterial3D.new()
@@ -66,9 +79,20 @@ func _ready() -> void:
 	camera.far = 500.0
 	add_child(camera)
 	camera.make_current()
+	hud = Hud.new(COLORS)
+	add_child(hud)
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
 	set_time(0.0)
+	if not stand_in.open():
+		push_error("no loopback sockets: the speed numbers lack the messages")
+	_log = SpeedLog.new("speed", {
+		"size": Vector2i(get_viewport().get_visible_rect().size), "scale": flags.scale, "msaa": flags.msaa,
+		# The renderer in use, which a command line or a fallback can make differ from the project setting.
+		"renderer": "%s/%s" % [RenderingServer.get_current_rendering_method(),
+			RenderingServer.get_current_rendering_driver_name()],
+	})
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _enter_tree() -> void:
@@ -85,20 +109,43 @@ func _exit_tree() -> void:
 	view.msaa_3d = _old_view.msaa
 	view.scaling_3d_mode = _old_view.mode
 	view.scaling_3d_scale = _old_view.scale
+	RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(), false)
+	stand_in.close()
 	if view.size_changed.is_connected(_fit_camera):
 		view.size_changed.disconnect(_fit_camera)
 
 
 func _process(delta: float) -> void:
+	StandIn.busy(flags.work_ms)
+	stand_in.exchange()
+	# The frame time is read from the clock: the engine's delta is smoothed.
+	var now := Time.get_ticks_usec()
+	if _last_usec > 0 and not _time_is_up:
+		_log.add((now - _last_usec) / 1000.0, SpeedLog.sample(get_viewport()), _extra())
+	_last_usec = now
 	advance(delta)
 
 
-## Moves the scene on, and sends finished once when --seconds is over. The picture keeps running.
+## Moves the scene on. Once, when --seconds is over, puts the final numbers up and sends finished. The picture keeps
+## running.
 func advance(delta: float) -> void:
 	set_time(time + delta)
 	if not _time_is_up and time >= flags.seconds:
 		_time_is_up = true
+		_show_final()
 		finished.emit()
+
+
+func _extra() -> Dictionary:
+	return {"sent": stand_in.sent, "received": stand_in.received, "trip_ms": "%.3f" % stand_in.trip_ms(),
+		"work_ms": flags.work_ms, "shadows": int(flags.shadows)}
+
+
+func _show_final() -> void:
+	final_line = _log.finish(_extra())
+	var rows := _log.screen_rows()
+	rows.append("sent %d  received %d  trip %.2f ms" % [stand_in.sent, stand_in.received, stand_in.trip_ms()])
+	hud.add_child(SpeedLog.panel(rows, get_viewport().get_visible_rect().size))
 
 
 func set_time(t: float) -> void:
@@ -111,7 +158,8 @@ func set_time(t: float) -> void:
 		var car := cars[i]
 		car.transform = Transform3D(basis, road.pos + Vector3.UP * state.height)
 		# The driver's face stays toward the viewer whichever way the car drives.
-		(car.get_node("Driver") as Node3D).basis = basis.inverse() * Basis(Vector3.RIGHT, -0.6)
+		(car.get_node("Driver") as Node3D).basis = (basis.inverse() * Basis(Vector3.RIGHT, -0.6)).scaled_local(
+			Vector3.ONE * DRIVER_SCALE)
 		var spin := Basis(Vector3.RIGHT, -fposmod(state.s / WHEEL_RADIUS, TAU))
 		for w in 4:
 			wheels.multimesh.set_instance_transform(i * 4 + w, car.transform * Transform3D(spin, WHEEL_AT[w]))
@@ -119,6 +167,8 @@ func set_time(t: float) -> void:
 		keys.multimesh.set_instance_transform(i, car.transform * Transform3D(wind, Vector3(0, 1.0, 2.25)))
 	var hop := Track.rabbit(t)
 	rabbit.transform = Transform3D(Basis(Vector3.UP, hop.heading), hop.pos)
+	var order := places()
+	hud.show_race(lap(order[0]), order)
 
 
 func airborne(car: int) -> bool:
@@ -198,6 +248,7 @@ func _fit_camera() -> void:
 		bottom = minf(bottom, c.y / (far - c.z))
 	camera.transform = Transform3D(basis, Vector3(0, 0, low) + basis.z * far + basis.y * (top + bottom) * 0.5 * far)
 	sun.directional_shadow_max_distance = far + 25.0
+	hud.layout(size, camera.unproject_position(Vector3.ZERO))
 
 
 func _instance(mesh: Mesh, node_name: String, casts: bool, parent: Node = self) -> MeshInstance3D:
