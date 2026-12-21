@@ -9,6 +9,8 @@
 extends Node3D
 
 signal finished
+## The Back button of the end panel was pressed.
+signal back_requested
 
 const Flags := preload("res://scripts/flags.gd")
 const Track := preload("res://scripts/track.gd")
@@ -21,9 +23,15 @@ const View := preload("res://scripts/speed_view.gd")
 const Cars := preload("res://scripts/speed_cars.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const Props := preload("res://scripts/speed_props.gd")
+const SafeArea := preload("res://scripts/safe_area.gd")
+const Style := preload("res://scripts/style.gd")
+## The least height a finger can hit.
+const MIN_TOUCH_PX := 48.0
 
 ## Set before the scene enters the tree.
 var flags: Flags
+## Replaces the safe area (safe_area.gd) in tests.
+var safe: Variant = null
 var time := 0.0
 var cars: Array[Node3D] = []
 var wheels: MultiMeshInstance3D
@@ -175,4 +183,17 @@ func _show_final() -> void:
 	final_line = _log.finish(_extra())
 	var rows := _log.screen_rows()
 	rows.append("sent %d  received %d  trip %.2f ms" % [stand_in.sent, stand_in.received, stand_in.trip_ms()])
-	hud.add_child(SpeedLog.panel(rows, get_viewport().get_visible_rect().size))
+	var area := SafeArea.of(get_viewport(), safe)
+	hud.add_child(SpeedLog.panel(rows, get_viewport().get_visible_rect().size, area))
+	_add_back(area)
+
+
+## The way back by touch, at the top right of the end panel.
+func _add_back(area: Rect2) -> void:
+	var back := Style.button("Back")
+	back.name = "Back_touch"
+	back.add_theme_font_size_override("font_size", int(area.size.y * 0.07))
+	back.size = Vector2(area.size.x * 0.2, maxf(area.size.y * 0.16, MIN_TOUCH_PX))
+	back.position = Vector2(area.end.x - back.size.x - area.size.x * 0.03, area.position.y + area.size.y * 0.03)
+	back.pressed.connect(back_requested.emit)
+	hud.add_child(back)

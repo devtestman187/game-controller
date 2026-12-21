@@ -27,7 +27,11 @@ class HomeView extends StatelessWidget {
     required this.onEditName,
     required this.onSearchAgain,
     this.entrance,
+    this.onSpeedTest,
   });
+
+  /// The trial build's Speed test button was tapped; null shows no button.
+  final VoidCallback? onSpeedTest;
 
   /// The slide-in as Home opens at a launch: 0 to 1 over about 0.3 s, the name row first, then the three roles one by
   /// one, then the find row. Null shows everything at once (and under reduced motion the caller holds it at 1).
@@ -153,7 +157,7 @@ class HomeView extends StatelessWidget {
                   ],
                 ),
               const SizedBox(height: ToySizes.space8),
-              _rise(_FindRow(find: find, onSearchAgain: onSearchAgain, look: look), 0.4, 1),
+              _rise(_FindRow(find: find, onSearchAgain: onSearchAgain, onSpeedTest: onSpeedTest, look: look), 0.4, 1),
             ],
           ),
         ),
@@ -211,8 +215,9 @@ class _NameRow extends StatelessWidget {
 /// The chip for what discovery is doing or found, with Search again when none was
 /// found. While searching the chip says Looking for a screen.
 class _FindRow extends StatelessWidget {
-  const _FindRow({required this.find, required this.onSearchAgain, required this.look});
+  const _FindRow({required this.find, required this.onSearchAgain, required this.onSpeedTest, required this.look});
 
+  final VoidCallback? onSpeedTest;
   final HomeFind find;
   final VoidCallback onSearchAgain;
   final ToyLook look;
@@ -246,6 +251,7 @@ class _FindRow extends StatelessWidget {
         chip,
         if (find == HomeFind.none)
           ToyButton(label: HomeText.searchAgain, color: colors.paper, onPressed: onSearchAgain),
+        if (onSpeedTest != null) ToyButton(label: HomeText.speedTrial, color: colors.paper, onPressed: onSpeedTest),
       ],
     );
   }

@@ -28,6 +28,9 @@ abstract final class HomeText {
   /// The label of the settings button on home.
   static const settings = 'Settings';
 
+  /// The trial build's button on an iPhone (a placeholder, gone with the trial).
+  static const speedTrial = 'Speed test (trial)';
+
   /// The settings entry that shows the coach marks again.
   static const showTips = 'Show tips';
 

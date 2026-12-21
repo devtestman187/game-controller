@@ -25,6 +25,30 @@ static func label(text: String, font: Font, size: int) -> Label:
 	return l
 
 
+## A card button in ink; the remote's focus is a thick accent frame.
+static func button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_override("font", title_font())
+	for state: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
+			"font_hover_pressed_color"]:
+		b.add_theme_color_override(state, INK)
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, _box(true, INK, 2))
+	b.add_theme_stylebox_override("focus", _box(false, ACCENT, 8))
+	return b
+
+
+static func _box(filled: bool, border: Color, width: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.draw_center = filled
+	s.bg_color = CARD
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(16)
+	return s
+
+
 static func _font(path: String, weight: int) -> Font:
 	var f := FontVariation.new()
 	f.base_font = load(path)

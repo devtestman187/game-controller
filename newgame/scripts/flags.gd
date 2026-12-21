@@ -12,6 +12,8 @@ var msaa := 2
 var work_ms := 4
 var shadows := true
 var errors: Array[String] = []
+## True when the phone app started the pages (it passes its two feed flags).
+var embedded := false
 
 
 static func parse(args: PackedStringArray) -> Flags:
@@ -40,5 +42,8 @@ func _take(arg: String) -> void:
 			work_ms = value.to_int()
 		"--shadows" when value in ["0", "1"]:
 			shadows = value == "1"
+		"--feed-port", "--feed-token":
+			# The phone app always passes these two. There is no feed here, so only note who started us.
+			embedded = true
 		_:
 			errors.append("bad flag ignored: " + arg)

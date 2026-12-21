@@ -103,17 +103,18 @@ func screen_rows() -> Array[String]:
 	]
 
 
-## A full-screen panel with the rows, large enough to read from a photo.
-static func panel(rows: Array[String], screen: Vector2) -> Control:
+## A full-screen panel with the rows, large enough to read from a photo. The rows keep to safe (empty: the screen).
+static func panel(rows: Array[String], screen: Vector2, safe := Rect2()) -> Control:
+	var area := safe if safe.has_area() else Rect2(Vector2.ZERO, screen)
 	var back := ColorRect.new()
 	back.name = "SpeedPanel"
 	back.color = Style.PAPER
 	back.size = screen
 	for i in rows.size():
-		var row := Style.label(rows[i], Style.number_font(), int(screen.y * 0.06))
+		var row := Style.label(rows[i], Style.number_font(), int(area.size.y * 0.06))
 		row.name = "Row%d" % i
 		# Room for 10 rows.
-		row.position = Vector2(screen.x * 0.06, screen.y * (0.05 + 0.092 * i))
+		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + 0.092 * i))
 		back.add_child(row)
 	return back
 

@@ -1,14 +1,20 @@
 ## The start page, and the shell around every test scene: a scene is added as a child, Back (TV remote, Android,
 ## Escape) frees it and shows the page again.
-## A scene gets `var flags` (flags.gd) set before it enters the tree and has `signal finished`.
+## A scene gets `var flags` (flags.gd) and `var safe` set before it enters the tree and has `signal finished`
+## and `signal back_requested`.
 extends Control
 
 const Flags := preload("res://scripts/flags.gd")
 const Style := preload("res://scripts/style.gd")
+const SafeArea := preload("res://scripts/safe_area.gd")
+## The least height a finger can hit.
+const MIN_TOUCH_PX := 48.0
 const SCENES: Array[Dictionary] = [{"name": "speed", "title": "Speed test", "path": "res://scenes/speed.tscn"}]
 
 ## Set before adding to the tree to replace the command line (tests).
 var args: Variant = null
+## The same, for the safe area (safe_area.gd).
+var safe: Variant = null
 var quit_app := func() -> void: get_tree().quit()
 var flags: Flags
 var current: Node = null
@@ -37,9 +43,11 @@ func open(scene_name: String) -> bool:
 		if entry.name == scene_name:
 			close()
 			current = (load(entry.path) as PackedScene).instantiate()
-			# By name: every test scene has these two, but they share no base script.
+			# By name: every test scene has these, but they share no base script.
 			current.set("flags", flags)
+			current.set("safe", safe)
 			current.connect("finished", _on_finished)
+			current.connect("back_requested", close)
 			_show_page(false)
 			add_child(current)
 			return true
@@ -56,10 +64,11 @@ func close() -> void:
 	buttons[0].grab_focus()
 
 
+## Inside the phone app the engine must never quit, so Back on the start page does nothing there.
 func go_back() -> void:
 	if current != null:
 		close()
-	else:
+	elif not flags.embedded:
 		quit_app.call()
 
 
@@ -99,16 +108,8 @@ func _build() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_title)
 	for entry in SCENES:
-		var b := Button.new()
+		var b := Style.button(entry.title)
 		b.name = "Pick_" + entry.name
-		b.text = entry.title
-		b.add_theme_font_override("font", Style.title_font())
-		for state: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color",
-				"font_hover_pressed_color"]:
-			b.add_theme_color_override(state, Style.INK)
-		for state: String in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(state, _box(true, Style.INK, 2))
-		b.add_theme_stylebox_override("focus", _box(false, Style.ACCENT, 8))
 		b.pressed.connect(open.bind(entry.name))
 		add_child(b)
 		buttons.append(b)
@@ -118,30 +119,22 @@ func _build() -> void:
 	add_child(_hint)
 
 
-func _box(filled: bool, border: Color, width: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.draw_center = filled
-	s.bg_color = Style.CARD
-	s.border_color = border
-	s.set_border_width_all(width)
-	s.set_corner_radius_all(16)
-	return s
-
-
+## The paper covers the whole screen; everything on it keeps to the safe area.
 func _layout() -> void:
-	var view := get_viewport_rect().size
-	_back.size = view
-	_title.add_theme_font_size_override("font_size", int(view.y * 0.1))
-	_title.position = Vector2(0, view.y * 0.1)
-	_title.size = Vector2(view.x, 0)
+	_back.size = get_viewport_rect().size
+	var area := SafeArea.of(get_viewport(), safe)
+	var high := area.size.y
+	_title.add_theme_font_size_override("font_size", int(high * 0.1))
+	_title.position = area.position + Vector2(0, high * 0.1)
+	_title.size = Vector2(area.size.x, 0)
 	for i in buttons.size():
 		var b := buttons[i]
-		b.add_theme_font_size_override("font_size", int(view.y * 0.07))
-		b.size = Vector2(view.x * 0.5, view.y * 0.16)
-		b.position = Vector2(view.x * 0.25, view.y * (0.34 + 0.19 * i))
-	_hint.add_theme_font_size_override("font_size", int(view.y * 0.045))
-	_hint.position = Vector2(0, view.y * 0.85)
-	_hint.size = Vector2(view.x, 0)
+		b.add_theme_font_size_override("font_size", int(high * 0.07))
+		b.size = Vector2(area.size.x * 0.5, maxf(high * 0.16, MIN_TOUCH_PX))
+		b.position = area.position + Vector2(area.size.x * 0.25, high * (0.34 + 0.19 * i))
+	_hint.add_theme_font_size_override("font_size", int(high * 0.045))
+	_hint.position = area.position + Vector2(0, high * 0.85)
+	_hint.size = Vector2(area.size.x, 0)
 
 
 func _show_page(shown: bool) -> void:
