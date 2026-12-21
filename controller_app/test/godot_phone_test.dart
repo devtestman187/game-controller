@@ -545,6 +545,9 @@ final class _PrepareSurface implements party.GodotSurface, party.GodotPrepareSur
   Future<void> back() async {}
 
   @override
+  Future<void> park() async {}
+
+  @override
   Future<void> finish() async {}
 
   @override

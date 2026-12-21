@@ -13,6 +13,8 @@ final class _Surface implements party.GodotSurface {
   @override
   Future<void> back() async {}
   @override
+  Future<void> park() async {}
+  @override
   Future<void> finish() async {}
 }
 

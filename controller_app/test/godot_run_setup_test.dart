@@ -33,6 +33,9 @@ final class _CountingSurface implements party.GodotSurface {
   Future<void> back() async {}
 
   @override
+  Future<void> park() async {}
+
+  @override
   Future<void> finish() async {}
 }
 
