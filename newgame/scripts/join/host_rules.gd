@@ -75,6 +75,13 @@ func receive(connection: int, packet: PackedByteArray) -> Array[HostEvent]:
 	return _turn_away(connection, Message.BAD_MESSAGE)
 
 
+## Something that cannot be a message at all, such as a binary frame.
+func reject(connection: int) -> Array[HostEvent]:
+	if not _peers.has(connection):
+		return []
+	return _turn_away(connection, Message.BAD_MESSAGE)
+
+
 ## The socket ended. Also how the rules forget a connection they close.
 func closed(connection: int) -> Array[HostEvent]:
 	if not _peers.has(connection):
