@@ -1,0 +1,9 @@
+## Planted: a parameter without a type, then a function without a return type.
+
+
+func bare_parameter(a: int, b = 2) -> void:
+	pass
+
+
+static func bare_return():
+	pass

@@ -1,0 +1,6 @@
+## Planted: 6 parameters.
+
+
+func wide(a: int, b: int, c: int, d: Dictionary[String, int], e: int,
+		f: int) -> void:
+	pass
