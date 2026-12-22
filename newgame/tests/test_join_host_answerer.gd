@@ -154,9 +154,9 @@ func test_a_taken_udp_port_does_not_stop_hosting() -> void:
 
 
 func test_the_kind_of_device_is_the_name() -> void:
-	eq(Answerer.device_kind("iOS", true), "Phone", "iOS")
-	eq(Answerer.device_kind("iOS", false), "Phone", "iOS, no touchscreen reported")
-	eq(Answerer.device_kind("Android", false), "TV", "Android without a touchscreen")
-	eq(Answerer.device_kind("Android", true), "Phone", "Android with one")
+	eq(Answerer.device_kind("iOS", false), "Phone", "iOS")
+	eq(Answerer.device_kind("iOS", true), "Phone", "iOS, whatever the TV test says")
+	eq(Answerer.device_kind("Android", true), "TV", "Android that is a TV")
+	eq(Answerer.device_kind("Android", false), "Phone", "Android that is none")
 	for other: String in ["Windows", "macOS", "Linux", ""]:
-		eq(Answerer.device_kind(other, true), "Computer", other)
+		eq(Answerer.device_kind(other, false), "Computer", other)

@@ -7,6 +7,7 @@ extends RefCounted
 const Finder := preload("res://scripts/join/finder.gd")
 const SweepTrial := preload("res://scripts/join/sweep_trial.gd")
 const Answerer := preload("res://scripts/join/host_answerer.gd")
+const Device := preload("res://scripts/device.gd")
 
 const PHONE_PREFIX := "FIND"
 const HOST_PREFIX := "FIND-HOST"
@@ -76,7 +77,7 @@ func host_closed(answerer: Answerer, now_ms: int) -> String:
 
 
 func _phone_line(trial: SweepTrial) -> String:
-	var kind := Answerer.device_kind(OS.get_name(), DisplayServer.is_touchscreen_available())
+	var kind := Answerer.device_kind(OS.get_name(), Device.is_tv())
 	# The app cannot know whether Wi-Fi was just switched on.
 	var device := "device=%s os=%s first=%s wifi_just_on=unknown" % [kind, OS.get_name(), "yes" if _first else "no"]
 	var rounds := "start_ms=%d rounds=%d round_ms=%s" % [trial.start_ms, trial.rounds, _list(trial.round_ms)]

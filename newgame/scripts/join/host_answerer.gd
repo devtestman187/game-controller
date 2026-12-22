@@ -5,6 +5,7 @@ extends RefCounted
 const Words := preload("res://scripts/join/finder_words.gd")
 const AnswerLimit := preload("res://scripts/join/answer_limit.gd")
 const LocalAddress := preload("res://scripts/join/local_address.gd")
+const Device := preload("res://scripts/device.gd")
 
 ## More than all phones send in a picture; a flood waits in the socket instead of holding the picture up.
 const MAX_PACKETS_PER_STEP := 16
@@ -24,12 +25,12 @@ var _name := ""
 var _loopback_ok := false
 
 
-## The name on the air: the kind of device, from OS.get_name() and whether there is a touchscreen.
-static func device_kind(os_name: String, touchscreen: bool) -> String:
+## The name on the air: the kind of device, from OS.get_name() and whether it is a TV.
+static func device_kind(os_name: String, tv: bool) -> String:
 	if os_name == "iOS":
 		return "Phone"
 	if os_name == "Android":
-		return "Phone" if touchscreen else "TV"
+		return "TV" if tv else "Phone"
 	return "Computer"
 
 
@@ -43,7 +44,7 @@ func open(bind_address: String, port: int) -> Error:
 	open_error = _socket.bind(port, bind_address)
 	if open_error == OK:
 		_port = port
-		_name = device_kind(OS.get_name(), DisplayServer.is_touchscreen_available())
+		_name = device_kind(OS.get_name(), Device.is_tv())
 		_loopback_ok = loopback_allowed(bind_address)
 		_limit = AnswerLimit.new()
 	return open_error
