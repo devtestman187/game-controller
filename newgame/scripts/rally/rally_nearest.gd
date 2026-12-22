@@ -1,0 +1,139 @@
+## The closest point of a closed polyline, with the same answer to the last bit as measuring every segment in order and
+## keeping the first of the closest. Two things make it fast: the last few answers are kept by their exact point, and a
+## grid built once lists for each cell the segments that can be closest anywhere in it.
+extends RefCounted
+
+## Cell side. Picked by measuring on a PC: 0.5 builds in about 25 ms; 0.25 takes over twice that to save about 1 us a
+## new point, and the build happens at the start of a race.
+const CELL_TILES := 0.5
+## The grid's square: the 14-tile board and 2 tiles around it. A point outside takes every segment.
+const GRID_FROM_TILES := -2.0
+const GRID_TO_TILES := 16.0
+## Cells a side of the whole grid, and fine cells a side of one coarse cell (the build's first, rough pass).
+const CELLS := int((GRID_TO_TILES - GRID_FROM_TILES) / CELL_TILES)
+const CELLS_IN_COARSE := 4
+## Added to a cell's bound so that rounding can never drop a segment.
+const SLACK_TILES := 1e-6
+## Answers kept: two for each of 8 cars. In a recorded race 8 answer fewer of the repeats, 32 no more.
+const MEMORY := 16
+
+## Segments measured by the last find(); 0 when the answer was remembered.
+var looked := 0
+
+var _ax := PackedFloat64Array()
+var _ay := PackedFloat64Array()
+var _dx := PackedFloat64Array()
+var _dy := PackedFloat64Array()
+var _len2 := PackedFloat64Array()
+## Segment numbers, ascending within each list: first all of them, then one list a cell, row by row. Cell c's list is
+## _list[_from[c] .. _from[c + 1] - 1].
+var _list := PackedInt32Array()
+var _from := PackedInt32Array()
+var _memory_x := PackedFloat64Array()
+var _memory_y := PackedFloat64Array()
+var _memory: Array[PackedFloat64Array] = []
+var _oldest := 0
+
+
+func _init(px: PackedFloat64Array, py: PackedFloat64Array) -> void:
+	var m := px.size()
+	for i in m:
+		var j := (i + 1) % m
+		_ax.append(px[i])
+		_ay.append(py[i])
+		_dx.append(px[j] - px[i])
+		_dy.append(py[j] - py[i])
+		_len2.append(_dx[i] * _dx[i] + _dy[i] * _dy[i])
+		_list.append(i)
+	_build_grid()
+	# No point equals NAN, so an empty place never answers.
+	_memory_x.resize(MEMORY)
+	_memory_x.fill(NAN)
+	_memory_y.resize(MEMORY)
+	_memory.resize(MEMORY)
+
+
+## [segment index, fraction along it, distance] of the closest point to (x, y). The caller must not change it.
+func find(x: float, y: float) -> PackedFloat64Array:
+	for k in MEMORY:
+		if _memory_x[k] == x and _memory_y[k] == y:
+			looked = 0
+			return _memory[k]
+	# The whole list, unless the point is on the grid.
+	var first := 0
+	var end := _ax.size()
+	if x >= GRID_FROM_TILES and x < GRID_TO_TILES and y >= GRID_FROM_TILES and y < GRID_TO_TILES:
+		# The last cell also takes a point that rounds up onto the far edge.
+		var column := mini(int((x - GRID_FROM_TILES) / CELL_TILES), CELLS - 1)
+		var cell := mini(int((y - GRID_FROM_TILES) / CELL_TILES), CELLS - 1) * CELLS + column
+		first = _from[cell]
+		end = _from[cell + 1]
+	var best_segment := 0
+	var best_t := 0.0
+	var best_distance := INF
+	for k in range(first, end):
+		var i := _list[k]
+		var ax := _ax[i]
+		var ay := _ay[i]
+		var dx := _dx[i]
+		var dy := _dy[i]
+		var t := clampf(((x - ax) * dx + (y - ay) * dy) / _len2[i], 0.0, 1.0)
+		var qx := ax + dx * t
+		var qy := ay + dy * t
+		var distance := sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy))
+		if distance < best_distance:
+			best_segment = i
+			best_t = t
+			best_distance = distance
+	looked = end - first
+	var found := PackedFloat64Array([best_segment, best_t, best_distance])
+	_memory_x[_oldest] = x
+	_memory_y[_oldest] = y
+	_memory[_oldest] = found
+	_oldest = (_oldest + 1) % MEMORY
+	return found
+
+
+## Segments listed by all cells together.
+func listed() -> int:
+	return _list.size() - _ax.size()
+
+
+# Coarse cells first, then each fine cell picks only among its coarse cell's segments: the closest segment anywhere in
+# the fine cell is also closest somewhere in the coarse one.
+func _build_grid() -> void:
+	var all := _list.duplicate()
+	var side := CELLS_IN_COARSE * CELL_TILES
+	var coarse_cells := ceili(float(CELLS) / CELLS_IN_COARSE)
+	var coarse: Array[PackedInt32Array] = []
+	for row in coarse_cells:
+		for column in coarse_cells:
+			coarse.append(_can_be_closest(column, row, side, all))
+	for row in CELLS:
+		for column in CELLS:
+			var among := coarse[row / CELLS_IN_COARSE * coarse_cells + column / CELLS_IN_COARSE]
+			_from.append(_list.size())
+			_list.append_array(_can_be_closest(column, row, CELL_TILES, among))
+	_from.append(_list.size())
+
+
+# The segments of `among` that can be closest to a point of this cell. A point is at most half a diagonal from the
+# center, so its closest segment is at most a whole diagonal farther from the center than the center's closest one.
+func _can_be_closest(column: int, row: int, side: float, among: PackedInt32Array) -> PackedInt32Array:
+	var x := GRID_FROM_TILES + (column + 0.5) * side
+	var y := GRID_FROM_TILES + (row + 0.5) * side
+	var away := PackedFloat64Array()
+	var closest := INF
+	for i in among:
+		var t := clampf(((x - _ax[i]) * _dx[i] + (y - _ay[i]) * _dy[i]) / _len2[i], 0.0, 1.0)
+		var qx := x - _ax[i] - _dx[i] * t
+		var qy := y - _ay[i] - _dy[i] * t
+		var distance := sqrt(qx * qx + qy * qy)
+		away.append(distance)
+		closest = minf(closest, distance)
+	var bound := closest + side * sqrt(2.0) + SLACK_TILES
+	var out := PackedInt32Array()
+	for k in among.size():
+		if away[k] <= bound:
+			out.append(among[k])
+	return out

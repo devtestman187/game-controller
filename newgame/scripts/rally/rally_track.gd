@@ -9,6 +9,7 @@ const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const CornerSpec := preload("res://scripts/rally/rally_corner.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
 const Spline := preload("res://scripts/rally/rally_spline.gd")
+const Nearest := preload("res://scripts/rally/rally_nearest.gd")
 
 ## Distance between samples of the dense polyline, about, in tiles.
 const SAMPLE_STEP_TILES := 0.25
@@ -32,6 +33,7 @@ var _cum := PackedFloat64Array()
 var _hx := PackedFloat64Array()
 var _hy := PackedFloat64Array()
 var _road_cells: Array[Vector2i] = []
+var _search: Nearest
 
 static var _loop_a: RefCounted = null
 
@@ -56,6 +58,7 @@ func _init(track_id: String, points: Array[RallyVec], on_road: Array[ItemSpec], 
 	_sample()
 	_measure()
 	_head()
+	_search = Nearest.new(_px, _py)
 
 
 ## Centerline length in tiles.
@@ -192,22 +195,4 @@ func _segment_of(p: float) -> int:
 
 # The closest centerline point as [segment index, fraction along it, distance].
 func _nearest(x: float, y: float) -> PackedFloat64Array:
-	var best_segment := 0
-	var best_t := 0.0
-	var best_distance := INF
-	var m := _px.size()
-	for i in m:
-		var j := 0 if i + 1 == m else i + 1
-		var ax := _px[i]
-		var ay := _py[i]
-		var dx := _px[j] - ax
-		var dy := _py[j] - ay
-		var t := clampf(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
-		var qx := ax + dx * t
-		var qy := ay + dy * t
-		var distance := sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy))
-		if distance < best_distance:
-			best_segment = i
-			best_t = t
-			best_distance = distance
-	return PackedFloat64Array([best_segment, best_t, best_distance])
+	return _search.find(x, y)
