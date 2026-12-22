@@ -13,7 +13,7 @@ GODOT="/path/to/Godot_v4.8-stable_win64_console.exe" newgame/tools/puzzle.sh <co
 ## What is different in the new game
 
 - **Renders** go to `newgame/build/render/`, not to a docs folder. Nothing is copied into the repository for you.
-- **No night look yet.** The night picture uses a stand-in colour, so a Night check of a colour tells you little until the night look lands.
+- **No night look yet.** The night picture uses a stand-in color, so a Night check of a color tells you little until the night look lands.
 - **Size floor.** The 8.5 mm floor is measured on the new game's narrowest phone layout, at 3.354 px per board unit. A piece needs at least 15.96 units across to pass. Sixteen of today's 18 puzzles are under that, so the floor is an open decision, not a settled rule.
 - **Two-board layout.** The split-screen layout is not checked yet. Only the one-board layout is.
 
@@ -31,9 +31,9 @@ An id is the file's name without `.json`, and it is also its line in `index.json
 
 `new` copies `_template.json`, so a new puzzle starts as a valid file with every field in place. Its notes still name the old tool; for this game, use `newgame/tools/puzzle.sh`. Edit the pieces of the copy. The template itself never changes as you work.
 
-## Colours
+## Colors
 
-A piece's `color` is a named token or `"#RRGGBB"`. The tokens are [in their section](#colour-tokens).
+A piece's `color` is a named token or `"#RRGGBB"`. The tokens are [in their section](#color-tokens).
 
 ## The workflow
 
@@ -110,7 +110,7 @@ A piece's `at` is where its outline's **origin** goes on the board. The origin i
 | --- | --- |
 | `id` | The piece's name in `check`'s messages and in the code; unique in the puzzle. |
 | `shape` | `{"circle": radius}`, `{"rect": [width, height]}`, `{"regular": [corners, radius]}` (first corner straight up) or `{"polygon": [[x, y], …]}` with at least 3 corners, all around the origin. |
-| `color` | A colour token (`"red"`, `"sky"`, `"silver"`) or `"#RRGGBB"`. |
+| `color` | A color token (`"red"`, `"sky"`, `"silver"`) or `"#RRGGBB"`. |
 | `at` | Where the origin goes on the board: `[x, y]`. |
 | `angle` | Optional: the angle the piece belongs at, in degrees clockwise, when the shape is drawn sideways. Default 0. |
 | `rotated` | Optional: the piece starts at a random angle, so it must be turned before it fits. Every puzzle has at least 2; an Easy one exactly 2. |
@@ -121,7 +121,7 @@ Pieces are drawn in the order they are written: a later piece lies over an earli
 
 ### Turning and symmetry
 
-A piece needs turning when `rotated` is set, and it then starts at a random angle at least **30°** from any correct one on Easy, **60°** on Medium and **90°** on Hard, or as far as its shape allows where that is closer (a square 45°, a triangle 60°), since no piece can look further off than half its turn symmetry. A square comes back onto itself every quarter turn, a rectangle every half turn, a regular polygon every `360° / corners`, and a circle at any angle, so a circle can't be turned and must not be `rotated`. The app snaps a piece onto its outline by the nearest look-alike angle, so a circle with `rotated` would be unfair, and `check` says so.
+A piece needs turning when `rotated` is set, and it then starts at a random angle at least **30°** from any correct one on Easy, **60°** on Medium and **90°** on Hard, or as far as its shape allows where that is closer (a square 45°, a triangle 60°), since no piece can look further off than half its turn symmetry. A square comes back onto itself every quarter turn, a rectangle every half turn, a regular polygon every `360° / corners`, and a circle at any angle, so a circle can't be turned and must not be `rotated`. The app starts a `rotated` piece at a random angle only when its shape is not a circle, so a circle marked `rotated` is not turned. No `check` rule refuses it yet, so leave `rotated` unset on a circle yourself.
 
 Every puzzle starts at least 2 pieces turned, an Easy one no more than 2, a Medium one at least 4 and a Hard one every piece that is not a circle. A circle doesn't count, since it can't be turned.
 
@@ -134,6 +134,8 @@ Every puzzle starts at least 2 pieces turned, an Easy one no more than 2, a Medi
 | Big pieces (`big`) | any | 1 or 2 | 3 or 4 |
 | Pieces of one shape and size | none | at most 1 pair | at most 2 pairs |
 
+The turned row's "not circles" applies to Medium and Hard. On Easy, `check` counts every piece marked `rotated`, a circle too, so an Easy circle marked `rotated` uses one of the two turned places.
+
 A Medium or Hard puzzle is harder by its pieces, not by its clock. A Medium one has 8 to 10 pieces and at least four of them start turned, so there is more to turn back; a Hard one starts every piece that is not a circle turned, so there are at least six to turn back, and three or four of them are big, carried by two players together (Medium has one or two). The counts above are ceilings the picture still has to earn: the **8.5 mm floor** and the tray rules decide the real count, and a picture whose smallest piece is under the floor is refused whatever its level. The numbers are the constants at the top of [`rules_levels.gd`](../scripts/shape/rules/rules_levels.gd), and a test checks this table against them.
 
 Every puzzle, whatever its level, also keeps these: each piece's outline lies on the board; the pieces fit the tray on one board, at every one of the tray's starts (seeds 0 to 199), where no piece may leave the tray or overlap another; every piece stands out from the board in Sunny and Night; two pieces of one puzzle are told apart unless they share a shape; the finished picture spans at least 60% of the board's width or height, so it reads as one picture rather than a few pieces in a corner.
@@ -144,14 +146,14 @@ The tray beside the board is **54 wide and 72 high**. At the start the pieces ar
 
 - A big piece that is wider than tall fits better than a round one of the same span: the tray's rows stack downwards.
 - A turned piece takes the room of its widest angle, so a long bar that starts turned needs more room than one that doesn't.
-- Pieces may share a centre (the sun's face sits on its rays); the later one is drawn on top.
+- Pieces may share a center (the sun's face sits on its rays); the later one is drawn on top.
 - The picture must still span 60% of the board's width or height. If the tray and the span pull against each other, make the big piece wider and shorter rather than smaller.
 
 `check` lays the tray out at every start from seed 0 to 199, not just one: a turned piece's random angles decide its box, so a piece that fits at one start can crowd the tray at another. The message names the piece and the start that first shows it.
 
-## Colour tokens
+## Color tokens
 
-A `color` is a token or `"#RRGGBB"`. Every token stands out from the board in both looks (Sunny and Night), which a test proves for the whole table.
+A `color` is a token or `"#RRGGBB"`. Every token should stand out from the board in both looks (Sunny and Night). The numbers below were measured against today's Sunny board, `#FFEFD0`, and the Night stand-in, `#30297A`, not against the new day board, `#FFF1D6`. The test in `test_shape_rules_look.gd` runs the library on the new day board, but no test proves the whole table, so re-measure a token before you rely on it.
 
 | Token | Hex | Sunny | Night |
 | --- | --- | --- | --- |
@@ -168,14 +170,14 @@ A `color` is a token or `"#RRGGBB"`. Every token stands out from the board in bo
 | `steel` | #7EA6C9 | 0.271 | 0.376 |
 | `sand` | #B3A285 | 0.238 | 0.416 |
 
-The two numbers are the OKLab distance from the board in each look; a piece is seen when it keeps 0.15 or more. A colour the table has no name for is written as a hex code, and `check` asks for more distance if it sits too close to the board. The Night numbers are for the night look that is not in the new game yet, so treat them as provisional.
+The two numbers are the OKLab distance from the board in each look; a piece is seen when it keeps 0.15 or more. A color the table has no name for is written as a hex code, and `check` asks for more distance if it sits too close to the board. The Night numbers are for the night look that is not in the new game yet, so treat them as provisional.
 
 ## Before you commit
 
-Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbour is caught too. Three rules are the ones a new picture most often breaks:
+Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbor is caught too. Three rules are the ones a new picture most often breaks:
 
 - **At least 2 turned pieces** (an Easy puzzle exactly 2; circles don't count).
 - **Big enough to see on a phone:** every piece is at least 8.5 mm across on the narrowest phone layout, which is 3.354 px per board unit. A piece needs at least 15.96 units across. A thin bar or a small dot is the usual failure.
 - **The tray at every start:** over the starts 0 to 199, no two pieces' boxes overlap and none leaves the tray.
 
-Then commit the puzzle file, its line in `index.json` and anything else the picture needed. `new` makes an Easy 4-piece picture that already passes `check`; edit it from there. Files whose names start with `_` are never puzzles.
+Then commit the puzzle file, its line in `index.json` and anything else the picture needed. `new` makes an Easy 4-piece picture from the template, but that picture does not pass `check` yet: its dot (a circle of radius 7, 14 units across) is under the 15.96-unit floor, and the window (a 10 × 8 rectangle) is probably too. `check` names the smallest piece; enlarge it before you commit. Files whose names start with `_` are never puzzles.
