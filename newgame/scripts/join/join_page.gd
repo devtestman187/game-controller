@@ -101,9 +101,14 @@ func _keep_search(line: String) -> void:
 		results.add(SearchResult.of(line, clock.call()))
 
 
-## Back goes one step: from the typed address to the search, else out of the scene.
+## Back goes one step: from the typed address to the search, else out of the scene. The system Back (start.gd) asks
+## this too, so both do the same.
+func go_back() -> bool:
+	return player != null and player.step_back()
+
+
 func _on_back() -> void:
-	if player == null or not player.step_back():
+	if not go_back():
 		back_requested.emit()
 
 
