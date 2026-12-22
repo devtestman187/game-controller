@@ -45,6 +45,8 @@ var sliders := SlidersPanel.new()
 var race_file: RaceFile
 ## The last started race's speed log, or null before the first.
 var race_log: RaceLog
+## The speed log's clock in microseconds; a test replaces it.
+var clock: Callable = Time.get_ticks_usec
 
 var _options := Options.new()
 
@@ -111,7 +113,7 @@ func start_race() -> void:
 	print(session.start_line())
 	if race_log != null:
 		race_log.close()
-	race_log = RaceLog.new(get_viewport(), graphics)
+	race_log = RaceLog.new(get_viewport(), graphics, clock)
 	_show(Phase.RACE)
 	advance(0.0)
 

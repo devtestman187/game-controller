@@ -98,21 +98,26 @@ func test_the_same_seed_and_strength_give_the_same_race() -> void:
 	check(traces[0] != traces[2], "another seed, another race")
 
 
-# A car 2 tiles before ramp 1, up to the first warning (10 s less 1.5 s) at the latest. It decides about the ramp on the
-# way, so two races that differ only in when the rabbit comes must look the same.
+# A car 2 tiles before ramp 1 at 1.4 tiles a second decides about it on the way and is at the lip after about 1.4 s. The
+# warnings of crossings at 3.5 and 6.5 s start at 2 s and 5 s (1.5 s before), so up to 1.9 s the two races, and one with
+# no rabbit, must look the same.
 func test_the_driver_does_not_know_the_rabbit_before_the_warning() -> void:
 	var differing: Array[int] = []
+	var jumped := 0
 	for race_seed in 20:
 		var inputs: Array[Array] = []
-		for first_start: float in [10.0, 1000.0]:
+		for first_start: float in [3.5, 6.5, 1000.0]:
 			var race := _before_ramp_1(race_seed, first_start)
 			race.keep_trace = true
-			while race.sim.time_s < 8.4:
+			while race.sim.time_s < 1.9:
 				race.step()
 			inputs.append(race.trace)
-		if inputs[0] != inputs[1]:
+			jumped += (race.sim.cars["c0"] as RallyCar).jumps
+		if inputs[0] != inputs[1] or inputs[0] != inputs[2]:
 			differing.append(race_seed)
 	eq(differing, [] as Array[int], "seeds that drove differently before the warning")
+	# Of 60 races some jumped and some did not: the choice falls inside the time compared.
+	check(jumped > 0 and jumped < 60, "jumped in %d of 60" % jumped)
 
 
 func _before_ramp_1(race_seed: int, rabbit_start_s: float) -> DriverRace:

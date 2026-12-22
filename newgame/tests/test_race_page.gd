@@ -68,6 +68,16 @@ func _run_to_the_end(scene: RaceScene) -> void:
 		scene.advance(0.1)
 
 
+## Runs the race to its end as the engine would, one picture at a time, each 100 ms later on the log's clock. Returns
+## how many pictures that took.
+func _show_pictures_to_the_end(scene: RaceScene) -> int:
+	for i in MOST_CALLS:
+		if scene.phase != RaceScene.Phase.RACE:
+			return i
+		scene._process(0.1)
+	return MOST_CALLS
+
+
 func _key(page: Control, code: Key, down_only := false) -> void:
 	for down: bool in ([true] if down_only else [true, false]):
 		var e := InputEventKey.new()
@@ -121,12 +131,16 @@ func test_a_race_from_start_to_places_then_again_and_back() -> void:
 	var finishes := [0]
 	scene.finished.connect(func() -> void: finishes[0] += 1)
 	_short(scene)
+	var now_usec := [0]
+	scene.clock = func() -> int:
+		now_usec[0] += 100000
+		return now_usec[0]
 	scene.start_card.start_pressed.emit()
 	eq(scene.phase, RaceScene.Phase.RACE, "Start races")
 	check(scene.hud.visible and not scene.start_card.visible, "the HUD in place of the card")
 	var first_line: String = scene.session.start_line()
 	check(heard.lines.has(first_line), "the start line is printed: %s" % first_line)
-	_run_to_the_end(scene)
+	var pictures := _show_pictures_to_the_end(scene)
 	eq(scene.phase, RaceScene.Phase.PLACES, "the race ends at the places")
 	eq(finishes[0], 1, "finished sent once")
 	check(scene.places_card.visible and not scene.hud.visible, "only the places card")
@@ -136,6 +150,11 @@ func test_a_race_from_start_to_places_then_again_and_back() -> void:
 	check(scene.race_log.final_line.begins_with("SPEED-FINAL scene=race "),
 		"the speed log: '%s'" % scene.race_log.final_line)
 	check(heard.lines.has(scene.race_log.final_line), "the speed line is printed")
+	# The last picture ends the race and is not timed, the first only starts the clock, and the log leaves out its first
+	# 5 s, which is 50 pictures of 100 ms.
+	check(pictures > 100, "only %d pictures" % pictures)
+	check(scene.race_log.final_line.contains(" frames=%d " % (pictures - 52)),
+		"%d pictures, the speed log: '%s'" % [pictures, scene.race_log.final_line])
 	OS.remove_logger(heard)
 	scene.places_card.again_pressed.emit()
 	eq(scene.phase, RaceScene.Phase.RACE, "Again races at once")

@@ -13,13 +13,16 @@ var _viewport: Viewport
 var _graphics: Graphics
 var _log: SpeedLog
 var _last_usec := 0
+var _clock: Callable
 # Kept and refilled each picture.
 var _sample := {}
 
 
-func _init(viewport: Viewport, graphics: Graphics) -> void:
+## clock gives microseconds, as Time.get_ticks_usec does.
+func _init(viewport: Viewport, graphics: Graphics, clock: Callable = Time.get_ticks_usec) -> void:
 	_viewport = viewport
 	_graphics = graphics
+	_clock = clock
 	_log = SpeedLog.new("race", {
 		"size": Vector2i(viewport.get_visible_rect().size), "scale": graphics.drawing_scale(), "msaa": graphics.msaa(),
 		"renderer": "%s/%s" % [RenderingServer.get_current_rendering_method(),
@@ -31,7 +34,7 @@ func _init(viewport: Viewport, graphics: Graphics) -> void:
 ## Once a picture. rules_ms: what the rules and the drivers took, below 0 when no step ran.
 func frame(rules_ms: float) -> void:
 	# The frame time is read from the clock: the engine's delta is smoothed.
-	var now := Time.get_ticks_usec()
+	var now: int = _clock.call()
 	if _last_usec > 0:
 		var frame_ms := (now - _last_usec) / 1000.0
 		SpeedLog.sample_into(_viewport, _sample)
