@@ -10,6 +10,9 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 const FULL := deg_to_rad(25.0)
 const MOST_DEG := 6.0
+## At speed 2 a car turns fast enough beside its nose that the nose goes on at half its rate, 62.5 / 60 = 1.04 degrees
+## a picture: a car turning up to 6 by itself is drawn turning at most 7.05.
+const MOST_DEG_AT_SPEED_2 := 7.05
 const STEP_S := 1.0 / 60.0
 
 
@@ -70,10 +73,10 @@ func _drawn_yaw(body: Node3D) -> float:
 
 
 # A long race just past Go with the computer driving every car.
-func _driven(world: RaceWorld) -> RaceSession:
+func _driven(world: RaceWorld, speed: float) -> RaceSession:
 	var options := Options.new()
 	options.laps = 100
-	options.car_speed = 1.0
+	options.car_speed = speed
 	var session := RaceSession.new(options, 11)
 	session.set_away("you", true)
 	while session.countdown_left_s() > 0.0:
@@ -82,10 +85,19 @@ func _driven(world: RaceWorld) -> RaceSession:
 	return session
 
 
-func test_no_drawn_car_snaps_round_in_a_driven_minute() -> void:
+func test_no_drawn_car_snaps_round_in_a_driven_minute_at_speed_1() -> void:
+	await _check_a_driven_minute(1.0, MOST_DEG)
+
+
+func test_no_drawn_car_snaps_round_in_a_driven_minute_at_speed_2() -> void:
+	await _check_a_driven_minute(2.0, MOST_DEG_AT_SPEED_2)
+
+
+# Only pictures where the car turns up to 6 degrees by itself are held to most_drawn_deg.
+func _check_a_driven_minute(speed: float, most_drawn_deg: float) -> void:
 	var world := RaceWorld.new()
 	await mount(world, Vector2i(956, 440))
-	var session := _driven(world)
+	var session := _driven(world, speed)
 	var drawn: Dictionary[String, float] = {}
 	var rules: Dictionary[String, float] = {}
 	var turned: Dictionary[String, float] = {}
@@ -107,9 +119,9 @@ func test_no_drawn_car_snaps_round_in_a_driven_minute() -> void:
 				var change := absf(rad_to_deg(angle_difference(drawn[id], yaw)))
 				if own <= MOST_DEG:
 					most = maxf(most, change)
-					snaps += 1 if change > MOST_DEG else 0
+					snaps += 1 if change > most_drawn_deg else 0
 				turned[id] = turn
 			drawn[id] = yaw
 			rules[id] = car.heading
 	check(drifts > 60, "too few drifting pictures to show anything: %d" % drifts)
-	eq(snaps, 0, "pictures with a car turned over 6 degrees at once (most %.1f)" % most)
+	eq(snaps, 0, "pictures with a car turned over %.2f degrees at once (most %.2f)" % [most_drawn_deg, most])

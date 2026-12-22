@@ -128,25 +128,27 @@ func test_the_big_screen_draws_its_cars_between_two_steps() -> void:
 
 
 func test_a_car_taken_over_and_given_back_is_drawn_without_a_leap() -> void:
-	var world := await _world()
-	var options := Options.new()
-	options.car_speed = 1.0
-	var session := RaceSession.new(options, 1)
-	while session.countdown_left_s() > 0.0:
-		session.run_for(STEP_S)
-	for i in 3:
-		session.run_for(STEP_S)
-		world.update(session)
-	var worst := 0.0
-	var was := world.cars["you"].position
-	for i in 40:
-		# Every other picture runs no step; the change of driver comes before one of those and before one that does.
-		if i == 10 or i == 25:
-			session.set_away("you", i == 10)
-		session.run_for(STEP_S / 2.0)
-		world.update(session)
-		var at := world.cars["you"].position
-		# 1.4 tiles a second at 3.2 units a tile, for 1/120 s: 0.0373 units.
-		worst = maxf(worst, absf(Vector2(at.x - was.x, at.z - was.z).length() - 0.0373))
-		was = at
-	check(worst <= CLOSE, "a picture moved %.4f units more or less than the others" % worst)
+	for speed: float in [1.0, 2.0]:
+		var world := await _world()
+		var options := Options.new()
+		options.car_speed = speed
+		var session := RaceSession.new(options, 1)
+		while session.countdown_left_s() > 0.0:
+			session.run_for(STEP_S)
+		for i in 3:
+			session.run_for(STEP_S)
+			world.update(session)
+		var worst := 0.0
+		var was := world.cars["you"].position
+		for i in 40:
+			# Every other picture runs no step; the change of driver comes before one of those and before one that does.
+			if i == 10 or i == 25:
+				session.set_away("you", i == 10)
+			session.run_for(STEP_S / 2.0)
+			world.update(session)
+			var at := world.cars["you"].position
+			# 1.4 tiles a second at speed 1, at 3.2 units a tile, for 1/120 s: 0.0373 units.
+			var want := 1.4 * speed * 3.2 / 120.0
+			worst = maxf(worst, absf(Vector2(at.x - was.x, at.z - was.z).length() - want))
+			was = at
+		check(worst <= CLOSE, "at speed %.0f a picture moved %.4f units more or less than it should" % [speed, worst])

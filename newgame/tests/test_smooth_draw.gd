@@ -1,6 +1,6 @@
 ## What is drawn between two rule steps: each car, and the race for one's camera, stand between the car's last two
 ## steps by the time not used yet. The start straight runs up the board (toward -z), a tile is 3.2 units, and a car holds
-## 1.4 tiles a second there, so it covers 4.48 units a second.
+## 1.4 tiles a second there at speed 1, so it covers 4.48 units a second, and twice that at speed 2.
 extends "res://tests/case.gd"
 
 const RaceWorld := preload("res://scripts/race/race_world.gd")
@@ -12,7 +12,8 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const SIZE := Vector2i(956, 440)
 const UNITS_PER_S := 4.48
 const STEP_S := 1.0 / 60.0
-## The drawing is exact to float rounding; this is 1.3 percent of a step's move.
+const SPEEDS: Array[float] = [1.0, 2.0]
+## The drawing is exact to float rounding; this is 1.3 percent of a step's move at speed 1, and a smaller share above.
 const CLOSE := 0.001
 
 
@@ -23,9 +24,9 @@ func _world() -> RaceWorld:
 
 
 # A race for one just past Go, the player holding nothing, so their car runs straight up the start straight.
-func _off(world: RaceWorld) -> RaceSession:
+func _off(world: RaceWorld, speed: float) -> RaceSession:
 	var options := Options.new()
-	options.car_speed = 1.0
+	options.car_speed = speed
 	var session := RaceSession.new(options, 1)
 	while session.countdown_left_s() > 0.0:
 		session.advance(STEP_S, Steer.Kind.NONE)
@@ -53,7 +54,7 @@ func _picture(world: RaceWorld, session: RaceSession, passed_s: float) -> Vector
 
 func test_uneven_pictures_move_the_car_and_camera_by_the_time_passed() -> void:
 	var world := await _world()
-	var session := _off(world)
+	var session := _off(world, 1.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var worst := Vector2.ZERO
@@ -69,7 +70,7 @@ func test_uneven_pictures_move_the_car_and_camera_by_the_time_passed() -> void:
 
 func test_at_120_pictures_a_second_the_car_moves_in_every_picture() -> void:
 	var world := await _world()
-	var session := _off(world)
+	var session := _off(world, 1.0)
 	var worst := 0.0
 	for i in 60:
 		var move := _picture(world, session, STEP_S / 2.0)
@@ -79,12 +80,15 @@ func test_at_120_pictures_a_second_the_car_moves_in_every_picture() -> void:
 
 
 func test_after_a_stall_the_car_is_drawn_no_further_back() -> void:
-	var world := await _world()
-	var session := _off(world)
-	_picture(world, session, STEP_S * 1.5)
-	var move := _picture(world, session, 0.5)
-	# Six steps are made up (0.1 s); the picture was half a step behind the last one and is now a whole one: 5.5 steps.
-	check(absf(move.x - 5.5 * UNITS_PER_S * STEP_S) < CLOSE, "moved %.4f units, want 0.4107" % move.x)
+	for speed in SPEEDS:
+		var world := await _world()
+		var session := _off(world, speed)
+		_picture(world, session, STEP_S * 1.5)
+		var move := _picture(world, session, 0.5)
+		# Six steps are made up (0.1 s); the picture was half a step behind the last one and is now a whole one: 5.5 steps,
+		# 0.4107 units at speed 1.
+		var want := 5.5 * UNITS_PER_S * speed * STEP_S
+		check(absf(move.x - want) < CLOSE, "at speed %.0f: moved %.4f units, want %.4f" % [speed, move.x, want])
 
 
 # Stands for one rule step that takes the player's car from one state to another, drawn half way through.
