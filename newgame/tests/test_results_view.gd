@@ -178,6 +178,31 @@ func test_the_page_fits_with_the_button_at_three_sizes() -> void:
 		unmount()
 
 
+## A speed run as the start page keeps it: the title, the two toggles and the nine rows of numbers, the widest "Off"
+## toggles. Its text size shrinks with the row count, so the rows are measured at the size a real entry gets.
+func test_a_speed_entry_with_its_toggles_clears_the_older_button_at_three_sizes() -> void:
+	var nine: Array[String] = []
+	nine.assign(LONG_ROWS.slice(0, 9))
+	for size: Vector2i in PAGE_SIZES:
+		var page := await _page(_file(2, nine), size)
+		await _press(page, "LastResults")
+		var all: Array[Control] = []
+		var panel := page.find_child("SpeedPanel", true, false)
+		if panel != null:
+			all.assign(panel.get_children())
+		eq(all.size(), 11, "title, toggles and 9 rows at %s" % size)
+		var older := _button(page, "Older")
+		check(older != null, "Older is there at %s" % size)
+		if older != null:
+			all.append(older)
+		var back := _button(page, "Back_touch")
+		check(back != null, "Back is there at %s" % size)
+		if back != null:
+			all.append(back)
+		_no_overlap(all, str(size))
+		unmount()
+
+
 func test_the_longest_result_fits_and_reads_at_three_sizes() -> void:
 	for size: Vector2i in PAGE_SIZES:
 		var page := await _page(_file(2, LONG_ROWS), size)

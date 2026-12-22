@@ -11,6 +11,9 @@ const MIN_TOUCH_PX := 48.0
 ## A row's box is at most this many times its text size (Nunito's line height, rounded up to whole px), so rows this far
 ## apart don't run into each other.
 const LINE_PER_SIZE := 1.45
+## The corner buttons start at 0.77 of the width (corner_button). The rows keep to the left of them, from 0.06 with a
+## gap of 0.02, so a long row shrinks rather than running under Back or Older.
+const ROWS_SHARE_OF_WIDTH := 0.69
 
 var scene: String
 ## size (Vector2i, the drawing size), scale, msaa, renderer.
@@ -134,13 +137,24 @@ static func panel(rows: Array[String], screen: Vector2, safe := Rect2()) -> Cont
 	back.size = screen
 	# Room for 10 rows at the usual spacing; more rows move closer together.
 	var spacing := minf(0.092, 0.92 / maxi(rows.size(), 1))
-	var text_size := int(area.size.y * minf(0.06, spacing / LINE_PER_SIZE))
+	var text_size := _fit_width(rows, int(area.size.y * minf(0.06, spacing / LINE_PER_SIZE)),
+		area.size.x * ROWS_SHARE_OF_WIDTH)
 	for i in rows.size():
 		var row := Style.label(rows[i], Style.number_font(), text_size)
 		row.name = "Row%d" % i
 		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + spacing * i))
 		back.add_child(row)
 	return back
+
+
+## The largest text size up to size at which every row is no wider than room_px.
+static func _fit_width(rows: Array[String], size: int, room_px: float) -> int:
+	var font := Style.number_font()
+	var fitted := size
+	for row: String in rows:
+		while fitted > 1 and font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > room_px:
+			fitted -= 1
+	return fitted
 
 
 ## A touch button at the panel's top right; slot 0 is the top one, slot 1 under it.
