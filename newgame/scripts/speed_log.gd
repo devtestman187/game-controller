@@ -11,6 +11,14 @@ const MIN_TOUCH_PX := 48.0
 ## A row's box is at most this many times its text size (Nunito's line height, rounded up to whole px), so rows this far
 ## apart don't run into each other.
 const LINE_PER_SIZE := 1.45
+## The corner buttons start at 0.77 of the width (corner_button). The rows keep to the left of them, from 0.06 with a
+## gap of 0.02, so a long row shrinks, and then wraps, rather than running under Back or Older.
+const ROWS_SHARE_OF_WIDTH := 0.69
+## The smallest readable text (tests/readability.gd): this many logical px on a screen lower than a tablet's
+## height, else a share of the height.
+const PHONE_UNDER_HEIGHT_PX := 600.0
+const PHONE_MIN_TEXT_PX := 14
+const MIN_TEXT_SHARE := 0.025
 
 var scene: String
 ## size (Vector2i, the drawing size), scale, msaa, renderer.
@@ -132,15 +140,53 @@ static func panel(rows: Array[String], screen: Vector2, safe := Rect2()) -> Cont
 	back.name = "SpeedPanel"
 	back.color = Style.PAPER
 	back.size = screen
-	# Room for 10 rows at the usual spacing; more rows move closer together.
-	var spacing := minf(0.092, 0.92 / maxi(rows.size(), 1))
-	var text_size := int(area.size.y * minf(0.06, spacing / LINE_PER_SIZE))
+	var room_px := area.size.x * ROWS_SHARE_OF_WIDTH
+	var floor_px := PHONE_MIN_TEXT_PX if screen.y < PHONE_UNDER_HEIGHT_PX else ceili(screen.y * MIN_TEXT_SHARE)
+	# A row too wide even at the smallest text takes a second line.
+	var lines: Array[int] = []
+	var total := 0
+	for row: String in rows:
+		lines.append(2 if _width(row, floor_px) > room_px else 1)
+		total += lines[-1]
+	# Room for 10 lines at the usual spacing; more lines move closer together.
+	var spacing := minf(0.092, 0.92 / maxi(total, 1))
+	var text_size := _fit_width(rows, int(area.size.y * minf(0.06, spacing / LINE_PER_SIZE)), room_px, floor_px)
+	var above := 0
 	for i in rows.size():
 		var row := Style.label(rows[i], Style.number_font(), text_size)
 		row.name = "Row%d" % i
-		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + spacing * i))
+		# Set before the box is placed: a box once sized as one line stays that wide until the next layout.
+		if lines[i] > 1:
+			row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_theme_constant_override("line_spacing", 0)
+		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + spacing * above))
+		if lines[i] > 1:
+			row.size = Vector2(room_px, area.size.y * spacing * lines[i])
+		above += lines[i]
 		back.add_child(row)
 	return back
+
+
+## The largest text size up to size, and not under floor_px, at which each row keeps to its lines: one, or two for
+## a row too wide at floor_px.
+static func _fit_width(rows: Array[String], size: int, room_px: float, floor_px: int) -> int:
+	var font := Style.number_font()
+	var fitted := maxi(size, floor_px)
+	for row: String in rows:
+		var wraps := _width(row, floor_px) > room_px
+		while fitted > floor_px and (_wrapped_lines(font, row, room_px, fitted) > 2 if wraps
+				else _width(row, fitted) > room_px):
+			fitted -= 1
+	return fitted
+
+
+static func _width(row: String, size: int) -> float:
+	return Style.number_font().get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+static func _wrapped_lines(font: Font, row: String, room_px: float, size: int) -> int:
+	var height := font.get_multiline_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, room_px, size).y
+	return roundi(height / font.get_height(size))
 
 
 ## A touch button at the panel's top right; slot 0 is the top one, slot 1 under it.

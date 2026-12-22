@@ -6,6 +6,7 @@ const Scene := preload("res://scripts/shape/shape_scene.gd")
 const Flow := preload("res://scripts/shape/shape_flow.gd")
 const Start := preload("res://scripts/start.gd")
 const FakeFile := preload("res://tests/fake_graphics_file.gd")
+const Player := preload("res://tests/shape_player.gd")
 
 const WAYS: Array[String] = ["Escape", "the app's Back"]
 
@@ -73,6 +74,29 @@ func test_back_on_the_end_card_goes_to_the_choice() -> void:
 		eq(scene.flow.screen, Flow.Screen.END, "on the end card")
 		await _back(page, way)
 		_on_the_choice(page, way)
+		unmount()
+
+
+## The short finishing animation is not play, but the system Back goes to the choice there too, as in play.
+func test_back_during_the_ending_goes_to_the_choice_and_then_leaves() -> void:
+	for way in WAYS:
+		var page := await _open()
+		var scene: Scene = page.current
+		scene.pick("house")
+		for i in 48:
+			scene._process(0.0625)
+		eq(scene.flow.screen, Flow.Screen.PLAY, "playing before the finish")
+		scene.finale.length_s = 2.0
+		Player.new(scene).finish()
+		eq(scene.flow.screen, Flow.Screen.ENDING, "in the ending")
+		await _back(page, way)
+		_on_the_choice(page, way)
+		# The ending's own timer and a skip must not bring the end card back once Back has left it.
+		scene.finale.step(3.0)
+		scene.finale.skip()
+		await settle()
+		_on_the_choice(page, way + " after the ending's timer and skip")
+		eq(scene.flow.screen, Flow.Screen.CHOOSE, way + ": no end card after the skip")
 		unmount()
 
 

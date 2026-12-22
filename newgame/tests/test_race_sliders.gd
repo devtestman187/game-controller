@@ -70,16 +70,20 @@ func test_each_row_has_its_limits_and_steps() -> void:
 	for i in rows.size():
 		var v: PackedFloat64Array = rows[i].values
 		eq([v.size(), v[0], v[v.size() - 1]], want[i], "row %d" % i)
-	var o := Options.new()
-	rows[SPEED].step(o, -1)
-	eq(o.car_speed, 1.0, "stays at the least")
-	rows[SPEED].step(o, 1)
-	eq(o.car_speed, 1.25, "one step")
-	for i in 30:
-		rows[SPEED].step(o, 1)
-	eq(o.car_speed, 5.0, "stays at the most")
-	rows[HELP].step(o, 1)
-	eq(rows[HELP].text_of(o), "Strong", "help words")
+
+
+func test_a_press_moves_one_step_and_stops_at_the_ends() -> void:
+	var scene := await _race()
+	var panel := await _open(scene)
+	var file := scene.race_file as FakeFile
+	_press(panel, SPEED, -1)
+	eq(Sliders.load_from(file).car_speed, 1.0, "stays at the least")
+	_press(panel, SPEED, 1)
+	eq(Sliders.load_from(file).car_speed, 1.25, "one step")
+	_press(panel, SPEED, 1, 30)
+	eq(Sliders.load_from(file).car_speed, 5.0, "stays at the most")
+	_press(panel, HELP, 1)
+	eq(panel.shown[HELP].text, "Strong", "help words")
 
 
 func test_a_saved_choice_comes_back() -> void:

@@ -1,5 +1,6 @@
 ## Finds hosts by asking every address of the local network, a few a step: rounds for a while, and each host that
-## answered again every second so that it stays listed. Time comes only from step().
+## answered again every second so that it stays listed. A search that gave up closes its socket. Time comes only
+## from step().
 extends "res://scripts/join/finder.gd"
 
 const UdpSocket := preload("res://scripts/join/udp_socket.gd")
@@ -38,6 +39,9 @@ var _urgent: Array[String] = []
 var _heard_ms: Dictionary[String, int] = {}
 var _asked_ms: Dictionary[String, int] = {}
 var _sends_left := 0
+## Until when a number typed after the end is asked, -1 when none is; and whether anyone answered since.
+var _typed_until_ms := -1
+var _typed_answered := false
 
 
 ## `interfaces` answers like IP.get_local_interfaces. Loopback is for tests on one machine.
@@ -65,6 +69,7 @@ func search_again() -> void:
 	trial.start_ms = _clock_ms
 	_search_from_ms = -1
 	_round_at_ms = -1
+	_typed_until_ms = -1
 	_queue.clear()
 
 
@@ -74,7 +79,8 @@ func _begin() -> void:
 
 
 func _end() -> void:
-	_socket.close()
+	_close()
+	_typed_until_ms = -1
 	_queue.clear()
 	_urgent.clear()
 	_heard_ms.clear()
@@ -82,10 +88,12 @@ func _end() -> void:
 
 
 func _poll() -> void:
-	_read()
+	if _open:
+		_read()
 	_forget_silent()
 	if not searching():
 		_queue.clear()
+		_after_the_end()
 	elif _queue.is_empty() and (_round_at_ms < 0 or _clock_ms - _round_at_ms >= ROUND_MS):
 		_start_round()
 	_sends_left = MAX_SENDS_PER_STEP
@@ -99,8 +107,40 @@ func _set_join_number(number: int) -> void:
 	if number == join_number:
 		return
 	join_number = number
-	if running():
-		_urgent.assign(SweepAddresses.join_targets(_local(), number, _loopback_ok))
+	if not running():
+		return
+	_urgent.assign(SweepAddresses.join_targets(_local(), number, _loopback_ok))
+	# With hosts listed the socket is open already and stays for them.
+	if not searching() and (not _open or _heard_ms.is_empty()):
+		_typed_until_ms = _clock_ms + SEARCH_MS
+		_typed_answered = false
+
+
+## With the search over, the socket stays only for hosts still listed, or while a typed number waits for an answer.
+func _after_the_end() -> void:
+	if _typed_until_ms >= 0:
+		var failed := not _open and not _urgent.is_empty() and not _open_socket()
+		if not (failed or _typed_answered or _clock_ms >= _typed_until_ms):
+			return
+		_typed_until_ms = -1
+		_urgent.clear()
+	if _heard_ms.is_empty():
+		_close()
+
+
+func _open_socket() -> bool:
+	var error := _socket.open()
+	_open = error == OK
+	if not _open:
+		trial.open_error = error
+	return _open
+
+
+## Nothing is read or sent over a closed socket.
+func _close() -> void:
+	if _open:
+		_socket.close()
+		_open = false
 
 
 func _local() -> Array:
@@ -120,6 +160,7 @@ func _read() -> void:
 
 ## A host not heard of before ends the round, and later rounds leave it out so they reach the others.
 func _note_answer(address: String) -> void:
+	_typed_answered = true
 	if trial.first_answer_ms < 0:
 		trial.first_answer_ms = _clock_ms
 		trial.first_answer_round = trial.rounds
@@ -145,12 +186,8 @@ func _start_round() -> void:
 	trial.rounds += 1
 	if trial.round_ms.size() < MAX_ROUNDS_KEPT:
 		trial.round_ms.append(_clock_ms)
-	if not _open:
-		var error := _socket.open()
-		_open = error == OK
-		if not _open:
-			trial.open_error = error
-			return
+	if not _open and not _open_socket():
+		return
 	for address in SweepAddresses.targets(_local(), join_number, last_good, _loopback_ok):
 		if not _heard_ms.has(address):
 			_queue.append(address)
@@ -163,7 +200,7 @@ func _send_urgent() -> void:
 
 func _ask_known_again() -> void:
 	for address: String in _asked_ms.keys():
-		if _sends_left > 0 and _clock_ms - _asked_ms[address] >= REASK_MS:
+		if _open and _sends_left > 0 and _clock_ms - _asked_ms[address] >= REASK_MS:
 			_asked_ms[address] = _clock_ms
 			_ask(address)
 

@@ -178,6 +178,85 @@ func test_the_page_fits_with_the_button_at_three_sizes() -> void:
 		unmount()
 
 
+## Too long for one line at the smallest readable text at every page size, short enough for two.
+const WRAPPING_ROW := ("host paces yes, asked 60, applied 60, max_fps 0, upscale MetalFX Spatial (asked), drawn 1921x884, "
+	+ "vulkan, forward_plus, feature yes")
+
+
+## The panel's rows are all there, readable, clear of each other and of the buttons.
+func _panel_reads(page: Start, size: Vector2i, buttons: Array[String]) -> void:
+	var panel := page.find_child("SpeedPanel", true, false)
+	check(panel != null, "no panel at %s" % size)
+	if panel == null:
+		return
+	var r: Dictionary = Readability.check(panel, Vector2(size))
+	eq(r.faults, [] as Array[String], "faults at %s" % size)
+	var all: Array[Control] = []
+	all.assign(panel.get_children())
+	for name: String in buttons:
+		var b := _button(page, name)
+		check(b != null, "%s is there at %s" % [name, size])
+		if b != null:
+			all.append(b)
+	_no_overlap(all, str(size))
+
+
+## Floors by hand: 14 px under 600 px of height, else 2.5% of it: 800 gives 20, 1080 gives 27.
+func test_a_row_too_long_for_the_smallest_text_takes_a_second_line() -> void:
+	var floors: Array[int] = [14, 20, 27]
+	for i in PAGE_SIZES.size():
+		var size := PAGE_SIZES[i]
+		var page := await _page(_file(2, [WRAPPING_ROW, "the next row"]), size)
+		await _press(page, "LastResults")
+		var panel := page.find_child("SpeedPanel", true, false)
+		var long := panel.find_child("Row2", false, false) as Label
+		eq(long.text, WRAPPING_ROW, "not cut at %s" % size)
+		var px := long.get_theme_font_size("font_size")
+		check(px >= floors[i], "text %d px under %d at %s" % [px, floors[i], size])
+		eq(long.get_line_count(), 2, "lines at %s" % size)
+		var next := panel.find_child("Row3", false, false) as Label
+		eq([next.text, next.get_line_count()], ["the next row", 1], "a short row at %s" % size)
+		_panel_reads(page, size, ["Back_touch", "Older"])
+		unmount()
+
+
+func test_the_panel_at_the_end_of_a_speed_test_reads_at_three_sizes() -> void:
+	for size: Vector2i in PAGE_SIZES:
+		var page := await _page(FakeResults.new(), size)
+		page.open("speed")
+		var scene: Speed = page.current
+		scene.set_process(false)
+		scene.advance(2.1)
+		await settle()
+		_panel_reads(page, size, ["Back_touch"])
+		unmount()
+
+
+## A speed run as the start page keeps it: the title, the two toggles and the nine rows of numbers, the widest "Off"
+## toggles. Its text size shrinks with the row count, so the rows are measured at the size a real entry gets.
+func test_a_speed_entry_with_its_toggles_clears_the_older_button_at_three_sizes() -> void:
+	var nine: Array[String] = []
+	nine.assign(LONG_ROWS.slice(0, 9))
+	for size: Vector2i in PAGE_SIZES:
+		var page := await _page(_file(2, nine), size)
+		await _press(page, "LastResults")
+		var all: Array[Control] = []
+		var panel := page.find_child("SpeedPanel", true, false)
+		if panel != null:
+			all.assign(panel.get_children())
+		eq(all.size(), 11, "title, toggles and 9 rows at %s" % size)
+		var older := _button(page, "Older")
+		check(older != null, "Older is there at %s" % size)
+		if older != null:
+			all.append(older)
+		var back := _button(page, "Back_touch")
+		check(back != null, "Back is there at %s" % size)
+		if back != null:
+			all.append(back)
+		_no_overlap(all, str(size))
+		unmount()
+
+
 func test_the_longest_result_fits_and_reads_at_three_sizes() -> void:
 	for size: Vector2i in PAGE_SIZES:
 		var page := await _page(_file(2, LONG_ROWS), size)

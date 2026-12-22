@@ -278,3 +278,107 @@ func test_the_trial_numbers_say_when_things_happened() -> void:
 	var trial := finder.trial
 	eq([trial.start_ms, trial.first_send_ms, trial.first_answer_ms], [500, 500, 600], "times")
 	eq([trial.first_answer_round, trial.rounds], [1, 1], "rounds")
+
+
+func test_the_socket_is_closed_when_the_search_gives_up() -> void:
+	_start()
+	_pass(9900)
+	eq(socket.closed, 0, "open at 9900 ms")
+	_pass(100)
+	eq(socket.closed, 1, "closed at 10000 ms")
+	var sent := socket.sent.size()
+	socket.push_answer("192.168.1.5")
+	_pass(5000)
+	eq([socket.taken, socket.sent.size(), socket.opened, socket.closed], [0, sent, 1, 1], "nothing on its own")
+	eq(_found(), [] as Array[String], "nothing listed")
+	finder.stop()
+	eq(socket.closed, 1, "not closed twice")
+
+
+func test_a_host_found_earlier_keeps_the_socket_and_can_still_be_joined() -> void:
+	socket.answering = ["192.168.1.5"]
+	_start()
+	_pass(15000)
+	eq([socket.closed, finder.searching()], [0, false], "open while a host is listed")
+	var hosts := finder.hosts()
+	eq(hosts.size(), 1, "listed")
+	if hosts.size() == 1:
+		eq([hosts[0].address, hosts[0].port], ["192.168.1.5", 47810], "where to join")
+	socket.answering.clear()
+	# Its 5 s of silence are over.
+	_pass(6000)
+	eq([_found().size(), socket.closed], [0, 1], "closed once the last host is gone")
+
+
+func test_try_again_finds_a_host_over_a_second_socket() -> void:
+	# Wi-Fi is off: nothing can be sent.
+	socket.send_result = FAILED
+	_start()
+	_pass(11000)
+	socket.send_result = OK
+	socket.answering = ["192.168.1.5"]
+	finder.search_again()
+	finder.step(0)
+	finder.step(0)
+	eq(_found(), ["192.168.1.5"] as Array[String], "found")
+	eq([socket.opened, socket.closed, socket.overlaps], [2, 1, 0], "the second socket")
+
+
+## Long enough for a child to type the code.
+func test_a_host_found_by_a_typed_number_stays_listed_while_it_answers() -> void:
+	_start()
+	_pass(12000)
+	socket.answering = ["192.168.1.37"]
+	finder.join_number = 37
+	finder.step(0)
+	eq([socket.opened, socket.closed, socket.sent[-1]], [2, 1, "192.168.1.37"], "a second socket asks")
+	_pass(60000)
+	eq(_found(), ["192.168.1.37"] as Array[String], "listed 60 s later")
+	eq([socket.opened, socket.closed, socket.overlaps], [2, 1, 0], "over the same socket")
+	socket.answering.clear()
+	# Its last answer is up to 1 s old: still listed after 3.9 s more, gone once 5 s have passed.
+	_pass(3900)
+	eq([_found().size(), socket.closed], [1, 1], "listed inside its 5 s")
+	_pass(1100)
+	eq([_found().size(), socket.closed], [0, 2], "gone and closed")
+	var sent := socket.sent.size()
+	_pass(3000)
+	eq([socket.opened, socket.sent.size()], [2, sent], "silent afterwards")
+
+
+func test_a_number_typed_after_the_end_and_not_answered_closes_after_10_s() -> void:
+	_start()
+	_pass(12000)
+	finder.join_number = 37
+	finder.step(0)
+	_pass(5000)
+	# A second number while that socket is open uses it and has 10 s of its own.
+	finder.join_number = 38
+	finder.step(0)
+	_pass(9900)
+	eq([socket.opened, socket.closed], [2, 1], "open 9900 ms after the second number")
+	_pass(100)
+	eq([socket.opened, socket.closed, socket.overlaps], [2, 2, 0], "closed at 10000 ms")
+
+
+func test_try_again_while_a_typed_number_is_asked_keeps_to_one_socket() -> void:
+	_start()
+	_pass(12000)
+	finder.join_number = 37
+	finder.step(0)
+	finder.search_again()
+	finder.step(0)
+	eq([socket.opened, socket.overlaps], [2, 0], "one socket")
+	_pass(9900)
+	eq(socket.closed, 1, "open for the whole new search")
+	_pass(100)
+	eq(socket.closed, 2, "closed at its end")
+
+
+func test_a_typed_number_with_a_socket_that_will_not_open_is_not_retried() -> void:
+	_start()
+	_pass(12000)
+	socket.open_result = ERR_UNAVAILABLE
+	finder.join_number = 37
+	_pass(3000)
+	eq([socket.opened, finder.trial.open_error], [2, ERR_UNAVAILABLE], "tried once")

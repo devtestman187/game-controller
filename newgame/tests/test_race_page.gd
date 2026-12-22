@@ -177,7 +177,10 @@ func test_a_race_from_start_to_places_then_again_and_back() -> void:
 	scene.start_card.start_pressed.emit()
 	_run_to_the_end(scene)
 	await _key(page, KEY_ESCAPE)
-	eq(page.current, null, "Escape on the places leaves the race")
+	eq(page.current, scene, "Escape on the places keeps the page")
+	eq(scene.phase, RaceScene.Phase.CARD, "Escape on the places goes to the start card, as its Back does")
+	await _key(page, KEY_ESCAPE)
+	eq(page.current, null, "Escape on the start card leaves the race")
 
 
 ## In the countdown and the race, Back goes to the start card (test_race_leave.gd); only from there does it leave.

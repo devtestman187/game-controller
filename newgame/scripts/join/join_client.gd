@@ -71,18 +71,36 @@ func problem() -> String:
 ## `address` is an IP address. Without a code, and without a seat on this host from before, the state becomes
 ## NEEDS_CODE once connected.
 func start(address: String, port: int, code := "") -> Error:
-	if not address.is_valid_ip_address() or port < 1 or port > MAX_PORT:
+	if not _is_target(address, port):
 		return ERR_INVALID_PARAMETER
-	var url := "ws://%s:%d" % ["[%s]" % address if address.contains(":") else address, port]
 	close()
-	if url != _url:
-		_secret = ""
-	_url = url
+	_point_at(address, port)
 	_code = code
 	_problem = ""
 	_retries = 0
 	_open()
 	return OK
+
+
+## Sends the try being waited for to another address: a typed number may mean a host on another network. The tries
+## already used stay used. False when no try is waiting or the address is none.
+func redirect(address: String, port: int) -> bool:
+	if _state != State.RECONNECTING or not _is_target(address, port):
+		return false
+	_point_at(address, port)
+	return true
+
+
+static func _is_target(address: String, port: int) -> bool:
+	return address.is_valid_ip_address() and port >= 1 and port <= MAX_PORT
+
+
+## A secret goes only to the host that gave it.
+func _point_at(address: String, port: int) -> void:
+	var url := "ws://%s:%d" % ["[%s]" % address if address.contains(":") else address, port]
+	if url != _url:
+		_secret = ""
+	_url = url
 
 
 ## The code the player typed. False when it is not a code, or none is wanted now.

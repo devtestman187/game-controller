@@ -65,6 +65,26 @@ func test_back_button_asks_to_leave() -> void:
 	eq(asked[0], 1, "back_requested")
 
 
+## The system Back (Escape, Android, a remote) does what the screen's Back does: from the typed form to the search,
+## and only from the search does it leave the scene.
+func test_system_back_on_the_form_goes_to_the_search_like_the_screen_back() -> void:
+	await open_page()
+	var asked := [0]
+	page.back_requested.connect(func() -> void: asked[0] += 1)
+	page.join_button.pressed.emit()
+	await settle()
+	page.player.found_view.type_button.pressed.emit()
+	await settle()
+	check(page.player.form.is_visible_in_tree(), "the form is shown")
+	var used := page.has_method("go_back") and bool(page.call("go_back"))
+	check(used, "the system Back used the press")
+	await settle()
+	check(not page.player.form.is_visible_in_tree(), "back on the search, not the form")
+	eq(asked[0], 0, "the scene stays open")
+	var again := page.has_method("go_back") and bool(page.call("go_back"))
+	check(not again, "on the search there is no step left, so the scene may leave")
+
+
 func test_back_through_the_start_page_frees_the_port() -> void:
 	var start: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	start.args = PackedStringArray([])
@@ -82,8 +102,8 @@ func test_back_through_the_start_page_frees_the_port() -> void:
 	check(port_is_free(port), "port free after Back")
 
 
-func test_entry_and_join_form_are_readable_at_three_sizes() -> void:
-	for size: Vector2i in SIZES:
+func test_entry_and_join_form_are_readable_at_four_sizes() -> void:
+	for size: Vector2i in SIZES + [Vector2i(956, 440)]:
 		await open_page(size)
 		var entry: Dictionary = Readability.check(page, Vector2(size))
 		eq(entry.faults, [] as Array[String], "entry faults at %s" % size)

@@ -49,6 +49,8 @@ func test_every_field_comes_back_as_it_was_saved() -> void:
 	eq([found[0].title, found[0].smoother_motion, found[0].super_resolution, found[0].at],
 		["Speed test", true, false, "2026-12-20 09:30"], "fields")
 	eq(found[0].rows, ["slowest 20.00 ms"] as Array[String], "rows")
+	# GOOD is from before searches were kept, so it has no "search" key: it is a speed test, not a search.
+	eq(found[0].search, false, "an entry without search is not a search")
 
 
 func test_the_shown_rows_name_the_row_the_time_and_both_toggles() -> void:

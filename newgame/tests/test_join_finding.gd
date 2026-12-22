@@ -104,6 +104,64 @@ func test_a_wrong_code_keeps_the_host_on_screen_and_searches_again() -> void:
 	eq(joiner.last_host.read(), "", "a refused host is not saved")
 
 
+func test_type_it_after_a_wrong_code_opens_the_form_with_no_message() -> void:
+	start()
+	await open_finding(1)
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	joiner.found_view.code.text = wrong_code()
+	joiner.found_view.join_button.pressed.emit()
+	check(is_state(JoinClient.State.NEEDS_CODE), "asks for a code")
+	joiner.found_view.type_button.pressed.emit()
+	check(joiner.form.is_visible_in_tree(), "the address form opens")
+	eq(joiner.form.message.text, "", "the form opens with no message")
+
+
+## Two hosts are listed, the second (join number 1, where the server is) is picked and given a wrong code. The finder
+## then starts again with an empty list.
+func _pick_the_second_and_mistype() -> void:
+	start()
+	await open_finding(1)
+	_say("10.1.2.12")
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	joiner.found_view.host_buttons[1].pressed.emit()
+	joiner.found_view.code.text = wrong_code()
+	joiner.found_view.join_button.pressed.emit()
+	check(is_state(JoinClient.State.NEEDS_CODE), "asks for a code")
+
+
+func test_a_picked_host_stays_through_a_wrong_code_while_another_answers_first() -> void:
+	await _pick_the_second_and_mistype()
+	for address: String in ["10.1.2.12", LOOPBACK]:
+		_say(address, server.port())
+		joiner.picture(100)
+		eq(_line(), "Found TV 1", "the picked host, after %s answered" % address)
+		eq(joiner.found_view.message.text, "Wrong code. Try again.", "its message")
+		eq(joiner.found_view.code.text, wrong_code(), "what was typed")
+		check(joiner.found_view.code.is_visible_in_tree(), "the code field, to type again")
+
+
+## A lost host's usual time is 5000 ms: 4000 is inside it, 4000 and 1000 are past it.
+func test_a_picked_host_that_never_answers_again_gives_way_to_the_other() -> void:
+	await _pick_the_second_and_mistype()
+	_say("10.1.2.12")
+	joiner.picture(4000)
+	eq(_line(), "Found TV 1", "still waited for")
+	_say("10.1.2.12")
+	joiner.picture(1000)
+	eq(_line(), "Found TV 12", "the other host")
+	eq([joiner.found_view.code.text, joiner.found_view.message.text], ["", ""], "nothing carried over")
+
+
+func test_a_picked_host_that_never_answers_again_and_is_alone_gives_way_to_looking() -> void:
+	await _pick_the_second_and_mistype()
+	joiner.picture(4000)
+	eq(_line(), "Found TV 1", "still waited for")
+	joiner.picture(1000)
+	eq(_line(), "Looking...", "as for any lost host")
+
+
 func test_after_a_lost_game_the_find_view_searches_again() -> void:
 	start()
 	await open_finding(1)
@@ -145,6 +203,73 @@ func test_a_join_number_joins_that_host_on_this_network() -> void:
 	type_in(" 1 ", server.code())
 	eq(joiner.finder.join_number, 1, "given to the finder")
 	check(is_state(JoinClient.State.PLAYING), "seated: '%s'" % says())
+
+
+## Two adapters, both made of loopback addresses: number 1 means 127.0.1.1 on the first network, where nobody listens,
+## and 127.0.0.1 on the second, where the server does.
+func _open_two_networks() -> void:
+	start()
+	await open_join(server.port(), Vector2i(1280, 800), null, func(page_: JoinPage) -> void:
+		page_.interfaces = func() -> Array:
+			return [{"name": "eth0", "friendly": "eth0", "addresses": ["127.0.1.2"]},
+				{"name": "wlan0", "friendly": "wlan0", "addresses": ["127.0.0.2"]}]
+		page_.loopback_ok = true)
+
+
+func test_a_join_number_tries_the_next_network_when_the_first_does_not_answer() -> void:
+	await _open_two_networks()
+	type_in("1", server.code())
+	# Past the 4000 ms one try may take.
+	joiner.picture(4001)
+	check(is_state(JoinClient.State.PLAYING), "seated: state %d '%s'" % [joiner.client.state(), says()])
+	eq(joiner.last_host.read(), LOOPBACK, "the address that answered is kept")
+
+
+func test_the_host_that_asked_for_the_code_again_is_asked_again() -> void:
+	await _open_two_networks()
+	type_in("1", wrong_code())
+	joiner.picture(4001)
+	check(is_state(JoinClient.State.NEEDS_CODE), "the second network's host answered: '%s'" % says())
+	type_in("1", server.code())
+	# No first network's try in between: under its 4000 ms.
+	check(is_state(JoinClient.State.PLAYING), "seated at once: state %d" % joiner.client.state())
+
+
+## 8 tries and no more, however the addresses take turns.
+func test_a_join_number_nobody_answers_is_given_up() -> void:
+	await _open_two_networks()
+	server.close()
+	type_in("1", "1234")
+	for i in 40:
+		joiner.picture(4001)
+	eq([joiner.client.state(), says()], [JoinClient.State.FAILED, "Lost the game."], "given up")
+
+
+func test_back_while_the_networks_are_tried_stops_the_trying() -> void:
+	await _open_two_networks()
+	type_in("1", server.code())
+	joiner.picture(4001)
+	scene.back_button.pressed.emit()
+	for i in 100:
+		tick(TICK_MS)
+	eq(joiner.client.state(), JoinClient.State.IDLE, "nothing is joined after Back")
+	check(joiner.found_view.is_visible_in_tree(), "back on the search")
+
+
+## Seated on the second network, then the link drops: the player comes back to that host and its seat with the secret.
+## The typed number's other network is not tried, since the seat was won; a drop must not send it there.
+func test_a_seated_player_whose_link_drops_comes_back_to_the_same_host_and_seat() -> void:
+	await _open_two_networks()
+	type_in("1", server.code())
+	joiner.picture(4001)
+	check(is_state(JoinClient.State.PLAYING), "seated on the second network: '%s'" % says())
+	eq(joiner.client.seat(), 1, "seat 1")
+	# Past the 4000 ms of silence, with the host not stepped.
+	joiner.picture(4001)
+	eq(joiner.client.state(), JoinClient.State.RECONNECTING, "the link dropped")
+	check(until(func() -> bool: return joiner.client.state() == JoinClient.State.PLAYING), "back: '%s'" % says())
+	eq(joiner.client.seat(), 1, "the same seat, by the secret")
+	eq(joiner.last_host.read(), LOOPBACK, "the same host")
 
 
 func test_a_number_without_a_network_or_out_of_range_is_said() -> void:

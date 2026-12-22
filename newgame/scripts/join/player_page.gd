@@ -18,6 +18,7 @@ const FoundHost := preload("res://scripts/join/found_host.gd")
 const HostChoice := preload("res://scripts/join/host_choice.gd")
 const LastHostFile := preload("res://scripts/join/last_host_file.gd")
 const SweepAddresses := preload("res://scripts/join/sweep_addresses.gd")
+const HostList := preload("res://scripts/join/host_list.gd")
 const Codec := preload("res://scripts/join/codec.gd")
 const TrialLog := preload("res://scripts/join/trial_log.gd")
 
@@ -60,6 +61,10 @@ var _seated := false
 var _typing := false
 ## The found view shows hosts of the search running now, so an emptied list is news.
 var _listing := false
+## How much longer a new search waits to hear the host the player has a claim on: a lost host's usual time.
+var _await_ms := 0
+## The addresses a typed number may mean, one per network, while none of them has answered.
+var _targets := PackedStringArray()
 
 
 func _ready() -> void:
@@ -121,6 +126,7 @@ func picture(delta_ms: int) -> void:
 	client.step(delta_ms)
 	finder.step(delta_ms)
 	trial_log.watch(finder)
+	_await_ms = maxi(_await_ms - delta_ms, 0)
 	_show_found()
 	if stats == null:
 		return
@@ -172,6 +178,7 @@ func _run_finder() -> void:
 		finder.start()
 		trial_log.begin(finder)
 		_listing = false
+		_await_ms = HostList.EXPIRE_MS
 
 
 ## Hosts show as soon as they are found; "none" only once the search is over. Until a new search has something to
@@ -180,7 +187,10 @@ func _show_found() -> void:
 	if not found_view.visible or not finder.running():
 		return
 	var hosts := finder.hosts()
-	if not hosts.is_empty() or finder.overflowed() or not finder.searching():
+	if _awaiting(hosts):
+		# The view shows a host, so an emptied list is news once the wait is over.
+		_listing = true
+	elif not hosts.is_empty() or finder.overflowed() or not finder.searching():
 		found_view.show_choice(HostChoice.of(hosts, finder.overflowed()))
 		_listing = true
 	elif _listing:
@@ -188,14 +198,28 @@ func _show_found() -> void:
 		_listing = false
 
 
+## True while the new search has not heard the player's host and may still: others that answer first do not take
+## its place. Once heard, or with no claim on a host, the wait is over.
+func _awaiting(hosts: Array[FoundHost]) -> bool:
+	if _await_ms == 0:
+		return false
+	var claimed := found_view.claimed_address()
+	if claimed == "" or hosts.any(func(host: FoundHost) -> bool: return host.address == claimed):
+		_await_ms = 0
+	return _await_ms > 0
+
+
 func _type_it() -> void:
 	_typing = true
+	# The message is left from the last try, which the player is leaving to type a new address.
+	form.message.text = ""
 	_run_finder()
 	_show_page()
 
 
 func _search_anew() -> void:
 	_typing = false
+	_targets.clear()
 	trial_log.end_try(finder)
 	client.close()
 	finder.search_again()
@@ -208,6 +232,7 @@ func _search_anew() -> void:
 
 
 func _on_found_join(host: FoundHost, code: String) -> void:
+	_targets.clear()
 	if client.start(host.address, host.port, code) == OK:
 		_address = host.address
 	else:
@@ -218,6 +243,7 @@ func _on_submitted() -> void:
 	var address := form.typed_address()
 	var code := form.typed_code()
 	var number := join_number_in(address)
+	_targets.clear()
 	if number > 0:
 		# The finder asks this one first when it searches again.
 		finder.join_number = number
@@ -226,7 +252,10 @@ func _on_submitted() -> void:
 			var offline := SweepAddresses.own_addresses(_local(), loopback_ok).is_empty()
 			form.message.text = "No Wi-Fi." if offline else "Check the number."
 			return
-		address = targets[0]
+		# A host that asks for the code again stays the one asked.
+		var asking := client.state() == JoinClient.State.NEEDS_CODE and targets.has(_address)
+		address = _address if asking else targets[0]
+		_targets = targets
 	if not address.is_valid_ip_address():
 		form.message.text = "Check the address."
 	elif code == "":
@@ -237,6 +266,15 @@ func _on_submitted() -> void:
 		_address = address
 	else:
 		form.message.text = "Check the address."
+
+
+## Nobody answered at the address: the next try goes to the typed number on the next network.
+func _try_the_next_network() -> void:
+	if _targets.size() < 2:
+		return
+	var next := _targets[(_targets.find(_address) + 1) % _targets.size()]
+	if client.redirect(next, port):
+		_address = next
 
 
 func _local() -> Array:
@@ -255,6 +293,11 @@ static func join_number_in(text: String) -> int:
 
 
 func _on_state(state: JoinClient.State) -> void:
+	if state == JoinClient.State.RECONNECTING:
+		_try_the_next_network()
+	elif state in [JoinClient.State.NEEDS_CODE, JoinClient.State.PLAYING]:
+		# This address answered: the typed number is settled.
+		_targets.clear()
 	if state == JoinClient.State.PLAYING:
 		_seated = true
 		# Only a host that welcomed us is worth asking first next time.
@@ -307,7 +350,8 @@ func _show_page() -> void:
 	elif typing:
 		form.focus_first()
 	else:
-		# What the old search showed is stale after a game.
+		# What the old search showed is stale after a game, with any wait for one of its hosts.
+		_await_ms = 0
 		found_view.show_searching()
 		found_view.focus_first()
 

@@ -1,4 +1,5 @@
-## One row of the sliders: a value of race_options.gd, the steps it can take and how each reads.
+## What one row of the sliders panel stands for: a value of race_options.gd, the steps it can take and how each
+## reads. The control itself is big_slider.gd.
 extends RefCounted
 
 const Options := preload("res://scripts/race/race_options.gd")
@@ -29,10 +30,6 @@ func index_in(options: Options) -> int:
 	return nearest
 
 
-func text_of(options: Options) -> String:
-	return texts[index_in(options)]
-
-
 ## Sets the options' value to that step; past either end it takes the end.
 func put(options: Options, index: int) -> void:
 	var value := values[clampi(index, 0, values.size() - 1)]
@@ -41,7 +38,3 @@ func put(options: Options, index: int) -> void:
 		options.set(key, int(value))
 	else:
 		options.set(key, value)
-
-
-func step(options: Options, by: int) -> void:
-	put(options, index_in(options) + by)
