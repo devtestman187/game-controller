@@ -181,6 +181,7 @@ func test_connecting_and_leaving_close_the_sweep_socket() -> void:
 	type_in(LOOPBACK, server.code())
 	eq(socket.closed, 1, "closed while connecting")
 	joiner.client.close()
+	scene.back_button.pressed.emit()
 	joiner.picture(100)
 	eq(socket.opened, 2, "searching again")
 	scene.get_parent().remove_child(scene)

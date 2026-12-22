@@ -146,9 +146,9 @@ func _exit_tree() -> void:
 		stats = null
 
 
-## Searches only while no connection is being made or held.
+## Searches only while no connection is being made or held, and not behind the form.
 func _run_finder() -> void:
-	if not client.state() in SEARCH_STATES:
+	if _typing or not client.state() in SEARCH_STATES:
 		trial_log.end_try(finder)
 		finder.stop()
 	elif not finder.running():
@@ -173,6 +173,7 @@ func _show_found() -> void:
 
 func _type_it() -> void:
 	_typing = true
+	_run_finder()
 	_show_page()
 
 
