@@ -9,17 +9,18 @@ const Constants := preload("res://scripts/shape/shape_constants.gd")
 
 
 ## The lies in the puzzle's order. Start angles that do not fit the tray are drawn again; the layout that sticks out
-## least is kept.
-static func deal(puzzle: Puzzle, rng: RandomNumberGenerator) -> Array[Lie]:
+## least is kept. "tray" is where to lay them, in field units; a phone's is the puzzle's own (shape_fit.gd).
+static func deal(puzzle: Puzzle, rng: RandomNumberGenerator, tray: Rect2 = Constants.TRAY,
+		attempts: int = Constants.DEAL_ATTEMPTS) -> Array[Lie]:
 	var best: Array[Lie] = []
 	var best_overflow := INF
-	for attempt in Constants.DEAL_ATTEMPTS:
+	for attempt in attempts:
 		var lies: Array[Lie] = []
 		for piece in puzzle.pieces:
 			var lie := Lie.new()
 			lie.angle_deg = _start_angle(piece, puzzle.level, rng)
 			lies.append(lie)
-		var overflow := lay_rows(puzzle, lies)
+		var overflow := lay_rows(puzzle, lies, tray)
 		if overflow < best_overflow:
 			best = lies
 			best_overflow = overflow
@@ -40,9 +41,9 @@ static func _start_angle(piece: Piece, level: String, rng: RandomNumberGenerator
 	return fposmod(angle, 360.0)
 
 
-## Sets each lie's place and layer from its angle and returns how far the rows stick out below the tray. The puzzle
-## checker lays recorded angles through it too.
-static func lay_rows(puzzle: Puzzle, lies: Array[Lie]) -> float:
+## Sets each lie's place and layer from its angle and returns how far the rows stick out below the tray, or a piece
+## wider than a row past its right side. The puzzle checker lays recorded angles through it too.
+static func lay_rows(puzzle: Puzzle, lies: Array[Lie], tray: Rect2 = Constants.TRAY) -> float:
 	# Each box is [left, top, width, height].
 	var boxes: Array[PackedFloat64Array] = []
 	var order: Array[int] = []
@@ -51,22 +52,23 @@ static func lay_rows(puzzle: Puzzle, lies: Array[Lie]) -> float:
 		order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return boxes[a][3] > boxes[b][3] or (boxes[a][3] == boxes[b][3] and a < b))
-	var left := Constants.TRAY.position.x + Constants.TRAY_GAP
-	var bottom := Constants.TRAY.end.y - Constants.TRAY_GAP
+	var left := tray.position.x + Constants.TRAY_GAP
+	var right := tray.end.x - Constants.TRAY_GAP
+	var bottom := tray.end.y - Constants.TRAY_GAP
 	var x := left
-	var y := Constants.TRAY.position.y + Constants.TRAY_GAP
+	var y := tray.position.y + Constants.TRAY_GAP
 	var row_height := 0.0
 	var overflow := -INF
 	for layer in order.size():
 		var i := order[layer]
 		var box := boxes[i]
-		if x + box[2] > Constants.TRAY.end.x - Constants.TRAY_GAP and x > left:
+		if x + box[2] > right and x > left:
 			x = left
 			y += row_height + Constants.TRAY_GAP
 			row_height = 0.0
-		overflow = maxf(overflow, y + box[3] - bottom)
+		overflow = maxf(overflow, maxf(y + box[3] - bottom, x + box[2] - right))
 		# Past the bottom a piece overlaps the row above rather than leave the tray.
-		var top := maxf(Constants.TRAY.position.y, minf(y, bottom - box[3]))
+		var top := maxf(tray.position.y, minf(y, bottom - box[3]))
 		lies[i].pos = Vector2(x - box[0], top - box[1])
 		lies[i].layer = layer
 		x += box[2] + Constants.TRAY_GAP

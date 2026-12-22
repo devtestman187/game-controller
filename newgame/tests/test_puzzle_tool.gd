@@ -16,7 +16,8 @@ const TEMPLATE := """{
   "pieces": []
 }
 """
-## Diameter 4 field units x 3.35397 px / (160 / 25.4 px per mm) = 2.13 mm.
+## Its own zoom: the picture plus 1 unit is 42 wide and the tray 44, so 464.038 px / 86 = 5.396 px per unit (as in
+## test_shape_fit.gd). Diameter 4 x 5.396 / (160 / 25.4 px per mm) = 3.43 mm; the search stops just under, at 3.4.
 const TINY := """{"id": "tiny", "name": "Tiny", "level": "easy", "pieces": [
 {"id": "base", "shape": {"rect": [40, 24]}, "color": "blue", "at": [40, 40]},
 {"id": "dot", "shape": {"circle": 2}, "color": "green", "at": [40, 26]}]}"""
@@ -129,7 +130,7 @@ func test_check_passes_a_clean_library() -> void:
 func test_check_prints_a_size_issue_and_fails() -> void:
 	_clean_library({"tiny.json": TINY}, ["tiny"])
 	eq(_run(["check"]), 1, "exit")
-	check(_said("tiny/dot: 2.13 mm"), "size: %s" % [_out])
+	check(_said("tiny/dot: 3.4"), "size: %s" % [_out])
 
 
 func test_check_prints_load_errors_and_goes_on() -> void:
@@ -138,7 +139,7 @@ func test_check_prints_load_errors_and_goes_on() -> void:
 	eq(_run(["check"]), 1, "exit")
 	check(_said("broken: file: not a JSON object"), "bad JSON: %s" % [_out])
 	check(_said("odd: nom: unknown field"), "unknown field: %s" % [_out])
-	check(_said("tiny/dot: 2.13 mm"), "the next puzzle is still checked")
+	check(_said("tiny/dot: 3.4"), "the next puzzle is still checked")
 
 
 func test_check_reports_an_unlisted_file() -> void:
@@ -151,7 +152,7 @@ func test_check_of_one_id_leaves_out_the_others() -> void:
 	_clean_library({"tiny.json": TINY, "broken.json": "{"}, ["tiny", "broken"])
 	eq(_run(["check", "tree"]), 0, "clean one: %s" % [_out])
 	eq(_run(["check", "tiny"]), 1, "tiny one")
-	check(_said("tiny/dot: 2.13 mm") and not _said("broken"), "only its own: %s" % [_out])
+	check(_said("tiny/dot: 3.4") and not _said("broken"), "only its own: %s" % [_out])
 	eq(_run(["check", "broken"]), 1, "broken one")
 
 

@@ -11,18 +11,18 @@ const Picture := preload("res://scripts/shape/rules/rules_picture.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const Screen := preload("res://scripts/shape/rules/rules_screen.gd")
 const Listing := preload("res://scripts/shape/rules/rules_listing.gd")
-const ShapeLayout := preload("res://scripts/shape/shape_layout.gd")
+const Fit := preload("res://scripts/shape/shape_fit.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 
 ## The smallest phone screen this game is checked on, in px.
 const NARROWEST_PHONE_PX := Vector2i(640, 356)
 
 
-## The screens this game is checked on: the narrowest phone with one board. Two-board screens (TV, tablet) join when
-## the game has them.
-static func new_game_layouts() -> Array[Layout]:
+## The screens this game is checked on: the narrowest phone with one board, at the puzzle's own zoom. Two-board
+## screens (TV, tablet) join when the game has them.
+static func new_game_layouts(puzzle: Puzzle) -> Array[Layout]:
 	var view := Vector2(NARROWEST_PHONE_PX)
-	var scale := ShapeLayout.of(view, Rect2(Vector2.ZERO, view)).px_per_unit
+	var scale := Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), true).layout.px_per_unit
 	return [Layout.new("the narrowest phone", NARROWEST_PHONE_PX, scale)]
 
 

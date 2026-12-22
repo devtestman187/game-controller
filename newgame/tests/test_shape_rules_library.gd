@@ -5,25 +5,23 @@ const Checker := preload("res://scripts/shape/rules/checker.gd")
 const Listing := preload("res://scripts/shape/rules/rules_listing.gd")
 const Layout := preload("res://scripts/shape/rules/screen_layout.gd")
 const Library := preload("res://tools/puzzle_library.gd")
+const Loader := preload("res://scripts/shape/shape_loader.gd")
 const FOLDER := "res://data/shape"
-## OPEN FOR THE OWNER, not an allowance: on the new game's narrowest phone these 16 puzzles draw their smallest piece
-## under 8.5 mm. No puzzle, limit or layout was changed. Any change in this set fails the test. Each entry is
-## "puzzle/smallest piece mm", worked out from the files: diameter x 3.35397 px / (160 / 25.4).
-const OPEN_SIZE: Array[String] = ["house/sun 7.45", "rocket/window 6.39", "sun/smile 7.75", "fish/eye 7.45",
-	"snowman/nose 7.03", "boat/flag 7.13", "car/headlight 6.39", "robot/eye left 7.45", "train/window 6.02",
-	"castle/flag 7.13", "butterfly/antenna right 6.16", "dragon/horn 7.45", "windmill/door 8.42",
-	"lighthouse/gallery 8.33", "dinosaur/plate front 7.45", "tractor/grille 6.82"]
+## No puzzle draws a piece under 8.5 mm on the narrowest phone. Each entry would be "puzzle/smallest piece mm".
+const OPEN_SIZE: Array[String] = []
 
 
-## Worked from the layout's rules at 640 x 356: the unit is 640 x 390 / 844 = 295.73; the field goes above the band,
-## (356 - 0.30 x 295.73 - 0.06 x 295.73) = 249.536 high for 74.4 field units: 3.35397 px per unit.
+## Each puzzle is measured at its own zoom. Worked for one 40 x 20 piece that is never turned, as in
+## test_shape_fit.gd: the picture and the tray take 86 units of 464.038 px, 5.3958 px per unit.
 func test_the_new_game_checks_the_narrowest_phone() -> void:
-	var layouts := Checker.new_game_layouts()
+	var plank := Loader.new().parse(JSON.stringify({"format": 1, "id": "x", "name": "X", "level": "easy",
+		"pieces": [{"id": "plank", "shape": {"rect": [40, 20]}, "color": "blue", "at": [40, 36]}]}), "x")
+	var layouts := Checker.new_game_layouts(plank)
 	eq(layouts.size(), 1, "layouts")
 	if layouts.size() != 1:
 		return
 	eq(layouts[0].screen, Vector2i(640, 356), "screen")
-	check(absf(layouts[0].px_per_unit - 3.35397) < 0.0001, "px per unit %f" % layouts[0].px_per_unit)
+	check(absf(layouts[0].px_per_unit - 5.3958) < 0.01, "px per unit %f" % layouts[0].px_per_unit)
 	eq(layouts[0].split_scale, Layout.NO_SPLIT, "no split screen yet")
 
 

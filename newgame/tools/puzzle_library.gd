@@ -54,7 +54,7 @@ func issues() -> Array[RuleIssue]:
 		return out
 	var facts: Array[Facts] = []
 	for puzzle in puzzles:
-		facts.append(_facts())
+		facts.append(_facts(puzzle))
 	out.append_array(Checker.check_library(puzzles, facts, index, files))
 	return out
 
@@ -76,15 +76,16 @@ func issues_of(id: String) -> Array[RuleIssue]:
 	if puzzle == null:
 		out.append(RuleIssue.new(LOAD_RULE, "", "%s: %s" % [id, loader.error]))
 	else:
-		out.append_array(Checker.check_puzzle(puzzle, _facts(), puzzles))
+		out.append_array(Checker.check_puzzle(puzzle, _facts(puzzle), puzzles))
 	for issue in Listing.check(index, files):
 		if issue.message.contains("%s/%s.json" % [Listing.FOLDER, id]):
 			out.append(issue)
 	return out
 
 
-static func _facts() -> Facts:
+## The screens depend on the puzzle: each one has its own zoom.
+static func _facts(puzzle: Puzzle) -> Facts:
 	var facts := Facts.new()
 	facts.boards = Colors.BOARD_COLORS
-	facts.layouts = Checker.new_game_layouts()
+	facts.layouts = Checker.new_game_layouts(puzzle)
 	return facts
