@@ -47,8 +47,7 @@ func place(layout: Layout) -> void:
 	grab.place(layout.grab)
 	turn_ccw.place(layout.turn_ccw)
 	turn_cw.place(layout.turn_cw)
-	# Halfway from the safe edge to the board, so the ring has the same margin on both sides.
-	idle_at = Vector2((layout.stick.position.x + layout.board.position.x) / 2.0, layout.grab.get_center().y)
+	idle_at = layout.stick_rest
 	_show_down()
 
 

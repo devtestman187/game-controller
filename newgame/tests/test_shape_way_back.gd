@@ -140,11 +140,13 @@ func test_the_resting_stick_ring_has_a_margin_at_full_size() -> void:
 		var safe: Rect2 = view[1]
 		var scene := await _scene(size, safe)
 		var pad := scene.pad
-		# The control unit is the smaller of height and width * 390 / 844; Grab is 0.34 of it and the stick's travel
-		# radius 0.38 of Grab, so the radius keeps its 0.1292 units.
+		# The control unit is the smaller of height and width * 390 / 844; the stick's travel radius is 0.38 of Grab.
+		# On the phone Grab is 0.34 units (radius 0.1292 units), on a tablet or TV, where the controls are a band
+		# below the board, 0.21 units (radius 0.38 * 0.21 = 0.0798 units).
 		var unit := minf(size.y, size.x * 390.0 / 844.0)
+		var share := 0.1292 if size == Vector2i(844, 390) else 0.0798
 		var radius := pad.touch.stick_radius_px
-		check(absf(radius - 0.1292 * unit) < 0.01, "radius %s at %s" % [radius, size])
+		check(absf(radius - share * unit) < 0.01, "radius %s at %s" % [radius, size])
 		var reach := radius + Pad.RING_EDGE_PX / 2.0
 		var left := pad.idle_at.x - reach - safe.position.x
 		check(left >= GAP_PX, "left gap %s at %s in %s" % [left, size, safe])
