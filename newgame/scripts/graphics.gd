@@ -199,11 +199,13 @@ func restore_rate() -> void:
 
 
 ## Sets the viewport and the engine, keeping what was there. The frame cap works together with vsync, which stays as
-## the project has it.
+## the project has it. What was there is read once per viewport: a second call reads only what the first one set.
 func apply(viewport: Viewport) -> void:
-	_viewport = viewport
-	_old = {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale,
-		"max_fps": Engine.max_fps, "wish": _pacer.wish()}
+	if viewport != _viewport:
+		restore()
+		_viewport = viewport
+		_old = {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale,
+			"max_fps": Engine.max_fps, "wish": _pacer.wish()}
 	viewport.msaa_3d = MSAA_MODES[msaa()]
 	viewport.scaling_3d_mode = (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
 		else Viewport.SCALING_3D_MODE_BILINEAR)

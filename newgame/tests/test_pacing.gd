@@ -89,6 +89,26 @@ func test_paced_restore_puts_the_wish_back() -> void:
 	view.free()
 
 
+func test_paced_two_applies_then_restore_put_the_first_wish_back() -> void:
+	var pacer := FakePacer.new()
+	var g := _graphics(120.0, pacer)
+	var view := SubViewport.new()
+	g.apply(view)
+	g.apply(view)
+	g.restore()
+	eq(pacer.asked, ["60", ""] as Array[String], "asked once, then put back to never asked")
+	view.free()
+
+
+func test_paced_two_rate_applies_then_restore_put_the_first_wish_back() -> void:
+	var pacer := FakePacer.new()
+	var g := _graphics(120.0, pacer)
+	g.apply_rate()
+	g.apply_rate()
+	g.restore_rate()
+	eq(pacer.asked, ["60", ""] as Array[String], "asked once, then put back to never asked")
+
+
 func test_not_paced_the_cap_is_the_engines_and_nothing_is_asked() -> void:
 	var pacer := FakePacer.new()
 	var g := _graphics(120.0, pacer, [])
