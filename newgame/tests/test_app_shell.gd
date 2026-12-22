@@ -56,7 +56,7 @@ func test_the_start_page_keeps_inside_the_safe_area() -> void:
 		for node: Control in page.find_children("*", "Label", false, false):
 			shown.append(node)
 		shown.append_array(page.buttons)
-		eq(shown.size(), 3, "title, hint and one button")
+		eq(shown.size(), 4, "title, hint and two buttons")
 		for c in shown:
 			check(safe.encloses(c.get_global_rect()), "%s %s outside %s" % [c.name, c.get_global_rect(), safe])
 		for b in page.buttons:

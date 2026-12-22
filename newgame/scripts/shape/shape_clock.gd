@@ -42,10 +42,13 @@ func place(rect: Rect2) -> void:
 	_warning.set_border_width_all(roundi(rect.size.y * WARNING_EDGE_SHARE))
 
 
+static func text_of(seconds: int) -> String:
+	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+
+
 ## A second that has begun still counts, so 0:00 shows only when the time is up.
 func show_time(left_s: float, warning: bool, time_s: float) -> void:
-	var seconds := ceili(left_s)
-	label.text = "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+	label.text = text_of(ceili(left_s))
 	label.add_theme_color_override("font_color", Style.CARD if warning else Style.INK)
 	add_theme_stylebox_override("panel", _warning if warning else _calm)
 	scale = Vector2.ONE * (1.0 + (PULSE * (0.5 + 0.5 * sin(TAU * time_s / PULSE_S)) if warning else 0.0))

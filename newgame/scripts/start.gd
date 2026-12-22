@@ -9,7 +9,8 @@ const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 ## The least height a finger can hit.
 const MIN_TOUCH_PX := 48.0
-const SCENES: Array[Dictionary] = [{"name": "speed", "title": "Speed test", "path": "res://scenes/speed.tscn"}]
+const SCENES: Array[Dictionary] = [{"name": "speed", "title": "Speed test", "path": "res://scenes/speed.tscn"},
+	{"name": "shape", "title": "Shape Race", "path": "res://scenes/shape.tscn"}]
 
 ## Set before adding to the tree to replace the command line (tests).
 var args: Variant = null
