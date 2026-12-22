@@ -41,7 +41,7 @@ static func town(m: Models.Mesher) -> void:
 		Vector3(8.5, 0, -4.6), Vector3(13.5, 0, -3.8), Vector3(-13.5, 0, 3.4), Vector3(13.5, 0, 3.4),
 		Vector3(-7.5, 0, 4.6)]
 	for i in lots.size():
-		_house(m, lots[i], Kit.COLORS[(i + 2) % Kit.COLORS.size()], 2.6 + 0.3 * (i % 3))
+		house(m, lots[i], Kit.COLORS[(i + 2) % Kit.COLORS.size()], 2.6 + 0.3 * (i % 3))
 	_bench(m)
 	_fence(m, Vector2(-19.7, -7.9), Vector2(19.7, -7.9))
 	_fence(m, Vector2(-19.7, 7.9), Vector2(19.7, 7.9))
@@ -53,11 +53,11 @@ static func plants(kit: Kit, parent: Node) -> void:
 		Vector2(18.5, 0.5), Vector2(17.5, 6), Vector2(-4.5, -6.5), Vector2(4.5, -6.5), Vector2(0, 6),
 		Vector2(-30, -16), Vector2(-31, -5), Vector2(-30, 9), Vector2(30, -14), Vector2(31, 2), Vector2(29, 14),
 		Vector2(-14, -20), Vector2(3, -19.5), Vector2(18, -20)])
-	kit.multi(_tree_mesh(kit), "Trees", trees, false, parent)
+	kit.multi(tree_mesh(kit), "Trees", trees, false, parent)
 	var bushes := _standing_at([Vector2(-16, -7), Vector2(-11, -7), Vector2(11, -7), Vector2(16, -7),
 		Vector2(-16, 7), Vector2(-3.5, 6.8), Vector2(3.5, 6.8), Vector2(16, 7), Vector2(-10, 0), Vector2(10, 0),
 		Vector2(-29, 1), Vector2(29, -6), Vector2(-7, -19), Vector2(11, -19), Vector2(-24, -17), Vector2(25, -17)])
-	kit.multi(_bush_mesh(kit), "Bushes", bushes, false, parent)
+	kit.multi(bush_mesh(kit), "Bushes", bushes, false, parent)
 
 
 static func _standing_at(spots: Array[Vector2]) -> Array[Transform3D]:
@@ -120,7 +120,7 @@ static func _bench(m: Models.Mesher) -> void:
 		m.box(Vector3(x, 0.25, 4.6), Vector3(0.25, 0.5, 0.8), Kit.INK)
 
 
-static func _house(m: Models.Mesher, at: Vector3, roof: Color, width: float) -> void:
+static func house(m: Models.Mesher, at: Vector3, roof: Color, width: float) -> void:
 	var depth := 2.4
 	var wall := 2.0
 	m.disc(at + Vector3(0.9, 0.04, 0.8), Vector2(width * 0.75, depth * 0.75), Kit.GRASS.darkened(0.2), 16)
@@ -157,7 +157,7 @@ static func _fence(m: Models.Mesher, from: Vector2, to: Vector2) -> void:
 		a + Vector3(0.3, 0.03, 0.55)], Kit.GRASS.darkened(0.18))
 
 
-static func _tree_mesh(kit: Kit) -> ArrayMesh:
+static func tree_mesh(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	m.disc(Vector3(0.9, 0.05, 0.7), Vector2(1.5, 1.1), Kit.GRASS.darkened(0.2))
 	m.cylinder(Vector3(0, 0.6, 0), Vector3(0.3, 0.22, 1.2), Kit.WOOD, 6)
@@ -166,7 +166,7 @@ static func _tree_mesh(kit: Kit) -> ArrayMesh:
 	return m.mesh(kit.material)
 
 
-static func _bush_mesh(kit: Kit) -> ArrayMesh:
+static func bush_mesh(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	m.disc(Vector3(0.45, 0.05, 0.35), Vector2(1.1, 0.75), Kit.GRASS.darkened(0.2))
 	m.ball(Vector3(-0.3, 0.45, 0), Vector3(0.65, 0.55, 0.65), Kit.LEAVES, Vector2i(8, 5))

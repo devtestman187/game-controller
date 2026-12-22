@@ -19,7 +19,7 @@ static func bolts(kit: Kit, parent: Node) -> void:
 			Vector2(123, -1.4), Vector2(126, 1.4)]:
 		var road := Track.at(spot.x, spot.y)
 		placed.append(Transform3D(Basis(Vector3.UP, spot.x), road.pos))
-	kit.multi(_bolt_mesh(kit), "Bolts", placed, false, parent)
+	kit.multi(bolt_mesh(kit), "Bolts", placed, false, parent)
 
 
 static func rabbit_mesh(kit: Kit) -> ArrayMesh:
@@ -44,7 +44,7 @@ static func _pad(m: Models.Mesher, s: float) -> void:
 
 
 ## A nut-like bolt standing on the road, with its shade.
-static func _bolt_mesh(kit: Kit) -> ArrayMesh:
+static func bolt_mesh(kit: Kit) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	m.disc(Vector3(0.25, 0.07, 0.2), Vector2(0.55, 0.45), Kit.ROAD.darkened(0.22), 8)
 	m.cylinder(Vector3(0, 0.3, 0), Vector3(0.55, 0.55, 0.35), Color("#ffd23f"), 6)
