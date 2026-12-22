@@ -66,7 +66,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	picture(take_ms(delta))
+	picture(take_ms(delta), delta)
 
 
 ## The whole milliseconds of the time so far; the rest waits, so the host's time limits don't run slow.
@@ -77,11 +77,12 @@ func take_ms(delta_s: float) -> int:
 	return whole
 
 
-## One picture's work: what arrived is applied first, so the states acknowledge it.
-func picture(delta_ms: int) -> void:
+## One picture's work: what arrived is applied first, so the states acknowledge it. `exact_s` is the picture's time for
+## the race, which steps unevenly on whole milliseconds; the server and every limit keep those.
+func picture(delta_ms: int, exact_s := HostRally.AS_WHOLE_MS) -> void:
 	_now_ms += delta_ms
 	server.step(delta_ms)
-	rally.step(delta_ms)
+	rally.step(delta_ms, exact_s)
 	trial_log.host(server.answerer, _now_ms)
 	if _pace.due(delta_ms):
 		for seat: int in _acks:

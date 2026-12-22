@@ -17,6 +17,8 @@ const STRAIGHT_MS := 500
 const GAP_MS := 100
 ## Told again this often when nothing changes, so that a phone that missed it is soon right.
 const REPEAT_MS := 1000
+## For step(): no exact time is given, so the picture lasted its whole milliseconds.
+const AS_WHOLE_MS := -1.0
 
 ## The race that runs or whose places show, for drawing; null when there is none.
 var session: RaceSession
@@ -91,8 +93,13 @@ func stop() -> void:
 	_clear_cars()
 
 
+## A picture's time in seconds: the exact one where it is given.
+static func seconds_of(delta_ms: int, exact_s: float) -> float:
+	return delta_ms / 1000.0 if exact_s < 0.0 else exact_s
+
+
 ## One picture: what was heard since the last one counts from now, the race moves on and the phones are told.
-func step(delta_ms: int) -> void:
+func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 	_untouched = false
 	_now_ms += delta_ms
 	for phone: Phone in _phones.values():
@@ -102,7 +109,7 @@ func step(delta_ms: int) -> void:
 			phone.away = false
 	if session != null:
 		_hand_inputs()
-		session.run_for(delta_ms / 1000.0)
+		session.run_for(seconds_of(delta_ms, exact_s))
 	for phone: Phone in _phones.values():
 		if phone.connected:
 			_tell(phone)

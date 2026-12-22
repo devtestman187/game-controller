@@ -21,6 +21,9 @@ const BACK_LEFT := 0.18
 const RALLY_LEFT := 0.52
 const PAIR_WIDE := 0.3
 
+## For step(): no exact time is given, so the picture lasted its whole milliseconds.
+const AS_WHOLE_MS := HostRace.AS_WHOLE_MS
+
 ## The button came or went, or the race screen opened or closed: the page lays out anew.
 signal changed
 
@@ -101,10 +104,10 @@ func go_back() -> bool:
 
 
 ## One picture, after the server's step: the race moves on, the phones are told and the screen shows it.
-func step(delta_ms: int) -> void:
-	race.step(delta_ms)
+func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
+	race.step(delta_ms, exact_s)
 	if racing():
-		var passed_s := delta_ms / 1000.0
+		var passed_s := HostRace.seconds_of(delta_ms, exact_s)
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
 		_show_corner()
