@@ -6,7 +6,9 @@
 #   bash tools/tests/newgame-check-test.sh
 #
 # The copy is a temp git repo with the check scripts and a newgame/ folder. GODOT is a stub that logs "import" or
-# "tests" to STUB_LOG and answers as STUB_MODE says: pass, fail, silent (exit 0, no RESULT line) or noimport.
+# "tests-first" or "tests-second" (the two runner groups) to STUB_LOG and answers as STUB_MODE says: pass, fail,
+# silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or noimport. STUB_ON=first|second limits the bad answer to
+# one group; the other group passes.
 set -u
 
 cd "$(dirname "$0")/../.." || exit 2
@@ -54,14 +56,22 @@ case " $* " in
     exit 0
     ;;
 esac
-echo tests >> "${STUB_LOG:?}"
-case "${STUB_MODE:-pass}" in
+group=all
+case " $* " in
+  *" --skip="*) group=first ;;
+  *" --only="*) group=second ;;
+esac
+echo "tests-$group" >> "${STUB_LOG:?}"
+mode="${STUB_MODE:-pass}"
+if [ -n "${STUB_ON:-}" ] && [ "$STUB_ON" != "$group" ]; then mode=pass; fi
+case "$mode" in
   fail)
     echo "FAIL test_a.gd test_the_rule: got 1, want 2"
     echo "RESULT: FAIL 1 of 3"
     exit 1
     ;;
   silent) echo "SCRIPT ERROR: the runner did not load" ;;
+  zero) echo "RESULT: PASS 0" ;;
   *) echo "RESULT: PASS 3" ;;
 esac
 EOF
@@ -75,6 +85,7 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   rc=0
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
+both="import tests-first tests-second"
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
 skipped() {
   [ "$rc" = 0 ] && grep -qE '^SKIPPED newgame +\(skipped: no Godot program\)$' "$out" &&
@@ -87,8 +98,9 @@ if skipped; then r=0; else r=1; fi
 report "GODOT unset: the line and the summary say skipped, no PASS" "$r"
 
 GODOT="$tmp/no-such-godot" run newgame
-if skipped; then r=0; else r=1; fi
-report "GODOT naming no file: the same" "$r"
+if [ "$rc" = 1 ] && grep -q 'FAIL newgame: GODOT is set but there is no such program' "$out" &&
+  ! grep -q 'no-such-godot' "$out" && ! grep -qE '^(PASS|CACHED|SKIPPED) +newgame' "$out"; then r=0; else r=1; fi
+report "GODOT naming no file: FAIL, exit 1, and the path is not printed" "$r"
 
 run -j 2 newgame
 if skipped; then r=0; else r=1; fi
@@ -96,7 +108,7 @@ report "no Godot program with -j 2: the same" "$r"
 
 export GODOT="$tmp/godot"
 run newgame
-if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(3 tests, ' "$out" && [ "$(calls)" = "import tests" ] &&
+if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(6 tests, ' "$out" && [ "$(calls)" = "$both" ] &&
   ! grep -q 'Not run:' "$out"; then r=0; else r=1; fi
 report "a skip is not cached: with Godot it imports, then runs the tests" "$r"
 
@@ -108,7 +120,7 @@ report "the same tree again is CACHED" "$r"
 reruns() {
   echo "change" >> "$repo/$2"
   run newgame
-  if [ "$rc" = 0 ] && [ "$(calls)" = "import tests" ]; then r=0; else r=1; fi
+  if [ "$rc" = 0 ] && [ "$(calls)" = "$both" ]; then r=0; else r=1; fi
   report "$1" "$r"
 }
 reruns "an edited script under newgame/ reruns it" newgame/scripts/a.gd
@@ -123,7 +135,7 @@ if grep -qE '^CACHED +newgame' "$out"; then r=0; else r=1; fi
 report "an edit outside its inputs stays CACHED" "$r"
 
 STUB_MODE=fail run --no-cache newgame
-if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(2 passed, ' "$out" &&
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(4 passed, ' "$out" &&
   grep -q 'FAIL test_a.gd test_the_rule: got 1, want 2' "$out"; then r=0; else r=1; fi
 report "a failing Godot test fails the check and names it" "$r"
 
@@ -135,6 +147,24 @@ STUB_MODE=noimport run --no-cache newgame
 if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame ' "$out" && [ "$(calls)" = "import" ]; then r=0; else r=1; fi
 report "a failed import fails the check and runs no test" "$r"
 
+# The runner is run twice (without test_rally_, then only test_rally_); each group must pass, and a failing or
+# silent group fails the check without stopping the other one.
+STUB_MODE=fail STUB_ON=first run --no-cache newgame
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(5 passed, ' "$out" && [ "$(calls)" = "$both" ]; then r=0; else r=1; fi
+report "a failed first group fails the check, and the second group still runs" "$r"
+
+STUB_MODE=fail STUB_ON=second run --no-cache newgame
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(5 passed, ' "$out" && [ "$(calls)" = "$both" ]; then r=0; else r=1; fi
+report "a failed second group fails the check and is counted" "$r"
+
+STUB_MODE=silent STUB_ON=second run --no-cache newgame
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(3 passed, ' "$out" && [ "$(calls)" = "$both" ]; then r=0; else r=1; fi
+report "a second group with no RESULT line fails the check" "$r"
+
+STUB_MODE=zero STUB_ON=second run --no-cache newgame
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(3 passed, ' "$out" && [ "$(calls)" = "$both" ]; then r=0; else r=1; fi
+report "a second group that says RESULT: PASS 0 fails the check" "$r"
+
 # With -j the Godot tests are timed and have their own limit, so they end before the suites start side by side.
 mkdir -p "$repo/packages/protocol"
 echo "name: protocol" > "$repo/packages/protocol/pubspec.yaml"
@@ -143,7 +173,7 @@ printf '#!/usr/bin/env bash\ncase " $* " in *" --import "*) exit 0 ;; esac\nslee
   > "$tmp/slow-godot"
 chmod +x "$tmp/flutter" "$tmp/slow-godot"
 CHECK_DART="$tmp/flutter" GODOT="$tmp/slow-godot" run -j 4 --no-cache newgame protocol
-if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done suite" ]; then r=0; else r=1; fi
+if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done godot-done suite" ]; then r=0; else r=1; fi
 report "with -j it runs alone, before the other suites" "$r"
 
 (cd "$repo" && bash tools/affected.sh newgame/scripts/a.gd) > "$out" 2>&1
