@@ -14,6 +14,7 @@ const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
 const SearchResult := preload("res://scripts/join/search_result.gd")
+const RaceHud := preload("res://scripts/race/race_hud.gd")
 
 const ALL_INTERFACES := "*"
 ## The least height a finger can hit.
@@ -100,8 +101,15 @@ func _open_join() -> void:
 	player.loopback_ok = loopback_ok
 	player.trial_log.keep = _keep_search
 	add_child(player)
+	player.race.driving_changed.connect(_on_driving_changed)
 	_leave_entry()
 	player.focus_first(back_button)
+
+
+## The client also changes state while the page is leaving the tree, where there is nothing to lay out.
+func _on_driving_changed() -> void:
+	if is_inside_tree():
+		_lay_out()
 
 
 ## The search's summary line goes under "Last results".
@@ -140,7 +148,11 @@ func _lay_out() -> void:
 	_place_line(_title, area, Vector2(0.1, 0.1))
 	_place_button(host_button, area, Vector2(0.34, 0.16))
 	_place_button(join_button, area, Vector2(0.53, 0.16))
-	_place_button(back_button, area, Vector2(0.83, 0.14))
+	# In a race the wide Back would lie between the thumbs.
+	if player != null and player.race.driving():
+		_place_corner(back_button, area)
+	else:
+		_place_button(back_button, area, Vector2(0.83, 0.14))
 	if host != null:
 		host.view.lay_out(area)
 		host.rally.lay_out(area, back_button)
@@ -153,6 +165,14 @@ func _place_line(line: Label, area: Rect2, share: Vector2) -> void:
 	line.add_theme_font_size_override("font_size", int(area.size.y * share.y))
 	line.position = area.position + Vector2(0, area.size.y * share.x)
 	line.size = Vector2(area.size.x, 0)
+
+
+## Where the race for one has its Back.
+func _place_corner(button: Button, area: Rect2) -> void:
+	var corner := RaceHud.corner_rect(area)
+	button.add_theme_font_size_override("font_size", roundi(area.size.y * RaceHud.TEXT_HIGH))
+	button.position = corner.position
+	button.size = corner.size
 
 
 ## share: [top, height] of the area's height; half as wide as the area, in its middle.

@@ -76,10 +76,15 @@ func lay_out(safe: Rect2) -> void:
 ## Where the page puts its Back: as wide as the map under it. The HUD itself takes no touch, so the button is not
 ## one of its parts.
 func back_rect() -> Rect2:
-	var margin := _safe.size.y * MARGIN
-	var wide := _safe.size.y * MAP_SIDE
-	var tall := maxf(BACK_MIN_PX, _safe.size.y * BACK_TALL)
-	return Rect2(_safe.end.x - wide - margin, _safe.position.y + margin, wide, tall)
+	return corner_rect(_safe)
+
+
+## The same corner for the party race's two pages, which have no map.
+static func corner_rect(safe: Rect2) -> Rect2:
+	var margin := safe.size.y * MARGIN
+	var wide := safe.size.y * MAP_SIDE
+	var tall := maxf(BACK_MIN_PX, safe.size.y * BACK_TALL)
+	return Rect2(safe.end.x - wide - margin, safe.position.y + margin, wide, tall)
 
 
 ## delta_s: the race time since the last call; held: what the player steers now.

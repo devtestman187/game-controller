@@ -9,6 +9,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const Chip := preload("res://scripts/race/race_chip.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Half := preload("res://scripts/join/phone_race_half.gd")
+const RaceHud := preload("res://scripts/race/race_hud.gd")
 
 ## The chips' text and places, as shares of the area's height. A child must read them: at least 5%.
 const CHIP_FONT_SHARE := 0.07
@@ -18,6 +19,9 @@ const CHIP_GAP_SHARE := 0.03
 ## race!" still has to fit across a phone.
 const PLACE_FONT_SHARE := 0.3
 const WAIT_FONT_SHARE := 0.16
+
+## The halves came or went: the page's Back moves to the corner or back.
+signal driving_changed
 
 ## The page's own Back, which stays pressable: a finger on it does not steer.
 var below: Control
@@ -85,6 +89,13 @@ func forget() -> void:
 	covers.visible = true
 	_fingers.clear()
 	_show_held()
+	if _driving:
+		driving_changed.emit()
+
+
+## The halves show.
+func driving() -> bool:
+	return visible and _driving
 
 
 ## -1 left, 1 right, 0 for neither or both.
@@ -100,8 +111,6 @@ func lay_out(area: Rect2) -> void:
 	var half := Vector2(screen.x / 2.0, screen.y)
 	_left.lay_out(Rect2(Vector2.ZERO, half), area)
 	_right.lay_out(Rect2(Vector2(half.x, 0), half), area)
-	for chip in _row:
-		chip.set_font_px(int(area.size.y * CHIP_FONT_SHARE))
 	_place_chips()
 	_place_card()
 
@@ -169,15 +178,18 @@ func _say(text: String, share: float, color: int) -> void:
 	_open(color, false)
 
 
-func _open(color: int, driving: bool) -> void:
+func _open(color: int, steering: bool) -> void:
+	var drove := driving()
 	_paper.color = Kit.COLORS[color]
-	_driving = driving
+	_driving = steering
 	for part: Control in [_left, _right, _place, _lap, _bolts]:
-		part.visible = driving
-	_card.visible = not driving
+		part.visible = steering
+	_card.visible = not steering
 	if not visible:
 		visible = true
 		covers.visible = false
+	if drove != steering:
+		driving_changed.emit()
 
 
 # In the middle of the area.
@@ -191,13 +203,27 @@ func _show_held() -> void:
 	_right.show_held(_fingers.values().has(1))
 
 
-# In one row, in the middle of the area's top.
+# In one row, in the middle of the area's top. Where the middle would reach the corner's Back it moves left, and a row
+# wider than the room there (long lap and bolt numbers on a narrow screen) gets smaller text.
 func _place_chips() -> void:
 	var gap := _area.size.y * CHIP_GAP_SHARE
-	var wide := gap * (_row.size() - 1)
-	for chip in _row:
-		wide += chip.size.x
-	var left := _area.position.x + (_area.size.x - wide) / 2.0
+	var gaps := gap * (_row.size() - 1)
+	var end := RaceHud.corner_rect(_area).position.x - gap
+	var room := end - _area.position.x
+	var full_px := int(_area.size.y * CHIP_FONT_SHARE)
+	var wide := _row_wide(full_px) + gaps
+	if wide > room:
+		wide = _row_wide(int(full_px * (room - gaps) / (wide - gaps))) + gaps
+	var left := minf(_area.position.x + (_area.size.x - wide) / 2.0, end - wide)
 	for chip in _row:
 		chip.position = Vector2(left, _area.position.y + _area.size.y * CHIP_TOP_SHARE)
 		left += chip.size.x + gap
+
+
+# The chips' width together at a font size, which they keep.
+func _row_wide(px: int) -> float:
+	var wide := 0.0
+	for chip in _row:
+		chip.set_font_px(px)
+		wide += chip.size.x
+	return wide
