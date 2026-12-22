@@ -123,9 +123,13 @@ func _role_at(at: Vector2) -> Role:
 func _moved(finger: int, at: Vector2) -> void:
 	if _fingers.get(finger, Role.NONE) != Role.STICK:
 		return
-	var push := (at - stick_center) / stick_radius_px
-	var past := minf(push.length(), 1.0) - STICK_DEAD_ZONE
-	stick_value = push.normalized() * maxf(past, 0.0) / (1.0 - STICK_DEAD_ZONE)
+	stick_value = push_of((at - stick_center) / stick_radius_px)
+
+
+## A stick's lean, 1 at the rim, as the push it gives; a gamepad's stick goes through here too.
+static func push_of(lean: Vector2) -> Vector2:
+	var past := minf(lean.length(), 1.0) - STICK_DEAD_ZONE
+	return lean.normalized() * maxf(past, 0.0) / (1.0 - STICK_DEAD_ZONE)
 
 
 func _release(finger: int) -> void:

@@ -56,7 +56,7 @@ func start(puzzle: Puzzle) -> void:
 
 func _process(delta: float) -> void:
 	time_s += delta
-	game.step(delta, pad.read())
+	game.step(delta, pad.read(delta))
 	show_state()
 
 
