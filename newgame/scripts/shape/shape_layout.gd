@@ -25,7 +25,15 @@ const CLOCK_HEIGHT := 0.12
 ## stick's travel, a share of it) shrinks to about the phone's size on the glass, and the clock takes less height.
 const BAND_GRAB := 0.21
 const BAND_CLOCK_HEIGHT := 0.09
+## A running puzzle's Back takes the top left corner, left of the board at every size and far over the stick's rest.
+## Shares of the control unit, kept narrow and low enough for a phone's stick column and a tablet's top strip.
+const BACK_WIDE := 0.18
+const BACK_TALL := 0.1
+## The least a child's finger hits, for a low screen.
+const BACK_MIN_PX := 48.0
 
+## A press here is Back's: it lies in the stick's room but puts no stick down.
+var back := Rect2()
 var board := Rect2()
 var tray := Rect2()
 var clock := Rect2()
@@ -64,7 +72,14 @@ static func of(view: Vector2, safe: Rect2) -> Same:
 		out._place_field(between, parts)
 		out._place_clock(safe, unit, CLOCK_HEIGHT)
 		out._place_columns(safe, unit)
+	out.back = back_rect(safe, unit)
 	return out
+
+
+static func back_rect(safe: Rect2, unit: float) -> Rect2:
+	var wide := maxf(BACK_MIN_PX, BACK_WIDE * unit)
+	var tall := maxf(BACK_MIN_PX, BACK_TALL * unit)
+	return Rect2(safe.position + Vector2.ONE * MARGIN * unit, Vector2(wide, tall))
 
 
 func at_field(point: Vector2) -> Vector2:

@@ -180,7 +180,8 @@ func test_a_race_from_start_to_places_then_again_and_back() -> void:
 	eq(page.current, null, "Escape on the places leaves the race")
 
 
-func test_back_leaves_from_the_card_the_countdown_and_the_race() -> void:
+## In the countdown and the race, Back goes to the start card (test_race_leave.gd); only from there does it leave.
+func test_back_leaves_from_the_card_and_goes_to_it_from_the_countdown_and_the_race() -> void:
 	var page := await _start()
 	var scene := await _race(page)
 	if scene == null:
@@ -195,14 +196,17 @@ func test_back_leaves_from_the_card_the_countdown_and_the_race() -> void:
 	scene.advance(0.1)
 	check(scene.session.countdown_left_s() > 0.0, "still counting")
 	await _key(page, KEY_ESCAPE)
-	eq(page.current, null, "Escape in the countdown")
-	scene = await _race(page)
+	eq(page.current, scene, "Escape in the countdown keeps the page")
+	eq(scene.phase, RaceScene.Phase.CARD, "on its start card")
 	scene.start_card.start_pressed.emit()
 	for i in 40:
 		scene.advance(0.1)
 	eq(scene.session.countdown_left_s(), 0.0, "driving")
 	page.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	eq(page.current, null, "the app's Back in the race")
+	eq(page.current, scene, "the app's Back in the race keeps the page")
+	eq(scene.phase, RaceScene.Phase.CARD, "on its start card")
+	page.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	eq(page.current, null, "and from there leaves")
 
 
 func test_both_halves_at_once_steer_straight_through_real_events() -> void:

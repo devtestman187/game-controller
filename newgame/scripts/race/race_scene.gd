@@ -26,6 +26,7 @@ const StartCard := preload("res://scripts/race/race_start_card.gd")
 const PlacesCard := preload("res://scripts/race/race_places_card.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RaceLog := preload("res://scripts/race/race_log.gd")
+const Style := preload("res://scripts/style.gd")
 
 var flags: Flags
 ## The graphics choices; set before the scene enters the tree, else the saved ones are read.
@@ -41,6 +42,8 @@ var hud := Hud.new()
 var start_card := StartCard.new()
 var places_card := PlacesCard.new()
 var sliders := SlidersPanel.new()
+## The running race's own way out, for a phone with no system Back.
+var back := Style.button("Back")
 ## The saved slider choices; set before the scene enters the tree to replace the player's file (tests).
 var race_file: RaceFile
 ## The last started race's speed log, or null before the first.
@@ -61,8 +64,12 @@ func _ready() -> void:
 		race_file = RaceFile.new()
 	_options = Sliders.load_from(race_file)
 	world = RaceWorld.new()
-	for part: Node in [world, hud, start_card, places_card, sliders]:
+	for part: Node in [world, hud, start_card, places_card, sliders, back]:
 		add_child(part)
+	# No focus: a remote's and the keys' arrows keep steering, and their OK cannot leave by accident.
+	back.name = "BackFromRace"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(_leave_race)
 	start_card.offer_sliders(true)
 	sliders_requested.connect(_open_sliders)
 	sliders.stepped.connect(_step_slider)
@@ -94,12 +101,15 @@ func use_options(options: Options) -> void:
 		show_start()
 
 
-## For the start page's Back (start.gd): true when this page used it, to close the sliders.
+## For the start page's Back (start.gd): true when this page used it, to close the sliders or to leave a running race.
 func go_back() -> bool:
-	if phase != Phase.SLIDERS:
-		return false
-	show_start()
-	return true
+	if phase == Phase.SLIDERS:
+		show_start()
+		return true
+	if phase == Phase.RACE:
+		_leave_race()
+		return true
+	return false
 
 
 ## The start card over a new race that waits on its grid.
@@ -145,8 +155,22 @@ func _process(delta: float) -> void:
 
 # Ahead of the GUI, which would otherwise keep the arrow keys for its focus.
 func _input(event: InputEvent) -> void:
-	if phase == Phase.RACE:
+	if phase == Phase.RACE and not _presses_back(event):
 		input.take(event, get_viewport().get_visible_rect().size.x)
+
+
+# A press on Back is Back's alone and must not steer as well. Releases still pass, so that no steer stays held.
+func _presses_back(event: InputEvent) -> bool:
+	var touch := event as InputEventScreenTouch
+	var click := event as InputEventMouseButton
+	if touch != null:
+		return touch.pressed and back.get_global_rect().has_point(touch.position)
+	return click != null and click.pressed and back.get_global_rect().has_point(click.position)
+
+
+func _leave_race() -> void:
+	race_log.close()
+	show_start()
 
 
 func _notification(what: int) -> void:
@@ -212,6 +236,7 @@ func _show(next: Phase) -> void:
 	phase = next
 	input.release_all()
 	hud.visible = next == Phase.RACE
+	back.visible = next == Phase.RACE
 	start_card.visible = next == Phase.CARD
 	places_card.visible = next == Phase.PLACES
 	sliders.visible = next == Phase.SLIDERS
@@ -220,6 +245,10 @@ func _show(next: Phase) -> void:
 func _layout() -> void:
 	var area := SafeArea.of(get_viewport(), safe)
 	hud.lay_out(area)
+	var corner := hud.back_rect()
+	back.add_theme_font_size_override("font_size", roundi(area.size.y * Hud.TEXT_HIGH))
+	back.position = corner.position
+	back.size = corner.size
 	start_card.lay_out(area)
 	places_card.lay_out(area)
 	sliders.lay_out(area)

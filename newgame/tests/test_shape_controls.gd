@@ -305,7 +305,7 @@ func test_grab_reads_grab_or_drop_and_is_readable_at_three_sizes() -> void:
 			await settle()
 			var found := Readability.check(scene, Vector2(size))
 			eq(found.faults, [] as Array[String], "faults at %s with %s" % [size, word])
-			eq(found.seen, 2, "the clock and Grab")
+			eq(found.seen, 3, "the clock, Grab and Back")
 			_tap_grab()
 		check(scene.pad.grab.size.x >= 64.0 and scene.pad.turn_cw.size.x >= 64.0, "big at %s" % size)
 		unmount()

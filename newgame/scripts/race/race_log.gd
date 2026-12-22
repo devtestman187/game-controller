@@ -8,6 +8,8 @@ const NO_EXTRA: Dictionary = {}
 
 ## The run's last line, once finish() was called.
 var final_line := ""
+## True once close() ran.
+var closed := false
 
 var _viewport: Viewport
 var _graphics: Graphics
@@ -52,6 +54,7 @@ func finish() -> void:
 
 
 func close() -> void:
+	closed = true
 	RenderingServer.viewport_set_measure_render_time(_viewport.get_viewport_rid(), false)
 
 
