@@ -192,6 +192,57 @@ func test_a_join_number_joins_that_host_on_this_network() -> void:
 	check(is_state(JoinClient.State.PLAYING), "seated: '%s'" % says())
 
 
+## Two adapters, both made of loopback addresses: number 1 means 127.0.1.1 on the first network, where nobody listens,
+## and 127.0.0.1 on the second, where the server does.
+func _open_two_networks() -> void:
+	start()
+	await open_join(server.port(), Vector2i(1280, 800), null, func(page_: JoinPage) -> void:
+		page_.interfaces = func() -> Array:
+			return [{"name": "eth0", "friendly": "eth0", "addresses": ["127.0.1.2"]},
+				{"name": "wlan0", "friendly": "wlan0", "addresses": ["127.0.0.2"]}]
+		page_.loopback_ok = true)
+
+
+func test_a_join_number_tries_the_next_network_when_the_first_does_not_answer() -> void:
+	await _open_two_networks()
+	type_in("1", server.code())
+	# Past the 4000 ms one try may take.
+	joiner.picture(4001)
+	check(is_state(JoinClient.State.PLAYING), "seated: state %d '%s'" % [joiner.client.state(), says()])
+	eq(joiner.last_host.read(), LOOPBACK, "the address that answered is kept")
+
+
+func test_the_host_that_asked_for_the_code_again_is_asked_again() -> void:
+	await _open_two_networks()
+	type_in("1", wrong_code())
+	joiner.picture(4001)
+	check(is_state(JoinClient.State.NEEDS_CODE), "the second network's host answered: '%s'" % says())
+	type_in("1", server.code())
+	# No first network's try in between: under its 4000 ms.
+	check(is_state(JoinClient.State.PLAYING), "seated at once: state %d" % joiner.client.state())
+
+
+## 8 tries and no more, however the addresses take turns.
+func test_a_join_number_nobody_answers_is_given_up() -> void:
+	await _open_two_networks()
+	server.close()
+	type_in("1", "1234")
+	for i in 40:
+		joiner.picture(4001)
+	eq([joiner.client.state(), says()], [JoinClient.State.FAILED, "Lost the game."], "given up")
+
+
+func test_back_while_the_networks_are_tried_stops_the_trying() -> void:
+	await _open_two_networks()
+	type_in("1", server.code())
+	joiner.picture(4001)
+	scene.back_button.pressed.emit()
+	for i in 100:
+		tick(TICK_MS)
+	eq(joiner.client.state(), JoinClient.State.IDLE, "nothing is joined after Back")
+	check(joiner.found_view.is_visible_in_tree(), "back on the search")
+
+
 func test_a_number_without_a_network_or_out_of_range_is_said() -> void:
 	await open_join(1)
 	type_in("37", "1234")

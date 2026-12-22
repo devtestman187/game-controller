@@ -60,6 +60,8 @@ var _typing := false
 var _listing := false
 ## How much longer a new search waits to hear the host the player has a claim on: a lost host's usual time.
 var _await_ms := 0
+## The addresses a typed number may mean, one per network, while none of them has answered.
+var _targets := PackedStringArray()
 
 
 func _ready() -> void:
@@ -198,6 +200,7 @@ func _type_it() -> void:
 
 func _search_anew() -> void:
 	_typing = false
+	_targets.clear()
 	trial_log.end_try(finder)
 	client.close()
 	finder.search_again()
@@ -210,6 +213,7 @@ func _search_anew() -> void:
 
 
 func _on_found_join(host: FoundHost, code: String) -> void:
+	_targets.clear()
 	if client.start(host.address, host.port, code) == OK:
 		_address = host.address
 	else:
@@ -220,6 +224,7 @@ func _on_submitted() -> void:
 	var address := form.typed_address()
 	var code := form.typed_code()
 	var number := join_number_in(address)
+	_targets.clear()
 	if number > 0:
 		# The finder asks this one first when it searches again.
 		finder.join_number = number
@@ -228,7 +233,10 @@ func _on_submitted() -> void:
 			var offline := SweepAddresses.own_addresses(_local(), loopback_ok).is_empty()
 			form.message.text = "No Wi-Fi." if offline else "Check the number."
 			return
-		address = targets[0]
+		# A host that asks for the code again stays the one asked.
+		var asking := client.state() == JoinClient.State.NEEDS_CODE and targets.has(_address)
+		address = _address if asking else targets[0]
+		_targets = targets
 	if not address.is_valid_ip_address():
 		form.message.text = "Check the address."
 	elif code == "":
@@ -239,6 +247,15 @@ func _on_submitted() -> void:
 		_address = address
 	else:
 		form.message.text = "Check the address."
+
+
+## Nobody answered at the address: the next try goes to the typed number on the next network.
+func _try_the_next_network() -> void:
+	if _targets.size() < 2:
+		return
+	var next := _targets[(_targets.find(_address) + 1) % _targets.size()]
+	if client.redirect(next, port):
+		_address = next
 
 
 func _local() -> Array:
@@ -257,6 +274,11 @@ static func join_number_in(text: String) -> int:
 
 
 func _on_state(state: JoinClient.State) -> void:
+	if state == JoinClient.State.RECONNECTING:
+		_try_the_next_network()
+	elif state in [JoinClient.State.NEEDS_CODE, JoinClient.State.PLAYING]:
+		# This address answered: the typed number is settled.
+		_targets.clear()
 	if state == JoinClient.State.PLAYING:
 		_seated = true
 		# Only a host that welcomed us is worth asking first next time.
