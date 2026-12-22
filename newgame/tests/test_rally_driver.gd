@@ -11,7 +11,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 ## Time limit for a lap at the usual speed: about 1.6 times the 24.9 s of an unbroken run.
 const LAP_LIMIT_S := 40.0
 ## Ramp 1's lip, just before the rabbit's spot.
-const LIP := 32.7
+const LIP := 32.8
 
 
 func _rules(laps := 1, speed := 1.0, help := SteeringHelp.Help.LIGHT) -> RallySettings:

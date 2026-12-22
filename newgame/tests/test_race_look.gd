@@ -17,7 +17,7 @@ const LONG := 3.0
 const LEAN := 0.7
 const BEVEL := 0.55
 ## Loop A's ramps as the rules have them: lip progress in tiles, and the half (1 is right of the heading).
-const LIPS: Array[Vector2] = [Vector2(32.7, -1.0), Vector2(2.9, 1.0)]
+const LIPS: Array[Vector2] = [Vector2(32.8, -1.0), Vector2(2.9, 1.0)]
 ## Before this look: 20964 triangles in 27 drawn parts. The slice may add 600 and 4.
 const MOST_TRIANGLES := 21564
 const MOST_PARTS := 31
@@ -107,10 +107,10 @@ func test_no_wall_stands_on_the_half_where_the_rules_lift_no_car() -> void:
 func test_the_wheels_follow_the_slope_up_to_the_lip() -> void:
 	var world := await _world()
 	var session := RaceSession.new(Options.new(), 1)
-	var lip := _at(32.7, 0.0, 0.0)
+	var lip := _at(32.8, 0.0, 0.0)
 	# The left straight runs toward -z, so a point is LONG - (z - lip.z) units up the ramp. The car's middle stands
 	# before the ramp with only its front wheels on it, at the foot, half way and close to the lip.
-	for progress: float in [31.5, 31.7625, 32.2, 32.5]:
+	for progress: float in [31.6, 31.8625, 32.3, 32.6]:
 		_put(session, progress, -0.5)
 		world.update(session)
 		var body: Node3D = world.cars["you"]
@@ -125,7 +125,7 @@ func test_the_wheels_follow_the_slope_up_to_the_lip() -> void:
 func test_a_cars_shadow_lies_on_the_slope_and_not_under_it() -> void:
 	var world := await _world()
 	var session := RaceSession.new(Options.new(), 1)
-	_put(session, 32.5, -0.5)
+	_put(session, 32.6, -0.5)
 	world.update(session)
 	# 0.2 tiles short of the lip: 1.6 * (1 - 0.2 / 0.9375) = 1.26, and the shadow floats 0.11 over what it lies on.
 	var got := world.shadows["you"].position.y

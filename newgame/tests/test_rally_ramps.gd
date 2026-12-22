@@ -8,7 +8,7 @@ const RallySlot := preload("res://scripts/rally/rally_slot.gd")
 const RallyContact := preload("res://scripts/rally/rally_contact.gd")
 const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 
-## Ramp 1's lip, and how far before it the cars here start.
+## The lip of the ramps made here, on the left straight, and how far before it the cars here start.
 const LIP := 32.7
 const RUN_UP := 0.1
 const LEFT := -0.5
@@ -58,8 +58,8 @@ func test_loop_a_has_a_ramp_on_each_long_straight() -> void:
 	var got := []
 	for ramp in loop_a().ramps:
 		got.append([ramp.lip_progress, ramp.side, ramp.straight_after])
-	# Ramp 1 ends at the line (34.8 - 32.7); ramp 2 at the top straight's end (5.0 - 2.9).
-	eq(got, [[32.7, -1.0, 2.1], [2.9, 1.0, 2.1]], "lip, side, straight")
+	# Ramp 1 ends at the line (34.8 - 32.8); ramp 2 at the top straight's end (5.0 - 2.9).
+	eq(got, [[32.8, -1.0, 2.0], [2.9, 1.0, 2.1]], "lip, side, straight")
 
 
 func test_the_longest_jump_stays_on_the_road_from_either_ramp() -> void:
@@ -278,6 +278,52 @@ func test_cars_never_push_when_either_is_in_the_air() -> void:
 		b.x = 5.1
 		RallyContact.separate_cars([a, b] as Array[RallyCar])
 		check(a.x < 5.0 and b.x > 5.1, "pushed after landing %s" % [up])
+
+
+## A rabbit that is always crossing: every look is at a crossing that has not hit anyone yet.
+class AlwaysRabbit extends RallyRabbit:
+	func active_index_at(_time: float) -> int:
+		return 0
+
+
+# Loop A's own ramp 1 and rabbit, a 1 tile jump, at the slider's slowest and fastest speed (and boosted). The car runs up
+# straight or turned as far as a computer driver lets its heading be off, 0.25 rad, starting at several spots so that the
+# takeoff falls at different places within a step.
+func test_a_1_tile_jump_from_ramp_1_is_never_slowed_by_the_rabbit() -> void:
+	var slowed: Array[String] = []
+	var jumped := 0
+	var lip: float = loop_a().ramps[0].lip_progress
+	for pace: Array in PACES:
+		for off_rad: float in [-0.25, 0.0, 0.25]:
+			for back: float in [0.2, 0.23, 0.26, 0.29]:
+				var sim := _sim(loop_a(), _rules(pace[0]))
+				sim.world.rabbit = AlwaysRabbit.new(0.0)
+				var car: RallyCar = sim.cars["a"]
+				put(car, sim.track, lip - back, LEFT)
+				car.heading += off_rad
+				car.grant_boost(pace[1])
+				var slowest := 1.0
+				# Until the car is a tile past the rabbit's spot.
+				for i in 600:
+					sim.step(DT, {})
+					slowest = minf(slowest, car.speed_scale)
+					if sim.track.nearest_progress(car.x, car.y) > sim.track.rabbit_progress + 1.0:
+						break
+				jumped += car.jumps
+				if slowest < 1.0:
+					slowed.append("speed %s boost %s turned %s back %s" % [pace[0], pace[1], off_rad, back])
+	eq(jumped, 48, "a jump in every run")
+	eq(slowed, [] as Array[String], "runs the rabbit slowed")
+
+
+# The rabbit reaches 0.4 tiles each side of its spot at 33.28: from 32.88 to 33.68. Ramp 1 ends before that, and a 1 tile
+# jump from it comes down 0.12 past it.
+func test_ramp_1_ends_before_the_rabbit_and_a_1_tile_jump_lands_past_it() -> void:
+	var ramp := loop_a().ramps[0]
+	var reach_from := loop_a().rabbit_progress - 0.4
+	var reach_to := loop_a().rabbit_progress + 0.4
+	check(ramp.lip_progress < reach_from, "lip %s, rabbit from %s" % [ramp.lip_progress, reach_from])
+	near(ramp.lip_progress + ramp.jump_length(1.0) - reach_to, 0.12, 0.005, "lands past the rabbit by")
 
 
 # A ramp 2.1 tiles before the line's side of a lap: a 2 tile jump from 34 lands past it.

@@ -61,10 +61,11 @@ static func loop_a_items() -> Array[ItemSpec]:
 
 
 ## One ramp on each long straight, each on the half away from the next bolt, so jumping is a choice. The first ends
-## before the line's bend and clears the rabbit; the second is on the top straight.
+## before the line's bend and clears the rabbit; the second is on the top straight. The first lip sits so that a 1 tile
+## jump lands 0.12 past the rabbit's reach, which a car turned a little on the way up still clears.
 static func loop_a_ramps() -> Array[RampSpec]:
 	return [
-		RampSpec.new(32.7, -1.0, 2.1),
+		RampSpec.new(32.8, -1.0, 2.0),
 		RampSpec.new(2.9, 1.0, 2.1),
 	]
 
