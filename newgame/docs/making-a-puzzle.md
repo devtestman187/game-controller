@@ -8,13 +8,13 @@ Run the tool from the repository root:
 GODOT="/path/to/Godot_v4.8-stable_win64_console.exe" newgame/tools/puzzle.sh <command>
 ```
 
-`GODOT` must name the Godot 4.8 console program. The tool stops after `PUZZLE_LIMIT_S` seconds (default 90).
+`GODOT` must name the Godot 4.8 console program. The tool stops after 60 seconds; `PUZZLE_LIMIT_S` can set a shorter limit.
 
 ## What is different in the new game
 
 - **Renders** go to `newgame/build/render/`, not to a docs folder. Nothing is copied into the repository for you.
 - **No night look yet.** The night picture uses a stand-in color, so a Night check of a color tells you little until the night look lands.
-- **Size floor.** The 8.5 mm floor is measured on the new game's narrowest phone layout, at 3.354 px per board unit. A piece needs at least 15.96 units across to pass, where "across" is twice the piece's outline radius (its farthest point from its origin), not its width: a 10 × 8 rectangle measures 12.8 units and a 16 × 16 square 22.6. Sixteen of today's 18 puzzles are under that, so the floor is an open decision, not a settled rule.
+- **Size floor.** A phone zooms each puzzle: it shows the finished picture and a tray just big enough for every deal at the starts 0 to 199, as large as the screen allows. So the pixels per board unit differ between puzzles, and so does the smallest piece that passes. `check` asks the game's own layout code for the narrowest phone (640 × 356 px) and measures the 8.5 mm floor there. "Across" is twice the piece's outline radius (its farthest point from its origin), not its width: a 10 × 8 rectangle measures 12.8 units and a 16 × 16 square 22.6. Today's 18 puzzles get 3.99 to 6.34 px per unit, so their floor is between about 8.5 and 13.5 units; all 18 meet it and pass every other rule. A puzzle that no zoom can hold is refused.
 - **Two-board layout.** The split-screen layout is not checked yet. Only the one-board layout is.
 
 ## The file and the folder
@@ -138,11 +138,11 @@ The turned row's "not circles" applies to Medium and Hard. On Easy, `check` coun
 
 A Medium or Hard puzzle is harder by its pieces, not by its clock. A Medium one has 8 to 10 pieces and at least four of them start turned, so there is more to turn back; a Hard one starts every piece that is not a circle turned, so there are at least six to turn back, and three or four of them are big, carried by two players together (Medium has one or two). The counts above are ceilings the picture still has to earn: the **8.5 mm floor** and the tray rules decide the real count, and a picture whose smallest piece is under the floor is refused whatever its level. The numbers are the constants at the top of [`rules_levels.gd`](../scripts/shape/rules/rules_levels.gd), and a test checks this table against them.
 
-Every puzzle, whatever its level, also keeps these: each piece's outline lies on the board; the pieces fit the tray on one board, at every one of the tray's starts (seeds 0 to 199), where no piece may leave the tray or overlap another; every piece stands out from the board in Sunny and Night; two pieces of one puzzle are told apart unless they share a shape; the finished picture spans at least 60% of the board's width or height, so it reads as one picture rather than a few pieces in a corner.
+Every puzzle, whatever its level, also keeps these: each piece's outline lies on the board; the pieces fit the tray on one board, at every one of the tray's starts (seeds 0 to 199), where no piece may leave the tray or overlap another; every piece stands out from the board in Day and Night; two pieces of one puzzle keep their colors at least 0.08 apart (OKLab distance) unless they share a shape; the finished picture spans at least 60% of the board's width or height, so it reads as one picture rather than a few pieces in a corner.
 
 ### Fitting the tray
 
-The tray beside the board is **54 wide and 72 high**. At the start the pieces are laid in it in rows, tallest first, each at its starting angle. So the biggest piece and the next row together have to fit in 72 units of height, and a row's pieces in 54 of width. Some things that help:
+The tray beside the board is **54 wide and 72 high** (a zoomed phone cuts it smaller, to what the puzzle's deals need). At the start the pieces are laid in it in rows, tallest first, each at its starting angle. So the biggest piece and the next row together have to fit in 72 units of height, and a row's pieces in 54 of width. Some things that help:
 
 - A big piece that is wider than tall fits better than a round one of the same span: the tray's rows stack downwards.
 - A turned piece takes the room of its widest angle, so a long bar that starts turned needs more room than one that doesn't.
@@ -153,22 +153,22 @@ The tray beside the board is **54 wide and 72 high**. At the start the pieces ar
 
 ## Color tokens
 
-A `color` is a token or `"#RRGGBB"`. Every token should stand out from the board in both looks (Sunny and Night). The numbers below were measured against today's Sunny board, `#FFEFD0`, and the Night stand-in, `#30297A`, not against the new day board, `#FFF1D6`. The test in `test_shape_rules_look.gd` runs the library on the new day board, but no test proves the whole table, so re-measure a token before you rely on it.
+A `color` is a token or `"#RRGGBB"`. Every token should stand out from the board in both looks (Day and Night). The numbers below are measured against the day board, `#FFF1D6`, and the Night stand-in, `#30297A`; a test in `test_puzzle_guide.gd` compares them with the code.
 
-| Token | Hex | Sunny | Night |
+| Token | Hex | Day | Night |
 | --- | --- | --- | --- |
-| `red` | #C0392B | 0.441 | 0.321 |
-| `orange` | #E9762B | 0.299 | 0.437 |
-| `yellow` | #F2C200 | 0.177 | 0.575 |
-| `green` | #27AE60 | 0.330 | 0.415 |
-| `sky` | #85C1E9 | 0.213 | 0.451 |
-| `blue` | #2E86C1 | 0.396 | 0.267 |
-| `purple` | #A66CFF | 0.386 | 0.332 |
-| `brown` | #8E5B3A | 0.440 | 0.265 |
-| `slate` | #546E7A | 0.441 | 0.213 |
-| `silver` | #9FB8CE | 0.204 | 0.440 |
-| `steel` | #7EA6C9 | 0.271 | 0.376 |
-| `sand` | #B3A285 | 0.238 | 0.416 |
+| `red` | #C0392B | 0.446 | 0.321 |
+| `orange` | #E9762B | 0.306 | 0.437 |
+| `yellow` | #F2C200 | 0.185 | 0.575 |
+| `green` | #27AE60 | 0.335 | 0.415 |
+| `sky` | #85C1E9 | 0.214 | 0.451 |
+| `blue` | #2E86C1 | 0.399 | 0.267 |
+| `purple` | #A66CFF | 0.387 | 0.332 |
+| `brown` | #8E5B3A | 0.445 | 0.265 |
+| `slate` | #546E7A | 0.446 | 0.213 |
+| `silver` | #9FB8CE | 0.207 | 0.440 |
+| `steel` | #7EA6C9 | 0.274 | 0.376 |
+| `sand` | #B3A285 | 0.243 | 0.416 |
 
 The two numbers are the OKLab distance from the board in each look; a piece is seen when it keeps 0.15 or more. A color the table has no name for is written as a hex code, and `check` asks for more distance if it sits too close to the board. The Night numbers are for the night look that is not in the new game yet, so treat them as provisional.
 
@@ -177,7 +177,7 @@ The two numbers are the OKLab distance from the board in each look; a piece is s
 Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbor is caught too. Three rules are the ones a new picture most often breaks:
 
 - **At least 2 turned pieces** (an Easy puzzle exactly 2; circles don't count).
-- **Big enough to see on a phone:** every piece is at least 8.5 mm across on the narrowest phone layout, which is 3.354 px per board unit. A piece needs at least 15.96 units across (twice its outline radius, see the first section). A thin bar or a small dot is the usual failure.
+- **Big enough to see on a phone:** every piece is at least 8.5 mm across on the narrowest phone, at that puzzle's own zoom (see the first section). The message gives the piece's size in mm. A thin bar or a small dot is the usual failure.
 - **The tray at every start:** over the starts 0 to 199, no two pieces' boxes overlap and none leaves the tray.
 
-Then commit the puzzle file, its line in `index.json` and anything else the picture needed. `new` makes an Easy 4-piece picture from the template, but that picture does not pass `check` yet: its dot (a circle of radius 7, 14 units across) is under the 15.96-unit floor, and the window (a 10 × 8 rectangle, 12.8 units across) is too. `check` names the smallest piece; enlarge it before you commit. Files whose names start with `_` are never puzzles.
+Then commit the puzzle file, its line in `index.json` and anything else the picture needed. `new` makes an Easy 4-piece picture from the template, and that picture passes `check` as it is. Run `check` again after your edits, since a change to any piece can change the zoom. Files whose names start with `_` are never puzzles.

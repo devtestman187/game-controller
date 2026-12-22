@@ -71,6 +71,15 @@ func test_symmetry_is_the_smallest_turn_onto_itself() -> void:
 	_near(_circle(7).symmetry_deg(), 0, "circle")
 
 
+## Today's checker asks only that every turned corner lands on a corner. A quarter turn here does: the offsets along
+## the four arms are {0}, {0, 0.3}, {0, 0.15}, {0}, each within 0.206 (2 % of the radius 10.3) of the next arm's. The
+## way back fails (0.3 has no corner within reach on the first arm), and a half turn fails too.
+func test_symmetry_counts_one_way_as_todays_does() -> void:
+	var corners := PackedVector2Array([Vector2(10, 0), Vector2(0, 10), Vector2(0, 10.3), Vector2(-10, 0),
+		Vector2(-10.15, 0), Vector2(0, -10)])
+	_near(Outline.new(Outline.Kind.POLYGON, corners).symmetry_deg(), 90, "repeated corners")
+
+
 func test_angle_error_counts_the_symmetry() -> void:
 	_near(Outline.angle_error_deg(350, 0, 360), 10, "across zero")
 	_near(Outline.angle_error_deg(170, 0, 180), 10, "half turn")

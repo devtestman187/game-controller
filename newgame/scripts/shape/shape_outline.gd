@@ -7,6 +7,9 @@ const Same := preload("res://scripts/shape/shape_outline.gd")
 
 enum Kind { CIRCLE, RECT, REGULAR, POLYGON }
 
+## authored() keeps 1 / AUTHORED_PARTS of a board unit: 4 decimals, more than a puzzle file uses.
+const AUTHORED_PARTS := 10000.0
+
 var kind: Kind
 var points: PackedVector2Array
 ## The distance from the center to the farthest point.
@@ -54,8 +57,23 @@ func bounds(angle_deg: float) -> Rect2:
 ## bounds() as [left, top, width, height] in 64-bit floats, for the tray. Today's checker sorts by height and wraps a
 ## row by width, and both can turn on the last bits of its 64-bit sines, which 32-bit vectors do not keep.
 func exact_bounds(angle_deg: float) -> PackedFloat64Array:
+	var edges := _edges(angle_deg, false)
+	return PackedFloat64Array([edges[0], edges[1], edges[2] - edges[0], edges[3] - edges[1]])
+
+
+## [left, top, right, bottom] around the turned shape, from the numbers as the puzzle file wrote them.
+func authored_edges(angle_deg: float) -> PackedFloat64Array:
+	return _edges(angle_deg, true)
+
+
+## A file's number back from a 32-bit vector: exact up to 4 decimals at the board's size.
+static func authored(value: float) -> float:
+	return roundf(value * AUTHORED_PARTS) / AUTHORED_PARTS
+
+
+func _edges(angle_deg: float, as_authored: bool) -> PackedFloat64Array:
 	if kind == Kind.CIRCLE:
-		return PackedFloat64Array([-radius, -radius, 2 * radius, 2 * radius])
+		return PackedFloat64Array([-radius, -radius, radius, radius])
 	var turn := angle_deg * PI / 180
 	var s := sin(turn)
 	var c := cos(turn)
@@ -64,6 +82,9 @@ func exact_bounds(angle_deg: float) -> PackedFloat64Array:
 	for i in points.size():
 		var x := float(points[i].x)
 		var y := float(points[i].y)
+		if as_authored:
+			x = authored(x)
+			y = authored(y)
 		if _regular_radius > 0:
 			var corner := TAU * i / points.size()
 			x = sin(corner) * _regular_radius
@@ -74,7 +95,7 @@ func exact_bounds(angle_deg: float) -> PackedFloat64Array:
 		low[1] = minf(low[1], down)
 		high[0] = maxf(high[0], across)
 		high[1] = maxf(high[1], down)
-	return PackedFloat64Array([low[0], low[1], high[0] - low[0], high[1] - low[1]])
+	return PackedFloat64Array([low[0], low[1], high[0], high[1]])
 
 
 func contains(point: Vector2, at: Vector2, angle_deg: float) -> bool:
@@ -103,7 +124,8 @@ func symmetry_deg() -> float:
 		return 0.0
 	var tolerance := Constants.SYMMETRY_TOLERANCE * maxf(1.0, radius)
 	for turns in range(Constants.SYMMETRY_MAX_TURNS, 1, -1):
-		if _lays_on(points, 360.0 / turns, tolerance):
+		# One way only, as today: turned corners must land on corners. It matters for corners closer than the tolerance.
+		if _all_near(placed(Vector2.ZERO, 360.0 / turns), points, tolerance):
 			return 360.0 / turns
 	return 360.0
 

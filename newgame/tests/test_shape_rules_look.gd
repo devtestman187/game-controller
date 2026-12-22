@@ -152,6 +152,30 @@ func test_the_edge_allows_one_hundredth_past() -> void:
 	eq(Picture.edge(_puzzle_of(Vector2(76, 68), Vector2(10, 10))).size(), 1, "past right and bottom")
 
 
+## Today's edge is a half-open box from -0.01 to 80.01 by 72.01 in 64-bit floats: 80.01 itself is past it. These
+## places and sizes round the other way in the engine's 32-bit vectors.
+func test_the_edge_counts_as_todays_does() -> void:
+	# 78 + 4.02 / 2 = 80.01, and 75.01 + 5 = 80.01.
+	eq(Picture.edge(_puzzle_of(Vector2(78, 36), Vector2(4.02, 10))).size(), 1, "right edge at 80.01")
+	var issues := Picture.edge(_puzzle_of(Vector2(75.01, 36), Vector2(10, 10)))
+	eq(issues.size(), 1, "right edge at 80.01, wider")
+	if issues.size() == 1:
+		# Today's list of sides holds only what is beyond 80.01, so it is empty here.
+		eq(issues[0].message, "x/a: its outline goes  past the board's edge. Move it inside, or make it smaller.",
+			"message at 80.01")
+	# 4.99 - 5 is -0.00999999999999979 and 62.01 + 10 is 72.00999999999999: both still on the board.
+	eq(Picture.edge(_puzzle_of(Vector2(4.99, 36), Vector2(10, 10))).size(), 0, "left edge at -0.01")
+	eq(Picture.edge(_puzzle_of(Vector2(40, 62.01), Vector2(10, 20))).size(), 0, "bottom just under 72.01")
+
+
+## Worked outside the game from Ottosson's formulas: #C3C3C2 is 0.149983 from the day board #FFF1D6 and #C3C3BC is
+## 0.150002 from it.
+func test_a_hex_color_just_under_0_15_is_refused_and_just_over_passes() -> void:
+	var day: Dictionary[String, Color] = {"Day": Colors.BOARD_COLORS["Day"]}
+	eq(Colors.check(_puzzle_of(Vector2(40, 36), Vector2(60, 8), "#C3C3C2"), day).size(), 1, "just under")
+	eq(Colors.check(_puzzle_of(Vector2(40, 36), Vector2(60, 8), "#C3C3BC"), day).size(), 0, "just over")
+
+
 ## 60% of the width 80 is 48; of the height 72 it is 43.2.
 func test_the_picture_needs_60_percent_of_one_side() -> void:
 	eq(Picture.span(_puzzle_of(Vector2(40, 36), Vector2(48, 4))).size(), 0, "width 48")

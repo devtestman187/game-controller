@@ -1,8 +1,11 @@
-## The level table in docs/making-a-puzzle.md must carry the same numbers as the rule book (rules_levels.gd).
+## docs/making-a-puzzle.md must say what the code does: the level and color tables' numbers, the limits and the words.
 extends "res://tests/case.gd"
 
 
 const Rules := preload("res://scripts/shape/rules/rules_levels.gd")
+const Colors := preload("res://scripts/shape/rules/rules_colors.gd")
+const Loader := preload("res://scripts/shape/shape_loader.gd")
+const Tool := preload("res://tools/puzzle.gd")
 const GUIDE := "res://docs/making-a-puzzle.md"
 const PIECES := "Pieces"
 const TURNED := "Turned pieces (`rotated`, not circles)"
@@ -57,6 +60,44 @@ func test_big_counts() -> void:
 	eq(_numbers(_cell(BIG, EASY)), [], "Easy big pieces: any")
 	eq(_numbers(_cell(BIG, MEDIUM)), [Rules.MEDIUM_MIN_BIG_PIECES, Rules.MEDIUM_MAX_BIG_PIECES], "Medium big pieces")
 	eq(_numbers(_cell(BIG, HARD)), [Rules.HARD_MIN_BIG_PIECES, Rules.HARD_MAX_BIG_PIECES], "Hard big pieces")
+
+
+func test_the_color_table_carries_the_distances() -> void:
+	eq(_cell("Token", 3), "Day", "first look's heading")
+	# Worked outside the game from Ottosson's formulas: red is 0.446 from #FFF1D6.
+	eq(_cell("`red`", 3), "0.446", "red on the day board")
+	for token: String in Loader.COLOR_NAMES:
+		var color := Color.html(Loader.COLOR_NAMES[token])
+		var label := "`%s`" % token
+		eq(_cell(label, 2), Loader.COLOR_NAMES[token], token + " hex")
+		eq(_cell(label, 3), "%.3f" % Colors.distance(color, Colors.BOARD_COLORS["Day"]), token + " on Day")
+		eq(_cell(label, 4), "%.3f" % Colors.distance(color, Colors.BOARD_COLORS["Night"]), token + " on Night")
+
+
+func test_the_time_limit_is_one_number() -> void:
+	var script := FileAccess.get_file_as_string("res://tools/puzzle.sh")
+	var said := "${PUZZLE_LIMIT_S:-%d}" % int(Tool.LIMIT_S)
+	check(script.contains(said), "puzzle.sh should default to " + said)
+	check(_guide().contains("stops after %d seconds" % int(Tool.LIMIT_S)), "the guide's time limit")
+
+
+func test_the_two_color_distance_is_stated() -> void:
+	var said := "at least %.2f apart" % Colors.PAIR_DISTANCE
+	check(_guide().contains(said), "the guide should say two colors keep " + said)
+
+
+func test_the_look_is_called_day() -> void:
+	check(not _guide().contains("Sunny"), "the new game's look is Day, not Sunny")
+
+
+## Before each puzzle had its own zoom, the floor was one number of units and a new puzzle failed it.
+func test_no_size_statement_is_from_before_the_zoom() -> void:
+	for stale: String in ["3.354", "15.96", "does not pass"]:
+		check(not _guide().contains(stale), "stale: " + stale)
+
+
+func _guide() -> String:
+	return FileAccess.get_file_as_string(GUIDE)
 
 
 func test_repeated_pairs() -> void:

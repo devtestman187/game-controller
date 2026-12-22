@@ -5,7 +5,7 @@
 #   newgame/tools/puzzle.sh check [id]     # no id: the whole library
 #   newgame/tools/puzzle.sh render <id>    # four pictures into newgame/build/render/
 #
-# GODOT is the Godot console program. PUZZLE_LIMIT_S is the overall time limit (default 90).
+# GODOT is the Godot console program. PUZZLE_LIMIT_S is the overall time limit (default 60, as in puzzle.gd).
 set -euo pipefail
 
 if [ -z "${GODOT:-}" ] || [ ! -f "$GODOT" ]; then
@@ -20,5 +20,5 @@ if command -v cygpath >/dev/null 2>&1; then project="$(cygpath -m "$project")"; 
 window=(--headless)
 if [ "${1:-}" = render ]; then window=(); fi
 
-exec timeout "${PUZZLE_LIMIT_S:-90}" "$GODOT" ${window[@]+"${window[@]}"} --no-header --path "$project" \
+exec timeout "${PUZZLE_LIMIT_S:-60}" "$GODOT" ${window[@]+"${window[@]}"} --no-header --path "$project" \
   --rendering-method gl_compatibility --script res://tools/puzzle.gd -- "$@"
