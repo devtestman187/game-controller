@@ -14,7 +14,7 @@ GODOT="/path/to/Godot_v4.8-stable_win64_console.exe" newgame/tools/puzzle.sh <co
 
 - **Renders** go to `newgame/build/render/`, not to a docs folder. Nothing is copied into the repository for you.
 - **No night look yet.** The night picture uses a stand-in color, so a Night check of a color tells you little until the night look lands.
-- **Size floor.** The 8.5 mm floor is measured on the new game's narrowest phone layout, at 3.354 px per board unit. A piece needs at least 15.96 units across to pass. Sixteen of today's 18 puzzles are under that, so the floor is an open decision, not a settled rule.
+- **Size floor.** The 8.5 mm floor is measured on the new game's narrowest phone layout, at 3.354 px per board unit. A piece needs at least 15.96 units across to pass, where "across" is twice the piece's outline radius (its farthest point from its origin), not its width: a 10 × 8 rectangle measures 12.8 units and a 16 × 16 square 22.6. Sixteen of today's 18 puzzles are under that, so the floor is an open decision, not a settled rule.
 - **Two-board layout.** The split-screen layout is not checked yet. Only the one-board layout is.
 
 ## The file and the folder
@@ -177,7 +177,7 @@ The two numbers are the OKLab distance from the board in each look; a piece is s
 Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbor is caught too. Three rules are the ones a new picture most often breaks:
 
 - **At least 2 turned pieces** (an Easy puzzle exactly 2; circles don't count).
-- **Big enough to see on a phone:** every piece is at least 8.5 mm across on the narrowest phone layout, which is 3.354 px per board unit. A piece needs at least 15.96 units across. A thin bar or a small dot is the usual failure.
+- **Big enough to see on a phone:** every piece is at least 8.5 mm across on the narrowest phone layout, which is 3.354 px per board unit. A piece needs at least 15.96 units across (twice its outline radius, see the first section). A thin bar or a small dot is the usual failure.
 - **The tray at every start:** over the starts 0 to 199, no two pieces' boxes overlap and none leaves the tray.
 
-Then commit the puzzle file, its line in `index.json` and anything else the picture needed. `new` makes an Easy 4-piece picture from the template, but that picture does not pass `check` yet: its dot (a circle of radius 7, 14 units across) is under the 15.96-unit floor, and the window (a 10 × 8 rectangle) is probably too. `check` names the smallest piece; enlarge it before you commit. Files whose names start with `_` are never puzzles.
+Then commit the puzzle file, its line in `index.json` and anything else the picture needed. `new` makes an Easy 4-piece picture from the template, but that picture does not pass `check` yet: its dot (a circle of radius 7, 14 units across) is under the 15.96-unit floor, and the window (a 10 × 8 rectangle, 12.8 units across) is too. `check` names the smallest piece; enlarge it before you commit. Files whose names start with `_` are never puzzles.
