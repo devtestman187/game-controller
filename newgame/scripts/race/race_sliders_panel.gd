@@ -1,14 +1,15 @@
 ## The sliders panel, in the middle of the safe area: Reset, the title and Back, then a row for each slider with its
-## label, minus, the value and plus. Touch, mouse, keys, remote and pad all press the same buttons.
+## label, minus, the value and plus (big_slider.gd). Touch, mouse, keys, remote and pad all press the same buttons.
 extends Control
 
 const Style := preload("res://scripts/style.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const SliderRow := preload("res://scripts/race/race_slider.gd")
+const BigSlider := preload("res://scripts/big_slider.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 
-## by: -1 for minus, 1 for plus.
-signal stepped(row: int, by: int)
+## The player moved a row to that step.
+signal picked(row: int, index: int)
 signal reset_pressed
 signal back_pressed
 
@@ -24,6 +25,7 @@ const STEP_WIDE := 1.5
 var title: Label
 var reset: Button
 var back: Button
+## The parts of the rows, top to bottom.
 var names: Array[Label] = []
 var shown: Array[Label] = []
 var minus: Array[Button] = []
@@ -31,6 +33,7 @@ var plus: Array[Button] = []
 
 var _panel := Panel.new()
 var _rows: Array[SliderRow] = Sliders.all()
+var _sliders: Array[BigSlider] = []
 
 
 func _init() -> void:
@@ -43,23 +46,21 @@ func _init() -> void:
 	box.set_corner_radius_all(20)
 	_panel.add_theme_stylebox_override("panel", box)
 	add_child(_panel)
-	title = _label("Title", "Sliders", Style.title_font())
+	title = Style.label("Sliders", Style.title_font(), 16)
+	title.name = "Title"
+	_panel.add_child(title)
 	reset = _button("Reset", "Reset")
 	reset.pressed.connect(reset_pressed.emit)
 	back = _button("Back", "Back")
 	back.pressed.connect(back_pressed.emit)
 	for i in _rows.size():
-		names.append(_label("Name_" + _rows[i].key, _rows[i].words, Style.number_font()))
-		minus.append(_stepper("Minus_" + _rows[i].key, "-", i, -1))
-		shown.append(_label("Value_" + _rows[i].key, "", Style.number_font()))
-		shown[i].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		plus.append(_stepper("Plus_" + _rows[i].key, "+", i, 1))
+		_add_row(i)
 	_link_focus()
 
 
 func show_values(options: Options) -> void:
 	for i in _rows.size():
-		shown[i].text = _rows[i].text_of(options)
+		_sliders[i].put(_rows[i].index_in(options))
 
 
 ## Shows the panel with the first row chosen, for a remote or pad.
@@ -86,17 +87,11 @@ func lay_out(safe: Rect2) -> void:
 	_panel.position = safe.get_center() - _panel.size / 2.0
 	_place_header(high, step)
 	for i in _rows.size():
-		var y := gap + (tall + gap) * (i + 1)
-		var x := wide - gap - step.x
-		plus[i].position = Vector2(x, y)
-		x -= gap + value_wide
-		shown[i].size = Vector2(value_wide, shown[i].size.y)
-		shown[i].position = Vector2(x, y + (tall - shown[i].size.y) / 2.0)
-		minus[i].position = Vector2(x - gap - step.x, y)
-		names[i].position = Vector2(gap, y + (tall - names[i].size.y) / 2.0)
 		for b: Button in [minus[i], plus[i]]:
 			b.add_theme_font_size_override("font_size", roundi(high * TITLE_HIGH))
-			b.size = step
+		_sliders[i].position = Vector2(gap, gap + (tall + gap) * (i + 1))
+		_sliders[i].size = Vector2(wide - gap * 2.0, tall)
+		_sliders[i].lay_line(value_wide, step, gap)
 
 
 # Reset at the left, the title in the middle, Back at the right.
@@ -121,13 +116,6 @@ func _size_text(l: Label, px: float, text: String) -> float:
 	return wide
 
 
-func _label(node_name: String, text: String, font: Font) -> Label:
-	var l := Style.label(text, font, 16)
-	l.name = node_name
-	_panel.add_child(l)
-	return l
-
-
 func _button(node_name: String, text: String) -> Button:
 	var b := Style.button(text)
 	b.name = node_name
@@ -135,10 +123,22 @@ func _button(node_name: String, text: String) -> Button:
 	return b
 
 
-func _stepper(node_name: String, text: String, row: int, by: int) -> Button:
-	var b := _button(node_name, text)
-	b.pressed.connect(func() -> void: stepped.emit(row, by))
-	return b
+func _add_row(index: int) -> void:
+	var row := _rows[index]
+	var slider := BigSlider.new(true)
+	slider.name = "Row_" + row.key
+	slider.setup_choices(row.words, row.texts)
+	slider.word_label.name = "Name_" + row.key
+	slider.number_label.name = "Value_" + row.key
+	slider.minus.name = "Minus_" + row.key
+	slider.plus.name = "Plus_" + row.key
+	slider.value_changed.connect(func(number: float) -> void: picked.emit(index, roundi(number)))
+	_panel.add_child(slider)
+	_sliders.append(slider)
+	names.append(slider.word_label)
+	shown.append(slider.number_label)
+	minus.append(slider.minus)
+	plus.append(slider.plus)
 
 
 ## Up and down walk the rows and keep the column; left and right cross a row. The top line is Reset and Back.
