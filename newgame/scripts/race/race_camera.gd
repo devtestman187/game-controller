@@ -48,6 +48,6 @@ func follow(track: RallyTrack, progress: float, cruise: float, time_s: float) ->
 		_yaw += clampf(angle_difference(_yaw, want) * (1.0 - exp(-passed / EASE_S)), -most, most)
 	_time_s = time_s
 	var way := Map.heading(_yaw)
-	var anchor := Map.to_world(here.x, here.y)
+	var anchor := Map.to_world(track, here.x, here.y)
 	var from := anchor - way * BACK + Vector3.UP * HEIGHT
 	camera.transform = Transform3D(Basis.looking_at(anchor + way * LOOK_ON - from), from)

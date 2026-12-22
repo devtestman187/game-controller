@@ -25,7 +25,8 @@ var corners: Array[CornerSpec]
 var rabbit_progress: float
 ## The track's ramps; a race uses them only with its ramps setting on.
 var ramps: Array[RampSpec] = []
-var board_size: int = Data.BOARD_TILES
+## The board's width and height in tiles; the road lies on it, from (0, 0).
+var board_tiles: Vector2i = Data.LOOP_A_BOARD_TILES
 var road_width: float = Data.ROAD_WIDTH_TILES
 
 # The polyline: _px/_py are the sample points (the loop closes from the last back to the first), _cum[i] is the arc
@@ -77,8 +78,8 @@ func length() -> float:
 ## The board cells whose centers lie on the road, for the scenery.
 func road_cells() -> Array[Vector2i]:
 	if _road_cells.is_empty():
-		for y in board_size:
-			for x in board_size:
+		for y in board_tiles.y:
+			for x in board_tiles.x:
 				if is_on_road(x + 0.5, y + 0.5):
 					_road_cells.append(Vector2i(x, y))
 	return _road_cells

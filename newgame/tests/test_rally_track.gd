@@ -23,7 +23,7 @@ func test_the_track_is_found_by_its_id() -> void:
 	eq(_track().id, "loop_a", "id")
 	check(RallyTrack.by_id("loop_a") == _track(), "the same object each time")
 	check(RallyTrack.by_id("nope") == null, "an unknown id gives nothing")
-	eq(_track().board_size, 14, "board")
+	eq(_track().board_tiles, Vector2i(14, 14), "board")
 	near(_track().road_width, 2.0, 0.0, "road width")
 
 

@@ -51,7 +51,7 @@ static func road(track: RallyTrack, beside: float) -> PackedVector3Array:
 	for i in PLACES:
 		for side: float in [-beside, beside]:
 			var p: RallyVec = track.point_beside(track.length() * i / PLACES, side)
-			out.append(Map.to_world(p.x, p.y))
+			out.append(Map.to_world(track, p.x, p.y))
 	return out
 
 

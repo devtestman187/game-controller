@@ -182,7 +182,7 @@ func _find_loop() -> void:
 	var half := track.road_width / 2.0
 	var column_left := _safe.position.x + _safe.size.y * MARGIN
 	_ground = Frame.screen_box(track, size, half + CAR_REACH_TILES).position.x - column_left
-	_middle = Frame.on_screen(track, size, Map.to_world(INFIELD_TILES.x, INFIELD_TILES.y))
+	_middle = Frame.on_screen(track, size, Map.to_world(track, INFIELD_TILES.x, INFIELD_TILES.y))
 
 
 # The column: the lap or the clock on top, the faces under it, as large as the height and the ground beside the loop

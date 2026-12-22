@@ -14,8 +14,8 @@ const Ramps := preload("res://scripts/race/race_ramps.gd")
 const PIECE_TILES := 0.25
 ## Grid of places for the town, over the board and a rim around it; far enough apart that houses don't touch.
 const LOT_TILES := 1.7
-const LOTS_FROM_TILES := -2.5
-const LOTS_TO_TILES := 16.5
+## How far the lots reach past each edge of the board.
+const LOTS_RIM_TILES := 2.5
 const LOT_JITTER_TILES := 0.3
 ## A tree or bush keeps this far from the road's middle, a house (which is wider) farther.
 const PLANT_CLEAR_TILES := 1.9
@@ -93,17 +93,17 @@ func _town(m: Models.Mesher, parent: Node) -> void:
 	var bushes: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TOWN_SEED
-	var count := int((LOTS_TO_TILES - LOTS_FROM_TILES) / LOT_TILES) + 1
-	for row in count:
-		for column in count:
-			var spot := Vector2(column, row) * LOT_TILES + Vector2.ONE * LOTS_FROM_TILES
+	var columns := _lots_along(_track.board_tiles.x)
+	for row in _lots_along(_track.board_tiles.y):
+		for column in columns:
+			var spot := Vector2(column, row) * LOT_TILES - Vector2.ONE * LOTS_RIM_TILES
 			spot += Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * LOT_JITTER_TILES
 			var pick := rng.randf()
 			var clear := _track.distance_to_centerline(spot.x, spot.y)
 			if clear < PLANT_CLEAR_TILES:
 				continue
 			spots.append(spot)
-			var at := Map.to_world(spot.x, spot.y)
+			var at := Map.to_world(_track, spot.x, spot.y)
 			if pick < 0.3 and clear >= HOUSE_CLEAR_TILES:
 				Town.house(m, at, Kit.COLORS[spots.size() % Kit.COLORS.size()], 2.6 + 0.3 * (spots.size() % 3))
 			elif pick < 0.7:
@@ -112,3 +112,8 @@ func _town(m: Models.Mesher, parent: Node) -> void:
 				bushes.append(Transform3D(Basis.IDENTITY, at))
 	_kit.multi(Town.tree_mesh(_kit), "Trees", trees, false, parent)
 	_kit.multi(Town.bush_mesh(_kit), "Bushes", bushes, false, parent)
+
+
+# Places along one side of the board and its rim.
+func _lots_along(board_side_tiles: int) -> int:
+	return int((board_side_tiles + 2.0 * LOTS_RIM_TILES) / LOT_TILES) + 1

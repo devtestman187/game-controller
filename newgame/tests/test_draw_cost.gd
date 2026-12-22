@@ -58,23 +58,25 @@ func test_heads_at_one_point_are_still_pushed_apart() -> void:
 
 
 func test_a_car_in_the_middle_is_clear_and_one_off_the_screen_is_not() -> void:
-	var eye := Frame.camera_at(RallyTrack.by_id(RaceSession.TRACK_ID), Vector2(SIZE))
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(5.8, 6.8), 4.0, 3.0), true, "a car inside the loop")
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(40.0, 6.8), 4.0, 3.0), false, "a car far to the right")
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(5.8, 40.0), 4.0, 3.0), false, "a car far below")
-	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(5.8, -30.0), 4.0, 3.0), false, "a car far above")
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	var eye := Frame.camera_at(track, Vector2(SIZE))
+	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 5.8, 6.8), 4.0, 3.0), true, "a car inside the loop")
+	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 40.0, 6.8), 4.0, 3.0), false, "a car far to the right")
+	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 5.8, 40.0), 4.0, 3.0), false, "a car far below")
+	eq(Frame.clear(eye, Vector2(SIZE), Map.to_world(track, 5.8, -30.0), 4.0, 3.0), false, "a car far above")
 
 
 # Wherever a car is called clear, the room worked out from points all over its reach is the whole room.
 func test_a_clear_car_has_all_the_room() -> void:
-	var eye := Frame.camera_at(RallyTrack.by_id(RaceSession.TRACK_ID), Vector2(SIZE))
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	var eye := Frame.camera_at(track, Vector2(SIZE))
 	var reach := 4.0
 	var most := 3.0
 	var clear := 0
 	var short := 0
 	for x in range(-80, 200):
 		for y in range(-80, 200):
-			var at := Map.to_world(x * 0.1, y * 0.1)
+			var at := Map.to_world(track, x * 0.1, y * 0.1)
 			if not Frame.clear(eye, Vector2(SIZE), at, reach, most):
 				continue
 			clear += 1

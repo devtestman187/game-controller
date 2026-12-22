@@ -6,8 +6,8 @@ const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const CornerSpec := preload("res://scripts/rally/rally_corner.gd")
 const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 
-## The board is 14 by 14 tiles and the road 2 tiles wide, as in today's RallyRules.
-const BOARD_TILES := 14
+## Loop A's board, width by height, and the road 2 tiles wide, as in today's RallyRules.
+const LOOP_A_BOARD_TILES := Vector2i(14, 14)
 const ROAD_WIDTH_TILES := 2.0
 ## Where along the loop (arc length, tiles) the rabbit crosses the road.
 const LOOP_A_RABBIT_PROGRESS_TILES := 33.28

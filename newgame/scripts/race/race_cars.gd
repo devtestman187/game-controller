@@ -139,13 +139,13 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 	var ride := _ride(id, track, from, to, share)
 	var body := bodies[id]
 	body.transform = Transform3D((flat * Basis(Vector3.RIGHT, ride.y)).scaled_local(Vector3.ONE * _scale),
-		Map.to_world(at.x, at.y, ride.x))
+		Map.to_world(track, at.x, at.y, ride.x))
 	if _looks[i].marked:
 		_stand_marker(ride.y)
 	# The shadow lies on what is under the car: the ramp's slope, or in a jump the ground, smaller the higher it flies.
 	var shrink := lerpf(_shrink(from), _shrink(to), share)
 	shadows[id].transform = Transform3D((flat * Basis(Vector3.RIGHT, ride.w)).scaled_local(Vector3.ONE * _scale * shrink),
-		Map.to_world(at.x, at.y, ride.z + SHADOW_HEIGHT))
+		Map.to_world(track, at.x, at.y, ride.z + SHADOW_HEIGHT))
 	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
 	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
 	for w in 4:

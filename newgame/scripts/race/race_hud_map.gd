@@ -21,6 +21,8 @@ const OTHER_DOT := 0.05
 var _cars: Dictionary[String, Vector2] = {}
 ## The loop in tiles, closed; the track never changes during a race.
 var _loop := PackedVector2Array()
+## The traced track's board, width and height in tiles.
+var _board: Vector2i = Data.LOOP_A_BOARD_TILES
 var _dots := Control.new()
 
 
@@ -69,7 +71,12 @@ func _draw() -> void:
 	var line := PackedVector2Array()
 	for tile in _loop:
 		line.append(_on_map(tile))
-	draw_polyline(line, Kit.ROAD.darkened(0.2), size.x * Data.ROAD_WIDTH_TILES / Data.BOARD_TILES * 0.5, true)
+	draw_polyline(line, Kit.ROAD.darkened(0.2), road_px(), true)
+
+
+## How wide the loop's line is drawn.
+func road_px() -> float:
+	return size.x * Data.ROAD_WIDTH_TILES / _longer_side() * 0.5
 
 
 # The player last, on top of any car beside them.
@@ -86,11 +93,18 @@ func _draw_dot(id: String) -> void:
 	_dots.draw_circle(dot_at(id), dot_radius(id) * 0.75, dot_color(id))
 
 
+## The map is square: the board's longer side fills it, and the shorter one lies in the middle.
 func _on_map(tile: Vector2) -> Vector2:
-	return tile / Data.BOARD_TILES * size.x
+	var side := _longer_side()
+	return (tile + (Vector2(side, side) - Vector2(_board)) * 0.5) / side * size.x
+
+
+func _longer_side() -> float:
+	return maxi(_board.x, _board.y)
 
 
 func _trace(track: RallyTrack) -> void:
+	_board = track.board_tiles
 	for i in LOOP_POINTS + 1:
 		var at: RallyVec = track.point_at(track.length() * i / LOOP_POINTS)
 		_loop.append(Vector2(at.x, at.y))
