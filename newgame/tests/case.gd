@@ -6,6 +6,8 @@ const NetFinder := preload("res://scripts/join/finder.gd")
 const NetFakeFinder := preload("res://scripts/join/fake_finder.gd")
 const NetLastHost := preload("res://scripts/join/last_host_file.gd")
 const NetFakeLastHost := preload("res://tests/fake_last_host_file.gd")
+const NetGraphics := preload("res://scripts/graphics.gd")
+const NetFakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -15,12 +17,13 @@ var failures: Array[String] = []
 var _mounted: Array[Node] = []
 
 
-## No test sweeps the real network or touches the device's last-host file: every Join scene gets these, however it
-## is opened.
+## No test sweeps the real network or touches the device's last-host file or saved picture settings: every Join scene
+## gets these, however it is opened.
 func _init() -> void:
 	NetPage.default_finder = func(_interfaces: Callable) -> NetFinder: return NetFakeFinder.new()
 	NetPage.default_interfaces = func() -> Array: return []
 	NetPage.default_last_host = func() -> NetLastHost: return NetFakeLastHost.new()
+	NetPage.default_graphics = func() -> NetGraphics: return NetGraphics.new(NetFakeGraphicsFile.new())
 
 
 func check(ok: bool, what: String) -> void:

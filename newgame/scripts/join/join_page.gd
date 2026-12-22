@@ -29,6 +29,7 @@ signal back_requested
 static var default_finder := func(own: Callable) -> Finder: return real_finder(own)
 static var default_interfaces := func() -> Array: return IP.get_local_interfaces()
 static var default_last_host := func() -> LastHostFile: return LastHostFile.new()
+static var default_graphics := func() -> Graphics: return Graphics.new()
 
 var make_finder: Callable = default_finder
 var interfaces: Callable = default_interfaces
@@ -65,7 +66,7 @@ static func real_finder(own_interfaces: Callable) -> Finder:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if graphics == null:
-		graphics = Graphics.new()
+		graphics = default_graphics.call()
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	_paper.color = Style.PAPER
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

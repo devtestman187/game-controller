@@ -79,6 +79,12 @@ func test_the_big_screen_race_uses_the_saved_picture_settings_and_every_way_out_
 	Engine.max_fps = cap
 
 
+# What a player saved on this PC must not decide what a test sees.
+func test_a_page_a_test_opens_never_reads_the_saved_settings_of_this_device() -> void:
+	await open_page()
+	check(page.graphics.get("_file") is FakeFile, "the page reads the settings file %s" % page.graphics.get("_file"))
+
+
 # With a pacing host the rate is asked of it, and the engine has no cap of its own.
 func test_a_pacing_host_is_asked_for_the_race_rate_and_gets_the_old_wish_back() -> void:
 	var cap := Engine.max_fps
