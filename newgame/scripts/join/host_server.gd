@@ -7,6 +7,7 @@ const Message := preload("res://scripts/join/message.gd")
 const HostEvent := preload("res://scripts/join/host_event.gd")
 const HostRules := preload("res://scripts/join/host_rules.gd")
 const Link := preload("res://scripts/join/host_link.gd")
+const Answerer := preload("res://scripts/join/host_answerer.gd")
 
 ## The port the game's host listens on, so a player types the address alone. Unprivileged and not in common use.
 const DEFAULT_PORT := 47810
@@ -29,6 +30,8 @@ signal state_skipped(seat: int)
 ## A packet from the seat's phone was thrown away for its size.
 signal packet_dropped(seat: int)
 
+## Tells phones on the network where this host is; its counters are for the trial log.
+var answerer := Answerer.new()
 var _listener := TCPServer.new()
 var _crypto := Crypto.new()
 var _rules: HostRules
@@ -46,6 +49,8 @@ func start(bind_address: String, port_wanted: int) -> Error:
 	var error := _listener.listen(port_wanted, bind_address)
 	if error == OK:
 		_rules = HostRules.new(_crypto.generate_random_bytes)
+		# Hosting goes on without it: a phone can still join by typing the address.
+		answerer.open(bind_address, port())
 	return error
 
 
@@ -75,6 +80,7 @@ func connection_of(seat: int) -> int:
 func step(delta_ms: int) -> void:
 	if not _listener.is_listening():
 		return
+	answerer.step(delta_ms)
 	_accept()
 	for connection: int in _links.keys():
 		# A signal's receiver may have closed the host.
@@ -98,6 +104,7 @@ func close() -> void:
 	if not _listener.is_listening():
 		return
 	_listener.stop()
+	answerer.close()
 	_apply(_rules.shut_down())
 	for link: Link in _links.values():
 		link.shut()
