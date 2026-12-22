@@ -47,6 +47,15 @@ func test_a_stall_counts_as_a_tenth_of_a_second() -> void:
 	eq(flow.number(), 3, "2.9 s left")
 
 
+func test_the_ending_has_its_own_screen_and_counts_nothing_here() -> void:
+	var flow := Flow.new()
+	flow.play()
+	flow.celebrate()
+	eq(flow.screen, Flow.Screen.ENDING, "ending")
+	check(not flow.step(DT), "no count")
+	eq(flow.screen, Flow.Screen.ENDING, "stays")
+
+
 func test_nothing_counts_on_the_choice_or_the_end() -> void:
 	var flow := Flow.new()
 	check(not flow.step(DT), "choice")

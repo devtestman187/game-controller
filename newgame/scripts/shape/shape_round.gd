@@ -19,6 +19,8 @@ var elapsed_s: float = 0.0
 var finish_time_s: float = -1.0
 ## The index of the target to light up for the piece in hand, or -1.
 var hint_slot: int = -1
+## The pieces that snapped in, by their index in the puzzle, first placed first.
+var placed_order: Array[int] = []
 
 ## How long the piece in hand has been held.
 var _held_s: float = 0.0
@@ -41,6 +43,7 @@ func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
 	_count_down(dt, events)
 	var held_before := board.held
 	events.append_array(board.step(dt, controls))
+	_note_placed(events)
 	_update_hint(held_before, dt)
 	_check_end(events)
 	return events
@@ -51,6 +54,12 @@ func _count_down(dt: float, events: Array[ShapeEvent]) -> void:
 	time_left_s = maxf(0.0, time_left_s - dt)
 	if time_left_s > 0 and warning() and ceili(before) != ceili(time_left_s):
 		events.append(ShapeEvent.new(ShapeEvent.Kind.TICK))
+
+
+func _note_placed(events: Array[ShapeEvent]) -> void:
+	for event in events:
+		if event.kind == ShapeEvent.Kind.SNAP:
+			placed_order.append(event.piece)
 
 
 ## The wait starts with the first step after the one that picked the piece up.

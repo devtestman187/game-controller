@@ -6,6 +6,8 @@ const Models := preload("res://scripts/shape/shape_models.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Colors := preload("res://scripts/shape/rules/rules_colors.gd")
 const DATA := "res://data/shape/"
+const FinishedModels := preload("res://scripts/shape/shape_finished_models.gd")
+const NOTE := "note: no finished model of their own, a plain one is made from the pieces: "
 ## Under build/, which git ignores.
 const DIR := "res://build/puzzle-tool-test"
 const TEMPLATE := """{
@@ -124,7 +126,18 @@ func test_new_wants_a_known_level() -> void:
 func test_check_passes_a_clean_library() -> void:
 	_clean_library({}, [])
 	eq(_run(["check"]), 0, "exit: %s" % [_out])
-	eq(_out, ["PASS: 2 puzzles, no issues"] as Array[String], "lines")
+	eq(_out, [NOTE + "tree, tower", "PASS: 2 puzzles, no issues"] as Array[String], "lines")
+
+
+func test_check_of_one_id_notes_only_its_missing_model() -> void:
+	_clean_library({}, [])
+	eq(_run(["check", "tower"]), 0, "exit")
+	eq(_out, [NOTE + "tower", "PASS: tower, no issues"] as Array[String], "lines")
+
+
+func test_a_puzzle_with_a_model_is_not_noted() -> void:
+	var models: Dictionary[String, String] = {"tree": "res://models/tree.tscn"}
+	eq(FinishedModels.missing(["tree", "tower"], models), ["tower"] as Array[String], "without a model")
 
 
 func test_check_prints_a_size_issue_and_fails() -> void:

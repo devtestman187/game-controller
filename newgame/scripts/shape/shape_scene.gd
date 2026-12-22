@@ -3,8 +3,8 @@
 ## the round's shape_fit (shape_layout before the first round); shape_flow says which screen shows.
 extends Node3D
 
-## The start page's contract (scripts/start.gd): finished is sent when a round ends. back_requested asks for the start
-## page, from the Back on the choice; the Back on the end card goes to the choice.
+## The start page's contract (scripts/start.gd): finished is sent when a round's end card shows. back_requested asks
+## for the start page, from the Back on the choice; the Back on the end card goes to the choice.
 signal finished
 signal back_requested
 
@@ -25,6 +25,9 @@ const Choice := preload("res://scripts/shape/shape_choice.gd")
 const Count := preload("res://scripts/shape/shape_count.gd")
 const End := preload("res://scripts/shape/shape_end.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Finale := preload("res://scripts/shape/shape_finale.gd")
+const Done := preload("res://scripts/shape/shape_done.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
 
 var flags: Flags
 ## Replaces the safe area (safe_area.gd) in tests.
@@ -45,18 +48,20 @@ var flow := Flow.new()
 var choice := Choice.new()
 var count := Count.new()
 var ending := End.new()
+var finale := Finale.new()
 
 
 func _ready() -> void:
 	if phone == null:
 		phone = Device.here()
 	_add_pad_ok()
-	for node: Node in [view, marks, clock, pad, count, ending, choice]:
+	for node: Node in [view, marks, clock, pad, count, ending, choice, finale]:
 		add_child(node)
 	choice.picked.connect(pick)
 	choice.back.pressed.connect(back_requested.emit)
 	ending.again_pressed.connect(func() -> void: pick(game.board.puzzle.id))
 	ending.back_pressed.connect(choose)
+	finale.over.connect(_show_card)
 	_layout()
 	choose()
 
@@ -98,6 +103,8 @@ func _process(delta: float) -> void:
 		else:
 			count.show_number(flow.number())
 			show_state()
+	elif flow.screen == Flow.Screen.ENDING:
+		finale.step(delta)
 	elif flow.screen == Flow.Screen.PLAY:
 		game.step(delta, pad.read(delta))
 		show_state()
@@ -120,7 +127,17 @@ func _deal(puzzle: Puzzle) -> void:
 	_layout()
 
 
+## A finished picture goes through the ending step; time up has no winner and no ending.
 func _end() -> void:
+	if game.phase != Round.Phase.FINISHED:
+		_show_card()
+		return
+	flow.celebrate()
+	_show_screen()
+	finale.begin(Done.of(game, Marks.PLAYER, Kit.COLORS[Marks.PLAYER]))
+
+
+func _show_card() -> void:
 	flow.finish()
 	_show_screen()
 	var done := game.phase == Round.Phase.FINISHED
@@ -139,9 +156,12 @@ func _show_screen() -> void:
 	choice.visible = screen == Flow.Screen.CHOOSE
 	count.visible = screen == Flow.Screen.COUNT
 	ending.visible = screen == Flow.Screen.END
+	if screen != Flow.Screen.ENDING:
+		finale.cancel()
 	view.visible = screen != Flow.Screen.CHOOSE
-	# The end card stands in the tray's place, and the tray's frame would show round it.
-	view.tray.visible = screen != Flow.Screen.END
+	# The end card stands in the tray's place, and the tray's frame would show round it. In the ending the tray is
+	# already empty and only the picture stays.
+	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
 	marks.visible = playing or screen == Flow.Screen.COUNT
 	clock.visible = playing
 	if game != null:

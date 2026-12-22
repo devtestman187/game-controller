@@ -4,7 +4,8 @@ extends RefCounted
 
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 
-enum Screen { CHOOSE, COUNT, PLAY, END }
+## ENDING is between the finished picture and the end card (shape_finale.gd times it).
+enum Screen { CHOOSE, COUNT, PLAY, ENDING, END }
 
 const COUNT_FROM := 3
 ## One number of the count, today's countdown pace.
@@ -38,6 +39,10 @@ func number() -> int:
 
 func play() -> void:
 	screen = Screen.PLAY
+
+
+func celebrate() -> void:
+	screen = Screen.ENDING
 
 
 func finish() -> void:

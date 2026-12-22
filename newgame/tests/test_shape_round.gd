@@ -150,6 +150,23 @@ func test_the_last_piece_finishes_the_picture_with_the_time_taken() -> void:
 	eq(game.board.pointer, before, "nothing moves")
 
 
+## Targets at x 36 and 66: piece 1 goes to the wrong place first, then both snap, the second one first.
+func test_the_round_keeps_the_order_the_pieces_were_placed() -> void:
+	var game := _round([SQUARE, '{"circle": 5}'])
+	_take(game, 1, Vector2(60, 50))
+	_press(game)
+	_idle(game, 1)
+	eq(game.placed_order, [] as Array[int], "a wrong drop is not placed")
+	_take(game, 1, Vector2(60, 50))
+	game.board.lies[1].pos = Vector2(66, 33)
+	_press(game)
+	_idle(game, 1)
+	_take(game, 0, Vector2(60, 50))
+	game.board.lies[0].pos = Vector2(36, 33)
+	_press(game)
+	eq(game.placed_order, [1, 0] as Array[int], "as placed")
+
+
 func test_a_drop_on_the_last_step_finishes_instead_of_time_up() -> void:
 	var game := _round([SQUARE])
 	_take(game, 0, Vector2(60, 50))

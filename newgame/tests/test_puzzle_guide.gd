@@ -86,6 +86,11 @@ func test_the_two_color_distance_is_stated() -> void:
 	check(_guide().contains(said), "the guide should say two colors keep " + said)
 
 
+func test_the_finished_model_has_its_part() -> void:
+	check(_guide().contains("## The finished model (later)"), "heading")
+	check(_guide().contains("shape_finished_models.gd"), "where the model list is")
+
+
 func test_the_look_is_called_day() -> void:
 	check(not _guide().contains("Sunny"), "the new game's look is Day, not Sunny")
 

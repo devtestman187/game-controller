@@ -5,6 +5,8 @@ extends RefCounted
 const Library := preload("res://tools/puzzle_library.gd")
 const NewPuzzle := preload("res://tools/puzzle_new.gd")
 const RuleIssue := preload("res://scripts/shape/rules/rule_issue.gd")
+const FinishedModels := preload("res://scripts/shape/shape_finished_models.gd")
+const NO_MODEL_NOTE := "note: no finished model of their own, a plain one is made from the pieces: "
 const OK_CODE := 0
 ## An issue, or a refusal by new.
 const FAILED := 1
@@ -74,9 +76,23 @@ static func _check(folder: String, id: String, out: Array[String]) -> int:
 	var issues: Array[RuleIssue] = library.issues() if id == "" else library.issues_of(id)
 	for issue in issues:
 		out.append(issue.message)
+	_note_models(library, id, out)
 	var checked := "%d puzzles" % library.puzzles.size() if id == "" else id
 	if issues.is_empty():
 		out.append("PASS: %s, no issues" % checked)
 		return OK_CODE
 	out.append("FAIL: %s, %d issues" % [checked, issues.size()])
 	return FAILED
+
+
+## A note, never an issue: a puzzle without its own finished model still plays.
+static func _note_models(library: Library, id: String, out: Array[String]) -> void:
+	var ids: Array[String] = []
+	if id == "":
+		for puzzle in library.puzzles:
+			ids.append(puzzle.id)
+	else:
+		ids.append(id)
+	var without := FinishedModels.missing(ids)
+	if not without.is_empty():
+		out.append(NO_MODEL_NOTE + ", ".join(without))

@@ -172,6 +172,10 @@ A `color` is a token or `"#RRGGBB"`. Every token should stand out from the board
 
 The two numbers are the OKLab distance from the board in each look; a piece is seen when it keeps 0.15 or more. A color the table has no name for is written as a hex code, and `check` asks for more distance if it sits too close to the board. The Night numbers are for the night look that is not in the new game yet, so treat them as provisional.
 
+## The finished model (later)
+
+In a later step a finished picture comes to life as a toy model. Nothing about that goes in the puzzle file, and a new puzzle needs no model: without one it gets a plain version made from its own pieces. Which model belongs to which puzzle is listed by puzzle id in [`shape_finished_models.gd`](../scripts/shape/shape_finished_models.gd), empty today. `check` names the puzzles without their own model in a `note:` line, which is not an issue.
+
 ## Before you commit
 
 Run `newgame/tools/puzzle.sh check` on the whole library, not only your puzzle, so a broken neighbor is caught too. Three rules are the ones a new picture most often breaks:
