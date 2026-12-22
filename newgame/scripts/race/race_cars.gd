@@ -87,6 +87,22 @@ func place(sim: RallySim) -> void:
 		_place_car(i, sim)
 
 
+## Moves one car's whole picture along the ground, until the next place(). The rules' car stays where it is.
+func shift(id: String, by: Vector3) -> void:
+	var i := bodies.keys().find(id)
+	bodies[id].position += by
+	shadows[id].position += by
+	for w in 4:
+		_shift_instance(wheels.multimesh, i * 4 + w, by)
+	_shift_instance(_keys.multimesh, i, by)
+
+
+static func _shift_instance(multi: MultiMesh, index: int, by: Vector3) -> void:
+	var at := multi.get_instance_transform(index)
+	at.origin += by
+	multi.set_instance_transform(index, at)
+
+
 # A pointer over the player's car.
 func _mark(kit: Kit, body: Node3D) -> void:
 	var m := Models.Mesher.new()

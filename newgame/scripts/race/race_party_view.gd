@@ -15,6 +15,7 @@ const Cars := preload("res://scripts/race/race_cars.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const Map := preload("res://scripts/race/race_map.gd")
+const Spread := preload("res://scripts/race/race_spread.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -28,6 +29,14 @@ const HALO := Vector2(2.1, 2.7)
 const HALO_RIM := 0.3
 ## Where the computer cars' colors come from: the first that no player has.
 const SEAT_COLORS := 4
+## The head is a ball in the driver's mesh: its middle over the neck and its height, in the driver's units.
+const HEAD_MIDDLE := Vector3(0, 1.25, 0)
+const HEAD_UNITS := 1.9
+## How fast a bunched car's picture moves aside and back, in head widths a second: faster than cars close in on each
+## other, slow enough to be seen as a slide.
+const ASIDE_WIDTHS_PER_S := 4.0
+## The time between two pictures when the page names none.
+const FRAME_S := 1.0 / 60.0
 
 var camera := Camera3D.new()
 ## The cars by car id, in the grid's order.
@@ -37,6 +46,7 @@ var _session: RaceSession
 var _kit := Kit.new()
 var _pieces: Pieces
 var _cars: Cars
+var _spread := Spread.new()
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
 
@@ -78,16 +88,22 @@ func show_session(session: RaceSession) -> void:
 	_cars = Cars.new(_kit, CAR_SCALE, _field, looks)
 	cars = _cars.bodies
 	_ring_players(looks)
-	update()
+	_spread.forget()
+	# The first picture has nothing to slide from: bunched cars stand apart in it at once.
+	_draw(INF)
 
 
-## Places everything as the race stands now.
-func update() -> void:
-	if _session == null:
-		return
+## Places everything as the race stands now, `step_s` after the last picture.
+func update(step_s := FRAME_S) -> void:
+	if _session != null:
+		_draw(ASIDE_WIDTHS_PER_S * step_s)
+
+
+func _draw(max_aside_step: float) -> void:
 	_cars.place(_session.sim)
 	for body: Node3D in cars.values():
 		_turn_face(body)
+	_part_cars(max_aside_step)
 	var alone := _session.players.size() == 1
 	_pieces.place(_session.sim, _session.players[0].id if alone else "")
 
@@ -106,6 +122,23 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 		var color: int = color_of[id] if color_of.has(id) else free.pop_front()
 		looks.append(CarLook.new(id, color, SpeedCars.HATS[color]))
 	return looks
+
+
+# Draws bunched cars apart. It works out where the heads are on the screen's plane, asks for their offsets there, and
+# finds the move along the ground that shows as that offset.
+func _part_cars(max_aside_step: float) -> void:
+	var right := camera.basis.x
+	var up := camera.basis.y
+	var width := HEAD_UNITS * CAR_SCALE * DRIVER_SCALE
+	var heads: Dictionary[String, Vector2] = {}
+	for id: String in cars:
+		var head := cars[id].transform * (cars[id].get_node("Driver") as Node3D).transform * HEAD_MIDDLE
+		heads[id] = Vector2(right.dot(head), up.dot(head)) / width
+	var offsets := _spread.offsets(heads, max_aside_step)
+	var det := right.x * up.z - right.z * up.x
+	for id in offsets:
+		var by := offsets[id] * width
+		_cars.shift(id, Vector3(by.x * up.z - right.z * by.y, 0.0, right.x * by.y - by.x * up.x) / det)
 
 
 # The driver looks at the screen whichever way the car drives.

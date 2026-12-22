@@ -186,7 +186,11 @@ func test_the_cars_move_with_the_race() -> void:
 	# Past the 3 s countdown and 2 s of driving, straight ahead.
 	for i in 300:
 		session.run_for(1.0 / 60.0)
-	view.update()
+	# Bunched cars are drawn apart on purpose (test_race_party_spread has the near cars). This test is about where the
+	# rules have each car, so they are put far from each other, with frames enough for the pictures to settle.
+	_put(session, "s1", 14.0)
+	for frame in 120:
+		view.update()
 	for id: String in ["s0", "s1"]:
 		if not view.cars.has(id):
 			check(false, "no car " + id)

@@ -1,0 +1,149 @@
+## Cars that bunch on the big screen are drawn a little apart, so that each player finds theirs: every head clear of
+## every other, smoothly, and no further from the rules' place than the road is wide.
+extends "res://tests/case.gd"
+
+const View := preload("res://scripts/race/race_party_view.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
+
+const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(1920, 1080)]
+## Heads' middles are at least this share of a head's width apart on the screen.
+const APART := 0.8
+## The head is a ball in the driver's mesh: its middle over the neck and its half height, in the driver's units.
+const HEAD_MIDDLE := Vector3(0, 1.25, 0)
+const HEAD_HALF := 0.95
+## The most a picture may move aside from one frame to the next, and the most it may be aside at all, in units. A road
+## is under 7 units wide and a head about 3.
+const STEP_LIMIT := 0.25
+const ASIDE_LIMIT := 4.0
+## Frames enough for any picture to have settled.
+const SETTLE := 120
+
+
+func _session(count: int) -> RaceSession:
+	var players: Array[RacePlayer] = []
+	for color in count:
+		players.append(RacePlayer.new("s%d" % color, color))
+	return RaceSession.new(Options.new(), 1, players)
+
+
+func _view(session: RaceSession, size: Vector2i) -> View:
+	var view := View.new()
+	await mount(view, size)
+	view.show_session(session)
+	return view
+
+
+func _put(session: RaceSession, id: String, progress: float) -> void:
+	var p := session.sim.track.point_beside(progress, 0.0)
+	var t := session.sim.track.tangent_at(progress)
+	var car: RallyCar = session.sim.cars[id]
+	car.x = p.x
+	car.y = p.y
+	car.heading = atan2(t.y, t.x)
+
+
+# How far the car's picture stands from the rules' place, on the ground. Tile (7, 7) is the world's middle and a tile
+# is 3.2 units.
+func _aside(view: View, session: RaceSession, id: String) -> Vector2:
+	var car: RallyCar = session.sim.cars[id]
+	var at := view.cars[id].position
+	return Vector2(at.x - (car.x - 7.0) * 3.2, at.z - (car.y - 7.0) * 3.2)
+
+
+# The distance between two heads' middles on the screen, in widths of the first head.
+func _heads_apart(view: View, a: String, b: String) -> float:
+	var at: Array[Vector2] = []
+	var width := 0.0
+	for id: String in [a, b]:
+		var whole := (view.cars[id].get_node("Driver") as Node3D).global_transform
+		var middle := whole * HEAD_MIDDLE
+		var half := view.camera.global_basis.y * HEAD_HALF * whole.basis.get_scale().y
+		at.append(view.camera.unproject_position(middle))
+		if width == 0.0:
+			width = view.camera.unproject_position(middle + half).distance_to(
+				view.camera.unproject_position(middle - half))
+	return at[0].distance_to(at[1]) / width
+
+
+func _closest(view: View) -> float:
+	var least := INF
+	var ids: Array[String] = view.cars.keys()
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			least = minf(least, _heads_apart(view, ids[i], ids[j]))
+	return least
+
+
+func test_every_head_is_clear_of_the_others_on_the_start_grid_from_the_first_picture() -> void:
+	for size in SCREENS:
+		for count: int in [2, 3, 4]:
+			var view := await _view(_session(count), size)
+			var least := _closest(view)
+			check(least >= APART, "%s, %d cars on the grid: heads %.2f widths apart, want %.2f" % [size, count, least,
+				APART])
+			unmount()
+
+
+func test_four_cars_at_one_point_show_four_heads() -> void:
+	for size in SCREENS:
+		var session := _session(4)
+		var view := await _view(session, size)
+		for spot: float in [0.0, 5.0, 9.0, 14.0, 18.0, 23.0, 27.0]:
+			for i in 4:
+				_put(session, "s%d" % i, spot)
+			for frame in SETTLE:
+				view.update()
+			var least := _closest(view)
+			check(least >= APART, "%s at %.0f: heads %.2f widths apart, want %.2f" % [size, spot, least, APART])
+			for i in 4:
+				var far := _aside(view, session, "s%d" % i).length()
+				check(far <= ASIDE_LIMIT, "%s at %.0f: s%d drawn %.1f units aside" % [size, spot, i, far])
+		unmount()
+
+
+func test_cars_far_apart_are_drawn_where_the_rules_have_them() -> void:
+	var session := _session(4)
+	var view := await _view(session, SCREENS[0])
+	for i in 4:
+		_put(session, "s%d" % i, 9.0 * i)
+	for frame in SETTLE:
+		view.update()
+	for i in 4:
+		var far := _aside(view, session, "s%d" % i).length()
+		check(far < 0.001, "s%d is drawn %.3f units aside with no car near" % [i, far])
+
+
+# One car drives through another, 3 tiles a second faster: the pictures give way bit by bit and come back.
+func test_a_car_passing_another_moves_the_pictures_smoothly_and_keeps_both_heads_in_sight() -> void:
+	for spot: float in [0.0, 7.0, 14.0, 21.0, 27.0]:
+		var session := _session(2)
+		var view := await _view(session, SCREENS[0])
+		_put(session, "s0", spot)
+		_put(session, "s1", spot - 4.0)
+		for frame in SETTLE:
+			view.update()
+		var before: Array[Vector2] = [_aside(view, session, "s0"), _aside(view, session, "s1")]
+		var step := 0.0
+		var far := 0.0
+		var least := INF
+		for frame in 161:
+			_put(session, "s1", spot - 4.0 + 0.05 * frame)
+			view.update()
+			for i in 2:
+				var now := _aside(view, session, "s%d" % i)
+				step = maxf(step, now.distance_to(before[i]))
+				far = maxf(far, now.length())
+				before[i] = now
+			least = minf(least, _closest(view))
+		check(step <= STEP_LIMIT, "at %.0f: a picture jumped %.2f units in a frame" % [spot, step])
+		check(far <= ASIDE_LIMIT, "at %.0f: a picture was %.1f units aside" % [spot, far])
+		check(least >= APART, "at %.0f: heads came within %.2f widths while passing" % [spot, least])
+		for frame in SETTLE:
+			view.update()
+		for i in 2:
+			var left := _aside(view, session, "s%d" % i).length()
+			check(left < 0.001, "at %.0f: s%d still %.3f units aside after parting" % [spot, i, left])
+		unmount()
