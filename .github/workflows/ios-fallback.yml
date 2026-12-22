@@ -1,10 +1,12 @@
-# FALLBACK ONLY: unsigned iOS build on a GitHub-hosted macOS runner.
-# Use it when Codemagic is unavailable or out of minutes. Start it manually from
-# GitHub > Actions > "iOS fallback (unsigned)" > Run workflow. Primary path: codemagic.yaml.
+# TRIAL (branch ios-gh-trial only, never merged): unsigned iOS build on GitHub's Xcode 27 Mac.
+# No signing, no secrets, no upload. Start it by hand: Actions > "iOS fallback (unsigned)" > Run workflow.
 name: iOS fallback (unsigned)
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ios-fallback
@@ -12,8 +14,9 @@ concurrency:
 
 jobs:
   build-ios:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    # The free standard Mac. Never xcode-27-xlarge: that one is billed.
+    runs-on: xcode-27
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -21,28 +24,33 @@ jobs:
           flutter-version: '3.47.8'
           channel: stable
           cache: true
-      - name: Show Xcode
-        run: xcodebuild -version
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          version="$(xcodebuild -version)"
+          echo "$version"
+          case "$version" in
+            "Xcode 27.2"*) ;;
+            *) echo "Xcode 27.2 is not active"; exit 1 ;;
+          esac
+      - name: Machine before the build
+        run: |
+          sysctl -n hw.ncpu hw.memsize
+          df -h /
       - name: Get packages
         run: flutter pub get
-      - name: Analyze
-        run: flutter analyze controller_app packages/protocol
-      - name: Test
-        run: |
-          (cd packages/protocol && dart test)
-          (cd controller_app && flutter test)
       - name: Build iOS (release, no codesign)
         working-directory: controller_app
         run: flutter build ios --release --no-codesign
-      - name: Package unsigned .ipa
-        working-directory: controller_app/build/ios
+      - name: Look inside the app
+        working-directory: controller_app
         run: |
-          rm -rf Payload ipa && mkdir -p Payload ipa
-          cp -R iphoneos/Runner.app Payload/
-          zip -qry "ipa/controller-unsigned-gha-${GITHUB_RUN_NUMBER}.ipa" Payload
-          ls -lh ipa
-      - uses: actions/upload-artifact@v7
-        with:
-          name: controller-unsigned-ipa
-          path: controller_app/build/ios/ipa/*.ipa
-          retention-days: 14
+          app=build/ios/iphoneos/Runner.app
+          du -sh "$app"
+          ls -lh "$app" "$app/Frameworks"
+          # The game file inside the app must be the one in the repository.
+          cmp ios/GodotMap/Runner.pck "$app/Runner.pck"
+          echo "Game file: same as in the repository"
+      - name: Machine after the build
+        if: always()
+        run: df -h /
