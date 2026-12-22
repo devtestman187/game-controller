@@ -45,6 +45,8 @@ var graphics: Graphics
 var scenes: Array[Dictionary] = SCENES.duplicate()
 ## The frame rate toggle, hidden on a screen that shows no more than about 60 pictures a second.
 var motion: Button = null
+## The super resolution toggle, hidden where MetalFX Spatial cannot run.
+var upscale: Button = null
 
 var _back: ColorRect
 var _title: Label
@@ -160,6 +162,7 @@ func _build() -> void:
 		add_child(b)
 		buttons.append(b)
 	_build_motion()
+	_build_upscale()
 	_hint = Style.label("Up or down, then OK", Style.number_font(), 16)
 	_hint.name = "Hint"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -173,6 +176,25 @@ func _build_motion() -> void:
 	motion.pressed.connect(_switch_motion)
 	add_child(motion)
 	_name_motion()
+
+
+func _build_upscale() -> void:
+	upscale = Style.button("")
+	upscale.name = "Upscale"
+	upscale.visible = graphics.offers_upscale()
+	upscale.pressed.connect(_switch_upscale)
+	add_child(upscale)
+	_name_upscale()
+
+
+func _switch_upscale() -> void:
+	graphics.set_upscaling(not graphics.upscaling())
+	_name_upscale()
+
+
+func _name_upscale() -> void:
+	# Placeholder words: the owner picks them.
+	upscale.text = "Super resolution: " + ("On" if graphics.upscaling() else "Off")
 
 
 func _switch_motion() -> void:
@@ -208,6 +230,8 @@ func _rows() -> Array[Array]:
 	var toggles: Array[Button] = []
 	if graphics.offers_high():
 		toggles.append(motion)
+	if graphics.offers_upscale():
+		toggles.append(upscale)
 	if not toggles.is_empty():
 		rows.append(toggles)
 	return rows
@@ -256,3 +280,4 @@ func _show_page(shown: bool) -> void:
 	for node: Control in [_back, _title, _hint] + buttons:
 		node.visible = shown
 	motion.visible = shown and graphics.offers_high()
+	upscale.visible = shown and graphics.offers_upscale()

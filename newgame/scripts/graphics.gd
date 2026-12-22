@@ -5,6 +5,7 @@ extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
+const Gpu := preload("res://scripts/gpu.gd")
 
 enum Kind { COMPUTER, MOBILE }
 
@@ -16,6 +17,8 @@ const OFFER_ABOVE_HZ := 65.0
 const MIN_SCREEN_HZ := 30.0
 const MAX_SCREEN_HZ := 480.0
 const MIN_SCALE := 0.5
+## The share of the screen's size MetalFX Spatial draws from: about two thirds, under half the pixels.
+const UPSCALE_FROM := 0.67
 const MSAA_MODES: Dictionary[int, Viewport.MSAA] = {
 	0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}
 ## The side of the sun's shadow picture: sharp enough for a toy car seen from the fixed camera.
@@ -23,11 +26,12 @@ const SHADOW_SIZE_PX := 2048
 const SHADOW_SETTING := "rendering/lights_and_shadows/directional_shadow/"
 ## The plain look. Both kinds start the same today; the table is where a kind gets its own start.
 const DEFAULTS: Dictionary[Kind, Dictionary] = {
-	Kind.COMPUTER: {"high_fps": false, "scale": 1.0, "msaa": 2, "shadows": true},
-	Kind.MOBILE: {"high_fps": false, "scale": 1.0, "msaa": 2, "shadows": true},
+	Kind.COMPUTER: {"high_fps": false, "scale": 1.0, "msaa": 2, "shadows": true, "metalfx": false},
+	Kind.MOBILE: {"high_fps": false, "scale": 1.0, "msaa": 2, "shadows": true, "metalfx": false},
 }
 
 var _file: GraphicsFile
+var _gpu: Gpu
 var _screen: Callable
 var _saved: Dictionary
 var _flags := Flags.new()
@@ -38,7 +42,9 @@ var _old_cap := -1
 
 
 ## screen returns the screen's refresh rate; empty means ask the display.
-func _init(file: GraphicsFile = null, screen: Callable = Callable(), kind: Kind = device_kind()) -> void:
+func _init(file: GraphicsFile = null, screen: Callable = Callable(), kind: Kind = device_kind(),
+		gpu: Gpu = null) -> void:
+	_gpu = gpu if gpu != null else Gpu.new()
 	_file = file if file != null else GraphicsFile.new()
 	_screen = screen if screen.is_valid() else _display_rate
 	_saved = DEFAULTS[kind].duplicate()
@@ -85,8 +91,39 @@ func fps_cap() -> int:
 	return roundi(screen_hz()) if high_fps() else BASE_FPS
 
 
+## MetalFX Spatial needs the Metal driver, a renderer with a rendering device, and the chip's own support.
+func offers_upscale() -> bool:
+	return _gpu.driver() == "metal" and _gpu.method() != "gl_compatibility" and _gpu.has_metalfx_spatial()
+
+
+## Asked for, not proven: a script cannot tell which upscaler the engine really runs.
+func upscaling() -> bool:
+	return _saved.metalfx and offers_upscale()
+
+
+func set_upscaling(on: bool) -> void:
+	_saved.metalfx = on
+	_file.write(JSON.stringify(_saved))
+
+
+## What the speed lines call the upscale choice, and what the end panel calls it.
+func upscale_field() -> String:
+	return "metalfx_spatial_asked" if upscaling() else "none"
+
+
+func upscale_words() -> String:
+	return "MetalFX Spatial (asked)" if upscaling() else "none"
+
+
+## The 3D picture's size on a screen of that size; the engine drops the fraction.
+func drawn_size(size: Vector2) -> Vector2i:
+	return Vector2i(size * drawing_scale())
+
+
 func drawing_scale() -> float:
-	return _flags.scale if _flags.given.has("--scale") else _saved.scale
+	if _flags.given.has("--scale"):
+		return _flags.scale
+	return UPSCALE_FROM if upscaling() else _saved.scale
 
 
 func msaa() -> int:
@@ -117,7 +154,8 @@ func apply(viewport: Viewport) -> void:
 	_old = {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale,
 		"max_fps": Engine.max_fps}
 	viewport.msaa_3d = MSAA_MODES[msaa()]
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_mode = (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
+		else Viewport.SCALING_3D_MODE_BILINEAR)
 	viewport.scaling_3d_scale = drawing_scale()
 	Engine.max_fps = fps_cap()
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZE_PX, true)
@@ -147,7 +185,7 @@ func _load() -> void:
 	if json.parse(_file.read()) != OK or not json.data is Dictionary:
 		return
 	var found: Dictionary = json.data
-	for key: String in ["high_fps", "shadows"]:
+	for key: String in ["high_fps", "shadows", "metalfx"]:
 		if found.get(key) is bool:
 			_saved[key] = found[key]
 	# JSON numbers are floats.
