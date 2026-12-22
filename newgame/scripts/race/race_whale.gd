@@ -44,12 +44,20 @@ const BIG_WIDTH := 0.9
 const BIG_LIFT_UNITS := 0.5
 ## With the spout wide open the arcs land this much farther out, toward the pool's rim.
 const BIG_REACH_UNITS := 0.65
-## The celebration's own drops, in the winner's color: where their streams land (angles round the pool, on its stone
-## rim), how many in each, their width and lift.
-const WINNER_DEG: Array[float] = [140.0, 40.0, 180.0, 0.0, 90.0]
-const WINNER_DROPS := 10
-const WINNER_WIDTH := 0.62
-const WINNER_LIFT_UNITS := 1.5
+## The celebration's confetti of water: round drops in the winner's color that fall in columns from the spout's head.
+## The columns stand farther apart than the largest drop is wide, so that no two drops ever run together. For each:
+## its place beside the head, how far toward the camera, and how far down its first drop starts (in gaps between two
+## drops), uneven so that the drops make no rows.
+const WINNER_X: Array[float] = [-4.4, -3.45, -2.45, -1.5, -0.55, 0.45, 1.45, 2.4, 3.4, 4.35]
+const WINNER_Z: Array[float] = [0.7, 1.3, 0.9, 1.6, 1.1, 0.6, 1.4, 0.8, 1.5, 1.0]
+const WINNER_START: Array[float] = [0.0, 0.55, 0.2, 0.8, 0.35, 0.95, 0.6, 0.1, 0.75, 0.4]
+const WINNER_SIZES: Array[float] = [0.62, 0.74, 0.52, 0.68]
+const WINNER_PER_COLUMN := 3
+## A drop comes this much toward the camera as it falls: the camera looks down, which would close the gaps.
+const WINNER_FORWARD_UNITS := 1.2
+const WINNER_FALLS_PER_S := 0.4
+## The drops are gone this high over the water.
+const WINNER_END_UNITS := 0.7
 ## A drop is this many times longer along its way than across.
 const DROP_LONG := 3.3
 ## Drops a second that leave the blowhole in each stream.
@@ -183,7 +191,7 @@ func _pose_spout() -> void:
 	var thick := 1.0 + BIG_WIDTH * open
 	var celebrating := _acts.kind == Acts.Kind.CELEBRATION
 	var water := FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS
-	drop_places.resize(water + (WINNER_DEG.size() * WINNER_DROPS if celebrating else 0))
+	drop_places.resize(water + (WINNER_X.size() * WINNER_PER_COLUMN if celebrating else 0))
 	drop_colors.resize(drop_places.size())
 	drop_colors.fill(Shapes.DROP_MIDDLE)
 	var k := 0
@@ -195,14 +203,25 @@ func _pose_spout() -> void:
 	for i in LANDS_DEG.size():
 		var lift := ARC_LIFT_UNITS + BIG_LIFT_UNITS * open
 		k = _stream(k, [head, _land(i), lift, ARC_WIDTH * thick], ARC_DROPS)
-	if not celebrating:
-		return
-	for i in WINNER_DEG.size():
-		for j in WINNER_DROPS:
-			drop_colors[k + j] = _winner_color
-		var a := deg_to_rad(WINNER_DEG[i])
-		var to := Vector3(cos(a) * Shapes.POOL.x, Shapes.WATER_Y + WINNER_WIDTH, sin(a) * Shapes.POOL.y)
-		k = _stream(k, [head, to, WINNER_LIFT_UNITS * open, WINNER_WIDTH * open], WINNER_DROPS)
+	if celebrating:
+		_pose_confetti(k, head)
+
+
+# Fills the drops from place `k` on with the winner's confetti, which grows and shrinks with the spout.
+func _pose_confetti(k: int, head: Vector3) -> void:
+	var end := Shapes.WATER_Y + WINNER_END_UNITS
+	for column in WINNER_X.size():
+		for j in WINNER_PER_COLUMN:
+			var start := (j + WINNER_START[column]) / WINNER_PER_COLUMN
+			var fallen := fposmod(start + _time_s * WINNER_FALLS_PER_S, 1.0)
+			var forward := head.z + WINNER_Z[column] + WINNER_FORWARD_UNITS * fallen
+			var at := Vector3(head.x + WINNER_X[column], lerpf(head.y, end, fallen), forward)
+			# Small where it appears and where it goes, so that none pops.
+			var shown := clampf(minf(fallen, 1.0 - fallen) * 8.0, 0.0, 1.0) * _acts.open()
+			var wide := WINNER_SIZES[(column + j * 2) % WINNER_SIZES.size()] * shown
+			drop_places[k] = Transform3D(Basis.from_scale(Vector3.ONE * wide), at)
+			drop_colors[k] = _winner_color
+			k += 1
 
 
 # Fills `count` drops from place `k` on, along the thrown arc (from, to, lift, width); returns the next place.

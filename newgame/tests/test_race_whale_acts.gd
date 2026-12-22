@@ -9,6 +9,7 @@ const View := preload("res://scripts/race/race_party_view.gd")
 const World := preload("res://scripts/race/race_world.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
 const Acts := preload("res://scripts/race/race_whale_acts.gd")
+const Shapes := preload("res://scripts/race/race_whale_mesh.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 
@@ -216,6 +217,55 @@ func test_the_winners_color_is_among_the_drops_only_in_the_celebration() -> void
 	view.update(3.0)
 	eq(_drops_colored(fountain, color), 0, "colored drops after it")
 	eq(fountain.drop_places.size(), rest, "drops after it")
+
+
+# The winner-colored drops as circles on the screen: x and y the centre, z the radius, all in pixels.
+func _colored_circles(view: View, color: Color) -> Array[Vector3]:
+	var fountain := _fountain(view)
+	var drops := fountain.get_node("Drops") as MultiMeshInstance3D
+	var out: Array[Vector3] = []
+	for i in fountain.drop_places.size():
+		if not fountain.drop_colors[i].is_equal_approx(color):
+			continue
+		var place := drops.global_transform * fountain.drop_places[i]
+		# The drop's shape is 1 across, so half its longest side is the radius.
+		var radius := maxf(place.basis.x.length(), maxf(place.basis.y.length(), place.basis.z.length())) / 2.0
+		var centre := view.camera.unproject_position(place.origin)
+		var rim := view.camera.unproject_position(place.origin + view.camera.global_basis.x * radius)
+		out.append(Vector3(centre.x, centre.y, centre.distance_to(rim)))
+	return out
+
+
+# How many pairs of circles touch or cover each other.
+func _overlaps(circles: Array[Vector3]) -> int:
+	var out := 0
+	for i in circles.size():
+		for j in i:
+			var apart := Vector2(circles[i].x, circles[i].y).distance_to(Vector2(circles[j].x, circles[j].y))
+			out += 1 if apart <= circles[i].z + circles[j].z else 0
+	return out
+
+
+func test_the_winners_drops_are_separate_and_fewer_than_the_water() -> void:
+	var session := _session()
+	var view := await _view(session)
+	var fountain := _fountain(view)
+	var color: Color = Kit.COLORS[2]
+	_finish(session, "s2")
+	var touching := 0
+	for i in roundi(3.8 / PICTURE_S):
+		view.update(PICTURE_S)
+		touching = maxi(touching, _overlaps(_colored_circles(view, color)))
+	eq(touching, 0, "pairs of winner drops that overlap, in the worst picture")
+	var session_two := _session()
+	view.show_session(session_two)
+	_finish(session_two, "s2")
+	view.update(PICTURE_S)
+	view.update(1.0)
+	var winners := _drops_colored(fountain, color)
+	var water := _drops_colored(fountain, Shapes.DROP_MIDDLE)
+	check(winners >= 20, "%d drops in the winner's color" % winners)
+	check(water > winners, "%d water drops, %d winner drops" % [water, winners])
 
 
 func test_a_new_race_on_the_view_is_at_rest_at_once() -> void:
