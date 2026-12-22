@@ -8,6 +8,7 @@ const HudMap := preload("res://scripts/race/race_hud_map.gd")
 const Arrows := preload("res://scripts/race/race_arrows.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
+const Data := preload("res://scripts/rally/rally_track_data.gd")
 
 ## How long "Go!" stays, in seconds of race time: long enough to read, gone before the first bend.
 const GO_SHOW_S := 1.0
@@ -45,6 +46,8 @@ var _finished := false
 var _finish_left_s := 0.0
 # The race shown, and the values its texts were made from: a text is made anew only when its value changes.
 var _session: RaceSession
+# The race's board, which gives the small map its shape.
+var _board: Vector2i = Data.LOOP_A_BOARD_TILES
 var _rank_in_s := 0.0
 var _place := 0
 var _lap := 0
@@ -68,11 +71,16 @@ func lay_out(safe: Rect2) -> void:
 	for chip: Chip in [place_chip, lap_chip, bolts_chip, call_chip]:
 		chip.set_font_px(roundi(safe.size.y * TEXT_HIGH))
 	count_chip.set_font_px(roundi(safe.size.y * COUNT_HIGH))
-	map.size = Vector2.ONE * safe.size.y * MAP_SIDE
-	var corner := back_rect()
-	map.position = Vector2(corner.position.x, corner.end.y + safe.size.y * MARGIN)
+	_place_map()
 	arrows.lay_out(safe)
 	_arrange()
+
+
+## The map is as tall as it always was and as wide as its board asks, in the top right under the Back.
+func _place_map() -> void:
+	map.size = HudMap.box_for(_board, _safe.size.y * MAP_SIDE)
+	var corner := back_rect()
+	map.position = Vector2(_safe.end.x - map.size.x - _safe.size.y * MARGIN, corner.end.y + _safe.size.y * MARGIN)
 
 
 ## Where the page puts its Back: as wide as the map under it. The HUD itself takes no touch, so the button is not
@@ -115,6 +123,8 @@ func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
 
 func _start_over(session: RaceSession) -> void:
 	_session = session
+	_board = session.sim.track.board_tiles
+	_place_map()
 	_counting = false
 	_go_left_s = 0.0
 	_finished = false

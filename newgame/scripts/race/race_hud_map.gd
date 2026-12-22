@@ -13,7 +13,7 @@ const Style := preload("res://scripts/style.gd")
 
 ## Enough points that the loop's bends look round at the map's size.
 const LOOP_POINTS := 64
-## Dot radii as shares of the map's side: the player's own car is found at a glance.
+## Dot radii as shares of the map's height: the player's own car is found at a glance.
 const PLAYER_DOT := 0.075
 const OTHER_DOT := 0.05
 
@@ -24,6 +24,11 @@ var _loop := PackedVector2Array()
 ## The traced track's board, width and height in tiles.
 var _board: Vector2i = Data.LOOP_A_BOARD_TILES
 var _dots := Control.new()
+
+
+## The box for a board at this height: as wide as the board's tiles ask, so that the board fills it.
+static func box_for(board: Vector2i, high_px: float) -> Vector2:
+	return Vector2(high_px * board.x / board.y, high_px)
 
 
 func _init() -> void:
@@ -58,7 +63,7 @@ func dot_at(id: String) -> Vector2:
 
 
 func dot_radius(id: String) -> float:
-	return size.x * (PLAYER_DOT if id == RaceSession.PLAYER_ID else OTHER_DOT)
+	return size.y * (PLAYER_DOT if id == RaceSession.PLAYER_ID else OTHER_DOT)
 
 
 func dot_color(id: String) -> Color:
@@ -74,9 +79,9 @@ func _draw() -> void:
 	draw_polyline(line, Kit.ROAD.darkened(0.2), road_px(), true)
 
 
-## How wide the loop's line is drawn.
+## How wide the loop's line is drawn: the same pixels as a square map of this height, on any board.
 func road_px() -> float:
-	return size.x * Data.ROAD_WIDTH_TILES / _longer_side() * 0.5
+	return size.y * Data.ROAD_WIDTH_TILES / _longer_side() * 0.5
 
 
 # The player last, on top of any car beside them.
@@ -93,10 +98,10 @@ func _draw_dot(id: String) -> void:
 	_dots.draw_circle(dot_at(id), dot_radius(id) * 0.75, dot_color(id))
 
 
-## The map is square: the board's longer side fills it, and the shorter one lies in the middle.
+## The board fills the box in the direction that runs out first, at one scale both ways; the spare room is split evenly.
 func _on_map(tile: Vector2) -> Vector2:
-	var side := _longer_side()
-	return (tile + (Vector2(side, side) - Vector2(_board)) * 0.5) / side * size.x
+	var scale_px := minf(size.x / _board.x, size.y / _board.y)
+	return (size - Vector2(_board) * scale_px) * 0.5 + tile * scale_px
 
 
 func _longer_side() -> float:

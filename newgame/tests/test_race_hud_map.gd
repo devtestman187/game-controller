@@ -1,0 +1,120 @@
+## The small map's box on the wide board (loop_b, 18 by 12 tiles): as wide as the board's shape asks, as tall as the map
+## has always been, and clear of the HUD's other parts. loop_a's square box stays as it was.
+extends "res://tests/case.gd"
+
+const FakeRace := preload("res://tests/fake_race.gd")
+const Hud := preload("res://scripts/race/race_hud.gd")
+const HudMap := preload("res://scripts/race/race_hud_map.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
+
+## The screens of test_race_screen.gd, with a notch on each side and a home bar below.
+const SCREENS: Array[Vector2i] = [Vector2i(844, 390), Vector2i(956, 440), Vector2i(1280, 800), Vector2i(1920, 1080)]
+const NOTCH_PX := 47.0
+const BAR_PX := 21.0
+## The map is this share of the safe height, as it has always been; written out here so that a change shows.
+const MAP_SHARE := 0.3
+## loop_b's board is 18 tiles wide and 12 tall (rally_track_loop_b.gd), so its box is 1.5 times as wide as tall.
+const LOOP_B_RATIO := 1.5
+## The player's dot is 0.075 of the map's height, and the road is 2 tiles of the longer side, as before.
+const PLAYER_DOT_SHARE := 0.075
+const ROAD_TILES := 2.0
+const LOOP_B_LONGER_TILES := 18.0
+## Pixel slack for float sums; a point on the board's edge sits exactly on the box's edge.
+const SLACK_PX := 0.001
+
+
+static func _safe(screen: Vector2i) -> Rect2:
+	return Rect2(NOTCH_PX, 0, screen.x - 2.0 * NOTCH_PX, screen.y - BAR_PX)
+
+
+static func _high_px(screen: Vector2i) -> float:
+	return _safe(screen).size.y * MAP_SHARE
+
+
+func _race(track_id: String) -> FakeRace:
+	var options := Options.new()
+	options.track_id = track_id
+	options.laps = 10
+	return FakeRace.new(options, 1)
+
+
+## The HUD over a race on the track, every text at its longest, laid out as the page lays it out.
+func _full_hud(track_id: String, screen: Vector2i) -> Hud:
+	var race := _race(track_id)
+	race.lap_shown = 10
+	race.bolts_shown = 99
+	race.countdown_s = 3.0
+	race.last_call_s = 10.0
+	var hud := Hud.new()
+	# The HUD lies over the 3D world, so it needs a camera, as in test_race_screen.gd.
+	hud.add_child(Camera3D.new())
+	await mount(hud, screen)
+	hud.lay_out(_safe(screen))
+	hud.refresh(race, Steer.Kind.LEFT, 0.0)
+	await settle()
+	return hud
+
+
+func _near(got: float, want: float, what: String) -> void:
+	check(absf(got - want) < SLACK_PX, "%s: got %s, want %s" % [what, got, want])
+
+
+func _inside(map: HudMap, at: Vector2, what: String) -> void:
+	var inside := at.x >= -SLACK_PX and at.x <= map.size.x + SLACK_PX
+	inside = inside and at.y >= -SLACK_PX and at.y <= map.size.y + SLACK_PX
+	check(inside, "%s at %s outside the box %s" % [what, at, map.size])
+
+
+func test_loop_b_box_is_as_wide_as_its_board_asks() -> void:
+	for screen in SCREENS:
+		var hud: Hud = await _full_hud("loop_b", screen)
+		_near(hud.map.size.y, _high_px(screen), "height at %s" % screen)
+		_near(hud.map.size.x, _high_px(screen) * LOOP_B_RATIO, "width at %s" % screen)
+		unmount()
+
+
+func test_loop_a_box_stays_square_at_todays_size() -> void:
+	for screen in SCREENS:
+		var hud: Hud = await _full_hud("loop_a", screen)
+		_near(hud.map.size.x, _high_px(screen), "width at %s" % screen)
+		_near(hud.map.size.y, _high_px(screen), "height at %s" % screen)
+		unmount()
+
+
+func test_every_loop_point_lies_inside_the_loop_b_box() -> void:
+	var hud: Hud = await _full_hud("loop_b", SCREENS[2])
+	var map := HudMap.new()
+	map.size = hud.map.size
+	var race := _race("loop_b")
+	var track: RallyTrack = race.sim.track
+	for i in HudMap.LOOP_POINTS + 1:
+		var at := track.point_at(track.length() * i / HudMap.LOOP_POINTS)
+		race.sim.cars["you"].x = at.x
+		race.sim.cars["you"].y = at.y
+		map.show_cars(race)
+		_inside(map, map.dot_at("you"), "loop point %d" % i)
+	map.free()
+	unmount()
+
+
+func test_the_dots_and_the_road_are_as_big_in_pixels_as_at_this_height() -> void:
+	var hud: Hud = await _full_hud("loop_b", SCREENS[2])
+	_near(hud.map.dot_radius("you"), _high_px(SCREENS[2]) * PLAYER_DOT_SHARE, "player dot")
+	_near(hud.map.road_px(), _high_px(SCREENS[2]) * ROAD_TILES / LOOP_B_LONGER_TILES * 0.5, "road")
+	unmount()
+
+
+func test_the_loop_b_box_covers_no_button_or_text_of_the_hud() -> void:
+	for screen in SCREENS:
+		var hud: Hud = await _full_hud("loop_b", screen)
+		var map := hud.map.get_global_rect()
+		check(_safe(screen).grow(SLACK_PX).encloses(map), "map %s outside the safe area at %s" % [map, screen])
+		var others: Array[Rect2] = [hud.place_chip.get_global_rect(), hud.lap_chip.get_global_rect(),
+			hud.bolts_chip.get_global_rect(), hud.count_chip.get_global_rect(), hud.call_chip.get_global_rect(),
+			hud.arrows.arrow_rect(Steer.Kind.LEFT), hud.arrows.arrow_rect(Steer.Kind.RIGHT), hud.back_rect()]
+		for i in others.size():
+			check(others[i].has_area(), "part %d is empty at %s" % [i, screen])
+			check(not map.intersects(others[i]), "map %s covers part %d %s at %s" % [map, i, others[i], screen])
+		unmount()
