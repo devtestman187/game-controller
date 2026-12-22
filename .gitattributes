@@ -17,3 +17,5 @@
 tools/githooks/* text eol=lf
 tools/claude-hooks/* text eol=lf
 tools/*.sh text eol=lf
+# Godot writes its .import files with LF.
+newgame/**/*.import text eol=lf

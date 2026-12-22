@@ -136,4 +136,78 @@ d="$(fake nopack '\n')"
 printf 'not a pack' >"$d/controller_app/ios/GodotMap/Runner.pck"
 expect "a file that is no pack fails" "$d" 1 "FAIL ios pack: the pack cannot be read"
 
+# Files that are in the folder but not in git would still be packed.
+d="$(fake stray '\n')"
+printf 'x\n' >"$d/newgame/data/stray.json"
+printf 'x\n' >"$d/newgame/docs/stray.gd"
+printf '*.local.json\n' >"$d/.gitignore"
+printf 'x\n' >"$d/newgame/scenes/mine.local.json"
+expect "files not in git that would be packed are named, ignored ones too" "$d" 1 \
+  "FAIL ios pack: not in git, but would be packed: data/stray.json
+FAIL ios pack: not in git, but would be packed: docs/stray.gd
+FAIL ios pack: not in git, but would be packed: scenes/mine.local.json"
+
+d="$(fake unpacked '\n')"
+mkdir -p "$d/newgame/build/ios" "$d/newgame/.godot"
+for f in notes.md notes.txt scripts/b.gd.uid .hidden .godot/cache build/ios/a.json tests/new.gd tools/new.sh docs/new.md; do
+  printf 'x\n' >"$d/newgame/$f"
+done
+expect "files Godot never packs are not named" "$d" 0 "$ok"
+
+# The export packs what is under docs/ (tried with a real export: .json, .gd and .svg files there were packed).
+d="$(fake docs '\n')"
+printf 'x\n' >"$d/newgame/docs/table.json"
+git -C "$d" add newgame/docs/table.json >/dev/null 2>&1
+expect "a file under docs/ counts as a source" "$d" 1 "FAIL ios pack: missing from the pack: docs/table.json
+FAIL ios pack: added since the pack was made: docs/table.json"
+
+d="$(fake nosources '\n')"
+git -C "$d" rm -q -r -f newgame/data newgame/scripts newgame/scenes newgame/project.godot newgame/export_presets.cfg
+expect "no sources: the reason reaches the screen" "$d" 1 "FAIL ios pack: no source files under newgame/"
+
+# The export itself, with a stand-in for Godot: it writes STUB_PACK as the pack and, with STUB_EDIT, changes a
+# source while it exports.
+cat >"$tmp/godot" <<'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --export-pack "*)
+    cp "$STUB_PACK" "${@: -1}"
+    if [ -n "${STUB_EDIT:-}" ]; then echo "changed during the export" >>"$STUB_EDIT"; fi
+    ;;
+esac
+EOF
+chmod +x "$tmp/godot"
+fake_pack "$tmp/new.pck" "${names[@]}" extra
+
+# export_in <repository> [file to change during the export]: sets out and rc.
+export_in() {
+  cp "$script" "$1/newgame/tools/build-ios-pack.sh"
+  out="$(GODOT="$tmp/godot" STUB_PACK="$tmp/new.pck" STUB_EDIT="${2:-}" \
+    bash "$1/newgame/tools/build-ios-pack.sh" 2>&1)"
+  rc=$?
+}
+
+d="$(fake export '\n')"
+export_in "$d"
+if [ "$rc" = 0 ] && cmp -s "$tmp/new.pck" "$d/controller_app/ios/GodotMap/Runner.pck" &&
+  [ "$(bash "$script" --check "$d" 2>&1)" = "$ok" ]; then
+  echo "PASS an export writes the pack and a list that matches it"
+else
+  echo "FAIL an export writes the pack and a list that matches it: exit $rc '${out//$'\n'/ | }'"
+  failed=1
+fi
+
+d="$(fake during '\n')"
+kept="$(sha_of "$d/controller_app/ios/GodotMap/Runner.pck") $(sha_of "$d/newgame/tools/ios-pack-sources.txt")"
+export_in "$d" "$d/newgame/scripts/a.gd"
+now="$(sha_of "$d/controller_app/ios/GodotMap/Runner.pck") $(sha_of "$d/newgame/tools/ios-pack-sources.txt")"
+want="FAIL ios pack: the sources changed during the export: scripts/a.gd"
+if [ "$rc" = 1 ] && [ "$out" = "$want" ] && [ "$now" = "$kept" ]; then
+  echo "PASS a source changed during the export stops it, and the pack and list stay"
+else
+  echo "FAIL a source changed during the export: want exit 1 '$want' and the old files," \
+    "got exit $rc '${out//$'\n'/ | }'"
+  failed=1
+fi
+
 exit $failed

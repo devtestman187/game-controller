@@ -21,3 +21,9 @@ var speed := 1.0
 var car_size := 1.0
 ## With a countdown the cars stay frozen for the first seconds.
 var countdown := false
+## Ramps on the track. Off by default, as in today's game.
+var ramps := false
+## The jump length setting, in tiles (0.5 to 2); a ramp's straight may cut it shorter.
+var jump_tiles := 1.0
+## False takes the puddles, cones and shield off the track; bolts, pads and the rabbit stay.
+var hazards := true

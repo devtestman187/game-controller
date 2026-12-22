@@ -17,8 +17,10 @@
 # after it is printed as SKIPPED and none of them runs; off by default.
 # CHECK_TEST_CONCURRENCY=N: every flutter test suite runs with --concurrency=N (a whole number of at least 1);
 # unset or empty (the default) adds nothing.
-# -j N (or -jN, --jobs N, CHECK_JOBS=N): the suites run N at a time, in tools/check-par.sh; format and
-# analyze still run first, serially. The lines print in check order after the run; 1 (the default) is serial.
+# -j N (or -jN, --jobs N, CHECK_JOBS=N): the suites run N at a time, in tools/check-par.sh; format,
+# analyze and newgame still run first, serially. The lines print in check order after the run; 1 (the default) is serial.
+# GODOT: the Godot console program for the newgame check; without it the line says "skipped: no Godot program"
+# (SKIPPED, never PASS), the summary says it was not run, and nothing is cached.
 # CHECK_SKIP="tools" (names separated by a space or a comma): each named check prints
 # "SKIPPED <name> (CHECK_SKIP)" and does not run; it is not a failure. The runner sets it
 # to skip the tools suite when no job changed a file under tools/. An unknown name is bad input.
@@ -34,7 +36,7 @@
 # "count not available"). The logs are named by their newest thumbparty-check-* folder, never by a path.
 # The tools suite runs the shell self-tests outside tools/tests/runner-suite.txt (SELFTEST_SUITE=rest); the runner
 # suite runs the ones listed there (SELFTEST_SUITE=runner). Its cache key covers tools/ and the check files only.
-# Checks: format analyze waits protocol connection metrics kit look arena puzzle host phone tv tools runner
+# Checks: format analyze newgame waits protocol connection metrics kit look arena puzzle host phone tv tools runner
 # Exit code: 0 if every check passed, 1 if any failed, 2 for bad arguments
 # or a missing tool. Works in Git Bash on Windows and bash on macOS/Linux.
 set -u
@@ -71,6 +73,7 @@ esac
 checks=(
   "format|.|bash tools/fmt-check.sh|code formatting (120 columns, from analysis_options.yaml)"
   "analyze|.|dart analyze --fatal-infos ${CHECK_ANALYZE_PKGS:-}|static analysis of the whole workspace (infos fail, as on CI); CHECK_ANALYZE_PKGS limits it to some folders"
+  "newgame|.|bash tools/newgame-tests.sh|the new game's Godot tests (newgame/tests; GODOT names the Godot console program)"
   "waits|.|bash tools/test-waits-lint.sh|real-time waits in Dart tests, counted per file against tools/test-waits-baseline.txt"
   "protocol|packages/protocol|dart test|messages and codec"
   "connection|packages/connection|dart test|server, client, game host (real sockets on localhost)"
@@ -147,6 +150,11 @@ print_result() {
   [ -n "$count" ] && detail="$count tests, "
   if [ $rc = 0 ]; then
     printf 'PASS  %-11s (%s%ss)\n' "$name" "$detail" "$secs"
+  elif [ "$name" = newgame ] && [ $rc = 77 ]; then
+    # Nothing to run it with: no failure, but said here and in the summary, and never recorded in the cache.
+    detail="$(grep -m 1 '^skipped: ' "$log" | tr -d '\r')"
+    not_run+=" Not run: $name ($detail)."
+    printf 'SKIPPED %-11s (%s)\n' "$name" "$detail"
   else
     failed+=("$name")
     [ -n "$count" ] && detail="$count passed, "
@@ -207,7 +215,7 @@ while [ $# -gt 0 ]; do
       done
       exit 0
       ;;
-    -h | --help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*)
       echo "Unknown option: $arg (try --help)" >&2
       exit 2
@@ -364,6 +372,7 @@ merge_due() {
 }
 
 failed=()
+not_run="" # the summary's words for a check that found nothing to run with
 skip_reason=""
 deferred=() # the suites that check-par.sh runs at once after format and analyze (-j above 1)
 start_all=$(date +%s)
@@ -377,7 +386,8 @@ for c in "${checks[@]}"; do
   fi
   # The runner suite is covered by the merged tools run: no line yet, no slot (its line prints after the run).
   if [ "$name" = runner ] && [ $merge = 1 ]; then continue; fi
-  if [ "$jobs" -gt 1 ] && [ "$name" != format ] && [ "$name" != analyze ]; then
+  # newgame stays serial too: its tests are timed, and the runner's limit leaves little room beside other suites.
+  if [ "$jobs" -gt 1 ] && [ "$name" != format ] && [ "$name" != analyze ] && [ "$name" != newgame ]; then
     deferred+=("$c")
     continue
   fi
@@ -405,8 +415,8 @@ fi
 total=$(($(date +%s) - start_all))
 plays="Play tests (systest, static count of systestWidgets(, testWidgets( and test( calls in packages/party_host/test/systest): $(systest_count)."
 if [ ${#failed[@]} = 0 ]; then
-  echo "All checks passed (${total}s, ${cached:-0} cached). Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
+  echo "All checks passed (${total}s, ${cached:-0} cached).$not_run Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
   exit 0
 fi
-echo "${#failed[@]} failed: ${failed[*]} (${total}s, ${cached:-0} cached). Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
+echo "${#failed[@]} failed: ${failed[*]} (${total}s, ${cached:-0} cached).$not_run Logs: newest thumbparty-check-* folder under the system temp dir. $plays"
 exit 1

@@ -6,6 +6,7 @@ extends RefCounted
 const Flags := preload("res://scripts/flags.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const Gpu := preload("res://scripts/gpu.gd")
+const Pacer := preload("res://scripts/pacer.gd")
 
 enum Kind { COMPUTER, MOBILE }
 
@@ -32,6 +33,7 @@ const DEFAULTS: Dictionary[Kind, Dictionary] = {
 
 var _file: GraphicsFile
 var _gpu: Gpu
+var _pacer: Pacer
 var _screen: Callable
 var _saved: Dictionary
 var _flags := Flags.new()
@@ -39,12 +41,15 @@ var _viewport: Viewport = null
 var _old := {}
 ## The frame cap from before apply_rate(), -1 when it has not been applied.
 var _old_cap := -1
+## What was asked of a pacing host before apply_rate().
+var _old_wish := ""
 
 
 ## screen returns the screen's refresh rate; empty means ask the display.
 func _init(file: GraphicsFile = null, screen: Callable = Callable(), kind: Kind = device_kind(),
-		gpu: Gpu = null) -> void:
+		gpu: Gpu = null, pacer: Pacer = null) -> void:
 	_gpu = gpu if gpu != null else Gpu.new()
+	_pacer = pacer if pacer != null else Pacer.new()
 	_file = file if file != null else GraphicsFile.new()
 	_screen = screen if screen.is_valid() else _display_rate
 	_saved = DEFAULTS[kind].duplicate()
@@ -151,30 +156,61 @@ func shadows() -> bool:
 	return _flags.shadows if _flags.given.has("--shadows") else _saved.shadows
 
 
+## What was asked of a pacing host, what it set, and the engine's own cap: for the speed test's line and end panel.
+func pacing_fields() -> Dictionary:
+	return {"host_paces": int(_flags.host_paces), "rate_asked": _said(_pacer.wish()),
+		"rate_applied": _said(_pacer.applied()), "max_fps": Engine.max_fps}
+
+
+func pacing_words() -> String:
+	var said := pacing_fields()
+	return "host paces %s, asked %s, applied %s, max_fps %d" % ["yes" if _flags.host_paces else "no",
+		said.rate_asked, said.rate_applied, said.max_fps]
+
+
+## Without a pacing host nothing is asked or set, whatever the environment holds.
+func _said(rate: String) -> String:
+	return rate if _flags.host_paces and rate != "" else "none"
+
+
+## With a pacing host the host holds the rate, and a cap of the engine's own would fight it.
+func _set_rate() -> void:
+	if _flags.host_paces:
+		_pacer.ask(str(fps_cap()))
+		Engine.max_fps = 0
+	else:
+		Engine.max_fps = fps_cap()
+
+
 ## The frame rate alone, for the start page, which every scene then inherits. Call again when the choice changes.
 func apply_rate() -> void:
 	if _old_cap < 0:
 		_old_cap = Engine.max_fps
-	Engine.max_fps = fps_cap()
+		_old_wish = _pacer.wish()
+	_set_rate()
 
 
 func restore_rate() -> void:
 	if _old_cap >= 0:
 		Engine.max_fps = _old_cap
+		if _flags.host_paces:
+			_pacer.ask(_old_wish)
 		_old_cap = -1
 
 
 ## Sets the viewport and the engine, keeping what was there. The frame cap works together with vsync, which stays as
-## the project has it.
+## the project has it. What was there is read once per viewport: a second call reads only what the first one set.
 func apply(viewport: Viewport) -> void:
-	_viewport = viewport
-	_old = {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale,
-		"max_fps": Engine.max_fps}
+	if viewport != _viewport:
+		restore()
+		_viewport = viewport
+		_old = {"msaa": viewport.msaa_3d, "mode": viewport.scaling_3d_mode, "scale": viewport.scaling_3d_scale,
+			"max_fps": Engine.max_fps, "wish": _pacer.wish()}
 	viewport.msaa_3d = MSAA_MODES[msaa()]
 	viewport.scaling_3d_mode = (Viewport.SCALING_3D_MODE_METALFX_SPATIAL if upscaling()
 		else Viewport.SCALING_3D_MODE_BILINEAR)
 	viewport.scaling_3d_scale = drawing_scale()
-	Engine.max_fps = fps_cap()
+	_set_rate()
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZE_PX, true)
 
 
@@ -185,6 +221,8 @@ func restore() -> void:
 	_viewport.scaling_3d_mode = _old.mode
 	_viewport.scaling_3d_scale = _old.scale
 	Engine.max_fps = _old.max_fps
+	if _flags.host_paces:
+		_pacer.ask(_old.wish)
 	# The engine has no getter for the shadow picture, so it goes back to what the project sets.
 	var size: int = ProjectSettings.get_setting_with_override(SHADOW_SETTING + "size")
 	var half: bool = ProjectSettings.get_setting_with_override(SHADOW_SETTING + "16_bits")

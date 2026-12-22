@@ -25,12 +25,22 @@ const Flow := preload("res://scripts/shape/shape_flow.gd")
 const Choice := preload("res://scripts/shape/shape_choice.gd")
 const Count := preload("res://scripts/shape/shape_count.gd")
 const End := preload("res://scripts/shape/shape_end.gd")
-const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Finale := preload("res://scripts/shape/shape_finale.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
+const GraphicsFile := preload("res://scripts/graphics_file.gd")
+const Tuning := preload("res://scripts/shape/shape_tuning.gd")
+const TuningPage := preload("res://scripts/shape/shape_tuning_page.gd")
+const Style := preload("res://scripts/style.gd")
 
+## Back's word as a share of its height: over the readability floor on a phone and a TV, and narrow enough for it.
+const BACK_FONT_SHARE := 0.42
+
+## Where the sliders' values are kept; tests put a fake in its place before the scene enters the tree.
+var tuning_file: GraphicsFile
+var tuning := Tuning.new()
+var tuning_page := TuningPage.new()
 var flags: Flags
 ## The graphics choices; set before the scene enters the tree, else the saved ones are read.
 var graphics: Graphics
@@ -54,21 +64,33 @@ var choice := Choice.new()
 var count := Count.new()
 var ending := End.new()
 var finale := Finale.new()
+## A running puzzle's own way out, for a phone with no system Back. The other screens have theirs.
+var back := Style.button("Back")
 
 
 func _ready() -> void:
 	if phone == null:
 		phone = Device.here()
 	_add_pad_ok()
+	if tuning_file == null:
+		tuning_file = GraphicsFile.new("user://shape_tuning.json")
+	tuning = Tuning.from_text(tuning_file.read())
 	if graphics == null:
 		graphics = Graphics.new()
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	graphics.apply(get_viewport())
 	view = View.new(graphics.shadows())
-	for node: Node in [view, marks, clock, pad, count, ending, choice, finale]:
+	for node: Node in [view, marks, clock, pad, count, ending, choice, tuning_page, finale, back]:
 		add_child(node)
+	# No focus: the remote's and the keys' OK grabs, and cannot leave by accident.
+	back.name = "BackFromPuzzle"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(choose)
 	choice.picked.connect(pick)
 	choice.back.pressed.connect(back_requested.emit)
+	choice.tune.pressed.connect(_open_tuning)
+	tuning_page.changed.connect(func() -> void: tuning_file.write(tuning.to_text()))
+	tuning_page.back_pressed.connect(_close_tuning)
 	ending.again_pressed.connect(func() -> void: pick(game.board.puzzle.id))
 	ending.back_pressed.connect(choose)
 	finale.over.connect(_show_card)
@@ -89,6 +111,29 @@ func choose() -> void:
 	flow.choose()
 	_show_screen()
 	choice.focus("" if game == null else game.board.puzzle.id)
+
+
+func _open_tuning() -> void:
+	flow.tune()
+	_show_screen()
+	tuning_page.open(tuning)
+
+
+func _close_tuning() -> void:
+	choose()
+	choice.tune.grab_focus()
+
+
+## For the start page's Back (start.gd): does what the screen's own Back does, and true when it did. The choice's
+## Back leaves, and the ending has none, so those are left to the start page.
+func go_back() -> bool:
+	if flow.screen == Flow.Screen.TUNE:
+		_close_tuning()
+		return true
+	if flow.screen in [Flow.Screen.COUNT, Flow.Screen.PLAY, Flow.Screen.END]:
+		choose()
+		return true
+	return false
 
 
 ## A new round of this puzzle, after the count.
@@ -136,7 +181,9 @@ func _deal(puzzle: Puzzle) -> void:
 	# One of the starts the puzzle checker proves, so no round gets a layout nobody has checked.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi_range(0, Tray.TRAY_START_COUNT - 1)
-	game = Round.new(puzzle, rng, fit)
+	# A copy, so that a slider moved later counts from the next puzzle on.
+	game = Round.new(puzzle, rng, fit, Tuning.from_text(tuning.to_text()))
+	print(game.board.tuning.log_line(puzzle.id))
 	view.show_puzzle(puzzle, fit)
 	_layout()
 
@@ -155,7 +202,7 @@ func _show_card() -> void:
 	flow.finish()
 	_show_screen()
 	var done := game.phase == Round.Phase.FINISHED
-	ending.show_end(done, game.finish_time_s if done else Constants.TIME_LIMIT_S)
+	ending.show_end(done, game.finish_time_s if done else game.limit_s)
 	finished.emit()
 
 
@@ -168,16 +215,18 @@ func _show_screen() -> void:
 	pad.keys.release_all()
 	pad.visible = playing
 	choice.visible = screen == Flow.Screen.CHOOSE
+	tuning_page.visible = screen == Flow.Screen.TUNE
 	count.visible = screen == Flow.Screen.COUNT
 	ending.visible = screen == Flow.Screen.END
 	if screen != Flow.Screen.ENDING:
 		finale.cancel()
-	view.visible = screen != Flow.Screen.CHOOSE
+	view.visible = screen != Flow.Screen.CHOOSE and screen != Flow.Screen.TUNE
 	# The end card stands in the tray's place, and the tray's frame would show round it. In the ending the tray is
 	# already empty and only the picture stays.
 	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
 	marks.visible = playing or screen == Flow.Screen.COUNT
 	clock.visible = playing
+	back.visible = playing or screen == Flow.Screen.COUNT
 	if game != null:
 		show_state()
 
@@ -201,5 +250,9 @@ func _layout() -> void:
 	clock.place(layout.clock)
 	pad.place(layout)
 	choice.place(size, area)
+	tuning_page.place(size, area)
 	count.place(layout.board)
 	ending.place(layout.tray)
+	back.add_theme_font_size_override("font_size", roundi(layout.back.size.y * BACK_FONT_SHARE))
+	back.position = layout.back.position
+	back.size = layout.back.size

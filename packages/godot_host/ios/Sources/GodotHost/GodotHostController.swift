@@ -55,13 +55,10 @@ private final class ArmTicker: NSObject {
 public final class GodotHostController {
     public static let shared = GodotHostController()
 
-    /// Frames per second while the view is hidden (the engine's connection retry still needs a slow tick).
-    private let hiddenRate: Int32 = 4
-    private let fullRate: Int32 = 0  // 0 = the view's own rate
-
+    // Sets the display link's rate, and holds whether the view is hidden.
+    private let pacer = GodotRatePacer()
     private var started = false
     private var failureCode: Int32?
-    private var hidden = false
     private var armed = false
     private var ticker: ArmTicker?
     private var observers: [NSObjectProtocol] = []
@@ -75,7 +72,9 @@ public final class GodotHostController {
     // anyway so no pointer it might hold ever dangles.
     private var keptArgv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 
-    private init() {}
+    private init() {
+        observeBackground()
+    }
 
     /// Handles one channel call. MUST be called on the main thread.
     public func handle(method: String, arguments: Any?) -> GodotHostResult {
@@ -195,6 +194,8 @@ public final class GodotHostController {
             args.append((folder as NSString).appendingPathComponent("godot.log"))
         }
         args.append("--")
+        // This host sets the display link's rate itself: the game asks, and leaves the engine's own cap off.
+        args.append("--host-paces")
         if let look = map?[GodotHostNames.look] as? [String] {
             args.append(contentsOf: look.filter { $0.hasPrefix("--") })
         }
@@ -266,9 +267,23 @@ public final class GodotHostController {
         observers.append(center.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
         ) { [weak self] _ in
+            self?.runLog?.line("background")
+        })
+        observers.append(center.addObserver(
+            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.runLog?.line("foreground")
+        })
+    }
+
+    // Added once, with the controller: the timers stop in the background whether or not the run has a record.
+    private func observeBackground() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
             guard let self = self else { return }
             self.inBackground = true
-            self.runLog?.line("background")
             self.updateTimer()
         })
         observers.append(center.addObserver(
@@ -276,17 +291,18 @@ public final class GodotHostController {
         ) { [weak self] _ in
             guard let self = self else { return }
             self.inBackground = false
-            self.runLog?.line("foreground")
             self.updateTimer()
         })
     }
 
-    // One timer for the 10 second memory line: on while the view is shown and the app is in front.
+    // The 10 second memory line and the rate poll: on while the view is shown and the app is in front.
     private func updateTimer() {
-        if started && !hidden && !inBackground {
+        if started && !pacer.hidden && !inBackground {
             runLog?.startTimer()
+            pacer.startRatePoll()
         } else {
             runLog?.stopTimer()
+            pacer.stopRatePoll()
         }
     }
 
@@ -303,27 +319,27 @@ public final class GodotHostController {
     }
 
     private func showFull() {
-        hidden = false
+        pacer.hidden = false
         godot_shim_show()
-        godot_shim_set_frame_rate(fullRate)
+        pacer.setRate(onlyIfChanged: false)
         runLog?.line("shown", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
 
-    /// The view sits in the window below the app's own view, drawing at the full rate: the app still shows, and Godot
+    /// The view sits in the window below the app's own view, drawing at the game's rate: the app still shows, and Godot
     /// draws its first frame unseen. `front` (showFull) brings it over the app once Godot has said it drew.
     private func parkFull() {
-        hidden = false
+        pacer.hidden = false
         godot_shim_park()
-        godot_shim_set_frame_rate(fullRate)
+        pacer.setRate(onlyIfChanged: false)
         runLog?.line("parked", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
 
     private func hideSlow() {
-        hidden = true
+        pacer.hidden = true
         godot_shim_hide()
-        godot_shim_set_frame_rate(hiddenRate)
+        pacer.setRate(onlyIfChanged: false)
         runLog?.line("hidden", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
@@ -339,8 +355,8 @@ public final class GodotHostController {
             self.observeScenes()
             // The app was already active when the engine started, so its first "focus in" never came: send it once.
             if UIApplication.shared.applicationState == .active { _ = godot_shim_scene_event(0) }
-            // The engine's focus-in restarts full speed: a hidden Godot goes back to the slow rate.
-            if self.hidden { godot_shim_set_frame_rate(self.hiddenRate) }
+            // The engine's focus-in restarts full speed: set the rate again.
+            self.pacer.setRate(onlyIfChanged: false)
         }
         self.ticker = ticker
         let link = CADisplayLink(target: ticker, selector: #selector(ArmTicker.tick(_:)))
@@ -360,8 +376,8 @@ public final class GodotHostController {
             ) { [weak self] _ in
                 guard let self = self, self.armed else { return }
                 _ = godot_shim_scene_event(kind)
-                // The engine's own focus-in restarts the display link at full rate: set the slow rate again.
-                if self.hidden { godot_shim_set_frame_rate(self.hiddenRate) }
+                // The engine's own focus-in restarts the display link at full rate: set the rate again.
+                self.pacer.setRate(onlyIfChanged: false)
             }
             observers.append(observer)
         }

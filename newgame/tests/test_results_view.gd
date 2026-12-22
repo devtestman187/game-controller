@@ -6,17 +6,19 @@ const Graphics := preload("res://scripts/graphics.gd")
 const Start := preload("res://scripts/start.gd")
 const Speed := preload("res://scripts/speed.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
+const ResultsView := preload("res://scripts/results_view.gd")
 const Readability := preload("res://tests/readability.gd")
 const FakeResults := preload("res://tests/fake_results_file.gd")
 const FakeFile := preload("res://tests/fake_graphics_file.gd")
 const FakeGpu := preload("res://tests/fake_gpu.gd")
 const PAGE_SIZES: Array[Vector2i] = [Vector2i(956, 440), Vector2i(1280, 800), Vector2i(1920, 1080)]
-## The widest rows a race rules run gives: 9 of numbers, the rules row, sent, upscale and MetalFX.
-const LONG_ROWS: Array[String] = ["speed: 35999 frames, 300 s", "avg 16.67 ms   p95 33.33 ms", "slowest 999.99 ms",
-	"over 20 ms: 35999   over 33 ms: 35999", "gpu 16.67 ms   cpu 16.67 ms", "draws 999   triangles 999999",
-	"memory 999.9 MB", "2868x1320  scale 0.67  msaa 2", "forward_plus/metal", "rules 99.99  p95 99.99  max 999.99 ms",
-	"sent 144000  received 144000  trip 99.99 ms", "upscale MetalFX Spatial (asked), drawn 1921x884",
-	"MetalFX: vulkan, forward_plus, feature yes"]
+## The widest rows a race rules run gives: 8 of numbers, the rules row, sent, upscale, MetalFX and pacing.
+const LONG_ROWS: Array[String] = ["speed: 35999 frames, 300 s, 119.9 a second", "avg 16.67 ms   p95 33.33 ms",
+	"slowest 999.99 ms", "over 20 ms: 35999   over 33 ms: 35999", "gpu 16.67 ms   cpu 16.67 ms",
+	"draws 999   triangles 999999   memory 999.9 MB", "2868x1320  scale 0.67  msaa 2", "forward_plus/metal",
+	"rules 99.99  p95 99.99  max 999.99 ms", "sent 144000  received 144000  trip 99.99 ms",
+	"upscale MetalFX Spatial (asked), drawn 1921x884", "MetalFX: vulkan, forward_plus, feature yes",
+	"host paces yes, asked 60, applied 60, max_fps 0"]
 
 
 ## A file holding `count` results, the newest first: rows "run 1", "run 2", and so on.
@@ -118,11 +120,11 @@ func test_one_result_has_no_older_and_the_panel_says_what_it_was() -> void:
 
 
 func test_keys_and_the_remote_reach_it_and_back_closes_it() -> void:
-	# Rows: speed, race rules / join, Shape Race / both toggles / Last results.
+	# Rows: speed, race rules / join, Shape Race / Rally, Last results / both toggles.
 	var page := await _page(_file(2))
-	for code: Key in [KEY_DOWN, KEY_DOWN, KEY_DOWN]:
+	for code: Key in [KEY_DOWN, KEY_DOWN, KEY_RIGHT]:
 		await _key(page, code)
-	eq(_focused(page), "LastResults", "three downs")
+	eq(_focused(page), "LastResults", "two downs and right")
 	await _key(page, KEY_ENTER)
 	eq(_focused(page), "Back_touch", "Back first")
 	await _key(page, KEY_DOWN)
@@ -137,6 +139,17 @@ func test_keys_and_the_remote_reach_it_and_back_closes_it() -> void:
 	await _key(page, KEY_ESCAPE)
 	eq(_texts(page), [] as Array[String], "Escape closed it")
 	eq(_focused(page), "Pick_speed", "page focus")
+
+
+## Removed but not freed: freeing would drop the connection by itself and hide a missing disconnect.
+func test_leaving_the_tree_stops_listening_for_size_changes() -> void:
+	var view := ResultsView.new(SpeedResults.new(_file(1)).list(), Rect2(0, 0, 956, 440))
+	var vp := await mount(view, Vector2i(956, 440))
+	var listener := Callable(view, "_show")
+	check(vp.size_changed.is_connected(listener), "listens while shown")
+	vp.remove_child(view)
+	check(not vp.size_changed.is_connected(listener), "still listens after leaving the tree")
+	view.free()
 
 
 func _no_overlap(all: Array[Control], what: String) -> void:

@@ -1,15 +1,16 @@
 extends "res://tests/case.gd"
 
 
-func _runner(flag: String) -> Array:
+func _runner(flags: Array) -> Array:
 	var out := []
-	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path",
-		ProjectSettings.globalize_path("res://"), "--script", "res://tests/run.gd", "--", flag], out, true)
+	var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://tests/run.gd", "--"]
+	args.append_array(flags)
+	var code := OS.execute(OS.get_executable_path(), args, out, true)
 	return [code, "\n".join(PackedStringArray(out)).replace("\r", "")]
 
 
 func test_planted_failures_end_with_1() -> void:
-	var r := _runner("--fixtures")
+	var r := _runner(["--fixtures"])
 	eq(r[0], 1, "exit code")
 	var text: String = r[1]
 	for line: String in ["PASS test_planted.gd test_that_passes", "FAIL test_planted.gd test_that_fails",
@@ -20,7 +21,53 @@ func test_planted_failures_end_with_1() -> void:
 
 
 func test_a_run_with_no_tests_fails() -> void:
-	var r := _runner("--fixtures=none")
+	var r := _runner(["--fixtures=none"])
+	eq(r[0], 1, "exit code")
+	var text: String = r[1]
+	check(text.contains("RESULT: FAIL 0 of 0"), "missing RESULT line")
+
+
+func test_no_filter_runs_every_file() -> void:
+	var r := _runner(["--fixtures=filter"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
+	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
+	check(text.contains("RESULT: PASS 2"), "missing RESULT line")
+	check(not text.contains("FILTER"), "a FILTER line printed with no filter")
+
+
+func test_only_runs_the_named_group() -> void:
+	var r := _runner(["--fixtures=filter", "--only=test_alpha_"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
+	check(not text.contains("test_beta_two.gd"), "beta ran under --only=test_alpha_")
+	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
+	check(text.contains("FILTER only=test_alpha_"), "missing FILTER line")
+
+
+func test_skip_leaves_the_group_out() -> void:
+	var r := _runner(["--fixtures=filter", "--skip=test_alpha_"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
+	check(not text.contains("test_alpha_one.gd"), "alpha ran under --skip=test_alpha_")
+	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
+	check(text.contains("FILTER skip=test_alpha_"), "missing FILTER line")
+
+
+func test_only_then_skip_work_together() -> void:
+	var r := _runner(["--fixtures=filter", "--only=test_", "--skip=test_beta_"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
+	check(not text.contains("test_beta_two.gd"), "beta ran under --skip=test_beta_")
+	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
+
+
+func test_a_prefix_matching_nothing_fails() -> void:
+	var r := _runner(["--fixtures=filter", "--only=test_nothing_"])
 	eq(r[0], 1, "exit code")
 	var text: String = r[1]
 	check(text.contains("RESULT: FAIL 0 of 0"), "missing RESULT line")

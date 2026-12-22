@@ -80,10 +80,14 @@ void main() {
     expect(body, contains('observeScenes()'));
     expect(RegExp(r'applicationState\s*==\s*\.active').hasMatch(body), isTrue);
     expect(body.indexOf('godot_shim_scene_event(0)'), greaterThan(body.indexOf('observeScenes()')));
-    // a hidden Godot is put back to the slow rate after the focus-in
+    // a hidden Godot is put back to the slow rate after the focus-in: the rate is set again, and hidden wins there
     expect(
-      body.indexOf('godot_shim_set_frame_rate(self.hiddenRate)'),
+      body.indexOf('self.pacer.setRate(onlyIfChanged: false)'),
       greaterThan(body.indexOf('godot_shim_scene_event(0)')),
+    );
+    expect(
+      read('ios/Sources/GodotHost/GodotRatePacer.swift'),
+      contains('let rate = hidden ? hiddenRate : wishedRate()'),
     );
   });
 

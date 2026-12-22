@@ -32,14 +32,19 @@ func _init(scene_name: String, run_info: Dictionary) -> void:
 ## The engine's numbers for one frame. Turn measuring on first:
 ## RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
 static func sample(viewport: Viewport) -> Dictionary:
+	var out := {}
+	sample_into(viewport, out)
+	return out
+
+
+## sample() into a dictionary the caller keeps, so that none is made each picture.
+static func sample_into(viewport: Viewport, out: Dictionary) -> void:
 	var rid := viewport.get_viewport_rid()
-	return {
-		"gpu_ms": RenderingServer.viewport_get_measured_render_time_gpu(rid),
-		"cpu_ms": RenderingServer.viewport_get_measured_render_time_cpu(rid),
-		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-		"prims": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
-		"static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
-	}
+	out["gpu_ms"] = RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	out["cpu_ms"] = RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	out["draws"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	out["prims"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	out["static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 
 
 ## frames, avg_ms, p95_ms (nearest rank), max_ms, over20 and over33 (strictly over 20 and 33.3 ms).
@@ -62,6 +67,11 @@ static func stats(ms: Array[float]) -> Dictionary:
 		"over20": over20,
 		"over33": over33,
 	}
+
+
+## True when add() with this frame time will print a line, so that a caller can make the line's extra fields only then.
+func line_due(dt_ms: float) -> bool:
+	return _elapsed_ms >= SKIP_MS and _window_ms + dt_ms >= WINDOW_MS
 
 
 ## Returns the SPEED line when this frame completes a 10 s window, else "".
@@ -100,13 +110,13 @@ func finish(extra: Dictionary = {}) -> String:
 func screen_rows() -> Array[String]:
 	var n := _final
 	var rows: Array[String] = [
-		"%s: %d frames, %.0f s" % [scene, n.frames, n.seconds],
+		"%s: %d frames, %.0f s, %.1f a second" % [scene, n.frames, n.seconds, n.per_s],
 		"avg %.2f ms   p95 %.2f ms" % [n.avg_ms, n.p95_ms],
 		"slowest %.2f ms" % n.max_ms,
 		"over 20 ms: %d   over 33 ms: %d" % [n.over20, n.over33],
 		"gpu %.2f ms   cpu %.2f ms" % [n.gpu_ms, n.cpu_ms],
-		"draws %d   triangles %d" % [n.draws, n.prims],
-		"memory %.1f MB" % n.static_mb,
+		# One row for the three, so that the panel keeps room for speed.gd's rows without smaller text.
+		"draws %d   triangles %d   memory %.1f MB" % [n.draws, n.prims, n.static_mb],
 		"%dx%d  scale %.2f  msaa %d" % [info.size.x, info.size.y, info.scale, info.msaa],
 		str(info.renderer),
 	]
@@ -150,6 +160,8 @@ func _numbers(part: Dictionary) -> Dictionary:
 	for v in ms:
 		total += v
 	out.seconds = total / 1000.0
+	# Pictures a second over the whole part; 0 when nothing was recorded.
+	out.per_s = ms.size() / out.seconds if out.seconds > 0.0 else 0.0
 	out.gpu_ms = part.gpu / maxi(ms.size(), 1)
 	out.cpu_ms = part.cpu / maxi(ms.size(), 1)
 	out.draws = _last.get("draws", 0)
@@ -167,9 +179,9 @@ static func _new_part() -> Dictionary:
 
 func _line(prefix: String, n: Dictionary, extra: Dictionary) -> String:
 	var line := ("%s scene=%s seconds=%.1f frames=%d avg_ms=%.2f p95_ms=%.2f max_ms=%.2f over20=%d over33=%d"
-		+ " gpu_ms=%.2f cpu_ms=%.2f draws=%d prims=%d static_mb=%.1f size=%dx%d scale=%.2f msaa=%d renderer=%s") % [
-		prefix, scene, n.seconds, n.frames, n.avg_ms, n.p95_ms, n.max_ms, n.over20, n.over33, n.gpu_ms, n.cpu_ms,
-		n.draws, n.prims, n.static_mb, info.size.x, info.size.y, info.scale, info.msaa, info.renderer]
+		+ " per_s=%.1f gpu_ms=%.2f cpu_ms=%.2f draws=%d prims=%d static_mb=%.1f size=%dx%d scale=%.2f msaa=%d renderer=%s") % [
+		prefix, scene, n.seconds, n.frames, n.avg_ms, n.p95_ms, n.max_ms, n.over20, n.over33, n.per_s, n.gpu_ms,
+		n.cpu_ms, n.draws, n.prims, n.static_mb, info.size.x, info.size.y, info.scale, info.msaa, info.renderer]
 	if n.has("rules"):
 		line += RulesLoad.fields(n.rules)
 	for key: String in extra:

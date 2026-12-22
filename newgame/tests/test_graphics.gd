@@ -129,6 +129,40 @@ func test_the_scene_applies_the_choices_and_puts_everything_back() -> void:
 	Engine.max_fps = old_cap
 
 
+## A new viewport starts with no smoothing and full size; SAVED asks for 4x and 0.75.
+func test_two_applies_then_restore_give_back_the_first_state() -> void:
+	var old_cap := Engine.max_fps
+	Engine.max_fps = 144
+	var view := SubViewport.new()
+	var g := _graphics(120.0, [], FakeFile.new(SAVED))
+	g.apply(view)
+	g.apply(view)
+	eq(view.msaa_3d, Viewport.MSAA_4X, "applied")
+	g.restore()
+	eq(view.msaa_3d, Viewport.MSAA_DISABLED, "msaa")
+	eq(view.scaling_3d_scale, 1.0, "scale")
+	eq(Engine.max_fps, 144, "cap")
+	view.free()
+	Engine.max_fps = old_cap
+
+
+func test_an_apply_to_another_viewport_puts_the_first_one_back() -> void:
+	var old_cap := Engine.max_fps
+	Engine.max_fps = 144
+	var first := SubViewport.new()
+	var second := SubViewport.new()
+	var g := _graphics(120.0, [], FakeFile.new(SAVED))
+	g.apply(first)
+	g.apply(second)
+	eq(first.msaa_3d, Viewport.MSAA_DISABLED, "first put back")
+	g.restore()
+	eq(second.msaa_3d, Viewport.MSAA_DISABLED, "second put back")
+	eq(Engine.max_fps, 144, "cap")
+	first.free()
+	second.free()
+	Engine.max_fps = old_cap
+
+
 func test_the_speed_line_names_the_cap_and_the_screen_rate() -> void:
 	for pair: Array in [["--fps=max", " fps_cap=0 screen_hz=119.88"], ["--fps=60", " fps_cap=60 screen_hz=119.88"]]:
 		var scene := await _scene(_graphics(119.88, [pair[0]]), ["--seconds=2", pair[0]])

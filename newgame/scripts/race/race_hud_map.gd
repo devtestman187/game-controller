@@ -1,0 +1,96 @@
+## The small map: the loop and every car as a dot in its color. The loop is drawn by this panel, once for each size;
+## the dots by a layer of their own over it, when a car has moved.
+extends Panel
+
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const RaceCars := preload("res://scripts/race/race_cars.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Data := preload("res://scripts/rally/rally_track_data.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const Style := preload("res://scripts/style.gd")
+
+## Enough points that the loop's bends look round at the map's size.
+const LOOP_POINTS := 64
+## Dot radii as shares of the map's side: the player's own car is found at a glance.
+const PLAYER_DOT := 0.075
+const OTHER_DOT := 0.05
+
+## Car places in tiles, by id, as last shown.
+var _cars: Dictionary[String, Vector2] = {}
+## The loop in tiles, closed; the track never changes during a race.
+var _loop := PackedVector2Array()
+var _dots := Control.new()
+
+
+func _init() -> void:
+	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dots.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dots.draw.connect(_draw_dots)
+	add_child(_dots)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var card := StyleBoxFlat.new()
+	card.bg_color = Style.CARD
+	card.set_corner_radius_all(12)
+	add_theme_stylebox_override("panel", card)
+
+
+func show_cars(session: RaceSession) -> void:
+	if _loop.is_empty():
+		_trace(session.sim.track)
+		queue_redraw()
+	var moved := false
+	for id: String in session.sim.cars:
+		var car: RallyCar = session.sim.cars[id]
+		var at := Vector2(car.x, car.y)
+		if not _cars.has(id) or _cars[id] != at:
+			_cars[id] = at
+			moved = true
+	if moved:
+		_dots.queue_redraw()
+
+
+func dot_at(id: String) -> Vector2:
+	return _on_map(_cars.get(id, Vector2.ZERO))
+
+
+func dot_radius(id: String) -> float:
+	return size.x * (PLAYER_DOT if id == RaceSession.PLAYER_ID else OTHER_DOT)
+
+
+func dot_color(id: String) -> Color:
+	return Kit.COLORS[RaceCars.COLOR_OF_CAR[id]]
+
+
+func _draw() -> void:
+	if _loop.is_empty():
+		return
+	var line := PackedVector2Array()
+	for tile in _loop:
+		line.append(_on_map(tile))
+	draw_polyline(line, Kit.ROAD.darkened(0.2), size.x * Data.ROAD_WIDTH_TILES / Data.BOARD_TILES * 0.5, true)
+
+
+# The player last, on top of any car beside them.
+func _draw_dots() -> void:
+	for id: String in _cars:
+		if id != RaceSession.PLAYER_ID:
+			_draw_dot(id)
+	if _cars.has(RaceSession.PLAYER_ID):
+		_draw_dot(RaceSession.PLAYER_ID)
+
+
+func _draw_dot(id: String) -> void:
+	_dots.draw_circle(dot_at(id), dot_radius(id), Style.INK)
+	_dots.draw_circle(dot_at(id), dot_radius(id) * 0.75, dot_color(id))
+
+
+func _on_map(tile: Vector2) -> Vector2:
+	return tile / Data.BOARD_TILES * size.x
+
+
+func _trace(track: RallyTrack) -> void:
+	for i in LOOP_POINTS + 1:
+		var at: RallyVec = track.point_at(track.length() * i / LOOP_POINTS)
+		_loop.append(Vector2(at.x, at.y))

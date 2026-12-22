@@ -8,7 +8,8 @@ const FakeGpu := preload("res://tests/fake_gpu.gd")
 const Readability := preload("res://tests/readability.gd")
 const Start := preload("res://scripts/start.gd")
 const PAGE_SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(956, 440), Vector2i(1280, 800), Vector2i(1920, 1080)]
-const TARGETS: Array[String] = ["Pick_speed", "Pick_rally", "Pick_join", "Pick_shape", "Motion", "Upscale"]
+const TARGETS: Array[String] = ["Pick_speed", "Pick_rally", "Pick_join", "Pick_shape", "Pick_race", "Motion",
+	"Upscale"]
 
 
 func _start(size := Vector2i(844, 390)) -> Start:
@@ -69,11 +70,12 @@ func test_every_row_and_both_toggles_fit_each_screen() -> void:
 
 
 func test_arrow_keys_reach_every_target() -> void:
-	# Two columns: speed, race rules / join, Shape Race / smoother motion, super resolution.
+	# Two columns: speed, race rules / join, Shape Race / Rally / smoother motion, super resolution.
 	var page := await _start()
 	eq(_focused(page), "Pick_speed", "first")
 	for step: Array in [[KEY_RIGHT, "Pick_rally"], [KEY_DOWN, "Pick_shape"], [KEY_LEFT, "Pick_join"],
-			[KEY_DOWN, "Motion"], [KEY_RIGHT, "Upscale"], [KEY_UP, "Pick_shape"]]:
+			[KEY_DOWN, "Pick_race"], [KEY_DOWN, "Motion"], [KEY_RIGHT, "Upscale"], [KEY_UP, "Pick_race"],
+			[KEY_UP, "Pick_join"]]:
 		await _key(page, step[0])
 		eq(_focused(page), step[1], "after " + OS.get_keycode_string(step[0]))
 
@@ -81,8 +83,9 @@ func test_arrow_keys_reach_every_target() -> void:
 func test_the_remote_reaches_every_target() -> void:
 	var page := await _start()
 	for step: Array in [[JOY_BUTTON_DPAD_RIGHT, "Pick_rally"], [JOY_BUTTON_DPAD_DOWN, "Pick_shape"],
-			[JOY_BUTTON_DPAD_LEFT, "Pick_join"], [JOY_BUTTON_DPAD_DOWN, "Motion"],
-			[JOY_BUTTON_DPAD_RIGHT, "Upscale"], [JOY_BUTTON_DPAD_UP, "Pick_shape"]]:
+			[JOY_BUTTON_DPAD_LEFT, "Pick_join"], [JOY_BUTTON_DPAD_DOWN, "Pick_race"],
+			[JOY_BUTTON_DPAD_DOWN, "Motion"], [JOY_BUTTON_DPAD_RIGHT, "Upscale"], [JOY_BUTTON_DPAD_UP, "Pick_race"],
+			[JOY_BUTTON_DPAD_UP, "Pick_join"]]:
 		await _pad(page, step[0])
 		eq(_focused(page), step[1], "after pad button %d" % step[0])
 

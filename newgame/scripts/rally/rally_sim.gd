@@ -42,6 +42,10 @@ var race_time_s := 0.0
 ## The tick and the racing time each finished car crossed its last line.
 var finish_ticks: Dictionary[String, int] = {}
 var finish_times_s: Dictionary[String, float] = {}
+## The steering help of cars that do not take the race's setting.
+var help_of: Dictionary[String, SteeringHelp.Help] = {}
+## The car that takes an exact tie at the finish; with none, the lower seat does.
+var tie_winner := ""
 
 var _slots: Array[RallySlot]
 var _dropped: Array[String] = []
@@ -61,7 +65,7 @@ func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, 
 	# The first and only draw of a race: the rabbit's phase.
 	var first_draw: float = draw.call()
 	var rabbit: RallyRabbit = RallyRabbit.from_draw(first_draw)
-	world = RallyItems.new(track, rabbit, rules.car_size)
+	world = RallyItems.new(track, rabbit, rules.car_size, rules.hazards)
 	for slot in _slots.size():
 		var id := _slots[slot].id
 		cars[id] = _spawn(id, slot)
@@ -105,8 +109,10 @@ func step(dt: float, inputs: Dictionary[String, Steer.Kind]) -> Array[RallySimEv
 	for car: RallyCar in cars.values():
 		if not car.finished:
 			running.append(car)
+	var from := _progress_on_ground(running)
 	var driven := _drive(dt, inputs, running, back)
 	RallyContact.separate_cars(running, settings.car_size)
+	_take_off(running, from, driven)
 	time_s += dt
 	race_time_s += dt
 	for car in running:
@@ -130,12 +136,38 @@ func _drive(dt: float, inputs: Dictionary[String, Steer.Kind], running: Array[Ra
 	for car in running:
 		car.drift_charge_factor = RallyCatchup.charge_factor(back.has(car.id))
 		car.drift_timing = settings.drift
-		if is_dropped(car.id):
+		if car.airborne():
+			out[car.id] = car.fly(dt, track)
+		elif is_dropped(car.id):
 			out[car.id] = car.step(dt, Steer.Kind.NONE, track, SteeringHelp.Help.STRONG)
 		else:
 			var steer: Steer.Kind = inputs.get(car.id, Steer.Kind.NONE)
-			out[car.id] = car.step(dt, steer, track, settings.help)
+			out[car.id] = car.step(dt, steer, track, help_of.get(car.id, settings.help))
 	return out
+
+
+# Where each car on the ground is along the loop before it moves; empty when this race has no ramps.
+func _progress_on_ground(running: Array[RallyCar]) -> Dictionary[String, float]:
+	var out: Dictionary[String, float] = {}
+	if settings.ramps:
+		for car in running:
+			if not car.airborne():
+				out[car.id] = track.nearest_progress(car.x, car.y)
+	return out
+
+
+# Sends up every car that drove over a lip in this step, after the pushes, and adds TAKEOFF to its events.
+func _take_off(running: Array[RallyCar], from: Dictionary[String, float], driven: Dictionary[String, Array]) -> void:
+	for car in running:
+		if not from.has(car.id):
+			continue
+		var to := track.nearest_progress(car.x, car.y)
+		var lateral := track.lateral_offset(car.x, car.y)
+		for ramp in track.ramps:
+			var flown := ramp.passed_by(track.length(), from[car.id], to, lateral)
+			if flown >= 0.0:
+				car.take_off(ramp.jump_length(settings.jump_tiles), flown)
+				driven[car.id].append(RallyCar.Event.TAKEOFF)
 
 
 # Items, the lap count and the finish of one car, after every car has moved.
@@ -154,6 +186,8 @@ func _after_move(dt: float, car: RallyCar, driven: Array, back_half: bool) -> Ar
 
 func _finish(car: RallyCar) -> void:
 	car.finished = true
+	# A finished car stays where it is, so it cannot be left hanging in the air.
+	car.land()
 	finish_ticks[car.id] = tick
 	finish_times_s[car.id] = race_time_s
 	if not _last_call_on:
@@ -202,7 +236,9 @@ func ranking() -> Array[RallyPlace]:
 	for id: String in cars:
 		var car := cars[id]
 		var finished_tick: int = finish_ticks.get(id, RankInput.NOT_FINISHED)
-		inputs.append(RankInput.new(id, inputs.size(), car.race_distance(track), car.bolts, finished_tick))
+		var input := RankInput.new(id, inputs.size(), car.race_distance(track), car.bolts, finished_tick)
+		input.wins_ties = id == tie_winner
+		inputs.append(input)
 	return RallyRanking.rank_cars(inputs)
 
 

@@ -8,12 +8,15 @@ const Controls := preload("res://scripts/shape/shape_controls.gd")
 const ShapeEvent := preload("res://scripts/shape/shape_event.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
+const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 
 enum Phase { PLAYING, FINISHED, TIME_UP }
 
 var board: Board
 var phase: Phase = Phase.PLAYING
-var time_left_s: float = Constants.TIME_LIMIT_S
+## This round's whole clock.
+var limit_s: float
+var time_left_s: float
 var elapsed_s: float = 0.0
 ## The time the picture took, or -1 while it is not complete.
 var finish_time_s: float = -1.0
@@ -26,8 +29,10 @@ var placed_order: Array[int] = []
 var _held_s: float = 0.0
 
 
-func _init(puzzle: Puzzle, rng: RandomNumberGenerator, frames: Frames = null) -> void:
-	board = Board.new(puzzle, rng, frames)
+func _init(puzzle: Puzzle, rng: RandomNumberGenerator, frames: Frames = null, tuning: Tuning = null) -> void:
+	board = Board.new(puzzle, rng, frames, tuning)
+	limit_s = board.tuning.clock_s
+	time_left_s = limit_s
 
 
 func warning() -> bool:
