@@ -1,9 +1,13 @@
 ## Slows one address that guesses codes, so the others can join meanwhile, and then all addresses together, since one
 ## guesser can have many. Time comes in with each call.
 ##
-## All together: 30 wrong codes at once, then one more each 10 s, and no wait is longer than 10 s. A family of 8 with
-## 3 slips each is 24. A guesser gets 6 codes a minute, 390 in the first hour; the code changes after 5 wrong ones, so
-## each code sees 5 of 10000, and the chance of getting in is 1 - (1 - 5/10000)^(390/5) = about 4% an hour.
+## One address: after each 3 wrong codes a wait of 5 s, then 10, 20, 40 and from then on 60. Only a right code starts
+## it over; time does not.
+##
+## All together: 30 wrong codes at once, then one more each 10 s, and this shared wait is never longer than 10 s. A
+## family of 8 with 3 slips each is 24. A guesser gets 6 codes a minute, 390 in the first hour; the code changes after
+## 5 wrong ones, so each code sees 5 of 10000, and the chance of getting in is 1 - (1 - 5/10000)^(390/5) = about 4% an
+## hour.
 extends RefCounted
 
 const Guesser := preload("res://scripts/join/host_guesser.gd")
