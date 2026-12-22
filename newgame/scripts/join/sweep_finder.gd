@@ -116,20 +116,16 @@ func _set_join_number(number: int) -> void:
 		_typed_answered = false
 
 
-## With the search over, the socket stays only for hosts still listed, or for a typed number until it is answered or
-## its time is up.
+## With the search over, the socket stays only for hosts still listed, or while a typed number waits for an answer.
 func _after_the_end() -> void:
-	if _typed_until_ms < 0:
-		if _heard_ms.is_empty():
-			_close()
-		return
-	if not _open and not _urgent.is_empty() and not _open_socket():
-		_urgent.clear()
+	if _typed_until_ms >= 0:
+		var failed := not _open and not _urgent.is_empty() and not _open_socket()
+		if not (failed or _typed_answered or _clock_ms >= _typed_until_ms):
+			return
 		_typed_until_ms = -1
-	elif _typed_answered or _clock_ms >= _typed_until_ms:
+		_urgent.clear()
+	if _heard_ms.is_empty():
 		_close()
-		_urgent.clear()
-		_typed_until_ms = -1
 
 
 func _open_socket() -> bool:

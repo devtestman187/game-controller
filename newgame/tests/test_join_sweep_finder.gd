@@ -324,16 +324,23 @@ func test_try_again_finds_a_host_over_a_second_socket() -> void:
 	eq([socket.opened, socket.closed, socket.overlaps], [2, 1, 0], "the second socket")
 
 
-func test_a_number_typed_after_the_end_has_a_socket_until_it_is_answered() -> void:
+## Long enough for a child to type the code.
+func test_a_host_found_by_a_typed_number_stays_listed_while_it_answers() -> void:
 	_start()
 	_pass(12000)
 	socket.answering = ["192.168.1.37"]
 	finder.join_number = 37
 	finder.step(0)
 	eq([socket.opened, socket.closed, socket.sent[-1]], [2, 1, "192.168.1.37"], "a second socket asks")
-	finder.step(0)
-	eq(_found(), ["192.168.1.37"] as Array[String], "found")
-	eq([socket.closed, socket.overlaps], [2, 0], "closed when answered")
+	_pass(60000)
+	eq(_found(), ["192.168.1.37"] as Array[String], "listed 60 s later")
+	eq([socket.opened, socket.closed, socket.overlaps], [2, 1, 0], "over the same socket")
+	socket.answering.clear()
+	# Its last answer is up to 1 s old: still listed after 3.9 s more, gone once 5 s have passed.
+	_pass(3900)
+	eq([_found().size(), socket.closed], [1, 1], "listed inside its 5 s")
+	_pass(1100)
+	eq([_found().size(), socket.closed], [0, 2], "gone and closed")
 	var sent := socket.sent.size()
 	_pass(3000)
 	eq([socket.opened, socket.sent.size()], [2, sent], "silent afterwards")
