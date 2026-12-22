@@ -68,7 +68,6 @@ func test_no_drawn_car_snaps_round_in_a_driven_minute() -> void:
 	var turned: Dictionary[String, float] = {}
 	var drifts := 0
 	var snaps := 0
-	var by_the_rules := 0
 	var most := 0.0
 	for i in 3600:
 		session.run_for(STEP_S)
@@ -83,14 +82,11 @@ func test_no_drawn_car_snaps_round_in_a_driven_minute() -> void:
 				# The picture is a step behind, so the rules' turn of the step before counts too.
 				var own := maxf(turn, turned.get(id, 0.0))
 				var change := absf(rad_to_deg(angle_difference(drawn[id], yaw)))
-				if turn > MOST_DEG:
-					by_the_rules += 1
 				if own <= MOST_DEG:
 					most = maxf(most, change)
 					snaps += 1 if change > MOST_DEG else 0
 				turned[id] = turn
 			drawn[id] = yaw
 			rules[id] = car.heading
-	print("NOSE rules' own heading turned over 6 deg in %d of 14400 car pictures" % by_the_rules)
 	check(drifts > 60, "too few drifting pictures to show anything: %d" % drifts)
 	eq(snaps, 0, "pictures with a car turned over 6 degrees at once (most %.1f)" % most)
