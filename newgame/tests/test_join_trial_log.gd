@@ -207,7 +207,7 @@ func test_a_host_that_cannot_answer_questions_hosts_on_and_says_so_once() -> voi
 	await open_host(Vector2i(1280, 800), [MADE_UP], holder.get_local_port())
 	host.picture(100)
 	eq(server.port(), holder.get_local_port(), "hosting")
-	eq(printed.lines, ["FIND host open_error=2"] as Array[String], "one line")
+	eq(printed.lines, ["FIND-HOST host open_error=2"] as Array[String], "one line")
 	_no_address()
 	holder.close()
 	server = null

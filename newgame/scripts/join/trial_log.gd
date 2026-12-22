@@ -61,7 +61,7 @@ func end_try(finder: Finder) -> String:
 func host_opened(answerer: Answerer) -> String:
 	if answerer.open_error == OK:
 		return ""
-	return _print("%s host open_error=%d" % [PHONE_PREFIX, answerer.open_error])
+	return _print("%s host open_error=%d" % [HOST_PREFIX, answerer.open_error])
 
 
 func host(answerer: Answerer, now_ms: int) -> String:
