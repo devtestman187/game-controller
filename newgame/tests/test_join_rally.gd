@@ -244,6 +244,82 @@ func test_leaving_the_tree_in_a_race_closes_everything() -> void:
 	page.free()
 
 
+func _corner() -> Button:
+	return page.find_child("BackFromRace", true, false) as Button
+
+
+func _corner_shown() -> bool:
+	return _corner() != null and _corner().is_visible_in_tree()
+
+
+func _racing_host(touch: bool, size := Vector2i(1280, 800), safe: Variant = null) -> void:
+	await _hosting(size)
+	host.rally.has_touch = func() -> bool: return touch
+	if safe != null:
+		page.safe = safe
+		page._lay_out()
+	await _phones(1)
+	await _ok()
+
+
+func _check_corner(area: Rect2, at: String) -> void:
+	check(_corner_shown(), "a Back " + at)
+	if not _corner_shown():
+		return
+	var back := _corner().get_global_rect()
+	eq(_corner().text, "Back", "the solo race's word")
+	check(back.size.x >= 48.0 and back.size.y >= 48.0, "big enough to hit, %s %s" % [back, at])
+	check(area.encloses(back), "inside the safe area, %s %s" % [back, at])
+	check(back.get_center().x > area.get_center().x and back.get_center().y < area.get_center().y, "top right " + at)
+	check(area.end.x - back.end.x <= area.size.y * 0.05, "at the right, %s %s" % [back, at])
+	var hud := host.rally.hud
+	for part: Control in [hud.lap_chip, hud.strip, hud.count_chip, hud.call_chip]:
+		if part.visible:
+			check(not part.get_global_rect().intersects(back), "Back clear of %s %s" % [part.name, at])
+
+
+func test_a_touch_host_has_a_corner_back_in_the_count_the_race_and_the_clock() -> void:
+	for size: Vector2i in PARTY_SIZES:
+		var inset := Rect2(60, 24, size.x - 120, size.y - 48)
+		for safe: Variant in [null, inset]:
+			await _racing_host(true, size, safe)
+			var area: Rect2 = Rect2(Vector2.ZERO, Vector2(size)) if safe == null else inset
+			var at := "at %s safe %s" % [size, area]
+			_check_corner(area, at + " in the count")
+			host.rally.race.session.run_for(host.rally.race.session.countdown_left_s() + 0.5)
+			tick(PICTURE_MS)
+			await settle()
+			_check_corner(area, at + " in the race")
+			unmount()
+			clients.clear()
+
+
+func test_a_press_on_the_corner_back_leaves_the_race() -> void:
+	await _racing_host(true)
+	check(_corner_shown(), "a Back")
+	if not _corner_shown():
+		return
+	await _tap(_corner())
+	check(not host.rally.racing(), "on the Host page")
+	check(host.rally.race.session == null, "race stopped")
+	check(not _corner_shown(), "gone with the race")
+	check(_button().is_visible_in_tree(), "Rally offered again")
+
+
+func test_the_places_card_has_the_only_back_and_again_brings_the_corner_back() -> void:
+	await _racing_host(true)
+	await _finish()
+	check(not _corner_shown(), "no second Back on the places")
+	await _ok()
+	check(_corner_shown(), "back in the new race")
+
+
+func test_a_host_without_a_touch_screen_has_no_corner_back() -> void:
+	await _racing_host(false)
+	check(host.rally.racing(), "racing")
+	check(not _corner_shown(), "no Back on a TV")
+
+
 func test_the_button_reads_and_covers_nothing_at_four_sizes() -> void:
 	for size: Vector2i in PARTY_SIZES:
 		for count: int in [1, 8]:

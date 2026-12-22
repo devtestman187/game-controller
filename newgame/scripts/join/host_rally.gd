@@ -10,6 +10,7 @@ const RaceFile := preload("res://scripts/race/race_file.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
 const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
+const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Style := preload("res://scripts/style.gd")
 
 ## Where Back and "Rally" stand side by side on the Host page, as shares of the safe width: two equal halves round
@@ -22,12 +23,16 @@ const PAIR_WIDE := 0.3
 signal changed
 
 var button := Style.button("Rally")
+## Whether this host has a touch screen; a test replaces it.
+var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 var race: HostRace
 ## The saved slider choices, as the race for one reads them; a test replaces it.
 var race_file := RaceFile.new()
 ## The race screen's two parts; null while the Host page shows.
 var view: PartyView
 var hud: Hud
+## The race's Back for a finger, in the corner of the race screen; null while the Host page shows.
+var corner: Button
 
 var _server: HostServer
 var _page_view: HostView
@@ -75,6 +80,7 @@ func start() -> void:
 		_open_screen()
 	view.show_session(race.session)
 	hud.refresh(race.session, 0.0)
+	_show_corner()
 	if opening:
 		_show_button()
 
@@ -94,6 +100,7 @@ func step(delta_ms: int) -> void:
 		var passed_s := delta_ms / 1000.0
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
+		_show_corner()
 
 
 ## Call after the page placed its Back, which makes room for the button here.
@@ -101,6 +108,7 @@ func lay_out(safe: Rect2, back: Button) -> void:
 	_safe = safe
 	if hud != null:
 		hud.lay_out(safe)
+		_place_corner()
 	if not button.visible:
 		return
 	back.size.x = safe.size.x * PAIR_WIDE
@@ -125,15 +133,35 @@ func _open_screen() -> void:
 	hud.lay_out(_safe)
 	hud.again_pressed.connect(start)
 	hud.back_pressed.connect(_leave)
+	corner = Style.button("Back")
+	corner.name = "BackFromRace"
+	# As the race for one has it: a finger's button, so a key's OK never leaves the race by chance.
+	corner.focus_mode = Control.FOCUS_NONE
+	corner.pressed.connect(_leave)
+	add_child(corner)
+	_place_corner()
 
 
 func _close_screen() -> void:
-	for part: Node in [view, hud]:
+	for part: Node in [view, hud, corner]:
 		if part != null:
 			remove_child(part)
 			part.queue_free()
 	view = null
 	hud = null
+	corner = null
+
+
+func _place_corner() -> void:
+	var rect := RaceHud.corner_rect(_safe)
+	corner.add_theme_font_size_override("font_size", roundi(_safe.size.y * RaceHud.TEXT_HIGH))
+	corner.position = rect.position
+	corner.size = rect.size
+
+
+# A TV has no finger to press it, and the places card has its own Back.
+func _show_corner() -> void:
+	corner.visible = has_touch.call() and not hud.card.visible
 
 
 func _leave() -> void:
