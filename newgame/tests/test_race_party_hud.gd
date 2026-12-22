@@ -14,8 +14,6 @@ const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vec
 	Vector2i(956, 440)]
 ## The seat colors 0 to 3: blue, orange, purple, teal.
 const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
-## A car with its driver and hat stays under this height, in units.
-const CAR_HIGH := 5.0
 ## One 8-bit step of a color channel, and a little.
 const COLOR_SLACK := 0.02
 
@@ -248,7 +246,7 @@ func _track_on_screen(view: View, session: RaceSession) -> Array[Vector2]:
 			# Tile (7, 7) is the world's middle and a tile is 3.2 units; a car with its hat stays under 5 units.
 			var at := Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)
 			out.append(view.camera.unproject_position(at))
-			out.append(view.camera.unproject_position(at + Vector3.UP * CAR_HIGH))
+			out.append(view.camera.unproject_position(at + Vector3.UP * View.CAR_TOP))
 	return out
 
 

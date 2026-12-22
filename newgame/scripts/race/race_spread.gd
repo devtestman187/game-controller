@@ -8,7 +8,7 @@ const APART := 0.95
 ## One head over another needs more room than side by side, because of the hats: this many times as much.
 const TALL := 1.3
 ## The most a picture stands aside, in head widths: about half a road.
-const MOST := 0.88
+const MOST := 1.2
 ## Below this an offset is none, in head widths.
 const NONE := 0.01
 ## What an offset keeps of itself from one picture to the next before the cars push again: it dies away once they part.
@@ -26,36 +26,27 @@ func forget() -> void:
 	_offsets.clear()
 
 
-## The offset of each head, from where each one truly is. No offset changes by more than `max_step` in one call, but to
-## stay inside `room`: the offsets a head named there may have.
-func offsets(heads: Dictionary[String, Vector2], max_step: float,
-		room: Dictionary[String, Rect2] = {}) -> Dictionary[String, Vector2]:
+## The offset of each head, from where each one truly is. No offset changes by more than `max_step` in one call.
+func offsets(heads: Dictionary[String, Vector2], max_step: float) -> Dictionary[String, Vector2]:
 	var ids: Array[String] = heads.keys()
 	var squash := Vector2(1.0, 1.0 / TALL)
 	var at: Array[Vector2] = []
-	var within: Array[Rect2] = []
 	for i in ids.size():
 		var lean := Vector2.from_angle(PI / 4.0 + PI / 2.0 * i) * LEAN
 		at.append((heads[ids[i]] + _offsets.get(ids[i], Vector2.ZERO) * KEPT) * squash + lean)
-		var free: Rect2 = room.get(ids[i], Rect2(-MOST, -MOST, 2.0 * MOST, 2.0 * MOST))
-		within.append(Rect2((heads[ids[i]] + free.position) * squash, free.size * squash))
-	_push(at, within)
+	_push(at)
 	var out: Dictionary[String, Vector2] = {}
 	for i in ids.size():
 		var was: Vector2 = _offsets.get(ids[i], Vector2.ZERO)
 		var want := (at[i] / squash - heads[ids[i]]).limit_length(MOST)
 		var now := was + (want - was).limit_length(max_step)
-		if room.has(ids[i]):
-			now = now.clamp(room[ids[i]].position, room[ids[i]].end)
 		out[ids[i]] = now if now.length() >= NONE else Vector2.ZERO
 	_offsets = out
 	return out
 
 
-func _push(at: Array[Vector2], within: Array[Rect2]) -> void:
+func _push(at: Array[Vector2]) -> void:
 	for cycle in ROUNDS:
-		for i in at.size():
-			at[i] = at[i].clamp(within[i].position, within[i].end)
 		for i in at.size():
 			for j in range(i + 1, at.size()):
 				var between := at[j] - at[i]
