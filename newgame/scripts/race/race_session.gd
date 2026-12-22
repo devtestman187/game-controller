@@ -140,9 +140,10 @@ func run_for(delta_s: float) -> Array[RallySimEvent]:
 	return events
 
 
-## How far the picture is from the last step but one (0) to the last step (1): the time not used yet.
+## How far the picture is from the last step but one (0) to the last step (1): the time not used yet. The step that ends
+## the race is drawn whole: no step follows it, and the race for one draws no picture after it.
 func draw_share() -> float:
-	return clampf(_waiting_s / STEP_S, 0.0, 1.0)
+	return 1.0 if sim.race_over() else clampf(_waiting_s / STEP_S, 0.0, 1.0)
 
 
 # What every car holds for the coming step.
