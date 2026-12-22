@@ -1,4 +1,4 @@
-## The speed scene's real rules work (--rules=rally): one RallySim step each picture, 8 cars, driven by a recorded
+## The speed scene's real rules work (--rules=rally): one RallySim step each picture (at most 60 a second), 8 cars, driven by a recorded
 ## race, and a new race when one ends. Only the sim's step is inside the clock. The rules_* numbers of the SPEED lines
 ## are made here too.
 extends RefCounted
@@ -25,6 +25,8 @@ var races := 0
 var _data := read_data()
 var _step := 0
 var _draws_taken := 0
+## Picture time not yet used by a step, at frame rates above 60.
+var _due_s := 0.0
 
 
 static func read_data() -> Dictionary:
@@ -59,9 +61,24 @@ func step() -> float:
 	return (Time.get_ticks_usec() - started) / 1000.0
 
 
-## The three numbers of the SPEED lines, from speed_log's stats of the step times.
+## The step of this picture, if one is due: returns its time in ms, or -1 when none ran. Capped at 60 pictures a
+## second every picture steps (a load test). Capped higher, steps run at most 60 times a second of picture time, so the
+## numbers stay comparable.
+func picture(delta_s: float, fps_cap: int) -> float:
+	if fps_cap <= roundi(1.0 / STEP_S):
+		return step()
+	_due_s += delta_s
+	if not (_due_s >= STEP_S or is_equal_approx(_due_s, STEP_S)):
+		return -1.0
+	# A slow picture gets one step, not a burst to catch up.
+	_due_s = minf(_due_s - STEP_S, STEP_S)
+	return step()
+
+
+## The numbers of the SPEED lines, from speed_log's stats of the step times.
 static func fields(stats: Dictionary) -> String:
-	return" rules_avg_ms=%.2f rules_p95_ms=%.2f rules_max_ms=%.2f" % [stats.avg_ms, stats.p95_ms, stats.max_ms]
+	return " rules_avg_ms=%.2f rules_p95_ms=%.2f rules_max_ms=%.2f rules_steps=%d" % [stats.avg_ms, stats.p95_ms,
+		stats.max_ms, stats.frames]
 
 
 func _start() -> void:

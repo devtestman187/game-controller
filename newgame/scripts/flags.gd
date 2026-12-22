@@ -1,5 +1,5 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
-## --shadows=<0|1> --rules=rally. A bad value keeps the default and adds one line to errors.
+## --shadows=<0|1> --rules=rally --fps=<60|max>. A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -13,6 +13,10 @@ var work_ms := 4
 var shadows := true
 ## "rally" runs the real Rally rules in place of the stand-in loop.
 var rules := ""
+## "60" or "max" from --fps; empty leaves the saved choice (graphics.gd).
+var fps := ""
+## The flags that were set on the command line with a good value, so they win over saved graphics choices.
+var given: Array[String] = []
 var errors: Array[String] = []
 ## True when the phone app started the pages (it passes its two feed flags).
 var embedded := false
@@ -29,6 +33,7 @@ func _take(arg: String) -> void:
 	var eq := arg.find("=")
 	var key := arg if eq < 0 else arg.left(eq)
 	var value := "" if eq < 0 else arg.substr(eq + 1)
+	var errors_before := errors.size()
 	match key:
 		"--scene" when value != "":
 			scene = value
@@ -46,8 +51,12 @@ func _take(arg: String) -> void:
 			shadows = value == "1"
 		"--rules" when value == "rally":
 			rules = value
+		"--fps" when value in ["60", "max"]:
+			fps = value
 		"--feed-port", "--feed-token":
 			# The phone app always passes these two. There is no feed here, so only note who started us.
 			embedded = true
 		_:
 			errors.append("bad flag ignored: " + arg)
+	if errors.size() == errors_before:
+		given.append(key)

@@ -26,11 +26,14 @@ const Town := preload("res://scripts/speed_town.gd")
 const Props := preload("res://scripts/speed_props.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 const Style := preload("res://scripts/style.gd")
+const Graphics := preload("res://scripts/graphics.gd")
 ## The least height a finger can hit.
 const MIN_TOUCH_PX := 48.0
 
 ## Set before the scene enters the tree.
 var flags: Flags
+## The graphics choices; set before the scene enters the tree, else the saved ones are read.
+var graphics: Graphics
 ## Replaces the safe area (safe_area.gd) in tests.
 var safe: Variant = null
 var time := 0.0
@@ -52,7 +55,6 @@ var _view := View.new()
 var _fleet := Cars.new(_kit)
 var _log: SpeedLog
 var _last_usec := 0
-var _old_view := {}
 var _time_is_up := false
 
 
@@ -73,19 +75,15 @@ func _ready() -> void:
 
 
 func _enter_tree() -> void:
-	var view := get_viewport()
-	var wanted: Flags = flags if flags != null else Flags.parse([])
-	_old_view = {"msaa": view.msaa_3d, "mode": view.scaling_3d_mode, "scale": view.scaling_3d_scale}
-	view.msaa_3d = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}[wanted.msaa]
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	view.scaling_3d_scale = wanted.scale
+	if graphics == null:
+		graphics = Graphics.new()
+	graphics.use_flags(flags if flags != null else Flags.parse([]))
+	graphics.apply(get_viewport())
 
 
 func _exit_tree() -> void:
 	var view := get_viewport()
-	view.msaa_3d = _old_view.msaa
-	view.scaling_3d_mode = _old_view.mode
-	view.scaling_3d_scale = _old_view.scale
+	graphics.restore()
 	RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(), false)
 	stand_in.close()
 	if view.size_changed.is_connected(_fit_camera):
@@ -97,13 +95,14 @@ func _process(delta: float) -> void:
 	if rules == null:
 		StandIn.busy(flags.work_ms)
 	else:
-		rules_ms = rules.step()
+		rules_ms = rules.picture(delta, graphics.fps_cap())
 	stand_in.exchange()
 	# The frame time is read from the clock: the engine's delta is smoothed.
 	var now := Time.get_ticks_usec()
 	if _last_usec > 0 and not _time_is_up:
 		var sample := SpeedLog.sample(get_viewport())
-		if rules != null:
+		# No number when no step ran, so the rules numbers count steps only.
+		if rules != null and rules_ms >= 0.0:
 			sample.rules_ms = rules_ms
 		_log.add((now - _last_usec) / 1000.0, sample, _extra())
 	_last_usec = now
@@ -145,7 +144,7 @@ func places() -> Array[int]:
 
 ## The order the parts are added in is the order they are in the tree.
 func _build_world() -> void:
-	_view.build_light(self, flags.shadows)
+	_view.build_light(self, graphics.shadows())
 	sun = _view.sun
 	_build_standing()
 	_fleet.build(self)
@@ -178,7 +177,8 @@ func _fit_camera() -> void:
 
 func _start_log() -> void:
 	_log = SpeedLog.new("speed", {
-		"size": Vector2i(get_viewport().get_visible_rect().size), "scale": flags.scale, "msaa": flags.msaa,
+		"size": Vector2i(get_viewport().get_visible_rect().size), "scale": graphics.drawing_scale(),
+		"msaa": graphics.msaa(),
 		# The renderer in use, which a command line or a fallback can make differ from the project setting.
 		"renderer": "%s/%s" % [RenderingServer.get_current_rendering_method(),
 			RenderingServer.get_current_rendering_driver_name()],
@@ -188,7 +188,8 @@ func _start_log() -> void:
 
 func _extra() -> Dictionary:
 	return {"sent": stand_in.sent, "received": stand_in.received, "trip_ms": "%.3f" % stand_in.trip_ms(),
-		"work_ms": flags.work_ms if rules == null else 0, "shadows": int(flags.shadows)}
+		"work_ms": flags.work_ms if rules == null else 0, "shadows": int(graphics.shadows()),
+		"fps_cap": graphics.fps_cap(), "screen_hz": "%.2f" % graphics.reported_hz()}
 
 
 func _show_final() -> void:

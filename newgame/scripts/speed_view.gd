@@ -26,7 +26,6 @@ func build_light(parent: Node, shadows: bool) -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	parent.add_child(world)
-	RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	sun.basis = Basis.looking_at(SUN.normalized())
 	sun.light_color = Color("#fff2da")
 	sun.light_energy = 0.22 if added else 0.62
