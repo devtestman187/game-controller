@@ -20,7 +20,7 @@ const ROWS_SPACE := 0.6
 const ROW_PITCH := 0.19
 const ROW_GAP := 0.02
 const ROW_HIGH := 0.16
-## Two columns, so four scene rows and the toggles fit on a phone: shares of the safe width.
+## Two columns, so the scene rows and the toggles fit on a phone: shares of the safe width.
 const COLUMNS := 2
 const COLUMN_WIDE := 0.44
 const COLUMN_GAP := 0.02
@@ -33,6 +33,8 @@ const SCENES: Array[Dictionary] = [
 	{"name": "rally", "title": "Speed test: race rules", "path": "res://scenes/speed.tscn", "rules": "rally"},
 	{"name": "join", "title": "Host and join", "path": "res://scenes/join.tscn"},
 	{"name": "shape", "title": "Shape Race", "path": "res://scenes/shape.tscn"},
+	# The race itself; the row named "rally" is the speed test with its rules.
+	{"name": "race", "title": "Rally", "path": "res://scenes/race.tscn"},
 ]
 
 ## Set before adding to the tree to replace the command line (tests).
@@ -132,10 +134,12 @@ func _open_results() -> void:
 	add_child(current)
 
 
-## Inside the phone app the engine must never quit, so Back on the start page does nothing there.
+## Inside the phone app the engine must never quit, so Back on the start page does nothing there. A scene with a
+## go_back() of its own is asked first, and true means it used the press.
 func go_back() -> void:
 	if current != null:
-		close()
+		if not (current.has_method("go_back") and current.call("go_back")):
+			close()
 	elif not flags.embedded:
 		quit_app.call()
 
@@ -247,11 +251,16 @@ func _layout() -> void:
 	_hint.size = Vector2(area.size.x, 0)
 
 
-## The scene buttons, two to a row, under them the toggles that are offered, and then "Last results".
+## The scene buttons, two to a row, under them the toggles that are offered, and then "Last results". An odd last
+## scene row takes "Last results" beside it: a row of its own for it does not fit a phone.
 func _rows() -> Array[Array]:
 	var rows: Array[Array] = []
-	for i in range(0, buttons.size(), COLUMNS):
-		rows.append(buttons.slice(i, i + COLUMNS))
+	var grid: Array[Button] = buttons.duplicate()
+	var shares := _last.visible and buttons.size() % COLUMNS != 0
+	if shares:
+		grid.append(_last)
+	for i in range(0, grid.size(), COLUMNS):
+		rows.append(grid.slice(i, i + COLUMNS))
 	var toggles: Array[Button] = []
 	if graphics.offers_high():
 		toggles.append(motion)
@@ -259,7 +268,7 @@ func _rows() -> Array[Array]:
 		toggles.append(upscale)
 	if not toggles.is_empty():
 		rows.append(toggles)
-	if _last.visible:
+	if _last.visible and not shares:
 		rows.append([_last])
 	return rows
 

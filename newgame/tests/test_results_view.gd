@@ -120,11 +120,11 @@ func test_one_result_has_no_older_and_the_panel_says_what_it_was() -> void:
 
 
 func test_keys_and_the_remote_reach_it_and_back_closes_it() -> void:
-	# Rows: speed, race rules / join, Shape Race / both toggles / Last results.
+	# Rows: speed, race rules / join, Shape Race / Rally, Last results / both toggles.
 	var page := await _page(_file(2))
-	for code: Key in [KEY_DOWN, KEY_DOWN, KEY_DOWN]:
+	for code: Key in [KEY_DOWN, KEY_DOWN, KEY_RIGHT]:
 		await _key(page, code)
-	eq(_focused(page), "LastResults", "three downs")
+	eq(_focused(page), "LastResults", "two downs and right")
 	await _key(page, KEY_ENTER)
 	eq(_focused(page), "Back_touch", "Back first")
 	await _key(page, KEY_DOWN)

@@ -5,6 +5,7 @@ extends RefCounted
 
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
+const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 ## Not named "Corner": the engine has a global enum of that name.
 const CornerSpec := preload("res://scripts/rally/rally_corner.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
@@ -22,6 +23,8 @@ var items: Array[ItemSpec]
 var corners: Array[CornerSpec]
 ## Where along the loop (arc length) the rabbit crosses the road.
 var rabbit_progress: float
+## The track's ramps; a race uses them only with its ramps setting on.
+var ramps: Array[RampSpec] = []
 var board_size: int = Data.BOARD_TILES
 var road_width: float = Data.ROAD_WIDTH_TILES
 
@@ -47,6 +50,7 @@ static func by_id(track_id: String) -> RefCounted:
 	if _loop_a == null:
 		_loop_a = new(track_id, Data.loop_a_waypoints(), Data.loop_a_items(), Data.loop_a_corners(),
 				Data.LOOP_A_RABBIT_PROGRESS_TILES)
+		_loop_a.set(&"ramps", Data.loop_a_ramps())
 	return _loop_a
 
 

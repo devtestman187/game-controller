@@ -30,10 +30,10 @@ func build(parent: Node) -> void:
 	var blank: Array[Transform3D] = []
 	blank.resize(Track.CARS * 4)
 	blank.fill(Transform3D.IDENTITY)
-	wheels = _kit.multi(_wheel_mesh(), "Wheels", blank, true, parent)
-	keys = _kit.multi(_key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
+	wheels = _kit.multi(wheel_mesh(), "Wheels", blank, true, parent)
+	keys = _kit.multi(key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
 	for i in Track.CARS:
-		var car := _kit.instance(_body_mesh(Kit.COLORS[i]), "Car%d" % i, true, parent)
+		var car := _kit.instance(body_mesh(Kit.COLORS[i]), "Car%d" % i, true, parent)
 		var driver := _kit.instance(driver_mesh(Kit.COLORS[i], HATS[i]), "Driver", true, car)
 		driver.position = DRIVER_AT
 		cars.append(car)
@@ -80,7 +80,7 @@ func _place_car(i: int, t: float) -> void:
 	keys.multimesh.set_instance_transform(i, car.transform * Transform3D(wind, Vector3(0, 1.0, 2.25)))
 
 
-func _body_mesh(color: Color) -> ArrayMesh:
+func body_mesh(color: Color) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	m.block(Vector3.ZERO, Vector2(1.9, 4.0), Vector2(0.35, 1.2), Vector2(0.75, 0.25), color)
 	m.block(Vector3(0, 0, -1.15), Vector2(0.5, 1.3), Vector2(1.15, 1.27), Vector2(0.2, 0.05), Kit.WHITE)
@@ -134,7 +134,7 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 				m.cylinder(top + Vector3(cos(a) * 0.48, 0.33, sin(a) * 0.48), Vector3(0.17, 0.0, 0.4), gold, 6)
 
 
-func _wheel_mesh() -> ArrayMesh:
+func wheel_mesh() -> ArrayMesh:
 	var m := Models.Mesher.new()
 	var side := Basis(Vector3.BACK, PI / 2.0)
 	m.cylinder(Vector3.ZERO, Vector3(WHEEL_RADIUS, WHEEL_RADIUS, 0.45), Kit.INK, 12, side)
@@ -144,7 +144,7 @@ func _wheel_mesh() -> ArrayMesh:
 
 
 ## The wind-up key at the back of a car; it turns around its stem.
-func _key_mesh() -> ArrayMesh:
+func key_mesh() -> ArrayMesh:
 	var m := Models.Mesher.new()
 	var metal := Color("#c9ced6")
 	m.cylinder(Vector3.ZERO, Vector3(0.11, 0.11, 0.6), metal, 6, Basis(Vector3.RIGHT, PI / 2.0))

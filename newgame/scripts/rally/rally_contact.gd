@@ -8,12 +8,14 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 const SAME_SPOT_TILES := 1e-9
 
 
-## Pairs are taken in seat order, each seeing the pushes before it. `car_size` (1 to 0.5) shrinks the gap.
+## Pairs are taken in seat order, each seeing the pushes before it. `car_size` (1 to 0.5) shrinks the gap. A car in the
+## air neither pushes nor is pushed.
 static func separate_cars(cars: Array[RallyCar], car_size := 1.0) -> void:
 	var min_gap := 2.0 * Rules.CAR_RADIUS_TILES * car_size
 	for i in cars.size():
 		for j in range(i + 1, cars.size()):
-			_separate(cars[i], cars[j], min_gap)
+			if not (cars[i].airborne() or cars[j].airborne()):
+				_separate(cars[i], cars[j], min_gap)
 
 
 static func _separate(a: RallyCar, b: RallyCar, min_gap: float) -> void:

@@ -81,10 +81,10 @@ func test_unknown_scene_stays_on_start_page() -> void:
 	eq(page.flags.errors.size(), 1, "logged")
 
 
-func test_table_has_the_speed_tests_host_and_join_and_shape_race() -> void:
+func test_table_has_the_speed_tests_host_and_join_shape_race_and_rally() -> void:
 	var table: Array = Start.SCENES
-	eq(table.size(), 4, "entries")
+	eq(table.size(), 5, "entries")
 	var want := [["speed", "Speed test"], ["rally", "Speed test: race rules"], ["join", "Host and join"],
-		["shape", "Shape Race"]]
+		["shape", "Shape Race"], ["race", "Rally"]]
 	for i in mini(table.size(), want.size()):
 		eq([table[i].name, table[i].title], want[i], "row %d" % i)

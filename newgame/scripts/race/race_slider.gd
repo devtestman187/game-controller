@@ -1,0 +1,47 @@
+## One row of the sliders: a value of race_options.gd, the steps it can take and how each reads.
+extends RefCounted
+
+const Options := preload("res://scripts/race/race_options.gd")
+
+## The name of the value in race_options.gd and in the saved file.
+var key: String
+## The row's label.
+var words: String
+## Lowest first.
+var values: PackedFloat64Array
+var texts: PackedStringArray
+
+
+func _init(option_key: String, label_words: String, steps: PackedFloat64Array, step_texts: PackedStringArray) -> void:
+	key = option_key
+	words = label_words
+	values = steps
+	texts = step_texts
+
+
+## The step nearest to the options' value.
+func index_in(options: Options) -> int:
+	var value: float = options.get(key)
+	var nearest := 0
+	for i in values.size():
+		if absf(values[i] - value) < absf(values[nearest] - value):
+			nearest = i
+	return nearest
+
+
+func text_of(options: Options) -> String:
+	return texts[index_in(options)]
+
+
+## Sets the options' value to that step; past either end it takes the end.
+func put(options: Options, index: int) -> void:
+	var value := values[clampi(index, 0, values.size() - 1)]
+	# The help is one of the rules' numbered kinds, the other values are fractions.
+	if typeof(options.get(key)) == TYPE_INT:
+		options.set(key, int(value))
+	else:
+		options.set(key, value)
+
+
+func step(options: Options, by: int) -> void:
+	put(options, index_in(options) + by)

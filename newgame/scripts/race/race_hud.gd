@@ -1,0 +1,90 @@
+## What lies flat over the race: place, lap, bolts, the map, the countdown, the last call and the two arrows. It lets
+## every touch through; race_input.gd reads them.
+extends Control
+
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const Chip := preload("res://scripts/race/race_chip.gd")
+const HudMap := preload("res://scripts/race/race_hud_map.gd")
+const Arrows := preload("res://scripts/race/race_arrows.gd")
+const Words := preload("res://scripts/race/race_words.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
+
+## How long "Go!" stays, in seconds of race time: long enough to read, gone before the first bend.
+const GO_SHOW_S := 1.0
+## Sizes as shares of the safe height.
+const TEXT_HIGH := 0.06
+const COUNT_HIGH := 0.2
+const MARGIN := 0.02
+const MAP_SIDE := 0.3
+const CALL_TOP := 0.16
+
+var place_chip := Chip.new()
+var lap_chip := Chip.new()
+var bolts_chip := Chip.new()
+var count_chip := Chip.new()
+var call_chip := Chip.new()
+var map := HudMap.new()
+var arrows := Arrows.new()
+
+var _safe := Rect2()
+var _counting := false
+var _go_left_s := 0.0
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for part: Control in [place_chip, lap_chip, bolts_chip, count_chip, call_chip, map, arrows]:
+		add_child(part)
+	count_chip.hide()
+	call_chip.hide()
+
+
+func lay_out(safe: Rect2) -> void:
+	_safe = safe
+	for chip: Chip in [place_chip, lap_chip, bolts_chip, call_chip]:
+		chip.set_font_px(roundi(safe.size.y * TEXT_HIGH))
+	count_chip.set_font_px(roundi(safe.size.y * COUNT_HIGH))
+	map.size = Vector2.ONE * safe.size.y * MAP_SIDE
+	map.position = Vector2(safe.end.x - map.size.x - safe.size.y * MARGIN, safe.position.y + safe.size.y * MARGIN)
+	arrows.lay_out(safe)
+	_arrange()
+
+
+## delta_s: the race time since the last call; held: what the player steers now.
+func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
+	place_chip.show_text("%s of %d" % [Words.ordinal(session.place()), RaceSession.GRID.size()])
+	lap_chip.show_text("Lap %d of %d" % [session.lap(), session.sim.settings.laps])
+	bolts_chip.show_text("Bolts: %d" % session.bolts())
+	_show_countdown(session.countdown_left_s(), delta_s)
+	var call_s := session.last_call_left_s()
+	call_chip.visible = call_s > 0.0
+	if call_chip.visible:
+		call_chip.show_text("Last call! %d" % ceili(call_s))
+	map.show_cars(session)
+	arrows.show_held(held)
+	_arrange()
+
+
+func _show_countdown(left_s: float, delta_s: float) -> void:
+	if left_s > 0.0:
+		_counting = true
+		count_chip.show_text(str(ceili(left_s)))
+	elif _counting:
+		_counting = false
+		_go_left_s = GO_SHOW_S
+		count_chip.show_text("Go!")
+	else:
+		_go_left_s = maxf(0.0, _go_left_s - delta_s)
+	count_chip.visible = _counting or _go_left_s > 0.0
+
+
+## Texts change width, so the row and the centered chips are placed again after every change.
+func _arrange() -> void:
+	var margin := _safe.size.y * MARGIN
+	var at := _safe.position + Vector2(margin, margin)
+	for chip: Chip in [place_chip, lap_chip, bolts_chip]:
+		chip.position = at
+		at.x += chip.size.x + margin
+	var middle := _safe.get_center()
+	count_chip.position = middle - count_chip.size / 2.0
+	call_chip.position = Vector2(middle.x - call_chip.size.x / 2.0, _safe.position.y + _safe.size.y * CALL_TOP)

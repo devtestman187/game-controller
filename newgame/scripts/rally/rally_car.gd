@@ -7,9 +7,11 @@ const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const DriftTiming := preload("res://scripts/rally/drift_timing.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+## Float slack, in tiles, when a jump is meant to end exactly on a step.
+const JUMP_SLACK_TILES := 1e-9
 
 ## Moments the game may react to, each listed once, on the step it happens. PAD_BOOST comes from the items.
-enum Event { DRIFT_TIER_1, DRIFT_TIER_2, RELEASE_BOOST, WALL_BUMP, PAD_BOOST }
+enum Event { DRIFT_TIER_1, DRIFT_TIER_2, RELEASE_BOOST, WALL_BUMP, PAD_BOOST, TAKEOFF, LANDING }
 
 var id: String
 ## This car's cruise speed: the usual one times the race's speed setting. Items slow it through speed_scale only.
@@ -33,6 +35,8 @@ var laps_completed := 0
 var finished := false
 ## True when the last step pushed the car back onto the road.
 var bumped := false
+## Jumps this car has taken.
+var jumps := 0
 
 # Steer ramp.
 var _held := Steer.Kind.NONE
@@ -42,6 +46,9 @@ var _drift_dir := Steer.Kind.NONE
 var _drift_s := 0.0
 
 var _wall_slow_remaining := 0.0
+# Jump: its whole length and what is left of it, in tiles of travel; nothing left on the ground.
+var _jump_length := 0.0
+var _jump_left := 0.0
 # Distance followed along the loop, with no wrap at the line.
 var _is_tracked := false
 var _tracked := 0.0
@@ -137,17 +144,51 @@ func grant_boost(seconds: float) -> void:
 	boost_factor = Rules.BOOST_SPEED_FACTOR
 
 
+## True from takeoff to landing.
+func airborne() -> bool:
+	return _jump_left > 0.0
+
+
+## How far through its jump the car is, 0..1; 0 on the ground.
+func jump_progress() -> float:
+	return 1.0 - _jump_left / _jump_length if airborne() else 0.0
+
+
+## Leaves the ground for `length` tiles of travel, `flown` of them already behind it. A drift ends with no boost, and the
+## steer ramp starts over after landing.
+func take_off(length: float, flown: float) -> void:
+	_jump_length = length
+	_jump_left = length - flown
+	jumps += 1
+	_drift_dir = Steer.Kind.NONE
+	_drift_s = 0.0
+	_held = Steer.Kind.NONE
+	_held_s = 0.0
+
+
+## Puts an airborne car on the ground where it is.
+func land() -> void:
+	_jump_left = 0.0
+
+
+## Advances an airborne car by `dt` seconds: straight ahead, with no steer and no help. Walls still hold it.
+func fly(dt: float, track: RallyTrack) -> Array[Event]:
+	_start_step(dt)
+	_update_speed()
+	var travel := speed * dt
+	_advance(dt, track)
+	_jump_left -= travel
+	if _jump_left <= JUMP_SLACK_TILES:
+		land()
+		_events.append(Event.LANDING)
+	return _events.duplicate()
+
+
 ## Advances the car by `dt` seconds and returns the events of this step only.
 func step(dt: float, steer: Steer.Kind, track: RallyTrack,
 		help := SteeringHelp.Help.LIGHT) -> Array[Event]:
-	_events.clear()
 	var bumped_last := bumped
-	bumped = false
-	if boost_remaining > 0.0:
-		boost_remaining = maxf(0.0, boost_remaining - dt)
-	if _wall_slow_remaining > 0.0:
-		_wall_slow_remaining = maxf(0.0, _wall_slow_remaining - dt)
-
+	_start_step(dt)
 	var tier_before := drift_tier()
 	_update_held(steer)
 	_update_speed()
@@ -155,6 +196,22 @@ func step(dt: float, steer: Steer.Kind, track: RallyTrack,
 		_apply_help(dt, steer, track, help, bumped_last)
 	_apply_steering(dt, steer)
 	_note_drift_tiers(tier_before)
+	_advance(dt, track)
+	return _events.duplicate()
+
+
+# Clears last step's marks and runs the car's own timers, on the ground or in the air.
+func _start_step(dt: float) -> void:
+	_events.clear()
+	bumped = false
+	if boost_remaining > 0.0:
+		boost_remaining = maxf(0.0, boost_remaining - dt)
+	if _wall_slow_remaining > 0.0:
+		_wall_slow_remaining = maxf(0.0, _wall_slow_remaining - dt)
+
+
+# Moves along the heading and takes a wall's push, slow and end of drift.
+func _advance(dt: float, track: RallyTrack) -> void:
 	x += cos(heading) * speed * dt
 	y += sin(heading) * speed * dt
 	_handle_walls(track)
@@ -164,7 +221,6 @@ func step(dt: float, steer: Steer.Kind, track: RallyTrack,
 		_drift_dir = Steer.Kind.NONE
 		_drift_s = 0.0
 		_update_speed()
-	return _events.duplicate()
 
 
 func _note_drift_tiers(tier_before: int) -> void:

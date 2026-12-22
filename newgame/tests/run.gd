@@ -1,6 +1,8 @@
 ## Test runner: godot --headless --path newgame --script res://tests/run.gd
 ## Runs every test_* function of tests/test_*.gd. After "--", --fixtures (or --fixtures=<folder>) runs the planted
-## tests in tests/fixtures/ instead. Exit code 0 only when at least one test ran and nothing failed.
+## tests in tests/fixtures/ instead. --only=<prefix> runs only the files whose name starts with the prefix;
+## --skip=<prefix> leaves those files out; both together apply --only first. A filter prints one FILTER line.
+## Exit code 0 only when at least one test ran and nothing failed.
 extends SceneTree
 
 const LIMIT_SECONDS := 100.0
@@ -39,14 +41,27 @@ func _on_limit() -> void:
 
 func _run() -> void:
 	var dir := "res://tests"
+	var only := ""
+	var skip := ""
 	for a in OS.get_cmdline_user_args():
 		if a == "--fixtures":
 			dir = "res://tests/fixtures"
 		elif a.begins_with("--fixtures="):
 			dir = "res://tests/fixtures/" + a.get_slice("=", 1)
+		elif a.begins_with("--only="):
+			only = a.substr(7)
+		elif a.begins_with("--skip="):
+			skip = a.substr(7)
+	var parts: Array[String] = []
+	if only != "":
+		parts.append("only=" + only)
+	if skip != "":
+		parts.append("skip=" + skip)
+	if not parts.is_empty():
+		print("FILTER " + " ".join(parts))
 	var files: Array[String] = []
 	for f in DirAccess.get_files_at(dir):
-		if f.begins_with("test_") and f.ends_with(".gd"):
+		if f.begins_with("test_") and f.ends_with(".gd") and _wanted(f, only, skip):
 			files.append(f)
 	files.sort()
 	for f in files:
@@ -60,6 +75,13 @@ func _run() -> void:
 		print("RESULT: PASS %d" % _passed)
 	OS.remove_logger(_catcher)
 	quit(0 if _failed == 0 and total > 0 else 1)
+
+
+## True when a file name passes the --only and --skip prefixes (an empty prefix filters nothing).
+func _wanted(file: String, only: String, skip: String) -> bool:
+	if only != "" and not file.begins_with(only):
+		return false
+	return skip == "" or not file.begins_with(skip)
 
 
 func _run_file(path: String) -> void:

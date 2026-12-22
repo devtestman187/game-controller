@@ -25,6 +25,14 @@ static func label(text: String, font: Font, size: int) -> Label:
 	return l
 
 
+## Makes a one-line label as big as its text. Asked of the font, because a label's own minimum size can lag behind a
+## changed font size.
+static func fit(l: Label) -> void:
+	var px := l.get_theme_font_size("font_size")
+	var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+	l.size = need.ceil()
+
+
 ## A card button in ink; the remote's focus is a thick accent frame.
 static func button(text: String) -> Button:
 	var b := Button.new()
