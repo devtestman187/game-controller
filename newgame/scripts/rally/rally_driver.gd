@@ -75,11 +75,13 @@ func _init(of_car: String, how_strong: float, driver_seed: int) -> void:
 ## What this driver holds for the coming step of `sim`.
 func steer(sim: RallySim) -> Steer.Kind:
 	var car: RallyCar = sim.cars[car_id]
+	# The clock moves on every call, also while there is nothing to hold, so that the first step after "Go" or a
+	# landing does not count the whole wait toward a lapse.
+	var step_s := sim.time_s - _time_s
+	_time_s = sim.time_s
 	if car.finished or car.airborne() or sim.phase != RallySim.Phase.RACING:
 		return Steer.Kind.NONE
 	var pace := sim.settings.speed
-	var step_s := sim.time_s - _time_s
-	_time_s = sim.time_s
 	var progress := sim.track.nearest_progress(car.x, car.y)
 	var stuck := _is_stuck(sim, car, pace)
 	var turning_back := _turn_back(sim, car, progress)

@@ -127,6 +127,37 @@ func _before_ramp_1(race_seed: int, rabbit_start_s: float) -> DriverRace:
 	return race
 
 
+# At strength 0 one step of 1/60 s starts a lapse with chance (1/60) / 4 = 1/240: about 1 of 200 drivers.
+func test_the_first_step_after_go_counts_as_one_step_toward_a_lapse() -> void:
+	var lapsed := 0
+	for race_seed in 200:
+		var rules := _rules()
+		rules.countdown = true
+		var race := DriverRace.new([0.0], race_seed, rules)
+		# The count is 3 s, which is 180 steps.
+		for i in 181:
+			race.step()
+		lapsed += 1 if race.drivers["c0"]._lapse_until_s > 0.0 else 0
+	check(lapsed <= 6, "drivers in a lapse after their first racing step: %d of 200" % lapsed)
+
+
+func test_the_first_step_after_a_jump_counts_as_one_step_toward_a_lapse() -> void:
+	var lapsed := 0
+	for race_seed in 200:
+		var race := _before_ramp_1(race_seed, 1000.0)
+		race.drivers["c0"].strength = 0.0
+		race.step()
+		var car: RallyCar = race.sim.cars["c0"]
+		# 2 tiles at 1.4 tiles a second: 1.4 s in the air.
+		car.take_off(2.0, 0.0)
+		while car.airborne():
+			race.step()
+		race.drivers["c0"]._lapse_until_s = 0.0
+		race.step()
+		lapsed += 1 if race.drivers["c0"]._lapse_until_s > 0.0 else 0
+	check(lapsed <= 6, "drivers in a lapse after their first step on the ground: %d of 200" % lapsed)
+
+
 func _mean_time(strength: float) -> float:
 	var sum := 0.0
 	for race_seed in 12:
