@@ -1,29 +1,78 @@
-# TRIAL (branch ios-gh-trial only, never merged): unsigned iOS build on GitHub's Xcode 27 Mac.
-# No signing, no secrets, no upload. Start it by hand: Actions > "iOS fallback (unsigned)" > Run workflow.
+# TRIAL (branch ios-gh-trial only, never merged): SIGNED iPhone build on GitHub's Xcode 27 Mac, NO upload.
+# It builds one commit of feature/newgame-party, checks the signed app and throws it away.
+# The certificate and profile come from the environment "ios-release", which waits for the owner's approval.
+# The log of a public repository is public: names and ids from the certificate are masked before anything prints them.
+# Goes into .github/workflows/ios-fallback.yml. The name below stays as on main, so the run is where it was before.
 name: iOS fallback (unsigned)
+run-name: Signed trial, no upload (${{ inputs.commit }})
 
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Full commit id on feature/newgame-party (40 characters)'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-fallback
-  cancel-in-progress: true
+  group: ios-signed
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  build-ios:
+  signed-build:
+    name: iPhone signed build (trial, no upload)
     # The free standard Mac. Never xcode-27-xlarge: that one is billed.
     runs-on: xcode-27
     timeout-minutes: 60
+    environment: ios-release
+    env:
+      BUNDLE_ID: com.thumbparty.app
     steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
+      - name: Check the commit id
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Give the full commit id: 40 characters, 0-9 and a-f"
+            exit 1
+          fi
+
+      # Third-party steps are fixed to the exact commits the unsigned trial used (run 51190473157).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0 # the build number is the number of commits
+          persist-credentials: false
+
+      - name: Version and build number
+        run: |
+          set -u
+          git merge-base --is-ancestor HEAD origin/feature/newgame-party \
+            || { echo "This commit is not on feature/newgame-party"; exit 1; }
+          BUILD="$(git rev-list --count HEAD)"
+          TAG="$(git describe --tags --abbrev=0 --match 'm*' --match 'v*')"
+          VERSION="$(bash tools/tag-to-version.sh "$TAG")"
+          echo "Commit $(git rev-parse HEAD)"
+          echo "Version $VERSION, build $BUILD (newest tag $TAG)"
+          [ "$BUILD" -gt 4000 ] || { echo "Build number too low: the history is incomplete"; exit 1; }
+          { echo "BUILD=$BUILD"; echo "VERSION=$VERSION"; } >> "$GITHUB_ENV"
+
+      - name: Game file is up to date
+        run: bash newgame/tools/build-ios-pack.sh --check
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.47.8'
           channel: stable
-          cache: true
+          cache: false # nothing saved by another run is used while the keys are here
+
       - name: Select Xcode 27.2
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
@@ -33,24 +82,169 @@ jobs:
             "Xcode 27.2"*) ;;
             *) echo "Xcode 27.2 is not active"; exit 1 ;;
           esac
-      - name: Machine before the build
-        run: |
-          sysctl -n hw.ncpu hw.memsize
-          df -h /
+
       - name: Get packages
         run: flutter pub get
-      - name: Build iOS (release, no codesign)
+
+      # The only step that sees the secrets.
+      - name: Certificate and profile
+        env:
+          IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROFILE }}
+        run: |
+          set -u
+          umask 077
+          [ -n "$IOS_DIST_P12" ] || { echo "Secret IOS_DIST_P12 is empty"; exit 1; }
+          [ -n "$IOS_PROFILE" ] || { echo "Secret IOS_PROFILE is empty"; exit 1; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          p12="$RUNNER_TEMP/cert.p12"
+          profile="$RUNNER_TEMP/app.mobileprovision"
+          printf '%s' "$IOS_DIST_P12" | base64 --decode > "$p12"
+          printf '%s' "$IOS_PROFILE" | base64 --decode > "$profile"
+
+          keychain_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$keychain_password"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 5400 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          # -x: the private key can be used for signing here, but not copied out again.
+          security import "$p12" -k "$keychain" -f pkcs12 -x -P "$IOS_DIST_P12_PASSWORD" \
+            -T /usr/bin/codesign > /dev/null \
+            || { echo "The certificate file could not be opened: wrong password, not a .p12, or a kind this macOS can't read"; exit 1; }
+          rm -f "$p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+
+          security cms -D -i "$profile" -o "$RUNNER_TEMP/profile.plist"
+          security find-identity -v -p codesigning "$keychain" > "$RUNNER_TEMP/identities.txt"
+
+          cat > "$RUNNER_TEMP/signing.py" <<'PY'
+          import datetime, hashlib, os, plistlib, re, shutil, sys
+
+          temp = os.environ["RUNNER_TEMP"]
+          bundle = os.environ["BUNDLE_ID"]
+
+          def mask(value):
+              if value:
+                  print("::add-mask::" + value, flush=True)
+
+          def stop(reason):
+              print("STOP: " + reason)
+              sys.exit(1)
+
+          with open(temp + "/profile.plist", "rb") as f:
+              profile = plistlib.load(f)
+          with open(temp + "/identities.txt") as f:
+              found = re.findall(r'\) ([0-9A-F]{40}) "([^"]+)"', f.read())
+
+          team = profile["TeamIdentifier"][0]
+          uuid = profile["UUID"]
+          for value in (team, uuid, profile.get("TeamName"), profile.get("Name")):
+              mask(value)
+          for sha1, name in found:
+              mask(name)
+              mask(re.sub(r"^[^:]+: | \([^)]*\)$", "", name))
+              mask(sha1)
+
+          if len(found) != 1:
+              stop("expected 1 usable certificate with its private key, found %d" % len(found))
+          sha1, name = found[0]
+          if not name.startswith("Apple Distribution"):
+              stop("the certificate is not of the type Apple Distribution")
+          if sha1 not in {hashlib.sha1(c).hexdigest().upper() for c in profile["DeveloperCertificates"]}:
+              stop("the profile was made for another certificate")
+          rights = profile["Entitlements"]
+          if rights["application-identifier"] != team + "." + bundle:
+              stop("the profile is not for " + bundle)
+          if "ProvisionedDevices" in profile or profile.get("ProvisionsAllDevices") or rights.get("get-task-allow"):
+              stop("the profile is not an App Store profile")
+          now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+          if profile["ExpirationDate"] <= now:
+              stop("the profile has expired")
+
+          for folder in ("Library/Developer/Xcode/UserData/Provisioning Profiles", "Library/MobileDevice/Provisioning Profiles"):
+              path = os.path.join(os.path.expanduser("~"), folder)
+              os.makedirs(path, exist_ok=True)
+              shutil.copy(temp + "/app.mobileprovision", os.path.join(path, uuid + ".mobileprovision"))
+
+          with open(temp + "/export_options.plist", "wb") as f:
+              plistlib.dump({
+                  "method": "app-store-connect",
+                  "destination": "export",
+                  "signingStyle": "manual",
+                  "teamID": team,
+                  "provisioningProfiles": {bundle: uuid},
+                  "manageAppVersionAndBuildNumber": False,
+                  "uploadSymbols": True,
+              }, f)
+
+          # Only the Runner target reads this file, so packages keep their own settings. Changed on this Mac only.
+          with open("controller_app/ios/Flutter/Release.xcconfig", "a") as f:
+              f.write("\nCODE_SIGN_STYLE = Manual\n"
+                      "DEVELOPMENT_TEAM = " + team + "\n"
+                      "CODE_SIGN_IDENTITY = Apple Distribution\n"
+                      "CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution\n"
+                      "PROVISIONING_PROFILE_SPECIFIER = " + uuid + "\n")
+
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("TEAM_ID=" + team + "\n")
+          print("Certificate and App Store profile fit together; the profile ends " + profile["ExpirationDate"].date().isoformat())
+          PY
+          python3 -I "$RUNNER_TEMP/signing.py"
+
+      - name: Build the signed .ipa
         working-directory: controller_app
-        run: flutter build ios --release --no-codesign
-      - name: Look inside the app
+        env:
+          FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
+          FIRESTORE_API_KEY: ${{ vars.FIRESTORE_API_KEY }}
+          SENTRY_DSN_PHONE: ${{ vars.SENTRY_DSN_PHONE }}
+        run: |
+          set -u
+          # As in Codemagic's build: a setting goes in only when it is set, without stray line breaks.
+          DEFINES=(--dart-define=BUILD_NUMBER="$BUILD" --dart-define=APP_VERSION="$VERSION")
+          value="$(printf '%s' "$FIRESTORE_PROJECT" | tr -d '[:space:]')"
+          if [ -n "$value" ]; then DEFINES+=(--dart-define=FIRESTORE_PROJECT="$value"); echo "Stats project: set"; else echo "Stats project: not set"; fi
+          value="$(printf '%s' "$FIRESTORE_API_KEY" | tr -d '[:space:]')"
+          if [ -n "$value" ]; then DEFINES+=(--dart-define=FIRESTORE_API_KEY="$value"); echo "Stats key: set"; else echo "Stats key: not set"; fi
+          value="$(printf '%s' "$SENTRY_DSN_PHONE" | tr -d '[:space:]')"
+          if [ -n "$value" ]; then DEFINES+=(--dart-define=SENTRY_DSN="$value"); echo "Crash reports: set"; else echo "Crash reports: not set"; fi
+          flutter build ipa --release \
+            --split-debug-info=build/symbols/ios \
+            --build-number="$BUILD" \
+            --build-name="$VERSION" \
+            "${DEFINES[@]}" \
+            --export-options-plist="$RUNNER_TEMP/export_options.plist"
+
+      - name: Check the signed app
         working-directory: controller_app
         run: |
-          app=build/ios/iphoneos/Runner.app
-          du -sh "$app"
-          ls -lh "$app" "$app/Frameworks"
-          # The game file inside the app must be the one in the repository.
+          set -u
+          ls -lh build/ios/ipa
+          rm -rf "$RUNNER_TEMP/ipa" && mkdir "$RUNNER_TEMP/ipa"
+          ditto -x -k build/ios/ipa/*.ipa "$RUNNER_TEMP/ipa"
+          app="$RUNNER_TEMP/ipa/Payload/Runner.app"
+          is() { if [ "$2" = "$3" ]; then echo "ok $1"; else echo "WRONG $1"; exit 1; fi; }
+          plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$2"; }
+          is "app id" "$(plist CFBundleIdentifier "$app/Info.plist")" "$BUNDLE_ID"
+          is "version $VERSION" "$(plist CFBundleShortVersionString "$app/Info.plist")" "$VERSION"
+          is "build number $BUILD" "$(plist CFBundleVersion "$app/Info.plist")" "$BUILD"
+          codesign --verify --deep --strict "$app"
+          echo "ok signature"
+          codesign -d --verbose=2 "$app" 2> "$RUNNER_TEMP/signature.txt"
+          is "team" "$(sed -n 's/^TeamIdentifier=//p' "$RUNNER_TEMP/signature.txt")" "$TEAM_ID"
+          grep -q '^Authority=Apple Distribution' "$RUNNER_TEMP/signature.txt" || { echo "WRONG signing authority"; exit 1; }
+          echo "ok signed for the App Store"
           cmp ios/GodotMap/Runner.pck "$app/Runner.pck"
-          echo "Game file: same as in the repository"
-      - name: Machine after the build
+          echo "ok game file: same as in the repository"
+          df -h /
+
+      - name: Remove the keys
         if: always()
-        run: df -h /
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
+          rm -rf "$RUNNER_TEMP"/cert.p12 "$RUNNER_TEMP"/app.mobileprovision "$RUNNER_TEMP"/profile.plist \
+            "$RUNNER_TEMP"/identities.txt "$RUNNER_TEMP"/signature.txt "$RUNNER_TEMP"/export_options.plist "$RUNNER_TEMP"/ipa \
+            "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
+          [ ! -e "$RUNNER_TEMP/signing.keychain-db" ] || { echo "The keychain is still there"; exit 1; }
+          echo "Keys removed"
