@@ -17,13 +17,10 @@ const Finder := preload("res://scripts/join/finder.gd")
 const FoundHost := preload("res://scripts/join/found_host.gd")
 const HostChoice := preload("res://scripts/join/host_choice.gd")
 const LastHostFile := preload("res://scripts/join/last_host_file.gd")
-const SweepAddresses := preload("res://scripts/join/sweep_addresses.gd")
 const HostList := preload("res://scripts/join/host_list.gd")
-const Codec := preload("res://scripts/join/codec.gd")
 const TrialLog := preload("res://scripts/join/trial_log.gd")
+const TypedJoin := preload("res://scripts/join/typed_join.gd")
 
-## A join number is the last part of an address, so it has no more digits than this.
-const JOIN_NUMBER_DIGITS := 3
 ## The states in which no connection is being made or held, so the player may be shown hosts.
 const SEARCH_STATES: Array[JoinClient.State] = [
 	JoinClient.State.IDLE, JoinClient.State.NEEDS_CODE, JoinClient.State.FAILED,
@@ -52,8 +49,6 @@ var _now_ms := 0
 ## Frame time not yet handed on, under 1 ms.
 var _owed_ms := 0.0
 var _pace := SendPace.new()
-## The address last joined.
-var _address := ""
 var _playing := false
 ## A seat is held, or being won back.
 var _seated := false
@@ -63,8 +58,8 @@ var _typing := false
 var _listing := false
 ## How much longer a new search waits to hear the host the player has a claim on: a lost host's usual time.
 var _await_ms := 0
-## The addresses a typed number may mean, one per network, while none of them has answered.
-var _targets := PackedStringArray()
+## The typed address: its join number fans out to one address per network.
+var _typed_join := TypedJoin.new(client, form)
 
 
 func _ready() -> void:
@@ -219,7 +214,7 @@ func _type_it() -> void:
 
 func _search_anew() -> void:
 	_typing = false
-	_targets.clear()
+	_typed_join.targets.clear()
 	trial_log.end_try(finder)
 	client.close()
 	finder.search_again()
@@ -232,77 +227,33 @@ func _search_anew() -> void:
 
 
 func _on_found_join(host: FoundHost, code: String) -> void:
-	_targets.clear()
+	_typed_join.targets.clear()
 	if client.start(host.address, host.port, code) == OK:
-		_address = host.address
+		_typed_join.last_address = host.address
 	else:
 		found_view.message.text = "Check the address."
 
 
 func _on_submitted() -> void:
-	var address := form.typed_address()
-	var code := form.typed_code()
-	var number := join_number_in(address)
-	_targets.clear()
-	if number > 0:
-		# The finder asks this one first when it searches again.
-		finder.join_number = number
-		var targets := SweepAddresses.join_targets(_local(), number, loopback_ok)
-		if targets.is_empty():
-			var offline := SweepAddresses.own_addresses(_local(), loopback_ok).is_empty()
-			form.message.text = "No Wi-Fi." if offline else "Check the number."
-			return
-		# A host that asks for the code again stays the one asked.
-		var asking := client.state() == JoinClient.State.NEEDS_CODE and targets.has(_address)
-		address = _address if asking else targets[0]
-		_targets = targets
-	if not address.is_valid_ip_address():
-		form.message.text = "Check the address."
-	elif code == "":
-		form.message.text = "Type the 4 numbers."
-	elif client.state() == JoinClient.State.NEEDS_CODE and address == _address:
-		client.submit_code(code)
-	elif client.start(address, port, code) == OK:
-		_address = address
-	else:
-		form.message.text = "Check the address."
-
-
-## Nobody answered at the address: the next try goes to the typed number on the next network.
-func _try_the_next_network() -> void:
-	if _targets.size() < 2:
-		return
-	var next := _targets[(_targets.find(_address) + 1) % _targets.size()]
-	if client.redirect(next, port):
-		_address = next
+	_typed_join.finder = finder
+	_typed_join.submit(form.typed_address(), form.typed_code(), _local(), loopback_ok, port)
 
 
 func _local() -> Array:
 	return interfaces.call()
 
 
-## The join number the text holds, or 0 when it is not one.
-static func join_number_in(text: String) -> int:
-	if text.is_empty() or text.length() > JOIN_NUMBER_DIGITS:
-		return 0
-	for digit: String in text:
-		if not Codec.DIGITS.contains(digit):
-			return 0
-	var number := text.to_int()
-	return number if number >= SweepAddresses.FIRST_HOST and number <= SweepAddresses.LAST_HOST else 0
-
-
 func _on_state(state: JoinClient.State) -> void:
 	if state == JoinClient.State.RECONNECTING:
-		_try_the_next_network()
+		_typed_join.try_the_next_network(port)
 	elif state in [JoinClient.State.NEEDS_CODE, JoinClient.State.PLAYING]:
 		# This address answered: the typed number is settled.
-		_targets.clear()
+		_typed_join.targets.clear()
 	if state == JoinClient.State.PLAYING:
 		_seated = true
 		# Only a host that welcomed us is worth asking first next time.
-		last_host.write(_address)
-		finder.last_good = _address
+		last_host.write(_typed_join.last_address)
+		finder.last_good = _typed_join.last_address
 		if stats == null:
 			stats = LinkStats.new(client.seat())
 		# A rejoin may give another seat.
