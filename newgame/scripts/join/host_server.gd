@@ -24,6 +24,10 @@ signal player_joined(seat: int)
 ## The game releases everything the player held.
 signal player_gone(seat: int)
 signal player_input(seat: int, message: Message)
+## A state was not sent: the phone is too far behind.
+signal state_skipped(seat: int)
+## A packet from the seat's phone was thrown away for its size.
+signal packet_dropped(seat: int)
 
 var _listener := TCPServer.new()
 var _crypto := Crypto.new()
@@ -82,7 +86,12 @@ func step(delta_ms: int) -> void:
 ## False when the seat has no player or their connection is too far behind to take more.
 func send_state(seat: int, seq: int, ack: int) -> bool:
 	var link: Link = _links.get(connection_of(seat))
-	return link != null and link.send(Codec.encode(Message.state(seq, ack)))
+	if link == null:
+		return false
+	if link.backed_up():
+		state_skipped.emit(seat)
+		return false
+	return link.send(Codec.encode(Message.state(seq, ack)))
 
 
 func close() -> void:
@@ -126,6 +135,9 @@ func _serve(connection: int, link: Link, delta_ms: int) -> void:
 			_apply(_rules.open(connection))
 		_read(connection, link)
 	elif state == WebSocketPeer.STATE_CLOSED or (not link.opened and link.age_ms >= HANDSHAKE_MS):
+		# The socket itself ends a connection whose message is over its limit.
+		if state == WebSocketPeer.STATE_CLOSED and link.socket.get_close_code() == Link.CLOSE_TOO_BIG:
+			_report_drop(connection)
 		_links.erase(connection)
 		_apply(_rules.closed(connection))
 
@@ -135,11 +147,20 @@ func _read(connection: int, link: Link) -> void:
 		if link.closing or not _links.has(connection) or link.socket.get_available_packet_count() == 0:
 			return
 		var packet := link.socket.get_packet()
+		if packet.size() > Codec.MAX_BYTES:
+			_report_drop(connection)
 		# Messages are text; a binary frame is turned away whatever it holds.
 		if link.socket.was_string_packet():
 			_apply(_rules.receive(connection, packet))
 		else:
 			_apply(_rules.reject(connection))
+
+
+## Only a seated phone's drops are counted: the numbers are per player.
+func _report_drop(connection: int) -> void:
+	var seat: Variant = _seats.find_key(connection)
+	if seat != null:
+		packet_dropped.emit(seat)
 
 
 func _apply(events: Array[HostEvent]) -> void:

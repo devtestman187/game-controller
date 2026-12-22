@@ -12,14 +12,21 @@ const TITLE_SHARE := Vector2(0.02, 0.07)
 const CAPTION_SHARE := Vector2(0.11, 0.05)
 const CODE_SHARE := Vector2(0.19, 0.2)
 const ADDRESS_SHARE := Vector2(0.45, 0.07)
-const COUNT_SHARE := Vector2(0.71, 0.05)
+const COUNT_SHARE := Vector2(0.755, 0.05)
 const PROBLEM_SHARE := Vector2(0.35, 0.07)
 const SEAT_TOP_SHARE := 0.57
 const SEAT_SIDE_SHARE := 0.12
 const SEAT_FONT_SHARE := 0.06
+## A seat's skipped/dropped numbers, between the seats and the count; each is as wide as a seat and its gap.
+const LINK_SHARE := Vector2(0.695, 0.04)
+## Longer numbers would run into the next seat's: from 1000 up only the thousands are shown, and no more than 99 of
+## them. The link lines have the exact numbers.
+const THOUSAND := 1000
+const MAX_THOUSANDS := 99
+const COUNT_NOTE := ". Below: skipped/dropped"
 ## A seat is at most this share of the width, and the gap between two is this share of a seat.
 const SEAT_WIDTH_SHARE := 0.1
-const SEAT_GAP_SHARE := 0.25
+const SEAT_GAP_SHARE := 0.4
 
 var _title := _line("Title", "Host", Style.title_font())
 var _caption := _line("Caption", "Code", Style.number_font())
@@ -28,6 +35,7 @@ var _address := _line("Address", "", Style.number_font())
 var _count := _line("Count", "", Style.number_font())
 var _problem := _line("Problem", "Can't host now.\nClose the other game.", Style.number_font())
 var _seats: Array[ColorRect] = []
+var _links: Array[Label] = []
 
 
 func _ready() -> void:
@@ -43,6 +51,9 @@ func _ready() -> void:
 		box.add_child(number)
 		add_child(box)
 		_seats.append(box)
+		var link := _line("Link%d" % seat, "", Style.number_font())
+		link.visible = false
+		_links.append(link)
 	show_seats([])
 
 
@@ -71,12 +82,33 @@ func show_seats(taken: Array[int]) -> void:
 		var number := _seats[i].get_child(0) as Label
 		number.add_theme_color_override("font_color", Style.PAPER if full else Style.INK)
 	_count.text = "%d of %d players" % [taken.size(), Codec.SEATS]
+	if _links.any(func(link: Label) -> bool: return link.visible):
+		_count.text += COUNT_NOTE
+
+
+## A seat's numbers appear once there is something to show.
+func show_link(seat: int, skipped: int, dropped: int) -> void:
+	if skipped == 0 and dropped == 0:
+		return
+	var link := _links[seat - 1]
+	link.text = "%s/%s" % [_short(skipped), _short(dropped)]
+	link.visible = true
+	if not _count.text.ends_with(COUNT_NOTE):
+		_count.text += COUNT_NOTE
+
+
+static func _short(count: int) -> String:
+	if count < THOUSAND:
+		return str(count)
+	@warning_ignore("integer_division")
+	var thousands := count / THOUSAND
+	return "%dk" % mini(thousands, MAX_THOUSANDS)
 
 
 ## Hosting did not start: the message takes the place of everything a player would join with.
 func show_problem() -> void:
 	_problem.visible = true
-	for node: Control in [_caption, _code, _address, _count] + _seats:
+	for node: Control in [_caption, _code, _address, _count] + _seats + _links:
 		node.visible = false
 
 
@@ -98,3 +130,8 @@ func _lay_out_seats(area: Rect2) -> void:
 		var number := _seats[i].get_child(0) as Label
 		number.add_theme_font_size_override("font_size", int(area.size.y * SEAT_FONT_SHARE))
 		number.size = Vector2(side, side)
+		_links[i].add_theme_font_size_override("font_size", int(area.size.y * LINK_SHARE.y))
+		_links[i].position = area.position + Vector2(left + step * i - side * SEAT_GAP_SHARE * 0.5,
+			area.size.y * LINK_SHARE.x)
+		# Just short of the next one's, so rounding cannot make two boxes meet.
+		_links[i].size = Vector2(floorf(step) - 1.0, 0)

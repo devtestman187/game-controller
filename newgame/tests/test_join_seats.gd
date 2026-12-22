@@ -94,19 +94,20 @@ func test_a_secret_already_connected_replaces_the_old_connection() -> void:
 	eq(lines(host.closed(1)), NONE, "the old socket closing later changes nothing")
 
 
-func test_a_gone_players_seat_waits_60_s() -> void:
+## 6 minutes: a 5-minute phone lock and a minute to spare.
+func test_a_gone_players_seat_waits_6_minutes() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(59999, [])
+	wait_ms(359999, [])
 	eq(join(2), welcomed(2, 2, "02"), "seat 1 still waits")
 
 
-func test_after_60_s_a_new_player_gets_the_gone_seat() -> void:
+func test_after_6_minutes_a_new_player_gets_the_gone_seat() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(60000, [])
+	wait_ms(360000, [])
 	eq(join(2), welcomed(2, 1, "02"), "seat 1 is free")
 
 
@@ -114,7 +115,7 @@ func test_a_player_whose_seat_was_taken_gets_the_lowest_free_one() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(60000, [])
+	wait_ms(360000, [])
 	join(2)
 	eq(rejoin(3, "01".repeat(16)), welcomed(3, 2, "01"), "seat 2")
 
@@ -138,7 +139,7 @@ func test_the_8_newest_secrets_are_remembered_and_the_longest_gone_is_forgotten(
 	host.closed(2)
 	host.step(1)
 	host.closed(1)
-	wait_ms(60000, [3, 4, 5, 6, 7, 8])
+	wait_ms(360000, [3, 4, 5, 6, 7, 8])
 	eq(join(9), welcomed(9, 1, "09"), "takes seat 1")
 	eq(rejoin(10, "02".repeat(16)), [refusal(10, "unknown_secret")] as Array[String], "gone longest")
 	eq(rejoin(11, "01".repeat(16)), welcomed(11, 2, "01"), "kept, seat 2")

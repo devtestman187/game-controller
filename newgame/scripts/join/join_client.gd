@@ -45,6 +45,9 @@ var _retries := 0
 var _input_seq := 0
 var _state_seq := 0
 var _opened := false
+## In the background, from pause() to resume().
+var _away := false
+var _stale_time := false
 
 
 func state() -> State:
@@ -106,6 +109,11 @@ func send_input(x: float, y: float, buttons: int) -> int:
 
 
 func step(delta_ms: int) -> void:
+	if _away:
+		return
+	if _stale_time:
+		_stale_time = false
+		delta_ms = 0
 	if _state == State.RECONNECTING:
 		_wait_ms -= delta_ms
 		if _wait_ms <= 0:
@@ -121,6 +129,36 @@ func step(delta_ms: int) -> void:
 		_drop()
 	elif _opened:
 		_keep_alive(delta_ms)
+
+
+## The app went to the background: a locked phone runs rarely or not at all, so no time counts and no try is used.
+func pause() -> void:
+	_away = true
+
+
+## The app is back, or has the focus again. A line that was waiting or given up starts over at once; so does one from
+## before the app left, since the host has probably dropped it. The host gives the seat back for the secret.
+func resume() -> void:
+	var was_away := _away
+	_away = false
+	# The first step's time may include the whole time away.
+	_stale_time = was_away
+	var waiting := _state == State.RECONNECTING or (_state == State.FAILED and _problem == LOST)
+	if waiting or (was_away and _socket != null):
+		_start_over()
+
+
+## The player's own "try again" after giving up.
+func retry() -> void:
+	if _state == State.FAILED:
+		_start_over()
+
+
+func _start_over() -> void:
+	_hang_up()
+	_problem = ""
+	_retries = 0
+	_open()
 
 
 ## Leaves the host. The secret stays, so starting on the same host again gets the same seat.

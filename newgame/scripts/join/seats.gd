@@ -1,12 +1,13 @@
-## The 8 seats and the secrets that lead back to them. A gone player's seat waits a minute, so a short Wi-Fi drop
-## cannot swap players; after that a new player may have it. The secret is remembered still, and brings its player
+## The 8 seats and the secrets that lead back to them. A gone player's seat waits 6 minutes, so a locked phone or a
+## Wi-Fi drop cannot swap players; after that a new player may have it. The secret is remembered still, and brings its player
 ## back to the same seat, or to the lowest free one when that was given away.
 extends RefCounted
 
 const Codec := preload("res://scripts/join/codec.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
 
-const WAIT_MS := 60000
+## How long the seat of a silent or gone player is kept: a 5-minute phone lock and a minute to spare.
+const SEAT_KEPT_MS := 360000
 ## As many secrets as seats; past that, the player gone longest is forgotten.
 const REMEMBERED := 8
 
@@ -63,7 +64,7 @@ func _find(secret: String) -> Player:
 func _is_taken(seat: int, now_ms: int, asking: Player) -> bool:
 	for player in _players:
 		if player != asking and player.seat == seat:
-			if player.connection != Player.NOWHERE or now_ms - player.gone_ms < WAIT_MS:
+			if player.connection != Player.NOWHERE or now_ms - player.gone_ms < SEAT_KEPT_MS:
 				return true
 	return false
 

@@ -8,13 +8,16 @@ const INBOUND_BYTES := 1024
 const OUTBOUND_BYTES := 4096
 ## States replace each other, so none is added while this much still waits to be sent.
 const BACKLOG_BYTES := 1024
-const QUEUED_PACKETS := 16
+## Messages the socket holds each way. Incoming ones past this wait unread. Outgoing ones past it would fail with an
+## engine error, so it must hold more than BACKLOG_BYTES of the shortest message (over 32 bytes).
+const QUEUED_PACKETS := 64
 ## The engine's client loses a message that is read in the same poll as the close, so the close waits this long.
 const LINGER_MS := 250
 ## A close that is not finished by then is cut.
 const CLOSE_MS := 1000
 const CLOSE_NORMAL := 1000
 const CLOSE_GOING_AWAY := 1001
+const CLOSE_TOO_BIG := 1009
 
 var socket := WebSocketPeer.new()
 ## True from the end of the handshake.
@@ -39,9 +42,14 @@ func accept(stream: StreamPeerTCP) -> Error:
 func send(text: String) -> bool:
 	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return false
-	if socket.get_current_outbound_buffered_amount() >= BACKLOG_BYTES:
+	if backed_up():
 		return false
 	return socket.send_text(text) == OK
+
+
+## Too much still waits to be sent for another message to be added.
+func backed_up() -> bool:
+	return socket.get_current_outbound_buffered_amount() >= BACKLOG_BYTES
 
 
 ## `reason` goes out with the close, so the other side has it even if it missed the message before.

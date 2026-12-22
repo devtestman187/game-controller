@@ -10,6 +10,9 @@ var sent := 0
 var received := 0
 var lost := 0
 var max_ms := 0
+## Counted by the host only: states not sent because the phone was behind, and packets thrown away for their size.
+var skipped := 0
+var dropped := 0
 
 var _total_ms := 0
 ## How many round trips took each whole millisecond, 0 to LOST_AFTER_MS.

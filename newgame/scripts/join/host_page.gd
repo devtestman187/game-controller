@@ -1,12 +1,13 @@
 ## The Host page's wiring: starts the host server, steps it each picture and answers every seat with one state, and
-## tells the view what to show. The server closes its sockets when it leaves the tree with this page. Nothing here is
-## logged, since the code is shown on screen only.
+## tells the view what to show. The server closes its sockets when it leaves the tree with this page. Only link_stats
+## prints, and its lines hold numbers only: the code is shown on screen only.
 extends Control
 
 const HostServer := preload("res://scripts/join/host_server.gd")
 const HostView := preload("res://scripts/join/host_view.gd")
 const LocalAddress := preload("res://scripts/join/local_address.gd")
 const Message := preload("res://scripts/join/message.gd")
+const LinkStats := preload("res://scripts/join/link_stats.gd")
 
 ## Set before adding to the tree. `addresses` returns the device's addresses as a PackedStringArray.
 var bind_address := ""
@@ -15,6 +16,10 @@ var addresses := Callable()
 var server := HostServer.new()
 var view := HostView.new()
 
+## The host's link numbers of each seat that ever had a player, until the page closes.
+var _stats: Dictionary[int, LinkStats] = {}
+## The time of the pictures so far.
+var _now_ms := 0
 ## The last input applied and the states sent, of each seat that has its player.
 var _acks: Dictionary[int, int] = {}
 var _seqs: Dictionary[int, int] = {}
@@ -30,6 +35,8 @@ func _ready() -> void:
 	server.player_joined.connect(_on_joined)
 	server.player_gone.connect(_on_gone)
 	server.player_input.connect(_on_input)
+	server.state_skipped.connect(func(seat: int) -> void: _stats[seat].skipped_state())
+	server.packet_dropped.connect(func(seat: int) -> void: _stats[seat].dropped_packet())
 	if server.start(bind_address, port) != OK:
 		view.show_problem()
 		return
@@ -52,20 +59,35 @@ func take_ms(delta_s: float) -> int:
 
 ## One picture's work: what arrived is applied first, so the states acknowledge it.
 func picture(delta_ms: int) -> void:
+	_now_ms += delta_ms
 	server.step(delta_ms)
 	for seat: int in _acks:
 		_seqs[seat] += 1
 		server.send_state(seat, _seqs[seat], _acks[seat])
+	for seat: int in _stats:
+		_stats[seat].step(_now_ms)
 	_refresh()
+
+
+func _exit_tree() -> void:
+	for seat: int in _stats:
+		_stats[seat].finish(_now_ms)
+	_stats.clear()
 
 
 ## The code changes after too many wrong guesses, so it is read each time.
 func _refresh() -> void:
 	view.show_code(server.code())
 	view.show_seats(_acks.keys())
+	for seat: int in _stats:
+		view.show_link(seat, _stats[seat].run.skipped, _stats[seat].run.dropped)
 
 
 func _on_joined(seat: int) -> void:
+	if not _stats.has(seat):
+		_stats[seat] = LinkStats.new(seat)
+		_stats[seat].host_side = true
+		_stats[seat].step(_now_ms)
 	_acks[seat] = 0
 	_seqs[seat] = 0
 

@@ -40,6 +40,16 @@ func _ready() -> void:
 	form.submitted.connect(_on_submitted)
 	client.state_changed.connect(_on_state)
 	client.state_received.connect(_on_received)
+	form.again.pressed.connect(client.retry)
+
+
+## The app's comings and goings. Some phones send only one of the two on the way back.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			client.pause()
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			client.resume()
 
 
 func _process(delta: float) -> void:
@@ -98,6 +108,8 @@ func _on_state(state: JoinClient.State) -> void:
 		_seated = true
 		if stats == null:
 			stats = LinkStats.new(client.seat())
+		# A rejoin may give another seat.
+		stats.seat = client.seat()
 		play.show_seat(client.seat())
 	else:
 		if _playing:
@@ -107,7 +119,11 @@ func _on_state(state: JoinClient.State) -> void:
 	_playing = state == JoinClient.State.PLAYING
 	play.show_status(not _playing)
 	form.message.text = _words(state)
+	form.again.visible = state == JoinClient.State.FAILED
 	_show_page()
+	# After _show_page, so the way back has the focus.
+	if form.again.visible and form.again.is_inside_tree():
+		form.again.grab_focus()
 
 
 func _on_received(_seq: int, ack: int) -> void:
@@ -142,6 +158,8 @@ func _words(state: JoinClient.State) -> String:
 					return "Wrong code. Try again."
 				Message.TOO_MANY_ATTEMPTS:
 					return "Too many tries. Get the new code."
+				Message.UNKNOWN_SECRET:
+					return "Your seat is gone. Type the code."
 				_:
 					return "Type the code again."
 		JoinClient.State.FAILED:

@@ -2,8 +2,8 @@
 ## as time passes: it prints one LINK line every 10 s, and finish() prints the LINK-FINAL line for the whole run.
 ## The host applies every input it gets, in order, so an ack answers its own input and all the older ones. An input
 ## is lost when nothing has answered it within LinkTally.LOST_AFTER_MS, or when cut() says its connection ended;
-## until then it is in flight. An ack cannot show an input the host skipped: the host's own count does that.
-## The lines hold numbers only, never a code, a secret or an address.
+## until then it is in flight. An ack cannot show what the host skipped or threw away: the host keeps its own numbers
+## with host_side set. The lines hold numbers only, never a code, a secret or an address.
 extends RefCounted
 
 const LinkTally := preload("res://scripts/join/link_tally.gd")
@@ -15,7 +15,6 @@ const MAX_FLYING := 600
 ## The whole run so far.
 var run := LinkTally.new()
 
-var _seat: int
 var _window := LinkTally.new()
 ## The inputs in flight, oldest first: their numbers and when each was sent.
 var _seqs: Array[int] = []
@@ -25,8 +24,26 @@ var _started_ms := -1
 var _window_start_ms := -1
 
 
-func _init(seat: int) -> void:
-	_seat = seat
+func _init(seat_now: int) -> void:
+	seat = seat_now
+
+
+## True for the host's numbers about one player: its lines hold only what the host skipped and dropped.
+var host_side := false
+## The player's seat now.
+var seat: int
+
+
+## A state the host did not send, since the phone was behind.
+func skipped_state() -> void:
+	run.skipped += 1
+	_window.skipped += 1
+
+
+## A packet the host threw away for its size.
+func dropped_packet() -> void:
+	run.dropped += 1
+	_window.dropped += 1
 
 
 ## What send_input returned: 0, for an input that was not sent, is not counted.
@@ -103,8 +120,13 @@ func _lose_oldest() -> void:
 
 ## The one place a link line is printed.
 func _report(prefix: String, tally: LinkTally, span_ms: int) -> String:
-	var line := "%s seat=%d seconds=%.1f sent=%d received=%d lost=%d flying=%d avg_ms=%.1f p95_ms=%d max_ms=%d" % [
-		prefix, _seat, span_ms / 1000.0, tally.sent, tally.received, tally.lost, flying(), tally.avg_ms(),
-		tally.p95_ms(), tally.max_ms]
+	var line := ""
+	if host_side:
+		line = "%s side=host seat=%d seconds=%.1f skipped=%d dropped=%d" % [
+			prefix, seat, span_ms / 1000.0, tally.skipped, tally.dropped]
+	else:
+		line = "%s seat=%d seconds=%.1f sent=%d received=%d lost=%d flying=%d avg_ms=%.1f p95_ms=%d max_ms=%d" % [
+			prefix, seat, span_ms / 1000.0, tally.sent, tally.received, tally.lost, flying(), tally.avg_ms(),
+			tally.p95_ms(), tally.max_ms]
 	print(line)
 	return line

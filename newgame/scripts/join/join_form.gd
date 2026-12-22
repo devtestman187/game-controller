@@ -23,6 +23,8 @@ var address := _field("AddressField", LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL)
 var code := _field("CodeField", LineEdit.KEYBOARD_TYPE_NUMBER)
 var button := Style.button("Join")
 var message := Style.label("", Style.number_font(), 16)
+## Shown after giving up.
+var again := Style.button("Try again")
 ## The control under the button (the scene's Back), for a remote.
 var below: Control
 
@@ -38,7 +40,9 @@ func _ready() -> void:
 	message.name = "Message"
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code.max_length = Codec.CODE_DIGITS
-	for node: Control in [_address_caption, address, _code_caption, code, button, message]:
+	again.name = "TryAgain"
+	again.visible = false
+	for node: Control in [_address_caption, address, _code_caption, code, button, message, again]:
 		add_child(node)
 	button.pressed.connect(submitted.emit)
 	for field: LineEdit in [address, code]:
@@ -67,6 +71,11 @@ func focus_first() -> void:
 	for i in order.size() - 1:
 		order[i].focus_neighbor_bottom = order[i].get_path_to(order[i + 1])
 		order[i + 1].focus_neighbor_top = order[i + 1].get_path_to(order[i])
+	# Try again sits left of Join.
+	button.focus_neighbor_left = button.get_path_to(again)
+	again.focus_neighbor_right = again.get_path_to(button)
+	again.focus_neighbor_top = again.get_path_to(code)
+	again.focus_neighbor_bottom = again.get_path_to(below)
 	address.grab_focus()
 
 
@@ -85,6 +94,10 @@ func lay_out(area: Rect2) -> void:
 			captions[i].vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			captions[i].position = Vector2(area.position.x + area.size.x * CAPTION_SPAN.x, top)
 			captions[i].size = Vector2(area.size.x * CAPTION_SPAN.y, height)
+	# In the Join button's row, under the captions.
+	again.add_theme_font_size_override("font_size", int(area.size.y * MESSAGE_SHARE.y))
+	again.position = Vector2(area.position.x + area.size.x * CAPTION_SPAN.x, area.position.y + area.size.y * ROW_TOPS[2])
+	again.size = Vector2(area.size.x * CAPTION_SPAN.y, height)
 	message.add_theme_font_size_override("font_size", int(area.size.y * MESSAGE_SHARE.y))
 	message.position = area.position + Vector2(0, area.size.y * MESSAGE_SHARE.x)
 	message.size = Vector2(area.size.x, 0)
