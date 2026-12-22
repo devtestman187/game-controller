@@ -10,6 +10,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
+const RampEase := preload("res://scripts/race/race_ramp_ease.gd")
 
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
 const JUMP_RISE := 2.2
@@ -35,6 +36,7 @@ var wheels: MultiMeshInstance3D
 var _keys: MultiMeshInstance3D
 var _marker: MeshInstance3D
 var _scale: float
+var _eases: Dictionary[String, RampEase] = {}
 
 
 ## car_scale is the car size picture setting: 1 is the model as drawn.
@@ -56,6 +58,7 @@ func _init(kit: Kit, car_scale: float, parent: Node) -> void:
 		# Seen from behind, the driver looks where the car goes.
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), SpeedCars.DRIVER_AT)
 		bodies[id] = body
+		_eases[id] = RampEase.new()
 		shadows[id] = kit.instance(shade_mesh, id + "Shadow", false, parent)
 	_mark(kit, bodies[RaceSession.PLAYER_ID])
 
@@ -96,10 +99,13 @@ func _place_car(i: int, sim: RallySim) -> void:
 		var t := car.jump_progress()
 		height = Ramps.HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
 		pitch = JUMP_PITCH_RAD * (1.0 - 2.0 * t)
+		_eases[id].forget()
 	else:
-		var stance := Ramps.stance(sim.track, Vector2(car.x, car.y), yaw, absf(SpeedCars.WHEEL_AT[0].z) * _scale)
-		height = stance.x
-		pitch = stance.y
+		var at := Vector2(car.x, car.y)
+		var stance := Ramps.stance(sim.track, at, yaw, absf(SpeedCars.WHEEL_AT[0].z) * _scale)
+		height = _eases[id].height(stance.x, at, sim.time_s)
+		# The nose comes up with the car.
+		pitch = stance.y * (height / stance.x if stance.x > 0.0 else 1.0)
 	var basis := flat * Basis(Vector3.RIGHT, pitch)
 	var body := bodies[id]
 	body.transform = Transform3D(basis.scaled_local(Vector3.ONE * _scale), Map.to_world(car.x, car.y, height))

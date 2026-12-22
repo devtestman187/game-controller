@@ -181,6 +181,58 @@ func test_settings_past_their_ends_are_clamped_and_reach_the_sim_and_the_drivers
 		eq(options.car_speed, ends[0], "the caller's options are left alone")
 
 
+# Where the computer cars are after 20 s under this help setting, with the player's car out of their way.
+func _computer_cars_after_20_s(help: SteeringHelp.Help) -> Array[Vector2]:
+	var options := Options.new()
+	options.help = help
+	# The weakest drivers reach the walls, where help changes a car's path.
+	options.driver_strength = 0.0
+	var session := RaceSession.new(options, 12)
+	# A car marked finished is neither moved nor pushed.
+	(session.sim.cars["you"] as RallyCar).finished = true
+	for i in 1200:
+		session.advance(FRAME_S, Steer.Kind.NONE)
+	var out: Array[Vector2] = []
+	for id in session.drivers:
+		var car: RallyCar = session.sim.cars[id]
+		out.append(Vector2(car.x, car.y))
+	return out
+
+
+func test_the_steering_help_setting_leaves_the_computer_cars_alone() -> void:
+	var usual := _computer_cars_after_20_s(SteeringHelp.Help.LIGHT)
+	eq(_computer_cars_after_20_s(SteeringHelp.Help.OFF), usual, "with help off")
+	eq(_computer_cars_after_20_s(SteeringHelp.Help.STRONG), usual, "with strong help")
+
+
+# Holding nothing from the grid: only the help can turn the player's car, so the setting shows in its path.
+func test_the_steering_help_setting_reaches_the_players_car() -> void:
+	var ends: Array[Vector2] = []
+	for help: SteeringHelp.Help in [SteeringHelp.Help.OFF, SteeringHelp.Help.STRONG]:
+		var options := Options.new()
+		options.help = help
+		var session := RaceSession.new(options, 12)
+		for i in 600:
+			session.advance(FRAME_S, Steer.Kind.NONE)
+		var you: RallyCar = session.sim.cars["you"]
+		ends.append(Vector2(you.x, you.y))
+	check(ends[0].distance_to(ends[1]) > 0.1, "off and strong end apart: %s" % [ends])
+
+
+# All four cars over the line on one tick with the same bolts: the grid's last seat is the player's, and it is first.
+func test_an_exact_tie_at_the_finish_goes_to_the_player() -> void:
+	var session := RaceSession.new(Options.new(), 13)
+	for id in RaceSession.GRID:
+		session.sim.finish_ticks[id] = 500
+		(session.sim.cars[id] as RallyCar).bolts = 2
+	eq(session.places(), ["you", "cpu1", "cpu2", "cpu3"] as Array[String], "all level")
+	eq(session.place(), 1, "the player's place")
+	(session.sim.cars["cpu2"] as RallyCar).bolts = 3
+	eq(session.places(), ["cpu2", "you", "cpu1", "cpu3"] as Array[String], "more bolts still win")
+	session.sim.finish_ticks["cpu3"] = 499
+	eq(session.places()[0], "cpu3", "an earlier finish still wins")
+
+
 func test_the_start_line_names_every_setting() -> void:
 	var options := Options.new()
 	options.car_speed = 2.0

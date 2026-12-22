@@ -46,6 +46,21 @@ func _stick(input: RaceInput, value: float, axis := JOY_AXIS_LEFT_X, device := 0
 	input.take(event, WIDTH)
 
 
+func _click(input: RaceInput, x: float, down: bool, button := MOUSE_BUTTON_LEFT, device := 0) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = Vector2(x, 300.0)
+	event.pressed = down
+	event.device = device
+	input.take(event, WIDTH)
+
+
+func _move(input: RaceInput, x: float) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = Vector2(x, 300.0)
+	input.take(event, WIDTH)
+
+
 func _is(input: RaceInput, want: Steer.Kind, what: String) -> void:
 	eq(input.steer(), want, what)
 
@@ -101,6 +116,30 @@ func test_a_drag_of_a_finger_not_down_steers_nothing() -> void:
 	input.release_all()
 	_drag(input, 0, 100.0)
 	_is(input, Steer.Kind.NONE, "a drag after a release")
+
+
+func test_the_left_mouse_button_steers_like_a_finger_while_it_is_down() -> void:
+	var input := RaceInput.new()
+	_move(input, 100.0)
+	_is(input, Steer.Kind.NONE, "a move with no button")
+	_click(input, 100.0, true)
+	_is(input, Steer.Kind.LEFT, "down on the left half")
+	_move(input, 700.0)
+	_is(input, Steer.Kind.RIGHT, "slid to the right half")
+	_click(input, 700.0, false)
+	_is(input, Steer.Kind.NONE, "up")
+	_move(input, 100.0)
+	_is(input, Steer.Kind.NONE, "a move after letting go")
+
+
+func test_other_mouse_buttons_and_the_mouse_made_from_a_touch_steer_nothing() -> void:
+	var input := RaceInput.new()
+	_click(input, 100.0, true, MOUSE_BUTTON_RIGHT)
+	_click(input, 100.0, true, MOUSE_BUTTON_WHEEL_UP)
+	_is(input, Steer.Kind.NONE, "right button and wheel")
+	# The engine also sends a touch as a mouse click; counted, it would outlast a finger that slid to the other side.
+	_click(input, 100.0, true, MOUSE_BUTTON_LEFT, InputEvent.DEVICE_ID_EMULATION)
+	_is(input, Steer.Kind.NONE, "made from a touch")
 
 
 func test_arrows_a_d_and_the_remote() -> void:

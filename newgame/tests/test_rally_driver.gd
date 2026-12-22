@@ -11,7 +11,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 ## Time limit for a lap at the usual speed: about 1.6 times the 24.9 s of an unbroken run.
 const LAP_LIMIT_S := 40.0
 ## Ramp 1's lip, just before the rabbit's spot.
-const LIP := 32.7
+const LIP := 32.8
 
 
 func _rules(laps := 1, speed := 1.0, help := SteeringHelp.Help.LIGHT) -> RallySettings:
@@ -98,21 +98,26 @@ func test_the_same_seed_and_strength_give_the_same_race() -> void:
 	check(traces[0] != traces[2], "another seed, another race")
 
 
-# A car 2 tiles before ramp 1, up to the first warning (10 s less 1.5 s) at the latest. It decides about the ramp on the
-# way, so two races that differ only in when the rabbit comes must look the same.
+# A car 2 tiles before ramp 1 at 1.4 tiles a second decides about it on the way and is at the lip after about 1.4 s. The
+# warnings of crossings at 3.5 and 6.5 s start at 2 s and 5 s (1.5 s before), so up to 1.9 s the two races, and one with
+# no rabbit, must look the same.
 func test_the_driver_does_not_know_the_rabbit_before_the_warning() -> void:
 	var differing: Array[int] = []
+	var jumped := 0
 	for race_seed in 20:
 		var inputs: Array[Array] = []
-		for first_start: float in [10.0, 1000.0]:
+		for first_start: float in [3.5, 6.5, 1000.0]:
 			var race := _before_ramp_1(race_seed, first_start)
 			race.keep_trace = true
-			while race.sim.time_s < 8.4:
+			while race.sim.time_s < 1.9:
 				race.step()
 			inputs.append(race.trace)
-		if inputs[0] != inputs[1]:
+			jumped += (race.sim.cars["c0"] as RallyCar).jumps
+		if inputs[0] != inputs[1] or inputs[0] != inputs[2]:
 			differing.append(race_seed)
 	eq(differing, [] as Array[int], "seeds that drove differently before the warning")
+	# Of 60 races some jumped and some did not: the choice falls inside the time compared.
+	check(jumped > 0 and jumped < 60, "jumped in %d of 60" % jumped)
 
 
 func _before_ramp_1(race_seed: int, rabbit_start_s: float) -> DriverRace:
@@ -125,6 +130,37 @@ func _before_ramp_1(race_seed: int, rabbit_start_s: float) -> DriverRace:
 	car.y = at.y
 	car.heading = atan2(along.y, along.x)
 	return race
+
+
+# At strength 0 one step of 1/60 s starts a lapse with chance (1/60) / 4 = 1/240: about 1 of 200 drivers.
+func test_the_first_step_after_go_counts_as_one_step_toward_a_lapse() -> void:
+	var lapsed := 0
+	for race_seed in 200:
+		var rules := _rules()
+		rules.countdown = true
+		var race := DriverRace.new([0.0], race_seed, rules)
+		# The count is 3 s, which is 180 steps.
+		for i in 181:
+			race.step()
+		lapsed += 1 if race.drivers["c0"]._lapse_until_s > 0.0 else 0
+	check(lapsed <= 6, "drivers in a lapse after their first racing step: %d of 200" % lapsed)
+
+
+func test_the_first_step_after_a_jump_counts_as_one_step_toward_a_lapse() -> void:
+	var lapsed := 0
+	for race_seed in 200:
+		var race := _before_ramp_1(race_seed, 1000.0)
+		race.drivers["c0"].strength = 0.0
+		race.step()
+		var car: RallyCar = race.sim.cars["c0"]
+		# 2 tiles at 1.4 tiles a second: 1.4 s in the air.
+		car.take_off(2.0, 0.0)
+		while car.airborne():
+			race.step()
+		race.drivers["c0"]._lapse_until_s = 0.0
+		race.step()
+		lapsed += 1 if race.drivers["c0"]._lapse_until_s > 0.0 else 0
+	check(lapsed <= 6, "drivers in a lapse after their first step on the ground: %d of 200" % lapsed)
 
 
 func _mean_time(strength: float) -> float:

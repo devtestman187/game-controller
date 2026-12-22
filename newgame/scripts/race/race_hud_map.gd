@@ -1,4 +1,5 @@
-## The small map: the loop and every car as a dot in its color.
+## The small map: the loop and every car as a dot in its color. The loop is drawn by this panel, once for each size;
+## the dots by a layer of their own over it, when a car has moved.
 extends Panel
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
@@ -20,9 +21,14 @@ const OTHER_DOT := 0.05
 var _cars: Dictionary[String, Vector2] = {}
 ## The loop in tiles, closed; the track never changes during a race.
 var _loop := PackedVector2Array()
+var _dots := Control.new()
 
 
 func _init() -> void:
+	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dots.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dots.draw.connect(_draw_dots)
+	add_child(_dots)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var card := StyleBoxFlat.new()
 	card.bg_color = Style.CARD
@@ -33,9 +39,16 @@ func _init() -> void:
 func show_cars(session: RaceSession) -> void:
 	if _loop.is_empty():
 		_trace(session.sim.track)
-	for car: RallyCar in session.sim.cars.values():
-		_cars[car.id] = Vector2(car.x, car.y)
-	queue_redraw()
+		queue_redraw()
+	var moved := false
+	for id: String in session.sim.cars:
+		var car: RallyCar = session.sim.cars[id]
+		var at := Vector2(car.x, car.y)
+		if not _cars.has(id) or _cars[id] != at:
+			_cars[id] = at
+			moved = true
+	if moved:
+		_dots.queue_redraw()
 
 
 func dot_at(id: String) -> Vector2:
@@ -57,14 +70,20 @@ func _draw() -> void:
 	for tile in _loop:
 		line.append(_on_map(tile))
 	draw_polyline(line, Kit.ROAD.darkened(0.2), size.x * Data.ROAD_WIDTH_TILES / Data.BOARD_TILES * 0.5, true)
-	# The player last, on top of any car beside them.
-	var ids := _cars.keys()
-	ids.erase(RaceSession.PLAYER_ID)
-	ids.append(RaceSession.PLAYER_ID)
-	for id: String in ids:
-		if _cars.has(id):
-			draw_circle(dot_at(id), dot_radius(id), Style.INK)
-			draw_circle(dot_at(id), dot_radius(id) * 0.75, dot_color(id))
+
+
+# The player last, on top of any car beside them.
+func _draw_dots() -> void:
+	for id: String in _cars:
+		if id != RaceSession.PLAYER_ID:
+			_draw_dot(id)
+	if _cars.has(RaceSession.PLAYER_ID):
+		_draw_dot(RaceSession.PLAYER_ID)
+
+
+func _draw_dot(id: String) -> void:
+	_dots.draw_circle(dot_at(id), dot_radius(id), Style.INK)
+	_dots.draw_circle(dot_at(id), dot_radius(id) * 0.75, dot_color(id))
 
 
 func _on_map(tile: Vector2) -> Vector2:

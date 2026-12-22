@@ -54,6 +54,10 @@ func _init(options: Options, race_seed: int) -> void:
 			drivers[id] = RallyDriver.new(id, _strength, race_seed * DRIVER_SEEDS_PER_RACE + i)
 	var track: RallyTrack = RallyTrack.by_id(TRACK_ID)
 	sim = RallySim.new(track, slots, _settings_from(options), RallySim.seeded_draw(race_seed))
+	# The help slider is for the player; the computer cars drive with the usual help.
+	for id in drivers:
+		sim.help_of[id] = RallySettings.new().help
+	sim.tie_winner = PLAYER_ID
 
 
 static func _settings_from(options: Options) -> RallySettings:
@@ -97,6 +101,11 @@ func place() -> int:
 
 func bolts() -> int:
 	return _player().bolts
+
+
+## True once the player's car has run all its laps.
+func player_finished() -> bool:
+	return _player().finished
 
 
 ## 0 when the last call has not started or the race is over.

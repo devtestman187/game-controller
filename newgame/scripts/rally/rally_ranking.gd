@@ -1,5 +1,5 @@
 ## The standings: finished cars first by earlier finish tick; the rest by more distance. A tie goes to more bolts, then
-## the lower slot, so places are unique.
+## at the finish to the car that wins ties, then the lower slot, so places are unique.
 extends RefCounted
 
 const RankInput := preload("res://scripts/rally/rank_input.gd")
@@ -28,4 +28,7 @@ static func _ahead(a: RankInput, b: RankInput) -> bool:
 		return a.distance > b.distance
 	if a.bolts != b.bolts:
 		return a.bolts > b.bolts
+	# Only at the finish: on the grid two cars are level too, and the last seat starts last.
+	if a_done and a.wins_ties != b.wins_ties:
+		return a.wins_ties
 	return a.slot < b.slot

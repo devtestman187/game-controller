@@ -68,6 +68,16 @@ func _run_to_the_end(scene: RaceScene) -> void:
 		scene.advance(0.1)
 
 
+## Runs the race to its end as the engine would, one picture at a time, each 100 ms later on the log's clock. Returns
+## how many pictures that took.
+func _show_pictures_to_the_end(scene: RaceScene) -> int:
+	for i in MOST_CALLS:
+		if scene.phase != RaceScene.Phase.RACE:
+			return i
+		scene._process(0.1)
+	return MOST_CALLS
+
+
 func _key(page: Control, code: Key, down_only := false) -> void:
 	for down: bool in ([true] if down_only else [true, false]):
 		var e := InputEventKey.new()
@@ -111,32 +121,50 @@ func test_the_start_page_lists_rally_and_it_opens_the_start_card() -> void:
 	eq((page.get_viewport().gui_get_focus_owner() as Button).text, "Sliders", "right of Start is Sliders")
 
 
-func test_a_race_from_start_to_places_then_again_and_back() -> void:
-	var page := await _start()
-	var scene := await _race(page)
-	if scene == null:
-		return
+## A whole race from the card to the places, picture by picture, on a clock that steps 100 ms; returns its start line.
+func _first_race(scene: RaceScene) -> String:
 	var heard := Heard.new()
 	OS.add_logger(heard)
 	var finishes := [0]
 	scene.finished.connect(func() -> void: finishes[0] += 1)
 	_short(scene)
+	var now_usec := [0]
+	scene.clock = func() -> int:
+		now_usec[0] += 100000
+		return now_usec[0]
 	scene.start_card.start_pressed.emit()
 	eq(scene.phase, RaceScene.Phase.RACE, "Start races")
 	check(scene.hud.visible and not scene.start_card.visible, "the HUD in place of the card")
 	var first_line: String = scene.session.start_line()
 	check(heard.lines.has(first_line), "the start line is printed: %s" % first_line)
-	_run_to_the_end(scene)
+	var pictures := _show_pictures_to_the_end(scene)
 	eq(scene.phase, RaceScene.Phase.PLACES, "the race ends at the places")
 	eq(finishes[0], 1, "finished sent once")
+	_check_places_and_speed_line(scene, heard, pictures)
+	OS.remove_logger(heard)
+	return first_line
+
+
+func _check_places_and_speed_line(scene: RaceScene, heard: Heard, pictures: int) -> void:
 	check(scene.places_card.visible and not scene.hud.visible, "only the places card")
 	var order: Array[String] = scene.session.places()
 	eq(scene.places_card.rows[0].text.begins_with("1st"), true, "first row")
 	eq(scene.places_card.rows[order.find("you")].text.ends_with("You"), true, "the player's row")
-	check(scene.race_log.final_line.begins_with("SPEED-FINAL scene=race "),
-		"the speed log: '%s'" % scene.race_log.final_line)
-	check(heard.lines.has(scene.race_log.final_line), "the speed line is printed")
-	OS.remove_logger(heard)
+	var line: String = scene.race_log.final_line
+	check(line.begins_with("SPEED-FINAL scene=race "), "the speed log: '%s'" % line)
+	check(heard.lines.has(line), "the speed line is printed")
+	# The last picture ends the race and is not timed, the first only starts the clock, and the log leaves out its first
+	# 5 s, which is 50 pictures of 100 ms.
+	check(pictures > 100, "only %d pictures" % pictures)
+	check(line.contains(" frames=%d " % (pictures - 52)), "%d pictures, the speed log: '%s'" % [pictures, line])
+
+
+func test_a_race_from_start_to_places_then_again_and_back() -> void:
+	var page := await _start()
+	var scene := await _race(page)
+	if scene == null:
+		return
+	var first_line := _first_race(scene)
 	scene.places_card.again_pressed.emit()
 	eq(scene.phase, RaceScene.Phase.RACE, "Again races at once")
 	check(scene.session.start_line() != first_line, "a new seed")
@@ -194,6 +222,21 @@ func test_both_halves_at_once_steer_straight_through_real_events() -> void:
 	await _touch(page, 1, 0.75, false)
 	await _key(page, KEY_LEFT, true)
 	eq(scene.input.steer(), Steer.Kind.LEFT, "a key")
+
+
+func test_a_held_mouse_button_steers_through_real_events() -> void:
+	var page := await _start()
+	var scene := await _race(page)
+	if scene == null:
+		return
+	scene.start_card.start_pressed.emit()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = Vector2(PHONE.x * 0.75, PHONE.y * 0.8)
+		click.pressed = down
+		page.get_viewport().push_input(click)
+		eq(scene.input.steer(), Steer.Kind.RIGHT if down else Steer.Kind.NONE, "button down %s" % down)
 
 
 func test_a_lost_focus_and_an_unplugged_pad_let_go() -> void:
