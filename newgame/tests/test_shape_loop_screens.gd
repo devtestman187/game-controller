@@ -47,7 +47,8 @@ func test_every_screen_is_readable_at_three_sizes() -> void:
 		# The title, three level words, Back and Settings.
 		await _readable(scene, size, 6, "choice")
 		_count(scene)
-		await _readable(scene, size, 1, "count")
+		# The number and Back.
+		await _readable(scene, size, 2, "count")
 		for finished: bool in [true, false]:
 			_end(scene, finished)
 			await _readable(scene, size, 4, "end, finished %s" % finished)

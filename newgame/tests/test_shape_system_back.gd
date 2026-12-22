@@ -1,6 +1,6 @@
 extends "res://tests/case.gd"
-## The system Back (Escape, Android, a remote) in Shape Race does what the screen's own Back does: from Settings and
-## from the end card to the choice, and from the choice to the start page.
+## The system Back (Escape, Android, a remote) in Shape Race does what the screen's own Back does: from Settings,
+## from a running puzzle and from the end card to the choice, and from the choice to the start page.
 
 const Scene := preload("res://scripts/shape/shape_scene.gd")
 const Flow := preload("res://scripts/shape/shape_flow.gd")
@@ -76,15 +76,19 @@ func test_back_on_the_end_card_goes_to_the_choice() -> void:
 		unmount()
 
 
-## A puzzle being played has no Back on the screen, so the system Back does what it did: it leaves.
-func test_back_during_the_count_and_the_play_leaves() -> void:
-	for steps: int in [0, 48]:
-		var page := await _open()
-		var scene: Scene = page.current
-		scene.pick("house")
-		for i in steps:
-			scene._process(0.0625)
-		eq(scene.flow.screen, Flow.Screen.COUNT if steps == 0 else Flow.Screen.PLAY, "screen after %d" % steps)
-		await _back(page, "Escape")
-		eq(page.current, null, "left after %d steps" % steps)
-		unmount()
+func test_back_during_the_count_and_the_play_goes_to_the_choice_and_then_leaves() -> void:
+	for way in WAYS:
+		for steps: int in [0, 48]:
+			var page := await _open()
+			var scene: Scene = page.current
+			scene.pick("house")
+			for i in steps:
+				scene._process(0.0625)
+			eq(scene.flow.screen, Flow.Screen.COUNT if steps == 0 else Flow.Screen.PLAY, "screen after %d" % steps)
+			await _back(page, way)
+			if not _on_the_choice(page, "%s after %d steps" % [way, steps]):
+				unmount()
+				continue
+			await _back(page, way)
+			eq(page.current, null, way + ": from the choice to the start page")
+			unmount()

@@ -32,6 +32,10 @@ const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const TuningPage := preload("res://scripts/shape/shape_tuning_page.gd")
+const Style := preload("res://scripts/style.gd")
+
+## Back's word as a share of its height: over the readability floor on a phone and a TV, and narrow enough for it.
+const BACK_FONT_SHARE := 0.42
 
 ## Where the sliders' values are kept; tests put a fake in its place before the scene enters the tree.
 var tuning_file: GraphicsFile
@@ -60,6 +64,8 @@ var choice := Choice.new()
 var count := Count.new()
 var ending := End.new()
 var finale := Finale.new()
+## A running puzzle's own way out, for a phone with no system Back. The other screens have theirs.
+var back := Style.button("Back")
 
 
 func _ready() -> void:
@@ -74,8 +80,12 @@ func _ready() -> void:
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	graphics.apply(get_viewport())
 	view = View.new(graphics.shadows())
-	for node: Node in [view, marks, clock, pad, count, ending, choice, tuning_page, finale]:
+	for node: Node in [view, marks, clock, pad, count, ending, choice, tuning_page, finale, back]:
 		add_child(node)
+	# No focus: the remote's and the keys' OK grabs, and cannot leave by accident.
+	back.name = "BackFromPuzzle"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(choose)
 	choice.picked.connect(pick)
 	choice.back.pressed.connect(back_requested.emit)
 	choice.tune.pressed.connect(_open_tuning)
@@ -115,12 +125,12 @@ func _close_tuning() -> void:
 
 
 ## For the start page's Back (start.gd): does what the screen's own Back does, and true when it did. The choice's
-## Back leaves, and a puzzle being played has none, so those are left to the start page.
+## Back leaves, and the ending has none, so those are left to the start page.
 func go_back() -> bool:
 	if flow.screen == Flow.Screen.TUNE:
 		_close_tuning()
 		return true
-	if flow.screen == Flow.Screen.END:
+	if flow.screen in [Flow.Screen.COUNT, Flow.Screen.PLAY, Flow.Screen.END]:
 		choose()
 		return true
 	return false
@@ -216,6 +226,7 @@ func _show_screen() -> void:
 	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
 	marks.visible = playing or screen == Flow.Screen.COUNT
 	clock.visible = playing
+	back.visible = playing or screen == Flow.Screen.COUNT
 	if game != null:
 		show_state()
 
@@ -242,3 +253,6 @@ func _layout() -> void:
 	tuning_page.place(size, area)
 	count.place(layout.board)
 	ending.place(layout.tray)
+	back.add_theme_font_size_override("font_size", roundi(layout.back.size.y * BACK_FONT_SHARE))
+	back.position = layout.back.position
+	back.size = layout.back.size

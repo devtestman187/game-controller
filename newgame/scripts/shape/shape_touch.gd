@@ -111,6 +111,9 @@ func _press(finger: int, at: Vector2) -> void:
 
 
 func _role_at(at: Vector2) -> Role:
+	# Back lies in the stick's room, and a press on it is Back's alone.
+	if _layout.back.has_point(at):
+		return Role.NONE
 	if _layout.grab.has_point(at):
 		return Role.GRAB
 	if _holding and _layout.turn_ccw.has_point(at):
