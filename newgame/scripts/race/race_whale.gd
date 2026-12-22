@@ -1,5 +1,6 @@
-## The toy whale in its pool on loop_b's wide lawn, at rest (the approved picture W2): it bobs, its wind-up key turns,
-## and a small spout falls in rings. It moves only by the picture's step: no clock, no chance.
+## The toy whale in its pool on loop_b's wide lawn (the approved picture W2): at rest it bobs, its wind-up key turns,
+## and a small spout falls in rings. It jumps for the race's laps and finish (race_whale_acts.gd). It moves only by
+## the picture's step: no clock, no chance.
 extends Node3D
 
 const Models := preload("res://scripts/models.gd")
@@ -8,6 +9,9 @@ const Town := preload("res://scripts/speed_town.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Shapes := preload("res://scripts/race/race_whale_mesh.gd")
+const Acts := preload("res://scripts/race/race_whale_acts.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const CarLook := preload("res://scripts/race/race_car_look.gd")
 
 ## The pool's middle on the board, in tiles.
 const SPOT := Vector2(12.7, 7.65)
@@ -16,6 +20,7 @@ const SIZE := 0.9
 ## The whale looks toward the sofa, turned a little so that its tail shows.
 const TURN_RAD := -0.42
 const ASIDE := Vector3(0.3, 0, -0.1)
+const TURN_BACK_UNITS := 0.75
 const BOB_UNITS := 0.1
 const BOB_S := 3.0
 const KEY_TURN_S := 6.0
@@ -29,8 +34,22 @@ const SPOUT_UNITS := 1.5
 const ARC_LIFT_UNITS := 0.9
 const JET_DROPS := 6
 const ARC_DROPS := 14
-const JET_WIDTH := 0.42
-const ARC_WIDTH := 0.27
+const JET_WIDTH := 0.47
+const ARC_WIDTH := 0.31
+## For each kind of act: how high the whale jumps, and how much higher than at rest the spout opens.
+const JUMP_UNITS: Array[float] = [0.0, 1.3, 0.8]
+const BIG_UNITS: Array[float] = [0.0, 1.2, 1.15]
+## How much thicker the water and its foam are with the spout wide open, and how much higher the arcs rise.
+const BIG_WIDTH := 0.9
+const BIG_LIFT_UNITS := 0.5
+## With the spout wide open the arcs land this much farther out, toward the pool's rim.
+const BIG_REACH_UNITS := 0.65
+## The celebration's own drops, in the winner's color: where their streams land (angles round the pool, on its stone
+## rim), how many in each, their width and lift.
+const WINNER_DEG: Array[float] = [140.0, 40.0, 180.0, 0.0, 90.0]
+const WINNER_DROPS := 10
+const WINNER_WIDTH := 0.62
+const WINNER_LIFT_UNITS := 1.5
 ## A drop is this many times longer along its way than across.
 const DROP_LONG := 3.3
 ## Drops a second that leave the blowhole in each stream.
@@ -55,12 +74,16 @@ const BUSH_SIZE := 0.62
 var drop_places: Array[Transform3D] = []
 var ring_places: Array[Transform3D] = []
 var bush_places: Array[Transform3D] = []
+## Each drop's color, in the order of the drops.
+var drop_colors: Array[Color] = []
 
 var _whale := Node3D.new()
 var _key: MeshInstance3D
 var _drops: MultiMeshInstance3D
 var _rings: MultiMeshInstance3D
 var _time_s := 0.0
+var _acts := Acts.new()
+var _winner_color := Color.WHITE
 
 
 ## Adds the fountain to the parent on the track that has one; returns it, or null on another track.
@@ -92,9 +115,13 @@ func _init(kit: Kit, track: RallyTrack) -> void:
 	_pose()
 
 
-## Moves everything on by the time since the last picture.
-func update(step_s: float) -> void:
+## Moves everything on by the time since the last picture, acting on what the race has come to. `looks` are its cars'.
+func update(step_s: float, session: RaceSession, looks: Array[CarLook]) -> void:
 	_time_s += step_s
+	_acts.step(step_s, session)
+	for look in looks:
+		if look.id == _acts.winner:
+			_winner_color = Kit.COLORS[look.color]
 	_pose()
 
 
@@ -115,12 +142,14 @@ func _build_water(kit: Kit) -> void:
 	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var drop := Models.Mesher.new()
 	Shapes.drop(drop)
-	drop_places.resize(FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS)
 	var room: Array[Transform3D] = []
 	room.resize(DROPS_MOST)
 	room.fill(Transform3D.IDENTITY)
 	_drops = kit.multi(drop.mesh(painted), "Drops", room, false, self)
-	_drops.multimesh.visible_instance_count = drop_places.size()
+	# Colors can only be turned on while there are no instances.
+	_drops.multimesh.instance_count = 0
+	_drops.multimesh.use_colors = true
+	_drops.multimesh.instance_count = DROPS_MOST
 	var ring := Models.Mesher.new()
 	Shapes.ring(ring)
 	ring_places.resize(LANDS_DEG.size() * RINGS_PER_LAND)
@@ -129,28 +158,51 @@ func _build_water(kit: Kit) -> void:
 
 
 func _pose() -> void:
-	_whale.position.y = Shapes.WHALE_HEIGHT + BOB_UNITS * sin(TAU * _time_s / BOB_S)
+	_whale.position.y = Shapes.WHALE_HEIGHT + BOB_UNITS * sin(TAU * _time_s / BOB_S) \
+		+ JUMP_UNITS[_acts.kind] * _acts.jump()
+	_whale.basis = Basis(Vector3.UP, TURN_RAD + _acts.turn_rad())
+	# Turned round, the tail would reach over the curb in front: the whale draws back while it turns.
+	var back := TURN_BACK_UNITS * (1.0 - cos(_acts.turn_rad())) / 2.0
+	_whale.position.z = (Basis(Vector3.UP, TURN_RAD) * ASIDE).z - back
 	var spin := Basis(Vector3.UP, 0.35 + TAU * _time_s / KEY_TURN_S)
 	_key.basis = (Basis(Vector3.BACK, KEY_LEAN_RAD) * spin).scaled_local(Vector3.ONE * KEY_SIZE)
 	_pose_spout()
 	_pose_rings()
+	_drops.multimesh.visible_instance_count = drop_places.size()
 	for i in drop_places.size():
 		_drops.multimesh.set_instance_transform(i, drop_places[i])
+		_drops.multimesh.set_instance_color(i, drop_colors[i])
 	for i in ring_places.size():
 		_rings.multimesh.set_instance_transform(i, ring_places[i])
 
 
 func _pose_spout() -> void:
 	var hole := _whale.transform * Shapes.on_skin(BLOWHOLE)
-	var head := hole + Vector3.UP * SPOUT_UNITS
+	var open := _acts.open()
+	var head := hole + Vector3.UP * (SPOUT_UNITS + BIG_UNITS[_acts.kind] * open)
+	var thick := 1.0 + BIG_WIDTH * open
+	var celebrating := _acts.kind == Acts.Kind.CELEBRATION
+	var water := FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS
+	drop_places.resize(water + (WINNER_DEG.size() * WINNER_DROPS if celebrating else 0))
+	drop_colors.resize(drop_places.size())
+	drop_colors.fill(Shapes.DROP_MIDDLE)
 	var k := 0
 	for foam in FOAM:
-		var size := Basis.IDENTITY.scaled(Vector3.ONE * foam.w)
-		drop_places[k] = Transform3D(size, head + Vector3(foam.x, foam.y, foam.z))
+		var size := Basis.IDENTITY.scaled(Vector3.ONE * foam.w * thick)
+		drop_places[k] = Transform3D(size, head + Vector3(foam.x, foam.y, foam.z) * thick)
 		k += 1
-	k = _stream(k, [hole, head, 0.0, JET_WIDTH], JET_DROPS)
+	k = _stream(k, [hole, head, 0.0, JET_WIDTH * thick], JET_DROPS)
 	for i in LANDS_DEG.size():
-		k = _stream(k, [head, _land(i), ARC_LIFT_UNITS, ARC_WIDTH], ARC_DROPS)
+		var lift := ARC_LIFT_UNITS + BIG_LIFT_UNITS * open
+		k = _stream(k, [head, _land(i), lift, ARC_WIDTH * thick], ARC_DROPS)
+	if not celebrating:
+		return
+	for i in WINNER_DEG.size():
+		for j in WINNER_DROPS:
+			drop_colors[k + j] = _winner_color
+		var a := deg_to_rad(WINNER_DEG[i])
+		var to := Vector3(cos(a) * Shapes.POOL.x, Shapes.WATER_Y + WINNER_WIDTH, sin(a) * Shapes.POOL.y)
+		k = _stream(k, [head, to, WINNER_LIFT_UNITS * open, WINNER_WIDTH * open], WINNER_DROPS)
 
 
 # Fills `count` drops from place `k` on, along the thrown arc (from, to, lift, width); returns the next place.
@@ -174,7 +226,8 @@ func _stream(k: int, arc: Array, count: int) -> int:
 
 func _land(i: int) -> Vector3:
 	var a := deg_to_rad(LANDS_DEG[i])
-	return Vector3(cos(a) * (Shapes.POOL.x - 0.95), Shapes.WATER_Y, sin(a) * (Shapes.POOL.y - 0.7))
+	var out := BIG_REACH_UNITS * _acts.open()
+	return Vector3(cos(a) * (Shapes.POOL.x - 0.95 + out), Shapes.WATER_Y, sin(a) * (Shapes.POOL.y - 0.7 + out))
 
 
 func _pose_rings() -> void:

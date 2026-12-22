@@ -84,6 +84,11 @@ static func _grid_looks() -> Array[CarLook]:
 	return out
 
 
+## Each car's color and hat, in the order they were built.
+func car_looks() -> Array[CarLook]:
+	return _looks
+
+
 ## A new car size, from the next place() on.
 func resize(car_scale: float) -> void:
 	_scale = car_scale

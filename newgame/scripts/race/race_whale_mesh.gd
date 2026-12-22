@@ -87,15 +87,17 @@ static func key(m: Models.Mesher) -> void:
 
 
 ## A drop of water, one unit across: painted, not lit, with a darker edge, so that a stream of them runs together.
+## It is white, with its edge as a shade: each drop's own color paints it.
 static func drop(m: Models.Mesher) -> void:
 	var sides := 12
 	var rings := 8
+	var shade := Color(DROP_EDGE.r / DROP_MIDDLE.r, DROP_EDGE.g / DROP_MIDDLE.g, DROP_EDGE.b / DROP_MIDDLE.b)
 	for r in rings:
 		for s in sides:
 			var p := PackedVector3Array()
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				p.append(_unit(PI * (r + k.y) / rings, TAU * (s + k.x) / sides) * 0.5)
-			var color := DROP_EDGE if absf((p[0] + p[2]).normalized().x) > 0.62 else DROP_MIDDLE
+			var color := shade if absf((p[0] + p[2]).normalized().x) > 0.62 else Color.WHITE
 			if r > 0:
 				m.tri([p[0], p[1], p[2]], color, [p[0], p[1], p[2]])
 			if r < rings - 1:

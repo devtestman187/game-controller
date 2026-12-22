@@ -99,16 +99,22 @@ func show_session(session: RaceSession) -> void:
 	_ring_players(looks)
 	_outline_cars()
 	_spread.forget()
+	# A new race finds the whale at rest.
+	_move_whale(0.0)
 	# The first picture has nothing to slide from: bunched cars stand apart in it at once.
 	_draw(INF)
 
 
 ## Places everything as the race stands now, `step_s` after the last picture.
 func update(step_s := FRAME_S) -> void:
-	if _whale != null:
-		_whale.update(step_s)
 	if _session != null:
+		_move_whale(step_s)
 		_draw(ASIDE_WIDTHS_PER_S * step_s)
+
+
+func _move_whale(step_s: float) -> void:
+	if _whale != null:
+		_whale.update(step_s, _session, _cars.car_looks())
 
 
 func _draw(max_aside_step: float) -> void:
