@@ -1,0 +1,154 @@
+## The big screen's picture of a party race: the whole loop, always in view, and every car in its seat's color with a
+## hat of its own. The page gives it a race with show_session and calls update after the race has moved.
+extends Node3D
+
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const SpeedCars := preload("res://scripts/speed_cars.gd")
+const View := preload("res://scripts/speed_view.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Surround := preload("res://scripts/race/race_party_surround.gd")
+const Cars := preload("res://scripts/race/race_cars.gd")
+const CarLook := preload("res://scripts/race/race_car_look.gd")
+const Pieces := preload("res://scripts/race/race_pieces.gd")
+const Map := preload("res://scripts/race/race_map.gd")
+
+## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
+const CAR_SCALE := 1.15
+const DRIVER_SCALE := 1.4
+## The face tips up toward the camera, as in the speed scene.
+const FACE_UP_RAD := -0.6
+## A car with its driver and hat stays under this height, in units.
+const CAR_TOP := 5.0
+## The disc in the seat's color under a player's car, and its white rim, as half widths in units before CAR_SCALE.
+const HALO := Vector2(2.1, 2.7)
+const HALO_RIM := 0.3
+## Where the computer cars' colors come from: the first that no player has.
+const SEAT_COLORS := 4
+
+var camera := Camera3D.new()
+## The cars by car id, in the grid's order.
+var cars: Dictionary[String, Node3D] = {}
+
+var _session: RaceSession
+var _kit := Kit.new()
+var _pieces: Pieces
+var _cars: Cars
+## Holds the cars of one race, so that the next race can replace them.
+var _field: Node3D
+
+
+func _init() -> void:
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	Scenery.new(_kit, track).build(self)
+	Surround.build(_kit, self)
+	_pieces = Pieces.new(_kit, track, self)
+	camera.fov = View.FOV
+	camera.near = 5.0
+	camera.far = 500.0
+	add_child(camera)
+	_light()
+
+
+func _ready() -> void:
+	camera.make_current()
+
+
+func _enter_tree() -> void:
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_fit)
+
+
+## Puts this race's cars on the track, in place of any before.
+func show_session(session: RaceSession) -> void:
+	_session = session
+	if _field != null:
+		remove_child(_field)
+		_field.queue_free()
+	_field = Node3D.new()
+	add_child(_field)
+	var looks := looks_of(session)
+	_cars = Cars.new(_kit, CAR_SCALE, _field, looks)
+	cars = _cars.bodies
+	_ring_players(looks)
+	update()
+
+
+## Places everything as the race stands now.
+func update() -> void:
+	if _session == null:
+		return
+	_cars.place(_session.sim)
+	for body: Node3D in cars.values():
+		_turn_face(body)
+	var alone := _session.players.size() == 1
+	_pieces.place(_session.sim, _session.players[0].id if alone else "")
+
+
+## Each car's color and hat, in grid order: a player's from their seat, the computer cars' from the colors left.
+static func looks_of(session: RaceSession) -> Array[CarLook]:
+	var color_of: Dictionary[String, int] = {}
+	for player in session.players:
+		color_of[player.id] = player.color
+	var free: Array[int] = []
+	for color in SEAT_COLORS:
+		if not color_of.values().has(color):
+			free.append(color)
+	var looks: Array[CarLook] = []
+	for id: String in session.sim.cars.keys():
+		var color: int = color_of[id] if color_of.has(id) else free.pop_front()
+		looks.append(CarLook.new(id, color, SpeedCars.HATS[color]))
+	return looks
+
+
+# The driver looks at the screen whichever way the car drives.
+func _turn_face(body: Node3D) -> void:
+	var driver := body.get_node("Driver") as Node3D
+	var face := body.basis.orthonormalized().inverse() * Basis(Vector3.RIGHT, FACE_UP_RAD)
+	driver.basis = face.scaled_local(Vector3.ONE * DRIVER_SCALE)
+
+
+# A player's car stands on a disc of its color; a computer car keeps its plain shadow.
+func _ring_players(looks: Array[CarLook]) -> void:
+	for i in looks.size():
+		var id := looks[i].id
+		if not _session.players.any(func(p: RaceSession.RacePlayer) -> bool: return p.id == id):
+			continue
+		var m := Models.Mesher.new()
+		# Each at a height of its own, so that two discs that overlap do not flicker.
+		var lift := 0.012 * i
+		m.disc(Vector3(0, lift, 0), HALO + Vector2.ONE * HALO_RIM, Kit.WHITE, 24)
+		m.disc(Vector3(0, lift + 0.006, 0), HALO, Kit.COLORS[looks[i].color], 24)
+		(_cars.shadows[id] as MeshInstance3D).mesh = m.mesh(_kit.material)
+
+
+func _fit() -> void:
+	View.stand(camera, _loop_edge(), get_viewport().get_visible_rect().size)
+
+
+# Points that must be in view: both edges of the road, on the ground and as high as a car.
+static func _loop_edge() -> Array[Vector3]:
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	var out: Array[Vector3] = []
+	var half := track.road_width / 2.0 + 0.2
+	for i in 96:
+		for side: float in [-half, half]:
+			var p: RallyVec = track.point_beside(track.length() * i / 96.0, side)
+			var at := Map.to_world(p.x, p.y)
+			out.append(at)
+			out.append(at + Vector3.UP * CAR_TOP)
+	return out
+
+
+# The speed scene's sun and sky, without sun shadows (as the race for one).
+func _light() -> void:
+	var view := View.new()
+	view.build_light(self, false)
+	view.camera.free()

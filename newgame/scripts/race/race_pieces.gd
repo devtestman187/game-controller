@@ -42,8 +42,10 @@ func _init(kit: Kit, track: RallyTrack, parent: Node) -> void:
 	sign_post.visible = false
 
 
-func place(sim: RallySim) -> void:
-	var taken := sim.car_items[RaceSession.PLAYER_ID].taken_items()
+## bolts_of is the car whose collected bolts are gone; "" shows them all, for a screen that several players share.
+func place(sim: RallySim, bolts_of := RaceSession.PLAYER_ID) -> void:
+	var none: Array[int] = []
+	var taken := none if bolts_of == "" else sim.car_items[bolts_of].taken_items()
 	# The same list means nothing changed (and a new race's car has lists of its own).
 	if not is_same(taken, _shown_taken):
 		_shown_taken = taken

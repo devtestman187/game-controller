@@ -45,10 +45,15 @@ func build_camera(parent: Node) -> void:
 
 ## The closest place on the fixed viewing angle from which the whole road is on the screen.
 func fit(size: Vector2) -> void:
+	sun.directional_shadow_max_distance = stand(camera, _road_edge(), size) + 25.0
+
+
+## Puts the camera, on the fixed viewing angle, as close as holds every point on a screen of that size, and returns
+## how far off that is. The race's big screen frames its loop with it too.
+static func stand(eye: Camera3D, edge: Array[Vector3], size: Vector2) -> float:
 	var tan_v := tan(deg_to_rad(FOV) * 0.5) * 0.97
 	var tan_h := tan_v * size.x / size.y
 	var basis := Basis(Vector3.RIGHT, deg_to_rad(-TILT))
-	var edge := _road_edge()
 	var shift := _best_shift(edge, basis, tan_h, tan_v)
 	var far := _distance(edge, basis, tan_h, tan_v, shift)
 	# Where the width decides the distance there is room left above and below: share it evenly.
@@ -58,9 +63,9 @@ func fit(size: Vector2) -> void:
 		var c := basis.inverse() * (p - Vector3(0, 0, shift))
 		top = maxf(top, c.y / (far - c.z))
 		bottom = minf(bottom, c.y / (far - c.z))
-	camera.transform = Transform3D(basis,
+	eye.transform = Transform3D(basis,
 		Vector3(0, 0, shift) + basis.z * far + basis.y * (top + bottom) * 0.5 * far)
-	sun.directional_shadow_max_distance = far + 25.0
+	return far
 
 
 ## Points that must be in view: the road's outer edge, on the ground and as high as a car.
