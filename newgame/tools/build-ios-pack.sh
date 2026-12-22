@@ -5,7 +5,8 @@
 # (the pack's sha256, then the git hash and path of every exported source), and --check compares the two.
 #
 # Usage: newgame/tools/build-ios-pack.sh                  export; GODOT is the Godot console program (required)
-#        newgame/tools/build-ios-pack.sh --check [repo]   read only, no Godot: exit 1 and name files if stale
+#        newgame/tools/build-ios-pack.sh --check [repo]   read only, no Godot: exit 1 and name files if stale, or
+#                                                         if a file Godot would pack is not in git
 set -euo pipefail
 
 fail() { echo "FAIL ios pack: $1"; exit 1; }
@@ -16,19 +17,29 @@ sha_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum 
 pack_in_repo=controller_app/ios/GodotMap/Runner.pck
 list_in_repo=newgame/tools/ios-pack-sources.txt
 
-# The tracked files under newgame/ that the iOS preset exports, plus the two that steer the export. Left out:
-# what the preset excludes (tests/, tools/) and what Godot never packs (docs, .md, .uid, dot files).
+# Keeps the paths the iOS preset exports. Left out: what the preset excludes (tests/, tools/) and what Godot never
+# packs (.md, .uid, dot files and folders). docs/ is not left out: a .json, .gd or picture there is packed.
+exported() { { grep -v -E '^(tests|tools)/|\.(md|uid)$|(^|/)\.' || true; }; }
+
+# The tracked files under newgame/ that the iOS preset exports, plus the two that steer the export.
 source_files() {
-  git -C "$1/newgame" -c core.quotePath=false ls-files |
-    { grep -v -E '^(tests|tools|docs)/|\.(md|uid)$|(^|/)\.' || true; } |
+  git -C "$1/newgame" -c core.quotePath=false ls-files | exported |
     while IFS= read -r f; do if [ -f "$1/newgame/$f" ]; then printf '%s\n' "$f"; fi; done
+}
+
+# The files Godot would pack that git does not have, ignored ones included. build/ holds a .gdignore, so Godot
+# never reads it. A .txt is packed only through the preset's include filter.
+untracked_files() {
+  git -C "$1/newgame" -c core.quotePath=false ls-files -o | exported |
+    { grep -v -E '^build/|\.txt$' || true; }
 }
 
 # "<git hash> <path>" per source. hash-object applies the repository's filters, so line endings don't matter.
 source_lines() {
   local files
   files="$(source_files "$1")"
-  [ -n "$files" ] || fail "no source files under newgame/"
+  # To stderr: callers take the lines through $(...), which would swallow the reason.
+  [ -n "$files" ] || fail "no source files under newgame/" >&2
   paste -d' ' <(printf '%s\n' "$files" | sed 's|^|newgame/|' | git -C "$1" hash-object --stdin-paths) \
     <(printf '%s\n' "$files")
 }
@@ -90,6 +101,7 @@ check() {
           if (!(order[j] in seen)) print "FAIL ios pack: removed since the pack was made: " order[j]
       }' "$list" <(printf '%s\n' "$now"))"
   fi
+  problems+=$'\n'"$(untracked_files "$root" | sed 's|^|FAIL ios pack: not in git, but would be packed: |')"
   problems="$(printf '%s\n' "$problems" | sed '/^$/d')"
   if [ -n "$problems" ]; then
     printf '%s\n' "$problems"
@@ -115,13 +127,21 @@ pack="$out/Runner.pck"
 rm -f "$pack"
 timeout 120 "$GODOT" --headless --path "$(win_path "$repo/newgame")" --log-file "$(win_path "$out/import.log")" --import \
   || fail "import failed (log $out/import.log)"
+# Taken after the import, which may rewrite .import files, and again after the export: the list must name exactly
+# what went into the pack.
+before="$(source_lines "$repo")"
 timeout 120 "$GODOT" --headless --path "$(win_path "$repo/newgame")" --log-file "$(win_path "$out/export.log")" \
   --export-pack iOS "$(win_path "$pack")" || fail "export failed (log $out/export.log)"
 [ -s "$pack" ] || fail "no pack written (log $out/export.log)"
 if grep -a -q 'tests/test_' "$pack"; then fail "the pack holds tests"; fi
 
-cp "$pack" "$target"
 sources="$(source_lines "$repo")"
+if [ "$sources" != "$before" ]; then
+  # The lines only one of the two has, as paths.
+  moved="$(printf '%s\n%s\n' "$before" "$sources" | sort | uniq -u | cut -d' ' -f2- | sort -u | tr '\n' ' ')"
+  fail "the sources changed during the export: ${moved% }"
+fi
+cp "$pack" "$target"
 printf 'pack %s\n%s\n' "$(sha_of "$target")" "$sources" >"$repo/$list_in_repo"
 echo "pack: $target"
 echo "size: $(wc -c <"$target" | tr -d ' ') bytes"
