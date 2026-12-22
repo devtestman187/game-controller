@@ -125,12 +125,12 @@ func _close_tuning() -> void:
 
 
 ## For the start page's Back (start.gd): does what the screen's own Back does, and true when it did. The choice's
-## Back leaves, and the ending has none, so those are left to the start page.
+## Back leaves, so that is left to the start page. The ending's short animation goes back to the choice, as play does.
 func go_back() -> bool:
 	if flow.screen == Flow.Screen.TUNE:
 		_close_tuning()
 		return true
-	if flow.screen in [Flow.Screen.COUNT, Flow.Screen.PLAY, Flow.Screen.END]:
+	if flow.screen in [Flow.Screen.COUNT, Flow.Screen.PLAY, Flow.Screen.ENDING, Flow.Screen.END]:
 		choose()
 		return true
 	return false
