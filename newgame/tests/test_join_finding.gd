@@ -105,6 +105,22 @@ func test_a_wrong_code_keeps_the_host_on_screen_and_searches_again() -> void:
 	eq(joiner.last_host.read(), "", "a refused host is not saved")
 
 
+func test_five_wrong_codes_empty_the_box_for_the_new_code() -> void:
+	start()
+	await open_finding(1)
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	for i in 5:
+		joiner.found_view.code.text = wrong_code()
+		joiner.found_view.join_button.pressed.emit()
+		check(is_state(JoinClient.State.NEEDS_CODE), "asks again")
+		# After 3 wrong codes this device waits 5 s before the host looks at another.
+		if i == 2:
+			server.step(5000)
+	eq(joiner.found_view.message.text, "Too many tries. Get the new code.", "said")
+	eq(joiner.found_view.code.text, "", "the code box is empty for the new code")
+
+
 ## The emptied box keeps the player's claim on the host the code was typed for.
 func test_the_only_host_stays_after_a_wrong_code_when_a_second_one_answers() -> void:
 	start()

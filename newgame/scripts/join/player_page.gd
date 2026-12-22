@@ -273,7 +273,7 @@ func _on_state(state: JoinClient.State) -> void:
 		race.forget()
 	form.message.text = _words(state)
 	found_view.message.text = form.message.text
-	_empty_wrong_code(state)
+	_empty_refused_code(state)
 	form.again.visible = state == JoinClient.State.FAILED
 	_run_finder()
 	_show_page()
@@ -283,8 +283,9 @@ func _on_state(state: JoinClient.State) -> void:
 
 
 ## A child should not have to delete four digits before typing the next try.
-func _empty_wrong_code(state: JoinClient.State) -> void:
-	if state == JoinClient.State.NEEDS_CODE and client.problem() == Message.WRONG_CODE:
+func _empty_refused_code(state: JoinClient.State) -> void:
+	var refused := client.problem() in [Message.WRONG_CODE, Message.TOO_MANY_ATTEMPTS]
+	if state == JoinClient.State.NEEDS_CODE and refused:
 		form.code.text = ""
 		found_view.clear_code()
 

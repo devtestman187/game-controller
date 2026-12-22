@@ -124,7 +124,9 @@ func test_five_wrong_codes_ask_for_the_new_one() -> void:
 		if i == 2:
 			server.step(5000)
 	eq(says(), "Too many tries. Get the new code.", "message")
-	eq(joiner.form.code.text, typed, "only a wrong code empties the box")
+	eq(joiner.form.code.text, "", "the code box is empty for the new code")
+	eq(joiner.found_view.code.text, "", "and the found list's")
+	eq(joiner.form.address.text, LOOPBACK, "the address stays")
 
 
 func test_a_full_game_is_said() -> void:
