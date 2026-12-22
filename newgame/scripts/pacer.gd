@@ -3,7 +3,7 @@
 ## writes back what it set. Both run on the main thread. Tests put a fake in its place.
 extends RefCounted
 
-## The same two names are in GodotHostController.swift.
+## The same two names are in GodotRatePacer.swift.
 const WISH := "THUMB_GAME_RATE_WISH"
 const APPLIED := "THUMB_GAME_RATE_APPLIED"
 
