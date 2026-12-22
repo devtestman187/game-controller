@@ -10,6 +10,7 @@ const End := preload("res://scripts/shape/shape_end.gd")
 
 ## Player words; placeholders. The level words go with Loader.PUZZLE_IDS, in its order.
 const TITLE_WORD := "Pick a picture"
+const TUNE_WORD := "Settings"
 const LEVEL_WORDS: Array[String] = ["Easy", "Medium", "Hard"]
 ## Shares of the safe area: the title's text, then the three buttons side by side.
 const TITLE_FONT := 0.1
@@ -32,6 +33,8 @@ const PICTURE_HEIGHT := 0.68
 var buttons: Array[Button] = []
 ## The way back to the start page, for a device with no back key.
 var back := Style.button(End.BACK_WORD)
+## The way to the sliders page, in the top right corner, as big as Back.
+var tune := Style.button(TUNE_WORD)
 
 var _paper := ColorRect.new()
 var _title := Style.label(TITLE_WORD, Style.title_font(), 16)
@@ -63,6 +66,9 @@ func place(view: Vector2, safe: Rect2) -> void:
 	back.add_theme_font_size_override("font_size", roundi(safe.size.y * WORD_FONT))
 	back.position = safe.position + Vector2.ONE * edge
 	back.size = (BACK_SIZE * safe.size).max(Vector2.ONE * BACK_MIN_PX)
+	tune.add_theme_font_size_override("font_size", roundi(safe.size.y * WORD_FONT))
+	tune.size = back.size
+	tune.position = Vector2(safe.end.x - edge - tune.size.x, back.position.y)
 	var taken := back.size.x + 2.0 * edge
 	_title.position = safe.position + Vector2(taken, safe.size.y * TITLE_TOP)
 	_title.size = Vector2(safe.size.x - 2.0 * taken, 0)
@@ -88,6 +94,11 @@ func _add_back() -> void:
 	for button in buttons:
 		button.focus_neighbor_top = button.get_path_to(back)
 	back.focus_neighbor_bottom = back.get_path_to(buttons[0])
+	tune.name = "Tuning"
+	add_child(tune)
+	back.focus_neighbor_right = back.get_path_to(tune)
+	tune.focus_neighbor_left = tune.get_path_to(back)
+	tune.focus_neighbor_bottom = tune.get_path_to(buttons[buttons.size() - 1])
 
 
 func _add_button(index: int) -> void:
