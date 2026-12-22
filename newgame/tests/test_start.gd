@@ -2,11 +2,14 @@ extends "res://tests/case.gd"
 
 const Readability := preload("res://tests/readability.gd")
 const Start := preload("res://scripts/start.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const FakeResults := preload("res://tests/fake_results_file.gd")
 
 
 func _start(args: Array, size := Vector2i(1280, 800)) -> Start:
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray(args)
+	page.results = SpeedResults.new(FakeResults.new())
 	await mount(page, size)
 	return page
 

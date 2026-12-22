@@ -5,12 +5,15 @@ extends "res://tests/case.gd"
 const Graphics := preload("res://scripts/graphics.gd")
 const FakeFile := preload("res://tests/fake_graphics_file.gd")
 const Start := preload("res://scripts/start.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const FakeResults := preload("res://tests/fake_results_file.gd")
 
 
 func _start(file := FakeFile.new()) -> Start:
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray()
 	page.graphics = Graphics.new(file, func() -> float: return 120.0)
+	page.results = SpeedResults.new(FakeResults.new())
 	await mount(page, Vector2i(844, 390))
 	return page
 

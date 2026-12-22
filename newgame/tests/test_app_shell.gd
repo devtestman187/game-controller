@@ -5,6 +5,8 @@ extends "res://tests/case.gd"
 const Flags := preload("res://scripts/flags.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 const Start := preload("res://scripts/start.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const FakeResults := preload("res://tests/fake_results_file.gd")
 const PHONE := Vector2i(844, 390)
 ## A landscape phone's safe area at 844x390: 47 px at each side, 21 px at the bottom (390 - 21 = 369).
 const SAFE := Rect2(47, 0, 750, 369)
@@ -15,6 +17,7 @@ func _start(args: Array, safe: Rect2 = SAFE) -> Start:
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray(args)
 	page.set("safe", safe)
+	page.results = SpeedResults.new(FakeResults.new())
 	await mount(page, PHONE)
 	return page
 

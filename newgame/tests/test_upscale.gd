@@ -9,6 +9,8 @@ const FakeGpu := preload("res://tests/fake_gpu.gd")
 const Speed := preload("res://scripts/speed.gd")
 const Start := preload("res://scripts/start.gd")
 const Readability := preload("res://tests/readability.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const FakeResults := preload("res://tests/fake_results_file.gd")
 const PHONE_SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(956, 440)]
 
 
@@ -32,6 +34,7 @@ func _page(gpu: FakeGpu, size := Vector2i(844, 390), extra_row := false, hz := 1
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray()
 	page.graphics = _graphics(null, gpu, [], hz)
+	page.results = SpeedResults.new(FakeResults.new())
 	if extra_row:
 		page.scenes.append({"name": "extra", "title": "One more scene", "path": "res://scenes/speed.tscn"})
 	await mount(page, size)

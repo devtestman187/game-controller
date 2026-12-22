@@ -8,8 +8,11 @@ const Flags := preload("res://scripts/flags.gd")
 const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const ResultsView := preload("res://scripts/results_view.gd")
+const SpeedLog := preload("res://scripts/speed_log.gd")
 ## The least height a finger can hit.
-const MIN_TOUCH_PX := 48.0
+const MIN_TOUCH_PX := SpeedLog.MIN_TOUCH_PX
 ## Rows of buttons, as shares of the safe height: from under the title to above the hint.
 const ROWS_TOP := 0.26
 const ROWS_SPACE := 0.6
@@ -42,6 +45,8 @@ var current: Node = null
 var buttons: Array[Button] = []
 ## Set before adding to the tree to replace the saved graphics choices (tests).
 var graphics: Graphics
+## Set before adding to the tree to replace the saved speed results (tests).
+var results: SpeedResults
 ## The rows of the page; tests add one.
 var scenes: Array[Dictionary] = SCENES.duplicate()
 ## The frame rate toggle, hidden on a screen that shows no more than about 60 pictures a second.
@@ -49,6 +54,8 @@ var motion: Button = null
 ## The super resolution toggle, hidden where MetalFX Spatial cannot run.
 var upscale: Button = null
 
+## "Last results", shown only when a speed result is kept.
+var _last: Button
 var _back: ColorRect
 var _title: Label
 var _hint: Label
@@ -63,6 +70,8 @@ func _ready() -> void:
 		graphics = Graphics.new()
 	graphics.use_flags(flags)
 	graphics.apply_rate()
+	if results == null:
+		results = SpeedResults.new()
 	_build()
 	resized.connect(_layout)
 	_layout()
@@ -82,6 +91,7 @@ func open(scene_name: String) -> bool:
 			current.set("flags", _flags_for(entry))
 			current.set("safe", safe)
 			current.set("graphics", graphics)
+			current.set("results", results)
 			current.connect("finished", _on_finished)
 			current.connect("back_requested", close)
 			_show_page(false)
@@ -110,7 +120,16 @@ func close() -> void:
 	current.queue_free()
 	current = null
 	_show_page(true)
+	# A finished run may have brought "Last results".
+	_layout()
 	buttons[0].grab_focus()
+
+
+func _open_results() -> void:
+	current = ResultsView.new(results.list(), SafeArea.of(get_viewport(), safe))
+	current.connect("back_requested", close)
+	_show_page(false)
+	add_child(current)
 
 
 ## Inside the phone app the engine must never quit, so Back on the start page does nothing there.
@@ -164,6 +183,11 @@ func _build() -> void:
 		buttons.append(b)
 	_build_motion()
 	_build_upscale()
+	_last = Style.button("Last results")
+	_last.name = "LastResults"
+	_last.visible = not results.list().is_empty()
+	_last.pressed.connect(_open_results)
+	add_child(_last)
 	_hint = Style.label("Up or down, then OK", Style.number_font(), 16)
 	_hint.name = "Hint"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -223,7 +247,7 @@ func _layout() -> void:
 	_hint.size = Vector2(area.size.x, 0)
 
 
-## The scene buttons, two to a row, and under them the toggles that are offered.
+## The scene buttons, two to a row, under them the toggles that are offered, and then "Last results".
 func _rows() -> Array[Array]:
 	var rows: Array[Array] = []
 	for i in range(0, buttons.size(), COLUMNS):
@@ -235,6 +259,8 @@ func _rows() -> Array[Array]:
 		toggles.append(upscale)
 	if not toggles.is_empty():
 		rows.append(toggles)
+	if _last.visible:
+		rows.append([_last])
 	return rows
 
 
@@ -282,3 +308,4 @@ func _show_page(shown: bool) -> void:
 		node.visible = shown
 	motion.visible = shown and graphics.offers_high()
 	upscale.visible = shown and graphics.offers_upscale()
+	_last.visible = shown and not results.list().is_empty()

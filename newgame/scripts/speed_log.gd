@@ -6,6 +6,11 @@ const Style := preload("res://scripts/style.gd")
 const RulesLoad := preload("res://scripts/rules_load.gd")
 const SKIP_MS := 5000.0
 const WINDOW_MS := 10000.0
+## The least height a finger can hit.
+const MIN_TOUCH_PX := 48.0
+## A row's box is at most this many times its text size (Nunito's line height, rounded up to whole px), so rows this far
+## apart don't run into each other.
+const LINE_PER_SIZE := 1.45
 
 var scene: String
 ## size (Vector2i, the drawing size), scale, msaa, renderer.
@@ -119,12 +124,23 @@ static func panel(rows: Array[String], screen: Vector2, safe := Rect2()) -> Cont
 	back.size = screen
 	# Room for 10 rows at the usual spacing; more rows move closer together.
 	var spacing := minf(0.092, 0.92 / maxi(rows.size(), 1))
+	var text_size := int(area.size.y * minf(0.06, spacing / LINE_PER_SIZE))
 	for i in rows.size():
-		var row := Style.label(rows[i], Style.number_font(), int(area.size.y * 0.06))
+		var row := Style.label(rows[i], Style.number_font(), text_size)
 		row.name = "Row%d" % i
 		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + spacing * i))
 		back.add_child(row)
 	return back
+
+
+## A touch button at the panel's top right; slot 0 is the top one, slot 1 under it.
+static func corner_button(text: String, area: Rect2, slot: int) -> Button:
+	var b := Style.button(text)
+	b.add_theme_font_size_override("font_size", int(area.size.y * 0.07))
+	b.size = Vector2(area.size.x * 0.2, maxf(area.size.y * 0.16, MIN_TOUCH_PX))
+	b.position = Vector2(area.end.x - b.size.x - area.size.x * 0.03,
+		area.position.y + area.size.y * 0.03 + slot * (b.size.y + area.size.y * 0.03))
+	return b
 
 
 func _numbers(part: Dictionary) -> Dictionary:

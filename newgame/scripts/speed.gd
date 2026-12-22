@@ -25,10 +25,9 @@ const Cars := preload("res://scripts/speed_cars.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const Props := preload("res://scripts/speed_props.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
-const Style := preload("res://scripts/style.gd")
 const Graphics := preload("res://scripts/graphics.gd")
-## The least height a finger can hit.
-const MIN_TOUCH_PX := 48.0
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const SpeedResult := preload("res://scripts/speed_result.gd")
 
 ## Set before the scene enters the tree.
 var flags: Flags
@@ -36,6 +35,10 @@ var flags: Flags
 var graphics: Graphics
 ## Replaces the safe area (safe_area.gd) in tests.
 var safe: Variant = null
+## Where the finished run is kept; set by the start page, null keeps nothing.
+var results: SpeedResults = null
+## The local day and time; tests replace it.
+var clock := func() -> String: return Time.get_datetime_string_from_system(false, true).left(16)
 var time := 0.0
 var cars: Array[Node3D] = []
 var wheels: MultiMeshInstance3D
@@ -208,17 +211,29 @@ func _show_final() -> void:
 	rows.append("sent %d  received %d  trip %.2f ms" % [stand_in.sent, stand_in.received, stand_in.trip_ms()])
 	rows.append("upscale %s, drawn %s" % [graphics.upscale_words(), _drawn()])
 	rows.append(graphics.metalfx_words())
+	var result := _result(rows)
+	if results != null:
+		results.add(result)
 	var area := SafeArea.of(get_viewport(), safe)
-	hud.add_child(SpeedLog.panel(rows, get_viewport().get_visible_rect().size, area))
+	hud.add_child(SpeedLog.panel(result.shown_rows(), get_viewport().get_visible_rect().size, area))
 	_add_back(area)
+
+
+## The run with what tells it apart from another one.
+func _result(rows: Array[String]) -> SpeedResult:
+	var result := SpeedResult.new()
+	# The start page's two row titles.
+	result.title = "Speed test: race rules" if flags.rules == "rally" else "Speed test"
+	result.smoother_motion = graphics.high_fps()
+	result.super_resolution = graphics.upscaling()
+	result.at = clock.call()
+	result.rows = rows
+	return result
 
 
 ## The way back by touch, at the top right of the end panel.
 func _add_back(area: Rect2) -> void:
-	var back := Style.button("Back")
+	var back := SpeedLog.corner_button("Back", area, 0)
 	back.name = "Back_touch"
-	back.add_theme_font_size_override("font_size", int(area.size.y * 0.07))
-	back.size = Vector2(area.size.x * 0.2, maxf(area.size.y * 0.16, MIN_TOUCH_PX))
-	back.position = Vector2(area.end.x - back.size.x - area.size.x * 0.03, area.position.y + area.size.y * 0.03)
 	back.pressed.connect(back_requested.emit)
 	hud.add_child(back)
