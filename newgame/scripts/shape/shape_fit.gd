@@ -10,6 +10,8 @@ const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Deal := preload("res://scripts/shape/shape_deal.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
+const Start := preload("res://scripts/shape/shape_start.gd")
+const Try := preload("res://scripts/shape/shape_try.gd")
 const Same := preload("res://scripts/shape/shape_fit.gd")
 
 ## Shares of the control unit, narrower than shape_layout's columns so that the frames get the width. At 640 x 356:
@@ -110,12 +112,21 @@ static func _known_scale(puzzle: Puzzle, room: Vector2, picture: Rect2, least: f
 ## The biggest scale whose tray holds every deal, or 0 when not even "least" does.
 static func _best_scale(puzzle: Puzzle, room: Vector2, picture: Rect2, least: float) -> float:
 	var high := minf(room.x / picture.size.x, room.y / picture.size.y)
-	if high < least or not _holds(puzzle, _tray_at(least, room, picture)):
+	if high < least:
+		return 0.0
+	# Every tray takes the same starts, so their drawings are kept from one to the next.
+	var dealer := Deal.new(puzzle)
+	var starts: Array[Start] = []
+	for number in Tray.TRAY_START_COUNT:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = number
+		starts.append(Start.new(rng))
+	if not _holds(dealer, starts, _tray_at(least, room, picture)):
 		return 0.0
 	var low := least
 	for step in SEARCH_STEPS:
 		var middle := (low + high) / 2.0
-		if _holds(puzzle, _tray_at(middle, room, picture)):
+		if _holds(dealer, starts, _tray_at(middle, room, picture)):
 			low = middle
 		else:
 			high = middle
@@ -132,23 +143,29 @@ static func _tray_at(scale: float, room: Vector2, picture: Rect2) -> Rect2:
 
 
 ## Whether at every start the pieces, as the game deals them, lie inside this tray, the rows' gap from its sides, and
-## clear of each other.
-static func _holds(puzzle: Puzzle, tray: Rect2) -> bool:
+## clear of each other. A start that fails moves to the front: it is the likeliest to fail the next tray too.
+static func _holds(dealer: Deal, starts: Array[Start], tray: Rect2) -> bool:
 	var room := tray.grow(Tray.TRAY_SLACK - Constants.TRAY_GAP)
-	for start in Tray.TRAY_START_COUNT:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = start
-		var lies := Deal.deal(puzzle, rng, tray, FIT_ATTEMPTS)
-		var boxes: Array[Rect2] = []
-		for i in lies.size():
-			var box := puzzle.pieces[i].outline.bounds(lies[i].angle_deg)
-			box.position += lies[i].pos
-			if not room.encloses(box):
+	for n in starts.size():
+		var start := starts[n]
+		if not _clear(dealer.best(start, tray, FIT_ATTEMPTS), room):
+			starts.remove_at(n)
+			starts.push_front(start)
+			return false
+	return true
+
+
+static func _clear(dealt: Try, room: Rect2) -> bool:
+	var boxes: Array[Rect2] = []
+	for i in dealt.pieces.size():
+		var box := dealt.box_of(i)
+		if not room.encloses(box):
+			return false
+		var inner := box.grow(-Tray.TRAY_SLACK)
+		for other in boxes:
+			if other.intersects(inner):
 				return false
-			var inner := box.grow(-Tray.TRAY_SLACK)
-			if boxes.any(func(other: Rect2) -> bool: return other.intersects(inner)):
-				return false
-			boxes.append(inner)
+		boxes.append(inner)
 	return true
 
 
