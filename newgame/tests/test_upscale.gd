@@ -157,9 +157,9 @@ func test_the_toggle_switches_saves_and_hides_behind_a_scene() -> void:
 
 func test_keys_reach_both_toggles_in_order() -> void:
 	var page := await _page(FakeGpu.new())
-	for step: Array in [[KEY_DOWN, "Pick_join"], [KEY_DOWN, "Motion"], [KEY_RIGHT, "Upscale"],
-			[KEY_UP, "Pick_shape"], [KEY_DOWN, "Upscale"], [KEY_LEFT, "Motion"], [KEY_TAB, "Upscale"],
-			[KEY_TAB, "Pick_speed"]]:
+	for step: Array in [[KEY_DOWN, "Pick_join"], [KEY_DOWN, "Pick_race"], [KEY_DOWN, "Motion"],
+			[KEY_RIGHT, "Upscale"], [KEY_UP, "Pick_race"], [KEY_DOWN, "Motion"], [KEY_RIGHT, "Upscale"],
+			[KEY_LEFT, "Motion"], [KEY_TAB, "Upscale"], [KEY_TAB, "Pick_speed"]]:
 		await _key(page, step[0])
 		eq(_focused(page), step[1], "after " + OS.get_keycode_string(step[0]))
 
@@ -168,7 +168,8 @@ func test_the_upscale_toggle_alone_is_reached_on_a_60_screen() -> void:
 	var page := await _page(FakeGpu.new(), Vector2i(844, 390), false, 60.0)
 	await _key(page, KEY_DOWN)
 	await _key(page, KEY_DOWN)
-	eq(_focused(page), "Upscale", "two downs")
+	await _key(page, KEY_DOWN)
+	eq(_focused(page), "Upscale", "three downs")
 
 
 func test_both_toggles_fit_and_read_on_a_phone() -> void:

@@ -19,6 +19,11 @@ func _init() -> void:
 	_add_button("Back", back_pressed)
 
 
+## Sliders shows only where there is a page for it to open.
+func offer_sliders(on: bool) -> void:
+	_offer(buttons[1], on)
+
+
 func _fit_lines(text_px: int) -> Array[Control]:
 	_how.add_theme_font_size_override("font_size", text_px)
 	Style.fit(_how)

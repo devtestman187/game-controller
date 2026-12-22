@@ -1,0 +1,53 @@
+## The speed log of one race: the speed test's lines, with the scene named "race".
+extends RefCounted
+
+const SpeedLog := preload("res://scripts/speed_log.gd")
+const Graphics := preload("res://scripts/graphics.gd")
+
+## The run's last line, once finish() was called.
+var final_line := ""
+
+var _viewport: Viewport
+var _graphics: Graphics
+var _log: SpeedLog
+var _last_usec := 0
+
+
+func _init(viewport: Viewport, graphics: Graphics) -> void:
+	_viewport = viewport
+	_graphics = graphics
+	_log = SpeedLog.new("race", {
+		"size": Vector2i(viewport.get_visible_rect().size), "scale": graphics.drawing_scale(), "msaa": graphics.msaa(),
+		"renderer": "%s/%s" % [RenderingServer.get_current_rendering_method(),
+			RenderingServer.get_current_rendering_driver_name()],
+	})
+	RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
+
+
+## Once a picture. rules_ms: what the rules and the drivers took, below 0 when no step ran.
+func frame(rules_ms: float) -> void:
+	# The frame time is read from the clock: the engine's delta is smoothed.
+	var now := Time.get_ticks_usec()
+	if _last_usec > 0:
+		var sample := SpeedLog.sample(_viewport)
+		if rules_ms >= 0.0:
+			sample.rules_ms = rules_ms
+		_log.add((now - _last_usec) / 1000.0, sample, _extra())
+	_last_usec = now
+
+
+func finish() -> void:
+	final_line = _log.finish(_extra())
+
+
+func close() -> void:
+	RenderingServer.viewport_set_measure_render_time(_viewport.get_viewport_rid(), false)
+
+
+func _extra() -> Dictionary:
+	var drawn := _graphics.drawn_size(_viewport.get_visible_rect().size)
+	# The race casts no sun shadows, whatever the saved choice says (race_world.gd).
+	var extra := {"shadows": 0, "fps_cap": _graphics.fps_cap(), "screen_hz": "%.2f" % _graphics.reported_hz(),
+		"upscale": _graphics.upscale_field(), "drawn": "%dx%d" % [drawn.x, drawn.y]}
+	extra.merge(_graphics.metalfx_fields())
+	return extra

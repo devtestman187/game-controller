@@ -56,7 +56,7 @@ func lay_out(safe: Rect2) -> void:
 		line.position = Vector2((_panel.size.x - line.size.x) / 2.0, y)
 		y += line.size.y + pad * 0.5
 	var x := (_panel.size.x - row.x) / 2.0
-	for b in buttons:
+	for b in _offered():
 		b.position = Vector2(x, y)
 		x += b.size.x + pad
 
@@ -84,21 +84,35 @@ func _add_button(text: String, sends: Signal) -> void:
 ## Sizes the buttons and returns the room their row takes.
 func _fit_buttons(high: float) -> Vector2:
 	var room := Vector2.ZERO
-	for b in buttons:
+	var offered := _offered()
+	for b in offered:
 		b.add_theme_font_size_override("font_size", roundi(high * TEXT_HIGH))
 		b.size = Vector2(maxf(high * BUTTON_WIDE, b.get_minimum_size().x), high * BUTTON_TALL)
 		room = Vector2(room.x + b.size.x, b.size.y)
-	room.x += high * PAD * (buttons.size() - 1)
+	room.x += high * PAD * (offered.size() - 1)
 	return room
+
+
+## Hides or brings back a button; the row closes up round a hidden one.
+func _offer(button: Button, on: bool) -> void:
+	button.visible = on
+	_link_focus()
+	if _safe.has_area():
+		lay_out(_safe)
+
+
+func _offered() -> Array[Button]:
+	return buttons.filter(func(b: Button) -> bool: return b.visible)
 
 
 ## Left and right walk the row and stop at its ends; up and down stay.
 func _link_focus() -> void:
-	for i in buttons.size():
-		var b := buttons[i]
-		b.focus_neighbor_left = b.get_path_to(buttons[maxi(i - 1, 0)])
-		b.focus_neighbor_right = b.get_path_to(buttons[mini(i + 1, buttons.size() - 1)])
+	var offered := _offered()
+	for i in offered.size():
+		var b := offered[i]
+		b.focus_neighbor_left = b.get_path_to(offered[maxi(i - 1, 0)])
+		b.focus_neighbor_right = b.get_path_to(offered[mini(i + 1, offered.size() - 1)])
 		b.focus_neighbor_top = b.get_path_to(b)
 		b.focus_neighbor_bottom = b.get_path_to(b)
-		b.focus_next = b.get_path_to(buttons[(i + 1) % buttons.size()])
-		b.focus_previous = b.get_path_to(buttons[i - 1])
+		b.focus_next = b.get_path_to(offered[(i + 1) % offered.size()])
+		b.focus_previous = b.get_path_to(offered[i - 1])

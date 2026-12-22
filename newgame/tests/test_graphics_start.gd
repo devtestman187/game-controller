@@ -86,7 +86,8 @@ func test_keys_and_remote_reach_and_switch_it() -> void:
 	var page := await _start(120.0)
 	await _key(page, KEY_DOWN)
 	await _key(page, KEY_DOWN)
-	check(page.motion != null and page.motion.has_focus(), "two downs reach the toggle")
+	await _key(page, KEY_DOWN)
+	check(page.motion != null and page.motion.has_focus(), "three downs reach the toggle")
 	await _key(page, KEY_ENTER)
 	eq(_shown(page), "Smoother motion: On", "Enter")
 	for down: bool in [true, false]:
@@ -106,7 +107,7 @@ func test_the_page_is_readable_and_fits_with_an_extra_row() -> void:
 			var what := "%s extra=%s" % [size, extra]
 			var r: Dictionary = Readability.check(page, Vector2(size))
 			eq(r.faults, [] as Array[String], "faults at " + what)
-			eq(page.buttons.size(), 5 if extra else 4, "scene rows at " + what)
+			eq(page.buttons.size(), 6 if extra else 5, "scene rows at " + what)
 			var targets: Array[Control] = []
 			targets.append_array(page.buttons)
 			if _shown(page) == "":
