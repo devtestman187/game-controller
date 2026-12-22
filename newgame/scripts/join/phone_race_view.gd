@@ -10,6 +10,7 @@ const Chip := preload("res://scripts/race/race_chip.gd")
 const Words := preload("res://scripts/race/race_words.gd")
 const Half := preload("res://scripts/join/phone_race_half.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
+const Style := preload("res://scripts/style.gd")
 
 ## The chips' text and places, as shares of the area's height. A child must read them: at least 5%.
 const CHIP_FONT_SHARE := 0.07
@@ -61,13 +62,14 @@ func take(message: Message) -> void:
 			_lap.show_text("Lap %d of %d" % [message.lap, message.laps])
 			_bolts.show_text("Bolts: %d" % message.bolts)
 			_place_chips()
-			_open(message.color, true)
+			_open(Kit.COLORS[message.color], true)
 		Message.PHASE_DONE:
-			_say(Words.ordinal(message.place), PLACE_FONT_SHARE, message.color)
+			_say(Words.ordinal(message.place), PLACE_FONT_SHARE, Kit.COLORS[message.color])
 		_:
-			# The host counts the cars of the race that is on, and 1 without one; a race has at least 2.
+			# The host counts the cars of the race that is on, and 1 without one; a race has at least 2. A phone that
+			# waits has no car, so its color says nothing: the plain paper of the other pages (D2).
 			if message.of > 1:
-				_say("Next race!", WAIT_FONT_SHARE, message.color)
+				_say("Next race!", WAIT_FONT_SHARE, Style.PAPER)
 			else:
 				forget()
 
@@ -169,18 +171,18 @@ func _side_of(at: Vector2) -> int:
 	return -1 if at.x < get_viewport_rect().size.x / 2.0 else 1
 
 
-func _say(text: String, share: float, color: int) -> void:
+func _say(text: String, share: float, paper: Color) -> void:
 	_fingers.clear()
 	_show_held()
 	_card_share = share
 	_card.show_text(text)
 	_place_card()
-	_open(color, false)
+	_open(paper, false)
 
 
-func _open(color: int, steering: bool) -> void:
+func _open(paper: Color, steering: bool) -> void:
 	var drove := driving()
-	_paper.color = Kit.COLORS[color]
+	_paper.color = paper
 	_driving = steering
 	for part: Control in [_left, _right, _place, _lap, _bolts]:
 		part.visible = steering

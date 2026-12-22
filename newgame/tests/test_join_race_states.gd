@@ -5,6 +5,7 @@ extends "res://tests/join_player_case.gd"
 const HostRace := preload("res://scripts/join/host_race.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const Words := preload("res://scripts/race/race_words.gd")
+const Style := preload("res://scripts/style.gd")
 
 ## The big screen's car colors by seat color index (speed_kit.gd).
 const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
@@ -89,7 +90,8 @@ func test_a_phone_that_joins_during_a_race_sees_next_race_until_again() -> void:
 	_start_race()
 	seat_me()
 	_shows_card("Next race!", "for the late joiner")
-	eq(joiner.race.color_shown(), SEAT_COLORS[1], "seat 2's color")
+	# Changed Dec 22 (D2): a waiting phone has no car, so it shows the plain paper, not seat 2's color.
+	eq(joiner.race.color_shown(), Style.PAPER, "plain paper, not seat 2's color")
 	_finish_race()
 	_hear()
 	_shows_card("Next race!", "while the places show")
@@ -167,9 +169,11 @@ func test_the_cards_are_readable_at_every_size_and_color() -> void:
 		for color in 4:
 			for phase: String in [Message.PHASE_DONE, Message.PHASE_WAIT]:
 				var text := "4th" if phase == Message.PHASE_DONE else "Next race!"
+				# A waiting phone has no car: the plain paper whatever color the message carries (D2).
+				var paper: Color = Style.PAPER if phase == Message.PHASE_WAIT else SEAT_COLORS[color]
 				check(server.send_race(1, _message(phase, color, 4)), "sent")
 				check(until(func() -> bool: return joiner.race.card_text() == text \
-					and joiner.race.color_shown() == SEAT_COLORS[color]), "%s shown" % text)
+					and joiner.race.color_shown() == paper), "%s shown" % text)
 				await settle()
 				_check_card(size, "%s %s color %d" % [size, text, color])
 		unmount()
