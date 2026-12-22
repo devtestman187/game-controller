@@ -1,4 +1,4 @@
-## Join messages to and from the wire: one flat JSON object a packet, {"v":1,"t":<type>, ...that type's fields}.
+## Join messages to and from the wire: one flat JSON object a packet, {"v":2,"t":<type>, ...that type's fields}.
 ## A packet comes from another device, so everything in it is checked and it only ever becomes numbers, strings
 ## and booleans: the engine's object decoders are never used.
 extends RefCounted
@@ -6,7 +6,7 @@ extends RefCounted
 const Message := preload("res://scripts/join/message.gd")
 const Decoded := preload("res://scripts/join/decoded.gd")
 
-const VERSION := 1
+const VERSION := 2
 ## The longest real message is near 120 bytes; checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := 8
