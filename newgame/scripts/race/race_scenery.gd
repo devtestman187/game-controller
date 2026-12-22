@@ -5,18 +5,13 @@ const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Town := preload("res://scripts/speed_town.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
-const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Map := preload("res://scripts/race/race_map.gd")
+const Ramps := preload("res://scripts/race/race_ramps.gd")
 
-## A ramp is as long as the speed scene's (3 units), and as high.
-const RAMP_TILES := 3.0 / Map.UNITS_PER_TILE
-const RAMP_HEIGHT := 0.8
 ## Road pieces short enough that the tightest bend looks round.
 const PIECE_TILES := 0.25
-const RAMP_PIECES := 4
 ## Grid of places for the town, over the board and a rim around it; far enough apart that houses don't touch.
 const LOT_TILES := 1.7
 const LOTS_FROM_TILES := -2.5
@@ -49,10 +44,7 @@ func build(parent: Node) -> MeshInstance3D:
 	_pads(m)
 	_town(m, parent)
 	_kit.instance(m.mesh(_kit.material), "Standing", false, parent)
-	var ramps := Models.Mesher.new()
-	for ramp: RampSpec in _track.ramps:
-		_ramp(ramps, ramp)
-	return _kit.instance(ramps.mesh(_kit.material), "Ramps", false, parent)
+	return _kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, parent)
 
 
 func _road(m: Models.Mesher) -> void:
@@ -94,44 +86,6 @@ func _pads(m: Models.Mesher) -> void:
 					Map.on_road(_track, from + 0.1, item.lateral + wing, 0.1),
 					Map.on_road(_track, from, item.lateral + wing, 0.1),
 					Map.on_road(_track, from + 0.16, item.lateral, 0.1)], Kit.WHITE)
-
-
-func _ramp(m: Models.Mesher, ramp: RampSpec) -> void:
-	var half := ramp.side * _track.road_width / 2.0
-	var start := ramp.lip_progress - RAMP_TILES
-	var deep := Color("#5b3f98")
-	for i in RAMP_PIECES:
-		var a := start + RAMP_TILES * i / RAMP_PIECES
-		var b := start + RAMP_TILES * (i + 1) / RAMP_PIECES
-		var low := RAMP_HEIGHT * i / RAMP_PIECES + 0.05
-		var high := RAMP_HEIGHT * (i + 1) / RAMP_PIECES + (0.05 if i < RAMP_PIECES - 1 else 0.0)
-		var top: Array[Vector3] = [Map.on_road(_track, a, 0.0, low), Map.on_road(_track, a, half, low),
-			Map.on_road(_track, b, half, high), Map.on_road(_track, b, 0.0, high)]
-		m.quad(top, Color("#8e6bd1"))
-		for edge: float in [0.0, half]:
-			var out := Map.on_road(_track, a, edge, 0.0) - Map.on_road(_track, a, half - edge, 0.0)
-			m.quad([Map.on_road(_track, a, edge, 0.0), Map.on_road(_track, b, edge, 0.0),
-				Map.on_road(_track, b, edge, high), Map.on_road(_track, a, edge, low)], deep, out)
-	var tangent: RallyVec = _track.tangent_at(ramp.lip_progress)
-	var ahead := Vector3(tangent.x, 0, tangent.y)
-	m.quad([Map.on_road(_track, ramp.lip_progress, 0.0, RAMP_HEIGHT),
-		Map.on_road(_track, ramp.lip_progress, half, RAMP_HEIGHT), Map.on_road(_track, ramp.lip_progress, half, 0.0),
-		Map.on_road(_track, ramp.lip_progress, 0.0, 0.0)], deep, ahead)
-	_ramp_arrows(m, start, half * 0.5)
-
-
-# Two white arrows up the slope.
-func _ramp_arrows(m: Models.Mesher, start: float, middle: float) -> void:
-	for k in 2:
-		var u := 0.2 + 0.4 * k
-		for wing: float in [-0.28, 0.28]:
-			m.quad([_on_slope(start, u + 0.28, middle), _on_slope(start, u + 0.08, middle + wing),
-				_on_slope(start, u - 0.06, middle + wing), _on_slope(start, u + 0.14, middle)], Kit.WHITE)
-
-
-# A point just above the ramp, a share u of the way up it.
-func _on_slope(start: float, u: float, lateral: float) -> Vector3:
-	return Map.on_road(_track, start + u * RAMP_TILES, lateral, RAMP_HEIGHT * u + 0.12)
 
 
 func _town(m: Models.Mesher, parent: Node) -> void:

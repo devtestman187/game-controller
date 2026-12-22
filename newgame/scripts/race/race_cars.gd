@@ -7,10 +7,9 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const RallySim := preload("res://scripts/rally/rally_sim.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
-const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Map := preload("res://scripts/race/race_map.gd")
-const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Ramps := preload("res://scripts/race/race_ramps.gd")
 
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
 const JUMP_RISE := 2.2
@@ -18,8 +17,10 @@ const JUMP_RISE := 2.2
 const JUMP_PITCH_RAD := 0.3
 ## Smaller than in the speed scene, which looks from far off: from close behind, a big head hides the road ahead.
 const DRIVER_SCALE := 0.95
-## Above the tallest driver's hat.
-const MARKER_HEIGHT := 4.8
+## The pointer over the player's car: the crown of their driver's head, and how far over it the pointer's middle is.
+## Its point hangs between the ears, 0.16 over the crown: higher up it looks like a thing on the road ahead.
+const MARKER_CROWN := Vector3(0, 3.14, SpeedCars.DRIVER_AT.z)
+const MARKER_OVER := 0.485
 const SHADOW_HEIGHT := 0.11
 const KEY_AT := Vector3(0, 1.0, 2.25)
 const KEY_TURN_RAD_PER_S := 4.0
@@ -32,6 +33,7 @@ var shadows: Dictionary[String, Node3D] = {}
 var wheels: MultiMeshInstance3D
 
 var _keys: MultiMeshInstance3D
+var _marker: MeshInstance3D
 var _scale: float
 
 
@@ -71,31 +73,44 @@ func place(sim: RallySim) -> void:
 # A pointer over the player's car.
 func _mark(kit: Kit, body: Node3D) -> void:
 	var m := Models.Mesher.new()
-	m.cylinder(Vector3.ZERO, Vector3(0.0, 0.55, 0.8), Color("#ffd23f"), 8)
-	m.cylinder(Vector3(0, 0.48, 0), Vector3(0.6, 0.6, 0.16), Kit.WHITE, 8)
-	kit.instance(m.mesh(kit.material), "Marker", false, body).position = Vector3(0, MARKER_HEIGHT, 0)
+	m.cylinder(Vector3.ZERO, Vector3(0.0, 0.38, 0.65), Color("#ffd23f"), 8)
+	m.cylinder(Vector3(0, 0.355, 0), Vector3(0.38, 0.38, 0.06), Kit.WHITE, 8)
+	_marker = kit.instance(m.mesh(kit.material), "Marker", false, body)
+	_stand_marker(0.0)
+
+
+# Upright over the head however far the car's nose is up: tipped back, it shows only its cap and looks like a hat.
+func _stand_marker(pitch: float) -> void:
+	var upright := Basis(Vector3.RIGHT, -pitch)
+	_marker.transform = Transform3D(upright, MARKER_CROWN + upright * Vector3(0, MARKER_OVER, 0))
 
 
 func _place_car(i: int, sim: RallySim) -> void:
 	var id := RaceSession.GRID[i]
 	var car: RallyCar = sim.cars[id]
+	var yaw := car.heading + (car.drift_nose_offset_rad() if car.drifting() else 0.0)
+	var flat := Basis.looking_at(Map.heading(yaw))
 	var height := 0.0
 	var pitch := 0.0
 	if car.airborne():
 		var t := car.jump_progress()
-		height = Scenery.RAMP_HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
+		height = Ramps.HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
 		pitch = JUMP_PITCH_RAD * (1.0 - 2.0 * t)
 	else:
-		height = _ramp_height(sim, car)
-		if height > 0.0:
-			pitch = atan(Scenery.RAMP_HEIGHT / (Scenery.RAMP_TILES * Map.UNITS_PER_TILE))
-	var yaw := car.heading + (car.drift_nose_offset_rad() if car.drifting() else 0.0)
-	var basis := Basis.looking_at(Map.heading(yaw)) * Basis(Vector3.RIGHT, pitch)
+		var stance := Ramps.stance(sim.track, Vector2(car.x, car.y), yaw, absf(SpeedCars.WHEEL_AT[0].z) * _scale)
+		height = stance.x
+		pitch = stance.y
+	var basis := flat * Basis(Vector3.RIGHT, pitch)
 	var body := bodies[id]
 	body.transform = Transform3D(basis.scaled_local(Vector3.ONE * _scale), Map.to_world(car.x, car.y, height))
+	if id == RaceSession.PLAYER_ID:
+		_stand_marker(pitch)
+	# The shadow lies on what is under the car: the ramp's slope, or in a jump the ground, smaller the higher it flies.
 	var shadow := shadows[id]
-	shadow.transform = Transform3D(Basis.looking_at(Map.heading(yaw)).scaled_local(
-		Vector3.ONE * _scale * clampf(1.0 - height * 0.1, 0.5, 1.0)), Map.to_world(car.x, car.y, SHADOW_HEIGHT))
+	var under := 0.0 if car.airborne() else height
+	var shrink := clampf(1.0 - height * 0.1, 0.5, 1.0) if car.airborne() else 1.0
+	shadow.transform = Transform3D((flat if car.airborne() else basis).scaled_local(Vector3.ONE * _scale * shrink),
+		Map.to_world(car.x, car.y, under + SHADOW_HEIGHT))
 	var rolled := car.race_distance(sim.track) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
 	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
 	for w in 4:
@@ -103,13 +118,3 @@ func _place_car(i: int, sim: RallySim) -> void:
 			body.transform * Transform3D(spin, SpeedCars.WHEEL_AT[w]))
 	var wind := Basis(Vector3.BACK, fposmod(sim.time_s * KEY_TURN_RAD_PER_S + i, TAU))
 	_keys.multimesh.set_instance_transform(i, body.transform * Transform3D(wind, KEY_AT))
-
-
-# How high a car on the ground stands because it is on a ramp.
-func _ramp_height(sim: RallySim, car: RallyCar) -> float:
-	var progress := sim.track.nearest_progress(car.x, car.y)
-	for ramp: RampSpec in sim.track.ramps:
-		var to_lip := fposmod(ramp.lip_progress - progress, sim.track.length())
-		if to_lip < Scenery.RAMP_TILES and sim.track.lateral_offset(car.x, car.y) * ramp.side > 0.0:
-			return Scenery.RAMP_HEIGHT * (1.0 - to_lip / Scenery.RAMP_TILES)
-	return 0.0

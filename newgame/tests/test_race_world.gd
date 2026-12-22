@@ -87,9 +87,10 @@ func test_each_ramp_reaches_its_height_at_the_lip_on_its_own_half() -> void:
 	var track := _track()
 	# Lip progress and side from the rules' track: the right of the heading is 1.
 	for ramp: Vector2 in [Vector2(32.7, -1.0), Vector2(2.9, 1.0)]:
-		for across: float in [0.0, 1.0]:
+		# The inner edge is beveled 0.55 units (0.17 tiles) in from the middle; the outer one is the road's edge.
+		for across: float in [0.17, 1.0]:
 			var p := track.point_beside(ramp.x, ramp.y * across)
-			var want := _at(p.x, p.y, 0.8)
+			var want := _at(p.x, p.y, 1.6)
 			var found := false
 			for v in vertices:
 				found = found or v.distance_to(want) < 0.05
@@ -112,10 +113,10 @@ func test_each_ramp_reaches_its_height_at_the_lip_on_its_own_half() -> void:
 func test_a_car_climbs_a_ramp_on_its_half_only() -> void:
 	var world := await _world()
 	var session := _session()
-	# 0.2 tiles short of the first lip, on a ramp 3 units (0.94 tiles) long and 0.8 high: 0.8 * (1 - 0.2/0.94) = 0.63.
+	# 0.2 tiles short of the first lip, on a ramp 3 units (0.94 tiles) long and 1.6 high: 1.6 * (1 - 0.2/0.94) = 1.26.
 	_put(session, 32.5, -0.5)
 	world.update(session)
-	check(absf(world.cars["you"].position.y - 0.63) < 0.05, "on the ramp %.2f" % world.cars["you"].position.y)
+	check(absf(world.cars["you"].position.y - 1.26) < 0.05, "on the ramp %.2f" % world.cars["you"].position.y)
 	_put(session, 32.5, 0.5)
 	world.update(session)
 	eq(world.cars["you"].position.y, 0.0, "beside the ramp")
