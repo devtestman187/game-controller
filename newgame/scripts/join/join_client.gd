@@ -30,6 +30,8 @@ const ASK_AGAIN: Array[String] = [
 
 signal state_changed(state: State)
 signal state_received(seq: int, ack: int)
+## The host's word on the party race, while seated.
+signal race_received(message: Message)
 
 var _socket: WebSocketPeer
 var _state := State.IDLE
@@ -244,8 +246,11 @@ func _receive(packet: PackedByteArray) -> void:
 				state_received.emit(message.seq, message.ack)
 		Message.REFUSED:
 			_refused(message.reason)
-		Message.PING, Message.RACE:
-			# The race view comes in a later piece; until then a race message changes nothing.
+		Message.RACE:
+			# One that comes before the welcome changes nothing; the host says it again.
+			if _state == State.PLAYING:
+				race_received.emit(message)
+		Message.PING:
 			pass
 		_:
 			# A message only a player sends, or one nobody asked for.

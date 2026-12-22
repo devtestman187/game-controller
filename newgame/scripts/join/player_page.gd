@@ -7,6 +7,7 @@ extends Control
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const JoinForm := preload("res://scripts/join/join_form.gd")
 const PlayView := preload("res://scripts/join/play_view.gd")
+const RaceView := preload("res://scripts/join/phone_race_view.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
 const Message := preload("res://scripts/join/message.gd")
@@ -37,6 +38,8 @@ var client := JoinClient.new()
 var found_view := FindView.new()
 var form := JoinForm.new()
 var play := PlayView.new()
+## Over the play view while the host runs a race.
+var race := RaceView.new()
 ## The link's numbers, from the first seat until the page closes.
 var stats: LinkStats
 var states_received := 0
@@ -67,7 +70,10 @@ func _ready() -> void:
 	add_child(form)
 	add_child(found_view)
 	add_child(play)
+	add_child(race)
 	add_child(client)
+	race.covers = play
+	client.race_received.connect(race.take)
 	form.submitted.connect(_on_submitted)
 	client.state_changed.connect(_on_state)
 	client.state_received.connect(_on_received)
@@ -100,7 +106,7 @@ func take_ms(delta_s: float) -> int:
 	return whole
 
 
-## One picture's work. The input is a fixed one: this page measures the link.
+## One picture's work. The input is the way held on the race page, straight without one, and it measures the link.
 func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	client.step(delta_ms)
@@ -111,7 +117,7 @@ func picture(delta_ms: int) -> void:
 		return
 	# Asked every picture, so the pace is that of the time, not of the seat.
 	if _pace.due(delta_ms) and client.state() == JoinClient.State.PLAYING:
-		stats.sent(client.send_input(0.0, 0.0, 0), _now_ms)
+		stats.sent(client.send_input(race.x(), 0.0, 0), _now_ms)
 	stats.step(_now_ms)
 	play.show_numbers(stats.run, states_received)
 
@@ -120,12 +126,14 @@ func lay_out(area: Rect2) -> void:
 	form.lay_out(area)
 	found_view.lay_out(area)
 	play.lay_out(area)
+	race.lay_out(area)
 
 
 ## `below` is the control under the page (the scene's Back), for a remote.
 func focus_first(below: Control) -> void:
 	form.below = below
 	found_view.below = below
+	race.below = below
 	found_view.focus_first()
 
 
@@ -255,6 +263,9 @@ func _on_state(state: JoinClient.State) -> void:
 			_seated = false
 	_playing = state == JoinClient.State.PLAYING
 	play.show_status(not _playing)
+	# What the host said before the line was lost is old.
+	if not _playing:
+		race.forget()
 	form.message.text = _words(state)
 	found_view.message.text = form.message.text
 	form.again.visible = state == JoinClient.State.FAILED
