@@ -4,6 +4,7 @@ extends RefCounted
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const CornerSpec := preload("res://scripts/rally/rally_corner.gd")
+const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 
 ## The board is 14 by 14 tiles and the road 2 tiles wide, as in today's RallyRules.
 const BOARD_TILES := 14
@@ -56,6 +57,15 @@ static func loop_a_items() -> Array[ItemSpec]:
 		ItemSpec.new(ItemSpec.Kind.BOLT, 30.6, -0.4),
 		ItemSpec.new(ItemSpec.Kind.PUDDLE, 31.3, 0.3),
 		ItemSpec.new(ItemSpec.Kind.BOLT, 34.3, 0.5),
+	]
+
+
+## One ramp on each long straight, each on the half away from the next bolt, so jumping is a choice. The first ends
+## before the line's bend and clears the rabbit; the second is on the top straight.
+static func loop_a_ramps() -> Array[RampSpec]:
+	return [
+		RampSpec.new(32.7, -1.0, 2.1),
+		RampSpec.new(2.9, 1.0, 2.1),
 	]
 
 

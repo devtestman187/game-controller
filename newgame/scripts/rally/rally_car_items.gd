@@ -55,12 +55,22 @@ func apply_slow(factor: float, seconds: float) -> void:
 
 
 ## Checks pickups and hits for a step of `dt` that ends at the sim time `time`. Returns what it did to the car:
-## PAD_BOOST on a pad entered.
+## PAD_BOOST on a pad entered. A car in the air touches nothing; a slow it took off with still runs out.
 func update(dt: float, time: float, back_half: bool) -> Array[RallyCar.Event]:
 	_events.clear()
 	if _slow_s > 0.0:
 		_slow_s = maxf(0.0, _slow_s - dt)
+	if not car.airborne():
+		_check_items(back_half)
+		_check_rabbit(time)
+	car.speed_scale = slow_factor()
+	return _events.duplicate()
+
+
+func _check_items(back_half: bool) -> void:
 	for i in _world.track.items.size():
+		if not _world.is_present(i):
+			continue
 		var kind := _world.track.items[i].kind
 		var inside := _is_inside(i, kind, back_half)
 		var entered := inside and not _inside.has(i)
@@ -70,9 +80,6 @@ func update(dt: float, time: float, back_half: bool) -> Array[RallyCar.Event]:
 			_inside.append(i)
 		if inside and not _taken.has(i):
 			_touch(i, kind, entered)
-	_check_rabbit(time)
-	car.speed_scale = slow_factor()
-	return _events.duplicate()
 
 
 func _is_inside(index: int, kind: ItemSpec.Kind, back_half: bool) -> bool:

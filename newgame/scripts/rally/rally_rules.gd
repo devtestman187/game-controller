@@ -88,6 +88,10 @@ const CAR_RADIUS_TILES := 0.15
 ## Share of an overlap removed each step, split between the two cars.
 const CONTACT_SEPARATION_SHARE := 0.5
 
+## The shortest and longest jump the jump length setting can ask for.
+const JUMP_TILES_MIN := 0.5
+const JUMP_TILES_MAX := 2.0
+
 ## Laps of a normal race.
 const LAPS_NORMAL := 5
 ## Laps of a kids race.
