@@ -12,6 +12,7 @@ const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Style := preload("res://scripts/style.gd")
+const Graphics := preload("res://scripts/graphics.gd")
 
 ## Where Back and "Rally" stand side by side on the Host page, as shares of the safe width: two equal halves round
 ## the middle, with a gap a small finger cannot bridge.
@@ -26,6 +27,8 @@ var button := Style.button("Rally")
 ## Whether this host has a touch screen; a test replaces it.
 var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 var race: HostRace
+## The picture choices of the race screen; set before the first race.
+var graphics: Graphics
 ## The saved slider choices, as the race for one reads them; a test replaces it.
 var race_file := RaceFile.new()
 ## The race screen's two parts; null while the Host page shows.
@@ -126,7 +129,8 @@ func choose(back: Button) -> void:
 
 func _open_screen() -> void:
 	_page_view.visible = false
-	view = PartyView.new()
+	graphics.apply(get_viewport())
+	view = PartyView.new(graphics.shadows())
 	add_child(view)
 	hud = Hud.new()
 	add_child(hud)
@@ -143,6 +147,8 @@ func _open_screen() -> void:
 
 
 func _close_screen() -> void:
+	if racing():
+		graphics.restore()
 	for part: Node in [view, hud, corner]:
 		if part != null:
 			remove_child(part)

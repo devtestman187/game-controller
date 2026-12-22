@@ -11,11 +11,14 @@ const LinkStats := preload("res://scripts/join/link_stats.gd")
 const SendPace := preload("res://scripts/join/send_pace.gd")
 const TrialLog := preload("res://scripts/join/trial_log.gd")
 const HostRally := preload("res://scripts/join/host_rally.gd")
+const Graphics := preload("res://scripts/graphics.gd")
 
 ## Set before adding to the tree. `addresses` returns the device's addresses as a PackedStringArray.
 var bind_address := ""
 var port := 0
 var addresses := Callable()
+## The big screen's race draws with these.
+var graphics: Graphics
 var server := HostServer.new()
 var view := HostView.new()
 ## Off unless the scene turns it on.
@@ -45,6 +48,7 @@ func _ready() -> void:
 	add_child(server)
 	# Before the server starts, so that it hears of every phone.
 	rally = HostRally.new(server, view)
+	rally.graphics = graphics
 	add_child(rally)
 	server.player_joined.connect(_on_joined)
 	server.player_gone.connect(_on_gone)

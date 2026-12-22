@@ -49,9 +49,10 @@ var _cars: Cars
 var _spread := Spread.new()
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
+var _sun: DirectionalLight3D
 
 
-func _init() -> void:
+func _init(shadows := false) -> void:
 	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
 	Scenery.new(_kit, track).build(self)
 	Surround.build(_kit, self)
@@ -60,7 +61,7 @@ func _init() -> void:
 	camera.near = 5.0
 	camera.far = 500.0
 	add_child(camera)
-	_light()
+	_light(shadows)
 
 
 func _ready() -> void:
@@ -163,7 +164,9 @@ func _ring_players(looks: Array[CarLook]) -> void:
 
 
 func _fit() -> void:
-	View.stand(camera, _loop_edge(), get_viewport().get_visible_rect().size)
+	var far := View.stand(camera, _loop_edge(), get_viewport().get_visible_rect().size)
+	# The sun's shadows reach as far as the speed scene's: a little past what the camera stands off.
+	_sun.directional_shadow_max_distance = far + 25.0
 
 
 # Points that must be in view: both edges of the road, on the ground and as high as a car.
@@ -180,8 +183,9 @@ static func _loop_edge() -> Array[Vector3]:
 	return out
 
 
-# The speed scene's sun and sky, without sun shadows (as the race for one).
-func _light() -> void:
+# The speed scene's sun and sky.
+func _light(shadows: bool) -> void:
 	var view := View.new()
-	view.build_light(self, false)
+	view.build_light(self, shadows)
+	_sun = view.sun
 	view.camera.free()

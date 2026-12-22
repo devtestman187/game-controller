@@ -15,6 +15,7 @@ const SafeArea := preload("res://scripts/safe_area.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
 const SearchResult := preload("res://scripts/join/search_result.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
+const Graphics := preload("res://scripts/graphics.gd")
 
 const ALL_INTERFACES := "*"
 ## The least height a finger can hit.
@@ -36,6 +37,8 @@ var last_host: LastHostFile = default_last_host.call()
 var loopback_ok := false
 var flags: Flags
 var safe: Variant = null
+## The graphics choices; set before the scene enters the tree, else the saved ones are read.
+var graphics: Graphics
 ## Where a search's summary is kept; set by the start page, null keeps nothing.
 var results: SpeedResults = null
 ## The local day and time; tests replace it.
@@ -61,6 +64,9 @@ static func real_finder(own_interfaces: Callable) -> Finder:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if graphics == null:
+		graphics = Graphics.new()
+	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	_paper.color = Style.PAPER
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for node: Control in [_paper, _title, host_button, join_button, back_button]:
@@ -79,6 +85,7 @@ func _open_host() -> void:
 	host.bind_address = bind_address
 	host.port = port
 	host.addresses = addresses
+	host.graphics = graphics
 	add_child(host)
 	host.rally.changed.connect(_on_rally_changed)
 	_leave_entry()
