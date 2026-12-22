@@ -6,6 +6,8 @@ const PAPER := Color("fff6e4")
 const CARD := Color("ffffff")
 const INK := Color("241c3a")
 const ACCENT := Color("e4572e")
+## Greyed-out text and border: 5.4:1 on PAPER (the readability floor is 4.5), clearly weaker than INK.
+const DISABLED_INK := Color("666666")
 
 
 static func title_font() -> Font:
@@ -44,13 +46,16 @@ static func button(text: String) -> Button:
 	for state: String in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(state, _box(true, INK, 2))
 	b.add_theme_stylebox_override("focus", _box(false, ACCENT, 8))
+	# Greyed out (no phone for Again): paper inside, a thin grey edge, the same corners.
+	b.add_theme_color_override("font_disabled_color", DISABLED_INK)
+	b.add_theme_stylebox_override("disabled", _box(true, DISABLED_INK, 2, PAPER))
 	return b
 
 
-static func _box(filled: bool, border: Color, width: int) -> StyleBoxFlat:
+static func _box(filled: bool, border: Color, width: int, fill: Color = CARD) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.draw_center = filled
-	s.bg_color = CARD
+	s.bg_color = fill
 	s.border_color = border
 	s.set_border_width_all(width)
 	s.set_corner_radius_all(16)

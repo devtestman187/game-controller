@@ -107,7 +107,10 @@ static func _worst_contrast(c: Control, box: Rect2, state: Dictionary) -> float:
 			under = under.blend(b[1])
 			found = true
 	var states := [["font_color", ""]]
-	if c is Button:
+	if c is Button and (c as Button).disabled:
+		# A greyed button draws its text in the disabled color over its disabled box, not in the ink.
+		states = [["font_disabled_color", "disabled"]]
+	elif c is Button:
 		states = [["font_color", "normal"], ["font_focus_color", "normal"], ["font_hover_color", "hover"],
 			["font_pressed_color", "pressed"]]
 	var worst := 21.0
