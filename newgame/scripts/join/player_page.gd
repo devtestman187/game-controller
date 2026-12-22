@@ -194,6 +194,8 @@ func _awaiting(hosts: Array[FoundHost]) -> bool:
 
 func _type_it() -> void:
 	_typing = true
+	# The message is left from the last try, which the player is leaving to type a new address.
+	form.message.text = ""
 	_run_finder()
 	_show_page()
 

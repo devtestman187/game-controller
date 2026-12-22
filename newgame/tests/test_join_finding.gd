@@ -104,6 +104,19 @@ func test_a_wrong_code_keeps_the_host_on_screen_and_searches_again() -> void:
 	eq(joiner.last_host.read(), "", "a refused host is not saved")
 
 
+func test_type_it_after_a_wrong_code_opens_the_form_with_no_message() -> void:
+	start()
+	await open_finding(1)
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	joiner.found_view.code.text = wrong_code()
+	joiner.found_view.join_button.pressed.emit()
+	check(is_state(JoinClient.State.NEEDS_CODE), "asks for a code")
+	joiner.found_view.type_button.pressed.emit()
+	check(joiner.form.is_visible_in_tree(), "the address form opens")
+	eq(joiner.form.message.text, "", "the form opens with no message")
+
+
 ## Two hosts are listed, the second (join number 1, where the server is) is picked and given a wrong code. The finder
 ## then starts again with an empty list.
 func _pick_the_second_and_mistype() -> void:
