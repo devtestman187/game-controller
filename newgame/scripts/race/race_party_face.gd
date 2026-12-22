@@ -35,9 +35,10 @@ static func paint(color: Color, hat: String) -> Texture2D:
 			for x: float in [44.0, 84.0]:
 				_part(image, Vector2(x, 32), Vector2(20, 14), Kit.WHITE)
 			_part(image, Vector2(64, 32), Vector2(8, 9), deep)
-		"cap":
-			_part(image, Vector2(64, 40), Vector2(36, 23), deep)
-			_part(image, Vector2(64, 52), Vector2(48, 7), deep)
+		"cap", "cap_side":
+			# High on the head, the peak to one side: nothing runs across above the eyes like a brow.
+			_part(image, Vector2(64, 32), Vector2(32, 18), deep)
+			_part(image, Vector2(96, 42), Vector2(22, 7), deep)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 

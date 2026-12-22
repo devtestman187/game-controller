@@ -20,8 +20,8 @@ const Whale := preload("res://scripts/race/race_whale.gd")
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
 const DRIVER_SCALE := 1.4
-## The face tips up toward the camera, as in the speed scene.
-const FACE_UP_RAD := -0.6
+## The chin is a little up, so that the camera above still sees the face.
+const CHIN_UP_RAD := 0.35
 ## The disc in the seat's color under a player's car, and its white rim, as half widths in units before CAR_SCALE.
 const HALO := Vector2(2.1, 2.7)
 const HALO_RIM := 0.3
@@ -139,7 +139,9 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	var looks: Array[CarLook] = []
 	for id: String in session.sim.cars.keys():
 		var color: int = color_of[id] if color_of.has(id) else free.pop_front()
-		looks.append(CarLook.new(id, color, SpeedCars.HATS[color]))
+		# Seen from above, a peak over the eyes reads as a cross brow: here the cap is worn peak to the side.
+		var hat := SpeedCars.HATS[color]
+		looks.append(CarLook.new(id, color, SpeedCars.CAP_SIDE if hat == "cap" else hat))
 	return looks
 
 
@@ -178,10 +180,10 @@ func _room_of(id: String, size: Vector2, most: float) -> Rect2:
 		Frame.WIDE_FREE_SHARE if broad else 0.0)
 
 
-# The driver looks at the screen whichever way the car drives.
+# The driver looks where the car goes. The face is built toward +Z and the car drives toward -Z.
 func _turn_face(body: Node3D) -> void:
 	var driver := body.get_node("Driver") as Node3D
-	var face := body.basis.orthonormalized().inverse() * Basis(Vector3.RIGHT, FACE_UP_RAD)
+	var face := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -CHIN_UP_RAD)
 	driver.basis = face.scaled_local(Vector3.ONE * DRIVER_SCALE)
 
 

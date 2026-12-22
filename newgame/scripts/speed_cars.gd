@@ -6,6 +6,8 @@ const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 
 const HATS: Array[String] = ["ears", "antenna", "bow", "cap", "tuft", "crown", "cap", "bow"]
+## The cap with its peak to the side, for a camera that looks down on the face.
+const CAP_SIDE := "cap_side"
 const WHEEL_RADIUS := 0.55
 const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.55, -1.25),
 	Vector3(-0.97, 0.55, 1.25), Vector3(0.97, 0.55, 1.25)]
@@ -119,9 +121,12 @@ static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> v
 				m.cylinder(top + Vector3(x * 0.32, 0.12, 0), Vector3(0.04, 0.3, 0.55), Kit.WHITE, 8,
 					Basis(Vector3.BACK, -x * PI / 2.0))
 			m.ball(top + Vector3(0, 0.12, 0), Vector3.ONE * 0.16, deep, Vector2i(8, 4))
-		"cap":
+		"cap", CAP_SIDE:
 			m.ball(head + Vector3(0, 0.45, 0), Vector3(1.03, 0.68, 0.98), deep, Vector2i(12, 4), PI / 2.0)
-			m.box(head + Vector3(0, 0.5, 0.95), Vector3(0.9, 0.12, 0.6), deep)
+			# The peak: forward over the eyes, or out past one ear.
+			var side := hat == CAP_SIDE
+			m.box(head + (Vector3(1.0, 0.55, 0) if side else Vector3(0, 0.5, 0.95)),
+				Vector3(0.55, 0.12, 0.8) if side else Vector3(0.9, 0.12, 0.6), deep)
 		"tuft":
 			for x: float in [-1.0, 0.0, 1.0]:
 				m.cylinder(top + Vector3(x * 0.24, 0.18, 0), Vector3(0.18, 0.0, 0.6), Kit.WOOD, 7,

@@ -21,8 +21,9 @@ const SIDE_SHARE := 0.05
 ## Over every car this share of the height stays free; nothing of a car is nearer than SPARE to another edge.
 const TOP_SHARE := 0.015
 const SPARE_SHARE := 0.006
-## On a wide board no car or head comes nearer any edge than 2.5% of the screen; 0.1% more is for rounding.
-const WIDE_FREE_SHARE := 0.026
+## On a wide board no car or head comes nearer any edge than 2.5% of the screen; 0.3% more covers the slack of
+## outline(), whose few points miss a head's true top by up to 1.6 px at 1080.
+const WIDE_FREE_SHARE := 0.028
 ## How much more room, in units, clear() is asked for on a wide board: more than those wider margins take.
 const WIDE_CLEAR_EXTRA := 2.5
 ## Places round the loop's edges that the fit is worked out from.
@@ -155,10 +156,15 @@ static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, mo
 	var seen := eye.affine_inverse() * points
 	var up := INF
 	var down := -INF
+	# The lowest place from which no side would push the picture inward.
+	var unpushed := -INF
 	for q in seen:
 		up = minf(up, (top * -q.z - q.y) / (1.0 - top * cot))
 		down = maxf(down, (bottom * -q.z - q.y) / (1.0 - bottom * cot))
-	var nearest := maxf(down, -most)
+		unpushed = maxf(unpushed, (absf(q.x) / side + q.z) / cot)
+	# Lower is nearer the camera, where the screen is narrower. Room to move down is given up, as far as the picture's
+	# own place, before the picture is pushed inward for it.
+	var nearest := maxf(maxf(down, -most), minf(unpushed, minf(maxf(down, 0.0), up)))
 	var right := INF
 	var left := -INF
 	for q in seen:
@@ -166,7 +172,7 @@ static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, mo
 		right = minf(right, wide - q.x)
 		left = maxf(left, -wide - q.x)
 	var x := _within(left, right, most)
-	var y := _within(down, up, most)
+	var y := _within(nearest, up, most)
 	return Rect2(x.x, y.x, x.y - x.x, y.y - y.x)
 
 
