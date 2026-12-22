@@ -331,3 +331,69 @@ func test_a_click_presses_a_button() -> void:
 	await settle()
 	eq(heard, ["sliders"] as Array[String], "signals")
 	unmount()
+
+
+func _finish_player(race: FakeRace, order: Array[String]) -> void:
+	(race.sim.cars["you"] as RallyCar).finished = true
+	race.order = order
+
+
+func test_finishing_shows_the_place_in_the_middle_for_2_s() -> void:
+	for case: Array in [[0, "1st!"], [1, "2nd!"], [2, "3rd!"]]:
+		var order: Array[String] = ["cpu1", "cpu2", "cpu3"]
+		order.insert(case[0], "you")
+		var race := FakeRace.new(_options(3), 1)
+		var hud := Hud.new()
+		await mount(hud, SCREENS[0])
+		hud.lay_out(_safe(SCREENS[0]))
+		hud.refresh(race, Steer.Kind.NONE, 0.1)
+		check(hud.arrows.visible, "arrows while racing")
+		_finish_player(race, order)
+		race.last_call_s = 10.0
+		hud.refresh(race, Steer.Kind.NONE, 0.1)
+		eq(hud.count_chip.label.text, case[1], "the place")
+		check(hud.count_chip.visible, "shown at once")
+		check(not hud.arrows.visible, "the arrows leave")
+		var middle := hud.count_chip.get_global_rect().get_center()
+		check(middle.distance_to(_safe(SCREENS[0]).get_center()) < 1.0, "in the middle: %s" % middle)
+		hud.refresh(race, Steer.Kind.NONE, 1.9)
+		check(hud.count_chip.visible, "still there after 1.9 s")
+		hud.refresh(race, Steer.Kind.NONE, 0.2)
+		check(not hud.count_chip.visible, "gone after 2.1 s")
+		check(hud.call_chip.visible, "Last call stays")
+		eq(hud.call_chip.label.text, "Last call! 10", "Last call's words")
+		check(not hud.arrows.visible, "no arrows afterwards")
+		unmount()
+
+
+func test_a_new_race_has_its_arrows_and_its_count_again() -> void:
+	var done := FakeRace.new(_options(3), 1)
+	var hud := Hud.new()
+	await mount(hud, SCREENS[0])
+	_finish_player(done, ["you", "cpu1", "cpu2", "cpu3"])
+	hud.refresh(done, Steer.Kind.NONE, 0.1)
+	check(not hud.arrows.visible, "finished")
+	var next := FakeRace.new(_options(3), 2)
+	next.countdown_s = 3.0
+	hud.refresh(next, Steer.Kind.NONE, 0.1)
+	check(hud.arrows.visible, "arrows back")
+	eq(hud.count_chip.label.text, "3", "the count")
+	check(hud.count_chip.visible, "the count shows")
+	unmount()
+
+
+func test_the_finish_place_reads_at_every_size() -> void:
+	for screen in SCREENS:
+		var hud: Hud = await _full_hud(screen)
+		var race := FakeRace.new(_options(10), 1)
+		race.last_call_s = 10.0
+		_finish_player(race, ["cpu1", "you", "cpu2", "cpu3"])
+		hud.refresh(race, Steer.Kind.NONE, 0.1)
+		await settle()
+		eq(hud.count_chip.label.text, "2nd!", "the place at %s" % screen)
+		# Place, lap, bolts, the finish place, last call.
+		_readable(hud, screen, 5)
+		_inside_safe(hud, screen)
+		check(not hud.count_chip.get_global_rect().intersects(hud.call_chip.get_global_rect()),
+			"clear of Last call at %s" % screen)
+		unmount()

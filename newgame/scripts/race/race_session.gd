@@ -103,6 +103,11 @@ func bolts() -> int:
 	return _player().bolts
 
 
+## True once the player's car has run all its laps.
+func player_finished() -> bool:
+	return _player().finished
+
+
 ## 0 when the last call has not started or the race is over.
 func last_call_left_s() -> float:
 	return sim.last_call_remaining_s()

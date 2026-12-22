@@ -11,6 +11,8 @@ const Steer := preload("res://scripts/rally/steer.gd")
 
 ## How long "Go!" stays, in seconds of race time: long enough to read, gone before the first bend.
 const GO_SHOW_S := 1.0
+## How long the player's place stays in the middle after their finish: long enough to read one word.
+const FINISH_SHOW_S := 2.0
 ## Sizes as shares of the safe height.
 const TEXT_HIGH := 0.06
 const COUNT_HIGH := 0.2
@@ -29,6 +31,8 @@ var arrows := Arrows.new()
 var _safe := Rect2()
 var _counting := false
 var _go_left_s := 0.0
+var _finished := false
+var _finish_left_s := 0.0
 
 
 func _init() -> void:
@@ -55,7 +59,13 @@ func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
 	place_chip.show_text("%s of %d" % [Words.ordinal(session.place()), RaceSession.GRID.size()])
 	lap_chip.show_text("Lap %d of %d" % [session.lap(), session.sim.settings.laps])
 	bolts_chip.show_text("Bolts: %d" % session.bolts())
-	_show_countdown(session.countdown_left_s(), delta_s)
+	var finished := session.player_finished()
+	if finished:
+		_show_finish(session.place(), delta_s)
+	else:
+		_show_countdown(session.countdown_left_s(), delta_s)
+	_finished = finished
+	arrows.visible = not finished
 	var call_s := session.last_call_left_s()
 	call_chip.visible = call_s > 0.0
 	if call_chip.visible:
@@ -76,6 +86,18 @@ func _show_countdown(left_s: float, delta_s: float) -> void:
 	else:
 		_go_left_s = maxf(0.0, _go_left_s - delta_s)
 	count_chip.visible = _counting or _go_left_s > 0.0
+
+
+## The player's place, large where the count was, from their finish on.
+func _show_finish(place: int, delta_s: float) -> void:
+	if not _finished:
+		_counting = false
+		_go_left_s = 0.0
+		_finish_left_s = FINISH_SHOW_S
+		count_chip.show_text("%s!" % Words.ordinal(place))
+	else:
+		_finish_left_s = maxf(0.0, _finish_left_s - delta_s)
+	count_chip.visible = _finish_left_s > 0.0
 
 
 ## Texts change width, so the row and the centered chips are placed again after every change.
