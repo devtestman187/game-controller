@@ -28,6 +28,8 @@ const COLOR_NAMES: Dictionary[String, String] = {
 }
 
 var error: String = ""
+## The game refuses two pieces with one id. The rules checker turns this on so it can report them instead.
+var allow_duplicate_ids: bool = false
 
 
 func load_puzzle(id: String) -> Puzzle:
@@ -177,7 +179,7 @@ func _pieces(value: Variant, puzzle: Puzzle) -> void:
 		var piece := _piece(data, prefix)
 		if error != "":
 			return
-		if ids.has(piece.id):
+		if ids.has(piece.id) and not allow_duplicate_ids:
 			_fail(prefix + "id", "already used")
 		ids.append(piece.id)
 		puzzle.pieces.append(piece)

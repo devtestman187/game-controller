@@ -129,3 +129,38 @@ static func regular_corners(sides: int, corner_radius: float) -> PackedVector2Ar
 		var turn := TAU * i / sides
 		corners.append(Vector2(sin(turn), -cos(turn)) * corner_radius)
 	return corners
+
+
+## A key for "the same shape": two outlines share one key when they are the same circle, or the same corners to two decimals.
+func key() -> String:
+	if kind == Kind.CIRCLE:
+		return "circle:%.2f" % radius
+	var parts := PackedStringArray()
+	for point in points:
+		parts.append("%.2f,%.2f" % [point.x, point.y])
+	return "polygon:" + ";".join(parts)
+
+
+## How far the origin (the point a piece is held and turned by) lies inside the outline, in board units: the distance to the
+## nearest edge, or 0 when the origin is on the outline or outside it, so the worker never pushes from empty space.
+func origin_margin() -> float:
+	if kind == Kind.CIRCLE:
+		return radius
+	if not _inside(Vector2.ZERO, points):
+		return 0.0
+	var nearest := INF
+	for i in points.size():
+		var on_side := Geometry2D.get_closest_point_to_segment(Vector2.ZERO, points[i], points[(i + 1) % points.size()])
+		nearest = minf(nearest, on_side.length())
+	return nearest
+
+
+## Ray casting, as the Dart checker does it, so a point on an edge counts the same way in both.
+static func _inside(point: Vector2, ps: PackedVector2Array) -> bool:
+	var inside := false
+	for i in ps.size():
+		var a := ps[i]
+		var b := ps[(i + 1) % ps.size()]
+		if (a.y > point.y) != (b.y > point.y) and point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x:
+			inside = not inside
+	return inside
