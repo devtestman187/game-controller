@@ -104,6 +104,51 @@ func test_a_wrong_code_keeps_the_host_on_screen_and_searches_again() -> void:
 	eq(joiner.last_host.read(), "", "a refused host is not saved")
 
 
+## Two hosts are listed, the second (join number 1, where the server is) is picked and given a wrong code. The finder
+## then starts again with an empty list.
+func _pick_the_second_and_mistype() -> void:
+	start()
+	await open_finding(1)
+	_say("10.1.2.12")
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	joiner.found_view.host_buttons[1].pressed.emit()
+	joiner.found_view.code.text = wrong_code()
+	joiner.found_view.join_button.pressed.emit()
+	check(is_state(JoinClient.State.NEEDS_CODE), "asks for a code")
+
+
+func test_a_picked_host_stays_through_a_wrong_code_while_another_answers_first() -> void:
+	await _pick_the_second_and_mistype()
+	for address: String in ["10.1.2.12", LOOPBACK]:
+		_say(address, server.port())
+		joiner.picture(100)
+		eq(_line(), "Found TV 1", "the picked host, after %s answered" % address)
+		eq(joiner.found_view.message.text, "Wrong code. Try again.", "its message")
+		eq(joiner.found_view.code.text, wrong_code(), "what was typed")
+		check(joiner.found_view.code.is_visible_in_tree(), "the code field, to type again")
+
+
+## A lost host's usual time is 5000 ms: 4000 is inside it, 4000 and 1000 are past it.
+func test_a_picked_host_that_never_answers_again_gives_way_to_the_other() -> void:
+	await _pick_the_second_and_mistype()
+	_say("10.1.2.12")
+	joiner.picture(4000)
+	eq(_line(), "Found TV 1", "still waited for")
+	_say("10.1.2.12")
+	joiner.picture(1000)
+	eq(_line(), "Found TV 12", "the other host")
+	eq([joiner.found_view.code.text, joiner.found_view.message.text], ["", ""], "nothing carried over")
+
+
+func test_a_picked_host_that_never_answers_again_and_is_alone_gives_way_to_looking() -> void:
+	await _pick_the_second_and_mistype()
+	joiner.picture(4000)
+	eq(_line(), "Found TV 1", "still waited for")
+	joiner.picture(1000)
+	eq(_line(), "Looking...", "as for any lost host")
+
+
 func test_after_a_lost_game_the_find_view_searches_again() -> void:
 	start()
 	await open_finding(1)

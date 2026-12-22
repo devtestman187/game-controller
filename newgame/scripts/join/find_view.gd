@@ -100,6 +100,11 @@ func show_choice(choice: HostChoice) -> void:
 			_set_page(Page.NONE)
 
 
+## The address of the host on the one-host page when the player picked it or typed a code for it, else "".
+func claimed_address() -> String:
+	return _host.address if _page == Page.ONE and (_picked or code.text != "") else ""
+
+
 ## Puts the focus on the page's obvious control. Call it once `below` is set.
 func focus_first() -> void:
 	_link()
@@ -194,10 +199,9 @@ func _show_list(hosts: Array[FoundHost]) -> void:
 
 ## The host on the one-host page, as now listed, when the player has a claim on it; else null.
 func _held(hosts: Array[FoundHost]) -> FoundHost:
-	if _page != Page.ONE or not (_picked or code.text != ""):
-		return null
+	var claimed := claimed_address()
 	for host in hosts:
-		if host.address == _host.address:
+		if host.address == claimed:
 			return host
 	return null
 
