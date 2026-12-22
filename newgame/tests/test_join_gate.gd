@@ -148,6 +148,91 @@ func test_pings_do_not_extend_the_5_minutes_to_join() -> void:
 	eq(pass_ms(1), ["close 1"] as Array[String], "300001 ms")
 
 
+## Room for many new codes: the source's usual list runs out after 4 and would then repeat one for ever.
+func _start_with_many_codes() -> void:
+	draws.assign(range(1000, 1100))
+	start()
+
+
+## Wrong codes that no address's own limit sees: each from an address used once.
+func _wrong_from_many(count: int) -> void:
+	for i in count:
+		var answer := _guess("10.0.0.%d" % (_next % 250))
+		check(answer != "wait", "wrong code %d of %d is looked at: got %s" % [i + 1, count, answer])
+
+
+## The sum: 8 people with 3 slips each is 24 wrong codes, here all at one moment.
+func test_8_people_with_3_slips_each_all_get_in() -> void:
+	_start_with_many_codes()
+	for person in range(1, 9):
+		for slip in 3:
+			var answer := _guess("192.168.0.%d" % person)
+			check(answer != "wait", "person %d slip %d is looked at: got %s" % [person, slip + 1, answer])
+	# Their own 3rd slip makes each of them wait 5 s.
+	pass_ms(5000)
+	for person in range(1, 9):
+		eq(join(person, "192.168.0.%d" % person), welcomed(person, person, "%02d" % person), "person %d" % person)
+
+
+func test_after_29_wrong_codes_from_many_addresses_a_new_one_joins() -> void:
+	_start_with_many_codes()
+	_wrong_from_many(29)
+	eq(join(1), welcomed(1, 1, "01"), "after 29")
+
+
+func test_after_30_wrong_codes_from_many_addresses_a_new_one_waits_10_s() -> void:
+	_start_with_many_codes()
+	_wrong_from_many(30)
+	eq(join(1), turned_away(1, "wait"), "at once")
+	pass_ms(9999)
+	eq(join(2), turned_away(2, "wait"), "at 9999 ms")
+	pass_ms(1)
+	eq(join(3), welcomed(3, 1, "01"), "at 10000 ms")
+
+
+## 10 s earn one more wrong code, not another 30.
+func test_after_the_wait_one_wrong_code_brings_the_next_wait() -> void:
+	_start_with_many_codes()
+	_wrong_from_many(30)
+	pass_ms(10000)
+	_wrong_from_many(1)
+	eq(join(1), turned_away(1, "wait"), "after the 31st counted")
+
+
+func test_quiet_time_never_saves_up_more_than_30() -> void:
+	_start_with_many_codes()
+	pass_ms(3600000)
+	_wrong_from_many(30)
+	eq(join(1), turned_away(1, "wait"), "after 30 following a quiet hour")
+
+
+func test_tries_refused_by_the_wait_for_all_do_not_lengthen_it() -> void:
+	_start_with_many_codes()
+	_wrong_from_many(30)
+	for i in 10:
+		eq(_guess("10.0.1.%d" % i), "wait", "refused try %d" % (i + 1))
+	pass_ms(10000)
+	eq(join(1), welcomed(1, 1, "01"), "10 s after the 30th")
+
+
+## 3 counted and 40 refused are 3 toward the limit for all, so 26 more leave room.
+func test_one_waiting_address_does_not_use_up_the_limit_for_all() -> void:
+	_start_with_many_codes()
+	_three_wrong(ONE)
+	for i in 40:
+		_guess(ONE)
+	_wrong_from_many(26)
+	eq(join(1), welcomed(1, 1, "01"), "after 29 counted")
+
+
+func test_a_secret_gets_in_while_all_addresses_wait() -> void:
+	_start_with_many_codes()
+	join(1)
+	host.closed(1)
+	_wrong_from_many(30)
+	eq(rejoin(2, "01".repeat(16)), welcomed(2, 1, "01"), "back")
+
+
 ## 2 places and 8 more on their way to join: one for each seat, as when a whole game arrives from one address.
 func test_an_address_keeps_at_most_8_over_the_limit_and_the_oldest_goes() -> void:
 	start()
