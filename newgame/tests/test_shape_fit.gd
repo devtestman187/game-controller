@@ -7,7 +7,6 @@ extends "res://tests/case.gd"
 const Fit := preload("res://scripts/shape/shape_fit.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Deal := preload("res://scripts/shape/shape_deal.gd")
-const Touch := preload("res://scripts/shape/shape_touch.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
@@ -114,7 +113,7 @@ func _controls_are_clear(got: Layout, safe: Rect2, at: String) -> void:
 
 ## The stick's ring at rest stays in its column.
 func _ring(got: Layout, at: String) -> void:
-	var radius := Touch.STICK_RADIUS_SHARE * got.grab.size.x
+	var radius := got.stick_radius()
 	check(got.stick_rest.x - radius >= got.stick.position.x and got.stick_rest.x + radius <= got.stick.end.x,
 		"%s: ring of %s at %s in %s" % [at, radius, got.stick_rest, got.stick])
 

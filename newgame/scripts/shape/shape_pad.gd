@@ -17,7 +17,8 @@ const KNOB_SHARE := 0.45
 const ROLL_SHARE := 0.75
 const RING_EDGE_PX := 3.0
 const RING_CORNERS := 40
-## A stick nobody touches is shown faintly, as on today's phone, to say where a thumb may go.
+## A floating stick nobody touches is shown faintly, as on today's phone, to say where a thumb may go. A fixed one
+## is the place to touch, so it is drawn in full.
 const IDLE_ALPHA := 0.45
 
 var touch := Touch.new()
@@ -35,6 +36,11 @@ var tv := false
 ## Whether the stick is drawn.
 func stick_shown() -> bool:
 	return not tv
+
+
+## How strongly the stick is drawn now.
+func stick_alpha() -> float:
+	return 1.0 if touch.stick_held() or not touch.floating else IDLE_ALPHA
 
 
 func _init() -> void:
@@ -119,7 +125,7 @@ func _draw() -> void:
 	var held := touch.stick_held()
 	var at := touch.stick_center if held else idle_at
 	var radius := touch.stick_radius_px
-	var alpha := 1.0 if held else IDLE_ALPHA
+	var alpha := stick_alpha()
 	draw_circle(at, radius, Color(Style.CARD, alpha))
 	draw_arc(at, radius, 0.0, TAU, RING_CORNERS, Color(Style.INK, alpha), RING_EDGE_PX, true)
 	var knob := at + touch.stick_value * radius * ROLL_SHARE

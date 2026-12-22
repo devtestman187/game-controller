@@ -1,5 +1,5 @@
-## The sliders page of Shape Race: Back and the title on top, then the five sliders and Reset in two columns. It
-## writes into the values it is shown and says so; the scene saves them.
+## The sliders page of Shape Race: Back and the title on top, then the sliders, the Floating stick switch and Reset in
+## two columns. It writes into the values it is shown and says so; the scene saves them.
 extends Control
 
 signal changed
@@ -14,6 +14,9 @@ const End := preload("res://scripts/shape/shape_end.gd")
 ## Player words; placeholders. The title is the choice's button that leads here.
 const TITLE_WORD := "Settings"
 const RESET_WORD := "Reset"
+const FLOATING_WORD := "Floating stick: "
+const ON_WORD := "On"
+const OFF_WORD := "Off"
 ## Shares of the safe area's height.
 const MARGIN := 0.025
 const HEADER := 0.17
@@ -29,6 +32,7 @@ const COLUMNS := 2
 const ROW_MOST := 0.22
 
 var sliders: Array[BigSlider] = []
+var floating := Style.button("")
 var reset := Style.button(RESET_WORD)
 var back := Style.button(End.BACK_WORD)
 
@@ -51,6 +55,9 @@ func _init() -> void:
 	add_child(back)
 	for i in _knobs.size():
 		_add_slider(i)
+	floating.name = "FloatingStick"
+	floating.pressed.connect(_switch_floating)
+	add_child(floating)
 	reset.name = "ResetTuning"
 	reset.pressed.connect(_reset)
 	add_child(reset)
@@ -61,6 +68,7 @@ func _init() -> void:
 func _chain_focus() -> void:
 	var order: Array[Control] = [back]
 	order.append_array(sliders)
+	order.append(floating)
 	order.append(reset)
 	for i in range(1, order.size()):
 		order[i - 1].focus_neighbor_bottom = order[i - 1].get_path_to(order[i])
@@ -84,22 +92,28 @@ func place(view: Vector2, safe: Rect2) -> void:
 	_title.add_theme_font_size_override("font_size", roundi(safe.size.y * TITLE_FONT))
 	_title.position = safe.position + Vector2(0, edge)
 	_title.size = Vector2(safe.size.x, header)
-	var rows := ceili((_knobs.size() + 1) / float(COLUMNS))
+	# The sliders, then the switch and Reset.
+	var cells := _knobs.size() + 2
+	var rows := ceili(cells / float(COLUMNS))
 	var top := safe.position.y + header + 2.0 * edge
 	var cell := Vector2((safe.size.x - (COLUMNS + 1) * 2.0 * edge) / COLUMNS, (safe.end.y - top) / rows)
 	var high := clampf(cell.y - edge, MIN_PX, maxf(MIN_PX, safe.size.y * ROW_MOST))
-	for i in _knobs.size() + 1:
+	for i in cells:
 		var column := i % COLUMNS
 		var at := Vector2(safe.position.x + 2.0 * edge + column * (cell.x + 2.0 * edge),
 			top + floori(i / float(COLUMNS)) * cell.y)
 		if i < _knobs.size():
 			sliders[i].position = at
 			sliders[i].size = Vector2(cell.x, high)
+		elif i == _knobs.size():
+			floating.position = at
+			floating.size = Vector2(cell.x, high)
 		else:
 			var width := maxf(MIN_PX, safe.size.x * RESET_WIDTH)
 			reset.position = at + Vector2((cell.x - width) / 2.0, 0)
 			reset.size = Vector2(width, high)
-	reset.add_theme_font_size_override("font_size", roundi(safe.size.y * BUTTON_FONT))
+	for button: Button in [floating, reset]:
+		button.add_theme_font_size_override("font_size", roundi(safe.size.y * BUTTON_FONT))
 
 
 func _add_slider(index: int) -> void:
@@ -123,11 +137,19 @@ func _took(knob: Knob, number: float) -> void:
 func _show_values() -> void:
 	for i in _knobs.size():
 		sliders[i].put(_values.shown(_knobs[i]))
+	floating.text = FLOATING_WORD + (ON_WORD if _values.floating_stick else OFF_WORD)
+
+
+func _switch_floating() -> void:
+	_values.floating_stick = not _values.floating_stick
+	_show_values()
+	changed.emit()
 
 
 func _reset() -> void:
 	var fresh := Tuning.new()
 	for knob in _knobs:
 		_values.put_shown(knob, fresh.shown(knob))
+	_values.floating_stick = fresh.floating_stick
 	_show_values()
 	changed.emit()

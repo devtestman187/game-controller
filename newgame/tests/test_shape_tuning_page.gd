@@ -82,7 +82,7 @@ func test_settings_on_the_choice_opens_the_page_and_back_returns() -> void:
 func test_the_page_shows_the_defaults_in_plain_numbers() -> void:
 	var scene := await _scene(FakeFile.new())
 	await _open(scene)
-	eq(_shown(scene), ["48", "100%", "25%", "15°", "120 s"] as Array[String], "values")
+	eq(_shown(scene), ["48", "100%", "25%", "15°", "120 s", "100%"] as Array[String], "values")
 
 
 func test_arrow_keys_and_a_remote_change_a_value_and_save_it() -> void:
@@ -120,9 +120,9 @@ func test_reset_puts_all_back() -> void:
 	var file := FakeFile.new('{"stick_speed_per_s": 96, "clock_s": 600, "fit_distance": 0.5}')
 	var scene := await _scene(file)
 	await _open(scene)
-	eq(_shown(scene), ["96", "100%", "50%", "15°", "600 s"] as Array[String], "saved values shown")
+	eq(_shown(scene), ["96", "100%", "50%", "15°", "600 s", "100%"] as Array[String], "saved values shown")
 	scene.tuning_page.reset.pressed.emit()
-	eq(_shown(scene), ["48", "100%", "25%", "15°", "120 s"] as Array[String], "after Reset")
+	eq(_shown(scene), ["48", "100%", "25%", "15°", "120 s", "100%"] as Array[String], "after Reset")
 	check(file.text.contains('"clock_s":120'), "saved: " + file.text)
 
 
@@ -141,7 +141,8 @@ func test_the_page_is_readable_and_big_at_every_size() -> void:
 		await _open(scene)
 		var parts: Array[Control] = [scene.tuning_page.back, scene.tuning_page.reset]
 		parts.append_array(scene.tuning_page.sliders)
-		eq(parts.size(), 7, "parts")
+		parts.append(scene.tuning_page.floating)
+		eq(parts.size(), 9, "parts")
 		for i in parts.size():
 			_inside(parts[i], safe, "part %d at %s" % [i, size])
 			for j in i:
@@ -149,8 +150,8 @@ func test_the_page_is_readable_and_big_at_every_size() -> void:
 					"parts %d and %d overlap at %s" % [i, j, size])
 		var result := Readability.check(scene, Vector2(size))
 		eq(result.faults, [] as Array[String], "page faults at %s" % size)
-		# The title, five names, five values, Back and Reset.
-		eq(result.seen, 13, "page texts at %s" % size)
+		# The title, six names, six values, Back, Reset and the switch.
+		eq(result.seen, 16, "page texts at %s" % size)
 		unmount()
 
 
@@ -179,6 +180,7 @@ func test_down_and_up_reach_every_slider_reset_and_back() -> void:
 	var page := scene.tuning_page
 	var order: Array[Control] = [page.back]
 	order.append_array(page.sliders)
+	order.append(page.floating)
 	order.append(page.reset)
 	for i in range(2, order.size()):
 		_key(scene, KEY_DOWN)

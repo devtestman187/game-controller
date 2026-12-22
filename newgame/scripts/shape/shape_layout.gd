@@ -32,6 +32,11 @@ const BACK_TALL := 0.1
 ## The least a child's finger hits, for a low screen.
 const BACK_MIN_PX := 48.0
 
+## The stick's travel, as a share of the Grab button's width: about 50 px on a phone, a small child's thumb roll.
+const STICK_RADIUS_SHARE := 0.38
+
+## The player's stick size, 1 for the normal one. A bigger ring takes what room it needs from the field.
+var stick_size := 1.0
 ## A press here is Back's: it lies in the stick's room but puts no stick down.
 var back := Rect2()
 var board := Rect2()
@@ -49,19 +54,24 @@ var px_per_unit := 0.0
 var origin := Vector2.ZERO
 
 
-static func of(view: Vector2, safe: Rect2) -> Same:
+static func of(view: Vector2, safe: Rect2, size: float = 1.0) -> Same:
 	var out := Same.new()
+	out.stick_size = size
 	var unit := minf(view.y, view.x * UNIT_HEIGHT_PER_WIDTH)
 	var margin := MARGIN * unit
 	# Beside the field: only the board and tray need the room between the columns.
 	var right := (2.0 * TURN + TURN_GAP) * unit
-	var between := Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, CLOCK_HEIGHT * unit + 2.0 * margin),
-		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin, CLOCK_HEIGHT * unit + 3.0 * margin))
+	# What a big ring needs beyond the stick's column, and beyond the band's height below.
+	var wider := maxf(0.0, 2.0 * STICK_RADIUS_SHARE * size * GRAB * unit - STICK_WIDTH * unit)
+	var taller := maxf(0.0, 2.0 * STICK_RADIUS_SHARE * size * BAND_GRAB * unit - BAND_GRAB * unit)
+	var between := Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin + wider,
+		CLOCK_HEIGHT * unit + 2.0 * margin),
+		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin + wider, CLOCK_HEIGHT * unit + 3.0 * margin))
 	var parts := Constants.BOARD.merge(Constants.TRAY)
 	# Above the band: the field's whole width and, downwards, all the pointer can reach, so that it never goes off
 	# the screen or behind a button.
 	var above := Rect2(safe.position + Vector2(0, BAND_CLOCK_HEIGHT * unit + 2.0 * margin),
-		safe.size - Vector2(0, (BAND_CLOCK_HEIGHT + BAND_GRAB) * unit + 3.0 * margin))
+		safe.size - Vector2(0, (BAND_CLOCK_HEIGHT + BAND_GRAB) * unit + 3.0 * margin + taller))
 	var reach := Rect2(0, Constants.BOARD.position.y, Constants.FIELD_SIZE.x,
 		Constants.FIELD_SIZE.y - Constants.POINTER_RADIUS - Constants.BOARD.position.y)
 	if _scale(above, reach) > _scale(between, parts):
@@ -74,6 +84,17 @@ static func of(view: Vector2, safe: Rect2) -> Same:
 		out._place_columns(safe, unit)
 	out.back = back_rect(safe, unit)
 	return out
+
+
+## The ring's radius and the thumb's travel.
+func stick_radius() -> float:
+	return STICK_RADIUS_SHARE * grab.size.x * stick_size
+
+
+## The resting place at x, level with Grab's middle or higher, so that the whole ring is on the screen.
+func place_rest(safe: Rect2, margin: float, x: float) -> void:
+	var inset := stick_radius() + margin
+	stick_rest = Vector2(maxf(x, safe.position.x + inset), minf(grab.get_center().y, safe.end.y - inset))
 
 
 static func back_rect(safe: Rect2, unit: float) -> Rect2:
@@ -113,7 +134,7 @@ func _place_columns(safe: Rect2, unit: float) -> void:
 	stick = Rect2(safe.position, Vector2(board.position.x - margin - safe.position.x, safe.size.y))
 	grab = Rect2(corner - Vector2.ONE * GRAB * unit, Vector2.ONE * GRAB * unit)
 	# Halfway from the safe edge to the board, so the ring has the same margin on both sides.
-	stick_rest = Vector2((safe.position.x + board.position.x) / 2.0, grab.get_center().y)
+	place_rest(safe, margin, (safe.position.x + board.position.x) / 2.0)
 	var turn := Vector2.ONE * TURN * unit
 	var row := grab.position.y - GRAB_GAP * unit - turn.y
 	turn_cw = Rect2(Vector2(corner.x - turn.x, row), turn)
@@ -129,7 +150,7 @@ func _place_band(safe: Rect2, unit: float) -> void:
 	var row := grab.get_center().y - turn.y / 2.0
 	turn_cw = Rect2(Vector2(grab.position.x - GRAB_GAP * unit - turn.x, row), turn)
 	turn_ccw = Rect2(Vector2(turn_cw.position.x - TURN_GAP * unit - turn.x, row), turn)
-	stick = Rect2(safe.position.x, grab.position.y, turn_ccw.position.x - margin - safe.position.x,
-		safe.end.y - grab.position.y)
-	# Grab's mirror image in the lower left corner.
-	stick_rest = Vector2(safe.position.x + margin + grab.size.x / 2.0, grab.get_center().y)
+	# Grab's mirror image in the lower left corner, further in for a ring bigger than Grab.
+	place_rest(safe, margin, safe.position.x + margin + grab.size.x / 2.0)
+	var top := minf(grab.position.y, stick_rest.y - stick_radius())
+	stick = Rect2(safe.position.x, top, turn_ccw.position.x - margin - safe.position.x, safe.end.y - top)
