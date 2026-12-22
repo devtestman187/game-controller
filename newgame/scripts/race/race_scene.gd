@@ -101,13 +101,17 @@ func use_options(options: Options) -> void:
 		show_start()
 
 
-## For the start page's Back (start.gd): true when this page used it, to close the sliders or to leave a running race.
+## For the start page's Back (start.gd): true when this page used it, as the screen's own Back does: it closes the
+## sliders, leaves a running race and goes from the places to the start card.
 func go_back() -> bool:
 	if phase == Phase.SLIDERS:
 		show_start()
 		return true
 	if phase == Phase.RACE:
 		_leave_race()
+		return true
+	if phase == Phase.PLACES:
+		show_start()
 		return true
 	return false
 
