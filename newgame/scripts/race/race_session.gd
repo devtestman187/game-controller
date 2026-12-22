@@ -18,6 +18,8 @@ const Options := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RaceBlend := preload("res://scripts/race/race_blend.gd")
 const RaceStart := preload("res://scripts/race/race_start.gd")
+const RallyTimes := preload("res://scripts/rally/rally_times.gd")
+const CarTimes := preload("res://scripts/rally/rally_car_times.gd")
 
 ## The player of a race that is not told who plays.
 const PLAYER_ID := "you"
@@ -45,6 +47,9 @@ var blend := RaceBlend.new()
 var players: Array[RacePlayer] = []
 ## The computer cars' drivers, by car id.
 var drivers: Dictionary[String, RallyDriver] = {}
+
+# Lap times and gaps, read from the rules after each step.
+var _times: RallyTimes
 
 # What each player holds, whether they are away, and who drives their car while they are; all by player id.
 var _held: Dictionary[String, Steer.Kind] = {}
@@ -80,6 +85,9 @@ func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = 
 	for id in drivers:
 		sim.help_of[id] = RallySettings.new().help
 	sim.tie_winner = players[0].id if players.size() == 1 else ""
+	var ids: Array[String] = []
+	ids.assign(sim.cars.keys())
+	_times = RallyTimes.new(track.length(), sim.settings.laps, ids)
 
 
 # The cars in seat order, each with its driver: computer cars only for a lone player, in the seats ahead of theirs.
@@ -145,6 +153,7 @@ func run_for(delta_s: float) -> Array[RallySimEvent]:
 		blend.before_step(sim)
 		events.append_array(sim.step(STEP_S, inputs))
 		blend.after_step(sim)
+		_times.read(sim)
 	return events
 
 
@@ -210,6 +219,11 @@ func last_call_left_s() -> float:
 
 func race_over() -> bool:
 	return sim.race_over()
+
+
+## That car's lap times, split and time behind first, as of the last step.
+func times_of(id: String) -> CarTimes:
+	return _times.of(id)
 
 
 ## Car ids from first place to last.
