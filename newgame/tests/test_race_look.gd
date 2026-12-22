@@ -122,6 +122,52 @@ func test_the_wheels_follow_the_slope_up_to_the_lip() -> void:
 				touch.y, want])
 
 
+# Shows the player's car `after_s` of race time later, at a progress and offset of the loop.
+func _show_at(world: RaceWorld, session: RaceSession, after_s: float, progress: float, lateral: float) -> float:
+	session.sim.time_s += after_s
+	_put(session, progress, lateral)
+	world.update(session)
+	return world.cars["you"].position.y
+
+
+func test_a_car_that_comes_onto_a_ramp_from_its_side_rises_over_150_ms() -> void:
+	var world := await _world()
+	var session := RaceSession.new(Options.new(), 1)
+	# Beside ramp 1, then across the middle of the road onto it, 0.2 tiles short of the lip: the slope there is 1.26.
+	eq(_show_at(world, session, 0.0, 32.6, 0.05), 0.0, "beside the ramp")
+	var at_once := _show_at(world, session, 1.0 / 60.0, 32.6, -0.05)
+	check(at_once < 0.3, "at once %.2f high" % at_once)
+	var half_way := _show_at(world, session, 0.06, 32.6, -0.05)
+	check(half_way > 0.4 and half_way < 0.9, "after about half the time %.2f high" % half_way)
+	# 0.06 + 0.1 s since it was first seen there.
+	var there := _show_at(world, session, 0.1, 32.6, -0.05)
+	check(absf(there - 1.26) < 0.02, "after 0.15 s %.2f high" % there)
+	# The shadow rides with the car, 0.11 over what it lies on.
+	check(absf(world.shadows["you"].position.y - 1.37) < 0.05, "shadow at %.2f" % world.shadows["you"].position.y)
+
+
+func test_a_car_that_drives_up_a_ramp_from_its_foot_is_on_the_slope_at_once() -> void:
+	var world := await _world()
+	var session := RaceSession.new(Options.new(), 1)
+	_show_at(world, session, 0.0, 31.4, -0.5)
+	# Steps of 0.2 tiles in 1/60 s are faster than any car. 1.26 is the slope 0.2 tiles short of the lip.
+	var high := 0.0
+	for progress: float in [31.6, 31.8, 32.0, 32.2, 32.4, 32.6]:
+		high = _show_at(world, session, 1.0 / 60.0, progress, -0.5)
+	check(absf(high - 1.26) < 0.05, "driving up %.2f high" % high)
+
+
+func test_a_new_race_on_the_same_world_starts_without_an_old_ease() -> void:
+	var world := await _world()
+	var session := RaceSession.new(Options.new(), 1)
+	session.sim.time_s = 5.0
+	_show_at(world, session, 0.0, 32.6, 0.05)
+	_show_at(world, session, 1.0 / 60.0, 32.6, -0.05)
+	var next := RaceSession.new(Options.new(), 2)
+	var high := _show_at(world, next, 0.0, 32.6, -0.5)
+	check(absf(high - 1.26) < 0.05, "a new race %.2f high" % high)
+
+
 func test_a_cars_shadow_lies_on_the_slope_and_not_under_it() -> void:
 	var world := await _world()
 	var session := RaceSession.new(Options.new(), 1)
