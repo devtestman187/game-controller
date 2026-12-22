@@ -254,7 +254,7 @@ func _regular(value: Variant, field: String) -> Outline:
 	if _is_pair(value):
 		var pair := _vector(value)
 		if pair.x >= 3 and pair.x == floorf(pair.x) and pair.y > 0:
-			return Outline.new(Outline.Kind.REGULAR, Outline.regular_corners(int(pair.x), pair.y))
+			return Outline.regular(int(pair.x), pair.y)
 	_fail(field, "want [corners, radius], 3 or more corners and a radius above 0")
 	return null
 

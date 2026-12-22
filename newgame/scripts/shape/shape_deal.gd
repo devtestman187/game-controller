@@ -19,7 +19,7 @@ static func deal(puzzle: Puzzle, rng: RandomNumberGenerator) -> Array[Lie]:
 			var lie := Lie.new()
 			lie.angle_deg = _start_angle(piece, puzzle.level, rng)
 			lies.append(lie)
-		var overflow := _lay_rows(puzzle, lies)
+		var overflow := lay_rows(puzzle, lies)
 		if overflow < best_overflow:
 			best = lies
 			best_overflow = overflow
@@ -40,15 +40,17 @@ static func _start_angle(piece: Piece, level: String, rng: RandomNumberGenerator
 	return fposmod(angle, 360.0)
 
 
-## Sets each lie's place and layer and returns how far the rows stick out below the tray.
-static func _lay_rows(puzzle: Puzzle, lies: Array[Lie]) -> float:
-	var boxes: Array[Rect2] = []
+## Sets each lie's place and layer from its angle and returns how far the rows stick out below the tray. The puzzle
+## checker lays recorded angles through it too.
+static func lay_rows(puzzle: Puzzle, lies: Array[Lie]) -> float:
+	# Each box is [left, top, width, height].
+	var boxes: Array[PackedFloat64Array] = []
 	var order: Array[int] = []
 	for i in lies.size():
-		boxes.append(puzzle.pieces[i].outline.bounds(lies[i].angle_deg))
+		boxes.append(puzzle.pieces[i].outline.exact_bounds(lies[i].angle_deg))
 		order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool:
-		return boxes[a].size.y > boxes[b].size.y or (boxes[a].size.y == boxes[b].size.y and a < b))
+		return boxes[a][3] > boxes[b][3] or (boxes[a][3] == boxes[b][3] and a < b))
 	var left := Constants.TRAY.position.x + Constants.TRAY_GAP
 	var bottom := Constants.TRAY.end.y - Constants.TRAY_GAP
 	var x := left
@@ -58,15 +60,15 @@ static func _lay_rows(puzzle: Puzzle, lies: Array[Lie]) -> float:
 	for layer in order.size():
 		var i := order[layer]
 		var box := boxes[i]
-		if x + box.size.x > Constants.TRAY.end.x - Constants.TRAY_GAP and x > left:
+		if x + box[2] > Constants.TRAY.end.x - Constants.TRAY_GAP and x > left:
 			x = left
 			y += row_height + Constants.TRAY_GAP
 			row_height = 0.0
-		overflow = maxf(overflow, y + box.size.y - bottom)
+		overflow = maxf(overflow, y + box[3] - bottom)
 		# Past the bottom a piece overlaps the row above rather than leave the tray.
-		var top := maxf(Constants.TRAY.position.y, minf(y, bottom - box.size.y))
-		lies[i].pos = Vector2(x, top) - box.position
+		var top := maxf(Constants.TRAY.position.y, minf(y, bottom - box[3]))
+		lies[i].pos = Vector2(x - box[0], top - box[1])
 		lies[i].layer = layer
-		x += box.size.x + Constants.TRAY_GAP
-		row_height = maxf(row_height, box.size.y)
+		x += box[2] + Constants.TRAY_GAP
+		row_height = maxf(row_height, box[3])
 	return overflow

@@ -11,6 +11,15 @@ var kind: Kind
 var points: PackedVector2Array
 ## The distance from the center to the farthest point.
 var radius: float
+## The corner radius of a shape made by regular(), 0 for the others.
+var _regular_radius := 0.0
+
+
+## A regular shape that remembers its radius, so that height_of() can work its corners out in 64-bit floats.
+static func regular(sides: int, corner_radius: float) -> Same:
+	var out := Same.new(Kind.REGULAR, regular_corners(sides, corner_radius))
+	out._regular_radius = corner_radius
+	return out
 
 
 func _init(shape_kind: Kind, corners: PackedVector2Array, circle_radius: float = 0.0) -> void:
@@ -40,6 +49,32 @@ func bounds(angle_deg: float) -> Rect2:
 	for corner in corners:
 		box = box.expand(corner)
 	return box
+
+
+## bounds() as [left, top, width, height] in 64-bit floats, for the tray. Today's checker sorts by height and wraps a
+## row by width, and both can turn on the last bits of its 64-bit sines, which 32-bit vectors do not keep.
+func exact_bounds(angle_deg: float) -> PackedFloat64Array:
+	if kind == Kind.CIRCLE:
+		return PackedFloat64Array([-radius, -radius, 2 * radius, 2 * radius])
+	var turn := angle_deg * PI / 180
+	var s := sin(turn)
+	var c := cos(turn)
+	var low := PackedFloat64Array([INF, INF])
+	var high := PackedFloat64Array([-INF, -INF])
+	for i in points.size():
+		var x := float(points[i].x)
+		var y := float(points[i].y)
+		if _regular_radius > 0:
+			var corner := TAU * i / points.size()
+			x = sin(corner) * _regular_radius
+			y = -cos(corner) * _regular_radius
+		var across := x * c - y * s
+		var down := x * s + y * c
+		low[0] = minf(low[0], across)
+		low[1] = minf(low[1], down)
+		high[0] = maxf(high[0], across)
+		high[1] = maxf(high[1], down)
+	return PackedFloat64Array([low[0], low[1], high[0] - low[0], high[1] - low[1]])
 
 
 func contains(point: Vector2, at: Vector2, angle_deg: float) -> bool:
