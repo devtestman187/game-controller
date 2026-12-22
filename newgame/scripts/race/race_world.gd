@@ -50,6 +50,11 @@ func _ready() -> void:
 	camera.make_current()
 
 
+## The car size picture setting, from the next update on.
+func set_car_scale(car_scale: float) -> void:
+	_cars.resize(car_scale)
+
+
 ## Places everything as the session's race stands now.
 func update(session: RaceSession) -> void:
 	_cars.place(session.sim)

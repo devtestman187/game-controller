@@ -58,6 +58,11 @@ func _init(kit: Kit, car_scale: float, parent: Node) -> void:
 	_mark(kit, bodies[RaceSession.PLAYER_ID])
 
 
+## A new car size, from the next place() on.
+func resize(car_scale: float) -> void:
+	_scale = car_scale
+
+
 func place(sim: RallySim) -> void:
 	for i in RaceSession.GRID.size():
 		_place_car(i, sim)

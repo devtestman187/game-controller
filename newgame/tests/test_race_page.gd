@@ -105,10 +105,10 @@ func test_the_start_page_lists_rally_and_it_opens_the_start_card() -> void:
 		return
 	check(scene.start_card.visible, "the start card shows")
 	check(not scene.hud.visible and not scene.places_card.visible, "only the card")
-	eq(_shown_buttons(scene.start_card), ["Start", "Back"] as Array[String], "Sliders waits for its page")
+	eq(_shown_buttons(scene.start_card), ["Start", "Sliders", "Back"] as Array[String], "the card's buttons")
 	eq((page.get_viewport().gui_get_focus_owner() as Button).text, "Start", "focus for a remote")
 	await _key(page, KEY_RIGHT)
-	eq((page.get_viewport().gui_get_focus_owner() as Button).text, "Back", "right of Start is Back")
+	eq((page.get_viewport().gui_get_focus_owner() as Button).text, "Sliders", "right of Start is Sliders")
 
 
 func test_a_race_from_start_to_places_then_again_and_back() -> void:
@@ -224,6 +224,7 @@ func test_the_sliders_seam_takes_options_and_passes_the_button_on() -> void:
 	scene.sliders_requested.connect(func() -> void: asked[0] += 1)
 	scene.start_card.sliders_pressed.emit()
 	eq(asked[0], 1, "the button's signal")
+	scene.sliders.back.pressed.emit()
 	var options := Options.new()
 	options.laps = 2
 	scene.use_options(options)

@@ -10,7 +10,7 @@ var _how: Label
 
 func _init() -> void:
 	super()
-	title.text = "Race"
+	title.text = "Rally"
 	_how = Style.label("Hold left or right to steer.", Style.number_font(), 16)
 	_how.name = "How"
 	_panel.add_child(_how)

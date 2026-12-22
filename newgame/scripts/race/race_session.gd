@@ -35,6 +35,8 @@ var drivers: Dictionary[String, RallyDriver] = {}
 
 var _seed: int
 var _strength: float
+# The picture's setting, kept only for the log: the rules' car size stays the full one.
+var _car_size: float
 # Time passed that no step has used yet.
 var _waiting_s := 0.0
 
@@ -42,6 +44,7 @@ var _waiting_s := 0.0
 func _init(options: Options, race_seed: int) -> void:
 	_seed = race_seed
 	_strength = clampf(options.driver_strength, 0.0, 1.0)
+	_car_size = clampf(options.car_size, Options.CAR_SIZE_MIN, Options.CAR_SIZE_MAX)
 	var slots: Array[RallySlot] = []
 	for i in GRID.size():
 		var id := GRID[i]
@@ -129,7 +132,7 @@ func start_line() -> String:
 		"hazards %s" % _on_off(rules.hazards),
 		"countdown %s" % _on_off(rules.countdown),
 		"car speed %.2f" % rules.speed,
-		"car size %.2f" % rules.car_size,
+		"car size %.2f" % _car_size,
 		"jump length %.2f" % rules.jump_tiles,
 		"driver strength %.2f" % _strength,
 		"steering help %s" % str(SteeringHelp.Help.find_key(rules.help)).to_lower(),

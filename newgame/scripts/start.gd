@@ -134,10 +134,12 @@ func _open_results() -> void:
 	add_child(current)
 
 
-## Inside the phone app the engine must never quit, so Back on the start page does nothing there.
+## Inside the phone app the engine must never quit, so Back on the start page does nothing there. A scene with a
+## go_back() of its own is asked first, and true means it used the press.
 func go_back() -> void:
 	if current != null:
-		close()
+		if not (current.has_method("go_back") and current.call("go_back")):
+			close()
 	elif not flags.embedded:
 		quit_app.call()
 

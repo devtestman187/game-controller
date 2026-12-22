@@ -1,15 +1,19 @@
-## The race page: the start card, the race and the places. It only connects the parts: the session runs the race, the
-## world and the HUD show it, race_input.gd reads the player and race_log.gd counts the pictures.
+## The race page: the start card, the sliders, the race and the places. It only connects the parts: the session runs
+## the race, the world and the HUD show it, race_input.gd reads the player and race_log.gd counts the pictures.
 extends Node3D
 
 ## The start page's contract (scripts/start.gd): finished is sent when the places show. back_requested asks for the
 ## start page, from the start card's Back; the places card's Back goes to the start card.
 signal finished
 signal back_requested
-## The start card's Sliders. The button stays hidden until a page answers this.
+## The start card's Sliders, which opens the panel.
 signal sliders_requested
 
-enum Phase { CARD, RACE, PLACES }
+enum Phase { CARD, RACE, PLACES, SLIDERS }
+
+const RaceFile := preload("res://scripts/race/race_file.gd")
+const SlidersPanel := preload("res://scripts/race/race_sliders_panel.gd")
+const Sliders := preload("res://scripts/race/race_sliders.gd")
 
 const Flags := preload("res://scripts/flags.gd")
 const Graphics := preload("res://scripts/graphics.gd")
@@ -36,6 +40,9 @@ var input := RaceInput.new()
 var hud := Hud.new()
 var start_card := StartCard.new()
 var places_card := PlacesCard.new()
+var sliders := SlidersPanel.new()
+## The saved slider choices; set before the scene enters the tree to replace the player's file (tests).
+var race_file: RaceFile
 ## The last started race's speed log, or null before the first.
 var race_log: RaceLog
 
@@ -48,10 +55,17 @@ func _ready() -> void:
 		graphics = Graphics.new()
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	graphics.apply(get_viewport())
+	if race_file == null:
+		race_file = RaceFile.new()
+	_options = Sliders.load_from(race_file)
 	world = RaceWorld.new()
-	for part: Node in [world, hud, start_card, places_card]:
+	for part: Node in [world, hud, start_card, places_card, sliders]:
 		add_child(part)
-	start_card.offer_sliders(false)
+	start_card.offer_sliders(true)
+	sliders_requested.connect(_open_sliders)
+	sliders.stepped.connect(_step_slider)
+	sliders.reset_pressed.connect(_reset_sliders)
+	sliders.back_pressed.connect(show_start)
 	start_card.start_pressed.connect(start_race)
 	start_card.sliders_pressed.connect(sliders_requested.emit)
 	start_card.back_pressed.connect(back_requested.emit)
@@ -71,11 +85,19 @@ func _exit_tree() -> void:
 	graphics.restore()
 
 
-## What the next race is started with (the sliders page). On the start card it counts at once.
+## What the next race is started with. On the start card it counts at once.
 func use_options(options: Options) -> void:
 	_options = options
 	if phase == Phase.CARD:
 		show_start()
+
+
+## For the start page's Back (start.gd): true when this page used it, to close the sliders.
+func go_back() -> bool:
+	if phase != Phase.SLIDERS:
+		return false
+	show_start()
+	return true
 
 
 ## The start card over a new race that waits on its grid.
@@ -141,7 +163,38 @@ func _again() -> void:
 
 func _prepare() -> void:
 	session = RaceSession.new(_options, randi())
+	_show_car_size()
+
+
+func _show_car_size() -> void:
+	world.set_car_scale(_options.car_size)
 	world.update(session)
+
+
+func _open_sliders() -> void:
+	_show(Phase.SLIDERS)
+	sliders.show_values(_options)
+	sliders.open()
+
+
+func _step_slider(row: int, by: int) -> void:
+	Sliders.all()[row].step(_options, by)
+	_keep_sliders()
+
+
+## The defaults again for what the sliders set; the laps are not theirs.
+func _reset_sliders() -> void:
+	var laps := _options.laps
+	_options = Options.new()
+	_options.laps = laps
+	_keep_sliders()
+
+
+## A change is saved at once. The car size shows at once; the rest counts from the next start.
+func _keep_sliders() -> void:
+	Sliders.save(_options, race_file)
+	sliders.show_values(_options)
+	_show_car_size()
 
 
 func _end() -> void:
@@ -159,6 +212,7 @@ func _show(next: Phase) -> void:
 	hud.visible = next == Phase.RACE
 	start_card.visible = next == Phase.CARD
 	places_card.visible = next == Phase.PLACES
+	sliders.visible = next == Phase.SLIDERS
 
 
 func _layout() -> void:
@@ -166,6 +220,7 @@ func _layout() -> void:
 	hud.lay_out(area)
 	start_card.lay_out(area)
 	places_card.lay_out(area)
+	sliders.lay_out(area)
 
 
 ## A TV remote or pad's OK can arrive as joypad button A, which the engine's own list may lack (as start.gd).
