@@ -25,19 +25,20 @@ const RIM_WIDTH := 0.8
 const RIM_HEIGHT := 0.8
 
 
-## The plate's color is the day board's; the puzzle tool's night picture passes another.
-static func board_mesh(puzzle: Puzzle, material: Material, plate_color: Color = Kit.CREAM) -> ArrayMesh:
+## The plate's color is the day board's; the puzzle tool's night picture passes another. "frame" is the part of the
+## board that is drawn.
+static func board_mesh(puzzle: Puzzle, material: Material, plate_color: Color = Kit.CREAM,
+		frame: Rect2 = Constants.BOARD) -> ArrayMesh:
 	var m := Models.Mesher.new()
-	_plate(m, Constants.BOARD, plate_color)
+	_plate(m, frame, plate_color)
 	for piece in puzzle.pieces:
 		var at := Constants.BOARD.position + piece.target
 		_line(m, Transform2D(deg_to_rad(piece.target_angle_deg), at) * rim_of(piece.outline))
 	return m.mesh(material)
 
 
-static func tray_mesh(material: Material) -> ArrayMesh:
+static func tray_mesh(material: Material, tray: Rect2 = Constants.TRAY) -> ArrayMesh:
 	var m := Models.Mesher.new()
-	var tray := Constants.TRAY
 	_plate(m, tray, Kit.PLAZA)
 	var center := tray.get_center()
 	var inset := (tray.size - Vector2.ONE * RIM_WIDTH) / 2.0

@@ -10,6 +10,7 @@ const Board := preload("res://scripts/shape/shape_board.gd")
 const Lie := preload("res://scripts/shape/shape_lie.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Light := preload("res://scripts/speed_view.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
 
 ## The pale sky of the picture guide.
 const BACKGROUND := Color("#cfe8f7")
@@ -50,11 +51,13 @@ func _init() -> void:
 
 
 ## Builds the puzzle's board and pieces; the pieces stand on their targets until they are placed elsewhere.
-func show_puzzle(puzzle: Puzzle) -> void:
+func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
 	for old in pieces:
 		old.queue_free()
 	pieces.clear()
-	board.mesh = Models.board_mesh(puzzle, _kit.material)
+	var parts := Frames.new() if frames == null else frames
+	board.mesh = Models.board_mesh(puzzle, _kit.material, Kit.CREAM, parts.board_frame)
+	tray.mesh = Models.tray_mesh(_kit.material, parts.tray_frame)
 	for piece in puzzle.pieces:
 		var node := _kit.instance(Models.piece_mesh(piece, _kit.material), "Piece%d" % pieces.size(), true, self)
 		pieces.append(node)

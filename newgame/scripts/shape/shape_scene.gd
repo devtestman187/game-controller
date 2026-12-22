@@ -1,6 +1,6 @@
 ## The Shape Race screen and its play loop: choose a puzzle, 3-2-1, play, the end card. It connects the parts that
 ## show a round (shape_view, shape_marks, shape_clock), the controls (shape_pad) and the other screens, all placed by
-## shape_layout; shape_flow says which screen shows.
+## the round's shape_fit (shape_layout before the first round); shape_flow says which screen shows.
 extends Node3D
 
 ## The start page's contract (scripts/start.gd): finished is sent when a round ends. back_requested asks for the start
@@ -13,6 +13,8 @@ const SafeArea := preload("res://scripts/safe_area.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
+const Fit := preload("res://scripts/shape/shape_fit.gd")
+const Device := preload("res://scripts/shape/shape_device.gd")
 const Round := preload("res://scripts/shape/shape_round.gd")
 const Pad := preload("res://scripts/shape/shape_pad.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
@@ -27,10 +29,14 @@ const Constants := preload("res://scripts/shape/shape_constants.gd")
 var flags: Flags
 ## Replaces the safe area (safe_area.gd) in tests.
 var safe: Variant = null
+## Replaces the phone test (shape_device.gd) in tests and pictures.
+var phone: Variant = null
 ## The scene's own time, for what moves on the screen.
 var time_s := 0.0
 ## The round on the screen, or null before the first pick.
 var game: Round
+## That round's frames and zoom, fitted once when it is dealt.
+var fit: Fit
 var view := View.new()
 var marks := Marks.new()
 var clock := Clock.new()
@@ -42,6 +48,8 @@ var ending := End.new()
 
 
 func _ready() -> void:
+	if phone == null:
+		phone = Device.here()
 	_add_pad_ok()
 	for node: Node in [view, marks, clock, pad, count, ending, choice]:
 		add_child(node)
@@ -105,8 +113,11 @@ func show_state() -> void:
 
 
 func _deal(puzzle: Puzzle) -> void:
-	game = Round.new(puzzle, RandomNumberGenerator.new())
-	view.show_puzzle(puzzle)
+	var size := get_viewport().get_visible_rect().size
+	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone)
+	game = Round.new(puzzle, RandomNumberGenerator.new(), fit)
+	view.show_puzzle(puzzle, fit)
+	_layout()
 
 
 func _end() -> void:
@@ -149,7 +160,9 @@ func _add_pad_ok() -> void:
 func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var area := SafeArea.of(get_viewport(), safe)
-	var layout := Layout.of(size, area)
+	if fit != null:
+		fit.relay(size, area)
+	var layout := Layout.of(size, area) if fit == null else fit.layout
 	view.fit(size, layout)
 	clock.place(layout.clock)
 	pad.place(layout)

@@ -7,6 +7,7 @@ const Board := preload("res://scripts/shape/shape_board.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
 const ShapeEvent := preload("res://scripts/shape/shape_event.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
 
 enum Phase { PLAYING, FINISHED, TIME_UP }
 
@@ -23,8 +24,8 @@ var hint_slot: int = -1
 var _held_s: float = 0.0
 
 
-func _init(puzzle: Puzzle, rng: RandomNumberGenerator) -> void:
-	board = Board.new(puzzle, rng)
+func _init(puzzle: Puzzle, rng: RandomNumberGenerator, frames: Frames = null) -> void:
+	board = Board.new(puzzle, rng, frames)
 
 
 func warning() -> bool:

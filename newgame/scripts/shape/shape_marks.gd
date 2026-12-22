@@ -8,7 +8,6 @@ const Lie := preload("res://scripts/shape/shape_lie.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
 const Shapes := preload("res://scripts/shape/shape_mark_meshes.gd")
 const PieceModels := preload("res://scripts/shape/shape_models.gd")
-const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Cars := preload("res://scripts/speed_cars.gd")
@@ -100,7 +99,7 @@ static func _corners_of(board: Board, piece: int, size: float) -> PackedVector2A
 	return turn * PieceModels.rim_of(board.puzzle.pieces[piece].outline)
 
 
-## The piece's top right corner, pushed away from the pointer when the head is there; never outside the field.
+## The piece's top right corner, pushed away from the pointer when the head is there; never outside the round's field.
 static func _badge_at(board: Board, piece: int) -> Vector2:
 	var lie := board.lies[piece]
 	var box := board.puzzle.pieces[piece].outline.bounds(lie.angle_deg)
@@ -110,7 +109,7 @@ static func _badge_at(board: Board, piece: int) -> Vector2:
 		# Right on the corner there is no direction: up and to the right.
 		at = board.pointer + (Vector2(1, -1) if away.is_zero_approx() else away).normalized() * BADGE_CLEAR
 	var margin := Vector2.ONE * (Shapes.BADGE_RADIUS + Shapes.BADGE_RIM)
-	return at.clamp(Vector2(0, Constants.FIELD_TOP) + margin, Constants.FIELD_SIZE - margin)
+	return at.clamp(board.frames.field.position + margin, board.frames.field.end - margin)
 
 
 ## A dashed line around the target, pulsing; a dark dash under each light one.

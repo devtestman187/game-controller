@@ -2,15 +2,14 @@
 ## a tray just big enough for every deal, between narrower controls; so each puzzle gets the biggest scale it can.
 ## Tablets and TVs keep shape_layout's picture of the whole board and tray.
 ##
-## The frames are in field units. The tray frame is where the pieces must be dealt (Deal.deal's tray), and the board
-## frame is the part of the board to draw; the layout says where both lie on the view.
-extends RefCounted
+## The frames (shape_frames.gd) are in field units; the layout says where they lie on the view. On a zoomed phone the
+## pointer and every piece stay inside the two frames together, as today's app keeps them in its cropped world.
+extends "res://scripts/shape/shape_frames.gd"
 
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Deal := preload("res://scripts/shape/shape_deal.gd")
 const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
-const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Same := preload("res://scripts/shape/shape_fit.gd")
 
 ## Shares of the control unit, narrower than shape_layout's columns so that the frames get the width. At 640 x 356:
@@ -32,23 +31,17 @@ const FIT_ATTEMPTS := 10
 static var _scales: Dictionary[String, float] = {}
 
 var layout: Layout
-var board_frame := Rect2()
-var tray_frame := Rect2()
+## The zoom's px per unit, or 0 when this view is not zoomed.
+var _zoom := 0.0
 
 
 ## "phone" is for the caller to know: a TV and a narrow phone have the same shape, and the view is in screen pixels.
 static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool) -> Same:
 	var out := Same.new()
 	out.layout = Layout.of(view, safe)
-	out.board_frame = Constants.BOARD
-	out.tray_frame = Constants.TRAY
 	if not phone:
 		return out
-	var unit := minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
-	var margin := MARGIN * unit
-	var right := (2.0 * TURN + TURN_GAP) * unit
-	var room := Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, margin),
-		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin, 2.0 * margin))
+	var room := _room(view, safe)
 	var picture := _picture(puzzle).grow(PICTURE_MARGIN)
 	var scale := _known_scale(puzzle, room.size, picture, out.layout.px_per_unit)
 	# No scale above shape_layout's own holds every deal: its whole board and tray stay.
@@ -56,9 +49,36 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool) -> Same:
 		return out
 	out.board_frame = picture
 	out.tray_frame = _tray_at(scale, room.size, picture)
+	out.field = picture.merge(out.tray_frame)
+	out.start = Vector2(picture.position.x + START_INSET, picture.get_center().y)
+	out._zoom = scale
 	out._place_frames(room, scale)
-	out._place_controls(safe, unit)
+	out._place_controls(safe, _unit(view))
 	return out
+
+
+## Places the same frames on a view that changed in mid-round: the pieces lie in them, so only the zoom and the
+## controls move. A bigger view does not zoom further until the next round.
+func relay(view: Vector2, safe: Rect2) -> void:
+	layout = Layout.of(view, safe)
+	if _zoom == 0.0:
+		return
+	var room := _room(view, safe)
+	_place_frames(room, minf(_zoom, minf(room.size.x / field.size.x, room.size.y / field.size.y)))
+	_place_controls(safe, _unit(view))
+
+
+static func _unit(view: Vector2) -> float:
+	return minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
+
+
+## Where the frames may lie: between the stick's column and the right column.
+static func _room(view: Vector2, safe: Rect2) -> Rect2:
+	var unit := _unit(view)
+	var margin := MARGIN * unit
+	var right := (2.0 * TURN + TURN_GAP) * unit
+	return Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, margin),
+		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin, 2.0 * margin))
 
 
 ## The box around every target outline, in field units.

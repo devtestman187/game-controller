@@ -9,11 +9,14 @@ const Deal := preload("res://scripts/shape/shape_deal.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
 const ShapeEvent := preload("res://scripts/shape/shape_event.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
 
 var puzzle: Puzzle
+## The part of the field this round is played in.
+var frames: Frames
 ## Where each piece is, in the puzzle's order.
 var lies: Array[Lie] = []
-var pointer: Vector2 = Vector2(Constants.START_X, Constants.BOARD.get_center().y)
+var pointer: Vector2
 ## The index of the piece in hand, or -1.
 var held: int = -1
 
@@ -24,9 +27,12 @@ var _grab_down: bool = false
 var _next_layer: int = 0
 
 
-func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator) -> void:
+## Without frames: the whole board and tray.
+func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = null) -> void:
 	puzzle = of_puzzle
-	lies = Deal.deal(puzzle, rng)
+	frames = Frames.new() if of_frames == null else of_frames
+	pointer = frames.start
+	lies = Deal.deal(puzzle, rng, frames.tray_frame)
 	_next_layer = lies.size()
 
 
@@ -116,13 +122,20 @@ func _turn(controls: Controls, dt: float) -> void:
 
 func _pointer_in_field(at: Vector2) -> Vector2:
 	var margin := Vector2.ONE * Constants.POINTER_RADIUS
-	return at.clamp(Vector2(0, Constants.FIELD_TOP) + margin, Constants.FIELD_SIZE - margin)
+	return at.clamp(frames.field.position + margin, frames.field.end - margin)
 
 
-## The nearest place to "at" where the whole turned piece is inside the field.
+## The nearest place to "at" where the whole turned piece is inside the field; a piece bigger than the field is
+## centered in it.
 func _inside_field(piece: int, at: Vector2) -> Vector2:
 	var box := puzzle.pieces[piece].outline.bounds(lies[piece].angle_deg)
-	return at.clamp(Vector2(0, Constants.FIELD_TOP) - box.position, Constants.FIELD_SIZE - box.end)
+	var low := frames.field.position - box.position
+	var high := frames.field.end - box.end
+	return Vector2(_between(at.x, low.x, high.x), _between(at.y, low.y, high.y))
+
+
+static func _between(at: float, low: float, high: float) -> float:
+	return (low + high) / 2.0 if low > high else clampf(at, low, high)
 
 
 ## The pointer takes the top piece it stands on, else the one with the nearest outline within reach.
@@ -172,7 +185,7 @@ func _drop(events: Array[ShapeEvent]) -> void:
 		lie.angle_deg = Outline.snap_angle_deg(
 			lie.angle_deg, _fit_angle(piece, slot), puzzle.pieces[piece].outline.symmetry_deg())
 		events.append(ShapeEvent.new(ShapeEvent.Kind.SNAP, piece))
-	elif Constants.BOARD.has_point(lie.pos):
+	elif frames.board_frame.has_point(lie.pos):
 		lie.state = Lie.State.WRONG
 		events.append(ShapeEvent.new(ShapeEvent.Kind.WRONG, piece))
 	else:
