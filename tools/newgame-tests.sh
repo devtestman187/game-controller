@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd twice, one group after the other, because the runner stops itself after 100 s. The groups split every
-# test file by name: --skip=test_rally_ runs the files whose name does not start with test_rally_, and
-# --only=test_rally_ runs the rest, so the two runs cover every file. GODOT names the Godot console program.
+# tests/run.gd three times, one group after the other, because the runner stops itself after 100 s. The groups split
+# the test files by name: one --only= run for each prefix in GROUPS_BY_PREFIX, then one --skip= run with all of them, so
+# every file, a new one too, is in exactly one group (no prefix may start another). GODOT names the Godot console
+# program.
 #
 #   GODOT=<program> bash tools/newgame-tests.sh
 #
-# Exit 0 only when both groups print "RESULT: PASS <n>" with n at least 1 and exit 0. 1 on any failure, 77 with a
+# Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0. 1 on any failure, 77 with a
 # "skipped: <why>" line when GODOT is unset (check.sh prints that as SKIPPED, never as a pass).
 set -u
 
@@ -45,8 +46,12 @@ run_group() {
   fi
 }
 
-run_group "tests without test_rally_" --skip=test_rally_
-run_group "test_rally_ tests" --only=test_rally_
+GROUPS_BY_PREFIX=(test_join_ test_rally_)
+for prefix in "${GROUPS_BY_PREFIX[@]}"; do
+  run_group "${prefix} tests" "--only=$prefix"
+done
+rest="$(IFS=,; echo "${GROUPS_BY_PREFIX[*]}")"
+run_group "tests without $rest" "--skip=$rest"
 
 if [ "$failed" = 0 ]; then
   echo "+$passed: All tests passed!"

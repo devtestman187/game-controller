@@ -1,7 +1,8 @@
 ## Test runner: godot --headless --path newgame --script res://tests/run.gd
 ## Runs every test_* function of tests/test_*.gd. After "--", --fixtures (or --fixtures=<folder>) runs the planted
-## tests in tests/fixtures/ instead. --only=<prefix> runs only the files whose name starts with the prefix;
-## --skip=<prefix> leaves those files out; both together apply --only first. A filter prints one FILTER line.
+## tests in tests/fixtures/ instead. --only=<prefixes> runs only the files whose name starts with one of the
+## prefixes (comma-separated); --skip=<prefixes> leaves those files out; both together apply --only first. A filter
+## prints one FILTER line.
 ## Exit code 0 only when at least one test ran and nothing failed.
 extends SceneTree
 
@@ -60,8 +61,10 @@ func _run() -> void:
 	if not parts.is_empty():
 		print("FILTER " + " ".join(parts))
 	var files: Array[String] = []
+	var only_prefixes := only.split(",", false)
+	var skip_prefixes := skip.split(",", false)
 	for f in DirAccess.get_files_at(dir):
-		if f.begins_with("test_") and f.ends_with(".gd") and _wanted(f, only, skip):
+		if f.begins_with("test_") and f.ends_with(".gd") and _wanted(f, only_prefixes, skip_prefixes):
 			files.append(f)
 	files.sort()
 	for f in files:
@@ -77,11 +80,18 @@ func _run() -> void:
 	quit(0 if _failed == 0 and total > 0 else 1)
 
 
-## True when a file name passes the --only and --skip prefixes (an empty prefix filters nothing).
-func _wanted(file: String, only: String, skip: String) -> bool:
-	if only != "" and not file.begins_with(only):
+## True when a file name passes the --only and --skip prefixes (an empty list filters nothing).
+func _wanted(file: String, only: PackedStringArray, skip: PackedStringArray) -> bool:
+	if not only.is_empty() and not _starts_with_any(file, only):
 		return false
-	return skip == "" or not file.begins_with(skip)
+	return not _starts_with_any(file, skip)
+
+
+func _starts_with_any(file: String, prefixes: PackedStringArray) -> bool:
+	for prefix in prefixes:
+		if file.begins_with(prefix):
+			return true
+	return false
 
 
 func _run_file(path: String) -> void:

@@ -66,6 +66,40 @@ func test_only_then_skip_work_together() -> void:
 	check(text.contains("RESULT: PASS 1"), "missing RESULT line")
 
 
+func test_only_takes_a_list_of_prefixes() -> void:
+	var r := _runner(["--fixtures=filter", "--only=test_alpha_,test_beta_"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("PASS test_alpha_one.gd test_passes"), "missing alpha line")
+	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
+	check(text.contains("RESULT: PASS 2"), "missing RESULT line")
+	check(text.contains("FILTER only=test_alpha_,test_beta_"), "missing FILTER line")
+
+
+func test_skip_takes_a_list_of_prefixes() -> void:
+	var r := _runner(["--fixtures=filter", "--skip=test_alpha_,test_beta_"])
+	eq(r[0], 1, "exit code")
+	var text: String = r[1]
+	check(text.contains("RESULT: FAIL 0 of 0"), "a file of the skip list still ran")
+
+
+func test_every_prefix_of_a_list_counts() -> void:
+	var r := _runner(["--fixtures=filter", "--skip=test_nothing_,test_alpha_"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("PASS test_beta_two.gd test_passes"), "missing beta line")
+	check(not text.contains("test_alpha_one.gd"), "the second prefix of --skip was ignored")
+
+
+## An empty entry must not match every file.
+func test_a_trailing_comma_adds_no_prefix() -> void:
+	var r := _runner(["--fixtures=filter", "--only=test_alpha_,"])
+	eq(r[0], 0, "exit code")
+	var text: String = r[1]
+	check(text.contains("RESULT: PASS 1"), "want only the alpha file")
+	check(not text.contains("test_beta_two.gd"), "beta ran under --only=test_alpha_,")
+
+
 func test_a_prefix_matching_nothing_fails() -> void:
 	var r := _runner(["--fixtures=filter", "--only=test_nothing_"])
 	eq(r[0], 1, "exit code")
