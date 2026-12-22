@@ -45,7 +45,7 @@ var lap_chip := Chip.new()
 var count_chip := Chip.new()
 var call_chip := Chip.new()
 var strip := Panel.new()
-## Left to right: first place first.
+## Top to bottom: first place first.
 var heads: Array[Head] = []
 var card := Places.new()
 
