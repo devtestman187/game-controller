@@ -72,6 +72,7 @@ bash tools/affected.sh           # the suites the working tree's changes reach (
 | --- | --- | --- |
 | `format` | repo root | `dart format --output=none --set-exit-if-changed controller_app tv_test_app packages assets` |
 | `analyze` | repo root | `dart analyze --fatal-infos` |
+| `newgame` | repo root | `bash tools/newgame-tests.sh` (the new game's Godot tests; needs `GODOT`, see below) |
 | `protocol` | `packages/protocol` | `dart test` |
 | `connection` | `packages/connection` | `dart test` (real sockets on localhost) |
 | `metrics` | `packages/metrics` | `dart test` |
@@ -104,6 +105,7 @@ FAIL  puzzle      (24 passed, exit 1, 6s)  log: /tmp/thumbparty-check-.../puzzle
           Actual: <2>
 ```
 
+- **The `newgame` check** runs `newgame/tests` with the Godot console program that `GODOT` names: an import first, then `tests/run.gd`, and it passes only on the runner's `RESULT: PASS` line. Without the program it prints `SKIPPED newgame     (skipped: no Godot program)`, the summary says `Not run: newgame (...)`, and nothing is cached; the exit code is not changed by a skip. Its cache key covers `newgame/`, `packages/puzzle_game/puzzles` and `tools/newgame-tests.sh`. It runs serially with `-j` too. Tested by `tools/tests/newgame-check-test.sh`.
 - **Exit code:** 0 when everything passed, 1 when anything failed, 2 for an unknown check name or a missing tool.
 - **Logs:** one file per check in a new folder under the system temp folder (`$TMPDIR`, `%TEMP%` or `/tmp`), named with the date and time.
 - **Formatting:** the width (120 columns) is set in every `analysis_options.yaml` (`formatter: page_width: 120`), so a plain `dart format .` or the editor's format command gives the same result. To fix a `format` failure: `dart format controller_app tv_test_app packages assets`. CI runs the same command as its **Format** step, before Analyze in `analyze-test-android` (`.github/workflows/ci.yml`), with `--output=none --set-exit-if-changed`: an unformatted file fails the run there too.

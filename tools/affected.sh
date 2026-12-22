@@ -34,6 +34,10 @@
 #   puzzle reads tools/sim and tools/level_new.dart: fuse_skill_test imports tools/sim/bots.dart, and
 #     puzzle_new_test and puzzle_start_table_test import tools/level_new.dart. Neither file imports other
 #     tools files, so these two entries are the whole set.
+#   newgame reads packages/puzzle_game/puzzles (test_shape_library.gd reads the library puzzles) and its own script
+#     tools/newgame-tests.sh.
+# A change under newgame/ also selects tools (tools/tests/ios-pack-test.sh compares the committed iPhone pack with
+# it). That rule is in mark(), not the table: --deps tools stays tools, as its cache key is the whole repo already.
 # An extra folder adds no dependency closure of its own: --deps and --deps-all list only that folder, and
 # a change under it selects the suite itself only (a read, not a code dependency; the path's own package
 # still selects its dependents). A change under assets/ therefore selects host, phone and tv.
@@ -59,13 +63,17 @@ while read -r name dir _; do
   esac
   names+=("$name")
   # The tools suite runs from "." in the table; its folder is tools/.
-  if [ "$name" = tools ] || [ "$name" = runner ]; then folders+=(tools); else folders+=("$dir"); fi
+  case "$name" in
+    tools | runner) folders+=(tools) ;;
+    newgame) folders+=(newgame) ;; # runs from "." too
+    *) folders+=("$dir") ;;
+  esac
 done <<< "$table"
 n=${#names[@]}
 
 # The extra reads (see the header): suite extra_suite[k] reads folder extra_folder[k].
-extra_suite=(look look host host phone phone phone tv puzzle puzzle phone tv)
-extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets tools/sim tools/level_new.dart packages/godot_host packages/godot_host)
+extra_suite=(look look host host phone phone phone tv puzzle puzzle phone tv newgame newgame)
+extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets tools/sim tools/level_new.dart packages/godot_host packages/godot_host packages/puzzle_game/puzzles tools/newgame-tests.sh)
 
 # extra_of <suite>: the extra read folders of that suite, one per line.
 extra_of() {
@@ -175,6 +183,13 @@ mark() {
       ;;
   esac
   local hit=0
+  case "$p" in
+    newgame/*)
+      for ((j = 0; j < n; j++)); do
+        if [ "${names[j]}" = tools ]; then sel[j]=1; fi
+      done
+      ;;
+  esac
   for ((i = 0; i < n; i++)); do
     case "$p" in
       "${folders[i]}" | "${folders[i]}"/*)
