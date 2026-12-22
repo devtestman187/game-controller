@@ -12,6 +12,8 @@ const CAR_SIZE_MIN := 0.5
 const CAR_SIZE_MAX := 1.0
 ## Where the computer drivers start: half strength.
 const DRIVER_STRENGTH_DEFAULT := 0.5
+## The track on screen: the camera, the town and the small map are made for it.
+const DEFAULT_TRACK_ID := "loop_a"
 
 var car_speed := CAR_SPEED_MIN
 var car_size := CAR_SIZE_MAX
@@ -20,3 +22,5 @@ var jump_tiles := 1.0
 var driver_strength := DRIVER_STRENGTH_DEFAULT
 var help := SteeringHelp.Help.LIGHT
 var laps := Rules.LAPS_NORMAL
+## A RallyTrack id. Not a player's setting: it is not saved and is on no page.
+var track_id := DEFAULT_TRACK_ID

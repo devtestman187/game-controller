@@ -25,7 +25,8 @@ const PLAYER_ID := "you"
 const GRID: Array[String] = ["cpu1", "cpu2", "cpu3", PLAYER_ID]
 ## The track's cars; players past this get none.
 const MAX_PLAYERS := 4
-const TRACK_ID := "loop_a"
+## The track of a race whose options name no other.
+const TRACK_ID := Options.DEFAULT_TRACK_ID
 ## The rules run at this step whatever the screen's rate is.
 const STEP_S := 1.0 / 60.0
 ## Most time one call makes up (6 steps): after a longer stall the race waits, and no car leaps ahead.
@@ -68,7 +69,7 @@ func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = 
 		_held[player.id] = Steer.Kind.NONE
 		_away[player.id] = false
 	var slots := _make_slots(race_seed)
-	var track: RallyTrack = RallyTrack.by_id(TRACK_ID)
+	var track: RallyTrack = RallyTrack.by_id(options.track_id)
 	sim = RallySim.new(track, slots, _settings_from(options), RallySim.seeded_draw(race_seed))
 	# The help slider is for the players; the computer cars drive with the usual help.
 	for id in drivers:

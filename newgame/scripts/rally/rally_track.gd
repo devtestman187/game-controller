@@ -9,6 +9,7 @@ const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 ## Not named "Corner": the engine has a global enum of that name.
 const CornerSpec := preload("res://scripts/rally/rally_corner.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
+const LoopB := preload("res://scripts/rally/rally_track_loop_b.gd")
 const Spline := preload("res://scripts/rally/rally_spline.gd")
 const Nearest := preload("res://scripts/rally/rally_nearest.gd")
 
@@ -42,10 +43,15 @@ var _search: Nearest
 var grid_ms: float = 0.0
 
 static var _loop_a: RefCounted = null
+static var _loop_b: RefCounted = null
 
 
 ## The track with this id, or null. The same object each time.
 static func by_id(track_id: String) -> RefCounted:
+	if track_id == "loop_b":
+		if _loop_b == null:
+			_loop_b = _build_loop_b()
+		return _loop_b
 	if track_id != "loop_a":
 		return null
 	if _loop_a == null:
@@ -53,6 +59,20 @@ static func by_id(track_id: String) -> RefCounted:
 				Data.LOOP_A_RABBIT_PROGRESS_TILES)
 		_loop_a.set(&"ramps", Data.loop_a_ramps())
 	return _loop_a
+
+
+# Loop B's things are authored as spots on the board, so they are placed once the loop can say how far along each is.
+static func _build_loop_b() -> RefCounted:
+	var no_items: Array[ItemSpec] = []
+	var no_corners: Array[CornerSpec] = []
+	var track := new("loop_b", LoopB.waypoints(), no_items, no_corners, 0.0)
+	var at := func(spot: Vector2) -> float: return track.nearest_progress(spot.x, spot.y)
+	track.board_tiles = LoopB.BOARD_TILES
+	track.items = LoopB.items(at)
+	track.corners = LoopB.corners(at)
+	track.ramps = LoopB.ramps(at)
+	track.rabbit_progress = at.call(LoopB.RABBIT_SPOT + LoopB.SHIFT)
+	return track
 
 
 func _init(track_id: String, points: Array[RallyVec], on_road: Array[ItemSpec], turns: Array[CornerSpec],

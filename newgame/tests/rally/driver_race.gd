@@ -1,4 +1,5 @@
-## Races driven by computer drivers only, on loop A with ramps and no hazards, and what happened in them.
+## Races driven by computer drivers only, on loop A unless told another, with ramps and no hazards, and what happened in
+## them.
 extends RefCounted
 
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -20,6 +21,8 @@ var dt := 1.0 / 60.0
 var longest_stall_s := 0.0
 var takeoffs := 0
 var pad_boosts := 0
+## Steps on which a car was pushed back off a wall.
+var wall_bumps := 0
 ## Every input and the first car's position, step by step; filled only when `keep_trace`.
 var trace: Array[String] = []
 var keep_trace := false
@@ -29,7 +32,7 @@ var _mark_s: Dictionary[String, float] = {}
 
 
 ## One car for each strength. `rules` gets ramps on and hazards off.
-func _init(strengths: Array[float], race_seed: int, rules: RallySettings) -> void:
+func _init(strengths: Array[float], race_seed: int, rules: RallySettings, track_id := "loop_a") -> void:
 	rules.ramps = true
 	rules.hazards = false
 	var slots: Array[RallySlot] = []
@@ -37,7 +40,7 @@ func _init(strengths: Array[float], race_seed: int, rules: RallySettings) -> voi
 		var id := "c%d" % i
 		slots.append(RallySlot.new(id, RallySlot.Kind.CPU))
 		drivers[id] = RallyDriver.new(id, strengths[i], race_seed * 16 + i)
-	var track: RallyTrack = RallyTrack.by_id("loop_a")
+	var track: RallyTrack = RallyTrack.by_id(track_id)
 	sim = RallySim.new(track, slots, rules, RallySim.seeded_draw(race_seed))
 
 
@@ -50,6 +53,8 @@ func step() -> void:
 			takeoffs += 1
 		elif event.kind == RallyCar.Event.PAD_BOOST:
 			pad_boosts += 1
+		elif event.kind == RallyCar.Event.WALL_BUMP:
+			wall_bumps += 1
 	for id: String in drivers:
 		_note_stall(id)
 	if keep_trace:
