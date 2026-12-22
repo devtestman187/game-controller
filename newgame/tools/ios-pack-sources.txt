@@ -1,4 +1,4 @@
-pack 3380382e85d0454cb761f656265418a09c28bc866545322092338a5567f59cb3
+pack 429fbeefda80ad32e6d7ce78adb0915ec1f34b8c2917b67b814bbacf7bee3bc1
 349b6ecef8a358ede29b7bf74a08196be5d71b25 assets/fonts/fredoka/Fredoka-Variable.ttf
 e4b141a857b0f2b382cc630e23ef6c74d0ef31b9 assets/fonts/fredoka/Fredoka-Variable.ttf.import
 791a98de7893b9bb62d06729745d00655e791a40 assets/fonts/fredoka/OFL.txt
@@ -216,5 +216,5 @@ b71726fc5947230bb6298b2fd376b0b6e4d668ff scripts/speed_town.gd
 9deeed9c457bd9a27074e40b17f1a5e9b4565f34 scripts/speed_view.gd
 e75c5839415ddadca577908b14ba04d9775d5e3a scripts/stand_in.gd
 cdfb98acb914ca5c66b85079256bfe3eadfb746d scripts/start.gd
-1702e81e1c77053f5b6f42e25d869f68a894a832 scripts/style.gd
+76e091e6d01cbc3ecea493b0abb1801067631407 scripts/style.gd
 36266272e296f45f45a03d46db91258ef6d00da4 scripts/track.gd
