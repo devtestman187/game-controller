@@ -33,14 +33,6 @@ func test_all_values() -> void:
 	eq(f.errors.size(), 0, "errors")
 
 
-func test_trial_is_off_unless_named_without_a_value() -> void:
-	eq(_parse([]).trial, false, "default")
-	eq(_parse(["--trial"]).trial, true, "named")
-	eq(_parse(["--trial"]).errors.size(), 0, "errors")
-	var f := _parse(["--trial=1"])
-	eq([f.trial, f.errors.size()], [false, 1], "with a value")
-
-
 func test_rules_is_empty_unless_it_names_rally() -> void:
 	eq(_parse([]).get("rules"), "", "default")
 	eq(_parse(["--rules=rally"]).get("rules"), "rally", "rally")

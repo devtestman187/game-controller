@@ -1,7 +1,7 @@
-## The trial log of finding the host: turns numbers into lines with a fixed prefix and prints them, only when `on`
-## (the --trial flag). The phone's line is one per try, a try being one search; the host's line says what its
-## answerer has counted. Lines hold numbers, the OS and the kind of device: never an address, join number, code,
-## secret or device id.
+## The trial log of finding the host: turns numbers into lines with a fixed prefix and prints them, always in this
+## trial app, since a phone takes no flags. The phone's line is one per try, a try being one search; the host's line
+## says what its answerer has counted. Lines hold numbers, the OS and the kind of device: never an address, join
+## number, code, secret or device id.
 extends RefCounted
 
 const Finder := preload("res://scripts/join/finder.gd")
@@ -13,7 +13,8 @@ const HOST_PREFIX := "FIND-HOST"
 ## The host's numbers change with every question, so its line comes at most this often.
 const HOST_EVERY_MS := 10000
 
-var on := false
+## Also given each phone line, to keep where it can be read without a cable.
+var keep := Callable()
 
 ## The try not yet printed, null when there is none.
 var _trial: SweepTrial
@@ -29,8 +30,6 @@ var _host_line_ms := -HOST_EVERY_MS
 
 ## A search has started on this finder.
 func begin(finder: Finder) -> void:
-	if not on:
-		return
 	_trial = finder.trial
 	_seen = false
 	_first = finder.last_good == ""
@@ -53,18 +52,20 @@ func end_try(finder: Finder) -> String:
 	_hosts = maxi(_hosts, finder.hosts().size())
 	var line := _phone_line(_trial)
 	_trial = null
+	if keep.is_valid():
+		keep.call(line)
 	return _print(line)
 
 
 func host(answerer: Answerer, now_ms: int) -> String:
-	if not on or _counts(answerer) == _host_counts or now_ms - _host_line_ms < HOST_EVERY_MS:
+	if _counts(answerer) == _host_counts or now_ms - _host_line_ms < HOST_EVERY_MS:
 		return ""
 	return _host_line(answerer, now_ms)
 
 
 ## The last line of a host, whether or not anything changed.
 func host_closed(answerer: Answerer, now_ms: int) -> String:
-	return _host_line(answerer, now_ms) if on else ""
+	return _host_line(answerer, now_ms)
 
 
 func _phone_line(trial: SweepTrial) -> String:

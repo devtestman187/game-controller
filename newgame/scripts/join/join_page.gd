@@ -12,6 +12,8 @@ const SweepFinder := preload("res://scripts/join/sweep_finder.gd")
 const UdpSocket := preload("res://scripts/join/udp_socket.gd")
 const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
+const SpeedResults := preload("res://scripts/speed_results.gd")
+const SearchResult := preload("res://scripts/join/search_result.gd")
 
 const ALL_INTERFACES := "*"
 ## The least height a finger can hit.
@@ -33,6 +35,10 @@ var last_host: LastHostFile = default_last_host.call()
 var loopback_ok := false
 var flags: Flags
 var safe: Variant = null
+## Where a search's summary is kept; set by the start page, null keeps nothing.
+var results: SpeedResults = null
+## The local day and time; tests replace it.
+var clock := func() -> String: return Time.get_datetime_string_from_system(false, true).left(16)
 ## Where the host listens and which addresses the device has. Tests replace all three before pressing Host.
 var bind_address := ALL_INTERFACES
 var port := HostServer.DEFAULT_PORT
@@ -72,7 +78,6 @@ func _open_host() -> void:
 	host.bind_address = bind_address
 	host.port = port
 	host.addresses = addresses
-	host.trial_log.on = _trial()
 	add_child(host)
 	_leave_entry()
 
@@ -84,15 +89,16 @@ func _open_join() -> void:
 	player.finder = make_finder.call(interfaces)
 	player.last_host = last_host
 	player.loopback_ok = loopback_ok
-	player.trial_log.on = _trial()
+	player.trial_log.keep = _keep_search
 	add_child(player)
 	_leave_entry()
 	player.focus_first(back_button)
 
 
-## The --trial flag. A scene mounted on its own has no flags.
-func _trial() -> bool:
-	return flags != null and flags.trial
+## The search's summary line goes under "Last results".
+func _keep_search(line: String) -> void:
+	if results != null:
+		results.add(SearchResult.of(line, clock.call()))
 
 
 ## Back goes one step: from the typed address to the search, else out of the scene.

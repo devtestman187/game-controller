@@ -1,9 +1,8 @@
-## The trial log: what each line holds, when it comes out, that only --trial turns it on and that no line holds an
-## address. The device is 192.168.1.20 and the socket has no network.
+## The trial log: what each line holds, when it comes out, that it needs no flag and that no line holds an address.
+## The device is 192.168.1.20 and the socket has no network.
 extends "res://tests/join_player_case.gd"
 
 const TrialLog := preload("res://scripts/join/trial_log.gd")
-const Flags := preload("res://scripts/flags.gd")
 const Answerer := preload("res://scripts/join/host_answerer.gd")
 const SweepFinder := preload("res://scripts/join/sweep_finder.gd")
 const FakeFinder := preload("res://scripts/join/fake_finder.gd")
@@ -31,7 +30,6 @@ func _interfaces() -> Array:
 ## A sweep started with the log watching it.
 func _sweep() -> SweepFinder:
 	var finder := SweepFinder.new(socket, _interfaces, 47810)
-	trial_log.on = true
 	OS.add_logger(printed)
 	finder.start()
 	trial_log.begin(finder)
@@ -65,7 +63,6 @@ func test_the_line_of_a_try_that_found_a_host() -> void:
 	var finder := SweepFinder.new(socket, _interfaces, 47810)
 	finder.last_good = "192.168.1.9"
 	finder.join_number = 37
-	trial_log.on = true
 	OS.add_logger(printed)
 	finder.start()
 	trial_log.begin(finder)
@@ -128,7 +125,6 @@ func test_the_line_comes_when_the_search_ends_and_the_next_search_is_a_new_try()
 
 func test_the_host_line_comes_at_most_every_10_seconds_while_the_numbers_change() -> void:
 	var answerer := Answerer.new()
-	trial_log.on = true
 	OS.add_logger(printed)
 	trial_log.host(answerer, 0)
 	eq(printed.lines.size(), 0, "nothing heard yet")
@@ -148,24 +144,11 @@ func test_the_host_line_comes_at_most_every_10_seconds_while_the_numbers_change(
 	_no_address()
 
 
-func test_an_off_log_prints_nothing() -> void:
-	var finder := SweepFinder.new(socket, _interfaces, 47810)
-	OS.add_logger(printed)
-	finder.start()
-	trial_log.begin(finder)
-	_pictures(finder, 2, 100)
-	trial_log.end_try(finder)
-	trial_log.host(Answerer.new(), 0)
-	trial_log.host_closed(Answerer.new(), 0)
-	eq(printed.lines.size(), 0, "off by default")
-
-
 ## The Join page over a sweep that a host at 192.168.1.9 answers.
-func _open_sweeping(args: Array) -> void:
+func _open_sweeping() -> void:
 	socket.answering = ["192.168.1.9"]
 	OS.add_logger(printed)
 	await open_finding(1, Vector2i(1280, 800), null, func(page_: JoinPage) -> void:
-		page_.flags = Flags.parse(PackedStringArray(args))
 		page_.last_host.write("192.168.1.9")
 		page_.make_finder = func(_own: Callable) -> SweepFinder:
 			return SweepFinder.new(socket, _interfaces, 47810))
@@ -178,7 +161,7 @@ func _leave() -> void:
 
 
 func test_leaving_the_join_page_prints_its_try_without_addresses() -> void:
-	await _open_sweeping(["--trial"])
+	await _open_sweeping()
 	for i in 3:
 		joiner.picture(100)
 	eq(printed.lines.size(), 0, "searching")
@@ -191,16 +174,8 @@ func test_leaving_the_join_page_prints_its_try_without_addresses() -> void:
 	_no_address()
 
 
-func test_the_join_page_without_the_flag_prints_nothing() -> void:
-	await _open_sweeping([])
-	for i in 3:
-		joiner.picture(100)
-	_leave()
-	eq(printed.lines.size(), 0, "no flag")
-
-
 func test_try_again_on_the_page_ends_one_try_and_starts_the_next() -> void:
-	await _open_sweeping(["--trial"])
+	await _open_sweeping()
 	joiner.picture(100)
 	joiner.found_view.again_button.pressed.emit()
 	eq(printed.lines.size(), 1, "the first try")
@@ -212,8 +187,7 @@ func test_try_again_on_the_page_ends_one_try_and_starts_the_next() -> void:
 func test_joining_a_host_prints_the_try_once() -> void:
 	start()
 	OS.add_logger(printed)
-	await open_finding(1, Vector2i(1280, 800), null, func(page_: JoinPage) -> void:
-		page_.flags = Flags.parse(PackedStringArray(["--trial"])))
+	await open_finding(1)
 	(joiner.finder as FakeFinder).say({"address": LOOPBACK, "port": server.port(), "name": "TV"})
 	joiner.picture(100)
 	joiner.found_view.code.text = server.code()
@@ -228,7 +202,6 @@ func test_joining_a_host_prints_the_try_once() -> void:
 func test_the_host_page_prints_its_counts_and_again_on_close() -> void:
 	OS.add_logger(printed)
 	await open_page()
-	page.flags = Flags.parse(PackedStringArray(["--trial"]))
 	page.host_button.pressed.emit()
 	await settle()
 	host = page.host
