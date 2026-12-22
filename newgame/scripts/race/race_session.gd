@@ -1,5 +1,6 @@
-## One race of the player against three computer cars, without drawing: it runs the rules in fixed steps, drives the
-## computer cars and answers what the page shows. No nodes and no clock: the page passes the time that went by.
+## One race without drawing: it runs the rules in fixed steps, takes each player's input, drives the computer cars and
+## the cars of players who are away, and answers what the pages show. One player races three computer cars; two to four
+## race each other alone. No nodes and no clock: the page passes the time that went by.
 extends RefCounted
 
 const RallySim := preload("res://scripts/rally/rally_sim.gd")
@@ -14,10 +15,15 @@ const DriftTiming := preload("res://scripts/rally/drift_timing.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Options := preload("res://scripts/race/race_options.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
 
+## The player of a race that is not told who plays.
 const PLAYER_ID := "you"
-## Front to back. The player starts last, so the other cars are ahead in view and every pass is a gain.
+## The grid of that race, front to back. A lone player starts last, so the other cars are ahead in view and every pass
+## is a gain.
 const GRID: Array[String] = ["cpu1", "cpu2", "cpu3", PLAYER_ID]
+## The track's cars; players past this get none.
+const MAX_PLAYERS := 4
 const TRACK_ID := "loop_a"
 ## The rules run at this step whatever the screen's rate is.
 const STEP_S := 1.0 / 60.0
@@ -28,11 +34,17 @@ const STEP_SLACK_S := 1e-9
 ## Spreads the race's seed, so that no two drivers of nearby races share theirs.
 const DRIVER_SEEDS_PER_RACE := 16
 
-## The rules' world, for drawing; only advance() changes it.
+## The rules' world, for drawing; only run_for() and advance() change it.
 var sim: RallySim
+## The players who have a car, in seat order.
+var players: Array[RacePlayer] = []
 ## The computer cars' drivers, by car id.
 var drivers: Dictionary[String, RallyDriver] = {}
 
+# What each player holds, whether they are away, and who drives their car while they are; all by player id.
+var _held: Dictionary[String, Steer.Kind] = {}
+var _away: Dictionary[String, bool] = {}
+var _stand_ins: Dictionary[String, RallyDriver] = {}
 var _seed: int
 var _strength: float
 # The picture's setting, kept only for the log: the rules' car size stays the full one.
@@ -41,23 +53,44 @@ var _car_size: float
 var _waiting_s := 0.0
 
 
-func _init(options: Options, race_seed: int) -> void:
+## `in_seat_order` is who plays; with nobody named, it is the one player PLAYER_ID.
+func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = []) -> void:
 	_seed = race_seed
 	_strength = clampf(options.driver_strength, 0.0, 1.0)
 	_car_size = clampf(options.car_size, Options.CAR_SIZE_MIN, Options.CAR_SIZE_MAX)
-	var slots: Array[RallySlot] = []
-	for i in GRID.size():
-		var id := GRID[i]
-		var is_player := id == PLAYER_ID
-		slots.append(RallySlot.new(id, RallySlot.Kind.PHONE if is_player else RallySlot.Kind.CPU))
-		if not is_player:
-			drivers[id] = RallyDriver.new(id, _strength, race_seed * DRIVER_SEEDS_PER_RACE + i)
+	players = in_seat_order.slice(0, MAX_PLAYERS)
+	if players.is_empty():
+		players = [RacePlayer.new(PLAYER_ID)]
+	for player in players:
+		_held[player.id] = Steer.Kind.NONE
+		_away[player.id] = false
+	var slots := _make_slots(race_seed)
 	var track: RallyTrack = RallyTrack.by_id(TRACK_ID)
 	sim = RallySim.new(track, slots, _settings_from(options), RallySim.seeded_draw(race_seed))
-	# The help slider is for the player; the computer cars drive with the usual help.
+	# The help slider is for the players; the computer cars drive with the usual help.
 	for id in drivers:
 		sim.help_of[id] = RallySettings.new().help
-	sim.tie_winner = PLAYER_ID
+	sim.tie_winner = players[0].id if players.size() == 1 else ""
+
+
+# The cars front to back, each with its driver: computer cars only for a lone player, who starts behind them.
+func _make_slots(race_seed: int) -> Array[RallySlot]:
+	var ids: Array[String] = []
+	if players.size() == 1:
+		ids.assign(GRID.slice(0, GRID.find(PLAYER_ID)))
+	for player in players:
+		ids.append(player.id)
+	var slots: Array[RallySlot] = []
+	for i in ids.size():
+		var id := ids[i]
+		var is_player := _held.has(id)
+		slots.append(RallySlot.new(id, RallySlot.Kind.PHONE if is_player else RallySlot.Kind.CPU))
+		var driver_seed := race_seed * DRIVER_SEEDS_PER_RACE + i
+		if is_player:
+			_stand_ins[id] = RallyDriver.new(id, Options.DRIVER_STRENGTH_DEFAULT, driver_seed)
+		else:
+			drivers[id] = RallyDriver.new(id, _strength, driver_seed)
+	return slots
 
 
 static func _settings_from(options: Options) -> RallySettings:
@@ -72,40 +105,81 @@ static func _settings_from(options: Options) -> RallySettings:
 	return rules
 
 
-## Lets `delta_s` seconds pass with the player holding `player_steer`, and returns what happened in the steps run.
+## What a player holds from the next step on. An id without a car changes nothing.
+func set_input(id: String, held: Steer.Kind) -> void:
+	if _held.has(id):
+		_held[id] = held
+
+
+## While a player is away the computer drives their car. An id without a car changes nothing.
+func set_away(id: String, away: bool) -> void:
+	if _away.has(id):
+		_away[id] = away
+
+
+## Lets `delta_s` seconds pass with the first player holding `player_steer`, as run_for() does.
 func advance(delta_s: float, player_steer: Steer.Kind) -> Array[RallySimEvent]:
+	set_input(players[0].id, player_steer)
+	return run_for(delta_s)
+
+
+## Lets `delta_s` seconds pass and returns what happened in the steps run.
+func run_for(delta_s: float) -> Array[RallySimEvent]:
 	var events: Array[RallySimEvent] = []
 	_waiting_s = minf(_waiting_s + maxf(delta_s, 0.0), MAX_CATCH_UP_S)
 	while _waiting_s >= STEP_S - STEP_SLACK_S and not sim.race_over():
 		_waiting_s -= STEP_S
-		var inputs: Dictionary[String, Steer.Kind] = {PLAYER_ID: player_steer}
-		for id in drivers:
-			inputs[id] = drivers[id].steer(sim)
-		events.append_array(sim.step(STEP_S, inputs))
+		events.append_array(sim.step(STEP_S, _step_inputs()))
 	return events
+
+
+# What every car holds for the coming step.
+func _step_inputs() -> Dictionary[String, Steer.Kind]:
+	var inputs: Dictionary[String, Steer.Kind] = {}
+	for id in _held:
+		# Asked on every step, away or not: a driver that has followed the whole race can take over at once, where a
+		# new one would take the race so far for one long step and start with a mistake.
+		var computer := _stand_ins[id].steer(sim)
+		inputs[id] = computer if _away[id] else _held[id]
+	for id in drivers:
+		inputs[id] = drivers[id].steer(sim)
+	return inputs
 
 
 func countdown_left_s() -> float:
 	return sim.countdown_remaining_s()
 
 
-## The lap the player is on, from 1 to the race's laps.
+## The lap the first player is on, from 1 to the race's laps.
 func lap() -> int:
-	return mini(_player().laps_completed + 1, sim.settings.laps)
+	return lap_of(players[0].id)
 
 
-## The player's place, from 1.
+## The first player's place, from 1.
 func place() -> int:
-	return places().find(PLAYER_ID) + 1
+	return place_of(players[0].id)
 
 
+## The first player's bolts.
 func bolts() -> int:
-	return _player().bolts
+	return bolts_of(players[0].id)
 
 
-## True once the player's car has run all its laps.
+func lap_of(id: String) -> int:
+	return mini(_car(id).laps_completed + 1, sim.settings.laps)
+
+
+func place_of(id: String) -> int:
+	return places().find(id) + 1
+
+
+func bolts_of(id: String) -> int:
+	return _car(id).bolts
+
+
+## True once the first player's car has run all its laps.
 func player_finished() -> bool:
-	return _player().finished
+	return _car(players[0].id).finished
 
 
 ## 0 when the last call has not started or the race is over.
@@ -155,5 +229,5 @@ static func _on_off(on: bool) -> String:
 	return "on" if on else "off"
 
 
-func _player() -> RallyCar:
-	return sim.cars[PLAYER_ID]
+func _car(id: String) -> RallyCar:
+	return sim.cars[id]
