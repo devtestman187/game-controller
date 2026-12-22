@@ -81,8 +81,11 @@ static func seeded_draw(from_seed: int) -> Callable:
 
 
 func _spawn(id: String, slot: int) -> RallyCar:
-	var row := slot >> 1
-	var lane := -1.0 if slot % 2 == 0 else 1.0
+	var start_row := _slots[slot].start_row
+	var paired := start_row == RallySlot.IN_PAIRS
+	var row := slot >> 1 if paired else start_row
+	# Left and right in turn: within a row of a pair, or row by row where each car has its own.
+	var lane := -1.0 if (slot if paired else start_row) % 2 == 0 else 1.0
 	var progress := -(Rules.GRID_FIRST_ROW_TILES + row * Rules.GRID_ROW_SPACING_TILES)
 	var p := track.point_at(progress)
 	var t := track.tangent_at(progress)

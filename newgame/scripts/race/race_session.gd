@@ -17,11 +17,12 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RaceBlend := preload("res://scripts/race/race_blend.gd")
+const RaceStart := preload("res://scripts/race/race_start.gd")
 
 ## The player of a race that is not told who plays.
 const PLAYER_ID := "you"
-## The grid of that race, front to back. A lone player starts last, so the other cars are ahead in view and every pass
-## is a gain.
+## The cars of that race in seat order, which is the grid of loop_a, front to back. A lone player starts last there, so
+## the other cars are ahead in view and every pass is a gain.
 const GRID: Array[String] = ["cpu1", "cpu2", "cpu3", PLAYER_ID]
 ## The track's cars; players past this get none.
 const MAX_PLAYERS := 4
@@ -57,8 +58,10 @@ var _car_size: float
 var _waiting_s := 0.0
 
 
-## `in_seat_order` is who plays; with nobody named, it is the one player PLAYER_ID.
-func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = []) -> void:
+## `in_seat_order` is who plays; with nobody named, it is the one player PLAYER_ID. `scores`, by player id, order the
+## start where one car takes each row.
+func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = [],
+		scores: Dictionary[String, float] = {}) -> void:
 	_seed = race_seed
 	_strength = clampf(options.driver_strength, 0.0, 1.0)
 	_car_size = clampf(options.car_size, Options.CAR_SIZE_MIN, Options.CAR_SIZE_MAX)
@@ -69,6 +72,8 @@ func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = 
 		_held[player.id] = Steer.Kind.NONE
 		_away[player.id] = false
 	var slots := _make_slots(race_seed)
+	if RaceStart.one_per_row(options.track_id):
+		RaceStart.give_rows(slots, scores, race_seed)
 	var track: RallyTrack = RallyTrack.by_id(options.track_id)
 	sim = RallySim.new(track, slots, _settings_from(options), RallySim.seeded_draw(race_seed))
 	# The help slider is for the players; the computer cars drive with the usual help.
@@ -77,7 +82,7 @@ func _init(options: Options, race_seed: int, in_seat_order: Array[RacePlayer] = 
 	sim.tie_winner = players[0].id if players.size() == 1 else ""
 
 
-# The cars front to back, each with its driver: computer cars only for a lone player, who starts behind them.
+# The cars in seat order, each with its driver: computer cars only for a lone player, in the seats ahead of theirs.
 func _make_slots(race_seed: int) -> Array[RallySlot]:
 	var ids: Array[String] = []
 	if players.size() == 1:
