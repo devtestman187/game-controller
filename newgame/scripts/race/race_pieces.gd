@@ -43,7 +43,8 @@ func _init(kit: Kit, track: RallyTrack, parent: Node) -> void:
 
 
 ## bolts_of is the car whose collected bolts are gone; "" shows them all, for a screen that several players share.
-func place(sim: RallySim, bolts_of := RaceSession.PLAYER_ID) -> void:
+## at_s is the race's time of the picture being drawn, between two steps; with none it is the rules' own.
+func place(sim: RallySim, bolts_of := RaceSession.PLAYER_ID, at_s := -1.0) -> void:
 	var none: Array[int] = []
 	var taken := none if bolts_of == "" else sim.car_items[bolts_of].taken_items()
 	# The same list means nothing changed (and a new race's car has lists of its own).
@@ -51,12 +52,11 @@ func place(sim: RallySim, bolts_of := RaceSession.PLAYER_ID) -> void:
 		_shown_taken = taken
 		for i: int in bolts:
 			bolts[i].visible = not taken.has(i)
-	_place_rabbit(sim)
+	_place_rabbit(sim, sim.time_s if at_s < 0.0 else at_s)
 
 
-func _place_rabbit(sim: RallySim) -> void:
+func _place_rabbit(sim: RallySim, time: float) -> void:
 	var schedule: RallyRabbit = sim.world.rabbit
-	var time := sim.time_s
 	var warned := schedule.warning_at(time)
 	var crossing := schedule.active_at(time)
 	rabbit.visible = warned or crossing

@@ -59,14 +59,14 @@ func set_car_scale(car_scale: float) -> void:
 ## Places everything as the session's race stands now.
 func update(session: RaceSession) -> void:
 	_cars.place(session)
-	_pieces.place(session.sim)
-	# The camera goes by the same place and time as the drawn car, or the car would slide against it.
 	var share := session.draw_share()
+	var time_s := session.blend.time_s(session.sim, share)
+	_pieces.place(session.sim, RaceSession.PLAYER_ID, time_s)
+	# The camera goes by the same place and time as the drawn car, or the car would slide against it.
 	var to := session.blend.to_of(RaceSession.PLAYER_ID, session.sim)
 	var from := session.blend.from_of(RaceSession.PLAYER_ID, to)
 	var car: RallyCar = session.sim.cars[RaceSession.PLAYER_ID]
-	_camera.follow(session.sim.track, lerpf(from.distance, to.distance, share), car.cruise,
-		session.blend.time_s(session.sim, share))
+	_camera.follow(session.sim.track, lerpf(from.distance, to.distance, share), car.cruise, time_s)
 
 
 ## Where the things of the town stand, in tiles.

@@ -108,7 +108,8 @@ func _draw(max_aside_step: float) -> void:
 		_turn_face(body)
 	_part_cars(max_aside_step)
 	var alone := _session.players.size() == 1
-	_pieces.place(_session.sim, _session.players[0].id if alone else "")
+	_pieces.place(_session.sim, _session.players[0].id if alone else "",
+		_session.blend.time_s(_session.sim, _session.draw_share()))
 
 
 ## Each car's color and hat, in grid order: a player's from their seat, the computer cars' from the colors left.
