@@ -23,6 +23,10 @@ const COUNT_HIGH := 0.2
 const MARGIN := 0.02
 const MAP_SIDE := 0.3
 const CALL_TOP := 0.16
+## The race's Back takes the top right corner, over the map: the chips already stop short of the map's column.
+const BACK_TALL := 0.13
+## The least a child's finger hits, for a low screen.
+const BACK_MIN_PX := 48.0
 
 var place_chip := Chip.new()
 var lap_chip := Chip.new()
@@ -63,9 +67,19 @@ func lay_out(safe: Rect2) -> void:
 		chip.set_font_px(roundi(safe.size.y * TEXT_HIGH))
 	count_chip.set_font_px(roundi(safe.size.y * COUNT_HIGH))
 	map.size = Vector2.ONE * safe.size.y * MAP_SIDE
-	map.position = Vector2(safe.end.x - map.size.x - safe.size.y * MARGIN, safe.position.y + safe.size.y * MARGIN)
+	var corner := back_rect()
+	map.position = Vector2(corner.position.x, corner.end.y + safe.size.y * MARGIN)
 	arrows.lay_out(safe)
 	_arrange()
+
+
+## Where the page puts its Back: as wide as the map under it. The HUD itself takes no touch, so the button is not
+## one of its parts.
+func back_rect() -> Rect2:
+	var margin := _safe.size.y * MARGIN
+	var wide := _safe.size.y * MAP_SIDE
+	var tall := maxf(BACK_MIN_PX, _safe.size.y * BACK_TALL)
+	return Rect2(_safe.end.x - wide - margin, _safe.position.y + margin, wide, tall)
 
 
 ## delta_s: the race time since the last call; held: what the player steers now.
