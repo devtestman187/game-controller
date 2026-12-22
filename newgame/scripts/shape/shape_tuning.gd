@@ -9,7 +9,7 @@ const Same := preload("res://scripts/shape/shape_tuning.gd")
 ## Each slider's ends and step, as the numbers shown (low, high, step), and why the ends are there.
 ## Stick: half to twice today's 48, so crossing the 160 units takes 6.7 s down to 1.7 s.
 const STICK_ENDS_PER_S := Vector3(24, 96, 4)
-## Grab: from half today's reach (the pointer must be nearly on the piece) to where a grab starts to pick neighbours.
+## Grab: from half today's reach (the pointer must be nearly on the piece) to where a grab starts to pick neighbors.
 const GRAB_ENDS_PCT := Vector3(50, 250, 25)
 ## Distance: a tenth of the piece's width is still possible with a stick; past half of it the drop is luck.
 const DISTANCE_ENDS_PCT := Vector3(10, 50, 5)
