@@ -109,11 +109,13 @@ func test_a_joined_player_has_no_join_deadline() -> void:
 	eq(pass_ms(1), NONE, "300001 ms")
 
 
-func test_8_connections_may_wait_to_join_and_the_9th_is_turned_away() -> void:
+## The 9th has 2000 ms to say its join, so that a returning player is not shut out; it may not stay.
+func test_8_connections_may_wait_to_join_and_the_9th_may_not() -> void:
 	start()
 	for connection in range(1, 9):
 		eq(open(connection), NONE, "waiting %d" % connection)
-	eq(open(9), turned_away(9, "full"), "9th")
+	eq(open(9), NONE, "9th may say its join")
+	eq(pass_ms(2001), turned_away(9, "full"), "9th, and only it")
 	eq(send(9, Message.join_with_code("1234")), NONE, "not let in afterwards")
 
 
@@ -122,7 +124,8 @@ func test_a_joined_player_leaves_room_for_another_to_wait() -> void:
 	for connection in range(1, 9):
 		open(connection)
 	send(1, Message.join_with_code("1234"))
-	eq(open(9), NONE, "room again")
+	open(9)
+	eq(pass_ms(2001), NONE, "the 9th stays")
 
 
 func test_shutting_down_closes_every_connection() -> void:

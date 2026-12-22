@@ -116,6 +116,9 @@ func test_five_wrong_codes_ask_for_the_new_one() -> void:
 	for i in 5:
 		type_in(LOOPBACK, wrong_code())
 		check(is_state(JoinClient.State.NEEDS_CODE), "asks again")
+		# After 3 wrong codes this device waits 5 s before the host looks at another.
+		if i == 2:
+			server.step(5000)
 	eq(says(), "Too many tries. Get the new code.", "message")
 
 

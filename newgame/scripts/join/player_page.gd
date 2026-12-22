@@ -143,6 +143,11 @@ func _show_page() -> void:
 		next.grab_focus()
 
 
+## Placeholder words for a device that typed too many wrong codes.
+func wait_words() -> String:
+	return "Too many tries. Wait a little."
+
+
 ## The form's short sentence for where the client is.
 func _words(state: JoinClient.State) -> String:
 	match state:
@@ -160,6 +165,8 @@ func _words(state: JoinClient.State) -> String:
 					return "Too many tries. Get the new code."
 				Message.UNKNOWN_SECRET:
 					return "Your seat is gone. Type the code."
+				Message.WAIT:
+					return wait_words()
 				_:
 					return "Type the code again."
 		JoinClient.State.FAILED:

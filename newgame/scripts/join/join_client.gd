@@ -24,7 +24,9 @@ const INBOUND_BYTES := 4096
 const QUEUED_PACKETS := 64
 const MAX_PORT := 65535
 ## After one of these the host still waits for a code; any other refusal is final.
-const ASK_AGAIN: Array[String] = [Message.WRONG_CODE, Message.TOO_MANY_ATTEMPTS, Message.UNKNOWN_SECRET]
+const ASK_AGAIN: Array[String] = [
+	Message.WRONG_CODE, Message.TOO_MANY_ATTEMPTS, Message.UNKNOWN_SECRET, Message.WAIT,
+]
 
 signal state_changed(state: State)
 signal state_received(seq: int, ack: int)

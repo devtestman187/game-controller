@@ -38,18 +38,19 @@ func say(connection: int, text: String) -> Array[String]:
 	return lines(host.receive(connection, text.to_utf8_buffer()))
 
 
-func open(connection: int) -> Array[String]:
-	return lines(host.open(connection))
+## Each connection is a phone of its own unless a test names the address.
+func open(connection: int, address := "") -> Array[String]:
+	return lines(host.open(connection, address if address != "" else "phone%d" % connection))
 
 
 ## Opens the connection and joins with the code on screen.
-func join(connection: int) -> Array[String]:
-	host.open(connection)
+func join(connection: int, address := "") -> Array[String]:
+	open(connection, address)
 	return send(connection, Message.join_with_code(host.code()))
 
 
-func rejoin(connection: int, secret: String) -> Array[String]:
-	host.open(connection)
+func rejoin(connection: int, secret: String, address := "") -> Array[String]:
+	open(connection, address)
 	return send(connection, Message.join_with_secret(secret))
 
 

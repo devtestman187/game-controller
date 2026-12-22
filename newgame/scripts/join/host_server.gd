@@ -132,7 +132,7 @@ func _serve(connection: int, link: Link, delta_ms: int) -> void:
 	elif state == WebSocketPeer.STATE_OPEN:
 		if not link.opened:
 			link.opened = true
-			_apply(_rules.open(connection))
+			_apply(_rules.open(connection, link.address))
 		_read(connection, link)
 	elif state == WebSocketPeer.STATE_CLOSED or (not link.opened and link.age_ms >= HANDSHAKE_MS):
 		# The socket itself ends a connection whose message is over its limit.

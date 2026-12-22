@@ -7,6 +7,7 @@ const Codec := preload("res://scripts/join/codec.gd")
 const Message := preload("res://scripts/join/message.gd")
 const HostEvent := preload("res://scripts/join/host_event.gd")
 const HostCode := preload("res://scripts/join/host_code.gd")
+const HostGate := preload("res://scripts/join/host_gate.gd")
 const Seats := preload("res://scripts/join/seats.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
 const Peer := preload("res://scripts/join/host_peer.gd")
@@ -17,10 +18,18 @@ const SILENCE_MS := 4000
 const JOIN_MS := 300000
 ## Connections that have not joined yet, one for each seat; more would only be someone filling the host up.
 const MAX_WAITING := 8
+## Of those, the most one address may hold: a second page on one phone, and no more.
+const MAX_WAITING_PER_ADDRESS := 2
+## A connection over those limits may still join, since a returning player must get in: its join comes with its first
+## packets, so this is ample.
+const VISIT_MS := 2000
+## Over the limit at once from one address, one for each seat; the oldest goes for a newer one.
+const MAX_VISITS_PER_ADDRESS := Codec.SEATS
 const SECRET_BYTES := 16
 
 var _random: Callable
 var _code: HostCode
+var _gate := HostGate.new()
 var _seats := Seats.new()
 var _peers: Dictionary[int, Peer] = {}
 var _now_ms := 0
@@ -38,17 +47,30 @@ func code() -> String:
 	return _code.value
 
 
-func open(connection: int) -> Array[HostEvent]:
+## `address` is where the connection comes from: the limits on guessing and waiting are one for each.
+func open(connection: int, address: String) -> Array[HostEvent]:
 	var waiting := 0
-	for peer: Peer in _peers.values():
-		if peer.seat == 0:
-			waiting += 1
-	if waiting >= MAX_WAITING:
-		return [_send(connection, Message.refused(Message.FULL)), _event(HostEvent.Kind.CLOSE, connection)]
+	var here := 0
+	var visits: Array[int] = []
+	for other: int in _peers:
+		var peer := _peers[other]
+		if peer.seat != 0:
+			continue
+		if peer.visiting:
+			if peer.address == address:
+				visits.append(other)
+			continue
+		waiting += 1
+		if peer.address == address:
+			here += 1
 	var fresh := Peer.new()
+	fresh.address = address
+	fresh.visiting = waiting >= MAX_WAITING or here >= MAX_WAITING_PER_ADDRESS
 	fresh.opened_ms = _now_ms
 	fresh.heard_ms = _now_ms
 	_peers[connection] = fresh
+	if fresh.visiting and visits.size() >= MAX_VISITS_PER_ADDRESS:
+		return _turn_away(visits[0], Message.FULL)
 	return []
 
 
@@ -99,8 +121,10 @@ func step(delta_ms: int) -> Array[HostEvent]:
 	var events: Array[HostEvent] = []
 	for connection: int in _peers.keys():
 		var peer := _peers[connection]
-		var late := peer.seat == 0 and _now_ms - peer.opened_ms > JOIN_MS
-		if late or _now_ms - peer.heard_ms > SILENCE_MS:
+		var open_ms := _now_ms - peer.opened_ms
+		if peer.seat == 0 and peer.visiting and open_ms > VISIT_MS:
+			events.append_array(_turn_away(connection, Message.FULL))
+		elif (peer.seat == 0 and open_ms > JOIN_MS) or _now_ms - peer.heard_ms > SILENCE_MS:
 			events.append_array(_end(connection))
 	return events
 
@@ -116,9 +140,15 @@ func shut_down() -> Array[HostEvent]:
 func _join(connection: int, message: Message) -> Array[HostEvent]:
 	if message.secret != "":
 		return _come_back(connection, message.secret)
+	var address := _peers[connection].address
+	if _gate.waits(address, _now_ms):
+		# Not judged, so it neither tells anything about the code nor counts towards a new one.
+		return _turn_away(connection, Message.WAIT)
 	var reason := _code.judge(message.code)
 	if reason != "":
+		_gate.wrong(address, _now_ms)
 		return _turn_away(connection, reason)
+	_gate.right(address)
 	var bytes: PackedByteArray = _random.call(SECRET_BYTES)
 	var secret := bytes.hex_encode()
 	var seat := _seats.take(connection, _now_ms, secret)
@@ -127,10 +157,12 @@ func _join(connection: int, message: Message) -> Array[HostEvent]:
 	return _welcome(connection, seat, secret)
 
 
-## An unknown secret leaves the connection open, so the code can be typed instead. A secret that is connected already
-## replaces the older connection, which is usually half-open after a Wi-Fi drop.
+## An unknown secret leaves the connection open, so the code can be typed instead, unless there is no place to wait in.
+## A secret that is connected already replaces the older connection, which is usually half-open after a Wi-Fi drop.
 func _come_back(connection: int, secret: String) -> Array[HostEvent]:
 	if not _seats.knows(secret):
+		if _peers[connection].visiting:
+			return _turn_away(connection, Message.FULL)
 		return [_send(connection, Message.refused(Message.UNKNOWN_SECRET))]
 	var events: Array[HostEvent] = []
 	var older := _seats.connection_of(secret)

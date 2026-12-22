@@ -20,6 +20,8 @@ const CLOSE_GOING_AWAY := 1001
 const CLOSE_TOO_BIG := 1009
 
 var socket := WebSocketPeer.new()
+## Where the phone is, as taken with the connection.
+var address := ""
 ## True from the end of the handshake.
 var opened := false
 var closing := false
@@ -31,6 +33,7 @@ var _reason := ""
 
 func accept(stream: StreamPeerTCP) -> Error:
 	_stream = stream
+	address = stream.get_connected_host()
 	_stream.set_no_delay(true)
 	socket.inbound_buffer_size = INBOUND_BYTES
 	socket.outbound_buffer_size = OUTBOUND_BYTES

@@ -17,7 +17,9 @@ const WRONG_VERSION := "wrong_version"
 const FULL := "full"
 const UNKNOWN_SECRET := "unknown_secret"
 const BAD_MESSAGE := "bad_message"
-const REASONS: Array[String] = [WRONG_CODE, TOO_MANY_ATTEMPTS, WRONG_VERSION, FULL, UNKNOWN_SECRET, BAD_MESSAGE]
+## This device typed too many wrong codes: its codes are not looked at for a while.
+const WAIT := "wait"
+const REASONS: Array[String] = [WRONG_CODE, TOO_MANY_ATTEMPTS, WRONG_VERSION, FULL, UNKNOWN_SECRET, BAD_MESSAGE, WAIT]
 
 var type := ""
 ## A join carries one of these two: the host's code the first time, the seat's secret to come back.

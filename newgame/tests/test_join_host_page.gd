@@ -48,6 +48,9 @@ func test_shows_the_new_code_after_five_wrong_ones() -> void:
 		var client := connect_client()
 		client.socket.send_text(Codec.encode(Message.join_with_code(wrong)))
 		check(shut(client), "turned away")
+		# All from loopback, one device: after 3 wrong codes it waits 5 s before the host looks at another.
+		if i == 2:
+			server.step(5000)
 	check(server.code() != old, "host made a new code")
 	eq(text_of("Code"), server.code(), "page shows it")
 
