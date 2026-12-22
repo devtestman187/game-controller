@@ -116,6 +116,48 @@ func test_cars_far_apart_are_drawn_where_the_rules_have_them() -> void:
 		check(far < 0.001, "s%d is drawn %.3f units aside with no car near" % [i, far])
 
 
+# Where every part of every car's picture stands from its own body: the shadow, and with `wheeled` the four wheels and
+# the key.
+func _parts(view: View, ids: Array[String], wheeled: bool) -> Dictionary[String, Vector3]:
+	var wheels := (view.find_child("Wheels", true, false) as MultiMeshInstance3D).multimesh
+	var keys := (view.find_child("Keys", true, false) as MultiMeshInstance3D).multimesh
+	var out: Dictionary[String, Vector3] = {}
+	for i in ids.size():
+		var body := view.cars[ids[i]].position
+		out[ids[i] + " shadow"] = (view.find_child(ids[i] + "Shadow", true, false) as Node3D).position - body
+		if wheeled:
+			out[ids[i] + " key"] = keys.get_instance_transform(i).origin - body
+			for w in 4:
+				out[ids[i] + " wheel %d" % w] = wheels.get_instance_transform(i * 4 + w).origin - body
+	return out
+
+
+# The pictures are moved aside after each placing, so a part that is not placed anew would creep further every time.
+# The headless renderer keeps no instance places, so the wheels and keys are read only when run with a window.
+func test_no_part_of_a_bunched_car_creeps_over_many_pictures() -> void:
+	var wheeled := DisplayServer.get_name() != "headless"
+	var session := _session(4)
+	var view := await _view(session, SCREENS[0])
+	for i in 4:
+		_put(session, "s%d" % i, 9.0)
+	for frame in SETTLE:
+		view.update()
+	var ids: Array[String] = view.cars.keys()
+	var before := _parts(view, ids, wheeled)
+	for frame in 300:
+		view.update()
+	var after := _parts(view, ids, wheeled)
+	eq(after.size(), 24 if wheeled else 4, "parts of four cars")
+	for part: String in after:
+		var moved := after[part].distance_to(before[part])
+		check(moved < 0.01, "%s moved %.2f units from its car over 300 pictures" % [part, moved])
+		# A wheel or key stands within 3 units of its car's middle.
+		check(after[part].length() <= 3.0, "%s is %.1f units from its car" % [part, after[part].length()])
+	for id in ids:
+		var far := _aside(view, session, id).length()
+		check(far <= ASIDE_LIMIT, "%s is drawn %.1f units from the rules' place" % [id, far])
+
+
 # One car drives through another, 3 tiles a second faster: the pictures give way bit by bit and come back.
 func test_a_car_passing_another_moves_the_pictures_smoothly_and_keeps_both_heads_in_sight() -> void:
 	for spot: float in [0.0, 7.0, 14.0, 21.0, 27.0]:
