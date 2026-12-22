@@ -1,0 +1,13 @@
+{
+  "$schema": "puzzle.schema.json",
+  "format": 1,
+  "id": "sun",
+  "name": "Sun",
+  "level": "easy",
+  "pieces": [
+    {"id": "rays", "shape": {"polygon": [[0, -19], [5.36, -11.55], [17.68, -13.44], [12.93, -4.78], [25, 0], [12.93, 4.78], [17.68, 13.44], [5.36, 11.55], [0, 19], [-5.36, 11.55], [-17.68, 13.44], [-12.93, 4.78], [-25, 0], [-12.93, -4.78], [-17.68, -13.44], [-5.36, -11.55]]}, "color": "orange", "at": [40, 36], "big": true},
+    {"id": "face", "shape": {"circle": 12}, "color": "yellow", "at": [40, 36]},
+    {"id": "sunglasses", "shape": {"rect": [14, 5]}, "color": "slate", "at": [40, 32], "rotated": true},
+    {"id": "smile", "shape": {"rect": [14, 4]}, "color": "red", "at": [40, 41], "rotated": true}
+  ]
+}

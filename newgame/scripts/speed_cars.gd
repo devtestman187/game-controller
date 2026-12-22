@@ -34,7 +34,7 @@ func build(parent: Node) -> void:
 	keys = _kit.multi(_key_mesh(), "Keys", blank.slice(0, Track.CARS), true, parent)
 	for i in Track.CARS:
 		var car := _kit.instance(_body_mesh(Kit.COLORS[i]), "Car%d" % i, true, parent)
-		var driver := _kit.instance(_driver_mesh(Kit.COLORS[i], HATS[i]), "Driver", true, car)
+		var driver := _kit.instance(driver_mesh(Kit.COLORS[i], HATS[i]), "Driver", true, car)
 		driver.position = DRIVER_AT
 		cars.append(car)
 		_states.append({})
@@ -92,7 +92,7 @@ func _body_mesh(color: Color) -> ArrayMesh:
 
 
 ## Built around the neck, the face toward +Z. The head is big so it reads from across the room.
-func _driver_mesh(color: Color, hat: String) -> ArrayMesh:
+func driver_mesh(color: Color, hat: String) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	var head := Vector3(0, 1.25, 0)
 	m.cylinder(Vector3(0, 0.3, 0), Vector3(0.62, 0.42, 0.6), color.darkened(0.15))

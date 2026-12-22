@@ -7,12 +7,10 @@ const FakeFile := preload("res://tests/fake_graphics_file.gd")
 const Start := preload("res://scripts/start.gd")
 
 
-func _start(file := FakeFile.new(), extra_row := false) -> Start:
+func _start(file := FakeFile.new()) -> Start:
 	var page: Start = (load("res://scenes/start.tscn") as PackedScene).instantiate()
 	page.args = PackedStringArray()
 	page.graphics = Graphics.new(file, func() -> float: return 120.0)
-	if extra_row:
-		page.scenes.append({"name": "shapes", "title": "Shape Race", "path": "res://scenes/speed.tscn"})
 	await mount(page, Vector2i(844, 390))
 	return page
 
@@ -76,9 +74,9 @@ func test_the_race_rules_row_runs_the_speed_test_with_the_rules() -> void:
 
 func test_arrows_walk_the_grid_in_order() -> void:
 	# Two columns: speed, race rules / join, Shape Race / smoother motion.
-	var page := await _start(FakeFile.new(), true)
+	var page := await _start()
 	eq(_focused(page), "Pick_speed", "first")
-	for step: Array in [[KEY_RIGHT, "Pick_rally"], [KEY_DOWN, "Pick_shapes"], [KEY_LEFT, "Pick_join"],
+	for step: Array in [[KEY_RIGHT, "Pick_rally"], [KEY_DOWN, "Pick_shape"], [KEY_LEFT, "Pick_join"],
 			[KEY_DOWN, "Motion"], [KEY_DOWN, "Motion"], [KEY_UP, "Pick_join"], [KEY_UP, "Pick_speed"],
 			[KEY_UP, "Pick_speed"], [KEY_LEFT, "Pick_speed"]]:
 		await _key(page, step[0])
@@ -86,9 +84,9 @@ func test_arrows_walk_the_grid_in_order() -> void:
 
 
 func test_tab_visits_every_target_once() -> void:
-	var page := await _start(FakeFile.new(), true)
+	var page := await _start()
 	var seen: Array[String] = [_focused(page)]
 	for i in 4:
 		await _key(page, KEY_TAB)
 		seen.append(_focused(page))
-	eq(seen, ["Pick_speed", "Pick_rally", "Pick_join", "Pick_shapes", "Motion"] as Array[String], "order")
+	eq(seen, ["Pick_speed", "Pick_rally", "Pick_join", "Pick_shape", "Motion"] as Array[String], "order")

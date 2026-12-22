@@ -17,7 +17,7 @@ func _start(hz: float, size := Vector2i(1280, 800), extra_row := false) -> Start
 	_file = FakeFile.new()
 	page.graphics = Graphics.new(_file, func() -> float: return hz)
 	if extra_row:
-		page.scenes.append({"name": "shapes", "title": "Shape Race", "path": "res://scenes/speed.tscn"})
+		page.scenes.append({"name": "extra", "title": "One more scene", "path": "res://scenes/speed.tscn"})
 	await mount(page, size)
 	return page
 
@@ -106,7 +106,7 @@ func test_the_page_is_readable_and_fits_with_an_extra_row() -> void:
 			var what := "%s extra=%s" % [size, extra]
 			var r: Dictionary = Readability.check(page, Vector2(size))
 			eq(r.faults, [] as Array[String], "faults at " + what)
-			eq(page.buttons.size(), 4 if extra else 3, "scene rows at " + what)
+			eq(page.buttons.size(), 5 if extra else 4, "scene rows at " + what)
 			var targets: Array[Control] = []
 			targets.append_array(page.buttons)
 			if _shown(page) == "":

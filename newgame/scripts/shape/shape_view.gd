@@ -1,0 +1,105 @@
+## The 3D picture of a Shape Race round: the board, the tray, one node a piece, the light and the fixed camera that
+## looks straight down, so that a field point shows exactly where the layout says.
+extends Node3D
+
+const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
+const Layout := preload("res://scripts/shape/shape_layout.gd")
+const Models := preload("res://scripts/shape/shape_models.gd")
+const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Board := preload("res://scripts/shape/shape_board.gd")
+const Lie := preload("res://scripts/shape/shape_lie.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Light := preload("res://scripts/speed_view.gd")
+const Frames := preload("res://scripts/shape/shape_frames.gd")
+
+## The pale sky of the picture guide.
+const BACKGROUND := Color("#cfe8f7")
+## In world units above the field; the far plane and the shadows reach a little past the plates.
+const CAMERA_HEIGHT := 100.0
+const SHADOW_REACH := 130.0
+## A later piece of the picture lies this much higher, so that it is seen over an earlier one.
+const LAYER_STEP := 0.15
+## The piece in hand: this much higher, so that its shadow moves away from it, and a little bigger.
+const HELD_LIFT := 6.0
+const HELD_SIZE := 1.08
+
+var camera: Camera3D
+var board := MeshInstance3D.new()
+var tray := MeshInstance3D.new()
+var pieces: Array[MeshInstance3D] = []
+
+var _kit := Kit.new()
+var _light := Light.new()
+
+
+func _init(shadows: bool = true) -> void:
+	# The light's helper makes a camera of its own: it is the one used here, so that none is left over.
+	camera = _light.camera
+	_light.build_light(self, shadows)
+	var worlds := find_children("*", "WorldEnvironment", false, false)
+	(worlds[0] as WorldEnvironment).environment.background_color = BACKGROUND
+	_light.sun.directional_shadow_max_distance = SHADOW_REACH
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 1.0
+	camera.far = SHADOW_REACH
+	camera.rotation = Vector3(-PI / 2.0, 0, 0)
+	add_child(camera)
+	for plate: MeshInstance3D in [board, tray]:
+		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(plate)
+	tray.mesh = Models.tray_mesh(_kit.material)
+
+
+## Builds the puzzle's board and pieces; the pieces stand on their targets until they are placed elsewhere.
+func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
+	for old in pieces:
+		old.queue_free()
+	pieces.clear()
+	var parts := Frames.new() if frames == null else frames
+	board.mesh = Models.board_mesh(puzzle, _kit.material, Kit.CREAM, parts.board_frame)
+	tray.mesh = Models.tray_mesh(_kit.material, parts.tray_frame)
+	for piece in puzzle.pieces:
+		var node := _kit.instance(Models.piece_mesh(piece, _kit.material), "Piece%d" % pieces.size(), true, self)
+		pieces.append(node)
+		place_piece(pieces.size() - 1, Constants.BOARD.position + piece.target, piece.target_angle_deg)
+
+
+func fit(view: Vector2, layout: Layout) -> void:
+	camera.make_current()
+	camera.size = view.y / layout.px_per_unit
+	var middle := (view / 2.0 - layout.origin) / layout.px_per_unit
+	camera.position = world_at(middle, CAMERA_HEIGHT)
+
+
+## Stands every piece where the board has it. Placed pieces keep the picture's order; the others lie over them, the
+## one put down last on top; the one in hand is lifted over all.
+func show_lies(board_state: Board) -> void:
+	var lies := board_state.lies
+	for i in lies.size():
+		var lie := lies[i]
+		var height := i * LAYER_STEP
+		var size := 1.0
+		if lie.state == Lie.State.HELD:
+			height = held_height(lies.size())
+			size = HELD_SIZE
+		elif lie.state != Lie.State.LOCKED:
+			# The rank, not the layer itself: layers grow with every drop.
+			var below := lies.filter(func(other: Lie) -> bool: return other.layer < lie.layer).size()
+			height = (lies.size() + below) * LAYER_STEP
+		place_piece(i, lie.pos, lie.angle_deg, height)
+		pieces[i].scale = Vector3(size, 1.0, size)
+
+
+## The base of the piece in hand, over every piece that lies.
+static func held_height(count: int) -> float:
+	return 2 * count * LAYER_STEP + HELD_LIFT
+
+
+## at is a field point and the angle is clockwise on screen, as the rules count it.
+func place_piece(index: int, at: Vector2, angle_deg: float, height: float = -1.0) -> void:
+	var turn := Basis(Vector3.UP, -deg_to_rad(angle_deg))
+	pieces[index].transform = Transform3D(turn, world_at(at, index * LAYER_STEP if height < 0 else height))
+
+
+static func world_at(field: Vector2, height: float = 0.0) -> Vector3:
+	return Vector3(field.x, height, field.y)

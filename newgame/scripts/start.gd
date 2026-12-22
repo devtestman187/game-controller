@@ -29,6 +29,7 @@ const SCENES: Array[Dictionary] = [
 	{"name": "speed", "title": "Speed test", "path": "res://scenes/speed.tscn"},
 	{"name": "rally", "title": "Speed test: race rules", "path": "res://scenes/speed.tscn", "rules": "rally"},
 	{"name": "join", "title": "Host and join", "path": "res://scenes/join.tscn"},
+	{"name": "shape", "title": "Shape Race", "path": "res://scenes/shape.tscn"},
 ]
 
 ## Set before adding to the tree to replace the command line (tests).

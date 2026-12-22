@@ -1,0 +1,201 @@
+## The Shape Race screen and its play loop: choose a puzzle, 3-2-1, play, the end card. It connects the parts that
+## show a round (shape_view, shape_marks, shape_clock), the controls (shape_pad) and the other screens, all placed by
+## the round's shape_fit (shape_layout before the first round); shape_flow says which screen shows.
+extends Node3D
+
+## The start page's contract (scripts/start.gd): finished is sent when a round's end card shows. back_requested asks
+## for the start page, from the Back on the choice; the Back on the end card goes to the choice.
+signal finished
+signal back_requested
+
+const Flags := preload("res://scripts/flags.gd")
+const Graphics := preload("res://scripts/graphics.gd")
+const SafeArea := preload("res://scripts/safe_area.gd")
+const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
+const Loader := preload("res://scripts/shape/shape_loader.gd")
+const Layout := preload("res://scripts/shape/shape_layout.gd")
+const Fit := preload("res://scripts/shape/shape_fit.gd")
+const Device := preload("res://scripts/shape/shape_device.gd")
+const Round := preload("res://scripts/shape/shape_round.gd")
+const Pad := preload("res://scripts/shape/shape_pad.gd")
+const View := preload("res://scripts/shape/shape_view.gd")
+const Marks := preload("res://scripts/shape/shape_marks.gd")
+const Clock := preload("res://scripts/shape/shape_clock.gd")
+const Flow := preload("res://scripts/shape/shape_flow.gd")
+const Choice := preload("res://scripts/shape/shape_choice.gd")
+const Count := preload("res://scripts/shape/shape_count.gd")
+const End := preload("res://scripts/shape/shape_end.gd")
+const Constants := preload("res://scripts/shape/shape_constants.gd")
+const Finale := preload("res://scripts/shape/shape_finale.gd")
+const Done := preload("res://scripts/shape/shape_done.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+
+var flags: Flags
+## The graphics choices; set before the scene enters the tree, else the saved ones are read.
+var graphics: Graphics
+## Replaces the safe area (safe_area.gd) in tests.
+var safe: Variant = null
+## Replaces the phone test (shape_device.gd) in tests and pictures.
+var phone: Variant = null
+## The scene's own time, for what moves on the screen.
+var time_s := 0.0
+## The round on the screen, or null before the first pick.
+var game: Round
+## That round's frames and zoom, fitted once when it is dealt.
+var fit: Fit
+## Built on entering, once the shadows choice is known.
+var view: View
+var marks := Marks.new()
+var clock := Clock.new()
+var pad := Pad.new()
+var flow := Flow.new()
+var choice := Choice.new()
+var count := Count.new()
+var ending := End.new()
+var finale := Finale.new()
+
+
+func _ready() -> void:
+	if phone == null:
+		phone = Device.here()
+	_add_pad_ok()
+	if graphics == null:
+		graphics = Graphics.new()
+	graphics.use_flags(flags if flags != null else Flags.parse([]))
+	graphics.apply(get_viewport())
+	view = View.new(graphics.shadows())
+	for node: Node in [view, marks, clock, pad, count, ending, choice, finale]:
+		add_child(node)
+	choice.picked.connect(pick)
+	choice.back.pressed.connect(back_requested.emit)
+	ending.again_pressed.connect(func() -> void: pick(game.board.puzzle.id))
+	ending.back_pressed.connect(choose)
+	finale.over.connect(_show_card)
+	_layout()
+	choose()
+
+
+func _enter_tree() -> void:
+	get_viewport().size_changed.connect(_layout)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_layout)
+	graphics.restore()
+
+
+func choose() -> void:
+	flow.choose()
+	_show_screen()
+	choice.focus("" if game == null else game.board.puzzle.id)
+
+
+## A new round of this puzzle, after the count.
+func pick(puzzle_id: String) -> void:
+	_deal(Loader.new().load_puzzle(puzzle_id))
+	flow.count_down()
+	count.show_number(flow.number())
+	_show_screen()
+
+
+## A new round that plays at once, with no count.
+func start(puzzle: Puzzle) -> void:
+	_deal(puzzle)
+	flow.play()
+	_show_screen()
+
+
+func _process(delta: float) -> void:
+	time_s += delta
+	if flow.screen == Flow.Screen.COUNT:
+		if flow.step(delta):
+			_show_screen()
+		else:
+			count.show_number(flow.number())
+			show_state()
+	elif flow.screen == Flow.Screen.ENDING:
+		finale.step(delta)
+	elif flow.screen == Flow.Screen.PLAY:
+		game.step(delta, pad.read(delta))
+		show_state()
+		if game.phase != Round.Phase.PLAYING:
+			_end()
+
+
+func show_state() -> void:
+	view.show_lies(game.board)
+	marks.show_round(game, time_s)
+	clock.show_time(game.time_left_s, game.warning(), time_s)
+	pad.show_state(game.board.held >= 0)
+
+
+func _deal(puzzle: Puzzle) -> void:
+	var size := get_viewport().get_visible_rect().size
+	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone)
+	game = Round.new(puzzle, RandomNumberGenerator.new(), fit)
+	view.show_puzzle(puzzle, fit)
+	_layout()
+
+
+## A finished picture goes through the ending step; time up has no winner and no ending.
+func _end() -> void:
+	if game.phase != Round.Phase.FINISHED:
+		_show_card()
+		return
+	flow.celebrate()
+	_show_screen()
+	finale.begin(Done.of(game, Marks.PLAYER, Kit.COLORS[Marks.PLAYER]))
+
+
+func _show_card() -> void:
+	flow.finish()
+	_show_screen()
+	var done := game.phase == Round.Phase.FINISHED
+	ending.show_end(done, game.finish_time_s if done else Constants.TIME_LIMIT_S)
+	finished.emit()
+
+
+## Shows the parts of the screen flow is on. Whatever was held on the last one is let go, so that no press crosses
+## from one screen to the next.
+func _show_screen() -> void:
+	var screen := flow.screen
+	var playing := screen == Flow.Screen.PLAY
+	pad.touch.release_all()
+	pad.keys.release_all()
+	pad.visible = playing
+	choice.visible = screen == Flow.Screen.CHOOSE
+	count.visible = screen == Flow.Screen.COUNT
+	ending.visible = screen == Flow.Screen.END
+	if screen != Flow.Screen.ENDING:
+		finale.cancel()
+	view.visible = screen != Flow.Screen.CHOOSE
+	# The end card stands in the tray's place, and the tray's frame would show round it. In the ending the tray is
+	# already empty and only the picture stays.
+	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
+	marks.visible = playing or screen == Flow.Screen.COUNT
+	clock.visible = playing
+	if game != null:
+		show_state()
+
+
+## A TV remote or pad's OK can arrive as joypad button A, which the engine's own list may lack (as start.gd).
+func _add_pad_ok() -> void:
+	var ok := InputEventJoypadButton.new()
+	ok.button_index = JOY_BUTTON_A
+	ok.device = -1
+	if not InputMap.action_has_event("ui_accept", ok):
+		InputMap.action_add_event("ui_accept", ok)
+
+
+func _layout() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var area := SafeArea.of(get_viewport(), safe)
+	if fit != null:
+		fit.relay(size, area)
+	var layout := Layout.of(size, area) if fit == null else fit.layout
+	view.fit(size, layout)
+	clock.place(layout.clock)
+	pad.place(layout)
+	choice.place(size, area)
+	count.place(layout.board)
+	ending.place(layout.tray)

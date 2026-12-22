@@ -33,7 +33,7 @@ func _page(gpu: FakeGpu, size := Vector2i(844, 390), extra_row := false, hz := 1
 	page.args = PackedStringArray()
 	page.graphics = _graphics(null, gpu, [], hz)
 	if extra_row:
-		page.scenes.append({"name": "shapes", "title": "Shape Race", "path": "res://scenes/speed.tscn"})
+		page.scenes.append({"name": "extra", "title": "One more scene", "path": "res://scenes/speed.tscn"})
 	await mount(page, size)
 	return page
 
@@ -135,9 +135,9 @@ func test_the_toggle_switches_saves_and_hides_behind_a_scene() -> void:
 
 
 func test_keys_reach_both_toggles_in_order() -> void:
-	var page := await _page(FakeGpu.new(), Vector2i(844, 390), true)
+	var page := await _page(FakeGpu.new())
 	for step: Array in [[KEY_DOWN, "Pick_join"], [KEY_DOWN, "Motion"], [KEY_RIGHT, "Upscale"],
-			[KEY_UP, "Pick_shapes"], [KEY_DOWN, "Upscale"], [KEY_LEFT, "Motion"], [KEY_TAB, "Upscale"],
+			[KEY_UP, "Pick_shape"], [KEY_DOWN, "Upscale"], [KEY_LEFT, "Motion"], [KEY_TAB, "Upscale"],
 			[KEY_TAB, "Pick_speed"]]:
 		await _key(page, step[0])
 		eq(_focused(page), step[1], "after " + OS.get_keycode_string(step[0]))
