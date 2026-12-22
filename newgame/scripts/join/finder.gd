@@ -6,8 +6,28 @@ extends RefCounted
 const FoundHost := preload("res://scripts/join/found_host.gd")
 const HostList := preload("res://scripts/join/host_list.gd")
 
+## The number typed from the host's screen, 0 for none, for a finder that can ask that host first.
+var join_number := 0:
+	set = _set_join_number
+## The host that worked last time, for a finder that can ask it first.
+var last_good := ""
+
 var _list := HostList.new()
 var _running := false
+
+
+## True until the finder gives up looking for new hosts.
+func searching() -> bool:
+	return running()
+
+
+## Starts the search's time over.
+func search_again() -> void:
+	pass
+
+
+func _set_join_number(number: int) -> void:
+	join_number = number
 
 
 func start() -> void:

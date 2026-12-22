@@ -143,7 +143,7 @@ func test_frames_drive_the_page_and_keep_fractions() -> void:
 	for i in 60:
 		total += fresh.take_ms(0.015625)
 	eq(total, 937, "ms in 60 frames")
-	for node: Node in [fresh.client, fresh.form, fresh.play, fresh]:
+	for node: Node in [fresh.client, fresh.form, fresh.found_view, fresh.play, fresh]:
 		node.free()
 	start()
 	await open_join(server.port())

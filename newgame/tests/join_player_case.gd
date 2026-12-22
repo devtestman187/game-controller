@@ -9,15 +9,25 @@ var scene: JoinPage
 var joiner: PlayerPage
 
 
-func open_join(port: int, size := Vector2i(1280, 800), safe: Variant = null) -> void:
+## The Join page on the find view. `setup` is given the scene before Join is pressed.
+func open_finding(port: int, size := Vector2i(1280, 800), safe: Variant = null, setup := Callable()) -> void:
 	scene = (load("res://scenes/join.tscn") as PackedScene).instantiate()
 	scene.port = port
 	scene.safe = safe
+	if setup.is_valid():
+		setup.call(scene)
 	await mount(scene, size)
 	scene.join_button.pressed.emit()
 	await settle()
 	joiner = scene.player
 	joiner.set_process(false)
+
+
+## The Join page on the form, reached through "Type it".
+func open_join(port: int, size := Vector2i(1280, 800), safe: Variant = null, setup := Callable()) -> void:
+	await open_finding(port, size, safe, setup)
+	joiner.found_view.type_button.pressed.emit()
+	await settle()
 
 
 func tick(delta_ms: int) -> void:

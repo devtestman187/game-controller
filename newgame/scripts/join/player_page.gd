@@ -1,6 +1,7 @@
-## The Join page's wiring: starts the join client from what the form holds, steps it each picture, sends one input and
-## counts the link while playing, and tells the two views what to show. The client closes its socket when it leaves
-## the tree with this page. Only link_stats prints, and its lines hold numbers only.
+## The Join page's wiring: searches for hosts, starts the join client from a found host or from what the form holds,
+## steps both each picture, sends one input and counts the link while playing, and tells the three views what to show.
+## The client and the finder close their sockets when this page leaves the tree. Only link_stats prints, and its lines
+## hold numbers only.
 extends Control
 
 const JoinClient := preload("res://scripts/join/join_client.gd")
@@ -10,10 +11,29 @@ const LinkStats := preload("res://scripts/join/link_stats.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
 const Message := preload("res://scripts/join/message.gd")
 const SendPace := preload("res://scripts/join/send_pace.gd")
+const FindView := preload("res://scripts/join/find_view.gd")
+const Finder := preload("res://scripts/join/finder.gd")
+const FoundHost := preload("res://scripts/join/found_host.gd")
+const HostChoice := preload("res://scripts/join/host_choice.gd")
+const LastHostFile := preload("res://scripts/join/last_host_file.gd")
+const SweepAddresses := preload("res://scripts/join/sweep_addresses.gd")
+const Codec := preload("res://scripts/join/codec.gd")
 
-## Set before adding to the tree.
+## A join number is the last part of an address, so it has no more digits than this.
+const JOIN_NUMBER_DIGITS := 3
+## The states in which no connection is being made or held, so the player may be shown hosts.
+const SEARCH_STATES: Array[JoinClient.State] = [
+	JoinClient.State.IDLE, JoinClient.State.NEEDS_CODE, JoinClient.State.FAILED,
+]
+
+## Set before adding to the tree. `interfaces` answers like IP.get_local_interfaces.
 var port := HostServer.DEFAULT_PORT
+var finder := Finder.new()
+var interfaces: Callable
+var last_host: LastHostFile
+var loopback_ok := false
 var client := JoinClient.new()
+var found_view := FindView.new()
 var form := JoinForm.new()
 var play := PlayView.new()
 ## The link's numbers, from the first seat until the page closes.
@@ -30,19 +50,30 @@ var _address := ""
 var _playing := false
 ## A seat is held, or being won back.
 var _seated := false
+## The player chose to type the address: the form shows in place of the found hosts.
+var _typing := false
+## The found view shows hosts of the search running now, so an emptied list is news.
+var _listing := false
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	play.visible = false
+	form.visible = false
 	add_child(form)
+	add_child(found_view)
 	add_child(play)
 	add_child(client)
 	form.submitted.connect(_on_submitted)
 	client.state_changed.connect(_on_state)
 	client.state_received.connect(_on_received)
 	form.again.pressed.connect(client.retry)
+	found_view.join_pressed.connect(_on_found_join)
+	found_view.type_pressed.connect(_type_it)
+	found_view.again_pressed.connect(_search_anew)
+	finder.last_good = last_host.read()
+	_run_finder()
 
 
 ## The app's comings and goings. Some phones send only one of the two on the way back.
@@ -70,6 +101,8 @@ func take_ms(delta_s: float) -> int:
 func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	client.step(delta_ms)
+	finder.step(delta_ms)
+	_show_found()
 	if stats == null:
 		return
 	# Asked every picture, so the pace is that of the time, not of the seat.
@@ -81,19 +114,91 @@ func picture(delta_ms: int) -> void:
 
 func lay_out(area: Rect2) -> void:
 	form.lay_out(area)
+	found_view.lay_out(area)
 	play.lay_out(area)
+
+
+## `below` is the control under the page (the scene's Back), for a remote.
+func focus_first(below: Control) -> void:
+	form.below = below
+	found_view.below = below
+	found_view.focus_first()
+
+
+## From the form back to the search. False when the form is not showing, so there is no step to take.
+func step_back() -> bool:
+	if not form.visible:
+		return false
+	_search_anew()
+	return true
 
 
 func _exit_tree() -> void:
 	# The client, a child, has left and closed before this, so nothing is in flight.
+	finder.stop()
 	if stats != null:
 		stats.finish(_now_ms)
 		stats = null
 
 
+## Searches only while no connection is being made or held.
+func _run_finder() -> void:
+	if not client.state() in SEARCH_STATES:
+		finder.stop()
+	elif not finder.running():
+		finder.start()
+		_listing = false
+
+
+## Hosts show as soon as they are found; "none" only once the search is over. Until a new search has something to
+## say, the view keeps what it showed, so a player who mistyped the code stays with their host.
+func _show_found() -> void:
+	if not found_view.visible or not finder.running():
+		return
+	var hosts := finder.hosts()
+	if not hosts.is_empty() or finder.overflowed() or not finder.searching():
+		found_view.show_choice(HostChoice.of(hosts, finder.overflowed()))
+		_listing = true
+	elif _listing:
+		found_view.show_searching()
+		_listing = false
+
+
+func _type_it() -> void:
+	_typing = true
+	_show_page()
+
+
+func _search_anew() -> void:
+	_typing = false
+	client.close()
+	finder.search_again()
+	_listing = false
+	found_view.show_searching()
+	_show_page()
+	_run_finder()
+
+
+func _on_found_join(host: FoundHost, code: String) -> void:
+	if client.start(host.address, host.port, code) == OK:
+		_address = host.address
+	else:
+		found_view.message.text = "Check the address."
+
+
 func _on_submitted() -> void:
 	var address := form.typed_address()
 	var code := form.typed_code()
+	var number := join_number_in(address)
+	if number > 0:
+		# The finder asks this one first when it searches again.
+		finder.join_number = number
+		var targets := SweepAddresses.join_targets(_local(), number, loopback_ok)
+		if targets.is_empty():
+			var offline := SweepAddresses.own_addresses(_local(), loopback_ok).is_empty()
+			form.message.text = "No Wi-Fi." if offline else "Check the number."
+			return
+		address = targets[0]
 	if not address.is_valid_ip_address():
 		form.message.text = "Check the address."
 	elif code == "":
@@ -106,9 +211,27 @@ func _on_submitted() -> void:
 		form.message.text = "Check the address."
 
 
+func _local() -> Array:
+	return interfaces.call()
+
+
+## The join number the text holds, or 0 when it is not one.
+static func join_number_in(text: String) -> int:
+	if text.is_empty() or text.length() > JOIN_NUMBER_DIGITS:
+		return 0
+	for digit: String in text:
+		if not Codec.DIGITS.contains(digit):
+			return 0
+	var number := text.to_int()
+	return number if number >= SweepAddresses.FIRST_HOST and number <= SweepAddresses.LAST_HOST else 0
+
+
 func _on_state(state: JoinClient.State) -> void:
 	if state == JoinClient.State.PLAYING:
 		_seated = true
+		# Only a host that welcomed us is worth asking first next time.
+		last_host.write(_address)
+		finder.last_good = _address
 		if stats == null:
 			stats = LinkStats.new(client.seat())
 		# A rejoin may give another seat.
@@ -117,15 +240,17 @@ func _on_state(state: JoinClient.State) -> void:
 	else:
 		if _playing:
 			stats.cut()
-		if state in [JoinClient.State.IDLE, JoinClient.State.NEEDS_CODE, JoinClient.State.FAILED]:
+		if state in SEARCH_STATES:
 			_seated = false
 	_playing = state == JoinClient.State.PLAYING
 	play.show_status(not _playing)
 	form.message.text = _words(state)
+	found_view.message.text = form.message.text
 	form.again.visible = state == JoinClient.State.FAILED
+	_run_finder()
 	_show_page()
 	# After _show_page, so the way back has the focus.
-	if form.again.visible and form.again.is_inside_tree():
+	if form.again.visible and form.again.is_visible_in_tree():
 		form.again.grab_focus()
 
 
@@ -134,16 +259,26 @@ func _on_received(_seq: int, ack: int) -> void:
 	stats.answered(ack, _now_ms)
 
 
-## Shows the form or the play page, and moves the focus only when they change places.
+## Shows the found hosts, the form or the play page, and moves the focus only when they change places.
 func _show_page() -> void:
-	if play.visible == _seated:
+	var typing := _typing and not _seated
+	var finding := not _typing and not _seated
+	if play.visible == _seated and form.visible == typing and found_view.visible == finding:
 		return
 	play.visible = _seated
-	form.visible = not _seated
-	var next: Control = form.below if _seated else form.address
+	form.visible = typing
+	found_view.visible = finding
 	# The client also changes state while the page is leaving the tree.
-	if next != null and next.is_inside_tree():
-		next.grab_focus()
+	if form.below == null or not form.below.is_inside_tree() or not found_view.is_inside_tree():
+		return
+	if _seated:
+		form.below.grab_focus()
+	elif typing:
+		form.focus_first()
+	else:
+		# What the old search showed is stale after a game.
+		found_view.show_searching()
+		found_view.focus_first()
 
 
 ## Placeholder words for a device that typed too many wrong codes.
@@ -151,7 +286,7 @@ func wait_words() -> String:
 	return "Too many tries. Wait a little."
 
 
-## The form's short sentence for where the client is.
+## The short sentence for where the client is.
 func _words(state: JoinClient.State) -> String:
 	match state:
 		JoinClient.State.CONNECTING:

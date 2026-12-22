@@ -23,11 +23,6 @@ const MAX_KNOWN := 16
 ## Sends can fail without limit, so the round starts kept for the log are bounded.
 const MAX_ROUNDS_KEPT := 64
 
-## The number typed from the host's screen, 0 for none. A new one is asked on the next step.
-var join_number := 0:
-	set = _set_join_number
-## The host that worked last time, asked first in each round.
-var last_good := ""
 var trial := SweepTrial.new()
 
 var _socket: UdpSocket
@@ -99,6 +94,7 @@ func _poll() -> void:
 	_send_round()
 
 
+## A new number is asked on the next step.
 func _set_join_number(number: int) -> void:
 	if number == join_number:
 		return

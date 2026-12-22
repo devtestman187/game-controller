@@ -4,6 +4,9 @@ extends "res://scripts/join/finder.gd"
 
 var begun := 0
 var ended := 0
+var searches := 0
+## Set by a test: the search's time is up.
+var over := false
 
 var _said: Array = []
 var _gone: Array[String] = []
@@ -17,6 +20,15 @@ func say(entry: Variant) -> void:
 func gone(address: String) -> void:
 	if running():
 		_gone.append(address)
+
+
+func searching() -> bool:
+	return running() and not over
+
+
+func search_again() -> void:
+	searches += 1
+	over = false
 
 
 func _begin() -> void:

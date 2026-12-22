@@ -6,6 +6,10 @@ const Flags := preload("res://scripts/flags.gd")
 const HostPage := preload("res://scripts/join/host_page.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
 const PlayerPage := preload("res://scripts/join/player_page.gd")
+const Finder := preload("res://scripts/join/finder.gd")
+const LastHostFile := preload("res://scripts/join/last_host_file.gd")
+const SweepFinder := preload("res://scripts/join/sweep_finder.gd")
+const UdpSocket := preload("res://scripts/join/udp_socket.gd")
 const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 
@@ -17,6 +21,16 @@ const MIN_TOUCH_PX := 48.0
 signal finished
 signal back_requested
 
+## What a scene gets unless a test replaces it. Static, so the test base replaces them once for every scene.
+static var default_finder := func(own: Callable) -> Finder: return real_finder(own)
+static var default_interfaces := func() -> Array: return IP.get_local_interfaces()
+static var default_last_host := func() -> LastHostFile: return LastHostFile.new()
+
+var make_finder: Callable = default_finder
+var interfaces: Callable = default_interfaces
+var last_host: LastHostFile = default_last_host.call()
+## For tests on one machine: a join number may then mean this device.
+var loopback_ok := false
 var flags: Flags
 var safe: Variant = null
 ## Where the host listens and which addresses the device has. Tests replace all three before pressing Host.
@@ -33,6 +47,11 @@ var _paper := ColorRect.new()
 var _title := Style.label("Host and join", Style.title_font(), 16)
 
 
+## The finder of the game as shipped. Every host answers the finding question on the game's usual port.
+static func real_finder(own_interfaces: Callable) -> Finder:
+	return SweepFinder.new(UdpSocket.new(), own_interfaces, HostServer.DEFAULT_PORT)
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_paper.color = Style.PAPER
@@ -42,7 +61,7 @@ func _ready() -> void:
 	back_button.visible = false
 	host_button.pressed.connect(_open_host)
 	join_button.pressed.connect(_open_join)
-	back_button.pressed.connect(back_requested.emit)
+	back_button.pressed.connect(_on_back)
 	resized.connect(_lay_out)
 	_lay_out()
 	host_button.grab_focus()
@@ -60,10 +79,19 @@ func _open_host() -> void:
 func _open_join() -> void:
 	player = PlayerPage.new()
 	player.port = port
+	player.interfaces = interfaces
+	player.finder = make_finder.call(interfaces)
+	player.last_host = last_host
+	player.loopback_ok = loopback_ok
 	add_child(player)
 	_leave_entry()
-	player.form.below = back_button
-	player.form.focus_first()
+	player.focus_first(back_button)
+
+
+## Back goes one step: from the typed address to the search, else out of the scene.
+func _on_back() -> void:
+	if player == null or not player.step_back():
+		back_requested.emit()
 
 
 func _leave_entry() -> void:

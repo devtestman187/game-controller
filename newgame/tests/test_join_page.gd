@@ -38,6 +38,8 @@ func test_remote_down_and_ok_opens_the_join_form() -> void:
 	await open_page()
 	await _key(page, KEY_DOWN)
 	await _key(page, KEY_ENTER)
+	# The find view comes first, with "Type it" focused.
+	await _key(page, KEY_ENTER)
 	check(page.player != null and page.player.form.is_visible_in_tree(), "form shown")
 	check(not page.join_button.is_visible_in_tree(), "entry hidden")
 	check(page.player.form.address.has_focus(), "the address has focus")
@@ -87,6 +89,8 @@ func test_entry_and_join_form_are_readable_at_three_sizes() -> void:
 		eq(entry.faults, [] as Array[String], "entry faults at %s" % size)
 		eq(entry.seen, 3, "entry texts: title and two buttons")
 		page.join_button.pressed.emit()
+		await settle()
+		page.player.found_view.type_button.pressed.emit()
 		await settle()
 		var form: Dictionary = Readability.check(page, Vector2(size))
 		eq(form.faults, [] as Array[String], "form faults at %s" % size)

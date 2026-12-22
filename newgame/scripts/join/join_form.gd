@@ -28,7 +28,8 @@ var again := Style.button("Try again")
 ## The control under the button (the scene's Back), for a remote.
 var below: Control
 
-var _address_caption := Style.label("Address", Style.number_font(), 16)
+## The first field takes the host's join number or its whole address.
+var _address_caption := Style.label("Number or IP",Style.number_font(), 16)
 var _code_caption := Style.label("Code", Style.number_font(), 16)
 
 
