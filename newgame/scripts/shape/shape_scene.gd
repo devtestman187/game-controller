@@ -29,6 +29,7 @@ const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Finale := preload("res://scripts/shape/shape_finale.gd")
 const Done := preload("res://scripts/shape/shape_done.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
+const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 
 var flags: Flags
 ## The graphics choices; set before the scene enters the tree, else the saved ones are read.
@@ -132,7 +133,10 @@ func show_state() -> void:
 func _deal(puzzle: Puzzle) -> void:
 	var size := get_viewport().get_visible_rect().size
 	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone)
-	game = Round.new(puzzle, RandomNumberGenerator.new(), fit)
+	# One of the starts the puzzle checker proves, so no round gets a layout nobody has checked.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi_range(0, Tray.TRAY_START_COUNT - 1)
+	game = Round.new(puzzle, rng, fit)
 	view.show_puzzle(puzzle, fit)
 	_layout()
 
