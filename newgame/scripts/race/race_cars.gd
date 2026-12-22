@@ -11,6 +11,7 @@ const Pose := preload("res://scripts/race/race_pose.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const RampEase := preload("res://scripts/race/race_ramp_ease.gd")
+const NoseEase := preload("res://scripts/race/race_nose_ease.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
@@ -38,6 +39,9 @@ var _keys: MultiMeshInstance3D
 var _marker: MeshInstance3D
 var _scale: float
 var _eases: Dictionary[String, RampEase] = {}
+var _noses: Dictionary[String, NoseEase] = {}
+## How far the nose of the car being placed points into its corner.
+var _nose_rad := 0.0
 var _looks: Array[CarLook]
 ## The race's time of the picture being placed.
 var _time_s := 0.0
@@ -65,6 +69,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [])
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), SpeedCars.DRIVER_AT)
 		bodies[look.id] = body
 		_eases[look.id] = RampEase.new()
+		_noses[look.id] = NoseEase.new()
 		shadows[look.id] = kit.instance(shade_mesh, look.id + "Shadow", false, parent)
 		if look.marked:
 			_mark(kit, body)
@@ -128,6 +133,7 @@ func _stand_marker(pitch: float) -> void:
 
 func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -> void:
 	var id := _looks[i].id
+	_nose_rad = _noses[id].offset(lerpf(from.nose, to.nose, share), _time_s)
 	var flat := Basis.looking_at(Map.heading(_yaw(from, to, share)))
 	var at := from.at.lerp(to.at, share)
 	var ride := _ride(id, track, from, to, share)
@@ -149,8 +155,8 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 	_keys.multimesh.set_instance_transform(i, body.transform * Transform3D(wind, KEY_AT))
 
 
-static func _yaw(from: Pose, to: Pose, share: float) -> float:
-	return lerp_angle(from.heading + from.nose, to.heading + to.nose, share)
+func _yaw(from: Pose, to: Pose, share: float) -> float:
+	return lerp_angle(from.heading, to.heading, share) + _nose_rad
 
 
 # How the car stands, as (height, pitch, shadow's height, shadow's pitch). On the ground at both ends it stands on the
@@ -173,7 +179,7 @@ func _end_of(track: RallyTrack, pose: Pose) -> Vector4:
 	if pose.airborne:
 		var t := pose.jump_progress
 		return Vector4(_air_height(t), JUMP_PITCH_RAD * (1.0 - 2.0 * t), 0.0, 0.0)
-	var stance := _stance(track, pose.at, pose.heading + pose.nose)
+	var stance := _stance(track, pose.at, pose.heading + _nose_rad)
 	return Vector4(stance.x, stance.y, stance.x, stance.y)
 
 
