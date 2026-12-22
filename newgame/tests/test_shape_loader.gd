@@ -89,7 +89,7 @@ func test_wrong_puzzle_fields_are_named() -> void:
 		["id", "other", "id: want \"tiny\""],
 		["name", "", "name: want text"],
 		["level", "huge", "level: want easy, medium or hard"],
-		["format", 2, "format: want 1"],
+		["format", 2, "This puzzle is format 2; this build reads format 1. Update the app, or save the puzzle in format 1."],
 		["format", "1", "format: want 1"],
 		["notes", 4, "notes: want text"],
 		["pieces", [], "pieces: want a list of at least 1 piece"],

@@ -9,6 +9,12 @@ const Outline := preload("res://scripts/shape/shape_outline.gd")
 ## Easy, medium, hard: the order the player is offered them in.
 const PUZZLE_IDS: Array[String] = ["house", "boat", "windmill"]
 const DATA_DIR := "res://data/shape/"
+const INDEX_FILE := "index.json"
+## The puzzle file format this build reads.
+const FORMAT := 1
+## The words of today's Shape Race (level_header.dart) for a file made for a newer app.
+const NEWER_FORMAT := "This puzzle is format %d; this build reads format %d. " \
+	+ "Update the app, or save the puzzle in format %d."
 const LEVELS: Array[String] = ["easy", "medium", "hard"]
 const PUZZLE_REQUIRED: Array[String] = ["id", "name", "level", "pieces"]
 const PUZZLE_OPTIONAL: Array[String] = ["$schema", "format", "notes"]
@@ -31,6 +37,31 @@ func load_puzzle(id: String) -> Puzzle:
 		_fail("file", "cannot read " + path)
 		return null
 	return parse(FileAccess.get_file_as_string(path), id)
+
+
+## Every puzzle of the library, in the order of its index.
+func library_ids() -> Array[String]:
+	error = ""
+	var path := DATA_DIR + INDEX_FILE
+	if not FileAccess.file_exists(path):
+		_fail("file", "cannot read " + path)
+		return [] as Array[String]
+	return parse_index(FileAccess.get_file_as_string(path))
+
+
+func parse_index(text: String) -> Array[String]:
+	error = ""
+	var ids: Array[String] = []
+	var json := JSON.new()
+	if json.parse(text) == OK and json.data is Dictionary:
+		var data: Dictionary = json.data
+		var value: Variant = data.get("puzzles")
+		var list: Array = value if value is Array else []
+		if list.all(_is_id):
+			ids.assign(list)
+	if ids.is_empty():
+		_fail("index", "want a list of puzzle ids under \"puzzles\"")
+	return ids
 
 
 func parse(text: String, want_id: String) -> Puzzle:
@@ -80,6 +111,17 @@ static func _is_number(value: Variant) -> bool:
 	return value is float or value is int
 
 
+static func _is_id(value: Variant) -> bool:
+	return value is String and value != ""
+
+
+static func _is_newer(format: Variant) -> bool:
+	if not _is_number(format):
+		return false
+	var number := float(format)
+	return number > FORMAT and number == floorf(number)
+
+
 static func _is_pair(value: Variant) -> bool:
 	if not value is Array:
 		return false
@@ -94,6 +136,12 @@ static func _vector(pair: Variant) -> Vector2:
 
 func _puzzle(data: Dictionary, want_id: String) -> Puzzle:
 	var puzzle := Puzzle.new()
+	var format: Variant = data.get("format", FORMAT)
+	# Judged first: a newer file may hold fields this build does not know.
+	if _is_newer(format):
+		var number: float = format
+		error = NEWER_FORMAT % [int(number), FORMAT, FORMAT]
+		return puzzle
 	_check_keys(data, PUZZLE_REQUIRED, PUZZLE_OPTIONAL, "")
 	if error != "":
 		return puzzle
@@ -101,9 +149,8 @@ func _puzzle(data: Dictionary, want_id: String) -> Puzzle:
 	for key: String in ["$schema", "notes"]:
 		if not data.get(key, "") is String:
 			_fail(key, "want text")
-	var format: Variant = data.get("format", 1)
-	if not _is_number(format) or float(format) != 1.0:
-		_fail("format", "want 1")
+	if not _is_number(format) or float(format) != FORMAT:
+		_fail("format", "want %d" % FORMAT)
 	puzzle.id = _text(data, "id", "")
 	if puzzle.id != want_id:
 		_fail("id", "want \"%s\"" % want_id)

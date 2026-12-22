@@ -1,0 +1,18 @@
+{
+  "$schema": "puzzle.schema.json",
+  "format": 1,
+  "id": "train",
+  "name": "Train",
+  "level": "medium",
+  "pieces": [
+    {"id": "engine", "shape": {"rect": [24, 15]}, "color": "red", "at": [22, 42], "big": true},
+    {"id": "cab", "shape": {"rect": [12, 12]}, "color": "blue", "at": [16, 32], "rotated": true},
+    {"id": "window", "shape": {"rect": [8, 8]}, "color": "sky", "at": [16, 32], "rotated": true},
+    {"id": "chimney", "shape": {"rect": [7, 10]}, "color": "slate", "at": [31, 29], "rotated": true},
+    {"id": "smokebox", "shape": {"circle": 6.5}, "color": "#4E342E", "at": [32, 37]},
+    {"id": "wheel front", "kind": "wheel", "shape": {"circle": 6}, "color": "brown", "at": [19, 53]},
+    {"id": "wheel back", "kind": "wheel", "shape": {"circle": 6}, "color": "brown", "at": [30, 53]},
+    {"id": "carriage", "shape": {"rect": [22, 13]}, "color": "green", "at": [51, 44], "rotated": true},
+    {"id": "carriage window", "shape": {"rect": [11, 6]}, "color": "sand", "at": [51, 43], "rotated": true}
+  ]
+}
