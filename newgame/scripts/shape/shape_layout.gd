@@ -9,10 +9,11 @@ const Constants := preload("res://scripts/shape/shape_constants.gd")
 ## height, which is about as big in the hand on any pixel density. A view narrower than the phone this was drawn for
 ## (844 x 390) takes the share of its width instead.
 const UNIT_HEIGHT_PER_WIDTH := 390.0 / 844.0
-## Shares of the control unit. At 390 high: margin 8 px, stick column 94, Grab 133, Turn 68, all over the 48 px a
-## child's finger needs; Turn stays over 48 px down to a view 640 x 360.
+## Shares of the control unit. At 390 high: margin 8 px, stick column 105, Grab 133, Turn 68, all over the 48 px a
+## child's finger needs; Turn stays over 48 px down to a view 640 x 360. The stick column is wide enough for the
+## stick's ring with a margin on both sides.
 const MARGIN := 0.02
-const STICK_WIDTH := 0.24
+const STICK_WIDTH := 0.27
 const GRAB := 0.34
 const TURN := 0.175
 const TURN_GAP := 0.02

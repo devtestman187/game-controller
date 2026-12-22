@@ -1,5 +1,5 @@
 ## The Shape Race screen layout. Expected numbers are worked out by hand. u is the control unit, the smaller of the
-## view height and width * 390 / 844. Margin 0.02u, stick column 0.24u, right column 0.37u, clock 0.36u x 0.12u,
+## view height and width * 390 / 844. Margin 0.02u, stick column 0.27u, right column 0.37u, clock 0.36u x 0.12u,
 ## Grab 0.34u, Turn 0.175u, 0.02u between the Turns, 0.04u above Grab. The board and tray span 140 x 72 field units.
 extends "res://tests/case.gd"
 
@@ -30,26 +30,26 @@ func _all() -> Array[Layout]:
 
 
 func test_a_phone_gets_these_rects() -> void:
-	# u = 390. k = (844 - 93.6 - 144.3 - 4 * 7.8) / 140 = 4.106429 (the width decides).
+	# u = 390. k = (844 - 105.3 - 144.3 - 4 * 7.8) / 140 = 4.022857 (the width decides).
 	var got := _full(Vector2(844, 390))
-	# 80k x 72k; y = 62.4 + (319.8 - 295.663) / 2.
-	_rect(got.board, Rect2(109.2, 74.469, 328.514, 295.663), "board")
-	# x = 109.2 + 86k, width 54k.
-	_rect(got.tray, Rect2(462.353, 74.469, 221.747, 295.663), "tray")
-	# Centered over 140k = 574.9.
-	_rect(got.clock, Rect2(326.45, 7.8, 140.4, 46.8), "clock")
+	# 80k x 72k; y = 62.4 + (319.8 - 289.646) / 2.
+	_rect(got.board, Rect2(120.9, 77.477, 321.829, 289.646), "board")
+	# x = 120.9 + 86k, width 54k.
+	_rect(got.tray, Rect2(466.866, 77.477, 217.234, 289.646), "tray")
+	# Centered over 140k = 563.2.
+	_rect(got.clock, Rect2(332.3, 7.8, 140.4, 46.8), "clock")
 	# Up to one margin left of the board.
-	_rect(got.stick, Rect2(0, 0, 101.4, 390), "stick")
+	_rect(got.stick, Rect2(0, 0, 113.1, 390), "stick")
 	_rect(got.grab, Rect2(703.6, 249.6, 132.6, 132.6), "grab")
 	_rect(got.turn_ccw, Rect2(691.9, 165.75, 68.25, 68.25), "turn ccw")
 	_rect(got.turn_cw, Rect2(767.95, 165.75, 68.25, 68.25), "turn cw")
 
 
 func test_nothing_goes_under_a_notch() -> void:
-	# u is still 390. k = (750 - 93.6 - 144.3 - 31.2) / 140 = 3.435.
+	# u is still 390. k = (750 - 105.3 - 144.3 - 31.2) / 140 = 3.351429.
 	var got := Layout.of(Vector2(844, 390), NOTCH)
-	_rect(got.board, Rect2(156.2, 88.14, 274.8, 247.32), "board")
-	_rect(got.stick, Rect2(47, 0, 101.4, 369), "stick")
+	_rect(got.board, Rect2(167.9, 91.149, 268.114, 241.303), "board")
+	_rect(got.stick, Rect2(47, 0, 113.1, 369), "stick")
 	_rect(got.grab, Rect2(656.6, 228.6, 132.6, 132.6), "grab")
 	_rect(got.turn_ccw, Rect2(644.9, 144.75, 68.25, 68.25), "turn ccw")
 	for part: Rect2 in [got.board, got.tray, got.clock, got.stick, got.grab, got.turn_ccw, got.turn_cw]:
@@ -57,20 +57,20 @@ func test_nothing_goes_under_a_notch() -> void:
 
 
 func test_a_tablet_and_a_tv_get_these_boards() -> void:
-	# 1280x800: u = 591.469, k = (1280 - 141.953 - 218.844 - 47.318) / 140 = 6.227758.
+	# 1280x800: u = 591.469, k = (1280 - 159.697 - 218.844 - 47.318) / 140 = 6.101016.
 	var tablet := _full(Vector2(1280, 800))
-	check(absf(tablet.board.size.x - 498.22) < NEAR_PX, "tablet board width %s" % tablet.board.size.x)
+	check(absf(tablet.board.size.x - 488.08) < NEAR_PX, "tablet board width %s" % tablet.board.size.x)
 	check(absf(tablet.grab.size.x - 201.1) < NEAR_PX, "tablet grab %s" % tablet.grab.size.x)
-	# 1920x1080: u = 887.204, k = (1920 - 212.929 - 328.265 - 70.976) / 140 = 9.341642.
+	# 1920x1080: u = 887.204, k = (1920 - 239.545 - 328.265 - 70.976) / 140 = 9.151523.
 	var tv := _full(Vector2(1920, 1080))
-	check(absf(tv.board.size.x - 747.33) < NEAR_PX, "tv board width %s" % tv.board.size.x)
+	check(absf(tv.board.size.x - 732.12) < NEAR_PX, "tv board width %s" % tv.board.size.x)
 
 
 func test_a_very_wide_view_is_limited_by_its_height() -> void:
-	# u = 600: k = (600 - 72 - 36) / 72 = 6.833333. Spare width 1586 - 956.667 is shared: x = 168 + 314.667.
+	# u = 600: k = (600 - 72 - 36) / 72 = 6.833333. Spare width 1568 - 956.667 is shared: x = 186 + 305.667.
 	var got := _full(Vector2(2000, 600))
-	_rect(got.board, Rect2(482.667, 96, 546.667, 492), "board")
-	_rect(got.stick, Rect2(0, 0, 470.667, 600), "stick takes the spare room")
+	_rect(got.board, Rect2(491.667, 96, 546.667, 492), "board")
+	_rect(got.stick, Rect2(0, 0, 479.667, 600), "stick takes the spare room")
 
 
 func test_every_touch_target_is_big_enough_for_a_child() -> void:
@@ -109,6 +109,6 @@ func test_the_whole_field_the_pointer_can_reach_is_on_screen() -> void:
 			var at := layout.at_field(point)
 			check(at.x >= 0.0 and at.y >= 0.0 and at.x <= 1920 and at.y <= 1080, "reach %s" % at)
 	var phone := _full(Vector2(844, 390))
-	# x = 109.2 - 13.4k = 54.17 and 109.2 + 141.4k = 689.85.
-	check(absf(phone.at_field(Vector2(2.6, 12.6)).x - 54.17) < NEAR_PX, "left reach")
-	check(absf(phone.at_field(Vector2(157.4, 87.4)).x - 689.85) < NEAR_PX, "right reach")
+	# x = 120.9 - 13.4k = 66.99 and 120.9 + 141.4k = 689.73.
+	check(absf(phone.at_field(Vector2(2.6, 12.6)).x - 66.99) < NEAR_PX, "left reach")
+	check(absf(phone.at_field(Vector2(157.4, 87.4)).x - 689.73) < NEAR_PX, "right reach")

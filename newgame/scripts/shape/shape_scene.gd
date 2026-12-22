@@ -3,10 +3,9 @@
 ## shape_layout; shape_flow says which screen shows.
 extends Node3D
 
-## The start page's contract (scripts/start.gd): finished is sent when a round ends. Back to the start page is the
-## start page's own Back; the Back on the end card goes to the choice.
+## The start page's contract (scripts/start.gd): finished is sent when a round ends. back_requested asks for the start
+## page, from the Back on the choice; the Back on the end card goes to the choice.
 signal finished
-@warning_ignore("unused_signal")
 signal back_requested
 
 const Flags := preload("res://scripts/flags.gd")
@@ -47,6 +46,7 @@ func _ready() -> void:
 	for node: Node in [view, marks, clock, pad, count, ending, choice]:
 		add_child(node)
 	choice.picked.connect(pick)
+	choice.back.pressed.connect(back_requested.emit)
 	ending.again_pressed.connect(func() -> void: pick(game.board.puzzle.id))
 	ending.back_pressed.connect(choose)
 	_layout()

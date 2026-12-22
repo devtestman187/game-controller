@@ -6,6 +6,7 @@ signal picked(puzzle_id: String)
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Picture := preload("res://scripts/shape/shape_picture.gd")
 const Style := preload("res://scripts/style.gd")
+const End := preload("res://scripts/shape/shape_end.gd")
 
 ## Player words; placeholders. The level words go with Loader.PUZZLE_IDS, in its order.
 const TITLE_WORD := "Pick a picture"
@@ -18,11 +19,19 @@ const BUTTON_GAP := 0.025
 const BUTTON_TOP := 0.28
 const BUTTON_HEIGHT := 0.62
 const WORD_FONT := 0.075
+## Back, in the top left corner above the pictures: its margin, then its size. The title keeps clear of it on both
+## sides, to stay in the middle.
+const BACK_MARGIN := 0.03
+const BACK_SIZE := Vector2(0.17, 0.17)
+## The least height of Back, so that a small view still gives a child's finger room.
+const BACK_MIN_PX := 64.0
 ## Shares of a button.
 const PICTURE_MARGIN := 0.08
 const PICTURE_HEIGHT := 0.68
 
 var buttons: Array[Button] = []
+## The way back to the start page, for a device with no back key.
+var back := Style.button(End.BACK_WORD)
 
 var _paper := ColorRect.new()
 var _title := Style.label(TITLE_WORD, Style.title_font(), 16)
@@ -39,6 +48,7 @@ func _init() -> void:
 	add_child(_title)
 	for i in Loader.PUZZLE_IDS.size():
 		_add_button(i)
+	_add_back()
 
 
 ## The focused button is where a remote or a pad starts.
@@ -49,8 +59,13 @@ func focus(puzzle_id: String) -> void:
 func place(view: Vector2, safe: Rect2) -> void:
 	_paper.size = view
 	_title.add_theme_font_size_override("font_size", roundi(safe.size.y * TITLE_FONT))
-	_title.position = safe.position + Vector2(0, safe.size.y * TITLE_TOP)
-	_title.size = Vector2(safe.size.x, 0)
+	var edge := safe.size.y * BACK_MARGIN
+	back.add_theme_font_size_override("font_size", roundi(safe.size.y * WORD_FONT))
+	back.position = safe.position + Vector2.ONE * edge
+	back.size = (BACK_SIZE * safe.size).max(Vector2.ONE * BACK_MIN_PX)
+	var taken := back.size.x + 2.0 * edge
+	_title.position = safe.position + Vector2(taken, safe.size.y * TITLE_TOP)
+	_title.size = Vector2(safe.size.x - 2.0 * taken, 0)
 	var high := Vector2(BUTTON_WIDTH, BUTTON_HEIGHT) * safe.size
 	var step := high.x + BUTTON_GAP * safe.size.x
 	var left := safe.position.x + (safe.size.x - 2 * step - high.x) / 2.0
@@ -64,6 +79,15 @@ func place(view: Vector2, safe: Rect2) -> void:
 		_words[i].add_theme_font_size_override("font_size", roundi(safe.size.y * WORD_FONT))
 		_words[i].position = Vector2(0, high.y * PICTURE_HEIGHT)
 		_words[i].size = Vector2(high.x, high.y * (1.0 - PICTURE_HEIGHT) - margin / 2.0)
+
+
+## Up from any picture is Back, and down from Back is the easy picture.
+func _add_back() -> void:
+	back.name = "BackToStart"
+	add_child(back)
+	for button in buttons:
+		button.focus_neighbor_top = button.get_path_to(back)
+	back.focus_neighbor_bottom = back.get_path_to(buttons[0])
 
 
 func _add_button(index: int) -> void:

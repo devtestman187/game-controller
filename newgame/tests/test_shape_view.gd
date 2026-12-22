@@ -116,11 +116,11 @@ func test_the_busiest_puzzle_stays_within_the_triangle_budget() -> void:
 
 func test_the_camera_shows_the_field_where_the_layout_says() -> void:
 	var view: View = await _view("house")
-	# At 844x390 one unit is 4.106429 px and the board starts at (109.2, 74.469).
+	# At 844x390 one unit is 4.022857 px and the board starts at (120.9, 77.477).
 	var want: Dictionary[Vector2, Vector2] = {
-		Vector2(16, 13): Vector2(109.2, 74.469),
-		Vector2(56, 49): Vector2(273.457, 222.3),
-		Vector2(156, 85): Vector2(684.1, 370.131),
+		Vector2(16, 13): Vector2(120.9, 77.477),
+		Vector2(56, 49): Vector2(281.814, 222.3),
+		Vector2(156, 85): Vector2(684.1, 367.123),
 	}
 	for field: Vector2 in want:
 		for height: float in [0.0, 2.0]:

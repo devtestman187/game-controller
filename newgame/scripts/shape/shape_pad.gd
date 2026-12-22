@@ -26,7 +26,8 @@ var grab := ShapeButton.new()
 var turn_ccw := ShapeButton.new()
 var turn_cw := ShapeButton.new()
 
-var _idle_at := Vector2.ZERO
+## Where the stick is drawn while nobody touches it.
+var idle_at := Vector2.ZERO
 
 
 func _init() -> void:
@@ -46,7 +47,8 @@ func place(layout: Layout) -> void:
 	grab.place(layout.grab)
 	turn_ccw.place(layout.turn_ccw)
 	turn_cw.place(layout.turn_cw)
-	_idle_at = Vector2(layout.stick.get_center().x, layout.grab.get_center().y)
+	# Halfway from the safe edge to the board, so the ring has the same margin on both sides.
+	idle_at = Vector2((layout.stick.position.x + layout.board.position.x) / 2.0, layout.grab.get_center().y)
 	_show_down()
 
 
@@ -107,7 +109,7 @@ func _show_down() -> void:
 
 func _draw() -> void:
 	var held := touch.stick_held()
-	var at := touch.stick_center if held else _idle_at
+	var at := touch.stick_center if held else idle_at
 	var radius := touch.stick_radius_px
 	var alpha := 1.0 if held else IDLE_ALPHA
 	draw_circle(at, radius, Color(Style.CARD, alpha))
