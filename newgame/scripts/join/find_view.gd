@@ -170,6 +170,8 @@ func _set_page(page: Page) -> void:
 func _show_one(host: FoundHost) -> void:
 	if host.address != _code_address:
 		_code_address = host.address
+		# Another address is shown: the player's pick and typed code were for the host before.
+		_picked = false
 		code.text = ""
 		message.text = ""
 	_host = host
@@ -214,8 +216,8 @@ func _title(host: FoundHost) -> String:
 
 func _pick(index: int) -> void:
 	var host := _listed[index]
-	_picked = true
 	_show_one(host)
+	_picked = true
 	host_picked.emit(host)
 
 

@@ -179,6 +179,20 @@ func test_a_picked_host_that_never_answers_again_and_is_alone_gives_way_to_looki
 	eq(_line(), "Looking...", "as for any lost host")
 
 
+## The picked host went silent and the page moved to the other host. When the first answers again, nothing is held
+## for it any more, so the list is offered; the other is not kept on the one-host page.
+func test_the_picked_host_answering_again_after_the_other_is_shown_offers_the_list() -> void:
+	await _pick_the_second_and_mistype()
+	_say("10.1.2.12")
+	joiner.picture(4000)
+	_say("10.1.2.12")
+	joiner.picture(1000)
+	eq(_line(), "Found TV 12", "the other host is shown")
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	eq(_line(), "Pick one", "the list is offered, not the other host kept")
+
+
 func test_after_a_lost_game_the_find_view_searches_again() -> void:
 	start()
 	await open_finding(1)
