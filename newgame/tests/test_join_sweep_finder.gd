@@ -1,0 +1,243 @@
+## The sweep's pacing and what it lists, through a socket with no network. The device is 192.168.1.20.
+extends "res://tests/case.gd"
+
+const SweepFinder := preload("res://scripts/join/sweep_finder.gd")
+const FoundHost := preload("res://scripts/join/found_host.gd")
+const FakeSocket := preload("res://tests/fake_udp_socket.gd")
+
+var socket := FakeSocket.new()
+var own: Array = ["192.168.1.20"]
+var finder := SweepFinder.new(socket, _interfaces, 47810)
+
+
+func _interfaces() -> Array:
+	var out: Array = []
+	for i in own.size():
+		out.append({"name": "wlan%d" % i, "friendly": "wlan%d" % i, "addresses": [own[i]]})
+	return out
+
+
+## Starts and takes the step that opens round 1.
+func _start() -> void:
+	finder.start()
+	finder.step(0)
+
+
+## Steps of 100 ms.
+func _pass(ms: int) -> void:
+	@warning_ignore("integer_division")
+	for i in ms / 100:
+		finder.step(100)
+
+
+func _found() -> Array[String]:
+	var out: Array[String] = []
+	for host: FoundHost in finder.hosts():
+		out.append(host.address)
+	return out
+
+
+func test_a_step_sends_at_most_32_questions() -> void:
+	own = ["192.168.1.20", "10.0.0.5"]
+	finder.start()
+	var per_step: Array[int] = []
+	for i in 17:
+		var before := socket.sent.size()
+		finder.step(16)
+		per_step.append(socket.sent.size() - before)
+	# 2 networks of 253 are 506: 15 full steps of 32 and 26 left over.
+	var want: Array[int] = []
+	want.resize(15)
+	want.fill(32)
+	want.append_array([26, 0])
+	eq(per_step, want, "sends a step")
+	eq(socket.sent_packets[0].get_string_from_ascii(), "TPQ1", "the question")
+	eq(socket.sent_ports[0], 47810, "the port")
+
+
+func test_a_new_round_every_1500_ms() -> void:
+	_start()
+	for i in 7:
+		finder.step(0)
+	eq(socket.sent.size(), 253, "round 1")
+	finder.step(1499)
+	eq(socket.sent.size(), 253, "at 1499 ms")
+	finder.step(1)
+	eq(socket.sent.size(), 285, "at 1500 ms")
+
+
+func test_a_round_ends_at_a_new_answer_and_a_second_host_is_still_found() -> void:
+	socket.answering = ["192.168.1.5", "192.168.1.200"]
+	_start()
+	finder.step(0)
+	eq(_found(), ["192.168.1.5"] as Array[String], "first host")
+	finder.step(0)
+	eq(socket.sent.size(), 32, "the round is over")
+	finder.step(1000)
+	eq(socket.sent.slice(32), ["192.168.1.5"] as Array[String], "asked again")
+	finder.step(500)
+	eq(socket.sent.slice(33).has("192.168.1.5"), false, "round 2 skips it")
+	eq(socket.sent.size(), 65, "round 2")
+	_pass(1000)
+	eq(_found(), ["192.168.1.5", "192.168.1.200"] as Array[String], "both listed")
+
+
+func test_a_found_host_is_asked_every_second_and_stays_until_silent() -> void:
+	socket.answering = ["192.168.1.5"]
+	_start()
+	_pass(20000)
+	eq([_found().size(), finder.searching()], [1, false], "listed after 20 s")
+	var before := socket.sent.size()
+	_pass(3000)
+	eq(socket.sent.slice(before), ["192.168.1.5", "192.168.1.5", "192.168.1.5"] as Array[String], "3 in 3 s")
+	socket.answering.clear()
+	_pass(3000)
+	eq(_found().size(), 1, "still inside 5 s of silence")
+	_pass(3000)
+	eq(_found().size(), 0, "expired")
+	before = socket.sent.size()
+	_pass(3000)
+	eq(socket.sent.size(), before, "no longer asked")
+
+
+func test_more_hosts_than_the_list_holds_stay_too_many() -> void:
+	for n in range(1, 10):
+		socket.answering.append("192.168.1.%d" % n)
+	_start()
+	_pass(20000)
+	eq([_found().size(), finder.overflowed()], [8, true], "9 hosts")
+
+
+func test_rounds_stop_10_seconds_after_the_start() -> void:
+	_start()
+	_pass(9900)
+	eq(finder.searching(), true, "at 9900 ms")
+	_pass(100)
+	eq(finder.searching(), false, "at 10000 ms")
+	eq(finder.trial.round_ms, [0, 1500, 3000, 4500, 6000, 7500, 9000] as Array[int], "rounds")
+	var before := socket.sent.size()
+	_pass(5000)
+	eq(socket.sent.size(), before, "no more sends")
+
+
+func test_the_10_seconds_start_at_the_first_send_that_succeeds() -> void:
+	socket.send_result = FAILED
+	_start()
+	_pass(30000)
+	# Rounds at 0, 1500 ... 30000 are 21, of 4 sends each.
+	eq([socket.sent.size(), finder.searching(), finder.trial.first_send_ms], [84, true, -1], "while failing")
+	socket.send_result = OK
+	_pass(1500)
+	eq(finder.trial.first_send_ms, 31500, "first good send")
+	eq(socket.sent.size(), 116, "a full step")
+	_pass(9900)
+	eq(finder.searching(), true, "at 41400 ms")
+	_pass(100)
+	eq(finder.searching(), false, "at 41500 ms")
+	eq(finder.trial.send_results[FAILED], 84, "failures counted")
+	eq(finder.trial.send_results[OK], socket.sent.size() - 84, "successes counted")
+
+
+func test_search_again_starts_full_rounds_anew() -> void:
+	_start()
+	_pass(12000)
+	var before := socket.sent.size()
+	finder.search_again()
+	eq(finder.searching(), true, "searching")
+	finder.step(0)
+	eq(socket.sent.size(), before + 32, "a round at once")
+	_pass(9900)
+	eq(finder.searching(), true, "at 9900 ms")
+	_pass(100)
+	eq(finder.searching(), false, "at 10000 ms")
+
+
+func test_the_last_good_address_and_join_number_are_asked_first() -> void:
+	finder.last_good = "192.168.1.9"
+	finder.join_number = 37
+	_start()
+	eq(socket.sent.slice(0, 3), ["192.168.1.9", "192.168.1.37", "192.168.1.1"] as Array[String], "order")
+
+
+func test_a_new_join_number_is_asked_at_once() -> void:
+	_start()
+	_pass(12000)
+	var before := socket.sent.size()
+	finder.join_number = 37
+	finder.step(0)
+	eq(socket.sent.slice(before), ["192.168.1.37"] as Array[String], "after the rounds stopped")
+	finder.step(0)
+	eq(socket.sent.size(), before + 1, "once")
+
+
+func test_a_new_join_number_goes_ahead_of_a_running_round() -> void:
+	_start()
+	finder.join_number = 200
+	finder.step(0)
+	eq(socket.sent[32], "192.168.1.200", "next send")
+	eq(socket.sent.size(), 64, "within the step's 32")
+
+
+func test_stop_closes_the_socket() -> void:
+	socket.answering = ["192.168.1.5"]
+	_start()
+	finder.step(0)
+	finder.stop()
+	eq([socket.opened, socket.closed, _found().size(), finder.searching()], [1, 1, 0, false], "stopped")
+	var before := socket.sent.size()
+	_pass(3000)
+	eq(socket.sent.size(), before, "silent")
+	finder.start()
+	finder.step(0)
+	eq([socket.opened, socket.sent.size()], [2, before + 32], "started again")
+
+
+func test_a_socket_that_will_not_open_is_tried_again() -> void:
+	socket.open_result = ERR_UNAVAILABLE
+	_start()
+	_pass(3000)
+	eq([socket.opened, socket.sent.size(), finder.searching()], [3, 0, true], "tried each round")
+	eq(finder.trial.open_error, ERR_UNAVAILABLE, "noted")
+	socket.open_result = OK
+	_pass(1500)
+	eq(socket.sent.is_empty(), false, "then sends")
+
+
+func test_a_network_that_appears_later_is_swept() -> void:
+	own = []
+	_start()
+	_pass(20000)
+	eq([socket.sent.size(), finder.searching()], [0, true], "no network yet")
+	own = ["192.168.1.20"]
+	_pass(1500)
+	eq(socket.sent.is_empty(), false, "then sends")
+
+
+func test_an_answer_from_a_public_sender_is_ignored() -> void:
+	_start()
+	socket.push_answer("203.0.113.5")
+	finder.step(0)
+	eq(_found(), [] as Array[String], "not listed")
+	eq(socket.sent.size(), 64, "the round goes on")
+	eq(finder.trial.first_answer_ms, -1, "not counted")
+
+
+func test_one_step_reads_a_bounded_number_of_packets() -> void:
+	_start()
+	for i in 40:
+		socket.push_answer("203.0.113.5")
+	finder.step(0)
+	eq(socket.taken, 32, "first step")
+	finder.step(0)
+	eq(socket.taken, 40, "second step")
+
+
+func test_the_trial_numbers_say_when_things_happened() -> void:
+	finder.step(500)
+	# In the first step's 32, so asked at 500 and read on the next step, at 600.
+	socket.answering = ["192.168.1.10"]
+	_start()
+	_pass(200)
+	var trial := finder.trial
+	eq([trial.start_ms, trial.first_send_ms, trial.first_answer_ms], [500, 500, 600], "times")
+	eq([trial.first_answer_round, trial.rounds], [1, 1], "rounds")
