@@ -1,5 +1,5 @@
-## The race's inputs turned into one steer: the two halves of the screen, arrows and A or D, a TV remote's arrows, and a
-## pad's d-pad or left stick. Every finger, key and button is held on its own; a left and a right at once are straight.
+## The race's inputs turned into one steer: the two halves of the screen (by finger or a held mouse button), arrows and
+## A or D, a TV remote's arrows, and a pad's d-pad or left stick. Every finger, key and button is held on its own; a left and a right at once are straight.
 ## It draws nothing and knows no nodes: the page passes events and notifications.
 extends RefCounted
 
@@ -8,6 +8,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 ## Stands for the keyboard, the remote and the screen where a pad has its device number, which is never negative.
 const KEY_DEVICE := -2
 const TOUCH_DEVICE := -3
+const MOUSE_DEVICE := -4
 ## Keeps the stick apart from the button numbers.
 const STICK_CODE := 1000
 ## A stick leaning less than this share of its travel is let go: steering is all or nothing, so a resting or
@@ -33,7 +34,9 @@ func take(event: InputEvent, screen_width_px: float) -> void:
 	var key := event as InputEventKey
 	var button := event as InputEventJoypadButton
 	var motion := event as InputEventJoypadMotion
-	if touch != null:
+	if event is InputEventMouse:
+		_take_mouse(event as InputEventMouse, screen_width_px)
+	elif touch != null:
 		_set_held(Vector2i(TOUCH_DEVICE, touch.index), _half(touch.position.x, screen_width_px), touch.pressed)
 	elif drag != null:
 		# Only a finger already down: after a release, a finger still sliding presses nothing.
@@ -73,6 +76,19 @@ func drop_device(device: int) -> void:
 func note(what: int) -> void:
 	if FOCUS_LOSSES.has(what):
 		release_all()
+
+
+# The left button, held, is one more finger. The engine also sends every touch as a mouse event; that one is left out,
+# as the touch itself is counted.
+func _take_mouse(event: InputEventMouse, screen_width_px: float) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var pointer := Vector2i(MOUSE_DEVICE, 0)
+	var click := event as InputEventMouseButton
+	if click != null and click.button_index == MOUSE_BUTTON_LEFT:
+		_set_held(pointer, _half(click.position.x, screen_width_px), click.pressed)
+	elif click == null and _held.has(pointer):
+		_held[pointer] = _half(event.position.x, screen_width_px)
 
 
 static func _half(x_px: float, screen_width_px: float) -> Steer.Kind:
