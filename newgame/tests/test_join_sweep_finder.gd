@@ -123,19 +123,56 @@ func test_rounds_stop_10_seconds_after_the_start() -> void:
 func test_the_10_seconds_start_at_the_first_send_that_succeeds() -> void:
 	socket.send_result = FAILED
 	_start()
-	_pass(30000)
-	# Rounds at 0, 1500 ... 30000 are 21, of 4 sends each.
-	eq([socket.sent.size(), finder.searching(), finder.trial.first_send_ms], [84, true, -1], "while failing")
+	_pass(5000)
+	# Rounds at 0, 1500, 3000 and 4500 are 4, of 4 sends each.
+	eq([socket.sent.size(), finder.searching(), finder.trial.first_send_ms], [16, true, -1], "while failing")
 	socket.send_result = OK
-	_pass(1500)
-	eq(finder.trial.first_send_ms, 31500, "first good send")
-	eq(socket.sent.size(), 116, "a full step")
+	_pass(1000)
+	eq(finder.trial.first_send_ms, 6000, "first good send")
+	eq(socket.sent.size(), 48, "a full step")
 	_pass(9900)
-	eq(finder.searching(), true, "at 41400 ms")
+	eq(finder.searching(), true, "at 15900 ms")
 	_pass(100)
-	eq(finder.searching(), false, "at 41500 ms")
-	eq(finder.trial.send_results[FAILED], 84, "failures counted")
-	eq(finder.trial.send_results[OK], socket.sent.size() - 84, "successes counted")
+	eq(finder.searching(), false, "at 16000 ms")
+	eq(finder.trial.send_results[FAILED], 16, "failures counted")
+	eq(finder.trial.send_results[OK], socket.sent.size() - 16, "successes counted")
+
+
+func test_a_search_with_no_good_send_ends_after_10_seconds() -> void:
+	socket.send_result = FAILED
+	_start()
+	_pass(9900)
+	eq(finder.searching(), true, "at 9900 ms")
+	_pass(100)
+	eq(finder.searching(), false, "at 10000 ms")
+	# Rounds at 0, 1500 ... 9000 are 7, of 4 sends each.
+	eq(socket.sent.size(), 28, "tried every 1.5 s")
+	_pass(5000)
+	eq(socket.sent.size(), 28, "no more sends")
+	finder.search_again()
+	eq(finder.searching(), true, "a new search has its own 10 s")
+
+
+func test_a_socket_that_never_opens_ends_the_search_after_10_seconds() -> void:
+	socket.open_result = ERR_UNAVAILABLE
+	_start()
+	_pass(9900)
+	eq(finder.searching(), true, "at 9900 ms")
+	_pass(100)
+	eq(finder.searching(), false, "at 10000 ms")
+	eq(socket.opened, 7, "opened again every 1.5 s")
+
+
+func test_a_send_that_works_after_the_end_does_not_start_the_search_again() -> void:
+	socket.send_result = FAILED
+	_start()
+	_pass(12000)
+	socket.send_result = OK
+	# A typed number is still asked, which is the one send left.
+	finder.join_number = 37
+	finder.step(0)
+	eq(socket.sent[-1], "192.168.1.37", "asked")
+	eq(finder.searching(), false, "still over")
 
 
 func test_search_again_starts_full_rounds_anew() -> void:
@@ -206,7 +243,7 @@ func test_a_socket_that_will_not_open_is_tried_again() -> void:
 func test_a_network_that_appears_later_is_swept() -> void:
 	own = []
 	_start()
-	_pass(20000)
+	_pass(5000)
 	eq([socket.sent.size(), finder.searching()], [0, true], "no network yet")
 	own = ["192.168.1.20"]
 	_pass(1500)

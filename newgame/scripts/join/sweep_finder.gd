@@ -13,7 +13,8 @@ const MAX_PACKETS_PER_STEP := 32
 const ROUND_MS := 1500
 ## Well inside the list's expiry, so a lost packet or two do not drop a host.
 const REASK_MS := 1000
-## Full rounds; counted from the first send that works, since Apple's question holds sends back.
+## Full rounds; counted from the first send that works, since Apple's question holds sends back. Until one does, the
+## same time from the start of the search: without Wi-Fi, or blocked, it must still end.
 const SEARCH_MS := 10000
 ## What a round tries while no send has worked yet: the likely addresses.
 const PROBE_SENDS := 4
@@ -54,7 +55,8 @@ func step(delta_ms: int) -> void:
 
 
 func searching() -> bool:
-	return running() and (_search_from_ms < 0 or _clock_ms - _search_from_ms < SEARCH_MS)
+	var from_ms := trial.start_ms if _search_from_ms < 0 else _search_from_ms
+	return running() and _clock_ms - from_ms < SEARCH_MS
 
 
 func search_again() -> void:
@@ -182,7 +184,8 @@ func _ask(address: String) -> void:
 	trial.send_results[error] = trial.send_results.get(error, 0) + 1
 	if error != OK:
 		return
-	if _search_from_ms < 0:
+	# A typed number is still asked after the end; it does not start the search again.
+	if _search_from_ms < 0 and searching():
 		_search_from_ms = _clock_ms
 	if trial.first_send_ms < 0:
 		trial.first_send_ms = _clock_ms
