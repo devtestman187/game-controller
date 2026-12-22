@@ -65,7 +65,8 @@ func puzzles_named(data: Dictionary, names: Array) -> Array[Puzzle]:
 	return out
 
 
-## The recorded issues whose rule is in [rules], as RuleIssue objects in the fixture's order.
+## The recorded issues whose rule is in [rules], as RuleIssue objects in the fixture's order. The record is the Dart
+## checker's words; the new game spells "color" the American way.
 func recorded(issues: Array, rules: Array[String]) -> Array[RuleIssue]:
 	var out: Array[RuleIssue] = []
 	for item: Array in issues:
@@ -76,6 +77,7 @@ func recorded(issues: Array, rules: Array[String]) -> Array[RuleIssue]:
 		if item[1] != null:
 			part = item[1]
 		var message: String = item[2]
+		message = message.replace("another colour.", "another color.")
 		out.append(RuleIssue.new(rule, part, message))
 	return out
 

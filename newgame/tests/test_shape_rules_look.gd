@@ -9,6 +9,7 @@ const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Piece := preload("res://scripts/shape/shape_piece.gd")
 const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Models := preload("res://scripts/shape/shape_models.gd")
+const Loader := preload("res://scripts/shape/shape_loader.gd")
 const GROUP: Array[String] = ["board", "pair", "fit", "span"]
 ## The other half of the fit rule (the tray) is not ported here.
 const EDGE_WORDS := "past the board's edge"
@@ -141,6 +142,29 @@ func test_two_alike_colors_on_one_shape_are_no_pair() -> void:
 	eq(Colors.check(puzzle, {} as Dictionary[String, Color]).size(), 0, "same shape")
 	puzzle.pieces[1] = _piece("b", Vector2(60, 40), Vector2(9, 9), "#C0392B")
 	eq(Colors.check(puzzle, {} as Dictionary[String, Color]).size(), 1, "other shape")
+
+
+func test_the_pair_message_says_color() -> void:
+	var puzzle := _puzzle_of(Vector2(20, 20), Vector2(8, 8))
+	puzzle.pieces.append(_piece("b", Vector2(60, 40), Vector2(9, 9), "#C0392B"))
+	var issues := Colors.check(puzzle, {} as Dictionary[String, Color])
+	eq(issues.size(), 1, "issues")
+	if issues.size() == 1:
+		eq(issues[0].message, 'x/a: "red" #C0392B is 0.00 from "red" #C0392B ("b"), and two pieces need 0.08 apart. '
+			+ "Give one of them another color.", "message")
+
+
+## Every named color is a board color here, so the checker has none to offer and points at the guide.
+func test_with_no_named_color_left_the_message_points_at_the_guide() -> void:
+	var boards: Dictionary[String, Color] = {}
+	for color_name: String in Loader.COLOR_NAMES:
+		boards[color_name] = Color.html(Loader.COLOR_NAMES[color_name])
+	var issues := Colors.check(_puzzle_of(Vector2(40, 36), Vector2(60, 8), "#C0392B"), boards)
+	eq(issues.size(), 1, "issues")
+	if issues.size() == 1:
+		check(issues[0].message.ends_with("Try another color from newgame/docs/making-a-puzzle.md."),
+			"message: " + issues[0].message)
+	check(FileAccess.file_exists("res://docs/making-a-puzzle.md"), "the guide is there")
 
 
 ## The board is 80 x 72: a 10 x 10 square touches its left and top edge at (5, 5).

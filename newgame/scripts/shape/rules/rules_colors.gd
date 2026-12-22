@@ -1,5 +1,6 @@
 ## The color rules of the puzzle checker, board then pair (the port of puzzle_rule_look.dart and of the palette math in
-## piece_colors.dart). The messages are the Dart ones, word for word. The board colors are passed in as data.
+## piece_colors.dart). The messages are the Dart ones, except for American spelling and the guide they name. The board
+## colors are passed in as data.
 extends RefCounted
 
 const RuleIssue := preload("res://scripts/shape/rules/rule_issue.gd")
@@ -60,7 +61,7 @@ static func _pairs(puzzle: Puzzle) -> Array[RuleIssue]:
 			if apart >= PAIR_DISTANCE:
 				continue
 			issues.append(RuleIssue.new("pair", a.id,
-				('%s/%s: %s is %.2f from %s ("%s"), and two pieces need %.2f apart. Give one of them another colour.')
+				('%s/%s: %s is %.2f from %s ("%s"), and two pieces need %.2f apart. Give one of them another color.')
 				% [puzzle.id, a.id, _describe(a.color), apart, _describe(b.color), b.id, PAIR_DISTANCE]))
 	return issues
 
@@ -95,7 +96,7 @@ static func _alternatives(color: Color, boards: Dictionary[String, Color]) -> St
 			safe.append(color_name)
 			apart[color_name] = distance(color, named)
 	if safe.is_empty():
-		return "another colour from docs/levels.md"
+		return "another color from newgame/docs/making-a-puzzle.md"
 	safe.sort_custom(func(a: String, b: String) -> bool: return apart[a] < apart[b])
 	var quoted := PackedStringArray()
 	for color_name: String in safe.slice(0, 2):
