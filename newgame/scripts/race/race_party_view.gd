@@ -7,14 +7,13 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Surround := preload("res://scripts/race/race_party_surround.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
-const Map := preload("res://scripts/race/race_map.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
@@ -22,8 +21,6 @@ const CAR_SCALE := 1.15
 const DRIVER_SCALE := 1.4
 ## The face tips up toward the camera, as in the speed scene.
 const FACE_UP_RAD := -0.6
-## A car with its driver and hat stays under this height, in units.
-const CAR_TOP := 5.0
 ## The disc in the seat's color under a player's car, and its white rim, as half widths in units before CAR_SCALE.
 const HALO := Vector2(2.1, 2.7)
 const HALO_RIM := 0.3
@@ -50,6 +47,8 @@ var _spread := Spread.new()
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
 var _sun: DirectionalLight3D
+## Each car's furthest points, by part, in the part's own units.
+var _outlines: Dictionary[String, Array] = {}
 
 
 func _init(shadows := false) -> void:
@@ -89,6 +88,7 @@ func show_session(session: RaceSession) -> void:
 	_cars = Cars.new(_kit, CAR_SCALE, _field, looks)
 	cars = _cars.bodies
 	_ring_players(looks)
+	_outline_cars()
 	_spread.forget()
 	# The first picture has nothing to slide from: bunched cars stand apart in it at once.
 	_draw(INF)
@@ -135,7 +135,13 @@ func _part_cars(max_aside_step: float) -> void:
 	for id: String in cars:
 		var head := cars[id].transform * (cars[id].get_node("Driver") as Node3D).transform * HEAD_MIDDLE
 		heads[id] = Vector2(right.dot(head), up.dot(head)) / width
-	var offsets := _spread.offsets(heads, max_aside_step)
+	# No picture leaves the screen: at an edge it is held, and the cars it bunches with give way instead.
+	var size := get_viewport().get_visible_rect().size
+	var room: Dictionary[String, Rect2] = {}
+	for id: String in cars:
+		var free := Frame.room(camera.transform, size, _drawn_outline(id), Spread.MOST * width)
+		room[id] = Rect2(free.position / width, free.size / width)
+	var offsets := _spread.offsets(heads, max_aside_step, room)
 	var det := right.x * up.z - right.z * up.x
 	for id in offsets:
 		var by := offsets[id] * width
@@ -163,24 +169,34 @@ func _ring_players(looks: Array[CarLook]) -> void:
 		(_cars.shadows[id] as MeshInstance3D).mesh = m.mesh(_kit.material)
 
 
-func _fit() -> void:
-	var far := View.stand(camera, _loop_edge(), get_viewport().get_visible_rect().size)
-	# The sun's shadows reach as far as the speed scene's: a little past what the camera stands off.
-	_sun.directional_shadow_max_distance = far + 25.0
+func _outline_cars() -> void:
+	_outlines.clear()
+	for id: String in cars:
+		var body := cars[id] as MeshInstance3D
+		var own := Frame.outline(body.mesh)
+		own.append_array(Frame.fittings())
+		var driver := body.get_node("Driver") as MeshInstance3D
+		var shadow := _cars.shadows[id] as MeshInstance3D
+		_outlines[id] = [own, Frame.outline(driver.mesh), Frame.outline(shadow.mesh)]
 
 
-# Points that must be in view: both edges of the road, on the ground and as high as a car.
-static func _loop_edge() -> Array[Vector3]:
-	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	var out: Array[Vector3] = []
-	var half := track.road_width / 2.0 + 0.2
-	for i in 96:
-		for side: float in [-half, half]:
-			var p: RallyVec = track.point_beside(track.length() * i / 96.0, side)
-			var at := Map.to_world(p.x, p.y)
-			out.append(at)
-			out.append(at + Vector3.UP * CAR_TOP)
+# The car's furthest points where it is drawn now.
+func _drawn_outline(id: String) -> PackedVector3Array:
+	var body := cars[id]
+	var parts: Array[Node3D] = [body, body.get_node("Driver") as Node3D, _cars.shadows[id]]
+	var whole: Array[Transform3D] = [body.transform, body.transform * parts[1].transform, parts[2].transform]
+	var out := PackedVector3Array()
+	for i in parts.size():
+		var points: PackedVector3Array = _outlines[id][i]
+		out.append_array(whole[i] * points)
 	return out
+
+
+func _fit() -> void:
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	camera.transform = Frame.camera_at(track, get_viewport().get_visible_rect().size)
+	# The sun's shadows reach as far as the speed scene's: a little past how far off the camera stands.
+	_sun.directional_shadow_max_distance = camera.position.dot(camera.basis.z) + 25.0
 
 
 # The speed scene's sun and sky.

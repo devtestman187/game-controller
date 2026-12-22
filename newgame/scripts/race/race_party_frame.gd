@@ -1,0 +1,130 @@
+## The big screen's framing of a party race: where the camera stands, so that the loop is large and low on the screen
+## with the free room above it for the heads; where the loop then lies, for the flat parts beside and inside it; and how
+## far a car's picture may be moved and still be wholly on the screen.
+extends RefCounted
+
+const View := preload("res://scripts/speed_view.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const Map := preload("res://scripts/race/race_map.gd")
+const SpeedCars := preload("res://scripts/speed_cars.gd")
+
+## Shares of the screen's height: the loop's own, and the free ground under it.
+const LOOP_SHARE := 0.84
+const BELOW_SHARE := 0.025
+## On a screen narrower than the loop, this share of the width stays free at each side.
+const SIDE_SHARE := 0.05
+## Over every car this share of the height stays free; nothing of a car is nearer than SPARE to another edge.
+const TOP_SHARE := 0.015
+const SPARE_SHARE := 0.006
+## Places round the loop's edges that the fit is worked out from.
+const PLACES := 200
+## The directions in which a mesh's furthest points are kept: the neighbors of a cube's middle.
+const DIRECTIONS := 27
+## What of a car stands outside its body mesh, in the car's units: the wheels' outer corners and the wind-up key.
+const WHEEL_REACH := Vector3(1.2, 1.1, 1.8)
+const KEY_REACH := Vector3(0.7, 1.0, 2.95)
+
+
+## The camera's place for a screen of that size, looking down at the fixed angle.
+static func camera_at(track: RallyTrack, size: Vector2) -> Transform3D:
+	var basis := Basis(Vector3.RIGHT, deg_to_rad(-View.TILT))
+	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
+	var tan_h := tan_v * size.x / size.y
+	var low := tan_v * (-1.0 + 2.0 * BELOW_SHARE)
+	var high := low + tan_v * 2.0 * LOOP_SHARE
+	var above := -INF
+	var below := INF
+	var wide := -INF
+	for p in road(track, track.road_width / 2.0):
+		var q := basis.inverse() * p
+		above = maxf(above, q.y + high * q.z)
+		below = minf(below, q.y + low * q.z)
+		wide = maxf(wide, q.z + absf(q.x) / (tan_h * (1.0 - 2.0 * SIDE_SHARE)))
+	var far := maxf((above - below) / (high - low), wide)
+	return Transform3D(basis, basis * Vector3(0.0, below - low * far, far))
+
+
+## The points on both sides of the loop, `beside` tiles from its middle, on the ground.
+static func road(track: RallyTrack, beside: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in PLACES:
+		for side: float in [-beside, beside]:
+			var p: RallyVec = track.point_beside(track.length() * i / PLACES, side)
+			out.append(Map.to_world(p.x, p.y))
+	return out
+
+
+## The box on a screen of that size that holds the loop out to `beside` tiles from its middle.
+static func screen_box(track: RallyTrack, size: Vector2, beside: float) -> Rect2:
+	var eye := camera_at(track, size).affine_inverse()
+	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
+	var box := Rect2()
+	var first := true
+	for p in road(track, beside):
+		var q := eye * p
+		var at := size * 0.5 + Vector2(q.x, -q.y) / -q.z / tan_v * size.y * 0.5
+		box = Rect2(at, Vector2.ZERO) if first else box.expand(at)
+		first = false
+	return box
+
+
+## A few points that reach as far as the mesh does, so that a picture's edge can be found cheaply.
+static func outline(mesh: Mesh) -> PackedVector3Array:
+	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var out := PackedVector3Array()
+	for i in DIRECTIONS:
+		@warning_ignore("integer_division")
+		var way := Vector3(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)
+		if way == Vector3.ZERO:
+			continue
+		var best := points[0]
+		for p in points:
+			if way.dot(p) > way.dot(best):
+				best = p
+		out.append(best)
+	return out
+
+
+## The wheels and the key, which are drawn apart from the body, as points round a car in its own units.
+static func fittings() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			out.append(Vector3(x * WHEEL_REACH.x, 0.0, z * WHEEL_REACH.z))
+			out.append(Vector3(x * WHEEL_REACH.x, WHEEL_REACH.y, z * WHEEL_REACH.z))
+		out.append(Vector3(x * KEY_REACH.x, KEY_REACH.y, KEY_REACH.z))
+	return out
+
+
+## How far a car drawn as `points` (in the world) may be moved along the ground and stay wholly on the screen, measured
+## on the screen's plane (x to the right, y up), in units. It never offers more than `most` but to get the car back on.
+static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, most: float) -> Rect2:
+	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
+	var top := tan_v * (1.0 - 2.0 * (TOP_SHARE + SPARE_SHARE))
+	var bottom := -tan_v * (1.0 - 2.0 * SPARE_SHARE)
+	var side := tan_v * (size.x / size.y - 2.0 * SPARE_SHARE)
+	# Moving a picture up the screen also takes it this much further from the camera.
+	var cot := 1.0 / tan(deg_to_rad(View.TILT))
+	var seen := eye.affine_inverse() * points
+	var up := INF
+	var down := -INF
+	for q in seen:
+		up = minf(up, (top * -q.z - q.y) / (1.0 - top * cot))
+		down = maxf(down, (bottom * -q.z - q.y) / (1.0 - bottom * cot))
+	var nearest := maxf(down, -most)
+	var right := INF
+	var left := -INF
+	for q in seen:
+		var wide := side * (-q.z + nearest * cot)
+		right = minf(right, wide - q.x)
+		left = maxf(left, -wide - q.x)
+	var x := _within(left, right, most)
+	var y := _within(down, up, most)
+	return Rect2(x.x, y.x, x.y - x.x, y.y - y.x)
+
+
+# The part of from..to that lies within `most` of zero; its nearest end when none does.
+static func _within(from: float, to: float, most: float) -> Vector2:
+	var low := minf(maxf(from, -most), to)
+	return Vector2(low, maxf(minf(to, most), low))
