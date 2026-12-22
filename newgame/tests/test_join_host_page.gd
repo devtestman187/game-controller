@@ -25,6 +25,45 @@ func test_says_when_there_is_no_private_address() -> void:
 	eq(text_of("Address"), "No Wi-Fi address", "address line")
 
 
+## The code and the join number have to hold on every device a child may pick up.
+const NUMBER_SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(956, 440), Vector2i(1280, 800),
+	Vector2i(1920, 1080)]
+
+
+func _label(node_name: String) -> Label:
+	return host.view.find_child(node_name, true, false) as Label
+
+
+func test_shows_the_join_number_beside_the_code_and_as_large() -> void:
+	# The 192.168 address is the one picked, so its last part is the number, not the 172.16 one's 9.
+	await open_host(Vector2i(1280, 800), ["172.16.0.9", "192.168.1.37"])
+	eq(text_of("JoinNumber"), "37", "join number")
+	eq(text_of("NumberCaption"), "Number", "its caption")
+	eq(text_of("Caption"), "Code", "the code's caption")
+	eq(text_of("Address"), "Address: 192.168.1.37", "full address stays")
+	# A fifth of the 800 px height, as the code.
+	eq(_label("JoinNumber").get_theme_font_size("font_size"), 160, "number font px")
+
+
+func test_shows_no_number_without_a_private_address() -> void:
+	await open_host(Vector2i(1280, 800), ["203.0.113.9"])
+	check(not _label("JoinNumber").is_visible_in_tree(), "no number")
+	check(not _label("NumberCaption").is_visible_in_tree(), "no number caption")
+	# Alone, the code keeps the middle of the 1280 px width.
+	eq(_label("Code").get_global_rect().get_center().x, 640.0, "code centered")
+
+
+func test_number_and_code_are_side_by_side_and_readable_at_four_sizes() -> void:
+	for size: Vector2i in NUMBER_SIZES:
+		await open_host(size, ["192.168.200.254"])
+		var code := _label("Code").get_global_rect()
+		var number := _label("JoinNumber").get_global_rect()
+		check(code.end.x <= number.position.x, "code left of number at %s" % size)
+		eq(number.position.y, code.position.y, "same row at %s" % size)
+		_read(size, "a join number")
+		_apart(size)
+
+
 func test_shows_which_seats_are_taken() -> void:
 	await open_host()
 	eq(taken(), [] as Array[int], "none at first")
@@ -180,22 +219,26 @@ func test_readable_with_no_players_and_eight_at_three_sizes() -> void:
 func test_no_text_box_covers_another_at_three_sizes() -> void:
 	for size: Vector2i in SIZES:
 		await open_host(size)
-		var texts: Array[Control] = []
-		for node in page.find_children("*", "Control", true, false):
-			var c := node as Control
-			if (c is Label or c is Button) and c.is_visible_in_tree():
-				texts.append(c)
-		for i in texts.size():
-			for j in range(i + 1, texts.size()):
-				check(not texts[i].get_global_rect().intersects(texts[j].get_global_rect()),
-					"%s covers %s at %s" % [texts[i].name, texts[j].name, size])
+		_apart(size)
 
 
-## Title, code word, code, address, 8 seats, count and Back: 14 texts.
+func _apart(size: Vector2i) -> void:
+	var texts: Array[Control] = []
+	for node in page.find_children("*", "Control", true, false):
+		var c := node as Control
+		if (c is Label or c is Button) and c.is_visible_in_tree():
+			texts.append(c)
+	for i in texts.size():
+		for j in range(i + 1, texts.size()):
+			check(not texts[i].get_global_rect().intersects(texts[j].get_global_rect()),
+				"%s covers %s at %s" % [texts[i].name, texts[j].name, size])
+
+
+## Title, code word, code, number word, number, address, 8 seats, count and Back: 16 texts.
 func _read(size: Vector2i, what: String) -> void:
 	var r: Dictionary = Readability.check(page, Vector2(size))
 	eq(r.faults, [] as Array[String], "faults with %s at %s" % [what, size])
-	eq(r.seen, 14, "texts seen")
+	eq(r.seen, 16, "texts seen")
 
 
 func test_busy_message_is_readable_at_three_sizes() -> void:
@@ -221,4 +264,4 @@ func test_everything_stays_inside_the_safe_area() -> void:
 		if (c is Label or c is Button) and c.is_visible_in_tree():
 			seen += 1
 			check(safe.grow(0.5).encloses(c.get_global_rect()), "%s inside: %s" % [c.name, c.get_global_rect()])
-	eq(seen, 14, "texts on the Host page")
+	eq(seen, 16, "texts on the Host page")

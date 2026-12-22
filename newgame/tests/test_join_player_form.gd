@@ -159,6 +159,20 @@ func test_form_sits_in_the_upper_part_at_three_sizes() -> void:
 			check(box.size.y >= 48.0, "%s is tall enough to touch at %s: %s" % [control.name, size, box])
 
 
+## A caption that runs into its field reads as part of it: at least half a letter's height stays between them.
+func test_a_caption_keeps_a_gap_to_its_field_at_four_sizes() -> void:
+	for size: Vector2i in SIZES + [Vector2i(956, 440)]:
+		await open_join(1, size)
+		for part: Array in [["AddressCaption", joiner.form.address], ["CodeCaption", joiner.form.code]]:
+			var caption := joiner.form.find_child(str(part[0]), true, false) as Label
+			var field: LineEdit = part[1]
+			var px := caption.get_theme_font_size("font_size")
+			# The text, not its box: the caption starts at the box's left edge.
+			var ink := caption.get_theme_font("font").get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+			var gap := field.get_global_rect().position.x - caption.get_global_rect().position.x - ink.x
+			check(gap >= px * 0.5, "%s gap at %s: %.1f" % [part[0], size, gap])
+
+
 ## The readability walk measures labels and buttons, so the fields are measured here: the floor for text is 14 px on
 ## a phone and 2.5% of the height elsewhere; ink on a white card.
 func test_field_text_is_readable_at_three_sizes() -> void:

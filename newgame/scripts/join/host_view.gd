@@ -1,5 +1,6 @@
-## Draws the Host page: the code, the address to type and the 8 seats, or why there is no hosting. Sizes and places
-## are shares of the safe area's height, so they hold the readability floors on a phone and a TV alike.
+## Draws the Host page: the code, the join number beside it, the address to type and the 8 seats, or why there is no
+## hosting. Sizes and places are shares of the safe area's height, so they hold the readability floors on a phone and
+## a TV alike.
 extends Control
 
 const Codec := preload("res://scripts/join/codec.gd")
@@ -11,6 +12,11 @@ const FREE_COLOR := Style.CARD
 const TITLE_SHARE := Vector2(0.02, 0.07)
 const CAPTION_SHARE := Vector2(0.11, 0.05)
 const CODE_SHARE := Vector2(0.19, 0.2)
+## [left, width] of the code's half and the join number's half, as shares of the width. Without a number the code has
+## the whole width.
+const CODE_SPAN := Vector2(0.1, 0.4)
+const NUMBER_SPAN := Vector2(0.5, 0.4)
+const WHOLE_SPAN := Vector2(0, 1)
 const ADDRESS_SHARE := Vector2(0.45, 0.07)
 const COUNT_SHARE := Vector2(0.755, 0.05)
 const PROBLEM_SHARE := Vector2(0.35, 0.07)
@@ -31,16 +37,21 @@ const SEAT_GAP_SHARE := 0.4
 var _title := _line("Title", "Host", Style.title_font())
 var _caption := _line("Caption", "Code", Style.number_font())
 var _code := _line("Code", "", Style.title_font())
+var _number_caption := _line("NumberCaption", "Number", Style.number_font())
+var _number := _line("JoinNumber", "", Style.title_font())
 var _address := _line("Address", "", Style.number_font())
 var _count := _line("Count", "", Style.number_font())
 var _problem := _line("Problem", "Can't host now.\nClose the other game.", Style.number_font())
 var _seats: Array[ColorRect] = []
 var _links: Array[Label] = []
+var _area := Rect2()
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_problem.visible = false
+	_number_caption.visible = false
+	_number.visible = false
 	for seat in range(1, Codec.SEATS + 1):
 		var box := ColorRect.new()
 		box.name = "Seat%d" % seat
@@ -58,17 +69,22 @@ func _ready() -> void:
 
 
 func lay_out(area: Rect2) -> void:
-	var lines: Dictionary[Label, Vector2] = {_title: TITLE_SHARE, _caption: CAPTION_SHARE, _code: CODE_SHARE,
-		_address: ADDRESS_SHARE, _count: COUNT_SHARE, _problem: PROBLEM_SHARE}
+	_area = area
+	var lines: Dictionary[Label, Vector2] = {_title: TITLE_SHARE, _address: ADDRESS_SHARE, _count: COUNT_SHARE,
+		_problem: PROBLEM_SHARE}
 	for line: Label in lines:
-		line.add_theme_font_size_override("font_size", int(area.size.y * lines[line].y))
-		line.position = area.position + Vector2(0, area.size.y * lines[line].x)
-		line.size = Vector2(area.size.x, 0)
+		_place(line, lines[line], WHOLE_SPAN)
+	_lay_out_code()
 	_lay_out_seats(area)
 
 
+## The join number is the last part of the address: what a player types in place of all of it.
 func show_address(address: String) -> void:
 	_address.text = "Address: " + address if address != "" else "No Wi-Fi address"
+	_number.text = address.get_slice(".", 3) if address != "" else ""
+	_number_caption.visible = address != ""
+	_number.visible = address != ""
+	_lay_out_code()
 
 
 func show_code(code: String) -> void:
@@ -108,7 +124,7 @@ static func _short(count: int) -> String:
 ## Hosting did not start: the message takes the place of everything a player would join with.
 func show_problem() -> void:
 	_problem.visible = true
-	for node: Control in [_caption, _code, _address, _count] + _seats + _links:
+	for node: Control in [_caption, _code, _number_caption, _number, _address, _count] + _seats + _links:
 		node.visible = false
 
 
@@ -118,6 +134,21 @@ func _line(node_name: String, text: String, font: Font) -> Label:
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(line)
 	return line
+
+
+## share: [top, font size] of the height; span: [left, width] of the width.
+func _place(line: Label, share: Vector2, span: Vector2) -> void:
+	line.add_theme_font_size_override("font_size", int(_area.size.y * share.y))
+	line.position = _area.position + Vector2(_area.size.x * span.x, _area.size.y * share.x)
+	line.size = Vector2(_area.size.x * span.y, 0)
+
+
+func _lay_out_code() -> void:
+	var span := CODE_SPAN if _number.visible else WHOLE_SPAN
+	_place(_caption, CAPTION_SHARE, span)
+	_place(_code, CODE_SHARE, span)
+	_place(_number_caption, CAPTION_SHARE, NUMBER_SPAN)
+	_place(_number, CODE_SHARE, NUMBER_SPAN)
 
 
 func _lay_out_seats(area: Rect2) -> void:

@@ -12,7 +12,8 @@ const ROW_SHARE := 0.13
 const FIELD_FONT_SHARE := 0.07
 const MESSAGE_SHARE := Vector2(0.49, 0.06)
 ## [left, width] of the captions and of the fields, as shares of the area's width.
-const CAPTION_SPAN := Vector2(0.08, 0.24)
+## The captions start further out than the found hosts' one, so "Number or IP" keeps clear of its field.
+const CAPTION_SPAN := Vector2(0.05, 0.28)
 const FIELD_SPAN := Vector2(0.35, 0.45)
 ## The least height a finger can hit.
 const MIN_TOUCH_PX := 48.0
