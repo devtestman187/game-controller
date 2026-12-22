@@ -101,7 +101,23 @@ func test_a_wrong_code_keeps_the_host_on_screen_and_searches_again() -> void:
 	check(joiner.finder.running(), "searching again")
 	eq(_line(), "Found TV 1", "host still shown")
 	eq(joiner.found_view.message.text, "Wrong code. Try again.", "said")
+	eq(joiner.found_view.code.text, "", "the code box is empty for the next try")
 	eq(joiner.last_host.read(), "", "a refused host is not saved")
+
+
+## The emptied box keeps the player's claim on the host the code was typed for.
+func test_the_only_host_stays_after_a_wrong_code_when_a_second_one_answers() -> void:
+	start()
+	await open_finding(1)
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	joiner.found_view.code.text = wrong_code()
+	joiner.found_view.join_button.pressed.emit()
+	check(is_state(JoinClient.State.NEEDS_CODE), "asks for a code")
+	_say("10.1.2.12")
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	eq(_line(), "Found TV 1", "still the host the code was for")
 
 
 func test_type_it_after_a_wrong_code_opens_the_form_with_no_message() -> void:
@@ -155,7 +171,7 @@ func test_a_picked_host_stays_through_a_wrong_code_while_another_answers_first()
 		joiner.picture(100)
 		eq(_line(), "Found TV 1", "the picked host, after %s answered" % address)
 		eq(joiner.found_view.message.text, "Wrong code. Try again.", "its message")
-		eq(joiner.found_view.code.text, wrong_code(), "what was typed")
+		eq(joiner.found_view.code.text, "", "emptied for the next try")
 		check(joiner.found_view.code.is_visible_in_tree(), "the code field, to type again")
 
 

@@ -105,6 +105,8 @@ func test_a_wrong_code_asks_again() -> void:
 	type_in(LOOPBACK, wrong_code())
 	check(is_state(JoinClient.State.NEEDS_CODE), "asks for a code")
 	eq(says(), "Wrong code. Try again.", "message")
+	eq(joiner.form.code.text, "", "the code box is empty for the next try")
+	eq(joiner.form.address.text, LOOPBACK, "the address stays")
 	check(joiner.form.is_visible_in_tree(), "form still there")
 	seat_me()
 	check(not joiner.form.is_visible_in_tree(), "form gone once seated")
@@ -113,13 +115,16 @@ func test_a_wrong_code_asks_again() -> void:
 func test_five_wrong_codes_ask_for_the_new_one() -> void:
 	start()
 	await open_join(server.port())
+	var typed := ""
 	for i in 5:
-		type_in(LOOPBACK, wrong_code())
+		typed = wrong_code()
+		type_in(LOOPBACK, typed)
 		check(is_state(JoinClient.State.NEEDS_CODE), "asks again")
 		# After 3 wrong codes this device waits 5 s before the host looks at another.
 		if i == 2:
 			server.step(5000)
 	eq(says(), "Too many tries. Get the new code.", "message")
+	eq(joiner.form.code.text, typed, "only a wrong code empties the box")
 
 
 func test_a_full_game_is_said() -> void:

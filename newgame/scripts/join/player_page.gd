@@ -273,12 +273,20 @@ func _on_state(state: JoinClient.State) -> void:
 		race.forget()
 	form.message.text = _words(state)
 	found_view.message.text = form.message.text
+	_empty_wrong_code(state)
 	form.again.visible = state == JoinClient.State.FAILED
 	_run_finder()
 	_show_page()
 	# After _show_page, so the way back has the focus.
 	if form.again.visible and form.again.is_visible_in_tree():
 		form.again.grab_focus()
+
+
+## A child should not have to delete four digits before typing the next try.
+func _empty_wrong_code(state: JoinClient.State) -> void:
+	if state == JoinClient.State.NEEDS_CODE and client.problem() == Message.WRONG_CODE:
+		form.code.text = ""
+		found_view.clear_code()
 
 
 func _on_received(_seq: int, ack: int) -> void:

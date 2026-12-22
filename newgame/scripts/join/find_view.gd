@@ -106,6 +106,13 @@ func claimed_address() -> String:
 	return _host.address if _page == Page.ONE and (_picked or code.text != "") else ""
 
 
+## Empties the code box for a new try. The player keeps their claim on the host the code was typed for.
+func clear_code() -> void:
+	if _page == Page.ONE and code.text != "":
+		_picked = true
+	code.text = ""
+
+
 ## Puts the focus on the page's obvious control. Call it once `below` is set.
 func focus_first() -> void:
 	_link()
