@@ -10,9 +10,11 @@ const LocalAddress := preload("res://scripts/join/local_address.gd")
 const QUESTION := "TPQ1"
 const KIND := "tp-host"
 const VERSION := 1
-## The longest real answer is 68 bytes; checked before anything is parsed.
+## The longest real answer is 52 bytes (the longest kind is "Computer"); checked before anything is parsed.
 const MAX_BYTES := 96
 const FIELDS: Array[String] = ["t", "v", "port", "name"]
+## The kinds a host calls itself. Any other name is refused when it is read, so a host's free text never gets further.
+const KINDS: Array[String] = ["TV", "Phone", "Computer"]
 ## Would need an escape in JSON, and a packet with a backslash is refused.
 const ESCAPED := "\"\\"
 
@@ -58,7 +60,7 @@ static func _is_answer(data: Dictionary) -> bool:
 		return false
 	var port: float = data["port"]
 	var name: String = data["name"]
-	return port >= 1 and port <= FoundHost.MAX_PORT and port == floorf(port) and _sendable(name) == name
+	return port >= 1 and port <= FoundHost.MAX_PORT and port == floorf(port) and KINDS.has(name)
 
 
 ## The name as it may go on the air: printable ASCII without escapes, at most 24 characters.

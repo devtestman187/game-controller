@@ -80,6 +80,26 @@ func test_the_wire_version_is_two() -> void:
 	eq(decoded.bad_field, "v", "version 1 is refused")
 
 
+## The field a message is refused for, when the packet is sent as text.
+func _refused_field(text: String) -> String:
+	return Codec.decode(text.to_utf8_buffer()).bad_field
+
+
+## A host's text fields (reason, phase, secret, code) take only their fixed set or digits: free text, a link or a
+## picture's name is refused at each one, so a host cannot put words or links on a phone's screen.
+func test_every_text_field_a_host_sends_takes_only_its_fixed_set() -> void:
+	var free := "see http://example.com"
+	eq(_refused_field('{"v":2,"t":"refused","reason":"%s"}' % free), "reason", "reason")
+	eq(_refused_field('{"v":2,"t":"refused","reason":"wrong_code "}'), "reason", "reason with a space")
+	eq(_refused_field('{"v":2,"t":"race","phase":"%s","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}' % free),
+			"phase", "phase")
+	eq(_refused_field('{"v":2,"t":"welcome","seat":1,"secret":"%s"}' % free), "secret", "secret")
+	eq(_refused_field('{"v":2,"t":"welcome","seat":1,"secret":"%s"}' % SECRET.to_upper()), "secret",
+			"secret in capitals")
+	eq(_refused_field('{"v":2,"t":"join","code":"%s"}' % free), "code", "code")
+	eq(_refused_field('{"v":2,"t":"join","code":"12a4"}'), "code", "code with a letter")
+
+
 func test_whole_numbers_are_written_without_a_point() -> void:
 	var got := Codec.encode(Message.state(9, 7))
 	check(got.contains('"seq":9') and not got.contains("9.0"), "whole numbers: got " + got)

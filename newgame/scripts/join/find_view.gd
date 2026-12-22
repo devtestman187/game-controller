@@ -4,6 +4,7 @@
 extends Control
 
 const FoundHost := preload("res://scripts/join/found_host.gd")
+const FinderWords := preload("res://scripts/join/finder_words.gd")
 const HostChoice := preload("res://scripts/join/host_choice.gd")
 const JoinForm := preload("res://scripts/join/join_form.gd")
 const Codec := preload("res://scripts/join/codec.gd")
@@ -14,7 +15,7 @@ enum Page { SEARCHING, ONE, SEVERAL, NONE }
 ## The most a phone screen holds readably; more is offered as none.
 const MOST_LISTED := 4
 ## The kinds a host calls itself. The name is another device's text, so nothing else of it is shown.
-const KINDS: Array[String] = ["TV", "Phone", "Computer"]
+const KINDS: Array[String] = FinderWords.KINDS
 ## [top of each row, height of a row, font size], as shares of the area's height.
 const ROW_TOPS: Array[float] = [0.03, 0.18, 0.34, 0.50]
 const ROW_SHARE := 0.13

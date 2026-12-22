@@ -49,10 +49,10 @@ func test_a_good_answer_gives_the_entry_with_the_senders_address() -> void:
 
 
 func test_the_longest_real_answer_is_read() -> void:
-	var name := "abcdefghijklmnopqrstuvwx"
+	var name := "Computer"
 	var made := Words.make_answer(65535, name)
-	# 15 ({"t":"tp-host",) + 6 ("v":1,) + 13 ("port":65535,) + 8 ("name":") + 24 + 2 ("}) = 68.
-	eq(made.size(), 68, "bytes")
+	# 15 ({"t":"tp-host",) + 6 ("v":1,) + 13 ("port":65535,) + 8 ("name":") + 8 (Computer) + 2 ("}) = 52.
+	eq(made.size(), 52, "bytes")
 	eq(Words.read_answer(made, SENDER), _entry(SENDER, 65535, name), "entry")
 
 
@@ -88,8 +88,18 @@ func test_the_port_is_a_whole_number_from_1_to_65535() -> void:
 	eq(_with('"port":47810,', ''), {}, "no port")
 
 
-func test_the_name_is_a_string_of_at_most_24_characters() -> void:
-	eq(_with('"TV"', '""'), _entry(SENDER, 47810, ""), "empty")
+func test_the_name_is_one_of_the_three_kinds() -> void:
+	for kind: String in ["TV", "Phone", "Computer"]:
+		eq(_with('"TV"', '"%s"' % kind), _entry(SENDER, 47810, kind), kind)
+
+
+func test_a_name_outside_the_three_kinds_is_refused_when_read() -> void:
+	# A host's name is free text to us: anything but the fixed list is refused, not only hidden on the screen.
+	for name: String in ["", "Laptop", "tv", "TV ", "Phone2", "TV\u00e9", "Phone Computer"]:
+		eq(_with('"TV"', '"%s"' % name), {}, "name '%s'" % name)
+
+
+func test_the_name_is_at_most_24_characters() -> void:
 	eq(_with("TV", "a".repeat(25)), {}, "25 characters")
 	for name: String in ['1', 'null', '{}', '["TV"]']:
 		eq(_with('"TV"', name), {}, "name " + name)
