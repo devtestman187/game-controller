@@ -9,6 +9,8 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 const LOOPBACK := "127.0.0.1"
 ## Step time fed on each turn of a wait, and how many turns a wait may take: 2 s of host time, under the silence limit.
 const TICK_MS := 5
+## One picture at 60 a second, the most often a page sends.
+const PICTURE_MS := 17
 const MAX_TICKS := 400
 
 

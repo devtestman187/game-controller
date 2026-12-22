@@ -8,6 +8,7 @@ const HostView := preload("res://scripts/join/host_view.gd")
 const LocalAddress := preload("res://scripts/join/local_address.gd")
 const Message := preload("res://scripts/join/message.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
+const SendPace := preload("res://scripts/join/send_pace.gd")
 
 ## Set before adding to the tree. `addresses` returns the device's addresses as a PackedStringArray.
 var bind_address := ""
@@ -25,6 +26,8 @@ var _acks: Dictionary[int, int] = {}
 var _seqs: Dictionary[int, int] = {}
 ## Frame time not yet handed on, under 1 ms.
 var _owed_ms := 0.0
+## At 120 pictures a second only every other one sends.
+var _pace := SendPace.new()
 
 
 func _ready() -> void:
@@ -61,9 +64,10 @@ func take_ms(delta_s: float) -> int:
 func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	server.step(delta_ms)
-	for seat: int in _acks:
-		_seqs[seat] += 1
-		server.send_state(seat, _seqs[seat], _acks[seat])
+	if _pace.due(delta_ms):
+		for seat: int in _acks:
+			_seqs[seat] += 1
+			server.send_state(seat, _seqs[seat], _acks[seat])
 	for seat: int in _stats:
 		_stats[seat].step(_now_ms)
 	_refresh()

@@ -36,7 +36,7 @@ func test_each_picture_sends_one_input() -> void:
 	_drain()
 	var before := [joiner.stats.run.sent if joiner.stats != null else 0, _inputs_at_host()]
 	for i in 10:
-		joiner.picture(TICK_MS)
+		joiner.picture(PICTURE_MS)
 	_drain()
 	check(joiner.stats != null, "counting")
 	eq((joiner.stats.run.sent if joiner.stats != null else 0) - int(before[0]), 10, "inputs counted")
@@ -73,7 +73,7 @@ func test_shows_sent_lost_and_round_trips() -> void:
 	stats.run.max_ms = 0
 	for ms: int in [10, 20, 60]:
 		stats.run.add_round_trip(ms)
-	joiner.picture(0)
+	joiner.picture(PICTURE_MS)
 	# The picture sends one more input.
 	eq(shown("Sent"), "Sent 8", "sent")
 	eq(shown("Lost"), "Lost 2", "lost")
@@ -88,7 +88,7 @@ func test_host_and_join_pages_together_lose_nothing() -> void:
 	seat_me()
 	eq(taken(), [1] as Array[int], "seat 1 on the Host page")
 	for i in 60:
-		tick(16)
+		tick(PICTURE_MS)
 	var stats := joiner.stats
 	check(stats != null, "counting")
 	if stats == null:
@@ -121,7 +121,7 @@ func test_a_dropped_line_shows_reconnecting_and_comes_back() -> void:
 	await open_join(server.port())
 	seat_me()
 	for i in 3:
-		joiner.picture(TICK_MS)
+		joiner.picture(PICTURE_MS)
 	var flying := joiner.stats.flying() if joiner.stats != null else 0
 	check(flying >= 3, "inputs in flight: %d" % flying)
 	# Past the 4000 ms of silence, with the host not stepped.

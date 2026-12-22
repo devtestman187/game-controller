@@ -106,22 +106,21 @@ func test_the_page_is_readable_and_fits_with_an_extra_row() -> void:
 			var what := "%s extra=%s" % [size, extra]
 			var r: Dictionary = Readability.check(page, Vector2(size))
 			eq(r.faults, [] as Array[String], "faults at " + what)
-			eq(page.buttons.size(), 3 if extra else 2, "scene rows at " + what)
-			var rows: Array[Control] = []
-			rows.append_array(page.buttons)
+			eq(page.buttons.size(), 4 if extra else 3, "scene rows at " + what)
+			var targets: Array[Control] = []
+			targets.append_array(page.buttons)
 			if _shown(page) == "":
 				check(false, "no toggle at " + what)
 				unmount()
 				continue
-			rows.append(page.motion)
-			var hint := page.find_child("Hint", false, false) as Control
-			var title := page.find_child("Title", false, false) as Control
-			rows.push_front(title)
-			rows.append(hint)
-			for i in range(1, rows.size()):
-				var above := rows[i - 1].get_global_rect()
-				check(above.end.y <= rows[i].get_global_rect().position.y + 0.5,
-					"%s runs into %s at %s" % [rows[i - 1].name, rows[i].name, what])
-			for row: Control in rows.slice(1, -1):
-				check(row.size.y >= 48.0, "%s %.1f px high at %s" % [row.name, row.size.y, what])
+			targets.append(page.motion)
+			for target: Control in targets:
+				check(target.size.y >= 48.0, "%s %.1f px high at %s" % [target.name, target.size.y, what])
+			var all: Array[Control] = targets.duplicate()
+			all.append(page.find_child("Hint", false, false) as Control)
+			all.append(page.find_child("Title", false, false) as Control)
+			for i in all.size():
+				for j in range(i + 1, all.size()):
+					check(not all[i].get_global_rect().intersects(all[j].get_global_rect()),
+						"%s runs into %s at %s" % [all[i].name, all[j].name, what])
 			unmount()

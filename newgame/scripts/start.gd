@@ -17,8 +17,17 @@ const ROWS_SPACE := 0.6
 const ROW_PITCH := 0.19
 const ROW_GAP := 0.02
 const ROW_HIGH := 0.16
+## Two columns, so four scene rows and the toggles fit on a phone: shares of the safe width.
+const COLUMNS := 2
+const COLUMN_WIDE := 0.44
+const COLUMN_GAP := 0.02
+## The text is this share of the safe height, and never more than a column's width takes of the longest words.
+const TEXT_HIGH := 0.07
+const WIDE_PER_TEXT := 13.0
+## "rules" runs the speed test with the real game rules, as --rules=rally does; a phone takes no flags.
 const SCENES: Array[Dictionary] = [
 	{"name": "speed", "title": "Speed test", "path": "res://scenes/speed.tscn"},
+	{"name": "rally", "title": "Speed test: race rules", "path": "res://scenes/speed.tscn", "rules": "rally"},
 	{"name": "join", "title": "Host and join", "path": "res://scenes/join.tscn"},
 ]
 
@@ -40,14 +49,17 @@ var motion: Button = null
 var _back: ColorRect
 var _title: Label
 var _hint: Label
+var _args := PackedStringArray()
 
 
 func _ready() -> void:
 	_add_remote_ok()
-	flags = Flags.parse(args if args != null else OS.get_cmdline_user_args())
+	_args = args if args != null else OS.get_cmdline_user_args()
+	flags = Flags.parse(_args)
 	if graphics == null:
 		graphics = Graphics.new()
 	graphics.use_flags(flags)
+	graphics.apply_rate()
 	_build()
 	resized.connect(_layout)
 	_layout()
@@ -64,7 +76,7 @@ func open(scene_name: String) -> bool:
 			close()
 			current = (load(entry.path) as PackedScene).instantiate()
 			# By name: every test scene has these, but they share no base script.
-			current.set("flags", flags)
+			current.set("flags", _flags_for(entry))
 			current.set("safe", safe)
 			current.set("graphics", graphics)
 			current.connect("finished", _on_finished)
@@ -73,6 +85,19 @@ func open(scene_name: String) -> bool:
 			add_child(current)
 			return true
 	return false
+
+
+## The page's flags, or for a row with its own rules a fresh set that names them.
+func _flags_for(entry: Dictionary) -> Flags:
+	if not entry.has("rules"):
+		return flags
+	var own := _args.duplicate()
+	own.append("--rules=" + str(entry.rules))
+	return Flags.parse(own)
+
+
+func _exit_tree() -> void:
+	graphics.restore_rate()
 
 
 func close() -> void:
@@ -152,6 +177,7 @@ func _build_motion() -> void:
 
 func _switch_motion() -> void:
 	graphics.set_high_fps(not graphics.high_fps())
+	graphics.apply_rate()
 	_name_motion()
 
 
@@ -174,18 +200,56 @@ func _layout() -> void:
 	_hint.size = Vector2(area.size.x, 0)
 
 
-## The scene buttons and, where it is offered, the toggle, one under the other.
-func _layout_rows(area: Rect2) -> void:
-	var rows: Array[Button] = buttons.duplicate()
+## The scene buttons, two to a row, and under them the toggles that are offered.
+func _rows() -> Array[Array]:
+	var rows: Array[Array] = []
+	for i in range(0, buttons.size(), COLUMNS):
+		rows.append(buttons.slice(i, i + COLUMNS))
+	var toggles: Array[Button] = []
 	if graphics.offers_high():
-		rows.append(motion)
+		toggles.append(motion)
+	if not toggles.is_empty():
+		rows.append(toggles)
+	return rows
+
+
+func _layout_rows(area: Rect2) -> void:
+	var rows := _rows()
 	var pitch := minf(ROW_PITCH, ROWS_SPACE / rows.size())
 	var high := area.size.y
-	for i in rows.size():
-		var b := rows[i]
-		b.add_theme_font_size_override("font_size", int(high * 0.07))
-		b.size = Vector2(area.size.x * 0.5, maxf(high * minf(ROW_HIGH, pitch - ROW_GAP), MIN_TOUCH_PX))
-		b.position = area.position + Vector2(area.size.x * 0.25, high * (ROWS_TOP + pitch * i))
+	var wide := area.size.x * COLUMN_WIDE
+	var text_size := int(minf(high * TEXT_HIGH, wide / WIDE_PER_TEXT))
+	var tall := maxf(high * minf(ROW_HIGH, pitch - ROW_GAP), MIN_TOUCH_PX)
+	for r in rows.size():
+		# A row with one button has it in the middle.
+		var count: int = rows[r].size()
+		var left := (area.size.x - wide * count - area.size.x * COLUMN_GAP * (count - 1)) / 2.0
+		for c in count:
+			var b: Button = rows[r][c]
+			b.add_theme_font_size_override("font_size", text_size)
+			b.size = Vector2(wide, tall)
+			b.position = area.position + Vector2(left + (wide + area.size.x * COLUMN_GAP) * c,
+				high * (ROWS_TOP + pitch * r))
+	_link_focus(rows)
+
+
+## Arrows move by row and column and stop at the edges; Tab goes through them all in reading order.
+func _link_focus(rows: Array[Array]) -> void:
+	var all: Array[Button] = []
+	for row: Array in rows:
+		all.append_array(row)
+	for r in rows.size():
+		for c in rows[r].size():
+			var b: Button = rows[r][c]
+			var above: Array = rows[maxi(r - 1, 0)]
+			var below: Array = rows[mini(r + 1, rows.size() - 1)]
+			b.focus_neighbor_left = b.get_path_to(rows[r][maxi(c - 1, 0)])
+			b.focus_neighbor_right = b.get_path_to(rows[r][mini(c + 1, rows[r].size() - 1)])
+			b.focus_neighbor_top = b.get_path_to(b if r == 0 else above[mini(c, above.size() - 1)])
+			b.focus_neighbor_bottom = b.get_path_to(b if r == rows.size() - 1 else below[mini(c, below.size() - 1)])
+			var i := all.find(b)
+			b.focus_next = b.get_path_to(all[(i + 1) % all.size()])
+			b.focus_previous = b.get_path_to(all[i - 1])
 
 
 func _show_page(shown: bool) -> void:

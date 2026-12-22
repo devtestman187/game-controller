@@ -64,7 +64,7 @@ func test_each_picture_sends_one_state_to_each_seat() -> void:
 	_drain()
 	var before := [states(one).size(), states(two).size()]
 	for i in 10:
-		tick(TICK_MS)
+		tick(PICTURE_MS)
 	_drain()
 	eq(states(one).size() - int(before[0]), 10, "seat 1 states")
 	eq(states(two).size() - int(before[1]), 10, "seat 2 states")

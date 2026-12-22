@@ -9,6 +9,7 @@ const PlayView := preload("res://scripts/join/play_view.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
 const Message := preload("res://scripts/join/message.gd")
+const SendPace := preload("res://scripts/join/send_pace.gd")
 
 ## Set before adding to the tree.
 var port := HostServer.DEFAULT_PORT
@@ -23,6 +24,7 @@ var states_received := 0
 var _now_ms := 0
 ## Frame time not yet handed on, under 1 ms.
 var _owed_ms := 0.0
+var _pace := SendPace.new()
 ## The address last joined.
 var _address := ""
 var _playing := false
@@ -70,7 +72,8 @@ func picture(delta_ms: int) -> void:
 	client.step(delta_ms)
 	if stats == null:
 		return
-	if client.state() == JoinClient.State.PLAYING:
+	# Asked every picture, so the pace is that of the time, not of the seat.
+	if _pace.due(delta_ms) and client.state() == JoinClient.State.PLAYING:
 		stats.sent(client.send_input(0.0, 0.0, 0), _now_ms)
 	stats.step(_now_ms)
 	play.show_numbers(stats.run, states_received)

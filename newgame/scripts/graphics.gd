@@ -33,6 +33,8 @@ var _saved: Dictionary
 var _flags := Flags.new()
 var _viewport: Viewport = null
 var _old := {}
+## The frame cap from before apply_rate(), -1 when it has not been applied.
+var _old_cap := -1
 
 
 ## screen returns the screen's refresh rate; empty means ask the display.
@@ -93,6 +95,19 @@ func msaa() -> int:
 
 func shadows() -> bool:
 	return _flags.shadows if _flags.given.has("--shadows") else _saved.shadows
+
+
+## The frame rate alone, for the start page, which every scene then inherits. Call again when the choice changes.
+func apply_rate() -> void:
+	if _old_cap < 0:
+		_old_cap = Engine.max_fps
+	Engine.max_fps = fps_cap()
+
+
+func restore_rate() -> void:
+	if _old_cap >= 0:
+		Engine.max_fps = _old_cap
+		_old_cap = -1
 
 
 ## Sets the viewport and the engine, keeping what was there. The frame cap works together with vsync, which stays as

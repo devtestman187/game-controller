@@ -37,5 +37,8 @@ func settle() -> void:
 
 func unmount() -> void:
 	for n in _mounted:
+		# Out of the tree at once, so what a scene puts back on leaving cannot land in the next test.
+		if n.get_parent() != null:
+			n.get_parent().remove_child(n)
 		n.queue_free()
 	_mounted.clear()
