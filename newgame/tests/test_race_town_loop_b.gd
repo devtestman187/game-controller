@@ -1,0 +1,303 @@
+## Where loop_b's town stands (the approved picture W2): houses in a row round the outside facing the race, a hedge
+## with two gaps before them, woods and tree groups; nothing on the road, in the ranking's corner, on the whale's place
+## or between the behind-the-car camera and a car. loop_a keeps its random town.
+extends "res://tests/case.gd"
+
+const Town := preload("res://scripts/race/race_town_loop_b.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const View := preload("res://scripts/race/race_party_view.gd")
+const RaceCamera := preload("res://scripts/race/race_camera.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Models := preload("res://scripts/models.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+
+const SIZE := Vector2(1920, 1080)
+## A tile is 3.2 units; loop_b's board is 18 by 12 tiles, so this tile is the world's middle.
+const UNITS := 3.2
+const MIDDLE := Vector2(9.0, 6.0)
+## Half a road of 2 tiles and the curb outside it.
+const CURB_EDGE := 1.15
+## Lower than this is shade lying on the grass, not a thing.
+const SHADE_TOP := 0.1
+## The plain lawn under the ranking, top right of the 1920x1080 picture.
+const RANKING := Rect2(1640, 0, 280, 310)
+## The whale's place, x 1125..1515 and y 480..780 of W2: its pool is round, so the oval in that box.
+const WHALE_MIDDLE := Vector2(1320, 630)
+const WHALE_HALF := Vector2(195, 150)
+## W2 has 19 houses: two at the upper right, the others from the lower left over the top to the upper right.
+const HOUSES := 19
+## A car's middle and roof, in units above the road.
+const CAR_HEIGHTS: Array[float] = [0.5, 1.5]
+## Recorded on 0c25160f2, before loop_b had its own town: 32 trees, 32 bushes and 35 houses are the 99 things, and the
+## sum of their places in tiles.
+const LOOP_A_THINGS := 99
+const LOOP_A_SUM := Vector2(684.4668, 703.1978)
+const LOOP_A_TREES := 32
+const LOOP_A_BUSHES := 32
+
+
+func _track() -> RallyTrack:
+	return RallyTrack.by_id("loop_b")
+
+
+func _built(track: RallyTrack) -> Node3D:
+	var parent := Node3D.new()
+	Scenery.new(Kit.new(), track).build(parent)
+	return parent
+
+
+# The world points of each planned thing, drawn with the mesh of its node under `root`, without its shade: one list per
+# instance. The places come from the town's own list, because the headless renderer keeps no instance transforms.
+func _things(root: Node) -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	var all := Town.places(_track())
+	for node_name: String in all:
+		var node := root.find_children(node_name, "MultiMeshInstance3D", true, false)
+		if node.size() != 1:
+			check(false, "%d nodes named %s" % [node.size(), node_name])
+			continue
+		var many := (node[0] as MultiMeshInstance3D).multimesh
+		var here: Array = all[node_name]
+		eq(many.instance_count, here.size(), "%s drawn" % node_name)
+		var points: PackedVector3Array = many.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for whole: Transform3D in here:
+			var own := PackedVector3Array()
+			for p in points:
+				if p.y > SHADE_TOP:
+					own.append(whole * p)
+			out.append(own)
+	return out
+
+
+# The hedge's points, without its shade.
+func _hedge() -> PackedVector3Array:
+	var m := Models.Mesher.new()
+	# A flat piece first, left out below, so that the mesh is never empty.
+	m.disc(Vector3.ZERO, Vector2.ONE, Color.WHITE)
+	Town.hedge(m, _track())
+	var out := PackedVector3Array()
+	var points: PackedVector3Array = m.mesh(Kit.new().material).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for p in points:
+		if p.y > SHADE_TOP:
+			out.append(p)
+	return out
+
+
+# Every thing of the town and the hedge as one list each.
+func _all_things() -> Array[PackedVector3Array]:
+	var town := _built(_track())
+	var out := _things(town)
+	var hedge := _hedge()
+	# A box of the hedge is 36 points.
+	for i in range(0, hedge.size(), 36):
+		out.append(hedge.slice(i, i + 36))
+	town.free()
+	return out
+
+
+# Each house: its world transform and the colors its mesh is drawn with, which differ only in the roof.
+func _houses() -> Array[Array]:
+	var out: Array[Array] = []
+	var town := _built(_track())
+	var all := Town.places(_track())
+	for node_name: String in all:
+		if node_name.begins_with("Houses"):
+			var node := town.find_child(node_name, false, false) as MultiMeshInstance3D
+			var colors: PackedColorArray = node.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			for at: Transform3D in all[node_name]:
+				out.append([at, colors])
+	town.free()
+	return out
+
+
+func _tile(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z) / UNITS + MIDDLE
+
+
+func test_nothing_of_the_town_is_over_the_road_or_curb() -> void:
+	var things := _all_things()
+	check(things.size() >= 150, "only %d things and hedge pieces stand" % things.size())
+	var nearest := INF
+	for thing in things:
+		for p in thing:
+			var tile := _tile(p)
+			nearest = minf(nearest, _track().distance_to_centerline(tile.x, tile.y))
+	check(nearest >= CURB_EDGE, "nearest point %.2f tiles from the road's middle, want %.2f" % [nearest, CURB_EDGE])
+
+
+func test_the_houses_stand_evenly_and_face_the_race() -> void:
+	var houses := _houses()
+	eq(houses.size(), HOUSES, "houses")
+	for one in houses:
+		var at: Transform3D = one[0]
+		var tile := _tile(at.origin)
+		var on := _track().point_at(_track().nearest_progress(tile.x, tile.y))
+		var to_road := Vector2(on.x, on.y) - tile
+		var front := Vector2(at.basis.z.x, at.basis.z.z)
+		check(front.dot(to_road) > 0.0, "house at %s turns its back to the race" % tile)
+		var next := INF
+		for other in houses:
+			var there: Transform3D = other[0]
+			if there.origin != at.origin:
+				next = minf(next, _tile(there.origin).distance_to(tile))
+		# Their row is stepped 1.3 tiles along the outside; a chord round a bend is a little shorter.
+		check(next >= 1.15 and next <= 1.4, "house at %s: next one %.2f tiles away" % [tile, next])
+
+
+func test_no_two_neighbor_houses_share_a_color() -> void:
+	var houses := _houses()
+	eq(houses.size(), HOUSES, "houses")
+	for i in houses.size():
+		for k in range(i + 1, houses.size()):
+			var a: Transform3D = houses[i][0]
+			var b: Transform3D = houses[k][0]
+			if _tile(a.origin).distance_to(_tile(b.origin)) < 1.6:
+				check(houses[i][1] != houses[k][1], "neighbors at %s and %s have one roof color" % [_tile(a.origin),
+					_tile(b.origin)])
+
+
+func test_the_hedge_has_its_gaps_where_the_picture_has_them() -> void:
+	var view := await _view("loop_b")
+	var seen := PackedVector2Array()
+	for p in _hedge():
+		seen.append(view.camera.unproject_position(p))
+	# Places read off W2.png: on the hedge at the left, top, right and bottom; then in its two gaps.
+	for spot: Vector2 in [Vector2(85, 790), Vector2(720, 106), Vector2(1840, 760), Vector2(1300, 1030)]:
+		var near := _nearest(seen, spot)
+		check(near <= 40.0, "hedge is %.0f px from %s, want at most 40" % [near, spot])
+	for spot: Vector2 in [Vector2(760, 1000), Vector2(1580, 310)]:
+		var near := _nearest(seen, spot)
+		check(near >= 80.0, "hedge is %.0f px from %s, want a gap" % [near, spot])
+
+
+func _nearest(points: PackedVector2Array, spot: Vector2) -> float:
+	var near := INF
+	for p in points:
+		near = minf(near, p.distance_to(spot))
+	return near
+
+
+func _session(track_id: String) -> RaceSession:
+	var players: Array[RacePlayer] = [RacePlayer.new("s0", 0)]
+	var options := Options.new()
+	options.track_id = track_id
+	return RaceSession.new(options, 1, players)
+
+
+# The TV's view of that track: everything that stands in its picture.
+func _view(track_id: String) -> View:
+	var view := View.new()
+	await mount(view, Vector2i(SIZE))
+	view.show_session(_session(track_id))
+	await settle()
+	return view
+
+
+func test_the_far_trees_stand_only_around_loop_a() -> void:
+	var view := await _view("loop_b")
+	eq(view.find_children("FarTrees", "", true, false).size(), 0, "far tree sets around loop_b")
+	view.show_session(_session("loop_a"))
+	await settle()
+	eq(view.find_children("FarTrees", "", true, false).size(), 1, "far tree sets around loop_a")
+
+
+func test_the_ranking_corner_and_the_whale_place_are_clear() -> void:
+	var view := await _view("loop_b")
+	var things := _things(view)
+	var hedge := _hedge()
+	things.append(hedge)
+	# 19 houses, 9 bushes, and the hedge; of trees 10 near, 13 middle and 11 far in the woods, 5 at the edges, 5 in the
+	# notch and 6 groups of 3.
+	check(things.size() == 91 and not hedge.is_empty(), "%d things stand" % things.size())
+	var ranked := 0
+	var whaled := 0
+	for thing in things:
+		for p in thing:
+			# The view's camera: working out the framing anew for every point is far too slow.
+			var at := view.camera.unproject_position(p)
+			ranked += 1 if RANKING.has_point(at) else 0
+			whaled += 1 if ((at - WHALE_MIDDLE) / WHALE_HALF).length() < 1.0 else 0
+	eq(ranked, 0, "points in the ranking's corner")
+	eq(whaled, 0, "points on the whale's place")
+
+
+func _box(points: PackedVector3Array) -> AABB:
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
+		box = box.expand(p)
+	return box
+
+
+# One box round each thing, turned with it: how the world maps into the box's own axes, and the box in them. A box
+# along the world's axes would reach far past a turned house. A hedge piece is small and keeps the world's axes.
+func _boxes() -> Array[Array]:
+	var out: Array[Array] = []
+	var town := _built(_track())
+	var all := Town.places(_track())
+	for node_name: String in all:
+		var node := town.find_child(node_name, false, false) as MultiMeshInstance3D
+		var points: PackedVector3Array = node.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var own := PackedVector3Array()
+		for p in points:
+			if p.y > SHADE_TOP:
+				own.append(p)
+		for at: Transform3D in all[node_name]:
+			out.append([at.affine_inverse(), _box(own)])
+	var hedge := _hedge()
+	for i in range(0, hedge.size(), 36):
+		out.append([Transform3D.IDENTITY, _box(hedge.slice(i, i + 36))])
+	town.free()
+	return out
+
+
+func test_nothing_stands_between_the_camera_and_a_car() -> void:
+	var boxes := _boxes()
+	check(boxes.size() >= 150, "only %d things and hedge pieces stand" % boxes.size())
+	var track := _track()
+	var parent := Node3D.new()
+	var rig := RaceCamera.new(parent)
+	var cruise := Rules.CRUISE_TILES_PER_S
+	var hidden: Array[String] = []
+	for step in ceili(track.length() / 0.5):
+		var progress := step * 0.5
+		# A time that goes back starts the camera anew, as at a race's start.
+		rig.follow(track, progress, cruise, -float(step))
+		var eye := rig.camera.position
+		for lateral: float in [-1.0, 0.0, 1.0]:
+			var p := track.point_beside(progress, lateral)
+			for height in CAR_HEIGHTS:
+				var car := Vector3((p.x - MIDDLE.x) * UNITS, height, (p.y - MIDDLE.y) * UNITS)
+				for one in boxes:
+					var into: Transform3D = one[0]
+					var box: AABB = one[1]
+					if box.intersects_segment(into * eye, into * car) != null:
+						var stands := into.affine_inverse().origin
+						hidden.append("progress %.1f, %.0f: behind the thing at %s" % [progress, lateral, stands])
+	parent.free()
+	check(hidden.is_empty(), "%d sight lines are blocked, first %s" % [hidden.size(), hidden.slice(0, 2)])
+
+
+func test_the_town_is_the_same_every_time() -> void:
+	var first := _all_things()
+	var second := _all_things()
+	check(first.size() >= 150, "only %d things and hedge pieces stand" % first.size())
+	check(first == second, "two builds differ")
+
+
+func test_loop_a_keeps_its_town() -> void:
+	var scenery := Scenery.new(Kit.new(), RallyTrack.by_id("loop_a"))
+	var town := Node3D.new()
+	scenery.build(town)
+	var sum := Vector2.ZERO
+	for spot in scenery.spots:
+		sum += spot
+	eq(scenery.spots.size(), LOOP_A_THINGS, "things in loop_a's town")
+	check(sum.distance_to(LOOP_A_SUM) < 0.01, "places sum to %s, want %s" % [sum, LOOP_A_SUM])
+	eq((town.find_child("Trees", false, false) as MultiMeshInstance3D).multimesh.instance_count, LOOP_A_TREES, "trees")
+	eq((town.find_child("Bushes", false, false) as MultiMeshInstance3D).multimesh.instance_count, LOOP_A_BUSHES,
+		"bushes")
+	town.free()

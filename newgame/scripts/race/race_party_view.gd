@@ -58,7 +58,6 @@ var _reach: Dictionary[String, Vector2] = {}
 
 func _init(shadows := false) -> void:
 	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
-	Surround.build(_kit, self)
 	camera.fov = View.FOV
 	camera.near = 5.0
 	camera.far = 500.0
@@ -230,6 +229,9 @@ func _build_board(track: RallyTrack) -> void:
 	_board = Node3D.new()
 	add_child(_board)
 	Scenery.new(_kit, track).build(_board)
+	# loop_b's own woods reach the screen's edges; far trees at random would stand on its open lawn.
+	if track.id != "loop_b":
+		Surround.build(_kit, _board)
 	_pieces = Pieces.new(_kit, track, _board)
 
 

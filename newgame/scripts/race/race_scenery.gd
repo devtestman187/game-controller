@@ -9,6 +9,7 @@ const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
+const LoopBTown := preload("res://scripts/race/race_town_loop_b.gd")
 
 ## Road pieces short enough that the tightest bend looks round.
 const PIECE_TILES := 0.25
@@ -44,7 +45,11 @@ func build(parent: Node) -> MeshInstance3D:
 	_road(m)
 	_start_line(m)
 	_pads(m)
-	_town(m, parent)
+	# loop_b's town is planned place by place; other loops get the random lots.
+	if _track.id == "loop_b":
+		spots = LoopBTown.build(_kit, m, _track, parent)
+	else:
+		_town(m, parent)
 	_kit.instance(m.mesh(_kit.material), "Standing", false, parent)
 	return _kit.instance(Ramps.new(_track).mesh(_kit.material), "Ramps", false, parent)
 
