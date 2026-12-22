@@ -336,7 +336,7 @@ public final class GodotHostController {
     // frames, never inside one.
     private func startRatePoll() {
         if rateTimer != nil { return }
-        let timer = Timer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.setRate(onlyIfChanged: true)
         }
         RunLoop.main.add(timer, forMode: .common)

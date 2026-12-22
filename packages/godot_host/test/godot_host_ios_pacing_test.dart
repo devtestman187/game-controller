@@ -67,7 +67,7 @@ void main() {
 
   test('the poll runs twice a second only while shown and in front', () {
     final poll = body('private func startRatePoll(');
-    expect(poll, contains('withTimeInterval: 0.5, repeats: true'));
+    expect(poll, contains('Timer(timeInterval: 0.5, repeats: true)'));
     expect(poll, contains('[weak self]'));
     expect(poll, contains('forMode: .common'));
     final update = body('private func updateTimer(');
@@ -83,5 +83,19 @@ void main() {
     expect(watch, contains('willEnterForegroundNotification'));
     expect(watch, contains('updateTimer()'));
     expect(body('private init('), contains('observeBackground()'));
+  });
+
+  // Foundation's Timer has no withTimeInterval initializer; only Timer.scheduledTimer(withTimeInterval:) takes that
+  // label. Nothing here compiles Swift, so this text check is the only guard for that line.
+  test('no Swift file builds a Timer with the scheduledTimer-only label', () {
+    final offenders = <String>[];
+    final sources = Directory('ios/Sources').listSync(recursive: true).whereType<File>();
+    for (final file in sources.where((f) => f.path.endsWith('.swift'))) {
+      final text = file.readAsStringSync().replaceAll(RegExp(r'//.*'), '');
+      if (RegExp(r'(?<!scheduledTimer)Timer\(withTimeInterval:').hasMatch(text)) {
+        offenders.add(file.path);
+      }
+    }
+    expect(offenders, isEmpty);
   });
 }
