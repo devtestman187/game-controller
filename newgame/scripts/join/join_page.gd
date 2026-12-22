@@ -5,6 +5,7 @@ extends Control
 const Flags := preload("res://scripts/flags.gd")
 const HostPage := preload("res://scripts/join/host_page.gd")
 const HostServer := preload("res://scripts/join/host_server.gd")
+const PlayerPage := preload("res://scripts/join/player_page.gd")
 const Style := preload("res://scripts/style.gd")
 const SafeArea := preload("res://scripts/safe_area.gd")
 
@@ -26,8 +27,7 @@ var host: HostPage
 var host_button := Style.button("Host")
 var join_button := Style.button("Join")
 var back_button := Style.button("Back")
-## The Join page's place until it is built.
-var soon := Style.label("Join is coming soon", Style.number_font(), 16)
+var player: PlayerPage
 
 var _paper := ColorRect.new()
 var _title := Style.label("Host and join", Style.title_font(), 16)
@@ -37,10 +37,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_paper.color = Style.PAPER
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	soon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for node: Control in [_paper, _title, host_button, join_button, soon, back_button]:
+	for node: Control in [_paper, _title, host_button, join_button, back_button]:
 		add_child(node)
-	soon.visible = false
 	back_button.visible = false
 	host_button.pressed.connect(_open_host)
 	join_button.pressed.connect(_open_join)
@@ -60,8 +58,12 @@ func _open_host() -> void:
 
 
 func _open_join() -> void:
-	soon.visible = true
+	player = PlayerPage.new()
+	player.port = port
+	add_child(player)
 	_leave_entry()
+	player.form.below = back_button
+	player.form.focus_first()
 
 
 func _leave_entry() -> void:
@@ -79,12 +81,13 @@ func _lay_out() -> void:
 	_paper.size = get_viewport_rect().size
 	var area := SafeArea.of(get_viewport(), safe)
 	_place_line(_title, area, Vector2(0.1, 0.1))
-	_place_line(soon, area, Vector2(0.35, 0.07))
 	_place_button(host_button, area, Vector2(0.34, 0.16))
 	_place_button(join_button, area, Vector2(0.53, 0.16))
 	_place_button(back_button, area, Vector2(0.83, 0.14))
 	if host != null:
 		host.view.lay_out(area)
+	if player != null:
+		player.lay_out(area)
 
 
 ## share: [top, font size] of the area's height.

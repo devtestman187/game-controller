@@ -1,4 +1,4 @@
-## The Host and Join scene: its two buttons with a TV remote and by touch, the Join placeholder, the way back through
+## The Host and Join scene: its two buttons with a TV remote and by touch, the Join form, the way back through
 ## the start page, and readability.
 extends "res://tests/join_page_case.gd"
 
@@ -34,20 +34,20 @@ func test_entry_offers_host_and_join_with_host_focused() -> void:
 	eq(page.host, null, "no host before the button")
 
 
-func test_remote_down_and_ok_opens_the_join_placeholder() -> void:
+func test_remote_down_and_ok_opens_the_join_form() -> void:
 	await open_page()
 	await _key(page, KEY_DOWN)
 	await _key(page, KEY_ENTER)
-	check(page.soon.visible, "placeholder shown")
+	check(page.player != null and page.player.form.is_visible_in_tree(), "form shown")
 	check(not page.join_button.is_visible_in_tree(), "entry hidden")
-	check(page.back_button.has_focus(), "Back has focus")
+	check(page.player.form.address.has_focus(), "the address has focus")
 	eq(page.host, null, "Join starts no host")
 
 
 func test_touch_reaches_both_buttons() -> void:
 	await open_page()
 	await _tap(page.join_button)
-	check(page.soon.visible, "tap on Join")
+	check(page.player != null, "tap on Join")
 	await open_page()
 	await _tap(page.host_button)
 	check(page.host != null, "tap on Host")
@@ -80,7 +80,7 @@ func test_back_through_the_start_page_frees_the_port() -> void:
 	check(port_is_free(port), "port free after Back")
 
 
-func test_entry_and_placeholder_are_readable_at_three_sizes() -> void:
+func test_entry_and_join_form_are_readable_at_three_sizes() -> void:
 	for size: Vector2i in SIZES:
 		await open_page(size)
 		var entry: Dictionary = Readability.check(page, Vector2(size))
@@ -88,6 +88,6 @@ func test_entry_and_placeholder_are_readable_at_three_sizes() -> void:
 		eq(entry.seen, 3, "entry texts: title and two buttons")
 		page.join_button.pressed.emit()
 		await settle()
-		var soon: Dictionary = Readability.check(page, Vector2(size))
-		eq(soon.faults, [] as Array[String], "placeholder faults at %s" % size)
-		eq(soon.seen, 2, "placeholder texts: line and Back")
+		var form: Dictionary = Readability.check(page, Vector2(size))
+		eq(form.faults, [] as Array[String], "form faults at %s" % size)
+		eq(form.seen, 4, "form texts: two captions, Join and Back")
