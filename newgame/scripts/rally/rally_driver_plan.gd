@@ -6,6 +6,7 @@ const RallySim := preload("res://scripts/rally/rally_sim.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyRamp := preload("res://scripts/rally/rally_ramp.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
+const Line := preload("res://scripts/rally/rally_driver_line.gd")
 
 ## How far ahead a ramp is seen and decided about.
 const RAMP_SIGHT_TILES := 3.5
@@ -31,15 +32,17 @@ const ITEM_CHANCE_STRONG := 1.0
 
 var _strength: float
 var _rng: RandomNumberGenerator
+var _line: Line
 # By ramp number: the number drawn for the pass under way. It jumps when the draw is under the chance of that moment.
 var _ramp_draws: Dictionary[int, float] = {}
 # By item number: whether the pass under way goes for it.
 var _item_wanted: Dictionary[int, bool] = {}
 
 
-func _init(how_strong: float, rng: RandomNumberGenerator) -> void:
+func _init(how_strong: float, rng: RandomNumberGenerator, line: Line) -> void:
 	_strength = how_strong
 	_rng = rng
+	_line = line
 
 
 ## The lateral aim for a car at `progress`: `x` tiles right of the middle, at `y` tiles ahead at the most.
@@ -47,7 +50,9 @@ func aim(sim: RallySim, car: RallyCar, progress: float) -> Vector2:
 	var ramp_aim := _ramp_aim(sim, progress)
 	if ramp_aim.y >= 0.0:
 		return ramp_aim
-	return _item_aim(sim, car, progress)
+	var want := _item_aim(sim, car, progress)
+	want.x = _line.around(sim, car, progress, want.x)
+	return want
 
 
 ## True when a bolt the car can still take lies within `reach` tiles of road after `from`.
@@ -90,11 +95,11 @@ func _ramp_chance(sim: RallySim, ramp: RallyRamp) -> float:
 	return lerpf(RAMP_CHANCE_WEAK, RAMP_CHANCE_STRONG, _strength)
 
 
-# The nearest bolt or pad ahead that the car can still take and the driver wants; straight down the middle without one.
+# The nearest bolt or pad ahead that the car can still take and the driver wants; the driver's own line without one.
 func _item_aim(sim: RallySim, car: RallyCar, progress: float) -> Vector2:
 	var taken := sim.car_items[car.id].taken_items()
 	var length := sim.track.length()
-	var best := Vector2(0.0, ITEM_SIGHT_TILES)
+	var best := Vector2(_line.home(sim, car),ITEM_SIGHT_TILES)
 	for i in sim.track.items.size():
 		var spec: ItemSpec = sim.track.items[i]
 		if spec.kind != ItemSpec.Kind.BOLT and spec.kind != ItemSpec.Kind.PAD:

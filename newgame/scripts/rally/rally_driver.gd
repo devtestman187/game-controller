@@ -9,6 +9,7 @@ const RallyCorner := preload("res://scripts/rally/rally_corner.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Plan := preload("res://scripts/rally/rally_driver_plan.gd")
+const Line := preload("res://scripts/rally/rally_driver_line.gd")
 
 ## How far ahead the driver aims, at strength 0 and 1.
 const LOOK_WEAK_TILES := 0.75
@@ -48,6 +49,7 @@ var strength: float
 
 var _rng := RandomNumberGenerator.new()
 var _plan: Plan
+var _line: Line
 # Decisions waiting out the reaction delay, oldest first: when made and what.
 var _queue_s: Array[float] = []
 var _queue: Array[Steer.Kind] = []
@@ -69,7 +71,8 @@ func _init(of_car: String, how_strong: float, driver_seed: int) -> void:
 	car_id = of_car
 	strength = clampf(how_strong, 0.0, 1.0)
 	_rng.seed = driver_seed
-	_plan = Plan.new(strength, _rng)
+	_line = Line.new(driver_seed)
+	_plan = Plan.new(strength, _rng, _line)
 
 
 ## What this driver holds for the coming step of `sim`.

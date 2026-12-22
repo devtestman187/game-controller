@@ -29,3 +29,6 @@ var jump_tiles := 1.0
 var hazards := true
 ## Touching cars hop apart and the game is told who bumped whom. Off by default: today's soft push alone.
 var bump := false
+## Each computer driver keeps its own line across the road and goes round a car close ahead. Off by default: today's
+## drivers.
+var driver_lines := false

@@ -114,6 +114,7 @@ static func _settings_from(options: Options) -> RallySettings:
 	var rules := RallySettings.new()
 	rules.ramps = true
 	rules.bump = true
+	rules.driver_lines = true
 	rules.hazards = false
 	rules.countdown = true
 	rules.laps = maxi(1, options.laps)

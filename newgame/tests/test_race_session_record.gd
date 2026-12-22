@@ -14,8 +14,10 @@ func test_one_player_races_the_same_race_as_before_the_list_of_players() -> void
 	options.laps = 2
 	options.car_speed = 3.0
 	var session := RaceSession.new(options, 21)
-	# The recording is older than the bump, which moves cars: the race is run with today's soft push alone.
+	# The recording is older than the bump, which moves cars: the race is run with today's soft push alone. It is older
+	# than the drivers' own lines too.
 	session.sim.settings.bump = false
+	session.sim.settings.driver_lines = false
 	var script := RallyDriver.new(RaceSession.PLAYER_ID, 1.0, 99)
 	for frame in 5000:
 		if session.race_over():
