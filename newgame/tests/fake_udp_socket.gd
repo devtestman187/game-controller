@@ -13,6 +13,9 @@ var sent: Array[String] = []
 var sent_ports: Array[int] = []
 var sent_packets: Array[PackedByteArray] = []
 var taken := 0
+var is_open := false
+## Times a socket was opened while one was open already.
+var overlaps := 0
 
 var _waiting: Array[PackedByteArray] = []
 var _senders: Array[String] = []
@@ -26,6 +29,8 @@ func push_answer(address: String) -> void:
 
 func open() -> Error:
 	opened += 1
+	overlaps += int(is_open)
+	is_open = open_result == OK
 	return open_result
 
 
@@ -52,5 +57,9 @@ func sender() -> String:
 	return _sender
 
 
+## What was still waiting is lost with the socket.
 func close() -> void:
 	closed += 1
+	is_open = false
+	_waiting.clear()
+	_senders.clear()
