@@ -55,20 +55,10 @@ private final class ArmTicker: NSObject {
 public final class GodotHostController {
     public static let shared = GodotHostController()
 
-    /// Frames per second while the view is hidden (the engine's connection retry still needs a slow tick).
-    private let hiddenRate: Int32 = 4
-    private let fullRate: Int32 = 0  // 0 = the view's own rate
-    // How the game asks for a rate and hears what was set, through the process environment. The same two names are in
-    // newgame/scripts/pacer.gd.
-    private let wishName = "THUMB_GAME_RATE_WISH"
-    private let appliedName = "THUMB_GAME_RATE_APPLIED"
-
-    // The rate last given to the view, nil before the first.
-    private var appliedRate: Int32?
-    private var rateTimer: Timer?
+    // Sets the display link's rate, and holds whether the view is hidden.
+    private let pacer = GodotRatePacer()
     private var started = false
     private var failureCode: Int32?
-    private var hidden = false
     private var armed = false
     private var ticker: ArmTicker?
     private var observers: [NSObjectProtocol] = []
@@ -307,45 +297,13 @@ public final class GodotHostController {
 
     // The 10 second memory line and the rate poll: on while the view is shown and the app is in front.
     private func updateTimer() {
-        if started && !hidden && !inBackground {
+        if started && !pacer.hidden && !inBackground {
             runLog?.startTimer()
-            startRatePoll()
+            pacer.startRatePoll()
         } else {
             runLog?.stopTimer()
-            stopRatePoll()
+            pacer.stopRatePoll()
         }
-    }
-
-    // The game's wish: "60", and anything else (or none yet) is the view's own rate.
-    private func wishedRate() -> Int32 {
-        guard let value = getenv(wishName) else { return fullRate }
-        return String(cString: value) == "60" ? 60 : fullRate
-    }
-
-    // The one place that sets the display link's rate: hidden wins, else the game's wish. The engine can restart its
-    // link at another rate on a show or a scene event, so those set it even when it is unchanged; the poll does not.
-    private func setRate(onlyIfChanged: Bool) {
-        let rate = hidden ? hiddenRate : wishedRate()
-        if onlyIfChanged && rate == appliedRate { return }
-        appliedRate = rate
-        godot_shim_set_frame_rate(rate)
-        setenv(appliedName, "\(rate)", 1)
-    }
-
-    // The game cannot call us, so its wish is read about twice a second. A timer of the main run loop fires between
-    // frames, never inside one.
-    private func startRatePoll() {
-        if rateTimer != nil { return }
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            self?.setRate(onlyIfChanged: true)
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        rateTimer = timer
-    }
-
-    private func stopRatePoll() {
-        rateTimer?.invalidate()
-        rateTimer = nil
     }
 
     /// The map file: `<executable name>.pck` in the bundle root, or in the folder named by the Info.plist key
@@ -361,9 +319,9 @@ public final class GodotHostController {
     }
 
     private func showFull() {
-        hidden = false
+        pacer.hidden = false
         godot_shim_show()
-        setRate(onlyIfChanged: false)
+        pacer.setRate(onlyIfChanged: false)
         runLog?.line("shown", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
@@ -371,17 +329,17 @@ public final class GodotHostController {
     /// The view sits in the window below the app's own view, drawing at the game's rate: the app still shows, and Godot
     /// draws its first frame unseen. `front` (showFull) brings it over the app once Godot has said it drew.
     private func parkFull() {
-        hidden = false
+        pacer.hidden = false
         godot_shim_park()
-        setRate(onlyIfChanged: false)
+        pacer.setRate(onlyIfChanged: false)
         runLog?.line("parked", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
 
     private func hideSlow() {
-        hidden = true
+        pacer.hidden = true
         godot_shim_hide()
-        setRate(onlyIfChanged: false)
+        pacer.setRate(onlyIfChanged: false)
         runLog?.line("hidden", note: "side \(godot_shim_screen_side())")
         updateTimer()
     }
@@ -398,7 +356,7 @@ public final class GodotHostController {
             // The app was already active when the engine started, so its first "focus in" never came: send it once.
             if UIApplication.shared.applicationState == .active { _ = godot_shim_scene_event(0) }
             // The engine's focus-in restarts full speed: set the rate again.
-            self.setRate(onlyIfChanged: false)
+            self.pacer.setRate(onlyIfChanged: false)
         }
         self.ticker = ticker
         let link = CADisplayLink(target: ticker, selector: #selector(ArmTicker.tick(_:)))
@@ -419,7 +377,7 @@ public final class GodotHostController {
                 guard let self = self, self.armed else { return }
                 _ = godot_shim_scene_event(kind)
                 // The engine's own focus-in restarts the display link at full rate: set the rate again.
-                self.setRate(onlyIfChanged: false)
+                self.pacer.setRate(onlyIfChanged: false)
             }
             observers.append(observer)
         }

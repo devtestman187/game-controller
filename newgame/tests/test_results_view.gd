@@ -6,6 +6,7 @@ const Graphics := preload("res://scripts/graphics.gd")
 const Start := preload("res://scripts/start.gd")
 const Speed := preload("res://scripts/speed.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
+const ResultsView := preload("res://scripts/results_view.gd")
 const Readability := preload("res://tests/readability.gd")
 const FakeResults := preload("res://tests/fake_results_file.gd")
 const FakeFile := preload("res://tests/fake_graphics_file.gd")
@@ -138,6 +139,17 @@ func test_keys_and_the_remote_reach_it_and_back_closes_it() -> void:
 	await _key(page, KEY_ESCAPE)
 	eq(_texts(page), [] as Array[String], "Escape closed it")
 	eq(_focused(page), "Pick_speed", "page focus")
+
+
+## Removed but not freed: freeing would drop the connection by itself and hide a missing disconnect.
+func test_leaving_the_tree_stops_listening_for_size_changes() -> void:
+	var view := ResultsView.new(SpeedResults.new(_file(1)).list(), Rect2(0, 0, 956, 440))
+	var vp := await mount(view, Vector2i(956, 440))
+	var listener := Callable(view, "_show")
+	check(vp.size_changed.is_connected(listener), "listens while shown")
+	vp.remove_child(view)
+	check(not vp.size_changed.is_connected(listener), "still listens after leaving the tree")
+	view.free()
 
 
 func _no_overlap(all: Array[Control], what: String) -> void:
