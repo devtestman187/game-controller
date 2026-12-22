@@ -133,7 +133,7 @@ func _stand_marker(pitch: float) -> void:
 
 func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -> void:
 	var id := _looks[i].id
-	_nose_rad = _noses[id].offset(lerpf(from.nose, to.nose, share), _time_s)
+	_nose_rad = _noses[id].offset(lerpf(from.nose, to.nose, share), _time_s, lerp_angle(from.heading, to.heading, share))
 	var flat := Basis.looking_at(Map.heading(_yaw(from, to, share)))
 	var at := from.at.lerp(to.at, share)
 	var ride := _ride(id, track, from, to, share)

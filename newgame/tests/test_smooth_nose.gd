@@ -42,6 +42,28 @@ func test_a_new_race_starts_with_the_nose_as_the_car_has_it() -> void:
 	_near(ease.offset(0.0, 0.95), 0.0, "an earlier time")
 
 
+# The drawn car turns by the car's turn and the nose's together: 345 degrees a second at the most, 5.75 a picture.
+func _a_picture_back_from_full(turned_deg: float) -> float:
+	var ease := NoseEase.new()
+	ease.offset(FULL, 1.0, 0.0)
+	return ease.offset(0.0, 1.0 + STEP_S, deg_to_rad(turned_deg))
+
+
+func test_the_nose_waits_on_a_car_turning_the_same_way() -> void:
+	# The car takes 4.3 of the 5.75, which leaves the nose 1.45 of its 2.083: 25 - 1.45.
+	_near(_a_picture_back_from_full(-4.3), 23.55, "beside a turn of 4.3")
+
+
+func test_the_nose_never_stops_for_a_fast_turning_car() -> void:
+	# A car turning 9 leaves nothing, so the nose goes at half its rate: 25 - 62.5 / 60.
+	_near(_a_picture_back_from_full(-9.0), 23.958, "beside a turn of 9")
+
+
+func test_the_nose_has_its_full_rate_against_the_cars_turn() -> void:
+	# The two turns take from each other: 25 - 125 / 60.
+	_near(_a_picture_back_from_full(4.3), 22.917, "against a turn of 4.3")
+
+
 func _drawn_yaw(body: Node3D) -> float:
 	var nose := -body.basis.z
 	return atan2(nose.z, nose.x)
