@@ -23,6 +23,8 @@ const HOPS_PER_S := 3.0
 var bolts: Dictionary[int, MeshInstance3D] = {}
 var rabbit: MeshInstance3D
 var sign_post: MeshInstance3D
+# The taken list the bolts' visibility was set from.
+var _shown_taken: Array[int] = []
 
 
 func _init(kit: Kit, track: RallyTrack, parent: Node) -> void:
@@ -42,8 +44,11 @@ func _init(kit: Kit, track: RallyTrack, parent: Node) -> void:
 
 func place(sim: RallySim) -> void:
 	var taken := sim.car_items[RaceSession.PLAYER_ID].taken_items()
-	for i: int in bolts:
-		bolts[i].visible = not taken.has(i)
+	# The same list means nothing changed (and a new race's car has lists of its own).
+	if not is_same(taken, _shown_taken):
+		_shown_taken = taken
+		for i: int in bolts:
+			bolts[i].visible = not taken.has(i)
 	_place_rabbit(sim)
 
 

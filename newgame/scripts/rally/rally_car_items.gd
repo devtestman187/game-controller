@@ -13,6 +13,9 @@ var _world: RallyItems
 # Indexes in track item order.
 var _taken: Array[int] = []
 var _inside: Array[int] = []
+# _taken sorted, made again only after a change: it is read every picture and every driver step.
+var _sorted: Array[int] = []
+var _sorted_is_old := true
 var _last_rabbit_hit := -1
 var _slow := 1.0
 var _slow_s := 0.0
@@ -26,10 +29,14 @@ func _init(of_car: RallyCar, world: RallyItems) -> void:
 
 
 ## Indexes, sorted, of the bolts, shields and cones this car has taken this lap.
+## The list is read-only and the same one until the car takes something or a lap begins.
 func taken_items() -> Array[int]:
-	var out := _taken.duplicate()
-	out.sort()
-	return out
+	if _sorted_is_old:
+		_sorted = _taken.duplicate()
+		_sorted.sort()
+		_sorted.make_read_only()
+		_sorted_is_old = false
+	return _sorted
 
 
 ## The current slow factor, 1 when none.
@@ -44,6 +51,7 @@ func slow_remaining() -> float:
 ## A new lap begins: bolts, shields and cones come back for this car.
 func lap_started() -> void:
 	_taken.clear()
+	_sorted_is_old = true
 	car.bolts_this_lap = 0
 
 
@@ -108,16 +116,21 @@ func _touch(index: int, kind: ItemSpec.Kind, entered: bool) -> void:
 			_take_bolt(index)
 		ItemSpec.Kind.SHIELD:
 			if not car.has_shield:
-				_taken.append(index)
+				_take(index)
 				car.has_shield = true
 		ItemSpec.Kind.CONE:
-			_taken.append(index)
+			_take(index)
 			if not _absorbed():
 				apply_slow(1.0 - Rules.CONE_SPEED_LOSS, Rules.CONE_S)
 
 
-func _take_bolt(index: int) -> void:
+func _take(index: int) -> void:
 	_taken.append(index)
+	_sorted_is_old = true
+
+
+func _take_bolt(index: int) -> void:
+	_take(index)
 	car.bolts += 1
 	car.bolts_this_lap += 1
 	if car.bolts % Rules.BOLTS_PER_BOOST == 0:

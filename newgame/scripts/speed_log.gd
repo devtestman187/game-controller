@@ -32,14 +32,19 @@ func _init(scene_name: String, run_info: Dictionary) -> void:
 ## The engine's numbers for one frame. Turn measuring on first:
 ## RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
 static func sample(viewport: Viewport) -> Dictionary:
+	var out := {}
+	sample_into(viewport, out)
+	return out
+
+
+## sample() into a dictionary the caller keeps, so that none is made each picture.
+static func sample_into(viewport: Viewport, out: Dictionary) -> void:
 	var rid := viewport.get_viewport_rid()
-	return {
-		"gpu_ms": RenderingServer.viewport_get_measured_render_time_gpu(rid),
-		"cpu_ms": RenderingServer.viewport_get_measured_render_time_cpu(rid),
-		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-		"prims": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
-		"static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
-	}
+	out["gpu_ms"] = RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	out["cpu_ms"] = RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	out["draws"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	out["prims"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	out["static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 
 
 ## frames, avg_ms, p95_ms (nearest rank), max_ms, over20 and over33 (strictly over 20 and 33.3 ms).
@@ -62,6 +67,11 @@ static func stats(ms: Array[float]) -> Dictionary:
 		"over20": over20,
 		"over33": over33,
 	}
+
+
+## True when add() with this frame time will print a line, so that a caller can make the line's extra fields only then.
+func line_due(dt_ms: float) -> bool:
+	return _elapsed_ms >= SKIP_MS and _window_ms + dt_ms >= WINDOW_MS
 
 
 ## Returns the SPEED line when this frame completes a 10 s window, else "".

@@ -13,6 +13,10 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const GO_SHOW_S := 1.0
 ## How long the player's place stays in the middle after their finish: long enough to read one word.
 const FINISH_SHOW_S := 2.0
+## The standings are asked for this often: working them out each picture costs time and no child reads faster.
+const RANK_EVERY_S := 0.1
+## Float slack, so that pictures adding up to exactly that long count as that long.
+const TIMER_SLACK_S := 1e-9
 ## Sizes as shares of the safe height.
 const TEXT_HIGH := 0.06
 const COUNT_HIGH := 0.2
@@ -33,6 +37,16 @@ var _counting := false
 var _go_left_s := 0.0
 var _finished := false
 var _finish_left_s := 0.0
+# The race shown, and the values its texts were made from: a text is made anew only when its value changes.
+var _session: RaceSession
+var _rank_in_s := 0.0
+var _place := 0
+var _lap := 0
+var _bolts := -1
+var _count := 0
+var _call := 0
+# Place, lap and bolts, left to right.
+var _row: Array[Chip] = [place_chip, lap_chip, bolts_chip]
 
 
 func _init() -> void:
@@ -56,29 +70,68 @@ func lay_out(safe: Rect2) -> void:
 
 ## delta_s: the race time since the last call; held: what the player steers now.
 func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
-	place_chip.show_text("%s of %d" % [Words.ordinal(session.place()), RaceSession.GRID.size()])
-	lap_chip.show_text("Lap %d of %d" % [session.lap(), session.sim.settings.laps])
-	bolts_chip.show_text("Bolts: %d" % session.bolts())
+	if session != _session:
+		_start_over(session)
 	var finished := session.player_finished()
+	# The place at the finish is read at once, whenever the standings were last asked for.
+	_show_place(session, 0.0 if finished != _finished else delta_s)
+	_show_lap_and_bolts(session)
 	if finished:
-		_show_finish(session.place(), delta_s)
+		_show_finish(_place, delta_s)
 	else:
 		_show_countdown(session.countdown_left_s(), delta_s)
 	_finished = finished
 	arrows.visible = not finished
 	var call_s := session.last_call_left_s()
 	call_chip.visible = call_s > 0.0
-	if call_chip.visible:
-		call_chip.show_text("Last call! %d" % ceili(call_s))
+	if call_chip.visible and ceili(call_s) != _call:
+		_call = ceili(call_s)
+		call_chip.show_text("Last call! %d" % _call)
 	map.show_cars(session)
 	arrows.show_held(held)
 	_arrange()
 
 
+func _start_over(session: RaceSession) -> void:
+	_session = session
+	_counting = false
+	_go_left_s = 0.0
+	_finished = false
+	_rank_in_s = 0.0
+	_place = 0
+	_lap = 0
+	_bolts = -1
+	_count = 0
+	_call = 0
+
+
+## delta_s 0 asks for the standings now.
+func _show_place(session: RaceSession, delta_s: float) -> void:
+	_rank_in_s -= delta_s
+	if delta_s > 0.0 and _rank_in_s > TIMER_SLACK_S:
+		return
+	_rank_in_s = RANK_EVERY_S
+	var place := session.place()
+	if place != _place:
+		_place = place
+		place_chip.show_text("%s of %d" % [Words.ordinal(place), RaceSession.GRID.size()])
+
+
+func _show_lap_and_bolts(session: RaceSession) -> void:
+	if session.lap() != _lap:
+		_lap = session.lap()
+		lap_chip.show_text("Lap %d of %d" % [_lap, session.sim.settings.laps])
+	if session.bolts() != _bolts:
+		_bolts = session.bolts()
+		bolts_chip.show_text("Bolts: %d" % _bolts)
+
+
 func _show_countdown(left_s: float, delta_s: float) -> void:
 	if left_s > 0.0:
 		_counting = true
-		count_chip.show_text(str(ceili(left_s)))
+		if ceili(left_s) != _count:
+			_count = ceili(left_s)
+			count_chip.show_text(str(_count))
 	elif _counting:
 		_counting = false
 		_go_left_s = GO_SHOW_S
@@ -104,7 +157,7 @@ func _show_finish(place: int, delta_s: float) -> void:
 func _arrange() -> void:
 	var margin := _safe.size.y * MARGIN
 	var at := _safe.position + Vector2(margin, margin)
-	for chip: Chip in [place_chip, lap_chip, bolts_chip]:
+	for chip in _row:
 		chip.position = at
 		at.x += chip.size.x + margin
 	var middle := _safe.get_center()

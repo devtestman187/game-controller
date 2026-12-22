@@ -4,6 +4,8 @@ extends RefCounted
 const SpeedLog := preload("res://scripts/speed_log.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 
+const NO_EXTRA: Dictionary = {}
+
 ## The run's last line, once finish() was called.
 var final_line := ""
 
@@ -11,6 +13,8 @@ var _viewport: Viewport
 var _graphics: Graphics
 var _log: SpeedLog
 var _last_usec := 0
+# Kept and refilled each picture.
+var _sample := {}
 
 
 func _init(viewport: Viewport, graphics: Graphics) -> void:
@@ -29,10 +33,14 @@ func frame(rules_ms: float) -> void:
 	# The frame time is read from the clock: the engine's delta is smoothed.
 	var now := Time.get_ticks_usec()
 	if _last_usec > 0:
-		var sample := SpeedLog.sample(_viewport)
+		var frame_ms := (now - _last_usec) / 1000.0
+		SpeedLog.sample_into(_viewport, _sample)
 		if rules_ms >= 0.0:
-			sample.rules_ms = rules_ms
-		_log.add((now - _last_usec) / 1000.0, sample, _extra())
+			_sample["rules_ms"] = rules_ms
+		else:
+			_sample.erase("rules_ms")
+		# The extra fields are only read when a line is printed.
+		_log.add(frame_ms, _sample, _extra() if _log.line_due(frame_ms) else NO_EXTRA)
 	_last_usec = now
 
 
