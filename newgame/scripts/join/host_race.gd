@@ -157,7 +157,8 @@ func _message_for(phone: Phone) -> Message:
 		# A waiting phone has no place or lap; these are the least the codec takes.
 		message.phase = Message.PHASE_WAIT
 		message.place = 1
-		message.of = 1
+		# The cars of the race that is on: more than 1 tells the phone that one runs without it.
+		message.of = 1 if session == null else session.sim.cars.size()
 		message.laps = 1
 		message.color = (phone.seat - 1) % (Codec.RACE_MAX_COLOR + 1)
 		return message

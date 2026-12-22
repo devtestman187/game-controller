@@ -1,6 +1,7 @@
 ## The phone's page during a party race: two halves to steer, place, lap and bolts along the top, the seat's color all
-## over, so a child knows which car is theirs. It shows what the host says and tells which way the fingers hold; it
-## decides nothing.
+## over, so a child knows which car is theirs. A card in place of them says the place when the race is done, and "Next
+## race!" to a phone a race runs without. It shows what the host says and tells which way the fingers hold; it decides
+## nothing.
 extends Control
 
 const Message := preload("res://scripts/join/message.gd")
@@ -13,6 +14,10 @@ const Half := preload("res://scripts/join/phone_race_half.gd")
 const CHIP_FONT_SHARE := 0.07
 const CHIP_TOP_SHARE := 0.03
 const CHIP_GAP_SHARE := 0.03
+## The card's text as shares of the area's height: the place is the one big thing on the page, and the longer "Next
+## race!" still has to fit across a phone.
+const PLACE_FONT_SHARE := 0.3
+const WAIT_FONT_SHARE := 0.16
 
 ## The page's own Back, which stays pressable: a finger on it does not steer.
 var below: Control
@@ -27,6 +32,10 @@ var _lap := Chip.new()
 var _bolts := Chip.new()
 var _row: Array[Chip] = [_place, _lap, _bolts]
 var _area := Rect2()
+var _card := Chip.new()
+var _card_share := PLACE_FONT_SHARE
+## The halves and chips show, and fingers steer.
+var _driving := false
 ## Which half each finger came down on, by the finger's number.
 var _fingers: Dictionary[int, int] = {}
 
@@ -35,24 +44,37 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	for part: Control in [_paper, _left, _right, _place, _lap, _bolts]:
+	for part: Control in [_paper, _left, _right, _place, _lap, _bolts, _card]:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(part)
 
 
-## A race message from the host: the page shows during the count and the race, and leaves for any other phase.
+## A race message from the host. A phone told to wait while no race is on looks as it did before there was one.
 func take(message: Message) -> void:
-	if message.phase != Message.PHASE_COUNT and message.phase != Message.PHASE_RACE:
-		forget()
-		return
-	_paper.color = Kit.COLORS[message.color]
-	_place.show_text("%s of %d" % [Words.ordinal(message.place), message.of])
-	_lap.show_text("Lap %d of %d" % [message.lap, message.laps])
-	_bolts.show_text("Bolts: %d" % message.bolts)
-	_place_chips()
-	if not visible:
-		visible = true
-		covers.visible = false
+	match message.phase:
+		Message.PHASE_COUNT, Message.PHASE_RACE:
+			_place.show_text("%s of %d" % [Words.ordinal(message.place), message.of])
+			_lap.show_text("Lap %d of %d" % [message.lap, message.laps])
+			_bolts.show_text("Bolts: %d" % message.bolts)
+			_place_chips()
+			_open(message.color, true)
+		Message.PHASE_DONE:
+			_say(Words.ordinal(message.place), PLACE_FONT_SHARE, message.color)
+		_:
+			# The host counts the cars of the race that is on, and 1 without one; a race has at least 2.
+			if message.of > 1:
+				_say("Next race!", WAIT_FONT_SHARE, message.color)
+			else:
+				forget()
+
+
+## Lets every finger go. False when the page is not one that steers.
+func release() -> bool:
+	if not (visible and _driving):
+		return false
+	_fingers.clear()
+	_show_held()
+	return true
 
 
 ## The page leaves, and no finger stays held.
@@ -81,6 +103,20 @@ func lay_out(area: Rect2) -> void:
 	for chip in _row:
 		chip.set_font_px(int(area.size.y * CHIP_FONT_SHARE))
 	_place_chips()
+	_place_card()
+
+
+## What the card says, or "" while there is none.
+func card_text() -> String:
+	return _card.label.text if visible and _card.visible else ""
+
+
+func card_font_px() -> int:
+	return _card.label.get_theme_font_size("font_size")
+
+
+func card_rect() -> Rect2:
+	return _card.get_global_rect()
 
 
 func color_shown() -> Color:
@@ -105,15 +141,49 @@ func arrow_rects() -> Array[Rect2]:
 	return [_left.arrow_rect(), _right.arrow_rect()]
 
 
+## A finger steers from the half it is on, once it has come down on one.
 func _input(event: InputEvent) -> void:
-	var touch := event as InputEventScreenTouch
-	if touch == null or not visible:
+	if not (visible and _driving):
 		return
-	if not touch.pressed:
+	var touch := event as InputEventScreenTouch
+	var drag := event as InputEventScreenDrag
+	if touch != null and not touch.pressed:
 		_fingers.erase(touch.index)
-	elif below == null or not below.get_global_rect().has_point(touch.position):
-		_fingers[touch.index] = -1 if touch.position.x < get_viewport_rect().size.x / 2.0 else 1
+	elif touch != null and (below == null or not below.get_global_rect().has_point(touch.position)):
+		_fingers[touch.index] = _side_of(touch.position)
+	elif drag != null and _fingers.has(drag.index):
+		_fingers[drag.index] = _side_of(drag.position)
 	_show_held()
+
+
+func _side_of(at: Vector2) -> int:
+	return -1 if at.x < get_viewport_rect().size.x / 2.0 else 1
+
+
+func _say(text: String, share: float, color: int) -> void:
+	_fingers.clear()
+	_show_held()
+	_card_share = share
+	_card.show_text(text)
+	_place_card()
+	_open(color, false)
+
+
+func _open(color: int, driving: bool) -> void:
+	_paper.color = Kit.COLORS[color]
+	_driving = driving
+	for part: Control in [_left, _right, _place, _lap, _bolts]:
+		part.visible = driving
+	_card.visible = not driving
+	if not visible:
+		visible = true
+		covers.visible = false
+
+
+# In the middle of the area.
+func _place_card() -> void:
+	_card.set_font_px(int(_area.size.y * _card_share))
+	_card.position = _area.get_center() - _card.size / 2.0
 
 
 func _show_held() -> void:

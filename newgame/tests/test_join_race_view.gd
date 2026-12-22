@@ -88,10 +88,17 @@ func test_count_and_race_show_the_page_and_the_others_the_play_view() -> void:
 	for phase: String in [Message.PHASE_COUNT, Message.PHASE_RACE]:
 		await _sends(_race(phase), true)
 		check(not joiner.play.visible, "play view hidden in %s" % phase)
-	for phase: String in [Message.PHASE_DONE, Message.PHASE_WAIT]:
-		await _sends(_race(Message.PHASE_RACE), true)
-		await _sends(_race(phase), false)
-		check(joiner.play.visible, "play view back in %s" % phase)
+	# Done shows the place on its card (test_join_race_states.gd).
+	check(server.send_race(1, _race(Message.PHASE_DONE)), "sent")
+	check(until(func() -> bool: return joiner.race.card_text() == "2nd"), "done: '%s'" % joiner.race.card_text())
+	check(not joiner.play.visible, "play view hidden in done")
+	# With no race on, the host counts 1 car.
+	var lobby := _race(Message.PHASE_WAIT)
+	lobby.place = 1
+	lobby.of = 1
+	await _sends(_race(Message.PHASE_RACE), true)
+	await _sends(lobby, false)
+	check(joiner.play.visible, "play view back in the lobby's wait")
 
 
 func test_a_lost_link_takes_the_page_away_until_the_host_speaks_again() -> void:

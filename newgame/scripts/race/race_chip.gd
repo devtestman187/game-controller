@@ -37,6 +37,8 @@ func set_font_px(px: int) -> void:
 func _fit() -> void:
 	var px := label.get_theme_font_size("font_size")
 	var pad := px * pad_share
+	# A label keeps the minimum size of its old text and font until later, and could not shrink past it.
+	label.update_minimum_size()
 	Style.fit(label)
 	label.position = pad
 	size = label.size + pad * 2.0
