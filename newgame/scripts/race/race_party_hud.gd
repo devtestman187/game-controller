@@ -1,6 +1,7 @@
-## What lies flat over the big screen's party race. In the middle of the loop, off the road: the lap, the drivers'
-## heads in place order, and the clock of the last call. The count takes their place at the start and the places card
-## at the end. The page lays it out, calls refresh after the race has moved, and acts on the two signals.
+## What lies flat over the big screen's party race. In a column at the left edge, beside the loop: the lap or the clock
+## of the last call, and under it the drivers' heads, first place at the top. The count stands alone in the middle of
+## the loop, and the places card comes at the end. The page lays it out, calls refresh after the race has moved, and
+## acts on the two signals.
 extends Control
 
 const RaceSession := preload("res://scripts/race/race_session.gd")
@@ -11,20 +12,24 @@ const Face := preload("res://scripts/race/race_party_face.gd")
 const Places := preload("res://scripts/race/race_party_places.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const Style := preload("res://scripts/style.gd")
+const Frame := preload("res://scripts/race/race_party_frame.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const Map := preload("res://scripts/race/race_map.gd")
 
-## A head in the strip, and the room round it, as shares of the safe height.
-const HEAD_HIGH := 0.085
+## The room between the column and the safe area's edge, and between its parts, as shares of the safe height.
+const MARGIN := 0.015
 const GAP := 0.008
-## The floor for a child's text: the room inside the loop holds no more.
+## The floor for a child's text.
 const TEXT_HIGH := 0.05
-## Smaller than the race for one's count, which may lie over the road: the most the ground above the lap holds.
-const COUNT_HIGH := 0.09
+## The largest count that stays clear of the road inside the loop.
+const COUNT_HIGH := 0.15
 ## The count's box is tighter than a chip's, which leaves the room to its digits.
 const COUNT_PAD := Vector2(0.2, 0.0)
-## Where the free ground inside the loop is, from the screen's middle, in safe heights: the camera fits the loop by
-## its height, so these hold on every screen shape. The middle of the column, and its top edge.
-const ROOM_MIDDLE_X := -0.11
-const ROOM_TOP := -0.175
+## How far a car with its driver reaches beyond its place on the road, in tiles: the column keeps this much off the
+## road's edge.
+const CAR_REACH_TILES := 1.25
+## The middle of the free ground inside the loop, in the board's tiles: the point inside loop_a furthest from its road.
+const INFIELD_TILES := Vector2(5.8, 6.8)
 
 signal again_pressed
 signal back_pressed
@@ -45,6 +50,9 @@ var heads: Array[Head] = []
 var card := Places.new()
 
 var _safe := Rect2()
+# The width the column has beside the loop, and the middle of the loop on the screen.
+var _ground := 0.0
+var _middle := Vector2.ZERO
 # The race shown, each of its cars' heads, and the values the texts were made from.
 var _session: RaceSession
 var _faces: Dictionary[String, Texture2D] = {}
@@ -85,6 +93,7 @@ func lay_out(safe: Rect2) -> void:
 		chip.set_font_px(ceili(safe.size.y * TEXT_HIGH))
 	count_chip.set_font_px(roundi(safe.size.y * COUNT_HIGH))
 	card.lay_out(safe)
+	_find_loop()
 	_arrange()
 
 
@@ -166,21 +175,33 @@ func _show_card(session: RaceSession) -> void:
 	card.open()
 
 
-# Two rows inside the loop: the lap or the clock, and the heads under it. The count takes the lap's place: it stands on
-# the same bottom edge and grows upward, so the heads never move.
+# Where the loop really is on this screen: the camera fits it by the screen's size, not by the safe area's.
+func _find_loop() -> void:
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	var size := get_viewport_rect().size
+	var half := track.road_width / 2.0
+	var column_left := _safe.position.x + _safe.size.y * MARGIN
+	_ground = Frame.screen_box(track, size, half + CAR_REACH_TILES).position.x - column_left
+	_middle = Frame.on_screen(track, size, Map.to_world(INFIELD_TILES.x, INFIELD_TILES.y))
+
+
+# The column: the lap or the clock on top, the faces under it, as large as the height and the ground beside the loop
+# allow. The faces are sized for a full race, so they are the same size with fewer cars.
 func _arrange() -> void:
 	var high := _safe.size.y
+	var margin := roundf(high * MARGIN)
 	var gap := roundf(high * GAP)
-	var head := roundf(high * HEAD_HIGH)
+	var corner := _safe.position + Vector2.ONE * margin
+	for chip: Chip in [lap_chip, call_chip]:
+		chip.position = corner.round()
+	var top := corner.y + lap_chip.size.y + gap
+	var most := RaceSession.MAX_PLAYERS
+	var tall := (_safe.end.y - margin - top - gap * (most + 1)) / most
+	var head := floorf(minf(tall, _ground - gap * 2.0))
 	var cars := heads.filter(func(h: Head) -> bool: return h.visible).size()
-	strip.size = Vector2(cars * (head + gap) + gap, head + gap * 2.0)
+	strip.size = Vector2(head + gap * 2.0, cars * (head + gap) + gap)
+	strip.position = Vector2(corner.x, top).round()
 	for i in heads.size():
 		heads[i].size = Vector2(head, head)
-		heads[i].position = Vector2(gap + i * (head + gap), gap)
-	var middle := _safe.get_center().x + high * ROOM_MIDDLE_X
-	var top := _safe.get_center().y + high * ROOM_TOP
-	for chip: Chip in [lap_chip, call_chip]:
-		chip.position = Vector2(middle - chip.size.x / 2.0, top).round()
-	strip.position = Vector2(middle - strip.size.x / 2.0, top + lap_chip.size.y + gap).round()
-	var floor_y := top + lap_chip.size.y
-	count_chip.position = Vector2(middle - count_chip.size.x / 2.0, floor_y - count_chip.size.y).round()
+		heads[i].position = Vector2(gap, gap + i * (head + gap))
+	count_chip.position = (_middle - count_chip.size / 2.0).round()

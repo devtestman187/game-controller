@@ -55,18 +55,24 @@ static func road(track: RallyTrack, beside: float) -> PackedVector3Array:
 	return out
 
 
+## Where a point of the world shows on a screen of that size.
+static func on_screen(track: RallyTrack, size: Vector2, at: Vector3) -> Vector2:
+	return _projected(camera_at(track, size).affine_inverse(), size, at)
+
+
 ## The box on a screen of that size that holds the loop out to `beside` tiles from its middle.
 static func screen_box(track: RallyTrack, size: Vector2, beside: float) -> Rect2:
 	var eye := camera_at(track, size).affine_inverse()
-	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
-	var box := Rect2()
-	var first := true
-	for p in road(track, beside):
-		var q := eye * p
-		var at := size * 0.5 + Vector2(q.x, -q.y) / -q.z / tan_v * size.y * 0.5
-		box = Rect2(at, Vector2.ZERO) if first else box.expand(at)
-		first = false
+	var points := road(track, beside)
+	var box := Rect2(_projected(eye, size, points[0]), Vector2.ZERO)
+	for p in points:
+		box = box.expand(_projected(eye, size, p))
 	return box
+
+
+static func _projected(eye: Transform3D, size: Vector2, at: Vector3) -> Vector2:
+	var q := eye * at
+	return size * 0.5 + Vector2(q.x, -q.y) / -q.z / tan(deg_to_rad(View.FOV) * 0.5) * size.y * 0.5
 
 
 ## A few points that reach as far as the mesh does, so that a picture's edge can be found cheaply.

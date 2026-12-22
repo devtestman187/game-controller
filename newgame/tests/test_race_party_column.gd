@@ -1,0 +1,242 @@
+## Where the flat parts of the big screen's party race stand: the lap and the drivers' faces in a column at the left
+## edge, beside the loop, and the count alone in the middle of the loop. Nothing lies on the road or on a car, and the
+## top right corner is left to Back.
+extends "res://tests/case.gd"
+
+const View := preload("res://scripts/race/race_party_view.gd")
+const Hud := preload("res://scripts/race/race_party_hud.gd")
+const RaceHud := preload("res://scripts/race/race_hud.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
+
+## Screen and safe area: whole screens, and a notch or rounded corner on one side only, left or right.
+const CASES: Array[Array] = [
+	[Vector2i(1920, 1080), Rect2(0, 0, 1920, 1080)],
+	[Vector2i(956, 440), Rect2(0, 0, 956, 440)],
+	[Vector2i(1334, 750), Rect2(0, 0, 1334, 750)],
+	[Vector2i(956, 440), Rect2(59, 0, 897, 440)],
+	[Vector2i(956, 440), Rect2(0, 0, 897, 440)],
+	[Vector2i(1334, 750), Rect2(90, 0, 1244, 750)],
+]
+## A face is at least this share of the screen's height, and a text too.
+const FACE_LEAST := 0.06
+const TEXT_LEAST := 0.05
+## The count's digits, well over the 9 percent they had inside the loop before.
+const COUNT_LEAST := 0.12
+## The middle of the loop: inside it, this far from every part of the road, as a share of the height.
+const MIDDLE_CLEAR := 0.17
+## The column stands this close to the safe area's left edge, as a share of the height.
+const EDGE_NEAR := 0.03
+## Half a road, in tiles.
+const HALF := 1.0
+
+
+func _session(laps := 3) -> RaceSession:
+	var players: Array[RacePlayer] = []
+	for color in 4:
+		players.append(RacePlayer.new("s%d" % color, color))
+	var options := Options.new()
+	options.laps = laps
+	var session := RaceSession.new(options, 5, players)
+	for player in players:
+		session.set_away(player.id, true)
+	return session
+
+
+# The view and the HUD on one page, as the Host page has them.
+func _page(session: RaceSession, screen: Vector2i, safe: Rect2) -> Array:
+	var page := Node.new()
+	var view := View.new()
+	var hud := Hud.new()
+	page.add_child(view)
+	page.add_child(hud)
+	await mount(page, screen)
+	view.show_session(session)
+	hud.lay_out(safe)
+	hud.refresh(session, 0.0)
+	return [view, hud]
+
+
+func _until(session: RaceSession, done: Callable) -> void:
+	for i in 1800:
+		if done.call():
+			return
+		session.run_for(0.1)
+	check(false, "the race never got there")
+
+
+# Tile (7, 7) is the world's middle and a tile is 3.2 units.
+func _road(view: View, session: RaceSession) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var track := session.sim.track
+	for i in 400:
+		for side: float in [-HALF, -0.5, 0.0, 0.5, HALF]:
+			var p := track.point_beside(track.length() * i / 400.0, side)
+			out.append(view.camera.unproject_position(Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)))
+	return out
+
+
+# The road's middle line on the screen.
+func _middle_line(view: View, session: RaceSession) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var track := session.sim.track
+	for i in 200:
+		var p := track.point_at(track.length() * i / 200.0)
+		out.append(view.camera.unproject_position(Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)))
+	return out
+
+
+# The box of one car as drawn: body, driver with hat, and disc.
+func _car_box(view: View, id: String) -> Rect2:
+	var body := view.cars[id] as MeshInstance3D
+	var box := Rect2()
+	var first := true
+	for part: MeshInstance3D in [body, body.get_node("Driver"), view.find_child(id + "Shadow", true, false)]:
+		var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for p in points:
+			var at := view.camera.unproject_position(part.global_transform * p)
+			box = Rect2(at, Vector2.ZERO) if first else box.expand(at)
+			first = false
+	return box
+
+
+# The boxes of the cars wherever they can be: all round both edges of the road, and where they are now.
+func _cars_anywhere(view: View, session: RaceSession) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for id: String in view.cars:
+		out.append(_car_box(view, id))
+	var track := session.sim.track
+	for step in 36:
+		for side: float in [-HALF, HALF]:
+			var p := track.point_beside(step, side)
+			var t := track.tangent_at(step)
+			var car: RallyCar = session.sim.cars["s0"]
+			car.x = p.x
+			car.y = p.y
+			car.heading = atan2(t.y, t.x)
+			view.update(100.0)
+			out.append(_car_box(view, "s0"))
+	return out
+
+
+func _shown(hud: Hud) -> Array[Control]:
+	var out: Array[Control] = []
+	for part: Control in [hud.lap_chip, hud.strip, hud.call_chip, hud.count_chip]:
+		if part.visible:
+			out.append(part)
+	return out
+
+
+# What is wrong with one picture of the race: its parts against the road, the cars, Back and the safe area.
+func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) -> Array[String]:
+	var faults: Array[String] = []
+	var parts := _shown(hud)
+	for part in parts:
+		var box := part.get_global_rect()
+		var on := road.filter(func(p: Vector2) -> bool: return box.has_point(p)).size()
+		if on > 0:
+			faults.append("%s %s covers %d road points" % [part.name, box, on])
+		var hit := cars.filter(func(c: Rect2) -> bool: return box.intersects(c)).size()
+		if hit > 0:
+			faults.append("%s %s meets %d cars" % [part.name, box, hit])
+		if box.intersects(RaceHud.corner_rect(safe)):
+			faults.append("%s %s is where Back stands" % [part.name, box])
+		if not safe.grow(0.5).encloses(box):
+			faults.append("%s %s leaves the safe area" % [part.name, box])
+		for other in parts:
+			if other != part and box.intersects(other.get_global_rect()):
+				faults.append("%s lies on %s" % [part.name, other.name])
+	return faults
+
+
+# The column: at the left edge, the text over the faces, the faces first to last from the top, all big enough.
+func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect2, text: Hud.Chip) -> Array[String]:
+	var faults: Array[String] = []
+	for part: Control in [text, hud.strip]:
+		if part.position.x - safe.position.x > EDGE_NEAR * screen.y:
+			faults.append("%s is %.0f px in from the left" % [part.name, part.position.x - safe.position.x])
+	if text.get_global_rect().end.y > hud.strip.position.y:
+		faults.append("the text is not over the faces")
+	var order := session.places()
+	for i in order.size():
+		var head := hud.heads[i]
+		if head.car != order[i]:
+			faults.append("face %d is %s, not %s" % [i, head.car, order[i]])
+		if i > 0 and head.position.y <= hud.heads[i - 1].position.y:
+			faults.append("face %d is not under the last" % i)
+		if head.size.y < FACE_LEAST * screen.y:
+			faults.append("face %d is %.0f px" % [i, head.size.y])
+	var px := text.label.get_theme_font_size("font_size")
+	if px < TEXT_LEAST * screen.y - 0.01:
+		faults.append("text is %d px" % px)
+	return faults
+
+
+func test_the_lap_and_faces_stand_in_a_column_clear_of_road_cars_and_back() -> void:
+	for case: Array in CASES:
+		var screen: Vector2i = case[0]
+		var safe: Rect2 = case[1]
+		var session := _session(1)
+		_until(session, func() -> bool: return session.countdown_left_s() <= 0.0)
+		var parts := await _page(session, screen, safe)
+		var view: View = parts[0]
+		var hud: Hud = parts[1]
+		var road := _road(view, session)
+		eq(_column_faults(hud, session, screen, safe, hud.lap_chip), [] as Array[String], "lap column %s %s" % [screen,
+			safe])
+		# The standings and the faces stay as they are while s0 is carried round the loop.
+		eq(_faults(hud, safe, road, _cars_anywhere(view, session)), [] as Array[String], "racing %s %s" % [screen,
+			safe])
+		unmount()
+
+
+func test_the_last_call_stands_in_the_laps_place() -> void:
+	for case: Array in CASES:
+		var screen: Vector2i = case[0]
+		var safe: Rect2 = case[1]
+		var session := _session(1)
+		_until(session, func() -> bool: return session.last_call_left_s() > 0.0)
+		var parts := await _page(session, screen, safe)
+		var view: View = parts[0]
+		var hud: Hud = parts[1]
+		check(hud.call_chip.visible, "no last call")
+		eq(_column_faults(hud, session, screen, safe, hud.call_chip), [] as Array[String], "call column %s %s" % [
+			screen, safe])
+		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session)), [] as Array[String],
+			"last call %s %s" % [screen, safe])
+		unmount()
+
+
+func test_the_count_stands_alone_and_large_in_the_middle_of_the_loop() -> void:
+	for case: Array in CASES:
+		var screen: Vector2i = case[0]
+		var safe: Rect2 = case[1]
+		for seconds: float in [0.0, 3.5]:
+			var session := _session()
+			var parts := await _page(session, screen, safe)
+			var view: View = parts[0]
+			var hud: Hud = parts[1]
+			for i in roundi(seconds * 10.0):
+				session.run_for(0.1)
+				view.update(0.1)
+				hud.refresh(session, 0.1)
+			var said := hud.count_chip.label.text
+			eq(said, "3" if seconds == 0.0 else "Go!", "the count")
+			var road := _road(view, session)
+			var middle := hud.count_chip.get_global_rect().get_center()
+			check(Geometry2D.is_point_in_polygon(middle, _middle_line(view, session)),
+				"%s %s %s: the count is not inside the loop" % [screen, safe, said])
+			var clear := INF
+			for p in road:
+				clear = minf(clear, middle.distance_to(p) / screen.y)
+			check(clear >= MIDDLE_CLEAR, "%s %s %s: the count's middle is %.3f of the height from the road" % [screen,
+				safe, said, clear])
+			var px := hud.count_chip.label.get_theme_font_size("font_size")
+			check(px >= COUNT_LEAST * screen.y - 0.5, "%s %s: digits %d px" % [screen, safe, px])
+			var cars: Array[Rect2] = []
+			for id: String in view.cars:
+				cars.append(_car_box(view, id))
+			eq(_faults(hud, safe, road, cars), [] as Array[String], "%s %s %s" % [screen, safe, said])
+			unmount()

@@ -1,5 +1,5 @@
-## What lies over the big screen's party race: the lap and the drivers' heads in the middle of the loop, the count,
-## the last call, and the places with Again and Back.
+## What lies over the big screen's party race: the lap and the drivers' heads, the count, the last call, and the places
+## with Again and Back.
 extends "res://tests/case.gd"
 
 const View := preload("res://scripts/race/race_party_view.gd")
@@ -80,7 +80,7 @@ func test_the_strip_has_every_head_in_place_order_and_follows_it() -> void:
 	for i in _cars_of(hud).size():
 		var seat := int(hud.heads[i].car.substr(1))
 		check(_near(_ring_color(hud.heads[i].texture), SEAT_COLORS[seat]), "head %d is not seat %d's color" % [i, seat])
-		check(i == 0 or hud.heads[i].position.x > hud.heads[i - 1].position.x, "head %d is not right of the last" % i)
+		check(i == 0 or hud.heads[i].position.y > hud.heads[i - 1].position.y, "head %d is not under the last" % i)
 
 
 func test_a_lone_players_strip_has_the_computer_heads_too() -> void:
