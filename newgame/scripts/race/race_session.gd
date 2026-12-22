@@ -105,6 +105,7 @@ func _make_slots(race_seed: int) -> Array[RallySlot]:
 static func _settings_from(options: Options) -> RallySettings:
 	var rules := RallySettings.new()
 	rules.ramps = true
+	rules.bump = true
 	rules.hazards = false
 	rules.countdown = true
 	rules.laps = maxi(1, options.laps)
@@ -124,6 +125,7 @@ func set_input(id: String, held: Steer.Kind) -> void:
 func set_away(id: String, away: bool) -> void:
 	if _away.has(id):
 		_away[id] = away
+		sim.set_away(id, away)
 
 
 ## Lets `delta_s` seconds pass with the first player holding `player_steer`, as run_for() does.

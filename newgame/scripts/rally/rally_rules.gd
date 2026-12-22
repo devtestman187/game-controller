@@ -88,6 +88,20 @@ const CAR_RADIUS_TILES := 0.15
 ## Share of an overlap removed each step, split between the two cars.
 const CONTACT_SEPARATION_SHARE := 0.5
 
+## A touch closing faster than this is a bump; a slower, gentle one only gets the soft push.
+const BUMP_MIN_CLOSING_TILES_PER_S := 0.3
+## When the two cars' shares of the closing speed differ by no more than this, both are the bumper.
+const BUMP_BOTH_WITHIN_TILES_PER_S := 0.3
+## How much farther apart a bump takes the pair (half each), and how long that takes: a short hop.
+const BUMP_APART_TILES := 0.25
+const BUMP_SLIDE_S := 0.2
+## The same pair bumps at most once in this long.
+const BUMP_PAUSE_S := 0.6
+## The most a bump moves a car forward along its own heading, so running into someone is no way to send them ahead.
+const BUMP_MAX_GAIN_TILES := 0.05
+## A ramp's length before its lip, as it is drawn: no contact may move a car onto it from the side.
+const BUMP_RAMP_LONG_TILES := 0.9375
+
 ## The shortest and longest jump the jump length setting can ask for.
 const JUMP_TILES_MIN := 0.5
 const JUMP_TILES_MAX := 2.0

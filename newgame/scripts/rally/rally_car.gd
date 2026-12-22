@@ -11,7 +11,7 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 const JUMP_SLACK_TILES := 1e-9
 
 ## Moments the game may react to, each listed once, on the step it happens. PAD_BOOST comes from the items.
-enum Event { DRIFT_TIER_1, DRIFT_TIER_2, RELEASE_BOOST, WALL_BUMP, PAD_BOOST, TAKEOFF, LANDING }
+enum Event { DRIFT_TIER_1, DRIFT_TIER_2, RELEASE_BOOST, WALL_BUMP, PAD_BOOST, TAKEOFF, LANDING, BUMP }
 
 var id: String
 ## This car's cruise speed: the usual one times the race's speed setting. Items slow it through speed_scale only.

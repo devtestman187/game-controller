@@ -11,7 +11,7 @@ const RallyRanking := preload("res://scripts/rally/rally_ranking.gd")
 const RankInput := preload("res://scripts/rally/rank_input.gd")
 const RallyPlace := preload("res://scripts/rally/rally_place.gd")
 const RallyCatchup := preload("res://scripts/rally/rally_catchup.gd")
-const RallyContact := preload("res://scripts/rally/rally_contact.gd")
+const RallyBump := preload("res://scripts/rally/rally_bump.gd")
 const RallySeed := preload("res://scripts/rally/rally_seed.gd")
 const RallySettings := preload("res://scripts/rally/rally_settings.gd")
 const RallySlot := preload("res://scripts/rally/rally_slot.gd")
@@ -48,6 +48,7 @@ var help_of: Dictionary[String, SteeringHelp.Help] = {}
 var tie_winner := ""
 
 var _slots: Array[RallySlot]
+var _contact: RallyBump
 var _dropped: Array[String] = []
 var _countdown_left_s := 0.0
 var _last_call_on := false
@@ -70,6 +71,11 @@ func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, 
 		var id := _slots[slot].id
 		cars[id] = _spawn(id, slot)
 		car_items[id] = RallyCarItems.new(cars[id], world)
+	var computers: Array[String] = []
+	for slot in _slots:
+		if slot.kind == RallySlot.Kind.CPU:
+			computers.append(slot.id)
+	_contact = RallyBump.new(track, settings, computers)
 
 
 ## The draw of a race in play: a generator seeded with `from_seed`, giving 0..1 on each call.
@@ -114,12 +120,13 @@ func step(dt: float, inputs: Dictionary[String, Steer.Kind]) -> Array[RallySimEv
 			running.append(car)
 	var from := _progress_on_ground(running)
 	var driven := _drive(dt, inputs, running, back)
-	RallyContact.separate_cars(running, settings.car_size)
+	var bumps := _contact.step(dt, running)
 	_take_off(running, from, driven)
 	time_s += dt
 	race_time_s += dt
 	for car in running:
 		events.append_array(_after_move(dt, car, driven[car.id], back.has(car.id)))
+	events.append_array(bumps)
 	_check_end()
 	return events
 
@@ -221,6 +228,11 @@ func countdown_remaining_s() -> float:
 ## Seconds of the last call left; 0 when it has not started or has ended.
 func last_call_remaining_s() -> float:
 	return _last_call_left_s
+
+
+## Says whether the computer is driving a player's car for now.
+func set_away(id: String, away: bool) -> void:
+	_contact.set_away(id, away)
 
 
 ## A dropped phone: its car drives on with no steering under Strong help, still races and still gets a place.

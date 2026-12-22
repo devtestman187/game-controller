@@ -27,3 +27,5 @@ var ramps := false
 var jump_tiles := 1.0
 ## False takes the puddles, cones and shield off the track; bolts, pads and the rabbit stay.
 var hazards := true
+## Touching cars hop apart and the game is told who bumped whom. Off by default: today's soft push alone.
+var bump := false
