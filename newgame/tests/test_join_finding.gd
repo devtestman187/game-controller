@@ -243,6 +243,22 @@ func test_back_while_the_networks_are_tried_stops_the_trying() -> void:
 	check(joiner.found_view.is_visible_in_tree(), "back on the search")
 
 
+## Seated on the second network, then the link drops: the player comes back to that host and its seat with the secret.
+## The typed number's other network is not tried, since the seat was won; a drop must not send it there.
+func test_a_seated_player_whose_link_drops_comes_back_to_the_same_host_and_seat() -> void:
+	await _open_two_networks()
+	type_in("1", server.code())
+	joiner.picture(4001)
+	check(is_state(JoinClient.State.PLAYING), "seated on the second network: '%s'" % says())
+	eq(joiner.client.seat(), 1, "seat 1")
+	# Past the 4000 ms of silence, with the host not stepped.
+	joiner.picture(4001)
+	eq(joiner.client.state(), JoinClient.State.RECONNECTING, "the link dropped")
+	check(until(func() -> bool: return joiner.client.state() == JoinClient.State.PLAYING), "back: '%s'" % says())
+	eq(joiner.client.seat(), 1, "the same seat, by the secret")
+	eq(joiner.last_host.read(), LOOPBACK, "the same host")
+
+
 func test_a_number_without_a_network_or_out_of_range_is_said() -> void:
 	await open_join(1)
 	type_in("37", "1234")
