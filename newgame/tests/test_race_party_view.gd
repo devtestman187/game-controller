@@ -189,6 +189,8 @@ func test_the_cars_move_with_the_race() -> void:
 	# Bunched cars are drawn apart on purpose (test_race_party_spread has the near cars). This test is about where the
 	# rules have each car, so they are put far from each other, with frames enough for the pictures to settle.
 	_put(session, "s1", 14.0)
+	# The picture runs up to a step behind the rules: this is time enough to reach them, and too little for a new step.
+	session.run_for(0.999 / 60.0)
 	for frame in 120:
 		view.update()
 	for id: String in ["s0", "s1"]:

@@ -101,7 +101,7 @@ func update(step_s := FRAME_S) -> void:
 
 
 func _draw(max_aside_step: float) -> void:
-	_cars.place(_session.sim)
+	_cars.place(_session)
 	for body: Node3D in cars.values():
 		_turn_face(body)
 	_part_cars(max_aside_step)

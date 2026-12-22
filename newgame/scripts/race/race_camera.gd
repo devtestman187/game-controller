@@ -3,7 +3,6 @@
 extends RefCounted
 
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 
@@ -33,13 +32,13 @@ func _init(parent: Node) -> void:
 	parent.add_child(camera)
 
 
-## `time_s` is the race's time; the first call, and a time that went back (a new race), start without easing.
-func follow(track: RallyTrack, car: RallyCar, time_s: float) -> void:
+## `progress` is how far the drawn car is along the road, in tiles, and `time_s` the race's time of that picture; the
+## first call, and a time that went back (a new race), start without easing.
+func follow(track: RallyTrack, progress: float, cruise: float, time_s: float) -> void:
 	# The car's place along the road only: where it is across the road does not move the camera.
-	var progress := car.race_distance(track)
 	var here: RallyVec = track.point_at(progress)
 	# The cruise speed, not the speed of the moment, so that a boost or a bump does not move the aim.
-	var there: RallyVec = track.point_at(progress + maxf(AHEAD_TILES, car.cruise * AHEAD_S))
+	var there: RallyVec = track.point_at(progress + maxf(AHEAD_TILES, cruise * AHEAD_S))
 	var want := atan2(there.y - here.y, there.x - here.x)
 	var passed := time_s - _time_s
 	if passed < 0.0:

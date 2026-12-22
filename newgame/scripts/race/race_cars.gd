@@ -5,9 +5,9 @@ extends RefCounted
 const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
-const RallySim := preload("res://scripts/rally/rally_sim.gd")
-const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const Pose := preload("res://scripts/race/race_pose.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const RampEase := preload("res://scripts/race/race_ramp_ease.gd")
@@ -39,6 +39,8 @@ var _marker: MeshInstance3D
 var _scale: float
 var _eases: Dictionary[String, RampEase] = {}
 var _looks: Array[CarLook]
+## The race's time of the picture being placed.
+var _time_s := 0.0
 
 
 ## car_scale is the car size picture setting: 1 is the model as drawn. With no looks named, the cars are those of
@@ -82,9 +84,15 @@ func resize(car_scale: float) -> void:
 	_scale = car_scale
 
 
-func place(sim: RallySim) -> void:
+## Draws every car between the ends of the race's last step, by the time not used yet.
+func place(session: RaceSession) -> void:
+	var share := session.draw_share()
+	var time_s := session.blend.time_s(session.sim, share)
+	_time_s = time_s
 	for i in _looks.size():
-		_place_car(i, sim)
+		var id := _looks[i].id
+		var to := session.blend.to_of(id, session.sim)
+		_place_car(i, session.sim.track, session.blend.from_of(id, to), to, share)
 
 
 ## Moves one car's whole picture along the ground, until the next place(). The rules' car stays where it is.
@@ -118,39 +126,64 @@ func _stand_marker(pitch: float) -> void:
 	_marker.transform = Transform3D(upright, MARKER_CROWN + upright * Vector3(0, MARKER_OVER, 0))
 
 
-func _place_car(i: int, sim: RallySim) -> void:
+func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -> void:
 	var id := _looks[i].id
-	var car: RallyCar = sim.cars[id]
-	var yaw := car.heading + (car.drift_nose_offset_rad() if car.drifting() else 0.0)
-	var flat := Basis.looking_at(Map.heading(yaw))
-	var height := 0.0
-	var pitch := 0.0
-	if car.airborne():
-		var t := car.jump_progress()
-		height = Ramps.HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
-		pitch = JUMP_PITCH_RAD * (1.0 - 2.0 * t)
-		_eases[id].forget()
-	else:
-		var at := Vector2(car.x, car.y)
-		var stance := Ramps.stance(sim.track, at, yaw, absf(SpeedCars.WHEEL_AT[0].z) * _scale)
-		height = _eases[id].height(stance.x, at, sim.time_s)
-		# The nose comes up with the car.
-		pitch = stance.y * (height / stance.x if stance.x > 0.0 else 1.0)
-	var basis := flat * Basis(Vector3.RIGHT, pitch)
+	var flat := Basis.looking_at(Map.heading(_yaw(from, to, share)))
+	var at := from.at.lerp(to.at, share)
+	var ride := _ride(id, track, from, to, share)
 	var body := bodies[id]
-	body.transform = Transform3D(basis.scaled_local(Vector3.ONE * _scale), Map.to_world(car.x, car.y, height))
+	body.transform = Transform3D((flat * Basis(Vector3.RIGHT, ride.y)).scaled_local(Vector3.ONE * _scale),
+		Map.to_world(at.x, at.y, ride.x))
 	if _looks[i].marked:
-		_stand_marker(pitch)
+		_stand_marker(ride.y)
 	# The shadow lies on what is under the car: the ramp's slope, or in a jump the ground, smaller the higher it flies.
-	var shadow := shadows[id]
-	var under := 0.0 if car.airborne() else height
-	var shrink := clampf(1.0 - height * 0.1, 0.5, 1.0) if car.airborne() else 1.0
-	shadow.transform = Transform3D((flat if car.airborne() else basis).scaled_local(Vector3.ONE * _scale * shrink),
-		Map.to_world(car.x, car.y, under + SHADOW_HEIGHT))
-	var rolled := car.race_distance(sim.track) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
+	var shrink := lerpf(_shrink(from), _shrink(to), share)
+	shadows[id].transform = Transform3D((flat * Basis(Vector3.RIGHT, ride.w)).scaled_local(Vector3.ONE * _scale * shrink),
+		Map.to_world(at.x, at.y, ride.z + SHADOW_HEIGHT))
+	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
 	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
 	for w in 4:
 		wheels.multimesh.set_instance_transform(i * 4 + w,
 			body.transform * Transform3D(spin, SpeedCars.WHEEL_AT[w]))
-	var wind := Basis(Vector3.BACK, fposmod(sim.time_s * KEY_TURN_RAD_PER_S + i, TAU))
+	var wind := Basis(Vector3.BACK, fposmod(_time_s * KEY_TURN_RAD_PER_S + i, TAU))
 	_keys.multimesh.set_instance_transform(i, body.transform * Transform3D(wind, KEY_AT))
+
+
+static func _yaw(from: Pose, to: Pose, share: float) -> float:
+	return lerp_angle(from.heading + from.nose, to.heading + to.nose, share)
+
+
+# How the car stands, as (height, pitch, shadow's height, shadow's pitch). On the ground at both ends it stands on the
+# slope under where it is drawn; with an end in the air it is between the two ends.
+func _ride(id: String, track: RallyTrack, from: Pose, to: Pose, share: float) -> Vector4:
+	if not from.airborne and not to.airborne:
+		var at := from.at.lerp(to.at, share)
+		var stance := _stance(track, at, _yaw(from, to, share))
+		var height := _eases[id].height(stance.x, at, _time_s)
+		# The nose comes up with the car.
+		var pitch := stance.y * (height / stance.x if stance.x > 0.0 else 1.0)
+		return Vector4(height, pitch, height, pitch)
+	# A car in the air is on no slope: the ramp's easing starts over when it is down.
+	_eases[id].forget()
+	return _end_of(track, from).lerp(_end_of(track, to), share)
+
+
+# The same four for one end of a step that has a jump in it.
+func _end_of(track: RallyTrack, pose: Pose) -> Vector4:
+	if pose.airborne:
+		var t := pose.jump_progress
+		return Vector4(_air_height(t), JUMP_PITCH_RAD * (1.0 - 2.0 * t), 0.0, 0.0)
+	var stance := _stance(track, pose.at, pose.heading + pose.nose)
+	return Vector4(stance.x, stance.y, stance.x, stance.y)
+
+
+func _stance(track: RallyTrack, at: Vector2, yaw: float) -> Vector2:
+	return Ramps.stance(track, at, yaw, absf(SpeedCars.WHEEL_AT[0].z) * _scale)
+
+
+static func _air_height(t: float) -> float:
+	return Ramps.HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
+
+
+static func _shrink(pose: Pose) -> float:
+	return clampf(1.0 - _air_height(pose.jump_progress) * 0.1, 0.5, 1.0) if pose.airborne else 1.0

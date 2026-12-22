@@ -5,6 +5,7 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
@@ -57,9 +58,15 @@ func set_car_scale(car_scale: float) -> void:
 
 ## Places everything as the session's race stands now.
 func update(session: RaceSession) -> void:
-	_cars.place(session.sim)
+	_cars.place(session)
 	_pieces.place(session.sim)
-	_camera.follow(session.sim.track, session.sim.cars[RaceSession.PLAYER_ID], session.sim.time_s)
+	# The camera goes by the same place and time as the drawn car, or the car would slide against it.
+	var share := session.draw_share()
+	var to := session.blend.to_of(RaceSession.PLAYER_ID, session.sim)
+	var from := session.blend.from_of(RaceSession.PLAYER_ID, to)
+	var car: RallyCar = session.sim.cars[RaceSession.PLAYER_ID]
+	_camera.follow(session.sim.track, lerpf(from.distance, to.distance, share), car.cruise,
+		session.blend.time_s(session.sim, share))
 
 
 ## Where the things of the town stand, in tiles.

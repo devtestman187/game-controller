@@ -16,6 +16,7 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
+const RaceBlend := preload("res://scripts/race/race_blend.gd")
 
 ## The player of a race that is not told who plays.
 const PLAYER_ID := "you"
@@ -36,6 +37,8 @@ const DRIVER_SEEDS_PER_RACE := 16
 
 ## The rules' world, for drawing; only run_for() and advance() change it.
 var sim: RallySim
+## The last step's two ends, for drawing between them; no rule reads it.
+var blend := RaceBlend.new()
 ## The players who have a car, in seat order.
 var players: Array[RacePlayer] = []
 ## The computer cars' drivers, by car id.
@@ -129,8 +132,17 @@ func run_for(delta_s: float) -> Array[RallySimEvent]:
 	_waiting_s = minf(_waiting_s + maxf(delta_s, 0.0), MAX_CATCH_UP_S)
 	while _waiting_s >= STEP_S - STEP_SLACK_S and not sim.race_over():
 		_waiting_s -= STEP_S
-		events.append_array(sim.step(STEP_S, _step_inputs()))
+		# The computer drivers read the race first, so the step alone lies between the two ends.
+		var inputs := _step_inputs()
+		blend.before_step(sim)
+		events.append_array(sim.step(STEP_S, inputs))
+		blend.after_step(sim)
 	return events
+
+
+## How far the picture is from the last step but one (0) to the last step (1): the time not used yet.
+func draw_share() -> float:
+	return clampf(_waiting_s / STEP_S, 0.0, 1.0)
 
 
 # What every car holds for the coming step.
