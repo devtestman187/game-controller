@@ -44,8 +44,8 @@ func _readable(scene: Scene, size: Vector2i, texts: int, what: String) -> void:
 func test_every_screen_is_readable_at_three_sizes() -> void:
 	for size: Vector2i in SIZES:
 		var scene := await _scene(size)
-		# The title, three level words and Back.
-		await _readable(scene, size, 5, "choice")
+		# The title, three level words, Back and Settings.
+		await _readable(scene, size, 6, "choice")
 		_count(scene)
 		await _readable(scene, size, 1, "count")
 		for finished: bool in [true, false]:

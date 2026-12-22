@@ -10,8 +10,11 @@ const Controls := preload("res://scripts/shape/shape_controls.gd")
 const ShapeEvent := preload("res://scripts/shape/shape_event.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Frames := preload("res://scripts/shape/shape_frames.gd")
+const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 
 var puzzle: Puzzle
+## What the sliders set, for this round.
+var tuning: Tuning
 ## The part of the field this round is played in.
 var frames: Frames
 ## Where each piece is, in the puzzle's order.
@@ -28,7 +31,9 @@ var _next_layer: int = 0
 
 
 ## Without frames: the whole board and tray.
-func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = null) -> void:
+func _init(of_puzzle: Puzzle, rng: RandomNumberGenerator, of_frames: Frames = null,
+		of_tuning: Tuning = null) -> void:
+	tuning = Tuning.new() if of_tuning == null else of_tuning
 	puzzle = of_puzzle
 	frames = Frames.new() if of_frames == null else of_frames
 	pointer = frames.start
@@ -49,7 +54,7 @@ func step(dt_s: float, controls: Controls) -> Array[ShapeEvent]:
 	var dt := clampf(dt_s, 0.0, Constants.MAX_STEP_S)
 	var pressed := controls.grab and not _grab_down
 	_grab_down = controls.grab
-	_move(controls.move.limit_length() * Constants.POINTER_SPEED_PER_S * dt)
+	_move(controls.move.limit_length() * tuning.stick_speed_per_s * dt)
 	if held >= 0:
 		_turn(controls, dt)
 	var events: Array[ShapeEvent] = []
@@ -151,7 +156,7 @@ func _pick_up(events: Array[ShapeEvent]) -> void:
 		var outline := puzzle.pieces[i].outline
 		var distance := minf(outline.distance_to(pointer, lie.pos, lie.angle_deg),
 			outline.distance_to(body, lie.pos, lie.angle_deg))
-		if distance > Constants.PICKUP_REACH * Constants.PICKUP_RANGE:
+		if distance > Constants.PICKUP_REACH * tuning.grab_range:
 			continue
 		var on := outline.contains(pointer, lie.pos, lie.angle_deg)
 		# Among the pieces stood on, only the layer counts.
@@ -210,14 +215,14 @@ func _matching_slot(piece: int) -> int:
 	var outline := puzzle.pieces[piece].outline
 	var lie := lies[piece]
 	var best := -1
-	var best_distance := Constants.POSITION_TOLERANCE * 2 * outline.radius
+	var best_distance := tuning.fit_distance * 2 * outline.radius
 	for slot in lies.size():
 		var angle := _free_angle(piece, slot)
 		if is_nan(angle):
 			continue
 		var distance := lie.pos.distance_to(target_at(slot))
 		var error := Outline.angle_error_deg(lie.angle_deg, angle, outline.symmetry_deg())
-		if distance <= best_distance and error <= Constants.ANGLE_TOLERANCE_DEG:
+		if distance <= best_distance and error <= tuning.fit_angle_deg:
 			best = slot
 			best_distance = distance
 	return best

@@ -5,7 +5,8 @@ extends RefCounted
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 
 ## ENDING is between the finished picture and the end card (shape_finale.gd times it).
-enum Screen { CHOOSE, COUNT, PLAY, ENDING, END }
+## TUNE is the sliders page, reached from the choice.
+enum Screen { CHOOSE, COUNT, PLAY, ENDING, END, TUNE }
 
 const COUNT_FROM := 3
 ## One number of the count, today's countdown pace.
@@ -51,3 +52,7 @@ func finish() -> void:
 
 func choose() -> void:
 	screen = Screen.CHOOSE
+
+
+func tune() -> void:
+	screen = Screen.TUNE
