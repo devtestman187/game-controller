@@ -13,10 +13,15 @@ signal back_pressed
 
 var rows: Array[Label] = []
 var faces: Array[TextureRect] = []
+## Again and Back, for the phones' presence to grey Again out.
+var again: Button
+var back: Button
 
 # A place and its head side by side, one holder for each place.
 var _holders: Array[Control] = []
 var _shown := 0
+# Back took the focus because Again was greyed out; Again gets it back when a phone comes.
+var _parked := false
 
 
 func _init() -> void:
@@ -40,6 +45,23 @@ func _init() -> void:
 		faces.append(face)
 	_add_button("Again", again_pressed)
 	_add_button("Back", back_pressed)
+	again = buttons[0]
+	back = buttons[1]
+
+
+## Greys Again out while no phone is in, since a race needs one; then Back has the focus. When a phone comes back and
+## the focus is still on Back, Again takes it again.
+func offer_again(on: bool) -> void:
+	again.disabled = not on
+	if not is_visible_in_tree():
+		return
+	if not on:
+		back.grab_focus()
+		_parked = true
+	elif _parked:
+		_parked = false
+		if back.has_focus():
+			again.grab_focus()
 
 
 ## pictures: the cars' heads from first to last.

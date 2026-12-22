@@ -84,6 +84,7 @@ func start() -> void:
 	view.show_session(race.session)
 	hud.refresh(race.session, 0.0)
 	_show_corner()
+	_offer_again()
 	if opening:
 		_show_button()
 
@@ -104,6 +105,7 @@ func step(delta_ms: int) -> void:
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
 		_show_corner()
+		_offer_again()
 
 
 ## Call after the page placed its Back, which makes room for the button here.
@@ -185,6 +187,13 @@ func _show_button() -> void:
 func _phones_changed() -> void:
 	if not racing() and button.visible == _seats.is_empty():
 		_show_button()
+	_offer_again()
+
+
+## Again needs a phone in the race; while none is, the places card greys it out.
+func _offer_again() -> void:
+	if racing():
+		hud.card.offer_again(not _seats.is_empty())
 
 
 func _on_joined(seat: int) -> void:

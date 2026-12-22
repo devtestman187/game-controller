@@ -212,7 +212,8 @@ func test_places_then_again_keeps_the_seats_and_back_leaves_the_race() -> void:
 	eq(taken(), [1, 2] as Array[int], "seats kept")
 
 
-func test_again_with_no_phone_left_changes_nothing() -> void:
+## Changed Dec 22 (D1): Again used to do nothing with no phone; now it is greyed out and Back has the focus.
+func test_again_with_no_phone_left_is_greyed_and_back_has_the_focus() -> void:
 	await _hosting()
 	await _phones(1)
 	await _ok()
@@ -220,9 +221,30 @@ func test_again_with_no_phone_left_changes_nothing() -> void:
 	var first: RefCounted = host.rally.race.session
 	clients[0].socket.close()
 	check(until(func() -> bool: return server.connection_of(1) == -1), "gone")
-	await _ok()
+	tick(TICK_MS)
+	await settle()
+	check(_card_button("Again").disabled, "Again greyed out")
+	eq(page.get_viewport().gui_get_focus_owner(), _card_button("Back") as Control, "Back has the focus")
 	check(host.rally.race.session == first, "same race")
 	check(host.rally.hud.card.is_visible_in_tree(), "places stay")
+
+
+## D1: when a phone comes back, Again works again and gets the focus back.
+func test_again_comes_back_with_a_phone_and_takes_the_focus() -> void:
+	await _hosting()
+	await _phones(1)
+	await _ok()
+	await _finish()
+	var first: RefCounted = host.rally.race.session
+	clients[0].socket.close()
+	check(until(func() -> bool: return server.connection_of(1) == -1), "gone")
+	tick(TICK_MS)
+	await settle()
+	await _phones(1)
+	check(not _card_button("Again").disabled, "Again works with a phone")
+	eq(page.get_viewport().gui_get_focus_owner(), _card_button("Again") as Control, "Again has the focus")
+	await _ok()
+	check(host.rally.race.session != first, "a new race")
 
 
 func test_leaving_the_tree_in_a_race_closes_everything() -> void:
