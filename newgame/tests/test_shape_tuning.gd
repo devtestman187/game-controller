@@ -189,7 +189,7 @@ func test_a_puzzle_start_writes_the_values_used_to_the_log() -> void:
 	scene.start(_puzzle())
 	OS.remove_logger(printed)
 	var want := ("SHAPE-START puzzle=t stick_speed_per_s=48 grab_range=1.5 fit_distance=0.25"
-		+ " fit_angle_deg=15 clock_s=300")
+		+ " fit_angle_deg=15 clock_s=300 stick_size=1 floating_stick=true")
 	check(printed.lines.has(want), "log: got %s, want %s" % [printed.lines, want])
 
 

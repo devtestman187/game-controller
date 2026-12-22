@@ -183,12 +183,14 @@ func show_state() -> void:
 
 func _deal(puzzle: Puzzle) -> void:
 	var size := get_viewport().get_visible_rect().size
-	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone)
+	# A copy, so that a slider moved later counts from the next puzzle on.
+	var values := Tuning.from_text(tuning.to_text())
+	# A TV draws no stick, so it keeps no room for one.
+	fit = Fit.of(puzzle, size, SafeArea.of(get_viewport(), safe), phone, 1.0 if tv else values.stick_size)
 	# One of the starts the puzzle checker proves, so no round gets a layout nobody has checked.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi_range(0, Tray.TRAY_START_COUNT - 1)
-	# A copy, so that a slider moved later counts from the next puzzle on.
-	game = Round.new(puzzle, rng, fit, Tuning.from_text(tuning.to_text()))
+	game = Round.new(puzzle, rng, fit, values)
 	print(game.board.tuning.log_line(puzzle.id))
 	view.show_puzzle(puzzle, fit)
 	_layout()
@@ -254,6 +256,7 @@ func _layout() -> void:
 	var layout := Layout.of(size, area) if fit == null else fit.layout
 	view.fit(size, layout)
 	clock.place(layout.clock)
+	pad.touch.floating = game == null or game.board.tuning.floating_stick
 	pad.place(layout)
 	choice.place(size, area)
 	tuning_page.place(size, area)

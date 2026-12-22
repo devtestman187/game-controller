@@ -11,10 +11,12 @@ enum Role { NONE, STICK, GRAB, TURN_CCW, TURN_CW }
 const MOUSE_FINGER := -1
 ## The phone's stick today: a push this small (share of the travel) is none, so a resting thumb does not creep.
 const STICK_DEAD_ZONE := 0.1
-## The stick's travel, as a share of the Grab button's width: about 50 px on a phone, a small child's thumb roll.
-const STICK_RADIUS_SHARE := 0.38
+## A fixed stick takes a finger this many radii from its middle: a child's thumb lands near, not on, the ring.
+const FIXED_REACH_RADII := 1.5
 
-## Where the floating stick stands, while a finger is on it.
+## A floating stick stands where the finger lands; a fixed one stays at its resting place.
+var floating := true
+## Where the stick stands, while a finger is on it.
 var stick_center: Vector2 = Vector2.ZERO
 ## The stick's push: a direction with a length up to 1.
 var stick_value: Vector2 = Vector2.ZERO
@@ -30,7 +32,7 @@ var _tapped: bool = false
 ## A new layout moves the controls from under the fingers, so all are let go.
 func place(layout: Layout) -> void:
 	_layout = layout
-	stick_radius_px = STICK_RADIUS_SHARE * layout.grab.size.x
+	stick_radius_px = layout.stick_radius()
 	release_all()
 
 
@@ -107,7 +109,9 @@ func _press(finger: int, at: Vector2) -> void:
 	if role == Role.GRAB:
 		_tapped = true
 	elif role == Role.STICK:
-		stick_center = at
+		stick_center = at if floating else _layout.stick_rest
+		# A fixed stick pushes as soon as the finger is down; a floating one is at its middle then.
+		_moved(finger, at)
 
 
 func _role_at(at: Vector2) -> Role:
@@ -120,7 +124,8 @@ func _role_at(at: Vector2) -> Role:
 		return Role.TURN_CCW
 	if _holding and _layout.turn_cw.has_point(at):
 		return Role.TURN_CW
-	return Role.STICK if _layout.stick.has_point(at) else Role.NONE
+	var near := floating or at.distance_to(_layout.stick_rest) <= FIXED_REACH_RADII * stick_radius_px
+	return Role.STICK if near and _layout.stick.has_point(at) else Role.NONE
 
 
 func _moved(finger: int, at: Vector2) -> void:

@@ -38,12 +38,12 @@ var _zoom := 0.0
 
 
 ## "phone" is for the caller to know: a TV and a narrow phone have the same shape, and the view is in screen pixels.
-static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool) -> Same:
+static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool, stick_size: float = 1.0) -> Same:
 	var out := Same.new()
-	out.layout = Layout.of(view, safe)
+	out.layout = Layout.of(view, safe, stick_size)
 	if not phone:
 		return out
-	var room := _room(view, safe)
+	var room := _room(view, safe, stick_size)
 	var picture := _picture(puzzle).grow(PICTURE_MARGIN)
 	var scale := _known_scale(puzzle, room.size, picture, out.layout.px_per_unit)
 	# No scale above shape_layout's own holds every deal: its whole board and tray stay.
@@ -67,10 +67,11 @@ func is_zoomed() -> bool:
 ## Places the same frames on a view that changed in mid-round: the pieces lie in them, so only the zoom and the
 ## controls move. A bigger view does not zoom further until the next round.
 func relay(view: Vector2, safe: Rect2) -> void:
-	layout = Layout.of(view, safe)
+	var stick_size := layout.stick_size
+	layout = Layout.of(view, safe, stick_size)
 	if _zoom == 0.0:
 		return
-	var room := _room(view, safe)
+	var room := _room(view, safe, stick_size)
 	_place_frames(room, minf(_zoom, minf(room.size.x / field.size.x, room.size.y / field.size.y)))
 	_place_controls(safe, _unit(view))
 
@@ -79,13 +80,15 @@ static func _unit(view: Vector2) -> float:
 	return minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
 
 
-## Where the frames may lie: between the stick's column and the right column.
-static func _room(view: Vector2, safe: Rect2) -> Rect2:
+## Where the frames may lie: between the stick's column, wider for a big ring, and the right column.
+static func _room(view: Vector2, safe: Rect2, stick_size: float) -> Rect2:
 	var unit := _unit(view)
 	var margin := MARGIN * unit
 	var right := (2.0 * TURN + TURN_GAP) * unit
-	return Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, margin),
-		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin, 2.0 * margin))
+	var ring := 2.0 * Layout.STICK_RADIUS_SHARE * stick_size * GRAB * unit
+	var wider := maxf(0.0, ring - STICK_WIDTH * unit)
+	return Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin + wider, margin),
+		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin + wider, 2.0 * margin))
 
 
 ## The box around every target outline, in field units.
@@ -191,4 +194,4 @@ func _place_controls(safe: Rect2, unit: float) -> void:
 	layout.clock = Rect2(layout.turn_ccw.position.x, safe.position.y + margin,
 		corner.x - layout.turn_ccw.position.x, Layout.CLOCK_HEIGHT * unit)
 	layout.stick = Rect2(safe.position, Vector2(layout.board.position.x - margin - safe.position.x, safe.size.y))
-	layout.stick_rest = Vector2((safe.position.x + layout.board.position.x) / 2.0, layout.grab.get_center().y)
+	layout.place_rest(safe, margin, (safe.position.x + layout.board.position.x) / 2.0)

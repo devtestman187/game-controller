@@ -17,7 +17,15 @@ const DISTANCE_ENDS_PCT := Vector3(10, 50, 5)
 const ANGLE_ENDS_DEG := Vector3(5, 45, 5)
 ## Clock: long enough that the last 15 s warning is not most of it, up to ten minutes for a first try.
 const CLOCK_ENDS_S := Vector3(30, 600, 30)
+## Stick size: up to the biggest ring that leaves 85% of the board on phones and tablets and covers nothing; a
+## tablet's band below the board is what limits it.
+const SIZE_ENDS_PCT := Vector3(100, 200, 10)
 const PERCENT := 0.01
+const FLOATING_KEY := "floating_stick"
+
+var stick_size: float = 1.0
+## The one value that is a switch, not a slider.
+var floating_stick: bool = true
 
 var stick_speed_per_s: float = Constants.POINTER_SPEED_PER_S
 var grab_range: float = Constants.PICKUP_RANGE
@@ -33,12 +41,13 @@ static func knobs() -> Array[Knob]:
 	var distance := Knob.new("fit_distance", "Fit distance", DISTANCE_ENDS_PCT)
 	var angle := Knob.new("fit_angle_deg", "Fit angle", ANGLE_ENDS_DEG)
 	var clock := Knob.new("clock_s", "Time", CLOCK_ENDS_S)
-	for share: Knob in [grab, distance]:
+	var size := Knob.new("stick_size", "Stick size", SIZE_ENDS_PCT)
+	for share: Knob in [grab, distance, size]:
 		share.unit = PERCENT
 		share.suffix = "%"
 	angle.suffix = "°"
 	clock.suffix = " s"
-	return [stick, grab, distance, angle, clock]
+	return [stick, grab, distance, angle, clock, size]
 
 
 ## A file that is missing or broken gives the defaults, and so does an entry that is not a number.
@@ -53,6 +62,9 @@ static func from_text(text: String) -> Same:
 		if value is float or value is int:
 			var number: float = value
 			out.put_shown(knob, number / knob.unit)
+	var floats: Variant = saved.get(FLOATING_KEY)
+	if floats is bool:
+		out.floating_stick = floats
 	return out
 
 
@@ -69,10 +81,11 @@ func put_shown(knob: Knob, number: float) -> void:
 
 
 func to_text() -> String:
-	var values: Dictionary[String, float] = {}
+	var values: Dictionary[String, Variant] = {}
 	for knob in knobs():
 		var value: float = get(knob.key)
 		values[knob.key] = value
+	values[FLOATING_KEY] = floating_stick
 	return JSON.stringify(values, "", false)
 
 
@@ -82,4 +95,4 @@ func log_line(puzzle_id: String) -> String:
 	for knob in knobs():
 		var value: float = get(knob.key)
 		line += " %s=%s" % [knob.key, String.num(value, 2).trim_suffix(".0")]
-	return line
+	return line + " %s=%s" % [FLOATING_KEY, floating_stick]
