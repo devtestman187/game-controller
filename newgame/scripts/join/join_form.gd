@@ -19,8 +19,8 @@ const MIN_TOUCH_PX := 48.0
 
 signal submitted
 
-var address := _field("AddressField", LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL)
-var code := _field("CodeField", LineEdit.KEYBOARD_TYPE_NUMBER)
+var address := new_field("AddressField", LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL)
+var code := new_field("CodeField", LineEdit.KEYBOARD_TYPE_NUMBER)
 var button := Style.button("Join")
 var message := Style.label("", Style.number_font(), 16)
 ## Shown after giving up.
@@ -46,7 +46,7 @@ func _ready() -> void:
 		add_child(node)
 	button.pressed.connect(submitted.emit)
 	for field: LineEdit in [address, code]:
-		field.gui_input.connect(_leave_on_up_or_down.bind(field))
+		field.gui_input.connect(leave_on_up_or_down.bind(field))
 	address.text_submitted.connect(func(_text: String) -> void: code.grab_focus())
 	code.text_submitted.connect(func(_text: String) -> void: submitted.emit())
 
@@ -57,12 +57,16 @@ func typed_address() -> String:
 
 ## Empty unless the field holds exactly the code's digits.
 func typed_code() -> String:
-	if code.text.length() != Codec.CODE_DIGITS:
+	return code_in(code.text)
+
+
+static func code_in(text: String) -> String:
+	if text.length() != Codec.CODE_DIGITS:
 		return ""
-	for digit: String in code.text:
+	for digit: String in text:
 		if not Codec.DIGITS.contains(digit):
 			return ""
-	return code.text
+	return text
 
 
 ## Puts the focus on the address and ties the remote's up and down to the rows.
@@ -104,7 +108,7 @@ func lay_out(area: Rect2) -> void:
 
 
 ## A field being typed in keeps up and down for itself, which would leave a remote stuck in it.
-func _leave_on_up_or_down(event: InputEvent, field: LineEdit) -> void:
+static func leave_on_up_or_down(event: InputEvent, field: LineEdit) -> void:
 	for move: Array in [["ui_up", SIDE_TOP], ["ui_down", SIDE_BOTTOM]]:
 		if event.is_action_pressed(move[0]):
 			var next := field.find_valid_focus_neighbor(move[1])
@@ -114,7 +118,7 @@ func _leave_on_up_or_down(event: InputEvent, field: LineEdit) -> void:
 
 
 ## Ink on a white card, with the buttons' focus frame.
-static func _field(node_name: String, keyboard: LineEdit.VirtualKeyboardType) -> LineEdit:
+static func new_field(node_name: String, keyboard: LineEdit.VirtualKeyboardType) -> LineEdit:
 	var field := LineEdit.new()
 	field.name = node_name
 	field.virtual_keyboard_type = keyboard
