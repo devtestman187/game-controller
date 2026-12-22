@@ -72,7 +72,7 @@ func _ready() -> void:
 	back.pressed.connect(_leave_race)
 	start_card.offer_sliders(true)
 	sliders_requested.connect(_open_sliders)
-	sliders.stepped.connect(_step_slider)
+	sliders.picked.connect(_take_slider)
 	sliders.reset_pressed.connect(_reset_sliders)
 	sliders.back_pressed.connect(show_start)
 	start_card.start_pressed.connect(start_race)
@@ -207,8 +207,8 @@ func _open_sliders() -> void:
 	sliders.open()
 
 
-func _step_slider(row: int, by: int) -> void:
-	Sliders.all()[row].step(_options, by)
+func _take_slider(row: int, index: int) -> void:
+	Sliders.all()[row].put(_options, index)
 	_keep_sliders()
 
 
