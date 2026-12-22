@@ -144,7 +144,7 @@ func advance(delta_s: float) -> void:
 		return
 	var held := input.steer()
 	session.advance(delta_s, held)
-	world.update(session)
+	world.update(session, delta_s)
 	hud.refresh(session, held, delta_s)
 	if session.race_over():
 		_end()

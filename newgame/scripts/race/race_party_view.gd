@@ -15,6 +15,7 @@ const Cars := preload("res://scripts/race/race_cars.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
+const Whale := preload("res://scripts/race/race_whale.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -45,6 +46,8 @@ var _kit := Kit.new()
 var _track: RallyTrack
 var _board: Node3D
 var _pieces: Pieces
+## Null on a track without the whale's fountain.
+var _whale: Whale
 var _cars: Cars
 var _spread := Spread.new()
 ## Holds the cars of one race, so that the next race can replace them.
@@ -102,6 +105,8 @@ func show_session(session: RaceSession) -> void:
 
 ## Places everything as the race stands now, `step_s` after the last picture.
 func update(step_s := FRAME_S) -> void:
+	if _whale != null:
+		_whale.update(step_s)
 	if _session != null:
 		_draw(ASIDE_WIDTHS_PER_S * step_s)
 
@@ -233,6 +238,7 @@ func _build_board(track: RallyTrack) -> void:
 	if track.id != "loop_b":
 		Surround.build(_kit, _board)
 	_pieces = Pieces.new(_kit, track, _board)
+	_whale = Whale.for_track(_kit, track, _board)
 
 
 func _fit() -> void:

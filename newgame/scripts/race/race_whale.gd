@@ -1,0 +1,186 @@
+## The toy whale in its pool on loop_b's wide lawn, at rest (the approved picture W2): it bobs, its wind-up key turns,
+## and a small spout falls in rings. It moves only by the picture's step: no clock, no chance.
+extends Node3D
+
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const Town := preload("res://scripts/speed_town.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const Map := preload("res://scripts/race/race_map.gd")
+const Shapes := preload("res://scripts/race/race_whale_mesh.gd")
+
+## The pool's middle on the board, in tiles.
+const SPOT := Vector2(12.7, 7.65)
+## Smaller than the sketch, so that a jump and a high spout stay below the road behind.
+const SIZE := 0.9
+## The whale looks toward the sofa, turned a little so that its tail shows.
+const TURN_RAD := -0.42
+const ASIDE := Vector3(0.3, 0, -0.1)
+const BOB_UNITS := 0.1
+const BOB_S := 3.0
+const KEY_TURN_S := 6.0
+const KEY_SEAT := Vector3(-0.66, 0.66, -0.36)
+const KEY_LEAN_RAD := 0.45
+## A whole jump and spout may use at most this many drops.
+const DROPS_MOST := 120
+const BLOWHOLE := Vector3(0, 0.95, -0.12)
+## The spout at rest: how high over the blowhole it opens, and how much its arcs rise above a straight fall.
+const SPOUT_UNITS := 1.5
+const ARC_LIFT_UNITS := 0.9
+const JET_DROPS := 6
+const ARC_DROPS := 14
+const JET_WIDTH := 0.42
+const ARC_WIDTH := 0.27
+## A drop is this many times longer along its way than across.
+const DROP_LONG := 3.3
+## Drops a second that leave the blowhole in each stream.
+const DROPS_PER_S := 7.0
+## Where the arcs land, round the pool: two at each side, so that the face stays clear.
+const LANDS_DEG: Array[float] = [163.0, 196.0, 17.0, -14.0]
+## The foam at the head of the spout: place beside it and size.
+const FOAM: Array[Vector4] = [Vector4(0, 0.05, 0, 0.9), Vector4(0.56, -0.08, 0.1, 0.56),
+	Vector4(-0.54, -0.12, 0.12, 0.6), Vector4(0.14, 0.48, 0, 0.52)]
+## The key is this much larger than its plain shape, to be read from a sofa.
+const KEY_SIZE := 1.15
+const RINGS_PER_LAND := 2
+const RING_UNITS := 0.62
+const RINGS_PER_S := 0.7
+const RING_Y := Shapes.WATER_Y + 0.04
+## The four little bushes set out round the pool: angles in half turns, and how far past the water.
+const BUSH_TURNS: Array[float] = [0.19, 0.81, 1.19, 1.81]
+const BUSH_PAST := Vector2(1.25, 0.85)
+const BUSH_SIZE := 0.62
+
+## Where the drops, the rings and the bushes stand, in the fountain's own units.
+var drop_places: Array[Transform3D] = []
+var ring_places: Array[Transform3D] = []
+var bush_places: Array[Transform3D] = []
+
+var _whale := Node3D.new()
+var _key: MeshInstance3D
+var _drops: MultiMeshInstance3D
+var _rings: MultiMeshInstance3D
+var _time_s := 0.0
+
+
+## Adds the fountain to the parent on the track that has one; returns it, or null on another track.
+static func for_track(kit: Kit, track: RallyTrack, parent: Node) -> Node3D:
+	if track.id != "loop_b":
+		return null
+	var out: Node3D = new(kit, track)
+	parent.add_child(out)
+	return out
+
+
+func _init(kit: Kit, track: RallyTrack) -> void:
+	name = "Fountain"
+	position = Map.to_world(track, SPOT.x, SPOT.y)
+	scale = Vector3.ONE * SIZE
+	_whale.name = "Whale"
+	_whale.transform = Transform3D(Basis(Vector3.UP, TURN_RAD),
+		Basis(Vector3.UP, TURN_RAD) * ASIDE + Vector3.UP * Shapes.WHALE_HEIGHT)
+	_build_still(kit)
+	add_child(_whale)
+	var body := Models.Mesher.new()
+	Shapes.body(body)
+	kit.instance(body.mesh(kit.material), "Body", false, _whale)
+	var key := Models.Mesher.new()
+	Shapes.key(key)
+	_key = kit.instance(key.mesh(kit.material), "Key", false, _whale)
+	_key.position = Shapes.on_skin(KEY_SEAT) - Vector3(0, 0.2, 0)
+	_build_water(kit)
+	_pose()
+
+
+## Moves everything on by the time since the last picture.
+func update(step_s: float) -> void:
+	_time_s += step_s
+	_pose()
+
+
+func _build_still(kit: Kit) -> void:
+	var m := Models.Mesher.new()
+	Shapes.pool(m)
+	Shapes.collar(m, _whale.position)
+	kit.instance(m.mesh(kit.material), "Pool", false, self)
+	for turn in BUSH_TURNS:
+		var at := Vector3(cos(turn * PI), 0, sin(turn * PI))
+		at *= Vector3(Shapes.POOL.x + BUSH_PAST.x, 0, Shapes.POOL.y + BUSH_PAST.y)
+		bush_places.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * BUSH_SIZE), at))
+	kit.multi(Town.bush_mesh(kit), "PoolBushes", bush_places, false, self)
+
+
+func _build_water(kit: Kit) -> void:
+	var painted: StandardMaterial3D = kit.material.duplicate()
+	painted.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var drop := Models.Mesher.new()
+	Shapes.drop(drop)
+	drop_places.resize(FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS)
+	var room: Array[Transform3D] = []
+	room.resize(DROPS_MOST)
+	room.fill(Transform3D.IDENTITY)
+	_drops = kit.multi(drop.mesh(painted), "Drops", room, false, self)
+	_drops.multimesh.visible_instance_count = drop_places.size()
+	var ring := Models.Mesher.new()
+	Shapes.ring(ring)
+	ring_places.resize(LANDS_DEG.size() * RINGS_PER_LAND)
+	room.resize(ring_places.size())
+	_rings = kit.multi(ring.mesh(kit.material), "Rings", room, false, self)
+
+
+func _pose() -> void:
+	_whale.position.y = Shapes.WHALE_HEIGHT + BOB_UNITS * sin(TAU * _time_s / BOB_S)
+	var spin := Basis(Vector3.UP, 0.35 + TAU * _time_s / KEY_TURN_S)
+	_key.basis = (Basis(Vector3.BACK, KEY_LEAN_RAD) * spin).scaled_local(Vector3.ONE * KEY_SIZE)
+	_pose_spout()
+	_pose_rings()
+	for i in drop_places.size():
+		_drops.multimesh.set_instance_transform(i, drop_places[i])
+	for i in ring_places.size():
+		_rings.multimesh.set_instance_transform(i, ring_places[i])
+
+
+func _pose_spout() -> void:
+	var hole := _whale.transform * Shapes.on_skin(BLOWHOLE)
+	var head := hole + Vector3.UP * SPOUT_UNITS
+	var k := 0
+	for foam in FOAM:
+		var size := Basis.IDENTITY.scaled(Vector3.ONE * foam.w)
+		drop_places[k] = Transform3D(size, head + Vector3(foam.x, foam.y, foam.z))
+		k += 1
+	k = _stream(k, [hole, head, 0.0, JET_WIDTH], JET_DROPS)
+	for i in LANDS_DEG.size():
+		k = _stream(k, [head, _land(i), ARC_LIFT_UNITS, ARC_WIDTH], ARC_DROPS)
+
+
+# Fills `count` drops from place `k` on, along the thrown arc (from, to, lift, width); returns the next place.
+func _stream(k: int, arc: Array, count: int) -> int:
+	var from: Vector3 = arc[0]
+	var to: Vector3 = arc[1]
+	var lift: float = arc[2]
+	var width: float = arc[3]
+	for i in count:
+		var u := fposmod((i + _time_s * DROPS_PER_S) / count, 1.0)
+		var at := from.lerp(to, u) + Vector3.UP * lift * 4.0 * u * (1.0 - u)
+		var along := (to - from + Vector3.UP * lift * 4.0 * (1.0 - 2.0 * u)).normalized()
+		var side := along.cross(Vector3.BACK)
+		side = side.normalized() if side.length() > 0.05 else Vector3.RIGHT
+		# Thin where it leaves, full on the way, every other one a little thinner.
+		var wide := width * (0.8 if i % 2 == 1 else 1.0) * clampf(u * 6.0 + 0.45, 0.0, 1.0)
+		var basis := Basis(side * wide, along * wide * DROP_LONG, side.cross(along).normalized() * wide)
+		drop_places[k + i] = Transform3D(basis, at)
+	return k + count
+
+
+func _land(i: int) -> Vector3:
+	var a := deg_to_rad(LANDS_DEG[i])
+	return Vector3(cos(a) * (Shapes.POOL.x - 0.95), Shapes.WATER_Y, sin(a) * (Shapes.POOL.y - 0.7))
+
+
+func _pose_rings() -> void:
+	for i in ring_places.size():
+		var land := _land(i / RINGS_PER_LAND)
+		var u := fposmod(_time_s * RINGS_PER_S + float(i % RINGS_PER_LAND) / RINGS_PER_LAND, 1.0)
+		var size := RING_UNITS * (0.25 + u * 0.9)
+		var basis := Basis.from_scale(Vector3(size, (1.0 - u) * 1.6 + 0.05, size))
+		ring_places[i] = Transform3D(basis, Vector3(land.x, RING_Y, land.z))

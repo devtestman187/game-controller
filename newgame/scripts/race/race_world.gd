@@ -10,6 +10,7 @@ const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const RaceCamera := preload("res://scripts/race/race_camera.gd")
+const Whale := preload("res://scripts/race/race_whale.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -23,25 +24,23 @@ var ramps: MeshInstance3D
 var camera: Camera3D
 
 var _kit := Kit.new()
+## The track shown, and the node that holds what stands on it, so that another track's can replace it.
+var _track: RallyTrack
+var _board: Node3D
 var _scenery: Scenery
 var _cars: Cars
 var _pieces: Pieces
+var _whale: Whale
 var _camera: RaceCamera
 
 
 ## car_scale is the car size picture setting: 1 is the model as drawn.
 func _init(car_scale := 1.0) -> void:
-	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	_scenery = Scenery.new(_kit, track)
-	ramps = _scenery.build(self)
 	_cars = Cars.new(_kit, car_scale, self)
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels
-	_pieces = Pieces.new(_kit, track, self)
-	bolts = _pieces.bolts
-	rabbit = _pieces.rabbit
-	sign_post = _pieces.sign_post
+	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
 	_camera = RaceCamera.new(self)
 	camera = _camera.camera
 	_light()
@@ -56,8 +55,12 @@ func set_car_scale(car_scale: float) -> void:
 	_cars.resize(car_scale)
 
 
-## Places everything as the session's race stands now.
-func update(session: RaceSession) -> void:
+## Places everything as the session's race stands now, `step_s` after the last picture.
+func update(session: RaceSession, step_s := 0.0) -> void:
+	if session.sim.track != _track:
+		_build_board(session.sim.track)
+	if _whale != null:
+		_whale.update(step_s)
 	_cars.place(session)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
@@ -72,6 +75,22 @@ func update(session: RaceSession) -> void:
 ## Where the things of the town stand, in tiles.
 func scenery_spots() -> Array[Vector2]:
 	return _scenery.spots
+
+
+func _build_board(track: RallyTrack) -> void:
+	if _board != null:
+		remove_child(_board)
+		_board.queue_free()
+	_track = track
+	_board = Node3D.new()
+	add_child(_board)
+	_scenery = Scenery.new(_kit, track)
+	ramps = _scenery.build(_board)
+	_pieces = Pieces.new(_kit, track, _board)
+	bolts = _pieces.bolts
+	rabbit = _pieces.rabbit
+	sign_post = _pieces.sign_post
+	_whale = Whale.for_track(_kit, track, _board)
 
 
 # The speed scene's sun and sky. No sun shadows: they would draw everything twice, and shade is baked or a blob under
