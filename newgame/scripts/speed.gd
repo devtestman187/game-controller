@@ -196,6 +196,7 @@ func _extra() -> Dictionary:
 		"upscale": graphics.upscale_field(), "drawn": _drawn(),
 		"grid_ms": ("%.3f" % RulesLoad.grid_ms()) if rules != null else "0"}
 	extra.merge(graphics.metalfx_fields())
+	extra.merge(graphics.pacing_fields())
 	return extra
 
 
@@ -211,6 +212,7 @@ func _show_final() -> void:
 	rows.append("sent %d  received %d  trip %.2f ms" % [stand_in.sent, stand_in.received, stand_in.trip_ms()])
 	rows.append("upscale %s, drawn %s" % [graphics.upscale_words(), _drawn()])
 	rows.append(graphics.metalfx_words())
+	rows.append(graphics.pacing_words())
 	var result := _result(rows)
 	if results != null:
 		results.add(result)

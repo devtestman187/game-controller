@@ -1,5 +1,5 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
-## --shadows=<0|1> --rules=rally --fps=<60|max>. A bad value keeps the default and adds one line to errors.
+## --shadows=<0|1> --rules=rally --fps=<60|max> --host-paces. A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -20,6 +20,8 @@ var given: Array[String] = []
 var errors: Array[String] = []
 ## True when the phone app started the pages (it passes its two feed flags).
 var embedded := false
+## True when the app around the game sets the display's frame rate itself (the iPhone host).
+var host_paces := false
 
 
 static func parse(args: PackedStringArray) -> Flags:
@@ -49,6 +51,8 @@ func _take(arg: String) -> void:
 			work_ms = value.to_int()
 		"--shadows" when value in ["0", "1"]:
 			shadows = value == "1"
+		"--host-paces" when eq < 0:
+			host_paces = true
 		"--rules" when value == "rally":
 			rules = value
 		"--fps" when value in ["60", "max"]:

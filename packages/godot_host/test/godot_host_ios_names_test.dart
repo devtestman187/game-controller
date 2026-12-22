@@ -80,11 +80,9 @@ void main() {
     expect(body, contains('observeScenes()'));
     expect(RegExp(r'applicationState\s*==\s*\.active').hasMatch(body), isTrue);
     expect(body.indexOf('godot_shim_scene_event(0)'), greaterThan(body.indexOf('observeScenes()')));
-    // a hidden Godot is put back to the slow rate after the focus-in
-    expect(
-      body.indexOf('godot_shim_set_frame_rate(self.hiddenRate)'),
-      greaterThan(body.indexOf('godot_shim_scene_event(0)')),
-    );
+    // a hidden Godot is put back to the slow rate after the focus-in: the rate is set again, and hidden wins there
+    expect(body.indexOf('self.setRate(onlyIfChanged: false)'), greaterThan(body.indexOf('godot_shim_scene_event(0)')));
+    expect(swift, contains('let rate = hidden ? hiddenRate : wishedRate()'));
   });
 
   test('show re-attaches the view when its window changed (review F7)', () {

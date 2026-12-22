@@ -11,12 +11,13 @@ const FakeResults := preload("res://tests/fake_results_file.gd")
 const FakeFile := preload("res://tests/fake_graphics_file.gd")
 const FakeGpu := preload("res://tests/fake_gpu.gd")
 const PAGE_SIZES: Array[Vector2i] = [Vector2i(956, 440), Vector2i(1280, 800), Vector2i(1920, 1080)]
-## The widest rows a race rules run gives: 9 of numbers, the rules row, sent, upscale and MetalFX.
-const LONG_ROWS: Array[String] = ["speed: 35999 frames, 300 s", "avg 16.67 ms   p95 33.33 ms", "slowest 999.99 ms",
-	"over 20 ms: 35999   over 33 ms: 35999", "gpu 16.67 ms   cpu 16.67 ms", "draws 999   triangles 999999",
-	"memory 999.9 MB", "2868x1320  scale 0.67  msaa 2", "forward_plus/metal", "rules 99.99  p95 99.99  max 999.99 ms",
-	"sent 144000  received 144000  trip 99.99 ms", "upscale MetalFX Spatial (asked), drawn 1921x884",
-	"MetalFX: vulkan, forward_plus, feature yes"]
+## The widest rows a race rules run gives: 8 of numbers, the rules row, sent, upscale, MetalFX and pacing.
+const LONG_ROWS: Array[String] = ["speed: 35999 frames, 300 s, 119.9 a second", "avg 16.67 ms   p95 33.33 ms",
+	"slowest 999.99 ms", "over 20 ms: 35999   over 33 ms: 35999", "gpu 16.67 ms   cpu 16.67 ms",
+	"draws 999   triangles 999999   memory 999.9 MB", "2868x1320  scale 0.67  msaa 2", "forward_plus/metal",
+	"rules 99.99  p95 99.99  max 999.99 ms", "sent 144000  received 144000  trip 99.99 ms",
+	"upscale MetalFX Spatial (asked), drawn 1921x884", "MetalFX: vulkan, forward_plus, feature yes",
+	"host paces yes, asked 60, applied 60, max_fps 0"]
 
 
 ## A file holding `count` results, the newest first: rows "run 1", "run 2", and so on.
