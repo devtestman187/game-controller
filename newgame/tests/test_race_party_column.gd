@@ -1,6 +1,6 @@
-## Where the flat parts of the big screen's party race stand: the lap and the drivers' faces in a column at the left
-## edge, beside the loop, and the count alone in the middle of the loop. Nothing lies on the road or on a car, and the
-## top right corner is left to Back.
+## Where the flat parts of the big screen's party race stand: the ranking's column of rows at the top right, under the
+## touch host's Back where there is one, and the count alone in the middle of the loop. Nothing lies on the road or on a
+## car.
 extends "res://tests/case.gd"
 
 const View := preload("res://scripts/race/race_party_view.gd")
@@ -20,15 +20,18 @@ const CASES: Array[Array] = [
 	[Vector2i(956, 440), Rect2(0, 0, 897, 440)],
 	[Vector2i(1334, 750), Rect2(90, 0, 1244, 750)],
 ]
-## A face is at least this share of the screen's height, and a text too.
-const FACE_LEAST := 0.06
+## A face is at least this share of the screen's height: about 85 percent of the 0.053 of the sketch it came from.
+const FACE_LEAST := 0.045
+## The ranking's text: at least 27 px of 1080.
+const RANK_TEXT_LEAST := 0.025
+## The last call's text.
 const TEXT_LEAST := 0.05
 ## The count's digits, well over the 9 percent they had inside the loop before.
 const COUNT_LEAST := 0.12
 ## The middle of the loop: inside it, this far from every part of the road, as a share of the height.
 const MIDDLE_CLEAR := 0.17
-## The column stands this close to the safe area's left edge, as a share of the height.
-const EDGE_NEAR := 0.03
+## The ranking stands this close to the safe area's right edge: the share of its width that stays free, and a pixel.
+const EDGE_FREE := 0.025
 ## Half a road, in tiles.
 const HALF := 1.0
 
@@ -45,8 +48,8 @@ func _session(laps := 3) -> RaceSession:
 	return session
 
 
-# The view and the HUD on one page, as the Host page has them.
-func _page(session: RaceSession, screen: Vector2i, safe: Rect2) -> Array:
+# The view and the HUD on one page, as a touch Host page has them: Back's corner is taken.
+func _page(session: RaceSession, screen: Vector2i, safe: Rect2, touch := true) -> Array:
 	var page := Node.new()
 	var view := View.new()
 	var hud := Hud.new()
@@ -55,6 +58,8 @@ func _page(session: RaceSession, screen: Vector2i, safe: Rect2) -> Array:
 	await mount(page, screen)
 	view.show_session(session)
 	hud.lay_out(safe)
+	if touch:
+		hud.keep_clear(RaceHud.corner_rect(safe))
 	hud.refresh(session, 0.0)
 	return [view, hud]
 
@@ -123,7 +128,9 @@ func _cars_anywhere(view: View, session: RaceSession) -> Array[Rect2]:
 
 func _shown(hud: Hud) -> Array[Control]:
 	var out: Array[Control] = []
-	for part: Control in [hud.lap_chip, hud.strip, hud.call_chip, hud.count_chip]:
+	if hud.ranking.visible:
+		out.append_array(hud.ranking.parts())
+	for part: Control in [hud.call_chip, hud.count_chip]:
 		if part.visible:
 			out.append(part)
 	return out
@@ -133,6 +140,8 @@ func _shown(hud: Hud) -> Array[Control]:
 func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) -> Array[String]:
 	var faults: Array[String] = []
 	var parts := _shown(hud)
+	if parts.size() < 2:
+		faults.append("only %d parts shown" % parts.size())
 	for part in parts:
 		var box := part.get_global_rect()
 		var on := road.filter(func(p: Vector2) -> bool: return box.has_point(p)).size()
@@ -151,30 +160,32 @@ func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) ->
 	return faults
 
 
-# The column: at the left edge, the text over the faces, the faces first to last from the top, all big enough.
-func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect2, text: Hud.Chip) -> Array[String]:
+# The rows: at the right edge, under the top part, first to last from the top, all big enough.
+func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect2, top: Control) -> Array[String]:
 	var faults: Array[String] = []
-	for part: Control in [text, hud.strip]:
-		if part.position.x - safe.position.x > EDGE_NEAR * screen.y:
-			faults.append("%s is %.0f px in from the left" % [part.name, part.position.x - safe.position.x])
-	if text.get_global_rect().end.y > hud.strip.position.y:
-		faults.append("the text is not over the faces")
 	var order := session.places()
+	var rows := hud.ranking.rows
+	for part: Control in [top, rows[0], rows[1], rows[2], rows[3]]:
+		var in_from := safe.end.x - part.get_global_rect().end.x
+		if in_from > EDGE_FREE * safe.size.x + 1.0 or in_from < EDGE_FREE * safe.size.x - 1.0:
+			faults.append("%s is %.0f px in from the right" % [part.name, in_from])
+	if top.get_global_rect().end.y > rows[0].get_global_rect().position.y + 0.5:
+		faults.append("the text is not over the rows")
 	for i in order.size():
-		var head := hud.heads[i]
-		if head.car != order[i]:
-			faults.append("face %d is %s, not %s" % [i, head.car, order[i]])
-		if i > 0 and head.position.y <= hud.heads[i - 1].position.y:
-			faults.append("face %d is not under the last" % i)
-		if head.size.y < FACE_LEAST * screen.y:
-			faults.append("face %d is %.0f px" % [i, head.size.y])
-	var px := text.label.get_theme_font_size("font_size")
-	if px < TEXT_LEAST * screen.y - 0.01:
-		faults.append("text is %d px" % px)
+		var row := rows[i]
+		if row.car != order[i] or row.place_label.text != str(i + 1):
+			faults.append("row %d is %s with number %s" % [i, row.car, row.place_label.text])
+		if i > 0 and row.position.y <= rows[i - 1].position.y:
+			faults.append("row %d is not under the last" % i)
+		if row.face.size.y < FACE_LEAST * screen.y - 1.0:
+			faults.append("face %d is %.0f px" % [i, row.face.size.y])
+		var px := row.place_label.get_theme_font_size("font_size")
+		if px < RANK_TEXT_LEAST * screen.y - 0.01:
+			faults.append("row %d text is %d px" % [i, px])
 	return faults
 
 
-func test_the_lap_and_faces_stand_in_a_column_clear_of_road_cars_and_back() -> void:
+func test_the_rows_stand_at_the_top_right_clear_of_road_cars_and_back() -> void:
 	for case: Array in CASES:
 		var screen: Vector2i = case[0]
 		var safe: Rect2 = case[1]
@@ -184,12 +195,42 @@ func test_the_lap_and_faces_stand_in_a_column_clear_of_road_cars_and_back() -> v
 		var view: View = parts[0]
 		var hud: Hud = parts[1]
 		var road := _road(view, session)
-		eq(_column_faults(hud, session, screen, safe, hud.lap_chip), [] as Array[String], "lap column %s %s" % [screen,
+		check(hud.ranking.lap.visible, "no lap line")
+		eq(_column_faults(hud, session, screen, safe, hud.ranking.lap), [] as Array[String], "rows %s %s" % [screen,
 			safe])
 		# The standings and the faces stay as they are while s0 is carried round the loop.
 		eq(_faults(hud, safe, road, _cars_anywhere(view, session)), [] as Array[String], "racing %s %s" % [screen,
 			safe])
 		unmount()
+
+
+func test_a_row_with_lap_and_split_stays_clear_too() -> void:
+	for case: Array in CASES:
+		var screen: Vector2i = case[0]
+		var safe: Rect2 = case[1]
+		var session := _session(3)
+		var parts := await _page(session, screen, safe)
+		var view: View = parts[0]
+		var hud: Hud = parts[1]
+		for i in 1800:
+			session.run_for(0.1)
+			hud.refresh(session, 0.1)
+			if session.times_of(session.places()[0]).has_split:
+				break
+		check(not hud.ranking.rows[0].split_label.text.is_empty(), "no split shown")
+		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session)), [] as Array[String],
+			"split row %s %s" % [screen, safe])
+		unmount()
+
+
+func test_without_a_touch_back_the_ranking_starts_at_the_top() -> void:
+	var session := _session(1)
+	var safe := Rect2(0, 0, 1920, 1080)
+	var parts := await _page(session, Vector2i(1920, 1080), safe, false)
+	var hud: Hud = parts[1]
+	# 2.5 percent of 1080 is 27 px.
+	var top := hud.ranking.lap.get_global_rect().position.y
+	check(absf(top - 27.0) <= 2.0, "the lap line's top is at %.0f, want 27" % top)
 
 
 func test_the_last_call_stands_in_the_laps_place() -> void:
@@ -202,8 +243,11 @@ func test_the_last_call_stands_in_the_laps_place() -> void:
 		var view: View = parts[0]
 		var hud: Hud = parts[1]
 		check(hud.call_chip.visible, "no last call")
+		check(not hud.ranking.lap.visible, "the lap line under the clock")
 		eq(_column_faults(hud, session, screen, safe, hud.call_chip), [] as Array[String], "call column %s %s" % [
 			screen, safe])
+		var px := hud.call_chip.label.get_theme_font_size("font_size")
+		check(px >= TEXT_LEAST * screen.y - 0.01, "the clock is %d px" % px)
 		eq(_faults(hud, safe, _road(view, session), _cars_anywhere(view, session)), [] as Array[String],
 			"last call %s %s" % [screen, safe])
 		unmount()

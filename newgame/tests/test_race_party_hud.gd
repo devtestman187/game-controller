@@ -51,9 +51,9 @@ func _until(session: RaceSession, done: Callable) -> void:
 
 func _cars_of(hud: Hud) -> Array[String]:
 	var out: Array[String] = []
-	for head in hud.heads:
-		if head.visible:
-			out.append(head.car)
+	for row in hud.ranking.rows:
+		if row.visible:
+			out.append(row.car)
 	return out
 
 
@@ -78,9 +78,10 @@ func test_the_strip_has_every_head_in_place_order_and_follows_it() -> void:
 	hud.refresh(session, 0.2)
 	eq(_cars_of(hud), session.places(), "heads after a pass")
 	for i in _cars_of(hud).size():
-		var seat := int(hud.heads[i].car.substr(1))
-		check(_near(_ring_color(hud.heads[i].texture), SEAT_COLORS[seat]), "head %d is not seat %d's color" % [i, seat])
-		check(i == 0 or hud.heads[i].position.y > hud.heads[i - 1].position.y, "head %d is not under the last" % i)
+		var row := hud.ranking.rows[i]
+		var seat := int(row.car.substr(1))
+		check(_near(_ring_color(row.face.texture), SEAT_COLORS[seat]), "head %d is not seat %d's color" % [i, seat])
+		check(i == 0 or row.position.y > hud.ranking.rows[i - 1].position.y, "head %d is not under the last" % i)
 
 
 func test_a_lone_players_strip_has_the_computer_heads_too() -> void:
@@ -92,7 +93,7 @@ func test_a_lone_players_strip_has_the_computer_heads_too() -> void:
 	# The colors left by seat 2: the computer cars take 0, 1 and 3.
 	var want: Dictionary[String, int] = {"s2": 2, "cpu1": 0, "cpu2": 1, "cpu3": 3}
 	for i in cars.size():
-		check(_near(_ring_color(hud.heads[i].texture), SEAT_COLORS[want.get(cars[i], 0)]), "%s's color" % cars[i])
+		check(_near(_ring_color(hud.ranking.rows[i].face.texture), SEAT_COLORS[want.get(cars[i], 0)]), "%s's color" % cars[i])
 
 
 func test_each_seats_hat_makes_a_picture_of_its_own() -> void:
@@ -108,10 +109,10 @@ func test_the_lap_is_the_leaders() -> void:
 	var session := _session([0, 1])
 	var hud := await _hud(Vector2i(956, 440))
 	hud.refresh(session, 0.0)
-	eq(hud.lap_chip.label.text, "Lap 1 of 3", "lap at the start")
+	eq(hud.ranking.lap.text, "Lap 1 of 3", "lap at the start")
 	_until(session, func() -> bool: return session.lap_of(session.places()[0]) == 2)
 	hud.refresh(session, 0.2)
-	eq(hud.lap_chip.label.text, "Lap 2 of 3", "lap once the leader is round")
+	eq(hud.ranking.lap.text, "Lap 2 of 3", "lap once the leader is round")
 
 
 func test_the_count_goes_3_2_1_go_and_leaves() -> void:
@@ -126,12 +127,12 @@ func test_the_count_goes_3_2_1_go_and_leaves() -> void:
 			shown += 1
 			if said.is_empty() or said[-1] != hud.count_chip.label.text:
 				said.append(hud.count_chip.label.text)
-			check(hud.strip.visible and not hud.lap_chip.visible, "heads up and lap hidden under the count, picture %d" % i)
+			check(hud.ranking.visible and not hud.ranking.lap.visible, "rows up and lap hidden under the count, picture %d" % i)
 		session.run_for(0.1)
 	eq(said, ["3", "2", "1", "Go!"] as Array[String], "the count")
 	# 3 s of numbers and 1 s of "Go!" are 40 pictures; rounding may give one either way.
 	check(absi(shown - 40) <= 1, "count shown for %d pictures, want 40" % shown)
-	check(hud.strip.visible and hud.lap_chip.visible, "lap and heads after the count")
+	check(hud.ranking.visible and hud.ranking.lap.visible, "lap and rows after the count")
 
 
 # The heads are the race's whole picture at the start: one head per car, in place order, under the count and "Go!".
@@ -145,7 +146,7 @@ func _count_keeps_heads(colors: Array[int], want_cars: int) -> void:
 		hud.refresh(session, 0.0 if i == 0 else 0.1)
 		if hud.count_chip.visible:
 			shown += 1
-			if hud.strip.visible and _cars_of(hud) == session.places():
+			if hud.ranking.visible and _cars_of(hud) == session.places():
 				with_heads += 1
 		session.run_for(0.1)
 	check(shown > 0, "the count never showed")
@@ -169,7 +170,7 @@ func test_the_clock_is_there_only_in_the_last_call() -> void:
 	_until(session, func() -> bool: return session.last_call_left_s() > 0.0)
 	hud.refresh(session, 0.1)
 	check(hud.call_chip.visible, "no clock in the last call")
-	check(not hud.lap_chip.visible and hud.strip.visible, "the clock stands in the lap's place, over the heads")
+	check(not hud.ranking.lap.visible and hud.ranking.visible, "the clock stands in the lap's place, over the rows")
 	eq(hud.call_chip.label.text, "Last call! %d" % ceili(session.last_call_left_s()), "the clock's words")
 	_until(session, func() -> bool: return session.race_over())
 	hud.refresh(session, 0.1)
@@ -187,7 +188,7 @@ func test_the_places_card_lists_the_cars_first_to_last_in_their_colors() -> void
 		_until(session, func() -> bool: return session.race_over())
 		hud.refresh(session, 0.1)
 		check(hud.card.visible, "no places card after the race")
-		check(not hud.strip.visible and not hud.lap_chip.visible, "lap or heads under the card")
+		check(not hud.ranking.visible, "lap or rows under the card")
 		var shown := hud.card.rows.filter(func(r: Label) -> bool: return r.is_visible_in_tree())
 		eq(shown.size(), typed.size(), "rows")
 		var order := session.places()
@@ -270,14 +271,19 @@ func _faults_at(size: Vector2i, session: RaceSession, card_up: bool, run_on_s :=
 	await settle()
 	var faults: Array[String] = []
 	var seen := Readability.check(page, Vector2(size))
-	faults.append_array(seen.faults)
+	# The ranking has no panel (the sketch): its contrast is measured on the real picture, not against a panel.
+	var found: Array[String] = seen.faults
+	faults.append_array(found.filter(func(f: String) -> bool:
+		return not (f.begins_with("Rank") and f.ends_with("no background panel over 3D"))))
 	if seen.seen == 0:
 		faults.append("no text at all")
 	for text: Control in page.find_children("*", "Label", true, false) + page.find_children("*", "Button", true, false):
 		if text.is_visible_in_tree() and text.get("text") != "":
 			var px := text.get_theme_font_size("font_size")
-			if px < size.y * 0.05 - 0.01:
-				faults.append("%s: %d px is under 5 percent of %d" % [text.get("text"), px, size.y])
+			# The ranking's words are smaller, at least 27 px of 1080; the others keep 5 percent.
+			var least := size.y * (0.025 if String(text.name).begins_with("Rank") else 0.05)
+			if px < least - 0.01:
+				faults.append("%s: %d px is under %.1f of %d" % [text.get("text"), px, least, size.y])
 	if not card_up:
 		faults.append_array(_covering(hud, _track_on_screen(view, session)))
 	unmount()
@@ -288,7 +294,9 @@ func _faults_at(size: Vector2i, session: RaceSession, card_up: bool, run_on_s :=
 func _covering(hud: Hud, road: Array[Vector2]) -> Array[String]:
 	var faults: Array[String] = []
 	var parts: Array[Control] = []
-	for part: Control in [hud.lap_chip, hud.strip, hud.call_chip, hud.count_chip]:
+	if hud.ranking.visible:
+		parts.append_array(hud.ranking.parts())
+	for part: Control in [hud.call_chip, hud.count_chip]:
 		if part.visible:
 			parts.append(part)
 	for i in parts.size():

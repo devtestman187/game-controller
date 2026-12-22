@@ -295,7 +295,9 @@ func _check_corner(area: Rect2, at: String) -> void:
 	check(back.get_center().x > area.get_center().x and back.get_center().y < area.get_center().y, "top right " + at)
 	check(area.end.x - back.end.x <= area.size.y * 0.05, "at the right, %s %s" % [back, at])
 	var hud := host.rally.hud
-	for part: Control in [hud.lap_chip, hud.strip, hud.count_chip, hud.call_chip]:
+	var parts: Array[Control] = [hud.count_chip, hud.call_chip]
+	parts.append_array(hud.ranking.parts())
+	for part: Control in parts:
 		if part.visible:
 			check(not part.get_global_rect().intersects(back), "Back clear of %s %s" % [part.name, at])
 

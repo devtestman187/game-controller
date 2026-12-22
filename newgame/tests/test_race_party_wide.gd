@@ -234,6 +234,7 @@ func test_the_flat_parts_fit_the_track_of_the_session() -> void:
 				covered += 1 if box.has_point(view.camera.unproject_position(
 					Vector3((p.x - MIDDLE_B.x) * UNITS, 0.0, (p.y - MIDDLE_B.y) * UNITS))) else 0
 		eq(covered, 0, "%s: places of the road under the count at %s" % [size, box])
-		# The wide board leaves no ground beside it; the faces still have at least the floor for a child's text.
-		check(hud.heads[0].size.y >= floorf(0.05 * size.y), "%s: a face is %.0f px" % [size, hud.heads[0].size.y])
+		# The ranking's faces are about 85 percent of the old strip's 0.053 of the height.
+		var face := hud.ranking.rows[0].face.size.y
+		check(face >= floorf(0.045 * size.y), "%s: a face is %.0f px" % [size, face])
 		unmount()

@@ -188,6 +188,7 @@ func _place_corner() -> void:
 	corner.add_theme_font_size_override("font_size", roundi(_safe.size.y * RaceHud.TEXT_HIGH))
 	corner.position = rect.position
 	corner.size = rect.size
+	hud.keep_clear(rect if not is_tv.call() and has_touch.call() else Rect2())
 
 
 # A TV has no finger to press it, and the places card has its own Back.
