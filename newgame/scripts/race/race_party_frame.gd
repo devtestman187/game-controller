@@ -8,15 +8,23 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
 
 ## Shares of the screen's height: the loop's own, and the free ground under it.
 const LOOP_SHARE := 0.84
 const BELOW_SHARE := 0.025
-## On a screen narrower than the loop, this share of the width stays free at each side.
+## A wide board (more tiles across than down) has this free under its curb, as the approved picture has it.
+const WIDE_BELOW_SHARE := 0.055
+## On a screen narrower than the loop, this share of the width stays free at each side. A wide board's loop with its
+## curb is that narrow case at 16:9, and so takes nine tenths of the width.
 const SIDE_SHARE := 0.05
 ## Over every car this share of the height stays free; nothing of a car is nearer than SPARE to another edge.
 const TOP_SHARE := 0.015
 const SPARE_SHARE := 0.006
+## On a wide board no car or head comes nearer any edge than 2.5% of the screen; 0.1% more is for rounding.
+const WIDE_FREE_SHARE := 0.026
+## How much more room, in units, clear() is asked for on a wide board: more than those wider margins take.
+const WIDE_CLEAR_EXTRA := 2.5
 ## Places round the loop's edges that the fit is worked out from.
 const PLACES := 200
 ## The directions in which a mesh's furthest points are kept: the neighbors of a cube's middle.
@@ -26,17 +34,24 @@ const WHEEL_REACH := Vector3(1.2, 1.1, 1.8)
 const KEY_REACH := Vector3(0.7, 1.0, 2.95)
 
 
+## True for a board with more tiles across than down, whose loop is framed by the width.
+static func wide_board(track: RallyTrack) -> bool:
+	return track.board_tiles.x > track.board_tiles.y
+
+
 ## The camera's place for a screen of that size, looking down at the fixed angle.
 static func camera_at(track: RallyTrack, size: Vector2) -> Transform3D:
 	var basis := Basis(Vector3.RIGHT, deg_to_rad(-View.TILT))
 	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
 	var tan_h := tan_v * size.x / size.y
-	var low := tan_v * (-1.0 + 2.0 * BELOW_SHARE)
+	var broad := wide_board(track)
+	var low := tan_v * (-1.0 + 2.0 * (WIDE_BELOW_SHARE if broad else BELOW_SHARE))
 	var high := low + tan_v * 2.0 * LOOP_SHARE
 	var above := -INF
 	var below := INF
 	var wide := -INF
-	for p in road(track, track.road_width / 2.0):
+	# The wide board's picture counts the curb, so that no part of it comes near an edge.
+	for p in road(track, track.road_width / 2.0 + (Scenery.CURB_TILES if broad else 0.0)):
 		var q := basis.inverse() * p
 		above = maxf(above, q.y + high * q.z)
 		below = minf(below, q.y + low * q.z)
@@ -119,17 +134,20 @@ static func clear(eye: Transform3D, size: Vector2, at: Vector3, reach: float, mo
 
 
 # The screen's top, bottom and side edges as slopes from the camera (each with its spare), and how much further from the
-# camera a picture is for each unit it is moved up.
-static func _edges(size: Vector2) -> Vector4:
+# camera a picture is for each unit it is moved up. `free` is a share of the screen that every edge keeps at least.
+static func _edges(size: Vector2, free := 0.0) -> Vector4:
 	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
-	return Vector4(tan_v * (1.0 - 2.0 * (TOP_SHARE + SPARE_SHARE)), -tan_v * (1.0 - 2.0 * SPARE_SHARE),
-		tan_v * (size.x / size.y - 2.0 * SPARE_SHARE), 1.0 / tan(deg_to_rad(View.TILT)))
+	var aspect := size.x / size.y
+	return Vector4(tan_v * (1.0 - 2.0 * maxf(TOP_SHARE + SPARE_SHARE, free)),
+		-tan_v * (1.0 - 2.0 * maxf(SPARE_SHARE, free)),
+		tan_v * (aspect - 2.0 * maxf(SPARE_SHARE, free * aspect)), 1.0 / tan(deg_to_rad(View.TILT)))
 
 
 ## How far a car drawn as `points` (in the world) may be moved along the ground and stay wholly on the screen, measured
 ## on the screen's plane (x to the right, y up), in units. It never offers more than `most` but to get the car back on.
-static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, most: float) -> Rect2:
-	var edges := _edges(size)
+## `free` is a share of the screen that every edge keeps at least.
+static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, most: float, free := 0.0) -> Rect2:
+	var edges := _edges(size, free)
 	var top := edges.x
 	var bottom := edges.y
 	var side := edges.z

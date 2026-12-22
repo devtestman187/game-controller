@@ -28,8 +28,9 @@ const COUNT_PAD := Vector2(0.2, 0.0)
 ## How far a car with its driver reaches beyond its place on the road, in tiles: the column keeps this much off the
 ## road's edge.
 const CAR_REACH_TILES := 1.25
-## The middle of the free ground inside the loop, in the board's tiles: the point inside loop_a furthest from its road.
-const INFIELD_TILES := Vector2(5.8, 6.8)
+## The middle of the free ground inside each loop, in its board's tiles: loop_a's point furthest from its road, and
+## the middle of loop_b's wide right half (between its inner road and its right straight).
+const INFIELD_TILES: Dictionary[String, Vector2] = {"loop_a": Vector2(5.8, 6.8), "loop_b": Vector2(12.6, 7.2)}
 
 signal again_pressed
 signal back_pressed
@@ -126,6 +127,7 @@ func _start_over(session: RaceSession) -> void:
 		_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat)
 	for head in heads:
 		head.car = ""
+	_find_loop()
 
 
 # The lap and the order, asked for only so often: working them out each picture costs time and no child reads faster.
@@ -177,12 +179,13 @@ func _show_card(session: RaceSession) -> void:
 
 # Where the loop really is on this screen: the camera fits it by the screen's size, not by the safe area's.
 func _find_loop() -> void:
-	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
+	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID) if _session == null else _session.sim.track
 	var size := get_viewport_rect().size
 	var half := track.road_width / 2.0
 	var column_left := _safe.position.x + _safe.size.y * MARGIN
 	_ground = Frame.screen_box(track, size, half + CAR_REACH_TILES).position.x - column_left
-	_middle = Frame.on_screen(track, size, Map.to_world(track, INFIELD_TILES.x, INFIELD_TILES.y))
+	var infield := INFIELD_TILES[track.id]
+	_middle = Frame.on_screen(track, size, Map.to_world(track, infield.x, infield.y))
 
 
 # The column: the lap or the clock on top, the faces under it, as large as the height and the ground beside the loop
@@ -197,7 +200,8 @@ func _arrange() -> void:
 	var top := corner.y + lap_chip.size.y + gap
 	var most := RaceSession.MAX_PLAYERS
 	var tall := (_safe.end.y - margin - top - gap * (most + 1)) / most
-	var head := floorf(minf(tall, _ground - gap * 2.0))
+	# A wide board leaves no ground beside its loop: the faces keep the floor for a child, over the loop's edge.
+	var head := floorf(maxf(minf(tall, _ground - gap * 2.0), high * TEXT_HIGH))
 	var cars := heads.filter(func(h: Head) -> bool: return h.visible).size()
 	strip.size = Vector2(head + gap * 2.0, cars * (head + gap) + gap)
 	strip.position = Vector2(corner.x, top).round()

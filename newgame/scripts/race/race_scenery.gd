@@ -12,6 +12,8 @@ const Ramps := preload("res://scripts/race/race_ramps.gd")
 
 ## Road pieces short enough that the tightest bend looks round.
 const PIECE_TILES := 0.25
+## The red and white curb, outside the road on both sides; the big screen's framing keeps it in view.
+const CURB_TILES := 0.15
 ## Grid of places for the town, over the board and a rim around it; far enough apart that houses don't touch.
 const LOT_TILES := 1.7
 ## How far the lots reach past each edge of the board.
@@ -56,8 +58,8 @@ func _road(m: Models.Mesher) -> void:
 		var span := Vector2(i * step, (i + 1) * step)
 		Map.strip(m, _track, span, Vector3(-half, half, 0.04), Kit.ROAD)
 		var curb := red if i % 4 < 2 else Kit.WHITE
-		Map.strip(m, _track, span, Vector3(-half - 0.15, -half, 0.05), curb)
-		Map.strip(m, _track, span, Vector3(half, half + 0.15, 0.05), curb)
+		Map.strip(m, _track, span, Vector3(-half - CURB_TILES, -half, 0.05), curb)
+		Map.strip(m, _track, span, Vector3(half, half + CURB_TILES, 0.05), curb)
 		if i % 6 < 3:
 			Map.strip(m, _track, span, Vector3(-0.035, 0.035, 0.06), Kit.WHITE)
 

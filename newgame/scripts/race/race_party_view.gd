@@ -41,6 +41,9 @@ var cars: Dictionary[String, Node3D] = {}
 
 var _session: RaceSession
 var _kit := Kit.new()
+## The track shown, and the node that holds what stands on it, so that another track's can replace it.
+var _track: RallyTrack
+var _board: Node3D
 var _pieces: Pieces
 var _cars: Cars
 var _spread := Spread.new()
@@ -54,10 +57,8 @@ var _reach: Dictionary[String, Vector2] = {}
 
 
 func _init(shadows := false) -> void:
-	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	Scenery.new(_kit, track).build(self)
+	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
 	Surround.build(_kit, self)
-	_pieces = Pieces.new(_kit, track, self)
 	camera.fov = View.FOV
 	camera.near = 5.0
 	camera.far = 500.0
@@ -81,6 +82,10 @@ func _exit_tree() -> void:
 ## Puts this race's cars on the track, in place of any before.
 func show_session(session: RaceSession) -> void:
 	_session = session
+	if session.sim.track != _track:
+		_build_board(session.sim.track)
+		if is_inside_tree():
+			_fit()
 	if _field != null:
 		remove_child(_field)
 		_field.queue_free()
@@ -155,10 +160,12 @@ func _room_of(id: String, size: Vector2, most: float) -> Rect2:
 	var at := cars[id].position
 	var shadow: Node3D = _cars.shadows[id]
 	var reach := maxf(_reach[id].x, at.distance_to(shadow.position) + _reach[id].y)
+	var broad := Frame.wide_board(_track)
 	# Far from every edge the outline, which costs the most of all this, can only say the same.
-	if Frame.clear(camera.transform, size, at, reach, most):
+	if Frame.clear(camera.transform, size, at, reach, most + (Frame.WIDE_CLEAR_EXTRA if broad else 0.0)):
 		return Rect2(-most, -most, 2.0 * most, 2.0 * most)
-	return Frame.room(camera.transform, size, _drawn_outline(id), most)
+	return Frame.room(camera.transform, size, _drawn_outline(id), most,
+		Frame.WIDE_FREE_SHARE if broad else 0.0)
 
 
 # The driver looks at the screen whichever way the car drives.
@@ -215,9 +222,19 @@ func _drawn_outline(id: String) -> PackedVector3Array:
 	return out
 
 
+func _build_board(track: RallyTrack) -> void:
+	if _board != null:
+		remove_child(_board)
+		_board.queue_free()
+	_track = track
+	_board = Node3D.new()
+	add_child(_board)
+	Scenery.new(_kit, track).build(_board)
+	_pieces = Pieces.new(_kit, track, _board)
+
+
 func _fit() -> void:
-	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	camera.transform = Frame.camera_at(track, get_viewport().get_visible_rect().size)
+	camera.transform = Frame.camera_at(_track, get_viewport().get_visible_rect().size)
 	# The sun's shadows reach as far as the speed scene's: a little past how far off the camera stands.
 	_sun.directional_shadow_max_distance = camera.position.dot(camera.basis.z) + 25.0
 
