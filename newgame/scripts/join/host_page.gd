@@ -49,6 +49,7 @@ func _ready() -> void:
 		view.show_problem()
 		return
 	_hosting = true
+	trial_log.host_opened(server.answerer)
 	var found: PackedStringArray = addresses.call()
 	view.show_address(LocalAddress.pick(found))
 	_refresh()

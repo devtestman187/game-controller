@@ -49,7 +49,7 @@ func start(bind_address: String, port_wanted: int) -> Error:
 	var error := _listener.listen(port_wanted, bind_address)
 	if error == OK:
 		_rules = HostRules.new(_crypto.generate_random_bytes)
-		# Hosting goes on without it: a phone can still join by typing the address.
+		# Hosting goes on without it: a phone can still join by typing the address. The answerer keeps the error.
 		answerer.open(bind_address, port())
 	return error
 

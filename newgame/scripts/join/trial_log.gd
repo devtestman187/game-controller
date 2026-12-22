@@ -57,6 +57,13 @@ func end_try(finder: Finder) -> String:
 	return _print(line)
 
 
+## Tells a host that cannot be found apart from one that nobody asks. Empty when the answerer opened.
+func host_opened(answerer: Answerer) -> String:
+	if answerer.open_error == OK:
+		return ""
+	return _print("%s host open_error=%d" % [PHONE_PREFIX, answerer.open_error])
+
+
 func host(answerer: Answerer, now_ms: int) -> String:
 	if _counts(answerer) == _host_counts or now_ms - _host_line_ms < HOST_EVERY_MS:
 		return ""

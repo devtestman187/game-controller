@@ -13,6 +13,8 @@ const MAX_PACKETS_PER_STEP := 16
 var questions_heard := 0
 var answers_sent := 0
 var answers_held := 0
+## What the last open() answered: not OK means no phone's question reaches this host.
+var open_error := OK
 
 var _socket := PacketPeerUDP.new()
 var _limit := AnswerLimit.new()
@@ -38,13 +40,13 @@ static func loopback_allowed(bind_address: String) -> bool:
 
 ## `port` is the one the host listens on: phones ask on that number, and the answer names it.
 func open(bind_address: String, port: int) -> Error:
-	var error := _socket.bind(port, bind_address)
-	if error == OK:
+	open_error = _socket.bind(port, bind_address)
+	if open_error == OK:
 		_port = port
 		_name = device_kind(OS.get_name(), DisplayServer.is_touchscreen_available())
 		_loopback_ok = loopback_allowed(bind_address)
 		_limit = AnswerLimit.new()
-	return error
+	return open_error
 
 
 func is_open() -> bool:
