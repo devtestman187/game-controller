@@ -117,6 +117,23 @@ func test_type_it_after_a_wrong_code_opens_the_form_with_no_message() -> void:
 	eq(joiner.form.message.text, "", "the form opens with no message")
 
 
+## Given up after a game, the page offers "Try again" with the message. "Type it" clears the message, so the button goes too.
+func test_try_again_is_hidden_when_type_it_clears_the_message() -> void:
+	start()
+	await open_finding(1)
+	_say(LOOPBACK, server.port())
+	joiner.picture(100)
+	_join_found()
+	check(is_state(JoinClient.State.PLAYING), "seated")
+	for i in 40:
+		joiner.picture(4001)
+	check(is_state(JoinClient.State.FAILED), "given up")
+	check(joiner.form.again.visible, "try again is up while the message says it")
+	joiner.found_view.type_button.pressed.emit()
+	eq(joiner.form.message.text, "", "the message is cleared")
+	check(not joiner.form.again.visible, "try again is hidden with the cleared message")
+
+
 ## Two hosts are listed, the second (join number 1, where the server is) is picked and given a wrong code. The finder
 ## then starts again with an empty list.
 func _pick_the_second_and_mistype() -> void:
