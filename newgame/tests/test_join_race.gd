@@ -437,6 +437,28 @@ func test_again_picks_the_cars_anew_and_keeps_the_seats() -> void:
 	eq(_ids(), ["s1", "s3", "s4", "s5"] as Array[String], "the gone seat is out, the waiting one is in")
 
 
+func test_start_twice_at_once_starts_one_race() -> void:
+	_join([1, 2])
+	eq(race.start(_short(), SEED), true, "started")
+	var first := race.session
+	eq(race.start(_short(), SEED + 1), false, "the second changes nothing")
+	check(race.session == first, "the same race")
+
+
+func test_again_after_the_race_is_over_starts_a_new_one() -> void:
+	_join([1, 2])
+	race.start(_short(), SEED)
+	var first := race.session
+	for i in 20000:
+		if race.session.race_over():
+			break
+		race.session.run_for(0.25)
+	check(race.session.race_over(), "over")
+	_picture(100)
+	eq(race.start(_short(), SEED + 1), true, "again")
+	check(race.session != first, "a new race")
+
+
 func test_back_stops_the_race_and_tells_the_phones_to_wait() -> void:
 	_join([1, 2])
 	race.start(_short(), SEED)

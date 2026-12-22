@@ -26,6 +26,8 @@ var _send: Callable
 ## By the player's number, which stays with a player whatever seat they come back to.
 var _phones: Dictionary[int, Phone] = {}
 var _now_ms := 0
+## A race was started and nothing has happened since: no picture, no phone come or gone, no Back.
+var _untouched := false
 
 
 func _init(send: Callable) -> void:
@@ -33,6 +35,7 @@ func _init(send: Callable) -> void:
 
 
 func joined(seat: int, player: int) -> void:
+	_untouched = false
 	var phone: Phone = _phones.get(player)
 	if phone == null:
 		phone = Phone.new()
@@ -43,6 +46,7 @@ func joined(seat: int, player: int) -> void:
 
 
 func gone(seat: int) -> void:
+	_untouched = false
 	for player: int in _phones.keys():
 		var phone := _phones[player]
 		if phone.connected and phone.seat == seat:
@@ -62,8 +66,11 @@ func input(seat: int, x: float) -> void:
 	phone.fresh = true
 
 
-## A new race, also for "Again": the first connected seats get the cars. False, and nothing changes, with no phone.
+## A new race, also for "Again": the first connected seats get the cars. False, and nothing changes, with no phone, or
+## when called a second time at once (a double press), which would put another race in the first one's place.
 func start(options: Options, race_seed: int) -> bool:
+	if _untouched:
+		return false
 	var seated: Array[Phone] = []
 	for phone: Phone in _phones.values():
 		if phone.connected:
@@ -73,17 +80,20 @@ func start(options: Options, race_seed: int) -> bool:
 	seated.sort_custom(func(a: Phone, b: Phone) -> bool: return a.seat < b.seat)
 	_clear_cars()
 	session = RaceSession.new(options, race_seed, _give_cars(seated.slice(0, RaceSession.MAX_PLAYERS)))
+	_untouched = true
 	return true
 
 
 ## "Back": no race, and every phone waits.
 func stop() -> void:
+	_untouched = false
 	session = null
 	_clear_cars()
 
 
 ## One picture: what was heard since the last one counts from now, the race moves on and the phones are told.
 func step(delta_ms: int) -> void:
+	_untouched = false
 	_now_ms += delta_ms
 	for phone: Phone in _phones.values():
 		if phone.fresh:
