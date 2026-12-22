@@ -54,6 +54,9 @@ func _init(options: Options, race_seed: int) -> void:
 			drivers[id] = RallyDriver.new(id, _strength, race_seed * DRIVER_SEEDS_PER_RACE + i)
 	var track: RallyTrack = RallyTrack.by_id(TRACK_ID)
 	sim = RallySim.new(track, slots, _settings_from(options), RallySim.seeded_draw(race_seed))
+	# The help slider is for the player; the computer cars drive with the usual help.
+	for id in drivers:
+		sim.help_of[id] = RallySettings.new().help
 
 
 static func _settings_from(options: Options) -> RallySettings:

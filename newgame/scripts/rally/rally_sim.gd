@@ -42,6 +42,8 @@ var race_time_s := 0.0
 ## The tick and the racing time each finished car crossed its last line.
 var finish_ticks: Dictionary[String, int] = {}
 var finish_times_s: Dictionary[String, float] = {}
+## The steering help of cars that do not take the race's setting.
+var help_of: Dictionary[String, SteeringHelp.Help] = {}
 
 var _slots: Array[RallySlot]
 var _dropped: Array[String] = []
@@ -138,7 +140,7 @@ func _drive(dt: float, inputs: Dictionary[String, Steer.Kind], running: Array[Ra
 			out[car.id] = car.step(dt, Steer.Kind.NONE, track, SteeringHelp.Help.STRONG)
 		else:
 			var steer: Steer.Kind = inputs.get(car.id, Steer.Kind.NONE)
-			out[car.id] = car.step(dt, steer, track, settings.help)
+			out[car.id] = car.step(dt, steer, track, help_of.get(car.id, settings.help))
 	return out
 
 
