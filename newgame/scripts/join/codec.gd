@@ -45,7 +45,7 @@ static func encode(message: Message) -> String:
 static func decode(packet: PackedByteArray) -> Decoded:
 	if packet.size() > MAX_BYTES:
 		return _refuse("size")
-	if not _is_plain(packet):
+	if not is_plain(packet):
 		return _refuse("bytes")
 	var parser := JSON.new()
 	if parser.parse(packet.get_string_from_ascii()) != OK or typeof(parser.data) != TYPE_DICTIONARY:
@@ -79,7 +79,8 @@ static func _fields(kind: String, by_secret: bool) -> Array:
 	return ["secret"] if kind == Message.JOIN and by_secret else FIELDS[kind]
 
 
-static func _is_plain(packet: PackedByteArray) -> bool:
+## True when the packet is safe to hand to the parser.
+static func is_plain(packet: PackedByteArray) -> bool:
 	for byte in packet:
 		var printable := byte >= FIRST_PRINTABLE and byte <= LAST_PRINTABLE and byte != BACKSLASH
 		if not printable and not BLANKS.has(byte):
