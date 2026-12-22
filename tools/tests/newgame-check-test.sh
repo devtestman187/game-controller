@@ -150,6 +150,15 @@ report "with -j it runs alone, before the other suites" "$r"
 if [ "$(tr '\n' ' ' < "$out")" = "newgame tools " ]; then r=0; else r=1; fi
 report "affected.sh: a change under newgame/ runs newgame and the tools suite" "$r"
 
+# Godot writes .import files with LF; the repository's own attributes keep them so on a Windows checkout.
+git -C "$src" check-attr eol -- newgame/assets/fonts/fredoka/Fredoka-Variable.ttf.import newgame/a.import > "$out" 2>&1
+if [ "$(grep -c ': eol: lf$' "$out")" = 2 ]; then r=0; else r=1; fi
+report ".import files under newgame/ check out with LF" "$r"
+
+git -C "$src" check-attr eol -- newgame/scripts/pacer.gd other/a.import > "$out" 2>&1
+if [ "$(grep -c ': eol: unspecified$' "$out")" = 2 ]; then r=0; else r=1; fi
+report "no other file's line ends are set by that rule" "$r"
+
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"
   exit 1
