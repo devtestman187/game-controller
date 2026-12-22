@@ -114,6 +114,18 @@ func _close_tuning() -> void:
 	choice.tune.grab_focus()
 
 
+## For the start page's Back (start.gd): does what the screen's own Back does, and true when it did. The choice's
+## Back leaves, and a puzzle being played has none, so those are left to the start page.
+func go_back() -> bool:
+	if flow.screen == Flow.Screen.TUNE:
+		_close_tuning()
+		return true
+	if flow.screen == Flow.Screen.END:
+		choose()
+		return true
+	return false
+
+
 ## A new round of this puzzle, after the count.
 func pick(puzzle_id: String) -> void:
 	_deal(Loader.new().load_puzzle(puzzle_id))
