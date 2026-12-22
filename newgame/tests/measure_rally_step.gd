@@ -16,4 +16,9 @@ func _initialize() -> void:
 	var avg_us: float = stats["avg_ms"]
 	var p95_us: float = stats["p95_ms"]
 	print("RALLY-STEP steps=%d races=%d avg_us=%.1f p95_us=%.1f" % [times.size(), measure.races, avg_us, p95_us])
+	var parts := measure.split(STEPS)
+	var line := "RALLY-SPLIT steps=%d step_us=%.1f" % [STEPS, parts["step"] / STEPS]
+	for part: String in ["nearest", "contacts", "items", "ranking", "rest"]:
+		line += " %s=%.1f%%" % [part, 100.0 * parts[part] / parts["step"]]
+	print(line)
 	quit(0)
