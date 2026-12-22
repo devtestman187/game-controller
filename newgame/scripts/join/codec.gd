@@ -13,6 +13,13 @@ const SEATS := 8
 ## 2^31 - 1: a year of 60 messages a second stays under it.
 const MAX_COUNT := 2147483647
 const MAX_BUTTONS := 255
+## Race limits. Cars: the four seats a race can hold. Laps: the longest race a phone is sent.
+const RACE_MAX_CARS := 4
+const RACE_MAX_LAPS := 99
+## Six bolts a lap on the one track, each taken once a lap, over the longest race: 6 x 99. The join layer keeps its
+## own copy so it does not depend on the rally track's data.
+const RACE_MAX_BOLTS := 594
+const RACE_MAX_COLOR := 3
 const CODE_DIGITS := 4
 const SECRET_CHARS := 32
 ## A refused field's name is the sender's own text, so it is cut before it can reach a log.
@@ -32,6 +39,7 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.INPUT: ["seq", "x", "y", "buttons"],
 	Message.STATE: ["seq", "ack"],
 	Message.PING: ["id", "reply"],
+	Message.RACE: ["phase", "place", "of", "lap", "laps", "bolts", "color"],
 }
 
 
@@ -72,7 +80,19 @@ static func _read(kind: String, data: Dictionary) -> Decoded:
 		if not data.has(field) or not _is_valid(field, data[field]):
 			return _refuse(field)
 		out.message.set(field, data[field])
-	return out
+	var late := _out_of_order(kind, out.message)
+	return _refuse(late) if late != "" else out
+
+
+## A race's place is at most its number of cars, and its lap at most its laps. Each is checked against the other field.
+static func _out_of_order(kind: String, message: Message) -> String:
+	if kind != Message.RACE:
+		return ""
+	if message.place > message.of:
+		return "place"
+	if message.lap > message.laps:
+		return "lap"
+	return ""
 
 
 static func _fields(kind: String, by_secret: bool) -> Array:
@@ -108,6 +128,18 @@ static func _is_valid(field: String, value: Variant) -> bool:
 			return _is_made_of(value, SECRET_CHARS, HEX_DIGITS)
 		"reason":
 			return typeof(value) == TYPE_STRING and Message.REASONS.has(value)
+		"phase":
+			return typeof(value) == TYPE_STRING and Message.PHASES.has(value)
+		"place", "of":
+			return _is_whole(value, 1, RACE_MAX_CARS)
+		"lap":
+			return _is_whole(value, 0, RACE_MAX_LAPS)
+		"laps":
+			return _is_whole(value, 1, RACE_MAX_LAPS)
+		"bolts":
+			return _is_whole(value, 0, RACE_MAX_BOLTS)
+		"color":
+			return _is_whole(value, 0, RACE_MAX_COLOR)
 	return false
 
 

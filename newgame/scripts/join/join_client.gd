@@ -244,7 +244,8 @@ func _receive(packet: PackedByteArray) -> void:
 				state_received.emit(message.seq, message.ack)
 		Message.REFUSED:
 			_refused(message.reason)
-		Message.PING:
+		Message.PING, Message.RACE:
+			# The race view comes in a later piece; until then a race message changes nothing.
 			pass
 		_:
 			# A message only a player sends, or one nobody asked for.

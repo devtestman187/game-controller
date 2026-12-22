@@ -9,6 +9,14 @@ const REFUSED := "refused"
 const INPUT := "input"
 const STATE := "state"
 const PING := "ping"
+const RACE := "race"
+
+## The race phases a host can show a phone: waiting for the next race, the countdown, the race, the places.
+const PHASE_WAIT := "wait"
+const PHASE_COUNT := "count"
+const PHASE_RACE := "race"
+const PHASE_DONE := "done"
+const PHASES: Array[String] = [PHASE_WAIT, PHASE_COUNT, PHASE_RACE, PHASE_DONE]
 
 ## Why a host turns a player away.
 const WRONG_CODE := "wrong_code"
@@ -38,6 +46,14 @@ var buttons := 0
 var id := 0
 ## False asks for an answer, true is the answer.
 var reply := false
+## A race message: the phase, this phone's place of how many, its lap of how many laps, its bolts, its seat color.
+var phase := ""
+var place := 0
+var of := 0
+var lap := 0
+var laps := 0
+var bolts := 0
+var color := 0
 
 
 static func _of(kind: String) -> Message:
