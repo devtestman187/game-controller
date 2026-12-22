@@ -1,0 +1,142 @@
+## What one car has taken and which slow effect it is under. Call `update` after the car moved, and `lap_started` when
+## the car begins a lap.
+extends RefCounted
+
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RallyItems := preload("res://scripts/rally/rally_items.gd")
+const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
+
+var car: RallyCar
+
+var _world: RallyItems
+# Indexes in track item order.
+var _taken: Array[int] = []
+var _inside: Array[int] = []
+var _last_rabbit_hit := -1
+var _slow := 1.0
+var _slow_s := 0.0
+# Events of the current update.
+var _events: Array[RallyCar.Event] = []
+
+
+func _init(of_car: RallyCar, world: RallyItems) -> void:
+	car = of_car
+	_world = world
+
+
+## Indexes, sorted, of the bolts, shields and cones this car has taken this lap.
+func taken_items() -> Array[int]:
+	var out := _taken.duplicate()
+	out.sort()
+	return out
+
+
+## The current slow factor, 1 when none.
+func slow_factor() -> float:
+	return _slow if _slow_s > 0.0 else 1.0
+
+
+func slow_remaining() -> float:
+	return _slow_s
+
+
+## A new lap begins: bolts, shields and cones come back for this car.
+func lap_started() -> void:
+	_taken.clear()
+	car.bolts_this_lap = 0
+
+
+## Starts a slow. Slows never stack: the strongest factor (the lowest) wins and the longer remaining time wins, each on
+## its own, and the pair runs as one effect.
+func apply_slow(factor: float, seconds: float) -> void:
+	_slow = minf(_slow, factor) if _slow_s > 0.0 else factor
+	_slow_s = maxf(_slow_s, seconds)
+
+
+## Checks pickups and hits for a step of `dt` that ends at the sim time `time`. Returns what it did to the car:
+## PAD_BOOST on a pad entered.
+func update(dt: float, time: float, back_half: bool) -> Array[RallyCar.Event]:
+	_events.clear()
+	if _slow_s > 0.0:
+		_slow_s = maxf(0.0, _slow_s - dt)
+	for i in _world.track.items.size():
+		var kind := _world.track.items[i].kind
+		var inside := _is_inside(i, kind, back_half)
+		var entered := inside and not _inside.has(i)
+		if not inside:
+			_inside.erase(i)
+		elif entered:
+			_inside.append(i)
+		if inside and not _taken.has(i):
+			_touch(i, kind, entered)
+	_check_rabbit(time)
+	car.speed_scale = slow_factor()
+	return _events.duplicate()
+
+
+func _is_inside(index: int, kind: ItemSpec.Kind, back_half: bool) -> bool:
+	var at := _world.positions[index]
+	var dx := car.x - at.x
+	var dy := car.y - at.y
+	var reach := Rules.ITEM_PICKUP_RADIUS_TILES
+	if kind == ItemSpec.Kind.SHIELD and back_half:
+		reach = Rules.SHIELD_RADIUS_BACK_HALF_TILES
+	reach *= _world.car_size
+	return dx * dx + dy * dy < reach * reach
+
+
+# `entered` is true on the first step inside; pads and puddles act only then.
+func _touch(index: int, kind: ItemSpec.Kind, entered: bool) -> void:
+	match kind:
+		ItemSpec.Kind.PAD:
+			if entered:
+				car.grant_boost(Rules.PAD_BOOST_S)
+				_events.append(RallyCar.Event.PAD_BOOST)
+		ItemSpec.Kind.PUDDLE:
+			if entered and not _absorbed():
+				var share := Rules.PUDDLE_DRIFTING_FACTOR if car.drifting() else 1.0
+				apply_slow(1.0 - Rules.PUDDLE_SPEED_LOSS * share, Rules.PUDDLE_S)
+		ItemSpec.Kind.BOLT:
+			_take_bolt(index)
+		ItemSpec.Kind.SHIELD:
+			if not car.has_shield:
+				_taken.append(index)
+				car.has_shield = true
+		ItemSpec.Kind.CONE:
+			_taken.append(index)
+			if not _absorbed():
+				apply_slow(1.0 - Rules.CONE_SPEED_LOSS, Rules.CONE_S)
+
+
+func _take_bolt(index: int) -> void:
+	_taken.append(index)
+	car.bolts += 1
+	car.bolts_this_lap += 1
+	if car.bolts % Rules.BOLTS_PER_BOOST == 0:
+		car.grant_boost(Rules.BOLT_BOOST_S)
+
+
+# Each crossing hits a car at most once.
+func _check_rabbit(time: float) -> void:
+	var k := _world.rabbit.active_index_at(time)
+	if k < 0 or k == _last_rabbit_hit:
+		return
+	var track := _world.track
+	var length := track.length()
+	var delta := fposmod(track.nearest_progress(car.x, car.y) - track.rabbit_progress, length)
+	if delta > length / 2.0:
+		delta -= length
+	if absf(delta) >= Rules.RABBIT_HIT_HALF_LENGTH_TILES * _world.car_size:
+		return
+	_last_rabbit_hit = k
+	if not _absorbed():
+		apply_slow(1.0 - Rules.RABBIT_SPEED_LOSS, Rules.RABBIT_SLOW_S)
+
+
+# A shield takes the hit and pops. Walls never call this.
+func _absorbed() -> bool:
+	if not car.has_shield:
+		return false
+	car.has_shield = false
+	return true

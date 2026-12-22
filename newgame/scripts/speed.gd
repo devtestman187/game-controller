@@ -16,6 +16,7 @@ const Flags := preload("res://scripts/flags.gd")
 const Track := preload("res://scripts/track.gd")
 const Models := preload("res://scripts/models.gd")
 const StandIn := preload("res://scripts/stand_in.gd")
+const RulesLoad := preload("res://scripts/rules_load.gd")
 const Hud := preload("res://scripts/hud.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -41,6 +42,8 @@ var sun: DirectionalLight3D
 var camera: Camera3D
 var hud: Hud
 var stand_in := StandIn.new()
+## The real rules work, null without --rules.
+var rules: RulesLoad = null
 ## The SPEED-FINAL line, empty until --seconds is over.
 var final_line := ""
 
@@ -62,6 +65,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
 	set_time(0.0)
+	if flags.rules == "rally":
+		rules = RulesLoad.new()
 	if not stand_in.open():
 		push_error("no loopback sockets: the speed numbers lack the messages")
 	_start_log()
@@ -88,12 +93,19 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	StandIn.busy(flags.work_ms)
+	var rules_ms := 0.0
+	if rules == null:
+		StandIn.busy(flags.work_ms)
+	else:
+		rules_ms = rules.step()
 	stand_in.exchange()
 	# The frame time is read from the clock: the engine's delta is smoothed.
 	var now := Time.get_ticks_usec()
 	if _last_usec > 0 and not _time_is_up:
-		_log.add((now - _last_usec) / 1000.0, SpeedLog.sample(get_viewport()), _extra())
+		var sample := SpeedLog.sample(get_viewport())
+		if rules != null:
+			sample.rules_ms = rules_ms
+		_log.add((now - _last_usec) / 1000.0, sample, _extra())
 	_last_usec = now
 	advance(delta)
 
@@ -176,7 +188,7 @@ func _start_log() -> void:
 
 func _extra() -> Dictionary:
 	return {"sent": stand_in.sent, "received": stand_in.received, "trip_ms": "%.3f" % stand_in.trip_ms(),
-		"work_ms": flags.work_ms, "shadows": int(flags.shadows)}
+		"work_ms": flags.work_ms if rules == null else 0, "shadows": int(flags.shadows)}
 
 
 func _show_final() -> void:

@@ -1,0 +1,228 @@
+## The race world: a track and its cars, the start countdown, laps, the last call and the ranking. A step takes its
+## length and the inputs; random numbers come from the draw passed in (seeded_draw in play, a recording in a replay).
+extends RefCounted
+
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RallyItems := preload("res://scripts/rally/rally_items.gd")
+const RallyCarItems := preload("res://scripts/rally/rally_car_items.gd")
+const RallyRabbit := preload("res://scripts/rally/rally_rabbit.gd")
+const RallyRanking := preload("res://scripts/rally/rally_ranking.gd")
+const RankInput := preload("res://scripts/rally/rank_input.gd")
+const RallyPlace := preload("res://scripts/rally/rally_place.gd")
+const RallyCatchup := preload("res://scripts/rally/rally_catchup.gd")
+const RallyContact := preload("res://scripts/rally/rally_contact.gd")
+const RallySeed := preload("res://scripts/rally/rally_seed.gd")
+const RallySettings := preload("res://scripts/rally/rally_settings.gd")
+const RallySlot := preload("res://scripts/rally/rally_slot.gd")
+const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
+const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
+const Rules := preload("res://scripts/rally/rally_rules.gd")
+
+enum Phase { COUNTDOWN, RACING, FINISHED }
+
+## Float slack when a countdown or a timer is meant to hit exactly zero.
+const TIMER_SLACK_S := 1e-9
+
+var track: RallyTrack
+var settings: RallySettings
+## Stable from the track and the round.
+var race_seed: int
+var world: RallyItems
+## Cars and what each has taken, by seat id, in slot order (slot 0 is the front row, left lane).
+var cars: Dictionary[String, RallyCar] = {}
+var car_items: Dictionary[String, RallyCarItems] = {}
+var phase := Phase.RACING
+## Steps simulated so far, the countdown included; finish order uses it.
+var tick := 0
+var time_s := 0.0
+## Seconds of racing, after the countdown.
+var race_time_s := 0.0
+## The tick and the racing time each finished car crossed its last line.
+var finish_ticks: Dictionary[String, int] = {}
+var finish_times_s: Dictionary[String, float] = {}
+
+var _slots: Array[RallySlot]
+var _dropped: Array[String] = []
+var _countdown_left_s := 0.0
+var _last_call_on := false
+var _last_call_left_s := 0.0
+
+
+func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, draw: Callable) -> void:
+	track = on_track
+	settings = rules
+	_slots = slots.duplicate()
+	race_seed = RallySeed.race_seed(track.id, rules.race_round)
+	if rules.countdown:
+		phase = Phase.COUNTDOWN
+		_countdown_left_s = Rules.COUNTDOWN_S
+	# The first and only draw of a race: the rabbit's phase.
+	var first_draw: float = draw.call()
+	var rabbit: RallyRabbit = RallyRabbit.from_draw(first_draw)
+	world = RallyItems.new(track, rabbit, rules.car_size)
+	for slot in _slots.size():
+		var id := _slots[slot].id
+		cars[id] = _spawn(id, slot)
+		car_items[id] = RallyCarItems.new(cars[id], world)
+
+
+## The draw of a race in play: a generator seeded with `from_seed`, giving 0..1 on each call.
+static func seeded_draw(from_seed: int) -> Callable:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = from_seed
+	# A lambda keeps the generator alive; a bare method reference would not.
+	return func() -> float: return rng.randf()
+
+
+func _spawn(id: String, slot: int) -> RallyCar:
+	var row := slot >> 1
+	var lane := -1.0 if slot % 2 == 0 else 1.0
+	var progress := -(Rules.GRID_FIRST_ROW_TILES + row * Rules.GRID_ROW_SPACING_TILES)
+	var p := track.point_at(progress)
+	var t := track.tangent_at(progress)
+	# The right of the heading is (-ty, tx).
+	var lateral := lane * Rules.GRID_LANE_OFFSET_TILES
+	return RallyCar.new(id, p.x - t.y * lateral, p.y + t.x * lateral, atan2(t.y, t.x), settings.speed)
+
+
+## Steps every car and returns what happened, in seat order. A seat missing from `inputs` steers straight. In the
+## countdown cars stay frozen. A finished car stays where it finished.
+func step(dt: float, inputs: Dictionary[String, Steer.Kind]) -> Array[RallySimEvent]:
+	var events: Array[RallySimEvent] = []
+	if race_over():
+		return events
+	tick += 1
+	if phase == Phase.COUNTDOWN:
+		_count_down(dt)
+		return events
+	if _last_call_on:
+		_last_call_left_s = maxf(0.0, _last_call_left_s - dt)
+	# The back half is taken from the standings before anyone moves.
+	var back := back_half_ids()
+	var running: Array[RallyCar] = []
+	for car: RallyCar in cars.values():
+		if not car.finished:
+			running.append(car)
+	var driven := _drive(dt, inputs, running, back)
+	RallyContact.separate_cars(running, settings.car_size)
+	time_s += dt
+	race_time_s += dt
+	for car in running:
+		events.append_array(_after_move(dt, car, driven[car.id], back.has(car.id)))
+	_check_end()
+	return events
+
+
+func _count_down(dt: float) -> void:
+	time_s += dt
+	_countdown_left_s -= dt
+	if _countdown_left_s <= TIMER_SLACK_S:
+		_countdown_left_s = 0.0
+		phase = Phase.RACING
+
+
+# Moves the running cars and returns each one's driving events by id.
+func _drive(dt: float, inputs: Dictionary[String, Steer.Kind], running: Array[RallyCar],
+		back: Array[String]) -> Dictionary[String, Array]:
+	var out: Dictionary[String, Array] = {}
+	for car in running:
+		car.drift_charge_factor = RallyCatchup.charge_factor(back.has(car.id))
+		car.drift_timing = settings.drift
+		if is_dropped(car.id):
+			out[car.id] = car.step(dt, Steer.Kind.NONE, track, SteeringHelp.Help.STRONG)
+		else:
+			var steer: Steer.Kind = inputs.get(car.id, Steer.Kind.NONE)
+			out[car.id] = car.step(dt, steer, track, settings.help)
+	return out
+
+
+# Items, the lap count and the finish of one car, after every car has moved.
+func _after_move(dt: float, car: RallyCar, driven: Array, back_half: bool) -> Array[RallySimEvent]:
+	var items := car_items[car.id]
+	var kinds := driven + items.update(dt, time_s, back_half)
+	if car.track_distance(track) > 0:
+		items.lap_started()
+	if car.laps_completed >= settings.laps:
+		_finish(car)
+	var out: Array[RallySimEvent] = []
+	for kind: RallyCar.Event in kinds:
+		out.append(RallySimEvent.new(car.id, kind))
+	return out
+
+
+func _finish(car: RallyCar) -> void:
+	car.finished = true
+	finish_ticks[car.id] = tick
+	finish_times_s[car.id] = race_time_s
+	if not _last_call_on:
+		_last_call_on = true
+		_last_call_left_s = Rules.LAST_CALL_S
+
+
+# Every car (computer cars too) finished ends the race on this tick; else the last call or the hard stop does.
+func _check_end() -> void:
+	var all_finished := not cars.is_empty() and cars.values().all(func(c: RallyCar) -> bool: return c.finished)
+	var called := _last_call_on and _last_call_left_s <= TIMER_SLACK_S
+	var stopped := race_time_s >= Rules.HARD_STOP_S * settings.timer_scale - TIMER_SLACK_S
+	if all_finished or called or stopped:
+		phase = Phase.FINISHED
+		_last_call_on = false
+		_last_call_left_s = 0.0
+
+
+func race_over() -> bool:
+	return phase == Phase.FINISHED
+
+
+## Seconds of the countdown left; 0 once the race runs.
+func countdown_remaining_s() -> float:
+	return _countdown_left_s if phase == Phase.COUNTDOWN else 0.0
+
+
+## Seconds of the last call left; 0 when it has not started or has ended.
+func last_call_remaining_s() -> float:
+	return _last_call_left_s
+
+
+## A dropped phone: its car drives on with no steering under Strong help, still races and still gets a place.
+func mark_dropped(id: String) -> void:
+	if not _dropped.has(id):
+		_dropped.append(id)
+
+
+func is_dropped(id: String) -> bool:
+	return _dropped.has(id)
+
+
+## Everyone's place, first to last. Places are unique 1..N.
+func ranking() -> Array[RallyPlace]:
+	var inputs: Array[RankInput] = []
+	for id: String in cars:
+		var car := cars[id]
+		var finished_tick: int = finish_ticks.get(id, RankInput.NOT_FINISHED)
+		inputs.append(RankInput.new(id, inputs.size(), car.race_distance(track), car.bolts, finished_tick))
+	return RallyRanking.rank_cars(inputs)
+
+
+## The places of phone seats only, each with its real place; a computer car takes its place but is not listed.
+func human_places() -> Array[RallyPlace]:
+	var humans: Array[String] = []
+	for slot in _slots:
+		if slot.kind == RallySlot.Kind.PHONE:
+			humans.append(slot.id)
+	return ranking().filter(func(p: RallyPlace) -> bool: return humans.has(p.id))
+
+
+## Seat ids from first place to last.
+func place_order() -> Array[String]:
+	var out: Array[String] = []
+	for place in ranking():
+		out.append(place.id)
+	return out
+
+
+## The back half of the field: places ceil(N/2)+1 to N.
+func back_half_ids() -> Array[String]:
+	return RallyCatchup.back_half(ranking())

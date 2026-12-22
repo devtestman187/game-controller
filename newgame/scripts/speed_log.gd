@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Style := preload("res://scripts/style.gd")
+const RulesLoad := preload("res://scripts/rules_load.gd")
 const SKIP_MS := 5000.0
 const WINDOW_MS := 10000.0
 
@@ -12,8 +13,8 @@ var info: Dictionary
 
 var _elapsed_ms := 0.0
 var _window_ms := 0.0
-var _window := {"ms": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
-var _run := {"ms": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
+var _window := _new_part()
+var _run := _new_part()
 var _last := {}
 var _final := {}
 
@@ -70,12 +71,15 @@ func add(dt_ms: float, engine: Dictionary = {}, extra: Dictionary = {}) -> Strin
 		frames.append(dt_ms)
 		part.gpu += engine.get("gpu_ms", 0.0)
 		part.cpu += engine.get("cpu_ms", 0.0)
+		if engine.has("rules_ms"):
+			var rules: Array[float] = part.rules
+			rules.append(engine.rules_ms)
 	_window_ms += dt_ms
 	if _window_ms < WINDOW_MS:
 		return ""
 	var line := _line("SPEED", _numbers(_window), extra)
 	print(line)
-	_window = {"ms": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
+	_window = _new_part()
 	_window_ms = 0.0
 	return line
 
@@ -90,7 +94,7 @@ func finish(extra: Dictionary = {}) -> String:
 ## Short rows with the final numbers, for the screen. Valid after finish().
 func screen_rows() -> Array[String]:
 	var n := _final
-	return [
+	var rows: Array[String] = [
 		"%s: %d frames, %.0f s" % [scene, n.frames, n.seconds],
 		"avg %.2f ms   p95 %.2f ms" % [n.avg_ms, n.p95_ms],
 		"slowest %.2f ms" % n.max_ms,
@@ -101,6 +105,9 @@ func screen_rows() -> Array[String]:
 		"%dx%d  scale %.2f  msaa %d" % [info.size.x, info.size.y, info.scale, info.msaa],
 		str(info.renderer),
 	]
+	if n.has("rules"):
+		rows.append("rules %.2f  p95 %.2f  max %.2f ms" % [n.rules.avg_ms, n.rules.p95_ms, n.rules.max_ms])
+	return rows
 
 
 ## A full-screen panel with the rows, large enough to read from a photo. The rows keep to safe (empty: the screen).
@@ -110,11 +117,12 @@ static func panel(rows: Array[String], screen: Vector2, safe := Rect2()) -> Cont
 	back.name = "SpeedPanel"
 	back.color = Style.PAPER
 	back.size = screen
+	# Room for 10 rows at the usual spacing; more rows move closer together.
+	var spacing := minf(0.092, 0.92 / maxi(rows.size(), 1))
 	for i in rows.size():
 		var row := Style.label(rows[i], Style.number_font(), int(area.size.y * 0.06))
 		row.name = "Row%d" % i
-		# Room for 10 rows.
-		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + 0.092 * i))
+		row.position = area.position + Vector2(area.size.x * 0.06, area.size.y * (0.05 + spacing * i))
 		back.add_child(row)
 	return back
 
@@ -131,7 +139,14 @@ func _numbers(part: Dictionary) -> Dictionary:
 	out.draws = _last.get("draws", 0)
 	out.prims = _last.get("prims", 0)
 	out.static_mb = _last.get("static_mb", 0.0)
+	var rules: Array[float] = part.rules
+	if not rules.is_empty():
+		out.rules = stats(rules)
 	return out
+
+
+static func _new_part() -> Dictionary:
+	return {"ms": [] as Array[float], "rules": [] as Array[float], "gpu": 0.0, "cpu": 0.0}
 
 
 func _line(prefix: String, n: Dictionary, extra: Dictionary) -> String:
@@ -139,6 +154,8 @@ func _line(prefix: String, n: Dictionary, extra: Dictionary) -> String:
 		+ " gpu_ms=%.2f cpu_ms=%.2f draws=%d prims=%d static_mb=%.1f size=%dx%d scale=%.2f msaa=%d renderer=%s") % [
 		prefix, scene, n.seconds, n.frames, n.avg_ms, n.p95_ms, n.max_ms, n.over20, n.over33, n.gpu_ms, n.cpu_ms,
 		n.draws, n.prims, n.static_mb, info.size.x, info.size.y, info.scale, info.msaa, info.renderer]
+	if n.has("rules"):
+		line += RulesLoad.fields(n.rules)
 	for key: String in extra:
-		line += " %s=%s" % [key, extra[key]]
+		line +=" %s=%s" % [key, extra[key]]
 	return line

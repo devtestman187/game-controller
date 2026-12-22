@@ -1,0 +1,31 @@
+## The standings: finished cars first by earlier finish tick; the rest by more distance. A tie goes to more bolts, then
+## the lower slot, so places are unique.
+extends RefCounted
+
+const RankInput := preload("res://scripts/rally/rank_input.gd")
+const RallyPlace := preload("res://scripts/rally/rally_place.gd")
+
+
+static func rank_cars(cars: Array[RankInput]) -> Array[RallyPlace]:
+	var sorted := cars.duplicate()
+	# sort_custom is not stable; that cannot show, because no two cars share a slot.
+	sorted.sort_custom(_ahead)
+	var out: Array[RallyPlace] = []
+	for car: RankInput in sorted:
+		out.append(RallyPlace.new(car.id, out.size() + 1, car.finished_tick))
+	return out
+
+
+static func _ahead(a: RankInput, b: RankInput) -> bool:
+	var a_done := a.finished_tick != RankInput.NOT_FINISHED
+	var b_done := b.finished_tick != RankInput.NOT_FINISHED
+	if a_done != b_done:
+		return a_done
+	if a_done:
+		if a.finished_tick != b.finished_tick:
+			return a.finished_tick < b.finished_tick
+	elif a.distance != b.distance:
+		return a.distance > b.distance
+	if a.bolts != b.bolts:
+		return a.bolts > b.bolts
+	return a.slot < b.slot

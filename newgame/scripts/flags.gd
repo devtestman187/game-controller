@@ -1,5 +1,5 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
-## --shadows=<0|1>. A bad value keeps the default and adds one line to errors.
+## --shadows=<0|1> --rules=rally. A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -11,6 +11,8 @@ var scale := 1.0
 var msaa := 2
 var work_ms := 4
 var shadows := true
+## "rally" runs the real Rally rules in place of the stand-in loop.
+var rules := ""
 var errors: Array[String] = []
 ## True when the phone app started the pages (it passes its two feed flags).
 var embedded := false
@@ -42,6 +44,8 @@ func _take(arg: String) -> void:
 			work_ms = value.to_int()
 		"--shadows" when value in ["0", "1"]:
 			shadows = value == "1"
+		"--rules" when value == "rally":
+			rules = value
 		"--feed-port", "--feed-token":
 			# The phone app always passes these two. There is no feed here, so only note who started us.
 			embedded = true

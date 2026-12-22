@@ -33,6 +33,16 @@ func test_all_values() -> void:
 	eq(f.errors.size(), 0, "errors")
 
 
+func test_rules_is_empty_unless_it_names_rally() -> void:
+	eq(_parse([]).get("rules"), "", "default")
+	eq(_parse(["--rules=rally"]).get("rules"), "rally", "rally")
+	eq(_parse(["--rules=rally"]).errors.size(), 0, "errors for rally")
+	for a: String in ["--rules=", "--rules=chess", "--rules"]:
+		var f := _parse([a])
+		eq(f.errors.size(), 1, "errors for " + a)
+		eq(f.get("rules"), "", "value for " + a)
+
+
 func test_bad_values_keep_defaults_and_are_logged() -> void:
 	var bad := ["--seconds=0", "--seconds=abc", "--scale=0.4", "--scale=1.5", "--scale=x", "--msaa=3",
 		"--work-ms=-1", "--shadows=2", "--scene=", "--quit=1", "--nonsense=1", "stray"]

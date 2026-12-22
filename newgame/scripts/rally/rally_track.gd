@@ -1,0 +1,198 @@
+## An authored closed loop on the board. The centerline is a closed centripetal Catmull-Rom spline through the
+## waypoints (tile units, y grows down), sampled about every 0.25 tile into a dense polyline. Progress is arc length
+## along that polyline, in tiles; a cumulative length table turns progress into a position.
+extends RefCounted
+
+const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
+## Not named "Corner": the engine has a global enum of that name.
+const CornerSpec := preload("res://scripts/rally/rally_corner.gd")
+const Data := preload("res://scripts/rally/rally_track_data.gd")
+const Spline := preload("res://scripts/rally/rally_spline.gd")
+const Nearest := preload("res://scripts/rally/rally_nearest.gd")
+
+## Distance between samples of the dense polyline, about, in tiles.
+const SAMPLE_STEP_TILES := 0.25
+## A point exactly on the road edge counts as on it despite rounding.
+const EDGE_SLACK_TILES := 1e-9
+
+var id: String
+var waypoints: Array[RallyVec]
+var items: Array[ItemSpec]
+var corners: Array[CornerSpec]
+## Where along the loop (arc length) the rabbit crosses the road.
+var rabbit_progress: float
+var board_size: int = Data.BOARD_TILES
+var road_width: float = Data.ROAD_WIDTH_TILES
+
+# The polyline: _px/_py are the sample points (the loop closes from the last back to the first), _cum[i] is the arc
+# length at sample i and _cum[n] the full length, _hx/_hy the unit heading at each sample.
+var _px := PackedFloat64Array()
+var _py := PackedFloat64Array()
+var _cum := PackedFloat64Array()
+var _hx := PackedFloat64Array()
+var _hy := PackedFloat64Array()
+var _road_cells: Array[Vector2i] = []
+var _search: Nearest
+
+static var _loop_a: RefCounted = null
+
+
+## The track with this id, or null. The same object each time.
+static func by_id(track_id: String) -> RefCounted:
+	if track_id != "loop_a":
+		return null
+	if _loop_a == null:
+		_loop_a = new(track_id, Data.loop_a_waypoints(), Data.loop_a_items(), Data.loop_a_corners(),
+				Data.LOOP_A_RABBIT_PROGRESS_TILES)
+	return _loop_a
+
+
+func _init(track_id: String, points: Array[RallyVec], on_road: Array[ItemSpec], turns: Array[CornerSpec],
+		rabbit_at: float) -> void:
+	id = track_id
+	waypoints = points
+	items = on_road
+	corners = turns
+	rabbit_progress = rabbit_at
+	_sample()
+	_measure()
+	_head()
+	_search = Nearest.new(_px, _py)
+
+
+## Centerline length in tiles.
+func length() -> float:
+	return _cum[_px.size()]
+
+
+## The board cells whose centers lie on the road, for the scenery.
+func road_cells() -> Array[Vector2i]:
+	if _road_cells.is_empty():
+		for y in board_size:
+			for x in board_size:
+				if is_on_road(x + 0.5, y + 0.5):
+					_road_cells.append(Vector2i(x, y))
+	return _road_cells
+
+
+## World position at `progress` tiles of arc length along the loop (wraps).
+func point_at(progress: float) -> RallyVec:
+	var p := _wrap(progress)
+	var i := _segment_of(p)
+	var j := (i + 1) % _px.size()
+	var f := (p - _cum[i]) / (_cum[i + 1] - _cum[i])
+	return RallyVec.new(_px[i] + (_px[j] - _px[i]) * f, _py[i] + (_py[j] - _py[i]) * f)
+
+
+## Unit heading at `progress`, interpolated between the sample headings.
+func tangent_at(progress: float) -> RallyVec:
+	var p := _wrap(progress)
+	var i := _segment_of(p)
+	var j := (i + 1) % _px.size()
+	var f := (p - _cum[i]) / (_cum[i + 1] - _cum[i])
+	var dx := _hx[i] + (_hx[j] - _hx[i]) * f
+	var dy := _hy[i] + (_hy[j] - _hy[i]) * f
+	var l := sqrt(dx * dx + dy * dy)
+	return RallyVec.new(dx / l, dy / l)
+
+
+## The point `lateral` tiles to the right of the centerline at `progress` (right of the heading is (-ty, tx)).
+func point_beside(progress: float, lateral: float) -> RallyVec:
+	var p := point_at(progress)
+	var t := tangent_at(progress)
+	return RallyVec.new(p.x - t.y * lateral, p.y + t.x * lateral)
+
+
+## Progress of the centerline point closest to (x, y), in 0..length.
+func nearest_progress(x: float, y: float) -> float:
+	var n := _nearest(x, y)
+	var i := int(n[0])
+	return _wrap(_cum[i] + n[1] * (_cum[i + 1] - _cum[i]))
+
+
+## Distance from (x, y) to the centerline, in tiles.
+func distance_to_centerline(x: float, y: float) -> float:
+	return _nearest(x, y)[2]
+
+
+## True when (x, y) is within half the road width of the centerline.
+func is_on_road(x: float, y: float) -> bool:
+	return distance_to_centerline(x, y) <= road_width / 2.0 + EDGE_SLACK_TILES
+
+
+## Signed offset from the centerline: positive to the right of the heading.
+func lateral_offset(x: float, y: float) -> float:
+	var n := _nearest(x, y)
+	var i := int(n[0])
+	var j := (i + 1) % _px.size()
+	var dx := _px[j] - _px[i]
+	var dy := _py[j] - _py[i]
+	var l := sqrt(dx * dx + dy * dy)
+	var cx := _px[i] + dx * n[1]
+	var cy := _py[i] + dy * n[1]
+	return ((x - cx) * -dy + (y - cy) * dx) / l
+
+
+func _sample() -> void:
+	var n := waypoints.size()
+	for i in n:
+		var around: Array[RallyVec] = [
+			waypoints[(i - 1 + n) % n], waypoints[i], waypoints[(i + 1) % n], waypoints[(i + 2) % n]]
+		var dx := around[2].x - around[1].x
+		var dy := around[2].y - around[1].y
+		var steps := maxi(2, ceili(sqrt(dx * dx + dy * dy) / SAMPLE_STEP_TILES))
+		for s in steps:
+			var q := Spline.point(around, float(s) / steps)
+			_px.append(q.x)
+			_py.append(q.y)
+
+
+func _measure() -> void:
+	var m := _px.size()
+	_cum.resize(m + 1)
+	_cum[0] = 0.0
+	for i in m:
+		var j := (i + 1) % m
+		var dx := _px[j] - _px[i]
+		var dy := _py[j] - _py[i]
+		_cum[i + 1] = _cum[i] + sqrt(dx * dx + dy * dy)
+
+
+# The unit direction from the previous sample to the next one, so headings change smoothly.
+func _head() -> void:
+	var m := _px.size()
+	_hx.resize(m)
+	_hy.resize(m)
+	for i in m:
+		var a := (i - 1 + m) % m
+		var b := (i + 1) % m
+		var dx := _px[b] - _px[a]
+		var dy := _py[b] - _py[a]
+		var l := sqrt(dx * dx + dy * dy)
+		_hx[i] = dx / l
+		_hy[i] = dy / l
+
+
+func _wrap(p: float) -> float:
+	var l := length()
+	var w := fposmod(fposmod(p, l) + l, l)
+	return 0.0 if w >= l else w
+
+
+# The sample index whose arc range holds p (p already wrapped).
+func _segment_of(p: float) -> int:
+	var lo := 0
+	var hi := _px.size() - 1
+	while lo < hi:
+		var mid := (lo + hi + 1) >> 1
+		if _cum[mid] <= p:
+			lo = mid
+		else:
+			hi = mid - 1
+	return lo
+
+
+# The closest centerline point as [segment index, fraction along it, distance].
+func _nearest(x: float, y: float) -> PackedFloat64Array:
+	return _search.find(x, y)
