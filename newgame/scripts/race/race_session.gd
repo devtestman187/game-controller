@@ -57,6 +57,7 @@ func _init(options: Options, race_seed: int) -> void:
 	# The help slider is for the player; the computer cars drive with the usual help.
 	for id in drivers:
 		sim.help_of[id] = RallySettings.new().help
+	sim.tie_winner = PLAYER_ID
 
 
 static func _settings_from(options: Options) -> RallySettings:

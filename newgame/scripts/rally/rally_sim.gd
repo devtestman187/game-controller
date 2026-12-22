@@ -44,6 +44,8 @@ var finish_ticks: Dictionary[String, int] = {}
 var finish_times_s: Dictionary[String, float] = {}
 ## The steering help of cars that do not take the race's setting.
 var help_of: Dictionary[String, SteeringHelp.Help] = {}
+## The car that takes an exact tie at the finish; with none, the lower seat does.
+var tie_winner := ""
 
 var _slots: Array[RallySlot]
 var _dropped: Array[String] = []
@@ -234,7 +236,9 @@ func ranking() -> Array[RallyPlace]:
 	for id: String in cars:
 		var car := cars[id]
 		var finished_tick: int = finish_ticks.get(id, RankInput.NOT_FINISHED)
-		inputs.append(RankInput.new(id, inputs.size(), car.race_distance(track), car.bolts, finished_tick))
+		var input := RankInput.new(id, inputs.size(), car.race_distance(track), car.bolts, finished_tick)
+		input.wins_ties = id == tie_winner
+		inputs.append(input)
 	return RallyRanking.rank_cars(inputs)
 
 

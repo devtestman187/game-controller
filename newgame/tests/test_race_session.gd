@@ -219,6 +219,20 @@ func test_the_steering_help_setting_reaches_the_players_car() -> void:
 	check(ends[0].distance_to(ends[1]) > 0.1, "off and strong end apart: %s" % [ends])
 
 
+# All four cars over the line on one tick with the same bolts: the grid's last seat is the player's, and it is first.
+func test_an_exact_tie_at_the_finish_goes_to_the_player() -> void:
+	var session := RaceSession.new(Options.new(), 13)
+	for id in RaceSession.GRID:
+		session.sim.finish_ticks[id] = 500
+		(session.sim.cars[id] as RallyCar).bolts = 2
+	eq(session.places(), ["you", "cpu1", "cpu2", "cpu3"] as Array[String], "all level")
+	eq(session.place(), 1, "the player's place")
+	(session.sim.cars["cpu2"] as RallyCar).bolts = 3
+	eq(session.places(), ["cpu2", "you", "cpu1", "cpu3"] as Array[String], "more bolts still win")
+	session.sim.finish_ticks["cpu3"] = 499
+	eq(session.places()[0], "cpu3", "an earlier finish still wins")
+
+
 func test_the_start_line_names_every_setting() -> void:
 	var options := Options.new()
 	options.car_speed = 2.0

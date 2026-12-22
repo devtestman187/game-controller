@@ -12,6 +12,8 @@ var distance: float
 var bolts: int
 ## The sim tick the car finished on, or NOT_FINISHED.
 var finished_tick := NOT_FINISHED
+## This car takes a finish that is level on the tick and the bolts, whatever its seat.
+var wins_ties := false
 
 
 func _init(car_id: String, car_slot: int, race_distance: float, bolt_count: int, tick := NOT_FINISHED) -> void:
