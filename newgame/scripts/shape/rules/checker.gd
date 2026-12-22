@@ -22,8 +22,11 @@ const NARROWEST_PHONE_PX := Vector2i(640, 356)
 ## screens (TV, tablet) join when the game has them.
 static func new_game_layouts(puzzle: Puzzle) -> Array[Layout]:
 	var view := Vector2(NARROWEST_PHONE_PX)
-	var scale := Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), true).layout.px_per_unit
-	return [Layout.new("the narrowest phone", NARROWEST_PHONE_PX, scale)]
+	# The game's own layout code: one scale for every start, since the zoom is searched over all of them.
+	var fit := Fit.of(puzzle, view, Rect2(Vector2.ZERO, view), true)
+	var layout := Layout.new("the narrowest phone", NARROWEST_PHONE_PX, fit.layout.px_per_unit)
+	layout.holds_every_deal = fit.is_zoomed()
+	return [layout]
 
 
 ## Every issue a puzzle has on its own. [library] adds the rule that a puzzle id is used once.
@@ -35,6 +38,7 @@ static func check_puzzle(puzzle: Puzzle, facts: Facts, library: Array[Puzzle] = 
 	issues.append_array(Picture.edge(puzzle))
 	issues.append_array(Tray.overflow(puzzle, facts))
 	issues.append_array(Screen.split(puzzle, facts))
+	issues.append_array(Screen.zoom(puzzle, facts))
 	issues.append_array(Tray.starts(puzzle, facts))
 	issues.append_array(Picture.span(puzzle))
 	issues.append_array(Screen.size(puzzle, facts))

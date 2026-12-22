@@ -5,6 +5,7 @@ const Checker := preload("res://scripts/shape/rules/checker.gd")
 const Listing := preload("res://scripts/shape/rules/rules_listing.gd")
 const Layout := preload("res://scripts/shape/rules/screen_layout.gd")
 const Library := preload("res://tools/puzzle_library.gd")
+const Tray := preload("res://scripts/shape/rules/rules_tray.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const FOLDER := "res://data/shape"
 ## No puzzle draws a piece under 8.5 mm on the narrowest phone. Each entry would be "puzzle/smallest piece mm".
@@ -42,3 +43,25 @@ func test_the_library_fails_only_the_open_sizes() -> void:
 	eq(others, [] as Array[String], "every other rule")
 	eq(sizes, OPEN_SIZE, "open size failures")
 	eq(Listing.level_ids(library.files).size(), 18, "puzzle files")
+
+
+## Every rule of the checker by name, so a failure says which one. "load" is a file that did not load, and "fit"
+## covers the tray at the starts 0 to 199 and the phone's zoom.
+const RULES: Array[String] = ["load", "id", "pair", "kind", "held", "board", "level", "turned", "span", "fit", "size"]
+
+
+## What puzzle.sh check runs: no recorded angles, so every start from 0 to 199 is drawn.
+func test_each_of_the_18_passes_each_rule() -> void:
+	var library := Library.read(FOLDER)
+	eq(Tray.TRAY_START_COUNT, 200, "starts checked")
+	eq(library.puzzles.size(), 18, "library puzzles")
+	var failed: Dictionary[String, Array] = {}
+	for puzzle in library.puzzles:
+		for issue in library.issues_of(puzzle.id):
+			if not failed.has(issue.rule):
+				failed[issue.rule] = []
+			failed[issue.rule].append(issue.message)
+	for rule: String in failed:
+		check(RULES.has(rule), "unknown rule " + rule)
+	for rule in RULES:
+		eq(failed.get(rule, []), [], rule)

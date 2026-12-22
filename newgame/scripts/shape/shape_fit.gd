@@ -57,6 +57,11 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool) -> Same:
 	return out
 
 
+## False on tablets and TVs, and on a phone where no scale holds every deal.
+func is_zoomed() -> bool:
+	return _zoom > 0.0
+
+
 ## Places the same frames on a view that changed in mid-round: the pieces lie in them, so only the zoom and the
 ## controls move. A bigger view does not zoom further until the next round.
 func relay(view: Vector2, safe: Rect2) -> void:
