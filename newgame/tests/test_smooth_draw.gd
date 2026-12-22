@@ -24,7 +24,9 @@ func _world() -> RaceWorld:
 
 # A race for one just past Go, the player holding nothing, so their car runs straight up the start straight.
 func _off(world: RaceWorld) -> RaceSession:
-	var session := RaceSession.new(Options.new(), 1)
+	var options := Options.new()
+	options.car_speed = 1.0
+	var session := RaceSession.new(options, 1)
 	while session.countdown_left_s() > 0.0:
 		session.advance(STEP_S, Steer.Kind.NONE)
 	for i in 3:

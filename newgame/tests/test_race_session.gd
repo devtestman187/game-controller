@@ -153,9 +153,9 @@ func test_the_same_seed_gives_the_same_race() -> void:
 	check(traces[0] != traces[2], "another seed, another race")
 
 
-func test_the_defaults_are_todays_values() -> void:
+func test_a_race_with_the_default_options() -> void:
 	var session := RaceSession.new(Options.new(), 9)
-	eq(session.sim.settings.speed, 1.0, "car speed")
+	eq(session.sim.settings.speed, 2.0, "car speed")
 	eq(session.sim.settings.jump_tiles, 1.0, "jump length")
 	eq(session.sim.settings.help, SteeringHelp.Help.LIGHT, "help")
 	eq(session.drivers["cpu1"].strength, 0.5, "strength")

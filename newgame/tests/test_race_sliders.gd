@@ -30,9 +30,9 @@ func _values(o: Options) -> Array[float]:
 	return [o.car_speed, o.car_size, o.jump_tiles, o.driver_strength, float(o.help)]
 
 
-# Today's pace, the model as drawn, a one-tile jump, half strength and Light (1) help.
+# Twice the rules' pace, the model as drawn, a one-tile jump, half strength and Light (1) help.
 func _defaults() -> Array[float]:
-	return [1.0, 1.0, 1.0, 0.5, 1.0]
+	return [2.0, 1.0, 1.0, 0.5, 1.0]
 
 
 func _race(size := PHONE, safe: Variant = null, saved := "") -> RaceScene:
@@ -73,7 +73,7 @@ func test_each_row_has_its_limits_and_steps() -> void:
 
 
 func test_a_press_moves_one_step_and_stops_at_the_ends() -> void:
-	var scene := await _race()
+	var scene := await _race(PHONE, null, '{"car_speed": 1}')
 	var panel := await _open(scene)
 	var file := scene.race_file as FakeFile
 	_press(panel, SPEED, -1)
@@ -105,7 +105,7 @@ func test_a_bad_file_or_a_value_out_of_range_gives_the_default() -> void:
 			'{"car_speed": 0.9, "car_size": 1.1, "jump_tiles": 2.5, "driver_strength": true, "help": null}']:
 		eq(_values(Sliders.load_from(FakeFile.new(text))), _defaults(), "from '%s'" % text)
 	var one := Sliders.load_from(FakeFile.new('{"car_speed": 9, "jump_tiles": 2}'))
-	eq(_values(one), [1.0, 1.0, 2.0, 0.5, 1.0] as Array[float], "the good one is kept")
+	eq(_values(one), [2.0, 1.0, 2.0, 0.5, 1.0] as Array[float], "the good one is kept")
 
 
 func test_the_file_on_the_device_is_read_as_it_stands() -> void:
@@ -159,6 +159,7 @@ func test_a_change_is_saved_at_once_and_reset_brings_the_defaults() -> void:
 	var scene := await _race()
 	var options := Options.new()
 	options.laps = 2
+	options.car_speed = 1.0
 	scene.use_options(options)
 	var panel := await _open(scene)
 	_press(panel, SPEED, 1, 2)
@@ -168,14 +169,14 @@ func test_a_change_is_saved_at_once_and_reset_brings_the_defaults() -> void:
 	eq(panel.shown[SPEED].text, "1.5", "speed shown")
 	eq(panel.shown[STRENGTH].text, "25%", "strength shown")
 	panel.reset.pressed.emit()
-	eq(panel.shown[SPEED].text, "1", "speed after Reset")
+	eq(panel.shown[SPEED].text, "2", "speed after Reset")
 	eq(_values(Sliders.load_from(file)), _defaults(), "the defaults are saved")
 	panel.back.pressed.emit()
 	eq(scene.session.sim.settings.laps, 2, "Reset leaves the laps")
 
 
 func test_the_values_reach_the_next_race_and_size_is_only_the_picture() -> void:
-	var scene := await _race()
+	var scene := await _race(PHONE, null, '{"car_speed": 1}')
 	var panel := await _open(scene)
 	_press(panel, SPEED, 1)
 	_press(panel, SIZE, -1, 2)
@@ -214,7 +215,7 @@ func _key(scene: RaceScene, code: Key) -> void:
 
 
 func test_keys_a_pad_and_a_click_change_the_values() -> void:
-	var scene := await _race()
+	var scene := await _race(PHONE, null, '{"car_speed": 1}')
 	var panel := await _open(scene)
 	var viewport := scene.get_viewport()
 	eq(viewport.gui_get_focus_owner(), panel.minus[SPEED], "focus for a remote")

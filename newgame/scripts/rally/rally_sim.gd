@@ -209,7 +209,8 @@ func _finish(car: RallyCar) -> void:
 func _check_end() -> void:
 	var all_finished := not cars.is_empty() and cars.values().all(func(c: RallyCar) -> bool: return c.finished)
 	var called := _last_call_on and _last_call_left_s <= TIMER_SLACK_S
-	var stopped := race_time_s >= Rules.HARD_STOP_S * settings.timer_scale - TIMER_SLACK_S
+	var limit_s := Rules.hard_stop_s(settings.laps, track.length()) * settings.timer_scale
+	var stopped := race_time_s >= limit_s - TIMER_SLACK_S
 	if all_finished or called or stopped:
 		phase = Phase.FINISHED
 		_last_call_on = false

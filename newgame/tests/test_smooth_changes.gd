@@ -129,7 +129,9 @@ func test_the_big_screen_draws_its_cars_between_two_steps() -> void:
 
 func test_a_car_taken_over_and_given_back_is_drawn_without_a_leap() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var options := Options.new()
+	options.car_speed = 1.0
+	var session := RaceSession.new(options, 1)
 	while session.countdown_left_s() > 0.0:
 		session.run_for(STEP_S)
 	for i in 3:

@@ -14,6 +14,8 @@ const JUMP_STEP_TILES := 0.25
 const STRENGTH_STEP := 0.25
 ## Float slack, so that a value written at the very end of a range is inside it.
 const RANGE_SLACK := 1e-6
+## The laps' name in the saved file.
+const LAPS_KEY := "laps"
 
 
 ## The rows in the order they show. The words are placeholders: the owner picks them.
@@ -48,6 +50,7 @@ static func load_from(file: RaceFile) -> Options:
 			continue
 		options.set(row.key, value)
 		row.put(options, row.index_in(options))
+	_load_laps(found, options)
 	return options
 
 
@@ -55,7 +58,19 @@ static func save(options: Options, file: RaceFile) -> void:
 	var out: Dictionary[String, float] = {}
 	for row in all():
 		out[row.key] = row.values[row.index_in(options)]
+	out[LAPS_KEY] = options.laps
 	file.write(JSON.stringify(out))
+
+
+# The laps have no slider: the Host page sets them. Only one of its choices counts.
+static func _load_laps(found: Dictionary, options: Options) -> void:
+	# JSON numbers are floats.
+	if not found.get(LAPS_KEY) is float:
+		return
+	var value: float = found[LAPS_KEY]
+	for laps in Options.LAP_CHOICES:
+		if absf(value - laps) < RANGE_SLACK:
+			options.laps = laps
 
 
 static func _steps(from: float, to: float, by: float) -> PackedFloat64Array:

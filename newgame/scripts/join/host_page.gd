@@ -57,6 +57,7 @@ func _ready() -> void:
 	server.packet_dropped.connect(func(seat: int) -> void: _stats[seat].dropped_packet())
 	if server.start(bind_address, port) != OK:
 		view.show_problem()
+		rally.cannot_host()
 		return
 	_hosting = true
 	trial_log.host_opened(server.answerer)

@@ -70,7 +70,7 @@ func test_8_seats_of_big_counts_are_readable_at_three_sizes() -> void:
 		eq(_shown("Link8"), "999/999", "exact below a thousand")
 		var r: Dictionary = Readability.check(page, Vector2(size))
 		eq(r.faults, [] as Array[String], "faults at %s" % size)
-		eq(r.seen, 24, "the 16 texts and 8 counts")
+		eq(r.seen, 25, "the 17 texts and 8 counts")
 		var texts: Array[Control] = []
 		for node in page.find_children("*", "Control", true, false):
 			var c := node as Control

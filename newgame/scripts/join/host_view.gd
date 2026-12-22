@@ -10,8 +10,11 @@ const TAKEN_COLOR := Style.INK
 const FREE_COLOR := Style.CARD
 ## [top, font size] of each line, as shares of the height.
 const TITLE_SHARE := Vector2(0.02, 0.07)
-const CAPTION_SHARE := Vector2(0.11, 0.05)
-const CODE_SHARE := Vector2(0.19, 0.2)
+## The caption and code start low enough to leave the top left corner to the "Laps" row.
+const CAPTION_SHARE := Vector2(0.125, 0.05)
+const CODE_SHARE := Vector2(0.2, 0.2)
+## The title keeps to the middle, between the corners.
+const TITLE_SPAN := Vector2(0.3, 0.4)
 ## [left, width] of the code's half and the join number's half, as shares of the width. Without a number the code has
 ## the whole width.
 const CODE_SPAN := Vector2(0.1, 0.4)
@@ -70,8 +73,8 @@ func _ready() -> void:
 
 func lay_out(area: Rect2) -> void:
 	_area = area
-	var lines: Dictionary[Label, Vector2] = {_title: TITLE_SHARE, _address: ADDRESS_SHARE, _count: COUNT_SHARE,
-		_problem: PROBLEM_SHARE}
+	_place(_title, TITLE_SHARE, TITLE_SPAN)
+	var lines: Dictionary[Label, Vector2] = {_address: ADDRESS_SHARE, _count: COUNT_SHARE, _problem: PROBLEM_SHARE}
 	for line: Label in lines:
 		_place(line, lines[line], WHOLE_SPAN)
 	_lay_out_code()

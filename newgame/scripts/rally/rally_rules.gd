@@ -117,5 +117,13 @@ const LAST_CALL_S := 20
 ## A race ends at the latest after this long, times the night's timer scale.
 const HARD_STOP_S := 150
 
+
+## The distance HARD_STOP_S was made for: 5 laps of loop_a (174.2 tiles). A longer race gets more time in proportion.
+const HARD_STOP_TILES := 175.0
+
+
+static func hard_stop_s(laps: int, lap_tiles: float) -> float:
+	return HARD_STOP_S * maxf(1.0, laps * lap_tiles / HARD_STOP_TILES)
+
 ## Light catch-up: the back half charges drift this much faster.
 const CATCH_UP_CHARGE_FACTOR := 1.25

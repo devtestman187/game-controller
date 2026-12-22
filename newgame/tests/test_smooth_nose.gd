@@ -51,6 +51,7 @@ func _drawn_yaw(body: Node3D) -> float:
 func _driven(world: RaceWorld) -> RaceSession:
 	var options := Options.new()
 	options.laps = 100
+	options.car_speed = 1.0
 	var session := RaceSession.new(options, 11)
 	session.set_away("you", true)
 	while session.countdown_left_s() > 0.0:

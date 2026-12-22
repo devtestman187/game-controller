@@ -214,7 +214,7 @@ func test_readable_with_no_players_and_with_eight_and_rally_at_three_sizes() -> 
 			player()
 		eq(taken().size(), 8, "all taken at %s" % size)
 		# With phones in, "Rally" is one more text.
-		_read(size, "8 players", 17)
+		_read(size, "8 players", 18)
 		var rally := page.find_child("Rally", true, false) as Button
 		check(rally != null and rally.is_visible_in_tree(), "the Rally button shows at %s" % size)
 		eq(rally.text if rally != null else "", "Rally", "its word")
@@ -238,9 +238,9 @@ func _apart(size: Vector2i) -> void:
 				"%s covers %s at %s" % [texts[i].name, texts[j].name, size])
 
 
-## Title, code word, code, number word, number, address, 8 seats, count and Back: 16 texts, and 17 with a phone in,
-## when "Rally" shows too.
-func _read(size: Vector2i, what: String, texts := 16) -> void:
+## Title, code word, code, number word, number, address, 8 seats, count, "Laps" and Back: 17 texts, and 18 with a phone
+## in, when "Rally" shows too.
+func _read(size: Vector2i, what: String, texts := 17) -> void:
 	var r: Dictionary = Readability.check(page, Vector2(size))
 	eq(r.faults, [] as Array[String], "faults with %s at %s" % [what, size])
 	eq(r.seen, texts, "texts seen")
@@ -269,4 +269,4 @@ func test_everything_stays_inside_the_safe_area() -> void:
 		if (c is Label or c is Button) and c.is_visible_in_tree():
 			seen += 1
 			check(safe.grow(0.5).encloses(c.get_global_rect()), "%s inside: %s" % [c.name, c.get_global_rect()])
-	eq(seen, 16, "texts on the Host page")
+	eq(seen, 17, "texts on the Host page")

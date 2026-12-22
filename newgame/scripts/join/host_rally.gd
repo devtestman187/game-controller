@@ -5,6 +5,7 @@ extends Control
 const HostServer := preload("res://scripts/join/host_server.gd")
 const HostView := preload("res://scripts/join/host_view.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
+const HostLaps := preload("res://scripts/join/host_laps.gd")
 const Message := preload("res://scripts/join/message.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const Sliders := preload("res://scripts/race/race_sliders.gd")
@@ -28,6 +29,8 @@ const AS_WHOLE_MS := HostRace.AS_WHOLE_MS
 signal changed
 
 var button := Style.button("Rally")
+## The "Laps" row, offered whenever this device hosts and no race runs.
+var laps := HostLaps.new()
 ## Whether this host has a touch screen; a test replaces it.
 var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 ## Whether this host is a TV; a test replaces it.
@@ -36,7 +39,10 @@ var race: HostRace
 ## The picture choices of the race screen; set before the first race.
 var graphics: Graphics
 ## The saved slider choices, as the race for one reads them; a test replaces it.
-var race_file := RaceFile.new()
+var race_file := RaceFile.new():
+	set(value):
+		race_file = value
+		laps.use_file(value)
 ## The race screen's two parts; null while the Host page shows.
 var view: PartyView
 var hud: Hud
@@ -48,6 +54,8 @@ var _page_view: HostView
 ## The seats that have their phone.
 var _seats: Dictionary[int, bool] = {}
 var _safe := Rect2()
+## False once the server failed to start: nothing is offered then.
+var _can_host := true
 
 
 func _init(server: HostServer, page_view: HostView) -> void:
@@ -62,6 +70,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(button)
+	add_child(laps.button)
+	laps.use_file(race_file)
 	button.pressed.connect(start)
 	_server.player_joined.connect(_on_joined)
 	_server.player_gone.connect(_on_gone)
@@ -120,13 +130,20 @@ func lay_out(safe: Rect2, back: Button) -> void:
 	if hud != null:
 		hud.lay_out(safe)
 		_place_corner()
-	if not button.visible:
-		return
-	back.size.x = safe.size.x * PAIR_WIDE
-	back.position.x = safe.position.x + safe.size.x * BACK_LEFT
-	button.add_theme_font_size_override("font_size", back.get_theme_font_size("font_size"))
-	button.size = back.size
-	button.position = Vector2(safe.position.x + safe.size.x * RALLY_LEFT, back.position.y)
+	laps.lay_out(safe, back.get_theme_font_size("font_size"))
+	if button.visible:
+		back.size.x = safe.size.x * PAIR_WIDE
+		back.position.x = safe.position.x + safe.size.x * BACK_LEFT
+		button.add_theme_font_size_override("font_size", back.get_theme_font_size("font_size"))
+		button.size = back.size
+		button.position = Vector2(safe.position.x + safe.size.x * RALLY_LEFT, back.position.y)
+	laps.link_focus([back, button], button if button.visible else back)
+
+
+## Hosting did not start: there is no race to set up.
+func cannot_host() -> void:
+	_can_host = false
+	laps.button.visible = false
 
 
 ## Puts a remote's focus on what the Host page offers now. The places card chooses its own.
@@ -187,6 +204,7 @@ func _leave() -> void:
 
 func _show_button() -> void:
 	button.visible = not racing() and not _seats.is_empty()
+	laps.button.visible = _can_host and not racing()
 	changed.emit()
 
 
