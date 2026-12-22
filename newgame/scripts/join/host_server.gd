@@ -100,6 +100,17 @@ func send_state(seat: int, seq: int, ack: int) -> bool:
 	return link.send(Codec.encode(Message.state(seq, ack)))
 
 
+## As send_state, for a race message; false leaves nothing waiting.
+func send_race(seat: int, message: Message) -> bool:
+	var link: Link = _links.get(connection_of(seat))
+	return link != null and link.send(Codec.encode(message))
+
+
+## The number of the player on this seat, which stays theirs when they come back; 0 for an empty seat.
+func player_of(seat: int) -> int:
+	return _rules.player_of(connection_of(seat)) if _listener.is_listening() else 0
+
+
 func close() -> void:
 	if not _listener.is_listening():
 		return

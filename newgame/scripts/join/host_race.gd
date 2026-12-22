@@ -1,0 +1,177 @@
+## The host's side of the party race: which phone has which car, what each car is told, who drives it while its phone
+## is gone, and what each phone is sent. No nodes and no clock: the page passes on who joined, left and pressed, and the
+## time of each picture. It must hear of every phone from the start of hosting, race or not.
+extends RefCounted
+
+const RaceSession := preload("res://scripts/race/race_session.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
+const Codec := preload("res://scripts/join/codec.gd")
+const Message := preload("res://scripts/join/message.gd")
+const Phone := preload("res://scripts/join/host_race_phone.gd")
+
+## A car goes straight this long after its phone's last input, so that a lost release leaves no car turning.
+const STRAIGHT_MS := 500
+## At most 10 messages a second to a phone.
+const GAP_MS := 100
+## Told again this often when nothing changes, so that a phone that missed it is soon right.
+const REPEAT_MS := 1000
+
+## The race that runs or whose places show, for drawing; null when there is none.
+var session: RaceSession
+
+## Takes (seat: int, message: Message) and returns false when the link took nothing.
+var _send: Callable
+## By the player's number, which stays with a player whatever seat they come back to.
+var _phones: Dictionary[int, Phone] = {}
+var _now_ms := 0
+
+
+func _init(send: Callable) -> void:
+	_send = send
+
+
+func joined(seat: int, player: int) -> void:
+	var phone: Phone = _phones.get(player)
+	if phone == null:
+		phone = Phone.new()
+		_phones[player] = phone
+	phone.seat = seat
+	phone.connected = true
+	phone.forget_link()
+
+
+func gone(seat: int) -> void:
+	for player: int in _phones.keys():
+		var phone := _phones[player]
+		if phone.connected and phone.seat == seat:
+			phone.connected = false
+			phone.away = true
+			phone.forget_link()
+			if phone.car == "":
+				_phones.erase(player)
+
+
+## `x` is -1, 0 or 1; any other value changes nothing.
+func input(seat: int, x: float) -> void:
+	var phone := _on(seat)
+	if phone == null or (x != -1.0 and x != 0.0 and x != 1.0):
+		return
+	phone.held = Steer.from_dx(int(x))
+	phone.fresh = true
+
+
+## A new race, also for "Again": the first connected seats get the cars. False, and nothing changes, with no phone.
+func start(options: Options, race_seed: int) -> bool:
+	var seated: Array[Phone] = []
+	for phone: Phone in _phones.values():
+		if phone.connected:
+			seated.append(phone)
+	if seated.is_empty():
+		return false
+	seated.sort_custom(func(a: Phone, b: Phone) -> bool: return a.seat < b.seat)
+	_clear_cars()
+	session = RaceSession.new(options, race_seed, _give_cars(seated.slice(0, RaceSession.MAX_PLAYERS)))
+	return true
+
+
+## "Back": no race, and every phone waits.
+func stop() -> void:
+	session = null
+	_clear_cars()
+
+
+## One picture: what was heard since the last one counts from now, the race moves on and the phones are told.
+func step(delta_ms: int) -> void:
+	_now_ms += delta_ms
+	for phone: Phone in _phones.values():
+		if phone.fresh:
+			phone.fresh = false
+			phone.heard_ms = _now_ms
+			phone.away = false
+	if session != null:
+		_hand_inputs()
+		session.run_for(delta_ms / 1000.0)
+	for phone: Phone in _phones.values():
+		if phone.connected:
+			_tell(phone)
+
+
+func _on(seat: int) -> Phone:
+	for phone: Phone in _phones.values():
+		if phone.connected and phone.seat == seat:
+			return phone
+	return null
+
+
+func _clear_cars() -> void:
+	for player: int in _phones.keys():
+		var phone := _phones[player]
+		phone.car = ""
+		phone.away = false
+		if not phone.connected:
+			_phones.erase(player)
+
+
+# A seat within the colors keeps its own, so it is the same race after race; the others take the lowest left.
+func _give_cars(seated: Array[Phone]) -> Array[RacePlayer]:
+	var free: Array[int] = []
+	for color in Codec.RACE_MAX_COLOR + 1:
+		if not seated.any(func(p: Phone) -> bool: return p.seat == color + 1):
+			free.append(color)
+	var players: Array[RacePlayer] = []
+	for phone in seated:
+		phone.car = "s%d" % phone.seat
+		phone.color = phone.seat - 1 if phone.seat <= Codec.RACE_MAX_COLOR + 1 else free.pop_front()
+		players.append(RacePlayer.new(phone.car, phone.color))
+	return players
+
+
+func _hand_inputs() -> void:
+	for phone: Phone in _phones.values():
+		if phone.car != "":
+			session.set_away(phone.car, phone.away)
+			var held := phone.held if _now_ms - phone.heard_ms < STRAIGHT_MS else Steer.Kind.NONE
+			session.set_input(phone.car, held)
+
+
+# Nothing is queued: a message the link did not take is made anew from the race as it then stands.
+func _tell(phone: Phone) -> void:
+	if _now_ms - phone.tried_ms < GAP_MS:
+		return
+	var message := _message_for(phone)
+	var text := Codec.encode(message)
+	if text == phone.sent_text and _now_ms - phone.sent_ms < REPEAT_MS:
+		return
+	phone.tried_ms = _now_ms
+	if _send.call(phone.seat, message):
+		phone.sent_text = text
+		phone.sent_ms = _now_ms
+
+
+func _message_for(phone: Phone) -> Message:
+	var message := Message.new()
+	message.type = Message.RACE
+	if session == null or phone.car == "":
+		# A waiting phone has no place or lap; these are the least the codec takes.
+		message.phase = Message.PHASE_WAIT
+		message.place = 1
+		message.of = 1
+		message.laps = 1
+		message.color = (phone.seat - 1) % (Codec.RACE_MAX_COLOR + 1)
+		return message
+	message.phase = _phase()
+	message.place = session.place_of(phone.car)
+	message.of = session.sim.cars.size()
+	message.lap = mini(session.lap_of(phone.car), Codec.RACE_MAX_LAPS)
+	message.laps = mini(session.sim.settings.laps, Codec.RACE_MAX_LAPS)
+	message.bolts = mini(session.bolts_of(phone.car), Codec.RACE_MAX_BOLTS)
+	message.color = phone.color
+	return message
+
+
+func _phase() -> String:
+	if session.race_over():
+		return Message.PHASE_DONE
+	return Message.PHASE_COUNT if session.countdown_left_s() > 0.0 else Message.PHASE_RACE

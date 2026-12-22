@@ -47,6 +47,11 @@ func code() -> String:
 	return _code.value
 
 
+## The number of the player on this connection, which stays theirs when they come back by secret; 0 for none.
+func player_of(connection: int) -> int:
+	return _seats.number_of(connection)
+
+
 ## `address` is where the connection comes from: the limits on guessing and waiting are one for each.
 func open(connection: int, address: String) -> Array[HostEvent]:
 	var waiting := 0

@@ -12,6 +12,15 @@ const SEAT_KEPT_MS := 360000
 const REMEMBERED := 8
 
 var _players: Array[Player] = []
+var _numbered := 0
+
+
+## The number of the player on this connection, or 0.
+func number_of(connection: int) -> int:
+	for player in _players:
+		if connection != Player.NOWHERE and player.connection == connection:
+			return player.number
+	return 0
 
 
 func knows(secret: String) -> bool:
@@ -32,6 +41,8 @@ func take(connection: int, now_ms: int, secret: String) -> int:
 	player.seat = _lowest_free(now_ms, player)
 	if player.seat == 0:
 		return 0
+	_numbered += 1
+	player.number = _numbered
 	_players.append(player)
 	_forget_the_oldest()
 	return player.seat

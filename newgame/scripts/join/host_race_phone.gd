@@ -1,0 +1,32 @@
+## What the party race keeps of one player's phone.
+extends RefCounted
+
+const Steer := preload("res://scripts/rally/steer.gd")
+
+## A time so long ago that whatever it stamps counts as old.
+const NEVER_MS := -1000000
+
+var seat := 0
+var connected := true
+## The host dropped the connection and no input has come since: the computer drives.
+var away := false
+## The car's id, or "" for a phone that waits for the next race.
+var car := ""
+var color := 0
+## The newest input, when it came, and whether a step has yet to take its time.
+var held := Steer.Kind.NONE
+var heard_ms := NEVER_MS
+var fresh := false
+## The last race message the link took, when it took it, and when one was last offered.
+var sent_text := ""
+var sent_ms := NEVER_MS
+var tried_ms := NEVER_MS
+
+
+## A new connection knows nothing: no input of the old one holds, and it is told everything at once.
+func forget_link() -> void:
+	held = Steer.Kind.NONE
+	heard_ms = NEVER_MS
+	fresh = false
+	sent_text = ""
+	tried_ms = NEVER_MS
