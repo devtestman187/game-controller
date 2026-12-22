@@ -36,7 +36,7 @@ func test_the_start_page_applies_the_saved_rate_and_puts_it_back() -> void:
 	var old_cap := Engine.max_fps
 	Engine.max_fps = 144
 	var page := await _start(FakeFile.new('{"high_fps": true}'))
-	eq(Engine.max_fps, 120, "saved on")
+	eq(Engine.max_fps, 0, "saved on: no limit, vsync paces it")
 	page.get_parent().remove_child(page)
 	eq(Engine.max_fps, 144, "put back")
 	page.free()
@@ -47,14 +47,14 @@ func test_the_toggle_changes_the_rate_at_once_and_scenes_inherit_it() -> void:
 	var page := await _start()
 	eq(Engine.max_fps, 60, "off at first")
 	page.motion.pressed.emit()
-	eq(Engine.max_fps, 120, "on at once")
+	eq(Engine.max_fps, 0, "on at once: no limit")
 	for scene_name: String in ["join", "speed"]:
 		check(page.open(scene_name), "opens " + scene_name)
 		await settle()
-		eq(Engine.max_fps, 120, "in " + scene_name)
+		eq(Engine.max_fps, 0, "in " + scene_name)
 		page.close()
 		await settle()
-		eq(Engine.max_fps, 120, "back from " + scene_name)
+		eq(Engine.max_fps, 0, "back from " + scene_name)
 
 
 func test_the_race_rules_row_runs_the_speed_test_with_the_rules() -> void:

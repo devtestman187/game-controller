@@ -16,6 +16,9 @@ const DATA := "res://data/rally/pack8_drive.json"
 const TRACK_ID := "loop_a"
 ## The game's step: one for each picture at 60 pictures a second.
 const STEP_S := 1.0 / 60.0
+## A picture this much short of a step still counts as one: 16.5 to 16.9 ms pictures are a 60 a second screen, and
+## timing noise of a few tenths of a ms must not skip a step.
+const STEP_TOLERANCE_S := 0.001
 ## The recording has 30 inputs a second, so each one holds for this many steps.
 const STEPS_PER_INPUT := 2
 const INPUT_CHARS: Dictionary[String, int] = {"L": Steer.Kind.LEFT, "-": Steer.Kind.NONE, "R": Steer.Kind.RIGHT}
@@ -61,17 +64,18 @@ func step() -> float:
 	return (Time.get_ticks_usec() - started) / 1000.0
 
 
-## The step of this picture, if one is due: returns its time in ms, or -1 when none ran. Capped at 60 pictures a
-## second every picture steps (a load test). Capped higher, steps run at most 60 times a second of picture time, so the
-## numbers stay comparable.
+## The step of this picture, if one is due: returns its time in ms, or -1 when none ran. A cap of 60 or less (above 0)
+## steps every picture (a load test). No cap (0) or a higher one paces steps at most 60 times a second of picture time,
+## so the numbers stay comparable.
 func picture(delta_s: float, fps_cap: int) -> float:
-	if fps_cap <= roundi(1.0 / STEP_S):
+	if fps_cap > 0 and fps_cap <= roundi(1.0 / STEP_S):
 		return step()
 	_due_s += delta_s
-	if not (_due_s >= STEP_S or is_equal_approx(_due_s, STEP_S)):
+	if _due_s < STEP_S - STEP_TOLERANCE_S:
 		return -1.0
-	# A slow picture gets one step, not a burst to catch up.
-	_due_s = minf(_due_s - STEP_S, STEP_S)
+	# A slow picture gets one step, not a burst to catch up; time short of a step is not carried as debt, or noise
+	# would skip steps later.
+	_due_s = clampf(_due_s - STEP_S, 0.0, STEP_S)
 	return step()
 
 

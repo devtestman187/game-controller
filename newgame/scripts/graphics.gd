@@ -87,8 +87,12 @@ func set_high_fps(on: bool) -> void:
 	_file.write(JSON.stringify(_saved))
 
 
+## 0 is Godot's "no limit": vsync paces the frames at the screen's own rate, and a software cap beside vsync can drop
+## pictures. Only a screen known to be faster than the offer line is held to 60 with the choice off (or --fps=60).
 func fps_cap() -> int:
-	return roundi(screen_hz()) if high_fps() else BASE_FPS
+	if high_fps():
+		return 0
+	return BASE_FPS if offers_high() else 0
 
 
 ## MetalFX Spatial needs the Metal driver, a renderer with a rendering device, and the chip's own support.

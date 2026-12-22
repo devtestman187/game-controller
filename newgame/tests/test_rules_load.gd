@@ -99,6 +99,27 @@ func test_the_race_is_the_recorded_one() -> void:
 	eq(load_.sim.phase, load_.sim.Phase.COUNTDOWN, "the recording starts with a countdown")
 
 
+func test_with_no_cap_120_pictures_a_second_give_60_steps_a_second() -> void:
+	# 240 pictures of 1/120 s are 2 s of picture time: one step each 1/60 s is 120 steps.
+	var load_ := RulesLoad.new()
+	var steps := 0
+	for i in 240:
+		if load_.picture(1.0 / 120.0, 0) >= 0.0:
+			steps += 1
+	check(absi(steps - 120) <= 1, "%d steps in 2 s at 120 with no cap" % steps)
+
+
+func test_with_no_cap_60_pictures_a_second_with_timing_noise_step_each_picture() -> void:
+	# 60 pictures alternating 16.5 and 16.9 ms are 1 s: each is one step, so 60 steps, none skipped.
+	var load_ := RulesLoad.new()
+	var steps := 0
+	for i in 60:
+		var delta_s := 0.0165 if i % 2 == 0 else 0.0169
+		if load_.picture(delta_s, 0) >= 0.0:
+			steps += 1
+	eq(steps, 60, "steps in 60 noisy pictures with no cap")
+
+
 func test_the_rules_numbers_cover_the_same_frames_as_the_frame_numbers() -> void:
 	var log := SpeedLog.new("speed",
 		{"size": Vector2i(1920, 1080), "scale": 1.0, "msaa": 2, "renderer": "gl_compatibility"})

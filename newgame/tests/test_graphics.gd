@@ -36,21 +36,35 @@ func test_the_default_is_60_and_the_plain_look() -> void:
 		eq(g.fps_cap(), 60, "cap")
 
 
-func test_on_uses_the_screens_own_rate() -> void:
-	for pair: Array in [[120.0, 120], [119.88, 120], [144.0, 144], [90.0, 90]]:
-		var g := _graphics(pair[0])
+func test_on_is_no_cap_so_vsync_paces_it_at_the_screen_rate() -> void:
+	# 0 is Godot's own "no limit"; a software cap next to vsync can drop pictures.
+	for hz: float in [120.0, 119.88, 144.0, 90.0]:
+		var g := _graphics(hz)
 		g.set_high_fps(true)
-		eq(g.fps_cap(), pair[1], "cap on a %s screen" % pair[0])
+		eq(g.fps_cap(), 0, "cap on a %s screen" % hz)
 
 
-func test_an_unknown_or_silly_rate_means_60() -> void:
+func test_an_unknown_or_silly_rate_has_no_cap_with_the_choice_off() -> void:
 	# -1 is what Godot says when it does not know; under 30 and over 480 no screen is sold.
 	for hz: float in [-1.0, 0.0, 1.0, 29.0, 481.0, 100000.0, NAN, INF]:
-		var g := _graphics(hz, ["--fps=max"])
-		eq(g.screen_hz(), 60.0, "rate for %s" % hz)
-		eq(g.fps_cap(), 60, "cap for %s" % hz)
-	eq(_graphics(30.0, ["--fps=max"]).fps_cap(), 30, "the lowest real rate")
-	eq(_graphics(480.0, ["--fps=max"]).fps_cap(), 480, "the highest real rate")
+		eq(_graphics(hz).screen_hz(), 60.0, "rate for %s" % hz)
+		eq(_graphics(hz).fps_cap(), 0, "cap for %s with the choice off" % hz)
+		eq(_graphics(hz, ["--fps=60"]).fps_cap(), 0, "cap for %s with --fps=60" % hz)
+		eq(_graphics(hz, ["--fps=max"]).fps_cap(), 0, "cap for %s with --fps=max" % hz)
+	eq(_graphics(30.0).fps_cap(), 0, "the lowest real rate is not offered, so no cap")
+	eq(_graphics(480.0).fps_cap(), 60, "the highest real rate, choice off: 60")
+	eq(_graphics(480.0, ["--fps=max"]).fps_cap(), 0, "the highest real rate, max: no cap")
+
+
+func test_a_60_screen_has_no_cap_even_with_fps_60() -> void:
+	eq(_graphics(60.0).fps_cap(), 0, "choice off")
+	eq(_graphics(60.0, ["--fps=60"]).fps_cap(), 0, "--fps=60")
+	eq(_graphics(60.0, ["--fps=max"]).fps_cap(), 0, "--fps=max")
+
+
+func test_a_120_screen_with_fps_60_is_capped_at_60_and_max_is_no_cap() -> void:
+	eq(_graphics(120.0, ["--fps=60"]).fps_cap(), 60, "--fps=60 on 120")
+	eq(_graphics(120.0, ["--fps=max"]).fps_cap(), 0, "--fps=max on 120")
 
 
 func test_the_toggle_is_offered_only_above_65() -> void:
@@ -87,7 +101,7 @@ func test_flags_win_over_the_saved_choice_and_are_not_saved() -> void:
 	eq(_choices(g), [false, 0.5, 0, true], "flags")
 	g.set_high_fps(true)
 	eq(_choices(_graphics(120.0, [], file)), [true, 0.75, 4, false], "saved choice kept")
-	eq(_graphics(120.0, ["--fps=max"]).fps_cap(), 120, "--fps=max without a saved choice")
+	eq(_graphics(120.0, ["--fps=max"]).fps_cap(), 0, "--fps=max without a saved choice")
 
 
 func test_the_fps_flag_takes_60_or_max_only() -> void:
@@ -103,7 +117,7 @@ func test_the_scene_applies_the_choices_and_puts_everything_back() -> void:
 	Engine.max_fps = 144
 	var scene := await _scene(_graphics(120.0, [], FakeFile.new(SAVED)))
 	var viewport := scene.get_viewport()
-	eq(Engine.max_fps, 120, "cap")
+	eq(Engine.max_fps, 0, "cap: no limit with the choice on")
 	eq(viewport.msaa_3d, Viewport.MSAA_4X, "msaa")
 	eq(viewport.scaling_3d_scale, 0.75, "scale")
 	eq(scene.sun.shadow_enabled, false, "shadows")
@@ -116,7 +130,7 @@ func test_the_scene_applies_the_choices_and_puts_everything_back() -> void:
 
 
 func test_the_speed_line_names_the_cap_and_the_screen_rate() -> void:
-	for pair: Array in [["--fps=max", " fps_cap=120 screen_hz=119.88"], ["--fps=60", " fps_cap=60 screen_hz=119.88"]]:
+	for pair: Array in [["--fps=max", " fps_cap=0 screen_hz=119.88"], ["--fps=60", " fps_cap=60 screen_hz=119.88"]]:
 		var scene := await _scene(_graphics(119.88, [pair[0]]), ["--seconds=2", pair[0]])
 		scene.advance(2.1)
 		check(scene.final_line.contains(pair[1]), "'%s' missing: %s" % [pair[1], scene.final_line])
