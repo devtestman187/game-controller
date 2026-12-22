@@ -19,6 +19,13 @@ const EDGE_FREE := 0.025
 const COLUMN_WORDS := "0:00.0"
 const SPLIT_INK: Dictionary[Words.Tone, Color] = {Words.Tone.EQUAL: Style.INK,
 	Words.Tone.SLOWER: Color("#8e1f1a"), Words.Tone.FASTER: Color("#1b5e20")}
+## How solid the words and faces are, so that the picture shows through a little. The plan asked for about 85 percent;
+## the dark green on a tree behind the rows needs 90 to reach 4.5 to 1.
+const DRAWN_ALPHA := 0.9
+## The light soft edge round every letter, which stands in for a panel: its color, and its width (Godot's outline size,
+## of which about half shows) as a share of the text's size.
+const EDGE_INK := Color(Style.PAPER, 0.95)
+const EDGE_SHARE := 0.2
 
 
 ## One row: place, face, words.
@@ -64,11 +71,14 @@ var _rows_top := 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	modulate.a = DRAWN_ALPHA
 	for i in RaceSession.MAX_PLAYERS:
 		rows.append(RowView.new(i))
 		add_child(rows[i])
 	lap.name = "RankLap"
 	add_child(lap)
+	for label: Label in _labels():
+		label.add_theme_color_override("font_outline_color", EDGE_INK)
 
 
 ## taken_px: how far down something else holds the corner (0 for nothing). head_px: the room over the rows.
@@ -81,6 +91,7 @@ func lay_out(safe: Rect2, taken_px: float, head_px: float) -> void:
 	var px := roundi(_high * TEXT_HIGH)
 	for label: Label in _labels():
 		label.add_theme_font_size_override("font_size", px)
+		label.add_theme_constant_override("outline_size", roundi(px * EDGE_SHARE))
 		Style.fit(label)
 	_rows_top = top_px + maxf(head_px, lap.size.y)
 	_place_lap()

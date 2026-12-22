@@ -223,6 +223,52 @@ func test_a_row_with_lap_and_split_stays_clear_too() -> void:
 		unmount()
 
 
+# Margin, size and overlap of what shows, whatever the screen: 2.5 percent of 1080 is 27 px, so text is at least 27,
+# 18 and 54 px at 1080, 720 and 2160.
+func _fit_faults(hud: Hud, screen: Vector2i, safe: Rect2) -> Array[String]:
+	var faults: Array[String] = []
+	var inner := safe.grow_individual(-EDGE_FREE * safe.size.x, -EDGE_FREE * safe.size.y, -EDGE_FREE * safe.size.x,
+		-EDGE_FREE * safe.size.y).grow(1.0)
+	var floor_px := 27.0 * screen.y / 1080.0
+	var parts := _shown(hud)
+	for part in parts:
+		var box := part.get_global_rect()
+		if part != hud.count_chip and not inner.encloses(box):
+			faults.append("%s %s is in the margin" % [part.name, box])
+		if box.intersects(RaceHud.corner_rect(safe)):
+			faults.append("%s %s is where Back stands" % [part.name, box])
+		for other in parts:
+			if other != part and box.intersects(other.get_global_rect()):
+				faults.append("%s lies on %s" % [part.name, other.name])
+		for label: Label in part.find_children("*", "Label", true, false) + ([part] if part is Label else []):
+			var px := label.get_theme_font_size("font_size")
+			if not label.text.is_empty() and px < floor_px:
+				faults.append("%s is %d px, under %.0f" % [label.name, px, floor_px])
+	return faults
+
+
+func test_flash_count_and_last_call_fit_at_720_1080_and_2160() -> void:
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(3840, 2160)]:
+		var safe := Rect2(Vector2.ZERO, Vector2(screen))
+		var session := _session(3)
+		var parts := await _page(session, screen, safe)
+		var hud: Hud = parts[1]
+		check(hud.count_chip.visible, "no count")
+		eq(_fit_faults(hud, screen, safe), [] as Array[String], "count %s" % screen)
+		for i in 1800:
+			session.run_for(0.1)
+			hud.refresh(session, 0.1)
+			if not hud.ranking.rows[0].split_label.text.is_empty():
+				break
+		check(not hud.ranking.rows[0].split_label.text.is_empty(), "no split shown")
+		eq(_fit_faults(hud, screen, safe), [] as Array[String], "flashing %s" % screen)
+		_until(session, func() -> bool: return session.last_call_left_s() > 0.0)
+		hud.refresh(session, 1.0)
+		check(hud.call_chip.visible, "no last call")
+		eq(_fit_faults(hud, screen, safe), [] as Array[String], "last call %s" % screen)
+		unmount()
+
+
 func test_without_a_touch_back_the_ranking_starts_at_the_top() -> void:
 	var session := _session(1)
 	var safe := Rect2(0, 0, 1920, 1080)

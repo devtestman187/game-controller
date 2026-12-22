@@ -9,6 +9,12 @@ const Style := preload("res://scripts/style.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
+const Readability := preload("res://tests/readability.gd")
+
+## The darkest and the usual pixel behind the rows in a rendered picture of loop_b at 1080: a tree's green and the grass.
+const BEHIND: Array[Color] = [Color("#345835"), Color("#b1d49c")]
+## The plan asks for about 85 percent; dark green on the tree's green needs 90 to reach 4.5 to 1.
+const DRAWN := 0.9
 
 
 # A car that has passed marks, with the given last lap, gap and lap start.
@@ -155,3 +161,51 @@ func test_the_split_is_dark_red_when_slower_and_dark_green_when_faster() -> void
 	var faster: Color = Hud.Ranking.SPLIT_INK[Words.Tone.FASTER]
 	check(slower.r > 2.0 * slower.g and slower.v < 0.7, "slower is %s, not dark red" % slower)
 	check(faster.g > 2.0 * faster.r and faster.v < 0.7, "faster is %s, not dark green" % faster)
+
+
+func _letters(hud: Hud) -> Array[Label]:
+	var out: Array[Label] = [hud.ranking.lap]
+	for row in hud.ranking.rows:
+		out.append_array([row.place_label, row.time_label, row.split_label])
+	return out
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var la := Readability._lum(a)
+	var lb := Readability._lum(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func test_the_ranking_and_its_faces_are_drawn_a_little_see_through() -> void:
+	var hud := await _hud()
+	eq(snappedf(hud.ranking.modulate.a, 0.01), DRAWN, "opacity of the ranking")
+	for row in hud.ranking.rows:
+		eq([row.modulate.a, row.face.modulate.a], [1.0, 1.0], "a row faded a second time")
+
+
+func test_every_letter_has_a_soft_light_edge() -> void:
+	var hud := await _hud()
+	for label in _letters(hud):
+		var edge := label.get_theme_color("font_outline_color")
+		var wide := label.get_theme_constant("outline_size")
+		# 43 px text at 1080: an edge of at least 6 px of outline size shows 3 px round each letter.
+		check(wide >= 6 and wide <= 12, "%s: outline size %d, want 6 to 12" % [label.name, wide])
+		check(edge.get_luminance() > 0.85 and edge.a < 1.0, "%s: edge %s is not light and soft" % [label.name, edge])
+
+
+# The edge is what is right round a letter: it lies on the picture, and the ink lies on it, both see-through.
+func test_every_ink_reads_on_the_worst_background_behind_it() -> void:
+	var hud := await _hud()
+	var alpha := hud.ranking.modulate.a
+	var label := hud.ranking.rows[0].time_label
+	var edge := label.get_theme_color("font_outline_color")
+	if label.get_theme_constant("outline_size") <= 0:
+		edge.a = 0.0
+	edge.a *= alpha
+	for behind in BEHIND:
+		for ink: Color in [label.get_theme_color("font_color"), Hud.Ranking.SPLIT_INK[Words.Tone.SLOWER],
+				Hud.Ranking.SPLIT_INK[Words.Tone.FASTER]]:
+			var back := behind.blend(edge)
+			var ratio := _contrast(back.blend(Color(ink, alpha)), back)
+			check(ratio >= 4.5, "ink #%s over #%s: contrast %.2f, want 4.5" % [ink.to_html(false),
+				behind.to_html(false), ratio])
