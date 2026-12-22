@@ -75,6 +75,11 @@ func picture(delta_s: float, fps_cap: int) -> float:
 	return step()
 
 
+## Milliseconds the track's search grid took to build (built once per process, on the first track).
+static func grid_ms() -> float:
+	return (RallyTrack.by_id(TRACK_ID) as RallyTrack).grid_ms
+
+
 ## The numbers of the SPEED lines, from speed_log's stats of the step times.
 static func fields(stats: Dictionary) -> String:
 	return " rules_avg_ms=%.2f rules_p95_ms=%.2f rules_max_ms=%.2f rules_steps=%d" % [stats.avg_ms, stats.p95_ms,

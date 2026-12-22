@@ -34,6 +34,8 @@ var _hx := PackedFloat64Array()
 var _hy := PackedFloat64Array()
 var _road_cells: Array[Vector2i] = []
 var _search: Nearest
+## Milliseconds the search grid took to build, for the speed log.
+var grid_ms: float = 0.0
 
 static var _loop_a: RefCounted = null
 
@@ -58,7 +60,9 @@ func _init(track_id: String, points: Array[RallyVec], on_road: Array[ItemSpec], 
 	_sample()
 	_measure()
 	_head()
+	var started := Time.get_ticks_usec()
 	_search = Nearest.new(_px, _py)
+	grid_ms = (Time.get_ticks_usec() - started) / 1000.0
 
 
 ## Centerline length in tiles.

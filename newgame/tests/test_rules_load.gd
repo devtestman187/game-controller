@@ -160,3 +160,17 @@ func test_the_panel_with_the_rules_row_is_readable_at_all_sizes() -> void:
 		var rows := scene.find_child("SpeedPanel", true, false).get_child_count()
 		eq(rows, 12, "rows at %s" % size)
 		unmount()
+
+
+func test_the_final_line_has_the_track_grid_build_time_with_the_rules_and_0_without() -> void:
+	for with_flag: bool in [true, false]:
+		var scene := await _scene(Vector2i(844, 390), ["--seconds=2"] + (["--rules=rally"] if with_flag else []))
+		scene.advance(2.1)
+		var line: String = scene.final_line
+		check(line.contains(" grid_ms="), "no grid_ms field with flag %s: %s" % [with_flag, line])
+		var field := line.get_slice(" grid_ms=", 1).get_slice(" ", 0)
+		if with_flag:
+			check(float(field) > 0.0, "the grid took some time to build: got %s" % field)
+		else:
+			eq(field, "0", "grid_ms without the rules")
+		unmount()

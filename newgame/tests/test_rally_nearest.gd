@@ -216,3 +216,83 @@ func test_the_track_asks_through_the_search() -> void:
 	check(track._search.looked > 0, "a new question is measured: got %d" % track._search.looked)
 	eq(track.distance_to_centerline(5.0, 2.0), _full_scan(5.0, 2.0)[2], "distance")
 	eq(track._search.looked, 0, "segments looked at for the second question")
+
+
+## The plain scan of the polyline (px, py), skipping zero-length segments: they have no direction, so no answer is one.
+func _scan_of(px: PackedFloat64Array, py: PackedFloat64Array, x: float, y: float) -> PackedFloat64Array:
+	var best := PackedFloat64Array([0.0, 0.0, INF])
+	for i in px.size():
+		var j := (i + 1) % px.size()
+		var dx := px[j] - px[i]
+		var dy := py[j] - py[i]
+		if dx == 0.0 and dy == 0.0:
+			continue
+		var t := clampf(((x - px[i]) * dx + (y - py[i]) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+		var qx := px[i] + dx * t
+		var qy := py[i] + dy * t
+		var distance := sqrt((x - qx) * (x - qx) + (y - qy) * (y - qy))
+		if distance < best[2]:
+			best = PackedFloat64Array([i, t, distance])
+	return best
+
+
+## Asks each point of a polyline other than loop_a and reports answers that differ and answers that looked at nothing.
+func _same_on(search: Nearest, px: PackedFloat64Array, py: PackedFloat64Array, points: PackedFloat64Array,
+		what: String) -> void:
+	var wrong := 0
+	var empty := 0
+	var first := ""
+	for i in points.size() / 2:
+		var x := points[2 * i]
+		var y := points[2 * i + 1]
+		var got := search.find(x, y)
+		var want := _scan_of(px, py, x, y)
+		if search.looked < 1:
+			empty += 1
+		if got != want:
+			wrong += 1
+			if first == "":
+				first = "at (%s, %s) got %s, want %s" % [x, y, got, want]
+	check(points.size() > 0 and wrong == 0 and empty == 0,
+		"%s: %d differ, %d look at no segment, %s" % [what, wrong, empty, first])
+
+
+func test_a_doubled_track_point_answers_in_every_cell() -> void:
+	# A square 4 tiles wide, with the corner (2, 2) listed twice at the closing seam, so the zero-length segment is the
+	# last one of the list (the case where a NaN distance is the last one a minimum sees).
+	var px := PackedFloat64Array([2.0, 6.0, 6.0, 2.0, 2.0])
+	var py := PackedFloat64Array([2.0, 2.0, 6.0, 6.0, 2.0])
+	var search := Nearest.new(px, py)
+	# By hand: (4, 1) is 1 tile above the middle of the top side, segment 0 at fraction 0.5.
+	eq(search.find(4.0, 1.0), PackedFloat64Array([0.0, 0.5, 1.0]), "the top side, by hand")
+	var points := PackedFloat64Array()
+	for row in Nearest.CELLS:
+		for column in Nearest.CELLS:
+			points.append(Nearest.GRID_FROM_TILES + (column + 0.5) * Nearest.CELL_TILES)
+			points.append(Nearest.GRID_FROM_TILES + (row + 0.5) * Nearest.CELL_TILES)
+	_same_on(search, px, py, points, "every cell of a doubled track")
+
+
+func test_ten_points_far_outside_on_every_side_match_the_full_scan() -> void:
+	var points := PackedFloat64Array([-40.0, 3.0, 60.0, 3.0, 3.0, -40.0, 3.0, 60.0, -40.0, -40.0,
+		60.0, 60.0, -40.0, 60.0, 60.0, -40.0, -1000.0, 0.5, 0.5, 1000.0])
+	_same(_search(), points, "far outside")
+
+
+func test_the_same_places_asked_twice_in_mixed_order_match_the_full_scan() -> void:
+	# 20 places, more than the memory holds. Order: all forward, then every 7th (7 and 20 share no factor), then back.
+	var some := _random_points(20, 0.0, 14.0)
+	var order: Array[int] = []
+	for i in 20:
+		order.append(i)
+	for i in 20:
+		order.append(i * 7 % 20)
+	for i in 20:
+		order.append(19 - i)
+	for i in 20:
+		order.append(i)
+	var points := PackedFloat64Array()
+	for i in order:
+		points.append(some[2 * i])
+		points.append(some[2 * i + 1])
+	_same(_search(), points, "mixed order")

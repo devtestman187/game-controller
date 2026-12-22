@@ -122,18 +122,23 @@ func _build_grid() -> void:
 func _can_be_closest(column: int, row: int, side: float, among: PackedInt32Array) -> PackedInt32Array:
 	var x := GRID_FROM_TILES + (column + 0.5) * side
 	var y := GRID_FROM_TILES + (row + 0.5) * side
+	var kept := PackedInt32Array()
 	var away := PackedFloat64Array()
 	var closest := INF
 	for i in among:
+		# No direction, so no nearest point: the scan never answers with it. Its NaN would also poison closest below.
+		if _len2[i] == 0.0:
+			continue
 		var t := clampf(((x - _ax[i]) * _dx[i] + (y - _ay[i]) * _dy[i]) / _len2[i], 0.0, 1.0)
 		var qx := x - _ax[i] - _dx[i] * t
 		var qy := y - _ay[i] - _dy[i] * t
 		var distance := sqrt(qx * qx + qy * qy)
+		kept.append(i)
 		away.append(distance)
 		closest = minf(closest, distance)
 	var bound := closest + side * sqrt(2.0) + SLACK_TILES
 	var out := PackedInt32Array()
-	for k in among.size():
+	for k in kept.size():
 		if away[k] <= bound:
-			out.append(among[k])
+			out.append(kept[k])
 	return out

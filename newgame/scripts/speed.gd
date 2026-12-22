@@ -190,7 +190,8 @@ func _extra() -> Dictionary:
 	return {"sent": stand_in.sent, "received": stand_in.received, "trip_ms": "%.3f" % stand_in.trip_ms(),
 		"work_ms": flags.work_ms if rules == null else 0, "shadows": int(graphics.shadows()),
 		"fps_cap": graphics.fps_cap(), "screen_hz": "%.2f" % graphics.reported_hz(),
-		"upscale": graphics.upscale_field(), "drawn": _drawn()}
+		"upscale": graphics.upscale_field(), "drawn": _drawn(),
+		"grid_ms": ("%.3f" % RulesLoad.grid_ms()) if rules != null else "0"}
 
 
 ## The size the 3D picture is really drawn at, as "width x height".
