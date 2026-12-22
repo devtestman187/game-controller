@@ -3,7 +3,6 @@
 extends "res://scripts/join/finder.gd"
 
 const UdpSocket := preload("res://scripts/join/udp_socket.gd")
-const SweepTrial := preload("res://scripts/join/sweep_trial.gd")
 const SweepAddresses := preload("res://scripts/join/sweep_addresses.gd")
 const Words := preload("res://scripts/join/finder_words.gd")
 
@@ -22,8 +21,6 @@ const PROBE_SENDS := 4
 const MAX_KNOWN := 16
 ## Sends can fail without limit, so the round starts kept for the log are bounded.
 const MAX_ROUNDS_KEPT := 64
-
-var trial := SweepTrial.new()
 
 var _socket: UdpSocket
 var _interfaces: Callable
@@ -61,14 +58,15 @@ func searching() -> bool:
 
 
 func search_again() -> void:
+	# A new search has its own numbers in the trial log.
+	trial = SweepTrial.new()
+	trial.start_ms = _clock_ms
 	_search_from_ms = -1
 	_round_at_ms = -1
 	_queue.clear()
 
 
 func _begin() -> void:
-	trial = SweepTrial.new()
-	trial.start_ms = _clock_ms
 	_open = false
 	search_again()
 

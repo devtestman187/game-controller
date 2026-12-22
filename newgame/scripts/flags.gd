@@ -1,5 +1,5 @@
 ## User flags (after "--"): --scene=<name> --seconds=<n> --quit --scale=<0.5..1.0> --msaa=<0|2|4> --work-ms=<n>
-## --shadows=<0|1> --rules=rally --fps=<60|max>. A bad value keeps the default and adds one line to errors.
+## --shadows=<0|1> --rules=rally --fps=<60|max> --trial. A bad value keeps the default and adds one line to errors.
 extends RefCounted
 
 const Flags := preload("res://scripts/flags.gd")
@@ -20,6 +20,8 @@ var given: Array[String] = []
 var errors: Array[String] = []
 ## True when the phone app started the pages (it passes its two feed flags).
 var embedded := false
+## --trial: the Join scene's trial log prints (trial_log.gd).
+var trial := false
 
 
 static func parse(args: PackedStringArray) -> Flags:
@@ -53,6 +55,8 @@ func _take(arg: String) -> void:
 			rules = value
 		"--fps" when value in ["60", "max"]:
 			fps = value
+		"--trial" when eq < 0:
+			trial = true
 		"--feed-port", "--feed-token":
 			# The phone app always passes these two. There is no feed here, so only note who started us.
 			embedded = true

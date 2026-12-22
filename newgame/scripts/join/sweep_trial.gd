@@ -1,4 +1,4 @@
-## The numbers of one search, for a trial log. Times are ms on the finder's clock, -1 for what has not happened.
+## The numbers of one search, for the trial log. Times are ms on the finder's clock, -1 for what has not happened.
 ## No addresses.
 extends RefCounted
 

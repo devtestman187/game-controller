@@ -1,6 +1,6 @@
 ## The Host page's wiring: starts the host server, steps it each picture and answers every seat with one state, and
 ## tells the view what to show. The server closes its sockets when it leaves the tree with this page. Only link_stats
-## prints, and its lines hold numbers only: the code is shown on screen only.
+## and trial_log print, and their lines hold no address or code: the code is shown on screen only.
 extends Control
 
 const HostServer := preload("res://scripts/join/host_server.gd")
@@ -9,6 +9,7 @@ const LocalAddress := preload("res://scripts/join/local_address.gd")
 const Message := preload("res://scripts/join/message.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
 const SendPace := preload("res://scripts/join/send_pace.gd")
+const TrialLog := preload("res://scripts/join/trial_log.gd")
 
 ## Set before adding to the tree. `addresses` returns the device's addresses as a PackedStringArray.
 var bind_address := ""
@@ -16,7 +17,11 @@ var port := 0
 var addresses := Callable()
 var server := HostServer.new()
 var view := HostView.new()
+## Off unless the scene turns it on.
+var trial_log := TrialLog.new()
 
+## The server started, so there are counts to log on close.
+var _hosting := false
 ## The host's link numbers of each seat that ever had a player, until the page closes.
 var _stats: Dictionary[int, LinkStats] = {}
 ## The time of the pictures so far.
@@ -43,6 +48,7 @@ func _ready() -> void:
 	if server.start(bind_address, port) != OK:
 		view.show_problem()
 		return
+	_hosting = true
 	var found: PackedStringArray = addresses.call()
 	view.show_address(LocalAddress.pick(found))
 	_refresh()
@@ -64,6 +70,7 @@ func take_ms(delta_s: float) -> int:
 func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	server.step(delta_ms)
+	trial_log.host(server.answerer, _now_ms)
 	if _pace.due(delta_ms):
 		for seat: int in _acks:
 			_seqs[seat] += 1
@@ -74,6 +81,8 @@ func picture(delta_ms: int) -> void:
 
 
 func _exit_tree() -> void:
+	if _hosting:
+		trial_log.host_closed(server.answerer, _now_ms)
 	for seat: int in _stats:
 		_stats[seat].finish(_now_ms)
 	_stats.clear()

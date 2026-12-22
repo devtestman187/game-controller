@@ -1,7 +1,7 @@
 ## The Join page's wiring: searches for hosts, starts the join client from a found host or from what the form holds,
 ## steps both each picture, sends one input and counts the link while playing, and tells the three views what to show.
-## The client and the finder close their sockets when this page leaves the tree. Only link_stats prints, and its lines
-## hold numbers only.
+## The client and the finder close their sockets when this page leaves the tree. Only link_stats and trial_log print,
+## and their lines hold no code or address.
 extends Control
 
 const JoinClient := preload("res://scripts/join/join_client.gd")
@@ -18,6 +18,7 @@ const HostChoice := preload("res://scripts/join/host_choice.gd")
 const LastHostFile := preload("res://scripts/join/last_host_file.gd")
 const SweepAddresses := preload("res://scripts/join/sweep_addresses.gd")
 const Codec := preload("res://scripts/join/codec.gd")
+const TrialLog := preload("res://scripts/join/trial_log.gd")
 
 ## A join number is the last part of an address, so it has no more digits than this.
 const JOIN_NUMBER_DIGITS := 3
@@ -39,6 +40,8 @@ var play := PlayView.new()
 ## The link's numbers, from the first seat until the page closes.
 var stats: LinkStats
 var states_received := 0
+## Off unless the scene turns it on.
+var trial_log := TrialLog.new()
 
 ## The time of the pictures so far.
 var _now_ms := 0
@@ -102,6 +105,7 @@ func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	client.step(delta_ms)
 	finder.step(delta_ms)
+	trial_log.watch(finder)
 	_show_found()
 	if stats == null:
 		return
@@ -135,6 +139,7 @@ func step_back() -> bool:
 
 func _exit_tree() -> void:
 	# The client, a child, has left and closed before this, so nothing is in flight.
+	trial_log.end_try(finder)
 	finder.stop()
 	if stats != null:
 		stats.finish(_now_ms)
@@ -144,9 +149,11 @@ func _exit_tree() -> void:
 ## Searches only while no connection is being made or held.
 func _run_finder() -> void:
 	if not client.state() in SEARCH_STATES:
+		trial_log.end_try(finder)
 		finder.stop()
 	elif not finder.running():
 		finder.start()
+		trial_log.begin(finder)
 		_listing = false
 
 
@@ -171,8 +178,11 @@ func _type_it() -> void:
 
 func _search_anew() -> void:
 	_typing = false
+	trial_log.end_try(finder)
 	client.close()
 	finder.search_again()
+	if finder.running():
+		trial_log.begin(finder)
 	_listing = false
 	found_view.show_searching()
 	_show_page()

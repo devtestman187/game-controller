@@ -72,6 +72,7 @@ func _open_host() -> void:
 	host.bind_address = bind_address
 	host.port = port
 	host.addresses = addresses
+	host.trial_log.on = _trial()
 	add_child(host)
 	_leave_entry()
 
@@ -83,9 +84,15 @@ func _open_join() -> void:
 	player.finder = make_finder.call(interfaces)
 	player.last_host = last_host
 	player.loopback_ok = loopback_ok
+	player.trial_log.on = _trial()
 	add_child(player)
 	_leave_entry()
 	player.focus_first(back_button)
+
+
+## The --trial flag. A scene mounted on its own has no flags.
+func _trial() -> bool:
+	return flags != null and flags.trial
 
 
 ## Back goes one step: from the typed address to the search, else out of the scene.

@@ -5,12 +5,15 @@ extends RefCounted
 
 const FoundHost := preload("res://scripts/join/found_host.gd")
 const HostList := preload("res://scripts/join/host_list.gd")
+const SweepTrial := preload("res://scripts/join/sweep_trial.gd")
 
 ## The number typed from the host's screen, 0 for none, for a finder that can ask that host first.
 var join_number := 0:
 	set = _set_join_number
 ## The host that worked last time, for a finder that can ask it first.
 var last_good := ""
+## The numbers of the search running or last run, for the trial log.
+var trial := SweepTrial.new()
 
 var _list := HostList.new()
 var _running := false
