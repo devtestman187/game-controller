@@ -17,8 +17,10 @@ const HEAD_HIGH := 0.085
 const GAP := 0.008
 ## The floor for a child's text: the room inside the loop holds no more.
 const TEXT_HIGH := 0.05
-## Smaller than the race for one's count, which may lie over the road.
-const COUNT_HIGH := 0.125
+## Smaller than the race for one's count, which may lie over the road: the most the ground above the lap holds.
+const COUNT_HIGH := 0.09
+## The count's box is tighter than a chip's, which leaves the room to its digits.
+const COUNT_PAD := Vector2(0.2, 0.0)
 ## Where the free ground inside the loop is, from the screen's middle, in safe heights: the camera fits the loop by
 ## its height, so these hold on every screen shape. The middle of the column, and its top edge.
 const ROOM_MIDDLE_X := -0.11
@@ -67,6 +69,7 @@ func _init() -> void:
 		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.add_child(head)
 		heads.append(head)
+	count_chip.pad_share = COUNT_PAD
 	for part: Control in [lap_chip, strip, count_chip, call_chip, card]:
 		add_child(part)
 	card.again_pressed.connect(again_pressed.emit)
@@ -98,7 +101,8 @@ func refresh(session: RaceSession, delta_s: float) -> void:
 	var middle := not card.visible and not count_chip.visible
 	# The clock takes the lap's place: it starts when the leader is home, so the lap has nothing left to tell.
 	lap_chip.visible = middle and not call_chip.visible
-	strip.visible = middle
+	# The heads stay up through the count and the clock: only the places card takes their place.
+	strip.visible = not card.visible
 	_arrange()
 
 
@@ -162,7 +166,8 @@ func _show_card(session: RaceSession) -> void:
 	card.open()
 
 
-# Two rows inside the loop: the lap or the clock, and the heads under it; the count stands where both do.
+# Two rows inside the loop: the lap or the clock, and the heads under it. The count takes the lap's place: it stands on
+# the same bottom edge and grows upward, so the heads never move.
 func _arrange() -> void:
 	var high := _safe.size.y
 	var gap := roundf(high * GAP)
@@ -177,5 +182,5 @@ func _arrange() -> void:
 	for chip: Chip in [lap_chip, call_chip]:
 		chip.position = Vector2(middle - chip.size.x / 2.0, top).round()
 	strip.position = Vector2(middle - strip.size.x / 2.0, top + lap_chip.size.y + gap).round()
-	var room := lap_chip.size.y + gap + strip.size.y
-	count_chip.position = Vector2(middle - count_chip.size.x / 2.0, top + (room - count_chip.size.y) / 2.0).round()
+	var floor_y := top + lap_chip.size.y
+	count_chip.position = Vector2(middle - count_chip.size.x / 2.0, floor_y - count_chip.size.y).round()

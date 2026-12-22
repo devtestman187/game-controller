@@ -124,12 +124,38 @@ func test_the_count_goes_3_2_1_go_and_leaves() -> void:
 			shown += 1
 			if said.is_empty() or said[-1] != hud.count_chip.label.text:
 				said.append(hud.count_chip.label.text)
-			check(not hud.strip.visible and not hud.lap_chip.visible, "lap or heads under the count, picture %d" % i)
+			check(hud.strip.visible and not hud.lap_chip.visible, "heads up and lap hidden under the count, picture %d" % i)
 		session.run_for(0.1)
 	eq(said, ["3", "2", "1", "Go!"] as Array[String], "the count")
 	# 3 s of numbers and 1 s of "Go!" are 40 pictures; rounding may give one either way.
 	check(absi(shown - 40) <= 1, "count shown for %d pictures, want 40" % shown)
 	check(hud.strip.visible and hud.lap_chip.visible, "lap and heads after the count")
+
+
+# The heads are the race's whole picture at the start: one head per car, in place order, under the count and "Go!".
+func _count_keeps_heads(colors: Array[int], want_cars: int) -> void:
+	var session := _session(colors)
+	eq(session.places().size(), want_cars, "cars in the race")
+	var hud := await _hud(Vector2i(956, 440))
+	var shown := 0
+	var with_heads := 0
+	for i in 50:
+		hud.refresh(session, 0.0 if i == 0 else 0.1)
+		if hud.count_chip.visible:
+			shown += 1
+			if hud.strip.visible and _cars_of(hud) == session.places():
+				with_heads += 1
+		session.run_for(0.1)
+	check(shown > 0, "the count never showed")
+	eq(with_heads, shown, "pictures under the count with one head per car, %d cars" % want_cars)
+
+
+func test_the_heads_stay_under_the_count_with_two_players() -> void:
+	await _count_keeps_heads([0, 1], 2)
+
+
+func test_the_heads_stay_under_the_count_with_one_player() -> void:
+	await _count_keeps_heads([2], 4)
 
 
 func test_the_clock_is_there_only_in_the_last_call() -> void:
@@ -286,6 +312,17 @@ func test_the_count_reads_at_every_size() -> void:
 	for size in SCREENS:
 		var faults := await _faults_at(size, _session([0, 1, 2, 3]), false, 3.5)
 		eq(faults, [] as Array[String], "Go! at %s" % size)
+
+
+# The count is the start's one signal: its digits are at least 8 percent of the screen's height.
+func test_the_counts_digits_are_big_at_every_size() -> void:
+	for size in SCREENS:
+		var hud := await _hud(size)
+		hud.refresh(_session([0, 1, 2, 3]), 0.0)
+		eq(hud.count_chip.label.text, "3", "count at %s" % size)
+		var px := hud.count_chip.label.get_theme_font_size("font_size")
+		check(px >= size.y * 0.08, "count's digits are %d px, under 8 percent of %d" % [px, size.y])
+		unmount()
 
 
 func test_the_race_and_the_last_call_read_at_every_size() -> void:

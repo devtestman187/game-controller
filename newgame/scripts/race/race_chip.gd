@@ -9,6 +9,8 @@ const PAD_WIDE := 0.5
 const PAD_HIGH := 0.1
 
 var label: Label
+## The padding this chip uses, as shares of the font size; set it before set_font_px.
+var pad_share := Vector2(PAD_WIDE, PAD_HIGH)
 
 
 func _init() -> void:
@@ -34,7 +36,7 @@ func set_font_px(px: int) -> void:
 
 func _fit() -> void:
 	var px := label.get_theme_font_size("font_size")
-	var pad := Vector2(px * PAD_WIDE, px * PAD_HIGH)
+	var pad := px * pad_share
 	Style.fit(label)
 	label.position = pad
 	size = label.size + pad * 2.0
