@@ -225,7 +225,7 @@ func _track_on_screen(view: View, session: RaceSession) -> Array[Vector2]:
 
 
 # The faults of one state of the race at one screen size.
-func _faults_at(size: Vector2i, session: RaceSession, card_up: bool) -> Array[String]:
+func _faults_at(size: Vector2i, session: RaceSession, card_up: bool, run_on_s := 0.0) -> Array[String]:
 	var page := Node.new()
 	var view := View.new()
 	var hud := Hud.new()
@@ -235,6 +235,10 @@ func _faults_at(size: Vector2i, session: RaceSession, card_up: bool) -> Array[St
 	view.show_session(session)
 	hud.lay_out(Rect2(Vector2.ZERO, Vector2(size)))
 	hud.refresh(session, 0.0)
+	# For a state the HUD only reaches by having seen the one before.
+	for i in roundi(run_on_s * 10.0):
+		session.run_for(0.1)
+		hud.refresh(session, 0.1)
 	await settle()
 	var faults: Array[String] = []
 	var seen := Readability.check(page, Vector2(size))
@@ -278,6 +282,10 @@ func _check_all_sizes(session: RaceSession, state: String, card_up := false) -> 
 
 func test_the_count_reads_at_every_size() -> void:
 	await _check_all_sizes(_session([0, 1, 2, 3]), "count")
+	# "Go!" is the widest the count gets; it comes when the 3 s are over and stays for 1 s.
+	for size in SCREENS:
+		var faults := await _faults_at(size, _session([0, 1, 2, 3]), false, 3.5)
+		eq(faults, [] as Array[String], "Go! at %s" % size)
 
 
 func test_the_race_and_the_last_call_read_at_every_size() -> void:
