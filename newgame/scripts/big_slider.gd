@@ -1,13 +1,15 @@
-## A slider big enough for a child's finger: its word and plain number on top, under them a thick bar with a round
-## knob. A finger or the mouse presses or drags anywhere on it; with the focus, left and right (keys, remote or pad)
-## move it one step, and up and down go to the next control.
+## The slider of every settings page: a word and a value, big enough for a child's finger. It comes two ways. With a
+## bar: the word and number on top, under them a thick bar with a round knob; a finger or the mouse presses or drags
+## anywhere on it, and with the focus, left and right (keys, remote or pad) move it one step, and up and down go to the
+## next control. With buttons: the word, minus, the value and plus on one line; the buttons take the focus and the
+## finger.
 extends Range
 
 const Style := preload("res://scripts/style.gd")
 
-## The least height of the whole control.
+## The least height of the control with a bar.
 const MIN_HEIGHT_PX := 64.0
-## Shares of the control's height: the words' text and row.
+## Shares of the height of the control with a bar: the words' text and row.
 const FONT_SHARE := 0.22
 const WORDS_SHARE := 0.4
 ## Shares of the bar's height: the knob's radius and the track's thickness.
@@ -17,35 +19,46 @@ const EDGE_PX := 3.0
 const FOCUS_PX := 6.0
 const CORNERS := 40
 
-var _word := Style.label("", Style.title_font(), 16)
-var _number := Style.label("", Style.number_font(), 16)
+var word_label: Label
+var number_label: Label
+## Null on a slider with a bar.
+var minus: Button
+var plus: Button
+
 var _suffix := ""
+## What each value reads as, from value 0 on; empty when the value reads as a number.
+var _texts := PackedStringArray()
 var _pressed := false
 
 
-func _init() -> void:
-	focus_mode = Control.FOCUS_ALL
-	custom_minimum_size = Vector2(MIN_HEIGHT_PX, MIN_HEIGHT_PX)
-	_word.name = "SliderWord"
-	_number.name = "SliderNumber"
-	_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	add_child(_word)
-	add_child(_number)
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
-	resized.connect(_place)
+func _init(with_buttons := false) -> void:
+	word_label = Style.label("", Style.number_font() if with_buttons else Style.title_font(), 16)
+	number_label = Style.label("", Style.number_font(), 16)
+	add_child(word_label)
 	value_changed.connect(func(_value: float) -> void: _refresh())
+	if with_buttons:
+		_add_buttons()
+	else:
+		_add_bar()
 
 
-## The ends and step are Range's min_value, max_value and step; set those first.
+## A slider with a bar. The ends and step are Range's min_value, max_value and step; set those first.
 func setup(word: String, suffix: String) -> void:
-	_word.text = word
+	word_label.text = word
 	_suffix = suffix
 	_refresh()
 
 
+## A slider whose values are a list: value 0 reads as the first text, each step is the next one.
+func setup_choices(word: String, texts: PackedStringArray) -> void:
+	word_label.text = word
+	_texts = texts
+	max_value = texts.size() - 1
+	_refresh()
+
+
 func shown_text() -> String:
-	return _number.text
+	return number_label.text
 
 
 ## Shows a value without saying that the player changed it.
@@ -54,14 +67,53 @@ func put(number: float) -> void:
 	_refresh()
 
 
+## Places the parts of a slider with buttons: the word at the left, then minus, the value and plus at the right end.
+## The labels have their text size already.
+func lay_line(value_wide: float, button: Vector2, gap: float) -> void:
+	plus.position = Vector2(size.x - button.x, 0)
+	number_label.size = Vector2(value_wide, number_label.size.y)
+	number_label.position = Vector2(plus.position.x - gap - value_wide, (button.y - number_label.size.y) / 2.0)
+	minus.position = Vector2(number_label.position.x - gap - button.x, 0)
+	word_label.position = Vector2(0, (button.y - word_label.size.y) / 2.0)
+	for b: Button in [minus, plus]:
+		b.size = button
+
+
+func _add_buttons() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	minus = _button("-", -1)
+	add_child(number_label)
+	plus = _button("+", 1)
+
+
+func _button(sign_text: String, by: int) -> Button:
+	var b := Style.button(sign_text)
+	b.pressed.connect(func() -> void: value += by * step)
+	add_child(b)
+	return b
+
+
+func _add_bar() -> void:
+	focus_mode = Control.FOCUS_ALL
+	custom_minimum_size = Vector2(MIN_HEIGHT_PX, MIN_HEIGHT_PX)
+	word_label.name = "SliderWord"
+	number_label.name = "SliderNumber"
+	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(number_label)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
+	resized.connect(_place)
+
+
 func _refresh() -> void:
-	_number.text = str(roundi(value)) + _suffix
+	number_label.text = str(roundi(value)) + _suffix if _texts.is_empty() else _texts[roundi(value)]
 	queue_redraw()
 
 
 func _place() -> void:
 	var row := size.y * WORDS_SHARE
-	for label: Label in [_word, _number]:
+	for label: Label in [word_label, number_label]:
 		label.add_theme_font_size_override("font_size", roundi(size.y * FONT_SHARE))
 		label.position = Vector2.ZERO
 		label.size = Vector2(size.x, row)
@@ -103,6 +155,8 @@ func _take(x: float) -> void:
 
 
 func _draw() -> void:
+	if minus != null:
+		return
 	var bar := _bar()
 	var radius := bar.size.y * KNOB_SHARE
 	var middle := bar.get_center().y
