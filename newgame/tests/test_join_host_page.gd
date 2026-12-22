@@ -213,7 +213,8 @@ func test_readable_with_no_players_and_eight_at_three_sizes() -> void:
 		for i in 8:
 			player()
 		eq(taken().size(), 8, "all taken at %s" % size)
-		_read(size, "8 players")
+		# With phones in, "Rally" is one more text.
+		_read(size, "8 players", 17)
 
 
 func test_no_text_box_covers_another_at_three_sizes() -> void:
@@ -235,10 +236,10 @@ func _apart(size: Vector2i) -> void:
 
 
 ## Title, code word, code, number word, number, address, 8 seats, count and Back: 16 texts.
-func _read(size: Vector2i, what: String) -> void:
+func _read(size: Vector2i, what: String, texts := 16) -> void:
 	var r: Dictionary = Readability.check(page, Vector2(size))
 	eq(r.faults, [] as Array[String], "faults with %s at %s" % [what, size])
-	eq(r.seen, 16, "texts seen")
+	eq(r.seen, texts, "texts seen")
 
 
 func test_busy_message_is_readable_at_three_sizes() -> void:

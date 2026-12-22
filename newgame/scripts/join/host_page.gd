@@ -10,6 +10,7 @@ const Message := preload("res://scripts/join/message.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
 const SendPace := preload("res://scripts/join/send_pace.gd")
 const TrialLog := preload("res://scripts/join/trial_log.gd")
+const HostRally := preload("res://scripts/join/host_rally.gd")
 
 ## Set before adding to the tree. `addresses` returns the device's addresses as a PackedStringArray.
 var bind_address := ""
@@ -19,6 +20,8 @@ var server := HostServer.new()
 var view := HostView.new()
 ## Off unless the scene turns it on.
 var trial_log := TrialLog.new()
+## The party race: its button, and the race screen over this page.
+var rally: HostRally
 
 ## The server started, so there are counts to log on close.
 var _hosting := false
@@ -40,6 +43,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(view)
 	add_child(server)
+	# Before the server starts, so that it hears of every phone.
+	rally = HostRally.new(server, view)
+	add_child(rally)
 	server.player_joined.connect(_on_joined)
 	server.player_gone.connect(_on_gone)
 	server.player_input.connect(_on_input)
@@ -70,6 +76,7 @@ func take_ms(delta_s: float) -> int:
 func picture(delta_ms: int) -> void:
 	_now_ms += delta_ms
 	server.step(delta_ms)
+	rally.step(delta_ms)
 	trial_log.host(server.answerer, _now_ms)
 	if _pace.due(delta_ms):
 		for seat: int in _acks:

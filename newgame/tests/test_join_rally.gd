@@ -1,0 +1,269 @@
+## The party race on the Host page: the "Rally" button, the race screen, Again, Back, and the phones over loopback.
+extends "res://tests/join_page_case.gd"
+
+const FakeRaceFile := preload("res://tests/fake_race_file.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
+const Start := preload("res://scenes/start.tscn")
+const StartPage := preload("res://scripts/start.gd")
+const HostRally := preload("res://scripts/join/host_rally.gd")
+
+const PARTY_SIZES: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800),
+	Vector2i(956, 440)]
+## The readability standard's floor for a child's button: 5% of the height.
+const TEXT_SHARE := 0.05
+
+
+func _hosting(size := Vector2i(1280, 800)) -> void:
+	await open_host(size)
+	host.rally.race_file = FakeRaceFile.new()
+
+
+## Phones joined, and the page told of them.
+func _phones(count: int) -> void:
+	for i in count:
+		player()
+	tick(TICK_MS)
+	await settle()
+
+
+func _button() -> Button:
+	return host.rally.button
+
+
+## A remote's OK on whatever holds the focus.
+func _ok() -> void:
+	var vp := page.get_viewport()
+	for down: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = "ui_accept"
+		event.pressed = down
+		vp.push_input(event)
+	await settle()
+
+
+## A finger or mouse on the middle of a control.
+func _tap(at: Control) -> void:
+	var vp := page.get_viewport()
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at.get_global_rect().get_center()
+		event.global_position = event.position
+		vp.push_input(event)
+	await settle()
+
+
+func _race_messages(client: Client) -> Array[Message]:
+	var out: Array[Message] = []
+	for text in client.messages:
+		var message := Codec.decode(text.to_utf8_buffer()).message
+		if message != null and message.type == Message.RACE:
+			out.append(message)
+	return out
+
+
+## The race run to its end by its own rules (the hard stop at the latest), then one picture.
+func _finish() -> void:
+	for i in 20000:
+		if host.rally.race.session.race_over():
+			break
+		host.rally.race.session.run_for(0.25)
+	tick(PICTURE_MS)
+	await settle()
+
+
+func _card_button(text: String) -> Button:
+	return host.rally.hud.card.find_child(text, true, false) as Button
+
+
+func test_the_button_needs_a_phone() -> void:
+	await _hosting()
+	check(not _button().is_visible_in_tree(), "no button with no phone")
+	await _phones(1)
+	check(_button().is_visible_in_tree(), "button with one phone")
+	eq(_button().text, "Rally", "its only word")
+	eq(page.get_viewport().gui_get_focus_owner(), _button() as Control, "OK on the remote is on it")
+	clients[0].socket.close()
+	check(until(func() -> bool: return server.connection_of(1) == -1), "gone")
+	tick(TICK_MS)
+	await settle()
+	check(not _button().is_visible_in_tree(), "gone with the phone")
+	eq(page.get_viewport().gui_get_focus_owner(), page.back_button as Control, "focus back on Back")
+
+
+func test_ok_starts_a_race_for_one_phone_with_three_computer_cars() -> void:
+	await _hosting()
+	await _phones(1)
+	await _ok()
+	check(host.rally.racing(), "racing")
+	check(host.rally.view != null and host.rally.view.is_inside_tree(), "race view shown")
+	check(host.rally.hud != null and host.rally.hud.is_visible_in_tree(), "overlay shown")
+	eq(host.rally.race.session.players.size(), 1, "one player")
+	eq(host.rally.race.session.sim.cars.size(), 4, "cars")
+	eq(host.rally.view.cars.size(), 4, "cars drawn")
+	check(not host.view.is_visible_in_tree(), "host page gone")
+	check(not page.back_button.is_visible_in_tree(), "the page's Back gone")
+	check(not _button().is_visible_in_tree(), "button gone")
+
+
+func test_a_tap_starts_a_race_of_the_phones_alone() -> void:
+	await _hosting()
+	await _phones(2)
+	await _tap(_button())
+	check(host.rally.racing(), "racing")
+	eq(host.rally.race.session.sim.cars.size(), 2, "no computer cars")
+
+
+func test_the_race_takes_the_saved_options() -> void:
+	await _hosting()
+	host.rally.race_file = FakeRaceFile.new('{"car_speed":3.0}')
+	await _phones(1)
+	await _ok()
+	eq(host.rally.race.session.sim.settings.speed, 3.0, "car speed from the file")
+
+
+func test_a_press_on_the_phone_reaches_the_car_and_the_phone_hears_of_the_race() -> void:
+	await _hosting()
+	await _phones(2)
+	await _ok()
+	clients[1].socket.send_text(Codec.encode(Message.input(1, 1.0, 0.0, 0)))
+	check(until(func() -> bool: return host.rally.race.session._held.get("s2") == Steer.Kind.RIGHT), "steers right")
+	eq(host.rally.race.session._held.get("s1"), Steer.Kind.NONE, "the other car does not")
+	check(until(func() -> bool:
+		var heard := _race_messages(clients[0])
+		return not heard.is_empty() and heard.back().phase == Message.PHASE_COUNT), "phone 1 counts down")
+
+
+func test_the_pictures_move_the_race_on() -> void:
+	await _hosting()
+	await _phones(1)
+	await _ok()
+	var before: float = host.rally.race.session.countdown_left_s()
+	for i in 30:
+		tick(PICTURE_MS)
+	check(host.rally.race.session.countdown_left_s() < before, "count runs")
+
+
+func test_back_during_a_race_returns_to_the_host_page_with_the_seats() -> void:
+	await _hosting()
+	await _phones(2)
+	await _ok()
+	var view: Node = host.rally.view
+	var hud: Node = host.rally.hud
+	check(page.go_back(), "the page used the Back")
+	await settle()
+	check(not host.rally.racing(), "no race screen")
+	check(host.rally.race.session == null, "race stopped")
+	check(not is_instance_valid(view) and not is_instance_valid(hud), "screen freed")
+	check(host.view.is_visible_in_tree(), "host page")
+	check(page.back_button.is_visible_in_tree(), "its Back")
+	check(_button().is_visible_in_tree(), "Rally offered again")
+	eq(taken(), [1, 2] as Array[int], "seats kept")
+	eq(server.connection_of(1) != -1 and server.connection_of(2) != -1, true, "still connected")
+	check(not page.go_back(), "a second Back is the start page's")
+
+
+func test_the_remotes_back_in_a_race_stays_in_hosting() -> void:
+	var start: StartPage = Start.instantiate()
+	start.args = PackedStringArray()
+	start.quit_app = func() -> void: pass
+	await mount(start, Vector2i(1280, 800))
+	check(start.open("join"), "join opened")
+	await settle()
+	page = start.current
+	page.bind_address = LOOPBACK
+	page.port = 0
+	page.addresses = func() -> PackedStringArray: return PackedStringArray([MADE_UP])
+	page.host_button.pressed.emit()
+	await settle()
+	host = page.host
+	host.set_process(false)
+	server = host.server
+	host.rally.race_file = FakeRaceFile.new()
+	await _phones(1)
+	await _ok()
+	check(host.rally.racing(), "racing")
+	var cancel := InputEventAction.new()
+	cancel.action = "ui_cancel"
+	cancel.pressed = true
+	start.get_viewport().push_input(cancel)
+	await settle()
+	check(start.current == page, "still in Host and join")
+	check(not host.rally.racing(), "on the Host page")
+
+
+func test_places_then_again_keeps_the_seats_and_back_leaves_the_race() -> void:
+	await _hosting()
+	await _phones(2)
+	await _ok()
+	await _finish()
+	check(host.rally.hud.card.is_visible_in_tree(), "places shown")
+	var first: RefCounted = host.rally.race.session
+	eq(page.get_viewport().gui_get_focus_owner(), _card_button("Again") as Control, "Again chosen")
+	await _ok()
+	check(host.rally.race.session != first, "a new race")
+	eq(host.rally.race.session.players.size(), 2, "both phones race again")
+	check(not host.rally.hud.card.is_visible_in_tree(), "card closed")
+	await _finish()
+	await _tap(_card_button("Back"))
+	check(not host.rally.racing(), "Host page")
+	check(host.rally.race.session == null, "race stopped")
+	eq(taken(), [1, 2] as Array[int], "seats kept")
+
+
+func test_again_with_no_phone_left_changes_nothing() -> void:
+	await _hosting()
+	await _phones(1)
+	await _ok()
+	await _finish()
+	var first: RefCounted = host.rally.race.session
+	clients[0].socket.close()
+	check(until(func() -> bool: return server.connection_of(1) == -1), "gone")
+	await _ok()
+	check(host.rally.race.session == first, "same race")
+	check(host.rally.hud.card.is_visible_in_tree(), "places stay")
+
+
+func test_leaving_the_tree_in_a_race_closes_everything() -> void:
+	await _hosting()
+	await _phones(1)
+	await _ok()
+	var rally: HostRally = host.rally
+	var view: Node = host.rally.view
+	var port := server.port()
+	page.get_parent().remove_child(page)
+	for sent: Signal in [server.player_joined, server.player_gone, server.player_input]:
+		for connection: Dictionary in sent.get_connections():
+			var to: Callable = connection.callable
+			check(to.get_object() != rally, "%s still calls the rally" % sent.get_name())
+	check(rally.race.session == null, "race stopped")
+	await settle()
+	check(not is_instance_valid(view), "view freed")
+	check(port_is_free(port), "port free")
+	page.free()
+
+
+func test_the_button_reads_and_covers_nothing_at_four_sizes() -> void:
+	for size: Vector2i in PARTY_SIZES:
+		for count: int in [1, 8]:
+			await open_host(size, ["192.168.200.254"])
+			for client in clients:
+				client.socket.close(-1)
+			clients.clear()
+			await _phones(count)
+			var at := "%s with %d phones" % [size, count]
+			check(_button().is_visible_in_tree(), "button at " + at)
+			var px := _button().get_theme_font_size("font_size")
+			check(px >= size.y * TEXT_SHARE, "%d px text at %s" % [px, at])
+			eq(Readability.check(page, Vector2(size)).faults, [] as Array[String], "faults at " + at)
+			var shown: Array[Control] = []
+			for node in page.find_children("*", "Control", true, false):
+				var c := node as Control
+				if (c is Label or c is Button or c.name.begins_with("Seat")) and c.is_visible_in_tree():
+					shown.append(c)
+			for c in shown:
+				if c != _button() and c.get_parent() != _button():
+					check(not c.get_global_rect().intersects(_button().get_global_rect()),
+						"Rally covers %s at %s" % [c.name, at])
+			unmount()

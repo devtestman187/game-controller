@@ -79,7 +79,21 @@ func _open_host() -> void:
 	host.port = port
 	host.addresses = addresses
 	add_child(host)
+	host.rally.changed.connect(_on_rally_changed)
 	_leave_entry()
+
+
+## The race screen takes the whole screen; the "Rally" button comes and goes with the phones.
+func _on_rally_changed() -> void:
+	_paper.visible = not host.rally.racing()
+	back_button.visible = not host.rally.racing()
+	_lay_out()
+	host.rally.choose(back_button)
+
+
+## For the start page's Back (start.gd): true when it left a race for the Host page.
+func go_back() -> bool:
+	return host != null and host.rally.go_back()
 
 
 func _open_join() -> void:
@@ -127,6 +141,7 @@ func _lay_out() -> void:
 	_place_button(back_button, area, Vector2(0.83, 0.14))
 	if host != null:
 		host.view.lay_out(area)
+		host.rally.lay_out(area, back_button)
 	if player != null:
 		player.lay_out(area)
 
