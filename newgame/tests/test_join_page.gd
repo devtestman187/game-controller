@@ -102,8 +102,8 @@ func test_back_through_the_start_page_frees_the_port() -> void:
 	check(port_is_free(port), "port free after Back")
 
 
-func test_entry_and_join_form_are_readable_at_three_sizes() -> void:
-	for size: Vector2i in SIZES:
+func test_entry_and_join_form_are_readable_at_four_sizes() -> void:
+	for size: Vector2i in SIZES + [Vector2i(956, 440)]:
 		await open_page(size)
 		var entry: Dictionary = Readability.check(page, Vector2(size))
 		eq(entry.faults, [] as Array[String], "entry faults at %s" % size)
