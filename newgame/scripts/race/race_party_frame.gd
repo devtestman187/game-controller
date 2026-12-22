@@ -103,15 +103,37 @@ static func fittings() -> PackedVector3Array:
 	return out
 
 
+## True when a car that lies within `reach` of `at` (in the world) has all of `most` to move in, every way.
+## It asks less than room() does and never says more: false only means the outline has to be worked through.
+static func clear(eye: Transform3D, size: Vector2, at: Vector3, reach: float, most: float) -> bool:
+	var edges := _edges(size)
+	var top := edges.x
+	var bottom := edges.y
+	var side := edges.z
+	var cot := edges.w
+	var q := eye.affine_inverse() * at
+	var up := (top * -q.z - q.y - reach * sqrt(top * top + 1.0)) / (1.0 - top * cot)
+	var down := (bottom * -q.z - q.y + reach * sqrt(bottom * bottom + 1.0)) / (1.0 - bottom * cot)
+	var wide := side * (-q.z - most * cot) - absf(q.x) - reach * sqrt(side * side + 1.0)
+	return up >= most and down <= -most and wide >= most
+
+
+# The screen's top, bottom and side edges as slopes from the camera (each with its spare), and how much further from the
+# camera a picture is for each unit it is moved up.
+static func _edges(size: Vector2) -> Vector4:
+	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
+	return Vector4(tan_v * (1.0 - 2.0 * (TOP_SHARE + SPARE_SHARE)), -tan_v * (1.0 - 2.0 * SPARE_SHARE),
+		tan_v * (size.x / size.y - 2.0 * SPARE_SHARE), 1.0 / tan(deg_to_rad(View.TILT)))
+
+
 ## How far a car drawn as `points` (in the world) may be moved along the ground and stay wholly on the screen, measured
 ## on the screen's plane (x to the right, y up), in units. It never offers more than `most` but to get the car back on.
 static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, most: float) -> Rect2:
-	var tan_v := tan(deg_to_rad(View.FOV) * 0.5)
-	var top := tan_v * (1.0 - 2.0 * (TOP_SHARE + SPARE_SHARE))
-	var bottom := -tan_v * (1.0 - 2.0 * SPARE_SHARE)
-	var side := tan_v * (size.x / size.y - 2.0 * SPARE_SHARE)
-	# Moving a picture up the screen also takes it this much further from the camera.
-	var cot := 1.0 / tan(deg_to_rad(View.TILT))
+	var edges := _edges(size)
+	var top := edges.x
+	var bottom := edges.y
+	var side := edges.z
+	var cot := edges.w
 	var seen := eye.affine_inverse() * points
 	var up := INF
 	var down := -INF

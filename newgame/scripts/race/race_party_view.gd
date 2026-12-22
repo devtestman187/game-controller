@@ -49,6 +49,8 @@ var _field: Node3D
 var _sun: DirectionalLight3D
 ## Each car's furthest points, by part, in the part's own units.
 var _outlines: Dictionary[String, Array] = {}
+## By car id: how far the car and its driver reach from the car's place, and its shadow from the shadow's, in units.
+var _reach: Dictionary[String, Vector2] = {}
 
 
 func _init(shadows := false) -> void:
@@ -139,13 +141,23 @@ func _part_cars(max_aside_step: float) -> void:
 	var size := get_viewport().get_visible_rect().size
 	var room: Dictionary[String, Rect2] = {}
 	for id: String in cars:
-		var free := Frame.room(camera.transform, size, _drawn_outline(id), Spread.MOST * width)
+		var free := _room_of(id, size, Spread.MOST * width)
 		room[id] = Rect2(free.position / width, free.size / width)
 	var offsets := _spread.offsets(heads, max_aside_step, room)
 	var det := right.x * up.z - right.z * up.x
 	for id in offsets:
 		var by := offsets[id] * width
 		_cars.shift(id, Vector3(by.x * up.z - right.z * by.y, 0.0, right.x * by.y - by.x * up.x) / det)
+
+
+func _room_of(id: String, size: Vector2, most: float) -> Rect2:
+	var at := cars[id].position
+	var shadow: Node3D = _cars.shadows[id]
+	var reach := maxf(_reach[id].x, at.distance_to(shadow.position) + _reach[id].y)
+	# Far from every edge the outline, which costs the most of all this, can only say the same.
+	if Frame.clear(camera.transform, size, at, reach, most):
+		return Rect2(-most, -most, 2.0 * most, 2.0 * most)
+	return Frame.room(camera.transform, size, _drawn_outline(id), most)
 
 
 # The driver looks at the screen whichever way the car drives.
@@ -178,6 +190,16 @@ func _outline_cars() -> void:
 		var driver := body.get_node("Driver") as MeshInstance3D
 		var shadow := _cars.shadows[id] as MeshInstance3D
 		_outlines[id] = [own, Frame.outline(driver.mesh), Frame.outline(shadow.mesh)]
+		# The driver turns about their own place, so they reach no further than that place and their length.
+		var sat := driver.position.length() + _longest(_outlines[id][1]) * DRIVER_SCALE
+		_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][2])) * CAR_SCALE
+
+
+static func _longest(points: PackedVector3Array) -> float:
+	var out := 0.0
+	for p in points:
+		out = maxf(out, p.length())
+	return out
 
 
 # The car's furthest points where it is drawn now.

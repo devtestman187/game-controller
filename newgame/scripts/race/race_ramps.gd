@@ -61,11 +61,14 @@ static func stance(track: RallyTrack, at: Vector2, yaw: float, half_base: float)
 	var progress := track.nearest_progress(at.x, at.y)
 	for ramp: RampSpec in track.ramps:
 		var to_lip := fposmod(ramp.lip_progress - progress, track.length())
-		if to_lip > track.length() / 2.0 or track.lateral_offset(at.x, at.y) * ramp.side <= 0.0:
+		var middle := LONG_UNITS - to_lip * Map.UNITS_PER_TILE
+		# Short of the ramp by more than an axle, neither is on it, and the side, which takes a search, does not matter.
+		if to_lip > track.length() / 2.0 or middle + half_base <= 0.0:
+			continue
+		if track.lateral_offset(at.x, at.y) * ramp.side <= 0.0:
 			continue
 		var tangent := track.tangent_at(progress)
 		var reach := half_base * cos(angle_difference(atan2(tangent.y, tangent.x), yaw))
-		var middle := LONG_UNITS - to_lip * Map.UNITS_PER_TILE
 		var front := _slope(middle + reach)
 		var rear := _slope(middle - reach)
 		if front > 0.0 or rear > 0.0:
