@@ -179,7 +179,8 @@ func test_the_panel_with_the_rules_row_is_readable_at_all_sizes() -> void:
 		var done: Dictionary = Readability.check(scene, Vector2(size))
 		eq(done.faults, [] as Array[String], "final numbers at %s" % size)
 		var rows := scene.find_child("SpeedPanel", true, false).get_child_count()
-		eq(rows, 12, "rows at %s" % size)
+		# 9 rows of numbers, the rules row, then sent, upscale and MetalFX.
+		eq(rows, 13, "rows at %s" % size)
 		unmount()
 
 

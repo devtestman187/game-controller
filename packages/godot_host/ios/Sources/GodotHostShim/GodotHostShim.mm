@@ -6,6 +6,7 @@
 #import "GodotHostShim.h"
 
 #import <Foundation/Foundation.h>
+#import <MetalFX/MetalFX.h>
 #import <UIKit/UIKit.h>
 
 #import <execinfo.h>
@@ -54,6 +55,10 @@ static volatile int sLogFd = -1;
 static bool sExitHookRegistered = false;
 // What the turn guard did, for the run log: -1 not run yet, 0 the method was not found, 1 it was swapped.
 static int sGuardState = -1;
+// Never read. It is there so the app refers to a MetalFX class: a linker can leave out a framework nothing refers to,
+// and the engine, which looks the class up by name, would then say the device has no MetalFX. Volatile, so the
+// compiler has to keep the store.
+static Class volatile sMetalFxClass = nil;
 
 static UIWindow *GodotKeyWindow(void) {
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -110,6 +115,11 @@ int godot_shim_start(int argc, char *const *argv) {
 
   if (!sEngineMainOk) {
     sStartCalled = true;
+
+    // Before the engine asks what the device supports. The class is new in iOS 16; the app starts on 15.
+    if (@available(iOS 16.0, *)) {
+      sMetalFxClass = [MTLFXSpatialScalerDescriptor class];
+    }
 
     // Referenced directly (not through NSClassFromString) so the linker pulls these objects from the archive.
     GodotKeepAppPreferences();

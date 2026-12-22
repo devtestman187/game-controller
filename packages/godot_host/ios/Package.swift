@@ -25,6 +25,8 @@ let package = Package(
             cxxSettings: [],
             linkerSettings: [
                 .linkedFramework("Metal"),
+                // The engine looks its classes up by name; unlinked, it just reports "not supported". iOS 16.
+                .linkedFramework("MetalFX"),
                 .linkedFramework("QuartzCore"),
                 .linkedFramework("OpenGLES"),
                 .linkedFramework("AVFAudio"),

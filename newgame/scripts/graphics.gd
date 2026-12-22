@@ -100,6 +100,19 @@ func offers_upscale() -> bool:
 	return _gpu.driver() == "metal" and _gpu.method() != "gl_compatibility" and _gpu.has_metalfx_spatial()
 
 
+## What the three questions above answer, for the speed test's line and end panel: they show on a device that hides
+## the toggle which one it fails.
+func metalfx_fields() -> Dictionary:
+	return {"metalfx_driver": _gpu.driver(), "metalfx_method": _gpu.method(),
+		"metalfx_feature": int(_gpu.has_metalfx_spatial())}
+
+
+func metalfx_words() -> String:
+	# Driver, method, feature. Short: with the words spelled out the row ran off a 1280 px screen.
+	return "MetalFX: %s, %s, feature %s" % [_gpu.driver(), _gpu.method(),
+		"yes" if _gpu.has_metalfx_spatial() else "no"]
+
+
 ## Asked for, not proven: a script cannot tell which upscaler the engine really runs.
 func upscaling() -> bool:
 	return _saved.metalfx and offers_upscale()

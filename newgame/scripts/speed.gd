@@ -187,11 +187,13 @@ func _start_log() -> void:
 
 
 func _extra() -> Dictionary:
-	return {"sent": stand_in.sent, "received": stand_in.received, "trip_ms": "%.3f" % stand_in.trip_ms(),
+	var extra := {"sent": stand_in.sent, "received": stand_in.received, "trip_ms": "%.3f" % stand_in.trip_ms(),
 		"work_ms": flags.work_ms if rules == null else 0, "shadows": int(graphics.shadows()),
 		"fps_cap": graphics.fps_cap(), "screen_hz": "%.2f" % graphics.reported_hz(),
 		"upscale": graphics.upscale_field(), "drawn": _drawn(),
 		"grid_ms": ("%.3f" % RulesLoad.grid_ms()) if rules != null else "0"}
+	extra.merge(graphics.metalfx_fields())
+	return extra
 
 
 ## The size the 3D picture is really drawn at, as "width x height".
@@ -205,6 +207,7 @@ func _show_final() -> void:
 	var rows := _log.screen_rows()
 	rows.append("sent %d  received %d  trip %.2f ms" % [stand_in.sent, stand_in.received, stand_in.trip_ms()])
 	rows.append("upscale %s, drawn %s" % [graphics.upscale_words(), _drawn()])
+	rows.append(graphics.metalfx_words())
 	var area := SafeArea.of(get_viewport(), safe)
 	hud.add_child(SpeedLog.panel(rows, get_viewport().get_visible_rect().size, area))
 	_add_back(area)

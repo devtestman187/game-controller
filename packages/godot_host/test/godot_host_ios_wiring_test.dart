@@ -82,6 +82,23 @@ void main() {
     expect(File('ios/Sources/GodotHost/Resources/PrivacyInfo.xcprivacy').existsSync(), isTrue);
   });
 
+  // The engine looks the MetalFX classes up by name, so a missing framework gives no build error, only "not
+  // supported". A linker can leave out a framework that nothing refers to, so the shim has to refer to one.
+  test('MetalFX is linked and the shim refers to one of its classes', () {
+    String code(String path) => File(path).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
+    expect(code('ios/Package.swift'), contains('.linkedFramework("MetalFX")'));
+    final shim = code('ios/Sources/GodotHostShim/GodotHostShim.mm');
+    expect(shim, contains('#import <MetalFX/MetalFX.h>'));
+    // iOS 16 has the class and the package still starts on 15; the volatile store cannot be optimized away.
+    expect(shim, contains('static Class volatile sMetalFxClass'));
+    expect(
+      shim,
+      matches(
+        RegExp(r'if \(@available\(iOS 16\.0, \*\)\) \{\s*sMetalFxClass = \[MTLFXSpatialScalerDescriptor class\];\s*\}'),
+      ),
+    );
+  });
+
   test('AppDelegate registers the Godot channel', () {
     expect(delegate, contains('import GodotHost'));
     expect(delegate, contains('godotHostChannelName'));

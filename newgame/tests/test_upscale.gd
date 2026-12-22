@@ -115,6 +115,24 @@ func test_the_line_and_the_panel_name_the_upscale_and_the_size_drawn() -> void:
 		unmount()
 
 
+## The three things offers_upscale() asks, so a device that hides the toggle says which one it lacks.
+func test_the_line_and_the_panel_say_what_the_device_offers() -> void:
+	for row: Array in [
+			[["metal", "mobile", false], " metalfx_driver=metal metalfx_method=mobile metalfx_feature=0",
+				"MetalFX: metal, mobile, feature no"],
+			[["vulkan", "forward_plus", true], " metalfx_driver=vulkan metalfx_method=forward_plus metalfx_feature=1",
+				"MetalFX: vulkan, forward_plus, feature yes"]]:
+		var gpu: Array = row[0]
+		var scene := await _scene(_graphics(null, FakeGpu.new(gpu[0], gpu[1], gpu[2])))
+		scene.advance(2.1)
+		check(scene.final_line.contains(row[1]), "'%s' missing: %s" % [row[1], scene.final_line])
+		var texts: Array[String] = []
+		for label: Node in scene.hud.find_child("SpeedPanel", true, false).get_children():
+			texts.append((label as Label).text)
+		check(texts.has(row[2]), "'%s' missing in %s" % [row[2], texts])
+		unmount()
+
+
 func test_the_toggle_is_hidden_where_not_offered() -> void:
 	var page := await _page(FakeGpu.new("opengl3", "gl_compatibility", false))
 	check(page.upscale != null and not page.upscale.visible, "a hidden toggle")
