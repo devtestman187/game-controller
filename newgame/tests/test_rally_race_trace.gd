@@ -8,9 +8,12 @@ const TraceRun := preload("res://tests/rally/rally_trace_run.gd")
 const STATES: Dictionary[String, int] = {
 	"car_light.json": 451,
 	"car_off.json": 451,
+	"car_off_hits.json": 601,
 	"car_strong.json": 451,
+	"car_strong_hits.json": 601,
 	"drift_slow.json": 173,
 	"last_call.json": 127,
+	"last_call_drop.json": 127,
 	"pack8.json": 263,
 	"pack8_settings.json": 122,
 	"solo.json": 140,

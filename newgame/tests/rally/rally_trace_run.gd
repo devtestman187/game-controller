@@ -38,6 +38,9 @@ var _marks: Dictionary[int, Array] = {}
 
 func _init(trace: RallyTrace) -> void:
 	_trace = trace
+	if trace.problem != "":
+		faults.append(trace.problem)
+		return
 	var slots: Array[RallySlot] = []
 	for seat: String in trace.seats():
 		slots.append(RallySlot.new(seat))
@@ -48,6 +51,8 @@ func _init(trace: RallyTrace) -> void:
 
 ## Drives the whole race and compares it.
 func run() -> void:
+	if sim == null:
+		return
 	var states := _trace.states()
 	var next := 0
 	var step := 0
@@ -140,6 +145,8 @@ func _compare_state(step: int, want: Dictionary) -> void:
 		var seat: String = seats[i]
 		if sim.cars.has(seat):
 			_compare_car(step, seat, places.get(seat, 0), rows[i])
+		else:
+			faults.append("step %d %s: no car" % [step, seat])
 
 
 func _compare_car(step: int, seat: String, place: int, row: Array) -> void:
@@ -176,6 +183,18 @@ func _compare_end(step: int, states_reached: int) -> void:
 		if _trace.finish_tick(seat) >= 0:
 			want[seat] = _trace.finish_tick(seat)
 	_same(step, "finishTicks", sim.finish_ticks, want)
+	_compare_finish_times(step, want)
+
+
+# The recording holds no finish times, so each is its finish tick counted back from the last recorded state: the race
+# clock runs one step a tick until the end.
+func _compare_finish_times(step: int, finish_ticks: Dictionary[String, int]) -> void:
+	var last: Dictionary = _trace.states().back()
+	var race_time: float = last["raceTime"]
+	var tick := roundi(last["tick"])
+	for seat: String in finish_ticks:
+		var want := race_time - (tick - finish_ticks[seat]) * _trace.dt()
+		_near(step, seat + " finish time", sim.finish_times_s.get(seat, -1.0), want)
 
 
 # Named as the recorder names it.

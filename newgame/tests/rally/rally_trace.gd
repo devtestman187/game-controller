@@ -9,7 +9,9 @@ const DIRECTORY := "res://tests/traces"
 const INPUT_CHARS: Dictionary[String, int] = {"L": Steer.Kind.LEFT, "-": Steer.Kind.NONE, "R": Steer.Kind.RIGHT}
 
 var name: String
-var _data: Dictionary
+## Why the file holds no race; empty when it does.
+var problem := ""
+var _data: Dictionary = {}
 
 
 ## The file names of every recorded race, sorted.
@@ -22,10 +24,15 @@ static func names() -> Array[String]:
 	return out
 
 
-func _init(file: String) -> void:
+func _init(file: String, directory := DIRECTORY) -> void:
 	name = file
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIRECTORY.path_join(file)))
-	_data = parsed
+	var text := FileAccess.get_file_as_string(directory.path_join(file))
+	# An empty text is not handed to the parser, which would only log an error without the file's name.
+	var parsed: Variant = null if text.is_empty() else JSON.parse_string(text)
+	if parsed is Dictionary:
+		_data = parsed
+	else:
+		problem = file + ": no trace in the file"
 
 
 func setting(key: String) -> Variant:

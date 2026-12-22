@@ -9,8 +9,8 @@ const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const TOLERANCE := 1e-6
-## The recorder writes these eight races; fewer means a lost trace.
-const TRACE_COUNT := 8
+## The recorder writes these eleven races; fewer means a lost trace.
+const TRACE_COUNT := 11
 
 
 func _traces() -> Array[RallyTrace]:

@@ -79,6 +79,27 @@ void _committedTraceTests(Map<String, Map<String, Object?>> fresh) {
     expect(_wanted.difference(seen), isEmpty, reason: 'seen: $seen');
   });
 
+  test('the steered hit traces reach the hazards they are for', () {
+    Set<String> marks(String name) {
+      final file = File('$traceDirectory/$name.json');
+      if (!file.existsSync()) return {};
+      return {for (final m in _read(file)['marks']! as List<Object?>) (m! as List<Object?>)[2]! as String};
+    }
+
+    expect(marks('car_strong_hits'), containsAll(<String>['shield', 'shieldPop', 'puddle', 'cone']));
+    expect(marks('car_off_hits'), containsAll(<String>['puddle', 'cone']));
+  });
+
+  test('the drop trace drops a seat while the last call runs', () {
+    final file = File('$traceDirectory/last_call_drop.json');
+    expect(file.existsSync(), isTrue);
+    final t = _read(file);
+    final called = (t['marks']! as List<Object?>).cast<List<Object?>>().firstWhere((m) => m[2] == 'lastCallStart');
+    final drop = (t['drops']! as List<Object?>).single! as List<Object?>;
+    expect(drop[0]! as int, greaterThan(called[0]! as int));
+    expect(drop[0]! as int, lessThan(t['steps']! as int));
+  });
+
   test('all traces together are under 6 MB', () {
     final total = _committed().fold<int>(0, (sum, f) => sum + f.lengthSync());
     expect(total, greaterThan(0));

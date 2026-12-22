@@ -32,6 +32,7 @@ import 'package:rally_game/rally_game.dart';
 
 import 'rally_bots.dart';
 import 'rally_trace_cases.dart';
+import 'rally_trace_driver.dart';
 import 'rally_trace_marks.dart';
 
 /// Where the traces live, seen from the package root.
@@ -80,17 +81,19 @@ class _Recording {
   final TraceCase c;
   final List<String> ids;
   late final RallySim sim;
-  late final Map<String, RallyBot> bots;
+  late final Map<String, RallyInputSource> bots;
   late final Map<String, StringBuffer> inputs;
   final List<Map<String, Object?>> states = [];
   final List<List<Object>> events = [];
   final List<List<Object>> marks = [];
   int steps = 0;
 
-  static RallyBot? _bot(Driver driver, int seed) => switch (driver) {
+  static RallyInputSource? _bot(Driver driver, int seed) => switch (driver) {
     Driver.expert => RallyBot.expert(seed),
     Driver.holder => RallyBot.holder(seed),
     Driver.beginner => RallyBot.beginner(seed),
+    Driver.hazards => HazardDriver({RallyItemKind.puddle, RallyItemKind.cone, RallyItemKind.shield}),
+    Driver.hazardsNoShield => HazardDriver({RallyItemKind.puddle, RallyItemKind.cone}),
     Driver.idle => null,
   };
 

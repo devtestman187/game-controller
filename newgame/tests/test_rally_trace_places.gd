@@ -6,7 +6,7 @@ const RallyTrace := preload("res://tests/rally/rally_trace.gd")
 const Ranking := preload("res://scripts/rally/rally_ranking.gd")
 const RankInput := preload("res://scripts/rally/rank_input.gd")
 const Seed := preload("res://scripts/rally/rally_seed.gd")
-const TRACES := 8
+const TRACES := 11
 
 
 func test_every_trace_has_the_seed_of_its_track_and_round() -> void:
