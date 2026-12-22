@@ -35,6 +35,8 @@ var count_chip := Chip.new()
 var call_chip := Chip.new()
 var map := HudMap.new()
 var arrows := Arrows.new()
+## A TV has no finger for the arrows.
+var tv := false
 
 var _safe := Rect2()
 var _counting := false
@@ -100,7 +102,7 @@ func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
 	else:
 		_show_countdown(session.countdown_left_s(), delta_s)
 	_finished = finished
-	arrows.visible = not finished
+	arrows.visible = not finished and not tv
 	var call_s := session.last_call_left_s()
 	call_chip.visible = call_s > 0.0
 	if call_chip.visible and ceili(call_s) != _call:

@@ -13,6 +13,7 @@ const Hud := preload("res://scripts/race/race_party_hud.gd")
 const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Style := preload("res://scripts/style.gd")
 const Graphics := preload("res://scripts/graphics.gd")
+const Device := preload("res://scripts/device.gd")
 
 ## Where Back and "Rally" stand side by side on the Host page, as shares of the safe width: two equal halves round
 ## the middle, with a gap a small finger cannot bridge.
@@ -26,6 +27,8 @@ signal changed
 var button := Style.button("Rally")
 ## Whether this host has a touch screen; a test replaces it.
 var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
+## Whether this host is a TV; a test replaces it.
+var is_tv: Callable = Device.is_tv
 var race: HostRace
 ## The picture choices of the race screen; set before the first race.
 var graphics: Graphics
@@ -169,7 +172,7 @@ func _place_corner() -> void:
 
 # A TV has no finger to press it, and the places card has its own Back.
 func _show_corner() -> void:
-	corner.visible = has_touch.call() and not hud.card.visible
+	corner.visible = not is_tv.call() and has_touch.call() and not hud.card.visible
 
 
 func _leave() -> void:

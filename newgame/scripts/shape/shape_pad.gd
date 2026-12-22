@@ -28,6 +28,13 @@ var turn_cw := ShapeButton.new()
 
 ## Where the stick is drawn while nobody touches it.
 var idle_at := Vector2.ZERO
+## A TV has no finger for the stick, so none is drawn; Grab and Turn stay, as they say what the remote does.
+var tv := false
+
+
+## Whether the stick is drawn.
+func stick_shown() -> bool:
+	return not tv
 
 
 func _init() -> void:
@@ -107,6 +114,8 @@ func _show_down() -> void:
 
 
 func _draw() -> void:
+	if not stick_shown():
+		return
 	var held := touch.stick_held()
 	var at := touch.stick_center if held else idle_at
 	var radius := touch.stick_radius_px

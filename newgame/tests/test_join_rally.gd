@@ -339,7 +339,20 @@ func test_the_places_card_has_the_only_back_and_again_brings_the_corner_back() -
 func test_a_host_without_a_touch_screen_has_no_corner_back() -> void:
 	await _racing_host(false)
 	check(host.rally.racing(), "racing")
-	check(not _corner_shown(), "no Back on a TV")
+	check(not _corner_shown(), "no Back without a touch screen")
+
+
+## A TV reports a touch screen, as every Android device does, and has no finger for it.
+func test_a_tv_host_has_no_corner_back_and_the_remotes_back_leaves() -> void:
+	await _hosting()
+	host.rally.has_touch = func() -> bool: return true
+	host.rally.is_tv = func() -> bool: return true
+	await _phones(1)
+	await _ok()
+	check(host.rally.racing(), "racing")
+	check(not _corner_shown(), "no Back for a finger on a TV")
+	check(host.rally.go_back(), "the remote's Back is used")
+	check(not host.rally.racing(), "and leaves the race")
 
 
 func test_the_button_reads_and_covers_nothing_at_four_sizes() -> void:

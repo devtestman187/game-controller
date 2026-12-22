@@ -15,7 +15,8 @@ const Puzzle := preload("res://scripts/shape/shape_puzzle.gd")
 const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Fit := preload("res://scripts/shape/shape_fit.gd")
-const Device := preload("res://scripts/shape/shape_device.gd")
+const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
+const Device := preload("res://scripts/device.gd")
 const Round := preload("res://scripts/shape/shape_round.gd")
 const Pad := preload("res://scripts/shape/shape_pad.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
@@ -48,6 +49,8 @@ var graphics: Graphics
 var safe: Variant = null
 ## Replaces the phone test (shape_device.gd) in tests and pictures.
 var phone: Variant = null
+## Replaces the TV test (device.gd) in tests.
+var tv: Variant = null
 ## The scene's own time, for what moves on the screen.
 var time_s := 0.0
 ## The round on the screen, or null before the first pick.
@@ -70,7 +73,10 @@ var back := Style.button("Back")
 
 func _ready() -> void:
 	if phone == null:
-		phone = Device.here()
+		phone = ShapeDevice.here()
+	if tv == null:
+		tv = Device.is_tv()
+	pad.tv = tv
 	_add_pad_ok()
 	if tuning_file == null:
 		tuning_file = GraphicsFile.new("user://shape_tuning.json")
@@ -226,7 +232,7 @@ func _show_screen() -> void:
 	view.tray.visible = screen != Flow.Screen.ENDING and screen != Flow.Screen.END
 	marks.visible = playing or screen == Flow.Screen.COUNT
 	clock.visible = playing
-	back.visible = playing or screen == Flow.Screen.COUNT
+	back.visible = (playing or screen == Flow.Screen.COUNT) and not tv
 	if game != null:
 		show_state()
 

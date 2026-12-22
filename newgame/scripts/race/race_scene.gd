@@ -26,6 +26,7 @@ const StartCard := preload("res://scripts/race/race_start_card.gd")
 const PlacesCard := preload("res://scripts/race/race_places_card.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RaceLog := preload("res://scripts/race/race_log.gd")
+const Device := preload("res://scripts/device.gd")
 const Style := preload("res://scripts/style.gd")
 
 var flags: Flags
@@ -33,6 +34,8 @@ var flags: Flags
 var graphics: Graphics
 ## Replaces the safe area (safe_area.gd) in tests.
 var safe: Variant = null
+## Replaces the TV test (device.gd) in tests.
+var tv: Variant = null
 var phase := Phase.CARD
 ## The race on the screen: the one waiting behind the start card, running, or just over.
 var session: RaceSession
@@ -55,6 +58,9 @@ var _options := Options.new()
 
 
 func _ready() -> void:
+	if tv == null:
+		tv = Device.is_tv()
+	hud.tv = tv
 	_add_pad_ok()
 	if graphics == null:
 		graphics = Graphics.new()
@@ -240,7 +246,7 @@ func _show(next: Phase) -> void:
 	phase = next
 	input.release_all()
 	hud.visible = next == Phase.RACE
-	back.visible = next == Phase.RACE
+	back.visible = next == Phase.RACE and not tv
 	start_card.visible = next == Phase.CARD
 	places_card.visible = next == Phase.PLACES
 	sliders.visible = next == Phase.SLIDERS
