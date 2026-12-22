@@ -77,6 +77,11 @@ static func _grid_looks() -> Array[CarLook]:
 	return out
 
 
+## How high a car is a share t through its jump, from the lip's height to the ground.
+static func flight_height(t: float) -> float:
+	return Ramps.HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
+
+
 ## A new car size, from the next place() on.
 func resize(car_scale: float) -> void:
 	_scale = car_scale
@@ -127,7 +132,7 @@ func _place_car(i: int, sim: RallySim) -> void:
 	var pitch := 0.0
 	if car.airborne():
 		var t := car.jump_progress()
-		height = Ramps.HEIGHT * (1.0 - t) + 4.0 * JUMP_RISE * t * (1.0 - t)
+		height = flight_height(t)
 		pitch = JUMP_PITCH_RAD * (1.0 - 2.0 * t)
 		_eases[id].forget()
 	else:

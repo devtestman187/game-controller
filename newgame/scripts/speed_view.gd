@@ -49,10 +49,17 @@ func fit(size: Vector2) -> void:
 
 
 ## Puts the camera, on the fixed viewing angle, as close as holds every point on a screen of that size, and returns
-## how far off that is. The race's big screen frames its loop with it too.
+## how far off that is.
 static func stand(eye: Camera3D, edge: Array[Vector3], size: Vector2) -> float:
 	var tan_v := tan(deg_to_rad(FOV) * 0.5) * 0.97
-	var tan_h := tan_v * size.x / size.y
+	return hold(eye, edge, Vector2(tan_v * size.x / size.y, tan_v))
+
+
+## As stand, for a frame of its own: tans is the tangent of its half angle, across and up. The race's big screen frames
+## its loop with it.
+static func hold(eye: Camera3D, edge: Array[Vector3], tans: Vector2) -> float:
+	var tan_h := tans.x
+	var tan_v := tans.y
 	var basis := Basis(Vector3.RIGHT, deg_to_rad(-TILT))
 	var shift := _best_shift(edge, basis, tan_h, tan_v)
 	var far := _distance(edge, basis, tan_h, tan_v, shift)

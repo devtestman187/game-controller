@@ -7,23 +7,20 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const View := preload("res://scripts/speed_view.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const Framing := preload("res://scripts/race/race_framing.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Surround := preload("res://scripts/race/race_party_surround.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
-const Map := preload("res://scripts/race/race_map.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
-const DRIVER_SCALE := 1.4
+const DRIVER_SCALE := 1.8
 ## The face tips up toward the camera, as in the speed scene.
 const FACE_UP_RAD := -0.6
-## A car with its driver and hat stays under this height, in units.
-const CAR_TOP := 5.0
 ## The disc in the seat's color under a player's car, and its white rim, as half widths in units before CAR_SCALE.
 const HALO := Vector2(2.1, 2.7)
 const HALO_RIM := 0.3
@@ -34,7 +31,7 @@ const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const HEAD_UNITS := 1.9
 ## How fast a bunched car's picture moves aside and back, in head widths a second: faster than cars close in on each
 ## other, slow enough to be seen as a slide.
-const ASIDE_WIDTHS_PER_S := 4.0
+const ASIDE_WIDTHS_PER_S := 3.3
 ## The time between two pictures when the page names none.
 const FRAME_S := 1.0 / 60.0
 
@@ -47,6 +44,7 @@ var _kit := Kit.new()
 var _pieces: Pieces
 var _cars: Cars
 var _spread := Spread.new()
+var _framing: Framing
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
 var _sun: DirectionalLight3D
@@ -57,6 +55,8 @@ func _init(shadows := false) -> void:
 	Scenery.new(_kit, track).build(self)
 	Surround.build(_kit, self)
 	_pieces = Pieces.new(_kit, track, self)
+	_framing = Framing.new(track, CAR_SCALE, DRIVER_SCALE, HALO + Vector2.ONE * HALO_RIM,
+		Basis(Vector3.RIGHT, FACE_UP_RAD))
 	camera.fov = View.FOV
 	camera.near = 5.0
 	camera.far = 500.0
@@ -135,7 +135,12 @@ func _part_cars(max_aside_step: float) -> void:
 	for id: String in cars:
 		var head := cars[id].transform * (cars[id].get_node("Driver") as Node3D).transform * HEAD_MIDDLE
 		heads[id] = Vector2(right.dot(head), up.dot(head)) / width
-	var offsets := _spread.offsets(heads, max_aside_step)
+	# No picture is moved over the frame's margin: at an edge the others give way instead.
+	var room: Dictionary[String, Rect2] = {}
+	for id: String in cars:
+		var free := _framing.room(cars[id].position, Spread.MOST * width)
+		room[id] = Rect2(free.position / width, free.size / width)
+	var offsets := _spread.offsets(heads, max_aside_step, room)
 	var det := right.x * up.z - right.z * up.x
 	for id in offsets:
 		var by := offsets[id] * width
@@ -164,23 +169,9 @@ func _ring_players(looks: Array[CarLook]) -> void:
 
 
 func _fit() -> void:
-	var far := View.stand(camera, _loop_edge(), get_viewport().get_visible_rect().size)
+	var far := _framing.frame(camera, get_viewport().get_visible_rect().size)
 	# The sun's shadows reach as far as the speed scene's: a little past what the camera stands off.
 	_sun.directional_shadow_max_distance = far + 25.0
-
-
-# Points that must be in view: both edges of the road, on the ground and as high as a car.
-static func _loop_edge() -> Array[Vector3]:
-	var track: RallyTrack = RallyTrack.by_id(RaceSession.TRACK_ID)
-	var out: Array[Vector3] = []
-	var half := track.road_width / 2.0 + 0.2
-	for i in 96:
-		for side: float in [-half, half]:
-			var p: RallyVec = track.point_beside(track.length() * i / 96.0, side)
-			var at := Map.to_world(p.x, p.y)
-			out.append(at)
-			out.append(at + Vector3.UP * CAR_TOP)
-	return out
 
 
 # The speed scene's sun and sky.
