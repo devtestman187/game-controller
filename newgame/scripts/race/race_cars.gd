@@ -23,6 +23,9 @@ const MARKER_HEIGHT := 4.8
 const SHADOW_HEIGHT := 0.11
 const KEY_AT := Vector3(0, 1.0, 2.25)
 const KEY_TURN_RAD_PER_S := 4.0
+## Each car's place in the kit's colors: the player is blue, the computer cars take the next ones. The HUD's map and
+## the places card read it too, so a car has one color everywhere.
+const COLOR_OF_CAR: Dictionary[String, int] = {RaceSession.PLAYER_ID: 0, "cpu1": 1, "cpu2": 2, "cpu3": 3}
 
 var bodies: Dictionary[String, Node3D] = {}
 var shadows: Dictionary[String, Node3D] = {}
@@ -44,12 +47,10 @@ func _init(kit: Kit, car_scale: float, parent: Node) -> void:
 	var shade := Models.Mesher.new()
 	shade.disc(Vector3.ZERO, Vector2(1.5, 1.8), Kit.ROAD.darkened(0.4))
 	var shade_mesh := shade.mesh(kit.material)
-	# The player is blue, the computer cars take the next colors.
-	var colors: Dictionary[String, int] = {RaceSession.PLAYER_ID: 0, "cpu1": 1, "cpu2": 2, "cpu3": 3}
 	for id: String in RaceSession.GRID:
-		var color := Kit.COLORS[colors[id]]
+		var color := Kit.COLORS[COLOR_OF_CAR[id]]
 		var body := kit.instance(meshes.body_mesh(color), id, false, parent)
-		var driver := kit.instance(meshes.driver_mesh(color, SpeedCars.HATS[colors[id]]), "Driver", false, body)
+		var driver := kit.instance(meshes.driver_mesh(color, SpeedCars.HATS[COLOR_OF_CAR[id]]), "Driver", false, body)
 		# Seen from behind, the driver looks where the car goes.
 		driver.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * DRIVER_SCALE), SpeedCars.DRIVER_AT)
 		bodies[id] = body
