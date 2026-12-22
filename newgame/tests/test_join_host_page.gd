@@ -206,7 +206,7 @@ func test_prints_no_code_and_no_secret() -> void:
 	check(not all.contains(code), "code not printed")
 
 
-func test_readable_with_no_players_and_eight_at_three_sizes() -> void:
+func test_readable_with_no_players_and_with_eight_and_rally_at_three_sizes() -> void:
 	for size: Vector2i in SIZES:
 		await open_host(size, ["192.168.200.200"])
 		_read(size, "0 players")
@@ -215,6 +215,9 @@ func test_readable_with_no_players_and_eight_at_three_sizes() -> void:
 		eq(taken().size(), 8, "all taken at %s" % size)
 		# With phones in, "Rally" is one more text.
 		_read(size, "8 players", 17)
+		var rally := page.find_child("Rally", true, false) as Button
+		check(rally != null and rally.is_visible_in_tree(), "the Rally button shows at %s" % size)
+		eq(rally.text if rally != null else "", "Rally", "its word")
 
 
 func test_no_text_box_covers_another_at_three_sizes() -> void:
@@ -235,7 +238,8 @@ func _apart(size: Vector2i) -> void:
 				"%s covers %s at %s" % [texts[i].name, texts[j].name, size])
 
 
-## Title, code word, code, number word, number, address, 8 seats, count and Back: 16 texts.
+## Title, code word, code, number word, number, address, 8 seats, count and Back: 16 texts, and 17 with a phone in,
+## when "Rally" shows too.
 func _read(size: Vector2i, what: String, texts := 16) -> void:
 	var r: Dictionary = Readability.check(page, Vector2(size))
 	eq(r.faults, [] as Array[String], "faults with %s at %s" % [what, size])
