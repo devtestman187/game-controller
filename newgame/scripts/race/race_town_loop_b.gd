@@ -44,22 +44,30 @@ const WOODS_FAR: Array[Vector2] = [
 ]
 ## Where the sides are too near the screen's edge for a house, a small tree stands in the row.
 const EDGE_TREES: Array[Vector2] = [
-	Vector2(16.44, 5.45), Vector2(16.43, 6.79), Vector2(16.09, 8.08), Vector2(-1.33, 7.72), Vector2(-1.54, 6.48),
+	Vector2(16.70, 5.45), Vector2(16.70, 6.79), Vector2(16.38, 8.15), Vector2(-1.60, 7.80), Vector2(-1.90, 6.85),
 ]
-## The narrow lawn between the two middle stretches of road.
+## The lawn between the two middle stretches of road is too narrow for a tree clear of both sides' cars: its trees
+## stand together where it opens at the bottom.
 const NOTCH_TREES: Array[Vector2] = [
-	Vector2(5.5, 5.40), Vector2(5.5, 6.48), Vector2(5.5, 7.56), Vector2(5.5, 8.64), Vector2(5.5, 9.72),
+	Vector2(5.50, 8.80), Vector2(5.05, 9.25), Vector2(5.95, 9.25), Vector2(5.50, 9.65), Vector2(6.00, 9.80),
 ]
-## The inner bends' groups: a larger tree at x, y and two smaller ones, one z tiles beside it and one w tiles before or
-## behind it. The two lower groups by the whale are narrower, to leave its pool free.
-const GROUPS: Array[Vector4] = [
-	Vector4(1.75, 1.75, 0.62, 0.6), Vector4(1.77, 6.75, 0.62, -0.6), Vector4(8.75, 4.05, 0.62, 0.6),
-	Vector4(8.70, 6.75, 0.4, -0.6), Vector4(13.25, 4.05, -0.62, 0.6), Vector4(13.35, 6.75, -0.45, -0.6),
+## The inner bends' groups: a larger tree each, and its two smaller ones. Every tree is clear of a car at full depth.
+## Four frame the whale's pool at its corners. There is no room inside the lower left bend: its group stands outside
+## it, behind the hedge.
+const GROUP_TREES: Array[Vector2] = [
+	Vector2(2.20, 2.20), Vector2(-0.70, 9.45), Vector2(9.50, 4.60), Vector2(9.37, 5.90), Vector2(12.64, 4.62),
+	Vector2(12.74, 6.22),
 ]
-## Low bushes close the bottom, where a tree or house would stand before the race.
+const GROUP_SMALL_TREES: Array[Vector2] = [
+	Vector2(2.62, 2.20), Vector2(2.20, 2.65), Vector2(-0.22, 9.80), Vector2(-1.15, 9.00), Vector2(9.95, 4.60),
+	Vector2(9.40, 5.05), Vector2(9.38, 5.45), Vector2(9.30, 6.32), Vector2(12.80, 4.98),
+]
+## Low bushes close the bottom, where a tree or house would stand before the race; the last three fill out the groups
+## round the pool where a tree would stand before the whale.
 const BUSHES: Array[Vector2] = [
-	Vector2(0.9, 9.92), Vector2(2.2, 9.92), Vector2(3.5, 9.92), Vector2(7.6, 9.92), Vector2(8.9, 9.92),
-	Vector2(10.2, 9.92), Vector2(11.5, 9.92), Vector2(12.8, 9.92), Vector2(14.1, 9.92),
+	Vector2(0.9, 10.1), Vector2(2.2, 10.1), Vector2(3.5, 10.1), Vector2(7.6, 10.1), Vector2(8.9, 10.1),
+	Vector2(10.2, 10.1), Vector2(11.5, 10.1), Vector2(12.8, 10.1), Vector2(14.1, 10.1),
+	Vector2(10.40, 4.55), Vector2(12.86, 5.58), Vector2(9.30, 4.68),
 ]
 const NEAR_SCALE := 0.72
 const MIDDLE_SCALE := 0.82
@@ -68,8 +76,6 @@ const EDGE_SCALE := 0.56
 const NOTCH_SCALE := 0.6
 const GROUP_SCALE := 0.68
 const GROUP_SMALL_SCALE := 0.54
-## Each smaller tree of a group is a little off the straight line from the larger one, in tiles.
-const GROUP_SKEW_TILES := 0.08
 const BUSH_SCALE := 0.5
 ## The hedge stands this far left of the road's middle, which is outside the loop: past the curb, before the doors.
 const HEDGE_OUT_TILES := 1.29
@@ -112,18 +118,12 @@ static func places(track: RallyTrack) -> Dictionary[String, Array]:
 static func _trees(track: RallyTrack) -> Array[Transform3D]:
 	var trees: Array[Transform3D] = []
 	for row: Array in [[WOODS_NEAR, NEAR_SCALE], [WOODS_MIDDLE, MIDDLE_SCALE], [WOODS_FAR, FAR_SCALE],
-			[EDGE_TREES, EDGE_SCALE], [NOTCH_TREES, NOTCH_SCALE]]:
+			[EDGE_TREES, EDGE_SCALE], [NOTCH_TREES, NOTCH_SCALE], [GROUP_TREES, GROUP_SCALE],
+			[GROUP_SMALL_TREES, GROUP_SMALL_SCALE]]:
 		var line: Array[Vector2] = row[0]
 		var size: float = row[1]
 		for place in line:
 			trees.append(_standing(track, place, size))
-	for group in GROUPS:
-		var at := Vector2(group.x, group.y)
-		trees.append(_standing(track, at, GROUP_SCALE))
-		var beside := Vector2(group.z, GROUP_SKEW_TILES * 0.5 * signf(group.w))
-		trees.append(_standing(track, at + beside, GROUP_SMALL_SCALE))
-		var before := Vector2(GROUP_SKEW_TILES * signf(group.z), group.w)
-		trees.append(_standing(track, at + before, GROUP_SMALL_SCALE))
 	return trees
 
 

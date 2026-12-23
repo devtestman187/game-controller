@@ -95,8 +95,10 @@ func _check_edge(strip: PackedVector2Array, progress: float, side: float, want: 
 
 func test_the_earth_reaches_as_far_as_a_car_at_full_depth() -> void:
 	var strip := _strip()
-	# The bottom straight's inner side, far from any other road: depth 0.45. 1 + 0.45 + 0.43.
-	_check_edge(strip, _at(Vector2(12.0, 8.4)), INNER, 1.88)
+	# The bottom straight's inner side below the whale's pool, where the depth is capped. The pool's stone reaches
+	# (3.15 + 0.55) units at 0.9 = 1.04 tiles below its middle at 5.85, to 6.89: 8.4 - 6.89 = 1.51 tiles from the
+	# road's middle, less the car's 0.43 leaves a depth of 0.08, taken as 0.07. 1 + 0.07 + 0.43.
+	_check_edge(strip, _at(Vector2(12.0, 8.4)), INNER, 1.50)
 	# The left straight's inner side: depth 0.45 too.
 	_check_edge(strip, _at(Vector2(0.0, 4.5)), INNER, 1.88)
 	# Inside the first bend: depth 0.3. 1 + 0.3 + 0.43.

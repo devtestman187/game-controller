@@ -61,6 +61,11 @@ const EDGE_INNER_TURN_RAD_PER_TILE := 0.3
 const EDGE_SHALLOW_DEPTH_TILES := 0.15
 const EDGE_SHALLOW_HALF_TILES := 1.35
 const EDGE_SHALLOW_RAMP_TILES := 0.75
+## Below the whale's pool, on the side toward it: its stone ends 1.51 tiles from the road's middle, and a car at this
+## depth reaches 1.50. It holds over this much road each side of the pool's middle (a car is 0.86 tiles long each way)
+## and eases out like the shallow bend's.
+const EDGE_POOL_DEPTH_TILES := 0.07
+const EDGE_POOL_HALF_TILES := 1.5
 ## The grass goes down to nothing over this much road before a wall, so nothing sticks out at the hedge's end.
 const EDGE_TAPER_TILES := 1.0
 ## Share of the speed on the grass: low enough that cutting does not pay, high enough to get back.

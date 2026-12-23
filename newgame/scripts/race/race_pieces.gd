@@ -9,6 +9,7 @@ const RallyRabbit := preload("res://scripts/rally/rally_rabbit.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const ItemSpec := preload("res://scripts/rally/rally_item_spec.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 
@@ -16,6 +17,12 @@ const Map := preload("res://scripts/race/race_map.gd")
 const WAIT_TILES := 1.45
 ## The sign stands this far before the crossing, so that a car sees it in time.
 const SIGN_BEFORE_TILES := 1.0
+## Where the road has edges (loop_b) the sign stands behind the hedge, whichever way the rabbit goes. Little room is
+## left there before the screen's edge, so it is a little smaller, its middle past a car at the wall (1.43 tiles out)
+## by its half width (0.8 * 0.44 = 0.35), and nearer the crossing, where the picture is a little wider.
+const SIGN_BEHIND_WALL_TILES := 1.81
+const SIGN_BEHIND_WALL_SCALE := 0.8
+const SIGN_BEHIND_WALL_BEFORE_TILES := 0.4
 const HOP_HEIGHT := 0.8
 const HOPS_PER_S := 3.0
 
@@ -74,8 +81,13 @@ func _place_rabbit(sim: RallySim, time: float) -> void:
 	# The mesh looks toward +Z, so it looks back along -Z of the basis.
 	rabbit.transform = Transform3D(Basis.looking_at(-right * way), spot + Vector3.UP * hop)
 	var tangent := sim.track.tangent_at(at)
-	sign_post.transform = Transform3D(Basis.looking_at(Vector3(tangent.x, 0, tangent.y)),
-		Map.on_road(sim.track, at - SIGN_BEFORE_TILES, -way * WAIT_TILES, 0.0))
+	var turn := Basis.looking_at(Vector3(tangent.x, 0, tangent.y))
+	# Across from where the rabbit starts, or behind the outer side's hedge.
+	if RallyEdges.of(sim.track) == null:
+		sign_post.transform = Transform3D(turn, Map.on_road(sim.track, at - SIGN_BEFORE_TILES, -way * WAIT_TILES, 0.0))
+		return
+	sign_post.transform = Transform3D(turn.scaled(Vector3.ONE * SIGN_BEHIND_WALL_SCALE),
+		Map.on_road(sim.track, at - SIGN_BEHIND_WALL_BEFORE_TILES, -SIGN_BEHIND_WALL_TILES, 0.0))
 
 
 # A yellow warning triangle with "!" on a post, facing +Z (toward the cars that come).

@@ -77,7 +77,7 @@ const RING_UNITS := 0.62
 const RINGS_PER_S := 0.7
 const RING_Y := Shapes.WATER_Y + 0.04
 ## The four little bushes set out round the pool: angles in half turns, and how far past the water.
-const BUSH_TURNS: Array[float] = [0.19, 0.81, 1.19, 1.81]
+const BUSH_TURNS: Array[float] = [0.16, 0.84, 1.19, 1.81]
 const BUSH_PAST := Vector2(1.25, 0.85)
 const BUSH_SIZE := 0.62
 

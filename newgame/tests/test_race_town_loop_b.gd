@@ -5,6 +5,7 @@ extends "res://tests/case.gd"
 
 const Town := preload("res://scripts/race/race_town_loop_b.gd")
 const Scenery := preload("res://scripts/race/race_scenery.gd")
+const Pieces := preload("res://scripts/race/race_pieces.gd")
 const View := preload("res://scripts/race/race_party_view.gd")
 const RaceCamera := preload("res://scripts/race/race_camera.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
@@ -25,9 +26,6 @@ const CURB_EDGE := 1.15
 const SHADE_TOP := 0.1
 ## The plain lawn under the ranking, top right of the 1920x1080 picture.
 const RANKING := Rect2(1640, 0, 280, 310)
-## The whale's place, x 1125..1515 and y 480..780 of W2: its pool is round, so the oval in that box.
-const WHALE_MIDDLE := Vector2(1320, 630)
-const WHALE_HALF := Vector2(195, 150)
 ## W2 has 19 houses: two at the upper right, the others from the lower left over the top to the upper right.
 const HOUSES := 19
 ## A car's middle and roof, in units above the road.
@@ -206,14 +204,27 @@ func test_the_far_trees_stand_only_around_loop_a() -> void:
 	eq(view.find_children("FarTrees", "", true, false).size(), 1, "far tree sets around loop_a")
 
 
-func test_the_ranking_corner_and_the_whale_place_are_clear() -> void:
+# The box round the whale's body as the picture shows it.
+func _whale_box(view: View) -> Rect2:
+	var body := view.find_child("Body", true, false) as MeshInstance3D
+	var points: PackedVector3Array = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var box := Rect2(view.camera.unproject_position(body.global_transform * points[0]), Vector2.ZERO)
+	for p in points:
+		box = box.expand(view.camera.unproject_position(body.global_transform * p))
+	return box
+
+
+func test_the_ranking_corner_and_the_whale_are_clear() -> void:
 	var view := await _view("loop_b")
 	var things := _things(view)
 	var hedge := _hedge()
 	things.append(hedge)
-	# 19 houses, 9 bushes, and the hedge; of trees 10 near, 13 middle and 11 far in the woods, 5 at the edges, 5 in the
-	# notch and 6 groups of 3.
+	# 19 houses, 9 bushes at the bottom and 3 round the pool, and the hedge; of trees 10 near, 13 middle and 11 far in
+	# the woods, 5 at the edges, 5 at the notch's foot, and 6 larger and 9 smaller in the groups.
 	check(things.size() == 91 and not hedge.is_empty(), "%d things stand" % things.size())
+	var whale := _whale_box(view)
+	# The whale is some 160 px wide on the TV; a box much smaller than that would guard nothing.
+	check(whale.size.x > 120.0 and whale.size.y > 80.0, "the whale's box is only %s" % whale.size)
 	var ranked := 0
 	var whaled := 0
 	for thing in things:
@@ -221,9 +232,10 @@ func test_the_ranking_corner_and_the_whale_place_are_clear() -> void:
 			# The view's camera: working out the framing anew for every point is far too slow.
 			var at := view.camera.unproject_position(p)
 			ranked += 1 if RANKING.has_point(at) else 0
-			whaled += 1 if ((at - WHALE_MIDDLE) / WHALE_HALF).length() < 1.0 else 0
+			# The oval in the box: the whale is round, so the box's corners show the pool behind it.
+			whaled += 1 if ((at - whale.get_center()) / (whale.size * 0.5)).length() < 1.0 else 0
 	eq(ranked, 0, "points in the ranking's corner")
-	eq(whaled, 0, "points on the whale's place")
+	eq(whaled, 0, "points over the whale")
 
 
 func _box(points: PackedVector3Array) -> AABB:
@@ -280,6 +292,23 @@ func test_nothing_stands_between_the_camera_and_a_car() -> void:
 						hidden.append("progress %.1f, %.0f: behind the thing at %s" % [progress, lateral, stands])
 	parent.free()
 	check(hidden.is_empty(), "%d sight lines are blocked, first %s" % [hidden.size(), hidden.slice(0, 2)])
+
+
+func test_the_rabbit_sign_is_whole_on_the_screen_at_both_crossings() -> void:
+	var view := await _view("loop_b")
+	var sim := _session("loop_b").sim
+	var parent := Node3D.new()
+	var pieces := Pieces.new(Kit.new(), _track(), parent)
+	sim.world.rabbit.come_back(-INF)
+	for k in 2:
+		pieces.place(sim, "", sim.world.rabbit.start_of(k) - 0.5 * Rules.RABBIT_WARN_S)
+		var points: PackedVector3Array = pieces.sign_post.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		check(pieces.sign_post.visible, "no sign before crossing %d" % k)
+		var left := INF
+		for p in points:
+			left = minf(left, view.camera.unproject_position(pieces.sign_post.transform * p).x)
+		check(left >= 0.0, "crossing %d: the sign reaches %.0f px past the left edge" % [k, -left])
+	parent.free()
 
 
 func test_the_town_is_the_same_every_time() -> void:

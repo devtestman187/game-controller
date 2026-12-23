@@ -80,18 +80,22 @@ func _measure(track: RallyTrack) -> void:
 	_open_tiles = fposmod(_progress(track, Vector2(run.x, run.y)) - _open_from, _length)
 	var samples := ceili(_length / SAMPLE_TILES)
 	var shallow := _progress(track, LoopB.SHALLOW_BEND)
+	var pool := _progress(track, LoopB.BESIDE_POOL)
 	for i in samples:
 		var progress := _length * i / samples
-		# The bend turns left, so its inside is the outer side.
-		_outer.append(minf(_sample(track, -1.0, progress), _shallow_cap(progress - shallow)))
-		_inner.append(_sample(track, 1.0, progress))
+		# The bend turns left, so its inside is the outer side; the pool lies on the inner one.
+		_outer.append(minf(_sample(track, -1.0, progress),
+			_cap(progress - shallow, Rules.EDGE_SHALLOW_HALF_TILES, Rules.EDGE_SHALLOW_DEPTH_TILES)))
+		_inner.append(minf(_sample(track, 1.0, progress),
+			_cap(progress - pool, Rules.EDGE_POOL_HALF_TILES, Rules.EDGE_POOL_DEPTH_TILES)))
 
 
-# The deepest the grass may be this far along the road from the shallow bend's middle.
-func _shallow_cap(away_tiles: float) -> float:
+# The deepest the grass may be this far along the road from a capped place's middle: `deep` over `half_tiles` of road
+# to each side, then easing out to the full depth.
+func _cap(away_tiles: float, half_tiles: float, deep: float) -> float:
 	var off := absf(fposmod(away_tiles + _length / 2.0, _length) - _length / 2.0)
-	var out := clampf((off - Rules.EDGE_SHALLOW_HALF_TILES) / Rules.EDGE_SHALLOW_RAMP_TILES, 0.0, 1.0)
-	return lerpf(Rules.EDGE_SHALLOW_DEPTH_TILES, Rules.EDGE_GRASS_DEPTH_TILES, out)
+	var out := clampf((off - half_tiles) / Rules.EDGE_SHALLOW_RAMP_TILES, 0.0, 1.0)
+	return lerpf(deep, Rules.EDGE_GRASS_DEPTH_TILES, out)
 
 
 static func _progress(track: RallyTrack, spot: Vector2) -> float:
