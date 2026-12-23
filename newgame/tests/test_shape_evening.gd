@@ -102,6 +102,16 @@ func test_dusk_is_fully_down_during_every_burst() -> void:
 	eq(Evening.dark_at(6.0), 0.0, "day at the end")
 
 
+func test_the_dusk_falls_slowly_enough_for_the_rendered_picture() -> void:
+	# Rendered, a fall that took 0.058 of its dark within 0.1 s changed the picture by 5.39 percent of day; the limit is
+	# 5 percent, so at most 0.058 * 5 / 5.39 = 0.0538.
+	var most := 0.0
+	# The fall is over by 2.1 s, when the first burst opens.
+	for i in 200:
+		most = maxf(most, absf(Evening.dark_at(i * 0.01 + 0.1) - Evening.dark_at(i * 0.01)))
+	check(most <= 0.0538, "%.4f of the dusk within 0.1 s" % most)
+
+
 func _encoded(linear: Color) -> Color:
 	return linear.linear_to_srgb()
 

@@ -35,6 +35,10 @@ var _light := Light.new()
 ## The board with its target lines and without.
 var _lined: ArrayMesh
 var _plain: ArrayMesh
+## The lines alone, and their color on the way while they fade; the node over the plain board is there only then.
+var _lines: ArrayMesh
+var _ink: StandardMaterial3D = _kit.material.duplicate()
+var _fading: MeshInstance3D
 ## The part of the field the board's plate covers.
 var _frame := Constants.BOARD
 ## The layout's view and the closest one, and how far the camera is from the first to the second.
@@ -72,6 +76,7 @@ func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
 	var parts := Frames.new() if frames == null else frames
 	_lined = Models.board_mesh(puzzle, _kit.material, Kit.CREAM, parts.board_frame)
 	_plain = Models.plate_mesh(_kit.material, Kit.CREAM, parts.board_frame)
+	_lines = Models.lines_mesh(puzzle, _kit.material)
 	show_lines(true)
 	_frame = parts.board_frame
 	tray.mesh = Models.tray_mesh(_kit.material, parts.tray_frame)
@@ -147,6 +152,26 @@ func surroundings() -> Environment:
 ## The board's target lines, shown or left out. Both boards are built with the puzzle, so this builds nothing.
 func show_lines(shown: bool) -> void:
 	board.mesh = _lined if shown else _plain
+	if _fading != null:
+		remove_child(_fading)
+		_fading.queue_free()
+		_fading = null
+
+
+## gone 0 is the board with its lines, 1 without. In between the lines lie over the plain board as one mesh more, their
+## color on the way to the board's. It is the board's own kind of material, so nothing new is compiled.
+func fade_lines(gone: float) -> void:
+	if gone <= 0.0 or gone >= 1.0:
+		show_lines(gone <= 0.0)
+		return
+	board.mesh = _plain
+	if _fading == null:
+		_fading = MeshInstance3D.new()
+		_fading.mesh = _lines
+		_fading.material_override = _ink
+		_fading.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_fading)
+	_ink.albedo_color = Kit.INK.lerp(Kit.CREAM, gone)
 
 
 ## at is a field point and the angle is clockwise on screen, as the rules count it.

@@ -6,8 +6,8 @@ extends RefCounted
 ## Full dusk before the first burst opens (2.1 s); day again as the ending ends (6 s). The golden burst's hanging
 ## trails still fall while the day comes back, as in the sketch the owner picked. The last burst's flare is over at
 ## 4.34 s, so the dawn can't begin sooner.
-const DUSK_AT_S := 0.25
-const DUSK_S := 1.8
+const DUSK_AT_S := 0.1
+const DUSK_S := 1.98
 const DAWN_AT_S := 4.35
 const DAWN_S := 1.65
 ## The way back after a skip, as long as the dawn: a shorter one changes the picture by more than 5 percent of its

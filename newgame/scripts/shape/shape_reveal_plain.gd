@@ -36,6 +36,8 @@ const POP_HIGH := 5.0
 const CHANGE_AT_S := 0.95
 const RISE_S := 0.7
 const THICKEN_S := 0.5
+## The board's target lines fade as the rise begins; gone at once they look like a blink.
+const LINES_FADE_S := 0.3
 ## The stand turns one way as it comes up, then slowly past the front to show the other side.
 const TURN_BACK_DEG := -27.0
 const TURN_BACK_S := 0.6
@@ -151,7 +153,7 @@ func frame(view: Vector2, layout: Layout) -> void:
 	fireworks.position = Vector3(at.x, at.y, FIREWORKS_HEIGHT)
 
 
-## Ties the ending to the board's picture: from the next pose() on, its evening falls and its target lines go as the
+## Ties the ending to the board's picture: from the next pose() on, its evening falls and its target lines fade as the
 ## rise begins. Call it while the view still has the day's light. leave() puts both back.
 func take_over(view: View) -> void:
 	_view = view
@@ -190,7 +192,7 @@ func pose(t_s: float, dark: float = 0.0) -> void:
 	var shown_s := t_s if _skip_at_s < 0.0 else LENGTH_S + t_s - _skip_at_s
 	if _evening != null:
 		dark = _evening.apply(t_s)
-		_view.show_lines(shown_s < CHANGE_AT_S)
+		_view.fade_lines(part(shown_s, CHANGE_AT_S, LINES_FADE_S))
 		_view.come_closer(_closer.weight(t_s))
 	var lift := Color.WHITE if _evening == null else _evening.lift()
 	var color := _paint_day if lift == Color.WHITE else (_paint_day.srgb_to_linear() * lift).linear_to_srgb()
