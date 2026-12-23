@@ -202,11 +202,11 @@ expect "a real tools/affected.sh change gives every test suite" \
   "$(real_run tools/affected.sh)"
 # The committed iPhone pack: its own check (iospack); no phone test reads it.
 expect "a change under newgame/ selects newgame, iospack and tools (whole-repo key)" \
-  "$(printf 'newgame\niospack\ntools')" "$(real_run newgame/scripts/pacer.gd)"
+  "$(printf 'newgame\niospack\ntools')" "$(real_run newgame/scripts/other.gd)"
 expect "a change to the iPhone pack selects iospack and tools, not phone" "$(printf 'iospack\ntools')" \
   "$(real_run controller_app/ios/GodotMap/Runner.pck)"
 expect "another controller_app/ios file selects phone and tools" "$(printf 'phone\ntools')" \
-  "$(real_run controller_app/ios/Runner/Info.plist)"
+  "$(real_run controller_app/ios/Podfile)"
 expect "a change to ios-pack-test.sh selects iospack, tools and runner" "$(printf 'iospack\ntools\nrunner')" \
   "$(real_run tools/tests/ios-pack-test.sh)"
 expect "a change to .gitattributes still selects every suite, iospack included" "$(real_run tools/affected.sh)" \
@@ -234,11 +234,16 @@ expect "a change under packages/party_host selects look and what party_host alre
   "$(real_run packages/party_host/lib/x.dart)"
 # The Godot host package (godot_host) depends on party_host, and phone and tv read it (extra reads).
 expect "--deps godot lists party_host's closure, then packages/godot_host" \
-  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\npackages/godot_host')" \
+  "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\npackages/godot_host\nnewgame/scripts/pacer.gd\nnewgame/scripts/flags.gd\ncontroller_app/ios/Runner\ncontroller_app/ios/Runner.xcodeproj/project.pbxproj')" \
   "$(real_run --deps godot)"
 expect "a change under packages/godot_host selects godot, phone and tv (phone and tv read it)" \
   "$(printf 'phone\ntv\ngodot\ntools')" \
   "$(real_run packages/godot_host/lib/godot_host.dart)"
+# The godot suite's iOS tests read the new game's pacer and flags scripts and the phone app's iOS wiring.
+for f in newgame/scripts/pacer.gd newgame/scripts/flags.gd controller_app/ios/Runner/AppDelegate.swift \
+  controller_app/ios/Runner/PrivacyInfo.xcprivacy controller_app/ios/Runner.xcodeproj/project.pbxproj; do
+  expect "a change to $f selects godot (its tests read it)" "godot" "$(real_run "$f" | grep -x godot)"
+done
 expect "--deps phone lists packages/godot_host as an extra read" 1 "$(real_run --deps phone | grep -cx 'packages/godot_host')"
 expect "--deps tv lists packages/godot_host as an extra read" 1 "$(real_run --deps tv | grep -cx 'packages/godot_host')"
 

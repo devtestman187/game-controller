@@ -37,6 +37,8 @@
 #     tools files, so these two entries are the whole set.
 #   newgame reads packages/puzzle_game/puzzles (test_shape_library.gd reads the library puzzles) and its own script
 #     tools/newgame-tests.sh.
+#   godot (packages/godot_host) reads newgame/scripts/pacer.gd and flags.gd (godot_host_ios_pacing_test.dart) and the
+#     phone app's controller_app/ios/Runner and Runner.xcodeproj/project.pbxproj (godot_host_ios_wiring_test.dart).
 # iospack (tools/tests/ios-pack-test.sh compares the committed iPhone pack with newgame/) has newgame/ as its folder
 # and reads controller_app/ios/GodotMap, that test and .gitattributes. A change in the pack's folder does not select
 # phone: no phone test reads it (that rule is in mark(); check-cache.sh leaves the folder out of phone's key).
@@ -77,9 +79,10 @@ done <<< "$table"
 n=${#names[@]}
 
 # The extra reads (see the header): suite extra_suite[k] reads folder extra_folder[k].
-extra_suite=(look look host host phone phone phone tv puzzle puzzle phone tv newgame newgame iospack iospack iospack)
+extra_suite=(look look host host phone phone phone tv puzzle puzzle phone tv newgame newgame iospack iospack iospack godot godot godot godot)
 extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets tools/sim tools/level_new.dart packages/godot_host packages/godot_host packages/puzzle_game/puzzles tools/newgame-tests.sh
-  controller_app/ios/GodotMap tools/tests/ios-pack-test.sh .gitattributes)
+  controller_app/ios/GodotMap tools/tests/ios-pack-test.sh .gitattributes newgame/scripts/pacer.gd
+  newgame/scripts/flags.gd controller_app/ios/Runner controller_app/ios/Runner.xcodeproj/project.pbxproj)
 
 # extra_of <suite>: the extra read folders of that suite, one per line.
 extra_of() {
