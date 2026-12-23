@@ -17,6 +17,7 @@ const Roof := preload("res://scripts/shape/models/windmill_roof.gd")
 const Sails := preload("res://scripts/shape/models/windmill_sails.gd")
 const Garden := preload("res://scripts/shape/models/windmill_garden.gd")
 const TOY_SHADER := preload("res://scripts/shape/models/toy.gdshader")
+const Glow := preload("res://scripts/shape/shape_glow.gd")
 
 ## The mesh's y = 0 is the top of the round base; the node's origin is this far lower, at the base's foot.
 const BASE_HEIGHT := Plan.BASE_HEIGHT
@@ -27,6 +28,9 @@ const REACH := 40.0
 const HEIGHT := 76.0
 ## The stones' and shingles' unevenness comes from this seed, so that every windmill is the same.
 const DICE_SEED := 11
+## The toy's own light at dusk (linear luminance): a floor and a share of each paint's own, half of the pieces'.
+const OWN_LEAST := Glow.LEAST_LIGHT * 0.5
+const OWN_SHARE := Glow.OWN_LIGHT * 0.5
 
 ## Turns of the sails, in radians, clockwise from the front.
 var sail_angle := 0.0: set = _set_sail_angle
@@ -86,6 +90,9 @@ static func _paint(winner: Color) -> ShaderMaterial:
 	out.set_shader_parameter("winner", Vector4(winner.r, winner.g, winner.b, winner.a))
 	out.set_shader_parameter("window_light", 0.35)
 	out.set_shader_parameter("cloth_light", 0.35)
+	out.set_shader_parameter("own_light", 0.0)
+	out.set_shader_parameter("own_least", OWN_LEAST)
+	out.set_shader_parameter("own_share", OWN_SHARE)
 	return out
 
 
@@ -141,6 +148,11 @@ func place_parts() -> void:
 func set_lights(window: float, cloth: float) -> void:
 	material.set_shader_parameter("window_light", window)
 	material.set_shader_parameter("cloth_light", cloth)
+
+
+## dark: 0 day to 1 dusk. Half of what a piece without a model shines (shape_glow.gd).
+func set_own_light(dark: float) -> void:
+	material.set_shader_parameter("own_light", dark)
 
 
 ## The linear factor on the paint under the daylight and the sky light, to stay readable at dusk; white by day.

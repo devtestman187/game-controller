@@ -15,8 +15,8 @@ const SHADER := preload("res://scripts/shape/shape_fireworks.gdshader")
 enum Kind {STAR, ROCKET, LITTER, CRACKLE, CORE}
 
 ## Each firework: middle (x, y), when it opens (s), how far it reaches. They open 0.62 s apart. Places and reaches
-## keep every ball, and the ring, on a phone's screen left of the end card; the golden one is up and right of the
-## windmill's hub, where the turning sails cover little of it.
+## keep every ball, and the ring, on a phone's screen left of the end card. They hold until set_places(); the game's
+## closer view opens them wider (shape_burst_places.gd).
 const PLACES: Array[Vector4] = [Vector4(-20, 17.5, 2.1, 19), Vector4(15, -3, 2.72, 15), Vector4(11, 19, 3.34, 18)]
 ## Each firework: brake of the air, weight, length of the tail (s), life (s).
 const AIRS: Array[Vector4] = [Vector4(10, 13, 0.1, 1.5), Vector4(11, 12, 0.09, 1.45), Vector4(6.5, 27, 0.75, 1.9)]
@@ -32,12 +32,14 @@ const RING_TILT_RAD := Vector2(1.12, 0.42)
 const LITTER_PER_ROCKET := 26
 const CRACKLES := 64
 ## The box around every spark at every time, in stage units: wider than the widest card of the outermost spark.
-const CULL_BOX := AABB(Vector3(-48, -46, -1), Vector3(92, 92, 3))
+const CULL_BOX := AABB(Vector3(-90, -46, -1), Vector3(180, 92, 3))
 ## The tint on the windmill: its strength, how fast it flares and how fast it fades (per s).
 const TINT := 1.7
 const TINT_RISE := 14.0
 const TINT_FALL := 2.3
 
+## Where they open now, as in PLACES.
+var places := PackedVector4Array(PLACES)
 var _paint := ShaderMaterial.new()
 var _directions := PackedColorArray()
 var _numbers := PackedColorArray()
@@ -72,9 +74,15 @@ static func ends_s() -> float:
 ## Where each burst opens, in the world: for the windmill shader's burst_at. The node has to be in the tree.
 func burst_at() -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for place in PLACES:
+	for place in places:
 		out.append(global_transform * Vector3(place.x, place.y, 0.0))
 	return out
+
+
+## Opens them elsewhere; the opening times stay.
+func set_places(to: PackedVector4Array) -> void:
+	places = to
+	_paint.set_shader_parameter("place", to)
 
 
 ## Each burst's color times its strength at t_s, for the windmill shader's burst_light; black is none. dark is how far

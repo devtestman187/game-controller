@@ -25,20 +25,6 @@ static func _home(scene: Scene) -> Array:
 	return [PackedFloat32Array([view.y / layout.px_per_unit])[0], middle.x, 100.0, middle.y]
 
 
-## No firework goes past the screen, however close the view.
-func _fireworks_on_the_screen(scene: Scene, what: String) -> void:
-	var reveal := scene.celebration.reveal
-	var box := Reveal.FIREWORKS_BOX
-	var at := Vector2(reveal.fireworks.position.x, reveal.fireworks.position.y)
-	var screen := Rect2(Vector2.ZERO, Vector2((scene.get_viewport() as SubViewport).size)).grow(1.0)
-	for corner: Vector2 in [box.position, box.end]:
-		# The stage's y is up the screen, the field's down it, both from the board's middle.
-		var on := at + corner * reveal.fireworks.scale.x
-		var field := Constants.BOARD.get_center() + Vector2(on.x, -on.y)
-		var shown := scene.view.camera.unproject_position(Vector3(field.x, 0.0, field.y))
-		check(screen.has_point(shown), "%s: a firework corner at %s" % [what, shown])
-
-
 func _fills(scene: Scene, safe: Rect2, what: String) -> void:
 	var view := Vector2((scene.get_viewport() as SubViewport).size)
 	var camera := scene.view.camera

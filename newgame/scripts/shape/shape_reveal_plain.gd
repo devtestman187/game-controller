@@ -15,6 +15,7 @@ const View := preload("res://scripts/shape/shape_view.gd")
 const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
+const BurstPlaces := preload("res://scripts/shape/shape_burst_places.gd")
 const Evening := preload("res://scripts/shape/shape_evening.gd")
 const Closer := preload("res://scripts/shape/shape_closer.gd")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
@@ -130,17 +131,18 @@ func setup(done: Done, puzzle: Puzzle, material: Material) -> void:
 	visible = false
 
 
-## Puts the fireworks where a screen of this size shows them left of the end card, smaller if they would not fit.
+## Puts the fireworks on the screen. With the closer view (take_over) they open as wide as it allows; they are over
+## before the end card comes. Without it they stay left of the card, smaller if they would not fit.
 func frame(view: Vector2, layout: Layout) -> void:
 	var from := -layout.origin / layout.px_per_unit
 	var to := (view - layout.origin) / layout.px_per_unit
-	to.x = (layout.tray.position.x - layout.origin.x) / layout.px_per_unit
 	if _view != null:
-		var seen := Rect2(from, to - from).intersection(_view.close_shows())
-		from = seen.position
-		to = seen.end
-	var middle := Constants.BOARD.get_center()
-	var open := Rect2(from.x - middle.x, middle.y - to.y, to.x - from.x, to.y - from.y)
+		var close := _view.close_shows()
+		fireworks.set_places(BurstPlaces.places(_on_stage_rect(close),
+			_on_stage_rect(close.intersection(Rect2(from, to - from)))))
+		return
+	to.x = (layout.tray.position.x - layout.origin.x) / layout.px_per_unit
+	var open := _on_stage_rect(Rect2(from, to - from))
 	var size := minf(1.0, minf(open.size.x / FIREWORKS_BOX.size.x, open.size.y / FIREWORKS_BOX.size.y))
 	var least := open.position - FIREWORKS_BOX.position * size
 	var most := open.end - FIREWORKS_BOX.end * size
@@ -215,6 +217,11 @@ func _sinks(_i: int, _t_s: float) -> float:
 ## What a model adds to the moment.
 func _change(_t_s: float, _dark: float, _lift: Color) -> void:
 	pass
+
+
+static func _on_stage_rect(field: Rect2) -> Rect2:
+	var low := _on_stage(Vector2(field.position.x, field.end.y))
+	return Rect2(low, field.size)
 
 
 ## A field point on the stage: around the board's middle, y up.

@@ -18,6 +18,10 @@ uniform vec3 dusk_lift = vec3(1.0);
 // Each firework's place in the world, and its color times its strength now; black is none.
 uniform vec3 burst_at[3];
 uniform vec3 burst_light[3];
+// The toy's own soft light at dusk, 0 by day: a linear luminance of own_least and own_share of the paint's own.
+uniform float own_light = 0.0;
+uniform float own_least = 0.0;
+uniform float own_share = 0.0;
 
 const float WRAP = 0.2;
 const float SHINE = 0.1;
@@ -74,6 +78,17 @@ void fragment() {
 		vec3 toward = normalize((VIEW_MATRIX * vec4(way + INV_VIEW_MATRIX[2].xyz * 52.0, 0.0)).xyz);
 		float facing = clamp(dot(NORMAL, toward) * 0.8 + 0.2, 0.0, 1.0);
 		EMISSION += (ALBEDO * 0.8 + 0.2) * burst_light[i] * facing * facing * near;
+	}
+	// Not on the windows, which stay the brightest. The baked shade stays in it.
+	if (own_light > 0.0 && glow <= 0.9) {
+		vec3 linear = mix(paint / 12.92, pow((paint + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), paint));
+		float own = max(dot(linear, vec3(0.2126, 0.7152, 0.0722)), 0.001);
+		vec3 shine = min(linear * ((own_least + own_share * own) / own), vec3(1.0)) * COLOR.a * own_light;
+		// Compatibility takes EMISSION as sRGB, like ALBEDO.
+		if (OUTPUT_IS_SRGB) {
+			shine = mix(shine * 12.92, 1.055 * pow(shine, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), shine));
+		}
+		EMISSION += shine;
 	}
 	// Last, so that the edge, the windows and the bursts glow as before.
 	ALBEDO *= dusk_lift;

@@ -123,15 +123,16 @@ func test_again_starts_with_a_clean_board_and_todays_light() -> void:
 		scene.view.pieces.size(), "every flat piece shows")
 
 
-func test_a_resize_keeps_the_fireworks_left_of_the_card() -> void:
+func test_a_resize_keeps_the_fireworks_on_the_screen() -> void:
 	var player := await _ending("windmill")
 	var scene := player.scene
-	player.wait(96)
+	# 3 s: the bursts are up and the view is closest.
+	player.wait(48)
 	for size: Vector2i in [Vector2i(956, 440), Vector2i(1920, 1080)]:
 		(scene.get_viewport() as SubViewport).size = size
 		await settle()
-		player.wait(1)
-		_fireworks_left_of_the_card(scene, str(size))
+		scene._layout()
+		_fireworks_on_the_screen(scene, str(size))
 
 
 func test_time_up_has_no_celebration() -> void:

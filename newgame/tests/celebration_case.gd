@@ -75,18 +75,17 @@ func _nothing_left(scene: Scene, day: Array) -> void:
 	check(not scene.celebration.job.working(), "the task is joined")
 
 
-func _fireworks_left_of_the_card(scene: Scene, what: String) -> void:
+## No burst goes past the screen at the view as it is: left, right and top of each, 1.07 x its reach.
+func _fireworks_on_the_screen(scene: Scene, what: String) -> void:
 	var reveal := scene.celebration.reveal
 	if reveal == null:
 		check(false, what + ": no reveal")
 		return
-	var box := Reveal.FIREWORKS_BOX
-	var size := reveal.fireworks.scale.x
-	var at := Vector2(reveal.fireworks.position.x, reveal.fireworks.position.y)
-	var layout := scene.fit.layout
+	var screen := Rect2(Vector2.ZERO, Vector2((scene.get_viewport() as SubViewport).size)).grow(1.0)
 	var middle := Constants.BOARD.get_center()
-	# The stage's x is the field's x from the board's middle; its y is up the screen.
-	var right := layout.at_field(Vector2(middle.x + at.x + box.end.x * size, middle.y)).x
-	var left := layout.at_field(Vector2(middle.x + at.x + box.position.x * size, middle.y)).x
-	check(left >= -1.0 and right <= layout.tray.position.x + 1.0,
-		"%s: fireworks %s..%s, card from %s" % [what, left, right, layout.tray.position.x])
+	for place in reveal.fireworks.places:
+		for way: Vector2 in [Vector2(-1.07, 0), Vector2(1.07, 0), Vector2(0, 1.07)]:
+			# The stage's y is up the screen, the field's down it, both from the board's middle.
+			var on := Vector2(place.x, place.y) + way * place.w
+			var shown := scene.view.camera.unproject_position(Vector3(middle.x + on.x, 0.0, middle.y - on.y))
+			check(screen.has_point(shown), "%s: a firework at %s" % [what, shown])

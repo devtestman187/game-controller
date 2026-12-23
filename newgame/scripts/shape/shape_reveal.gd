@@ -84,7 +84,7 @@ func _place_bursts() -> void:
 	if model == null:
 		return
 	var at := PackedVector3Array()
-	for place in Fireworks.PLACES:
+	for place in fireworks.places:
 		at.append(stage.transform * fireworks.transform * Vector3(place.x, place.y, 0.0))
 	model.material.set_shader_parameter("burst_at", at)
 
@@ -115,6 +115,7 @@ func _change(t_s: float, dark: float, lift: Color) -> void:
 	# The windows come on softly at both ends of the dusk.
 	model.set_lights(lerpf(WINDOW_DAY, WINDOW_DUSK, soft(dark)), lerpf(CLOTH_DAY, CLOTH_DUSK, dark))
 	model.set_dusk_lift(lift)
+	model.set_own_light(dark)
 	model.material.set_shader_parameter("burst_light", fireworks.burst_light(t_s, dark))
 
 
