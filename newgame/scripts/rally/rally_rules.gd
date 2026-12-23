@@ -43,6 +43,11 @@ const STRONG_ALIGN_RATE_RAD_PER_S := 0.6
 ## A car this close to the road edge (or bumped last step) counts as scraping.
 const WALL_SCRAPE_MARGIN_TILES := 0.05
 
+## loop_b's help takes hold this far inside the road's edge, and on the grass points this far in toward the road: with
+## the plain wall's margin and only along the road, computer cars spent longer at the edges than at that wall before.
+const EDGE_HELP_MARGIN_TILES := 0.085
+const EDGE_GRASS_HELP_IN_DEG := 25.0
+
 ## loop_b's edges (rally_edges.gd). The grass beside the road: how far a car's middle may pass the road's edge, at most,
 ## and as a share of the free ground up to the next road, so two stretches never share a strip.
 const EDGE_GRASS_DEPTH_TILES := 0.45

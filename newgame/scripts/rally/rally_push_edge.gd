@@ -7,7 +7,8 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
-## A car stopped at the wall margin stays this far inside it, so that the steering help does not take it for scraping.
+## A car stopped at the wall margin stays this far inside it, so that loop_a's help does not take it for scraping.
+## (loop_b's help takes hold farther in; it only turns a pushed car's nose, and never slows it.)
 const INSIDE_MARGIN_TILES := 1e-6
 ## Halvings that find how far a stopped move may go: a quarter tile comes down to under a millionth.
 const HALVINGS := 18

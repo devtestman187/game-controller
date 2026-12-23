@@ -57,15 +57,6 @@ func tick(dt: float) -> void:
 	_slow_left_s = maxf(0.0, _slow_left_s - dt)
 
 
-## True when Light and Strong help should turn the car back: at the edge, the nose out, and no steer back in.
-func help_turns(pose: Pose, steer: Steer.Kind, track: RallyTrack) -> bool:
-	var edge := track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES
-	if track.distance_to_centerline(pose.x, pose.y) < edge:
-		return false
-	var side := signf(track.lateral_offset(pose.x, pose.y))
-	return _outward(pose, track, side) > 0.0 and Steer.sign_of(steer) * side >= 0.0
-
-
 ## Before the move: the bounce off a wall, and the nose turned along the road at a wall or the grass's end.
 func before_move(pose: Pose, dt: float, steer: Steer.Kind, track: RallyTrack) -> void:
 	if _against == 0.0:

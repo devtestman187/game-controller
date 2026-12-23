@@ -303,15 +303,11 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 
 # Light and Strong: ease the heading toward the road.
 func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: SteeringHelp.Help, bumped_last: bool) -> void:
-	var scraping: bool
+	var margin := Rules.WALL_SCRAPE_MARGIN_TILES
 	if CarEdges.RallyEdges.of(track) != null:
-		_take_pose()
-		scraping = edges.help_turns(_pose, steer, track)
-	else:
-		var edge := track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES
-		scraping = bumped_last or track.distance_to_centerline(x, y) >= edge
+		margin = Rules.EDGE_HELP_MARGIN_TILES
 	var rate := 0.0
-	if scraping:
+	if bumped_last or track.distance_to_centerline(x, y) >= track.road_width / 2.0 - margin:
 		rate = Rules.WALL_TURN_RATE_RAD_PER_S
 		# On the grass it beats a held stick by that whole rate, so the car is soon along the road again.
 		if edges.on_grass() and steer != Steer.Kind.NONE:
@@ -321,7 +317,9 @@ func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: Steering
 	else:
 		return
 	var along := track.tangent_at(track.nearest_progress(x, y))
-	var error := fposmod(atan2(along.y, along.x) - heading, TAU)
+	# On the grass the way back leads toward the road, not only along it (grass_side is 0 elsewhere).
+	var back := edges.grass_side * deg_to_rad(Rules.EDGE_GRASS_HELP_IN_DEG)
+	var error := fposmod(atan2(along.y, along.x) - back - heading, TAU)
 	if error > PI:
 		error -= TAU
 	var max_turn := rate * _turn_scale() * dt
