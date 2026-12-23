@@ -15,6 +15,8 @@
 # Race: a suite is recorded only when its key, taken again after it passed, equals the key taken before the
 # run (cache_record_if_same), so an edit made during the run is never recorded as a pass.
 # The cache file is .dart_tool/check-cache.tsv: one "<suite><TAB><key><TAB><epoch>" line per suite.
+# Inside the tools suite, selftest.sh also remembers each script's pass under that script's own key
+# (tools/selftest-remember.sh, .dart_tool/selftest-passes.tsv), so a rerun runs only what did not pass.
 # Uses check.sh's variables: root, cached.
 
 cache_file="$root/.dart_tool/check-cache.tsv"
@@ -22,6 +24,8 @@ SECS_PER_MIN=60
 SECS_PER_HOUR=3600
 SECS_PER_DAY=86400
 cached=0 # the suites skipped so far, for the summary line
+# tools/selftest.sh remembers each script's pass in this file; without the variable (--no-cache) it runs them all.
+export SELFTEST_PASSES="$root/.dart_tool/selftest-passes.tsv"
 
 # load_suite_folders: one `affected.sh --deps-all` pass for the whole check.sh process: it sets
 # cache_deps_<suite> to the suite's folders, one per line (what `affected.sh --deps <suite>` prints). Later
@@ -75,8 +79,48 @@ suite_key() {
     cache_key="$(git hash-object --stdin < /dev/null)"
     return 0
   fi
-  cache_key="$(cd "$root" && printf '%s\n' "${files[@]}" | git hash-object --stdin-paths |
-    paste -d ' ' - <(printf '%s\n' "${files[@]}") | git hash-object --stdin)"
+  cache_key="$(cd "$root" && blob_lines "${files[@]}" | git hash-object --stdin)"
+}
+
+# blob_lines <file>...: one "<blob> <path>" line per file (the current directory is the repository root).
+blob_lines() {
+  printf '%s\n' "$@" | git hash-object --stdin-paths | paste -d ' ' - <(printf '%s\n' "$@")
+}
+
+# content_key <folder>...: sets cache_key to a hash of one "<blob> <path>" line per file under the folders and the four
+# check files, as suite_key does, but quicker (selftest-remember.sh takes it after every script): a clean file's blob
+# comes from the index, only changed and untracked files are read. Empty, so nothing is remembered, when git fails,
+# a path needs quoting, or a file is marked assume-unchanged or skip-worktree (git would not notice its change).
+content_key() {
+  local f
+  local -a spec=()
+  for f in "$@" tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock; do
+    spec+=("$f")
+    case "$f" in *'*'*) spec+=("$f/*") ;; esac
+  done
+  cache_key="$(cd "$root" && key_lines "${spec[@]}" | LC_ALL=C sort -u && [ "${PIPESTATUS[0]}" = 0 ])" || {
+    cache_key=""
+    return 0
+  }
+  cache_key="$(git hash-object --stdin <<< "$cache_key")"
+}
+
+# key_lines <pathspec>...: content_key's lines, unsorted; 1 when no safe key exists.
+key_lines() {
+  local flags index changed f
+  local -a dirty=()
+  flags="$(git -c core.quotePath=off ls-files -v -- "$@")" || return 1
+  if grep -q '^[a-zS] ' <<< "$flags"; then return 1; fi
+  index="$(git -c core.quotePath=off ls-files -s -- "$@")" || return 1
+  changed="$(git -c core.quotePath=off ls-files -m -o --exclude-standard -- "$@")" || return 1
+  case $'\n'"$changed" in *$'\n"'*) return 1 ;; esac
+  while IFS= read -r f; do
+    [ -n "$f" ] && [ -f "$f" ] && dirty+=("$f")
+  done <<< "$changed"
+  # The index's clean files: "<mode> <blob> <stage><TAB><path>", without those listed as changed.
+  awk -F '\t' 'NR == FNR { changed[$0] = 1; next } NF == 2 && !($2 in changed) { split($1, a, " "); print a[2] " " $2 }' \
+    <(printf '%s\n' "$changed") <(printf '%s\n' "$index") || return 1
+  if [ ${#dirty[@]} -gt 0 ]; then blob_lines "${dirty[@]}" || return 1; fi
 }
 
 # cache_lookup <suite>: 0 when the cache file records a passing run of the suite with the same key.
@@ -90,7 +134,12 @@ cache_lookup() {
   esac
   suite_key "$1"
   [ -n "$cache_key" ] || return 1
-  cache_epoch="$(awk -F '\t' -v s="$1" -v k="$cache_key" \
+  cache_find "$1" "$cache_key"
+}
+
+# cache_find <name> <key>: 0 when the cache file records that pass; sets cache_epoch.
+cache_find() {
+  cache_epoch="$(awk -F '\t' -v s="$1" -v k="$2" \
     '$1 == s && $2 == k && $3 ~ /^[0-9]+$/ { t = $3 } END { if (t != "") print t }' "$cache_file" 2> /dev/null)"
   [ -n "$cache_epoch" ]
 }

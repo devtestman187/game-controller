@@ -67,6 +67,7 @@ run-wave-refusals4-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock 
 run-wave-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
 selftest-limits-test.sh | - | a temp copy
 selftest-lock-test.sh | - | a temp copy
+selftest-remember-test.sh | - | a temp copy
 selftest-suite-test.sh | - | a temp copy and runner-suite.txt
 selftest-test.sh | - | a temp copy
 sentry-upload-test.sh | - | a fake uploader

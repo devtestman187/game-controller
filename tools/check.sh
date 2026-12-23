@@ -240,7 +240,7 @@ if [ "$jobs" -gt 1 ]; then
   . "$root/tools/check-par.sh"
 fi
 
-if [ "$cache" = 1 ] && [ -f "$root/tools/check-cache.sh" ]; then . "$root/tools/check-cache.sh"; else cache=0; fi
+if [ "$cache" = 1 ] && [ -f "$root/tools/check-cache.sh" ]; then . "$root/tools/check-cache.sh"; else cache=0; unset SELFTEST_PASSES; fi
 
 # Every name asked for must exist.
 for w in ${wanted[@]+"${wanted[@]}"}; do

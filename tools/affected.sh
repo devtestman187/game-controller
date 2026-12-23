@@ -8,6 +8,7 @@
 #   bash tools/affected.sh --not [paths...]   the other suites, one line, for CHECK_SKIP
 #   bash tools/affected.sh --deps <suite>     folders of the suite's package and its dependencies
 #   bash tools/affected.sh --deps-all         every suite's --deps folders in one pass
+#   bash tools/affected.sh --script-reads <script>...   each tools test script's own folders, one line each
 #
 # Output: test suite names one per line in check.sh order (never format or analyze). --not prints
 # the complement on one space-separated line (a blank line when every suite is selected). --deps
@@ -160,23 +161,48 @@ for ((i = 0; i < n; i++)); do
   clos[i]="$seen"
 done
 
-# tool_reads_load: the one parser of tools/tests/outside-reads.txt. Sets tool_reads to the sorted outside paths of
-# the tools suite's scripts (every tools/tests/*-test.sh outside runner-suite.txt, ios-pack-test.sh aside), or to
-# "." when a script has no row, a * or empty row, or the table is missing: the whole repo, the safe side.
-tool_reads=()
-tool_reads_load() {
-  local table=tools/tests/outside-reads.txt f s name paths reason p all=""
-  local -A row=() runner=()
-  local -a list=()
-  tool_reads=(.)
-  [ -f "$table" ] || return 0
+# tool_rows_load: the one parser of tools/tests/outside-reads.txt. Sets tool_row[<script>] to the paths field of its
+# rows. Fails when the table is missing.
+tool_rows_load() {
+  local table=tools/tests/outside-reads.txt name paths reason
+  declare -gA tool_row=()
+  [ -f "$table" ] || return 1
   while IFS='|' read -r name paths reason || [ -n "$name" ]; do
     name="${name//[[:space:]]/}"
     case "$name" in '' | \#*) continue ;; esac
     paths="${paths//$'\r'/}"
     [ -n "${paths//[[:space:]]/}" ] || paths='*'
-    row[$name]+=" $paths"
+    tool_row[$name]+=" $paths"
   done < "$table"
+}
+
+# script_reads <script>: sets reads to the outside paths of one script's row (none for -), or to "." when it has no
+# row or a * or empty one: the whole repo, the safe side.
+reads=()
+script_reads() {
+  local p
+  local -a list=()
+  reads=(.)
+  [ -n "${tool_row[$1]:-}" ] || return 0
+  read -ra list <<< "${tool_row[$1]}"
+  for p in "${list[@]}"; do
+    [ "$p" != '*' ] || return 0
+  done
+  reads=()
+  for p in "${list[@]}"; do
+    [ "$p" = - ] || reads+=("$p")
+  done
+}
+
+# tool_reads_load: sets tool_reads to the sorted outside paths of the tools suite's scripts (every
+# tools/tests/*-test.sh outside runner-suite.txt, ios-pack-test.sh aside), or to "." when one of them reads the
+# whole repo or the table is missing.
+tool_reads=()
+tool_reads_load() {
+  local f s p all=""
+  local -A runner=()
+  tool_reads=(.)
+  tool_rows_load || return 0
   if [ -f tools/tests/runner-suite.txt ]; then
     while read -r s || [ -n "$s" ]; do
       s="${s%$'\r'}"
@@ -187,14 +213,10 @@ tool_reads_load() {
     [ -f "$f" ] || continue
     s="${f##*/}"
     [ "$s" = ios-pack-test.sh ] || [ -n "${runner[$s]:-}" ] && continue
-    [ -n "${row[$s]:-}" ] || return 0
-    read -ra list <<< "${row[$s]}"
-    for p in "${list[@]}"; do
-      case "$p" in
-        '*') return 0 ;;
-        -) ;;
-        *) all+="$p"$'\n' ;;
-      esac
+    script_reads "$s"
+    for p in ${reads[@]+"${reads[@]}"}; do
+      [ "$p" != . ] || return 0
+      all+="$p"$'\n'
     done
   done
   tool_reads=()
@@ -299,6 +321,22 @@ mark() {
   esac
   every=1
 }
+
+# --script-reads <script>...: one "<script> <folder>..." line per tools test script, what its own key covers: tools
+# and its row's paths, or "." (selftest-remember.sh). A missing table gives "." for every one.
+if [ "${1:-}" = --script-reads ]; then
+  shift
+  tool_rows_load || tool_row=()
+  for s in "$@"; do
+    script_reads "$s"
+    if [ "${reads[*]:-}" = . ]; then
+      echo "$s ."
+    else
+      echo "$s tools${reads[*]:+ ${reads[*]}}"
+    fi
+  done
+  exit 0
+fi
 
 deps_mode=0
 deps_all=0
