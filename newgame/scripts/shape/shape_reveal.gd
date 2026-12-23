@@ -98,7 +98,7 @@ func _sinks(i: int, t_s: float) -> float:
 	return 0.0 if model == null else part(t_s, _round_at(i) + SINK_AFTER_S, SINK_LONG_S)
 
 
-func _change(t_s: float, dark: float) -> void:
+func _change(t_s: float, dark: float, lift: Color) -> void:
 	if model == null:
 		return
 	model.visible = t_s > CHANGE_AT_S
@@ -114,6 +114,7 @@ func _change(t_s: float, dark: float) -> void:
 	model.place_parts()
 	# The windows come on softly at both ends of the dusk.
 	model.set_lights(lerpf(WINDOW_DAY, WINDOW_DUSK, soft(dark)), lerpf(CLOTH_DAY, CLOTH_DUSK, dark))
+	model.set_dusk_lift(lift)
 	model.material.set_shader_parameter("burst_light", fireworks.burst_light(t_s, dark))
 
 

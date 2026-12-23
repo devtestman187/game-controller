@@ -143,6 +143,13 @@ func set_lights(window: float, cloth: float) -> void:
 	material.set_shader_parameter("cloth_light", cloth)
 
 
+## The linear factor on the paint under the daylight and the sky light, to stay readable at dusk; white by day.
+func set_dusk_lift(lift: Color) -> void:
+	# Compatibility takes ALBEDO as sRGB and makes it linear afterward, so the factor goes in as sRGB too.
+	var on_paint := lift.linear_to_srgb()
+	material.set_shader_parameter("dusk_lift", Vector3(on_paint.r, on_paint.g, on_paint.b))
+
+
 func triangle_count() -> int:
 	return _triangles
 

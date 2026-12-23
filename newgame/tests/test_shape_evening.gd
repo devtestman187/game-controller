@@ -35,7 +35,8 @@ func _ending(shadows: bool) -> Array:
 func _light_of(view: View) -> Array:
 	var env := view.surroundings()
 	var sun := view.sun_light()
-	return [env.background_color, env.ambient_light_color, env.ambient_light_energy, sun.light_color, sun.light_energy]
+	return [env.background_color, env.ambient_light_color, env.ambient_light_energy, sun.light_color, sun.light_energy,
+		sun.shadow_opacity]
 
 
 func test_the_day_is_back_to_the_last_number_after_the_ending() -> void:

@@ -13,6 +13,8 @@ uniform vec4 winner = vec4(0.0);
 // The lit windows, and apart from them the light that comes through the sails' cloth.
 uniform float window_light = 0.35;
 uniform float cloth_light = 0.35;
+// Dusk's light alone would leave the toy nearly black; this brightens what the sun and the sky light show of it.
+uniform vec3 dusk_lift = vec3(1.0);
 // Each firework's place in the world, and its color times its strength now; black is none.
 uniform vec3 burst_at[3];
 uniform vec3 burst_light[3];
@@ -73,6 +75,8 @@ void fragment() {
 		float facing = clamp(dot(NORMAL, toward) * 0.8 + 0.2, 0.0, 1.0);
 		EMISSION += (ALBEDO * 0.8 + 0.2) * burst_light[i] * facing * facing * near;
 	}
+	// Last, so that the edge, the windows and the bursts glow as before.
+	ALBEDO *= dusk_lift;
 	// Less of the all-around light from below than from the sky.
 	AO = mix(0.7, 1.0, sky);
 }

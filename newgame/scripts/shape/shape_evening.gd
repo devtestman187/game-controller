@@ -16,19 +16,27 @@ const BACK_S := 1.6
 const SOFT_PART := 0.15
 ## Below this the day's own values are written, not ones computed back from them.
 const DAY_DARK := 1.0e-6
-## The dusk's colors: deep blue around the board, and blue light so that the cream board turns to night blue.
-const SKY_DUSK := Color("#222c60")
-const SUN_DUSK := Color("#b4bcff")
-const AIR_DUSK := Color("#4c66e6")
+## The dusk's colors, the sketch's sky and sun; the sky light is bluer than the sketch's, which painted its board
+## navy where this one stays cream and has only the light to turn it.
+const SKY_DUSK := Color("#1d2657")
+const SUN_DUSK := Color("#a9b8ff")
+const AIR_DUSK := Color("#2f50f5")
 ## Halfway the light is a little violet, as at sunset, and not gray.
 const SUNSET := Color(0.035, -0.0204, 0.1, 0.0)
 ## How much of the day's sun and sky light stays at full dusk.
-const SUN_KEPT := 0.11
+const SUN_KEPT := 0.08
 const AIR_KEPT := 0.44
 ## The same for Compatibility with shadows, which encodes the two lights each and adds them: a faint light there still
 ## shows strongly, so the sun keeps less.
-const SUN_KEPT_ADDED := 0.25
+const SUN_KEPT_ADDED := 0.14
 const AIR_KEPT_ADDED := 0.62
+## The board's light would leave what stands on it nearly black, so the model and the pieces make up for it (lift()):
+## this much of the day's linear light, red, green and blue, is what the sketch's dusk light left on its toy.
+const TOY_KEPT := Color(0.214, 0.271, 0.649)
+## How high the sun stands over an upward face, to add its light to the sky's.
+const SUN_ON_UP := 0.869
+## The moon's shadow is soft, as in the sketch: the day's would cut a near black shape into the navy board.
+const SHADOW_OPACITY_DUSK := 0.45
 ## Light energy is mixed as the screen shows it, so that the picture darkens evenly.
 const SCREEN_GAMMA := 2.2
 
@@ -42,6 +50,7 @@ var _sun_day: Color
 var _sun_energy_day: float
 var _air_day: Color
 var _air_energy_day: float
+var _shadow_day: float
 var _dark := 0.0
 var _back_from_s := -1.0
 var _back_dark := 0.0
@@ -59,6 +68,7 @@ func _init(sun: DirectionalLight3D, env: Environment, adds: bool) -> void:
 	_sun_energy_day = sun.light_energy
 	_air_day = env.ambient_light_color
 	_air_energy_day = env.ambient_light_energy
+	_shadow_day = sun.shadow_opacity
 
 
 static func adds_light(sun: DirectionalLight3D) -> bool:
@@ -83,6 +93,22 @@ func apply(t_s: float) -> float:
 	return _dark
 
 
+## The linear factor, red, green and blue, for the paint of what stands on the board, so that under the light apply()
+## set it is as bright as in the sketch. White by day.
+func lift() -> Color:
+	if _dark <= DAY_DARK:
+		return Color.WHITE
+	var day := _on_up(_sun_day, _sun_energy_day, _air_day, _air_energy_day)
+	var now := _on_up(_sun.light_color, _sun.light_energy, _env.ambient_light_color, _env.ambient_light_energy)
+	return Color(_energy(day.r, TOY_KEPT.r, _dark) / now.r, _energy(day.g, TOY_KEPT.g, _dark) / now.g,
+		_energy(day.b, TOY_KEPT.b, _dark) / now.b)
+
+
+## The sun's and the sky's light together on an upward face, linear.
+static func _on_up(sun: Color, sun_energy: float, air: Color, air_energy: float) -> Color:
+	return sun.srgb_to_linear() * (sun_energy * SUN_ON_UP) + air.srgb_to_linear() * air_energy
+
+
 ## From t_s on, apply() leads from the present dusk back to day in BACK_S.
 func go_back(t_s: float) -> void:
 	_back_from_s = t_s
@@ -98,6 +124,7 @@ func restore() -> void:
 	_env.ambient_light_energy = _air_energy_day
 	_sun.light_color = _sun_day
 	_sun.light_energy = _sun_energy_day
+	_sun.shadow_opacity = _shadow_day
 	_changed = false
 
 
@@ -108,6 +135,7 @@ func _write(dark: float) -> void:
 	_env.ambient_light_energy = _energy(_air_energy_day, _air_kept, dark)
 	_sun.light_color = _between(_sun_day, SUN_DUSK, dark)
 	_sun.light_energy = _energy(_sun_energy_day, _sun_kept, dark)
+	_sun.shadow_opacity = lerpf(_shadow_day, SHADOW_OPACITY_DUSK, dark)
 
 
 static func _between(day: Color, dusk: Color, dark: float) -> Color:

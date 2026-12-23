@@ -75,6 +75,10 @@ var _back: PackedFloat32Array
 var _thick: PackedFloat32Array
 ## For each piece: how much bigger its pop makes it.
 var _grows: PackedFloat32Array
+## The pieces' own copy of the board's material, so that dusk can lift their paint and not the board's; and its color
+## by day.
+var _paint: BaseMaterial3D
+var _paint_day: Color
 ## The board's picture and its evening, between take_over() and leave().
 var _view: View
 var _evening: Evening
@@ -89,6 +93,8 @@ func setup(done: Done, puzzle: Puzzle, material: Material) -> void:
 	fireworks.position.z = FIREWORKS_HEIGHT
 	stage.add_child(fireworks)
 	_puzzle_id = done.puzzle_id
+	_paint = material.duplicate() as BaseMaterial3D
+	_paint_day = _paint.albedo_color
 	# A later piece of the puzzle's picture lies higher on the board.
 	var layers: Dictionary[String, int] = {}
 	for i in puzzle.pieces.size():
@@ -112,7 +118,7 @@ func setup(done: Done, puzzle: Puzzle, material: Material) -> void:
 		box.position = target - box.size / 2.0
 		picture = box if pieces.is_empty() else picture.merge(box)
 		var node := MeshInstance3D.new()
-		node.mesh = Models.piece_mesh(piece, material)
+		node.mesh = Models.piece_mesh(piece, _paint)
 		stage.add_child(node)
 		pieces.append(node)
 	pivot = Vector3(picture.get_center().x, picture.get_center().y, 0.0)
@@ -173,6 +179,8 @@ func pose(t_s: float, dark: float = 0.0) -> void:
 	if _evening != null:
 		dark = _evening.apply(t_s)
 		_view.show_lines(shown_s < CHANGE_AT_S)
+	var lift := Color.WHITE if _evening == null else _evening.lift()
+	_paint.albedo_color = _paint_day if lift == Color.WHITE else (_paint_day.srgb_to_linear() * lift).linear_to_srgb()
 	_pose_stand(shown_s)
 	var thick := soft(part(shown_s, CHANGE_AT_S, THICKEN_S))
 	var step := minf(POP_STEP_S, POP_SPAN_S / maxi(pieces.size() - 1, 1))
@@ -182,7 +190,7 @@ func pose(t_s: float, dark: float = 0.0) -> void:
 		var pop := part(shown_s, POP_AT_S + i * step, POP_LONG_S)
 		pieces[i].transform = stand.transform * _on_the_stand(i, thick, pop, sinks)
 	fireworks.set_time(shown_s)
-	_change(shown_s, dark)
+	_change(shown_s, dark, lift)
 
 
 ## How far piece i has handed over to a model's part: 0 not at all, 1 gone.
@@ -191,7 +199,7 @@ func _sinks(_i: int, _t_s: float) -> float:
 
 
 ## What a model adds to the moment.
-func _change(_t_s: float, _dark: float) -> void:
+func _change(_t_s: float, _dark: float, _lift: Color) -> void:
 	pass
 
 
