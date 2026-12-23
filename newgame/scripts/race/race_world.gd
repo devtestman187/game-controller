@@ -10,6 +10,7 @@ const Scenery := preload("res://scripts/race/race_scenery.gd")
 const Cars := preload("res://scripts/race/race_cars.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const RaceCamera := preload("res://scripts/race/race_camera.gd")
+const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
@@ -35,6 +36,10 @@ var _cars: Cars
 var _pieces: Pieces
 var _whale: Whale
 var _camera: RaceCamera
+var _above := CameraAbove.new()
+## Where Behind last stood the camera, and the pointer as the cars stood it: what a view from above changes.
+var _behind: Transform3D
+var _marker_stood: Transform3D
 var _drivers: Dictionary[String, MeshInstance3D] = {}
 var _poses: Poses
 ## The race whose drivers are shown.
@@ -59,6 +64,23 @@ func _ready() -> void:
 	camera.make_current()
 
 
+## Near, Far or Behind, and the tilt of the two from above (kept from 40 to 80 degrees). It shows at once, also while
+## the race stands behind a panel.
+func set_camera_view(view: CameraAbove.View, tilt_deg: float) -> void:
+	_above.view = view
+	_above.tilt_deg = clampf(tilt_deg, CameraAbove.TILT_LEAST_DEG, CameraAbove.TILT_MOST_DEG)
+	if _session != null:
+		_stand_camera()
+
+
+func camera_view() -> CameraAbove.View:
+	return _above.view
+
+
+func camera_tilt_deg() -> float:
+	return _above.tilt_deg
+
+
 ## The car size picture setting, from the next update on.
 func set_car_scale(car_scale: float) -> void:
 	_cars.resize(car_scale)
@@ -72,6 +94,9 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 		_whale.update(step_s, session, _cars.car_looks())
 	_cars.place(session)
 	_cars.write()
+	_marker_stood = _marker().transform
+	if session != _session:
+		_above.restart()
 	_pose_drivers(session, step_s)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
@@ -80,7 +105,27 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	var to := session.blend.to_of(RaceSession.PLAYER_ID, session.sim)
 	var from := session.blend.from_of(RaceSession.PLAYER_ID, to)
 	var car: RallyCar = session.sim.cars[RaceSession.PLAYER_ID]
-	_camera.follow(session.sim.track, lerpf(from.distance, to.distance, share), car.cruise, time_s)
+	var progress := lerpf(from.distance, to.distance, share)
+	_camera.follow(session.sim.track, progress, car.cruise, time_s)
+	_behind = camera.transform
+	_above.follow(session.sim.track, progress, time_s)
+	_stand_camera()
+
+
+func _marker() -> Node3D:
+	return cars[RaceSession.PLAYER_ID].get_node("Marker") as Node3D
+
+
+# The camera and the pointer for the view that is on, from where the cars were last placed.
+func _stand_camera() -> void:
+	var car := cars[RaceSession.PLAYER_ID]
+	if _above.view == CameraAbove.View.BEHIND:
+		camera.fov = RaceCamera.FOV_DEG
+		camera.transform = _behind
+		_marker().transform = _marker_stood
+	else:
+		_above.stand(camera, car.position)
+		CameraAbove.lean(_marker(), car, camera.transform.basis)
 
 
 ## Where the things of the town stand, in tiles.

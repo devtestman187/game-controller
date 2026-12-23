@@ -70,6 +70,7 @@ func _ready() -> void:
 		race_file = RaceFile.new()
 	_options = Sliders.load_from(race_file)
 	world = RaceWorld.new()
+	world.set_camera_view(RaceWorld.CameraAbove.View.NEAR, RaceWorld.CameraAbove.TILT_START_DEG)
 	for part: Node in [world, hud, start_card, places_card, sliders, back]:
 		add_child(part)
 	# No focus: a remote's and the keys' arrows keep steering, and their OK cannot leave by accident.
