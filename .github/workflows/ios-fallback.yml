@@ -313,17 +313,22 @@ jobs:
           echo "Apple's tool ended with $code and said:"
           sed -E -e 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/***/g' \
             -e 's/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/***/g' "$out" | cut -c1-500 | tail -n 60
-          if [ "$code" -ne 0 ] || grep -qiE 'failed|\*\*\* error|error:|status code: [45]' "$out"; then
+          # Only Apple's own result lines count. A lone "ERROR: ... Failed to create URL" line also comes with a good
+          # upload (run 51247946099).
+          if [ "$code" -ne 0 ] || grep -qiE '(verify|upload) failed|\*\*\* error|validation failed|status code: [45]|build-status: *invalid' "$out"; then
             echo "WRONG: Apple refused it or could not be reached"
             [ "$what" = check ] || echo "Look in TestFlight before starting again: it may have arrived all the same"
             exit 1
           fi
-          if [ "$what" = check ]; then echo "ok Apple's check found nothing wrong (nothing was sent to TestFlight)"; exit 0; fi
-          if ! grep -qiE 'no errors|succe(ss|eded)|processing' "$out"; then
-            echo "NOT CLEAR: Apple's tool did not say that it worked. Look in TestFlight before starting again"
+          if [ "$what" = check ] && grep -q 'VERIFY SUCCEEDED with no errors' "$out"; then
+            echo "ok Apple's check found nothing wrong (nothing was sent to TestFlight)"
+          elif [ "$what" = send ] && grep -q 'UPLOAD SUCCEEDED with no errors' "$out" \
+            && grep 'BUILD-STATUS:' "$out" | tail -n 1 | grep -qE 'BUILD-STATUS: *(VALID|PROCESSING)[[:space:]]*$'; then # the last one counts
+            echo "ok sent to TestFlight: version $VERSION, build $BUILD"
+          else
+            echo "NOT CLEAR: Apple's tool did not say that it worked. After a send, look in TestFlight before starting again"
             exit 1
           fi
-          echo "ok sent to TestFlight: version $VERSION, build $BUILD"
           APPLE
 
       - name: Apple checks the app
