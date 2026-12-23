@@ -71,6 +71,8 @@ var _levels := PackedFloat32Array()
 var _ages := PackedFloat32Array()
 ## By car: the side of the head the arrow took as it came out, 1 right and -1 left.
 var _sides := PackedFloat32Array()
+## By car: 1 while any shape of theirs is out. A driver with nothing out and nothing new is passed over.
+var _out := PackedByteArray()
 ## The arrows', stars' and puffs' draws, how many of each are placed in this picture, and each draw's whole buffer: it
 ## is written at once, which the headless renderer keeps too, so that the tests read what is drawn.
 var _draws: Array[MultiMeshInstance3D] = []
@@ -78,6 +80,7 @@ var _counts := PackedInt32Array()
 var _buffers: Array[PackedFloat32Array] = []
 # The picture being placed: its camera, the screen's size, the ranking's corner, and the pixels of one unit at depth 1.
 var _camera: Camera3D
+var _view := Transform3D.IDENTITY
 var _screen := Vector2.ZERO
 var _keep_off := Rect2()
 var _focal := 0.0
@@ -97,6 +100,7 @@ func _init(kit: Kit, parent: Node, cars: Dictionary[String, Node3D], drivers: Di
 	_levels.resize(_ids.size() * Shape.size())
 	_ages.resize(_levels.size())
 	_sides.resize(_ids.size())
+	_out.resize(_ids.size())
 	_px.resize(WIN_AT.size())
 	_depths.resize(WIN_AT.size())
 	arrows = _multi(kit, Meshes.arrow(), "Arrows", ARROW_AT.size(), parent)
@@ -108,16 +112,22 @@ func _init(kit: Kit, parent: Node, cars: Dictionary[String, Node3D], drivers: Di
 ## One picture, `step_s` after the last. `keep_off` is the screen's corner that stays free of shapes.
 func update(step_s: float, poses: Poses, camera: Camera3D, keep_off: Rect2) -> void:
 	_camera = camera
+	_view = camera.global_transform.orthonormalized()
 	_keep_off = keep_off
 	_screen = camera.get_viewport().get_visible_rect().size
 	_focal = _screen.y / 2.0 / tan(deg_to_rad(camera.fov) / 2.0)
 	_counts.fill(0)
 	for car in _ids.size():
 		var state := poses.of(_ids[car])
+		# A lean or nothing has no shape, and one that has gone needs no more work.
+		if state.kind <= DriverState.Kind.TURN and _out[car] == 0:
+			continue
+		_out[car] = 0
 		for shape in Shape.size():
 			var at := car * Shape.size() + shape
 			_advance(at, REACTION[shape], state, step_s)
 			if _levels[at] > 0.0:
+				_out[car] = 1
 				_place(car, shape as Shape, at)
 	for i in _draws.size():
 		_show(_draws[i], _counts[i])
@@ -146,10 +156,22 @@ static func _show(many: MultiMeshInstance3D, count: int) -> void:
 # The next shape of a draw: a buffer holds three rows of four numbers for each place.
 func _put(draw: int, at: Transform3D) -> void:
 	var from := _counts[draw] * PLACE_NUMBERS
-	for row in 3:
-		for column in 3:
-			_buffers[draw][from + row * 4 + column] = at.basis[column][row]
-		_buffers[draw][from + row * 4 + 3] = at.origin[row]
+	var x := at.basis.x
+	var y := at.basis.y
+	var z := at.basis.z
+	var to := at.origin
+	_buffers[draw][from] = x.x
+	_buffers[draw][from + 1] = y.x
+	_buffers[draw][from + 2] = z.x
+	_buffers[draw][from + 3] = to.x
+	_buffers[draw][from + 4] = x.y
+	_buffers[draw][from + 5] = y.y
+	_buffers[draw][from + 6] = z.y
+	_buffers[draw][from + 7] = to.y
+	_buffers[draw][from + 8] = x.z
+	_buffers[draw][from + 9] = y.z
+	_buffers[draw][from + 10] = z.z
+	_buffers[draw][from + 11] = to.z
 	_counts[draw] += 1
 
 
@@ -188,6 +210,8 @@ func _place(car: int, shape: Shape, at: int) -> void:
 		_px[i] = middle + Vector2(offsets[i].x * side, -offsets[i].y) * _unit_px
 		_depths[i] = depth
 	if shape == Shape.WIN_STARS:
+		if age == 0.0:
+			_win.forget()
 		_lay_win_stars(driver, middle)
 	_emit_flat(shape, offsets.size(), age, _levels[at])
 
@@ -218,7 +242,7 @@ func _lay_puffs(car: int, age: float) -> void:
 
 
 func _depth(point: Vector3) -> float:
-	return (_camera.global_position - point).dot(_camera.global_basis.z)
+	return (_view.origin - point).dot(_view.basis.z)
 
 
 # The right of the head, unless the arrow has no room there.
@@ -275,7 +299,7 @@ func _emit_flat(shape: Shape, count: int, age: float, level: float) -> void:
 		var depth := _depths[i] - LIFT * _unit
 		var spot := _camera.project_position(_px[i] + shift + Vector2(0.0, -bob * _unit_px), depth)
 		# Nearer the camera, smaller by as much, so that it shows as large as at the head.
-		var face := Basis(_camera.global_basis.z, rock) * _camera.global_basis
+		var face := Basis(_view.basis.z, rock) * _view.basis
 		var placed := Transform3D(face.scaled_local(Vector3.ONE * size * depth / _depths[i]), spot)
 		_put(ARROW_DRAW if shape == Shape.ARROW else STAR_DRAW, placed)
 
@@ -286,4 +310,4 @@ func _emit_puffs(age: float, level: float) -> void:
 	for i in PUFF_AT.size():
 		var size := SIZE[Shape.PUFFS] * _unit * _pop(level) * grown * (1.0 if i == 1 else SIDE_PUFF)
 		var spot := _camera.project_position(_px[i] + shift, _depths[i])
-		_put(PUFF_DRAW, Transform3D(_camera.global_basis.scaled_local(Vector3.ONE * size), spot))
+		_put(PUFF_DRAW, Transform3D(_view.basis.scaled_local(Vector3.ONE * size), spot))

@@ -136,9 +136,9 @@ func _wanted_side(car: RallyCar, leaning: bool) -> int:
 		return 0
 	var progress := car.race_distance(_sim.track)
 	var bend := _road.bend_deg_per_tile(progress)
-	var off := absf(angle_difference(_road.heading_rad(progress), car.heading))
 	if absf(bend) < (BEND_OFF_DEG_PER_TILE if leaning else BEND_ON_DEG_PER_TILE):
 		return 0
+	var off := absf(angle_difference(_road.heading_rad(progress), car.heading))
 	if off > deg_to_rad(FOLLOW_OFF_DEG if leaning else FOLLOW_ON_DEG):
 		return 0
 	return 1 if bend > 0.0 else -1

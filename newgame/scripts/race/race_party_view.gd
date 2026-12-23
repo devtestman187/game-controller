@@ -245,6 +245,9 @@ func _outlined_room(id: String, size: Vector2, most: float) -> Rect2:
 func _turn_face(body: Node3D) -> void:
 	var driver := _driver_on[body]
 	var motion := _poses.motion_on(driver)
+	if motion.shown:
+		return
+	motion.shown = true
 	driver.basis = motion.tip() * _face
 	driver.position = SpeedCars.DRIVER_AT + Vector3(0, motion.lift, 0)
 

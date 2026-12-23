@@ -26,14 +26,24 @@ var roll_rad := 0.0
 var pitch_rad := 0.0
 ## Up from the seat, in the car's units.
 var lift := 0.0
+## Set by the view that has put a driver where these numbers say, and cleared as soon as one of them changes.
+var shown := false
 
 
 ## Goes on toward where `state` has the driver, `delta_s` after the last picture.
 func follow(state: DriverState, delta_s: float) -> void:
+	# At rest and showing nothing: there is nowhere to go.
+	if state.kind == DriverState.Kind.PLAIN and roll_rad == 0.0 and pitch_rad == 0.0 and lift == 0.0:
+		return
 	var step_rad := deg_to_rad(TURN_DEG_PER_S) * delta_s
-	roll_rad = move_toward(roll_rad, _roll_rad_of(state), step_rad)
-	pitch_rad = move_toward(pitch_rad, _pitch_rad_of(state), step_rad)
-	lift = move_toward(lift, _lift_of(state), LIFT_PER_S * delta_s)
+	var roll := move_toward(roll_rad, _roll_rad_of(state), step_rad)
+	var pitch := move_toward(pitch_rad, _pitch_rad_of(state), step_rad)
+	var up := move_toward(lift, _lift_of(state), LIFT_PER_S * delta_s)
+	if roll != roll_rad or pitch != pitch_rad or up != lift:
+		roll_rad = roll
+		pitch_rad = pitch
+		lift = up
+		shown = false
 
 
 ## The tip as a turn in the car's space, where the car drives toward -Z and its right is +X.

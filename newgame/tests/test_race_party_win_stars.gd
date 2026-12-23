@@ -9,7 +9,9 @@ const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const WinStars := preload("res://scripts/race/race_win_stars.gd")
 
+const AWAY := Vector3(1500, 900, 10)
 const STEP_S := 1.0 / 60.0
 const SIZE := Vector2i(1920, 1080)
 ## The driver's mesh: the head's middle and half width, the eyes and the mouth, the winner's raised hands and theirs
@@ -110,6 +112,47 @@ func test_the_winner_s_stars_leave_face_and_hands_free_at_every_heading() -> voi
 				if i >= 10 and faults == "":
 					faults = _faults(view)
 			eq(faults, "", "at %.0f, heading %d of 8" % [spot, turn])
+
+
+# One star whose home is straight above a head of 100 pixels' half width at (500, 500), so at (500, 310), and two hands
+# out of the way. A hand of 10 pixels keeps the star's middle 10 + 20 + 6 = 36 off; 8 degrees of the arc are 26.5.
+func _one_star() -> WinStars:
+	var stars := WinStars.new([Vector2(0, 1)] as Array[Vector2], 2)
+	stars.screen = Vector2(SIZE)
+	stars.hands[0] = AWAY
+	stars.hands[1] = AWAY
+	return stars
+
+
+func _lay(stars: WinStars, hand: Vector2) -> Vector2:
+	stars.hands[0] = Vector3(hand.x, hand.y, 10.0)
+	stars.lay(Vector2(500, 500), Vector3(100.0, 20.0, 40.0))
+	return stars.at[0]
+
+
+func _near(got: Vector2, want: Vector2, message: String) -> void:
+	check(got.distance_to(want) < 0.1, "%s: %s, want %s" % [message, got, want])
+
+
+func test_a_winner_s_star_keeps_its_place_while_that_is_free() -> void:
+	var stars := _one_star()
+	# 16 degrees to the left: 500 + 190 cos 106, 500 - 190 sin 106.
+	_near(_lay(stars, Vector2(500, 310)), Vector2(447.63, 317.36), "out of the hand's way")
+	_near(_lay(stars, Vector2(AWAY.x, AWAY.y)), Vector2(447.63, 317.36), "with the hand gone")
+
+
+func test_a_winner_s_star_looks_again_from_where_it_was() -> void:
+	var stars := _one_star()
+	_lay(stars, Vector2(500, 310))
+	# 16 degrees further: 122, not back over the hand to its home. 500 + 190 cos 122, 500 - 190 sin 122.
+	_near(_lay(stars, Vector2(447.63, 317.36)), Vector2(399.32, 338.87), "out of the hand's way again")
+
+
+func test_a_new_win_s_stars_start_from_home() -> void:
+	var stars := _one_star()
+	_lay(stars, Vector2(500, 310))
+	stars.forget()
+	_near(_lay(stars, Vector2(AWAY.x, AWAY.y)), Vector2(500, 310), "a new win")
 
 
 func test_a_puff_is_a_flat_gray_blue_cloud_darker_below() -> void:

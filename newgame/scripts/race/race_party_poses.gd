@@ -26,6 +26,8 @@ var _longest: Dictionary[String, float] = {}
 ## The furthest points of each mesh, and of the one each driver wears.
 var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
 var _shown: Dictionary[String, PackedVector3Array] = {}
+## By car id, the pose each wears, as kind and side in one number.
+var _worn: Dictionary[String, int] = {}
 
 
 ## `nodes` are the drivers by car id; each is dressed plain at once.
@@ -42,6 +44,7 @@ func restart(session: RaceSession) -> void:
 	_reaction = Reaction.new(session.sim)
 	for id in _nodes:
 		_motions[_nodes[id]] = Motion.new()
+	_worn.clear()
 	dress()
 
 
@@ -67,9 +70,13 @@ func motion_on(driver: Node3D) -> Motion:
 func dress() -> void:
 	for id in _nodes:
 		var state := _reaction.of(id)
+		# A side is -1, 0 or 1.
+		var pose := state.kind * 3 + state.side
+		if _worn.get(id, -2) == pose:
+			continue
+		_worn[id] = pose
 		var mesh := mesh_of(id, state.kind, state.side)
-		if _nodes[id].mesh != mesh:
-			_nodes[id].mesh = mesh
+		_nodes[id].mesh = mesh
 		_shown[id] = _outline_of[mesh]
 
 

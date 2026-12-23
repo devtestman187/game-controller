@@ -1,7 +1,8 @@
 ## Where the script time of one picture of the big screen's race goes: four cars driven by the computer, 60 s of race
 ## after Go in exact 1/60 s pictures, microseconds per part. It runs the drawing's own steps one by one, so it also
 ## measures older drawing code. Then the same again at the drawing's busiest (the lines that begin with "busy"): the
-## whale celebrating, and a winner, a gain, a knock taken and a knock given all showing at once.
+## whale celebrating, and a winner, a gain, a knock taken and a knock given all showing at once. Last, "won " has the
+## winner alone celebrating. "stars" is the whole search for the winner's stars' places as the cars turn.
 ## godot --headless --path newgame --script res://tests/measure_draw.gd
 extends SceneTree
 
@@ -15,6 +16,8 @@ const Spread := preload("res://scripts/race/race_spread.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const Acts := preload("res://scripts/race/race_whale_acts.gd")
 const Effects := preload("res://scripts/race/race_effects.gd")
+const WinStars := preload("res://scripts/race/race_win_stars.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 
 const SIZE := Vector2i(1920, 1080)
 const STEP_S := 1.0 / 60.0
@@ -26,6 +29,7 @@ const HIGH_SHARE := 0.95
 const PARTS: Array[String] = ["run_for", "whale", "poses", "cars", "faces", "part", "boxes", "pieces", "hud",
 	"effects", "whole", "room"]
 const BUSY := "busy "
+const WON := "won "
 ## What the four drivers show in the busy pictures, in grid order.
 const BUSY_KINDS: Array[DriverState.Kind] = [DriverState.Kind.WIN, DriverState.Kind.GAIN, DriverState.Kind.BUMPED,
 	DriverState.Kind.BUMP]
@@ -38,6 +42,8 @@ var _session: RaceSession
 var _view: PartyView
 var _hud: PartyHud
 var _times: Dictionary[String, PackedInt64Array] = {}
+## A second search beside the effects' own, fed the same: asked twice, theirs would find every place still free.
+var _stars := WinStars.new(Effects.WIN_AT, DriverMesh.WIN_HANDS.size())
 
 
 func _initialize() -> void:
@@ -61,6 +67,9 @@ func _run() -> void:
 		_picture(BUSY, i)
 	_report(BUSY)
 	_report_shown()
+	for i in PICTURES:
+		_picture(WON, i)
+	_report(WON)
 	quit(0)
 
 
@@ -83,12 +92,14 @@ func _mount() -> void:
 	for part in PARTS:
 		_times[part] = PackedInt64Array()
 		_times[BUSY + part] = PackedInt64Array()
+		_times[WON + part] = PackedInt64Array()
 	_times[BUSY + "stars"] = PackedInt64Array()
+	_times[WON + "stars"] = PackedInt64Array()
 
 
 func _picture(busy: String, i: int) -> void:
 	if not busy.is_empty():
-		_make_busy(i)
+		_make_busy(busy, i)
 	var marks: Array[int] = [Time.get_ticks_usec()]
 	_session.run_for(STEP_S)
 	marks.append(Time.get_ticks_usec())
@@ -136,12 +147,12 @@ func _part_and_write() -> void:
 
 
 # Holds the whale in its celebration and each driver in a reaction of their own, so that every shape is out.
-func _make_busy(i: int) -> void:
+func _make_busy(busy: String, i: int) -> void:
 	var ids: Array = _view.cars.keys()
 	var poses: Object = _view.get("_poses")
 	for car in ids.size():
 		var state: DriverState = poses.call("of", ids[car])
-		state.kind = BUSY_KINDS[car]
+		state.kind = BUSY_KINDS[car] if busy == BUSY or car == 0 else DriverState.Kind.PLAIN
 		state.since_s = BUSY_SINCE_S
 	var whale: Object = _view.get("_whale")
 	if whale != null:
@@ -161,8 +172,11 @@ func _stars_us() -> int:
 	var size := Effects.SIZE[Effects.Shape.WIN_STARS]
 	var sizes := Vector3(half_px, size * (1.0 + Effects.PULSE) * half_px, (size * Effects.ROOM + Effects.BOB) * half_px)
 	var middle := _view.camera.unproject_position(head)
+	_stars.hands = effects._win.hands
+	_stars.screen = effects._win.screen
+	_stars.keep_off = effects._win.keep_off
 	var from := Time.get_ticks_usec()
-	effects._win.lay(middle, sizes)
+	_stars.lay(middle, sizes)
 	return Time.get_ticks_usec() - from
 
 
@@ -175,7 +189,10 @@ func _room_us() -> int:
 
 
 func _report(busy: String) -> void:
-	for part: String in PARTS + (["stars"] if not busy.is_empty() else []):
+	var parts: Array[String] = PARTS.duplicate()
+	if not busy.is_empty():
+		parts.append("stars")
+	for part in parts:
 		var times := _times[busy + part].duplicate()
 		times.sort()
 		print("%-13s median %6d us   p95 %6d us" % [busy + part, times[times.size() >> 1],
