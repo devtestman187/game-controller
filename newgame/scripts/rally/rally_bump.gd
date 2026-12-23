@@ -37,6 +37,8 @@ var _away: Dictionary[String, bool] = {}
 var _hops: Dictionary[String, Hop] = {}
 ## The hops whose cars were still moving when this step began: nearly always none.
 var _sliding: Array[Hop] = []
+## The track's cells from which a ramp's side can be met (RallyTrack.cells_reaching); made at the first question.
+var _ramp_cells := PackedByteArray()
 
 
 func _init(track: RallyTrack, settings: RallySettings, computers: Array[String]) -> void:
@@ -185,12 +187,14 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 		# Every spot the halving asks about lies on this move, so only its few segments need measuring.
 		_track.narrow(car.x, car.y, car.x + dx, car.y + dy)
 		var low := 0.0
-		for i in HALVINGS:
-			var middle := (low + reached) / 2.0
-			if _allowed(car, car.x + dx * middle, car.y + dy * middle, out):
-				low = middle
-			else:
-				reached = middle
+		# A push out from past the wall margin, as of a car scraping the wall: every halving would be refused.
+		if not _track.leaves(car.x, car.y, dx, dy, maxf(_edge(), out)):
+			for i in HALVINGS:
+				var middle := (low + reached) / 2.0
+				if _allowed(car, car.x + dx * middle, car.y + dy * middle, out):
+					low = middle
+				else:
+					reached = middle
 		reached = low
 		_track.widen()
 	car.x += dx * reached
@@ -201,8 +205,13 @@ func _computer_drives(id: String) -> bool:
 	return _computers.has(id) or _away.get(id, false)
 
 
+## The farthest from the centerline a push may take a car that is inside it.
+func _edge() -> float:
+	return _track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES - INSIDE_MARGIN_TILES
+
+
 func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float) -> bool:
-	var edge := _track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES - INSIDE_MARGIN_TILES
+	var edge := _edge()
 	var out := _track.distance_to_centerline(to_x, to_y)
 	# A car already past the margin may not be moved farther out.
 	if out > edge and out > car_out:
@@ -212,6 +221,14 @@ func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float) -> bool:
 
 # True when the move takes a car from the other half of the road onto a ramp's half beside the ramp.
 func _enters_ramp(car: RallyCar, to_x: float, to_y: float) -> bool:
+	# Told from the place alone, with no search: the halvings of a stopped move ask this up to HALVINGS times.
+	if _ramp_cells.is_empty():
+		var lips := PackedFloat64Array()
+		for ramp in _track.ramps:
+			lips.append(ramp.lip_progress)
+		_ramp_cells = _track.cells_reaching(lips, Rules.BUMP_RAMP_LONG_TILES)
+	if not _track.reaches(_ramp_cells, to_x, to_y):
+		return false
 	var there := _track.nearest_progress(to_x, to_y)
 	for ramp in _track.ramps:
 		var to_lip := fposmod(ramp.lip_progress - there, _track.length())

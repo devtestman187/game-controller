@@ -85,7 +85,8 @@ func _check_items(back_half: bool) -> void:
 	for i in positions.size():
 		var at := positions[i]
 		var far := (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y) >= widest * widest
-		if far and _inside.is_empty():
+		# Also while the car is on another item: a far one it is not inside has nothing to enter or leave.
+		if far and (_inside.is_empty() or not _inside.has(i)):
 			continue
 		if not _world.is_present(i):
 			continue

@@ -15,6 +15,10 @@ const CELLS_IN_COARSE := 4
 const SLACK_TILES := 1e-6
 ## Answers kept: two for each of 8 cars. In a recorded race 8 answer fewer of the repeats, 32 no more.
 const MEMORY := 16
+## The smallest part of a move leaves() answers for: under the smallest a stopped move is halved to (1/2^18).
+const LEAST_PART := 1.0 / 262144.0
+## More than rounding can put between two measures of one distance in tiles.
+const ROUNDING_TILES := 1e-11
 
 ## Segments measured by the last find(); 0 when the answer was remembered.
 var looked := 0
@@ -95,10 +99,13 @@ func widen() -> void:
 ## The segments measured are the narrowed move's, else the cell's, else (off the grid) all. _on_grid, _row and _column
 ## are written out here: three calls more cost this often asked function a third of its time again.
 func find(x: float, y: float) -> PackedFloat64Array:
-	for k in MEMORY:
-		if _memory_x[k] == x and _memory_y[k] == y:
+	# The array's own search, not a loop in script: every question passes here, a remembered one and a new one alike.
+	var known := _memory_x.find(x)
+	while known >= 0:
+		if _memory_y[known] == y:
 			looked = 0
-			return _memory[k]
+			return _memory[known]
+		known = _memory_x.find(x, known + 1)
 	var list := _list if _among.is_empty() else _among
 	var first := 0
 	var end := _ax.size() if _among.is_empty() else _among.size()
@@ -131,6 +138,30 @@ func find(x: float, y: float) -> PackedFloat64Array:
 	_memory[_oldest] = found
 	_oldest = (_oldest + 1) % MEMORY
 	return found
+
+
+## Of the narrowed move only, which starts at (x, y) and goes by (dx, dy): true only when every spot from LEAST_PART to
+## half of it is surely more than `than` from every segment. A segment's distance along a straight move bends upward
+## only, so it stays above the line it starts on, and a line above `than` at both ends is above it between.
+func leaves(x: float, y: float, dx: float, dy: float, than: float) -> bool:
+	var bound := than + ROUNDING_TILES
+	for i in _among:
+		# No direction: find() never answers with it.
+		if _len2[i] == 0.0:
+			continue
+		var sx := _dx[i]
+		var sy := _dy[i]
+		var t := clampf(((x - _ax[i]) * sx + (y - _ay[i]) * sy) / _len2[i], 0.0, 1.0)
+		var ex := x - (_ax[i] + sx * t)
+		var ey := y - (_ay[i] + sy * t)
+		var distance := sqrt(ex * ex + ey * ey)
+		if distance <= 0.0:
+			return false
+		# How fast this segment's distance grows along the move, at its start.
+		var grows := (ex * dx + ey * dy) / distance
+		if distance + minf(grows * LEAST_PART, grows * 0.5) <= bound:
+			return false
+	return not _among.is_empty()
 
 
 ## One byte a cell: 1 where the cell lists a segment that `wanted` (one byte a segment) has marked.

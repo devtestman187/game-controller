@@ -178,9 +178,11 @@ func _take_off(running: Array[RallyCar], from: Dictionary[String, float], driven
 		if not from.has(car.id):
 			continue
 		var to := track.nearest_progress(car.x, car.y)
-		var lateral := track.lateral_offset(car.x, car.y)
 		for ramp in track.ramps:
-			var flown := ramp.passed_by(track.length(), from[car.id], to, lateral)
+			# How far across the car is costs a search: asked only once it is over the lip, taken to be on the ramp's half.
+			if ramp.passed_by(track.length(), from[car.id], to, ramp.side) < 0.0:
+				continue
+			var flown := ramp.passed_by(track.length(), from[car.id], to, track.lateral_offset(car.x, car.y))
 			if flown >= 0.0:
 				car.take_off(ramp.jump_length(settings.jump_tiles), flown)
 				driven[car.id].append(RallyCar.Event.TAKEOFF)

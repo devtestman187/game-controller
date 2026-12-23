@@ -154,6 +154,12 @@ func widen() -> void:
 	_search.widen()
 
 
+## Of the narrowed move only, for the move by (dx, dy) from (x, y): true only when every spot of its first half, down
+## to the smallest part a halving asks about, is surely more than `than` tiles from the centerline.
+func leaves(x: float, y: float, dx: float, dy: float, than: float) -> bool:
+	return _search.leaves(x, y, dx, dy, than)
+
+
 ## For reaches(): the places whose closest point can lie within `back` tiles before one of `ends` (progresses).
 func cells_reaching(ends: PackedFloat64Array, back: float) -> PackedByteArray:
 	var wanted := PackedByteArray()
