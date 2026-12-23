@@ -50,6 +50,12 @@ const GRID_FIRST_ROW_TILES := 0.5
 ## Start grid: distance from one row to the next.
 const GRID_ROW_SPACING_TILES := 0.8
 
+## The wide loop's start, one car a row (this game's own, not today's): the cars are drawn about 2 tiles long, so rows
+## this far apart keep two in one lane clear of each other on the big screen.
+const ONE_PER_ROW_FIRST_ROW_TILES := 0.55
+const ONE_PER_ROW_SPACING_TILES := 1.2
+const ONE_PER_ROW_LANE_OFFSET_TILES := 0.45
+
 ## Boost from driving over a pad.
 const PAD_BOOST_S := 1.5
 ## Every this many bolts give a boost.

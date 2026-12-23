@@ -112,19 +112,26 @@ func test_no_bend_of_loop_b_is_tighter_than_1_6_tiles() -> void:
 	check(smallest >= 1.6 and smallest < INF, "smallest radius: got %s, want >= 1.6" % smallest)
 
 
-# Four cars one behind the other: 0.5 behind the line, then 0.8 more each, so 0.5, 1.3, 2.1 and 2.9.
+# Four cars one behind the other: 0.55 behind the line, then 1.2 more each, left and right of the middle in turn.
 func test_loop_b_has_a_straight_clear_start_for_four_cars() -> void:
-	for back: float in [0.5, 1.3, 2.1, 2.9]:
+	var spots: Array[Vector2] = []
+	for row in 4:
+		var back: float = [0.55, 1.75, 2.95, 4.15][row]
 		var t := _b().tangent_at(-back)
 		check(absf(t.x) < 1e-3 and t.y < 0.0, "row %s: got heading %s %s, want straight up" % [back, t.x, t.y])
+		var at := _b().point_beside(-back, -0.45 if row % 2 == 0 else 0.45)
+		spots.append(Vector2(at.x, at.y))
 	eq(_b().items.size(), 19, "items to stay clear of")
 	for item in _b().items:
-		var behind := fposmod(-item.progress, _b().length())
-		# 0.4 is the pickup reach, past the first and the last row.
-		check(behind < 0.1 or behind > 3.3, "item %s behind the line is among the start rows" % behind)
+		var at := _b().point_beside(item.progress, item.lateral)
+		for row in 4:
+			var apart := spots[row].distance_to(Vector2(at.x, at.y))
+			# 0.4 is the pickup reach.
+			check(apart > 0.4, "item at %s is %.2f from the car of row %d" % [item.progress, apart, row])
 	for ramp in _b().ramps:
+		# The last row is 4.15 back; a ramp is nearly a tile long before its lip.
 		var behind := fposmod(-ramp.lip_progress, _b().length())
-		check(behind > 4.0, "ramp %s behind the line is among the start rows" % behind)
+		check(behind > 5.2, "ramp %s behind the line is among the start rows" % behind)
 
 
 # Loop A has 3 cones, 6 bolts, 2 pads, 1 shield and 2 puddles in 34.8 tiles.

@@ -6,6 +6,9 @@ const Rules := preload("res://scripts/rally/rally_rules.gd")
 ## When crossing 0 begins.
 var first_start_s: float
 
+# A crossing whose warning would begin before this time does not come. INF while the rabbit keeps away.
+var _comes_from_s := -INF
+
 
 func _init(first_start: float) -> void:
 	first_start_s = first_start
@@ -27,12 +30,27 @@ func start_of(k: int) -> float:
 	return first_start_s + k * Rules.RABBIT_PERIOD_S
 
 
+## No crossing comes until come_back.
+func keep_away() -> void:
+	_comes_from_s = INF
+
+
+## From `time` the schedule runs again. A crossing already due for its warning is left out, so that each one that
+## comes is warned in full.
+func come_back(time: float) -> void:
+	_comes_from_s = time
+
+
+func kept_away() -> bool:
+	return _comes_from_s == INF
+
+
 ## The crossing under way at `time`, or -1.
 func active_index_at(time: float) -> int:
 	if time < first_start_s:
 		return -1
 	var k := floori((time - first_start_s) / Rules.RABBIT_PERIOD_S)
-	return k if time < start_of(k) + Rules.RABBIT_CROSS_S else -1
+	return k if time < start_of(k) + Rules.RABBIT_CROSS_S and _comes(start_of(k)) else -1
 
 
 func active_at(time: float) -> bool:
@@ -42,7 +60,11 @@ func active_at(time: float) -> bool:
 ## True from the warning time before a crossing until it begins.
 func warning_at(time: float) -> bool:
 	var start := _next_start_after(time)
-	return time >= start - Rules.RABBIT_WARN_S and time < start
+	return time >= start - Rules.RABBIT_WARN_S and time < start and _comes(start)
+
+
+func _comes(start: float) -> bool:
+	return start - Rules.RABBIT_WARN_S >= _comes_from_s
 
 
 ## Seconds until the crossing while warning, else 0.

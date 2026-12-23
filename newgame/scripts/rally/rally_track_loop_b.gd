@@ -44,7 +44,8 @@ static func items(at: Callable) -> Array[ItemSpec]:
 			[ItemSpec.Kind.CONE, 11.6, 8.4, 0.5], [ItemSpec.Kind.PUDDLE, 7.2, 6.4, -0.3],
 			[ItemSpec.Kind.BOLT, 7.2, 5.0, 0.4], [ItemSpec.Kind.CONE, 5.5, 3.2, -0.5],
 			[ItemSpec.Kind.PUDDLE, 3.8, 5.0, 0.3], [ItemSpec.Kind.BOLT, 3.8, 6.0, -0.4],
-			[ItemSpec.Kind.PAD, 1.9, 8.4, 0.0], [ItemSpec.Kind.BOLT, 0.0, 6.2, 0.4],
+			# A little left of the middle: the fourth start row waits on the right, just behind this bolt.
+			[ItemSpec.Kind.PAD, 1.9, 8.4, 0.0], [ItemSpec.Kind.BOLT, 0.0, 6.2, -0.2],
 			[ItemSpec.Kind.CONE, 0.0, 7.2, -0.5]]:
 		out.append(ItemSpec.new(one[0], _progress(at, one[1], one[2]), one[3]))
 	return out

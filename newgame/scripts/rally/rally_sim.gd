@@ -67,6 +67,9 @@ func _init(on_track: RallyTrack, slots: Array[RallySlot], rules: RallySettings, 
 	var first_draw: float = draw.call()
 	var rabbit: RallyRabbit = RallyRabbit.from_draw(first_draw)
 	world = RallyItems.new(track, rabbit, rules.car_size, rules.hazards)
+	# A grid of one car a row reaches back over the rabbit's path.
+	if _slots.any(func(s: RallySlot) -> bool: return s.start_row != RallySlot.IN_PAIRS):
+		rabbit.keep_away()
 	for slot in _slots.size():
 		var id := _slots[slot].id
 		cars[id] = _spawn(id, slot)
@@ -92,11 +95,13 @@ func _spawn(id: String, slot: int) -> RallyCar:
 	var row := slot >> 1 if paired else start_row
 	# Left and right in turn: within a row of a pair, or row by row where each car has its own.
 	var lane := -1.0 if (slot if paired else start_row) % 2 == 0 else 1.0
-	var progress := -(Rules.GRID_FIRST_ROW_TILES + row * Rules.GRID_ROW_SPACING_TILES)
+	var first := Rules.GRID_FIRST_ROW_TILES if paired else Rules.ONE_PER_ROW_FIRST_ROW_TILES
+	var apart := Rules.GRID_ROW_SPACING_TILES if paired else Rules.ONE_PER_ROW_SPACING_TILES
+	var progress := -(first + row * apart)
 	var p := track.point_at(progress)
 	var t := track.tangent_at(progress)
 	# The right of the heading is (-ty, tx).
-	var lateral := lane * Rules.GRID_LANE_OFFSET_TILES
+	var lateral := lane * (Rules.GRID_LANE_OFFSET_TILES if paired else Rules.ONE_PER_ROW_LANE_OFFSET_TILES)
 	return RallyCar.new(id, p.x - t.y * lateral, p.y + t.x * lateral, atan2(t.y, t.x), settings.speed)
 
 
@@ -126,6 +131,7 @@ func step(dt: float, inputs: Dictionary[String, Steer.Kind]) -> Array[RallySimEv
 	race_time_s += dt
 	for car in running:
 		events.append_array(_after_move(dt, car, driven[car.id], back.has(car.id)))
+	_let_rabbit_back()
 	events.append_array(bumps)
 	_check_end()
 	return events
@@ -192,6 +198,16 @@ func _after_move(dt: float, car: RallyCar, driven: Array, back_half: bool) -> Ar
 	for kind: RallyCar.Event in kinds:
 		out.append(RallySimEvent.new(car.id, kind))
 	return out
+
+
+# A rabbit that keeps away comes back once the last car is clear of its path.
+func _let_rabbit_back() -> void:
+	if not world.rabbit.kept_away():
+		return
+	# The rabbit's spot as a car from behind the line meets it, plus the reach of its hit.
+	var clear := track.rabbit_progress - track.length() + Rules.RABBIT_HIT_HALF_LENGTH_TILES * settings.car_size
+	if cars.values().all(func(c: RallyCar) -> bool: return c.race_distance(track) >= clear):
+		world.rabbit.come_back(time_s)
 
 
 func _finish(car: RallyCar) -> void:

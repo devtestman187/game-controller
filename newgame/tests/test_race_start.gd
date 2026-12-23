@@ -32,13 +32,14 @@ func _behind(race: RaceSession, id: String) -> float:
 	return snappedf(-(race.sim.cars[id] as RallyCar).race_distance(race.sim.track), 0.001)
 
 
-# Rows 0.5 behind the line and 0.8 apart; lanes 0.4 each side of the middle.
+# Rows 0.55 behind the line and 1.2 apart (0.55, 1.75, 2.95, 4.15); lanes 0.45 each side of the middle.
 func test_loop_b_starts_one_car_a_row_left_and_right_in_turn() -> void:
 	var race := _race(FOUR, {"a": 4.0, "b": 3.0, "c": 2.0, "d": 1.0})
-	var want: Array[Vector2] = [Vector2(-0.4, 0.5), Vector2(0.4, 1.3), Vector2(-0.4, 2.1), Vector2(0.4, 2.9)]
+	var want: Array[Vector2] = [Vector2(-0.45, 0.55), Vector2(0.45, 1.75), Vector2(-0.45, 2.95), Vector2(0.45, 4.15)]
 	for i in 4:
 		var got := _from_line(race, FOUR[i])
-		check(got.distance_to(want[i]) < 0.001, "car %s: got %s, want %s" % [FOUR[i], got, want[i]])
+		# The last row is at the end of the straight, where the road's spline already leans by a thousandth of a tile.
+		check(got.distance_to(want[i]) < 0.002, "car %s: got %s, want %s" % [FOUR[i], got, want[i]])
 
 
 func test_a_higher_score_starts_further_forward() -> void:
@@ -59,7 +60,7 @@ func test_computer_cars_start_behind_the_player_whatever_the_scores() -> void:
 func test_a_player_alone_starts_in_front() -> void:
 	var race := _race(["s2"])
 	var got := _from_line(race, "s2")
-	check(got.distance_to(Vector2(-0.4, 0.5)) < 0.001, "got %s, want the first row (-0.4, 0.5)" % got)
+	check(got.distance_to(Vector2(-0.45, 0.55)) < 0.001, "got %s, want the first row (-0.45, 0.55)" % got)
 	eq(race.place(), 1, "place")
 
 
@@ -115,3 +116,9 @@ func test_loop_a_keeps_its_pairs_in_seat_order() -> void:
 	var alone := _race(["s2"], {"s2": 9.0}, "loop_a")
 	eq([_behind(alone, "cpu1"), _behind(alone, "cpu2"), _behind(alone, "cpu3"), _behind(alone, "s2")],
 			[0.5, 0.5, 1.3, 1.3], "rows with one player")
+	# The lanes of the pairs, to the last digit: 0.4 each side of the middle.
+	for i in 3:
+		var id: String = ["a", "b", "c"][i]
+		var want := party.sim.track.point_beside(-[0.5, 0.5, 1.3][i], [-0.4, 0.4, -0.4][i])
+		var car: RallyCar = party.sim.cars[id]
+		eq([car.x, car.y], [want.x, want.y], "%s's spot" % id)
