@@ -85,7 +85,7 @@ func _mount() -> void:
 	var viewport := SubViewport.new()
 	viewport.size = SIZE
 	root.add_child(viewport)
-	_view = PartyView.new(true)
+	_view = PartyView.new()
 	viewport.add_child(_view)
 	_hud = PartyHud.new()
 	viewport.add_child(_hud)

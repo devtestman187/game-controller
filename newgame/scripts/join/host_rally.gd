@@ -177,7 +177,7 @@ func choose(back: Button) -> void:
 func _open_screen() -> void:
 	_page_view.visible = false
 	graphics.apply(get_viewport())
-	view = PartyView.new(graphics.shadows())
+	view = PartyView.new()
 	if timers:
 		speed = RaceTimers.new(get_viewport(), clock)
 		view.speed = speed

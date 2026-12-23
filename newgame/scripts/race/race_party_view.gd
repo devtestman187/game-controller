@@ -37,6 +37,13 @@ const HEAD_UNITS := 1.9
 const ASIDE_WIDTHS_PER_S := 4.0
 ## The time between two pictures when the page names none.
 const FRAME_S := 1.0 / 60.0
+## The loop's light. Nothing here casts a shadow, so the sun has none: with them this renderer draws the whole picture's
+## light a second time and adds the two. These four were fitted, channel by channel, so that one pass comes as near as
+## it can to the look of those two; the flat ground matches, the faces turned from the sun differ a little.
+const AMBIENT_COLOR := Color("#d8dce4")
+const AMBIENT_ENERGY := 0.35
+const SUN_COLOR := Color("#ddd8ce")
+const SUN_ENERGY := 1.1
 
 var camera := Camera3D.new()
 ## The cars by car id, in the grid's order.
@@ -65,7 +72,6 @@ var _spread := Spread.new()
 var _poses: Poses
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
-var _sun: DirectionalLight3D
 ## Each car's furthest points and its ground's, each in its own units.
 var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
@@ -80,13 +86,13 @@ var _room: Dictionary[String, Rect2] = {}
 var _face := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -CHIN_UP_RAD).scaled_local(Vector3.ONE * DRIVER_SCALE)
 
 
-func _init(shadows := false) -> void:
+func _init() -> void:
 	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
 	camera.fov = View.FOV
 	camera.near = 5.0
 	camera.far = 500.0
 	add_child(camera)
-	_light(shadows)
+	_light()
 
 
 func _ready() -> void:
@@ -311,13 +317,14 @@ func _build_board(track: RallyTrack) -> void:
 
 func _fit() -> void:
 	camera.transform = Frame.camera_at(_track, get_viewport().get_visible_rect().size)
-	# The sun's shadows reach as far as the speed scene's: a little past how far off the camera stands.
-	_sun.directional_shadow_max_distance = camera.position.dot(camera.basis.z) + 25.0
 
 
-# The speed scene's sun and sky.
-func _light(shadows: bool) -> void:
+# The speed scene's sun and sky, at the loop's own strengths.
+func _light() -> void:
 	var view := View.new()
-	view.build_light(self, shadows)
-	_sun = view.sun
+	view.build_light(self, false)
+	view.env.ambient_light_color = AMBIENT_COLOR
+	view.env.ambient_light_energy = AMBIENT_ENERGY
+	view.sun.light_color = SUN_COLOR
+	view.sun.light_energy = SUN_ENERGY
 	view.camera.free()

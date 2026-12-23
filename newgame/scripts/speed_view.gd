@@ -11,10 +11,11 @@ const TILT := 62.0
 
 var sun := DirectionalLight3D.new()
 var camera := Camera3D.new()
+## Kept, like the sun, for a scene that lights itself a little differently.
+var env := Environment.new()
 
 
 func build_light(parent: Node, shadows: bool) -> void:
-	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Kit.GRASS
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
