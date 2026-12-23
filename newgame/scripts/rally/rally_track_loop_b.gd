@@ -25,6 +25,8 @@ const CORNERS: Array[Vector3] = [
 const HEDGE_RUNS: Array[Vector4] = [
 	Vector4(3.09, 8.08, 13.33, 2.43), Vector4(14.40, 3.02, 7.90, 8.08),
 ]
+## The middle of the bend whose grass is shallower, so that cutting it does not pay (rally_edges.gd).
+const SHALLOW_BEND := Vector2(7.2, 3.2)
 ## The start line, on the left straight; the cars wait below it.
 const START := Vector2(0.0, 2.3)
 ## Where the rabbit crosses the left straight.

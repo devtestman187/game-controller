@@ -3,19 +3,37 @@
 extends RefCounted
 
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const PushEdge := preload("res://scripts/rally/rally_push_edge.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 ## Closer than this two cars count as on the very same spot, with no direction between them.
 const SAME_SPOT_TILES := 1e-9
 
 
 ## Pairs are taken in seat order, each seeing the pushes before it. `car_size` (1 to 0.5) shrinks the gap. A car in the
-## air neither pushes nor is pushed.
-static func separate_cars(cars: Array[RallyCar], car_size := 1.0) -> void:
+## air neither pushes nor is pushed. With a `track`, a push stops at its road's edge (rally_push_edge.gd) where it has
+## soft edges; loop_a keeps today's push.
+static func separate_cars(cars: Array[RallyCar], car_size := 1.0, track: RallyTrack = null) -> void:
 	var min_gap := 2.0 * Rules.CAR_RADIUS_TILES * car_size
+	var held := track != null and PushEdge.RallyEdges.of(track) != null
 	for i in cars.size():
 		for j in range(i + 1, cars.size()):
-			if not (cars[i].airborne() or cars[j].airborne()):
+			if cars[i].airborne() or cars[j].airborne():
+				continue
+			if held:
+				_separate_held(track, cars[i], cars[j], min_gap)
+			else:
 				_separate(cars[i], cars[j], min_gap)
+
+
+static func _separate_held(track: RallyTrack, a: RallyCar, b: RallyCar, min_gap: float) -> void:
+	var a_x := a.x
+	var a_y := a.y
+	var b_x := b.x
+	var b_y := b.y
+	_separate(a, b, min_gap)
+	PushEdge.hold(track, a, a_x, a_y)
+	PushEdge.hold(track, b, b_x, b_y)
 
 
 static func _separate(a: RallyCar, b: RallyCar, min_gap: float) -> void:

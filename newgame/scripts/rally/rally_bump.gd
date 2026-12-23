@@ -9,14 +9,14 @@ const RallyContact := preload("res://scripts/rally/rally_contact.gd")
 const RallySettings := preload("res://scripts/rally/rally_settings.gd")
 const RallySimEvent := preload("res://scripts/rally/rally_sim_event.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
+const PushEdge := preload("res://scripts/rally/rally_push_edge.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
 
 ## Float slack when a hop or a pause is meant to end exactly on a step.
 const TIMER_SLACK_S := 1e-9
-## A car stopped at the wall margin stays this far inside it, so that the steering help does not take it for scraping.
-const INSIDE_MARGIN_TILES := 1e-6
-## Halvings that find how far a stopped move may go: a quarter tile comes down to under a millionth.
-const HALVINGS := 18
+## Where a push stops, and how finely that is found: the same for the soft push and the hop.
+const INSIDE_MARGIN_TILES := PushEdge.INSIDE_MARGIN_TILES
+const HALVINGS := PushEdge.HALVINGS
 
 
 ## One pair's bump: how long until it may bump again, what is left of its hop, and the whole way each car hops.
@@ -56,7 +56,7 @@ func set_away(id: String, away: bool) -> void:
 func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 	var events: Array[RallySimEvent] = []
 	if not _settings.bump:
-		RallyContact.separate_cars(cars, _settings.car_size)
+		RallyContact.separate_cars(cars, _settings.car_size, _track)
 		return events
 	_end_pauses(dt)
 	# A pair apart with no hop under way has nothing to do; most pairs in most steps.
@@ -188,7 +188,7 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 		_track.narrow(car.x, car.y, car.x + dx, car.y + dy)
 		var low := 0.0
 		# A push out from past the wall margin, as of a car scraping the wall: every halving would be refused.
-		if not _track.leaves(car.x, car.y, dx, dy, maxf(_edge(), out)):
+		if not _track.leaves(car.x, car.y, dx, dy, PushEdge.farthest(_track, out)):
 			for i in HALVINGS:
 				var middle := (low + reached) / 2.0
 				if _allowed(car, car.x + dx * middle, car.y + dy * middle, out):
@@ -205,16 +205,8 @@ func _computer_drives(id: String) -> bool:
 	return _computers.has(id) or _away.get(id, false)
 
 
-## The farthest from the centerline a push may take a car that is inside it.
-func _edge() -> float:
-	return _track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES - INSIDE_MARGIN_TILES
-
-
 func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float) -> bool:
-	var edge := _edge()
-	var out := _track.distance_to_centerline(to_x, to_y)
-	# A car already past the margin may not be moved farther out.
-	if out > edge and out > car_out:
+	if not PushEdge.allows(_track, car_out, to_x, to_y):
 		return false
 	return not (_settings.ramps and _enters_ramp(car, to_x, to_y))
 

@@ -51,6 +51,11 @@ const EDGE_GRASS_FREE_SHARE := 0.4
 const EDGE_INNER_DEPTH_TILES := 0.3
 ## A bend at least this sharp (radians of heading per tile) is a whole inner corner; the depth changes smoothly below it.
 const EDGE_INNER_TURN_RAD_PER_TILE := 0.3
+## The first bend of the notch is shallower still: the other bends lose time by a cut at 0.3, this one won time. It
+## holds over this much road each side of the bend's middle and eases out over the ramp.
+const EDGE_SHALLOW_DEPTH_TILES := 0.15
+const EDGE_SHALLOW_HALF_TILES := 1.35
+const EDGE_SHALLOW_RAMP_TILES := 0.75
 ## The grass goes down to nothing over this much road before a wall, so nothing sticks out at the hedge's end.
 const EDGE_TAPER_TILES := 1.0
 ## Share of the speed on the grass: low enough that cutting does not pay, high enough to get back.
