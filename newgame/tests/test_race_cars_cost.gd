@@ -19,6 +19,44 @@ func _buffers(view: PartyView) -> Array[PackedFloat32Array]:
 	return out
 
 
+func test_a_picture_looks_no_driver_up_by_name() -> void:
+	var session := Same._race(4)
+	var twin := Same._race(4)
+	var view := PartyView.new()
+	var renamed := PartyView.new()
+	await mount(view, Vector2i(1920, 1080))
+	await mount(renamed, Vector2i(1920, 1080))
+	view.show_session(session)
+	renamed.show_session(twin)
+	for id: String in renamed.cars:
+		renamed.cars[id].get_node("Driver").name = "Renamed"
+	# Past the countdown and into the bunched start, where the cars are parted by where their heads are.
+	var apart := 0
+	for i in 6 * 60:
+		session.run_for(STEP_S)
+		twin.run_for(STEP_S)
+		view.update(STEP_S)
+		renamed.update(STEP_S)
+		for id: String in view.cars:
+			apart += 0 if view.cars[id].transform == renamed.cars[id].transform else 1
+	eq(apart, 0, "cars drawn elsewhere once their drivers have other names")
+
+
+func test_no_outline_holds_a_point_twice() -> void:
+	var view := PartyView.new()
+	await mount(view, Vector2i(1920, 1080))
+	view.show_session(Same._race(1))
+	var twice := 0
+	for id: String in view.cars:
+		for points: PackedVector3Array in [view._outlines[id][0], view._outlines[id][1], view._poses.shown_outline(id),
+				view._poses.head_outline(id)]:
+			var once: Dictionary[Vector3, bool] = {}
+			for point in points:
+				once[point] = true
+			twice += points.size() - once.size()
+	eq(twice, 0, "points that are in their outline already")
+
+
 func test_placing_and_shifting_the_cars_write_nothing_until_asked() -> void:
 	# One player, so that there are both kinds of ground.
 	var session := Same._race(1)

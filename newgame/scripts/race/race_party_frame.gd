@@ -91,6 +91,19 @@ static func _projected(eye: Transform3D, size: Vector2, at: Vector3) -> Vector2:
 	return size * 0.5 + Vector2(q.x, -q.y) / -q.z / tan(deg_to_rad(View.FOV) * 0.5) * size.y * 0.5
 
 
+## The box on a screen of that size round points given in the camera's own space, all of them in front of it. It shows
+## what the camera's own projection would, without a call to the camera for each point.
+static func box_seen(size: Vector2, seen: PackedVector3Array) -> Rect2:
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for q in seen:
+		var flat := Vector2(q.x, -q.y) / -q.z
+		low = low.min(flat)
+		high = high.max(flat)
+	var scale := size.y * 0.5 / tan(deg_to_rad(View.FOV) * 0.5)
+	return Rect2(size * 0.5 + low * scale, (high - low) * scale)
+
+
 ## A few points that reach as far as the mesh does, so that a picture's edge can be found cheaply.
 static func outline(mesh: Mesh) -> PackedVector3Array:
 	return furthest(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
@@ -108,7 +121,9 @@ static func furthest(points: PackedVector3Array) -> PackedVector3Array:
 		for p in points:
 			if way.dot(p) > way.dot(best):
 				best = p
-		out.append(best)
+		# Several directions often end at one point, and every point is paid for in each picture.
+		if not out.has(best):
+			out.append(best)
 	return out
 
 
@@ -157,24 +172,25 @@ static func room(eye: Transform3D, size: Vector2, points: PackedVector3Array, mo
 	var bottom := edges.y
 	var side := edges.z
 	var cot := edges.w
-	var seen := eye.affine_inverse() * points
-	var up := INF
-	var down := -INF
+	# One pass over the points: the sides' room depends on how near the picture may come, which only shifts both sides.
+	# Every bound is kept as a lowest value, so that two vectors hold all five: the upper ones with their sign turned.
+	var one := Vector3(INF, INF, INF)
+	var other := Vector2(INF, INF)
+	for q in eye.affine_inverse() * points:
+		var deep := -q.z
+		one = one.min(Vector3(top * deep - q.y, q.y - bottom * deep, side * deep - q.x))
+		other = other.min(Vector2(side * deep + q.x, deep - absf(q.x) / side))
+	var up := one.x / (1.0 - top * cot)
+	var down := -one.y / (1.0 - bottom * cot)
+	var right := one.z
+	var left := -other.x
 	# The lowest place from which no side would push the picture inward.
-	var unpushed := -INF
-	for q in seen:
-		up = minf(up, (top * -q.z - q.y) / (1.0 - top * cot))
-		down = maxf(down, (bottom * -q.z - q.y) / (1.0 - bottom * cot))
-		unpushed = maxf(unpushed, (absf(q.x) / side + q.z) / cot)
+	var unpushed := -other.y / cot
 	# Lower is nearer the camera, where the screen is narrower. Room to move down is given up, as far as the picture's
 	# own place, before the picture is pushed inward for it.
 	var nearest := maxf(maxf(down, -most), minf(unpushed, minf(maxf(down, 0.0), up)))
-	var right := INF
-	var left := -INF
-	for q in seen:
-		var wide := side * (-q.z + nearest * cot)
-		right = minf(right, wide - q.x)
-		left = maxf(left, -wide - q.x)
+	right += side * nearest * cot
+	left -= side * nearest * cot
 	var x := _within(left, right, most)
 	var y := _within(nearest, up, most)
 	return Rect2(x.x, y.x, x.y - x.x, y.y - y.x)

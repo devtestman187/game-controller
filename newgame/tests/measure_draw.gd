@@ -107,10 +107,7 @@ func _picture(busy: String, i: int) -> void:
 	for body: Node3D in _view.cars.values():
 		_view._turn_face(body)
 	marks.append(Time.get_ticks_usec())
-	_view._part_cars(PartyView.ASIDE_WIDTHS_PER_S * STEP_S)
-	# Older drawing code writes the cars as it places and parts them.
-	if _view._cars.has_method("write"):
-		_view._cars.call("write")
+	_part_and_write()
 	marks.append(Time.get_ticks_usec())
 	_view._box_cars()
 	marks.append(Time.get_ticks_usec())
@@ -129,6 +126,13 @@ func _picture(busy: String, i: int) -> void:
 	_times[busy + "room"].append(_room_us())
 	if not busy.is_empty():
 		_times[busy + "stars"].append(_stars_us())
+
+
+# Parting the cars ends with their one write; older drawing code writes them as it places and parts them.
+func _part_and_write() -> void:
+	_view._part_cars(PartyView.ASIDE_WIDTHS_PER_S * STEP_S)
+	if _view._cars.has_method("write"):
+		_view._cars.call("write")
 
 
 # Holds the whale in its celebration and each driver in a reaction of their own, so that every shape is out.

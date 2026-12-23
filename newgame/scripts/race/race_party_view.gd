@@ -67,8 +67,14 @@ var _sun: DirectionalLight3D
 var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
 var _reach: Dictionary[String, Vector2] = {}
-## By car id: the driver, looked up once, since the boxes are made for every picture.
+## The driver by car id and by car, looked up once, since every picture asks.
 var _drivers: Dictionary[String, MeshInstance3D] = {}
+var _driver_on: Dictionary[Node3D, MeshInstance3D] = {}
+## By car id: where each head is and the room it has, in head widths, written over each picture.
+var _heads: Dictionary[String, Vector2] = {}
+var _room: Dictionary[String, Rect2] = {}
+## How a driver sits before they tip or dip.
+var _face := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -CHIN_UP_RAD).scaled_local(Vector3.ONE * DRIVER_SCALE)
 
 
 func _init(shadows := false) -> void:
@@ -110,8 +116,12 @@ func show_session(session: RaceSession) -> void:
 	_cars = Cars.new(_kit, CAR_SCALE, _field, looks, _grounds)
 	cars = _cars.bodies
 	_drivers.clear()
+	_driver_on.clear()
+	_heads.clear()
+	_room.clear()
 	for id: String in cars:
 		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
+		_driver_on[cars[id]] = _drivers[id]
 	# Every pose's mesh is built here, before the race, and the outlines below need them.
 	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
 	_outline_cars()
@@ -173,28 +183,23 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	return looks
 
 
-# Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. It makes nothing new:
-# the list and the points are kept.
+# Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. The points
+# are brought into the camera's space in whole lists, so that the camera is asked nothing point by point.
 func _box_cars() -> void:
 	var at := 0
+	var eye := camera.transform.affine_inverse()
+	var size := get_viewport().get_visible_rect().size
 	for id: String in cars:
 		var body := cars[id]
-		var driver := _drivers[id]
-		var ground := _grounds.drawn_of(id)
-		var box := Rect2(camera.unproject_position(body.position), Vector2.ZERO)
-		for i in 3:
-			var whole := body.transform
-			var points: PackedVector3Array = _outlines[id][0]
-			if i == 1:
-				whole = body.transform * driver.transform
-				# The driver's box goes by the pose shown.
-				points = _poses.shown_outline(id)
-			elif i == 2:
-				whole = ground
-				points = _outlines[id][1]
-			for p in points:
-				box = box.expand(camera.unproject_position(whole * p))
-		car_boxes[at] = box
+		var whole := eye * body.transform
+		var own: PackedVector3Array = _outlines[id][0]
+		var ground: PackedVector3Array = _outlines[id][1]
+		var seen := whole * own
+		# The driver's box goes by the pose shown.
+		seen.append_array(whole * _drivers[id].transform * _poses.shown_outline(id))
+		seen.append_array(eye * _grounds.drawn_of(id) * ground)
+		seen.append(eye * body.position)
+		car_boxes[at] = Frame.box_seen(size, seen)
 		at += 1
 
 
@@ -204,17 +209,14 @@ func _part_cars(max_aside_step: float) -> void:
 	var right := camera.basis.x
 	var up := camera.basis.y
 	var width := HEAD_UNITS * CAR_SCALE * DRIVER_SCALE
-	var heads: Dictionary[String, Vector2] = {}
-	for id: String in cars:
-		var head := cars[id].transform * (cars[id].get_node("Driver") as Node3D).transform * HEAD_MIDDLE
-		heads[id] = Vector2(right.dot(head), up.dot(head)) / width
 	# No picture leaves the screen: at an edge it is held, and the cars it bunches with give way instead.
 	var size := get_viewport().get_visible_rect().size
-	var room: Dictionary[String, Rect2] = {}
 	for id: String in cars:
+		var head := cars[id].transform * _drivers[id].transform * HEAD_MIDDLE
+		_heads[id] = Vector2(right.dot(head), up.dot(head)) / width
 		var free := _room_of(id, size, Spread.MOST * width)
-		room[id] = Rect2(free.position / width, free.size / width)
-	var offsets := _spread.offsets(heads, max_aside_step, room)
+		_room[id] = Rect2(free.position / width, free.size / width)
+	var offsets := _spread.offsets(_heads, max_aside_step, _room)
 	var det := right.x * up.z - right.z * up.x
 	for id in offsets:
 		var by := offsets[id] * width
@@ -241,10 +243,9 @@ func _outlined_room(id: String, size: Vector2, most: float) -> Rect2:
 # The driver looks where the car goes, tipped and dipped by what they show. The face is built toward +Z and the car
 # drives toward -Z.
 func _turn_face(body: Node3D) -> void:
-	var driver := body.get_node("Driver") as Node3D
-	var face := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -CHIN_UP_RAD)
+	var driver := _driver_on[body]
 	var motion := _poses.motion_on(driver)
-	driver.basis = motion.tip() * face.scaled_local(Vector3.ONE * DRIVER_SCALE)
+	driver.basis = motion.tip() * _face
 	driver.position = SpeedCars.DRIVER_AT + Vector3(0, motion.lift, 0)
 
 
