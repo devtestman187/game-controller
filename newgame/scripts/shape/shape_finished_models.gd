@@ -2,8 +2,8 @@
 ## without one gets a plain version made from its own pieces (a later step).
 extends RefCounted
 
-## Puzzle id to the model's scene. Empty until the first model is built.
-const BY_ID: Dictionary[String, String] = {}
+## Puzzle id to the model's script.
+const BY_ID: Dictionary[String, String] = {"windmill": "res://scripts/shape/models/windmill.gd"}
 
 
 ## The ids with no model of their own, in the order given.

@@ -1,5 +1,5 @@
 ## The ending step between a finished picture and the end card: its length, its skip, what it is handed and leaving in
-## the middle of it. The game's ending lasts 0 s; the tests that need one give it 2 s, 32 steps of 0.0625 s.
+## the middle of it. These tests give the ending 2 s, 32 steps of 0.0625 s; a press skips it from 1.2 s on.
 extends "res://tests/case.gd"
 
 const Scene := preload("res://scripts/shape/shape_scene.gd")
@@ -47,6 +47,13 @@ func _ending() -> Player:
 	player.finish()
 	eq(player.scene.game.phase, Round.Phase.FINISHED, "picture finished")
 	eq(player.scene.flow.screen, Flow.Screen.ENDING, "in the ending")
+	return player
+
+
+## The ending 20 steps on, 1.25 s: a press skips it now.
+func _skippable() -> Player:
+	var player := await _ending()
+	player.wait(20)
 	return player
 
 
@@ -100,7 +107,7 @@ func _mouse(scene: Scene, down: bool) -> void:
 
 ## Where Again will stand: the skipping press must not press it, and neither must its release.
 func test_a_tap_skips_the_ending_and_presses_nothing_on_the_card() -> void:
-	var player := await _ending()
+	var player := await _skippable()
 	_mouse(player.scene, true)
 	_card_once(player.scene, 1, "press")
 	await settle()
@@ -113,7 +120,7 @@ func test_a_tap_skips_the_ending_and_presses_nothing_on_the_card() -> void:
 
 
 func test_a_finger_on_the_screen_skips_the_ending() -> void:
-	var player := await _ending()
+	var player := await _skippable()
 	var touch := InputEventScreenTouch.new()
 	touch.position = Vector2(300, 300)
 	touch.pressed = true
@@ -130,7 +137,7 @@ func _key(scene: Scene, down: bool) -> void:
 
 
 func test_the_ok_key_skips_the_ending_and_presses_nothing_on_the_card() -> void:
-	var player := await _ending()
+	var player := await _skippable()
 	_key(player.scene, true)
 	_card_once(player.scene, 1, "press")
 	_key(player.scene, false)
@@ -138,7 +145,7 @@ func test_the_ok_key_skips_the_ending_and_presses_nothing_on_the_card() -> void:
 
 
 func test_the_pads_ok_skips_the_ending_and_presses_nothing_on_the_card() -> void:
-	var player := await _ending()
+	var player := await _skippable()
 	player.button(JOY_BUTTON_A, true)
 	_card_once(player.scene, 1, "press")
 	player.button(JOY_BUTTON_A, false)
@@ -146,13 +153,13 @@ func test_the_pads_ok_skips_the_ending_and_presses_nothing_on_the_card() -> void
 
 
 func test_any_other_pad_button_skips_the_ending() -> void:
-	var player := await _ending()
+	var player := await _skippable()
 	player.button(JOY_BUTTON_Y, true)
 	_card_once(player.scene, 1, "Y")
 
 
 func test_sticks_pointer_moves_and_releases_do_not_skip() -> void:
-	var player := await _ending()
+	var player := await _skippable()
 	player.axis(JOY_AXIS_LEFT_X, 1.0)
 	player.button(JOY_BUTTON_Y, false)
 	_key(player.scene, false)

@@ -119,7 +119,8 @@ func _finishes(index: int, pieces: int) -> void:
 	var sent := [0]
 	scene.finished.connect(func() -> void: sent[0] += 1)
 	player.finish()
-	player.wait(5)
+	# The ending's 6 s are 96 steps; then the card.
+	player.wait(101)
 	eq(scene.game.board.placed_count(), pieces, "pieces placed")
 	eq(scene.flow.screen, Flow.Screen.END, "end")
 	eq(sent[0], 1, "finished sent once")

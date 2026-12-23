@@ -32,6 +32,8 @@ func _end(scene: Scene, finished: bool) -> void:
 	else:
 		scene.game.time_left_s = DT
 	scene._process(DT)
+	# A finished picture has its ending before the card.
+	scene.finale.skip()
 
 
 func _readable(scene: Scene, size: Vector2i, texts: int, what: String) -> void:

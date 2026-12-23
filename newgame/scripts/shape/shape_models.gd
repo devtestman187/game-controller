@@ -31,9 +31,22 @@ static func board_mesh(puzzle: Puzzle, material: Material, plate_color: Color = 
 		frame: Rect2 = Constants.BOARD) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	_plate(m, frame, plate_color)
-	for piece in puzzle.pieces:
-		var at := Constants.BOARD.position + piece.target
-		_line(m, Transform2D(deg_to_rad(piece.target_angle_deg), at) * rim_of(piece.outline))
+	_target_lines(m, puzzle, Kit.INK)
+	return m.mesh(material)
+
+
+## The target lines alone, white, for the material to give them their color as they fade.
+static func lines_mesh(puzzle: Puzzle, material: Material) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	_target_lines(m, puzzle, Color.WHITE)
+	return m.mesh(material)
+
+
+## The board without its target lines, for the ending.
+static func plate_mesh(material: Material, plate_color: Color = Kit.CREAM,
+		frame: Rect2 = Constants.BOARD) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	_plate(m, frame, plate_color)
 	return m.mesh(material)
 
 
@@ -116,7 +129,13 @@ static func _plate(m: Models.Mesher, place: Rect2, color: Color) -> void:
 
 
 ## A flat ribbon along every side; each runs half a width past its ends so that the corners close.
-static func _line(m: Models.Mesher, corners: PackedVector2Array) -> void:
+static func _target_lines(m: Models.Mesher, puzzle: Puzzle, color: Color) -> void:
+	for piece in puzzle.pieces:
+		var at := Constants.BOARD.position + piece.target
+		_line(m, Transform2D(deg_to_rad(piece.target_angle_deg), at) * rim_of(piece.outline), color)
+
+
+static func _line(m: Models.Mesher, corners: PackedVector2Array, color: Color) -> void:
 	for i in corners.size():
 		var a := corners[i]
 		var b := corners[(i + 1) % corners.size()]
@@ -125,4 +144,4 @@ static func _line(m: Models.Mesher, corners: PackedVector2Array) -> void:
 		var quad := PackedVector3Array()
 		for p: Vector2 in [a - along + across, b + along + across, b + along - across, a - along - across]:
 			quad.append(Vector3(p.x, LINE_Y, p.y))
-		m.quad(quad, Kit.INK)
+		m.quad(quad, color)

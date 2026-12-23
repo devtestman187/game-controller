@@ -34,6 +34,7 @@ const GraphicsFile := preload("res://scripts/graphics_file.gd")
 const Tuning := preload("res://scripts/shape/shape_tuning.gd")
 const TuningPage := preload("res://scripts/shape/shape_tuning_page.gd")
 const Style := preload("res://scripts/style.gd")
+const Celebration := preload("res://scripts/shape/shape_celebration.gd")
 
 ## Back's word as a share of its height: over the readability floor on a phone and a TV, and narrow enough for it.
 const BACK_FONT_SHARE := 0.42
@@ -67,6 +68,7 @@ var choice := Choice.new()
 var count := Count.new()
 var ending := End.new()
 var finale := Finale.new()
+var celebration := Celebration.new()
 ## A running puzzle's own way out, for a phone with no system Back. The other screens have theirs.
 var back := Style.button("Back")
 
@@ -86,7 +88,7 @@ func _ready() -> void:
 	graphics.use_flags(flags if flags != null else Flags.parse([]))
 	graphics.apply(get_viewport())
 	view = View.new(graphics.shadows())
-	for node: Node in [view, marks, clock, pad, count, ending, choice, tuning_page, finale, back]:
+	for node: Node in [view, marks, clock, pad, count, ending, choice, tuning_page, finale, celebration, back]:
 		add_child(node)
 	# No focus: the remote's and the keys' OK grabs, and cannot leave by accident.
 	back.name = "BackFromPuzzle"
@@ -116,6 +118,7 @@ func _exit_tree() -> void:
 func choose() -> void:
 	flow.choose()
 	_show_screen()
+	celebration.join()
 	choice.focus("" if game == null else game.board.puzzle.id)
 
 
@@ -159,6 +162,8 @@ func start(puzzle: Puzzle) -> void:
 
 func _process(delta: float) -> void:
 	time_s += delta
+	# Before the ending's own step, so that a skip at its end starts from this picture.
+	celebration.step(delta)
 	if flow.screen == Flow.Screen.COUNT:
 		if flow.step(delta):
 			_show_screen()
@@ -175,7 +180,9 @@ func _process(delta: float) -> void:
 
 
 func show_state() -> void:
-	view.show_lies(game.board)
+	# After a finished picture the reveal stands on the board, and no flat piece may come back under it.
+	if not celebration.owns_board():
+		view.show_lies(game.board)
 	marks.show_round(game, time_s)
 	clock.show_time(game.time_left_s, game.warning(), time_s)
 	pad.show_state(game.board.held >= 0)
@@ -192,6 +199,8 @@ func _deal(puzzle: Puzzle) -> void:
 	rng.seed = randi_range(0, Tray.TRAY_START_COUNT - 1)
 	game = Round.new(puzzle, rng, fit, values)
 	print(game.board.tuning.log_line(puzzle.id))
+	# Before the board is built anew, so that the last picture leaves the old one.
+	celebration.prepare(puzzle.id, fit.board_frame.get_center())
 	view.show_puzzle(puzzle, fit)
 	_layout()
 
@@ -203,10 +212,13 @@ func _end() -> void:
 		return
 	flow.celebrate()
 	_show_screen()
-	finale.begin(Done.of(game, Marks.PLAYER, Kit.COLORS[Marks.PLAYER]))
+	var done := Done.of(game, Marks.PLAYER, Kit.COLORS[Marks.PLAYER])
+	celebration.begin(done, game.board.puzzle, view)
+	finale.begin(done)
 
 
 func _show_card() -> void:
+	celebration.skip()
 	flow.finish()
 	_show_screen()
 	var done := game.phase == Round.Phase.FINISHED
@@ -235,6 +247,7 @@ func _show_screen() -> void:
 	marks.visible = playing or screen == Flow.Screen.COUNT
 	clock.visible = playing
 	back.visible = (playing or screen == Flow.Screen.COUNT) and not tv
+	celebration.show_screen(screen)
 	if game != null:
 		show_state()
 
@@ -254,7 +267,8 @@ func _layout() -> void:
 	if fit != null:
 		fit.relay(size, area)
 	var layout := Layout.of(size, area) if fit == null else fit.layout
-	view.fit(size, layout)
+	view.fit(size, layout, area)
+	celebration.frame(size, layout)
 	clock.place(layout.clock)
 	pad.touch.floating = game == null or game.board.tuning.floating_stick
 	pad.place(layout)
