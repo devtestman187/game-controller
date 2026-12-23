@@ -1,0 +1,147 @@
+## What lies under each car on the big screen: a disc in the seat's color under a player's car, a plain shadow under a
+## computer car. All shadows are one draw and all discs another. Cars are named by their index in the grid's order by
+## the one who places them, and by their id by the one who reads.
+extends RefCounted
+
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+const CarLook := preload("res://scripts/race/race_car_look.gd")
+const RacePlayer := preload("res://scripts/race/race_player.gd")
+## One mesh serves every seat: its marked corners take the instance's color, its rim stays white.
+const DISC_SHADER := preload("res://scripts/race/race_disc.gdshader")
+
+## The disc in the seat's color, and its white rim, as half widths in units before the car's scale.
+const HALO := Vector2(2.1, 2.7)
+const HALO_RIM := 0.3
+const DISC_CORNERS := 24
+## The color lies this far over the rim, and each car's disc this far over the one before it, in units before the
+## car's scale: at one height two that overlap would flicker.
+const FILL_UP := 0.006
+const CAR_UP := 0.012
+## The computer car's shadow, as half widths in units before the car's scale.
+const SHADE := Vector2(1.5, 1.8)
+## A MultiMesh's buffer holds, for each instance, three rows of four numbers for its place and then, for a disc, a
+## tint and the seat's color, four numbers each. The tint is white, so that the rim stays white: without one, the
+## Compatibility renderer tinted the rim green. The whole buffer is written, which the headless renderer keeps too,
+## so that the tests read what is drawn.
+const PLACE_NUMBERS := 12
+const COLOR_NUMBERS := 4
+
+var _ids: Array[String] = []
+## The draws, and each one's buffer.
+var _multis: Array[MultiMesh] = []
+var _buffers: Array[PackedFloat32Array] = []
+## Per car: its draw, where its numbers start in that draw's buffer and how high its disc is lifted.
+var _draw_of: Array[int] = []
+var _starts: Array[int] = []
+var _lifts: Array[float] = []
+## Per car: where its ground lies, without the lift.
+var _places: Array[Transform3D] = []
+
+
+func _init(kit: Kit, looks: Array[CarLook], players: Array[RacePlayer], parent: Node) -> void:
+	var seated: Array[String] = []
+	for player in players:
+		seated.append(player.id)
+	var shadowed: Array[CarLook] = []
+	var disced: Array[CarLook] = []
+	for i in looks.size():
+		var seat := seated.has(looks[i].id)
+		(disced if seat else shadowed).append(looks[i])
+		_ids.append(looks[i].id)
+		_lifts.append(CAR_UP * i if seat else 0.0)
+		_places.append(Transform3D.IDENTITY)
+	_draw_of.resize(looks.size())
+	_starts.resize(looks.size())
+	# A draw with no car in it is not made at all.
+	if not shadowed.is_empty():
+		_add_draw(kit.multi(shade_mesh(kit.material), "Shadows", [], false, parent), shadowed, false)
+	if not disced.is_empty():
+		_add_draw(kit.multi(_disc_mesh(), "Discs", [], false, parent), disced, true)
+
+
+## The plain shadow's mesh, which the race for one puts under each of its cars too.
+static func shade_mesh(material: Material) -> ArrayMesh:
+	var shade := Models.Mesher.new()
+	shade.disc(Vector3.ZERO, SHADE, Kit.ROAD.darkened(0.4))
+	return shade.mesh(material)
+
+
+## Lays a car's ground there.
+func place(i: int, at: Transform3D) -> void:
+	_places[i] = at
+	var drawn := at * _lift(i)
+	var draw := _draw_of[i]
+	var from := _starts[i]
+	for row in 3:
+		for column in 3:
+			_buffers[draw][from + row * 4 + column] = drawn.basis[column][row]
+		_buffers[draw][from + row * 4 + 3] = drawn.origin[row]
+	_multis[draw].buffer = _buffers[draw]
+
+
+## Moves a car's ground along.
+func shift(i: int, by: Vector3) -> void:
+	place(i, Transform3D(_places[i].basis, _places[i].origin + by))
+
+
+## Where the ground under this car lies.
+func place_of(id: String) -> Transform3D:
+	return _places[_ids.find(id)]
+
+
+## Where its mesh is drawn: its place, a disc lifted over it.
+func drawn_of(id: String) -> Transform3D:
+	var i := _ids.find(id)
+	return _places[i] * _lift(i)
+
+
+func mesh_of(id: String) -> Mesh:
+	return _multis[_draw_of[_ids.find(id)]].mesh
+
+
+func _lift(i: int) -> Transform3D:
+	return Transform3D(Basis.IDENTITY, Vector3(0, _lifts[i], 0))
+
+
+# Gives these cars the instances of an empty MultiMesh, and a disc its seat's color.
+func _add_draw(node: MultiMeshInstance3D, looks: Array[CarLook], colored: bool) -> void:
+	var many := node.multimesh
+	# Only an empty MultiMesh takes a new format.
+	many.use_colors = colored
+	many.use_custom_data = colored
+	many.instance_count = looks.size()
+	var stride := PLACE_NUMBERS + (2 * COLOR_NUMBERS if colored else 0)
+	var buffer := PackedFloat32Array()
+	buffer.resize(stride * looks.size())
+	for slot in looks.size():
+		var i := _ids.find(looks[slot].id)
+		_draw_of[i] = _multis.size()
+		_starts[i] = slot * stride
+		if colored:
+			var color := Kit.COLORS[looks[slot].color]
+			var tint := slot * stride + PLACE_NUMBERS
+			for part in COLOR_NUMBERS:
+				buffer[tint + part] = 1.0
+				buffer[tint + COLOR_NUMBERS + part] = color[part]
+	_multis.append(many)
+	_buffers.append(buffer)
+
+
+# The rim, and over it the disc that shows the seat's color, its corners marked with a 1 in their UV.
+static func _disc_mesh() -> ArrayMesh:
+	var m := Models.Mesher.new()
+	m.disc(Vector3.ZERO, HALO + Vector2.ONE * HALO_RIM, Kit.WHITE, DISC_CORNERS)
+	m.disc(Vector3(0, FILL_UP, 0), HALO, Kit.WHITE, DISC_CORNERS)
+	var arrays := m.mesh(null).surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var marks := PackedVector2Array()
+	for p in points:
+		marks.append(Vector2(1.0 if p.y > FILL_UP / 2.0 else 0.0, 0.0))
+	arrays[Mesh.ARRAY_TEX_UV] = marks
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := ShaderMaterial.new()
+	material.shader = DISC_SHADER
+	out.surface_set_material(0, material)
+	return out

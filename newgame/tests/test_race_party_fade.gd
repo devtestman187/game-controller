@@ -50,8 +50,11 @@ func _meshes(view: View) -> Array[Array]:
 	for id: String in view.cars:
 		var body := view.cars[id] as MeshInstance3D
 		var car: Array = []
-		for part: MeshInstance3D in [body, body.get_node("Driver"), view.find_child(id + "Shadow", true, false)]:
-			car.append([part, part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]])
+		for part: MeshInstance3D in [body, body.get_node("Driver")]:
+			var where := func() -> Transform3D: return part.global_transform
+			car.append([where, part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]])
+		car.append([view._grounds.drawn_of.bind(id),
+			view._grounds.mesh_of(id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]])
 		out.append(car)
 	return out
 
@@ -62,8 +65,8 @@ func _boxes(view: View, meshes: Array[Array]) -> Array[Rect2]:
 		var box := Rect2()
 		var first := true
 		for part: Array in car:
-			var node: MeshInstance3D = part[0]
-			var whole := node.global_transform
+			var where: Callable = part[0]
+			var whole: Transform3D = where.call()
 			var points: PackedVector3Array = part[1]
 			for p in points:
 				var at := view.camera.unproject_position(whole * p)

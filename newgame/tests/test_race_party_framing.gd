@@ -58,11 +58,13 @@ func _put(session: RaceSession, id: String, progress: float, lateral: float, tur
 func _drawn(view: View, id: String) -> PackedVector3Array:
 	var body := view.cars[id] as MeshInstance3D
 	var out := PackedVector3Array()
-	for part: MeshInstance3D in [body, body.get_node("Driver"), view.find_child(id + "Shadow", true, false)]:
+	for part: MeshInstance3D in [body, body.get_node("Driver")]:
 		var whole := part.global_transform
 		var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		for p in points:
 			out.append(whole * p)
+	var ground: PackedVector3Array = view._grounds.mesh_of(id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	out.append_array(view._grounds.drawn_of(id) * ground)
 	return out
 
 

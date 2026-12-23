@@ -2,7 +2,6 @@
 ## hat of its own. The page gives it a race with show_session and calls update after the race has moved.
 extends Node3D
 
-const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const View := preload("res://scripts/speed_view.gd")
@@ -16,15 +15,13 @@ const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
+const Grounds := preload("res://scripts/race/race_grounds.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
 const DRIVER_SCALE := 1.4
 ## The chin is a little up, so that the camera above still sees the face.
 const CHIN_UP_RAD := 0.35
-## The disc in the seat's color under a player's car, and its white rim, as half widths in units before CAR_SCALE.
-const HALO := Vector2(2.1, 2.7)
-const HALO_RIM := 0.3
 ## Where the computer cars' colors come from: the first that no player has.
 const SEAT_COLORS := 4
 ## The head is a ball in the driver's mesh: its middle over the neck and its height, in the driver's units.
@@ -51,13 +48,15 @@ var _pieces: Pieces
 ## Null on a track without the whale's fountain.
 var _whale: Whale
 var _cars: Cars
+## What lies under the cars.
+var _grounds: Grounds
 var _spread := Spread.new()
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
 var _sun: DirectionalLight3D
 ## Each car's furthest points, by part, in the part's own units.
 var _outlines: Dictionary[String, Array] = {}
-## By car id: how far the car and its driver reach from the car's place, and its shadow from the shadow's, in units.
+## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
 var _reach: Dictionary[String, Vector2] = {}
 ## By car id: the driver, looked up once, since the boxes are made for every picture.
 var _drivers: Dictionary[String, Node3D] = {}
@@ -98,9 +97,9 @@ func show_session(session: RaceSession) -> void:
 	_field = Node3D.new()
 	add_child(_field)
 	var looks := looks_of(session)
-	_cars = Cars.new(_kit, CAR_SCALE, _field, looks)
+	_grounds = Grounds.new(_kit, looks, session.players, _field)
+	_cars = Cars.new(_kit, CAR_SCALE, _field, looks, _grounds)
 	cars = _cars.bodies
-	_ring_players(looks)
 	_outline_cars()
 	_spread.forget()
 	# A new race finds the whale at rest.
@@ -157,14 +156,14 @@ func _box_cars() -> void:
 	for id: String in cars:
 		var body := cars[id]
 		var driver := _drivers[id]
-		var shadow: Node3D = _cars.shadows[id]
+		var ground := _grounds.drawn_of(id)
 		var box := Rect2(camera.unproject_position(body.position), Vector2.ZERO)
 		for i in 3:
 			var whole := body.transform
 			if i == 1:
 				whole = body.transform * driver.transform
 			elif i == 2:
-				whole = shadow.transform
+				whole = ground
 			var points: PackedVector3Array = _outlines[id][i]
 			for p in points:
 				box = box.expand(camera.unproject_position(whole * p))
@@ -197,8 +196,7 @@ func _part_cars(max_aside_step: float) -> void:
 
 func _room_of(id: String, size: Vector2, most: float) -> Rect2:
 	var at := cars[id].position
-	var shadow: Node3D = _cars.shadows[id]
-	var reach := maxf(_reach[id].x, at.distance_to(shadow.position) + _reach[id].y)
+	var reach := maxf(_reach[id].x, at.distance_to(_grounds.place_of(id).origin) + _reach[id].y)
 	var broad := Frame.wide_board(_track)
 	# Far from every edge the outline, which costs the most of all this, can only say the same.
 	if Frame.clear(camera.transform, size, at, reach, most + (Frame.WIDE_CLEAR_EXTRA if broad else 0.0)):
@@ -214,20 +212,6 @@ func _turn_face(body: Node3D) -> void:
 	driver.basis = face.scaled_local(Vector3.ONE * DRIVER_SCALE)
 
 
-# A player's car stands on a disc of its color; a computer car keeps its plain shadow.
-func _ring_players(looks: Array[CarLook]) -> void:
-	for i in looks.size():
-		var id := looks[i].id
-		if not _session.players.any(func(p: RaceSession.RacePlayer) -> bool: return p.id == id):
-			continue
-		var m := Models.Mesher.new()
-		# Each at a height of its own, so that two discs that overlap do not flicker.
-		var lift := 0.012 * i
-		m.disc(Vector3(0, lift, 0), HALO + Vector2.ONE * HALO_RIM, Kit.WHITE, 24)
-		m.disc(Vector3(0, lift + 0.006, 0), HALO, Kit.COLORS[looks[i].color], 24)
-		(_cars.shadows[id] as MeshInstance3D).mesh = m.mesh(_kit.material)
-
-
 func _outline_cars() -> void:
 	_outlines.clear()
 	_drivers.clear()
@@ -237,9 +221,8 @@ func _outline_cars() -> void:
 		var own := Frame.outline(body.mesh)
 		own.append_array(Frame.fittings())
 		var driver := body.get_node("Driver") as MeshInstance3D
-		var shadow := _cars.shadows[id] as MeshInstance3D
 		_drivers[id] = driver
-		_outlines[id] = [own, Frame.outline(driver.mesh), Frame.outline(shadow.mesh)]
+		_outlines[id] = [own, Frame.outline(driver.mesh), Frame.outline(_grounds.mesh_of(id))]
 		# The driver turns about their own place, so they reach no further than that place and their length.
 		var sat := driver.position.length() + _longest(_outlines[id][1]) * DRIVER_SCALE
 		_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][2])) * CAR_SCALE
@@ -255,10 +238,9 @@ static func _longest(points: PackedVector3Array) -> float:
 # The car's furthest points where it is drawn now.
 func _drawn_outline(id: String) -> PackedVector3Array:
 	var body := cars[id]
-	var parts: Array[Node3D] = [body, body.get_node("Driver") as Node3D, _cars.shadows[id]]
-	var whole: Array[Transform3D] = [body.transform, body.transform * parts[1].transform, parts[2].transform]
+	var whole: Array[Transform3D] = [body.transform, body.transform * _drivers[id].transform, _grounds.drawn_of(id)]
 	var out := PackedVector3Array()
-	for i in parts.size():
+	for i in whole.size():
 		var points: PackedVector3Array = _outlines[id][i]
 		out.append_array(whole[i] * points)
 	return out

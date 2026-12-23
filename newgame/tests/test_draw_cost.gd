@@ -187,7 +187,7 @@ func _drawn(view: PartyView) -> Array[Transform3D]:
 		var body := view.cars[id]
 		out.append(body.transform)
 		out.append((body.get_node("Driver") as Node3D).transform)
-		out.append(view._cars.shadows[id].transform)
+		out.append(view._grounds.place_of(id))
 	for i in view._cars.wheels.multimesh.instance_count:
 		out.append(view._cars.wheels.multimesh.get_instance_transform(i))
 	for i in view._cars._keys.multimesh.instance_count:

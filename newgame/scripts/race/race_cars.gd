@@ -13,6 +13,7 @@ const Ramps := preload("res://scripts/race/race_ramps.gd")
 const RampEase := preload("res://scripts/race/race_ramp_ease.gd")
 const NoseEase := preload("res://scripts/race/race_nose_ease.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
+const Grounds := preload("res://scripts/race/race_grounds.gd")
 
 ## How far a jump rises above the straight line from the lip to the ground, in units (the speed scene's).
 const JUMP_RISE := 2.2
@@ -32,9 +33,11 @@ const KEY_TURN_RAD_PER_S := 4.0
 const COLOR_OF_CAR: Dictionary[String, int] = {RaceSession.PLAYER_ID: 0, "cpu1": 1, "cpu2": 2, "cpu3": 3}
 
 var bodies: Dictionary[String, Node3D] = {}
+## Empty when grounds draw what lies under the cars.
 var shadows: Dictionary[String, Node3D] = {}
 var wheels: MultiMeshInstance3D
 
+var _grounds: Grounds
 var _keys: MultiMeshInstance3D
 var _marker: MeshInstance3D
 var _scale: float
@@ -48,8 +51,9 @@ var _time_s := 0.0
 
 
 ## car_scale is the car size picture setting: 1 is the model as drawn. With no looks named, the cars are those of
-## the race for one.
-func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = []) -> void:
+## the race for one. With grounds named, they draw what lies under the cars; else each car has a shadow of its own.
+func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [], grounds: Grounds = null) -> void:
+	_grounds = grounds
 	_scale = car_scale
 	_looks = looks if not looks.is_empty() else _grid_looks()
 	var meshes := SpeedCars.new(kit)
@@ -58,9 +62,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [])
 	blank.fill(Transform3D.IDENTITY)
 	wheels = kit.multi(meshes.wheel_mesh(), "Wheels", blank, false, parent)
 	_keys = kit.multi(meshes.key_mesh(), "Keys", blank.slice(0, _looks.size()), false, parent)
-	var shade := Models.Mesher.new()
-	shade.disc(Vector3.ZERO, Vector2(1.5, 1.8), Kit.ROAD.darkened(0.4))
-	var shade_mesh := shade.mesh(kit.material)
+	var shade_mesh := Grounds.shade_mesh(kit.material)
 	for look in _looks:
 		var color := Kit.COLORS[look.color]
 		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)
@@ -70,7 +72,8 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [])
 		bodies[look.id] = body
 		_eases[look.id] = RampEase.new()
 		_noses[look.id] = NoseEase.new()
-		shadows[look.id] = kit.instance(shade_mesh, look.id + "Shadow", false, parent)
+		if _grounds == null:
+			shadows[look.id] = kit.instance(shade_mesh, look.id + "Shadow", false, parent)
 		if look.marked:
 			_mark(kit, body)
 
@@ -109,7 +112,10 @@ func place(session: RaceSession) -> void:
 func shift(id: String, by: Vector3) -> void:
 	var i := bodies.keys().find(id)
 	bodies[id].position += by
-	shadows[id].position += by
+	if _grounds != null:
+		_grounds.shift(i, by)
+	else:
+		shadows[id].position += by
 	for w in 4:
 		_shift_instance(wheels.multimesh, i * 4 + w, by)
 	_shift_instance(_keys.multimesh, i, by)
@@ -149,8 +155,12 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 		_stand_marker(ride.y)
 	# The shadow lies on what is under the car: the ramp's slope, or in a jump the ground, smaller the higher it flies.
 	var shrink := lerpf(_shrink(from), _shrink(to), share)
-	shadows[id].transform = Transform3D((flat * Basis(Vector3.RIGHT, ride.w)).scaled_local(Vector3.ONE * _scale * shrink),
+	var ground := Transform3D((flat * Basis(Vector3.RIGHT, ride.w)).scaled_local(Vector3.ONE * _scale * shrink),
 		Map.to_world(track, at.x, at.y, ride.z + SHADOW_HEIGHT))
+	if _grounds != null:
+		_grounds.place(i, ground)
+	else:
+		shadows[id].transform = ground
 	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
 	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
 	for w in 4:

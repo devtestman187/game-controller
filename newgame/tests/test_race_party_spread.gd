@@ -125,7 +125,7 @@ func _parts(view: View, ids: Array[String], wheeled: bool) -> Dictionary[String,
 	var out: Dictionary[String, Vector3] = {}
 	for i in ids.size():
 		var body := view.cars[ids[i]].position
-		out[ids[i] + " shadow"] = (view.find_child(ids[i] + "Shadow", true, false) as Node3D).position - body
+		out[ids[i] + " shadow"] = view._grounds.place_of(ids[i]).origin - body
 		if wheeled:
 			out[ids[i] + " key"] = keys.get_instance_transform(i).origin - body
 			for w in 4:

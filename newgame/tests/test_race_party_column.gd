@@ -105,10 +105,13 @@ func _car_box(view: View, id: String) -> Rect2:
 	var body := view.cars[id] as MeshInstance3D
 	var box := Rect2()
 	var first := true
-	for part: MeshInstance3D in [body, body.get_node("Driver"), view.find_child(id + "Shadow", true, false)]:
-		var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var driver := body.get_node("Driver") as MeshInstance3D
+	var meshes: Array[Mesh] = [body.mesh, driver.mesh, view._grounds.mesh_of(id)]
+	var places: Array[Transform3D] = [body.global_transform, driver.global_transform, view._grounds.drawn_of(id)]
+	for i in meshes.size():
+		var points: PackedVector3Array = meshes[i].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		for p in points:
-			var at := view.camera.unproject_position(part.global_transform * p)
+			var at := view.camera.unproject_position(places[i] * p)
 			box = Rect2(at, Vector2.ZERO) if first else box.expand(at)
 			first = false
 	return box

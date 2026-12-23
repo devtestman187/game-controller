@@ -97,9 +97,8 @@ func _put(session: RaceSession, id: String, progress: float, lateral: float, tur
 	car.heading = atan2(t.y, t.x) + turn
 
 
-func _box_of(view: View, part: MeshInstance3D) -> Rect2:
-	var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var whole := part.global_transform
+func _box_of(view: View, mesh: Mesh, whole: Transform3D) -> Rect2:
+	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var box := Rect2(view.camera.unproject_position(whole * points[0]), Vector2.ZERO)
 	for p in points:
 		box = box.expand(view.camera.unproject_position(whole * p))
@@ -111,13 +110,15 @@ func _box_of(view: View, part: MeshInstance3D) -> Rect2:
 func _fault(view: View, id: String, size: Vector2i) -> String:
 	var body := view.cars[id] as MeshInstance3D
 	var screen := Rect2(Vector2.ZERO, Vector2(size))
-	var head := _box_of(view, body.get_node("Driver") as MeshInstance3D)
+	var driver := body.get_node("Driver") as MeshInstance3D
+	var head := _box_of(view, driver.mesh, driver.global_transform)
 	if not screen.grow_individual(-FREE * size.x, -FREE * size.y, -FREE * size.x, -FREE * size.y).encloses(head):
 		return "head at %s" % head
-	for part: MeshInstance3D in [body, view.find_child(id + "Shadow", true, false)]:
-		var box := _box_of(view, part)
-		if not screen.encloses(box):
-			return "%s cut at %s" % [part.name, box]
+	var parts: Dictionary[String, Rect2] = {id: _box_of(view, body.mesh, body.global_transform),
+		id + "'s ground": _box_of(view, view._grounds.mesh_of(id), view._grounds.drawn_of(id))}
+	for part in parts:
+		if not screen.encloses(parts[part]):
+			return "%s cut at %s" % [part, parts[part]]
 	return ""
 
 
