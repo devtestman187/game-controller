@@ -122,6 +122,7 @@ func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 	race.step(delta_ms, exact_s)
 	if racing():
 		var passed_s := HostRace.seconds_of(delta_ms, exact_s)
+		view.keep_off = hud.ranking.covered()
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
 		hud.give_way(view.car_boxes, passed_s)

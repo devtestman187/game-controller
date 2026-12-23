@@ -154,6 +154,15 @@ static func fade(part: Control, car_boxes: Array[Rect2], delta_s: float) -> void
 	part.modulate.a = move_toward(part.modulate.a, solid, (1.0 - BEHIND_ALPHA) / takes_s * delta_s)
 
 
+## One box round the lap line and the rows, whether they show just now or not. It makes nothing: it runs each picture.
+func covered() -> Rect2:
+	var out := lap.get_global_rect()
+	for row in rows:
+		if row.visible:
+			out = out.merge(row.get_global_rect())
+	return out
+
+
 ## The boxes of everything that shows.
 func parts() -> Array[Control]:
 	var out: Array[Control] = []

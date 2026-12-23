@@ -18,6 +18,7 @@ const Whale := preload("res://scripts/race/race_whale.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
+const Effects := preload("res://scripts/race/race_effects.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -40,7 +41,10 @@ var camera := Camera3D.new()
 var cars: Dictionary[String, Node3D] = {}
 ## Where each car shows on the screen, in the grid's order, kept from picture to picture.
 var car_boxes: Array[Rect2] = []
+## The corner the ranking covers on the screen, as the page last saw it: no effect goes there.
+var keep_off := Rect2()
 
+var _effects: Effects
 var _session: RaceSession
 var _kit := Kit.new()
 ## The track shown, and the node that holds what stands on it, so that another track's can replace it.
@@ -110,6 +114,7 @@ func show_session(session: RaceSession) -> void:
 	# Every pose's mesh is built here, before the race, and the outlines below need them.
 	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
 	_outline_cars()
+	_effects = Effects.new(_kit, _field, cars, _drivers)
 	_spread.forget()
 	# A new race finds the whale at rest.
 	_move_whale(0.0)
@@ -123,6 +128,8 @@ func update(step_s := FRAME_S) -> void:
 		_move_whale(step_s)
 		_poses.update(step_s, _session)
 		_draw(ASIDE_WIDTHS_PER_S * step_s)
+		# Last, round the drivers as this picture has them.
+		_effects.update(step_s, _poses, camera, keep_off)
 
 
 func _move_whale(step_s: float) -> void:

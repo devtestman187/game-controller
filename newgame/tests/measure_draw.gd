@@ -18,7 +18,7 @@ const PICTURES := 3600
 ## The share of the pictures that are under the p95 time.
 const HIGH_SHARE := 0.95
 ## The parts of a picture, in the order they run; "room" is a second run of a piece of "part", not counted twice.
-const PARTS: Array[String] = ["run_for", "poses", "cars","faces", "part", "pieces", "hud", "whole", "room"]
+const PARTS: Array[String] = ["run_for", "poses", "cars","faces", "part", "pieces", "hud", "effects", "whole", "room"]
 
 var _session: RaceSession
 var _view: PartyView
@@ -86,6 +86,11 @@ func _picture() -> void:
 	_view._pieces.place(_session.sim, "")
 	marks.append(Time.get_ticks_usec())
 	_hud.refresh(_session, STEP_S)
+	marks.append(Time.get_ticks_usec())
+	# Older drawing code has no effects round the drivers.
+	var effects: Object = _view.get("_effects")
+	if effects != null:
+		effects.call("update", STEP_S, poses, _view.camera, _hud.ranking.covered())
 	marks.append(Time.get_ticks_usec())
 	for i in marks.size() - 1:
 		_times[PARTS[i]].append(marks[i + 1] - marks[i])

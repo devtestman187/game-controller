@@ -147,6 +147,17 @@ func test_the_pictures_move_the_race_on() -> void:
 	check(host.rally.race.session.countdown_left_s() < before, "count runs")
 
 
+func test_the_screens_effects_are_told_where_the_ranking_is() -> void:
+	await _hosting()
+	await _phones(2)
+	await _ok()
+	await settle()
+	tick(PICTURE_MS)
+	var covered: Rect2 = host.rally.hud.ranking.covered()
+	check(covered.has_area() and host.rally.view.keep_off == covered,
+		"kept off %s, the ranking covers %s" % [host.rally.view.keep_off, covered])
+
+
 func test_back_during_a_race_returns_to_the_host_page_with_the_seats() -> void:
 	await _hosting()
 	await _phones(2)
