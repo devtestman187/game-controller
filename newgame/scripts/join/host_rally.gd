@@ -15,6 +15,7 @@ const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Style := preload("res://scripts/style.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 const Device := preload("res://scripts/device.gd")
+const RaceTimers := preload("res://scripts/race/race_timers.gd")
 
 ## Where Back and "Rally" stand side by side on the Host page, as shares of the safe width: two equal halves round
 ## the middle, with a gap a small finger cannot bridge.
@@ -50,6 +51,12 @@ var view: PartyView
 var hud: Hud
 ## The race's Back for a finger, in the corner of the race screen; null while the Host page shows.
 var corner: Button
+## True with --timers: the race screen then has a speed timer. Set before a race starts.
+var timers := false
+## The speed timer of the race screen; null with the switch off and while the Host page shows.
+var speed: RaceTimers
+## The timer's clock in microseconds; a test replaces it.
+var clock: Callable = Time.get_ticks_usec
 
 var _server: HostServer
 var _page_view: HostView
@@ -119,14 +126,20 @@ func go_back() -> bool:
 
 ## One picture, after the server's step: the race moves on, the phones are told and the screen shows it.
 func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
+	if speed != null:
+		speed.start()
 	race.step(delta_ms, exact_s)
 	if racing():
+		if speed != null:
+			speed.done(RaceTimers.Part.RULES)
 		var passed_s := HostRace.seconds_of(delta_ms, exact_s)
 		view.keep_off = hud.ranking.covered()
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
 		hud.show_moods(view)
 		hud.give_way(view.car_boxes, passed_s)
+		if speed != null:
+			speed.done(RaceTimers.Part.RANKING)
 		_show_corner()
 		_offer_again()
 
@@ -165,6 +178,9 @@ func _open_screen() -> void:
 	_page_view.visible = false
 	graphics.apply(get_viewport())
 	view = PartyView.new(graphics.shadows())
+	if timers:
+		speed = RaceTimers.new(get_viewport(), clock)
+		view.speed = speed
 	add_child(view)
 	hud = Hud.new()
 	add_child(hud)
@@ -183,6 +199,9 @@ func _open_screen() -> void:
 func _close_screen() -> void:
 	if racing():
 		graphics.restore()
+	if speed != null:
+		speed.close()
+		speed = null
 	for part: Node in [view, hud, corner]:
 		if part != null:
 			remove_child(part)

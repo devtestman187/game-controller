@@ -20,6 +20,7 @@ const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Effects := preload("res://scripts/race/race_effects.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const RaceTimers := preload("res://scripts/race/race_timers.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -44,6 +45,8 @@ var cars: Dictionary[String, Node3D] = {}
 var car_boxes: Array[Rect2] = []
 ## The corner the ranking covers on the screen, as the page last saw it: no effect goes there.
 var keep_off := Rect2()
+## Times the parts of each picture; null unless the page was started with --timers.
+var speed: RaceTimers
 
 var _effects: Effects
 var _session: RaceSession
@@ -137,10 +140,16 @@ func show_session(session: RaceSession) -> void:
 func update(step_s := FRAME_S) -> void:
 	if _session != null:
 		_move_whale(step_s)
+		if speed != null:
+			speed.done(RaceTimers.Part.WHALE)
 		_poses.update(step_s, _session)
 		_draw(ASIDE_WIDTHS_PER_S * step_s)
+		if speed != null:
+			speed.done(RaceTimers.Part.CARS)
 		# Last, round the drivers as this picture has them.
 		_effects.update(step_s, _poses, camera, keep_off)
+		if speed != null:
+			speed.done(RaceTimers.Part.EFFECTS)
 
 
 ## What that car's driver shows in this picture, the same object for the whole race.

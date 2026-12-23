@@ -19,6 +19,8 @@ var port := 0
 var addresses := Callable()
 ## The big screen's race draws with these.
 var graphics: Graphics
+## True with --timers: the big screen's race prints its speed line.
+var timers := false
 var server := HostServer.new()
 var view := HostView.new()
 ## Off unless the scene turns it on.
@@ -49,6 +51,7 @@ func _ready() -> void:
 	# Before the server starts, so that it hears of every phone.
 	rally = HostRally.new(server, view)
 	rally.graphics = graphics
+	rally.timers = timers
 	add_child(rally)
 	server.player_joined.connect(_on_joined)
 	server.player_gone.connect(_on_gone)

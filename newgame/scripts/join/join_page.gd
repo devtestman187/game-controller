@@ -87,6 +87,7 @@ func _open_host() -> void:
 	host.port = port
 	host.addresses = addresses
 	host.graphics = graphics
+	host.timers = flags != null and flags.timers
 	add_child(host)
 	host.rally.changed.connect(_on_rally_changed)
 	_leave_entry()

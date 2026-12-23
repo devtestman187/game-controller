@@ -77,6 +77,12 @@ static func stats(ms: Array[float]) -> Dictionary:
 	}
 
 
+## Prints one line of another speed log (race_timers.gd), so that the printing stays here.
+static func put(line: String) -> String:
+	print(line)
+	return line
+
+
 ## True when add() with this frame time will print a line, so that a caller can make the line's extra fields only then.
 func line_due(dt_ms: float) -> bool:
 	return _elapsed_ms >= SKIP_MS and _window_ms + dt_ms >= WINDOW_MS
