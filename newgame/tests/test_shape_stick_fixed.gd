@@ -11,7 +11,9 @@ const FakeFile := preload("res://tests/fake_graphics_file.gd")
 const PHONE := Vector2i(844, 390)
 const RADIUS := 50.388
 const REST := Vector2(60.45, 315.9)
-const FIXED := '{"floating_stick": false}'
+## A saved 100%, which these numbers are for; a new player starts at 200%.
+const FLOATING := '{"stick_size": 1}'
+const FIXED := '{"floating_stick": false, "stick_size": 1}'
 const PIECE := '{"id": "p", "shape": {"rect": [10, 10]}, "color": "sky", "at": [20, 20]}'
 
 var scene: Scene
@@ -93,22 +95,12 @@ func test_a_fixed_stick_takes_nothing_outside_its_room() -> void:
 
 ## Near Back (which ends at y = 55.8) and at the area's right edge the floating stick stands where the finger is.
 func test_a_floating_stick_stands_where_the_finger_lands_near_back_and_the_edge() -> void:
-	await _start("")
+	await _start(FLOATING)
 	for at: Vector2 in [Vector2(30, 58), Vector2(112, 200), Vector2(1, 389)]:
 		_touch(at, true)
 		_near(scene.pad.touch.stick_center, at, "center")
 		_near(scene.pad.read().move, Vector2.ZERO, "no push on landing")
 		_touch(at, false)
-
-
-func test_a_fixed_stick_is_drawn_in_full_and_a_resting_floating_one_faintly() -> void:
-	await _start(FIXED)
-	eq(scene.pad.stick_alpha(), 1.0, "fixed, resting")
-	unmount()
-	await _start("")
-	check(absf(scene.pad.stick_alpha() - 0.45) < 0.001, "floating, resting %s" % scene.pad.stick_alpha())
-	_touch(Vector2(60, 200), true)
-	eq(scene.pad.stick_alpha(), 1.0, "floating, held")
 
 
 func test_a_round_keeps_the_stick_it_started_with() -> void:

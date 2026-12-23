@@ -1,6 +1,7 @@
-## Where everything of the Shape Race screen goes, from the view and its safe part. The room for the controls is
-## reserved first, so no control ever lies on the board or the tray; those two get all the rest. The controls go
-## beside the field (wide phones) or in a band below it (tablets and TVs), whichever leaves the bigger board.
+## Where everything of the Shape Race screen goes, from the view and its safe part. The room for the controls at
+## their normal size is reserved first; the board and tray get all the rest. The controls go beside the field (wide
+## phones) or in a band below it (tablets and TVs), whichever leaves the bigger board. Only the see-through stick
+## may lie over the board, when the player makes it bigger.
 extends RefCounted
 
 const Same := preload("res://scripts/shape/shape_layout.gd")
@@ -41,8 +42,15 @@ const STICK_RADIUS_SHARE := 0.38
 const LANDING_WIDTH := 0.83
 const LANDING_TOP := 0.19
 
-## The player's stick size, 1 for the normal one. A bigger ring takes what room it needs from the field.
+## A ring with no place on the screen shrinks by this much at a time until it has one.
+const HOLD_STEP_PX := 1.0
+## Less than this is a rounding error, not an overlap.
+const TOUCH_SLACK_PX := 0.01
+
+## The player's stick size, 1 for the normal one. It takes no room from the field.
 var stick_size := 1.0
+## The ring's radius as placed: the size's, or less on a screen with no place for it.
+var _ring_px := 0.0
 ## A press here is Back's: it lies in the stick's room but puts no stick down.
 var back := Rect2()
 var board := Rect2()
@@ -69,49 +77,86 @@ static func of(view: Vector2, safe: Rect2, size: float = 1.0) -> Same:
 	var margin := MARGIN * unit
 	# Beside the field: only the board and tray need the room between the columns.
 	var right := (2.0 * TURN + TURN_GAP) * unit
-	# What a big ring needs beyond the stick's column, and beyond the band's height below.
-	var wider := maxf(0.0, 2.0 * STICK_RADIUS_SHARE * size * GRAB * unit - STICK_WIDTH * unit)
-	var taller := maxf(0.0, 2.0 * STICK_RADIUS_SHARE * size * BAND_GRAB * unit - BAND_GRAB * unit)
-	var between := Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin + wider,
-		CLOCK_HEIGHT * unit + 2.0 * margin),
-		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin + wider, CLOCK_HEIGHT * unit + 3.0 * margin))
+	var between := Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, CLOCK_HEIGHT * unit + 2.0 * margin),
+		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin, CLOCK_HEIGHT * unit + 3.0 * margin))
 	var parts := Constants.BOARD.merge(Constants.TRAY)
 	# Above the band: the field's whole width and, downwards, all the pointer can reach, so that it never goes off
 	# the screen or behind a button.
 	var above := Rect2(safe.position + Vector2(0, BAND_CLOCK_HEIGHT * unit + 2.0 * margin),
-		safe.size - Vector2(0, (BAND_CLOCK_HEIGHT + BAND_GRAB) * unit + 3.0 * margin + taller))
+		safe.size - Vector2(0, (BAND_CLOCK_HEIGHT + BAND_GRAB) * unit + 3.0 * margin))
+	# The ring's resting place keeps clear of Back, so Back is placed first.
+	out.back = back_rect(safe, unit)
 	var reach := Rect2(0, Constants.BOARD.position.y, Constants.FIELD_SIZE.x,
 		Constants.FIELD_SIZE.y - Constants.POINTER_RADIUS - Constants.BOARD.position.y)
 	if _scale(above, reach) > _scale(between, parts):
 		out._place_field(above, reach)
 		out._place_clock(safe, unit, BAND_CLOCK_HEIGHT)
 		out._place_band(safe, unit)
-		out.landing = Rect2(0, out.stick.position.y, out.stick.end.x, view.y - out.stick.position.y)
+		out.landing = out._with_ring(Rect2(0, out.stick.position.y, out.stick.end.x, view.y - out.stick.position.y),
+			margin)
 	else:
 		out._place_field(between, parts)
 		out._place_clock(safe, unit, CLOCK_HEIGHT)
 		out._place_columns(safe, unit)
 		out.place_landing(view, unit)
-	out.back = back_rect(safe, unit)
 	return out
 
 
 ## The ring's radius and the thumb's travel.
 func stick_radius() -> float:
-	return STICK_RADIUS_SHARE * grab.size.x * stick_size
+	return _ring_px
 
 
-## The resting place at x, level with Grab's middle or higher, so that the whole ring is on the screen.
+## The ring's resting place and radius; the tray, Back, Grab and the Turns must be placed. x is the wanted middle;
+## a size with no clear place is held at the biggest that has one.
 func place_rest(safe: Rect2, margin: float, x: float) -> void:
-	var inset := stick_radius() + margin
-	stick_rest = Vector2(maxf(x, safe.position.x + inset), minf(grab.get_center().y, safe.end.y - inset))
+	_ring_px = STICK_RADIUS_SHARE * grab.size.x * stick_size
+	stick_rest = _rest_for(safe, _ring_px + margin, x)
+	while _ring_px > 0.0 and not _is_clear(safe, stick_rest, _ring_px + margin):
+		_ring_px = maxf(0.0, _ring_px - HOLD_STEP_PX)
+		stick_rest = _rest_for(safe, _ring_px + margin, x)
+
+
+## Where a ring that needs "inset" around its middle rests: level with Grab's middle or higher so that it keeps the
+## safe bottom, and only as far right as keeps it on the view, whose own left edge it may use. If that covers Back it
+## goes down, as far as the safe bottom allows, then right.
+func _rest_for(safe: Rect2, inset: float, x: float) -> Vector2:
+	var lowest := safe.end.y - inset
+	var at := Vector2(maxf(x, inset), minf(grab.get_center().y, lowest))
+	if _covers(at, inset, back):
+		var off_x := at.x - clampf(at.x, back.position.x, back.end.x)
+		at.y = minf(back.end.y + sqrt(inset * inset - off_x * off_x), lowest)
+	if _covers(at, inset, back):
+		var off_y := at.y - clampf(at.y, back.position.y, back.end.y)
+		at.x = back.end.x + sqrt(inset * inset - off_y * off_y)
+	return at
+
+
+func _is_clear(safe: Rect2, at: Vector2, inset: float) -> bool:
+	if at.y - inset < safe.position.y - TOUCH_SLACK_PX:
+		return false
+	for part: Rect2 in [tray, back, grab, turn_ccw, turn_cw]:
+		if _covers(at, inset, part):
+			return false
+	return true
+
+
+static func _covers(at: Vector2, radius: float, part: Rect2) -> bool:
+	return at.distance_to(at.clamp(part.position, part.end)) < radius - TOUCH_SLACK_PX
 
 
 ## The landing room beside the field; the Turns must be placed, as it stays left of them on a narrow screen.
 func place_landing(view: Vector2, unit: float) -> void:
 	var right := minf(LANDING_WIDTH * unit, turn_ccw.position.x - MARGIN * unit)
 	var top := LANDING_TOP * unit
-	landing = Rect2(0, top, right, view.y - top)
+	landing = _with_ring(Rect2(0, top, right, view.y - top), MARGIN * unit)
+
+
+## A thumb may land anywhere on the ring at rest, however big.
+func _with_ring(room: Rect2, margin: float) -> Rect2:
+	if _ring_px == 0.0:
+		return room
+	return room.merge(Rect2(stick_rest, Vector2.ZERO).grow(_ring_px + margin))
 
 
 ## Whether a press here may put the stick down, Back and the buttons aside.
@@ -155,12 +200,12 @@ func _place_columns(safe: Rect2, unit: float) -> void:
 	var corner := safe.end - Vector2.ONE * margin
 	stick = Rect2(safe.position, Vector2(board.position.x - margin - safe.position.x, safe.size.y))
 	grab = Rect2(corner - Vector2.ONE * GRAB * unit, Vector2.ONE * GRAB * unit)
-	# Halfway from the safe edge to the board, so the ring has the same margin on both sides.
-	place_rest(safe, margin, (safe.position.x + board.position.x) / 2.0)
 	var turn := Vector2.ONE * TURN * unit
 	var row := grab.position.y - GRAB_GAP * unit - turn.y
 	turn_cw = Rect2(Vector2(corner.x - turn.x, row), turn)
 	turn_ccw = Rect2(Vector2(turn_cw.position.x - TURN_GAP * unit - turn.x, row), turn)
+	# Halfway from the safe edge to the board: a normal ring has the same margin on both sides.
+	place_rest(safe, margin, (safe.position.x + board.position.x) / 2.0)
 
 
 ## Grab in the lower right corner, the two Turns left of it, and the rest of the band for the stick.

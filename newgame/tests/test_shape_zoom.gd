@@ -69,7 +69,11 @@ func _on_screen_and_clear(scene: Scene, safe: Rect2, what: String) -> void:
 	for node in nodes:
 		var box := _screen_box(scene, node)
 		check(safe.grow(NEAR).encloses(box), "%s: %s off screen at %s" % [what, node.name, box])
-		for control in _controls(scene):
+		var controls := _controls(scene)
+		# The see-through stick may lie over the board; at rest it keeps off the tray and the pieces in it.
+		if node == scene.view.board:
+			controls.remove_at(0)
+		for control in controls:
 			check(not control.grow(-NEAR).intersects(box), "%s: %s under %s" % [what, box, control])
 
 

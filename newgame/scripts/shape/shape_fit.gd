@@ -43,7 +43,7 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool, stick_si
 	out.layout = Layout.of(view, safe, stick_size)
 	if not phone:
 		return out
-	var room := _room(view, safe, stick_size)
+	var room := _room(view, safe)
 	var picture := _picture(puzzle).grow(PICTURE_MARGIN)
 	var scale := _known_scale(puzzle, room.size, picture, out.layout.px_per_unit)
 	# No scale above shape_layout's own holds every deal: its whole board and tray stay.
@@ -71,7 +71,7 @@ func relay(view: Vector2, safe: Rect2) -> void:
 	layout = Layout.of(view, safe, stick_size)
 	if _zoom == 0.0:
 		return
-	var room := _room(view, safe, stick_size)
+	var room := _room(view, safe)
 	_place_frames(room, minf(_zoom, minf(room.size.x / field.size.x, room.size.y / field.size.y)))
 	_place_controls(view, safe)
 
@@ -80,15 +80,13 @@ static func _unit(view: Vector2) -> float:
 	return minf(view.y, view.x * Layout.UNIT_HEIGHT_PER_WIDTH)
 
 
-## Where the frames may lie: between the stick's column, wider for a big ring, and the right column.
-static func _room(view: Vector2, safe: Rect2, stick_size: float) -> Rect2:
+## Where the frames may lie: between the stick's column and the right column. A bigger ring lies over them.
+static func _room(view: Vector2, safe: Rect2) -> Rect2:
 	var unit := _unit(view)
 	var margin := MARGIN * unit
 	var right := (2.0 * TURN + TURN_GAP) * unit
-	var ring := 2.0 * Layout.STICK_RADIUS_SHARE * stick_size * GRAB * unit
-	var wider := maxf(0.0, ring - STICK_WIDTH * unit)
-	return Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin + wider, margin),
-		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin + wider, 2.0 * margin))
+	return Rect2(safe.position + Vector2(STICK_WIDTH * unit + 2.0 * margin, margin),
+		safe.size - Vector2(STICK_WIDTH * unit + right + 4.0 * margin, 2.0 * margin))
 
 
 ## The box around every target outline, in field units.
@@ -181,7 +179,7 @@ func _place_frames(room: Rect2, scale: float) -> void:
 	layout.tray = Rect2(layout.at_field(tray_frame.position), tray_frame.size * scale)
 
 
-## The stick has all the room left of the frames. The right column has Grab at the bottom, the two Turns above it and
+## The stick's column is all the room left of the frames. The right column has Grab at the bottom, the two Turns above it and
 ## the clock at the top, so that the frames get the whole height.
 func _place_controls(view: Vector2, safe: Rect2) -> void:
 	var unit := _unit(view)

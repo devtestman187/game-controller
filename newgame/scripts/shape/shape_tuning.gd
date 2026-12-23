@@ -17,13 +17,15 @@ const DISTANCE_ENDS_PCT := Vector3(10, 50, 5)
 const ANGLE_ENDS_DEG := Vector3(5, 45, 5)
 ## Clock: long enough that the last 15 s warning is not most of it, up to ten minutes for a first try.
 const CLOCK_ENDS_S := Vector3(30, 600, 30)
-## Stick size: up to the biggest ring that leaves 85% of the board on phones and tablets and covers nothing; a
-## tablet's band below the board is what limits it.
-const SIZE_ENDS_PCT := Vector3(100, 200, 10)
+## Stick size: the ring is see-through and takes no room, so it may grow to 250%, past the 92 pt radius of today's
+## app on a big phone (100% is 41 pt there).
+const SIZE_ENDS_PCT := Vector3(100, 250, 10)
+## A new player's size, as a share of 100%: 82 pt there, near what today's app gives.
+const DEFAULT_SIZE := 2.0
 const PERCENT := 0.01
 const FLOATING_KEY := "floating_stick"
 
-var stick_size: float = 1.0
+var stick_size: float = DEFAULT_SIZE
 ## The one value that is a switch, not a slider.
 var floating_stick: bool = true
 

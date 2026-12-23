@@ -15,7 +15,9 @@ const RADIUS := 50.388
 const REST := Vector2(60.45, 315.9)
 ## Where a floating thumb lands in these tests.
 const AT := Vector2(100, 250)
-const FIXED := '{"floating_stick": false}'
+## A saved 100%, which these numbers are for; a new player starts at 200%.
+const FLOATING := '{"stick_size": 1}'
+const FIXED := '{"floating_stick": false, "stick_size": 1}'
 const PIECE := '{"id": "p", "shape": {"rect": [10, 10]}, "color": "sky", "at": [20, 20]}'
 ## A lean of 40 / R = 0.793839 is a push of (0.793839 - 0.1) / 0.9 = 0.770932.
 const PUSH_40 := Vector2(0.770932, 0)
@@ -80,7 +82,7 @@ func _roll(from: Vector2, what: String) -> void:
 
 
 func test_a_rolling_thumb_keeps_a_floating_stick() -> void:
-	await _start("")
+	await _start(FLOATING)
 	_touch(0, AT, true)
 	_roll(AT, "floating")
 
@@ -93,7 +95,7 @@ func test_a_rolling_thumb_keeps_a_fixed_stick() -> void:
 
 ## 100 up is more than one radius from the old finger: a new place, not a roll.
 func test_a_second_finger_far_off_puts_a_floating_ring_where_it_lands() -> void:
-	await _start("")
+	await _start(FLOATING)
 	_touch(0, AT, true)
 	_drag(0, AT + Vector2(40, 0))
 	_touch(1, AT + Vector2(40, -100), true)
@@ -143,7 +145,7 @@ func test_a_cancelled_newest_finger_hands_back_to_the_older() -> void:
 ## The finger ends 150 right of the landing, so the ring is pulled to 150 - R. Going back, the push is none at
 ## 0.9R of travel and turns left past 1.1R = 55.43.
 func test_a_floating_ring_follows_the_thumb_past_its_rim() -> void:
-	await _start("")
+	await _start(FLOATING)
 	_touch(0, AT, true)
 	_drag(0, AT + Vector2(150, 0))
 	_near(scene.pad.touch.stick_center, AT + Vector2(150 - RADIUS, 0), "center pulled along")
@@ -165,7 +167,7 @@ func test_a_fixed_ring_never_moves() -> void:
 
 ## The safe part leaves 47 px at the left and 21 px at the bottom.
 func test_a_phone_thumb_may_land_outside_the_column() -> void:
-	for saved: String in ["", FIXED]:
+	for saved: String in [FLOATING, FIXED]:
 		await _start(saved, Rect2(47, 0, 750, 369))
 		_takes(Vector2(20, 200), true, "left inset " + saved)
 		_takes(Vector2(100, 385), true, "below the safe part " + saved)
@@ -177,14 +179,14 @@ func test_a_phone_thumb_may_land_outside_the_column() -> void:
 
 
 func test_a_zoomed_phone_has_the_same_room() -> void:
-	await _start("", null, PHONE, true)
+	await _start(FLOATING,null, PHONE, true)
 	_takes(Vector2(322, 200), true, "over the board")
 	_takes(Vector2(325, 200), false, "right of the room")
 
 
 ## 1280x800: the band starts at Grab's top, y = 800 - 40 - 11.829 - 124.209 = 623.96 with this safe part.
 func test_a_tablet_room_reaches_the_view_left_and_bottom_edges_only() -> void:
-	await _start("", Rect2(40, 0, 1200, 760), TABLET)
+	await _start(FLOATING,Rect2(40, 0, 1200, 760), TABLET)
 	_takes(Vector2(20, 700), true, "left of the safe part")
 	_takes(Vector2(300, 790), true, "below the safe part")
 	_takes(Vector2(20, 500), false, "above the band")
@@ -201,7 +203,7 @@ func test_the_room_stays_left_of_turn_on_a_narrow_screen() -> void:
 
 
 func test_back_grab_and_turn_still_win() -> void:
-	await _start("")
+	await _start(FLOATING)
 	scene.pad.touch.set_holding(true)
 	var spots := scene.fit.layout
 	_takes(spots.back.get_center(), false, "Back")
@@ -211,7 +213,7 @@ func test_back_grab_and_turn_still_win() -> void:
 
 
 func test_a_finger_that_began_on_grab_never_becomes_the_stick() -> void:
-	await _start("")
+	await _start(FLOATING)
 	_touch(1, scene.fit.layout.grab.get_center(), true)
 	_drag(1, AT)
 	eq(scene.pad.touch.stick_held(), false, "held")
@@ -223,58 +225,26 @@ func test_a_finger_that_began_on_grab_never_becomes_the_stick() -> void:
 	_push(Vector2.ZERO, "no push")
 
 
-func _alpha(want: float, what: String) -> void:
-	check(absf(scene.pad.stick_alpha() - want) < 0.001, "%s: got %s, want %s" % [what, scene.pad.stick_alpha(), want])
+func _alpha(fill: float, line: float, what: String) -> void:
+	var got := Vector2(scene.pad.stick_alpha(true), scene.pad.stick_alpha(false))
+	check(got.distance_to(Vector2(fill, line)) < 0.001, "%s: fill and line %s, want %s %s" % [what, got, fill, line])
 
 
-## A held stick whose middle lies on the board is drawn see-through, at 0.35 (spec: over the board).
-func test_a_held_stick_over_the_board_is_see_through() -> void:
-	await _start("")
-	var middle := scene.fit.layout.board.get_center()
-	_touch(0, middle, true)
-	eq(scene.pad.touch.stick_held(), true, "held")
-	_alpha(0.35, "over the board")
-	_touch(0, middle, false)
+## See-through everywhere: fill 0.35, edge and knob 0.6. A floating stick nobody touches is 0.6 of those, 0.21 and
+## 0.36. A fixed one, held or not, and a held floating one are the same, over the board or off it.
+func test_a_fixed_stick_is_see_through_at_rest_and_held() -> void:
+	await _start(FIXED)
+	_alpha(0.35, 0.6, "fixed, resting")
+	_touch(0, REST, true)
+	_alpha(0.35, 0.6, "fixed, held")
 
 
-## The board's top left corner is at x = 120.9 (the header's 844 x 390 layout). With the ring's middle on the board's
-## top edge, the nearest point is that corner, so the ring overlaps while its middle is less than R = 50.388 from it,
-## that is from 120.9 - 50.388 = 70.512 on. A middle at 70.4 is 50.5 away (1.0); at 70.6 it is 50.3 away (0.35).
-## A pulled ring's middle is R behind the finger, so the finger is at 120.788 and at 120.988.
-func test_a_pulled_stick_turns_see_through_at_the_board_edge() -> void:
-	await _start("")
-	var board := scene.fit.layout.board
-	check(absf(board.position.x - 120.9) < 0.01, "board edge: got %s" % board.position.x)
-	var top := board.position.y
-	_touch(0, Vector2(20, top), true)
-	_alpha(1.0, "far off in the column")
-	_drag(0, Vector2(120.788, top))
-	_near(scene.pad.touch.stick_center, Vector2(70.4, top), "just short")
-	_alpha(1.0, "just short of the edge")
-	_drag(0, Vector2(120.988, top))
-	_near(scene.pad.touch.stick_center, Vector2(70.6, top), "just past")
-	_alpha(0.35, "just past the edge")
-	_drag(0, Vector2(20, top))
-	_alpha(1.0, "backed out of it")
-	_touch(0, Vector2(20, top), false)
-
-
-## The tray takes no landing, so the thumb pulls the ring there: its middle is R behind the finger, inside the tray.
-func test_a_pulled_stick_over_the_tray_is_see_through() -> void:
-	await _start("")
-	_touch(0, Vector2(20, scene.fit.layout.board.position.y), true)
-	_drag(0, scene.fit.layout.tray.get_center())
-	_alpha(0.35, "pulled onto the tray")
-	_touch(0, scene.fit.layout.tray.get_center(), false)
-
-
-## At rest the ring is in the column, off the board and the tray, so it keeps today's alpha: 0.45 for a floating
-## stick nobody touches, 1.0 for a fixed one, at stick sizes 1.0 and 2.0.
-func test_a_resting_stick_keeps_its_alpha_at_sizes_one_and_two() -> void:
-	for pair: Array in [["", 0.45], [FIXED, 1.0], ['{"stick_size": 2}', 0.45],
-			['{"floating_stick": false, "stick_size": 2}', 1.0]]:
-		var saved: String = pair[0]
-		var want: float = pair[1]
-		await _start(saved)
-		_alpha(want, "at rest " + saved)
-		unmount()
+func test_a_floating_stick_is_fainter_until_it_is_held() -> void:
+	await _start(FLOATING)
+	_alpha(0.21, 0.36, "floating, resting")
+	_touch(0, AT, true)
+	_alpha(0.35, 0.6, "floating, held in the column")
+	_drag(0, scene.fit.layout.board.get_center())
+	_alpha(0.35, 0.6, "floating, held over the board")
+	_touch(0, AT, false)
+	_alpha(0.21, 0.36, "floating, let go")

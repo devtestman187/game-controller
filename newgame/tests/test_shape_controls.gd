@@ -9,6 +9,7 @@ const Loader := preload("res://scripts/shape/shape_loader.gd")
 const Layout := preload("res://scripts/shape/shape_layout.gd")
 const Controls := preload("res://scripts/shape/shape_controls.gd")
 const Readability := preload("res://tests/readability.gd")
+const FakeFile := preload("res://tests/fake_graphics_file.gd")
 
 const PHONE := Vector2i(844, 390)
 const RADIUS := 50.388
@@ -23,6 +24,8 @@ var window: SubViewport
 func _start(size := PHONE, safe: Variant = null) -> void:
 	scene = (load("res://scenes/shape.tscn") as PackedScene).instantiate()
 	scene.safe = safe
+	# A saved 100%, which RADIUS is for; a new player starts at 200%.
+	scene.tuning_file = FakeFile.new('{"stick_size": 1}')
 	window = await mount(scene, size)
 	scene.set_process(false)
 	var piece := '{"id": "p%d", "shape": {"rect": [10, 10]}, "color": "sky", "at": [%d, %d]}'

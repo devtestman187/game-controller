@@ -17,11 +17,13 @@ const KNOB_SHARE := 0.45
 const ROLL_SHARE := 0.75
 const RING_EDGE_PX := 3.0
 const RING_CORNERS := 40
-## A floating stick nobody touches is shown faintly, as on today's phone, to say where a thumb may go. A fixed one
-## is the place to touch, so it is drawn in full.
-const IDLE_ALPHA := 0.45
-## A stick drawn over the board or the tray is see-through, so the outlines and the player show through it.
-const OVER_BOARD_ALPHA := 0.35
+## The stick is always see-through, so that it can be big and lie over the board: the ring's fill lightest, its edge
+## and the knob strong enough to aim by.
+const FILL_ALPHA := 0.35
+const LINE_ALPHA := 0.6
+## A floating stick nobody touches is fainter still, as on today's phone, to say only where a thumb may go. A fixed
+## one is the place to touch, so it is not.
+const IDLE_SHARE := 0.6
 
 var touch := Touch.new()
 var keys := Keys.new()
@@ -31,9 +33,6 @@ var turn_cw := ShapeButton.new()
 
 ## Where the stick is drawn while nobody touches it.
 var idle_at := Vector2.ZERO
-## The board and the tray from the layout, for the see-through check.
-var board := Rect2()
-var tray := Rect2()
 ## A TV has no finger for the stick, so none is drawn; Grab and Turn stay, as they say what the remote does.
 var tv := false
 
@@ -43,27 +42,15 @@ func stick_shown() -> bool:
 	return not tv
 
 
-## How strongly the stick is drawn now.
-func stick_alpha() -> float:
-	if _over_board_or_tray():
-		return OVER_BOARD_ALPHA
-	return 1.0 if touch.stick_held() or not touch.floating else IDLE_ALPHA
+## How strongly the stick is drawn now: the ring's fill, or else its edge and the knob.
+func stick_alpha(fill: bool) -> float:
+	var full := FILL_ALPHA if fill else LINE_ALPHA
+	return full if touch.stick_held() or not touch.floating else full * IDLE_SHARE
 
 
 ## Where the stick is drawn: its middle, while a finger holds it.
 func _middle() -> Vector2:
 	return touch.stick_center if touch.stick_held() else idle_at
-
-
-## Whether the ring as drawn overlaps the board or the tray.
-func _over_board_or_tray() -> bool:
-	var at := _middle()
-	return _circle_hits(at, touch.stick_radius_px, board) or _circle_hits(at, touch.stick_radius_px, tray)
-
-
-## A circle overlaps a rectangle when the rectangle's point nearest the circle's middle is nearer than the radius.
-static func _circle_hits(at: Vector2, radius: float, rect: Rect2) -> bool:
-	return at.distance_to(at.clamp(rect.position, rect.end)) < radius
 
 
 func _init() -> void:
@@ -84,8 +71,6 @@ func place(layout: Layout) -> void:
 	turn_ccw.place(layout.turn_ccw)
 	turn_cw.place(layout.turn_cw)
 	idle_at = layout.stick_rest
-	board = layout.board
-	tray = layout.tray
 	_show_down()
 
 
@@ -149,9 +134,9 @@ func _draw() -> void:
 		return
 	var at := _middle()
 	var radius := touch.stick_radius_px
-	var alpha := stick_alpha()
-	draw_circle(at, radius, Color(Style.CARD, alpha))
-	draw_arc(at, radius, 0.0, TAU, RING_CORNERS, Color(Style.INK, alpha), RING_EDGE_PX, true)
+	var line := Color(Style.INK, stick_alpha(false))
+	draw_circle(at, radius, Color(Style.CARD, stick_alpha(true)))
+	draw_arc(at, radius, 0.0, TAU, RING_CORNERS, line, RING_EDGE_PX, true)
 	var knob := at + touch.stick_value * radius * ROLL_SHARE
-	draw_circle(knob, radius * KNOB_SHARE, Color(Style.ACCENT, alpha))
-	draw_arc(knob, radius * KNOB_SHARE, 0.0, TAU, RING_CORNERS, Color(Style.INK, alpha), RING_EDGE_PX, true)
+	draw_circle(knob, radius * KNOB_SHARE, Color(Style.ACCENT, stick_alpha(false)))
+	draw_arc(knob, radius * KNOB_SHARE, 0.0, TAU, RING_CORNERS, line, RING_EDGE_PX, true)

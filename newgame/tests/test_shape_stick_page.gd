@@ -18,11 +18,17 @@ func _scene(file: FakeFile, size := Vector2i(844, 390), safe: Variant = null) ->
 	return scene
 
 
-func test_a_file_from_before_gives_100_percent_and_on() -> void:
+func test_a_file_with_no_size_gives_200_percent_and_on() -> void:
+	var fresh := Tuning.from_text("")
+	eq([fresh.stick_size, fresh.floating_stick], [2.0, true], "no file")
 	var old := Tuning.from_text('{"clock_s": 300}')
-	eq([old.stick_size, old.floating_stick, old.clock_s], [1.0, true, 300.0], "old file")
+	eq([old.stick_size, old.floating_stick, old.clock_s], [2.0, true, 300.0], "old file")
 	var wrong := Tuning.from_text('{"stick_size": "big", "floating_stick": "no"}')
-	eq([wrong.stick_size, wrong.floating_stick], [1.0, true], "wrong kinds")
+	eq([wrong.stick_size, wrong.floating_stick], [2.0, true], "wrong kinds")
+
+
+func test_a_saved_100_percent_stays() -> void:
+	eq(Tuning.from_text('{"stick_size": 1}').stick_size, 1.0, "saved")
 
 
 func test_both_are_saved_and_come_back() -> void:
@@ -35,7 +41,7 @@ func test_both_are_saved_and_come_back() -> void:
 
 
 func test_the_size_is_held_to_its_ends_and_steps() -> void:
-	for pair: Array in [['{"stick_size": 0.5}', 1.0], ['{"stick_size": 9}', 2.0], ['{"stick_size": 1.34}', 1.3]]:
+	for pair: Array in [['{"stick_size": 0.5}', 1.0], ['{"stick_size": 9}', 2.5], ['{"stick_size": 1.34}', 1.3]]:
 		var text: String = pair[0]
 		var want: float = pair[1]
 		var got := Tuning.from_text(text).stick_size
@@ -47,7 +53,7 @@ func test_the_switch_turns_saves_and_reset_brings_both_back() -> void:
 	var scene := await _scene(file)
 	var page := scene.tuning_page
 	eq(page.floating.text, "Floating stick: On", "start")
-	eq(page.sliders[5].shown_text(), "100%", "size")
+	eq(page.sliders[5].shown_text(), "200%", "size")
 	page.floating.pressed.emit()
 	eq(page.floating.text, "Floating stick: Off", "pressed")
 	check(file.text.contains('"floating_stick":false'), "saved: " + file.text)
@@ -55,7 +61,7 @@ func test_the_switch_turns_saves_and_reset_brings_both_back() -> void:
 	check(file.text.contains('"stick_size":1.5'), "saved: " + file.text)
 	page.reset.pressed.emit()
 	eq(page.floating.text, "Floating stick: On", "after Reset")
-	eq(page.sliders[5].shown_text(), "100%", "after Reset")
+	eq(page.sliders[5].shown_text(), "200%", "after Reset")
 	check(file.text.contains('"floating_stick":true'), "saved: " + file.text)
 
 
