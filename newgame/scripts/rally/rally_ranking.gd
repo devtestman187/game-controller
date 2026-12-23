@@ -8,12 +8,25 @@ const RallyPlace := preload("res://scripts/rally/rally_place.gd")
 
 static func rank_cars(cars: Array[RankInput]) -> Array[RallyPlace]:
 	var sorted := cars.duplicate()
-	# sort_custom is not stable; that cannot show, because no two cars share a slot.
-	sorted.sort_custom(_ahead)
+	sort(sorted)
 	var out: Array[RallyPlace] = []
 	for car: RankInput in sorted:
 		out.append(RallyPlace.new(car.id, out.size() + 1, car.finished_tick))
 	return out
+
+
+## Puts them into the standings' order.
+static func sort(cars: Array[RankInput]) -> void:
+	# sort_custom is not stable; that cannot show, because no two cars share a slot.
+	cars.sort_custom(_ahead)
+
+
+## True when sort() would leave them as they are: each is ahead of the next, and no two are level.
+static func in_order(cars: Array[RankInput]) -> bool:
+	for i in range(1, cars.size()):
+		if not _ahead(cars[i - 1], cars[i]):
+			return false
+	return true
 
 
 static func _ahead(a: RankInput, b: RankInput) -> bool:

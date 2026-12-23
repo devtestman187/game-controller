@@ -18,6 +18,7 @@ const Options := preload("res://scripts/race/race_options.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const RaceBlend := preload("res://scripts/race/race_blend.gd")
 const RaceStart := preload("res://scripts/race/race_start.gd")
+const RaceOrder := preload("res://scripts/race/race_order.gd")
 const RallyTimes := preload("res://scripts/rally/rally_times.gd")
 const CarTimes := preload("res://scripts/rally/rally_car_times.gd")
 
@@ -43,6 +44,7 @@ const DRIVER_SEEDS_PER_RACE := 16
 var sim: RallySim
 ## The last step's two ends, for drawing between them; no rule reads it.
 var blend := RaceBlend.new()
+var _order := RaceOrder.new()
 ## The players who have a car, in seat order.
 var players: Array[RacePlayer] = []
 ## The computer cars' drivers, by car id.
@@ -246,7 +248,7 @@ func times_of(id: String) -> CarTimes:
 
 ## Car ids from first place to last.
 func places() -> Array[String]:
-	return sim.place_order()
+	return _order.ids(sim)
 
 
 ## Jumps taken so far, by car id.
