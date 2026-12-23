@@ -79,14 +79,11 @@ func frame(view: Vector2, layout: Layout) -> void:
 	_place_bursts()
 
 
-## Where the bursts open, for the toy's shader; the stage stands still, so only frame() moves them.
+## Where the bursts open, for the toy's shader, as frame() sets the fireworks. pose() then holds them on the screen
+## while the view glides; the light on the toy keeps coming from where frame() put them.
 func _place_bursts() -> void:
-	if model == null:
-		return
-	var at := PackedVector3Array()
-	for place in fireworks.places:
-		at.append(stage.transform * fireworks.transform * Vector3(place.x, place.y, 0.0))
-	model.material.set_shader_parameter("burst_at", at)
+	if model != null:
+		model.material.set_shader_parameter("burst_at", fireworks.places_through(stage.transform * fireworks.transform))
 
 
 ## When piece i's part starts to swell.

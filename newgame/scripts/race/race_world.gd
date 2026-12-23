@@ -64,7 +64,7 @@ func _ready() -> void:
 	camera.make_current()
 
 
-## Near, Far or Behind, and the tilt of the two from above (kept from 40 to 80 degrees). It shows at once, also while
+## Near, Far or Behind, and the tilt of the two from above (kept from 45 to 80 degrees). It shows at once, also while
 ## the race stands behind a panel.
 func set_camera_view(view: CameraAbove.View, tilt_deg: float) -> void:
 	_above.view = view

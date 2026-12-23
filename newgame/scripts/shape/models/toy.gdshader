@@ -27,12 +27,13 @@ uniform float window_paint = 1.0;
 
 const float WRAP = 0.2;
 const float SHINE = 0.1;
-const float SHINE_SIZE = 24.0;
 const float EDGE_LIGHT = 0.12;
 
-varying float accent;
-varying float glow;
-varying vec3 at_world;
+// Everything that comes from the vertex colors and the lights we place ourselves is worked out here, at the corners:
+// the pixels are many, and with shadows each is drawn twice (the sun's second pass).
+varying vec3 base;
+varying vec3 shines;
+varying float open_to_sky;
 
 vec3 around_axle(vec3 p, float angle) {
 	return p * cos(angle) + cross(axle, p) * sin(angle) + axle * dot(axle, p) * (1.0 - cos(angle));
@@ -40,8 +41,8 @@ vec3 around_axle(vec3 p, float angle) {
 
 void vertex() {
 	int part = int(UV.x + 0.5);
-	accent = UV.y;
-	glow = UV2.y;
+	float accent = UV.y;
+	float glow = UV2.y;
 	vec4 a = rows[part * 3];
 	vec4 b = rows[part * 3 + 1];
 	vec4 c = rows[part * 3 + 2];
@@ -57,29 +58,27 @@ void vertex() {
 	if (UV2.x > 0.5 && winner.a < 0.5) {
 		VERTEX = hub - axle * 8.0;
 	}
-	at_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
-void fragment() {
+	vec3 at_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// The normal and the way to the eye as the pixels will see them.
+	vec3 normal = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
+	vec3 view = -normalize((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	vec3 paint = COLOR.rgb;
 	if (accent > 0.0 && winner.a > 0.5) {
 		paint = accent > 1.0 ? mix(winner.rgb, vec3(1.0), accent - 1.0) : winner.rgb * accent;
 	}
-	ALBEDO = paint * COLOR.a;
-	ROUGHNESS = 0.6;
-	SPECULAR = 0.0;
+	base = paint * COLOR.a;
 	// The sky is over the model's own head, however its stand is turned toward the camera.
 	vec3 up = normalize((VIEW_MATRIX * vec4(MODEL_MATRIX[1].xyz, 0.0)).xyz);
-	float sky = 0.5 + 0.5 * dot(NORMAL, up);
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = ALBEDO * edge * sky * EDGE_LIGHT + paint * (glow > 0.9 ? window_light : glow * cloth_light);
+	float sky = 0.5 + 0.5 * dot(normal, up);
+	float edge = pow(1.0 - clamp(dot(normal, view), 0.0, 1.0), 3.0);
+	shines = base * edge * sky * EDGE_LIGHT + paint * (glow > 0.9 ? window_light : glow * cloth_light);
 	for (int i = 0; i < 3; i++) {
 		vec3 way = burst_at[i] - at_world;
 		float near = 1.0 / (1.0 + dot(way, way) * 0.0011);
 		// Bent toward the camera, so that a burst behind the model still tints what is seen.
 		vec3 toward = normalize((VIEW_MATRIX * vec4(way + INV_VIEW_MATRIX[2].xyz * 52.0, 0.0)).xyz);
-		float facing = clamp(dot(NORMAL, toward) * 0.8 + 0.2, 0.0, 1.0);
-		EMISSION += (ALBEDO * 0.8 + 0.2) * burst_light[i] * facing * facing * near;
+		float facing = clamp(dot(normal, toward) * 0.8 + 0.2, 0.0, 1.0);
+		shines += (base * 0.8 + 0.2) * burst_light[i] * facing * facing * near;
 	}
 	// Not on the windows, which stay the brightest. The baked shade stays in it.
 	if (own_light > 0.0 && glow <= 0.9) {
@@ -90,18 +89,32 @@ void fragment() {
 		if (OUTPUT_IS_SRGB) {
 			shine = mix(shine * 12.92, 1.055 * pow(shine, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), shine));
 		}
-		EMISSION += shine;
+		shines += shine;
 	}
 	// Last, so that the edge, the windows and the bursts glow as before.
-	ALBEDO *= dusk_lift * (glow > 0.9 ? window_paint : 1.0);
+	base *= dusk_lift * (glow > 0.9 ? window_paint : 1.0);
 	// Less of the all-around light from below than from the sky.
-	AO = mix(0.7, 1.0, sky);
+	open_to_sky = mix(0.7, 1.0, sky);
+}
+
+// The sun's added pass runs this too; the compiler drops what that pass does not use.
+void fragment() {
+	ALBEDO = base;
+	ROUGHNESS = 0.6;
+	SPECULAR = 0.0;
+	EMISSION = shines;
+	AO = open_to_sky;
 }
 
 void light() {
 	float facing = clamp((dot(NORMAL, LIGHT) + WRAP) / (1.0 + WRAP), 0.0, 1.0);
 	vec3 arriving = LIGHT_COLOR * ATTENUATION / PI;
 	DIFFUSE_LIGHT += facing * arriving;
-	float shine = pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), SHINE_SIZE);
+	// The 24th power (the shine's size) by multiplying: 8th, 16th, then both.
+	float d = clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0);
+	float d2 = d * d;
+	float d4 = d2 * d2;
+	float d8 = d4 * d4;
+	float shine = d8 * d8 * d8;
 	SPECULAR_LIGHT += shine * SHINE * facing * arriving;
 }

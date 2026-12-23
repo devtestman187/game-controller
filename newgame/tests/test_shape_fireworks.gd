@@ -106,7 +106,8 @@ func test_grains_and_stars_blink_at_most_three_times_a_second() -> void:
 		if value is Vector2:
 			var rate: Vector2 = value
 			check(rate.x > 0.0 and rate.x <= rate.y and rate.y <= 3.0, "%s %s" % [name, rate])
-	# The rates are the only clocks: the grains' and the stars' lines use them, and "now" drives nothing else.
+	# The grains' and the stars' lines use these rates, and nothing else reads "now". Two faster clocks run on a
+	# spark's own age and are known: the rocket's litter (30 a second) and the crackle's short glints.
 	var grains := _lines_with("float flick =")
 	check(grains.size() == 1 and grains[0].contains("grain_hz"), "the grains' line: %s" % [grains])
 	var stars := _lines_with("float beat =")

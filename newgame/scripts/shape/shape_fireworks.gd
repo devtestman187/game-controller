@@ -77,9 +77,14 @@ static func ends_s() -> float:
 
 ## Where each burst opens, in the world: for the windmill shader's burst_at. The node has to be in the tree.
 func burst_at() -> PackedVector3Array:
+	return places_through(global_transform)
+
+
+## The same through a transform of the caller's, which needs no tree.
+func places_through(to: Transform3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for place in places:
-		out.append(global_transform * Vector3(place.x, place.y, 0.0))
+		out.append(to * Vector3(place.x, place.y, 0.0))
 	return out
 
 

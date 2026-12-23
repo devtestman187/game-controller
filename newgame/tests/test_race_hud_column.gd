@@ -11,8 +11,8 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector2i(1024, 768), Vector2i(1920, 1080)]
 const NOTCHES: Array[Vector4] = [Vector4(47, 0, 47, 21), Vector4(47, 0, 47, 21), Vector4(0, 0, 0, 0),
 	Vector4(0, 0, 0, 0)]
-## Font sizes by hand. Text: 0.06 of the safe height (25.14, 22.14, 46.08, 64.8), on the tablet 0.034 of the width
-## 0.029 (29.7): at 0.031 "Last call! 10" still met the car at the flattest tilt. Count: 0.2 of the height (83.8, 73.8,
+## Font sizes by hand. Text: 0.06 of the safe height (25.14, 22.14, 46.08, 64.8), on the tablet 0.029 of the width
+## (29.7): at 0.031 "Last call! 10" still met the car at a tilt of 40 degrees, the flattest then. Count: 0.2 of the height (83.8, 73.8,
 ## 153.6, 216), on the tablet 0.11 of the width (112.6).
 const TEXT_PX: Array[int] = [25, 22, 30, 65]
 const COUNT_PX: Array[int] = [84, 74, 113, 216]
