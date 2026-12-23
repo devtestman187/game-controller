@@ -151,6 +151,36 @@ func test_nothing_flashes_and_dusk_is_deep() -> void:
 		unmount()
 
 
+## The plan: the picture's average brightness changes by at most 5 percent within 0.1 s. Measured in the rendered game:
+## by day the average is 86.3 of 100, and one whole step of darkness moves it by up to 74.3 points while dusk falls.
+## While the day comes back it is up to 68 points in the darker part and up to 72 in the light part (dark under 0.35),
+## where the model's own shades show. So within 0.1 s the dark may change by 0.05 * 86.3 / 74.3 = 0.0581 in the fall,
+## and on the way up by 4.315 / 68 = 0.0635, near day by 4.315 / 72 = 0.0599.
+func test_the_whole_picture_never_changes_by_five_percent() -> void:
+	var most_points := 0.05 * 86.3
+	var view := View.new(true)
+	await mount(view, Vector2i(100, 100))
+	# No skip, and skips while dusk falls, at full dusk and while the day comes back.
+	for skip_at: float in [-1.0, 1.0, 3.0, 5.0]:
+		var evening := Evening.new(view.sun_light(), view.surroundings(), false)
+		var dark: Array[float] = []
+		for i in 801:
+			var t := i * 0.01
+			if skip_at >= 0.0 and i == roundi(skip_at * 100.0):
+				evening.go_back(t)
+			dark.append(evening.apply(t))
+		var fall := 0.0
+		var rise := 0.0
+		# 10 samples are 0.1 s.
+		for i in range(10, dark.size()):
+			fall = maxf(fall, (dark[i] - dark[i - 10]) * 74.3)
+			var near_day := (dark[i] + dark[i - 10]) / 2.0 < 0.35
+			rise = maxf(rise, (dark[i - 10] - dark[i]) * (72.0 if near_day else 68.0))
+		check(fall <= most_points, "skip %s: falls by %.3f points within 0.1 s" % [skip_at, fall])
+		check(rise <= most_points, "skip %s: rises by %.3f points within 0.1 s" % [skip_at, rise])
+		evening.restore()
+
+
 func test_the_evening_adds_no_node_and_no_light() -> void:
 	var both := await _ending(true)
 	var view: View = both[0]

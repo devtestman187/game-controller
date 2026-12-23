@@ -4,16 +4,18 @@
 extends RefCounted
 
 ## Full dusk before the first burst opens (2.1 s); day again as the ending ends (6 s). The golden burst's hanging
-## trails still fall while the day comes back, as in the sketch the owner picked.
-const DUSK_AT_S := 0.45
-const DUSK_S := 1.6
-const DAWN_AT_S := 4.4
-const DAWN_S := 1.6
-## The way back after a skip, as long as the dawn: 1 s would change the picture by 7 percent within 0.1 s, 1.5 s by
-## just over 5.
-const BACK_S := 1.6
-## How much of a smoothstep a fall or rise has; more makes its middle faster than 5 percent within 0.1 s.
-const SOFT_PART := 0.15
+## trails still fall while the day comes back, as in the sketch the owner picked. The last burst's flare is over at
+## 4.34 s, so the dawn can't begin sooner.
+const DUSK_AT_S := 0.25
+const DUSK_S := 1.8
+const DAWN_AT_S := 4.35
+const DAWN_S := 1.65
+## The way back after a skip, as long as the dawn: a shorter one changes the picture by more than 5 percent of its
+## day brightness within 0.1 s.
+const BACK_S := 1.65
+## How much a fall or rise leans to its start: a little quicker than even at first and slower at the end, where the
+## light picture changes most for each step of dark. 0.044 to 0.046 keeps the dawn under the 5 percent everywhere.
+const LEAN := 0.045
 ## Below this the day's own values are written, not ones computed back from them.
 const DAY_DARK := 1.0e-6
 ## The dusk's colors, the sketch's sky and sun; the sky light is bluer than the sketch's, which painted its board
@@ -152,4 +154,4 @@ static func _part(t_s: float, from_s: float, long_s: float) -> float:
 
 
 static func _even(u: float) -> float:
-	return lerpf(u, u * u * (3.0 - 2.0 * u), SOFT_PART)
+	return u + LEAN * u * (1.0 - u)
