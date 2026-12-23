@@ -154,6 +154,23 @@ func widen() -> void:
 	_search.widen()
 
 
+## For reaches(): the places whose closest point can lie within `back` tiles before one of `ends` (progresses).
+func cells_reaching(ends: PackedFloat64Array, back: float) -> PackedByteArray:
+	var wanted := PackedByteArray()
+	wanted.resize(_px.size())
+	for i in _px.size():
+		var long := _cum[i + 1] - _cum[i]
+		for end: float in ends:
+			if fposmod(end - _cum[i] + EDGE_SLACK_TILES, length()) <= back + long + 2.0 * EDGE_SLACK_TILES:
+				wanted[i] = 1
+	return _search.cells_listing(wanted)
+
+
+## False only when nearest_progress(x, y) surely lies in none of those stretches.
+func reaches(cells: PackedByteArray, x: float, y: float) -> bool:
+	return _search.in_cells(cells, x, y)
+
+
 ## Progress of the centerline point closest to (x, y), in 0..length.
 func nearest_progress(x: float, y: float) -> float:
 	var n := _nearest(x, y)

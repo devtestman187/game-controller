@@ -21,8 +21,11 @@ var _closing_per_s := 0.0
 
 ## The height to draw, in units, for a car at `at` (tiles) with the slope `slope` units high under it.
 func height(slope: float, at: Vector2, time_s: float) -> float:
+	# No slope, which is most pictures: nothing to climb and nothing left to close.
+	if slope == 0.0:
+		_behind = 0.0
 	# An earlier time is a new race: nothing of the old one carries over.
-	if not _known or time_s < _time_s:
+	elif not _known or time_s < _time_s:
 		_behind = 0.0
 	else:
 		_behind = maxf(0.0, _behind - _closing_per_s * (time_s - _time_s))

@@ -74,10 +74,23 @@ func place(i: int, at: Transform3D) -> void:
 	var drawn := at * _lift(i)
 	var draw := _draw_of[i]
 	var from := _starts[i]
-	for row in 3:
-		for column in 3:
-			_buffers[draw][from + row * 4 + column] = drawn.basis[column][row]
-		_buffers[draw][from + row * 4 + 3] = drawn.origin[row]
+	# Three rows of four, written out: loops with indexing cost twice as much, and this runs for every car.
+	var x := drawn.basis.x
+	var y := drawn.basis.y
+	var z := drawn.basis.z
+	var origin := drawn.origin
+	_buffers[draw][from] = x.x
+	_buffers[draw][from + 1] = y.x
+	_buffers[draw][from + 2] = z.x
+	_buffers[draw][from + 3] = origin.x
+	_buffers[draw][from + 4] = x.y
+	_buffers[draw][from + 5] = y.y
+	_buffers[draw][from + 6] = z.y
+	_buffers[draw][from + 7] = origin.y
+	_buffers[draw][from + 8] = x.z
+	_buffers[draw][from + 9] = y.z
+	_buffers[draw][from + 10] = z.z
+	_buffers[draw][from + 11] = origin.z
 
 
 ## Draws the grounds where they were last laid or moved to, each draw's whole buffer at once.

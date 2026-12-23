@@ -11,6 +11,7 @@ const Pose := preload("res://scripts/race/race_pose.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const RampEase := preload("res://scripts/race/race_ramp_ease.gd")
+const Reach := preload("res://scripts/race/race_ramp_reach.gd")
 const NoseEase := preload("res://scripts/race/race_nose_ease.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
@@ -51,6 +52,9 @@ var _noses: Dictionary[String, NoseEase] = {}
 ## How far the nose of the car being placed points into its corner.
 var _nose_rad := 0.0
 var _looks: Array[CarLook]
+## How far the axles are from a car's middle at the size in use, and where such a car can be on a ramp.
+var _half_base := 0.0
+var _reach: Reach
 ## The race's time of the picture being placed.
 var _time_s := 0.0
 
@@ -108,8 +112,10 @@ func resize(car_scale: float) -> void:
 ## Works out every car between the ends of the race's last step, by the time not used yet. write() draws them.
 func place(session: RaceSession) -> void:
 	var share := session.draw_share()
-	var time_s := session.blend.time_s(session.sim, share)
-	_time_s = time_s
+	_time_s = session.blend.time_s(session.sim, share)
+	_half_base = absf(SpeedCars.WHEEL_AT[0].z) * _scale
+	if _reach == null or not _reach.covers(session.sim.track, _half_base):
+		_reach = Reach.new(session.sim.track, _half_base)
 	for i in _looks.size():
 		var id := _looks[i].id
 		var to := session.blend.to_of(id, session.sim)
@@ -187,18 +193,23 @@ func _stand_marker(pitch: float) -> void:
 func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -> void:
 	var id := _looks[i].id
 	_nose_rad = _noses[id].offset(lerpf(from.nose, to.nose, share), _time_s, lerp_angle(from.heading, to.heading, share))
-	var flat := Basis.looking_at(Map.heading(_yaw(from, to, share)))
+	var yaw := _yaw(from, to, share)
+	var flat := Basis.looking_at(Map.heading(yaw))
 	var at := from.at.lerp(to.at, share)
-	var ride := _ride(id, track, from, to, share)
+	var jumping := from.airborne or to.airborne
+	var ride := _ride_over(id, track, from, to, share) if jumping else _ride_on(id, track, at, yaw)
+	var turned := flat * Basis(Vector3.RIGHT, ride.y)
+	var where := Map.to_world(track, at.x, at.y, ride.x)
 	var body := bodies[id]
-	body.transform = Transform3D((flat * Basis(Vector3.RIGHT, ride.y)).scaled_local(Vector3.ONE * _scale),
-		Map.to_world(track, at.x, at.y, ride.x))
+	body.transform = Transform3D(turned.scaled_local(Vector3.ONE * _scale), where)
 	if _looks[i].marked:
 		_stand_marker(ride.y)
 	# The shadow lies on what is under the car: the ramp's slope, or in a jump the ground, smaller the higher it flies.
-	var shrink := lerpf(_shrink(from), _shrink(to), share)
-	var ground := Transform3D((flat * Basis(Vector3.RIGHT, ride.w)).scaled_local(Vector3.ONE * _scale * shrink),
-		Map.to_world(track, at.x, at.y, ride.z + SHADOW_HEIGHT))
+	# Off a jump it is turned as the body is and keeps its size.
+	var under := flat * Basis(Vector3.RIGHT, ride.w) if jumping else turned
+	var shrink := lerpf(_shrink(from), _shrink(to), share) if jumping else 1.0
+	where.y = ride.z + SHADOW_HEIGHT
+	var ground := Transform3D(under.scaled_local(Vector3.ONE * _scale * shrink), where)
 	if _grounds != null:
 		_grounds.place(i, ground)
 	else:
@@ -216,15 +227,17 @@ func _yaw(from: Pose, to: Pose, share: float) -> float:
 
 
 # How the car stands, as (height, pitch, shadow's height, shadow's pitch). On the ground at both ends it stands on the
-# slope under where it is drawn; with an end in the air it is between the two ends.
-func _ride(id: String, track: RallyTrack, from: Pose, to: Pose, share: float) -> Vector4:
-	if not from.airborne and not to.airborne:
-		var at := from.at.lerp(to.at, share)
-		var stance := _stance(track, at, _yaw(from, to, share))
-		var height := _eases[id].height(stance.x, at, _time_s)
-		# The nose comes up with the car.
-		var pitch := stance.y * (height / stance.x if stance.x > 0.0 else 1.0)
-		return Vector4(height, pitch, height, pitch)
+# slope under where it is drawn.
+func _ride_on(id: String, track: RallyTrack, at: Vector2, yaw: float) -> Vector4:
+	var stance := _stance(track, at, yaw)
+	var height := _eases[id].height(stance.x, at, _time_s)
+	# The nose comes up with the car.
+	var pitch := stance.y * (height / stance.x if stance.x > 0.0 else 1.0)
+	return Vector4(height, pitch, height, pitch)
+
+
+# The same four with an end of the step in the air: between the two ends.
+func _ride_over(id: String, track: RallyTrack, from: Pose, to: Pose, share: float) -> Vector4:
 	# A car in the air is on no slope: the ramp's easing starts over when it is down.
 	_eases[id].forget()
 	return _end_of(track, from).lerp(_end_of(track, to), share)
@@ -240,7 +253,7 @@ func _end_of(track: RallyTrack, pose: Pose) -> Vector4:
 
 
 func _stance(track: RallyTrack, at: Vector2, yaw: float) -> Vector2:
-	return Ramps.stance(track, at, yaw, absf(SpeedCars.WHEEL_AT[0].z) * _scale)
+	return Ramps.stance(track, at, yaw, _half_base, _reach)
 
 
 static func _air_height(t: float) -> float:

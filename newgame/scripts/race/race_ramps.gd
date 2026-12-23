@@ -7,10 +7,11 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 const RampSpec := preload("res://scripts/rally/rally_ramp.gd")
 const Map := preload("res://scripts/race/race_map.gd")
+const Reach := preload("res://scripts/race/race_ramp_reach.gd")
 
-## A ramp is as long as the speed scene's (3 units). It is higher than there, so that from close behind and above it
-## still reads as something to drive up.
-const LONG_UNITS := 3.0
+## A ramp is as long as the speed scene's. It is higher than there, so that from close behind and above it still
+## reads as something to drive up.
+const LONG_UNITS := Reach.RAMP_UNITS
 const LONG_TILES := LONG_UNITS / Map.UNITS_PER_TILE
 const HEIGHT := 1.6
 ## The foot's edge stands this far over the ground, clear of the road.
@@ -57,7 +58,10 @@ func mesh(material: Material) -> ArrayMesh:
 
 ## How a car on the ground stands on a ramp: (the height of its middle, its nose-up angle in radians), and zero
 ## off the ramps. The car is at (x, y) in tiles, heads `yaw`, and its axles are `half_base` units from its middle.
-static func stance(track: RallyTrack, at: Vector2, yaw: float, half_base: float) -> Vector2:
+static func stance(track: RallyTrack, at: Vector2, yaw: float, half_base: float, near: Reach = null) -> Vector2:
+	# Finding the nearest point of the road is the dear part, and most places are nowhere near a ramp.
+	if near != null and not near.possible(at):
+		return Vector2.ZERO
 	var progress := track.nearest_progress(at.x, at.y)
 	for ramp: RampSpec in track.ramps:
 		var to_lip := fposmod(ramp.lip_progress - progress, track.length())

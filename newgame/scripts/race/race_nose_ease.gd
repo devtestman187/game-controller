@@ -26,7 +26,8 @@ func offset(target_rad: float, time_s: float, heading_rad := 0.0) -> float:
 	_heading_rad = heading_rad
 	if passed < 0.0:
 		_offset_rad = target_rad
-	else:
+	# Most pictures have the nose where it is wanted, and then there is no rate to work out.
+	elif _offset_rad != target_rad:
 		_offset_rad = move_toward(_offset_rad, target_rad, _most_rad(target_rad - _offset_rad, turned, passed))
 	return _offset_rad
 

@@ -133,6 +133,27 @@ func find(x: float, y: float) -> PackedFloat64Array:
 	return found
 
 
+## One byte a cell: 1 where the cell lists a segment that `wanted` (one byte a segment) has marked.
+func cells_listing(wanted: PackedByteArray) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(columns * rows)
+	for cell in out.size():
+		for k in range(_from[cell], _from[cell + 1]):
+			if wanted[_list[k]] != 0:
+				out[cell] = 1
+				break
+	return out
+
+
+## False only where find() can never answer (x, y) with a segment of the ones `cells` came from; true off the grid.
+## _on_grid, _row and _column are written out as in find(): the drawing asks this for every car of every picture.
+func in_cells(cells: PackedByteArray, x: float, y: float) -> bool:
+	if x < from_x or x >= to_x or y < from_y or y >= to_y:
+		return true
+	var column := mini(int((x - from_x) / CELL_TILES), columns - 1)
+	return cells[mini(int((y - from_y) / CELL_TILES), rows - 1) * columns + column] != 0
+
+
 ## Segments listed by all cells together.
 func listed() -> int:
 	return _list.size() - _ax.size()
