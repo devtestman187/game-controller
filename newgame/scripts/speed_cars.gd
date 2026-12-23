@@ -14,6 +14,11 @@ const WHEEL_AT: Array[Vector3] = [Vector3(-0.97, 0.55, -1.25), Vector3(0.97, 0.5
 const DRIVER_AT := Vector3(0, 1.05, 0.25)
 ## Makes the farthest head at least 29 px on an 844x390 phone.
 const DRIVER_SCALE := 1.32
+## The driver's mesh units: the head's middle over the neck, and the face's measures from that middle.
+const HEAD_AT := Vector3(0, 1.25, 0)
+const EYE_X := 0.34
+const MOUTH_AT := Vector3(0, -0.34, 0.87)
+const CHEEK := Color("#f28b8b")
 
 var cars: Array[Node3D] = []
 var wheels: MultiMeshInstance3D
@@ -96,15 +101,32 @@ func body_mesh(color: Color) -> ArrayMesh:
 ## Built around the neck, the face toward +Z. The head is big so it reads from across the room.
 func driver_mesh(color: Color, hat: String) -> ArrayMesh:
 	var m := Models.Mesher.new()
-	var head := Vector3(0, 1.25, 0)
-	m.cylinder(Vector3(0, 0.3, 0), Vector3(0.62, 0.42, 0.6), color.darkened(0.15))
-	m.ball(head, Vector3(1.0, 0.95, 0.95), color.lightened(0.45), Vector2i(14, 9))
-	for x: float in [-0.34, 0.34]:
-		m.ball(head + Vector3(x, 0.08, 0.9), Vector3(0.15, 0.19, 0.09), Kit.INK, Vector2i(8, 4))
-		m.ball(head + Vector3(x * 1.7, -0.2, 0.77), Vector3(0.14, 0.09, 0.08), Color("#f28b8b"), Vector2i(6, 3))
-	m.ball(head + Vector3(0, -0.34, 0.87), Vector3(0.24, 0.09, 0.09), Kit.INK, Vector2i(8, 4))
-	_hat(m, head, color.darkened(0.2), hat)
+	add_torso(m, color)
+	add_skull(m, color)
+	for x: float in [-EYE_X, EYE_X]:
+		m.ball(HEAD_AT + Vector3(x, 0.08, 0.9), Vector3(0.15, 0.19, 0.09), Kit.INK, Vector2i(8, 4))
+		add_cheek(m, x)
+	m.ball(HEAD_AT + MOUTH_AT, Vector3(0.24, 0.09, 0.09), Kit.INK, Vector2i(8, 4))
+	add_hat(m, color, hat)
 	return m.mesh(_kit.material)
+
+
+# The parts of a driver that every pose shares.
+static func add_torso(m: Models.Mesher, color: Color) -> void:
+	m.cylinder(Vector3(0, 0.3, 0), Vector3(0.62, 0.42, 0.6), color.darkened(0.15))
+
+
+static func add_skull(m: Models.Mesher, color: Color) -> void:
+	m.ball(HEAD_AT, Vector3(1.0, 0.95, 0.95), color.lightened(0.45), Vector2i(14, 9))
+
+
+## The cheek under the eye that is `eye_x` from the middle.
+static func add_cheek(m: Models.Mesher, eye_x: float) -> void:
+	m.ball(HEAD_AT + Vector3(eye_x * 1.7, -0.2, 0.77), Vector3(0.14, 0.09, 0.08), CHEEK, Vector2i(6, 3))
+
+
+static func add_hat(m: Models.Mesher, color: Color, hat: String) -> void:
+	_hat(m, HEAD_AT, color.darkened(0.2), hat)
 
 
 static func _hat(m: Models.Mesher, head: Vector3, deep: Color, hat: String) -> void:
