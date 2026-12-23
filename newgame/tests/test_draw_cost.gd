@@ -13,6 +13,8 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ramps := preload("res://scripts/race/race_ramps.gd")
 const Data := preload("res://scripts/rally/rally_track_data.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
 
 const SIZE := Vector2i(1920, 1080)
 const STEP_S := 1.0 / 60.0
@@ -157,15 +159,36 @@ func test_a_driven_minute_is_drawn_as_it_was() -> void:
 	await mount(old, SIZE)
 	old._spread = AllRounds.new()
 	view.show_session(session)
-	old.show_session(session)
+	# A view takes its session's events, so the second view needs its own, alike, to get the bumps too.
+	var twin := _race()
+	old.show_session(twin)
 	var worst := 0.0
+	var poses_apart := 0
 	for i in PICTURES:
 		session.run_for(STEP_S)
+		twin.run_for(STEP_S)
 		view.update(STEP_S)
 		old.update(STEP_S)
 		worst = maxf(worst, _apart(_drawn(view), _drawn(old)))
+		poses_apart += 0 if _posed(view) == _posed(old) else 1
 	check(session.sim.time_s > 60.0 and not session.race_over(), "race time %.1f s" % session.sim.time_s)
+	eq(twin.sim.time_s, session.sim.time_s, "the second race's time")
 	check(worst <= CLOSE, "worst difference %.5f" % worst)
+	eq(poses_apart, 0, "pictures with a driver in another pose")
+
+
+# Which pose's mesh each driver wears. Each view builds its own meshes, so they are told apart by pose.
+func _posed(view: PartyView) -> Array[int]:
+	var out: Array[int] = []
+	for id: String in view.cars:
+		var mesh := (view.cars[id].get_node("Driver") as MeshInstance3D).mesh
+		var worn := -1
+		for i in Poses.POSES.size():
+			var pose := Poses.POSES[i]
+			if view._poses.mesh_of(id, pose.x as DriverState.Kind, pose.y) == mesh:
+				worn = i
+		out.append(worn)
+	return out
 
 
 func _race() -> RaceSession:

@@ -216,11 +216,14 @@ func _room_of(id: String, size: Vector2, most: float) -> Rect2:
 		Frame.WIDE_FREE_SHARE if broad else 0.0)
 
 
-# The driver looks where the car goes. The face is built toward +Z and the car drives toward -Z.
+# The driver looks where the car goes, tipped and dipped by what they show. The face is built toward +Z and the car
+# drives toward -Z.
 func _turn_face(body: Node3D) -> void:
 	var driver := body.get_node("Driver") as Node3D
 	var face := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -CHIN_UP_RAD)
-	driver.basis = face.scaled_local(Vector3.ONE * DRIVER_SCALE)
+	var motion := _poses.motion_on(driver)
+	driver.basis = motion.tip() * face.scaled_local(Vector3.ONE * DRIVER_SCALE)
+	driver.position = SpeedCars.DRIVER_AT + Vector3(0, motion.lift, 0)
 
 
 func _outline_cars() -> void:

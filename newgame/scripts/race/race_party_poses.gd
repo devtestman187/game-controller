@@ -5,6 +5,7 @@ extends RefCounted
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const Motion := preload("res://scripts/race/race_driver_motion.gd")
 const Reaction := preload("res://scripts/race/race_reaction.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 
@@ -16,6 +17,7 @@ const POSES: Array[Vector2i] = [Vector2i(DriverState.Kind.PLAIN, 0), Vector2i(Dr
 var _meshes: DriverMesh
 var _reaction: Reaction
 var _nodes: Dictionary[String, MeshInstance3D]
+var _motions: Dictionary[Node3D, Motion] = {}
 ## By car id, in the mesh's units: the points that reach furthest in all poses together, and how far the furthest is.
 var _room: Dictionary[String, PackedVector3Array] = {}
 var _longest: Dictionary[String, float] = {}
@@ -30,6 +32,7 @@ func _init(meshes: DriverMesh, session: RaceSession, nodes: Dictionary[String, M
 	_reaction = Reaction.new(session.sim)
 	_nodes = nodes
 	for id in nodes:
+		_motions[nodes[id]] = Motion.new()
 		_outline(id)
 	dress()
 
@@ -38,6 +41,18 @@ func _init(meshes: DriverMesh, session: RaceSession, nodes: Dictionary[String, M
 func update(step_s: float, session: RaceSession) -> void:
 	_reaction.update(step_s, session.take_events(), session.places())
 	dress()
+	move(step_s)
+
+
+## Moves each driver's tip and dip on toward where their reaction has them `step_s` later.
+func move(step_s: float) -> void:
+	for id in _nodes:
+		_motions[_nodes[id]].follow(_reaction.of(id), step_s)
+
+
+## How `driver` is tipped and dipped just now.
+func motion_on(driver: Node3D) -> Motion:
+	return _motions[driver]
 
 
 ## Puts each driver into the pose their reaction names.

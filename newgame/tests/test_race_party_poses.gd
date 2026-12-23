@@ -19,6 +19,10 @@ const POSE_PICTURES := 30
 const POSES: Array[Vector2i] = [Vector2i(DriverState.Kind.PLAIN, 0), Vector2i(DriverState.Kind.TURN, -1),
 	Vector2i(DriverState.Kind.TURN, 1), Vector2i(DriverState.Kind.GAIN, 0), Vector2i(DriverState.Kind.BUMP, 0),
 	Vector2i(DriverState.Kind.BUMPED, 0), Vector2i(DriverState.Kind.WIN, 0)]
+## When each pose's motion is furthest from rest, by kind: the nod and bounces half way, the wobble at both swings.
+const FURTHEST_S: Dictionary[int, Array] = {
+	DriverState.Kind.PLAIN: [0.0], DriverState.Kind.TURN: [1.0], DriverState.Kind.GAIN: [0.225],
+	DriverState.Kind.BUMP: [0.3], DriverState.Kind.BUMPED: [0.3, 0.5], DriverState.Kind.WIN: [0.3]}
 ## The head is a ball in the driver's mesh: its middle over the neck and its half width, in the driver's units.
 const HEAD_MIDDLE := Vector3(0, 1.25, 0)
 const HEAD_HALF := 0.95
@@ -81,15 +85,19 @@ func test_a_real_race_dresses_each_driver_in_the_reactions_pose_and_builds_nothi
 	var shown: Dictionary[DriverState.Kind, bool] = {}
 	var wrong := 0
 	var built := 0
+	var rest := _driver(view, "p0").basis
+	var tipped := 0
 	for step in MINUTE_STEPS:
 		session.run_for(STEP_S)
 		view.update(STEP_S)
+		tipped += 0 if _driver(view, "p0").basis.is_equal_approx(rest) else 1
 		for id: String in view.cars:
 			var state: DriverState = view._poses.of(id)
 			var mesh := _driver(view, id).mesh as ArrayMesh
 			shown[state.kind] = true
 			wrong += 0 if mesh == view._poses.mesh_of(id, state.kind, state.side) else 1
 			built += 0 if wardrobe[id].has(mesh) else 1
+	check(tipped > 0, "a minute of racing never tips the driver")
 	eq(wrong, 0, "drivers not in their reaction's pose")
 	eq(built, 0, "meshes that were not there before the race")
 	for kind: DriverState.Kind in [DriverState.Kind.TURN, DriverState.Kind.BUMP, DriverState.Kind.BUMPED]:
@@ -148,6 +156,36 @@ func test_the_box_on_the_screen_follows_the_pose_shown() -> void:
 		if kind == DriverState.Kind.PLAIN:
 			check(not view.car_boxes[0].has_point(hands[0]), "the driver's right hand lies inside a plain driver's box")
 	eq(held[DriverState.Kind.BUMPED], 2, "hands inside the box of a bumped driver")
+
+
+# Puts the driver where `since_s` into the pose's motion has them, by the way a picture does.
+func _move(view: View, id: String, since_s: float) -> void:
+	var state: DriverState = view._poses.of(id)
+	state.since_s = since_s
+	state.turn = 1.0
+	view._poses.move(1.0)
+	view._turn_face(view.cars[id])
+
+
+func test_the_driver_leans_and_nods_on_the_screens_car() -> void:
+	var view := await _view(_session(), Vector2i(1920, 1080))
+	_force(view, "p0", Vector2i(DriverState.Kind.PLAIN, 0))
+	_move(view, "p0", 0.0)
+	var rest := _driver(view, "p0").transform * HEAD_MIDDLE
+	# The car drives toward -Z and its right is +X.
+	_force(view, "p0", Vector2i(DriverState.Kind.TURN, 1))
+	_move(view, "p0", 1.0)
+	var leant := _driver(view, "p0").transform * HEAD_MIDDLE
+	check(leant.x > rest.x + 0.1, "head in a right bend at x %.3f, at rest %.3f" % [leant.x, rest.x])
+	_force(view, "p0", Vector2i(DriverState.Kind.BUMP, 0))
+	_move(view, "p0", 0.3)
+	var nodded := _driver(view, "p0").transform * HEAD_MIDDLE
+	check(nodded.z < rest.z - 0.1, "head in a nod at z %.3f, at rest %.3f" % [nodded.z, rest.z])
+	_force(view, "p0", Vector2i(DriverState.Kind.WIN, 0))
+	var seat := _driver(view, "p0").position.y
+	_move(view, "p0", 0.3)
+	var sunk := _driver(view, "p0").position.y
+	check(sunk < seat - 0.1, "a bouncing winner at y %.3f, seated %.3f" % [sunk, seat])
 
 
 # Each car's points in all poses, each once.
@@ -249,6 +287,8 @@ func test_a_driven_minute_keeps_every_pose_in_reach_on_the_screen_and_off_the_ne
 				var id := ids[i]
 				var pose := POSES[(int(step / float(POSE_PICTURES)) + i) % POSES.size()]
 				_force(view, id, pose)
+				var furthest: Array = FURTHEST_S[pose.x]
+				_move(view, id, furthest[int(step / float(LOOK_EVERY)) % furthest.size()])
 				var body := view.cars[id]
 				var reach := view._reach[id].x + 0.001
 				for p: Vector3 in body.transform * _driver(view, id).transform * points[id]:
@@ -281,12 +321,14 @@ func test_four_cars_at_one_point_hide_little_of_each_others_faces() -> void:
 		for picture in 120:
 			view.update(STEP_S)
 		for pose in POSES:
-			for id: String in view.cars:
-				_force(view, id, pose)
-			for id: String in view.cars:
-				for other: String in view.cars:
-					if other != id:
-						most = maxf(most, _hidden(view, id, pose, other))
+			for since_s: float in FURTHEST_S[pose.x]:
+				for id: String in view.cars:
+					_force(view, id, pose)
+					_move(view, id, since_s)
+				for id: String in view.cars:
+					for other: String in view.cars:
+						if other != id:
+							most = maxf(most, _hidden(view, id, pose, other))
 	check(most > 0.0, "no arm reaches a neighbor at all: the measure sees nothing")
 	check(most <= HIDDEN_MOST, "%.2f of a face hidden, want %.2f at most" % [most, HIDDEN_MOST])
 	print("poses at one point: most of a neighbor's face hidden %.3f" % most)
