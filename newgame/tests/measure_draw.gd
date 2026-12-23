@@ -1,6 +1,7 @@
 ## Where the script time of one picture of the big screen's race goes: four cars driven by the computer, 60 s of race
 ## after Go in exact 1/60 s pictures, microseconds per part. It runs the drawing's own steps one by one, so it also
-## measures older drawing code.
+## measures older drawing code. Then the same again at the drawing's busiest (the lines that begin with "busy"): the
+## whale celebrating, and a winner, a gain, a knock taken and a knock given all showing at once.
 ## godot --headless --path newgame --script res://tests/measure_draw.gd
 extends SceneTree
 
@@ -11,14 +12,27 @@ const PartyView := preload("res://scripts/race/race_party_view.gd")
 const PartyHud := preload("res://scripts/race/race_party_hud.gd")
 const Frame := preload("res://scripts/race/race_party_frame.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const Acts := preload("res://scripts/race/race_whale_acts.gd")
+const Effects := preload("res://scripts/race/race_effects.gd")
 
 const SIZE := Vector2i(1920, 1080)
 const STEP_S := 1.0 / 60.0
 const PICTURES := 3600
 ## The share of the pictures that are under the p95 time.
 const HIGH_SHARE := 0.95
-## The parts of a picture, in the order they run; "room" is a second run of a piece of "part", not counted twice.
-const PARTS: Array[String] = ["run_for", "poses", "cars","faces", "part", "pieces", "hud", "effects", "whole", "room"]
+## The parts of a picture, in the order they run; "room" is a second run of a piece of "part" and "stars" one of a
+## piece of "effects", neither counted twice.
+const PARTS: Array[String] = ["run_for", "whale", "poses", "cars", "faces", "part", "boxes", "pieces", "hud",
+	"effects", "whole", "room"]
+const BUSY := "busy "
+## What the four drivers show in the busy pictures, in grid order.
+const BUSY_KINDS: Array[DriverState.Kind] = [DriverState.Kind.WIN, DriverState.Kind.GAIN, DriverState.Kind.BUMPED,
+	DriverState.Kind.BUMP]
+## How long each of them has been showing: past the pop and well before the shortest one ends.
+const BUSY_SINCE_S := 0.2
+## The celebration is held within this much of its start, so that it never ends.
+const BUSY_WHALE_S := 3.9
 
 var _session: RaceSession
 var _view: PartyView
@@ -41,8 +55,12 @@ func _run() -> void:
 		_view.update(STEP_S)
 		_hud.refresh(_session, STEP_S)
 	for i in PICTURES:
-		_picture()
-	_report()
+		_picture("", i)
+	_report("")
+	for i in PICTURES:
+		_picture(BUSY, i)
+	_report(BUSY)
+	_report_shown()
 	quit(0)
 
 
@@ -64,11 +82,19 @@ func _mount() -> void:
 	viewport.add_child(_hud)
 	for part in PARTS:
 		_times[part] = PackedInt64Array()
+		_times[BUSY + part] = PackedInt64Array()
+	_times[BUSY + "stars"] = PackedInt64Array()
 
 
-func _picture() -> void:
+func _picture(busy: String, i: int) -> void:
+	if not busy.is_empty():
+		_make_busy(i)
 	var marks: Array[int] = [Time.get_ticks_usec()]
 	_session.run_for(STEP_S)
+	marks.append(Time.get_ticks_usec())
+	# Older drawing code has no whale.
+	if _view.has_method("_move_whale"):
+		_view.call("_move_whale", STEP_S)
 	marks.append(Time.get_ticks_usec())
 	# Older drawing code has no poses to work out.
 	var poses: Object = _view.get("_poses")
@@ -83,6 +109,8 @@ func _picture() -> void:
 	marks.append(Time.get_ticks_usec())
 	_view._part_cars(PartyView.ASIDE_WIDTHS_PER_S * STEP_S)
 	marks.append(Time.get_ticks_usec())
+	_view._box_cars()
+	marks.append(Time.get_ticks_usec())
 	_view._pieces.place(_session.sim, "")
 	marks.append(Time.get_ticks_usec())
 	_hud.refresh(_session, STEP_S)
@@ -92,10 +120,43 @@ func _picture() -> void:
 	if effects != null:
 		effects.call("update", STEP_S, poses, _view.camera, _hud.ranking.covered())
 	marks.append(Time.get_ticks_usec())
-	for i in marks.size() - 1:
-		_times[PARTS[i]].append(marks[i + 1] - marks[i])
-	_times["whole"].append(marks[-1] - marks[0])
-	_times["room"].append(_room_us())
+	for part in marks.size() - 1:
+		_times[busy + PARTS[part]].append(marks[part + 1] - marks[part])
+	_times[busy + "whole"].append(marks[-1] - marks[0])
+	_times[busy + "room"].append(_room_us())
+	if not busy.is_empty():
+		_times[busy + "stars"].append(_stars_us())
+
+
+# Holds the whale in its celebration and each driver in a reaction of their own, so that every shape is out.
+func _make_busy(i: int) -> void:
+	var ids: Array = _view.cars.keys()
+	var poses: Object = _view.get("_poses")
+	for car in ids.size():
+		var state: DriverState = poses.call("of", ids[car])
+		state.kind = BUSY_KINDS[car]
+		state.since_s = BUSY_SINCE_S
+	var whale: Object = _view.get("_whale")
+	if whale != null:
+		var acts: Acts = whale.get("_acts")
+		acts.winner = ids[0]
+		acts.kind = Acts.Kind.CELEBRATION
+		acts.at_s = fmod(i * STEP_S, BUSY_WHALE_S)
+
+
+# The winner's stars' own search for free places, with the hands the effects have just put on the screen.
+func _stars_us() -> int:
+	var effects: Effects = _view.get("_effects")
+	var winner: Node3D = _view.cars.values()[0]
+	var driver := (winner.get_node("Driver") as Node3D).global_transform
+	var head := driver * Effects.HEAD_MIDDLE
+	var half_px := Effects.HEAD_HALF * driver.basis.get_scale().x * effects._focal / effects._depth(head)
+	var size := Effects.SIZE[Effects.Shape.WIN_STARS]
+	var sizes := Vector3(half_px, size * (1.0 + Effects.PULSE) * half_px, (size * Effects.ROOM + Effects.BOB) * half_px)
+	var middle := _view.camera.unproject_position(head)
+	var from := Time.get_ticks_usec()
+	effects._win.lay(middle, sizes)
+	return Time.get_ticks_usec() - from
 
 
 func _room_us() -> int:
@@ -106,10 +167,23 @@ func _room_us() -> int:
 	return Time.get_ticks_usec() - from
 
 
-func _report() -> void:
-	for part in PARTS:
-		var times := _times[part].duplicate()
+func _report(busy: String) -> void:
+	for part: String in PARTS + (["stars"] if not busy.is_empty() else []):
+		var times := _times[busy + part].duplicate()
 		times.sort()
-		print("%-8s median %6d us   p95 %6d us" % [part, times[times.size() >> 1],
+		print("%-13s median %6d us   p95 %6d us" % [busy + part, times[times.size() >> 1],
 			times[int(times.size() * HIGH_SHARE)]])
 	print("race over: %s, race time %.1f s" % [_session.race_over(), _session.sim.time_s])
+
+
+# What the last busy picture had out, so that a reader sees it was busy.
+func _report_shown() -> void:
+	var effects: Effects = _view.get("_effects")
+	var whale: Object = _view.get("_whale")
+	var drops := 0
+	if whale != null:
+		var places: Array = whale.get("drop_places")
+		drops = places.size()
+	print("shown: arrows %d, stars %d, puffs %d, whale drops %d" % [
+		effects.arrows.multimesh.visible_instance_count, effects.stars.multimesh.visible_instance_count,
+		effects.puffs.multimesh.visible_instance_count, drops])
