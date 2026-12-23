@@ -93,8 +93,12 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   rc=0
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
-all="import tests-join tests-rally tests-shape tests-party tests-race tests-rest"
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
+# ran_all: the import first, then each of the six groups exactly once (the two runs of a pair may log in either order).
+ran_all() {
+  [ "$(head -n 1 "$STUB_LOG")" = import ] &&
+    [ "$(tail -n +2 "$STUB_LOG" | sort | tr '\n' ' ')" = "tests-join tests-party tests-race tests-rally tests-rest tests-shape " ]
+}
 skipped() {
   [ "$rc" = 0 ] && grep -qE '^SKIPPED newgame +\(skipped: no Godot program\)$' "$out" &&
     grep -q '^All checks passed.*Not run: newgame (skipped: no Godot program)\.' "$out" &&
@@ -116,7 +120,7 @@ report "no Godot program with -j 2: the same" "$r"
 
 export GODOT="$tmp/godot"
 run newgame
-if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(18 tests, ' "$out" && [ "$(calls)" = "$all" ] &&
+if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(18 tests, ' "$out" && ran_all &&
   ! grep -q 'Not run:' "$out"; then r=0; else r=1; fi
 report "a skip is not cached: with Godot it imports, then runs the tests" "$r"
 
@@ -128,7 +132,7 @@ report "the same tree again is CACHED" "$r"
 reruns() {
   echo "change" >> "$repo/$2"
   run newgame
-  if [ "$rc" = 0 ] && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 0 ] && ran_all; then r=0; else r=1; fi
   report "$1" "$r"
 }
 reruns "an edited script under newgame/ reruns it" newgame/scripts/a.gd
@@ -160,17 +164,68 @@ report "a failed import fails the check and runs no test" "$r"
 # other ones.
 for group in join rally shape party race rest; do
   STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(17 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(17 passed, ' "$out" && ran_all; then r=0; else r=1; fi
   report "a failed $group group fails the check and is counted, and every group still runs" "$r"
 
   STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(15 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(15 passed, ' "$out" && ran_all; then r=0; else r=1; fi
   report "a $group group with no RESULT line fails the check" "$r"
 
   STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(15 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(15 passed, ' "$out" && ran_all; then r=0; else r=1; fi
   report "a $group group that says RESULT: PASS 0 fails the check" "$r"
 done
+
+# The six groups run two at a time (pairs). The stub sleeps 2 s per run, so each pair starts together and ends before
+# the next pair starts: the log reads import, then start start end end for each of the three pairs.
+cat > "$tmp/pair-godot" << 'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --import "*) echo import >> "${STUB_LOG:?}"; exit 0 ;;
+esac
+echo start >> "${STUB_LOG:?}"
+sleep 2
+echo end >> "${STUB_LOG:?}"
+echo "RESULT: PASS 3"
+EOF
+chmod +x "$tmp/pair-godot"
+: > "$STUB_LOG"
+rc=0
+(cd "$repo" && GODOT="$tmp/pair-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 || rc=$?
+if [ "$rc" = 0 ] && [ "$(tr '\n' ' ' < "$STUB_LOG")" = "import start start end end start start end end start start end end " ]; then r=0; else r=1; fi
+report "the six groups run two at a time: import, then three pairs that each start together" "$r"
+
+# A stopped script (TERM) leaves no runner process behind. The stub writes its pid to STUB_HOLD and then sleeps 30 s.
+cat > "$tmp/hold-godot" << 'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --import "*) exit 0 ;;
+esac
+echo $$ >> "${STUB_HOLD:?}"
+sleep 30
+echo "RESULT: PASS 3"
+EOF
+chmod +x "$tmp/hold-godot"
+export STUB_HOLD="$tmp/hold-pids.txt"
+(cd "$repo" && exec env GODOT="$tmp/hold-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 &
+spid=$!
+for _ in $(seq 1 20); do
+  [ -s "$STUB_HOLD" ] && break
+  sleep 0.5
+done
+sleep 1
+kill "$spid" 2>/dev/null
+wait "$spid" 2>/dev/null
+alive=1
+for _ in $(seq 1 10); do
+  alive=0
+  while read -r p; do kill -0 "$p" 2>/dev/null && alive=1; done < "$STUB_HOLD"
+  [ "$alive" = 0 ] && break
+  sleep 0.5
+done
+if [ -s "$STUB_HOLD" ] && [ "$alive" = 0 ]; then r=0; else r=1; fi
+while read -r p; do kill "$p" 2>/dev/null; done < "$STUB_HOLD"
+report "a stopped script leaves no runner process running" "$r"
 
 # With -j the Godot tests are timed and have their own limit, so they end before the suites start side by side.
 mkdir -p "$repo/packages/protocol"
