@@ -134,16 +134,16 @@ func test_a_far_finger_that_only_rests_changes_nothing_under_a_pushing_thumb() -
 	_stick(PUSH_40, AT, "the far one lifted")
 
 
-## 0.099R is inside the dead zone. 0.19R is a push of (0.19 - 0.1) / 0.9 = 0.1.
-func test_a_far_finger_takes_the_stick_past_the_dead_zone_and_keeps_it() -> void:
+## A creep of 0.3R is under the takeover lean of 0.35R. 0.37R is a push of (0.37 - 0.1) / 0.9 = 0.3.
+func test_a_far_finger_takes_the_stick_past_the_takeover_lean_and_keeps_it() -> void:
 	await _start(FLOATING)
 	_touch(0, AT, true)
 	_drag(0, AT + Vector2(40, 0))
 	_touch(1, FAR, true)
-	_drag(1, FAR - Vector2(0, 0.099 * RADIUS))
-	_stick(PUSH_40, AT, "inside the dead zone")
-	_drag(1, FAR - Vector2(0, 0.19 * RADIUS))
-	_stick(Vector2(0, -0.1), FAR, "just past it")
+	_drag(1, FAR - Vector2(0, 0.3 * RADIUS))
+	_stick(PUSH_40, AT, "a creep")
+	_drag(1, FAR - Vector2(0, 0.37 * RADIUS))
+	_stick(Vector2(0, -0.3), FAR, "past it, by its whole lean")
 	_drag(1, FAR)
 	_stick(Vector2.ZERO, FAR, "back at its middle")
 	_drag(0, AT + Vector2(40, 0))
@@ -278,6 +278,23 @@ func test_the_second_of_two_far_contacts_steers_from_its_own_ring_once_it_pushes
 	_stick(PUSH_40, AT, "both waiting")
 	_drag(2, FAR + Vector2(20, -0.55 * RADIUS))
 	_stick(Vector2(0, -0.5), FAR + Vector2(20, 0), "the second pushes")
+
+
+## One thumb, two contacts 10 apart. Both go 150 right, which pulls the newer's ring to 150 + 10 - R = 109.612, then
+## back until the newer leans 0.55R, a push of 0.5. The older is then 17.7134 right of that ring:
+## (17.7134 / R - 0.1) / 0.9 = 0.279489, the 10 between the contacts short of 0.5.
+func test_a_thumbs_other_contact_goes_on_from_the_ring_the_lifted_one_left() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_touch(1, AT + Vector2(10, 0), true)
+	_drag(0, AT + Vector2(150, 0))
+	_drag(1, AT + Vector2(160, 0))
+	var ring := AT + Vector2(160 - RADIUS, 0)
+	_drag(0, ring + Vector2(0.55 * RADIUS - 10, 0))
+	_drag(1, ring + Vector2(0.55 * RADIUS, 0))
+	_stick(Vector2(0.5, 0), ring, "both down")
+	_touch(1, AT, false)
+	_stick(Vector2(0.279489, 0), ring, "the newer lifted")
 
 
 ## The newer one drags the shared thumb's ring 150 right and lifts; the older never moved.

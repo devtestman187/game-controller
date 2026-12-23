@@ -15,6 +15,9 @@ const MOUSE_FINGER := -1
 const NO_FINGER := -2
 ## The phone's stick today: a push this small (share of the travel) is none, so a resting thumb does not creep.
 const STICK_DEAD_ZONE := 0.1
+## A waiting finger takes the stick at this lean (share of the travel): a palm creeps a few pixels, while a real
+## thumb gets this far in a few frames.
+const TAKEOVER_LEAN := 0.35
 
 ## A floating stick stands where the finger lands and is pulled along past its rim; a fixed one stays at its
 ## resting place.
@@ -125,7 +128,7 @@ func _press(finger: int, at: Vector2) -> void:
 
 
 ## The finger has the stick at once, unless it floats and lands away from every finger that has had it: that may be
-## a resting palm, so it waits until it pushes.
+## a resting palm, so it waits until it leans far enough.
 func _land_on_stick(finger: int, at: Vector2) -> void:
 	var ring := at
 	var waits := false
@@ -176,8 +179,16 @@ func _moved(finger: int, at: Vector2) -> void:
 	_stick_fingers[finger] = at
 	if finger == _holders.back():
 		_follow()
-	elif not _holders.has(finger) and push_of((at - _rings[finger]) / stick_radius_px) != Vector2.ZERO:
+	elif not _holders.has(finger) and at.distance_to(_rings[finger]) >= TAKEOVER_LEAN * stick_radius_px:
 		_hand_to(finger)
+
+
+## The finger that gets the stick back, if it is within a radius of where the lifted one was, is the same thumb's
+## other contact: it takes over the ring as it stands, or the push would jump.
+func _pass_on_ring(lifted: int) -> void:
+	var back: int = _holders[-2]
+	if _stick_fingers[back].distance_to(_stick_fingers[lifted]) <= stick_radius_px:
+		_rings[back] = _rings[lifted]
 
 
 ## Shows the ring and the push of the finger that has the stick; no other ring moves.
@@ -201,14 +212,17 @@ static func push_of(lean: Vector2) -> Vector2:
 
 func _release(finger: int) -> void:
 	_fingers.erase(finger)
-	if not _stick_fingers.erase(finger):
+	if not _stick_fingers.has(finger):
 		return
+	if _holders.size() > 1 and _holders.back() == finger:
+		_pass_on_ring(finger)
+	_stick_fingers.erase(finger)
 	_rings.erase(finger)
 	_holders.erase(finger)
 	if _stick_fingers.is_empty():
 		stick_value = Vector2.ZERO
 	elif _holders.is_empty():
-		# Only waiting fingers are left: the newest has it, at its middle.
+		# Only waiting fingers are left: the newest has it, short of the takeover lean.
 		_hand_to(_stick_fingers.keys().back())
 	else:
 		_follow()
