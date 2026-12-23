@@ -61,6 +61,9 @@ var _strength: float
 var _car_size: float
 # Time passed that no step has used yet.
 var _waiting_s := 0.0
+# The events nobody has taken yet, and the list handed out last.
+var _untaken: Array[RallySimEvent] = []
+var _spare: Array[RallySimEvent] = []
 
 
 ## `in_seat_order` is who plays; with nobody named, it is the one player PLAYER_ID. `scores`, by player id, order the
@@ -155,7 +158,18 @@ func run_for(delta_s: float) -> Array[RallySimEvent]:
 		events.append_array(sim.step(STEP_S, inputs))
 		blend.after_step(sim)
 		_times.read(sim)
+	_untaken.append_array(events)
 	return events
+
+
+## What happened in all steps since the last take, for a picture that does not run the steps itself.
+## The list is good until the take after the next: the two lists take turns, so a picture makes none.
+func take_events() -> Array[RallySimEvent]:
+	var out := _untaken
+	_untaken = _spare
+	_untaken.clear()
+	_spare = out
+	return out
 
 
 ## How far the picture is from the last step but one (0) to the last step (1): the time not used yet. The step that ends
