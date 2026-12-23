@@ -21,6 +21,8 @@ const HALVINGS := 18
 
 ## One pair's bump: how long until it may bump again, what is left of its hop, and the whole way each car hops.
 class Hop extends RefCounted:
+	var a_id: String
+	var b_id: String
 	var pause_left_s := Rules.BUMP_PAUSE_S
 	var slide_left_s := Rules.BUMP_SLIDE_S
 	var way_a: RallyVec
@@ -33,6 +35,8 @@ var _settings: RallySettings
 var _computers: Array[String]
 var _away: Dictionary[String, bool] = {}
 var _hops: Dictionary[String, Hop] = {}
+## The hops whose cars were still moving when this step began: nearly always none.
+var _sliding: Array[Hop] = []
 
 
 func _init(track: RallyTrack, settings: RallySettings, computers: Array[String]) -> void:
@@ -53,17 +57,37 @@ func step(dt: float, cars: Array[RallyCar]) -> Array[RallySimEvent]:
 		RallyContact.separate_cars(cars, _settings.car_size)
 		return events
 	_end_pauses(dt)
+	# A pair apart with no hop under way has nothing to do; most pairs in most steps.
+	var gap := 2.0 * Rules.CAR_RADIUS_TILES * _settings.car_size
 	for i in cars.size():
+		var a := cars[i]
 		for j in range(i + 1, cars.size()):
-			events.append_array(_touch(dt, cars[i], cars[j]))
+			var b := cars[j]
+			var dx := b.x - a.x
+			var dy := b.y - a.y
+			if sqrt(dx * dx + dy * dy) < gap or (not _sliding.is_empty() and _slides(a.id, b.id)):
+				events.append_array(_touch(dt, a, b))
 	return events
 
 
 func _end_pauses(dt: float) -> void:
+	_sliding.clear()
+	if _hops.is_empty():
+		return
 	for key: String in _hops.keys():
-		_hops[key].pause_left_s -= dt
-		if _hops[key].pause_left_s <= TIMER_SLACK_S:
+		var hop := _hops[key]
+		hop.pause_left_s -= dt
+		if hop.pause_left_s <= TIMER_SLACK_S:
 			_hops.erase(key)
+		elif hop.slide_left_s > TIMER_SLACK_S:
+			_sliding.append(hop)
+
+
+func _slides(a_id: String, b_id: String) -> bool:
+	for hop in _sliding:
+		if hop.a_id == a_id and hop.b_id == b_id:
+			return true
+	return false
 
 
 func _touch(dt: float, a: RallyCar, b: RallyCar) -> Array[RallySimEvent]:
@@ -105,6 +129,8 @@ func _bump(a: RallyCar, b: RallyCar, key: String) -> Array[RallySimEvent]:
 	if from_a + from_b <= Rules.BUMP_MIN_CLOSING_TILES_PER_S:
 		return events
 	var hop := Hop.new()
+	hop.a_id = a.id
+	hop.b_id = b.id
 	hop.way_a = _way(a, -nx, -ny)
 	hop.way_b = _way(b, nx, ny)
 	_hops[key] = hop

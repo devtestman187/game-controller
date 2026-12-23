@@ -14,6 +14,15 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const NEAR := 1e-5
 
 
+## A track that counts how often it is asked where a point lies.
+class AskedTrack extends "res://tests/rally/timed_track.gd":
+	var asked := 0
+
+	func _nearest(x: float, y: float) -> PackedFloat64Array:
+		asked += 1
+		return super(x, y)
+
+
 func _bump(track: RallyTrack = null, computers: Array[String] = [], ramps := false) -> Bump:
 	var rules := RallySettings.new()
 	rules.bump = true
@@ -109,6 +118,16 @@ func test_a_car_in_the_air_is_never_bumped_and_stops_sliding() -> void:
 	_run(bump, later, 6)
 	near(later[0].y, 1.9375, NEAR, "a stops when b takes off")
 	near(later[1].y, 2.3125, NEAR, "b stops in the air")
+
+
+func test_a_pair_apart_asks_the_track_nothing() -> void:
+	# Far apart, and exactly at the 0.3 tiles where they no longer touch.
+	for x: float in [9.0, 0.3]:
+		var track := AskedTrack.new()
+		var cars: Array[RallyCar] = [_car("a", 0.0, 2.0), _car("b", x, 2.0)]
+		eq(_who(_run(_bump(track, [], true), cars, 12)), [], "no bump at %s apart" % x)
+		eq(track.asked, 0, "times the track is asked at %s apart" % x)
+		eq([cars[0].x, cars[0].y, cars[1].x, cars[1].y], [0.0, 2.0, x, 2.0], "places at %s apart" % x)
 
 
 func test_from_behind_the_front_car_gains_at_most_0_05_tiles() -> void:

@@ -95,16 +95,17 @@ func test_sample_joints_and_points_square_off_them_match_the_full_scan() -> void
 
 
 func test_points_on_cell_borders_and_grid_edges_match_the_full_scan() -> void:
-	var lines := roundi((Nearest.GRID_TO_TILES - Nearest.GRID_FROM_TILES) / Nearest.CELL_TILES)
+	var search := _search()
 	var points := PackedFloat64Array()
-	for i in lines + 1:
-		var at := Nearest.GRID_FROM_TILES + i * Nearest.CELL_TILES
+	for i in maxi(search.columns, search.rows) + 1:
+		var x := search.from_x + mini(i, search.columns) * Nearest.CELL_TILES
+		var y := search.from_y + mini(i, search.rows) * Nearest.CELL_TILES
 		for k in 24:
 			var other := -2.0 + k * 0.75
 			for nudge: float in [-1e-12, 0.0, 1e-12]:
-				points.append_array(PackedFloat64Array([at + nudge, other, other, at + nudge]))
-		points.append_array(PackedFloat64Array([at, at, at, Nearest.GRID_FROM_TILES, Nearest.GRID_TO_TILES, at]))
-	_same(_search(), points, "borders")
+				points.append_array(PackedFloat64Array([x + nudge, other, other, y + nudge]))
+		points.append_array(PackedFloat64Array([x, y, x, search.from_y, search.to_x, y]))
+	_same(search, points, "borders")
 
 
 func test_points_as_near_to_two_segments_match_the_full_scan() -> void:
@@ -204,9 +205,9 @@ func test_the_grid_looks_at_a_small_part_of_the_segments_on_the_road() -> void:
 
 func test_a_point_outside_the_grid_takes_every_segment() -> void:
 	var search := _search()
-	search.find(Nearest.GRID_FROM_TILES - 0.5, 3.0)
+	search.find(search.from_x - 0.5, 3.0)
 	eq(search.looked, _px().size(), "left of the grid")
-	search.find(3.0, Nearest.GRID_TO_TILES)
+	search.find(3.0, search.to_y)
 	eq(search.looked, _px().size(), "on the far edge")
 
 
@@ -266,10 +267,10 @@ func test_a_doubled_track_point_answers_in_every_cell() -> void:
 	# By hand: (4, 1) is 1 tile above the middle of the top side, segment 0 at fraction 0.5.
 	eq(search.find(4.0, 1.0), PackedFloat64Array([0.0, 0.5, 1.0]), "the top side, by hand")
 	var points := PackedFloat64Array()
-	for row in Nearest.CELLS:
-		for column in Nearest.CELLS:
-			points.append(Nearest.GRID_FROM_TILES + (column + 0.5) * Nearest.CELL_TILES)
-			points.append(Nearest.GRID_FROM_TILES + (row + 0.5) * Nearest.CELL_TILES)
+	for row in search.rows:
+		for column in search.columns:
+			points.append(search.from_x + (column + 0.5) * Nearest.CELL_TILES)
+			points.append(search.from_y + (row + 0.5) * Nearest.CELL_TILES)
 	_same_on(search, px, py, points, "every cell of a doubled track")
 
 
@@ -296,3 +297,48 @@ func test_the_same_places_asked_twice_in_mixed_order_match_the_full_scan() -> vo
 		points.append(some[2 * i])
 		points.append(some[2 * i + 1])
 	_same(_search(), points, "mixed order")
+
+
+func test_the_wide_boards_right_side_looks_at_few_segments() -> void:
+	var track := RallyTrack.by_id("loop_b") as RallyTrack
+	var search := Nearest.new(track._px, track._py)
+	var segments := track._px.size()
+	var asked := 0
+	var most := 0
+	var points := PackedFloat64Array()
+	for i in 2000:
+		var q := track.point_beside(track.length() * i / 2000.0, 0.9 * sin(i))
+		if q.x < 16.0:
+			continue
+		asked += 1
+		search.find(q.x, q.y)
+		most = maxi(most, search.looked)
+		points.append_array(PackedFloat64Array([q.x, q.y]))
+	check(asked >= 50, "road points right of x 16: got %d, want at least 50" % asked)
+	check(most <= segments / 5, "most looked at right of x 16: got %d of %d" % [most, segments])
+	_same_on(Nearest.new(track._px, track._py), track._px, track._py, points, "right of x 16")
+
+
+# A rectangle from (20, 20) to (30, 24), a point every half tile: the grid runs from (18, 18) to (32, 26).
+func test_the_grid_reaches_2_tiles_past_the_tracks_own_points_on_every_side() -> void:
+	var px := PackedFloat64Array()
+	var py := PackedFloat64Array()
+	for i in 20:
+		px.append(20.0 + 0.5 * i)
+		py.append(20.0)
+	for i in 8:
+		px.append(30.0)
+		py.append(20.0 + 0.5 * i)
+	for i in 20:
+		px.append(30.0 - 0.5 * i)
+		py.append(24.0)
+	for i in 8:
+		px.append(20.0)
+		py.append(24.0 - 0.5 * i)
+	var search := Nearest.new(px, py)
+	for inside: Vector2 in [Vector2(18.1, 22.0), Vector2(31.9, 22.0), Vector2(25.0, 18.1), Vector2(25.0, 25.9)]:
+		search.find(inside.x, inside.y)
+		check(search.looked < px.size(), "%s is on the grid: looked at %d" % [inside, search.looked])
+	for outside: Vector2 in [Vector2(17.9, 22.0), Vector2(32.1, 22.0), Vector2(25.0, 17.9), Vector2(25.0, 26.1)]:
+		search.find(outside.x, outside.y)
+		eq(search.looked, px.size(), "%s is off the grid" % outside)
