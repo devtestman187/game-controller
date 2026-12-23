@@ -124,8 +124,8 @@ func _press(finger: int, at: Vector2) -> void:
 		_land_on_stick(finger, at)
 
 
-## The finger has the stick at once, unless it floats and lands away from every finger already there: that may be a
-## resting palm, so it waits until it pushes.
+## The finger has the stick at once, unless it floats and lands away from every finger that has had it: that may be
+## a resting palm, so it waits until it pushes.
 func _land_on_stick(finger: int, at: Vector2) -> void:
 	var ring := at
 	var waits := false
@@ -142,13 +142,12 @@ func _land_on_stick(finger: int, at: Vector2) -> void:
 		_hand_to(finger)
 
 
-## A finger on the stick within a radius, the one that has it first: landing there is the same thumb rolling.
+## A finger that has or has had the stick within a radius, the present one first: landing there is the same thumb
+## rolling. Waiting fingers do not count, or a palm's two contacts would take the stick.
 func _finger_near(at: Vector2) -> int:
-	var order: Array[int] = [_holders.back()]
-	order.append_array(_stick_fingers.keys())
-	for finger: int in order:
-		if at.distance_to(_stick_fingers[finger]) <= stick_radius_px:
-			return finger
+	for i in range(_holders.size() - 1, -1, -1):
+		if at.distance_to(_stick_fingers[_holders[i]]) <= stick_radius_px:
+			return _holders[i]
 	return NO_FINGER
 
 

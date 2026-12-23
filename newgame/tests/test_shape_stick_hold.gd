@@ -251,12 +251,33 @@ func test_a_roll_shares_the_ring_while_a_far_finger_waits() -> void:
 	_stick(Vector2.RIGHT, AT, "the new one steers")
 
 
-func test_a_finger_landing_by_a_waiting_one_shares_its_ring_and_has_the_stick() -> void:
+## A palm makes contacts close together: 20 apart, well inside one radius.
+func test_two_far_contacts_side_by_side_change_nothing_while_they_rest() -> void:
 	await _start(FLOATING)
 	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	for order: Array in [[1, 2], [2, 1]]:
+		var what := "lifted %s" % [order]
+		_touch(1, FAR, true)
+		_touch(2, FAR + Vector2(20, 0), true)
+		_stick(PUSH_40, AT, what + ", both down")
+		_drag(1, FAR)
+		_drag(2, FAR + Vector2(20, 0))
+		_stick(PUSH_40, AT, what + ", resting")
+		for finger: int in order:
+			_touch(finger, FAR, false)
+			_stick(PUSH_40, AT, what + ", one gone %d" % finger)
+
+
+func test_the_second_of_two_far_contacts_steers_from_its_own_ring_once_it_pushes() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
 	_touch(1, FAR, true)
-	_touch(2, FAR + Vector2(0.55 * RADIUS, 0), true)
-	_stick(Vector2(0.5, 0), FAR, "at once")
+	_touch(2, FAR + Vector2(20, 0), true)
+	_stick(PUSH_40, AT, "both waiting")
+	_drag(2, FAR + Vector2(20, -0.55 * RADIUS))
+	_stick(Vector2(0, -0.5), FAR + Vector2(20, 0), "the second pushes")
 
 
 ## The newer one drags the shared thumb's ring 150 right and lifts; the older never moved.
