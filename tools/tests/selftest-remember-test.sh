@@ -126,6 +126,12 @@ run
 check "a file git is told not to look at is never trusted: its scripts run" eval '[[ "$(ran)" == a* ]]'
 git -C "$repo" update-index --no-assume-unchanged docs/a.md
 
+run # a is remembered again
+git -C "$repo" rm -qf --cached docs/a.md
+run
+check "a file of its row that git no longer tracks reruns the script" eval '[[ "$(ran)" == a* ]]'
+git -C "$repo" add docs/a.md
+
 : > "$RAN_LOG"
 (cd "$repo" && bash tools/selftest.sh -j 4) > "$out" 2>&1 || rc=$?
 check "without SELFTEST_PASSES every script runs" eval '[ "$(ran)" = abns ]'
@@ -145,6 +151,17 @@ export SELFTEST_PASSES="$passes" # even one left in the caller's environment
 check_run --no-cache tools
 unset SELFTEST_PASSES
 check "through check.sh --no-cache runs every script" eval '[ "$(ran)" = abns ]'
+
+# A ! row: the script reads git state, which no content key holds, so it is never remembered, nor is the suite.
+cp "$repo/tools/tests/n-test.sh" "$repo/tools/tests/w-test.sh"
+echo 'w-test.sh | ! | reads git state' >> "$repo/tools/tests/outside-reads.txt"
+run
+run
+check "a script with a ! row is never remembered" eval '[ "$(ran)" = w ]'
+rm -f "$passes"
+check_run tools
+check_run tools
+check "through check.sh it runs again on the same tree" eval '[ "$(ran)" = w ] && [ "$rc" = 0 ]'
 
 if [ "$fails" -gt 0 ]; then
   echo "RESULT: $fails of $cases case(s) failed"

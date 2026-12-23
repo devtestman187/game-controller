@@ -7,6 +7,8 @@
 # from file contents, a real dart run) gets * before its paths. A script with no row, a * in its row or an empty
 # paths field makes the suite key the whole repo; the paths after a * are what it was seen to read, and
 # affected-test.sh still tries each of them.
+# A script that reads git state no content key holds (the worktree list, the log, tags, branches, config) gets !: its
+# pass is never remembered, nor is the tools suite's, and it counts as the whole repo.
 affected-test.sh | * *pubspec.yaml pubspec.lock packages/toy_look/test/lighting_lints_test.dart | affected.sh with no paths runs git status on the real repo; git ls-files over the paths this table names
 affected-paths-test.sh | * *pubspec.yaml | copies every real pubspec (git ls-files) and lists files for the paths this table names
 agent-cost-test.sh | - | its own fixtures
@@ -43,13 +45,14 @@ godot-ios-engine-test.sh | - | its own fixtures
 godot-phone-night-test.sh | - | stubs
 godot-tv-night-test.sh | - | stubs
 guard-cases-test.sh | - | the hooks under tools/, fed written-out commands
-guard-release-route-test.sh | - | the hooks under tools/, fed written-out commands
+guard-release-route-test.sh | ! | the hooks under tools/; reads git's worktree list to find the m17 worktree
 h2h-test.sh | - | stubs
 log-mask-test.sh | - | its own fixtures
 machine-lock-test.sh | - | temp folders
 mine-test.sh | - | a temp copy
-newgame-check-test.sh | .gitattributes | a temp copy with the repo's line ends
+newgame-check-test.sh | .gitattributes newgame | a temp copy; git check-attr on real paths, which newgame/ can change
 newgame-groups-test.sh | .gitattributes | a temp copy with the repo's line ends
+newgame-stamp-test.sh | - | a temp copy
 pre-push-route-test.sh | - | a temp repo
 privacy-scan-test.sh | - | the scan reads only the text piped to it
 probe-deps-test.sh | - | its own fixtures

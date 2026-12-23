@@ -160,8 +160,16 @@ printf 'one-test.sh | * | cannot be pinned down\ntwo-test.sh | - | x\nthree-test
 expect "a * row gives the whole repo" "." "$(reads_run --deps tools)"
 printf 'one-test.sh | | no paths\ntwo-test.sh | - | x\nthree-test.sh | - | x\n' > "$table"
 expect "an empty paths field gives the whole repo" "." "$(reads_run --deps tools)"
+printf 'one-test.sh | ! | git state\ntwo-test.sh | - | x\nthree-test.sh | - | x\n' > "$table"
+expect "a ! row gives the whole repo" "." "$(reads_run --deps tools)"
+expect "a ! row has no key of its own" "$(printf 'one-test.sh !\ntwo-test.sh tools')" \
+  "$(reads_run --script-reads one-test.sh two-test.sh)"
 rm -f "$table"
 expect "a missing table gives the whole repo" "." "$(reads_run --deps tools)"
+# Real rows: one reads git's worktree list, one asks git about line ends under newgame/.
+expect "the real git-state and newgame/ rows" \
+  "$(printf 'guard-release-route-test.sh !\nnewgame-check-test.sh tools .gitattributes newgame')" \
+  "$(real_run --script-reads guard-release-route-test.sh newgame-check-test.sh)"
 
 # No paths: git status against HEAD (renames and untracked files included).
 git -C "$repo" init -q && git -C "$repo" add -A
@@ -293,7 +301,7 @@ while IFS='|' read -r s paths reason; do
   [ -n "${reason// /}" ] || drift+=" $s has no reason;"
   read -ra list <<< "$paths"
   for p in ${list[@]+"${list[@]}"}; do
-    case "$p" in - | '*') continue ;; esac
+    case "$p" in - | '*' | '!') continue ;; esac
     [ -n "$(git -C "$real" ls-files -- "$p" "$p/*" | head -n 1)" ] || drift+=" $s: $p matches nothing;"
   done
 done <<< "$table_rows"

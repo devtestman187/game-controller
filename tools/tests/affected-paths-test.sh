@@ -35,7 +35,7 @@ while IFS= read -r f; do
   mkdir -p "$stripped/$(dirname "$f")" && cp "$real/$f" "$stripped/$f"
 done < <(git -C "$real" ls-files -- '*pubspec.yaml')
 awk -F'|' 'BEGIN { OFS = "|" } $0 !~ /^[[:space:]]*(#|$)/ { n = split($2, w, " "); o = " "
-  for (i = 1; i <= n; i++) o = o (w[i] == "*" ? "-" : w[i]) " "; $2 = o } { print }' \
+  for (i = 1; i <= n; i++) o = o (w[i] == "*" || w[i] == "!" ? "-" : w[i]) " "; $2 = o } { print }' \
   "$real/tools/tests/outside-reads.txt" > "$stripped/tools/tests/outside-reads.txt"
 table_paths=""
 while IFS='|' read -r s paths _; do

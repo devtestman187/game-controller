@@ -24,6 +24,8 @@ SECS_PER_MIN=60
 SECS_PER_HOUR=3600
 SECS_PER_DAY=86400
 cached=0 # the suites skipped so far, for the summary line
+# The files every key covers beside its folders (tools/newgame-tests.sh reads this list too).
+key_files=(tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock)
 # tools/selftest.sh remembers each script's pass in this file; without the variable (--no-cache) it runs them all.
 export SELFTEST_PASSES="$root/.dart_tool/selftest-passes.tsv"
 
@@ -59,8 +61,10 @@ suite_key() {
       case "$folder" in *'*'*) folders+=("$folder/*") ;; esac
     done <<< "${!var:-}"
   fi
-  # No git work tree, or no folders from affected.sh: no safe key, so the suite is never cached.
-  if [ ${#folders[@]} -eq 0 ] || ! git -C "$root" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+  # No git work tree, or no folders from affected.sh: no safe key, so the suite is never cached. Nor is the tools
+  # suite while a script of it has a ! row (it reads git state): selftest.sh then runs, and remembers the rest.
+  if [ ${#folders[@]} -eq 0 ] || { [ "$1" = tools ] && reads_git_state; } ||
+    ! git -C "$root" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
     cache_key=""
     return 0
   fi
@@ -71,8 +75,8 @@ suite_key() {
   local -a files=()
   while IFS= read -r -d '' f; do
     [ -f "$root/$f" ] && files+=("$f")
-  done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" \
-    tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock ${left_out[@]+"${left_out[@]}"})
+  done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" "${key_files[@]}" \
+    ${left_out[@]+"${left_out[@]}"})
   # One "<blob> <path>" line per file: a rename changes the key even when the order of the contents does not.
   # No files at all: the hash of an empty list.
   if [ ${#files[@]} -eq 0 ]; then
@@ -80,6 +84,12 @@ suite_key() {
     return 0
   fi
   cache_key="$(cd "$root" && blob_lines "${files[@]}" | git hash-object --stdin)"
+}
+
+# reads_git_state: 0 when a row of the outside-reads table has ! among its paths.
+reads_git_state() {
+  awk -F '|' '!/^[[:space:]]*#/ && $2 ~ /(^|[[:space:]])!([[:space:]]|$)/ { found = 1 } END { exit !found }' \
+    "$root/tools/tests/outside-reads.txt" 2> /dev/null
 }
 
 # blob_lines <file>...: one "<blob> <path>" line per file (the current directory is the repository root).
@@ -94,7 +104,7 @@ blob_lines() {
 content_key() {
   local f
   local -a spec=()
-  for f in "$@" tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock; do
+  for f in "$@" "${key_files[@]}"; do
     spec+=("$f")
     case "$f" in *'*'*) spec+=("$f/*") ;; esac
   done
@@ -107,7 +117,7 @@ content_key() {
 
 # key_lines <pathspec>...: content_key's lines, unsorted; 1 when no safe key exists.
 key_lines() {
-  local flags index changed f
+  local flags index changed others f
   local -a dirty=()
   flags="$(git -c core.quotePath=off ls-files -v -- "$@")" || return 1
   if grep -q '^[a-zS] ' <<< "$flags"; then return 1; fi
@@ -120,6 +130,11 @@ key_lines() {
   # The index's clean files: "<mode> <blob> <stage><TAB><path>", without those listed as changed.
   awk -F '\t' 'NR == FNR { changed[$0] = 1; next } NF == 2 && !($2 in changed) { split($1, a, " "); print a[2] " " $2 }' \
     <(printf '%s\n' "$changed") <(printf '%s\n' "$index") || return 1
+  # Which files git does not track counts too: a test may ask git ls-files about the real repository.
+  others="$(git -c core.quotePath=off ls-files -o --exclude-standard -- "$@")" || return 1
+  while IFS= read -r f; do
+    [ -z "$f" ] || echo "untracked $f"
+  done <<< "$others"
   if [ ${#dirty[@]} -gt 0 ]; then blob_lines "${dirty[@]}" || return 1; fi
 }
 

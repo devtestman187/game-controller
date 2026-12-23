@@ -31,7 +31,7 @@ folders_key() {
 for k in "${!scripts[@]}"; do
   name="${scripts[k]##*/}"
   folders="${script_folders[$name]:-}"
-  [ -n "$folders" ] || continue
+  [ -n "$folders" ] && [ "$folders" != '!' ] || continue # a ! row reads git state: no key
   if [ -z "${set_keys[$folders]+x}" ]; then
     folders_key "$folders"
     set_keys[$folders]="$cache_key"

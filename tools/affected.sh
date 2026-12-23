@@ -177,7 +177,7 @@ tool_rows_load() {
 }
 
 # script_reads <script>: sets reads to the outside paths of one script's row (none for -), or to "." when it has no
-# row or a * or empty one: the whole repo, the safe side.
+# row or a *, ! or empty one: the whole repo, the safe side.
 reads=()
 script_reads() {
   local p
@@ -186,7 +186,7 @@ script_reads() {
   [ -n "${tool_row[$1]:-}" ] || return 0
   read -ra list <<< "${tool_row[$1]}"
   for p in "${list[@]}"; do
-    [ "$p" != '*' ] || return 0
+    case "$p" in '*' | '!') return 0 ;; esac
   done
   reads=()
   for p in "${list[@]}"; do
@@ -323,13 +323,15 @@ mark() {
 }
 
 # --script-reads <script>...: one "<script> <folder>..." line per tools test script, what its own key covers: tools
-# and its row's paths, or "." (selftest-remember.sh). A missing table gives "." for every one.
+# and its row's paths, or "." (selftest-remember.sh), or "!" for a ! row (no key). A missing table gives "." for all.
 if [ "${1:-}" = --script-reads ]; then
   shift
   tool_rows_load || tool_row=()
   for s in "$@"; do
     script_reads "$s"
-    if [ "${reads[*]:-}" = . ]; then
+    if [[ " ${tool_row[$s]:-} " == *[[:space:]]'!'[[:space:]]* ]]; then
+      echo "$s !"
+    elif [ "${reads[*]:-}" = . ]; then
       echo "$s ."
     else
       echo "$s tools${reads[*]:+ ${reads[*]}}"
