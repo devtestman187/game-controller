@@ -340,7 +340,7 @@ func _finish_player(race: FakeRace, order: Array[String]) -> void:
 	race.order = order
 
 
-func test_finishing_shows_the_place_in_the_middle_for_2_s() -> void:
+func test_finishing_shows_the_place_under_the_chips_for_2_s() -> void:
 	for case: Array in [[0, "1st!"], [1, "2nd!"], [2, "3rd!"]]:
 		var order: Array[String] = ["cpu1", "cpu2", "cpu3"]
 		order.insert(case[0], "you")
@@ -356,8 +356,13 @@ func test_finishing_shows_the_place_in_the_middle_for_2_s() -> void:
 		eq(hud.count_chip.label.text, case[1], "the place")
 		check(hud.count_chip.visible, "shown at once")
 		check(not hud.arrows.visible, "the arrows leave")
-		var middle := hud.count_chip.get_global_rect().get_center()
-		check(middle.distance_to(_safe(SCREENS[0]).get_center()) < 1.0, "in the middle: %s" % middle)
+		# Not the middle, which is the player's car: at the left, a margin of 0.02 of the safe height in from the
+		# edge and under the chips.
+		var safe := _safe(SCREENS[0])
+		var at := hud.count_chip.get_global_rect().position
+		var want := Vector2(safe.position.x + 0.02 * safe.size.y,
+			hud.place_chip.get_global_rect().end.y + 0.02 * safe.size.y)
+		check(at.distance_to(want) < 1.0, "at %s, want %s" % [at, want])
 		hud.refresh(race, Steer.Kind.NONE, 1.9)
 		check(hud.count_chip.visible, "still there after 1.9 s")
 		hud.refresh(race, Steer.Kind.NONE, 0.2)

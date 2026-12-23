@@ -12,7 +12,7 @@ const Data := preload("res://scripts/rally/rally_track_data.gd")
 
 ## How long "Go!" stays, in seconds of race time: long enough to read, gone before the first bend.
 const GO_SHOW_S := 1.0
-## How long the player's place stays in the middle after their finish: long enough to read one word.
+## How long the player's place stays large after their finish: long enough to read one word.
 const FINISH_SHOW_S := 2.0
 ## The standings are asked for this often: working them out each picture costs time and no child reads faster.
 const RANK_EVERY_S := 0.1
@@ -21,6 +21,9 @@ const TIMER_SLACK_S := 1e-9
 ## Sizes as shares of the safe height.
 const TEXT_HIGH := 0.06
 const COUNT_HIGH := 0.2
+## The count's card is this much wider than its text on each side, and no taller, as shares of the font size: every
+## pixel it does not need is road that shows.
+const COUNT_PAD := Vector2(0.08, 0.0)
 const MARGIN := 0.02
 const MAP_SIDE := 0.3
 const CALL_TOP := 0.16
@@ -60,6 +63,7 @@ var _row: Array[Chip] = [place_chip, lap_chip, bolts_chip]
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count_chip.pad_share = COUNT_PAD
 	for part: Control in [place_chip, lap_chip, bolts_chip, count_chip, call_chip, map, arrows]:
 		add_child(part)
 	count_chip.hide()
@@ -172,7 +176,7 @@ func _show_countdown(left_s: float, delta_s: float) -> void:
 	count_chip.visible = _counting or _go_left_s > 0.0
 
 
-## The player's place, large where the count was, from their finish on.
+## The player's place, large where the count was, from their finish on: in the middle it would cover their car.
 func _show_finish(place: int, delta_s: float) -> void:
 	if not _finished:
 		_counting = false
@@ -184,13 +188,15 @@ func _show_finish(place: int, delta_s: float) -> void:
 	count_chip.visible = _finish_left_s > 0.0
 
 
-## Texts change width, so the row and the centered chips are placed again after every change.
+## Texts change width, so the row and the last call are placed again after every change. The count stands under the
+## row's left end in every view: the camera keeps the player's car and the road ahead away from there, while the middle
+## of the screen is the car's.
 func _arrange() -> void:
 	var margin := _safe.size.y * MARGIN
 	var at := _safe.position + Vector2(margin, margin)
 	for chip in _row:
 		chip.position = at
 		at.x += chip.size.x + margin
-	var middle := _safe.get_center()
-	count_chip.position = middle - count_chip.size / 2.0
-	call_chip.position = Vector2(middle.x - call_chip.size.x / 2.0, _safe.position.y + _safe.size.y * CALL_TOP)
+	count_chip.position = Vector2(_safe.position.x + margin, place_chip.position.y + place_chip.size.y + margin)
+	call_chip.position = Vector2(_safe.get_center().x - call_chip.size.x / 2.0,
+		_safe.position.y + _safe.size.y * CALL_TOP)
