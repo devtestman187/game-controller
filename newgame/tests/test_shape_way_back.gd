@@ -147,7 +147,7 @@ func test_the_resting_stick_ring_has_a_margin_at_full_size() -> void:
 		var share := 0.1292 if size == Vector2i(844, 390) else 0.0798
 		var radius := pad.touch.stick_radius_px
 		check(absf(radius - share * unit) < 0.01, "radius %s at %s" % [radius, size])
-		var reach := radius + Pad.RING_EDGE_PX / 2.0
+		var reach := radius + pad.edge_px(radius) / 2.0
 		var left := pad.idle_at.x - reach - safe.position.x
 		check(left >= GAP_PX, "left gap %s at %s in %s" % [left, size, safe])
 		# Field x = 16 is the board's left edge, read through the camera as the player sees it.

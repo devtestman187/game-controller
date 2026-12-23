@@ -15,7 +15,10 @@ const DROP_WORD := "Drop"
 ## The knob, and how far it rolls, as shares of the stick's travel radius.
 const KNOB_SHARE := 0.45
 const ROLL_SHARE := 0.75
-const RING_EDGE_PX := 3.0
+## The edge grows with the ring, so a big stick's line keeps its look; the minimum is today's 3 px, which a small ring
+## (0.03 of 50 px is 1.5 px) would otherwise lose on a phone.
+const EDGE_SHARE := 0.03
+const EDGE_MIN_PX := 3.0
 const RING_CORNERS := 40
 ## The stick is always see-through, so that it can be big and lie over the board: the ring's fill lightest, its edge
 ## and the knob strong enough to aim by.
@@ -23,7 +26,7 @@ const FILL_ALPHA := 0.35
 const LINE_ALPHA := 0.6
 ## A floating stick nobody touches is fainter still, as on today's phone, to say only where a thumb may go. A fixed
 ## one is the place to touch, so it is not.
-const IDLE_SHARE := 0.6
+const IDLE_SHARE := 0.8
 
 var touch := Touch.new()
 var keys := Keys.new()
@@ -46,6 +49,11 @@ func stick_shown() -> bool:
 func stick_alpha(fill: bool) -> float:
 	var full := FILL_ALPHA if fill else LINE_ALPHA
 	return full if touch.stick_held() or not touch.floating else full * IDLE_SHARE
+
+
+## The width of the edge of the ring and of the knob: a share of the ring's radius, never under the minimum.
+func edge_px(radius_px: float) -> float:
+	return maxf(radius_px * EDGE_SHARE, EDGE_MIN_PX)
 
 
 ## Where the stick is drawn: its middle, while a finger holds it.
@@ -134,9 +142,10 @@ func _draw() -> void:
 		return
 	var at := _middle()
 	var radius := touch.stick_radius_px
+	var edge := edge_px(radius)
 	var line := Color(Style.INK, stick_alpha(false))
 	draw_circle(at, radius, Color(Style.CARD, stick_alpha(true)))
-	draw_arc(at, radius, 0.0, TAU, RING_CORNERS, line, RING_EDGE_PX, true)
+	draw_arc(at, radius, 0.0, TAU, RING_CORNERS, line, edge, true)
 	var knob := at + touch.stick_value * radius * ROLL_SHARE
 	draw_circle(knob, radius * KNOB_SHARE, Color(Style.ACCENT, stick_alpha(false)))
-	draw_arc(knob, radius * KNOB_SHARE, 0.0, TAU, RING_CORNERS, line, RING_EDGE_PX, true)
+	draw_arc(knob, radius * KNOB_SHARE, 0.0, TAU, RING_CORNERS, line, edge, true)

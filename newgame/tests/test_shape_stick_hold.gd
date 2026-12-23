@@ -230,8 +230,8 @@ func _alpha(fill: float, line: float, what: String) -> void:
 	check(got.distance_to(Vector2(fill, line)) < 0.001, "%s: fill and line %s, want %s %s" % [what, got, fill, line])
 
 
-## See-through everywhere: fill 0.35, edge and knob 0.6. A floating stick nobody touches is 0.6 of those, 0.21 and
-## 0.36. A fixed one, held or not, and a held floating one are the same, over the board or off it.
+## See-through everywhere: fill 0.35, edge and knob 0.6. A floating stick nobody touches is 0.8 of those, 0.28 and
+## 0.48. A fixed one, held or not, and a held floating one are the same, over the board or off it.
 func test_a_fixed_stick_is_see_through_at_rest_and_held() -> void:
 	await _start(FIXED)
 	_alpha(0.35, 0.6, "fixed, resting")
@@ -241,10 +241,26 @@ func test_a_fixed_stick_is_see_through_at_rest_and_held() -> void:
 
 func test_a_floating_stick_is_fainter_until_it_is_held() -> void:
 	await _start(FLOATING)
-	_alpha(0.21, 0.36, "floating, resting")
+	_alpha(0.28, 0.48, "floating, resting")
 	_touch(0, AT, true)
 	_alpha(0.35, 0.6, "floating, held in the column")
 	_drag(0, scene.fit.layout.board.get_center())
 	_alpha(0.35, 0.6, "floating, held over the board")
 	_touch(0, AT, false)
-	_alpha(0.21, 0.36, "floating, let go")
+	_alpha(0.28, 0.48, "floating, let go")
+
+
+## The edge is 3 percent of the ring's radius, and never under 3 px: 0.03 x 200 = 6, and 0.03 x 20 = 0.6 raised to 3.
+func test_the_edge_grows_with_the_ring_and_never_goes_under_three_px() -> void:
+	await _start(FIXED)
+	var big := scene.pad.edge_px(200.0)
+	check(absf(big - 6.0) < 0.001, "big ring: got %s, want 6" % big)
+	var tiny := scene.pad.edge_px(20.0)
+	check(absf(tiny - 3.0) < 0.001, "tiny ring: got %s, want 3" % tiny)
+
+
+## An untouched floating stick keeps a visible edge: 0.6 x 0.8 = 0.48, which is at least 0.45 of full strength.
+func test_an_untouched_floating_stick_has_a_visible_edge() -> void:
+	await _start(FLOATING)
+	var edge := scene.pad.stick_alpha(false)
+	check(edge >= 0.45, "untouched edge alpha: got %s, want at least 0.45" % edge)

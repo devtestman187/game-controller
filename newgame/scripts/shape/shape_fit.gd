@@ -179,8 +179,8 @@ func _place_frames(room: Rect2, scale: float) -> void:
 	layout.tray = Rect2(layout.at_field(tray_frame.position), tray_frame.size * scale)
 
 
-## The stick's column is all the room left of the frames. The right column has Grab at the bottom, the two Turns above it and
-## the clock at the top, so that the frames get the whole height.
+## The stick's column is all the room left of the frames. The right column has Grab at the bottom, the two Turns
+## above it and the clock at the top, so that the frames get the whole height.
 func _place_controls(view: Vector2, safe: Rect2) -> void:
 	var unit := _unit(view)
 	var margin := MARGIN * unit
