@@ -70,7 +70,6 @@ func _ready() -> void:
 		race_file = RaceFile.new()
 	_options = Sliders.load_from(race_file)
 	world = RaceWorld.new()
-	world.set_camera_view(RaceWorld.CameraAbove.View.NEAR, RaceWorld.CameraAbove.TILT_START_DEG)
 	for part: Node in [world, hud, start_card, places_card, sliders, back]:
 		add_child(part)
 	# No focus: a remote's and the keys' arrows keep steering, and their OK cannot leave by accident.
@@ -200,10 +199,12 @@ func _again() -> void:
 
 func _prepare() -> void:
 	session = RaceSession.new(_options, randi())
-	_show_car_size()
+	_show_picture()
 
 
-func _show_car_size() -> void:
+## The settings that change only the picture: the camera's view and tilt, and the car size.
+func _show_picture() -> void:
+	world.set_camera_view(_options.camera_view, _options.camera_tilt_deg)
 	world.set_car_scale(_options.car_size)
 	world.update(session)
 
@@ -215,7 +216,7 @@ func _open_sliders() -> void:
 
 
 func _take_slider(row: int, index: int) -> void:
-	Sliders.all()[row].put(_options, index)
+	Sliders.every()[row].put(_options, index)
 	_keep_sliders()
 
 
@@ -225,11 +226,11 @@ func _reset_sliders() -> void:
 	_keep_sliders()
 
 
-## A change is saved at once. The car size shows at once; the rest counts from the next start.
+## A change is saved at once. The camera and the car size show at once; the rest counts from the next start.
 func _keep_sliders() -> void:
 	Sliders.save(_options, race_file)
 	sliders.show_values(_options)
-	_show_car_size()
+	_show_picture()
 
 
 func _end() -> void:

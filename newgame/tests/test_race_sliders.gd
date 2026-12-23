@@ -61,13 +61,14 @@ func test_an_empty_file_gives_the_defaults() -> void:
 
 
 func test_each_row_has_its_limits_and_steps() -> void:
-	var rows: Array[SliderRow] = Sliders.all()
-	eq(rows.size(), 5, "rows")
-	if rows.size() != 5:
+	var rows: Array[SliderRow] = Sliders.every()
+	eq(rows.size(), 8, "rows")
+	if rows.size() != 8:
 		return
 	# (5-1)/0.25+1, (1-0.5)/0.1+1, (2-0.5)/0.25+1, (1-0)/0.25+1, Off Light Strong.
 	var want: Array[Array] = [[17, 1.0, 5.0], [6, 0.5, 1.0], [7, 0.5, 2.0], [5, 0.0, 1.0], [3, 0.0, 2.0]]
-	for i in rows.size():
+	# Laps, Camera and Camera tilt, the last three, are in test_race_settings.gd.
+	for i in want.size():
 		var v: PackedFloat64Array = rows[i].values
 		eq([v.size(), v[0], v[v.size() - 1]], want[i], "row %d" % i)
 
@@ -257,7 +258,7 @@ func _check_fits(scene: RaceScene, size: Vector2i, safe: Rect2, what: String) ->
 	var r: Dictionary = Readability.check(scene.sliders, Vector2(size))
 	eq(r.faults, [] as Array[String], "faults %s" % what)
 	var all := _targets(scene.sliders)
-	eq(all.size(), 23, "things %s" % what)
+	eq(all.size(), 35, "things %s" % what)
 	for i in all.size():
 		check(safe.grow(0.5).encloses(all[i].get_global_rect()), "%s outside %s" % [all[i].name, what])
 		if all[i] is Button:
@@ -278,7 +279,7 @@ func test_the_panel_reads_and_fits_at_every_size_and_beside_a_notch() -> void:
 		var scene := await _race(case_[0], case_[2])
 		var panel := await _open(scene)
 		_check_fits(scene, case_[0], case_[1], "%s %s at the start" % [case_[0], case_[1]])
-		for row in 5:
+		for row in 8:
 			_press(panel, row, 1, 20)
 		_press(panel, SPEED, -1)
 		_press(panel, JUMP, -1, 3)

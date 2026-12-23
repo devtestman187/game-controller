@@ -79,6 +79,28 @@ func lay_line(value_wide: float, button: Vector2, gap: float) -> void:
 		b.size = button
 
 
+## The same parts on two lines, for a column too narrow for one: the word on top, under it minus at the left, the value
+## in the middle and plus at the right.
+func lay_stacked(value_wide: float, button: Vector2, gap: float) -> void:
+	word_label.position = Vector2.ZERO
+	var top := word_label.size.y
+	minus.position = Vector2(0, top)
+	plus.position = Vector2(size.x - button.x, top)
+	number_label.size = Vector2(maxf(value_wide, plus.position.x - button.x - gap * 2.0), number_label.size.y)
+	number_label.position = Vector2(button.x + gap, top + (button.y - number_label.size.y) / 2.0)
+	for b: Button in [minus, plus]:
+		b.size = button
+
+
+## Greys out a slider with buttons whose value does nothing just now: its buttons take no press and no focus.
+func set_off(off: bool) -> void:
+	for b: Button in [minus, plus]:
+		b.disabled = off
+		b.focus_mode = Control.FOCUS_NONE if off else Control.FOCUS_ALL
+	for label: Label in [word_label, number_label]:
+		label.add_theme_color_override("font_color", Style.DISABLED_INK if off else Style.INK)
+
+
 func _add_buttons() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

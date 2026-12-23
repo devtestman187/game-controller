@@ -16,16 +16,9 @@ const STRENGTH_STEP := 0.25
 const TILT_STEP_DEG := 5.0
 ## Float slack, so that a value written at the very end of a range is inside it.
 const RANGE_SLACK := 1e-6
-## How many of every()'s rows, from the first, the panel shows: it has room for one column so far.
-const PANEL_ROWS := 5
 
 
-## The rows the panel shows, in order.
-static func all() -> Array[SliderRow]:
-	return every().slice(0, PANEL_ROWS)
-
-
-## Every setting that is saved, in order: the left column of four, then the right.
+## Every setting, saved and on the panel, in order: the left column of four, then the right.
 static func every() -> Array[SliderRow]:
 	var speeds := _steps(Options.CAR_SPEED_MIN, Options.CAR_SPEED_MAX, CAR_SPEED_STEP)
 	var sizes := _steps(Options.CAR_SIZE_MIN, Options.CAR_SIZE_MAX, CAR_SIZE_STEP)
