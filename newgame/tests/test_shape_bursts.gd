@@ -121,15 +121,15 @@ func test_the_toys_tint_follows_the_new_places() -> void:
 	check(place.x > 30.0, "a new place: %s" % place)
 
 
-func test_the_windmill_has_half_the_boats_own_light_at_dusk_and_none_by_day() -> void:
+func test_the_windmill_has_a_fifth_of_the_boats_own_light_at_dusk_and_none_by_day() -> void:
 	var player := await _on("windmill", SCREENS[0])
 	var paint := player.scene.celebration.reveal.model.material
 	eq(paint.get_shader_parameter("own_light"), 0.0, "by day")
 	player.wait(48)
 	eq(paint.get_shader_parameter("own_light"), 1.0, "at dusk")
-	# The boat's pieces shine 0.11 + 0.4 of their own luminance; half of that.
-	check(is_equal_approx(paint.get_shader_parameter("own_least"), 0.055), "floor")
-	check(is_equal_approx(paint.get_shader_parameter("own_share"), 0.2), "share")
+	# The boat's pieces shine 0.11 + 0.4 of their own luminance; a fifth of that.
+	check(is_equal_approx(paint.get_shader_parameter("own_least"), 0.022), "floor")
+	check(is_equal_approx(paint.get_shader_parameter("own_share"), 0.08), "share")
 	# 96 steps are 6 s.
 	player.wait(48)
 	eq(paint.get_shader_parameter("own_light"), 0.0, "day again")

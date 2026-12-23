@@ -22,6 +22,8 @@ uniform vec3 burst_light[3];
 uniform float own_light = 0.0;
 uniform float own_least = 0.0;
 uniform float own_share = 0.0;
+// How much of the windows' paint the sun and sky still light; 0 leaves only their own warm light.
+uniform float window_paint = 1.0;
 
 const float WRAP = 0.2;
 const float SHINE = 0.1;
@@ -91,7 +93,7 @@ void fragment() {
 		EMISSION += shine;
 	}
 	// Last, so that the edge, the windows and the bursts glow as before.
-	ALBEDO *= dusk_lift;
+	ALBEDO *= dusk_lift * (glow > 0.9 ? window_paint : 1.0);
 	// Less of the all-around light from below than from the sky.
 	AO = mix(0.7, 1.0, sky);
 }

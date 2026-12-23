@@ -28,9 +28,10 @@ const REACH := 40.0
 const HEIGHT := 76.0
 ## The stones' and shingles' unevenness comes from this seed, so that every windmill is the same.
 const DICE_SEED := 11
-## The toy's own light at dusk (linear luminance): a floor and a share of each paint's own, half of the pieces'.
-const OWN_LEAST := Glow.LEAST_LIGHT * 0.5
-const OWN_SHARE := Glow.OWN_LIGHT * 0.5
+## The toy's own light at dusk (linear luminance): a floor and a share of each paint's own, a fifth of the pieces'.
+## More makes it as bright as by day and its lit windows are lost in the walls.
+const OWN_LEAST := Glow.LEAST_LIGHT * 0.2
+const OWN_SHARE := Glow.OWN_LIGHT * 0.2
 
 ## Turns of the sails, in radians, clockwise from the front.
 var sail_angle := 0.0: set = _set_sail_angle
@@ -91,6 +92,7 @@ static func _paint(winner: Color) -> ShaderMaterial:
 	out.set_shader_parameter("window_light", 0.35)
 	out.set_shader_parameter("cloth_light", 0.35)
 	out.set_shader_parameter("own_light", 0.0)
+	out.set_shader_parameter("window_paint", 1.0)
 	out.set_shader_parameter("own_least", OWN_LEAST)
 	out.set_shader_parameter("own_share", OWN_SHARE)
 	return out
@@ -150,9 +152,11 @@ func set_lights(window: float, cloth: float) -> void:
 	material.set_shader_parameter("cloth_light", cloth)
 
 
-## dark: 0 day to 1 dusk. Half of what a piece without a model shines (shape_glow.gd).
+## dark: 0 day to 1 dusk. The toy shines a little by itself; its windows lose their daylight color as they light up,
+## or the two together would pale them to white.
 func set_own_light(dark: float) -> void:
 	material.set_shader_parameter("own_light", dark)
+	material.set_shader_parameter("window_paint", 1.0 - dark)
 
 
 ## The linear factor on the paint under the daylight and the sky light, to stay readable at dusk; white by day.
