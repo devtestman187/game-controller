@@ -60,6 +60,10 @@ Future<TestApp> pumpHostApp(
 }) async {
   final dir = Directory.systemTemp.createTempSync('thumb-party-host-');
   addTearDown(() => dir.deleteSync(recursive: true));
+  _appPaused = false;
+  final watch = _PauseWatch();
+  tester.binding.addObserver(watch);
+  addTearDown(() => tester.binding.removeObserver(watch));
   // A file that didn't read the puzzles in setUpAll gets them here, the slow
   // way: the asset bundle never answers inside the test's clock, so the real
   // event loop has to.
@@ -327,10 +331,42 @@ Future<void> stopHosting(WidgetTester tester, PhoneHost host) async {
 /// that re-reads them; a dispose that runs before that leaves the timer behind,
 /// and the test fails on it. A test that never waited for its host (no
 /// [enterHostMode], which does) ends it with this.
+///
+/// A host the app paused is also waited on until that pause's stats save is
+/// done: [PhoneHost.dispose] does not wait for it, and the temp folder can't be
+/// deleted while its session file is open.
 Future<void> disposeHost(WidgetTester tester, PhoneHost host) async {
   await until(tester, () => host.started, () => 'The host did not start');
+  if (_appPaused) await _untilPauseSaved(tester, host);
   await tester.runAsync(host.dispose);
 }
+
+/// True once the app reached `paused` in the running test; [pumpHostApp] resets it.
+bool _appPaused = false;
+
+class _PauseWatch with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _appPaused = true;
+  }
+}
+
+/// Waits for the save a pause started. The host's stats show the session in `current` until its file is written, then
+/// count the saved files (which opens each one): every session the log says is saved has to be in that count. A pause
+/// that saved nothing (behind Godot) has neither, so it waits for nothing. The save began on the test's clock, so it
+/// goes on only while the test pumps, which [until] does.
+Future<void> _untilPauseSaved(WidgetTester tester, PhoneHost host) {
+  final stats = host.service.stats;
+  final log = hostContainer(tester).read(party.logProvider);
+  int logged() => log.lines.where((l) => _savedLine.hasMatch(l.message)).length;
+  return until(
+    tester,
+    () => stats.state.current == null && stats.state.saved >= logged(),
+    () => 'The paused session was not saved: ${stats.state.saved} counted, ${logged()} logged as saved',
+  );
+}
+
+final _savedLine = RegExp(r'^Stats: session \w+ saved ');
 
 /// The host phone's own player on the join screen's [side] panel, where it
 /// says "(you)" (m12-host-touch rule 5).
