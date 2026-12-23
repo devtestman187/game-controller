@@ -226,6 +226,17 @@ func test_places_then_again_keeps_the_seats_and_back_leaves_the_race() -> void:
 
 
 ## Changed Dec 22 (D1): Again used to do nothing with no phone; now it is greyed out and Back has the focus.
+func test_the_rankings_face_laughs_while_its_driver_gains() -> void:
+	await _hosting()
+	await _phones(1)
+	await _ok()
+	var row := host.rally.hud.ranking.rows[1]
+	var plain := row.face.texture
+	host.rally.view.reaction_of(row.car).show(preload("res://scripts/race/race_driver_state.gd").Kind.GAIN)
+	host.rally.step(PICTURE_MS)
+	check(row.face.texture != plain, "the second row's face stayed plain through its driver's gain")
+
+
 func test_again_with_no_phone_left_is_greyed_and_back_has_the_focus() -> void:
 	await _hosting()
 	await _phones(1)

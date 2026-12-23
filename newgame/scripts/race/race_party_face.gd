@@ -13,9 +13,20 @@ const FACE := Vector2(64, 76)
 const FACE_RADIUS := 46.0
 ## Inside the ring of the car's color.
 const SKIN_RADIUS := 36.0
+## The happy face's eyes are arches, from their middle out to each end and down, drawn with a round brush.
+const ARCH_Y := 70.0
+const ARCH_HALF := Vector2(9, 9)
+const ARCH_BRUSH := 4.0
+## Its open mouth is the lower half of an oval, large enough to read in a ranking row, with the tongue at the bottom.
+const OPEN_MOUTH := Vector2(64, 87)
+const OPEN_RADIUS := Vector2(19, 18)
+const TONGUE := Vector2(64, 99)
+const TONGUE_RADIUS := Vector2(9, 5)
+const TONGUE_PINK := Color("#f28b8b")
 
 
-static func paint(color: Color, hat: String) -> Texture2D:
+## `happy` is the face with laughing eyes and an open mouth.
+static func paint(color: Color, hat: String, happy := false) -> Texture2D:
 	var image := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
 	var deep := color.darkened(0.2)
 	# Ears sit behind the head; the other hats lie on it.
@@ -24,9 +35,12 @@ static func paint(color: Color, hat: String) -> Texture2D:
 			_part(image, Vector2(x, 36), Vector2(18, 22), deep)
 	_part(image, FACE, Vector2.ONE * FACE_RADIUS, color)
 	_oval(image, FACE, Vector2.ONE * SKIN_RADIUS, color.lightened(0.45))
-	for x: float in [50.0, 78.0]:
-		_oval(image, Vector2(x, 75), Vector2(5, 7), Style.INK)
-	_oval(image, Vector2(64, 94), Vector2(12, 5), Style.INK)
+	if happy:
+		_laugh(image)
+	else:
+		for x: float in [50.0, 78.0]:
+			_oval(image, Vector2(x, 75), Vector2(5, 7), Style.INK)
+		_oval(image, Vector2(64, 94), Vector2(12, 5), Style.INK)
 	match hat:
 		"antenna":
 			_oval(image, Vector2(64, 24), Vector2(4, 12), Style.INK)
@@ -43,15 +57,25 @@ static func paint(color: Color, hat: String) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+static func _laugh(image: Image) -> void:
+	var steps := int(ARCH_HALF.x)
+	for x: float in [50.0, 78.0]:
+		for i in range(-steps, steps + 1):
+			var at := Vector2(x + i, ARCH_Y + absf(i) / steps * ARCH_HALF.y)
+			_oval(image, at, Vector2.ONE * ARCH_BRUSH, Style.INK)
+	_oval(image, OPEN_MOUTH, OPEN_RADIUS, Style.INK, OPEN_MOUTH.y)
+	_oval(image, TONGUE, TONGUE_RADIUS, TONGUE_PINK)
+
+
 # An oval with the ink line round it.
 static func _part(image: Image, middle: Vector2, radius: Vector2, color: Color) -> void:
 	_oval(image, middle, radius + Vector2.ONE * LINE, Style.INK)
 	_oval(image, middle, radius, color)
 
 
-# Painted over what is there, its edge softened over one point.
-static func _oval(image: Image, middle: Vector2, radius: Vector2, color: Color) -> void:
-	var from := Vector2i((middle - radius).floor()).maxi(0)
+# Painted over what is there, its edge softened over one point; nothing above `top`.
+static func _oval(image: Image, middle: Vector2, radius: Vector2, color: Color, top := 0.0) -> void:
+	var from := Vector2i((middle - radius).max(Vector2(0.0, top)).floor()).maxi(0)
 	var to := Vector2i((middle + radius).ceil()).mini(SIDE - 1)
 	var thin := minf(radius.x, radius.y)
 	for y in range(from.y, to.y + 1):

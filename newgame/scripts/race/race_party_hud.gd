@@ -109,6 +109,13 @@ func give_way(car_boxes: Array[Rect2], delta_s: float) -> void:
 	Ranking.fade(call_chip, car_boxes, delta_s)
 
 
+## Gives each row the face for what its driver shows on `view`; call after refresh.
+func show_moods(view: PartyView) -> void:
+	for i in ranking.rows.size():
+		if ranking.rows[i].visible:
+			ranking.show_mood(i, view.reaction_of(ranking.rows[i].car))
+
+
 ## delta_s: the race time since the last call.
 func refresh(session: RaceSession, delta_s: float) -> void:
 	if session != _session:
@@ -133,9 +140,11 @@ func _start_over(session: RaceSession) -> void:
 	_counting = false
 	card.hide()
 	_faces.clear()
+	var happy_faces: Dictionary[String, Texture2D] = {}
 	for look in PartyView.looks_of(session):
 		_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat)
-	ranking.start(session, _faces)
+		happy_faces[look.id] = Face.paint(Kit.COLORS[look.color], look.hat, true)
+	ranking.start(session, _faces, happy_faces)
 	_find_loop()
 
 

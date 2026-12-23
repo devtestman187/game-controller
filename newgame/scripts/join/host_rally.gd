@@ -125,6 +125,7 @@ func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 		view.keep_off = hud.ranking.covered()
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
+		hud.show_moods(view)
 		hud.give_way(view.car_boxes, passed_s)
 		_show_corner()
 		_offer_again()

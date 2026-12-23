@@ -7,6 +7,7 @@ const RaceHud := preload("res://scripts/race/race_hud.gd")
 const Words := preload("res://scripts/race/race_party_times.gd")
 const CarTimes := preload("res://scripts/rally/rally_car_times.gd")
 const Style := preload("res://scripts/style.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
 
 ## Text and faces as shares of the safe height, from the sketch: 43 and 51 px of 1080 (the floor for text is 27).
 const TEXT_HIGH := 0.04
@@ -43,6 +44,7 @@ class RowView extends Control:
 	var time_label := Style.label("", Style.number_font(), 16)
 	var split_label := Style.label("", Style.number_font(), 16)
 	var tone := Words.Tone.EQUAL
+	var happy := false
 
 	func _init(index: int) -> void:
 		name = "Rank%d" % index
@@ -70,6 +72,7 @@ var right_px := 0.0
 
 var _words := Words.new()
 var _faces: Dictionary[String, Texture2D] = {}
+var _happy_faces: Dictionary[String, Texture2D] = {}
 var _times: Dictionary[String, CarTimes] = {}
 var _rank_in_s := 0.0
 var _high := 0.0
@@ -106,9 +109,11 @@ func lay_out(safe: Rect2, taken_px: float) -> void:
 		_place_row(i)
 
 
-## A new race, with each car's face.
-func start(session: RaceSession, faces: Dictionary[String, Texture2D]) -> void:
+## A new race, with each car's two faces.
+func start(session: RaceSession, faces: Dictionary[String, Texture2D],
+		happy_faces: Dictionary[String, Texture2D]) -> void:
 	_faces = faces
+	_happy_faces = happy_faces
 	_times.clear()
 	for id in session.places():
 		_times[id] = session.times_of(id)
@@ -132,6 +137,21 @@ func refresh(session: RaceSession, delta_s: float) -> void:
 		rows[i].visible = i < order.size()
 		if i < order.size():
 			_show_row(i, order[i], _words.row(order[i], i, _times[order[i]]))
+
+
+## `state`: what the driver of that row's car shows. Their face laughs during a gain and a win.
+func show_mood(index: int, state: DriverState) -> void:
+	var row := rows[index]
+	var happy := state.kind == DriverState.Kind.GAIN or state.kind == DriverState.Kind.WIN
+	if row.happy == happy:
+		return
+	writes += 1
+	row.happy = happy
+	row.face.texture = _face_of(row.car, happy)
+
+
+func _face_of(id: String, happy: bool) -> Texture2D:
+	return _happy_faces[id] if happy else _faces[id]
 
 
 ## car_boxes: where the cars show on the screen. The lap line and each row give way to one behind them.
@@ -195,9 +215,11 @@ func _show_row(index: int, id: String, words: Words.Row) -> void:
 	if row.says(id, words):
 		return
 	writes += 1
+	# Another car in this row is plain until its own driver is looked at.
+	row.happy = row.happy and row.car == id
 	row.car = id
 	row.tone = words.tone
-	row.face.texture = _faces[id]
+	row.face.texture = _face_of(id, row.happy)
 	row.place_label.text = str(index + 1)
 	row.time_label.text = words.text
 	row.split_label.text = words.split

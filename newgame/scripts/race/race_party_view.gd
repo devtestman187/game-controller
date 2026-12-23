@@ -19,6 +19,7 @@ const Grounds := preload("res://scripts/race/race_grounds.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Effects := preload("res://scripts/race/race_effects.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -130,6 +131,11 @@ func update(step_s := FRAME_S) -> void:
 		_draw(ASIDE_WIDTHS_PER_S * step_s)
 		# Last, round the drivers as this picture has them.
 		_effects.update(step_s, _poses, camera, keep_off)
+
+
+## What that car's driver shows in this picture, the same object for the whole race.
+func reaction_of(id: String) -> DriverState:
+	return _poses.of(id)
 
 
 func _move_whale(step_s: float) -> void:
