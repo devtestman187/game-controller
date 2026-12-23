@@ -193,11 +193,12 @@ expect "a real tools/affected.sh change gives every test suite" \
   "$(printf 'newgame\niospack\nwaits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ngodot\ntools\nrunner')" \
   "$(real_run tools/affected.sh)"
 # The committed iPhone pack: its own check (iospack); no phone test reads it.
-expect "a change under newgame/ selects newgame and iospack, not tools" "$(printf 'newgame\niospack')" \
-  "$(real_run newgame/scripts/pacer.gd)"
-expect "a change to the iPhone pack selects iospack only, not phone" "iospack" \
+expect "a change under newgame/ selects newgame, iospack and tools (whole-repo key)" \
+  "$(printf 'newgame\niospack\ntools')" "$(real_run newgame/scripts/pacer.gd)"
+expect "a change to the iPhone pack selects iospack and tools, not phone" "$(printf 'iospack\ntools')" \
   "$(real_run controller_app/ios/GodotMap/Runner.pck)"
-expect "another controller_app/ios file still selects phone only" "phone" "$(real_run controller_app/ios/Runner/Info.plist)"
+expect "another controller_app/ios file selects phone and tools" "$(printf 'phone\ntools')" \
+  "$(real_run controller_app/ios/Runner/Info.plist)"
 expect "a change to ios-pack-test.sh selects iospack, tools and runner" "$(printf 'iospack\ntools\nrunner')" \
   "$(real_run tools/tests/ios-pack-test.sh)"
 expect "a change to .gitattributes still selects every suite, iospack included" "$(real_run tools/affected.sh)" \
@@ -239,10 +240,11 @@ expect "--deps host lists assets and docs/briefs/m17/m17prep as its extra reads"
   "$(real_run --deps host | grep -cE '^(assets|docs/briefs/m17/m17prep)$')"
 expect "--deps phone lists docs/briefs/m17/m17prep and site as its extra reads" 2 \
   "$(real_run --deps phone | grep -cE '^(docs/briefs/m17/m17prep|site)$')"
-expect "a change under site/ selects phone only" "phone" "$(real_run site/shots/x.png)"
-expect "a change under docs/briefs/m17/m17prep selects host and phone" \
-  "$(printf 'host\nphone')" "$(real_run docs/briefs/m17/m17prep/x.md)"
-expect "a change under assets/ selects host, phone and tv" "$(printf 'host\nphone\ntv')" "$(real_run assets/sounds/x.wav)"
+expect "a change under site/ selects phone and tools" "$(printf 'phone\ntools')" "$(real_run site/shots/x.png)"
+expect "a change under docs/briefs/m17/m17prep selects host, phone and tools" \
+  "$(printf 'host\nphone\ntools')" "$(real_run docs/briefs/m17/m17prep/x.md)"
+expect "a change under assets/ selects host, phone, tv and tools" "$(printf 'host\nphone\ntv\ntools')" \
+  "$(real_run assets/sounds/x.wav)"
 expect "--deps tv lists assets as an extra read" 1 "$(real_run --deps tv | grep -cx 'assets')"
 # puzzle's tests import tools files outside its key (fuse_skill_test: tools/sim/bots.dart; puzzle_new_test and
 # puzzle_start_table_test: tools/level_new.dart). tools/sim is a folder row; level_new.dart a file row.
@@ -261,12 +263,15 @@ for board in $lint_boards; do
 done
 expect "every _Board in the lighting lint is in --deps look" 1 "$drift_ok"
 
-# The real tools suite: tools/ plus listed paths, never the whole repo or newgame/.
-tools_deps="$(real_run --deps tools)"
-expect "--deps tools starts with tools" "tools" "$(head -n 1 <<< "$tools_deps")"
-expect "--deps tools lists neither the whole repo nor newgame/" 0 "$(grep -cE '^(\.$|newgame)' <<< "$tools_deps")"
-expect "--deps tools lists the lint test affected-test.sh reads and every package lib" 2 \
-  "$(grep -cxF -e 'packages/toy_look/test/lighting_lints_test.dart' -e 'packages/*/lib' <<< "$tools_deps")"
+# The real tools suite: a script whose set of real-repo files is chosen while it runs (a glob, a git listing, a
+# tree scan, names taken from file contents, a real dart run) keys the whole repo.
+expect "a script that scans at run time keys the whole repo" "." "$(real_run --deps tools)"
+star_rows="$(awk -F'|' '$0 !~ /^[[:space:]]*#/ && $2 ~ /(^| )[*]( |$)/ { gsub(/ /, "", $1); print $1 }' \
+  "$real/tools/tests/outside-reads.txt" | LC_ALL=C sort)"
+star_want="$(printf '%s-test.sh\n' affected affected-paths brief-check-workers-corpus check-concurrency check-failfast check-summary \
+  refusals-read refusals replay-identity1 run-wave-refusals run-wave-refusals2 run-wave-refusals3 \
+  run-wave-refusals3b run-wave-refusals4 run-wave sim sync-agents tv-word | LC_ALL=C sort)"
+expect "each script that scans at run time has a * row" "$star_want" "$star_rows"
 
 # Drift guard: every tools-suite script has exactly one row, no row names a missing script, and every listed path
 # matches a tracked file.
