@@ -4,6 +4,7 @@ extends "res://tests/reveal_case.gd"
 
 const Evening := preload("res://scripts/shape/shape_evening.gd")
 const View := preload("res://scripts/shape/shape_view.gd")
+const Glow := preload("res://scripts/shape/shape_glow.gd")
 
 const BOARD_COLOR := Color("#fff1d6")
 ## 1 / sqrt(1 + 0.2025 + 0.1225): how high the sun stands over the flat board.
@@ -86,6 +87,47 @@ func test_by_day_the_pieces_do_not_shine() -> void:
 			else:
 				eq(Color(shine.r, shine.g, shine.b), Color(0, 0, 0), "piece %d at %s s" % [i, t])
 				eq(_paint(reveal, i).albedo_color, Color.WHITE, "piece %d's paint at %s s" % [i, t])
+
+
+## Red, green and blue each within 0.001, a quarter of a step of 255.
+func _near(got: Color, want: Color, what: String) -> void:
+	var off := maxf(absf(got.r - want.r), maxf(absf(got.g - want.g), absf(got.b - want.b)))
+	check(off < 0.001, "%s: got %s, want %s" % [what, got, want])
+
+
+## The four passes of shape_evening.gd, linear: Compatibility's sun and sky light, then the lights set here.
+static func _passes(there_sun: Vector3, there_sky: Vector3, sun: Vector3, sky: Vector3) -> PackedVector3Array:
+	return PackedVector3Array([there_sun, there_sky, sun, sky])
+
+
+## White paint, no shine of its own (dark 0). Compatibility's passes: sky 0.214041 (sRGB 0.5) and sun
+## 0.058546 * 0.869 = 0.050876 (sRGB 0.25); the screen adds them: sRGB 0.75 = 0.522522 linear, in every channel.
+## Own lights: red 0.1, so shine 0.522522 - 0.1 = 0.422522 = sRGB 0.681811. Green 0.8, too bright: no shine, the paint
+## keeps 0.522522 / 0.8 = 0.653153 = sRGB 0.828437. Blue 0.601291 * 0.869 = 0.522522 from the sun: nothing to change.
+func test_a_renderer_that_sums_the_lights_gets_the_two_passes_as_shine_or_less_paint() -> void:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color.WHITE
+	var passes := _passes(Vector3.ONE * 0.058546, Vector3.ONE * 0.214041, Vector3(0, 0, 0.601291),
+		Vector3(0.1, 0.8, 0))
+	Glow.shine(paint, Color.WHITE, 0.0, passes)
+	_near(paint.emission, Color(0.681811, 0, 0), "shine")
+	_near(paint.albedo_color, Color(1, 0.828437, 1), "paint")
+	eq(paint.emission_energy_multiplier, 1.0, "shine's energy")
+
+
+## Gray paint 0.5 on a gray 0.5, dark 0.5. Compatibility multiplies as sRGB: 0.25 = 0.050876 linear.
+## The gray's own shine: luminance 0.11 + 0.4 * 0.214041 = 0.195616 = sRGB 0.479570, at dark 0.5 0.239785 =
+## 0.046882 linear. Sky pass 0.050876 * 0.3 + 0.046882 = 0.062145 = sRGB 0.276516; sun pass 0.050876 * 0.6 * 0.869
+## = 0.026527 = sRGB 0.177518; together 0.454034 = 0.173935 linear. Own lights: this renderer goes linear first,
+## 0.214041 * 0.214041 = 0.045814, times 0.2 + 0.4 * 0.869 = 0.5476: 0.025088. Shine 0.148847 = sRGB 0.422047.
+func test_near_black_the_shine_makes_up_for_multiplying_in_linear_light() -> void:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.5, 0.5, 0.5)
+	var passes := _passes(Vector3.ONE * 0.6, Vector3.ONE * 0.3, Vector3.ONE * 0.4, Vector3.ONE * 0.2)
+	Glow.shine(paint, Color(0.5, 0.5, 0.5), 0.5, passes)
+	_near(paint.emission, Color(0.422047, 0.422047, 0.422047), "shine")
+	_near(paint.albedo_color, Color(0.5, 0.5, 0.5), "paint")
+	eq(paint.emission_energy_multiplier, 1.0, "shine's energy")
 
 
 func test_the_count_compiles_the_shining_shader() -> void:
