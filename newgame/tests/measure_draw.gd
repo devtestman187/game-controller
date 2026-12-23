@@ -108,6 +108,9 @@ func _picture(busy: String, i: int) -> void:
 		_view._turn_face(body)
 	marks.append(Time.get_ticks_usec())
 	_view._part_cars(PartyView.ASIDE_WIDTHS_PER_S * STEP_S)
+	# Older drawing code writes the cars as it places and parts them.
+	if _view._cars.has_method("write"):
+		_view._cars.call("write")
 	marks.append(Time.get_ticks_usec())
 	_view._box_cars()
 	marks.append(Time.get_ticks_usec())

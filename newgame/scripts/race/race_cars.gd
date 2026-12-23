@@ -39,6 +39,11 @@ var wheels: MultiMeshInstance3D
 
 var _grounds: Grounds
 var _keys: MultiMeshInstance3D
+## Each car's place in the grid's order.
+var _index: Dictionary[String, int] = {}
+## The wheels' and keys' buffers as rows of four numbers, three rows a place: kept and written over each picture.
+var _wheel_rows := PackedVector4Array()
+var _key_rows := PackedVector4Array()
 var _marker: MeshInstance3D
 var _scale: float
 var _eases: Dictionary[String, RampEase] = {}
@@ -63,7 +68,10 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	wheels = kit.multi(meshes.wheel_mesh(), "Wheels", blank, false, parent)
 	_keys = kit.multi(meshes.key_mesh(), "Keys", blank.slice(0, _looks.size()), false, parent)
 	var shade_mesh := Grounds.shade_mesh()
+	_wheel_rows.resize(_looks.size() * 4 * 3)
+	_key_rows.resize(_looks.size() * 3)
 	for look in _looks:
+		_index[look.id] = _index.size()
 		var color := Kit.COLORS[look.color]
 		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)
 		var driver := kit.instance(meshes.driver_mesh(color, look.hat), "Driver", false, body)
@@ -97,7 +105,7 @@ func resize(car_scale: float) -> void:
 	_scale = car_scale
 
 
-## Draws every car between the ends of the race's last step, by the time not used yet.
+## Works out every car between the ends of the race's last step, by the time not used yet. write() draws them.
 func place(session: RaceSession) -> void:
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
@@ -110,21 +118,55 @@ func place(session: RaceSession) -> void:
 
 ## Moves one car's whole picture along the ground, until the next place(). The rules' car stays where it is.
 func shift(id: String, by: Vector3) -> void:
-	var i := bodies.keys().find(id)
+	var i := _index[id]
 	bodies[id].position += by
 	if _grounds != null:
 		_grounds.shift(i, by)
 	else:
 		shadows[id].position += by
 	for w in 4:
-		_shift_instance(wheels.multimesh, i * 4 + w, by)
-	_shift_instance(_keys.multimesh, i, by)
+		_shift_rows(_wheel_rows, i * 4 + w, by)
+	_shift_rows(_key_rows, i, by)
 
 
-static func _shift_instance(multi: MultiMesh, index: int, by: Vector3) -> void:
-	var at := multi.get_instance_transform(index)
-	at.origin += by
-	multi.set_instance_transform(index, at)
+## Hands what place() and shift() have worked out to the renderer, once a picture: each draw's whole buffer.
+func write() -> void:
+	wheels.multimesh.buffer = _wheel_rows.to_byte_array().to_float32_array()
+	_keys.multimesh.buffer = _key_rows.to_byte_array().to_float32_array()
+	if _grounds != null:
+		_grounds.write()
+
+
+# A car's four wheels are turned alike and differ only in where they are.
+func _store_wheels(i: int, body: Transform3D, spin: Basis) -> void:
+	var turned := (body.basis * spin).transposed()
+	var x := Vector4(turned.x.x, turned.x.y, turned.x.z, 0.0)
+	var y := Vector4(turned.y.x, turned.y.y, turned.y.z, 0.0)
+	var z := Vector4(turned.z.x, turned.z.y, turned.z.z, 0.0)
+	var from := i * 12
+	for w in 4:
+		var origin := body * SpeedCars.WHEEL_AT[w]
+		x.w = origin.x
+		y.w = origin.y
+		z.w = origin.z
+		_wheel_rows[from] = x
+		_wheel_rows[from + 1] = y
+		_wheel_rows[from + 2] = z
+		from += 3
+
+
+# A place's three rows in a buffer: each axis' share of one world direction, and the origin's.
+static func _store(rows: PackedVector4Array, index: int, at: Transform3D) -> void:
+	var turned := at.basis.transposed()
+	var origin := at.origin
+	rows[index * 3] = Vector4(turned.x.x, turned.x.y, turned.x.z, origin.x)
+	rows[index * 3 + 1] = Vector4(turned.y.x, turned.y.y, turned.y.z, origin.y)
+	rows[index * 3 + 2] = Vector4(turned.z.x, turned.z.y, turned.z.z, origin.z)
+
+
+static func _shift_rows(rows: PackedVector4Array, index: int, by: Vector3) -> void:
+	for row in 3:
+		rows[index * 3 + row].w += by[row]
 
 
 # A pointer over the player's car.
@@ -163,11 +205,10 @@ func _place_car(i: int, track: RallyTrack, from: Pose, to: Pose, share: float) -
 		shadows[id].transform = ground
 	var rolled := lerpf(from.distance, to.distance, share) * Map.UNITS_PER_TILE / SpeedCars.WHEEL_RADIUS
 	var spin := Basis(Vector3.RIGHT, -fposmod(rolled, TAU))
-	for w in 4:
-		wheels.multimesh.set_instance_transform(i * 4 + w,
-			body.transform * Transform3D(spin, SpeedCars.WHEEL_AT[w]))
+	var whole := body.transform
+	_store_wheels(i, whole, spin)
 	var wind := Basis(Vector3.BACK, fposmod(_time_s * KEY_TURN_RAD_PER_S + i, TAU))
-	_keys.multimesh.set_instance_transform(i, body.transform * Transform3D(wind, KEY_AT))
+	_store(_key_rows, i, whole * Transform3D(wind, KEY_AT))
 
 
 func _yaw(from: Pose, to: Pose, share: float) -> float:

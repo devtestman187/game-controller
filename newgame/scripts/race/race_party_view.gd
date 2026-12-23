@@ -148,6 +148,7 @@ func _draw(max_aside_step: float) -> void:
 	for body: Node3D in cars.values():
 		_turn_face(body)
 	_part_cars(max_aside_step)
+	_cars.write()
 	_box_cars()
 	var alone := _session.players.size() == 1
 	_pieces.place(_session.sim, _session.players[0].id if alone else "",

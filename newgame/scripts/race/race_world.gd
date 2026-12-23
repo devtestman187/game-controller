@@ -71,6 +71,7 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	if _whale != null:
 		_whale.update(step_s, session, _cars.car_looks())
 	_cars.place(session)
+	_cars.write()
 	_pose_drivers(session, step_s)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)

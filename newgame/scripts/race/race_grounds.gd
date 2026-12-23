@@ -78,7 +78,12 @@ func place(i: int, at: Transform3D) -> void:
 		for column in 3:
 			_buffers[draw][from + row * 4 + column] = drawn.basis[column][row]
 		_buffers[draw][from + row * 4 + 3] = drawn.origin[row]
-	_multis[draw].buffer = _buffers[draw]
+
+
+## Draws the grounds where they were last laid or moved to, each draw's whole buffer at once.
+func write() -> void:
+	for draw in _multis.size():
+		_multis[draw].buffer = _buffers[draw]
 
 
 ## Moves a car's ground along.
