@@ -207,8 +207,9 @@ func _allowed(car: RallyCar, to_x: float, to_y: float) -> bool:
 
 # True when the move takes a car from the other half of the road onto a ramp's half beside the ramp.
 func _enters_ramp(car: RallyCar, to_x: float, to_y: float) -> bool:
+	var there := _track.nearest_progress(to_x, to_y)
 	for ramp in _track.ramps:
-		var to_lip := fposmod(ramp.lip_progress - _track.nearest_progress(to_x, to_y), _track.length())
+		var to_lip := fposmod(ramp.lip_progress - there, _track.length())
 		if to_lip > Rules.BUMP_RAMP_LONG_TILES:
 			continue
 		if (_track.lateral_offset(to_x, to_y) * ramp.side > 0.0

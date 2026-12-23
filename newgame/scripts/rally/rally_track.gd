@@ -109,28 +109,39 @@ func road_cells() -> Array[Vector2i]:
 func point_at(progress: float) -> RallyVec:
 	var p := _wrap(progress)
 	var i := _segment_of(p)
-	var j := (i + 1) % _px.size()
-	var f := (p - _cum[i]) / (_cum[i + 1] - _cum[i])
-	return RallyVec.new(_px[i] + (_px[j] - _px[i]) * f, _py[i] + (_py[j] - _py[i]) * f)
+	return _point_on(i, (p - _cum[i]) / (_cum[i + 1] - _cum[i]))
 
 
 ## Unit heading at `progress`, interpolated between the sample headings.
 func tangent_at(progress: float) -> RallyVec:
 	var p := _wrap(progress)
 	var i := _segment_of(p)
-	var j := (i + 1) % _px.size()
-	var f := (p - _cum[i]) / (_cum[i + 1] - _cum[i])
-	var dx := _hx[i] + (_hx[j] - _hx[i]) * f
-	var dy := _hy[i] + (_hy[j] - _hy[i]) * f
-	var l := sqrt(dx * dx + dy * dy)
-	return RallyVec.new(dx / l, dy / l)
+	return _tangent_on(i, (p - _cum[i]) / (_cum[i + 1] - _cum[i]))
 
 
 ## The point `lateral` tiles to the right of the centerline at `progress` (right of the heading is (-ty, tx)).
 func point_beside(progress: float, lateral: float) -> RallyVec:
-	var p := point_at(progress)
-	var t := tangent_at(progress)
-	return RallyVec.new(p.x - t.y * lateral, p.y + t.x * lateral)
+	# One search of the lengths for both the point and the heading: the computer drivers ask this in every step.
+	var p := _wrap(progress)
+	var i := _segment_of(p)
+	var f := (p - _cum[i]) / (_cum[i + 1] - _cum[i])
+	var at := _point_on(i, f)
+	var t := _tangent_on(i, f)
+	return RallyVec.new(at.x - t.y * lateral, at.y + t.x * lateral)
+
+
+# The point the fraction `f` along segment `i`.
+func _point_on(i: int, f: float) -> RallyVec:
+	var j := (i + 1) % _px.size()
+	return RallyVec.new(_px[i] + (_px[j] - _px[i]) * f, _py[i] + (_py[j] - _py[i]) * f)
+
+
+func _tangent_on(i: int, f: float) -> RallyVec:
+	var j := (i + 1) % _px.size()
+	var dx := _hx[i] + (_hx[j] - _hx[i]) * f
+	var dy := _hy[i] + (_hy[j] - _hy[i]) * f
+	var l := sqrt(dx * dx + dy * dy)
+	return RallyVec.new(dx / l, dy / l)
 
 
 ## Progress of the centerline point closest to (x, y), in 0..length.
