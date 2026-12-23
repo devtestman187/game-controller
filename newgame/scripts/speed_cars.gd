@@ -19,6 +19,14 @@ const HEAD_AT := Vector3(0, 1.25, 0)
 const EYE_X := 0.34
 const MOUTH_AT := Vector3(0, -0.34, 0.87)
 const CHEEK := Color("#f28b8b")
+## The skull ball's three radii.
+const SKULL := Vector3(1.0, 0.95, 0.95)
+## The smile: its half width, its middle under the head's, how far the corners rise, and the beads on each side.
+const SMILE_HALF := 0.17
+const SMILE_LOW := -0.39
+const SMILE_RISE := 0.1
+const SMILE_STEPS := 2
+const SMILE_BEAD := Vector3(0.065, 0.055, 0.07)
 
 var cars: Array[Node3D] = []
 var wheels: MultiMeshInstance3D
@@ -106,7 +114,7 @@ func driver_mesh(color: Color, hat: String) -> ArrayMesh:
 	for x: float in [-EYE_X, EYE_X]:
 		m.ball(HEAD_AT + Vector3(x, 0.08, 0.9), Vector3(0.15, 0.19, 0.09), Kit.INK, Vector2i(8, 4))
 		add_cheek(m, x)
-	m.ball(HEAD_AT + MOUTH_AT, Vector3(0.24, 0.09, 0.09), Kit.INK, Vector2i(8, 4))
+	add_smile(m)
 	add_hat(m, color, hat)
 	return m.mesh(_kit.material)
 
@@ -117,7 +125,17 @@ static func add_torso(m: Models.Mesher, color: Color) -> void:
 
 
 static func add_skull(m: Models.Mesher, color: Color) -> void:
-	m.ball(HEAD_AT, Vector3(1.0, 0.95, 0.95), color.lightened(0.45), Vector2i(14, 9))
+	m.ball(HEAD_AT, SKULL, color.lightened(0.45), Vector2i(14, 9))
+
+
+## A small smile of beads along the skull, the corners up: a flat oval seen from above looks sad.
+static func add_smile(m: Models.Mesher) -> void:
+	for step in range(-SMILE_STEPS, SMILE_STEPS + 1):
+		var along := float(step) / SMILE_STEPS
+		var x := along * SMILE_HALF
+		var y := SMILE_LOW + along * along * SMILE_RISE
+		var z := SKULL.z * sqrt(1.0 - pow(x / SKULL.x, 2.0) - pow(y / SKULL.y, 2.0))
+		m.ball(HEAD_AT + Vector3(x, y, z), SMILE_BEAD, Kit.INK, Vector2i(6, 3))
 
 
 ## The cheek under the eye that is `eye_x` from the middle.

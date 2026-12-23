@@ -113,7 +113,7 @@ static func _add_eye(m: Models.Mesher, pose: DriverState.Kind, x: float) -> void
 		DriverState.Kind.GAIN, DriverState.Kind.WIN:
 			# Two strokes that meet at the top: an eye shut with laughing.
 			for half: float in [-1.0, 1.0]:
-				m.box(eye + Vector3(half * 0.09, 0, 0.05), Vector3(0.25, 0.09, 0.09), Kit.INK,
+				m.box(eye + Vector3(half * 0.09, 0, 0.05), Vector3(0.24, 0.055, 0.07), Kit.INK,
 					Basis(Vector3.BACK, -half * 0.7))
 		DriverState.Kind.BUMP:
 			# Screwed up for the knock.
@@ -129,12 +129,13 @@ static func _add_mouth(m: Models.Mesher, pose: DriverState.Kind) -> void:
 	var mouth := SpeedCars.HEAD_AT + SpeedCars.MOUTH_AT
 	match pose:
 		DriverState.Kind.GAIN, DriverState.Kind.WIN:
-			m.ball(mouth, Vector3(0.34, 0.22, 0.11), Kit.INK, Vector2i(10, 5))
-			m.ball(mouth + Vector3(0, -0.08, 0.06), Vector3(0.18, 0.09, 0.07), SpeedCars.CHEEK, Vector2i(8, 4))
-		DriverState.Kind.BUMP, DriverState.Kind.BUMPED:
+			# Open and round, more tongue than rim: a flat dark mouth with a dab of pink reads as a moustache.
+			m.ball(mouth + Vector3(0, -0.03, -0.02), Vector3(0.31, 0.23, 0.11), Kit.INK, Vector2i(10, 6))
+			m.ball(mouth + Vector3(0, -0.12, 0.07), Vector3(0.21, 0.13, 0.09), SpeedCars.CHEEK, Vector2i(10, 5))
+		DriverState.Kind.BUMPED:
 			m.ball(mouth, Vector3(0.17, 0.2, 0.11), Kit.INK, Vector2i(8, 4))
 		_:
-			m.ball(mouth, Vector3(0.24, 0.09, 0.09), Kit.INK, Vector2i(8, 4))
+			SpeedCars.add_smile(m)
 
 
 # One surface of the body and the head turned by `turn`.

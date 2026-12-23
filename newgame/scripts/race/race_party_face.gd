@@ -16,12 +16,17 @@ const SKIN_RADIUS := 36.0
 ## The happy face's eyes are arches, from their middle out to each end and down, drawn with a round brush.
 const ARCH_Y := 70.0
 const ARCH_HALF := Vector2(9, 9)
-const ARCH_BRUSH := 4.0
+const ARCH_BRUSH := 3.2
+## The plain face's smile: its lowest point, half its width, how far the corners rise, and its round brush.
+const SMILE := Vector2(64, 97)
+const SMILE_HALF := 10
+const SMILE_RISE := 7.0
+const SMILE_BRUSH := 3.0
 ## Its open mouth is the lower half of an oval, large enough to read in a ranking row, with the tongue at the bottom.
 const OPEN_MOUTH := Vector2(64, 87)
-const OPEN_RADIUS := Vector2(19, 18)
-const TONGUE := Vector2(64, 99)
-const TONGUE_RADIUS := Vector2(9, 5)
+const OPEN_RADIUS := Vector2(20, 19)
+const TONGUE := Vector2(64, 98)
+const TONGUE_RADIUS := Vector2(11, 7)
 const TONGUE_PINK := Color("#f28b8b")
 
 
@@ -40,7 +45,7 @@ static func paint(color: Color, hat: String, happy := false) -> Texture2D:
 	else:
 		for x: float in [50.0, 78.0]:
 			_oval(image, Vector2(x, 75), Vector2(5, 7), Style.INK)
-		_oval(image, Vector2(64, 94), Vector2(12, 5), Style.INK)
+		_smile(image)
 	match hat:
 		"antenna":
 			_oval(image, Vector2(64, 24), Vector2(4, 12), Style.INK)
@@ -55,6 +60,12 @@ static func paint(color: Color, hat: String, happy := false) -> Texture2D:
 			_part(image, Vector2(96, 42), Vector2(22, 7), deep)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+static func _smile(image: Image) -> void:
+	for i in range(-SMILE_HALF, SMILE_HALF + 1):
+		var along := float(i) / SMILE_HALF
+		_oval(image, SMILE + Vector2(i, -along * along * SMILE_RISE), Vector2.ONE * SMILE_BRUSH, Style.INK)
 
 
 static func _laugh(image: Image) -> void:
