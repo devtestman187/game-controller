@@ -1,10 +1,14 @@
-# TRIAL (branch ios-gh-trial only, never merged): SIGNED iPhone build on GitHub's Xcode 27 Mac, NO upload.
-# It builds one commit of feature/newgame-party, checks the signed app and throws it away.
-# The certificate and profile come from the environment "ios-release", which waits for the owner's approval.
-# The log of a public repository is public: names and ids from the certificate are masked before anything prints them.
-# Goes into .github/workflows/ios-fallback.yml. The name below stays as on main, so the run is where it was before.
+# Branch ios-gh-trial only, never merged: SIGNED iPhone build on GitHub's free Mac, the spare for Codemagic.
+# It builds one commit of feature/newgame-party. Two ways to start it:
+#   send off (default)  Apple checks the finished app, nothing goes to TestFlight
+#   send on             the same check, then the crash symbols go to Sentry and the app goes to TestFlight.
+#                       No tester group is named, so it reaches the internal group only (owner, Nov 7).
+# All keys but Sentry's come from the environment "ios-release", which waits for the owner's approval.
+# The log of a public repository is public: names, ids and keys are masked or left out.
+# Goes into .github/workflows/ios-fallback.yml. The name below stays as on main.
+# No job may have "TestFlight" in its name: tools/release.sh looks for that word in the checks.
 name: iOS fallback (unsigned)
-run-name: Signed trial, no upload (${{ inputs.commit }})
+run-name: "${{ inputs.send && 'SENDS to TestFlight' || 'Test, sends nothing' }} (${{ inputs.commit }})"
 
 on:
   workflow_dispatch:
@@ -13,6 +17,11 @@ on:
         description: 'Full commit id on feature/newgame-party (40 characters)'
         required: true
         type: string
+      send:
+        description: 'Send it to TestFlight (off = Apple only checks it)'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,10 +36,10 @@ defaults:
 
 jobs:
   signed-build:
-    name: iPhone signed build (trial, no upload)
+    name: iPhone signed build
     # The free standard Mac. Never xcode-27-xlarge: that one is billed.
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: ios-release
     env:
       BUNDLE_ID: com.thumbparty.app
@@ -43,6 +52,27 @@ jobs:
             echo "Give the full commit id: 40 characters, 0-9 and a-f"
             exit 1
           fi
+
+      # Before the long build: is every key there, and are the ids in the right boxes?
+      - name: Upload settings are there
+        env:
+          HAS_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+          HAS_SENTRY: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APP_STORE_CONNECT_APP_ID }}
+        run: |
+          bad=0
+          [ "$HAS_KEY" = true ] || { echo "Secret APP_STORE_CONNECT_PRIVATE_KEY is empty"; bad=1; }
+          [ "$HAS_SENTRY" = true ] || { echo "Secret SENTRY_AUTH_TOKEN is empty"; bad=1; }
+          [[ "$KEY_ID" =~ ^[A-Z0-9]{8,14}$ ]] \
+            || { echo "Secret APP_STORE_CONNECT_KEY_IDENTIFIER is not a key id (about 10 capital letters and digits)"; bad=1; }
+          [[ "$ISSUER_ID" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]] \
+            || { echo "Secret APP_STORE_CONNECT_ISSUER_ID is not an issuer id (36 characters with 4 dashes)"; bad=1; }
+          [[ "$APPLE_ID" =~ ^[0-9]{6,12}$ ]] \
+            || { echo "Secret APP_STORE_CONNECT_APP_ID is not the app's number (digits only)"; bad=1; }
+          if [ "$bad" != 0 ]; then exit 1; fi
+          echo "ok upload settings"
 
       # Third-party steps are fixed to the exact commits the unsigned trial used (run 51190473157).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,7 +116,7 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
-      # The only step that sees the secrets.
+      # The only step that sees the certificate and the profile.
       - name: Certificate and profile
         env:
           IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
@@ -195,10 +225,10 @@ jobs:
 
       - name: Build the signed .ipa
         working-directory: controller_app
-        env:
+        env: # a secret, when there is one, is hidden in the public log; the variable of the same name is not
           FIRESTORE_PROJECT: ${{ vars.FIRESTORE_PROJECT }}
-          FIRESTORE_API_KEY: ${{ vars.FIRESTORE_API_KEY }}
-          SENTRY_DSN_PHONE: ${{ vars.SENTRY_DSN_PHONE }}
+          FIRESTORE_API_KEY: ${{ secrets.FIRESTORE_API_KEY || vars.FIRESTORE_API_KEY }}
+          SENTRY_DSN_PHONE: ${{ secrets.SENTRY_DSN_PHONE || vars.SENTRY_DSN_PHONE }}
         run: |
           set -u
           # As in Codemagic's build: a setting goes in only when it is set, without stray line breaks.
@@ -239,7 +269,8 @@ jobs:
           echo "ok game file: same as in the repository"
           df -h /
 
-      - name: Remove the keys
+      # Before the steps below, so the signing key is gone when they run.
+      - name: Remove the signing keys
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
@@ -247,4 +278,92 @@ jobs:
             "$RUNNER_TEMP"/identities.txt "$RUNNER_TEMP"/signature.txt "$RUNNER_TEMP"/export_options.plist "$RUNNER_TEMP"/ipa \
             "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
           [ ! -e "$RUNNER_TEMP/signing.keychain-db" ] || { echo "The keychain is still there"; exit 1; }
-          echo "Keys removed"
+          echo "Signing keys removed"
+
+      # apple.sh runs Apple's own tool once, prints what it said without addresses and ids, and decides if it worked.
+      # The exit code alone is not trusted: uploads were reported as fine although Apple had refused them (Xcode 26.0).
+      - name: Write the Apple step
+        run: |
+          cat > "$RUNNER_TEMP/apple.sh" <<'APPLE'
+          set -u
+          umask 077
+          what="$1"
+          keys="$RUNNER_TEMP/private_keys"
+          out="$RUNNER_TEMP/apple.txt"
+          trap 'rm -rf "$keys" "$out"' EXIT
+          mkdir -p "$keys"
+          printf '%s\n' "$PRIVATE_KEY" | tr -d '\r' > "$keys/AuthKey_$KEY_ID.p8"
+          unset PRIVATE_KEY
+          openssl pkey -in "$keys/AuthKey_$KEY_ID.p8" -noout > /dev/null 2>&1 \
+            || { echo "STOP: APP_STORE_CONNECT_PRIVATE_KEY is not the whole text of the .p8 file"; exit 1; }
+          export API_PRIVATE_KEYS_DIR="$keys"
+
+          set -- controller_app/build/ios/ipa/*.ipa
+          { [ $# -eq 1 ] && [ -f "$1" ]; } || { echo "STOP: expected 1 .ipa file"; exit 1; }
+          case "$what" in
+            check) set -- --validate-app "$1" ;;
+            send) set -- --upload-package "$1" --wait ;;
+            *) echo "STOP: check or send?"; exit 1 ;;
+          esac
+          xcrun altool "$@" --platform ios --apple-id "$APPLE_ID" --bundle-id "$BUNDLE_ID" \
+            --bundle-version "$BUILD" --bundle-short-version-string "$VERSION" \
+            --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" > "$out" 2>&1
+          code=$?
+
+          echo "Apple's tool ended with $code and said:"
+          sed -E -e 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/***/g' \
+            -e 's/[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}/***/g' "$out" | cut -c1-500 | tail -n 60
+          if [ "$code" -ne 0 ] || grep -qiE 'failed|\*\*\* error|error:|status code: [45]' "$out"; then
+            echo "WRONG: Apple refused it or could not be reached"
+            [ "$what" = check ] || echo "Look in TestFlight before starting again: it may have arrived all the same"
+            exit 1
+          fi
+          if [ "$what" = check ]; then echo "ok Apple's check found nothing wrong (nothing was sent to TestFlight)"; exit 0; fi
+          if ! grep -qiE 'no errors|succe(ss|eded)|processing' "$out"; then
+            echo "NOT CLEAR: Apple's tool did not say that it worked. Look in TestFlight before starting again"
+            exit 1
+          fi
+          echo "ok sent to TestFlight: version $VERSION, build $BUILD"
+          APPLE
+
+      - name: Apple checks the app
+        timeout-minutes: 15
+        env:
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APP_STORE_CONNECT_APP_ID }}
+        run: bash "$RUNNER_TEMP/apple.sh" check
+
+      # As on Codemagic: before the upload, and a failure stops it, so no build goes out without its crash symbols.
+      - name: Upload the crash symbols to Sentry
+        if: ${{ inputs.send }}
+        timeout-minutes: 10
+        working-directory: controller_app
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_CLI_SHA256: 8b90c89cbff071230457b80344c6ac7a1d04a76debefb6d702b4509605beba23 # published by Sentry for 2.46.0
+        run: |
+          set -u
+          export SENTRY_CLI="$RUNNER_TEMP/sentry-cli"
+          curl -fsSL -o "$SENTRY_CLI" https://github.com/getsentry/sentry-cli/releases/download/2.46.0/sentry-cli-Darwin-universal
+          echo "$SENTRY_CLI_SHA256  $SENTRY_CLI" | shasum -a 256 -c - > /dev/null \
+            || { echo "sentry-cli is not the expected file"; exit 1; }
+          chmod +x "$SENTRY_CLI"
+          bash ../tools/sentry-upload.sh thumbparty-phone build/symbols/ios build/ios/archive/Runner.xcarchive/dSYMs
+
+      - name: Send it to TestFlight
+        if: ${{ inputs.send }}
+        timeout-minutes: 25
+        env:
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APP_STORE_CONNECT_APP_ID }}
+        run: bash "$RUNNER_TEMP/apple.sh" send
+
+      - name: Remove the upload key
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/private_keys" "$RUNNER_TEMP/apple.txt"
+          echo "Upload key removed"
