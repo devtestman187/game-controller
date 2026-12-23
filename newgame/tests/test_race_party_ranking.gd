@@ -140,6 +140,44 @@ func test_rows_are_written_only_when_words_or_order_change() -> void:
 	check(hud.ranking.writes > first, "no write after the order changed")
 
 
+func _shown(hud: Hud) -> Array[String]:
+	var out: Array[String] = []
+	for row in hud.ranking.rows:
+		if row.visible:
+			out.append(row.car)
+	return out
+
+
+# The order, the words and the writing each have a picture of their own.
+func test_new_standings_show_two_pictures_later_all_rows_together() -> void:
+	var session := _session()
+	var hud := await _hud()
+	hud.refresh(session, 0.0)
+	var order := session.places()
+	for i in 1800:
+		session.run_for(0.1)
+		if session.places() != order:
+			break
+	var next := session.places()
+	check(next != order, "the order never changed")
+	var writes := hud.ranking.writes
+	hud.ranking._rank_in_s = 0.0
+	hud.refresh(session, 1.0 / 60.0)
+	eq([_shown(hud), hud.ranking.writes], [order, writes], "in the picture that works them out")
+	hud.refresh(session, 1.0 / 60.0)
+	eq([_shown(hud), hud.ranking.writes], [order, writes], "one picture later")
+	hud.refresh(session, 1.0 / 60.0)
+	eq(_shown(hud), next, "two pictures later")
+
+
+func test_a_new_race_shows_its_standings_in_its_first_picture() -> void:
+	var hud := await _hud()
+	hud.refresh(_session(), 0.0)
+	var session := _session()
+	hud.refresh(session, 1.0 / 60.0)
+	eq(_shown(hud), session.places(), "rows of the new race")
+
+
 func test_a_row_shows_the_lap_the_car_has_just_run() -> void:
 	var session := _session()
 	var hud := await _hud()
@@ -174,6 +212,50 @@ func _contrast(a: Color, b: Color) -> float:
 	var la := Readability._lum(a)
 	var lb := Readability._lum(b)
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _words_of(text: String, split := "", tone := Words.Tone.EQUAL) -> Words.Row:
+	var out := Words.Row.new()
+	out.text = text
+	out.split = split
+	out.tone = tone
+	return out
+
+
+# A new color restyles the whole label, which is the dearest thing in a row's write.
+func test_a_row_is_restyled_only_when_its_tone_changes() -> void:
+	var hud := await _hud()
+	hud.refresh(_session(), 0.0)
+	var row := hud.ranking.rows[1]
+	var styled: Array[String] = []
+	for label: Label in [row.place_label, row.time_label, row.split_label]:
+		label.theme_changed.connect(func() -> void: styled.append(label.name))
+	hud.ranking._show_row(1, row.car, _words_of("+1.2"))
+	hud.ranking._show_row(1, row.car, _words_of("+1.3"))
+	eq(styled, [] as Array[String], "restyled by new words of the same tone")
+	hud.ranking._show_row(1, row.car, _words_of("0:21.9", "+0.3", Words.Tone.SLOWER))
+	eq(styled, ["RankSplit1"] as Array[String], "restyled by a slower split")
+	eq(row.split_label.get_theme_color("font_color"), Hud.Ranking.SPLIT_INK[Words.Tone.SLOWER], "its color")
+	hud.ranking._show_row(1, row.car, _words_of("+1.4"))
+	eq(row.split_label.get_theme_color("font_color"), Style.INK, "back to ink")
+
+
+# The labels are placed by their own sizes, so each must be as wide as the words it has now, longer or shorter.
+func test_each_label_is_the_size_of_its_words_after_they_change() -> void:
+	var hud := await _hud()
+	hud.refresh(_session(), 0.0)
+	var row := hud.ranking.rows[1]
+	for words: Words.Row in [_words_of("0:21.9", "+10.3", Words.Tone.SLOWER), _words_of("+1.2"), _words_of("")]:
+		hud.ranking._show_row(1, row.car, words)
+		eq([row.time_label.text, row.split_label.text], [words.text, words.split], "words")
+		for label: Label in [row.place_label, row.time_label, row.split_label]:
+			var font := label.get_theme_font("font")
+			var px := label.get_theme_font_size("font_size")
+			# An empty label still keeps its least width.
+			var need := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).ceil()
+			eq(label.size, need.max(label.get_minimum_size()), "%s showing '%s'" % [label.name, label.text])
+		var right := row.split_label if not words.split.is_empty() else row.time_label
+		eq(roundf(right.position.x + right.size.x), roundf(row.size.x), "'%s' ends at the row's right" % words.text)
 
 
 func test_the_ranking_and_its_faces_are_drawn_a_little_see_through() -> void:

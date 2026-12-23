@@ -57,9 +57,17 @@ class RowView extends Control:
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for part: Control in [place_label, face, time_label, split_label]:
 			add_child(part)
+		split_label.add_theme_color_override("font_color", SPLIT_INK[tone])
 
 	func says(id: String, words: Words.Row) -> bool:
 		return car == id and time_label.text == words.text and split_label.text == words.split and tone == words.tone
+
+
+## The lap line and each row's car and words, as of one picture.
+class Standings:
+	var lap := ""
+	var order: Array[String] = []
+	var rows: Array[Words.Row] = []
 
 
 var lap := Style.label("", Style.number_font(), 16)
@@ -75,6 +83,9 @@ var _faces: Dictionary[String, Texture2D] = {}
 var _happy_faces: Dictionary[String, Texture2D] = {}
 var _times: Dictionary[String, CarTimes] = {}
 var _rank_in_s := 0.0
+# New standings on their way: first the order alone, then everything that is to be written.
+var _order: Array[String] = []
+var _waiting: Standings
 var _high := 0.0
 var _rows_top := 0.0
 
@@ -119,24 +130,57 @@ func start(session: RaceSession, faces: Dictionary[String, Texture2D],
 		_times[id] = session.times_of(id)
 	_words.start()
 	_rank_in_s = 0.0
+	_order = []
+	_waiting = null
 	for row in rows:
 		row.car = ""
 
 
 ## delta_s: the race time since the last call. The order and the gaps are asked for only so often: no child reads
-## faster. A car crossing the line is shown at once.
+## faster. A car crossing the line is shown without that wait. New standings are too much for one picture: the order is
+## asked for in one, the words are made in the next, and all of them are written together in the one after.
 func refresh(session: RaceSession, delta_s: float) -> void:
 	var flashed := _words.tick(_times, delta_s)
 	_rank_in_s -= delta_s
 	if not flashed and delta_s > 0.0 and _rank_in_s > RaceHud.TIMER_SLACK_S:
+		_take_step(session)
 		return
 	_rank_in_s = RaceHud.RANK_EVERY_S
-	var order := session.places()
-	_show_lap("Lap %d of %d" % [session.lap_of(order[0]), session.sim.settings.laps])
+	# Whatever was on its way is from before this: it is dropped.
+	_waiting = null
+	# Nothing waits where there are no rows yet, or where a picture is as long as the whole wait between standings.
+	var at_once := rows[0].car.is_empty() or delta_s <= 0.0 or delta_s >= RaceHud.RANK_EVERY_S
+	_order = session.places()
+	if at_once:
+		_take_step(session)
+		_take_step(session)
+
+
+# One picture's share of the work after the order: the words, or the writing.
+func _take_step(session: RaceSession) -> void:
+	if _waiting != null:
+		_show_waiting()
+	elif not _order.is_empty():
+		_waiting = _standings(session, _order)
+		_order = []
+
+
+func _standings(session: RaceSession, order: Array[String]) -> Standings:
+	var out := Standings.new()
+	out.lap = "Lap %d of %d" % [session.lap_of(order[0]), session.sim.settings.laps]
+	out.order = order
+	for i in order.size():
+		out.rows.append(_words.row(order[i], i, _times[order[i]]))
+	return out
+
+
+func _show_waiting() -> void:
+	_show_lap(_waiting.lap)
 	for i in rows.size():
-		rows[i].visible = i < order.size()
-		if i < order.size():
-			_show_row(i, order[i], _words.row(order[i], i, _times[order[i]]))
+		rows[i].visible = i < _waiting.order.size()
+		if i < _waiting.order.size():
+			_show_row(i, _waiting.order[i], _waiting.rows[i])
+	_waiting = null
 
 
 ## `state`: what the driver of that row's car shows. Their face laughs during a gain and a win.
@@ -205,8 +249,7 @@ func _show_lap(text: String) -> void:
 	if lap.text == text:
 		return
 	writes += 1
-	lap.text = text
-	Style.fit(lap)
+	_put(lap, text)
 	_place_lap()
 
 
@@ -218,15 +261,28 @@ func _show_row(index: int, id: String, words: Words.Row) -> void:
 	# Another car in this row is plain until its own driver is looked at.
 	row.happy = row.happy and row.car == id
 	row.car = id
-	row.tone = words.tone
 	row.face.texture = _face_of(id, row.happy)
-	row.place_label.text = str(index + 1)
-	row.time_label.text = words.text
-	row.split_label.text = words.split
-	row.split_label.add_theme_color_override("font_color", SPLIT_INK[words.tone])
-	for label: Label in [row.place_label, row.time_label, row.split_label]:
-		Style.fit(label)
-	_place_row(index)
+	# A new color restyles the whole label, the dearest part of a write: most writes are a new gap in the same ink.
+	if row.tone != words.tone:
+		row.tone = words.tone
+		row.split_label.add_theme_color_override("font_color", SPLIT_INK[words.tone])
+	var resized := _put(row.place_label, str(index + 1))
+	resized = _put(row.time_label, words.text) or resized
+	resized = _put(row.split_label, words.split) or resized
+	# A row is placed by its labels' sizes alone, and most new gaps are as wide as the last.
+	if resized:
+		_place_row(index)
+
+
+# True when the label's size changed. It takes the size of its words from its own shaping of them: asking the font
+# first shapes them twice.
+func _put(label: Label, text: String) -> bool:
+	if label.text == text:
+		return false
+	var was := label.size
+	label.text = text
+	label.reset_size()
+	return label.size != was
 
 
 func _place_lap() -> void:
