@@ -78,19 +78,17 @@ func test_past_the_rim_a_fixed_push_stays_full_while_held() -> void:
 	_near(scene.pad.read().move, Vector2.ZERO, "lifted")
 
 
-## 1.5 radii are 75.582: 75 up lands, 76 up does not.
-func test_a_fixed_stick_takes_a_finger_within_one_and_a_half_radii() -> void:
+## 150 up is nearly three radii from the rest, still in the thumb's room, as on the direction pad.
+func test_a_fixed_stick_takes_a_finger_anywhere_in_its_room() -> void:
 	await _start(FIXED)
-	_touch(REST + Vector2(0, -75), true)
-	_near(scene.pad.read().move, Vector2.UP, "just inside")
-	_touch(REST + Vector2(0, -75), false)
-	_lands_nowhere(REST + Vector2(0, -76), "just past")
+	_touch(REST + Vector2(0, -150), true)
+	_near(scene.pad.read().move, Vector2.UP, "far up")
 
 
-## The area ends one margin left of the board, x = 113.1; 114 is within reach of the rest but outside it.
-func test_a_fixed_stick_takes_nothing_outside_its_area() -> void:
+## The room ends 0.83 * 390 = 323.7 across.
+func test_a_fixed_stick_takes_nothing_outside_its_room() -> void:
 	await _start(FIXED)
-	_lands_nowhere(Vector2(114, REST.y), "right of the area")
+	_lands_nowhere(Vector2(325, REST.y), "right of the room")
 
 
 ## Near Back (which ends at y = 55.8) and at the area's right edge the floating stick stands where the finger is.

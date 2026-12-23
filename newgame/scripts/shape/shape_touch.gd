@@ -1,5 +1,7 @@
 ## Fingers and the mouse on the Shape Race controls, turned into what shape_controls says. Every finger is followed
-## by its number and holds at most one control, so that none can stay stuck. It draws nothing and knows no nodes.
+## by its number and holds at most one control, so that none can stay stuck. Several may be on the stick: a rolling
+## thumb reports its new contact before it lifts the old one, so the newest one steers. It draws nothing and knows no
+## nodes.
 extends RefCounted
 
 const Controls := preload("res://scripts/shape/shape_controls.gd")
@@ -11,10 +13,9 @@ enum Role { NONE, STICK, GRAB, TURN_CCW, TURN_CW }
 const MOUSE_FINGER := -1
 ## The phone's stick today: a push this small (share of the travel) is none, so a resting thumb does not creep.
 const STICK_DEAD_ZONE := 0.1
-## A fixed stick takes a finger this many radii from its middle: a child's thumb lands near, not on, the ring.
-const FIXED_REACH_RADII := 1.5
 
-## A floating stick stands where the finger lands; a fixed one stays at its resting place.
+## A floating stick stands where the finger lands and is pulled along past its rim; a fixed one stays at its
+## resting place.
 var floating := true
 ## Where the stick stands, while a finger is on it.
 var stick_center: Vector2 = Vector2.ZERO
@@ -24,6 +25,8 @@ var stick_radius_px: float = 0.0
 
 var _layout: Layout
 var _fingers: Dictionary[int, Role] = {}
+## Where each finger on the stick is, in the order they landed: the last one has the stick.
+var _stick_fingers: Dictionary[int, Vector2] = {}
 var _holding: bool = false
 ## A Grab press no step has seen yet: a tap can begin and end between two steps.
 var _tapped: bool = false
@@ -65,6 +68,7 @@ func set_holding(holding: bool) -> void:
 
 func release_all() -> void:
 	_fingers.clear()
+	_stick_fingers.clear()
 	stick_value = Vector2.ZERO
 	_tapped = false
 
@@ -103,15 +107,25 @@ func _press(finger: int, at: Vector2) -> void:
 	# The same number pressing again means its lift got lost.
 	_release(finger)
 	var role := _role_at(at)
-	if role == Role.NONE or is_down(role):
+	# A button is one finger's; the stick goes to the newest.
+	if role == Role.NONE or (role != Role.STICK and is_down(role)):
 		return
 	_fingers[finger] = role
 	if role == Role.GRAB:
 		_tapped = true
 	elif role == Role.STICK:
-		stick_center = at if floating else _layout.stick_rest
-		# A fixed stick pushes as soon as the finger is down; a floating one is at its middle then.
-		_moved(finger, at)
+		_take_stick(finger, at)
+
+
+func _take_stick(finger: int, at: Vector2) -> void:
+	if not floating:
+		stick_center = _layout.stick_rest
+	# Within a radius of the finger that had it, this is the same thumb rolling: the ring stays.
+	elif _stick_fingers.is_empty() or at.distance_to(_stick_fingers[_newest()]) > stick_radius_px:
+		stick_center = at
+	_stick_fingers[finger] = at
+	# A fixed stick pushes as soon as the finger is down; a new floating one is at its middle then.
+	_follow(at)
 
 
 func _role_at(at: Vector2) -> Role:
@@ -124,13 +138,28 @@ func _role_at(at: Vector2) -> Role:
 		return Role.TURN_CCW
 	if _holding and _layout.turn_cw.has_point(at):
 		return Role.TURN_CW
-	var near := floating or at.distance_to(_layout.stick_rest) <= FIXED_REACH_RADII * stick_radius_px
-	return Role.STICK if near and _layout.stick.has_point(at) else Role.NONE
+	return Role.STICK if _layout.takes_stick(at) else Role.NONE
+
+
+## The newest finger on the stick; there must be one.
+func _newest() -> int:
+	return _stick_fingers.keys().back()
 
 
 func _moved(finger: int, at: Vector2) -> void:
-	if _fingers.get(finger, Role.NONE) != Role.STICK:
+	if not _stick_fingers.has(finger):
 		return
+	# An older finger is followed too, to go on from where it is when the newer one lifts.
+	_stick_fingers[finger] = at
+	if finger == _newest():
+		_follow(at)
+
+
+func _follow(at: Vector2) -> void:
+	var from_center := at - stick_center
+	# A floating ring is never more than its radius behind, so that going back works at once.
+	if floating and from_center.length() > stick_radius_px:
+		stick_center = at - from_center.normalized() * stick_radius_px
 	stick_value = push_of((at - stick_center) / stick_radius_px)
 
 
@@ -141,6 +170,10 @@ static func push_of(lean: Vector2) -> Vector2:
 
 
 func _release(finger: int) -> void:
-	if _fingers.get(finger, Role.NONE) == Role.STICK:
-		stick_value = Vector2.ZERO
 	_fingers.erase(finger)
+	if not _stick_fingers.erase(finger):
+		return
+	if _stick_fingers.is_empty():
+		stick_value = Vector2.ZERO
+	else:
+		_follow(_stick_fingers[_newest()])

@@ -105,25 +105,25 @@ func test_the_stick_maps_like_todays() -> void:
 	_near(scene.pad.read().move, Vector2(0.6, 0.8), "past the rim")
 
 
-func test_the_stick_follows_only_its_own_finger() -> void:
+func test_a_second_finger_takes_the_stick_and_gives_it_back() -> void:
 	await _start()
 	_touch(0, _thumb(), true)
 	_drag(0, _thumb() + Vector2(RADIUS, 0))
 	_touch(1, _thumb() - Vector2(0, 80), true)
 	_drag(1, _thumb() - Vector2(RADIUS, 80))
-	_near(scene.pad.touch.stick_center, _thumb(), "center stays")
-	_near(scene.pad.read().move, Vector2(1, 0), "push stays")
+	_near(scene.pad.touch.stick_center, _thumb() - Vector2(0, 80), "the new one's ring")
+	_near(scene.pad.read().move, Vector2(-1, 0), "the new one steers")
 	_touch(1, _thumb(), false)
-	_near(scene.pad.read().move, Vector2(1, 0), "another lift lets nothing go")
+	eq(scene.pad.touch.stick_held(), true, "the first goes on")
 	_touch(0, _thumb(), false)
-	_quiet("after the lift")
+	_quiet("after the lifts")
 
 
-func test_a_touch_outside_the_safe_part_starts_nothing() -> void:
+func test_the_buttons_stay_in_the_safe_part_and_the_stick_takes_the_inset() -> void:
 	var safe := Rect2(40, 0, 764, 390)
 	await _start(PHONE, safe)
 	_touch(0, Vector2(20, 200), true)
-	eq(scene.pad.touch.stick_held(), false, "under the notch")
+	eq(scene.pad.touch.stick_held(), true, "beside the notch")
 	for button: Control in [scene.pad.grab, scene.pad.turn_ccw, scene.pad.turn_cw]:
 		check(safe.encloses(button.get_global_rect()) and button.size.x >= 48.0,
 			"%s at %s" % [button.name, button.get_global_rect()])

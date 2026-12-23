@@ -55,7 +55,7 @@ static func of(puzzle: Puzzle, view: Vector2, safe: Rect2, phone: bool, stick_si
 	out.start = Vector2(picture.position.x + START_INSET, picture.get_center().y)
 	out._zoom = scale
 	out._place_frames(room, scale)
-	out._place_controls(safe, _unit(view))
+	out._place_controls(view, safe)
 	return out
 
 
@@ -73,7 +73,7 @@ func relay(view: Vector2, safe: Rect2) -> void:
 		return
 	var room := _room(view, safe, stick_size)
 	_place_frames(room, minf(_zoom, minf(room.size.x / field.size.x, room.size.y / field.size.y)))
-	_place_controls(safe, _unit(view))
+	_place_controls(view, safe)
 
 
 static func _unit(view: Vector2) -> float:
@@ -183,7 +183,8 @@ func _place_frames(room: Rect2, scale: float) -> void:
 
 ## The stick has all the room left of the frames. The right column has Grab at the bottom, the two Turns above it and
 ## the clock at the top, so that the frames get the whole height.
-func _place_controls(safe: Rect2, unit: float) -> void:
+func _place_controls(view: Vector2, safe: Rect2) -> void:
+	var unit := _unit(view)
 	var margin := MARGIN * unit
 	var corner := safe.end - Vector2.ONE * margin
 	layout.grab = Rect2(corner - Vector2.ONE * GRAB * unit, Vector2.ONE * GRAB * unit)
@@ -195,3 +196,4 @@ func _place_controls(safe: Rect2, unit: float) -> void:
 		corner.x - layout.turn_ccw.position.x, Layout.CLOCK_HEIGHT * unit)
 	layout.stick = Rect2(safe.position, Vector2(layout.board.position.x - margin - safe.position.x, safe.size.y))
 	layout.place_rest(safe, margin, (safe.position.x + layout.board.position.x) / 2.0)
+	layout.place_landing(view, unit)

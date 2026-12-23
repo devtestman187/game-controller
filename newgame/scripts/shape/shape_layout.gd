@@ -35,6 +35,12 @@ const BACK_MIN_PX := 48.0
 ## The stick's travel, as a share of the Grab button's width: about 50 px on a phone, a small child's thumb roll.
 const STICK_RADIUS_SHARE := 0.38
 
+## Beside the field a thumb may land from the view's own left and bottom edges to this far across, and from this far
+## down, in shares of the control unit: about where today's phone takes its direction pad. It may lie over the
+## board, which takes no touch.
+const LANDING_WIDTH := 0.83
+const LANDING_TOP := 0.19
+
 ## The player's stick size, 1 for the normal one. A bigger ring takes what room it needs from the field.
 var stick_size := 1.0
 ## A press here is Back's: it lies in the stick's room but puts no stick down.
@@ -42,8 +48,10 @@ var back := Rect2()
 var board := Rect2()
 var tray := Rect2()
 var clock := Rect2()
-## Where a finger may put the floating stick down.
+## The stick's own part of the screen, free of the board: its column or its end of the band.
 var stick := Rect2()
+## The wider room a thumb may land in too; Back and the buttons win where they overlap it.
+var landing := Rect2()
 ## Where the stick is drawn while nobody touches it.
 var stick_rest := Vector2.ZERO
 var grab := Rect2()
@@ -78,10 +86,12 @@ static func of(view: Vector2, safe: Rect2, size: float = 1.0) -> Same:
 		out._place_field(above, reach)
 		out._place_clock(safe, unit, BAND_CLOCK_HEIGHT)
 		out._place_band(safe, unit)
+		out.landing = Rect2(0, out.stick.position.y, out.stick.end.x, view.y - out.stick.position.y)
 	else:
 		out._place_field(between, parts)
 		out._place_clock(safe, unit, CLOCK_HEIGHT)
 		out._place_columns(safe, unit)
+		out.place_landing(view, unit)
 	out.back = back_rect(safe, unit)
 	return out
 
@@ -95,6 +105,18 @@ func stick_radius() -> float:
 func place_rest(safe: Rect2, margin: float, x: float) -> void:
 	var inset := stick_radius() + margin
 	stick_rest = Vector2(maxf(x, safe.position.x + inset), minf(grab.get_center().y, safe.end.y - inset))
+
+
+## The landing room beside the field; the Turns must be placed, as it stays left of them on a narrow screen.
+func place_landing(view: Vector2, unit: float) -> void:
+	var right := minf(LANDING_WIDTH * unit, turn_ccw.position.x - MARGIN * unit)
+	var top := LANDING_TOP * unit
+	landing = Rect2(0, top, right, view.y - top)
+
+
+## Whether a press here may put the stick down, Back and the buttons aside.
+func takes_stick(at: Vector2) -> bool:
+	return stick.has_point(at) or landing.has_point(at)
 
 
 static func back_rect(safe: Rect2, unit: float) -> Rect2:
