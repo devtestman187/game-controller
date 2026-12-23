@@ -13,6 +13,7 @@ const Reveal := preload("res://scripts/shape/shape_reveal.gd")
 const ModelJob := preload("res://scripts/shape/shape_model_job.gd")
 const Windmill := preload("res://scripts/shape/models/windmill.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
+const Glow := preload("res://scripts/shape/shape_glow.gd")
 
 ## How far under the board's surface the warm-up lies: covered by the plate, and well inside the camera's reach.
 const WARM_DEPTH := 5.0
@@ -64,8 +65,9 @@ func begin(done: Done, puzzle: Puzzle, view: View) -> void:
 	add_child(reveal)
 	reveal.setup(done, puzzle, view.pieces[0].mesh.surface_get_material(0))
 	reveal.add_model(job.ready_arrays())
-	reveal.frame(_screen_size, _layout)
 	reveal.take_over(view)
+	# After take_over: the fireworks fit what the closer view shows too.
+	reveal.frame(_screen_size, _layout)
 	for piece in view.pieces:
 		piece.visible = false
 	reveal.pose(0.0)
@@ -121,7 +123,7 @@ func _warm_up(on: bool) -> void:
 		return
 	if not warm.is_empty():
 		return
-	warm = [Windmill.warm_up_node(), Fireworks.warm_up_node()]
+	warm = [Windmill.warm_up_node(), Fireworks.warm_up_node(), Glow.warm_up_node()]
 	# The fireworks' stage is flat on the board, as in the reveal.
 	warm[1].rotation.x = -PI / 2.0
 	for node in warm:

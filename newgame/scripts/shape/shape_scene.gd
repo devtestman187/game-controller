@@ -267,7 +267,7 @@ func _layout() -> void:
 	if fit != null:
 		fit.relay(size, area)
 	var layout := Layout.of(size, area) if fit == null else fit.layout
-	view.fit(size, layout)
+	view.fit(size, layout, area)
 	celebration.frame(size, layout)
 	clock.place(layout.clock)
 	pad.touch.floating = game == null or game.board.tuning.floating_stick

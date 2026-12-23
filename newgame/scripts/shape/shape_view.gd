@@ -22,6 +22,8 @@ const LAYER_STEP := 0.15
 ## The piece in hand: this much higher, so that its shadow moves away from it, and a little bigger.
 const HELD_LIFT := 6.0
 const HELD_SIZE := 1.08
+## How much of the safe area's height or width the board fills when the ending's camera is closest (the plan's 92%).
+const CLOSE_FILLS := 0.92
 
 var camera: Camera3D
 var board := MeshInstance3D.new()
@@ -33,6 +35,15 @@ var _light := Light.new()
 ## The board with its target lines and without.
 var _lined: ArrayMesh
 var _plain: ArrayMesh
+## The part of the field the board's plate covers.
+var _frame := Constants.BOARD
+## The layout's view and the closest one, and how far the camera is from the first to the second.
+var _home_size := 1.0
+var _home_at := Vector3.ZERO
+var _close_size := 1.0
+var _close_at := Vector3.ZERO
+var _close_shows := Rect2()
+var _closeness := 0.0
 
 
 func _init(shadows: bool = true) -> void:
@@ -62,6 +73,7 @@ func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
 	_lined = Models.board_mesh(puzzle, _kit.material, Kit.CREAM, parts.board_frame)
 	_plain = Models.plate_mesh(_kit.material, Kit.CREAM, parts.board_frame)
 	show_lines(true)
+	_frame = parts.board_frame
 	tray.mesh = Models.tray_mesh(_kit.material, parts.tray_frame)
 	for piece in puzzle.pieces:
 		var node := _kit.instance(Models.piece_mesh(piece, _kit.material), "Piece%d" % pieces.size(), true, self)
@@ -69,11 +81,34 @@ func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
 		place_piece(pieces.size() - 1, Constants.BOARD.position + piece.target, piece.target_angle_deg)
 
 
-func fit(view: Vector2, layout: Layout) -> void:
+## safe: the part of the screen nothing covers, where the closest view stands; without one, the whole screen.
+func fit(view: Vector2, layout: Layout, safe: Rect2 = Rect2()) -> void:
 	camera.make_current()
-	camera.size = view.y / layout.px_per_unit
-	var middle := (view / 2.0 - layout.origin) / layout.px_per_unit
-	camera.position = world_at(middle, CAMERA_HEIGHT)
+	_home_size = view.y / layout.px_per_unit
+	_home_at = world_at((view / 2.0 - layout.origin) / layout.px_per_unit, CAMERA_HEIGHT)
+	var area := safe if safe.has_area() else Rect2(Vector2.ZERO, view)
+	var px := CLOSE_FILLS * minf(area.size.x / _frame.size.x, area.size.y / _frame.size.y)
+	var middle := _frame.get_center() - (area.get_center() - view / 2.0) / px
+	_close_size = view.y / px
+	_close_at = world_at(middle, CAMERA_HEIGHT)
+	_close_shows = Rect2(middle - view / 2.0 / px, view / px)
+	_place_camera()
+
+
+## 0 is the layout's view to the last number, 1 the closest. Only the size and the place change.
+func come_closer(closeness: float) -> void:
+	_closeness = closeness
+	_place_camera()
+
+
+## The part of the field on the screen at the closest.
+func close_shows() -> Rect2:
+	return _close_shows
+
+
+func _place_camera() -> void:
+	camera.size = lerpf(_home_size, _close_size, _closeness)
+	camera.position = _home_at.lerp(_close_at, _closeness)
 
 
 ## Stands every piece where the board has it. Placed pieces keep the picture's order; the others lie over them, the

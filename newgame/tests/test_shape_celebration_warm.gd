@@ -67,7 +67,7 @@ func test_the_count_draws_the_model_and_the_fireworks_under_the_board() -> void:
 	scene.pick("windmill")
 	await settle()
 	var warm := scene.celebration.warm
-	eq(warm.map(func(node: Node3D) -> String: return node.name), ["WarmUp", "FireworksWarmUp"], "both")
+	eq(warm.map(func(node: Node3D) -> String: return node.name), ["WarmUp", "FireworksWarmUp", "GlowWarmUp"], "all")
 	for node in warm:
 		check(node.is_visible_in_tree() and node.get_world_3d() == scene.view.camera.get_world_3d(), "drawn")
 		var at := node.global_position
