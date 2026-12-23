@@ -1,7 +1,6 @@
 ## The rule of loop_b's edges: for a side and a progress, whether a wall or grass lies there, and how far a car's middle
-## may pass the road's edge. Sides are -1 (left of the way of travel, outer) and 1 (right, inner). The hedge's runs are
-## walls, and so is the short gap between them at the upper right; the grass is everywhere else. The depths are measured
-## once per track and read between the samples.
+## may pass the road's edge. Sides are -1 (left of the way of travel, outer) and 1 (right, inner). The hedge's run is
+## a wall; the grass is everywhere else. The depths are measured once per track and read between the samples.
 extends RefCounted
 
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
@@ -75,10 +74,10 @@ func depth(side: float, progress: float) -> float:
 
 func _measure(track: RallyTrack) -> void:
 	_length = track.length()
-	# The grass of the outer side lies from the end of the last run to the start of the first.
-	var runs := LoopB.HEDGE_RUNS
-	_open_from = _progress(track, Vector2(runs[1].z, runs[1].w))
-	_open_tiles = fposmod(_progress(track, Vector2(runs[0].x, runs[0].y)) - _open_from, _length)
+	# The grass of the outer side lies from the hedge's end to its start.
+	var run := LoopB.HEDGE_RUN
+	_open_from = _progress(track, Vector2(run.z, run.w))
+	_open_tiles = fposmod(_progress(track, Vector2(run.x, run.y)) - _open_from, _length)
 	var samples := ceili(_length / SAMPLE_TILES)
 	var shallow := _progress(track, LoopB.SHALLOW_BEND)
 	for i in samples:

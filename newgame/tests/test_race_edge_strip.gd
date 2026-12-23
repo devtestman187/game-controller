@@ -1,0 +1,174 @@
+## loop_b's ground beside the road, as drawn: worn earth out to where a car's outer wheels can reach (half the road,
+## the rule's depth and half the car's width), none at a wall, and the hedge across the upper right gap.
+extends "res://tests/case.gd"
+
+const Strip := preload("res://scripts/race/race_edge_strip.gd")
+const Town := preload("res://scripts/race/race_town_loop_b.gd")
+const Scenery := preload("res://scripts/race/race_scenery.gd")
+const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
+const LoopB := preload("res://scripts/rally/rally_track_loop_b.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const Models := preload("res://scripts/models.gd")
+const Kit := preload("res://scripts/speed_kit.gd")
+
+## A tile is 3.2 units and loop_b's board 18 by 12 tiles.
+const UNITS := 3.2
+const MIDDLE := Vector2(9.0, 6.0)
+## The drawn car's half width: the wheels' middle 0.97 units out and half their 0.45 width, at the race's 1.15,
+## (0.97 + 0.225) * 1.15 / 3.2 = 0.43 tiles.
+const CAR_HALF := 0.43
+## The road is 2 tiles wide.
+const ROAD_HALF := 1.0
+## The edge is ragged by less than this, inward and outward.
+const INSIDE := 0.05
+const OUTSIDE := 0.09
+## Places this far apart along the road count as different stretches of it.
+const STRETCH_APART := 1.5
+const OUTER := -1.0
+const INNER := 1.0
+
+
+func _track() -> RallyTrack:
+	return RallyTrack.by_id("loop_b")
+
+
+func _at(spot: Vector2) -> float:
+	var tile := spot + LoopB.SHIFT
+	return _track().nearest_progress(tile.x, tile.y)
+
+
+# The strip's triangles in board tiles, three points each.
+func _strip() -> PackedVector2Array:
+	var m := Models.Mesher.new()
+	Strip.add(m, _track())
+	var out := PackedVector2Array()
+	if m.triangles() == 0:
+		return out
+	var points: PackedVector3Array = m.mesh(Kit.new().material).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for p in points:
+		out.append(Vector2(p.x, p.z) / UNITS + MIDDLE)
+	return out
+
+
+# Whether the drawn earth covers the place `lateral` tiles to the side of the road's middle.
+func _covered(strip: PackedVector2Array, progress: float, lateral: float) -> bool:
+	var p := _track().point_beside(progress, lateral)
+	var spot := Vector2(p.x, p.y)
+	for i in range(0, strip.size(), 3):
+		if absf(strip[i].x - spot.x) < 1.0 and absf(strip[i].y - spot.y) < 1.0 \
+				and Geometry2D.point_is_inside_triangle(spot, strip[i], strip[i + 1], strip[i + 2]):
+			return true
+	return false
+
+
+# Whether a car on another stretch of road, more than STRETCH_APART away along it, reaches the place beside `progress`:
+# its earth may lie there.
+func _reached_elsewhere(progress: float, lateral: float) -> bool:
+	var track := _track()
+	var edges := RallyEdges.of(track) as RallyEdges
+	var spot := track.point_beside(progress, lateral)
+	var q := Vector2(spot.x, spot.y)
+	for i in floori(track.length() / 0.1):
+		var s := i * 0.1
+		var apart := absf(fposmod(s - progress + track.length() / 2.0, track.length()) - track.length() / 2.0)
+		if apart < STRETCH_APART:
+			continue
+		var c := track.point_at(s)
+		var t := track.tangent_at(s)
+		var off := q - Vector2(c.x, c.y)
+		# The right of the way is (-ty, tx).
+		var side := INNER if off.dot(Vector2(-t.y, t.x)) > 0.0 else OUTER
+		if edges.kind(side, s) == RallyEdges.Kind.GRASS \
+				and off.length() <= ROAD_HALF + edges.depth(side, s) + CAR_HALF + INSIDE:
+			return true
+	return false
+
+
+# Inside the edge there is earth; past it none, unless another stretch of road's earth lies there.
+func _check_edge(strip: PackedVector2Array, progress: float, side: float, want: float) -> void:
+	check(_covered(strip, progress, side * (want - INSIDE)),
+		"progress %.2f side %.0f: no earth at %.2f, want it out to %.2f" % [progress, side, want - INSIDE, want])
+	if not _reached_elsewhere(progress, side * (want + OUTSIDE)):
+		check(not _covered(strip, progress, side * (want + OUTSIDE)),
+			"progress %.2f side %.0f: earth at %.2f, want it only out to %.2f" % [progress, side, want + OUTSIDE, want])
+
+
+func test_the_earth_reaches_as_far_as_a_car_at_full_depth() -> void:
+	var strip := _strip()
+	# The bottom straight's inner side, far from any other road: depth 0.45. 1 + 0.45 + 0.43.
+	_check_edge(strip, _at(Vector2(12.0, 8.4)), INNER, 1.88)
+	# The left straight's inner side: depth 0.45 too.
+	_check_edge(strip, _at(Vector2(0.0, 4.5)), INNER, 1.88)
+	# Inside the first bend: depth 0.3. 1 + 0.3 + 0.43.
+	_check_edge(strip, _at(Vector2(0.556, 0.556)), INNER, 1.73)
+	# Inside the notch's shallower bend: depth 0.15. 1 + 0.15 + 0.43.
+	_check_edge(strip, _at(Vector2(6.70, 3.70)), OUTER, 1.58)
+	# The outer side of the middle leg that goes down to the gap: depth 0.45.
+	_check_edge(strip, _at(Vector2(3.8, 5.5)), OUTER, 1.88)
+
+
+func test_the_earth_narrows_toward_the_hedge() -> void:
+	var strip := _strip()
+	# Half a tile past the hedge's end at the bottom, half of the last tile's depth: 1 + 0.45 / 2 + 0.43.
+	_check_edge(strip, _at(Vector2(7.90, 8.08)) + 0.5, OUTER, 1.655)
+
+
+func test_there_is_no_earth_at_a_wall() -> void:
+	var strip := _strip()
+	check(not strip.is_empty(), "no earth is drawn at all")
+	# The left and right sides, the top, and the gap that was at the upper right.
+	for spot: Vector2 in [Vector2(0.0, 4.5), Vector2(4.0, 0.0), Vector2(14.9, 5.4), Vector2(14.344, 2.956)]:
+		for lateral: float in [1.25, 1.45, 1.8]:
+			check(not _covered(strip, _at(spot), OUTER * lateral), "earth at the wall by %s, %.2f out" % [spot, lateral])
+
+
+func test_the_earth_follows_the_rule_round_the_track() -> void:
+	var strip := _strip()
+	var track := _track()
+	var edges := RallyEdges.of(track) as RallyEdges
+	var walked := 0
+	for step in floori(track.length() / 0.4):
+		var progress := step * 0.4
+		for side: float in [OUTER, INNER]:
+			if edges.kind(side, progress) == RallyEdges.Kind.WALL:
+				continue
+			var want := ROAD_HALF + edges.depth(side, progress) + CAR_HALF
+			check(_covered(strip, progress, side * (want - INSIDE)),
+				"progress %.1f side %.0f: no earth at %.2f" % [progress, side, want - INSIDE])
+			# Another road's earth, or the far side of a tight bend, may lie beyond: only look on free ground.
+			var beyond := track.point_beside(progress, side * (want + OUTSIDE))
+			if track.distance_to_centerline(beyond.x, beyond.y) >= want + OUTSIDE - 0.02 \
+					and not _reached_elsewhere(progress, side * (want + OUTSIDE)):
+				walked += 1
+				check(not _covered(strip, progress, side * (want + OUTSIDE)),
+					"progress %.1f side %.0f: earth past %.2f" % [progress, side, want])
+	check(walked >= 60, "only %d places were looked at beyond the edge" % walked)
+
+
+func test_the_earth_is_part_of_what_stands() -> void:
+	var town := Node3D.new()
+	Scenery.new(Kit.new(), _track()).build(town)
+	var standing := (town.find_child("Standing", false, false) as MeshInstance3D).mesh
+	var colors: PackedColorArray = standing.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	# The picture's worn brown; the mesh keeps colors in bytes.
+	var brown := Vector3(0xc4, 0x96, 0x56) / 255.0
+	var earth := 0
+	for color in colors:
+		earth += 1 if Vector3(color.r, color.g, color.b).distance_to(brown) < 0.01 else 0
+	check(earth >= 300, "only %d points of earth stand in the town" % earth)
+	town.free()
+
+
+func test_the_hedge_closes_the_upper_right_gap() -> void:
+	var m := Models.Mesher.new()
+	Town.hedge(m, _track())
+	var points: PackedVector3Array = m.mesh(Kit.new().material).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var from := _at(Vector2(13.33, 2.43))
+	var to := _at(Vector2(14.40, 3.02))
+	# The hedge stands 1.29 tiles out; no stretch of the gap may be farther than 0.2 tiles from a leaf.
+	for step in 9:
+		var p := _track().point_beside(lerpf(from, to, step / 8.0), -1.29)
+		var near := INF
+		for v in points:
+			near = minf(near, (Vector2(v.x, v.z) / UNITS + MIDDLE).distance_to(Vector2(p.x, p.y)))
+		check(near <= 0.2, "gap at %.2f of the way: hedge %.2f tiles off, want at most 0.2" % [step / 8.0, near])

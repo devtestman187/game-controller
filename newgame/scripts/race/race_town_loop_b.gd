@@ -1,7 +1,7 @@
 ## loop_b's town, place by place, as the approved picture has it: a row of houses round the outside facing the race, a
-## hedge between them and the curb with a gap at the bottom and one at the upper right, woods behind, tree groups at the
-## inner bends, and open lawn under the ranking and round the whale's place. Places are in the look sketch's tiles, as
-## rally_track_loop_b.gd writes its own.
+## hedge between them and the curb with a gap at the bottom, woods behind, tree groups at the inner bends, and open lawn
+## under the ranking and round the whale's place. Places are in the look sketch's tiles, as rally_track_loop_b.gd writes
+## its own.
 extends RefCounted
 
 const Kit := preload("res://scripts/speed_kit.gd")
@@ -10,6 +10,7 @@ const Models := preload("res://scripts/models.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const LoopB := preload("res://scripts/rally/rally_track_loop_b.gd")
 const Map := preload("res://scripts/race/race_map.gd")
+const EdgeStrip := preload("res://scripts/race/race_edge_strip.gd")
 
 ## x, y and the turn about the upright in degrees, so that the door looks at the race. In order along the outside, from
 ## the two at the upper right round to them again; the roof colors go round in this order.
@@ -75,8 +76,10 @@ const HEDGE_OUT_TILES := 1.29
 const HEDGE_PIECE_TILES := 0.28
 
 
-## Adds the hedge to the standing mesh and the repeated things to the parent; returns where they stand, in board tiles.
+## Adds the worn earth and the hedge to the standing mesh and the repeated things to the parent; returns where those
+## things stand, in board tiles.
 static func build(kit: Kit, m: Models.Mesher, track: RallyTrack, parent: Node) -> Array[Vector2]:
+	EdgeStrip.add(m, track)
 	hedge(m, track)
 	var spots: Array[Vector2] = []
 	var all := places(track)
@@ -140,15 +143,15 @@ static func _mesh(kit: Kit, node_name: String) -> ArrayMesh:
 	return m.mesh(kit.material)
 
 
-## The hedge's short pieces with their shade, along its runs.
+## The hedge's short pieces with their shade, along its run.
 static func hedge(m: Models.Mesher, track: RallyTrack) -> void:
-	for run in LoopB.HEDGE_RUNS:
-		var from := _progress(track, Vector2(run.x, run.y))
-		var length := fposmod(_progress(track, Vector2(run.z, run.w)) - from, track.length())
-		var pieces := ceili(length / HEDGE_PIECE_TILES)
-		for i in pieces:
-			_piece(m, Map.on_road(track, from + length * i / pieces, -HEDGE_OUT_TILES, 0.0),
-				Map.on_road(track, from + length * (i + 1) / pieces, -HEDGE_OUT_TILES, 0.0))
+	var run := LoopB.HEDGE_RUN
+	var from := _progress(track, Vector2(run.x, run.y))
+	var length := fposmod(_progress(track, Vector2(run.z, run.w)) - from, track.length())
+	var pieces := ceili(length / HEDGE_PIECE_TILES)
+	for i in pieces:
+		_piece(m, Map.on_road(track, from + length * i / pieces, -HEDGE_OUT_TILES, 0.0),
+			Map.on_road(track, from + length * (i + 1) / pieces, -HEDGE_OUT_TILES, 0.0))
 
 
 static func _progress(track: RallyTrack, spot: Vector2) -> float:

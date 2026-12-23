@@ -160,18 +160,19 @@ func test_no_two_neighbor_houses_share_a_color() -> void:
 					_tile(b.origin)])
 
 
-func test_the_hedge_has_its_gaps_where_the_picture_has_them() -> void:
+func test_the_hedge_has_its_gap_at_the_bottom_only() -> void:
 	var view := await _view("loop_b")
 	var seen := PackedVector2Array()
 	for p in _hedge():
 		seen.append(view.camera.unproject_position(p))
-	# Places read off W2.png: on the hedge at the left, top, right and bottom; then in its two gaps.
-	for spot: Vector2 in [Vector2(85, 790), Vector2(720, 106), Vector2(1840, 760), Vector2(1300, 1030)]:
+	# Places read off W2.png: on the hedge at the left, top, right and bottom, and at the upper right, where the picture
+	# had a gap until the owner's walls closed it; then in the bottom gap.
+	for spot: Vector2 in [Vector2(85, 790), Vector2(720, 106), Vector2(1840, 760), Vector2(1300, 1030),
+			Vector2(1580, 310)]:
 		var near := _nearest(seen, spot)
 		check(near <= 40.0, "hedge is %.0f px from %s, want at most 40" % [near, spot])
-	for spot: Vector2 in [Vector2(760, 1000), Vector2(1580, 310)]:
-		var near := _nearest(seen, spot)
-		check(near >= 80.0, "hedge is %.0f px from %s, want a gap" % [near, spot])
+	var gap := _nearest(seen, Vector2(760, 1000))
+	check(gap >= 80.0, "hedge is %.0f px from the bottom gap's middle, want a gap" % gap)
 
 
 func _nearest(points: PackedVector2Array, spot: Vector2) -> float:
