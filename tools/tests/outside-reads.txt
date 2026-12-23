@@ -24,6 +24,7 @@ check-cache-rename-test.sh | - | a temp copy
 check-cache-test.sh | - | a temp copy
 check-cache-tools-reads-test.sh | - | a temp copy
 check-cache-tools-test.sh | - | a temp copy
+check-cache-versions-test.sh | - | a temp copy and a stand-in Flutter SDK
 check-concurrency-test.sh | * packages/game_kit/pubspec.yaml packages/test_game/pubspec.yaml packages/protocol/pubspec.yaml packages/connection/pubspec.yaml packages/metrics/pubspec.yaml | runs the real check.sh, which globs the systest folder
 check-failfast-test.sh | * packages/game_kit/pubspec.yaml packages/test_game/pubspec.yaml packages/protocol/pubspec.yaml packages/connection/pubspec.yaml packages/metrics/pubspec.yaml | runs the real check.sh, which globs the systest folder
 check-par-test.sh | - | a temp copy

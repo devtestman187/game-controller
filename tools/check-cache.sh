@@ -10,8 +10,8 @@
 # and new untracked files; a deleted file is left out).
 # The runner suite (the frozen runner's script self-tests) keys on tools/ only: the path and content of every
 # file under tools/, plus the same four files; an edit outside tools/ does not rerun it.
-# format and analyze are never cached. A key is complete over repo files only: git-ignored files, the date,
-# installed tool versions, HOME and the machine lock are outside every key.
+# Every key also holds the tool versions (version_line). format and analyze are never cached. A key is complete over
+# repo files and those versions only: git-ignored files, the date, other tools, HOME and the machine lock are outside.
 # Race: a suite is recorded only when its key, taken again after it passed, equals the key taken before the
 # run (cache_record_if_same), so an edit made during the run is never recorded as a pass.
 # The cache file is .dart_tool/check-cache.tsv: one "<suite><TAB><key><TAB><epoch>" line per suite.
@@ -77,19 +77,42 @@ suite_key() {
     [ -f "$root/$f" ] && files+=("$f")
   done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" "${key_files[@]}" \
     ${left_out[@]+"${left_out[@]}"})
-  # One "<blob> <path>" line per file: a rename changes the key even when the order of the contents does not.
-  # No files at all: the hash of an empty list.
-  if [ ${#files[@]} -eq 0 ]; then
-    cache_key="$(git hash-object --stdin < /dev/null)"
-    return 0
-  fi
-  cache_key="$(cd "$root" && blob_lines "${files[@]}" | git hash-object --stdin)"
+  # The versions line, then one "<blob> <path>" line per file: a rename changes the key even when the order of the
+  # contents does not.
+  version_line
+  cache_key="$(cd "$root" && { echo "$cache_versions" && { [ ${#files[@]} -eq 0 ] || blob_lines "${files[@]}"; }; } |
+    git hash-object --stdin)"
 }
 
 # reads_git_state: 0 when a row of the outside-reads table has ! among its paths.
 reads_git_state() {
   awk -F '|' '!/^[[:space:]]*#/ && $2 ~ /(^|[[:space:]])!([[:space:]]|$)/ { found = 1 } END { exit !found }' \
     "$root/tools/tests/outside-reads.txt" 2> /dev/null
+}
+
+# version_line: sets cache_versions to the line of tool versions every remembered key holds, read once per process:
+# Flutter and Dart from the SDK's version files (starting flutter is slow), git, bash, and the file name of the Godot
+# program when GODOT is set. What cannot be read is "unknown".
+cache_versions=""
+version_line() {
+  [ -z "$cache_versions" ] || return 0
+  local bin f text flutter=unknown dart=unknown git=""
+  bin="$(command -v "${CHECK_FLUTTER:-flutter}" 2> /dev/null)"
+  [ ! -L "$bin" ] || bin="$(readlink -f "$bin")"
+  case "$bin" in
+    */bin/*)
+      bin="${bin%/*}"
+      for f in "$bin/cache/flutter.version.json" "${bin%/bin}/version"; do
+        [ -r "$f" ] && text="$(< "$f")" && flutter="$text" && break
+      done
+      f="$bin/cache/dart-sdk/version"
+      [ -r "$f" ] && dart="$(< "$f")"
+      ;;
+  esac
+  git="$(git --version 2> /dev/null)"
+  cache_versions="versions flutter=$flutter dart=$dart git=${git:-unknown} bash=${BASH_VERSION:-unknown}"
+  [ -z "${GODOT:-}" ] || cache_versions+=" godot=${GODOT##*[/\\]}"
+  cache_versions="${cache_versions//[$'\r\n']/ }"
 }
 
 # blob_lines <file>...: one "<blob> <path>" line per file (the current directory is the repository root).
@@ -112,7 +135,8 @@ content_key() {
     cache_key=""
     return 0
   }
-  cache_key="$(git hash-object --stdin <<< "$cache_key")"
+  version_line
+  cache_key="$(git hash-object --stdin <<< "$cache_versions"$'\n'"$cache_key")"
 }
 
 # key_lines <pathspec>...: content_key's lines, unsorted; 1 when no safe key exists.
