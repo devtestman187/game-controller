@@ -23,6 +23,9 @@ const PIECE := '{"id": "p", "shape": {"rect": [10, 10]}, "color": "sky", "at": [
 const PUSH_40 := Vector2(0.770932, 0)
 ## 44 / R = 0.873224 is (0.873224 - 0.1) / 0.9 = 0.859137.
 const PUSH_44 := Vector2(0.859137, 0)
+## Two places more than a radius from AT and from each other.
+const FAR := Vector2(100, 130)
+const FAR_RIGHT := Vector2(250, 250)
 
 var scene: Scene
 
@@ -93,16 +96,178 @@ func test_a_rolling_thumb_keeps_a_fixed_stick() -> void:
 	_roll(REST, "fixed")
 
 
-## 100 up is more than one radius from the old finger: a new place, not a roll.
-func test_a_second_finger_far_off_puts_a_floating_ring_where_it_lands() -> void:
+## 100 up is more than one radius from the old finger: a new place, not a roll. Its ring shows once it pushes.
+func test_a_second_finger_far_off_takes_the_stick_with_its_own_ring_once_it_pushes() -> void:
 	await _start(FLOATING)
 	_touch(0, AT, true)
 	_drag(0, AT + Vector2(40, 0))
 	_touch(1, AT + Vector2(40, -100), true)
-	_near(scene.pad.touch.stick_center, AT + Vector2(40, -100), "center")
-	_push(Vector2.ZERO, "at its middle")
+	_stick(PUSH_40, AT, "still waiting")
 	_drag(1, AT + Vector2(40, -100 - RADIUS))
-	_push(Vector2.UP, "the new one steers")
+	_stick(Vector2.UP, AT + Vector2(40, -100), "the new one steers")
+
+
+## The push and the place of the ring that is drawn.
+func _stick(push: Vector2, ring: Vector2, what: String) -> void:
+	_push(push, what)
+	_near(scene.pad.touch.stick_center, ring, what + " ring")
+
+
+func test_a_far_finger_that_only_rests_changes_nothing_under_a_still_thumb() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_touch(1, FAR, true)
+	_stick(Vector2.ZERO, AT, "both down")
+	_touch(1, FAR, false)
+	_stick(Vector2.ZERO, AT, "the far one lifted")
+
+
+func test_a_far_finger_that_only_rests_changes_nothing_under_a_pushing_thumb() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_stick(PUSH_40, AT, "both down")
+	_drag(1, FAR)
+	_stick(PUSH_40, AT, "resting")
+	_touch(1, FAR, false)
+	_stick(PUSH_40, AT, "the far one lifted")
+
+
+## 0.099R is inside the dead zone. 0.19R is a push of (0.19 - 0.1) / 0.9 = 0.1.
+func test_a_far_finger_takes_the_stick_past_the_dead_zone_and_keeps_it() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_drag(1, FAR - Vector2(0, 0.099 * RADIUS))
+	_stick(PUSH_40, AT, "inside the dead zone")
+	_drag(1, FAR - Vector2(0, 0.19 * RADIUS))
+	_stick(Vector2(0, -0.1), FAR, "just past it")
+	_drag(1, FAR)
+	_stick(Vector2.ZERO, FAR, "back at its middle")
+	_drag(0, AT + Vector2(40, 0))
+	_stick(Vector2.ZERO, FAR, "the older does not steer")
+	_touch(1, FAR, false)
+	_stick(PUSH_40, AT, "the older again")
+
+
+## The newest waiting finger is first in line.
+func test_a_waiting_finger_has_the_stick_at_once_when_the_holder_lifts() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_touch(2, FAR_RIGHT, true)
+	_touch(0, AT, false)
+	_stick(Vector2.ZERO, FAR_RIGHT, "the newest waiting")
+	eq(scene.pad.touch.stick_held(), true, "held")
+	_touch(2, FAR_RIGHT, false)
+	_stick(Vector2.ZERO, FAR, "the other waiting")
+
+
+func test_a_cancelled_finger_drops_its_ring() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_touch(1, FAR, false, true)
+	_stick(PUSH_40, AT, "a waiting one cancelled")
+	_touch(1, FAR, true)
+	_drag(1, FAR - Vector2(0, RADIUS))
+	_touch(1, FAR, false, true)
+	_stick(PUSH_40, AT, "the holder cancelled")
+
+
+## 0.55R is a push of 0.5. A ring kept from the first press, 30 lower, would give a full push.
+func test_the_same_number_pressing_again_drops_its_ring() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_touch(1, FAR - Vector2(0, 30), true)
+	_stick(PUSH_40, AT, "waiting again")
+	_drag(1, FAR - Vector2(0, 30 + 0.55 * RADIUS))
+	_stick(Vector2(0, -0.5), FAR - Vector2(0, 30), "from its new ring")
+
+
+func test_two_fingers_on_a_fixed_stick_steer_by_its_resting_ring() -> void:
+	await _start(FIXED)
+	_touch(0, REST + Vector2(RADIUS, 0), true)
+	_touch(1, REST - Vector2(0, 100), true)
+	_stick(Vector2.UP, REST, "the newer at once")
+	_drag(1, REST)
+	_stick(Vector2.ZERO, REST, "at the middle")
+	_touch(1, REST, false)
+	_stick(Vector2.RIGHT, REST, "the older")
+
+
+## One at AT pushing right, then two far off that push up and right in turn, each 0.5 from its own ring.
+func _three_fingers() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_drag(1, FAR - Vector2(0, 0.55 * RADIUS))
+	_touch(2, FAR_RIGHT, true)
+	_drag(2, FAR_RIGHT + Vector2(0.55 * RADIUS, 0))
+
+
+func test_three_floating_fingers_lifted_newest_first() -> void:
+	await _three_fingers()
+	_stick(Vector2(0.5, 0), FAR_RIGHT, "the third has it")
+	_touch(2, AT, false)
+	_stick(Vector2(0, -0.5), FAR, "the second from its ring")
+	_touch(1, AT, false)
+	_stick(PUSH_40, AT, "the first from its ring")
+	_touch(0, AT, false)
+	_push(Vector2.ZERO, "all lifted")
+	eq(scene.pad.touch.stick_held(), false, "held")
+
+
+func test_three_floating_fingers_lifted_oldest_first() -> void:
+	await _three_fingers()
+	_touch(0, AT, false)
+	_stick(Vector2(0.5, 0), FAR_RIGHT, "the third keeps it")
+	_touch(1, AT, false)
+	_stick(Vector2(0.5, 0), FAR_RIGHT, "still the third")
+	_touch(2, AT, false)
+	_push(Vector2.ZERO, "all lifted")
+	eq(scene.pad.touch.stick_held(), false, "held")
+
+
+func test_a_roll_shares_the_ring_while_a_far_finger_waits() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_drag(0, AT + Vector2(40, 0))
+	_touch(1, FAR, true)
+	_touch(2, AT + Vector2(44, 0), true)
+	_stick(PUSH_44, AT, "the roll has it")
+	_drag(0, AT - Vector2(100, 0))
+	_stick(PUSH_44, AT, "the older does not pull the ring")
+	_touch(0, AT, false)
+	_stick(PUSH_44, AT, "old lifted")
+	_drag(2, AT + Vector2(RADIUS, 0))
+	_stick(Vector2.RIGHT, AT, "the new one steers")
+
+
+func test_a_finger_landing_by_a_waiting_one_shares_its_ring_and_has_the_stick() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_touch(1, FAR, true)
+	_touch(2, FAR + Vector2(0.55 * RADIUS, 0), true)
+	_stick(Vector2(0.5, 0), FAR, "at once")
+
+
+## The newer one drags the shared thumb's ring 150 right and lifts; the older never moved.
+func test_the_older_keeps_its_own_ring_after_a_sharing_finger_pulled_away() -> void:
+	await _start(FLOATING)
+	_touch(0, AT, true)
+	_touch(1, AT + Vector2(10, 0), true)
+	_drag(1, AT + Vector2(150, 0))
+	_stick(Vector2.RIGHT, AT + Vector2(150 - RADIUS, 0), "the newer pulls")
+	_touch(1, AT, false)
+	_stick(Vector2.ZERO, AT, "the older")
 
 
 func test_the_older_finger_goes_on_from_where_it_is_when_the_newer_lifts() -> void:
