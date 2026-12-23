@@ -238,8 +238,8 @@ void main() {
     await until(tester, () => host.service.state.host.port != null, () => 'The host did not start listening');
     expect(host.started, isFalse, reason: 'the case needs a start that is still running');
     await disposeHost(tester, host);
-    // The rest of the start runs after the dispose, as it did on a busy machine.
-    await until(tester, () => host.started, () => 'The start did not finish');
+    // This checks the helper only: PhoneHost.dispose itself does not stop a start that is still running.
+    expect(host.started, isTrue, reason: 'disposeHost lets the start finish before it disposes the host');
   });
 
   testWidgets('E: a paused host whose session file closes late is saved before disposeHost returns', (tester) async {

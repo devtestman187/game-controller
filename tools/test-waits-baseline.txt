@@ -3,7 +3,6 @@ controller_app/test/client_keep_awake_test.dart	runAsync(	2
 controller_app/test/diagnostics_test.dart	runAsync(	5
 controller_app/test/first_host_consent_input_test.dart	runAsync(	3
 controller_app/test/first_host_consent_link_test.dart	runAsync(	2
-controller_app/test/godot_phone_lifecycle_test.dart	runAsync(	10
 controller_app/test/godot_phone_test.dart	runAsync(	10
 controller_app/test/host_app_slow_host_test.dart	DateTime.now(	1
 controller_app/test/host_app_slow_host_test.dart	Stopwatch(	1
