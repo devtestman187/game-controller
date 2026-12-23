@@ -134,6 +134,7 @@ func test_the_choice_back_leads_to_the_start_page() -> void:
 	check(start.buttons[0].is_visible_in_tree(), "start page shown")
 
 
+## No round has started here, so the layout is the plain one at 100 percent and the stick is hidden.
 func test_the_resting_stick_ring_has_a_margin_at_full_size() -> void:
 	for view: Array in VIEWS:
 		var size: Vector2i = view[0]
