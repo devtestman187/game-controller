@@ -12,6 +12,7 @@ const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const Whale := preload("res://scripts/race/race_whale.gd")
 
 ## Screen and safe area: whole screens, and a notch or rounded corner on one side only, left or right.
 const CASES: Array[Array] = [
@@ -30,8 +31,13 @@ const RANK_TEXT_LEAST := 0.025
 const TEXT_LEAST := 0.05
 ## The count's digits, well over the 9 percent they had inside the loop before.
 const COUNT_LEAST := 0.12
-## The middle of the loop: inside it, this far from every part of the road, as a share of the height.
-const MIDDLE_CLEAR := 0.17
+## The count's whole box stays this far from every part of the road and curb, as a share of the height.
+const COUNT_CLEAR := 0.02
+## A curb's width, in tiles.
+const CURB := 0.15
+## The rows' places apart, and where the last of four ends at 1080 (the sketch): shares of the height.
+const PITCH := 56.0 / 1080.0
+const ROWS_END_AT_1080 := 313.0
 ## The ranking stands this close to the safe area's right edge: the share of its width that stays free, and a pixel.
 const EDGE_FREE := 0.025
 ## Half a road, in tiles.
@@ -74,11 +80,11 @@ func _until(session: RaceSession, done: Callable) -> void:
 	check(false, "the race never got there")
 
 
-func _road(view: View, session: RaceSession) -> Array[Vector2]:
+func _road(view: View, session: RaceSession, wide := HALF) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var track := session.sim.track
 	for i in 400:
-		for side: float in [-HALF, -0.5, 0.0, 0.5, HALF]:
+		for side: float in [-wide, -0.5, 0.0, 0.5, wide]:
 			var p := track.point_beside(track.length() * i / 400.0, side)
 			out.append(view.camera.unproject_position(Map.to_world(track, p.x, p.y)))
 	return out
@@ -137,7 +143,8 @@ func _shown(hud: Hud) -> Array[Control]:
 	return out
 
 
-# What is wrong with one picture of the race: its parts against the road, the cars, Back and the safe area.
+# What is wrong with one picture of the race: its parts against the road, the cars, Back and the safe area. The ranking
+# and the clock in its lap's place may have a car behind: they fade for it (test_race_party_fade.gd).
 func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) -> Array[String]:
 	var faults: Array[String] = []
 	var parts := _shown(hud)
@@ -154,7 +161,7 @@ func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) ->
 		if on > 0:
 			faults.append("%s %s covers %d road points" % [part.name, box, on])
 		var hit := cars.filter(func(c: Rect2) -> bool: return box.intersects(c)).size()
-		if hit > 0:
+		if part == hud.count_chip and hit > 0:
 			faults.append("%s %s meets %d cars" % [part.name, box, hit])
 		if box.intersects(back):
 			faults.append("%s %s is where Back stands" % [part.name, box])
@@ -175,8 +182,15 @@ func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect
 		var in_from := safe.end.x - part.get_global_rect().end.x
 		if in_from > EDGE_FREE * safe.size.x + 1.0 or in_from < EDGE_FREE * safe.size.x - 1.0:
 			faults.append("%s is %.0f px in from the right" % [part.name, in_from])
-	if top.get_global_rect().end.y > rows[0].get_global_rect().position.y + 0.5:
-		faults.append("the text is not over the rows")
+	if absf(top.get_global_rect().end.y - rows[0].get_global_rect().position.y) > 1.0:
+		faults.append("the rows do not start right under the text: %s and %s" % [top.get_global_rect(),
+			rows[0].get_global_rect()])
+	for i in range(1, order.size()):
+		var apart := rows[i].position.y - rows[i - 1].position.y
+		if absf(apart - PITCH * screen.y) > 1.0:
+			faults.append("row %d is %.0f px under the last, want %.1f" % [i, apart, PITCH * screen.y])
+	if screen == Vector2i(1920, 1080) and rows[3].get_global_rect().end.y > ROWS_END_AT_1080:
+		faults.append("the rows end at %.0f" % rows[3].get_global_rect().end.y)
 	for i in order.size():
 		var row := rows[i]
 		if row.car != order[i] or row.place_label.text != str(i + 1):
@@ -321,14 +335,18 @@ func test_the_count_stands_alone_and_large_in_the_middle_of_the_loop() -> void:
 			var said := hud.count_chip.label.text
 			eq(said, "3" if seconds == 0.0 else "Go!", "the count")
 			var road := _road(view, session)
-			var middle := hud.count_chip.get_global_rect().get_center()
+			var box := hud.count_chip.get_global_rect()
+			var middle := box.get_center()
 			check(Geometry2D.is_point_in_polygon(middle, _middle_line(view, session)),
 				"%s %s %s: the count is not inside the loop" % [screen, safe, said])
-			var clear := INF
-			for p in road:
-				clear = minf(clear, middle.distance_to(p) / screen.y)
-			check(clear >= MIDDLE_CLEAR, "%s %s %s: the count's middle is %.3f of the height from the road" % [screen,
-				safe, said, clear])
+			var track := session.sim.track
+			var pool := view.camera.unproject_position(Map.to_world(track, Whale.SPOT.x, Whale.SPOT.y))
+			check(middle.distance_to(pool) <= 2.0, "%s %s %s: the count's middle %s, the pool's %s" % [screen, safe,
+				said, middle, pool])
+			var near := box.grow(COUNT_CLEAR * screen.y)
+			var on := _road(view, session, HALF + CURB).filter(func(p: Vector2) -> bool: return near.has_point(p)).size()
+			check(on == 0, "%s %s %s: %d road and curb points within 0.02 of the count's box %s" % [screen, safe, said,
+				on, box])
 			var px := hud.count_chip.label.get_theme_font_size("font_size")
 			check(px >= COUNT_LEAST * screen.y - 0.5, "%s %s: digits %d px" % [screen, safe, px])
 			var cars: Array[Rect2] = []

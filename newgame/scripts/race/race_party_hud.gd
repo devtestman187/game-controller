@@ -14,6 +14,8 @@ const Frame := preload("res://scripts/race/race_party_frame.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const Ranking := preload("res://scripts/race/race_party_ranking.gd")
+const Whale := preload("res://scripts/race/race_whale.gd")
+const Style := preload("res://scripts/style.gd")
 
 ## The floor for a child's text.
 const TEXT_HIGH := 0.05
@@ -21,11 +23,13 @@ const TEXT_HIGH := 0.05
 const COUNT_HIGH := 0.15
 ## The count's box is tighter than a chip's, which leaves the room to its digits.
 const COUNT_PAD := Vector2(0.2, 0.0)
-## The clock has no room above and under its words, so the rows stay close under it.
+## The count's line as a share of its text's size: the font's own, 1.37, is too high for the lawn round the pool.
+const COUNT_LINE := 1.1
+## The clock has no room above and under its words: it stands in the lap line's own height, over the rows.
 const CALL_PAD := Vector2(Chip.PAD_WIDE, 0.0)
-## The middle of the free ground inside each loop, in its board's tiles: the point furthest from its road on the screen.
-## loop_b's is in its wide right half.
-const INFIELD_TILES: Dictionary[String, Vector2] = {"loop_a": Vector2(5.8, 6.8), "loop_b": Vector2(11.55, 7.25)}
+## Where the count stands inside each loop, in its board's tiles: on loop_a the point furthest from its road on the
+## screen, on loop_b the middle of the whale's pool.
+const INFIELD_TILES: Dictionary[String, Vector2] = {"loop_a": Vector2(5.8, 6.8), "loop_b": Whale.SPOT}
 ## A wide board's Back, as shares of the safe height: its width, and how far in from the right edge it ends, which is
 ## left of the ranking's widest row (a lap time with its split).
 const WIDE_BACK_WIDE := 0.17
@@ -41,6 +45,9 @@ var call_chip := Chip.new()
 var card := Places.new()
 
 var _safe := Rect2()
+# The fonts of the clock and the count, each with the room above and under its digits trimmed.
+var _call_font := Style.number_font() as FontVariation
+var _count_font := Style.number_font() as FontVariation
 # What else holds a corner of the screen: a touch host's Back.
 var _taken := Rect2()
 # The middle of the loop on the screen.
@@ -56,6 +63,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	count_chip.pad_share = COUNT_PAD
 	call_chip.pad_share = CALL_PAD
+	call_chip.label.add_theme_font_override("font", _call_font)
+	count_chip.label.add_theme_font_override("font", _count_font)
 	for part: Control in [ranking, count_chip, call_chip, card]:
 		add_child(part)
 	card.again_pressed.connect(again_pressed.emit)
@@ -67,10 +76,12 @@ func _init() -> void:
 
 func lay_out(safe: Rect2) -> void:
 	_safe = safe
-	call_chip.set_font_px(ceili(safe.size.y * TEXT_HIGH))
-	count_chip.set_font_px(roundi(safe.size.y * COUNT_HIGH))
+	var count_px := roundi(safe.size.y * COUNT_HIGH)
+	_fit_line(count_chip, _count_font, count_px, roundi(count_px * COUNT_LINE))
 	card.lay_out(safe)
 	_lay_out_ranking()
+	# The last call takes the lap line's place, and its height.
+	_fit_line(call_chip, _call_font, ceili(safe.size.y * TEXT_HIGH), int(ranking.lap.size.y))
 	_find_loop()
 	_arrange()
 
@@ -90,6 +101,12 @@ func keep_clear(taken: Rect2) -> void:
 	_taken = taken
 	_lay_out_ranking()
 	_arrange()
+
+
+## car_boxes: where the cars show on the screen. delta_s: the race time since the last call.
+func give_way(car_boxes: Array[Rect2], delta_s: float) -> void:
+	ranking.give_way(car_boxes, delta_s)
+	Ranking.fade(call_chip, car_boxes, delta_s)
 
 
 ## delta_s: the race time since the last call.
@@ -165,7 +182,17 @@ func _find_loop() -> void:
 func _lay_out_ranking() -> void:
 	var beside := _taken.end.x <= _safe.end.x - _safe.size.y * WIDE_BACK_IN + 0.5
 	var taken_px := _taken.end.y if _taken.has_area() and not beside else 0.0
-	ranking.lay_out(_safe, taken_px, call_chip.size.y)
+	ranking.lay_out(_safe, taken_px)
+
+
+# The text keeps its size; its line is made `high` px by trimming the empty room above and under it.
+func _fit_line(chip: Chip, font: FontVariation, px: int, high: int) -> void:
+	font.spacing_top = 0
+	font.spacing_bottom = 0
+	var over := maxi(0, ceili(font.get_height(px)) - high)
+	font.spacing_top = -floori(over / 2.0)
+	font.spacing_bottom = -ceili(over / 2.0)
+	chip.set_font_px(px)
 
 
 func _arrange() -> void:

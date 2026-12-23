@@ -39,6 +39,8 @@ const FRAME_S := 1.0 / 60.0
 var camera := Camera3D.new()
 ## The cars by car id, in the grid's order.
 var cars: Dictionary[String, Node3D] = {}
+## Where each car shows on the screen, in the grid's order, kept from picture to picture.
+var car_boxes: Array[Rect2] = []
 
 var _session: RaceSession
 var _kit := Kit.new()
@@ -57,6 +59,8 @@ var _sun: DirectionalLight3D
 var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its shadow from the shadow's, in units.
 var _reach: Dictionary[String, Vector2] = {}
+## By car id: the driver, looked up once, since the boxes are made for every picture.
+var _drivers: Dictionary[String, Node3D] = {}
 
 
 func _init(shadows := false) -> void:
@@ -122,6 +126,7 @@ func _draw(max_aside_step: float) -> void:
 	for body: Node3D in cars.values():
 		_turn_face(body)
 	_part_cars(max_aside_step)
+	_box_cars()
 	var alone := _session.players.size() == 1
 	_pieces.place(_session.sim, _session.players[0].id if alone else "",
 		_session.blend.time_s(_session.sim, _session.draw_share()))
@@ -143,6 +148,28 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 		var hat := SpeedCars.HATS[color]
 		looks.append(CarLook.new(id, color, SpeedCars.CAP_SIDE if hat == "cap" else hat))
 	return looks
+
+
+# Each car's box on the screen, from the same few furthest points its room is worked out from. It makes nothing new:
+# the list and the points are kept.
+func _box_cars() -> void:
+	var at := 0
+	for id: String in cars:
+		var body := cars[id]
+		var driver := _drivers[id]
+		var shadow: Node3D = _cars.shadows[id]
+		var box := Rect2(camera.unproject_position(body.position), Vector2.ZERO)
+		for i in 3:
+			var whole := body.transform
+			if i == 1:
+				whole = body.transform * driver.transform
+			elif i == 2:
+				whole = shadow.transform
+			var points: PackedVector3Array = _outlines[id][i]
+			for p in points:
+				box = box.expand(camera.unproject_position(whole * p))
+		car_boxes[at] = box
+		at += 1
 
 
 # Draws bunched cars apart. It works out where the heads are on the screen's plane, asks for their offsets there, and
@@ -203,12 +230,15 @@ func _ring_players(looks: Array[CarLook]) -> void:
 
 func _outline_cars() -> void:
 	_outlines.clear()
+	_drivers.clear()
+	car_boxes.resize(cars.size())
 	for id: String in cars:
 		var body := cars[id] as MeshInstance3D
 		var own := Frame.outline(body.mesh)
 		own.append_array(Frame.fittings())
 		var driver := body.get_node("Driver") as MeshInstance3D
 		var shadow := _cars.shadows[id] as MeshInstance3D
+		_drivers[id] = driver
 		_outlines[id] = [own, Frame.outline(driver.mesh), Frame.outline(shadow.mesh)]
 		# The driver turns about their own place, so they reach no further than that place and their length.
 		var sat := driver.position.length() + _longest(_outlines[id][1]) * DRIVER_SCALE

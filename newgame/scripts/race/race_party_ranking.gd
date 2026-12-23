@@ -11,6 +11,13 @@ const Style := preload("res://scripts/style.gd")
 ## Text and faces as shares of the safe height, from the sketch: 43 and 51 px of 1080 (the floor for text is 27).
 const TEXT_HIGH := 0.04
 const FACE_HIGH := 0.047
+## From one row to the next, as a share of the safe height: 56 px of 1080, so that four rows end over the road.
+const PITCH_HIGH := 56.0 / 1080.0
+## A car always wins over the ranking: what has one behind it is this solid, out of 1.
+const BEHIND_ALPHA := 0.25
+## How long it takes to give way and to come back; a little under the 0.15 s and 0.3 s asked for.
+const GIVE_WAY_S := 0.12
+const COME_BACK_S := 0.25
 ## The room between place, face and words, and under Back, as shares of the safe height.
 const GAP := 0.012
 ## The share of the safe area that stays free at the top and the right edge.
@@ -81,8 +88,8 @@ func _init() -> void:
 		label.add_theme_color_override("font_outline_color", EDGE_INK)
 
 
-## taken_px: how far down something else holds the corner (0 for nothing). head_px: the room over the rows.
-func lay_out(safe: Rect2, taken_px: float, head_px: float) -> void:
+## taken_px: how far down something else holds the corner (0 for nothing).
+func lay_out(safe: Rect2, taken_px: float) -> void:
 	_high = safe.size.y
 	right_px = roundf(safe.end.x - safe.size.x * EDGE_FREE)
 	top_px = roundf(safe.position.y + safe.size.y * EDGE_FREE)
@@ -93,7 +100,7 @@ func lay_out(safe: Rect2, taken_px: float, head_px: float) -> void:
 		label.add_theme_font_size_override("font_size", px)
 		label.add_theme_constant_override("outline_size", roundi(px * EDGE_SHARE))
 		Style.fit(label)
-	_rows_top = top_px + maxf(head_px, lap.size.y)
+	_rows_top = top_px + lap.size.y
 	_place_lap()
 	for i in rows.size():
 		_place_row(i)
@@ -125,6 +132,26 @@ func refresh(session: RaceSession, delta_s: float) -> void:
 		rows[i].visible = i < order.size()
 		if i < order.size():
 			_show_row(i, order[i], _words.row(order[i], i, _times[order[i]]))
+
+
+## car_boxes: where the cars show on the screen. The lap line and each row give way to one behind them.
+func give_way(car_boxes: Array[Rect2], delta_s: float) -> void:
+	fade(lap, car_boxes, delta_s)
+	for row in rows:
+		fade(row, car_boxes, delta_s)
+
+
+## One part's next step toward faded, with a car behind it, or back to solid. Nothing is made here: it runs each picture.
+static func fade(part: Control, car_boxes: Array[Rect2], delta_s: float) -> void:
+	var box := part.get_global_rect()
+	var solid := 1.0
+	var takes_s := COME_BACK_S
+	for car in car_boxes:
+		if box.intersects(car):
+			solid = BEHIND_ALPHA
+			takes_s = GIVE_WAY_S
+			break
+	part.modulate.a = move_toward(part.modulate.a, solid, (1.0 - BEHIND_ALPHA) / takes_s * delta_s)
 
 
 ## The boxes of everything that shows.
@@ -182,7 +209,8 @@ func _place_row(index: int) -> void:
 	var font := row.time_label.get_theme_font("font")
 	var side := roundf(_high * FACE_HIGH)
 	var gap := roundf(_high * GAP)
-	var high := maxf(side, ceilf(font.get_height(px)))
+	# The rows stand closer than the font's line is high: only its empty room above and under overlaps.
+	var high := roundf(_high * PITCH_HIGH)
 	var number := ceilf(font.get_string_size("8", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	var column := ceilf(font.get_string_size(COLUMN_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	var split_wide := 0.0 if row.split_label.text.is_empty() else row.split_label.size.x + gap

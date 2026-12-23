@@ -101,6 +101,8 @@ func start() -> void:
 		_open_screen()
 	view.show_session(race.session)
 	hud.refresh(race.session, 0.0)
+	# A new race starts solid or faded as it stands, with nothing to slide from.
+	hud.give_way(view.car_boxes, INF)
 	_show_corner()
 	_offer_again()
 	if opening:
@@ -122,6 +124,7 @@ func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 		var passed_s := HostRace.seconds_of(delta_ms, exact_s)
 		view.update(passed_s)
 		hud.refresh(race.session, passed_s)
+		hud.give_way(view.car_boxes, passed_s)
 		_show_corner()
 		_offer_again()
 

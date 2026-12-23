@@ -6,6 +6,8 @@ const Steer := preload("res://scripts/rally/steer.gd")
 const Start := preload("res://scenes/start.tscn")
 const StartPage := preload("res://scripts/start.gd")
 const HostRally := preload("res://scripts/join/host_rally.gd")
+const Map := preload("res://scripts/race/race_map.gd")
+const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 const PARTY_SIZES: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800),
 	Vector2i(956, 440)]
@@ -338,6 +340,30 @@ func test_the_places_card_has_the_only_back_and_again_brings_the_corner_back() -
 	check(not _corner_shown(), "no second Back on the places")
 	await _ok()
 	check(_corner_shown(), "back in the new race")
+
+
+## The point on the ground, in the board's tiles, that shows at `at` on the race screen.
+func _tile_under(at: Vector2) -> Vector2:
+	var camera := host.rally.view.camera
+	var from := camera.project_ray_origin(at)
+	var way := camera.project_ray_normal(at)
+	var ground := from - way * (from.y / way.y)
+	var board := Vector2(host.rally.race.session.sim.track.board_tiles)
+	return Vector2(ground.x, ground.z) / Map.UNITS_PER_TILE + board * 0.5
+
+
+func test_the_race_screens_ranking_gives_way_to_a_car_behind_it() -> void:
+	await _racing_host(false)
+	var row: Control = host.rally.hud.ranking.rows[3]
+	var spot := _tile_under(row.get_global_rect().get_center())
+	var cars := host.rally.race.session.sim.cars
+	for i in 4:
+		var car: RallyCar = cars.values()[0]
+		car.x = spot.x
+		car.y = spot.y
+		tick(PICTURE_MS * 4)
+		await settle()
+	check(row.modulate.a < 0.5, "the row over a car is %.2f" % row.modulate.a)
 
 
 func test_a_host_without_a_touch_screen_has_no_corner_back() -> void:

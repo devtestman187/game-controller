@@ -15,8 +15,6 @@ const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vec
 	Vector2i(956, 440)]
 ## The seat colors 0 to 3: blue, orange, purple, teal.
 const SEAT_COLORS: Array[Color] = [Color("#2e86de"), Color("#f08a24"), Color("#8e5cc9"), Color("#1aa59a")]
-## A car with its driver and hat stays under this height, in units.
-const CAR_HIGH := 5.0
 ## One 8-bit step of a color channel, and a little.
 const COLOR_SLACK := 0.02
 
@@ -240,17 +238,14 @@ func test_a_new_race_starts_over_without_the_card() -> void:
 	eq(hud.count_chip.label.text, "3", "count of the new race")
 
 
-# Road points and the tops of cars on them, as the big screen's camera shows them.
+# Road points as the big screen's camera shows them.
 func _track_on_screen(view: View, session: RaceSession) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var track := session.sim.track
 	for i in 400:
 		for share: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
 			var p := track.point_beside(track.length() * i / 400.0, share * track.road_width)
-			# A car with its hat stays under 5 units.
-			var at := Map.to_world(track, p.x, p.y)
-			out.append(view.camera.unproject_position(at))
-			out.append(view.camera.unproject_position(at + Vector3.UP * CAR_HIGH))
+			out.append(view.camera.unproject_position(Map.to_world(track, p.x, p.y)))
 	return out
 
 
@@ -286,13 +281,14 @@ func _faults_at(size: Vector2i, session: RaceSession, card_up: bool, run_on_s :=
 			if px < least - 0.01:
 				faults.append("%s: %d px is under %.1f of %d" % [text.get("text"), px, least, size.y])
 	if not card_up:
-		faults.append_array(_covering(hud, _track_on_screen(view, session)))
+		faults.append_array(_covering(hud, _track_on_screen(view, session), view.car_boxes))
 	unmount()
 	return faults
 
 
-# Parts of the middle that lie on the track or on each other.
-func _covering(hud: Hud, road: Array[Vector2]) -> Array[String]:
+# Parts of the middle that lie on the track or on each other. The count lies on no car as drawn either; the ranking and
+# its clock may have one behind, and fade for it.
+func _covering(hud: Hud, road: Array[Vector2], cars: Array[Rect2]) -> Array[String]:
 	var faults: Array[String] = []
 	var parts: Array[Control] = []
 	if hud.ranking.visible:
@@ -303,6 +299,10 @@ func _covering(hud: Hud, road: Array[Vector2]) -> Array[String]:
 	for i in parts.size():
 		var box := parts[i].get_global_rect()
 		var on := road.filter(func(p: Vector2) -> bool: return box.has_point(p)).size()
+		if parts[i] == hud.count_chip:
+			var met := cars.filter(func(c: Rect2) -> bool: return box.intersects(c)).size()
+			if met > 0:
+				faults.append("the count %s meets %d cars" % [box, met])
 		if on > 0:
 			faults.append("part %d %s covers %d track points" % [i, box, on])
 		for j in range(i + 1, parts.size()):
