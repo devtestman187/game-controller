@@ -5,101 +5,13 @@
 #
 #   bash tools/tests/newgame-check-test.sh
 #
-# The copy is a temp git repo with the check scripts and a newgame/ folder. GODOT is a stub that logs "import" or
-# "tests-join", "tests-rally", "tests-shape", "tests-party", "tests-party2", "tests-race", "tests-race2" or
-# "tests-rest" (the eight runner groups, told apart by their exact filter; any other filter logs "tests-other") to
-# STUB_LOG and answers as STUB_MODE says: pass, fail, silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or
-# noimport. STUB_ON=<group> limits the bad answer to one group; the others pass.
+# The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The eight runner-group
+# cases (the loop of failed, silent and zero groups) and the two-at-a-time case are in newgame-groups-test.sh, so each
+# script stays well inside its 120 s limit. This file keeps the other 19 cases, in their original order.
 set -u
 
-cd "$(dirname "$0")/../.." || exit 2
-src="$(pwd)"
-tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-newgame-XXXXXX")" || exit 2
-trap 'rm -rf "$tmp"' EXIT
-export TMPDIR="$tmp/tmp"
-mkdir -p "$TMPDIR" || exit 2
+. "$(dirname "$0")/newgame-check-lib.sh"
 
-fails=0
-cases=0
-out="$tmp/out.txt"
-repo="$tmp/repo"
-
-report() { # report <case> <0 passed | 1 failed>
-  cases=$((cases + 1))
-  if [ "$2" = 0 ]; then
-    echo "PASS $1"
-  else
-    echo "FAIL $1"
-    fails=$((fails + 1))
-    sed 's/^/    | /' "$out"
-  fi
-}
-
-mkdir -p "$repo/tools" "$repo/newgame/scripts" "$repo/packages/puzzle_game/puzzles" "$repo/docs"
-for script in check.sh check-par.sh check-cache.sh affected.sh newgame-tests.sh; do
-  [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
-done
-echo "config" > "$repo/newgame/project.godot"
-echo "script" > "$repo/newgame/scripts/a.gd"
-echo "puzzle" > "$repo/packages/puzzle_game/puzzles/boat.json"
-echo "guide" > "$repo/docs/guide.md"
-echo "packages: {}" > "$repo/pubspec.lock"
-echo ".dart_tool/" > "$repo/.gitignore"
-git init -q "$repo"
-git -C "$repo" add . > /dev/null 2>&1
-
-cat > "$tmp/godot" << 'EOF'
-#!/usr/bin/env bash
-case " $* " in
-  *" --import "*)
-    echo import >> "${STUB_LOG:?}"
-    [ "${STUB_MODE:-pass}" = noimport ] && exit 1
-    exit 0
-    ;;
-esac
-group=other
-case "${*: -2}" in
-  "-- --only=test_join_") group=join ;;
-  "-- --only=test_rally_") group=rally ;;
-  "-- --only=test_shape_") group=shape ;;
-  "-- --only=test_race_party_c,test_race_party_p,test_race_party_w") group=party2 ;;
-  "-- --only=test_race_c,test_race_l,test_race_r") group=race2 ;;
-  "-- --skip=test_join_,test_rally_,test_shape_,test_race_") group=rest ;;
-esac
-case "${*: -3}" in
-  "-- --only=test_race_party_ --skip=test_race_party_c,test_race_party_p,test_race_party_w") group=party ;;
-  "-- --only=test_race_ --skip=test_race_party_,test_race_c,test_race_l,test_race_r") group=race ;;
-esac
-echo "tests-$group" >> "${STUB_LOG:?}"
-mode="${STUB_MODE:-pass}"
-if [ -n "${STUB_ON:-}" ] && [ "$STUB_ON" != "$group" ]; then mode=pass; fi
-case "$mode" in
-  fail)
-    echo "FAIL test_a.gd test_the_rule: got 1, want 2"
-    echo "RESULT: FAIL 1 of 3"
-    exit 1
-    ;;
-  silent) echo "SCRIPT ERROR: the runner did not load" ;;
-  zero) echo "RESULT: PASS 0" ;;
-  *) echo "RESULT: PASS 3" ;;
-esac
-EOF
-chmod +x "$tmp/godot"
-
-export STUB_LOG="$tmp/calls.txt" CHECK_DART=true CHECK_FLUTTER=true
-unset CHECK_JOBS CHECK_FAIL_FAST CHECK_SKIP CHECK_CACHE GODOT STUB_MODE
-rc=0
-run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
-  : > "$STUB_LOG"
-  rc=0
-  (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
-}
-calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
-# ran_all: the import first, then each of the eight groups exactly once (the two runs of a pair may log in either order).
-ran_all() {
-  [ "$(head -n 1 "$STUB_LOG")" = import ] &&
-    [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "tests-join tests-party tests-party2 tests-race tests-race2 tests-rally tests-rest tests-shape " ]
-}
 skipped() {
   [ "$rc" = 0 ] && grep -qE '^SKIPPED newgame +\(skipped: no Godot program\)$' "$out" &&
     grep -q '^All checks passed.*Not run: newgame (skipped: no Godot program)\.' "$out" &&
@@ -159,42 +71,6 @@ report "exit 0 without a RESULT: PASS line is a failure" "$r"
 STUB_MODE=noimport run --no-cache newgame
 if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame ' "$out" && [ "$(calls)" = "import" ]; then r=0; else r=1; fi
 report "a failed import fails the check and runs no test" "$r"
-
-# The runner is run eight times (test_join_, test_rally_, test_shape_, the test_race_party_ files in two groups, the
-# other test_race_ files in two groups, then every other file); each group must pass, and a failing or silent group
-# fails the check without stopping the other ones.
-for group in join rally shape party party2 race race2 rest; do
-  STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(23 passed,' "$out" && ran_all; then r=0; else r=1; fi
-  report "a failed $group group fails the check and is counted, and every group still runs" "$r"
-
-  STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(21 passed, ' "$out" && ran_all; then r=0; else r=1; fi
-  report "a $group group with no RESULT line fails the check" "$r"
-
-  STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(21 passed, ' "$out" && ran_all; then r=0; else r=1; fi
-  report "a $group group that says RESULT: PASS 0 fails the check" "$r"
-done
-
-# The eight groups run two at a time (pairs). The stub sleeps 2 s per run, so each pair starts together and ends before
-# the next pair starts: the log reads import, then start start end end for each of the four pairs.
-cat > "$tmp/pair-godot" << 'EOF'
-#!/usr/bin/env bash
-case " $* " in
-  *" --import "*) echo import >> "${STUB_LOG:?}"; exit 0 ;;
-esac
-echo start >> "${STUB_LOG:?}"
-sleep 2
-echo end >> "${STUB_LOG:?}"
-echo "RESULT: PASS 3"
-EOF
-chmod +x "$tmp/pair-godot"
-: > "$STUB_LOG"
-rc=0
-(cd "$repo" && GODOT="$tmp/pair-godot" bash tools/newgame-tests.sh) > "$out" 2>&1 || rc=$?
-if [ "$rc" = 0 ] && [ "$(tr '\n' ' ' < "$STUB_LOG")" = "import start start end end start start end end start start end end start start end end " ]; then r=0; else r=1; fi
-report "the eight groups run two at a time: import, then four pairs that each start together" "$r"
 
 # A stopped script (TERM) leaves no runner process behind. The stub writes its pid to STUB_HOLD and then sleeps 30 s.
 cat > "$tmp/hold-godot" << 'EOF'

@@ -1,0 +1,103 @@
+# The shared setup of the newgame check tests (newgame-check-test.sh and newgame-groups-test.sh): sourced, never run on
+# its own. It is not named *-test.sh, so tools/selftest.sh does not run it.
+#
+#   . "$(dirname "$0")/newgame-check-lib.sh"
+#
+# The copy is a temp git repo with the check scripts (check.sh, check-par.sh, check-cache.sh, affected.sh and
+# newgame-tests.sh) under tools/ and a newgame/ folder. GODOT is a stub that logs "import" or "tests-join",
+# "tests-rally", "tests-shape", "tests-party", "tests-party2", "tests-race", "tests-race2" or "tests-rest" (the eight
+# runner groups, told apart by their exact filter; any other filter logs "tests-other") to STUB_LOG and answers as
+# STUB_MODE says: pass, fail, silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or noimport. STUB_ON=<group>
+# limits the bad answer to one group; the others pass.
+# A caller gets: report, run, calls, ran_all, and the variables tmp, out, repo, rc, fails and cases. The caller runs
+# the RESULT lines itself, at the end of its own file.
+set -u
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
+src="$(pwd)"
+tmp="$(mktemp -d "${TMPDIR:-${TEMP:-/tmp}}/check-newgame-XXXXXX")" || exit 2
+trap 'rm -rf "$tmp"' EXIT
+export TMPDIR="$tmp/tmp"
+mkdir -p "$TMPDIR" || exit 2
+
+fails=0
+cases=0
+out="$tmp/out.txt"
+repo="$tmp/repo"
+
+report() { # report <case> <0 passed | 1 failed>
+  cases=$((cases + 1))
+  if [ "$2" = 0 ]; then
+    echo "PASS $1"
+  else
+    echo "FAIL $1"
+    fails=$((fails + 1))
+    sed 's/^/    | /' "$out"
+  fi
+}
+
+mkdir -p "$repo/tools" "$repo/newgame/scripts" "$repo/packages/puzzle_game/puzzles" "$repo/docs"
+for script in check.sh check-par.sh check-cache.sh affected.sh newgame-tests.sh; do
+  [ -f "$src/tools/$script" ] && cp "$src/tools/$script" "$repo/tools/$script"
+done
+echo "config" > "$repo/newgame/project.godot"
+echo "script" > "$repo/newgame/scripts/a.gd"
+echo "puzzle" > "$repo/packages/puzzle_game/puzzles/boat.json"
+echo "guide" > "$repo/docs/guide.md"
+echo "packages: {}" > "$repo/pubspec.lock"
+echo ".dart_tool/" > "$repo/.gitignore"
+git init -q "$repo"
+git -C "$repo" add . > /dev/null 2>&1
+
+cat > "$tmp/godot" << 'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --import "*)
+    echo import >> "${STUB_LOG:?}"
+    [ "${STUB_MODE:-pass}" = noimport ] && exit 1
+    exit 0
+    ;;
+esac
+group=other
+case "${*: -2}" in
+  "-- --only=test_join_") group=join ;;
+  "-- --only=test_rally_") group=rally ;;
+  "-- --only=test_shape_") group=shape ;;
+  "-- --only=test_race_party_c,test_race_party_p,test_race_party_w") group=party2 ;;
+  "-- --only=test_race_c,test_race_l,test_race_r") group=race2 ;;
+  "-- --skip=test_join_,test_rally_,test_shape_,test_race_") group=rest ;;
+esac
+case "${*: -3}" in
+  "-- --only=test_race_party_ --skip=test_race_party_c,test_race_party_p,test_race_party_w") group=party ;;
+  "-- --only=test_race_ --skip=test_race_party_,test_race_c,test_race_l,test_race_r") group=race ;;
+esac
+echo "tests-$group" >> "${STUB_LOG:?}"
+mode="${STUB_MODE:-pass}"
+if [ -n "${STUB_ON:-}" ] && [ "$STUB_ON" != "$group" ]; then mode=pass; fi
+case "$mode" in
+  fail)
+    echo "FAIL test_a.gd test_the_rule: got 1, want 2"
+    echo "RESULT: FAIL 1 of 3"
+    exit 1
+    ;;
+  silent) echo "SCRIPT ERROR: the runner did not load" ;;
+  zero) echo "RESULT: PASS 0" ;;
+  *) echo "RESULT: PASS 3" ;;
+esac
+EOF
+chmod +x "$tmp/godot"
+
+export STUB_LOG="$tmp/calls.txt" CHECK_DART=true CHECK_FLUTTER=true
+unset CHECK_JOBS CHECK_FAIL_FAST CHECK_SKIP CHECK_CACHE GODOT STUB_MODE
+rc=0
+run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
+  : > "$STUB_LOG"
+  rc=0
+  (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
+}
+calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
+# ran_all: the import first, then each of the eight groups exactly once (the two runs of a pair may log in either order).
+ran_all() {
+  [ "$(head -n 1 "$STUB_LOG")" = import ] &&
+    [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "tests-join tests-party tests-party2 tests-race tests-race2 tests-rally tests-rest tests-shape " ]
+}
