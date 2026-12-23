@@ -11,6 +11,9 @@ const Cars := preload("res://scripts/race/race_cars.gd")
 const Pieces := preload("res://scripts/race/race_pieces.gd")
 const RaceCamera := preload("res://scripts/race/race_camera.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const SpeedCars := preload("res://scripts/speed_cars.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -32,6 +35,10 @@ var _cars: Cars
 var _pieces: Pieces
 var _whale: Whale
 var _camera: RaceCamera
+var _drivers: Dictionary[String, MeshInstance3D] = {}
+var _poses: Poses
+## The race whose drivers are shown.
+var _session: RaceSession
 
 
 ## car_scale is the car size picture setting: 1 is the model as drawn.
@@ -40,6 +47,8 @@ func _init(car_scale := 1.0) -> void:
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels
+	for id: String in cars:
+		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
 	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
 	_camera = RaceCamera.new(self)
 	camera = _camera.camera
@@ -62,6 +71,7 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	if _whale != null:
 		_whale.update(step_s, session, _cars.car_looks())
 	_cars.place(session)
+	_pose_drivers(session, step_s)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
 	_pieces.place(session.sim, RaceSession.PLAYER_ID, time_s)
@@ -75,6 +85,23 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 ## Where the things of the town stand, in tiles.
 func scenery_spots() -> Array[Vector2]:
 	return _scenery.spots
+
+
+# Each driver's pose, and the tip and lift that give it life. The first race, shown before its start, builds every
+# pose's mesh; a later race only starts plain. A driver looks where the car goes: the face is built toward +Z and the
+# car drives toward -Z.
+func _pose_drivers(session: RaceSession, step_s: float) -> void:
+	if _poses == null:
+		_poses = Poses.new(DriverMesh.new(_kit, _cars.car_looks()), session, _drivers)
+	elif session != _session:
+		_poses.restart(session)
+	_session = session
+	_poses.update(step_s, session)
+	var face := Basis(Vector3.UP, PI).scaled(Vector3.ONE * Cars.DRIVER_SCALE)
+	for id in _drivers:
+		var motion := _poses.motion_on(_drivers[id])
+		_drivers[id].transform = Transform3D(motion.tip() * face,
+			SpeedCars.DRIVER_AT + Vector3(0, motion.lift, 0))
 
 
 func _build_board(track: RallyTrack) -> void:

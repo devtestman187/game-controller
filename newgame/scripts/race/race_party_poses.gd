@@ -1,5 +1,6 @@
-## What the drivers show on the big screen: each picture the race's reaction, worn by swapping the driver's mesh. The
-## meshes and all their furthest points are worked out before the race, so a running picture only looks them up.
+## What the drivers show, on the big screen and in the lone phone's race: each picture the race's reaction, worn by
+## swapping the driver's mesh. The meshes and all their furthest points are worked out before the race, so a running
+## picture only looks them up.
 extends RefCounted
 
 const Frame := preload("res://scripts/race/race_party_frame.gd")
@@ -29,11 +30,17 @@ var _shown: Dictionary[String, PackedVector3Array] = {}
 ## `nodes` are the drivers by car id; each is dressed plain at once.
 func _init(meshes: DriverMesh, session: RaceSession, nodes: Dictionary[String, MeshInstance3D]) -> void:
 	_meshes = meshes
-	_reaction = Reaction.new(session.sim)
 	_nodes = nodes
 	for id in nodes:
-		_motions[nodes[id]] = Motion.new()
 		_outline(id)
+	restart(session)
+
+
+## Another race for the same drivers: all plain and at rest again, with nothing built.
+func restart(session: RaceSession) -> void:
+	_reaction = Reaction.new(session.sim)
+	for id in _nodes:
+		_motions[_nodes[id]] = Motion.new()
 	dress()
 
 
