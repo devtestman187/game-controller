@@ -21,6 +21,8 @@ const Device := preload("res://scripts/device.gd")
 const BACK_LEFT := 0.18
 const RALLY_LEFT := 0.52
 const PAIR_WIDE := 0.3
+## A TV may cut this share of its screen off each edge.
+const TV_EDGE_SHARE := 0.025
 
 ## For step(): no exact time is given, so the picture lasted its whole milliseconds.
 const AS_WHOLE_MS := HostRace.AS_WHOLE_MS
@@ -130,7 +132,8 @@ func lay_out(safe: Rect2, back: Button) -> void:
 	if hud != null:
 		hud.lay_out(safe)
 		_place_corner()
-	laps.lay_out(safe, back.get_theme_font_size("font_size"))
+	var edge := get_viewport_rect().size * TV_EDGE_SHARE if is_tv.call() else Vector2.ZERO
+	laps.lay_out(safe, back.get_theme_font_size("font_size"), edge)
 	if button.visible:
 		back.size.x = safe.size.x * PAIR_WIDE
 		back.position.x = safe.position.x + safe.size.x * BACK_LEFT
@@ -146,9 +149,10 @@ func cannot_host() -> void:
 	laps.button.visible = false
 
 
-## Puts a remote's focus on what the Host page offers now. The places card chooses its own.
+## Puts a remote's focus on what the Host page offers now; the "Laps" row keeps it, so that a phone coming or going
+## does not turn the host's next OK into a start. The places card chooses its own.
 func choose(back: Button) -> void:
-	if not racing():
+	if not racing() and not laps.button.has_focus():
 		(button if button.visible else back).grab_focus()
 
 

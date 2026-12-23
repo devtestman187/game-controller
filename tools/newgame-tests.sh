@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd three times, one group after the other, because the runner stops itself after 100 s. The groups split
+# tests/run.gd five times, one group after the other, because the runner stops itself after 100 s. The groups split
 # the test files by name: one --only= run for each prefix in GROUPS_BY_PREFIX, then one --skip= run with all of them, so
 # every file, a new one too, is in exactly one group (no prefix may start another). GODOT names the Godot console
 # program.
@@ -46,7 +46,7 @@ run_group() {
   fi
 }
 
-GROUPS_BY_PREFIX=(test_join_ test_rally_)
+GROUPS_BY_PREFIX=(test_join_ test_rally_ test_shape_ test_race_)
 for prefix in "${GROUPS_BY_PREFIX[@]}"; do
   run_group "${prefix} tests" "--only=$prefix"
 done
