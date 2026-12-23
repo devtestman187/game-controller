@@ -13,14 +13,17 @@ const HELD := Color(Style.ACCENT, 0.9)
 
 var lit := Steer.Kind.NONE
 var _safe := Rect2()
+var _across_px := 0.0
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func lay_out(safe: Rect2) -> void:
+## across_px: a disc's width; the HUD gives less than 2 * RADIUS of the height where the car needs the room.
+func lay_out(safe: Rect2, across_px: float) -> void:
 	_safe = safe
+	_across_px = across_px
 	queue_redraw()
 
 
@@ -31,7 +34,7 @@ func show_held(held: Steer.Kind) -> void:
 
 
 func arrow_rect(side: Steer.Kind) -> Rect2:
-	var across := _safe.size.y * RADIUS * 2.0
+	var across := _across_px
 	var margin := _safe.size.y * MARGIN
 	var left := _safe.position.x + margin
 	if side == Steer.Kind.RIGHT:

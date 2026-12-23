@@ -1,5 +1,5 @@
-## The small map's box on the wide board (loop_b, 18 by 12 tiles): as wide as the board's shape asks, as tall as the map
-## has always been, and clear of the HUD's other parts. loop_a's square box stays as it was.
+## The small map's box on the wide board (loop_b, 18 by 12 tiles): the board's shape, no wider than the car's band
+## leaves, and clear of the HUD's other parts. loop_a's square box stays as tall as it always was.
 extends "res://tests/case.gd"
 
 const FakeRace := preload("res://tests/fake_race.gd")
@@ -17,6 +17,10 @@ const BAR_PX := 21.0
 const MAP_SHARE := 0.3
 ## loop_b's board is 18 tiles wide and 12 tall (rally_track_loop_b.gd), so its box is 1.5 times as wide as tall.
 const LOOP_B_RATIO := 1.5
+## loop_b's box width by hand, under 1.5 times MAP_SHARE of the height on every screen here. The safe areas are 750x369
+## and 862x419 (16:9 or wider: half the width less 0.58 of the height, 375 - 214.02 and 431 - 243.02), then 1186x779 and
+## 1826x1059 (narrower than 16:9: 0.2 of the width).
+const LOOP_B_WIDE_PX: Array[float] = [160.98, 187.98, 237.2, 365.2]
 ## The player's dot is 0.075 of the map's height, and the road is 2 tiles of the longer side, as before.
 const PLAYER_DOT_SHARE := 0.075
 const ROAD_TILES := 2.0
@@ -67,11 +71,11 @@ func _inside(map: HudMap, at: Vector2, what: String) -> void:
 	check(inside, "%s at %s outside the box %s" % [what, at, map.size])
 
 
-func test_loop_b_box_is_as_wide_as_its_board_asks() -> void:
-	for screen in SCREENS:
-		var hud: Hud = await _full_hud("loop_b", screen)
-		_near(hud.map.size.y, _high_px(screen), "height at %s" % screen)
-		_near(hud.map.size.x, _high_px(screen) * LOOP_B_RATIO, "width at %s" % screen)
+func test_loop_b_box_keeps_its_boards_shape_in_the_width_left() -> void:
+	for i in SCREENS.size():
+		var hud: Hud = await _full_hud("loop_b", SCREENS[i])
+		_near(hud.map.size.x, LOOP_B_WIDE_PX[i], "width at %s" % SCREENS[i])
+		_near(hud.map.size.y, LOOP_B_WIDE_PX[i] / LOOP_B_RATIO, "height at %s" % SCREENS[i])
 		unmount()
 
 
@@ -101,8 +105,9 @@ func test_every_loop_point_lies_inside_the_loop_b_box() -> void:
 
 func test_the_dots_and_the_road_are_as_big_in_pixels_as_at_this_height() -> void:
 	var hud: Hud = await _full_hud("loop_b", SCREENS[2])
-	_near(hud.map.dot_radius("you"), _high_px(SCREENS[2]) * PLAYER_DOT_SHARE, "player dot")
-	_near(hud.map.road_px(), _high_px(SCREENS[2]) * ROAD_TILES / LOOP_B_LONGER_TILES * 0.5, "road")
+	var high := LOOP_B_WIDE_PX[2] / LOOP_B_RATIO
+	_near(hud.map.dot_radius("you"), high * PLAYER_DOT_SHARE, "player dot")
+	_near(hud.map.road_px(), high * ROAD_TILES / LOOP_B_LONGER_TILES * 0.5, "road")
 	unmount()
 
 

@@ -207,20 +207,25 @@ func test_back_takes_no_focus_and_the_arrows_keep_steering() -> void:
 	eq(scene.phase, RaceScene.Phase.RACE, "OK does not leave")
 
 
-## The race with every HUD text at its longest and all of them showing.
+## The race with every HUD text at its longest and the count showing.
 func _full_race(size: Vector2i, safe: Rect2) -> RaceScene:
 	var page := await _open(size, safe)
 	var scene := await _running(page, 1)
+	await _show_longest(scene, 3.0)
+	return scene
+
+
+## With countdown_s 0 the count is gone and the last call shows, which waits while the count does.
+func _show_longest(scene: RaceScene, countdown_s: float) -> void:
 	var options := Options.new()
 	options.laps = 10
 	var race := FakeRace.new(options, 1)
 	race.lap_shown = 10
 	race.bolts_shown = 99
-	race.countdown_s = 3.0
+	race.countdown_s = countdown_s
 	race.last_call_s = 10.0
 	scene.hud.refresh(race, Steer.Kind.LEFT, 0.0)
 	await settle()
-	return scene
 
 
 func _check_place_of_back(scene: RaceScene, size: Vector2i, safe: Rect2) -> void:
@@ -232,8 +237,11 @@ func _check_place_of_back(scene: RaceScene, size: Vector2i, safe: Rect2) -> void
 	check(box.position.y - safe.position.y <= safe.size.y * TOP_SHARE, what + " not along the top")
 	var hud := scene.hud
 	var others: Array[Rect2] = [hud.place_chip.get_global_rect(), hud.lap_chip.get_global_rect(),
-		hud.bolts_chip.get_global_rect(), hud.count_chip.get_global_rect(), hud.call_chip.get_global_rect(),
-		hud.map.get_global_rect(), hud.arrows.arrow_rect(Steer.Kind.LEFT), hud.arrows.arrow_rect(Steer.Kind.RIGHT)]
+		hud.bolts_chip.get_global_rect(), hud.map.get_global_rect(), hud.arrows.arrow_rect(Steer.Kind.LEFT),
+		hud.arrows.arrow_rect(Steer.Kind.RIGHT)]
+	for chip: Control in [hud.count_chip, hud.call_chip]:
+		if chip.visible:
+			others.append(chip.get_global_rect())
 	for i in others.size():
 		check(others[i].has_area() and not box.intersects(others[i]), what + " meets part %d %s" % [i, others[i]])
 		check(safe.grow(0.5).encloses(others[i]), "part %d %s outside %s" % [i, others[i], safe])
@@ -244,9 +252,11 @@ func test_back_is_readable_big_and_clear_of_the_hud_at_every_size() -> void:
 		for safe: Rect2 in [Rect2(Vector2.ZERO, size),
 				Rect2(NOTCH_PX, 0, size.x - 2.0 * NOTCH_PX, size.y - BAR_PX)]:
 			var scene := await _full_race(size, safe)
-			_check_place_of_back(scene, size, safe)
-			var report := Readability.check(scene, Vector2(size))
-			eq(report.faults, [] as Array[String], "faults at %s in %s" % [size, safe])
-			# Place, lap, bolts, countdown, last call and Back.
-			eq(report.seen, 6, "texts at %s" % size)
+			for countdown_s: float in [3.0, 0.0]:
+				await _show_longest(scene, countdown_s)
+				_check_place_of_back(scene, size, safe)
+				var report := Readability.check(scene, Vector2(size))
+				eq(report.faults, [] as Array[String], "faults at %s in %s" % [size, safe])
+				# Place, lap, bolts, the countdown or the last call, and Back.
+				eq(report.seen, 5, "texts at %s" % size)
 			unmount()

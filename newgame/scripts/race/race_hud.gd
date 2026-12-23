@@ -26,8 +26,20 @@ const COUNT_HIGH := 0.2
 const COUNT_PAD := Vector2(0.08, 0.0)
 const MARGIN := 0.02
 const MAP_SIDE := 0.3
-const CALL_TOP := 0.16
-## The race's Back takes the top right corner, over the map: the chips already stop short of the map's column.
+## On a screen narrower than this (a tablet) the sizes follow the safe width too, so that the two columns stay clear of
+## the car in the middle. From this shape on, everything is a share of the safe height alone.
+const WIDE_ASPECT := 16.0 / 9.0
+## The most of a narrow screen's safe width for the text, the count, the map with the Back over it and an arrow.
+const TEXT_WIDE := 0.031
+const COUNT_WIDE := 0.11
+const MAP_WIDE := 0.2
+const ARROW_WIDE := 0.13
+## Half the width of the band the player's car drives in, seen from above, as a share of the safe height: measured over
+## a lap at the flattest tilt, where it is widest. A wider screen's map keeps out of it,
+const CAR_BAND := 0.56
+## but is never narrower than this share of the safe width, for its dots to stay readable.
+const MAP_LEAST_WIDE := 0.16
+## The race's Back takes the top right corner, over the map.
 const BACK_TALL := 0.13
 ## The least a child's finger hits, for a low screen.
 const BACK_MIN_PX := 48.0
@@ -57,8 +69,8 @@ var _lap := 0
 var _bolts := -1
 var _count := 0
 var _call := 0
-# Place, lap and bolts, left to right.
-var _row: Array[Chip] = [place_chip, lap_chip, bolts_chip]
+# The chips at the left edge, top to bottom.
+var _column: Array[Chip] = [place_chip, lap_chip, bolts_chip, call_chip]
 
 
 func _init() -> void:
@@ -72,25 +84,41 @@ func _init() -> void:
 
 func lay_out(safe: Rect2) -> void:
 	_safe = safe
-	for chip: Chip in [place_chip, lap_chip, bolts_chip, call_chip]:
-		chip.set_font_px(roundi(safe.size.y * TEXT_HIGH))
-	count_chip.set_font_px(roundi(safe.size.y * COUNT_HIGH))
+	for chip in _column:
+		chip.set_font_px(roundi(_fitted(TEXT_HIGH, TEXT_WIDE)))
+	count_chip.set_font_px(roundi(_fitted(COUNT_HIGH, COUNT_WIDE)))
 	_place_map()
-	arrows.lay_out(safe)
+	arrows.lay_out(safe, _fitted(Arrows.RADIUS * 2.0, ARROW_WIDE))
 	_arrange()
 
 
-## The map is as tall as it always was and as wide as its board asks, in the top right under the Back.
+# A size in pixels: a share of the safe height, and on a narrow screen no more than a share of the safe width.
+func _fitted(high_share: float, wide_share: float) -> float:
+	var px := _safe.size.y * high_share
+	if _safe.size.x < _safe.size.y * WIDE_ASPECT:
+		px = minf(px, _safe.size.x * wide_share)
+	return px
+
+
+## The map has its board's shape, in the top right under the Back: as tall as MAP_SIDE, or smaller where the screen's
+## width asks.
 func _place_map() -> void:
-	map.size = HudMap.box_for(_board, _safe.size.y * MAP_SIDE)
+	var most := _safe.size.x * MAP_WIDE
+	if _safe.size.x >= _safe.size.y * WIDE_ASPECT:
+		var beside := _safe.size.x * 0.5 - _safe.size.y * (CAR_BAND + MARGIN)
+		most = maxf(_safe.size.x * MAP_LEAST_WIDE, beside)
+	var wide := minf(HudMap.box_for(_board, _safe.size.y * MAP_SIDE).x, most)
+	map.size = Vector2(wide, wide * _board.y / _board.x)
 	var corner := back_rect()
 	map.position = Vector2(_safe.end.x - map.size.x - _safe.size.y * MARGIN, corner.end.y + _safe.size.y * MARGIN)
 
 
-## Where the page puts its Back: as wide as the map under it. The HUD itself takes no touch, so the button is not
-## one of its parts.
+## Where the page puts its Back: the top right corner, no wider than the map may be under it. The HUD itself takes no
+## touch, so the button is not one of its parts.
 func back_rect() -> Rect2:
-	return corner_rect(_safe)
+	var corner := corner_rect(_safe)
+	var wide := _fitted(MAP_SIDE, MAP_WIDE)
+	return Rect2(corner.end.x - wide, corner.position.y, wide, corner.size.y)
 
 
 ## The same corner for the party race's two pages, which have no map.
@@ -116,7 +144,8 @@ func refresh(session: RaceSession, held: Steer.Kind, delta_s: float) -> void:
 	_finished = finished
 	arrows.visible = not finished and not tv
 	var call_s := session.last_call_left_s()
-	call_chip.visible = call_s > 0.0
+	# Never with the large count or place: the column has room for one of the two.
+	call_chip.visible = call_s > 0.0 and not count_chip.visible
 	if call_chip.visible and ceili(call_s) != _call:
 		_call = ceili(call_s)
 		call_chip.show_text("Last call! %d" % _call)
@@ -188,15 +217,14 @@ func _show_finish(place: int, delta_s: float) -> void:
 	count_chip.visible = _finish_left_s > 0.0
 
 
-## Texts change width, so the row and the last call are placed again after every change. The count stands under the
-## row's left end in every view: the camera keeps the player's car and the road ahead away from there, while the middle
-## of the screen is the car's.
+## The chips stand in a column at the left edge, the count under it: the camera keeps the player's car and the road
+## ahead in a band around the middle of the screen's width. Placed again after every change, as the last call comes
+## and goes.
 func _arrange() -> void:
 	var margin := _safe.size.y * MARGIN
 	var at := _safe.position + Vector2(margin, margin)
-	for chip in _row:
-		chip.position = at
-		at.x += chip.size.x + margin
-	count_chip.position = Vector2(_safe.position.x + margin, place_chip.position.y + place_chip.size.y + margin)
-	call_chip.position = Vector2(_safe.get_center().x - call_chip.size.x / 2.0,
-		_safe.position.y + _safe.size.y * CALL_TOP)
+	for chip in _column:
+		if chip.visible:
+			chip.position = at
+			at.y += chip.size.y + margin
+	count_chip.position = at

@@ -28,12 +28,13 @@ static func _options(laps: int) -> Options:
 	return options
 
 
-## Every text at its longest, with all parts showing at once.
-func _full_hud(screen: Vector2i) -> Hud:
+## Every text at its longest: with the count showing, or (countdown_s 0) with the last call, which waits while the
+## count shows.
+func _full_hud(screen: Vector2i, countdown_s := 3.0) -> Hud:
 	var race := FakeRace.new(_options(10), 1)
 	race.lap_shown = 10
 	race.bolts_shown = 99
-	race.countdown_s = 3.0
+	race.countdown_s = countdown_s
 	race.last_call_s = 10.0
 	var hud := Hud.new()
 	# The HUD lies over the 3D world, so every text needs its own card.
@@ -72,25 +73,27 @@ func _readable(root: Node, screen: Vector2i, texts: int) -> void:
 
 func test_the_hud_reads_at_every_size_and_stays_in_the_safe_area() -> void:
 	for screen in SCREENS:
-		var hud: Hud = await _full_hud(screen)
-		# Place, lap, bolts, countdown, last call.
-		_readable(hud, screen, 5)
-		_inside_safe(hud, screen)
-		unmount()
+		for countdown_s: float in [3.0, 0.0]:
+			var hud: Hud = await _full_hud(screen, countdown_s)
+			# Place, lap, bolts, the countdown or the last call.
+			_readable(hud, screen, 4)
+			_inside_safe(hud, screen)
+			unmount()
 
 
 func test_the_hud_parts_never_cover_each_other() -> void:
 	for screen in SCREENS:
-		var hud: Hud = await _full_hud(screen)
-		var boxes: Array[Rect2] = [hud.place_chip.get_global_rect(), hud.lap_chip.get_global_rect(),
-			hud.bolts_chip.get_global_rect(), hud.count_chip.get_global_rect(), hud.call_chip.get_global_rect(),
-			hud.map.get_global_rect(), hud.arrows.arrow_rect(Steer.Kind.LEFT),
-			hud.arrows.arrow_rect(Steer.Kind.RIGHT)]
-		for i in boxes.size():
-			check(boxes[i].has_area(), "part %d is empty at %s" % [i, screen])
-			for j in range(i + 1, boxes.size()):
-				check(not boxes[i].intersects(boxes[j]), "parts %d and %d overlap at %s" % [i, j, screen])
-		unmount()
+		for countdown_s: float in [3.0, 0.0]:
+			var hud: Hud = await _full_hud(screen, countdown_s)
+			var boxes: Array[Rect2] = [hud.place_chip.get_global_rect(), hud.lap_chip.get_global_rect(),
+				hud.bolts_chip.get_global_rect(), hud.map.get_global_rect(), hud.arrows.arrow_rect(Steer.Kind.LEFT),
+				hud.arrows.arrow_rect(Steer.Kind.RIGHT),
+				(hud.count_chip if countdown_s > 0.0 else hud.call_chip).get_global_rect()]
+			for i in boxes.size():
+				check(boxes[i].has_area(), "part %d is empty at %s" % [i, screen])
+				for j in range(i + 1, boxes.size()):
+					check(not boxes[i].intersects(boxes[j]), "parts %d and %d overlap at %s" % [i, j, screen])
+			unmount()
 
 
 func test_the_arrows_sit_in_the_lower_corners_clear_of_the_car() -> void:
@@ -361,7 +364,7 @@ func test_finishing_shows_the_place_under_the_chips_for_2_s() -> void:
 		var safe := _safe(SCREENS[0])
 		var at := hud.count_chip.get_global_rect().position
 		var want := Vector2(safe.position.x + 0.02 * safe.size.y,
-			hud.place_chip.get_global_rect().end.y + 0.02 * safe.size.y)
+			hud.bolts_chip.get_global_rect().end.y + 0.02 * safe.size.y)
 		check(at.distance_to(want) < 1.0, "at %s, want %s" % [at, want])
 		hud.refresh(race, Steer.Kind.NONE, 1.9)
 		check(hud.count_chip.visible, "still there after 1.9 s")
@@ -398,9 +401,8 @@ func test_the_finish_place_reads_at_every_size() -> void:
 		hud.refresh(race, Steer.Kind.NONE, 0.1)
 		await settle()
 		eq(hud.count_chip.label.text, "2nd!", "the place at %s" % screen)
-		# Place, lap, bolts, the finish place, last call.
-		_readable(hud, screen, 5)
+		# Place, lap, bolts, the finish place; the last call waits.
+		_readable(hud, screen, 4)
 		_inside_safe(hud, screen)
-		check(not hud.count_chip.get_global_rect().intersects(hud.call_chip.get_global_rect()),
-			"clear of Last call at %s" % screen)
+		check(not hud.call_chip.visible, "Last call with the place at %s" % screen)
 		unmount()

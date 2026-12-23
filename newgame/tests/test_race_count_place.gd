@@ -10,8 +10,11 @@ const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 
 const TILTS: Array[float] = [40.0, 50.0, 80.0]
 const SPEEDS: Array[float] = [1.0, 2.0, 5.0]
-## The count's font is this share of the safe height (the brief: not smaller than before this change).
+## The count's font is this share of the safe height; on a screen narrower than 16:9 it is also at most this share of
+## the safe width, so that the column at the left edge stays narrow.
 const COUNT_SHARE := 0.2
+const COUNT_WIDE_SHARE := 0.11
+const WIDE_ASPECT := 16.0 / 9.0
 ## "The road just ahead": the 2.5 tiles the camera's own rule keeps on the screen, over the road's whole width.
 const AHEAD_TILES := 2.5
 const AHEAD_PIECES := 5
@@ -19,11 +22,6 @@ const STEP_S := 1.0 / 60.0
 ## Pictures judged: every 6th while the count stands, every 3rd while "Go!" lets the car move.
 const COUNT_EVERY := 6
 const GO_EVERY := 3
-## The one case that does not hold: on the 4:3 tablet no place on the screen stays free of the car for the whole of
-## "Go!" at this size, as the car drives across it (Near at every speed, Far from car speed 2). "3, 2, 1" keep clear.
-## Listed by name, so that a change for better or worse shows.
-const GO_NEAR_MISS := "go NEAR 1024x768: over the car"
-const GO_FAR_MISS := "go FAR 1024x768: over the car"
 ## "Go!" and the finish place stay 1 s and 2 s; a little more shows that they have left.
 const FINISH_PICTURES := 126
 
@@ -90,6 +88,13 @@ func _meets_box(shape: PackedVector2Array, box: Rect2) -> bool:
 	return not Geometry2D.intersect_polygons(shape, square).is_empty()
 
 
+func _count_px(safe: Rect2) -> int:
+	var high := safe.size.y * COUNT_SHARE
+	if safe.size.x < safe.size.y * WIDE_ASPECT:
+		high = minf(high, safe.size.x * COUNT_WIDE_SHARE)
+	return roundi(high)
+
+
 # What of the HUD's other parts shows now, by name.
 func _others(hud: Hud) -> Screen:
 	var screen := Screen.new()
@@ -128,7 +133,7 @@ func _broken(run: Run, i: int, car: Array[PackedVector2Array], road_too: bool) -
 		if _meets_box(others.shapes[name], box):
 			out.append("over the " + name)
 	var label := hud.count_chip.label
-	if label.get_theme_font_size("font_size") != roundi(_safe(i).size.y * COUNT_SHARE):
+	if label.get_theme_font_size("font_size") != _count_px(_safe(i)):
 		out.append("font %d" % label.get_theme_font_size("font_size"))
 	if not box.grow(0.5).encloses(label.get_global_rect()) or label.size.x < label.get_minimum_size().x:
 		out.append("text clipped")
@@ -183,30 +188,30 @@ func _run_finish(run: Run) -> void:
 		_step(run, STEP_S)
 
 
-func _count_faults_at(speed: float, known: Array) -> void:
+func _count_faults_at(speed: float) -> void:
 	var run := await _new_run(speed)
 	_run_count(run)
 	for text: String in ["3", "2", "1", "Go!"]:
 		check(run.seen_texts.has(text), "%s was never judged" % text)
 	_run_finish(run)
 	check(run.seen_texts.size() == 5, "the finish place was never judged: %s" % [run.seen_texts.keys()])
-	eq(run.faults.keys(), known, "faults at speed %s" % speed)
+	eq(run.faults.keys(), [], "faults at speed %s" % speed)
 
 
 func test_the_count_and_the_place_keep_clear_at_car_speed_1() -> void:
-	await _count_faults_at(1.0, [GO_NEAR_MISS])
+	await _count_faults_at(1.0)
 
 
 func test_the_count_and_the_place_keep_clear_at_car_speed_2() -> void:
-	await _count_faults_at(2.0, [GO_NEAR_MISS, GO_FAR_MISS])
+	await _count_faults_at(2.0)
 
 
 func test_the_count_and_the_place_keep_clear_at_car_speed_5() -> void:
-	await _count_faults_at(5.0, [GO_NEAR_MISS, GO_FAR_MISS])
+	await _count_faults_at(5.0)
 
 
-# The last call is at its widest with two digits, and the finish place at its widest with "2nd!".
-func test_the_finish_place_and_the_widest_last_call_never_cover_each_other() -> void:
+# The finish place stays 2 s; a little more shows that it has left.
+func test_the_last_call_waits_while_the_finish_place_shows() -> void:
 	for i in SCREENS.size():
 		var options := Options.new()
 		options.laps = 10
@@ -220,8 +225,9 @@ func test_the_finish_place_and_the_widest_last_call_never_cover_each_other() -> 
 		hud.refresh(race, Steer.Kind.NONE, 0.0)
 		var said := hud.count_chip.label.text
 		eq(said, "2nd!", "the place at %s" % SCREENS[i])
-		var count := hud.count_chip.get_global_rect()
-		var last := hud.call_chip.get_global_rect()
-		check(hud.call_chip.visible and not count.intersects(last),
-			"%s: place %s on last call %s" % [SCREENS[i], count, last])
+		check(not hud.call_chip.visible, "%s: the last call shows with the place" % SCREENS[i])
+		hud.refresh(race, Steer.Kind.NONE, 2.1)
+		check(not hud.count_chip.visible, "%s: the place stays" % SCREENS[i])
+		check(hud.call_chip.visible, "%s: the last call never comes back" % SCREENS[i])
+		eq(hud.call_chip.label.text, "Last call! 10", "the last call at %s" % SCREENS[i])
 		unmount()

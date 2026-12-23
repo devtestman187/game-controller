@@ -60,11 +60,11 @@ func _chord(track: RallyTrack, progress: float) -> Vector3:
 	return Vector3(there.x - here.x, 0.0, there.y - here.y) * 3.2
 
 
-# The way ahead as the view takes it: at most 1.5 tiles (4.8 units) to a side, and 0.8 tiles (2.56 units) down the
-# screen, which is +z. Up the screen it is whole.
+# The way ahead as the view takes it: at most 0.75 tiles (2.4 units) to a side, so that the car stays near the middle
+# and the HUD has the sides, and 0.8 tiles (2.56 units) down the screen, which is +z. Up the screen it is whole.
 func _kept(track: RallyTrack, progress: float) -> Vector3:
 	var chord := _chord(track, progress)
-	return Vector3(clampf(chord.x, -4.8, 4.8), 0.0, minf(chord.z, 2.56))
+	return Vector3(clampf(chord.x, -2.4, 2.4), 0.0, minf(chord.z, 2.56))
 
 
 func test_the_way_ahead_is_cut_short_down_the_screen_and_to_the_sides() -> void:
@@ -82,7 +82,7 @@ func test_the_way_ahead_is_cut_short_down_the_screen_and_to_the_sides() -> void:
 		if got.distance_to(_kept(track, i * 0.5)) > 0.01:
 			bad.append("at %.1f: got %s, want %s" % [i * 0.5, got, _kept(track, i * 0.5)])
 		down += int(_chord(track, i * 0.5).z > 2.6)
-		aside += int(absf(_chord(track, i * 0.5).x) > 4.9)
+		aside += int(absf(_chord(track, i * 0.5).x) > 2.5)
 	eq(bad.slice(0, 3), [] as Array[String], "aims")
 	check(down > 0 and aside > 0, "loop_b never looks that far: down %d, aside %d" % [down, aside])
 	camera.free()

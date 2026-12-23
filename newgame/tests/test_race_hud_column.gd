@@ -1,0 +1,120 @@
+## The race's chips stand in one column at the left edge, the count under it, so that the middle of the screen is the
+## car's; on a screen narrower than 16:9 the texts follow the width.
+extends "res://tests/case.gd"
+
+const FakeRace := preload("res://tests/fake_race.gd")
+const Hud := preload("res://scripts/race/race_hud.gd")
+const Options := preload("res://scripts/race/race_options.gd")
+const Steer := preload("res://scripts/rally/steer.gd")
+
+## A 956x440 and an 844x390 phone with their notches (safe 862x419 and 750x369), a 4:3 tablet and a 1080p screen.
+const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector2i(1024, 768), Vector2i(1920, 1080)]
+const NOTCHES: Array[Vector4] = [Vector4(47, 0, 47, 21), Vector4(47, 0, 47, 21), Vector4(0, 0, 0, 0),
+	Vector4(0, 0, 0, 0)]
+## Font sizes by hand. Text: 0.06 of the safe height (25.14, 22.14, 46.08, 64.8), on the tablet 0.034 of the width
+## 0.031 (31.7): at 0.034 "Last call! 10" still met the car at the start tilt. Count: 0.2 of the height (83.8, 73.8,
+## 153.6, 216), on the tablet 0.11 of the width (112.6).
+const TEXT_PX: Array[int] = [25, 22, 32, 65]
+const COUNT_PX: Array[int] = [84, 74, 113, 216]
+## The map's width by hand. Beside the car's band: half the safe width less 0.58 of the safe height (431 - 243.0,
+## 375 - 214.0, 960 - 626.4); on the tablet 0.2 of the width (204.8).
+const MAP_PX: Array[float] = [187.98, 160.98, 204.8, 333.6]
+## The gap and the edge room, as a share of the safe height.
+const GAP_SHARE := 0.02
+
+
+func _safe(i: int) -> Rect2:
+	var notch := NOTCHES[i]
+	return Rect2(notch.x, notch.y, SCREENS[i].x - notch.x - notch.z, SCREENS[i].y - notch.y - notch.w)
+
+
+## The HUD with every text at its longest and the count showing.
+func _hud(i: int, race: FakeRace) -> Hud:
+	race.lap_shown = 10
+	race.bolts_shown = 99
+	race.countdown_s = 3.0
+	var hud := Hud.new()
+	await mount(hud, SCREENS[i])
+	hud.lay_out(_safe(i))
+	hud.refresh(race, Steer.Kind.NONE, 0.0)
+	await settle()
+	return hud
+
+
+func _race() -> FakeRace:
+	var options := Options.new()
+	options.laps = 10
+	return FakeRace.new(options, 1)
+
+
+# Each part stands a gap under the one before it, all at the same left edge.
+func _column(parts: Array[Control], safe: Rect2, what: String) -> void:
+	var gap := safe.size.y * GAP_SHARE
+	var want := safe.position + Vector2(gap, gap)
+	for n in parts.size():
+		var box := parts[n].get_global_rect()
+		check(box.position.distance_to(want) < 0.5, "%s part %d at %s, want %s" % [what, n, box.position, want])
+		want.y = box.end.y + gap
+
+
+# The race starts and "Go!" leaves: 1 s of race time after the countdown, a little more here.
+func _end_count(hud: Hud, race: FakeRace) -> void:
+	race.countdown_s = 0.0
+	hud.refresh(race, Steer.Kind.NONE, 0.0)
+	hud.refresh(race, Steer.Kind.NONE, 2.0)
+	await settle()
+
+
+# Nothing of the HUD that shows lies outside the safe area or over another part.
+func _apart(hud: Hud, i: int, chips: Array[Control], what: String) -> void:
+	var boxes: Array[Rect2] = [hud.map.get_global_rect(), hud.back_rect(),
+		hud.arrows.arrow_rect(Steer.Kind.LEFT), hud.arrows.arrow_rect(Steer.Kind.RIGHT)]
+	for chip in chips:
+		check(chip.visible, "%s: a part is hidden at %s" % [what, SCREENS[i]])
+		boxes.append(chip.get_global_rect())
+	for a in boxes.size():
+		check(_safe(i).grow(0.5).encloses(boxes[a]), "%s: %s outside at %s" % [what, boxes[a], SCREENS[i]])
+		for b in range(a + 1, boxes.size()):
+			check(not boxes[a].intersects(boxes[b]), "%s: parts %d and %d overlap at %s" % [what, a, b, SCREENS[i]])
+
+
+func test_the_chips_stand_in_a_column_with_the_count_under_it_instead_of_the_last_call() -> void:
+	for i in SCREENS.size():
+		var race := _race()
+		race.last_call_s = 10.0
+		var hud: Hud = await _hud(i, race)
+		check(not hud.call_chip.visible, "%s: the last call shows with the count" % SCREENS[i])
+		var parts: Array[Control] = [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.count_chip]
+		_column(parts, _safe(i), "%s with the count" % SCREENS[i])
+		await _end_count(hud, race)
+		parts[3] = hud.call_chip
+		_column(parts, _safe(i), "%s with the last call" % SCREENS[i])
+		unmount()
+
+
+func test_the_column_overlaps_nothing_of_the_hud() -> void:
+	for i in SCREENS.size():
+		var race := _race()
+		race.last_call_s = 10.0
+		var hud: Hud = await _hud(i, race)
+		_apart(hud, i, [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.count_chip], "with the count")
+		await _end_count(hud, race)
+		_apart(hud, i, [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.call_chip], "with the last call")
+		unmount()
+
+
+func test_the_map_leaves_the_car_its_band() -> void:
+	for i in SCREENS.size():
+		var hud: Hud = await _hud(i, _race())
+		var wide := hud.map.get_global_rect().size.x
+		check(absf(wide - MAP_PX[i]) < 0.5, "map %.2f wide at %s, want %.2f" % [wide, SCREENS[i], MAP_PX[i]])
+		unmount()
+
+
+func test_the_texts_follow_the_width_only_on_a_narrow_screen() -> void:
+	for i in SCREENS.size():
+		var hud: Hud = await _hud(i, _race())
+		for chip: Hud.Chip in [hud.place_chip, hud.lap_chip, hud.bolts_chip, hud.call_chip]:
+			eq(chip.label.get_theme_font_size("font_size"), TEXT_PX[i], "text at %s" % SCREENS[i])
+		eq(hud.count_chip.label.get_theme_font_size("font_size"), COUNT_PX[i], "count at %s" % SCREENS[i])
+		unmount()

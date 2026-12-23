@@ -28,9 +28,11 @@ const ROAD_SEEN_TILES := 2.5
 const ROAD_IN := 1.0
 const EASE_S := 0.45
 ## The car stays in view before the look ahead: looking farther down the screen (+z) than this would push the car and
-## its pointer off the top edge, and farther to a side would push it off a 4:3 screen.
+## its pointer off the top edge.
 const AHEAD_MOST_DOWN_TILES := 0.8
-const AHEAD_MOST_ASIDE_TILES := 1.5
+## To a side the look ahead is short, so that the car keeps near the middle of the screen's width and the HUD has both
+## sides. The screen is wider than high, so the road ahead stays in view without it.
+const AHEAD_MOST_ASIDE_TILES := 0.75
 ## Up the screen (-z) the look ahead pushes the car toward the bottom edge, which is nearer the car the flatter the
 ## tilt: it stops where this much ground, in units at full car size, is left for the wind-up key and the wheels.
 const CAR_REACH_DOWN := 2.5
@@ -40,9 +42,6 @@ const CAR_REACH_DOWN := 2.5
 const AIR_HIGH := 9.0
 const RAMP_BEFORE_TILES := 3.5
 const RAMP_AFTER_TILES := Rules.JUMP_TILES_MAX
-## The car so moved down the screen is nearer the camera, where a 4:3 screen shows less to the sides: for each unit of
-## that move, the look to a side is this much shorter.
-const ASIDE_LESS_PER_UNIT := 0.45
 ## The leaned pointer: larger than as built, and lifted up the screen and toward the camera, in units at full car size.
 const POINTER_SCALE := 1.25
 const POINTER_UP := 0.75
@@ -111,9 +110,7 @@ func stand(camera: Camera3D, car_at: Vector3) -> void:
 	var short := maxf(AIR_HIGH / tan(tilt - half) - top, 0.0)
 	var for_road := minf(_offset.z, _road_z - car_at.z - bottom + ROAD_IN)
 	var z := maxf(maxf(_offset.z - short * _by_ramp, for_road), CAR_REACH_DOWN - bottom)
-	var aside := AHEAD_MOST_ASIDE_TILES * Map.UNITS_PER_TILE - maxf(_offset.z - z, 0.0) * ASIDE_LESS_PER_UNIT
-	var ahead := Vector3(clampf(_offset.x, -aside, aside), _offset.y, z)
-	var aim := Vector3(car_at.x, 0.0, car_at.z) + ahead
+	var aim := Vector3(car_at.x, 0.0, car_at.z) + Vector3(_offset.x, _offset.y, z)
 	camera.fov = FOV_DEG
 	camera.transform = Transform3D(basis, aim + basis.z * far)
 
