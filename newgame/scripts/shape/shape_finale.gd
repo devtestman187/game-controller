@@ -59,9 +59,12 @@ func _exit_tree() -> void:
 
 ## A tap, OK or a pad button. The press is used up here, early or not, so it presses nothing on the card that follows.
 ## A finger arrives twice, first as a mouse event and then as a touch, and a button takes either: the touch is used up
-## too, or it would press what the card has just put under the finger.
+## too, or it would press what the card has just put under the finger. The finger's lifting ends the wait for it.
 func _input(event: InputEvent) -> void:
 	var touch := event as InputEventScreenTouch
+	var mouse := event as InputEventMouseButton
+	if mouse != null and not mouse.pressed:
+		_touch_follows = false
 	if _touch_follows and touch != null and touch.pressed:
 		_touch_follows = false
 		get_viewport().set_input_as_handled()

@@ -12,6 +12,16 @@ class Pressed:
 	var back := 0
 
 
+## Counts the touches that nobody used up.
+class TouchSpy:
+	extends Node
+	var seen := 0
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			seen += 1
+
+
 func _count_presses(scene: Scene) -> Pressed:
 	var out := Pressed.new()
 	scene.ending.again_pressed.connect(func() -> void: out.again += 1)
@@ -104,6 +114,28 @@ func test_a_touch_where_again_will_stand_only_skips() -> void:
 	_finger(scene, true)
 	_finger(scene, false)
 	eq([pressed.again, pressed.back], [1, 0], "a new touch presses Again")
+
+
+func test_a_press_whose_touch_never_came_costs_no_later_tap() -> void:
+	var player := await _on_a_phone()
+	var scene := player.scene
+	var pressed := _count_presses(scene)
+	for down: bool in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.device = InputEvent.DEVICE_ID_EMULATION
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.position = scene.ending.again.get_global_rect().get_center()
+		mouse.pressed = down
+		scene.get_viewport().push_input(mouse)
+	await settle()
+	_card_untouched(scene, pressed, "no touch")
+	var spy := TouchSpy.new()
+	scene.add_child(spy)
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(20, 20)
+	touch.pressed = true
+	scene.get_viewport().push_input(touch)
+	eq(spy.seen, 1, "the next finger's touch gets through")
 
 
 func _ok_key(scene: Scene, down: bool, echo: bool) -> void:
