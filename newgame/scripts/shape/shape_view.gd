@@ -30,6 +30,9 @@ var pieces: Array[MeshInstance3D] = []
 
 var _kit := Kit.new()
 var _light := Light.new()
+## The board with its target lines and without.
+var _lined: ArrayMesh
+var _plain: ArrayMesh
 
 
 func _init(shadows: bool = true) -> void:
@@ -56,7 +59,9 @@ func show_puzzle(puzzle: Puzzle, frames: Frames = null) -> void:
 		old.queue_free()
 	pieces.clear()
 	var parts := Frames.new() if frames == null else frames
-	board.mesh = Models.board_mesh(puzzle, _kit.material, Kit.CREAM, parts.board_frame)
+	_lined = Models.board_mesh(puzzle, _kit.material, Kit.CREAM, parts.board_frame)
+	_plain = Models.plate_mesh(_kit.material, Kit.CREAM, parts.board_frame)
+	show_lines(true)
 	tray.mesh = Models.tray_mesh(_kit.material, parts.tray_frame)
 	for piece in puzzle.pieces:
 		var node := _kit.instance(Models.piece_mesh(piece, _kit.material), "Piece%d" % pieces.size(), true, self)
@@ -93,6 +98,20 @@ func show_lies(board_state: Board) -> void:
 ## The base of the piece in hand, over every piece that lies.
 static func held_height(count: int) -> float:
 	return 2 * count * LAYER_STEP + HELD_LIFT
+
+
+## The sun and what surrounds the board (sky light and background), which the ending's evening changes.
+func sun_light() -> DirectionalLight3D:
+	return _light.sun
+
+
+func surroundings() -> Environment:
+	return _light.env
+
+
+## The board's target lines, shown or left out. Both boards are built with the puzzle, so this builds nothing.
+func show_lines(shown: bool) -> void:
+	board.mesh = _lined if shown else _plain
 
 
 ## at is a field point and the angle is clockwise on screen, as the rules count it.

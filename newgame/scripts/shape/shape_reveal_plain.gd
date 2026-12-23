@@ -15,6 +15,7 @@ const View := preload("res://scripts/shape/shape_view.gd")
 const Outline := preload("res://scripts/shape/shape_outline.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
 const Fireworks := preload("res://scripts/shape/shape_fireworks.gd")
+const Evening := preload("res://scripts/shape/shape_evening.gd")
 
 ## The whole ending; the end state then holds.
 const LENGTH_S := 6.0
@@ -74,6 +75,10 @@ var _back: PackedFloat32Array
 var _thick: PackedFloat32Array
 ## For each piece: how much bigger its pop makes it.
 var _grows: PackedFloat32Array
+## The board's picture and its evening, between take_over() and leave().
+var _view: View
+var _evening: Evening
+var _skip_at_s := -1.0
 
 
 ## done is what the ending is handed; material is the one the board's pieces are drawn with.
@@ -131,19 +136,53 @@ func frame(view: Vector2, layout: Layout) -> void:
 	fireworks.position = Vector3(at.x, at.y, FIREWORKS_HEIGHT)
 
 
-## Shows the moment t_s seconds after the ending began; past LENGTH_S it holds. dark: 0 day, 1 dusk.
+## Ties the ending to the board's picture: from the next pose() on, its evening falls and its target lines go as the
+## rise begins. Call it while the view still has the day's light. leave() puts both back.
+func take_over(view: View) -> void:
+	_view = view
+	var sun := view.sun_light()
+	_evening = Evening.new(sun, view.surroundings(), Evening.adds_light(sun))
+
+
+## At t_s, on the clock pose() is given: from now on the ending shows its end, and the day comes back softly.
+func skip(t_s: float) -> void:
+	_skip_at_s = t_s
+	if _evening != null:
+		_evening.go_back(t_s)
+
+
+## The day's light and the board's lines at once. Also happens when the reveal leaves the tree.
+func leave() -> void:
+	if _evening != null:
+		_evening.restore()
+		_evening = null
+	if is_instance_valid(_view):
+		_view.show_lines(true)
+	_view = null
+
+
+func _exit_tree() -> void:
+	leave()
+
+
+## Shows the moment t_s seconds after the ending began; past LENGTH_S it holds. dark (0 day, 1 dusk) counts only
+## without take_over(); after it the evening's own time says how dark it is.
 func pose(t_s: float, dark: float = 0.0) -> void:
 	visible = true
-	_pose_stand(t_s)
-	var thick := soft(part(t_s, CHANGE_AT_S, THICKEN_S))
+	var shown_s := t_s if _skip_at_s < 0.0 else LENGTH_S + t_s - _skip_at_s
+	if _evening != null:
+		dark = _evening.apply(t_s)
+		_view.show_lines(shown_s < CHANGE_AT_S)
+	_pose_stand(shown_s)
+	var thick := soft(part(shown_s, CHANGE_AT_S, THICKEN_S))
 	var step := minf(POP_STEP_S, POP_SPAN_S / maxi(pieces.size() - 1, 1))
 	for i in pieces.size():
-		var sinks := _sinks(i, t_s)
+		var sinks := _sinks(i, shown_s)
 		pieces[i].visible = sinks < 1.0
-		var pop := part(t_s, POP_AT_S + i * step, POP_LONG_S)
+		var pop := part(shown_s, POP_AT_S + i * step, POP_LONG_S)
 		pieces[i].transform = stand.transform * _on_the_stand(i, thick, pop, sinks)
-	fireworks.set_time(t_s)
-	_change(t_s, dark)
+	fireworks.set_time(shown_s)
+	_change(shown_s, dark)
 
 
 ## How far piece i has handed over to a model's part: 0 not at all, 1 gone.

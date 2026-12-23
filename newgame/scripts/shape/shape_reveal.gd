@@ -37,6 +37,11 @@ const BASE_PAST := 1.4
 const SAILS_AFTER_S := 0.95
 const SAIL_DEG_PER_S := 27.0
 const SAIL_EASE_S := 0.5
+## The windows and the sails' cloth: the light in them by day and at dusk, as in the sketch.
+const WINDOW_DAY := 0.35
+const WINDOW_DUSK := 1.0
+const CLOTH_DAY := 0.35
+const CLOTH_DUSK := 0.12
 ## A part not yet there: too small to see, and never zero, which would break its normals.
 const UNSEEN := 0.001
 
@@ -107,6 +112,8 @@ func _change(t_s: float, dark: float) -> void:
 		_parts[i].scale = Vector3(wide, wide, deep)
 	_base.scale = Vector3.ONE * maxf(_bouncy(part(t_s, CHANGE_AT_S + BASE_AFTER_S, BASE_LONG_S), BASE_PAST), UNSEEN)
 	model.place_parts()
+	# The windows come on softly at both ends of the dusk.
+	model.set_lights(lerpf(WINDOW_DAY, WINDOW_DUSK, soft(dark)), lerpf(CLOTH_DAY, CLOTH_DUSK, dark))
 	model.material.set_shader_parameter("burst_light", fireworks.burst_light(t_s, dark))
 
 

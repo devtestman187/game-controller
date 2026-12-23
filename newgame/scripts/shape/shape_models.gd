@@ -37,6 +37,14 @@ static func board_mesh(puzzle: Puzzle, material: Material, plate_color: Color = 
 	return m.mesh(material)
 
 
+## The board without its target lines, for the ending.
+static func plate_mesh(material: Material, plate_color: Color = Kit.CREAM,
+		frame: Rect2 = Constants.BOARD) -> ArrayMesh:
+	var m := Models.Mesher.new()
+	_plate(m, frame, plate_color)
+	return m.mesh(material)
+
+
 static func tray_mesh(material: Material, tray: Rect2 = Constants.TRAY) -> ArrayMesh:
 	var m := Models.Mesher.new()
 	_plate(m, tray, Kit.PLAZA)
