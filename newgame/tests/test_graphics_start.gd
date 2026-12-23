@@ -50,11 +50,11 @@ func test_hidden_on_a_60_screen() -> void:
 
 func test_shown_off_at_first_on_a_fast_screen() -> void:
 	var page := await _start(120.0)
-	eq(_shown(page), "Smoother motion: Off", "text")
+	eq(_shown(page), "Extra smooth: Off", "text")
 
 
 func test_it_stays_hidden_or_shown_after_a_scene() -> void:
-	for pair: Array in [[60.0, ""], [120.0, "Smoother motion: Off"]]:
+	for pair: Array in [[60.0, ""], [120.0, "Extra smooth: Off"]]:
 		var page := await _start(pair[0])
 		page.open("speed")
 		eq(_shown(page), "", "not over the scene")
@@ -68,7 +68,7 @@ func test_touch_switches_and_saves() -> void:
 	if page.motion == null:
 		check(false, "no toggle")
 		return
-	for want: String in ["Smoother motion: On", "Smoother motion: Off"]:
+	for want: String in ["Extra smooth: On", "Extra smooth: Off"]:
 		# A touch reaches a button as the mouse press the engine makes from it.
 		for down: bool in [true, false]:
 			var e := InputEventMouseButton.new()
@@ -89,14 +89,14 @@ func test_keys_and_remote_reach_and_switch_it() -> void:
 	await _key(page, KEY_DOWN)
 	check(page.motion != null and page.motion.has_focus(), "three downs reach the toggle")
 	await _key(page, KEY_ENTER)
-	eq(_shown(page), "Smoother motion: On", "Enter")
+	eq(_shown(page), "Extra smooth: On", "Enter")
 	for down: bool in [true, false]:
 		var e := InputEventJoypadButton.new()
 		e.button_index = JOY_BUTTON_A
 		e.pressed = down
 		_push(page, e)
 	await settle()
-	eq(_shown(page), "Smoother motion: Off", "remote OK")
+	eq(_shown(page), "Extra smooth: Off", "remote OK")
 	eq(page.current, null, "no scene opened")
 
 

@@ -57,11 +57,11 @@ func test_the_shown_rows_name_the_row_the_time_and_both_toggles() -> void:
 	var r := _result("numbers")
 	r.title = "Speed test: race rules"
 	r.smoother_motion = true
-	eq(r.shown_rows(), ["Speed test: race rules, 2026-12-21 10:00", "Smoother motion: On, Super resolution: Off",
+	eq(r.shown_rows(), ["Speed test: race rules, 2026-12-21 10:00", "Extra smooth: On, Sharper picture: Off",
 		"numbers"] as Array[String], "motion on")
 	r.smoother_motion = false
 	r.super_resolution = true
-	eq(r.shown_rows()[1], "Smoother motion: Off, Super resolution: On", "super resolution on")
+	eq(r.shown_rows()[1], "Extra smooth: Off, Sharper picture: On", "super resolution on")
 
 
 func test_a_broken_file_means_no_results() -> void:
@@ -133,7 +133,7 @@ func test_a_finished_run_is_saved_as_the_panel_shows_it() -> void:
 			eq(found[0].shown_rows(), _panel_texts(scene), "the panel's rows")
 		var texts := _panel_texts(scene)
 		check(texts.has("%s, 2026-12-21 14:05" % row[1]), "row and time missing in %s" % [texts])
-		check(texts.has("Smoother motion: On, Super resolution: Off"), "toggles missing in %s" % [texts])
+		check(texts.has("Extra smooth: On, Sharper picture: Off"), "toggles missing in %s" % [texts])
 		unmount()
 
 

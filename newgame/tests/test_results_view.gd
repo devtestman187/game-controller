@@ -115,7 +115,7 @@ func test_one_result_has_no_older_and_the_panel_says_what_it_was() -> void:
 	var page := await _page(_file(1))
 	await _press(page, "LastResults")
 	eq(_button(page, "Older"), null, "no Older")
-	eq(_texts(page), ["Speed test: race rules, 2026-12-21 10:09", "Smoother motion: Off, Super resolution: Off",
+	eq(_texts(page), ["Speed test: race rules, 2026-12-21 10:09", "Extra smooth: Off, Sharper picture: Off",
 		"run 1"] as Array[String], "rows")
 
 

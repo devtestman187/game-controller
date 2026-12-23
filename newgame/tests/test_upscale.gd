@@ -143,16 +143,16 @@ func test_the_toggle_is_hidden_where_not_offered() -> void:
 
 func test_the_toggle_switches_saves_and_hides_behind_a_scene() -> void:
 	var page := await _page(FakeGpu.new())
-	eq(_shown(page), "Super resolution: Off", "at first")
+	eq(_shown(page), "Sharper picture: Off", "at first")
 	if page.upscale == null:
 		return
 	page.upscale.pressed.emit()
-	eq(_shown(page), "Super resolution: On", "pressed")
+	eq(_shown(page), "Sharper picture: On", "pressed")
 	eq(page.graphics.upscaling(), true, "chosen")
 	page.open("speed")
 	eq(_shown(page), "", "not over the scene")
 	page.close()
-	eq(_shown(page), "Super resolution: On", "back")
+	eq(_shown(page), "Sharper picture: On", "back")
 
 
 func test_keys_reach_both_toggles_in_order() -> void:

@@ -70,7 +70,7 @@ func test_every_row_and_both_toggles_fit_each_screen() -> void:
 
 
 func test_arrow_keys_reach_every_target() -> void:
-	# Two columns: speed, race rules / join, Shape Race / Rally / smoother motion, super resolution.
+	# Two columns: speed, race rules / join, Shape Race / Rally / extra smooth, sharper picture.
 	var page := await _start()
 	eq(_focused(page), "Pick_speed", "first")
 	for step: Array in [[KEY_RIGHT, "Pick_rally"], [KEY_DOWN, "Pick_shape"], [KEY_LEFT, "Pick_join"],

@@ -10,7 +10,7 @@ const Pacer := preload("res://scripts/pacer.gd")
 
 enum Kind { COMPUTER, MOBILE }
 
-## The rate with "smoother motion" off, and the one used when the screen's own rate is unknown.
+## The rate with "extra smooth" off, and the one used when the screen's own rate is unknown.
 const BASE_FPS := 60
 ## The toggle is offered only above this: screens reporting 60 are often a little over or under it.
 const OFFER_ABOVE_HZ := 65.0

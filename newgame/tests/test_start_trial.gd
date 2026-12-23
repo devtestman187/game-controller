@@ -76,7 +76,7 @@ func test_the_race_rules_row_runs_the_speed_test_with_the_rules() -> void:
 
 
 func test_arrows_walk_the_grid_in_order() -> void:
-	# Two columns: speed, race rules / join, Shape Race / Rally / smoother motion.
+	# Two columns: speed, race rules / join, Shape Race / Rally / extra smooth.
 	var page := await _start()
 	eq(_focused(page), "Pick_speed", "first")
 	for step: Array in [[KEY_RIGHT, "Pick_rally"], [KEY_DOWN, "Pick_shape"], [KEY_LEFT, "Pick_join"],

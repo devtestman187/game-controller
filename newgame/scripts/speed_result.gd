@@ -18,7 +18,7 @@ var rows: Array[String] = []
 func shown_rows() -> Array[String]:
 	var out: Array[String] = ["%s, %s" % [title, at]]
 	if not search:
-		out.append("Smoother motion: %s, Super resolution: %s" % [_on_off(smoother_motion),
+		out.append("Extra smooth: %s, Sharper picture: %s" % [_on_off(smoother_motion),
 			_on_off(super_resolution)])
 	out.append_array(rows)
 	return out

@@ -53,7 +53,7 @@ var results: SpeedResults
 var scenes: Array[Dictionary] = SCENES.duplicate()
 ## The frame rate toggle, hidden on a screen that shows no more than about 60 pictures a second.
 var motion: Button = null
-## The super resolution toggle, hidden where MetalFX Spatial cannot run.
+## The sharper picture toggle, hidden where MetalFX Spatial cannot run.
 var upscale: Button = null
 
 ## "Last results", shown only when a speed result is kept.
@@ -222,8 +222,7 @@ func _switch_upscale() -> void:
 
 
 func _name_upscale() -> void:
-	# Placeholder words: the owner picks them.
-	upscale.text = "Super resolution: " + ("On" if graphics.upscaling() else "Off")
+	upscale.text = "Sharper picture: " + ("On" if graphics.upscaling() else "Off")
 
 
 func _switch_motion() -> void:
@@ -233,8 +232,7 @@ func _switch_motion() -> void:
 
 
 func _name_motion() -> void:
-	# Placeholder words: the owner picks them.
-	motion.text = "Smoother motion: " + ("On" if graphics.high_fps() else "Off")
+	motion.text = "Extra smooth: " + ("On" if graphics.high_fps() else "Off")
 
 
 ## The paper covers the whole screen; everything on it keeps to the safe area.
