@@ -16,9 +16,15 @@ const ARROW_RIM := 0.16
 ## How far a shape's color lies in front of its rim.
 const LAYER_LIFT := 0.08
 ## A puff is a little cloud of balls, as (x, y, radius): one ball alone reads as one more white hand.
-const PUFF_BALLS: Array[Vector3] = [Vector3(0.0, 0.1, 0.72), Vector3(-0.62, -0.18, 0.5), Vector3(0.62, -0.12, 0.54),
-	Vector3(0.2, 0.55, 0.42)]
+const PUFF_BALLS: Array[Vector3] = [Vector3(0.0, 0.05, 0.7), Vector3(-0.62, -0.12, 0.5), Vector3(0.62, -0.08, 0.54),
+	Vector3(0.2, 0.28, 0.42)]
 const PUFF_DETAIL := Vector2i(10, 6)
+## A ball's height and depth as shares of its width: a puff is flat, a hand is round.
+const PUFF_FLAT := Vector3(1.0, 0.6, 0.5)
+## Cool light gray-blue, not the gloves' white, with the same balls a step darker showing under it.
+const PUFF_LIGHT := Color("#c4d6ea")
+const PUFF_SHADE := Color("#93a9c8")
+const PUFF_UNDER := Vector3(0.0, -0.2, -0.3)
 
 
 static func star() -> ArrayMesh:
@@ -35,12 +41,14 @@ static func arrow() -> ArrayMesh:
 	return m.mesh(_unlit())
 
 
-## A white cloud about 1 in radius, lit like the cars, so that its balls have a round side.
-static func puff(kit: Kit) -> ArrayMesh:
+## A flat cloud about 1 in radius, unlit, so that it keeps its color in sun and shade.
+static func puff() -> ArrayMesh:
 	var m := Models.Mesher.new()
 	for ball in PUFF_BALLS:
-		m.ball(Vector3(ball.x, ball.y, 0.0), Vector3.ONE * ball.z, Kit.WHITE, PUFF_DETAIL)
-	return m.mesh(kit.material)
+		var at := Vector3(ball.x, ball.y, 0.0)
+		m.ball(at + PUFF_UNDER, PUFF_FLAT * ball.z, PUFF_SHADE, PUFF_DETAIL)
+		m.ball(at, PUFF_FLAT * ball.z, PUFF_LIGHT, PUFF_DETAIL)
+	return m.mesh(_unlit())
 
 
 static func _unlit() -> StandardMaterial3D:

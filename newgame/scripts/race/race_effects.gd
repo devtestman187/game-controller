@@ -10,6 +10,8 @@ const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Reaction := preload("res://scripts/race/race_reaction.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const WinStars := preload("res://scripts/race/race_win_stars.gd")
 
 enum Shape { ARROW, KNOCK_STARS, WIN_STARS, PUFFS }
 
@@ -29,10 +31,11 @@ const HEAD_HALF := 0.95
 ## From the head's middle, in head half widths, x to the right and y up on the screen (from the sketch).
 const ARROW_AT: Array[Vector2] = [Vector2(1.85, 0.35)]
 const KNOCK_AT: Array[Vector2] = [Vector2(-1.35, 0.95), Vector2(0.0, 1.45), Vector2(1.35, 0.95)]
-const WIN_AT: Array[Vector2] = [Vector2(-1.75, 1.2), Vector2(-0.55, 1.85), Vector2(1.65, 1.6), Vector2(1.95, -0.35),
-	Vector2(-1.95, -0.35)]
-## The puffs at the front bumper, in the car's units.
-const PUFF_AT: Array[Vector3] = [Vector3(-1.2, 0.6, -2.2), Vector3(0.0, 0.7, -2.8), Vector3(1.2, 0.6, -2.2)]
+## The winner's stars' places with no hand in the way; race_win_stars.gd moves them along their arc.
+const WIN_AT: Array[Vector2] = [Vector2(-1.58, 1.06), Vector2(-0.56, 1.82), Vector2(1.37, 1.32), Vector2(1.87, -0.33),
+	Vector2(-1.87, -0.33)]
+## The puffs low at the front bumper, in the car's units.
+const PUFF_AT: Array[Vector3] = [Vector3(-1.2, 0.3, -2.2), Vector3(0.0, 0.35, -2.8), Vector3(1.2, 0.3, -2.2)]
 ## Each shape's size (its mesh's unit) in head half widths, by Shape; the middle puff is the largest.
 const SIZE: Array[float] = [0.78, 0.55, 0.45, 0.62]
 const SIDE_PUFF := 0.8
@@ -52,7 +55,7 @@ const WIN_BEATS := 1.1
 const ROCK_RAD := 0.22
 const PULSE := 0.12
 ## A puff's way from the bumper in the car's units a second (sideways by its own place), and its growth.
-const PUFF_DRIFT := Vector3(0.7, 0.6, -0.9)
+const PUFF_DRIFT := Vector3(0.7, 0.15, -0.9)
 const PUFF_START := 0.7
 const PUFF_GROW_S := 0.4
 
@@ -83,6 +86,7 @@ var _px := PackedVector2Array()
 var _depths := PackedFloat32Array()
 var _unit_px := 0.0
 var _unit := 0.0
+var _win := WinStars.new(WIN_AT, DriverMesh.WIN_HANDS.size())
 
 
 func _init(kit: Kit, parent: Node, cars: Dictionary[String, Node3D], drivers: Dictionary[String, MeshInstance3D]) -> void:
@@ -97,7 +101,7 @@ func _init(kit: Kit, parent: Node, cars: Dictionary[String, Node3D], drivers: Di
 	_depths.resize(WIN_AT.size())
 	arrows = _multi(kit, Meshes.arrow(), "Arrows", ARROW_AT.size(), parent)
 	stars = _multi(kit, Meshes.star(), "Stars", WIN_AT.size(), parent)
-	puffs = _multi(kit, Meshes.puff(kit), "Puffs", PUFF_AT.size(), parent)
+	puffs = _multi(kit, Meshes.puff(), "Puffs", PUFF_AT.size(), parent)
 	_counts.resize(_draws.size())
 
 
@@ -183,7 +187,25 @@ func _place(car: int, shape: Shape, at: int) -> void:
 	for i in offsets.size():
 		_px[i] = middle + Vector2(offsets[i].x * side, -offsets[i].y) * _unit_px
 		_depths[i] = depth
+	if shape == Shape.WIN_STARS:
+		_lay_win_stars(driver, middle)
 	_emit_flat(shape, offsets.size(), age, _levels[at])
+
+
+func _lay_win_stars(driver: Transform3D, middle: Vector2) -> void:
+	var scale := driver.basis.get_scale().x
+	for i in DriverMesh.WIN_HANDS.size():
+		var hand := driver * DriverMesh.WIN_HANDS[i]
+		var spot := _camera.unproject_position(hand)
+		_win.hands[i] = Vector3(spot.x, spot.y, DriverMesh.HAND_RADIUS * scale * _focal / _depth(hand))
+	_win.screen = _screen
+	_win.keep_off = _keep_off
+	var size := SIZE[Shape.WIN_STARS]
+	_win.lay(middle, Vector3(_unit_px, size * (1.0 + PULSE) * _unit_px, (size * ROOM + BOB) * _unit_px))
+	var reach := (size * ROOM + BOB) * _unit_px
+	for i in WIN_AT.size():
+		# Nothing for a star that found a place; one with none left is at least brought onto the screen.
+		_px[i] = _win.at[i] + _into(Rect2(_win.at[i] - Vector2.ONE * reach, Vector2.ONE * reach * 2.0))
 
 
 func _lay_puffs(car: int, age: float) -> void:
@@ -235,7 +257,8 @@ static func _pop(level: float) -> float:
 
 
 func _emit_flat(shape: Shape, count: int, age: float, level: float) -> void:
-	var shift := _shift(count, SIZE[shape])
+	# A winner's stars have their own places: moved together, they would come before the face.
+	var shift := Vector2.ZERO if shape == Shape.WIN_STARS else _shift(count, SIZE[shape])
 	for i in count:
 		var beat := age + i / float(count)
 		var bob := 0.0

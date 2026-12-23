@@ -163,7 +163,7 @@ func run_for(delta_s: float) -> Array[RallySimEvent]:
 
 
 ## What happened in all steps since the last take, for a picture that does not run the steps itself.
-## The list is good until the take after the next: the two lists take turns, so a picture makes none.
+## The list is good until the next take, which clears it: the two lists take turns, so a picture makes none.
 func take_events() -> Array[RallySimEvent]:
 	var out := _untaken
 	_untaken = _spare
