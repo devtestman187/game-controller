@@ -231,9 +231,14 @@ func _part_cars(max_aside_step: float) -> void:
 		_heads[id] = Vector2(right.dot(head), up.dot(head)) / width
 		var free := _room_of(id, size, Spread.MOST * width)
 		_room[id] = Rect2(free.position / width, free.size / width)
+	# Most pictures have nobody to move.
+	if _spread.rests(_heads, _room):
+		return
 	var offsets := _spread.offsets(_heads, max_aside_step, _room)
 	var det := right.x * up.z - right.z * up.x
 	for id in offsets:
+		if offsets[id] == Vector2.ZERO:
+			continue
 		var by := offsets[id] * width
 		_cars.shift(id, Vector3(by.x * up.z - right.z * by.y, 0.0, right.x * by.y - by.x * up.x) / det)
 

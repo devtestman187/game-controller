@@ -34,6 +34,24 @@ func forget() -> void:
 	_offsets.clear()
 
 
+## True when offsets() would give every head no offset, whatever the step: none is kept, every room holds its head's
+## own place, and no two heads are near enough to push. It costs far less, and then offsets() need not be asked. The
+## margin is more than the leaning can bring two heads nearer.
+func rests(heads: Dictionary[String, Vector2], room: Dictionary[String, Rect2]) -> bool:
+	for kept: Vector2 in _offsets.values():
+		if kept != Vector2.ZERO:
+			return false
+	var ids: Array[String] = heads.keys()
+	var squash := Vector2(1.0, 1.0 / TALL)
+	for i in ids.size():
+		if room.has(ids[i]) and Vector2.ZERO.clamp(room[ids[i]].position, room[ids[i]].end) != Vector2.ZERO:
+			return false
+		for j in range(i + 1, ids.size()):
+			if ((heads[ids[j]] - heads[ids[i]]) * squash).length() < APART + 3.0 * LEAN:
+				return false
+	return true
+
+
 ## The offset of each head, from where each one truly is. No offset changes by more than `max_step` in one call, but to
 ## stay inside `room`: the offsets a head named there may have.
 func offsets(heads: Dictionary[String, Vector2], max_step: float,
