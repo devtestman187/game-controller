@@ -41,6 +41,8 @@ const float TAIL = 3.0;
 const float LEAST = 1.0 / 255.0;
 // tan(22.5 degrees): half an octagon's side over its distance from the middle.
 const float OCTAGON = 0.41421356;
+// What lies behind the sparks at dusk, between the sky (#1d2657) and the board (#29387f), as the screen shows it.
+const vec3 BEHIND = vec3(0.137, 0.184, 0.420);
 
 varying flat float trail; // 1 on the tail's strip
 varying vec2 at;         // across, and how far behind the spark, in units
@@ -252,6 +254,11 @@ void vertex() {
 	VERTEX = alive ? vec3(spot, depth) : vec3(0.0, 0.0, -1000.0);
 }
 
+// sRGB to linear light within a step of the picture, without a pow() for every pixel.
+vec3 to_linear(vec3 c) {
+	return c * c * (0.7 + 0.3 * c);
+}
+
 // The tail's strip pays for the tail alone, the core for its glow and heart, the head for its dot, halo and glint.
 // The strip lies over the head where they meet and only adds its light there.
 void fragment() {
@@ -306,8 +313,15 @@ void fragment() {
 		rgb = hot * (body + glint) + paint * halo * 0.42 * min(light.x, 1.4);
 		cover = max(body, glint);
 	}
-	// Unshaded colors reach the screen as they are in this renderer: no change to linear light.
-	ALBEDO = clamp(rgb, 0.0, 1.0);
 	// Light added to the dusky sky, with a little of it covered.
-	ALPHA = clamp(cover * 0.6, 0.0, 1.0);
+	float covered = clamp(cover * 0.6, 0.0, 1.0);
+	rgb = clamp(rgb, 0.0, 1.0);
+	// Compatibility adds these colors to the picture as the screen shows it. The mobile renderer adds linear light: it
+	// gets what that sum over the dusk comes to, less what is already there.
+	if (!OUTPUT_IS_SRGB) {
+		vec3 there = BEHIND * (1.0 - covered);
+		rgb = max(to_linear(min(rgb + there, vec3(1.0))) - to_linear(BEHIND) * (1.0 - covered), vec3(0.0));
+	}
+	ALBEDO = rgb;
+	ALPHA = covered;
 }

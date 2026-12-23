@@ -8,6 +8,13 @@ const Kit := preload("res://scripts/speed_kit.gd")
 const SUN := Vector3(0.45, -1.0, 0.35)
 const FOV := 30.0
 const TILT := 62.0
+## The sun's and the sky light's energy where the renderer adds them in linear light.
+const SUN_ENERGY := 0.62
+const AIR_ENERGY := 0.5
+## Compatibility draws a shadowed light as a second pass and adds the two as screen colors, which comes out far
+## brighter than the linear sum of the other renderers (and of its own with shadows off). So it gets less light.
+const SUN_ENERGY_TWO_PASSES := 0.22
+const AIR_ENERGY_TWO_PASSES := 0.27
 
 var sun := DirectionalLight3D.new()
 var camera := Camera3D.new()
@@ -20,16 +27,14 @@ func build_light(parent: Node, shadows: bool) -> void:
 	env.background_color = Kit.GRASS
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#e8eeff")
-	# Compatibility draws a shadowed light as a second pass and adds the two as screen colors, which comes out far
-	# brighter than the linear sum of the other renderers (and of its own with shadows off). So it gets less light.
 	var added := shadows and RenderingServer.get_current_rendering_method() == "gl_compatibility"
-	env.ambient_light_energy = 0.27 if added else 0.5
+	env.ambient_light_energy = AIR_ENERGY_TWO_PASSES if added else AIR_ENERGY
 	var world := WorldEnvironment.new()
 	world.environment = env
 	parent.add_child(world)
 	sun.basis = Basis.looking_at(SUN.normalized())
 	sun.light_color = Color("#fff2da")
-	sun.light_energy = 0.22 if added else 0.62
+	sun.light_energy = SUN_ENERGY_TWO_PASSES if added else SUN_ENERGY
 	sun.shadow_enabled = shadows
 	sun.shadow_opacity = 0.9
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

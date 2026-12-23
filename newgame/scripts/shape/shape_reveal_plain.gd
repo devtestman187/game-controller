@@ -84,6 +84,8 @@ var _grows: PackedFloat32Array
 ## shine; and the paint's color by day.
 var _paints: Array[BaseMaterial3D] = []
 var _paint_day: Color
+## Each piece's own color, which its shine takes.
+var _colors: PackedColorArray
 ## The board's picture, its evening and the closer camera, between take_over() and leave().
 var _view: View
 var _evening: Evening
@@ -124,6 +126,7 @@ func setup(done: Done, puzzle: Puzzle, material: Material) -> void:
 		picture = box if pieces.is_empty() else picture.merge(box)
 		var node := MeshInstance3D.new()
 		_paints.append(Glow.material(material, piece.color))
+		_colors.append(piece.color)
 		node.mesh = Models.piece_mesh(piece, _paints.back())
 		stage.add_child(node)
 		pieces.append(node)
@@ -160,7 +163,7 @@ func frame(view: Vector2, layout: Layout) -> void:
 func take_over(view: View) -> void:
 	_view = view
 	var sun := view.sun_light()
-	_evening = Evening.new(sun, view.surroundings(), Evening.adds_light(sun))
+	_evening = Evening.new(sun, view.surroundings(), Evening.adds_light(sun), Evening.matches_added(sun))
 	_closer = Closer.new()
 
 
@@ -202,9 +205,10 @@ func pose(t_s: float, dark: float = 0.0) -> void:
 			* Transform3D(Basis.IDENTITY, Vector3(0, 0, FIREWORKS_HEIGHT))
 	var lift := Color.WHITE if _evening == null else _evening.lift()
 	var color := _paint_day if lift == Color.WHITE else (_paint_day.srgb_to_linear() * lift).linear_to_srgb()
-	for paint in _paints:
-		paint.albedo_color = color
-		paint.emission_energy_multiplier = dark
+	var passes := Evening.no_passes() if _evening == null else _evening.passes
+	for i in _paints.size():
+		_paints[i].albedo_color = color
+		Glow.shine(_paints[i], _colors[i], dark, passes)
 	_pose_stand(shown_s)
 	var thick := soft(part(shown_s, CHANGE_AT_S, THICKEN_S))
 	var step := minf(POP_STEP_S, POP_SPAN_S / maxi(pieces.size() - 1, 1))

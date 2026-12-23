@@ -18,6 +18,7 @@ const Sails := preload("res://scripts/shape/models/windmill_sails.gd")
 const Garden := preload("res://scripts/shape/models/windmill_garden.gd")
 const TOY_SHADER := preload("res://scripts/shape/models/toy.gdshader")
 const Glow := preload("res://scripts/shape/shape_glow.gd")
+const Light := preload("res://scripts/speed_view.gd")
 
 ## The mesh's y = 0 is the top of the round base; the node's origin is this far lower, at the base's foot.
 const BASE_HEIGHT := Plan.BASE_HEIGHT
@@ -95,6 +96,7 @@ static func _paint(winner: Color) -> ShaderMaterial:
 	out.set_shader_parameter("window_paint", 1.0)
 	out.set_shader_parameter("own_least", OWN_LEAST)
 	out.set_shader_parameter("own_share", OWN_SHARE)
+	out.set_shader_parameter("sun_to", -Light.SUN.normalized())
 	return out
 
 
@@ -157,6 +159,11 @@ func set_lights(window: float, cloth: float) -> void:
 func set_own_light(dark: float) -> void:
 	material.set_shader_parameter("own_light", dark)
 	material.set_shader_parameter("window_paint", 1.0 - dark)
+
+
+## The evening's passes (shape_evening.gd), for the mobile renderer.
+func set_passes(passes: PackedVector3Array) -> void:
+	material.set_shader_parameter("passes", passes)
 
 
 ## The linear factor on the paint under the daylight and the sky light, to stay readable at dusk; white by day.

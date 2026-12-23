@@ -3,6 +3,8 @@
 ## those values back: at the end, after a skip and with restore(). Everything follows from the time the caller gives.
 extends RefCounted
 
+const Light := preload("res://scripts/speed_view.gd")
+
 ## Full dusk before the first burst opens (2.1 s); day again as the ending ends (6 s). The golden burst's hanging
 ## trails still fall while the day comes back, as in the sketch the owner picked. The last burst's flare is over at
 ## 4.34 s, so the dawn can't begin sooner.
@@ -41,11 +43,25 @@ const SUN_ON_UP := 0.869
 const SHADOW_OPACITY_DUSK := 0.45
 ## Light energy is mixed as the screen shows it, so that the picture darkens evenly.
 const SCREEN_GAMMA := 2.2
+## A renderer that matches Compatibility goes over from its own day split of sun and sky light to Compatibility's in
+## this part of the fall (1 is all of it), so that nothing steps as the dusk begins.
+const SPLIT_BY := 0.2
+## The linear paint the one sum is worked out for. Near black the screen's curve is flat, so no single one is right for
+## all: the board's cream wants a light one, the dim channel of a bright piece a dark one.
+const PAINT_FOR_ALL := 0.6
 
 var _sun: DirectionalLight3D
 var _env: Environment
 var _sun_kept: float
 var _air_kept: float
+## Whether this renderer shows in one linear sum what Compatibility shows with its two passes (see matches_added).
+var _matches: bool
+## The day's energies the two passes are worked out from; this renderer's own, unless it matches Compatibility.
+var _sun_base: float
+var _air_base: float
+## The sun's and the sky light's energy of the present dusk, before any matching: what lift() counts with.
+var _sun_now: float
+var _air_now: float
 ## The day's values, as found.
 var _sky_day: Color
 var _sun_day: Color
@@ -53,18 +69,25 @@ var _sun_energy_day: float
 var _air_day: Color
 var _air_energy_day: float
 var _shadow_day: float
+## For a shader that works the two passes out itself (the toy's), when matching and at dusk: linear color times energy
+## of Compatibility's sun and sky light, then of the sun and sky light set here. All black otherwise.
+var passes := no_passes()
 var _dark := 0.0
 var _back_from_s := -1.0
 var _back_dark := 0.0
 var _changed := false
 
 
-## adds: whether the renderer adds the sun's light as a second pass (see adds_light).
-func _init(sun: DirectionalLight3D, env: Environment, adds: bool) -> void:
+## adds: whether the renderer adds the sun's light as a second pass (see adds_light). matches: whether it is to show
+## what Compatibility shows with that pass, though it sums the lights itself (see matches_added).
+func _init(sun: DirectionalLight3D, env: Environment, adds: bool, matches: bool = false) -> void:
 	_sun = sun
 	_env = env
-	_sun_kept = SUN_KEPT_ADDED if adds else SUN_KEPT
-	_air_kept = AIR_KEPT_ADDED if adds else AIR_KEPT
+	_matches = matches
+	_sun_kept = SUN_KEPT_ADDED if adds or matches else SUN_KEPT
+	_air_kept = AIR_KEPT_ADDED if adds or matches else AIR_KEPT
+	_sun_base = sun.light_energy * (Light.SUN_ENERGY_TWO_PASSES / Light.SUN_ENERGY if matches else 1.0)
+	_air_base = env.ambient_light_energy * (Light.AIR_ENERGY_TWO_PASSES / Light.AIR_ENERGY if matches else 1.0)
 	_sky_day = env.background_color
 	_sun_day = sun.light_color
 	_sun_energy_day = sun.light_energy
@@ -75,6 +98,12 @@ func _init(sun: DirectionalLight3D, env: Environment, adds: bool) -> void:
 
 static func adds_light(sun: DirectionalLight3D) -> bool:
 	return sun.shadow_enabled and RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
+## The mobile renderer (the iPhone's) sums the lights in linear light; with shadows it is lit so that it shows what
+## Compatibility (the TV's and the tablet's) does. Without shadows Compatibility sums them too.
+static func matches_added(sun: DirectionalLight3D) -> bool:
+	return sun.shadow_enabled and RenderingServer.get_current_rendering_method() != "gl_compatibility"
 
 
 ## How far the evening has fallen t_s seconds after the ending began: 0 day, 1 dusk.
@@ -100,8 +129,8 @@ func apply(t_s: float) -> float:
 func lift() -> Color:
 	if _dark <= DAY_DARK:
 		return Color.WHITE
-	var day := _on_up(_sun_day, _sun_energy_day, _air_day, _air_energy_day)
-	var now := _on_up(_sun.light_color, _sun.light_energy, _env.ambient_light_color, _env.ambient_light_energy)
+	var day := _on_up(_sun_day, _sun_base, _air_day, _air_base)
+	var now := _on_up(_between(_sun_day, SUN_DUSK, _dark), _sun_now, _between(_air_day, AIR_DUSK, _dark), _air_now)
 	return Color(_energy(day.r, TOY_KEPT.r, _dark) / now.r, _energy(day.g, TOY_KEPT.g, _dark) / now.g,
 		_energy(day.b, TOY_KEPT.b, _dark) / now.b)
 
@@ -127,17 +156,61 @@ func restore() -> void:
 	_sun.light_color = _sun_day
 	_sun.light_energy = _sun_energy_day
 	_sun.shadow_opacity = _shadow_day
+	passes = no_passes()
 	_changed = false
+
+
+static func no_passes() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(4)
+	return out
 
 
 func _write(dark: float) -> void:
 	_changed = true
 	_env.background_color = _between(_sky_day, SKY_DUSK, dark)
-	_env.ambient_light_color = _between(_air_day, AIR_DUSK, dark)
-	_env.ambient_light_energy = _energy(_air_energy_day, _air_kept, dark)
-	_sun.light_color = _between(_sun_day, SUN_DUSK, dark)
-	_sun.light_energy = _energy(_sun_energy_day, _sun_kept, dark)
+	_air_now = _energy(_air_base, _air_kept, dark)
+	_sun_now = _energy(_sun_base, _sun_kept, dark)
+	var air := _between(_air_day, AIR_DUSK, dark)
+	var sun := _between(_sun_day, SUN_DUSK, dark)
+	if _matches:
+		_write_one_sum(sun, air, dark)
+	else:
+		_env.ambient_light_color = air
+		_env.ambient_light_energy = _air_now
+		_sun.light_color = sun
+		_sun.light_energy = _sun_now
 	_sun.shadow_opacity = lerpf(_shadow_day, SHADOW_OPACITY_DUSK, dark)
+
+
+## The lights that show on an upward face, in one linear sum, what the two passes of sun and air show there: the screen
+## adds the two as it shows them. One gray (PAINT_FOR_ALL) stands for all paints. The shadows take only the sun away,
+## in both, so the sky light stays Compatibility's own and the sun is what is left.
+func _write_one_sum(sun: Color, air: Color, dark: float) -> void:
+	var from_sun := sun.srgb_to_linear() * (_sun_now * SUN_ON_UP)
+	var from_air := air.srgb_to_linear() * _air_now
+	var both := ((from_sun * PAINT_FOR_ALL).linear_to_srgb() + (from_air * PAINT_FOR_ALL).linear_to_srgb()) \
+		.srgb_to_linear() * (1.0 / PAINT_FOR_ALL)
+	var day_air := _air_day.srgb_to_linear() * _air_energy_day
+	var sky := day_air.lerp(from_air, clampf(dark / SPLIT_BY, 0.0, 1.0))
+	var rest := both - sky
+	_write_light(sky, rest)
+	passes = PackedVector3Array([_rgb(from_sun / SUN_ON_UP), _rgb(from_air), _rgb(rest / SUN_ON_UP), _rgb(sky)])
+
+
+static func _rgb(color: Color) -> Vector3:
+	return Vector3(color.r, color.g, color.b)
+
+
+## Sets the two lights to these linear colors times energies.
+func _write_light(sky: Color, sun: Color) -> void:
+	var air_energy := maxf(sky.r, maxf(sky.g, sky.b))
+	var sun_energy := maxf(sun.r, maxf(sun.g, sun.b))
+	_env.ambient_light_color = Color(sky.r / air_energy, sky.g / air_energy, sky.b / air_energy).linear_to_srgb()
+	_env.ambient_light_energy = air_energy
+	_sun.light_color = Color(maxf(sun.r, 0.0) / sun_energy, maxf(sun.g, 0.0) / sun_energy,
+		maxf(sun.b, 0.0) / sun_energy).linear_to_srgb()
+	_sun.light_energy = sun_energy / SUN_ON_UP
 
 
 static func _between(day: Color, dusk: Color, dark: float) -> Color:

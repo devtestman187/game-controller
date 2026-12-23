@@ -112,6 +112,8 @@ func _change(t_s: float, dark: float, lift: Color) -> void:
 	# The windows come on softly at both ends of the dusk.
 	model.set_lights(lerpf(WINDOW_DAY, WINDOW_DUSK, soft(dark)), lerpf(CLOTH_DAY, CLOTH_DUSK, dark))
 	model.set_dusk_lift(lift)
+	if _evening != null:
+		model.set_passes(_evening.passes)
 	model.set_own_light(dark)
 	model.material.set_shader_parameter("burst_light", fireworks.burst_light(t_s, dark))
 

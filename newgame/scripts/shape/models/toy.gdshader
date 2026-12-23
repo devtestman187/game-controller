@@ -24,6 +24,10 @@ uniform float own_least = 0.0;
 uniform float own_share = 0.0;
 // How much of the windows' paint the sun and sky still light; 0 leaves only their own warm light.
 uniform float window_paint = 1.0;
+// Only for the mobile renderer at dusk (shape_evening.gd, passes): Compatibility's sun and sky light, then the ones
+// this renderer is lit with, all linear; and the way to the sun.
+uniform vec3 passes[4];
+uniform vec3 sun_to = vec3(0.0, 1.0, 0.0);
 
 const float WRAP = 0.2;
 const float SHINE = 0.1;
@@ -37,6 +41,14 @@ varying float open_to_sky;
 
 vec3 around_axle(vec3 p, float angle) {
 	return p * cos(angle) + cross(axle, p) * sin(angle) + axle * dot(axle, p) * (1.0 - cos(angle));
+}
+
+vec3 to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+vec3 to_srgb(vec3 c) {
+	return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 
 void vertex() {
@@ -82,19 +94,30 @@ void vertex() {
 	}
 	// Not on the windows, which stay the brightest. The baked shade stays in it.
 	if (own_light > 0.0 && glow <= 0.9) {
-		vec3 linear = mix(paint / 12.92, pow((paint + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), paint));
+		vec3 linear = to_linear(paint);
 		float own = max(dot(linear, vec3(0.2126, 0.7152, 0.0722)), 0.001);
 		vec3 shine = min(linear * ((own_least + own_share * own) / own), vec3(1.0)) * COLOR.a * own_light;
-		// Compatibility takes EMISSION as sRGB, like ALBEDO.
-		if (OUTPUT_IS_SRGB) {
-			shine = mix(shine * 12.92, 1.055 * pow(shine, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), shine));
-		}
-		shines += shine;
+		// The rest of the shine is sRGB, so this is too.
+		shines += to_srgb(shine);
 	}
 	// Last, so that the edge, the windows and the bursts glow as before.
 	base *= dusk_lift * (glow > 0.9 ? window_paint : 1.0);
 	// Less of the all-around light from below than from the sky.
 	open_to_sky = mix(0.7, 1.0, sky);
+	// Everything above is sRGB, which is what Compatibility takes as ALBEDO and EMISSION. The mobile renderer (the
+	// iPhone's) takes both as linear light.
+	if (!OUTPUT_IS_SRGB) {
+		base = to_linear(base);
+		shines = to_linear(shines);
+		// Compatibility shows the sky light with the toy's own shine, and the sun's pass added to that as the screen
+		// shows both. A lit corner gets as much more shine here as brings this one sum to that.
+		float facing = clamp((dot(normal, normalize((VIEW_MATRIX * vec4(sun_to, 0.0)).xyz)) + WRAP) / (1.0 + WRAP),
+				0.0, 1.0);
+		if (dot(passes[0], passes[0]) > 0.0) {
+			vec3 both = to_srgb(base * passes[1] * open_to_sky + shines) + to_srgb(base * passes[0] * facing);
+			shines = max(to_linear(both) - base * (passes[3] * open_to_sky + passes[2] * facing), vec3(0.0));
+		}
+	}
 }
 
 // The sun's added pass runs this too; the compiler drops what that pass does not use.
