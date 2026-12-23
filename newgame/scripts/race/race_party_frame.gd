@@ -93,7 +93,11 @@ static func _projected(eye: Transform3D, size: Vector2, at: Vector3) -> Vector2:
 
 ## A few points that reach as far as the mesh does, so that a picture's edge can be found cheaply.
 static func outline(mesh: Mesh) -> PackedVector3Array:
-	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	return furthest(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+
+
+## The same few points out of any points, such as those of several meshes.
+static func furthest(points: PackedVector3Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for i in DIRECTIONS:
 		@warning_ignore("integer_division")

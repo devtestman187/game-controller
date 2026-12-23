@@ -6,10 +6,11 @@
 #   bash tools/tests/newgame-check-test.sh
 #
 # The copy is a temp git repo with the check scripts and a newgame/ folder. GODOT is a stub that logs "import" or
-# "tests-join", "tests-rally", "tests-shape", "tests-race" or "tests-rest" (the five runner groups, told
+# "tests-join", "tests-rally", "tests-shape", "tests-party", "tests-race" or "tests-rest" (the six runner groups, told
 # apart by their exact filter; any other
 # filter logs "tests-other") to STUB_LOG and answers as STUB_MODE says: pass, fail, silent (exit 0, no RESULT line),
-# zero (RESULT: PASS 0) or noimport. STUB_ON=join|rally|shape|race|rest limits the bad answer to one group; the others pass.
+# zero (RESULT: PASS 0) or noimport. STUB_ON=join|rally|shape|party|race|rest limits the bad answer to one group; the
+# others pass.
 set -u
 
 cd "$(dirname "$0")/../.." || exit 2
@@ -62,8 +63,11 @@ case "${*: -2}" in
   "-- --only=test_join_") group=join ;;
   "-- --only=test_rally_") group=rally ;;
   "-- --only=test_shape_") group=shape ;;
-  "-- --only=test_race_") group=race ;;
+  "-- --only=test_race_party_") group=party ;;
   "-- --skip=test_join_,test_rally_,test_shape_,test_race_") group=rest ;;
+esac
+case "${*: -3}" in
+  "-- --only=test_race_ --skip=test_race_party_") group=race ;;
 esac
 echo "tests-$group" >> "${STUB_LOG:?}"
 mode="${STUB_MODE:-pass}"
@@ -89,7 +93,7 @@ run() { # run <check.sh args>: runs the copy, storing rc and the output in $out
   rc=0
   (cd "$repo" && bash tools/check.sh "$@") > "$out" 2>&1 || rc=$?
 }
-all="import tests-join tests-rally tests-shape tests-race tests-rest"
+all="import tests-join tests-rally tests-shape tests-party tests-race tests-rest"
 calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
 skipped() {
   [ "$rc" = 0 ] && grep -qE '^SKIPPED newgame +\(skipped: no Godot program\)$' "$out" &&
@@ -112,7 +116,7 @@ report "no Godot program with -j 2: the same" "$r"
 
 export GODOT="$tmp/godot"
 run newgame
-if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(15 tests, ' "$out" && [ "$(calls)" = "$all" ] &&
+if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(18 tests, ' "$out" && [ "$(calls)" = "$all" ] &&
   ! grep -q 'Not run:' "$out"; then r=0; else r=1; fi
 report "a skip is not cached: with Godot it imports, then runs the tests" "$r"
 
@@ -139,7 +143,7 @@ if grep -qE '^CACHED +newgame' "$out"; then r=0; else r=1; fi
 report "an edit outside its inputs stays CACHED" "$r"
 
 STUB_MODE=fail run --no-cache newgame
-if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(10 passed, ' "$out" &&
+if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(12 passed, ' "$out" &&
   grep -q 'FAIL test_a.gd test_the_rule: got 1, want 2' "$out"; then r=0; else r=1; fi
 report "a failing Godot test fails the check and names it" "$r"
 
@@ -151,19 +155,20 @@ STUB_MODE=noimport run --no-cache newgame
 if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame ' "$out" && [ "$(calls)" = "import" ]; then r=0; else r=1; fi
 report "a failed import fails the check and runs no test" "$r"
 
-# The runner is run five times (test_join_, test_rally_, test_shape_, test_race_, then every other file); each group must pass, and a
-# failing or silent group fails the check without stopping the other ones.
-for group in join rally shape race rest; do
+# The runner is run six times (test_join_, test_rally_, test_shape_, test_race_party_, the other test_race_ files,
+# then every other file); each group must pass, and a failing or silent group fails the check without stopping the
+# other ones.
+for group in join rally shape party race rest; do
   STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(14 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(17 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
   report "a failed $group group fails the check and is counted, and every group still runs" "$r"
 
   STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(12 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(15 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
   report "a $group group with no RESULT line fails the check" "$r"
 
   STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(12 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
+  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(15 passed, ' "$out" && [ "$(calls)" = "$all" ]; then r=0; else r=1; fi
   report "a $group group that says RESULT: PASS 0 fails the check" "$r"
 done
 
@@ -175,7 +180,7 @@ printf '#!/usr/bin/env bash\ncase " $* " in *" --import "*) exit 0 ;; esac\nslee
   > "$tmp/slow-godot"
 chmod +x "$tmp/flutter" "$tmp/slow-godot"
 CHECK_DART="$tmp/flutter" GODOT="$tmp/slow-godot" run -j 4 --no-cache newgame protocol
-if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done godot-done godot-done godot-done godot-done suite" ]; then r=0; else r=1; fi
+if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done godot-done godot-done godot-done godot-done godot-done suite" ]; then r=0; else r=1; fi
 report "with -j it runs alone, before the other suites" "$r"
 
 (cd "$repo" && bash tools/affected.sh newgame/scripts/a.gd) > "$out" 2>&1

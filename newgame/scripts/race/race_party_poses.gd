@@ -1,0 +1,85 @@
+## What the drivers show on the big screen: each picture the race's reaction, worn by swapping the driver's mesh. The
+## meshes and all their furthest points are worked out before the race, so a running picture only looks them up.
+extends RefCounted
+
+const Frame := preload("res://scripts/race/race_party_frame.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const Reaction := preload("res://scripts/race/race_reaction.gd")
+const RaceSession := preload("res://scripts/race/race_session.gd")
+
+## Every pose as (kind, side): a turn has two.
+const POSES: Array[Vector2i] = [Vector2i(DriverState.Kind.PLAIN, 0), Vector2i(DriverState.Kind.TURN, -1),
+	Vector2i(DriverState.Kind.TURN, 1), Vector2i(DriverState.Kind.GAIN, 0), Vector2i(DriverState.Kind.BUMP, 0),
+	Vector2i(DriverState.Kind.BUMPED, 0), Vector2i(DriverState.Kind.WIN, 0)]
+
+var _meshes: DriverMesh
+var _reaction: Reaction
+var _nodes: Dictionary[String, MeshInstance3D]
+## By car id, in the mesh's units: the points that reach furthest in all poses together, and how far the furthest is.
+var _room: Dictionary[String, PackedVector3Array] = {}
+var _longest: Dictionary[String, float] = {}
+## The furthest points of each mesh, and of the one each driver wears.
+var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
+var _shown: Dictionary[String, PackedVector3Array] = {}
+
+
+## `nodes` are the drivers by car id; each is dressed plain at once.
+func _init(meshes: DriverMesh, session: RaceSession, nodes: Dictionary[String, MeshInstance3D]) -> void:
+	_meshes = meshes
+	_reaction = Reaction.new(session.sim)
+	_nodes = nodes
+	for id in nodes:
+		_outline(id)
+	dress()
+
+
+## One picture, `step_s` after the last one. It takes the session's events, so only one of these may serve a session.
+func update(step_s: float, session: RaceSession) -> void:
+	_reaction.update(step_s, session.take_events(), session.places())
+	dress()
+
+
+## Puts each driver into the pose their reaction names.
+func dress() -> void:
+	for id in _nodes:
+		var state := _reaction.of(id)
+		var mesh := mesh_of(id, state.kind, state.side)
+		if _nodes[id].mesh != mesh:
+			_nodes[id].mesh = mesh
+		_shown[id] = _outline_of[mesh]
+
+
+func of(id: String) -> DriverState:
+	return _reaction.of(id)
+
+
+func mesh_of(id: String, kind: DriverState.Kind, side: int) -> ArrayMesh:
+	return _meshes.mesh_of(id, kind, side)
+
+
+func longest(id: String) -> float:
+	return _longest[id]
+
+
+func room_outline(id: String) -> PackedVector3Array:
+	return _room[id]
+
+
+func shown_outline(id: String) -> PackedVector3Array:
+	return _shown[id]
+
+
+func _outline(id: String) -> void:
+	var outlines := PackedVector3Array()
+	var far := 0.0
+	for pose in POSES:
+		var mesh := mesh_of(id, pose.x as DriverState.Kind, pose.y)
+		var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		_outline_of[mesh] = Frame.furthest(points)
+		outlines.append_array(_outline_of[mesh])
+		for p in points:
+			far = maxf(far, p.length())
+	# The furthest of all poses in a direction is the furthest of each pose's furthest.
+	_room[id] = Frame.furthest(outlines)
+	_longest[id] = far

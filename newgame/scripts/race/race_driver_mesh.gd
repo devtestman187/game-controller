@@ -11,22 +11,22 @@ const DriverState := preload("res://scripts/race/race_driver_state.gd")
 
 ## Where the arms start: inside the torso, the driver's right one mirrored.
 const SHOULDER := Vector3(0.5, 0.45, 0.0)
-const HAND_RADIUS := 0.45
+const HAND_RADIUS := 0.42
 ## An arm thins a little from the shoulder to the hand.
 const ARM_RADII := Vector2(0.24, 0.21)
 ## Darker than the torso, so that an arm stands out against its own car.
 const ARM_SHADE := 0.3
 ## Where the hands are, the driver's right one first. Turn is written for a bend to the right: both hands on a wheel
 ## that is turned, the inner one low.
-const TURN_HANDS: Array[Vector3] = [Vector3(-1.35, 0.35, 0.75), Vector3(1.25, 1.45, 0.75)]
+const TURN_HANDS: Array[Vector3] = [Vector3(-1.2, 0.35, 0.65), Vector3(1.15, 1.35, 0.65)]
 ## Thrown forward, to hold on.
-const BUMP_HANDS: Array[Vector3] = [Vector3(-0.85, 0.7, 1.55), Vector3(0.85, 0.7, 1.55)]
+const BUMP_HANDS: Array[Vector3] = [Vector3(-1.15, 0.65, 1.1), Vector3(1.15, 0.65, 1.1)]
 ## Flung out, not level with each other.
-const BUMPED_HANDS: Array[Vector3] = [Vector3(-1.85, 1.3, 0.0), Vector3(1.75, 0.35, 0.0)]
-## Just clear of the head and the hats, no wider: a neighbor's face may be close.
-const GAIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.15, 0.1), Vector3(1.65, 2.15, 0.1)]
-## The left one goes on up past the hat.
-const WIN_HANDS: Array[Vector3] = [Vector3(-1.65, 2.15, 0.1), Vector3(1.8, 2.95, 0.1)]
+const BUMPED_HANDS: Array[Vector3] = [Vector3(-1.3, 1.45, 0.0), Vector3(1.25, 0.45, 0.0)]
+## Beside the head, no wider: the TV's room holds every pose, and wider hands push the cars at its edges inward.
+const GAIN_HANDS: Array[Vector3] = [Vector3(-1.25, 1.78, 0.0), Vector3(1.25, 1.78, 0.0)]
+## The left one goes on up over the head, no higher than the tallest hat: Back stands over the road's far corner.
+const WIN_HANDS: Array[Vector3] = [Vector3(-1.25, 1.78, 0.0), Vector3(0.65, 2.42, 0.15)]
 ## How far the head looks into a bend, about its own upright middle: it keeps its place.
 const TURN_YAW_DEG := 30.0
 ## A turn to the left has its own slot after the kinds, of which TURN stands for the right one.

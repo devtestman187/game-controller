@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The new game's Godot tests (newgame/tests), the newgame check of tools/check.sh: imports the project, then runs
-# tests/run.gd five times, one group after the other, because the runner stops itself after 100 s. The groups split
+# tests/run.gd six times, one group after the other, because a group is killed after 150 s. The groups split
 # the test files by name: one --only= run for each prefix in GROUPS_BY_PREFIX, then one --skip= run with all of them, so
-# every file, a new one too, is in exactly one group (no prefix may start another). GODOT names the Godot console
-# program.
+# every file, a new one too, is in exactly one group (no prefix may start another). The test_race_ files take two
+# runs: the TV's (SPLIT_OFF) and the others. GODOT names the Godot console program.
 #
 #   GODOT=<program> bash tools/newgame-tests.sh
 #
@@ -24,11 +24,11 @@ trap 'rm -f "$tmp_log"' EXIT
 passed=0
 failed=0
 
-# run_group <label> <filter>: one run of the runner with one filter. Adds its counts to passed and failed; a group
+# run_group <label> <filter>...: one run of the runner with these filters. Adds its counts to passed and failed; a group
 # that gives no passing result counts as one failure. The runner has its own 100 s limit; this one is for a Godot
 # that hangs before or after it.
 run_group() {
-  timeout 150 "$GODOT" --headless --path newgame --script res://tests/run.gd -- "$2" 2>&1 | tee "$tmp_log"
+  timeout 150 "$GODOT" --headless --path newgame --script res://tests/run.gd -- "${@:2}" 2>&1 | tee "$tmp_log"
   rc=${PIPESTATUS[0]}
   # check.sh counts a suite from the last line, so the Godot result is said that way too.
   result="$(tr -d '\r' < "$tmp_log" | grep -E '^RESULT: (PASS [0-9]+|FAIL [0-9]+ of [0-9]+)$' | tail -n 1)"
@@ -47,8 +47,15 @@ run_group() {
 }
 
 GROUPS_BY_PREFIX=(test_join_ test_rally_ test_shape_ test_race_)
+SPLIT=test_race_
+SPLIT_OFF=test_race_party_
 for prefix in "${GROUPS_BY_PREFIX[@]}"; do
-  run_group "${prefix} tests" "--only=$prefix"
+  if [ "$prefix" = "$SPLIT" ]; then
+    run_group "$SPLIT_OFF tests" "--only=$SPLIT_OFF"
+    run_group "$prefix tests without $SPLIT_OFF" "--only=$prefix" "--skip=$SPLIT_OFF"
+  else
+    run_group "$prefix tests" "--only=$prefix"
+  fi
 done
 rest="$(IFS=,; echo "${GROUPS_BY_PREFIX[*]}")"
 run_group "tests without $rest" "--skip=$rest"

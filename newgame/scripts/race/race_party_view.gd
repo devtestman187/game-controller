@@ -16,6 +16,8 @@ const Pieces := preload("res://scripts/race/race_pieces.gd")
 const Spread := preload("res://scripts/race/race_spread.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
 const Grounds := preload("res://scripts/race/race_grounds.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
+const Poses := preload("res://scripts/race/race_party_poses.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
 const CAR_SCALE := 1.15
@@ -51,6 +53,8 @@ var _cars: Cars
 ## What lies under the cars.
 var _grounds: Grounds
 var _spread := Spread.new()
+## What each driver shows in this race.
+var _poses: Poses
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
 var _sun: DirectionalLight3D
@@ -59,7 +63,7 @@ var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
 var _reach: Dictionary[String, Vector2] = {}
 ## By car id: the driver, looked up once, since the boxes are made for every picture.
-var _drivers: Dictionary[String, Node3D] = {}
+var _drivers: Dictionary[String, MeshInstance3D] = {}
 
 
 func _init(shadows := false) -> void:
@@ -100,6 +104,11 @@ func show_session(session: RaceSession) -> void:
 	_grounds = Grounds.new(_kit, looks, session.players, _field)
 	_cars = Cars.new(_kit, CAR_SCALE, _field, looks, _grounds)
 	cars = _cars.bodies
+	_drivers.clear()
+	for id: String in cars:
+		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
+	# Every pose's mesh is built here, before the race, and the outlines below need them.
+	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
 	_outline_cars()
 	_spread.forget()
 	# A new race finds the whale at rest.
@@ -112,6 +121,7 @@ func show_session(session: RaceSession) -> void:
 func update(step_s := FRAME_S) -> void:
 	if _session != null:
 		_move_whale(step_s)
+		_poses.update(step_s, _session)
 		_draw(ASIDE_WIDTHS_PER_S * step_s)
 
 
@@ -164,7 +174,8 @@ func _box_cars() -> void:
 				whole = body.transform * driver.transform
 			elif i == 2:
 				whole = ground
-			var points: PackedVector3Array = _outlines[id][i]
+			# The driver's box goes by the pose shown; their room, by all poses together.
+			var points: PackedVector3Array = _poses.shown_outline(id) if i == 1 else _outlines[id][i]
 			for p in points:
 				box = box.expand(camera.unproject_position(whole * p))
 		car_boxes[at] = box
@@ -214,17 +225,15 @@ func _turn_face(body: Node3D) -> void:
 
 func _outline_cars() -> void:
 	_outlines.clear()
-	_drivers.clear()
 	car_boxes.resize(cars.size())
 	for id: String in cars:
 		var body := cars[id] as MeshInstance3D
 		var own := Frame.outline(body.mesh)
 		own.append_array(Frame.fittings())
-		var driver := body.get_node("Driver") as MeshInstance3D
-		_drivers[id] = driver
-		_outlines[id] = [own, Frame.outline(driver.mesh), Frame.outline(_grounds.mesh_of(id))]
+		var driver := _drivers[id]
+		_outlines[id] = [own, _poses.room_outline(id), Frame.outline(_grounds.mesh_of(id))]
 		# The driver turns about their own place, so they reach no further than that place and their length.
-		var sat := driver.position.length() + _longest(_outlines[id][1]) * DRIVER_SCALE
+		var sat := driver.position.length() + _poses.longest(id) * DRIVER_SCALE
 		_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][2])) * CAR_SCALE
 
 
