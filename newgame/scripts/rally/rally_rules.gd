@@ -43,6 +43,32 @@ const STRONG_ALIGN_RATE_RAD_PER_S := 0.6
 ## A car this close to the road edge (or bumped last step) counts as scraping.
 const WALL_SCRAPE_MARGIN_TILES := 0.05
 
+## loop_b's edges (rally_edges.gd). The grass beside the road: how far a car's middle may pass the road's edge, at most,
+## and as a share of the free ground up to the next road, so two stretches never share a strip.
+const EDGE_GRASS_DEPTH_TILES := 0.45
+const EDGE_GRASS_FREE_SHARE := 0.4
+## Inside a corner the grass is shallower, so cutting it saves less.
+const EDGE_INNER_DEPTH_TILES := 0.3
+## A bend at least this sharp (radians of heading per tile) is a whole inner corner; the depth changes smoothly below it.
+const EDGE_INNER_TURN_RAD_PER_TILE := 0.3
+## The grass goes down to nothing over this much road before a wall, so nothing sticks out at the hedge's end.
+const EDGE_TAPER_TILES := 1.0
+## Share of the speed on the grass: low enough that cutting does not pay, high enough to get back.
+const EDGE_GRASS_SPEED_SHARE := 0.62
+## Full speed returns this long after the car is back on the road.
+const EDGE_GRASS_AFTER_S := 0.2
+## A wall takes little speed, so it never feels like a stop.
+const EDGE_WALL_SPEED_SHARE := 0.9
+const EDGE_WALL_SLOW_S := 0.3
+## The nose turns along the road this fast at a wall or at the grass's end.
+const EDGE_NOSE_TURN_S := 0.15
+## A wall sets the car this far back, over this long, so it is seen to bounce off and never jumps.
+const EDGE_SET_BACK_TILES := 0.15
+const EDGE_SET_BACK_S := 0.15
+## A hit is over once the car is this far inside the edge, or has not touched it for this long with no steer into it.
+const EDGE_CLEAR_TILES := 0.25
+const EDGE_REARM_S := 0.5
+
 ## Start grid: how far each of the two lanes is from the middle.
 const GRID_LANE_OFFSET_TILES := 0.4
 ## Start grid: how far behind the line the first row waits.

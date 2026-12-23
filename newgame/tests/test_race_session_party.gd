@@ -64,7 +64,8 @@ func test_a_fifth_player_gets_no_car() -> void:
 	eq(session.sim.cars.keys(), ["a", "b", "c", "d"] as Array[String], "the first 4 in seat order")
 
 
-# RIGHT turns the heading up and LEFT down. Half a second after Go.
+# RIGHT turns the heading up and LEFT down. A quarter second after Go: by half a second the two outer cars are at the
+# road's edge, where the nose is turned back along the road.
 func test_each_players_input_steers_that_players_car() -> void:
 	var session := RaceSession.new(Options.new(), 2, _players(["a", "b", "c", "d"]))
 	_steps(session, COUNTDOWN_STEPS)
@@ -75,7 +76,7 @@ func test_each_players_input_steers_that_players_car() -> void:
 	session.set_input("b", Steer.Kind.RIGHT)
 	session.set_input("c", Steer.Kind.RIGHT)
 	session.set_input("d", Steer.Kind.LEFT)
-	_steps(session, 30)
+	_steps(session, 15)
 	var turned: Array[int] = []
 	for i in 4:
 		var car: RallyCar = session.sim.cars[["a", "b", "c", "d"][i]]

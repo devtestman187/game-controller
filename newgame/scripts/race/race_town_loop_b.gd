@@ -70,10 +70,6 @@ const GROUP_SMALL_SCALE := 0.54
 ## Each smaller tree of a group is a little off the straight line from the larger one, in tiles.
 const GROUP_SKEW_TILES := 0.08
 const BUSH_SCALE := 0.5
-## The hedge's runs, clockwise: each from one spot of the road's middle to another. Between them are the two gaps.
-const HEDGE_RUNS: Array[Vector4] = [
-	Vector4(3.09, 8.08, 13.33, 2.43), Vector4(14.40, 3.02, 7.90, 8.08),
-]
 ## The hedge stands this far left of the road's middle, which is outside the loop: past the curb, before the doors.
 const HEDGE_OUT_TILES := 1.29
 const HEDGE_PIECE_TILES := 0.28
@@ -146,7 +142,7 @@ static func _mesh(kit: Kit, node_name: String) -> ArrayMesh:
 
 ## The hedge's short pieces with their shade, along its runs.
 static func hedge(m: Models.Mesher, track: RallyTrack) -> void:
-	for run in HEDGE_RUNS:
+	for run in LoopB.HEDGE_RUNS:
 		var from := _progress(track, Vector2(run.x, run.y))
 		var length := fposmod(_progress(track, Vector2(run.z, run.w)) - from, track.length())
 		var pieces := ceili(length / HEDGE_PIECE_TILES)

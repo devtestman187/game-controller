@@ -7,6 +7,7 @@ const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const DriftTiming := preload("res://scripts/rally/drift_timing.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const CarEdges := preload("res://scripts/rally/rally_car_edges.gd")
 ## Float slack, in tiles, when a jump is meant to end exactly on a step.
 const JUMP_SLACK_TILES := 1e-9
 
@@ -37,6 +38,10 @@ var finished := false
 var bumped := false
 ## Jumps this car has taken.
 var jumps := 0
+## Grass and wall of loop_b: what the look reads (on grass and which side, wall hits).
+var edges := CarEdges.new()
+# The place and nose handed to the edges and taken back.
+var _pose := CarEdges.Pose.new()
 
 # Steer ramp.
 var _held := Steer.Kind.NONE
@@ -176,7 +181,7 @@ func fly(dt: float, track: RallyTrack) -> Array[Event]:
 	_start_step(dt)
 	_update_speed()
 	var travel := speed * dt
-	_advance(dt, track)
+	_advance(dt, track, Steer.Kind.NONE)
 	_jump_left -= travel
 	if _jump_left <= JUMP_SLACK_TILES:
 		land()
@@ -196,7 +201,7 @@ func step(dt: float, steer: Steer.Kind, track: RallyTrack,
 		_apply_help(dt, steer, track, help, bumped_last)
 	_apply_steering(dt, steer)
 	_note_drift_tiers(tier_before)
-	_advance(dt, track)
+	_advance(dt, track, steer)
 	return _events.duplicate()
 
 
@@ -208,19 +213,49 @@ func _start_step(dt: float) -> void:
 		boost_remaining = maxf(0.0, boost_remaining - dt)
 	if _wall_slow_remaining > 0.0:
 		_wall_slow_remaining = maxf(0.0, _wall_slow_remaining - dt)
+	edges.tick(dt)
 
 
-# Moves along the heading and takes a wall's push, slow and end of drift.
-func _advance(dt: float, track: RallyTrack) -> void:
+# Moves along the heading and takes the edges: loop_b's grass and walls, else today's wall.
+func _advance(dt: float, track: RallyTrack, steer: Steer.Kind) -> void:
+	if CarEdges.RallyEdges.of(track) != null:
+		_advance_between_edges(dt, track, steer)
+		return
 	x += cos(heading) * speed * dt
 	y += sin(heading) * speed * dt
 	_handle_walls(track)
 	if bumped:
 		_events.append(Event.WALL_BUMP)
 		_wall_slow_remaining = Rules.WALL_SLOW_S
-		_drift_dir = Steer.Kind.NONE
-		_drift_s = 0.0
+		_end_drift()
 		_update_speed()
+
+
+func _advance_between_edges(dt: float, track: RallyTrack, steer: Steer.Kind) -> void:
+	_take_pose()
+	edges.before_move(_pose, dt, steer, track)
+	_pose.x += cos(_pose.heading) * speed * dt
+	_pose.y += sin(_pose.heading) * speed * dt
+	bumped = edges.after_move(_pose, dt, steer, track, airborne())
+	x = _pose.x
+	y = _pose.y
+	heading = _pose.heading
+	if bumped:
+		_events.append(Event.WALL_BUMP)
+	if bumped or edges.on_grass():
+		_end_drift()
+	_update_speed()
+
+
+func _take_pose() -> void:
+	_pose.x = x
+	_pose.y = y
+	_pose.heading = heading
+
+
+func _end_drift() -> void:
+	_drift_dir = Steer.Kind.NONE
+	_drift_s = 0.0
 
 
 func _note_drift_tiers(tier_before: int) -> void:
@@ -268,10 +303,19 @@ func _apply_steering(dt: float, steer: Steer.Kind) -> void:
 
 # Light and Strong: ease the heading toward the road.
 func _apply_help(dt: float, steer: Steer.Kind, track: RallyTrack, help: SteeringHelp.Help, bumped_last: bool) -> void:
-	var edge := track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES
+	var scraping: bool
+	if CarEdges.RallyEdges.of(track) != null:
+		_take_pose()
+		scraping = edges.help_turns(_pose, steer, track)
+	else:
+		var edge := track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES
+		scraping = bumped_last or track.distance_to_centerline(x, y) >= edge
 	var rate := 0.0
-	if bumped_last or track.distance_to_centerline(x, y) >= edge:
+	if scraping:
 		rate = Rules.WALL_TURN_RATE_RAD_PER_S
+		# On the grass it beats a held stick by that whole rate, so the car is soon along the road again.
+		if edges.on_grass() and steer != Steer.Kind.NONE:
+			rate += Rules.STEER_RATE_RAD_PER_S
 	elif help == SteeringHelp.Help.STRONG and steer == Steer.Kind.NONE:
 		rate = Rules.STRONG_ALIGN_RATE_RAD_PER_S
 	else:
@@ -295,7 +339,7 @@ func _update_speed() -> void:
 		s *= boost_factor
 	if _wall_slow_remaining > 0.0:
 		s *= 1.0 - Rules.WALL_SPEED_LOSS
-	speed = s
+	speed = s * edges.speed_share()
 
 
 # Pushes a car that left the road back to the road edge.

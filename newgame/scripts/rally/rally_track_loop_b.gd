@@ -20,6 +20,11 @@ const CORNERS: Array[Vector3] = [
 	Vector3(14.9, 8.4, 1.9), Vector3(7.2, 8.4, 1.7), Vector3(7.2, 3.2, 1.7), Vector3(3.8, 3.2, 1.7),
 	Vector3(3.8, 8.4, 1.7), Vector3(0.0, 8.4, 1.9),
 ]
+## The hedge's runs along the outside, clockwise: each from one spot of the road's middle to another. The rule's walls
+## (rally_edges.gd) and the drawn hedge both read them.
+const HEDGE_RUNS: Array[Vector4] = [
+	Vector4(3.09, 8.08, 13.33, 2.43), Vector4(14.40, 3.02, 7.90, 8.08),
+]
 ## The start line, on the left straight; the cars wait below it.
 const START := Vector2(0.0, 2.3)
 ## Where the rabbit crosses the left straight.
