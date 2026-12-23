@@ -78,6 +78,13 @@ func test_the_whales_water_is_written_as_whole_buffers() -> void:
 	eq(source.count(".buffer = "), 2, "buffers written: the drops' and the rings'")
 
 
+# The source is read here too: a transform and a color kept drop by drop, then copied, took the TV's time twice.
+func test_a_drop_is_worked_out_straight_into_the_buffers_rows() -> void:
+	var source := FileAccess.get_file_as_string("res://scripts/race/race_whale.gd")
+	for stored: String in ["drop_places[", "drop_colors[", "drop_colors.fill", "ring_places["]:
+		eq(source.count(stored), 0, "uses of %s" % stored)
+
+
 # A place's numbers as the engine lays them out.
 func _row(at: Transform3D) -> PackedFloat32Array:
 	var out := PackedFloat32Array()

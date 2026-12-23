@@ -81,12 +81,23 @@ const BUSH_TURNS: Array[float] = [0.19, 0.81, 1.19, 1.81]
 const BUSH_PAST := Vector2(1.25, 0.85)
 const BUSH_SIZE := 0.62
 
-## Where the drops, the rings and the bushes stand, in the fountain's own units.
-var drop_places: Array[Transform3D] = []
-var ring_places: Array[Transform3D] = []
+## Where the drops, the rings and the bushes stand, in the fountain's own units. The drops and rings live only in the
+## buffers' rows: these read them back for whoever asks, which the game's own pictures never do.
+var drop_places: Array[Transform3D]:
+	get:
+		return _places(_drop_rows, _drop_count, DROP_ROWS)
+var ring_places: Array[Transform3D]:
+	get:
+		return _places(_ring_rows, _ring_count, PLACE_ROWS)
 var bush_places: Array[Transform3D] = []
 ## Each drop's color, in the order of the drops.
-var drop_colors: Array[Color] = []
+var drop_colors: Array[Color]:
+	get:
+		var out: Array[Color] = []
+		for i in _drop_count:
+			var held := _drop_rows[i * DROP_ROWS + PLACE_ROWS]
+			out.append(Color(held.x, held.y, held.z, held.w))
+		return out
 
 var _whale := Node3D.new()
 var _key: MeshInstance3D
@@ -96,11 +107,21 @@ var _time_s := 0.0
 var _acts := Acts.new()
 var _winner_color := Color.WHITE
 ## The two MultiMeshes' buffers, a row of four numbers at a time: three rows for each place, and for a drop a fourth
-## for its color. Each is written whole, once a picture.
+## for its color. Each is written whole, once a picture; the colors only when they change.
 var _drop_rows := PackedVector4Array()
 var _ring_rows := PackedVector4Array()
-## The place in the drops that the spout fills next.
-var _next_drop := 0
+## The spout's drops come first in the buffer, the confetti's after them; then how many are shown.
+var _water_count := FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS
+var _drop_count := 0
+var _ring_count := LANDS_DEG.size() * RINGS_PER_LAND
+## Where the arcs land, worked out again only when the spout's reach changes.
+var _lands := PackedVector3Array()
+var _reach := -1.0
+## What does not change from picture to picture.
+var _blowhole := Shapes.on_skin(BLOWHOLE)
+var _key_lean := Basis(Vector3.BACK, KEY_LEAN_RAD)
+## How far round the whale was last turned.
+var _turned := INF
 
 
 ## Adds the fountain to the parent on the track that has one; returns it, or null on another track.
@@ -136,9 +157,11 @@ func _init(kit: Kit, track: RallyTrack) -> void:
 func update(step_s: float, session: RaceSession, looks: Array[CarLook]) -> void:
 	_time_s += step_s
 	_acts.step(step_s, session)
-	for look in looks:
-		if look.id == _acts.winner:
-			_winner_color = Kit.COLORS[look.color]
+	if not _acts.winner.is_empty():
+		for look in looks:
+			if look.id == _acts.winner and Kit.COLORS[look.color] != _winner_color:
+				_winner_color = Kit.COLORS[look.color]
+				_paint(_water_count, DROPS_MOST, _winner_color)
 	_pose()
 
 
@@ -169,121 +192,154 @@ func _build_water(kit: Kit) -> void:
 	_drops.multimesh.instance_count = DROPS_MOST
 	var ring := Models.Mesher.new()
 	Shapes.ring(ring)
-	ring_places.resize(LANDS_DEG.size() * RINGS_PER_LAND)
-	room.resize(ring_places.size())
+	room.resize(_ring_count)
 	_rings = kit.multi(ring.mesh(kit.material), "Rings", room, false, self)
 	_drop_rows.resize(DROPS_MOST * DROP_ROWS)
-	_ring_rows.resize(ring_places.size() * PLACE_ROWS)
+	_ring_rows.resize(_ring_count * PLACE_ROWS)
+	_lands.resize(LANDS_DEG.size())
+	_paint(0, _water_count, Shapes.DROP_MIDDLE)
+	_paint(_water_count, DROPS_MOST, _winner_color)
+
+
+# Colors the drops from place `from` up to, not with, place `to`.
+func _paint(from: int, to: int, color: Color) -> void:
+	for i in range(from, to):
+		_drop_rows[i * DROP_ROWS + PLACE_ROWS] = Vector4(color.r, color.g, color.b, color.a)
 
 
 func _pose() -> void:
-	_whale.position.y = Shapes.WHALE_HEIGHT + BOB_UNITS * sin(TAU * _time_s / BOB_S) \
-		+ JUMP_UNITS[_acts.kind] * _acts.jump()
-	_whale.basis = Basis(Vector3.UP, TURN_RAD + _acts.turn_rad())
-	# Turned round, the tail would reach over the curb in front: the whale draws back while it turns.
-	var back := TURN_BACK_UNITS * (1.0 - cos(_acts.turn_rad())) / 2.0
-	_whale.position.z = (Basis(Vector3.UP, TURN_RAD) * ASIDE).z - back
+	var turn := _acts.turn_rad()
+	var height := Shapes.WHALE_HEIGHT + BOB_UNITS * sin(TAU * _time_s / BOB_S) + JUMP_UNITS[_acts.kind] * _acts.jump()
+	if turn != _turned:
+		_turned = turn
+		_whale.basis = Basis(Vector3.UP, TURN_RAD + turn)
+		# Turned round, the tail would reach over the curb in front: the whale draws back while it turns.
+		var back := TURN_BACK_UNITS * (1.0 - cos(turn)) / 2.0
+		_whale.position.z = (Basis(Vector3.UP, TURN_RAD) * ASIDE).z - back
+	_whale.position.y = height
 	var spin := Basis(Vector3.UP, 0.35 + TAU * _time_s / KEY_TURN_S)
-	_key.basis = (Basis(Vector3.BACK, KEY_LEAN_RAD) * spin).scaled_local(Vector3.ONE * KEY_SIZE)
+	_key.basis = (_key_lean * spin).scaled_local(Vector3.ONE * KEY_SIZE)
 	_pose_spout()
 	_pose_rings()
 	_write_water()
 
 
 func _write_water() -> void:
-	for i in drop_places.size():
-		var at := i * DROP_ROWS
-		_put_place(_drop_rows, at, drop_places[i])
-		var color := drop_colors[i]
-		_drop_rows[at + PLACE_ROWS] = Vector4(color.r, color.g, color.b, color.a)
-	_drops.multimesh.visible_instance_count = drop_places.size()
-	_drops.multimesh.buffer = _drop_rows.to_byte_array().to_float32_array()
-	for i in ring_places.size():
-		_put_place(_ring_rows, i * PLACE_ROWS, ring_places[i])
+	var drops := _drops.multimesh
+	if drops.visible_instance_count != _drop_count:
+		drops.visible_instance_count = _drop_count
+	drops.buffer = _drop_rows.to_byte_array().to_float32_array()
 	_rings.multimesh.buffer = _ring_rows.to_byte_array().to_float32_array()
 
 
-# A place as a buffer holds it: its three rows, from `at` on.
-static func _put_place(rows: PackedVector4Array, at: int, place: Transform3D) -> void:
-	var basis := place.basis
-	var origin := place.origin
-	rows[at] = Vector4(basis.x.x, basis.y.x, basis.z.x, origin.x)
-	rows[at + 1] = Vector4(basis.x.y, basis.y.y, basis.z.y, origin.y)
-	rows[at + 2] = Vector4(basis.x.z, basis.y.z, basis.z.z, origin.z)
+# The places a buffer's rows hold, `stride` rows from one to the next.
+static func _places(rows: PackedVector4Array, count: int, stride: int) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i in count:
+		var x := rows[i * stride]
+		var y := rows[i * stride + 1]
+		var z := rows[i * stride + 2]
+		var basis := Basis(Vector3(x.x, y.x, z.x), Vector3(x.y, y.y, z.y), Vector3(x.z, y.z, z.z))
+		out.append(Transform3D(basis, Vector3(x.w, y.w, z.w)))
+	return out
+
+
+# A drop as wide as high and deep, at `at`, written as the drop number `k`.
+func _put_round(k: int, wide: float, at: Vector3) -> void:
+	var row := k * DROP_ROWS
+	_drop_rows[row] = Vector4(wide, 0.0, 0.0, at.x)
+	_drop_rows[row + 1] = Vector4(0.0, wide, 0.0, at.y)
+	_drop_rows[row + 2] = Vector4(0.0, 0.0, wide, at.z)
 
 
 func _pose_spout() -> void:
-	var hole := _whale.transform * Shapes.on_skin(BLOWHOLE)
+	var hole := _whale.transform * _blowhole
 	var open := _acts.open()
 	var head := hole + Vector3.UP * (SPOUT_UNITS + BIG_UNITS[_acts.kind] * open)
 	var thick := 1.0 + BIG_WIDTH * open
+	if BIG_REACH_UNITS * open != _reach:
+		_set_lands(BIG_REACH_UNITS * open)
+	for k in FOAM.size():
+		var foam := FOAM[k]
+		_put_round(k, foam.w * thick, head + Vector3(foam.x, foam.y, foam.z) * thick)
+	_pose_jet(hole, head.y - hole.y, JET_WIDTH * thick)
+	_pose_arcs(head, (ARC_LIFT_UNITS + BIG_LIFT_UNITS * open) * 4.0, ARC_WIDTH * thick)
+	_drop_count = _water_count
 	# Closed, the spout's confetti has no size: nothing of it is worked out.
-	var celebrating := _acts.kind == Acts.Kind.CELEBRATION and open > 0.0
-	var water := FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS
-	drop_places.resize(water + (WINNER_X.size() * WINNER_PER_COLUMN if celebrating else 0))
-	drop_colors.resize(drop_places.size())
-	drop_colors.fill(Shapes.DROP_MIDDLE)
-	_next_drop = 0
-	for foam in FOAM:
-		var size := Basis.IDENTITY.scaled(Vector3.ONE * foam.w * thick)
-		drop_places[_next_drop] = Transform3D(size, head + Vector3(foam.x, foam.y, foam.z) * thick)
-		_next_drop += 1
-	_stream(hole, head, 0.0, JET_WIDTH * thick, JET_DROPS)
+	if _acts.kind == Acts.Kind.CELEBRATION and open > 0.0:
+		_pose_confetti(head, open)
+		_drop_count += WINNER_X.size() * WINNER_PER_COLUMN
+
+
+func _set_lands(out: float) -> void:
+	_reach = out
 	for i in LANDS_DEG.size():
-		var lift := ARC_LIFT_UNITS + BIG_LIFT_UNITS * open
-		_stream(head, _land(i), lift, ARC_WIDTH * thick, ARC_DROPS)
-	if celebrating:
-		_pose_confetti(_next_drop, head)
+		var a := deg_to_rad(LANDS_DEG[i])
+		_lands[i] = Vector3(cos(a) * (Shapes.POOL.x - 0.95 + out), Shapes.WATER_Y, sin(a) * (Shapes.POOL.y - 0.7 + out))
 
 
-# Fills the drops from place `k` on with the winner's confetti, which grows and shrinks with the spout.
-func _pose_confetti(k: int, head: Vector3) -> void:
+# The jet goes straight up from the hole, so its drops stand square to the board: no turning to work out.
+func _pose_jet(from: Vector3, up: float, width: float) -> void:
+	var moved := _time_s * DROPS_PER_S
+	for i in JET_DROPS:
+		var u := fposmod((i + moved) / JET_DROPS, 1.0)
+		# Thin where it leaves, full on the way, every other one a little thinner.
+		var wide := width * (0.8 if i % 2 == 1 else 1.0) * clampf(u * 6.0 + 0.45, 0.0, 1.0)
+		var row := (FOAM.size() + i) * DROP_ROWS
+		_drop_rows[row] = Vector4(wide, 0.0, 0.0, from.x)
+		_drop_rows[row + 1] = Vector4(0.0, wide * DROP_LONG, 0.0, from.y + up * u)
+		_drop_rows[row + 2] = Vector4(0.0, 0.0, wide, from.z)
+
+
+# The arcs thrown from the head to where they land. A drop's own length lies along its way, and its width square to
+# the way and to the sofa's side of it. Every arc goes well to one side, so that side is never lost. What the drops at
+# one step of all the arcs share is worked out once.
+func _pose_arcs(head: Vector3, rise: float, width: float) -> void:
+	var moved := _time_s * DROPS_PER_S
+	var fall := Shapes.WATER_Y - head.y
+	var first := (FOAM.size() + JET_DROPS) * DROP_ROWS
+	for i in ARC_DROPS:
+		var u := fposmod((i + moved) / ARC_DROPS, 1.0)
+		var y := head.y + fall * u + rise * u * (1.0 - u)
+		var vy := fall + rise * (1.0 - 2.0 * u)
+		var wide := width * (0.8 if i % 2 == 1 else 1.0) * clampf(u * 6.0 + 0.45, 0.0, 1.0)
+		var row := first + i * DROP_ROWS
+		for land in _lands:
+			var vx := land.x - head.x
+			var vz := land.z - head.z
+			var flat := vx * vx + vy * vy
+			var side := wide / sqrt(flat)
+			var whole := sqrt(flat + vz * vz)
+			var along := wide * DROP_LONG / whole
+			var third := side / whole
+			_drop_rows[row] = Vector4(vy * side, vx * along, -vx * vz * third, head.x + vx * u)
+			_drop_rows[row + 1] = Vector4(-vx * side, vy * along, -vy * vz * third, y)
+			_drop_rows[row + 2] = Vector4(0.0, vz * along, flat * third, head.z + vz * u)
+			row += ARC_DROPS * DROP_ROWS
+
+
+# The winner's confetti, after the spout's drops; it grows and shrinks with the spout. Its color is painted already.
+func _pose_confetti(head: Vector3, open: float) -> void:
 	var end := Shapes.WATER_Y + WINNER_END_UNITS
+	var k := _water_count
 	for column in WINNER_X.size():
 		for j in WINNER_PER_COLUMN:
 			var start := (j + WINNER_START[column]) / WINNER_PER_COLUMN
 			var fallen := fposmod(start + _time_s * WINNER_FALLS_PER_S, 1.0)
 			var forward := head.z + WINNER_Z[column] + WINNER_FORWARD_UNITS * fallen
-			var at := Vector3(head.x + WINNER_X[column], lerpf(head.y, end, fallen), forward)
 			# Small where it appears and where it goes, so that none pops.
-			var shown := clampf(minf(fallen, 1.0 - fallen) * 8.0, 0.0, 1.0) * _acts.open()
-			var wide := WINNER_SIZES[(column + j * 2) % WINNER_SIZES.size()] * shown
-			drop_places[k] = Transform3D(Basis.from_scale(Vector3.ONE * wide), at)
-			drop_colors[k] = _winner_color
+			var shown := clampf(minf(fallen, 1.0 - fallen) * 8.0, 0.0, 1.0) * open
+			_put_round(k, WINNER_SIZES[(column + j * 2) % WINNER_SIZES.size()] * shown,
+				Vector3(head.x + WINNER_X[column], lerpf(head.y, end, fallen), forward))
 			k += 1
 
 
-# Fills the next `count` drops along the arc thrown from `from` to `to`.
-func _stream(from: Vector3, to: Vector3, lift: float, width: float, count: int) -> void:
-	# What all drops of one stream share is worked out once.
-	var moved := _time_s * DROPS_PER_S
-	var way := to - from
-	var rise := lift * 4.0
-	for i in count:
-		var u := fposmod((i + moved) / count, 1.0)
-		var at := from + way * u
-		at.y += rise * u * (1.0 - u)
-		var along := Vector3(way.x, way.y + rise * (1.0 - 2.0 * u), way.z).normalized()
-		# Square to the way and to the sofa's side of it.
-		var side := Vector3(along.y, -along.x, 0.0)
-		side = side.normalized() if side.length_squared() > 0.0025 else Vector3.RIGHT
-		# Thin where it leaves, full on the way, every other one a little thinner.
-		var wide := width * (0.8 if i % 2 == 1 else 1.0) * clampf(u * 6.0 + 0.45, 0.0, 1.0)
-		var basis := Basis(side * wide, along * wide * DROP_LONG, side.cross(along).normalized() * wide)
-		drop_places[_next_drop] = Transform3D(basis, at)
-		_next_drop += 1
-
-
-func _land(i: int) -> Vector3:
-	var a := deg_to_rad(LANDS_DEG[i])
-	var out := BIG_REACH_UNITS * _acts.open()
-	return Vector3(cos(a) * (Shapes.POOL.x - 0.95 + out), Shapes.WATER_Y, sin(a) * (Shapes.POOL.y - 0.7 + out))
-
-
 func _pose_rings() -> void:
-	for i in ring_places.size():
-		var land := _land(i / RINGS_PER_LAND)
+	for i in _ring_count:
+		var land := _lands[i / RINGS_PER_LAND]
 		var u := fposmod(_time_s * RINGS_PER_S + float(i % RINGS_PER_LAND) / RINGS_PER_LAND, 1.0)
 		var size := RING_UNITS * (0.25 + u * 0.9)
-		var basis := Basis.from_scale(Vector3(size, (1.0 - u) * 1.6 + 0.05, size))
-		ring_places[i] = Transform3D(basis, Vector3(land.x, RING_Y, land.z))
+		var row := i * PLACE_ROWS
+		_ring_rows[row] = Vector4(size, 0.0, 0.0, land.x)
+		_ring_rows[row + 1] = Vector4(0.0, (1.0 - u) * 1.6 + 0.05, 0.0, RING_Y)
+		_ring_rows[row + 2] = Vector4(0.0, 0.0, size, land.z)
