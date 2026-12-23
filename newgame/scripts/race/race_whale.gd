@@ -28,6 +28,9 @@ const KEY_SEAT := Vector3(-0.66, 0.66, -0.36)
 const KEY_LEAN_RAD := 0.45
 ## A whole jump and spout may use at most this many drops.
 const DROPS_MOST := 120
+## A MultiMesh's buffer holds a place as three rows of four numbers, and a drop's color as one more.
+const PLACE_ROWS := 3
+const DROP_ROWS := 4
 const BLOWHOLE := Vector3(0, 0.95, -0.12)
 ## The spout at rest: how high over the blowhole it opens, and how much its arcs rise above a straight fall.
 const SPOUT_UNITS := 1.5
@@ -92,6 +95,10 @@ var _rings: MultiMeshInstance3D
 var _time_s := 0.0
 var _acts := Acts.new()
 var _winner_color := Color.WHITE
+## The two MultiMeshes' buffers, a row of four numbers at a time: three rows for each place, and for a drop a fourth
+## for its color. Each is written whole, once a picture.
+var _drop_rows := PackedVector4Array()
+var _ring_rows := PackedVector4Array()
 ## The place in the drops that the spout fills next.
 var _next_drop := 0
 
@@ -165,6 +172,8 @@ func _build_water(kit: Kit) -> void:
 	ring_places.resize(LANDS_DEG.size() * RINGS_PER_LAND)
 	room.resize(ring_places.size())
 	_rings = kit.multi(ring.mesh(kit.material), "Rings", room, false, self)
+	_drop_rows.resize(DROPS_MOST * DROP_ROWS)
+	_ring_rows.resize(ring_places.size() * PLACE_ROWS)
 
 
 func _pose() -> void:
@@ -178,12 +187,29 @@ func _pose() -> void:
 	_key.basis = (Basis(Vector3.BACK, KEY_LEAN_RAD) * spin).scaled_local(Vector3.ONE * KEY_SIZE)
 	_pose_spout()
 	_pose_rings()
-	_drops.multimesh.visible_instance_count = drop_places.size()
+	_write_water()
+
+
+func _write_water() -> void:
 	for i in drop_places.size():
-		_drops.multimesh.set_instance_transform(i, drop_places[i])
-		_drops.multimesh.set_instance_color(i, drop_colors[i])
+		var at := i * DROP_ROWS
+		_put_place(_drop_rows, at, drop_places[i])
+		var color := drop_colors[i]
+		_drop_rows[at + PLACE_ROWS] = Vector4(color.r, color.g, color.b, color.a)
+	_drops.multimesh.visible_instance_count = drop_places.size()
+	_drops.multimesh.buffer = _drop_rows.to_byte_array().to_float32_array()
 	for i in ring_places.size():
-		_rings.multimesh.set_instance_transform(i, ring_places[i])
+		_put_place(_ring_rows, i * PLACE_ROWS, ring_places[i])
+	_rings.multimesh.buffer = _ring_rows.to_byte_array().to_float32_array()
+
+
+# A place as a buffer holds it: its three rows, from `at` on.
+static func _put_place(rows: PackedVector4Array, at: int, place: Transform3D) -> void:
+	var basis := place.basis
+	var origin := place.origin
+	rows[at] = Vector4(basis.x.x, basis.y.x, basis.z.x, origin.x)
+	rows[at + 1] = Vector4(basis.x.y, basis.y.y, basis.z.y, origin.y)
+	rows[at + 2] = Vector4(basis.x.z, basis.y.z, basis.z.z, origin.z)
 
 
 func _pose_spout() -> void:
@@ -191,7 +217,8 @@ func _pose_spout() -> void:
 	var open := _acts.open()
 	var head := hole + Vector3.UP * (SPOUT_UNITS + BIG_UNITS[_acts.kind] * open)
 	var thick := 1.0 + BIG_WIDTH * open
-	var celebrating := _acts.kind == Acts.Kind.CELEBRATION
+	# Closed, the spout's confetti has no size: nothing of it is worked out.
+	var celebrating := _acts.kind == Acts.Kind.CELEBRATION and open > 0.0
 	var water := FOAM.size() + JET_DROPS + LANDS_DEG.size() * ARC_DROPS
 	drop_places.resize(water + (WINNER_X.size() * WINNER_PER_COLUMN if celebrating else 0))
 	drop_colors.resize(drop_places.size())
@@ -228,12 +255,18 @@ func _pose_confetti(k: int, head: Vector3) -> void:
 
 # Fills the next `count` drops along the arc thrown from `from` to `to`.
 func _stream(from: Vector3, to: Vector3, lift: float, width: float, count: int) -> void:
+	# What all drops of one stream share is worked out once.
+	var moved := _time_s * DROPS_PER_S
+	var way := to - from
+	var rise := lift * 4.0
 	for i in count:
-		var u := fposmod((i + _time_s * DROPS_PER_S) / count, 1.0)
-		var at := from.lerp(to, u) + Vector3.UP * lift * 4.0 * u * (1.0 - u)
-		var along := (to - from + Vector3.UP * lift * 4.0 * (1.0 - 2.0 * u)).normalized()
-		var side := along.cross(Vector3.BACK)
-		side = side.normalized() if side.length() > 0.05 else Vector3.RIGHT
+		var u := fposmod((i + moved) / count, 1.0)
+		var at := from + way * u
+		at.y += rise * u * (1.0 - u)
+		var along := Vector3(way.x, way.y + rise * (1.0 - 2.0 * u), way.z).normalized()
+		# Square to the way and to the sofa's side of it.
+		var side := Vector3(along.y, -along.x, 0.0)
+		side = side.normalized() if side.length_squared() > 0.0025 else Vector3.RIGHT
 		# Thin where it leaves, full on the way, every other one a little thinner.
 		var wide := width * (0.8 if i % 2 == 1 else 1.0) * clampf(u * 6.0 + 0.45, 0.0, 1.0)
 		var basis := Basis(side * wide, along * wide * DROP_LONG, side.cross(along).normalized() * wide)
