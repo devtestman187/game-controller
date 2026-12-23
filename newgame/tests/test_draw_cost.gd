@@ -43,9 +43,7 @@ class AllRounds extends Spread:
 ## The view as it was: every car's room from its whole outline.
 class Outlined extends PartyView:
 	func _room_of(id: String, size: Vector2, most: float) -> Rect2:
-		# A wide board keeps its wider free edge.
-		return Frame.room(camera.transform, size, _drawn_outline(id), most,
-			Frame.WIDE_FREE_SHARE if Frame.wide_board(_track) else 0.0)
+		return _outlined_room(id, size, most)
 
 
 func test_heads_that_are_apart_take_one_round() -> void:

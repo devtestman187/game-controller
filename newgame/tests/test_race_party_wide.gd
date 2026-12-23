@@ -11,6 +11,8 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720)]
 ## The share of each edge that stays free of road and heads.
@@ -32,13 +34,13 @@ const LOOP_A_EYE := Vector3(0.0, 71.0957, 37.53554)
 const LOOP_A_SIZES: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 720), Vector2(956, 440)]
 
 
-func _session(track_id := "loop_b") -> RaceSession:
+func _session(track_id := "loop_b", race_seed := 1) -> RaceSession:
 	var players: Array[RacePlayer] = []
 	for color in 4:
 		players.append(RacePlayer.new("s%d" % color, color))
 	var options := Options.new()
 	options.track_id = track_id
-	return RaceSession.new(options, 1, players)
+	return RaceSession.new(options, race_seed, players)
 
 
 func _view(session: RaceSession, size: Vector2i) -> View:
@@ -191,6 +193,78 @@ func test_a_car_jumping_on_loop_b_is_wholly_on_the_screen() -> void:
 								lateral, fault])
 		check(faults.is_empty(), "%s: %d faults, first %s" % [size, faults.size(), faults.slice(0, 3)])
 		unmount()
+
+
+# On the real loop: whatever is worn, the car stands in one place and the head and hat stay clear of the free edge,
+# turned either way or not.
+func test_every_pose_stands_alike_with_the_head_clear() -> void:
+	var size := SCREENS[0]
+	var session := _session()
+	var view := await _view(session, size)
+	var screen := Rect2(Vector2.ZERO, Vector2(size))
+	var free := screen.grow_individual(-FREE * size.x, -FREE * size.y, -FREE * size.x, -FREE * size.y)
+	var quarter := session.sim.track.length() / 4.0
+	var moved := 0
+	var near := 0
+	for step in ceili(quarter):
+		for lateral: float in [-EDGE, EDGE]:
+			for i in 4:
+				_put(session, "s%d" % i, quarter * i + step, lateral)
+			view.update(100.0)
+			for kind: DriverState.Kind in [DriverState.Kind.WIN, DriverState.Kind.BUMPED, DriverState.Kind.GAIN]:
+				var rooms: Dictionary[String, Rect2] = {}
+				for id: String in view.cars:
+					rooms[id] = view._room_of(id, Vector2(size), 3.0)
+					view._poses.of(id).kind = kind
+				view._poses.dress()
+				# The new mesh alone, before anything has moved with it: the car has the room it had.
+				for id: String in view.cars:
+					moved += 0 if view._room_of(id, Vector2(size), 3.0) == rooms[id] else 1
+				view._draw(INF)
+				for id: String in view.cars:
+					var driver := view.cars[id].get_node("Driver") as MeshInstance3D
+					var plain: ArrayMesh = view._poses.mesh_of(id, DriverState.Kind.PLAIN, 0)
+					for yaw: float in [-30.0, 0.0, 30.0]:
+						var turned := driver.global_transform * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)))
+						near += 0 if free.encloses(_box_of(view, plain, turned)) else 1
+	eq(moved, 0, "cars whose room changed with the pose")
+	eq(near, 0, "heads in the free edge")
+
+
+# Races the computer drives to their end, picture by picture: of the pictures in which a driver shows a gain, a bump
+# taken or the win, the screen's edge cuts off a hand's middle in at most 2 in 100.
+func test_a_raised_hand_is_seldom_off_the_screen() -> void:
+	var size := SCREENS[0]
+	var screen := Rect2(Vector2.ZERO, Vector2(size))
+	var shown := 0
+	var off := 0
+	for race_seed: int in [1, 2, 3]:
+		var session := _session("loop_b", race_seed)
+		for player in session.players:
+			session.set_away(player.id, true)
+		var view := await _view(session, size)
+		# A race of three laps is under 60 s: the limit only ends a race that never does.
+		for picture in 60 * 180:
+			if session.race_over():
+				break
+			session.run_for(1.0 / 60.0)
+			view.update(1.0 / 60.0)
+			for id: String in view.cars:
+				var kind := view.reaction_of(id).kind
+				if kind not in [DriverState.Kind.GAIN, DriverState.Kind.BUMPED, DriverState.Kind.WIN]:
+					continue
+				shown += 1
+				var driver := view.cars[id].get_node("Driver") as MeshInstance3D
+				for hand in DriverMesh._hands(kind):
+					if not screen.has_point(view.camera.unproject_position(driver.global_transform * hand)):
+						off += 1
+						break
+		check(session.race_over(), "seed %d: the race did not end" % race_seed)
+		unmount()
+	# Three races have hundreds of such pictures: without them the share would say nothing.
+	check(shown > 500, "pictures with such a driver: %d" % shown)
+	check(off <= 0.02 * shown, "a hand is off the screen in %d of %d pictures (%.2f in 100)" % [off, shown,
+		100.0 * off / maxi(shown, 1)])
 
 
 # How many of the view's bolts stand off that track's road, and how many there are.

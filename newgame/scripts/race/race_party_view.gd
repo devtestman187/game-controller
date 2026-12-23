@@ -63,7 +63,7 @@ var _poses: Poses
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
 var _sun: DirectionalLight3D
-## Each car's furthest points, by part, in the part's own units.
+## Each car's furthest points and its ground's, each in its own units.
 var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
 var _reach: Dictionary[String, Vector2] = {}
@@ -172,7 +172,7 @@ static func looks_of(session: RaceSession) -> Array[CarLook]:
 	return looks
 
 
-# Each car's box on the screen, from the same few furthest points its room is worked out from. It makes nothing new:
+# Each car's box on the screen, from a few furthest points of the car, the driver as shown and the ground. It makes nothing new:
 # the list and the points are kept.
 func _box_cars() -> void:
 	var at := 0
@@ -183,12 +183,14 @@ func _box_cars() -> void:
 		var box := Rect2(camera.unproject_position(body.position), Vector2.ZERO)
 		for i in 3:
 			var whole := body.transform
+			var points: PackedVector3Array = _outlines[id][0]
 			if i == 1:
 				whole = body.transform * driver.transform
+				# The driver's box goes by the pose shown.
+				points = _poses.shown_outline(id)
 			elif i == 2:
 				whole = ground
-			# The driver's box goes by the pose shown; their room, by all poses together.
-			var points: PackedVector3Array = _poses.shown_outline(id) if i == 1 else _outlines[id][i]
+				points = _outlines[id][1]
 			for p in points:
 				box = box.expand(camera.unproject_position(whole * p))
 		car_boxes[at] = box
@@ -225,8 +227,14 @@ func _room_of(id: String, size: Vector2, most: float) -> Rect2:
 	# Far from every edge the outline, which costs the most of all this, can only say the same.
 	if Frame.clear(camera.transform, size, at, reach, most + (Frame.WIDE_CLEAR_EXTRA if broad else 0.0)):
 		return Rect2(-most, -most, 2.0 * most, 2.0 * most)
+	return _outlined_room(id, size, most)
+
+
+# The room is made from the car, its ground, and the driver's head and hat, which a wide board keeps off its wider free
+# edge. Hands never move a car: the screen's edge may cut one for a moment.
+func _outlined_room(id: String, size: Vector2, most: float) -> Rect2:
 	return Frame.room(camera.transform, size, _drawn_outline(id), most,
-		Frame.WIDE_FREE_SHARE if broad else 0.0)
+		Frame.WIDE_FREE_SHARE if Frame.wide_board(_track) else 0.0)
 
 
 # The driver looks where the car goes, tipped and dipped by what they show. The face is built toward +Z and the car
@@ -247,10 +255,10 @@ func _outline_cars() -> void:
 		var own := Frame.outline(body.mesh)
 		own.append_array(Frame.fittings())
 		var driver := _drivers[id]
-		_outlines[id] = [own, _poses.room_outline(id), Frame.outline(_grounds.mesh_of(id))]
+		_outlines[id] = [own, Frame.outline(_grounds.mesh_of(id))]
 		# The driver turns about their own place, so they reach no further than that place and their length.
 		var sat := driver.position.length() + _poses.longest(id) * DRIVER_SCALE
-		_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][2])) * CAR_SCALE
+		_reach[id] = Vector2(maxf(_longest(own), sat), _longest(_outlines[id][1])) * CAR_SCALE
 
 
 static func _longest(points: PackedVector3Array) -> float:
@@ -260,14 +268,15 @@ static func _longest(points: PackedVector3Array) -> float:
 	return out
 
 
-# The car's furthest points where it is drawn now.
+# The furthest points of the car, the head and hat and the ground, where they are drawn now.
 func _drawn_outline(id: String) -> PackedVector3Array:
 	var body := cars[id]
-	var whole: Array[Transform3D] = [body.transform, body.transform * _drivers[id].transform, _grounds.drawn_of(id)]
-	var out := PackedVector3Array()
-	for i in whole.size():
-		var points: PackedVector3Array = _outlines[id][i]
-		out.append_array(whole[i] * points)
+	var own: PackedVector3Array = _outlines[id][0]
+	var head: PackedVector3Array = _poses.head_outline(id)
+	var ground: PackedVector3Array = _outlines[id][1]
+	var out := body.transform * own
+	out.append_array(body.transform * _drivers[id].transform * head)
+	out.append_array(_grounds.drawn_of(id) * ground)
 	return out
 
 

@@ -130,6 +130,25 @@ func test_no_pose_reaches_past_the_sketch() -> void:
 		checks += 1
 
 
+## The approved sketch's hands (mockups' poses), the driver's right one (-X) first: the arms are out, not tucked in.
+func test_the_hands_are_where_the_sketch_has_them() -> void:
+	var built := DriverMesh.new(_kit, _looks())
+	var want: Array[Array] = [[GAIN, Vector3(-1.65, 2.0, 0.1), Vector3(1.65, 2.0, 0.1)],
+		[WIN, Vector3(-1.65, 2.0, 0.1), Vector3(1.8, 2.65, 0.1)],
+		[BUMPED, Vector3(-1.85, 1.3, 0.0), Vector3(1.75, 0.35, 0.0)],
+		[BUMP, Vector3(-0.85, 0.7, 1.55), Vector3(0.85, 0.7, 1.55)]]
+	for row in want:
+		var mesh := built.mesh_of("a", row[0], 0)
+		for i in 2:
+			# Only the wide eyes are white besides the hands; with other faces the whole side is the hand's.
+			var side := -1.0 if i == 0 else 1.0
+			var from := FACE_HALF if row[0] == BUMPED else 0.0
+			var at := _box(mesh, Kit.WHITE, func(p: Vector3) -> bool: return p.x * side > from).get_center()
+			var hand: Vector3 = row[i + 1]
+			# A ball of ten flat sides: its box is a little off its middle.
+			check(at.distance_to(hand) < 0.05, "%s hand at %s, want %s" % [row[0], at, hand])
+
+
 func test_the_head_keeps_its_place_and_size() -> void:
 	var built := DriverMesh.new(_kit, _looks())
 	var skin := Kit.COLORS[0].lightened(0.45)

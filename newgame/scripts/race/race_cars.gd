@@ -62,7 +62,7 @@ func _init(kit: Kit, car_scale: float, parent: Node, looks: Array[CarLook] = [],
 	blank.fill(Transform3D.IDENTITY)
 	wheels = kit.multi(meshes.wheel_mesh(), "Wheels", blank, false, parent)
 	_keys = kit.multi(meshes.key_mesh(), "Keys", blank.slice(0, _looks.size()), false, parent)
-	var shade_mesh := Grounds.shade_mesh(kit.material)
+	var shade_mesh := Grounds.shade_mesh()
 	for look in _looks:
 		var color := Kit.COLORS[look.color]
 		var body := kit.instance(meshes.body_mesh(color), look.id, false, parent)

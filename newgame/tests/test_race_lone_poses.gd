@@ -10,8 +10,8 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 ## A landscape phone.
 const PHONE := Vector2i(844, 390)
-## The raised hand of the winner: 2.42 over the neck and 0.42 round, so the mesh's top is at 2.84.
-const WIN_TOP := 2.84
+## The raised hand of the winner: 2.65 over the neck and 0.42 round, so the mesh's top is at 3.07.
+const WIN_TOP := 3.07
 ## Every pose as (kind, side).
 const POSES: Array[Vector2i] = [Vector2i(DriverState.Kind.PLAIN, 0), Vector2i(DriverState.Kind.TURN, -1),
 	Vector2i(DriverState.Kind.TURN, 1), Vector2i(DriverState.Kind.BUMP, 0), Vector2i(DriverState.Kind.BUMPED, 0),

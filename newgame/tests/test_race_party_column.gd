@@ -13,6 +13,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Map := preload("res://scripts/race/race_map.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Whale := preload("res://scripts/race/race_whale.gd")
+const DriverState := preload("res://scripts/race/race_driver_state.gd")
 
 ## Screen and safe area: whole screens, and a notch or rounded corner on one side only, left or right.
 const CASES: Array[Array] = [
@@ -100,13 +101,15 @@ func _middle_line(view: View, session: RaceSession) -> PackedVector2Array:
 	return out
 
 
-# The box of one car as drawn: body, driver with hat, and disc.
+# The box of one car as drawn: body, driver with hat, and disc. The driver is without arms: Back hides no car and no
+# head, and a winner's hand may pass behind it.
 func _car_box(view: View, id: String) -> Rect2:
 	var body := view.cars[id] as MeshInstance3D
 	var box := Rect2()
 	var first := true
 	var driver := body.get_node("Driver") as MeshInstance3D
-	var meshes: Array[Mesh] = [body.mesh, driver.mesh, view._grounds.mesh_of(id)]
+	var bare: ArrayMesh = view._poses.mesh_of(id, DriverState.Kind.PLAIN, 0)
+	var meshes: Array[Mesh] = [body.mesh, bare, view._grounds.mesh_of(id)]
 	var places: Array[Transform3D] = [body.global_transform, driver.global_transform, view._grounds.drawn_of(id)]
 	for i in meshes.size():
 		var points: PackedVector3Array = meshes[i].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

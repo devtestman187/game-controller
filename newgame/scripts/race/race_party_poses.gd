@@ -19,8 +19,9 @@ var _meshes: DriverMesh
 var _reaction: Reaction
 var _nodes: Dictionary[String, MeshInstance3D]
 var _motions: Dictionary[Node3D, Motion] = {}
-## By car id, in the mesh's units: the points that reach furthest in all poses together, and how far the furthest is.
-var _room: Dictionary[String, PackedVector3Array] = {}
+## By car id, in the mesh's units: the furthest points of the driver without arms, turned as far as a head turns, and
+## how far the furthest point of all poses is.
+var _head: Dictionary[String, PackedVector3Array] = {}
 var _longest: Dictionary[String, float] = {}
 ## The furthest points of each mesh, and of the one each driver wears.
 var _outline_of: Dictionary[ArrayMesh, PackedVector3Array] = {}
@@ -84,8 +85,9 @@ func longest(id: String) -> float:
 	return _longest[id]
 
 
-func room_outline(id: String) -> PackedVector3Array:
-	return _room[id]
+## The head, hat and body of every pose, without the arms.
+func head_outline(id: String) -> PackedVector3Array:
+	return _head[id]
 
 
 func shown_outline(id: String) -> PackedVector3Array:
@@ -93,15 +95,17 @@ func shown_outline(id: String) -> PackedVector3Array:
 
 
 func _outline(id: String) -> void:
-	var outlines := PackedVector3Array()
 	var far := 0.0
 	for pose in POSES:
 		var mesh := mesh_of(id, pose.x as DriverState.Kind, pose.y)
 		var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		_outline_of[mesh] = Frame.furthest(points)
-		outlines.append_array(_outline_of[mesh])
 		for p in points:
 			far = maxf(far, p.length())
-	# The furthest of all poses in a direction is the furthest of each pose's furthest.
-	_room[id] = Frame.furthest(outlines)
 	_longest[id] = far
+	# The plain driver is the body without arms; a turn brings the head and its hat round by as much as this.
+	var plain: PackedVector3Array = _outline_of[mesh_of(id, DriverState.Kind.PLAIN, 0)]
+	var turned := plain.duplicate()
+	for side: float in [-1.0, 1.0]:
+		turned.append_array(Transform3D(Basis(Vector3.UP, side * deg_to_rad(DriverMesh.TURN_YAW_DEG))) * plain)
+	_head[id] = Frame.furthest(turned)

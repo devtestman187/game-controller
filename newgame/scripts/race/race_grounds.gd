@@ -7,7 +7,8 @@ const Models := preload("res://scripts/models.gd")
 const Kit := preload("res://scripts/speed_kit.gd")
 const CarLook := preload("res://scripts/race/race_car_look.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
-## One mesh serves every seat: its marked corners take the instance's color, its rim stays white.
+## Keeps both grounds over the road. One mesh serves every seat: its marked corners take the instance's color, its
+## rim stays white.
 const DISC_SHADER := preload("res://scripts/race/race_disc.gdshader")
 
 ## The disc in the seat's color, and its white rim, as half widths in units before the car's scale.
@@ -55,16 +56,16 @@ func _init(kit: Kit, looks: Array[CarLook], players: Array[RacePlayer], parent: 
 	_starts.resize(looks.size())
 	# A draw with no car in it is not made at all.
 	if not shadowed.is_empty():
-		_add_draw(kit.multi(shade_mesh(kit.material), "Shadows", [], false, parent), shadowed, false)
+		_add_draw(kit.multi(shade_mesh(), "Shadows", [], false, parent), shadowed, false)
 	if not disced.is_empty():
 		_add_draw(kit.multi(_disc_mesh(), "Discs", [], false, parent), disced, true)
 
 
 ## The plain shadow's mesh, which the race for one puts under each of its cars too.
-static func shade_mesh(material: Material) -> ArrayMesh:
+static func shade_mesh() -> ArrayMesh:
 	var shade := Models.Mesher.new()
 	shade.disc(Vector3.ZERO, SHADE, Kit.ROAD.darkened(0.4))
-	return shade.mesh(material)
+	return shade.mesh(_material())
 
 
 ## Lays a car's ground there.
@@ -131,7 +132,13 @@ func _add_draw(node: MultiMeshInstance3D, looks: Array[CarLook], colored: bool) 
 # The rim, and over it the disc that shows the seat's color, its corners marked with a 1 in their UV.
 static func _disc_mesh() -> ArrayMesh:
 	var m := Models.Mesher.new()
-	m.disc(Vector3.ZERO, HALO + Vector2.ONE * HALO_RIM, Kit.WHITE, DISC_CORNERS)
+	# The rim is a ring, not a whole disc under the color: held over the road, the two would cross each other.
+	var outer := HALO + Vector2.ONE * HALO_RIM
+	for i in DISC_CORNERS:
+		var a := Vector2.from_angle(TAU * i / DISC_CORNERS)
+		var b := Vector2.from_angle(TAU * (i + 1) / DISC_CORNERS)
+		m.quad(PackedVector3Array([_on_ground(a * HALO), _on_ground(a * outer), _on_ground(b * outer),
+			_on_ground(b * HALO)]), Kit.WHITE)
 	m.disc(Vector3(0, FILL_UP, 0), HALO, Kit.WHITE, DISC_CORNERS)
 	var arrays := m.mesh(null).surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -141,7 +148,15 @@ static func _disc_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV] = marks
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, _material())
+	return out
+
+
+static func _on_ground(at: Vector2) -> Vector3:
+	return Vector3(at.x, 0, at.y)
+
+
+static func _material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = DISC_SHADER
-	out.surface_set_material(0, material)
-	return out
+	return material
