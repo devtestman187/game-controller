@@ -10,6 +10,7 @@ extends MultiMeshInstance3D
 
 const Same := preload("res://scripts/shape/shape_fireworks.gd")
 const SHADER := preload("res://scripts/shape/shape_fireworks.gdshader")
+const SparkMesh := preload("res://scripts/shape/shape_spark_mesh.gd")
 
 ## The kinds of spark, as the shader numbers them.
 enum Kind {STAR, ROCKET, LITTER, CRACKLE, CORE}
@@ -142,17 +143,13 @@ static func _colors(list: Array[Color]) -> PackedVector3Array:
 	return out
 
 
-## The strip each spark is drawn on, and the two numbers of each spark (the shader's INSTANCE_CUSTOM and COLOR).
+## The mesh each spark is drawn on, and the two numbers of each spark (the shader's INSTANCE_CUSTOM and COLOR).
 static func _sparks_of(directions: PackedColorArray, numbers: PackedColorArray) -> MultiMesh:
-	var strip := QuadMesh.new()
-	strip.size = Vector2.ONE
-	# Six rows, so that a tail bends with the spark's path.
-	strip.subdivide_depth = 5
 	var out := MultiMesh.new()
 	out.transform_format = MultiMesh.TRANSFORM_3D
 	out.use_colors = true
 	out.use_custom_data = true
-	out.mesh = strip
+	out.mesh = SparkMesh.mesh()
 	out.instance_count = directions.size()
 	for i in directions.size():
 		out.set_instance_transform(i, Transform3D.IDENTITY)

@@ -1,9 +1,11 @@
 // Shape Race's fireworks (shape_fireworks.gd), in an evening sky.
 // All fireworks in one draw. Each instance is one spark; this shader works out where it is and how it looks from its own
 // numbers and one time, "now". The script sets nothing else while they burn.
-// The mesh is a strip: its first row lies ahead of the spark, the other rows lie on the way the spark came along, so
-// that a tail bends with its path.
+// The mesh (shape_spark_mesh.gd) is an octagon for the head, four thin arms for the glint and a narrow strip for the
+// tail, whose rows lie on the way the spark came along, so that a tail bends with its path. Each is only as large as
+// what adds a step of brightness: empty sky costs a TV as much as light does.
 // INSTANCE_CUSTOM: direction (a point on a ball), speed. COLOR: kind, firework * 2 + second color, own chance, size.
+// UV2.x: the part; UV: the way along a side of the head.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_premul_alpha;
 
@@ -30,8 +32,18 @@ uniform vec2 star_hz;
 const float ROWS = 6.0;
 const float TAU_ = 6.2831853;
 const float HALO = 1.35;
+// The parts of the mesh, as shape_spark_mesh.gd numbers them.
+const float CORNER = 0.0;
+const float FOOT = 1.0;
+const float TIP = 2.0;
+const float TAIL = 3.0;
+// One step of brightness: less adds nothing to the picture.
+const float LEAST = 1.0 / 255.0;
+// tan(22.5 degrees): half an octagon's side over its distance from the middle.
+const float OCTAGON = 0.41421356;
 
-varying vec2 at;          // across, and how far behind the spark, in units
+varying flat float trail; // 1 on the tail's strip
+varying vec2 at;         // across, and how far behind the spark, in units
 varying float back;       // 0 at the spark, 1 at the end of its tail
 varying flat vec3 paint;
 varying flat vec4 light;  // spark, tail, glint, white heat
@@ -64,6 +76,51 @@ vec2 rocket_way(vec4 where, vec4 extra, float u) {
 	return vec2(where.x + lean * v * v + sin(u * 23.0 + where.x) * 0.22 * v, mix(where.y, extra.w, v * v * 0.93 + v * 0.07));
 }
 
+// How far from the head its dot and halo still add a step.
+float head_reach(float fine) {
+	if (own.x == CORE) {
+		return max(1.7, shape.y * (1.0 - sqrt(min(1.0, LEAST / max(0.6 * light.x, LEAST)))));
+	}
+	float most = 0.42 * min(light.x, 1.4) * max(paint.r, max(paint.g, paint.b));
+	float out_ = HALO * (1.0 - sqrt(min(1.0, LEAST / max(most, LEAST))));
+	out_ = max(out_, shape.x + 0.9 * fine);
+	// A glint's arms start on the head's sides, which have to be wide enough for them.
+	if (light.z > 0.05) {
+		out_ = max(out_, 0.8);
+	}
+	return min(out_, shape.y);
+}
+
+// A corner of the head or of a glint's arm, from the head, in stage units.
+vec2 head_corner(float part, vec2 side, vec2 along, float fine) {
+	float radius = head_reach(fine);
+	// The rocket's litter keeps the square it always had.
+	float corner = shape.y < HALO ? 1.0 : OCTAGON;
+	float long_ = shape.y * (0.45 + 0.55 * light.z);
+	float foot = min(0.05 + 0.13 * max(1.0 - radius / long_, 0.0) + fine, radius * corner);
+	float tip = light.z > 0.05 ? max(radius, long_ * (1.0 - sqrt(min(1.0, LEAST / light.z)))) : radius;
+	if (part == CORNER) {
+		return side * radius + along * radius * corner;
+	}
+	if (part == FOOT) {
+		return side * radius + along * foot;
+	}
+	float end = tip > radius ? min(0.05 + 0.13 * max(1.0 - tip / long_, 0.0) + fine, foot) : foot;
+	return side * tip + along * end;
+}
+
+// Half the tail's width where it still adds a step: the line, or the golden grains, which stray farther.
+float tail_half(float fine) {
+	if (light.y < LEAST) {
+		return 0.0;
+	}
+	float out_ = shape.z * (1.0 - 0.8 * back) + 1.1 * fine;
+	if (shape.w > 0.0) {
+		out_ = max(out_, 0.375 * (0.25 + back) + 0.16 + 1.6 * fine);
+	}
+	return min(out_, shape.y);
+}
+
 void vertex() {
 	vec4 aim = INSTANCE_CUSTOM;
 	float kind = COLOR.r;
@@ -74,9 +131,11 @@ void vertex() {
 	vec4 wind = air[n];
 	vec4 extra = more[n];
 	float t = now - where.z;
-	float row = floor(UV.y * ROWS + 0.5);
-	back = max(row - 1.0, 0.0) / (ROWS - 1.0);
-	float side = UV.x * 2.0 - 1.0;
+	float part = UV2.x;
+	trail = part == TAIL ? 1.0 : 0.0;
+	// The head's corners have no row: they lie at the spark.
+	float row = part == TAIL ? VERTEX.y : 1.0;
+	back = (row - 1.0) / (ROWS - 1.0);
 
 	bool alive = false;
 	vec2 head = where.xy;
@@ -168,59 +227,83 @@ void vertex() {
 		card = 2.3;
 	}
 	shape.y = card;
-	if (row < 0.5) {
-		here = head;
+	if (max(light.x, max(light.y, light.z)) < LEAST) {
+		alive = false;
 	}
-	float beyond = row < 0.5 ? -card : card * back;
-	at = vec2(side * card, distance(here, head) + beyond);
-	vec2 spot = here - way * beyond + vec2(way.y, -way.x) * side * card;
-	VERTEX = alive ? vec3(spot, 0.6 + 0.4 * aim.z) : vec3(0.0, 0.0, -1000.0);
+	float depth = 0.6 + 0.4 * aim.z;
+	// A pixel in stage units, and a little more: what the fragment stage's fwidth() comes to at most.
+	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * MODEL_MATRIX * vec4(head, depth, 1.0);
+	float fine = 3.0 * clip.w / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * length(MODEL_MATRIX[0].xyz));
+	vec2 across = vec2(way.y, -way.x);
+	vec2 spot;
+	if (part == TAIL) {
+		float beyond = card * back;
+		// Where the path bends away from the card's one direction, at.x changes faster from pixel to pixel, so the
+		// line's soft edge is wider there.
+		float bend = abs(dot(here - head, across)) / max(beyond - dot(here - head, way), 0.1);
+		float half_ = VERTEX.x * tail_half(fine * (1.0 + bend));
+		at = vec2(half_, distance(here, head) + beyond);
+		spot = here - way * beyond + across * half_;
+	} else {
+		vec2 offset = head_corner(part, VERTEX.xy, UV, fine);
+		at = vec2(dot(offset, across), -dot(offset, way));
+		spot = head + offset;
+	}
+	VERTEX = alive ? vec3(spot, depth) : vec3(0.0, 0.0, -1000.0);
 }
 
+// The tail's strip pays for the tail alone, the core for its glow and heart, the head for its dot, halo and glint.
+// The strip lies over the head where they meet and only adds its light there.
 void fragment() {
-	float card = shape.y;
 	float fine = max(fwidth(at.x), 0.0001);
-	float r = length(at);
-	float dot_ = 1.0 - smoothstep(shape.x - fine * 0.7, shape.x + fine * 0.9, r);
-	float halo = pow(max(1.0 - r / HALO, 0.0), 2.2);
-	float glint = 0.0;
-	if (light.z > 0.05) {
-		// A thin star with four points, upright on the screen.
-		vec2 p = abs(at.x * vec2(ahead.y, -ahead.x) - at.y * ahead);
-		float long_ = card * (0.45 + 0.55 * light.z);
-		vec2 rays = max(vec2(1.0) - p / long_, vec2(0.0));
-		vec2 thin = 1.0 - smoothstep(vec2(0.0), vec2(0.05) + 0.13 * rays.yx + fine, p);
-		glint = max(rays.x * rays.x * thin.y, rays.y * rays.y * thin.x) * light.z;
-	}
-	float tail = 0.0;
-	if (light.y > 0.0 && at.y > 0.0) {
-		float wide = shape.z * (1.0 - 0.8 * back);
-		float line = 1.0 - smoothstep(wide - fine * 0.5, wide + fine * 1.1, abs(at.x));
-		tail = line * (1.0 - back) * smoothstep(0.0, 0.8, at.y);
-		if (shape.w > 0.0) {
-			// Grains that the spark left behind: each stays where it is, glitters and goes out.
-			float left = (own.w - own.z * back) * 62.0 + own.y * 7.0;
-			float grain = floor(left);
-			float chance = dice(grain + own.y * 311.0);
-			// Each swells and fades softly at its own pace and time, and never goes out.
-			float flick = 0.5 + 0.5 * sin(TAU_ * (now * mix(grain_hz.x, grain_hz.y, dice(grain * 1.7 + own.y * 77.0)) + chance));
-			vec2 off = vec2(at.x - (chance - 0.5) * 0.75 * (0.25 + back), (fract(left) - 0.5) * 0.42);
-			float bit = 1.0 - smoothstep(0.1, 0.1 + fine * 1.6 + 0.06, length(off));
-			tail = mix(tail, tail * 0.25 + bit * pow(1.0 - back, 0.6) * mix(0.45, 1.3, flick), shape.w);
+	vec3 rgb = vec3(0.0);
+	float cover = 0.0;
+	if (trail > 0.5) {
+		float tail = 0.0;
+		if (at.y > 0.0) {
+			float wide = shape.z * (1.0 - 0.8 * back);
+			float line = 1.0 - smoothstep(wide - fine * 0.5, wide + fine * 1.1, abs(at.x));
+			tail = line * (1.0 - back) * smoothstep(0.0, 0.8, at.y);
+			if (shape.w > 0.0) {
+				// Grains that the spark left behind: each stays where it is, glitters and goes out.
+				float left = (own.w - own.z * back) * 62.0 + own.y * 7.0;
+				float grain = floor(left);
+				float chance = dice(grain + own.y * 311.0);
+				// Each swells and fades softly at its own pace and time, and never goes out.
+				float flick = 0.5 + 0.5 * sin(TAU_ * (now * mix(grain_hz.x, grain_hz.y, dice(grain * 1.7 + own.y * 77.0)) + chance));
+				vec2 off = vec2(at.x - (chance - 0.5) * 0.75 * (0.25 + back), (fract(left) - 0.5) * 0.42);
+				float bit = 1.0 - smoothstep(0.1, 0.1 + fine * 1.6 + 0.06, length(off));
+				tail = mix(tail, tail * 0.25 + bit * pow(1.0 - back, 0.6) * mix(0.45, 1.3, flick), shape.w);
+			}
+			tail *= light.y;
 		}
-		tail *= light.y;
-	}
-	float body = dot_ * min(light.x, 1.0);
-	vec3 hot = mix(paint, vec3(1.0, 0.97, 0.88), clamp(light.w + 0.6 * (1.0 - smoothstep(0.0, shape.x * 0.8, r)), 0.0, 1.0));
-	vec3 rgb;
-	float cover;
-	if (own.x == CORE) {
-		float glow = pow(max(1.0 - r / card, 0.0), 2.0) * light.x;
+		rgb = mix(paint, vec3(1.0, 0.95, 0.8), light.w * 0.4) * tail;
+	} else if (own.x == CORE) {
+		float r = length(at);
+		float fall = max(1.0 - r / shape.y, 0.0);
 		float heart = 1.0 - smoothstep(0.5, 1.7, r);
-		rgb = mix(paint, vec3(1.0, 0.96, 0.85), 0.55) * glow * 0.6 + vec3(1.0, 0.97, 0.9) * heart * light.x;
+		rgb = mix(paint, vec3(1.0, 0.96, 0.85), 0.55) * fall * fall * light.x * 0.6
+				+ vec3(1.0, 0.97, 0.9) * heart * light.x;
 		cover = heart * light.x;
 	} else {
-		rgb = hot * (body + glint) + paint * halo * 0.42 * min(light.x, 1.4) + mix(paint, vec3(1.0, 0.95, 0.8), light.w * 0.4) * tail;
+		float r = length(at);
+		float dot_ = 1.0 - smoothstep(shape.x - fine * 0.7, shape.x + fine * 0.9, r);
+		float body = dot_ * min(light.x, 1.0);
+		float glint = 0.0;
+		if (light.z > 0.05) {
+			// A thin star with four points, upright on the screen.
+			vec2 p = abs(at.x * vec2(ahead.y, -ahead.x) - at.y * ahead);
+			float long_ = shape.y * (0.45 + 0.55 * light.z);
+			vec2 rays = max(vec2(1.0) - p / long_, vec2(0.0));
+			vec2 thin = 1.0 - smoothstep(vec2(0.0), vec2(0.05) + 0.13 * rays.yx + fine, p);
+			glint = max(rays.x * rays.x * thin.y, rays.y * rays.y * thin.x) * light.z;
+		}
+		// Within one step of the 2.2th power it replaced, at a fraction of its price.
+		float near = max(1.0 - r / HALO, 0.0);
+		float halo = near * near * (0.8 + 0.2 * near);
+		vec3 hot = mix(paint, vec3(1.0, 0.97, 0.88),
+				clamp(light.w + 0.6 * (1.0 - smoothstep(0.0, shape.x * 0.8, r)), 0.0, 1.0));
+		rgb = hot * (body + glint) + paint * halo * 0.42 * min(light.x, 1.4);
 		cover = max(body, glint);
 	}
 	// Unshaded colors reach the screen as they are in this renderer: no change to linear light.
