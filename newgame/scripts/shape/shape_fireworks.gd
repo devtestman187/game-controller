@@ -29,6 +29,10 @@ const EMBERS: Array[Color] = [Color("#b3324a"), Color("#3a62c9"), Color("#d2551a
 ## The ring's size beside its ball, and its tilt toward the viewer and sideways (rad).
 const RING_REACH := 1.38
 const RING_TILT_RAD := Vector2(1.12, 0.42)
+## How often a second the grains of the hanging trails and the stars brighten, the slowest and the fastest. A picture
+## may flash at most three times a second (WCAG 2.3.1), so neither goes over 3.
+const GRAIN_HZ := Vector2(1.0, 2.0)
+const STAR_HZ := Vector2(1.6, 2.5)
 const LITTER_PER_ROCKET := 26
 const CRACKLES := 64
 ## The box around every spark at every time, in stage units: wider than the widest card of the outermost spark.
@@ -121,6 +125,8 @@ static func _material() -> ShaderMaterial:
 	out.set_shader_parameter("paint_a", _colors(PAINT_A))
 	out.set_shader_parameter("paint_b", _colors(PAINT_B))
 	out.set_shader_parameter("ember", _colors(EMBERS))
+	out.set_shader_parameter("grain_hz", GRAIN_HZ)
+	out.set_shader_parameter("star_hz", STAR_HZ)
 	return out
 
 

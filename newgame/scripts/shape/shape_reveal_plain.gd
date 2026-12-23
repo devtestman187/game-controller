@@ -139,6 +139,8 @@ func frame(view: Vector2, layout: Layout) -> void:
 	var from := -layout.origin / layout.px_per_unit
 	var to := (view - layout.origin) / layout.px_per_unit
 	if _view != null:
+		# Its places are those of the closest view; pose() holds it there.
+		fireworks.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, FIREWORKS_HEIGHT))
 		var close := _view.close_shows()
 		fireworks.set_places(BurstPlaces.places(_on_stage_rect(close),
 			_on_stage_rect(close.intersection(Rect2(from, to - from)))))
@@ -194,6 +196,10 @@ func pose(t_s: float, dark: float = 0.0) -> void:
 		dark = _evening.apply(t_s)
 		_view.fade_lines(part(shown_s, CHANGE_AT_S, LINES_FADE_S))
 		_view.come_closer(_closer.weight(t_s))
+		# The fireworks are far off in the sky: they stay while the view glides. Gliding with the board, their thin
+		# trails crossed the pixels so fast that they flickered.
+		fireworks.transform = stage.transform.affine_inverse() * _view.held_from_close() * stage.transform \
+			* Transform3D(Basis.IDENTITY, Vector3(0, 0, FIREWORKS_HEIGHT))
 	var lift := Color.WHITE if _evening == null else _evening.lift()
 	var color := _paint_day if lift == Color.WHITE else (_paint_day.srgb_to_linear() * lift).linear_to_srgb()
 	for paint in _paints:

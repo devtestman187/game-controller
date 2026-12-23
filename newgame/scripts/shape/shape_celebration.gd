@@ -59,6 +59,8 @@ func show_screen(screen: Flow.Screen) -> void:
 
 ## A model that is not built by now is not waited for: the thick pieces do the ending.
 func begin(done: Done, puzzle: Puzzle, view: View) -> void:
+	# A reveal still here holds the dusk; the new one must find the day's light.
+	_drop()
 	_view = view
 	_t_s = 0.0
 	reveal = Reveal.new()

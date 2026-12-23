@@ -111,6 +111,13 @@ func close_shows() -> Rect2:
 	return _close_shows
 
 
+## Applied to a thing in the world, it keeps its place and size on the screen as at the closest, wherever the view is.
+func held_from_close() -> Transform3D:
+	var grown := camera.size / _close_size
+	var moved := camera.position - _close_at * grown
+	return Transform3D(Basis.from_scale(Vector3.ONE * grown), Vector3(moved.x, 0.0, moved.z))
+
+
 func _place_camera() -> void:
 	camera.size = lerpf(_home_size, _close_size, _closeness)
 	camera.position = _home_at.lerp(_close_at, _closeness)

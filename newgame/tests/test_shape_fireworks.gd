@@ -77,6 +77,46 @@ func test_bursts_are_at_least_half_a_second_apart() -> void:
 	node.free()
 
 
+func test_no_more_than_three_bursts_open_within_one_second() -> void:
+	# WCAG 2.3.1 allows three flashes a second, and each opening is one.
+	for from in Fireworks.PLACES:
+		var opens := 0
+		for place in Fireworks.PLACES:
+			if place.z >= from.z and place.z <= from.z + 1.0:
+				opens += 1
+		check(opens <= 3, "%d open within 1 s from %.2f s" % [opens, from.z])
+
+
+## The shader's lines, without their comments, that hold the text.
+func _lines_with(text: String) -> Array[String]:
+	var out: Array[String] = []
+	for line in FileAccess.get_file_as_string(SHADER_FILE).split("\n"):
+		var code := line.get_slice("//", 0)
+		if code.contains(text):
+			out.append(code.strip_edges())
+	return out
+
+
+func test_grains_and_stars_blink_at_most_three_times_a_second() -> void:
+	var node := Fireworks.new()
+	# Lowest and highest rate, in blinks a second.
+	for name: String in ["grain_hz", "star_hz"]:
+		var value: Variant = _paint(node).get_shader_parameter(name)
+		check(value is Vector2, "%s is given by the script: %s" % [name, value])
+		if value is Vector2:
+			var rate: Vector2 = value
+			check(rate.x > 0.0 and rate.x <= rate.y and rate.y <= 3.0, "%s %s" % [name, rate])
+	# The rates are the only clocks: the grains' and the stars' lines use them, and "now" drives nothing else.
+	var grains := _lines_with("float flick =")
+	check(grains.size() == 1 and grains[0].contains("grain_hz"), "the grains' line: %s" % [grains])
+	var stars := _lines_with("float beat =")
+	check(stars.size() == 1 and stars[0].contains("star_hz"), "the stars' line: %s" % [stars])
+	var clocked := _lines_with("now").filter(func(line: String) -> bool:
+		return not line.begins_with("uniform") and not line.begins_with("float t = now - where.z"))
+	eq(clocked, grains, "lines that read the time")
+	node.free()
+
+
 func test_nothing_is_drawn_before_the_first_rocket_or_after_the_last_spark() -> void:
 	var node := Fireworks.new()
 	# The first rocket climbs 0.62 s and opens at 2.1: it starts at 1.48. The last burst opens at 3.34 and its

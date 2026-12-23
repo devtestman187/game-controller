@@ -19,6 +19,8 @@ var done: Done
 
 var _left_s: float = 0.0
 var _running: bool = false
+## True between the mouse event Godot makes from a finger, used up here, and that finger's own touch.
+var _touch_follows: bool = false
 
 
 func begin(of_done: Done) -> void:
@@ -56,9 +58,16 @@ func _exit_tree() -> void:
 
 
 ## A tap, OK or a pad button. The press is used up here, early or not, so it presses nothing on the card that follows.
+## A finger arrives twice, first as a mouse event and then as a touch, and a button takes either: the touch is used up
+## too, or it would press what the card has just put under the finger.
 func _input(event: InputEvent) -> void:
-	if _running and _skips(event):
+	var touch := event as InputEventScreenTouch
+	if _touch_follows and touch != null and touch.pressed:
+		_touch_follows = false
 		get_viewport().set_input_as_handled()
+	elif _running and _skips(event):
+		get_viewport().set_input_as_handled()
+		_touch_follows = event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION
 		if length_s - _left_s >= SKIP_AFTER_S:
 			skip()
 

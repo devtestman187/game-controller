@@ -23,6 +23,9 @@ uniform vec4 more[3];
 uniform vec3 paint_a[3];
 uniform vec3 paint_b[3];
 uniform vec3 ember[3];
+// Blinks a second, slowest and fastest: of the trails' grains and of the stars.
+uniform vec2 grain_hz;
+uniform vec2 star_hz;
 
 const float ROWS = 6.0;
 const float TAU_ = 6.2831853;
@@ -99,7 +102,7 @@ void vertex() {
 		paint = mix(paint, ember[n], smoothstep(0.6, 0.95, u));
 		float glow = mix(1.0, 0.6, smoothstep(0.5, 1.0, u)) * (1.0 - smoothstep(0.95, 1.0, u));
 		// Each twinkles at its own beat: a quick spark, then darker until the next one.
-		float beat = t * mix(6.0, 10.0, dice(chance * 91.0)) + chance * 17.0;
+		float beat = t * mix(star_hz.x, star_hz.y, dice(chance * 91.0)) + chance * 17.0;
 		float hit = step(0.42, dice(floor(beat) + chance * 53.0)) * exp(-fract(beat) * 3.2);
 		float twinkles = smoothstep(0.34, 0.56, u + 0.12 * (chance - 0.5));
 		light.x = glow * mix(1.0, 0.3 + 1.6 * hit, twinkles);
@@ -199,10 +202,11 @@ void fragment() {
 			float left = (own.w - own.z * back) * 62.0 + own.y * 7.0;
 			float grain = floor(left);
 			float chance = dice(grain + own.y * 311.0);
-			float flick = dice(grain * 1.7 + floor(now * 17.0 + chance * 9.0) + own.y * 77.0);
+			// Each swells and fades softly at its own pace and time, and never goes out.
+			float flick = 0.5 + 0.5 * sin(TAU_ * (now * mix(grain_hz.x, grain_hz.y, dice(grain * 1.7 + own.y * 77.0)) + chance));
 			vec2 off = vec2(at.x - (chance - 0.5) * 0.75 * (0.25 + back), (fract(left) - 0.5) * 0.42);
 			float bit = 1.0 - smoothstep(0.1, 0.1 + fine * 1.6 + 0.06, length(off));
-			tail = mix(tail, tail * 0.25 + bit * pow(1.0 - back, 0.6) * (0.35 + 1.3 * step(0.6, flick)), shape.w);
+			tail = mix(tail, tail * 0.25 + bit * pow(1.0 - back, 0.6) * mix(0.45, 1.3, flick), shape.w);
 		}
 		tail *= light.y;
 	}
