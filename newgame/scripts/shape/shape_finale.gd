@@ -1,14 +1,17 @@
 ## The ending step between a finished picture and the end card: a set length, a skip and a signal when it is over. It
 ## only takes time: the round is decided before it starts and it changes nothing of it. The picture that comes to life
-## is a later step; it is built from what this is handed.
+## meanwhile is shape_celebration.gd's.
 extends Node
 
 signal over
 
 const Done := preload("res://scripts/shape/shape_done.gd")
 const Constants := preload("res://scripts/shape/shape_constants.gd")
-## No ending yet: the card comes at once.
-const LENGTH_S := 0.0
+const Reveal := preload("res://scripts/shape/shape_reveal.gd")
+## As long as the reveal takes.
+const LENGTH_S := Reveal.LENGTH_S
+## A press skips only from here on: a child who is still tapping must not miss the ending.
+const SKIP_AFTER_S := 1.2
 
 var length_s: float = LENGTH_S
 ## The picture of the last ending begun, or null.
@@ -52,11 +55,12 @@ func _exit_tree() -> void:
 	cancel()
 
 
-## A tap, OK or a pad button. The press is used up here, so it presses nothing on the card that follows.
+## A tap, OK or a pad button. The press is used up here, early or not, so it presses nothing on the card that follows.
 func _input(event: InputEvent) -> void:
 	if _running and _skips(event):
 		get_viewport().set_input_as_handled()
-		skip()
+		if length_s - _left_s >= SKIP_AFTER_S:
+			skip()
 
 
 static func _skips(event: InputEvent) -> bool:
