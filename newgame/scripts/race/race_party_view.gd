@@ -20,6 +20,7 @@ const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const Effects := preload("res://scripts/race/race_effects.gd")
 const DriverState := preload("res://scripts/race/race_driver_state.gd")
+const Dirt := preload("res://scripts/race/race_dirt.gd")
 const RaceTimers := preload("res://scripts/race/race_timers.gd")
 
 ## Cars and drivers are drawn bigger than on the race for one, to be read from a sofa; the rules' size is unchanged.
@@ -56,6 +57,7 @@ var keep_off := Rect2()
 var speed: RaceTimers
 
 var _effects: Effects
+var _dirt: Dirt
 var _session: RaceSession
 var _kit := Kit.new()
 ## The track shown, and the node that holds what stands on it, so that another track's can replace it.
@@ -135,6 +137,7 @@ func show_session(session: RaceSession) -> void:
 	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
 	_outline_cars()
 	_effects = Effects.new(_kit, _field, cars, _drivers)
+	_dirt = Dirt.new(_kit, _field, cars)
 	_spread.forget()
 	# A new race finds the whale at rest.
 	_move_whale(0.0)
@@ -154,6 +157,7 @@ func update(step_s := FRAME_S) -> void:
 			speed.done(RaceTimers.Part.CARS)
 		# Last, round the drivers as this picture has them.
 		_effects.update(step_s, _poses, camera, keep_off)
+		_dirt.update(_session, step_s)
 		if speed != null:
 			speed.done(RaceTimers.Part.EFFECTS)
 

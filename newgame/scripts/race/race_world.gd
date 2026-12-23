@@ -15,6 +15,7 @@ const Whale := preload("res://scripts/race/race_whale.gd")
 const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
+const Dirt := preload("res://scripts/race/race_dirt.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -33,6 +34,7 @@ var _track: RallyTrack
 var _board: Node3D
 var _scenery: Scenery
 var _cars: Cars
+var _dirt: Dirt
 var _pieces: Pieces
 var _whale: Whale
 var _camera: RaceCamera
@@ -52,6 +54,7 @@ func _init(car_scale := 1.0) -> void:
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels
+	_dirt = Dirt.new(_kit, self, cars)
 	for id: String in cars:
 		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
 	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
@@ -97,6 +100,8 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	_marker_stood = _marker().transform
 	if session != _session:
 		_above.restart()
+		_dirt.clear()
+	_dirt.update(session, step_s)
 	_pose_drivers(session, step_s)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
