@@ -182,10 +182,13 @@ func draw_share() -> float:
 func _step_inputs() -> Dictionary[String, Steer.Kind]:
 	var inputs: Dictionary[String, Steer.Kind] = {}
 	for id in _held:
-		# Asked on every step, away or not: a driver that has followed the whole race can take over at once, where a
-		# new one would take the race so far for one long step and start with a mistake.
-		var computer := _stand_ins[id].steer(sim)
-		inputs[id] = computer if _away[id] else _held[id]
+		# A present player's stand-in is told of the step too: taking over must not take the race so far for one long
+		# step and start with a mistake. It does not work out a steer, which costs time and would be thrown away.
+		if _away[id]:
+			inputs[id] = _stand_ins[id].steer(sim)
+		else:
+			_stand_ins[id].wait(sim)
+			inputs[id] = _held[id]
 	for id in drivers:
 		inputs[id] = drivers[id].steer(sim)
 	return inputs

@@ -75,6 +75,19 @@ func _init(of_car: String, how_strong: float, driver_seed: int) -> void:
 	_plan = Plan.new(strength, _rng, _line)
 
 
+## In place of steer() for a step in which someone else holds the wheel. Only the clock runs on; what the driver was in
+## the middle of is dropped, since the race will have moved on by the time it takes over.
+func wait(sim: RallySim) -> void:
+	_time_s = sim.time_s
+	_queue.clear()
+	_queue_s.clear()
+	_out = Steer.Kind.NONE
+	_lapse_until_s = 0.0
+	_back_turn = Steer.Kind.NONE
+	_drift_corner = null
+	_stuck_from_s = 0.0
+
+
 ## What this driver holds for the coming step of `sim`.
 func steer(sim: RallySim) -> Steer.Kind:
 	var car: RallyCar = sim.cars[car_id]
