@@ -16,7 +16,8 @@ const DAWN_S := 1.65
 ## day brightness within 0.1 s.
 const BACK_S := 1.65
 ## How much a fall or rise leans to its start: a little quicker than even at first and slower at the end, where the
-## light picture changes most for each step of dark. 0.044 to 0.046 keeps the dawn under the 5 percent everywhere.
+## light picture changes most for each step of dark. 0.044 to 0.046 keeps the dawn under the 5 percent everywhere
+## in Compatibility (the mobile renderer's reaches 5.1).
 const LEAN := 0.045
 ## Below this the day's own values are written, not ones computed back from them.
 const DAY_DARK := 1.0e-6
@@ -43,8 +44,8 @@ const SUN_ON_UP := 0.869
 const SHADOW_OPACITY_DUSK := 0.45
 ## Light energy is mixed as the screen shows it, so that the picture darkens evenly.
 const SCREEN_GAMMA := 2.2
-## A renderer that matches Compatibility goes over from its own day split of sun and sky light to Compatibility's in
-## this part of the fall (1 is all of it), so that nothing steps as the dusk begins.
+## A renderer that matches Compatibility goes over from its own day's light to Compatibility's in this part of the fall
+## (1 is all of it), both its split of sun and sky and what its sum lacks or adds, so that nothing steps at the day.
 const SPLIT_BY := 0.2
 ## The linear paint the one sum is worked out for. Near black the screen's curve is flat, so no single one is right for
 ## all: the board's cream wants a light one, the dim channel of a bright piece a dark one.
@@ -184,18 +185,28 @@ func _write(dark: float) -> void:
 
 
 ## The lights that show on an upward face, in one linear sum, what the two passes of sun and air show there: the screen
-## adds the two as it shows them. One gray (PAINT_FOR_ALL) stands for all paints. The shadows take only the sun away,
-## in both, so the sky light stays Compatibility's own and the sun is what is left.
+## adds the two as it shows them. The shadows take only the sun away, in both, so the sky light stays Compatibility's
+## own and the sun is what is left.
 func _write_one_sum(sun: Color, air: Color, dark: float) -> void:
 	var from_sun := sun.srgb_to_linear() * (_sun_now * SUN_ON_UP)
 	var from_air := air.srgb_to_linear() * _air_now
-	var both := ((from_sun * PAINT_FOR_ALL).linear_to_srgb() + (from_air * PAINT_FOR_ALL).linear_to_srgb()) \
-		.srgb_to_linear() * (1.0 / PAINT_FOR_ALL)
+	var both := _two_passes_sum(from_sun, from_air)
 	var day_air := _air_day.srgb_to_linear() * _air_energy_day
-	var sky := day_air.lerp(from_air, clampf(dark / SPLIT_BY, 0.0, 1.0))
-	var rest := both - sky
+	var over := clampf(dark / SPLIT_BY, 0.0, 1.0)
+	var sky := day_air.lerp(from_air, over)
+	# By day Compatibility's two passes don't give quite this renderer's own light: that gap fades out with the split.
+	var day_there := _two_passes_sum(_sun_day.srgb_to_linear() * (_sun_base * SUN_ON_UP),
+		_air_day.srgb_to_linear() * _air_base)
+	var gap := _on_up(_sun_day, _sun_energy_day, _air_day, _air_energy_day) - day_there
+	var rest := both + gap * (1.0 - over) - sky
 	_write_light(sky, rest)
 	passes = PackedVector3Array([_rgb(from_sun / SUN_ON_UP), _rgb(from_air), _rgb(rest / SUN_ON_UP), _rgb(sky)])
+
+
+## What the screen's sum of the two passes is as one linear light; one gray (PAINT_FOR_ALL) stands for all paints.
+static func _two_passes_sum(from_sun: Color, from_air: Color) -> Color:
+	var shown := (from_sun * PAINT_FOR_ALL).linear_to_srgb() + (from_air * PAINT_FOR_ALL).linear_to_srgb()
+	return shown.srgb_to_linear() * (1.0 / PAINT_FOR_ALL)
 
 
 static func _rgb(color: Color) -> Vector3:
@@ -204,13 +215,19 @@ static func _rgb(color: Color) -> Vector3:
 
 ## Sets the two lights to these linear colors times energies.
 func _write_light(sky: Color, sun: Color) -> void:
-	var air_energy := maxf(sky.r, maxf(sky.g, sky.b))
-	var sun_energy := maxf(sun.r, maxf(sun.g, sun.b))
-	_env.ambient_light_color = Color(sky.r / air_energy, sky.g / air_energy, sky.b / air_energy).linear_to_srgb()
-	_env.ambient_light_energy = air_energy
-	_sun.light_color = Color(maxf(sun.r, 0.0) / sun_energy, maxf(sun.g, 0.0) / sun_energy,
-		maxf(sun.b, 0.0) / sun_energy).linear_to_srgb()
-	_sun.light_energy = sun_energy / SUN_ON_UP
+	var air_most := maxf(sky.r, maxf(sky.g, sky.b))
+	var sun_most := maxf(sun.r, maxf(sun.g, sun.b))
+	_env.ambient_light_color = _hue(sky, air_most)
+	_env.ambient_light_energy = maxf(air_most, 0.0)
+	_sun.light_color = _hue(sun, sun_most)
+	_sun.light_energy = maxf(sun_most, 0.0) / SUN_ON_UP
+
+
+## The light's color with its largest channel, most, taken out; black for a light with nothing in it.
+static func _hue(light: Color, most: float) -> Color:
+	if most <= 0.0:
+		return Color.BLACK
+	return Color(maxf(light.r, 0.0) / most, maxf(light.g, 0.0) / most, maxf(light.b, 0.0) / most).linear_to_srgb()
 
 
 static func _between(day: Color, dusk: Color, dark: float) -> Color:

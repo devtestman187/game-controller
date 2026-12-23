@@ -95,3 +95,64 @@ func _measure(method: String) -> Dictionary:
 	for pair in found.get_string(1).split(" "):
 		parts[pair.get_slice("=", 0)] = pair.get_slice("=", 1)
 	return parts
+
+
+func test_a_light_with_nothing_in_it_is_written_as_off() -> void:
+	var view := await _view(false)
+	var evening := Evening.new(view.sun_light(), view.surroundings(), false, true)
+	evening._write_light(Color(0, 0, 0), Color(0, 0, 0))
+	_check_lights(view, "black")
+	eq(view.sun_light().light_energy, 0.0, "black sun's energy")
+	eq(view.surroundings().ambient_light_energy, 0.0, "black sky's energy")
+	evening._write_light(Color(-0.1, 0, -0.2), Color(-0.1, -0.1, 0))
+	_check_lights(view, "below black")
+
+
+func test_every_light_of_the_matched_evening_is_a_usable_number() -> void:
+	for back_at: float in [INF, 2.8]:
+		var view := await _view(false)
+		var evening := Evening.new(view.sun_light(), view.surroundings(), false, true)
+		var back := false
+		# 6.1 s in steps of 0.02 s.
+		for i in 306:
+			if not back and i * 0.02 >= back_at - 0.001:
+				evening.go_back(back_at)
+				back = true
+			evening.apply(i * 0.02)
+			_check_lights(view, "at %.2f s, back at %.1f" % [i * 0.02, back_at])
+
+
+func _check_lights(view: View, when: String) -> void:
+	var sun := view.sun_light()
+	var env := view.surroundings()
+	var sky := env.ambient_light_color
+	var values := [sun.light_energy, sun.light_color.r, sun.light_color.g, sun.light_color.b,
+		env.ambient_light_energy, sky.r, sky.g, sky.b]
+	for value: float in values:
+		if not is_finite(value) or value < 0.0:
+			check(false, "%s: sun %s x %s, sky %s x %s" % [when, sun.light_color, sun.light_energy, sky,
+				env.ambient_light_energy])
+			return
+	check(true, when)
+
+
+## Dusk starts at 0.1 s and takes 1.98 s, leaning 1.045 to its start: dark is 0.00001 about 0.000019 s in. The dawn
+## ends at 6 s, leaning 0.955 at its end: dark is 0.00001 about 0.000017 s before. 0.12 s and 5.98 s are the first and
+## last whole steps of 0.02 s; the fade itself moves Compatibility's board more than 2 steps there, so for those the
+## mobile board may be 2 steps further from its day than Compatibility's is from its own.
+func test_the_dusk_starts_and_ends_at_the_day_s_own_board() -> void:
+	var there := await _view(true)
+	var here := await _view(false)
+	var compat := Evening.new(there.sun_light(), there.surroundings(), true)
+	var mobile := Evening.new(here.sun_light(), here.surroundings(), false, true)
+	var there_day := _board(there, true)
+	var here_day := _board(here, false)
+	for t: float in [0.100019, 0.12, 5.98, 5.999983]:
+		check(compat.apply(t) > 0.0 and mobile.apply(t) > 0.0, "%s s is past the day" % t)
+		var tv := _steps(_board(there, true), there_day)
+		var phone := _steps(_board(here, false), here_day)
+		print("BOARD_AT t=%s Compatibility=%.3f mobile=%.3f" % [t, tv, phone])
+		var whole := t == 0.12 or t == 5.98
+		var most := tv + 2.0 if whole else 2.0
+		check(phone <= most, "%s s: mobile board %.2f steps from its day, at most %.2f" % [t, phone, most])
+		check(whole or tv <= 2.0, "%s s: Compatibility's board %.2f steps from its day" % [t, tv])
