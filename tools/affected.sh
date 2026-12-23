@@ -11,7 +11,7 @@
 #
 # Output: test suite names one per line in check.sh order (never format or analyze). --not prints
 # the complement on one space-separated line (a blank line when every suite is selected). --deps
-# prints one repo-relative folder per line (the tools suite is `tools`). --deps-all prints one
+# prints one repo-relative folder per line (the tools suite: `tools`, then its outside reads). --deps-all prints one
 # "<suite> <folder>" line per suite folder, suites in check.sh order, so check-cache.sh runs this script once.
 #
 # Mapping: a path under a suite folder selects that suite and every suite depending on it. A
@@ -39,6 +39,9 @@
 # iospack (tools/tests/ios-pack-test.sh compares the committed iPhone pack with newgame/) has newgame/ as its folder
 # and reads controller_app/ios/GodotMap, that test and .gitattributes. A change in the pack's folder does not select
 # phone: no phone test reads it (that rule is in mark(); check-cache.sh leaves the folder out of phone's key).
+# tools reads what tools/tests/outside-reads.txt lists per test script (git pathspecs): a change to a listed path
+# selects tools too, besides what the rules above select. A script with no row, a * row or a missing table makes
+# tools read the whole repo (--deps prints "."; every path selects it). runner reads tools/ only.
 # An extra folder adds no dependency closure of its own: --deps and --deps-all list only that folder, and
 # a change under it selects the suite itself only (a read, not a code dependency; the path's own package
 # still selects its dependents). A change under assets/ therefore selects host, phone and tv.
@@ -157,6 +160,88 @@ for ((i = 0; i < n; i++)); do
   clos[i]="$seen"
 done
 
+# tool_reads_load: the one parser of tools/tests/outside-reads.txt. Sets tool_reads to the sorted outside paths of
+# the tools suite's scripts (every tools/tests/*-test.sh outside runner-suite.txt, ios-pack-test.sh aside), or to
+# "." when a script has no row, a * or empty row, or the table is missing: the whole repo, the safe side.
+tool_reads=()
+tool_reads_load() {
+  local table=tools/tests/outside-reads.txt f s name paths reason p all=""
+  local -A row=() runner=()
+  local -a list=()
+  tool_reads=(.)
+  [ -f "$table" ] || return 0
+  while IFS='|' read -r name paths reason || [ -n "$name" ]; do
+    name="${name//[[:space:]]/}"
+    case "$name" in '' | \#*) continue ;; esac
+    paths="${paths//$'\r'/}"
+    [ -n "${paths//[[:space:]]/}" ] || paths='*'
+    row[$name]+=" $paths"
+  done < "$table"
+  if [ -f tools/tests/runner-suite.txt ]; then
+    while read -r s || [ -n "$s" ]; do
+      s="${s%$'\r'}"
+      [ -n "$s" ] && runner[$s]=1
+    done < tools/tests/runner-suite.txt
+  fi
+  for f in tools/tests/*-test.sh; do
+    [ -f "$f" ] || continue
+    s="${f##*/}"
+    [ "$s" = ios-pack-test.sh ] || [ -n "${runner[$s]:-}" ] && continue
+    [ -n "${row[$s]:-}" ] || return 0
+    read -ra list <<< "${row[$s]}"
+    for p in "${list[@]}"; do
+      case "$p" in
+        '*') return 0 ;;
+        -) ;;
+        *) all+="$p"$'\n' ;;
+      esac
+    done
+  done
+  tool_reads=()
+  while IFS= read -r p; do [ -n "$p" ] && tool_reads+=("$p"); done < <(printf '%s' "$all" | LC_ALL=C sort -u)
+  return 0
+}
+
+# suite_folders <index>: the suite's --deps folders, one per line. The tools suite: tools and its outside reads,
+# or "." alone.
+suite_folders() {
+  local t="$1" i
+  if [ "${names[t]}" = tools ]; then
+    tool_reads_load
+    if [ "${tool_reads[*]:-}" = . ]; then
+      echo .
+    else
+      echo tools
+      if [ "${#tool_reads[@]}" -gt 0 ]; then printf '%s\n' "${tool_reads[@]}"; fi
+    fi
+    return 0
+  fi
+  for ((i = 0; i < n; i++)); do
+    case "${clos[t]}" in
+      *" $i "*) echo "${folders[i]}" ;;
+    esac
+  done
+  extra_new "$t"
+}
+
+# mark_tools <path>: selects the tools suite when the path is one of its outside reads (any path when it keys the
+# whole repo). It adds to the other rules and never narrows what they select.
+mark_tools() {
+  local p="$1" x j
+  for x in ${tool_reads[@]+"${tool_reads[@]}"}; do
+    # $x unquoted on purpose: a * in a row matches as it does in a git pathspec.
+    case "$p" in
+      $x | $x/*) ;;
+      *) [ "$x" = . ] || continue ;;
+    esac
+    for ((j = 0; j < n; j++)); do
+      if [ "${names[j]}" = tools ]; then sel[j]=1; fi
+    done
+    return 0
+  done
+  return 0
+}
+
 declare -a sel=()
 for ((i = 0; i < n; i++)); do sel[i]=0; done
 every=0
@@ -248,12 +333,7 @@ if [ "$deps_all" = 1 ]; then
     exit 2
   fi
   for ((t = 0; t < n; t++)); do
-    for ((i = 0; i < n; i++)); do
-      case "${clos[t]}" in
-        *" $i "*) echo "${names[t]} ${folders[i]}" ;;
-      esac
-    done
-    while IFS= read -r x; do echo "${names[t]} $x"; done < <(extra_new "$t")
+    while IFS= read -r x; do echo "${names[t]} $x"; done < <(suite_folders "$t")
   done
   exit 0
 fi
@@ -271,12 +351,7 @@ if [ "$deps_mode" = 1 ]; then
     echo "affected: unknown suite '$deps'" >&2
     exit 2
   fi
-  for ((i = 0; i < n; i++)); do
-    case "${clos[target]}" in
-      *" $i "*) echo "${folders[i]}" ;;
-    esac
-  done
-  extra_new "$target"
+  suite_folders "$target"
   exit 0
 fi
 
@@ -297,7 +372,11 @@ if [ "${#paths[@]}" -eq 0 ]; then
   done <<< "$status"
 fi
 
-for path in ${paths[@]+"${paths[@]}"}; do mark "$path"; done
+tool_reads_load
+for path in ${paths[@]+"${paths[@]}"}; do
+  mark "$path"
+  mark_tools "$path"
+done
 if [ "$every" = 1 ]; then
   for ((i = 0; i < n; i++)); do sel[i]=1; done
 fi

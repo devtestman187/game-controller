@@ -4,9 +4,10 @@
 # package and of every package it depends on (tools/affected.sh --deps-all, read once per check), plus
 # tools/check.sh, tools/check-par.sh, tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an
 # uncommitted edit or a rename changes the key. phone's key leaves out controller_app/ios/GodotMap/.
-# The tools suite's tests read repo files outside tools/, so its key covers the whole repo: the path and content
-# of every file `git ls-files -co --exclude-standard` lists (tracked, changed and new untracked files; a deleted
-# file is left out), plus the same four files. Any change anywhere reruns it; only a same-tree run is skipped.
+# The tools suite's tests read repo files outside tools/, so its folders are tools/ and the paths that
+# tools/tests/outside-reads.txt lists (affected.sh --deps-all, as for every suite). A script with no row, a * row or
+# no table makes it the whole repo. Files are those `git ls-files -co --exclude-standard` lists (tracked, changed
+# and new untracked files; a deleted file is left out).
 # The runner suite (the frozen runner's script self-tests) keys on tools/ only: the path and content of every
 # file under tools/, plus the same four files; an edit outside tools/ does not rerun it.
 # format and analyze are never cached. A key is complete over repo files only: git-ignored files, the date,
@@ -42,14 +43,17 @@ load_suite_folders() {
 suite_key() {
   local folder f var
   local -a folders=()
-  if [ "$1" = tools ]; then
-    folders=(.) # the whole repo
-  elif [ "$1" = runner ]; then
+  if [ "$1" = runner ]; then
     folders=(tools) # the runner scripts and their tests only, plus the four files below
   else
     load_suite_folders
     var="cache_deps_$1"
-    while IFS= read -r folder; do [ -n "$folder" ] && folders+=("$folder"); done <<< "${!var:-}"
+    while IFS= read -r folder; do
+      [ -n "$folder" ] || continue
+      folders+=("$folder")
+      # A git pathspec with a * matches whole paths only, so a folder pattern also needs what lies under it.
+      case "$folder" in *'*'*) folders+=("$folder/*") ;; esac
+    done <<< "${!var:-}"
   fi
   # No git work tree, or no folders from affected.sh: no safe key, so the suite is never cached.
   if [ ${#folders[@]} -eq 0 ] || ! git -C "$root" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
