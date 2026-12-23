@@ -209,6 +209,28 @@ func test_a_new_race_starts_clean() -> void:
 	eq(_counts(view._dirt), Vector3i.ZERO, "a picture later")
 
 
+func test_the_dirt_starts_where_this_picture_has_the_car_not_the_last() -> void:
+	var world := World.new()
+	await mount(world, SIZE)
+	var options := Options.new()
+	options.track_id = "loop_b"
+	var session := RaceSession.new(options, 1)
+	world.update(session)
+	var car: RallyCar = session.sim.cars[RaceSession.PLAYER_ID]
+	_tell(car, true, false)
+	session.sim.time_s += 0.1
+	world.update(session, STEP_S)
+	# 3 tiles are 9.6 units: what is thrown from the last picture's place is farther than 4 from this one.
+	car.x += 3.0
+	session.sim.time_s += 0.1
+	world.update(session, STEP_S)
+	var body := world.cars[RaceSession.PLAYER_ID].position
+	var nearest := INF
+	for k in _out(world._dirt.clods):
+		nearest = minf(nearest, _origin(world._dirt.clods, k).distance_to(body))
+	check(nearest < 4.0, "the nearest clod is %s from the car" % nearest)
+
+
 func test_the_race_for_one_has_the_dirt_too_and_a_restart_clears_it() -> void:
 	var world := World.new()
 	await mount(world, SIZE)

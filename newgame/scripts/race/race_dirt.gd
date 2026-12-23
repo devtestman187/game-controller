@@ -8,6 +8,7 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const Pool := preload("res://scripts/race/race_dirt_pool.gd")
 const Meshes := preload("res://scripts/race/race_dirt_meshes.gd")
+const Leaves := preload("res://scripts/race/race_leaves.gd")
 
 ## Places in each pool for one car: what its rate keeps out, and some to spare.
 const CLODS_A_CAR := 16
@@ -21,11 +22,12 @@ const CATCH_UP_S := 0.1
 const CLOD_LIFE_S := 0.5
 const DUST_LIFE_S := 0.7
 const MARK_LIFE_S := 3.0
-const CLOD_SIZE_UNITS := Vector2(0.18, 0.3)
-const DUST_SIZE_UNITS := 0.8
-const DUST_ALPHA := 0.6
-const MARK_ALPHA := 0.6
-const MARK_WIDE_UNITS := 0.3
+## Large enough to read on the big screen seen at half its size.
+const CLOD_SIZE_UNITS := Vector2(0.26, 0.44)
+const DUST_SIZE_UNITS := 1.1
+const DUST_ALPHA := 0.7
+const MARK_ALPHA := 0.7
+const MARK_WIDE_UNITS := 0.42
 const MARK_EVERY_UNITS := 0.5
 ## Over the earth and its specks, and under the road, which hides what a wheel on it would leave.
 const MARK_UP := 0.03
@@ -41,6 +43,8 @@ const THROWN_FROM := Vector3(0.0, -0.3, 0.3)
 var clods: MultiMeshInstance3D
 var dust: MultiMeshInstance3D
 var marks: MultiMeshInstance3D
+## The hedge's leaves go by the same clock as the dirt.
+var leaves: Leaves
 
 var _pools: Array[Pool] = []
 var _bodies: Dictionary[String, Node3D]
@@ -66,6 +70,7 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 	_dust_due.resize(cars)
 	_ends.resize(cars * BACK_WHEELS.size())
 	_marking.resize(_ends.size())
+	leaves = Leaves.new(kit, parent, bodies)
 	clear()
 
 
@@ -73,6 +78,7 @@ func _init(kit: Kit, parent: Node, bodies: Dictionary[String, Node3D]) -> void:
 func clear() -> void:
 	for pool in _pools:
 		pool.clear()
+	leaves.clear()
 	_clod_due.fill(-1.0)
 	_dust_due.fill(-1.0)
 	_marking.fill(0)
@@ -90,6 +96,7 @@ func update(session: RaceSession, step_s: float) -> void:
 	# At the same time as the picture before, nothing new is thrown.
 	elif now > _last_s:
 		_throw(session, now)
+	leaves.update(session, now)
 	_last_s = now
 	for pool in _pools:
 		pool.draw(now)
@@ -117,7 +124,7 @@ func _throw_clods(body: Node3D, due: float, now: float) -> float:
 		var basis := body.transform.basis
 		var from := body.transform * (SpeedCars.WHEEL_AT[BACK_WHEELS[_thrown % 2]] + THROWN_FROM)
 		# Back, up and to the side, in the car's units a second.
-		var way := basis * Vector3(lerpf(-1.2, 1.2, _chance(0.618)), lerpf(2.0, 3.5, _chance(0.755)),
+		var way := basis * Vector3(lerpf(-1.4, 1.4, _chance(0.618)), lerpf(3.0, 4.8, _chance(0.755)),
 			lerpf(1.0, 2.5, _chance(0.57)))
 		var size := lerpf(CLOD_SIZE_UNITS.x, CLOD_SIZE_UNITS.y, _chance(0.414)) * basis.get_scale().x
 		var turned := Basis(Vector3.UP, TAU * _chance(0.303)).scaled(Vector3.ONE * size)

@@ -6,7 +6,8 @@ const Models := preload("res://scripts/models.gd")
 
 const CLOD_DARK := Color("#6b4526")
 const CLOD_LIGHT := Color("#94663a")
-const DUST := Color("#b58a54")
+## Darker than the worn earth, or a puff over it is not seen.
+const DUST := Color("#9a6c3c")
 const MARK := Color("#6e4a28")
 
 

@@ -21,6 +21,8 @@ class Kind extends RefCounted:
 	var shrinks := false
 	## The height nothing falls under.
 	var floor_up: float
+	## How fast a bit rolls about its own length, 0 for one that keeps its turn.
+	var flutter_rad_per_s := 0.0
 
 
 var many: MultiMeshInstance3D
@@ -94,6 +96,8 @@ func _put(place: int, i: int, age: float) -> void:
 	var at := _from[i] + _way[i] * age + Vector3.DOWN * (_kind.gravity * age * age / 2.0)
 	at.y = maxf(at.y, _kind.floor_up)
 	var shape := _shape[i]
+	if _kind.flutter_rad_per_s != 0.0:
+		shape = Basis(shape.x.normalized(), _kind.flutter_rad_per_s * age) * shape
 	var from := place * NUMBERS
 	for row in 3:
 		_buffer[from + row * 4] = shape.x[row] * size
