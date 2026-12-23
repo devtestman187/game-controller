@@ -25,7 +25,7 @@ func moments() -> Dictionary:
 	options.track_id = "loop_b"
 	options.laps = 5
 	var players: Array[RacePlayer] = [RacePlayer.new("s0", 0)]
-	var view := View.new(true)
+	var view := View.new()
 	await mount(view, Vector2i(1920, 1080))
 	var session := RaceSession.new(options, 1, players)
 	view.show_session(session)

@@ -25,7 +25,7 @@ func _view() -> View:
 	options.track_id = "loop_b"
 	options.laps = 5
 	var players: Array[RacePlayer] = [RacePlayer.new("s0", 0)]
-	var view := View.new(true)
+	var view := View.new()
 	await mount(view, Vector2i(1920, 1080))
 	view.show_session(RaceSession.new(options, 1, players))
 	await settle()
