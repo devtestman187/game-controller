@@ -35,6 +35,8 @@ var _len2 := PackedFloat64Array()
 ## _list[_from[c] .. _from[c + 1] - 1].
 var _list := PackedInt32Array()
 var _from := PackedInt32Array()
+## The segments of the move narrow() named; empty when the grid picks them.
+var _among := PackedInt32Array()
 var _memory_x := PackedFloat64Array()
 var _memory_y := PackedFloat64Array()
 var _memory: Array[PackedFloat64Array] = []
@@ -60,17 +62,47 @@ func _init(px: PackedFloat64Array, py: PackedFloat64Array) -> void:
 	_memory.resize(MEMORY)
 
 
+## The segments, ascending, that can be closest to some point of the straight move from (x0, y0) to (x1, y1): what
+## find() takes to answer many points of one move. All of them when the move leaves the grid.
+func along(x0: float, y0: float, x1: float, y1: float) -> PackedInt32Array:
+	if not (_on_grid(x0, y0) and _on_grid(x1, y1)):
+		return _list.slice(0, _ax.size())
+	# A closest segment is listed by its point's cell, and the move's cells lie between those of its ends.
+	var among := PackedInt32Array()
+	var cells := 0
+	for row in range(_row(minf(y0, y1)), _row(maxf(y0, y1)) + 1):
+		for column in range(_column(minf(x0, x1)), _column(maxf(x0, x1)) + 1):
+			var cell := row * columns + column
+			among.append_array(_list.slice(_from[cell], _from[cell + 1]))
+			cells += 1
+	# A segment listed by two cells is then there twice, side by side: measuring it again changes no answer.
+	if cells > 1:
+		among.sort()
+	var length := sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+	return _within((x0 + x1) / 2.0, (y0 + y1) / 2.0, length, among)
+
+
+## Until widen(), find() is asked only about points of the straight move from (x0, y0) to (x1, y1).
+func narrow(x0: float, y0: float, x1: float, y1: float) -> void:
+	_among = along(x0, y0, x1, y1)
+
+
+func widen() -> void:
+	_among.clear()
+
+
 ## [segment index, fraction along it, distance] of the closest point to (x, y). The caller must not change it.
+## The segments measured are the narrowed move's, else the cell's, else (off the grid) all. _on_grid, _row and _column
+## are written out here: three calls more cost this often asked function a third of its time again.
 func find(x: float, y: float) -> PackedFloat64Array:
 	for k in MEMORY:
 		if _memory_x[k] == x and _memory_y[k] == y:
 			looked = 0
 			return _memory[k]
-	# The whole list, unless the point is on the grid.
+	var list := _list if _among.is_empty() else _among
 	var first := 0
-	var end := _ax.size()
-	if x >= from_x and x < to_x and y >= from_y and y < to_y:
-		# The last cell also takes a point that rounds up onto the far edge.
+	var end := _ax.size() if _among.is_empty() else _among.size()
+	if _among.is_empty() and x >= from_x and x < to_x and y >= from_y and y < to_y:
 		var column := mini(int((x - from_x) / CELL_TILES), columns - 1)
 		var cell := mini(int((y - from_y) / CELL_TILES), rows - 1) * columns + column
 		first = _from[cell]
@@ -79,7 +111,7 @@ func find(x: float, y: float) -> PackedFloat64Array:
 	var best_t := 0.0
 	var best_distance := INF
 	for k in range(first, end):
-		var i := _list[k]
+		var i := list[k]
 		var ax := _ax[i]
 		var ay := _ay[i]
 		var dx := _dx[i]
@@ -104,6 +136,19 @@ func find(x: float, y: float) -> PackedFloat64Array:
 ## Segments listed by all cells together.
 func listed() -> int:
 	return _list.size() - _ax.size()
+
+
+func _on_grid(x: float, y: float) -> bool:
+	return x >= from_x and x < to_x and y >= from_y and y < to_y
+
+
+# The last cell also takes a point that rounds up onto the far edge.
+func _column(x: float) -> int:
+	return mini(int((x - from_x) / CELL_TILES), columns - 1)
+
+
+func _row(y: float) -> int:
+	return mini(int((y - from_y) / CELL_TILES), rows - 1)
 
 
 func _size_grid(px: PackedFloat64Array, py: PackedFloat64Array) -> void:
@@ -147,6 +192,11 @@ func _build_grid() -> void:
 func _can_be_closest(column: int, row: int, side: float, among: PackedInt32Array) -> PackedInt32Array:
 	var x := from_x + (column + 0.5) * side
 	var y := from_y + (row + 0.5) * side
+	return _within(x, y, side * sqrt(2.0), among)
+
+
+# The segments of `among` whose distance from (x, y) is at most `spread` more than the closest one's.
+func _within(x: float, y: float, spread: float, among: PackedInt32Array) -> PackedInt32Array:
 	var kept := PackedInt32Array()
 	var away := PackedFloat64Array()
 	var closest := INF
@@ -161,7 +211,7 @@ func _can_be_closest(column: int, row: int, side: float, among: PackedInt32Array
 		kept.append(i)
 		away.append(distance)
 		closest = minf(closest, distance)
-	var bound := closest + side * sqrt(2.0) + SLACK_TILES
+	var bound := closest + spread + SLACK_TILES
 	var out := PackedInt32Array()
 	for k in kept.size():
 		if away[k] <= bound:

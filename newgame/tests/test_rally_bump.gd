@@ -17,10 +17,14 @@ const NEAR := 1e-5
 ## A track that counts how often it is asked where a point lies.
 class AskedTrack extends "res://tests/rally/timed_track.gd":
 	var asked := 0
+	## Segments measured for all of those questions.
+	var looked := 0
 
 	func _nearest(x: float, y: float) -> PackedFloat64Array:
 		asked += 1
-		return super(x, y)
+		var found := super(x, y)
+		looked += _search.looked
+		return found
 
 
 func _bump(track: RallyTrack = null, computers: Array[String] = [], ramps := false) -> Bump:
@@ -128,6 +132,16 @@ func test_a_pair_apart_asks_the_track_nothing() -> void:
 		eq(_who(_run(_bump(track, [], true), cars, 12)), [], "no bump at %s apart" % x)
 		eq(track.asked, 0, "times the track is asked at %s apart" % x)
 		eq([cars[0].x, cars[0].y, cars[1].x, cars[1].y], [0.0, 2.0, x, 2.0], "places at %s apart" % x)
+
+
+# Halving a stopped move asks 18 spots a car, all within a step's slide of 0.01 tile: only the few segments that can be
+# closest along it are measured, where a cell of the grid lists three times as many.
+func test_a_slide_stopped_at_the_wall_measures_few_segments_a_question() -> void:
+	var track := AskedTrack.new()
+	var cars := _pair_on(track, 3.5, -0.9)
+	_run(_bump(track), cars, 12)
+	check(track.asked > Bump.HALVINGS, "the slide was never stopped: %d questions" % track.asked)
+	check(track.looked <= 6 * track.asked, "%d segments for %d questions" % [track.looked, track.asked])
 
 
 func test_from_behind_the_front_car_gains_at_most_0_05_tiles() -> void:

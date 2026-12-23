@@ -182,6 +182,8 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 	# The car's own distance, once: the halvings of a stopped move would search for it again and again.
 	var out := _track.distance_to_centerline(car.x, car.y)
 	if not _allowed(car, car.x + dx, car.y + dy, out):
+		# Every spot the halving asks about lies on this move, so only its few segments need measuring.
+		_track.narrow(car.x, car.y, car.x + dx, car.y + dy)
 		var low := 0.0
 		for i in HALVINGS:
 			var middle := (low + reached) / 2.0
@@ -190,6 +192,7 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 			else:
 				reached = middle
 		reached = low
+		_track.widen()
 	car.x += dx * reached
 	car.y += dy * reached
 

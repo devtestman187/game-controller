@@ -144,6 +144,16 @@ func _tangent_on(i: int, f: float) -> RallyVec:
 	return RallyVec.new(dx / l, dy / l)
 
 
+## Until widen(), the questions are about points of the straight move from (x0, y0) to (x1, y1) only, and each is
+## answered sooner with the same answer.
+func narrow(x0: float, y0: float, x1: float, y1: float) -> void:
+	_search.narrow(x0, y0, x1, y1)
+
+
+func widen() -> void:
+	_search.widen()
+
+
 ## Progress of the centerline point closest to (x, y), in 0..length.
 func nearest_progress(x: float, y: float) -> float:
 	var n := _nearest(x, y)

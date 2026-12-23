@@ -319,6 +319,47 @@ func test_the_wide_boards_right_side_looks_at_few_segments() -> void:
 	_same_on(Nearest.new(track._px, track._py), track._px, track._py, points, "right of x 16")
 
 
+# loop_a's samples are about 0.25 tile apart and its road is 2 wide: a move of 0.02 tile has a handful of segments that
+# can be closest on it, where a cell of the grid lists many more.
+func test_a_short_move_has_few_segments_to_take() -> void:
+	var search := _search()
+	var track := RallyTrack.by_id("loop_a") as RallyTrack
+	var q := track.point_beside(3.5, -0.9)
+	var among := search.along(q.x, q.y, q.x + 0.012, q.y - 0.016)
+	check(among.size() >= 1 and among.size() <= 4, "segments for the move: got %d, want 1 to 4" % among.size())
+	search.narrow(q.x, q.y, q.x + 0.012, q.y - 0.016)
+	search.find(q.x + 0.006, q.y - 0.008)
+	eq(search.looked, among.size(), "segments looked at on the move")
+	search.widen()
+	search.find(q.x + 0.003, q.y - 0.004)
+	check(search.looked > among.size(), "widened again: looked at %d" % search.looked)
+
+
+func test_the_segments_of_a_move_answer_all_its_points_as_the_full_scan_does() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = SEED
+	var wrong := 0
+	var asked := 0
+	for move in 400:
+		# Short moves as the rules make them, and every fourth one long: over several cells and off the grid.
+		var reach := 3.0 if move % 4 == 0 else 0.25
+		var from := Vector2(random.randf_range(WIDE_FROM_TILES, WIDE_TO_TILES),
+				random.randf_range(WIDE_FROM_TILES, WIDE_TO_TILES))
+		if move % 2 == 0:
+			from = Vector2(random.randf_range(1.0, 13.0), random.randf_range(1.0, 7.0))
+		var way := Vector2(random.randf_range(-reach, reach), random.randf_range(-reach, reach))
+		# Fresh each move: a remembered answer would hide a short list.
+		var search := _search()
+		search.narrow(from.x, from.y, from.x + way.x, from.y + way.y)
+		for step in 9:
+			var x := from.x + way.x * step / 8.0
+			var y := from.y + way.y * step / 8.0
+			asked += 1
+			if search.find(x, y) != _full_scan(x, y):
+				wrong += 1
+	check(asked == 3600 and wrong == 0, "%d of %d answers differ" % [wrong, asked])
+
+
 # A rectangle from (20, 20) to (30, 24), a point every half tile: the grid runs from (18, 18) to (32, 26).
 func test_the_grid_reaches_2_tiles_past_the_tracks_own_points_on_every_side() -> void:
 	var px := PackedFloat64Array()
