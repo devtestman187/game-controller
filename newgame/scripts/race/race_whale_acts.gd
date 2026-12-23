@@ -95,7 +95,17 @@ func _highest_lap() -> int:
 
 
 func _first_finished() -> String:
+	# Ranking makes a new list, so it waits until somebody has finished.
+	if not _anyone_finished():
+		return ""
 	for id: String in _session.places():
 		if _session.sim.cars[id].finished:
 			return id
 	return ""
+
+
+func _anyone_finished() -> bool:
+	for id: String in _session.sim.cars:
+		if _session.sim.cars[id].finished:
+			return true
+	return false

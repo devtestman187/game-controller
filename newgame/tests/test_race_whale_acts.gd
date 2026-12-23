@@ -125,6 +125,27 @@ func test_only_the_first_finish_is_celebrated() -> void:
 	eq(acts.kind, Acts.Kind.REST, "kind after the second finish")
 
 
+## A race that counts how often its cars are ranked.
+class Ranked:
+	extends "res://scripts/race/race_session.gd"
+	var rankings := 0
+
+	func places() -> Array[String]:
+		rankings += 1
+		return super()
+
+
+func test_the_cars_are_not_ranked_while_nobody_has_finished() -> void:
+	var options := Options.new()
+	options.track_id = "loop_b"
+	var players: Array[RacePlayer] = [RacePlayer.new("s0", 0)]
+	var session := Ranked.new(options, 1, players)
+	var acts := Acts.new()
+	for i in 10:
+		acts.step(0.1, session)
+	eq(session.rankings, 0, "rankings in ten pictures with no finisher")
+
+
 func test_a_new_race_starts_at_rest() -> void:
 	var session := _session()
 	var acts := _watching(session)

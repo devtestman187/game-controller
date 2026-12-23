@@ -92,6 +92,8 @@ var _rings: MultiMeshInstance3D
 var _time_s := 0.0
 var _acts := Acts.new()
 var _winner_color := Color.WHITE
+## The place in the drops that the spout fills next.
+var _next_drop := 0
 
 
 ## Adds the fountain to the parent on the track that has one; returns it, or null on another track.
@@ -194,17 +196,17 @@ func _pose_spout() -> void:
 	drop_places.resize(water + (WINNER_X.size() * WINNER_PER_COLUMN if celebrating else 0))
 	drop_colors.resize(drop_places.size())
 	drop_colors.fill(Shapes.DROP_MIDDLE)
-	var k := 0
+	_next_drop = 0
 	for foam in FOAM:
 		var size := Basis.IDENTITY.scaled(Vector3.ONE * foam.w * thick)
-		drop_places[k] = Transform3D(size, head + Vector3(foam.x, foam.y, foam.z) * thick)
-		k += 1
-	k = _stream(k, [hole, head, 0.0, JET_WIDTH * thick], JET_DROPS)
+		drop_places[_next_drop] = Transform3D(size, head + Vector3(foam.x, foam.y, foam.z) * thick)
+		_next_drop += 1
+	_stream(hole, head, 0.0, JET_WIDTH * thick, JET_DROPS)
 	for i in LANDS_DEG.size():
 		var lift := ARC_LIFT_UNITS + BIG_LIFT_UNITS * open
-		k = _stream(k, [head, _land(i), lift, ARC_WIDTH * thick], ARC_DROPS)
+		_stream(head, _land(i), lift, ARC_WIDTH * thick, ARC_DROPS)
 	if celebrating:
-		_pose_confetti(k, head)
+		_pose_confetti(_next_drop, head)
 
 
 # Fills the drops from place `k` on with the winner's confetti, which grows and shrinks with the spout.
@@ -224,12 +226,8 @@ func _pose_confetti(k: int, head: Vector3) -> void:
 			k += 1
 
 
-# Fills `count` drops from place `k` on, along the thrown arc (from, to, lift, width); returns the next place.
-func _stream(k: int, arc: Array, count: int) -> int:
-	var from: Vector3 = arc[0]
-	var to: Vector3 = arc[1]
-	var lift: float = arc[2]
-	var width: float = arc[3]
+# Fills the next `count` drops along the arc thrown from `from` to `to`.
+func _stream(from: Vector3, to: Vector3, lift: float, width: float, count: int) -> void:
 	for i in count:
 		var u := fposmod((i + _time_s * DROPS_PER_S) / count, 1.0)
 		var at := from.lerp(to, u) + Vector3.UP * lift * 4.0 * u * (1.0 - u)
@@ -239,8 +237,8 @@ func _stream(k: int, arc: Array, count: int) -> int:
 		# Thin where it leaves, full on the way, every other one a little thinner.
 		var wide := width * (0.8 if i % 2 == 1 else 1.0) * clampf(u * 6.0 + 0.45, 0.0, 1.0)
 		var basis := Basis(side * wide, along * wide * DROP_LONG, side.cross(along).normalized() * wide)
-		drop_places[k + i] = Transform3D(basis, at)
-	return k + count
+		drop_places[_next_drop] = Transform3D(basis, at)
+		_next_drop += 1
 
 
 func _land(i: int) -> Vector3:

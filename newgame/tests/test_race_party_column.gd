@@ -208,7 +208,7 @@ func _column_faults(hud: Hud, session: RaceSession, screen: Vector2i, safe: Rect
 	return faults
 
 
-func test_the_rows_stand_at_the_top_right_clear_of_road_cars_and_back() -> void:
+func test_the_rows_stand_at_the_top_right_clear_of_road_and_back() -> void:
 	for case: Array in CASES:
 		var screen: Vector2i = case[0]
 		var safe: Rect2 = case[1]
