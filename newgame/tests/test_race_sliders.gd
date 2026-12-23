@@ -172,7 +172,7 @@ func test_a_change_is_saved_at_once_and_reset_brings_the_defaults() -> void:
 	eq(panel.shown[SPEED].text, "2", "speed after Reset")
 	eq(_values(Sliders.load_from(file)), _defaults(), "the defaults are saved")
 	panel.back.pressed.emit()
-	eq(scene.session.sim.settings.laps, 2, "Reset leaves the laps")
+	eq(scene.session.sim.settings.laps, 5, "Reset brings the laps back too")
 
 
 func test_the_values_reach_the_next_race_and_size_is_only_the_picture() -> void:

@@ -3,6 +3,7 @@ extends RefCounted
 
 const SteeringHelp := preload("res://scripts/rally/steering_help.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
 
 ## The car speed setting's range; 1 is today's pace.
 const CAR_SPEED_MIN := 1.0
@@ -26,5 +27,8 @@ var jump_tiles := 1.0
 var driver_strength := DRIVER_STRENGTH_DEFAULT
 var help := SteeringHelp.Help.LIGHT
 var laps := Rules.LAPS_NORMAL
+## The view of the race for one, and the tilt of the two views from above. They change the picture, never the rules.
+var camera_view := CameraAbove.View.NEAR
+var camera_tilt_deg := CameraAbove.TILT_START_DEG
 ## A RallyTrack id. Not a player's setting: it is not saved and is on no page.
 var track_id := DEFAULT_TRACK_ID

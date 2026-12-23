@@ -11,6 +11,8 @@ var words: String
 ## Lowest first.
 var values: PackedFloat64Array
 var texts: PackedStringArray
+## True when only one of the steps is a value: a saved number between two of them is a bad one, not a near one.
+var picks_only := false
 
 
 func _init(option_key: String, label_words: String, steps: PackedFloat64Array, step_texts: PackedStringArray) -> void:

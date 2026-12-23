@@ -219,11 +219,9 @@ func _take_slider(row: int, index: int) -> void:
 	_keep_sliders()
 
 
-## The defaults again for what the sliders set; the laps are not theirs.
+## Every setting at its start value again, the laps too.
 func _reset_sliders() -> void:
-	var laps := _options.laps
 	_options = Options.new()
-	_options.laps = laps
 	_keep_sliders()
 
 
