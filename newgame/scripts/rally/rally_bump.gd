@@ -179,11 +179,13 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 		dx -= back * cos(car.heading)
 		dy -= back * sin(car.heading)
 	var reached := 1.0
-	if not _allowed(car, car.x + dx, car.y + dy):
+	# The car's own distance, once: the halvings of a stopped move would search for it again and again.
+	var out := _track.distance_to_centerline(car.x, car.y)
+	if not _allowed(car, car.x + dx, car.y + dy, out):
 		var low := 0.0
 		for i in HALVINGS:
 			var middle := (low + reached) / 2.0
-			if _allowed(car, car.x + dx * middle, car.y + dy * middle):
+			if _allowed(car, car.x + dx * middle, car.y + dy * middle, out):
 				low = middle
 			else:
 				reached = middle
@@ -196,11 +198,11 @@ func _computer_drives(id: String) -> bool:
 	return _computers.has(id) or _away.get(id, false)
 
 
-func _allowed(car: RallyCar, to_x: float, to_y: float) -> bool:
+func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float) -> bool:
 	var edge := _track.road_width / 2.0 - Rules.WALL_SCRAPE_MARGIN_TILES - INSIDE_MARGIN_TILES
 	var out := _track.distance_to_centerline(to_x, to_y)
 	# A car already past the margin may not be moved farther out.
-	if out > edge and out > _track.distance_to_centerline(car.x, car.y):
+	if out > edge and out > car_out:
 		return false
 	return not (_settings.ramps and _enters_ramp(car, to_x, to_y))
 
