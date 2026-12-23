@@ -116,8 +116,8 @@ if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done godot-done godot-done godot-done 
 report "with -j it runs alone, before the other suites" "$r"
 
 (cd "$repo" && bash tools/affected.sh newgame/scripts/a.gd) > "$out" 2>&1
-if [ "$(tr '\n' ' ' < "$out")" = "newgame tools " ]; then r=0; else r=1; fi
-report "affected.sh: a change under newgame/ runs newgame and the tools suite" "$r"
+if [ "$(tr '\n' ' ' < "$out")" = "newgame iospack " ]; then r=0; else r=1; fi
+report "affected.sh: a change under newgame/ runs newgame and iospack" "$r"
 
 # Godot writes .import files with LF; the repository's own attributes keep them so on a Windows checkout.
 git -C "$src" check-attr eol -- newgame/assets/fonts/fredoka/Fredoka-Variable.ttf.import newgame/a.import > "$out" 2>&1

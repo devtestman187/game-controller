@@ -15,7 +15,7 @@
 # "<suite> <folder>" line per suite folder, suites in check.sh order, so check-cache.sh runs this script once.
 #
 # Mapping: a path under a suite folder selects that suite and every suite depending on it. A
-# pubspec.yaml, pubspec.lock, analysis_options.yaml, tools/check.sh or tools/affected.sh selects
+# pubspec.yaml, pubspec.lock, analysis_options.yaml, .gitattributes, tools/check.sh or tools/affected.sh selects
 # every suite. docs/ and top-level *.md select none. Any other path (assets/, root files) selects
 # every suite, the safe default. With no paths, git status against HEAD gives the paths: renames
 # count both ends, untracked files are listed one by one.
@@ -36,8 +36,9 @@
 #     tools files, so these two entries are the whole set.
 #   newgame reads packages/puzzle_game/puzzles (test_shape_library.gd reads the library puzzles) and its own script
 #     tools/newgame-tests.sh.
-# A change under newgame/ also selects tools (tools/tests/ios-pack-test.sh compares the committed iPhone pack with
-# it). That rule is in mark(), not the table: --deps tools stays tools, as its cache key is the whole repo already.
+# iospack (tools/tests/ios-pack-test.sh compares the committed iPhone pack with newgame/) has newgame/ as its folder
+# and reads controller_app/ios/GodotMap, that test and .gitattributes. A change in the pack's folder does not select
+# phone: no phone test reads it (that rule is in mark(); check-cache.sh leaves the folder out of phone's key).
 # An extra folder adds no dependency closure of its own: --deps and --deps-all list only that folder, and
 # a change under it selects the suite itself only (a read, not a code dependency; the path's own package
 # still selects its dependents). A change under assets/ therefore selects host, phone and tv.
@@ -65,15 +66,16 @@ while read -r name dir _; do
   # The tools suite runs from "." in the table; its folder is tools/.
   case "$name" in
     tools | runner) folders+=(tools) ;;
-    newgame) folders+=(newgame) ;; # runs from "." too
+    newgame | iospack) folders+=(newgame) ;; # run from "." too
     *) folders+=("$dir") ;;
   esac
 done <<< "$table"
 n=${#names[@]}
 
 # The extra reads (see the header): suite extra_suite[k] reads folder extra_folder[k].
-extra_suite=(look look host host phone phone phone tv puzzle puzzle phone tv newgame newgame)
-extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets tools/sim tools/level_new.dart packages/godot_host packages/godot_host packages/puzzle_game/puzzles tools/newgame-tests.sh)
+extra_suite=(look look host host phone phone phone tv puzzle puzzle phone tv newgame newgame iospack iospack iospack)
+extra_folder=(packages/party_host packages/rally_game assets docs/briefs/m17/m17prep docs/briefs/m17/m17prep site assets assets tools/sim tools/level_new.dart packages/godot_host packages/godot_host packages/puzzle_game/puzzles tools/newgame-tests.sh
+  controller_app/ios/GodotMap tools/tests/ios-pack-test.sh .gitattributes)
 
 # extra_of <suite>: the extra read folders of that suite, one per line.
 extra_of() {
@@ -173,7 +175,8 @@ select_dependents() {
 mark() {
   local p="$1" i j
   case "$p" in
-    pubspec.yaml | */pubspec.yaml | pubspec.lock | */pubspec.lock | analysis_options.yaml | */analysis_options.yaml)
+    pubspec.yaml | */pubspec.yaml | pubspec.lock | */pubspec.lock | analysis_options.yaml | */analysis_options.yaml | \
+      .gitattributes) # line ends of every checkout; also an iospack read, which alone would select only that
       every=1
       return
       ;;
@@ -183,14 +186,9 @@ mark() {
       ;;
   esac
   local hit=0
-  case "$p" in
-    newgame/*)
-      for ((j = 0; j < n; j++)); do
-        if [ "${names[j]}" = tools ]; then sel[j]=1; fi
-      done
-      ;;
-  esac
   for ((i = 0; i < n; i++)); do
+    # The committed iPhone pack: under controller_app/, but no phone test reads it (iospack's extra read).
+    case "${names[i]} $p" in "phone controller_app/ios/GodotMap/"*) continue ;; esac
     case "$p" in
       "${folders[i]}" | "${folders[i]}"/*)
         select_dependents "$i"

@@ -3,7 +3,7 @@
 # recorded passing run of it. The key hashes the path and content of the suite's inputs: the files of its
 # package and of every package it depends on (tools/affected.sh --deps-all, read once per check), plus
 # tools/check.sh, tools/check-par.sh, tools/check-cache.sh and pubspec.lock. A dirty tree counts, so an
-# uncommitted edit or a rename changes the key.
+# uncommitted edit or a rename changes the key. phone's key leaves out controller_app/ios/GodotMap/.
 # The tools suite's tests read repo files outside tools/, so its key covers the whole repo: the path and content
 # of every file `git ls-files -co --exclude-standard` lists (tracked, changed and new untracked files; a deleted
 # file is left out), plus the same four files. Any change anywhere reruns it; only a same-tree run is skipped.
@@ -56,12 +56,15 @@ suite_key() {
     cache_key=""
     return 0
   fi
+  # The committed iPhone pack lies under controller_app/ but no phone test reads it (iospack keys it).
+  local -a left_out=()
+  [ "$1" = phone ] && left_out=(':(exclude)controller_app/ios/GodotMap')
   # The files that exist, in ls-files order, repo-relative (never absolute, so worktrees share keys).
   local -a files=()
   while IFS= read -r -d '' f; do
     [ -f "$root/$f" ] && files+=("$f")
   done < <(cd "$root" && git ls-files -z -co --exclude-standard -- "${folders[@]}" \
-    tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock)
+    tools/check.sh tools/check-par.sh tools/check-cache.sh pubspec.lock ${left_out[@]+"${left_out[@]}"})
   # One "<blob> <path>" line per file: a rename changes the key even when the order of the contents does not.
   # No files at all: the hash of an empty list.
   if [ ${#files[@]} -eq 0 ]; then

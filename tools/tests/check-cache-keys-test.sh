@@ -53,4 +53,28 @@ run $SUITES
 if [ "$rc" = 0 ] && [ "$(ran)" = "host phone" ]; then r=0; else r=1; fi
 report "a change under docs/briefs/m17/m17prep reruns the host and phone suites only" "$r"
 
+# Case 11: the iospack check (the committed iPhone pack against newgame/) has its own key, and phone's key leaves
+# the pack's folder out. One priming run, then one edit per case: each run records its passes for the next.
+mkdir -p "$repo/tools/tests" "$repo/newgame/scripts" "$repo/controller_app/ios/GodotMap" "$repo/controller_app/ios/Runner"
+echo 'echo "iospack test" >> "${STUB_LOG:?}"' > "$repo/tools/tests/ios-pack-test.sh" # logs like a suite stub
+echo "pack" > "$repo/controller_app/ios/GodotMap/Runner.pck"
+echo "plist" > "$repo/controller_app/ios/Runner/Info.plist"
+echo "# gd" > "$repo/newgame/scripts/a.gd"
+echo "* text=auto" > "$repo/.gitattributes"
+set_env
+run $SUITES iospack
+# reruns_only <file> <suites that must run> <case>
+reruns_only() {
+  edit "$1"
+  set_env
+  run $SUITES iospack
+  if [ "$rc" = 0 ] && [ "$(ran)" = "$2" ]; then r=0; else r=1; fi
+  report "$3" "$r"
+}
+reruns_only controller_app/ios/GodotMap/Runner.pck "iospack" "a changed iPhone pack reruns iospack and not phone"
+reruns_only newgame/scripts/a.gd "iospack" "a change under newgame/ reruns iospack"
+reruns_only tools/tests/ios-pack-test.sh "iospack" "a changed ios-pack-test.sh reruns iospack"
+reruns_only .gitattributes "iospack" "a changed .gitattributes reruns iospack"
+reruns_only controller_app/ios/Runner/Info.plist "phone" "another controller_app/ios file still reruns phone"
+
 finish

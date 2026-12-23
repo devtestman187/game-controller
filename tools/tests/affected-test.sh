@@ -146,8 +146,21 @@ expect "--deps host lists party_host, its nine package folders, then its extra r
   "$(printf 'packages/protocol\npackages/connection\npackages/metrics\npackages/game_kit\npackages/toy_look\npackages/test_game\npackages/puzzle_game\npackages/rally_game\npackages/party_host\nassets\ndocs/briefs/m17/m17prep')" \
   "$(real_run --deps host)"
 expect "a real tools/affected.sh change gives every test suite" \
-  "$(printf 'newgame\nwaits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ngodot\ntools\nrunner')" \
+  "$(printf 'newgame\niospack\nwaits\nprotocol\nconnection\nmetrics\nkit\nlook\narena\npuzzle\nrally\nhost\nphone\ntv\ngodot\ntools\nrunner')" \
   "$(real_run tools/affected.sh)"
+# The committed iPhone pack: its own check (iospack); no phone test reads it.
+expect "a change under newgame/ selects newgame and iospack, not tools" "$(printf 'newgame\niospack')" \
+  "$(real_run newgame/scripts/pacer.gd)"
+expect "a change to the iPhone pack selects iospack only, not phone" "iospack" \
+  "$(real_run controller_app/ios/GodotMap/Runner.pck)"
+expect "another controller_app/ios file still selects phone only" "phone" "$(real_run controller_app/ios/Runner/Info.plist)"
+expect "a change to ios-pack-test.sh selects iospack, tools and runner" "$(printf 'iospack\ntools\nrunner')" \
+  "$(real_run tools/tests/ios-pack-test.sh)"
+expect "a change to .gitattributes still selects every suite, iospack included" "$(real_run tools/affected.sh)" \
+  "$(real_run .gitattributes)"
+expect "--deps iospack lists newgame, the pack's folder, its test and .gitattributes" \
+  "$(printf 'newgame\ncontroller_app/ios/GodotMap\ntools/tests/ios-pack-test.sh\n.gitattributes')" \
+  "$(real_run --deps iospack)"
 (cd "$real" && bash tools/affected.sh >/dev/null 2>&1)
 expect "the real repo's own git status run exits 0" 0 "$?"
 
