@@ -19,8 +19,8 @@
 # unset or empty (the default) adds nothing.
 # -j N (or -jN, --jobs N, CHECK_JOBS=N): the suites run N at a time, in tools/check-par.sh; format,
 # analyze and newgame still run first, serially. The lines print in check order after the run; 1 (the default) is serial.
-# GODOT: the Godot console program for the newgame check; without it the line says "skipped: no Godot program"
-# (SKIPPED, never PASS), the summary says it was not run, and nothing is cached.
+# GODOT: the Godot console program for the newgame check; without it: FAIL if newgame/ differs from its last pass,
+# else "skipped: no Godot program" (SKIPPED, never PASS), the summary says it was not run, and nothing is cached.
 # CHECK_SKIP="tools" (names separated by a space or a comma): each named check prints
 # "SKIPPED <name> (CHECK_SKIP)" and does not run; it is not a failure. The runner sets it
 # to skip the tools suite when no job changed a file under tools/. An unknown name is bad input.

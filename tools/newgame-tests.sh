@@ -10,13 +10,40 @@
 #   GODOT=<program> bash tools/newgame-tests.sh
 #
 # Each group's output is kept whole in its own temp file and printed when its pair is done, in the same order as
-# before. Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0. 1 on any failure, 77
-# with a "skipped: <why>" line when GODOT is unset (check.sh prints that as SKIPPED, never as a pass).
+# before. Exit 0 only when every group prints "RESULT: PASS <n>" with n at least 1 and exit 0; a pass records a hash
+# of newgame/ in .dart_tool/newgame-pass. 1 on any failure. With GODOT unset: 77 with a "skipped: <why>" line
+# (check.sh prints that as SKIPPED, never as a pass) when newgame/ is as at the recorded pass, else 1.
 set -u
 
 cd "$(dirname "$0")/.." || exit 2
 [ -f newgame/project.godot ] || { echo "skipped: no newgame folder"; exit 77; }
-[ -n "${GODOT:-}" ] || { echo "skipped: no Godot program"; exit 77; }
+
+# newgame_hash: one hash over the path and content of every file of newgame/ that git lists (tracked and new
+# untracked ones; a deleted file is left out). It prints nothing outside a git work tree or when git fails.
+newgame_hash() {
+  local f
+  local -a files=()
+  set -o pipefail # called in $( ), so this stays in that subshell
+  git rev-parse --is-inside-work-tree > /dev/null 2>&1 || return 1
+  while IFS= read -r -d '' f; do
+    [ -f "$f" ] && files+=("$f")
+  done < <(git ls-files -z -co --exclude-standard -- newgame)
+  [ ${#files[@]} -gt 0 ] || return 1
+  printf '%s\n' "${files[@]}" | git hash-object --no-filters --stdin-paths |
+    paste -d ' ' - <(printf '%s\n' "${files[@]}") | git hash-object --stdin
+}
+
+# The hash of newgame/ at the last full pass. Without Godot the check may skip only while newgame/ still has it.
+STAMP=.dart_tool/newgame-pass
+before="$(newgame_hash)" || before=""
+if [ -z "${GODOT:-}" ]; then
+  if [ -n "$before" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$before" ]; then
+    echo "skipped: no Godot program"
+    exit 77
+  fi
+  echo "FAIL newgame: newgame/ differs from the last pass (or none is recorded): set GODOT, or CHECK_SKIP=newgame"
+  exit 1
+fi
 [ -f "$GODOT" ] || { echo "FAIL newgame: GODOT is set but there is no such program"; exit 1; }
 
 # A fresh checkout has no import cache, and the tests need it (class names, fonts).
@@ -108,6 +135,11 @@ start_group "second $RACE tests" "--only=$RACE_SECOND"
 run_pair
 
 if [ "$failed" = 0 ]; then
+  # Recorded only when newgame/ did not change during the run. A failed or stopped run never gets here.
+  if [ -n "$before" ] && [ "$(newgame_hash)" = "$before" ]; then
+    mkdir -p .dart_tool && printf '%s\n' "$before" > "$STAMP" ||
+      echo "newgame: could not record the pass (the tests still passed)"
+  fi
   echo "+$passed: All tests passed!"
   exit 0
 fi
