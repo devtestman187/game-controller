@@ -184,7 +184,7 @@ func _close_screen() -> void:
 
 
 func _place_corner() -> void:
-	var rect := RaceHud.corner_rect(_safe)
+	var rect := Hud.back_rect(_safe, race.session.sim.track)
 	corner.add_theme_font_size_override("font_size", roundi(_safe.size.y * RaceHud.TEXT_HIGH))
 	corner.position = rect.position
 	corner.size = rect.size

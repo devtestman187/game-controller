@@ -227,11 +227,11 @@ func test_a_computer_car_scrapes_loop_b_no_more_per_tile_than_loop_a() -> void:
 	check(b <= a, "scrapes per tile: loop_b %.4f, want at most loop_a's %.4f" % [b, a])
 
 
-func test_a_race_is_on_loop_a_unless_its_options_name_another_track() -> void:
-	eq(Options.new().track_id, "loop_a", "default")
-	eq(RaceSession.new(Options.new(), 1).sim.track.id, "loop_a", "a race with the defaults")
+func test_a_race_is_on_loop_b_unless_its_options_name_another_track() -> void:
+	eq(Options.new().track_id, "loop_b", "default")
+	eq(RaceSession.new(Options.new(), 1).sim.track.id, "loop_b", "a race with the defaults")
 	var options := Options.new()
-	options.track_id = "loop_b"
+	options.track_id = "loop_a"
 	var session := RaceSession.new(options, 1)
-	eq(session.sim.track.id, "loop_b", "a race that asks for loop_b")
-	check(session.start_line().contains("track loop_b,"), "log line: %s" % session.start_line())
+	eq(session.sim.track.id, "loop_a", "a race that asks for loop_a")
+	check(session.start_line().contains("track loop_a,"), "log line: %s" % session.start_line())

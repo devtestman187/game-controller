@@ -14,7 +14,7 @@ const LOOK_ON := 8.0
 ## The camera looks the way from the car's place to the road this far ahead, or as far as the car gets in this time
 ## where that is farther: a fast race needs the turn to start sooner.
 const AHEAD_TILES := 2.5
-const AHEAD_S := 0.6
+const AHEAD_S := 0.8
 ## Calm for a child: the camera never turns faster, and eases into a turn over about this time.
 const MOST_TURN_DEG_PER_S := 75.0
 const EASE_S := 0.25

@@ -6,6 +6,7 @@ const View := preload("res://scripts/race/race_party_view.gd")
 const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
+const Map := preload("res://scripts/race/race_map.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const Steer := preload("res://scripts/rally/steer.gd")
@@ -39,9 +40,9 @@ func _inside(view: View, at: Vector3, size: Vector2i) -> bool:
 		view.camera.unproject_position(at))
 
 
-# Tile (7, 7) is the world's middle and a tile is 3.2 units.
+# The default track's board is 18 by 12 tiles, so tile (9, 6) is the world's middle; a tile is 3.2 units.
 func _world_at(x: float, y: float) -> Vector3:
-	return Vector3((x - 7.0) * 3.2, 0.0, (y - 7.0) * 3.2)
+	return Vector3((x - 9.0) * 3.2, 0.0, (y - 6.0) * 3.2)
 
 
 func _head_px(view: View, id: String) -> float:
@@ -70,16 +71,36 @@ func test_the_whole_loop_is_on_the_screen_and_fills_it_at_every_size() -> void:
 	for size in SCREENS:
 		var view := await _view(session, size)
 		var outside := 0
-		var top := INF
-		var bottom := -INF
+		var box := Rect2(view.camera.unproject_position(_edges(session)[0]), Vector2.ZERO)
 		for at in _edges(session):
 			if not _inside(view, at, size):
 				outside += 1
-			var y := view.camera.unproject_position(at).y
-			top = minf(top, y)
-			bottom = maxf(bottom, y)
+			box = box.expand(view.camera.unproject_position(at))
 		eq(outside, 0, "road points off a %s screen" % size)
-		# Fitted: the loop is as big as the screen allows, not a small picture in the middle.
+		# Fitted: the loop is as big as the screen allows, not a small picture in the middle: it fills the height or, on a
+		# screen too narrow for that, the width. The default track, loop_b, has its curb, 14.9 + 2 x 1.15 = 17.2 tiles,
+		# at 0.9 of the width, so its road, 14.9 + 2 x 1 = 16.9 tiles, is at 0.9 x 16.9 / 17.2 = 0.884 there.
+		var wide := box.size.x / size.x
+		var high := box.size.y / size.y
+		check(high >= 0.75 or wide >= 0.88, "%s: the loop is %.3f of the screen wide and %.3f high, want 0.88 or 0.75" % [
+			size, wide, high])
+		unmount()
+
+
+func test_loop_a_fills_the_screens_height_at_every_size() -> void:
+	var options := Options.new()
+	options.track_id = "loop_a"
+	var session := RaceSession.new(options, 1, [RacePlayer.new("s0", 0)])
+	for size in SCREENS:
+		var view := await _view(session, size)
+		var top := INF
+		var bottom := -INF
+		for i in 400:
+			for side: float in [-1.0, 1.0]:
+				var p := session.sim.track.point_beside(session.sim.track.length() * i / 400.0, side)
+				var y := view.camera.unproject_position(Map.to_world(session.sim.track, p.x, p.y)).y
+				top = minf(top, y)
+				bottom = maxf(bottom, y)
 		var share := (bottom - top) / size.y
 		check(share >= 0.75, "%s: the loop is %.2f of the screen high, want 0.75 or more" % [size, share])
 		unmount()
@@ -189,6 +210,8 @@ func test_the_cars_move_with_the_race() -> void:
 	# Bunched cars are drawn apart on purpose (test_race_party_spread has the near cars). This test is about where the
 	# rules have each car, so they are put far from each other, with frames enough for the pictures to settle.
 	_put(session, "s1", 14.0)
+	# The grid stands near the top of loop_b, where a car's picture may be held on the screen: s0 goes to the middle.
+	_put(session, "s0", 30.0)
 	# The picture runs up to a step behind the rules: this is time enough to reach them, and too little for a new step.
 	session.run_for(0.999 / 60.0)
 	for frame in 120:

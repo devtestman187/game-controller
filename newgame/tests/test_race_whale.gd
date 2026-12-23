@@ -260,7 +260,7 @@ func test_the_bellys_edge_is_clean() -> void:
 func test_the_lone_phones_race_has_the_whale_on_loop_b_only() -> void:
 	var world := World.new()
 	await mount(world, SIZE)
-	eq(world.find_children("Fountain", "", true, false).size(), 0, "fountains before a session")
+	eq(world.find_children("Fountain", "", true, false).size(), 1, "fountains before a session: the game's track")
 	var session := _lone("loop_b")
 	world.update(session)
 	await settle()

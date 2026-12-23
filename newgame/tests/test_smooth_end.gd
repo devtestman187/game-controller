@@ -45,7 +45,7 @@ func test_the_places_card_stands_over_cars_drawn_where_the_rules_have_them() -> 
 	for id: String in scene.world.cars:
 		var car: RallyCar = scene.session.sim.cars[id]
 		var at := scene.world.cars[id].position
-		# A tile is 3.2 units and the board's middle is at tile (7, 7).
-		var rest := Vector2((car.x - 7.0) * 3.2, (car.y - 7.0) * 3.2)
+		# A tile is 3.2 units and the middle of loop_b's board is at tile (9, 6).
+		var rest := Vector2((car.x - 9.0) * 3.2, (car.y - 6.0) * 3.2)
 		var off := Vector2(at.x, at.z).distance_to(rest)
 		check(off < CLOSE, "%s is drawn %.4f units from where it is" % [id, off])

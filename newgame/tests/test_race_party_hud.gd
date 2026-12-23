@@ -9,6 +9,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const Readability := preload("res://tests/readability.gd")
+const Map := preload("res://scripts/race/race_map.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1280, 800),
 	Vector2i(956, 440)]
@@ -246,8 +247,8 @@ func _track_on_screen(view: View, session: RaceSession) -> Array[Vector2]:
 	for i in 400:
 		for share: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
 			var p := track.point_beside(track.length() * i / 400.0, share * track.road_width)
-			# Tile (7, 7) is the world's middle and a tile is 3.2 units; a car with its hat stays under 5 units.
-			var at := Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)
+			# A car with its hat stays under 5 units.
+			var at := Map.to_world(track, p.x, p.y)
 			out.append(view.camera.unproject_position(at))
 			out.append(view.camera.unproject_position(at + Vector3.UP * CAR_HIGH))
 	return out

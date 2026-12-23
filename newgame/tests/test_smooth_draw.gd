@@ -22,9 +22,11 @@ func _world() -> RaceWorld:
 	return world
 
 
-# A race for one just past Go, the player holding nothing, so their car runs straight up the start straight.
+# A race for one just past Go, the player holding nothing, so their car runs straight up the start straight. It is on
+# loop_a, whose straight is long enough for that; loop_b's bend is 0.4 tiles past its line.
 func _off(world: RaceWorld) -> RaceSession:
 	var options := Options.new()
+	options.track_id = "loop_a"
 	options.car_speed = 1.0
 	var session := RaceSession.new(options, 1)
 	while session.countdown_left_s() > 0.0:
@@ -107,11 +109,13 @@ func test_a_heading_is_drawn_the_short_way_round() -> void:
 
 
 func test_a_takeoff_is_drawn_between_the_ramp_and_the_air() -> void:
+	# The world is the lone race's, which draws the default track; the takeoff is at that track's first ramp.
 	var world := await _world()
 	var session := RaceSession.new(Options.new(), 1)
 	var car: RallyCar = session.sim.cars["you"]
+	var ramp := session.sim.track.ramps[0]
 	# 0.2 tiles short of the first lip the slope is 1.6 * (1 - 0.2 / 0.9375) = 1.259 units high.
-	var lip := session.sim.track.point_beside(32.6, -0.5)
+	var lip := session.sim.track.point_beside(ramp.lip_progress - 0.2, 0.5 * ramp.side)
 	car.x = lip.x
 	car.y = lip.y
 	# Half way through a jump the height is 1.6 * 0.5 + 4 * 2.2 * 0.25 = 3.0 units.
@@ -157,5 +161,6 @@ func test_a_finished_race_comes_to_rest_where_the_cars_are() -> void:
 		world.update(session)
 	var car: RallyCar = session.sim.cars["you"]
 	var at := world.cars["you"].position
-	var rest := Vector2((car.x - 7.0) * 3.2, (car.y - 7.0) * 3.2)
+	# The middle of loop_b's board is at tile (9, 6).
+	var rest := Vector2((car.x - 9.0) * 3.2, (car.y - 6.0) * 3.2)
 	check(Vector2(at.x, at.z).distance_to(rest) < CLOSE, "drawn %s, car at %s" % [at, rest])

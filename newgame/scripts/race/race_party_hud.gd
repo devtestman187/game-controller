@@ -23,9 +23,13 @@ const COUNT_HIGH := 0.15
 const COUNT_PAD := Vector2(0.2, 0.0)
 ## The clock has no room above and under its words, so the rows stay close under it.
 const CALL_PAD := Vector2(Chip.PAD_WIDE, 0.0)
-## The middle of the free ground inside each loop, in its board's tiles: loop_a's point furthest from its road, and
-## the middle of loop_b's wide right half (between its inner road and its right straight).
-const INFIELD_TILES: Dictionary[String, Vector2] = {"loop_a": Vector2(5.8, 6.8), "loop_b": Vector2(12.6, 7.2)}
+## The middle of the free ground inside each loop, in its board's tiles: the point furthest from its road on the screen.
+## loop_b's is in its wide right half.
+const INFIELD_TILES: Dictionary[String, Vector2] = {"loop_a": Vector2(5.8, 6.8), "loop_b": Vector2(11.55, 7.25)}
+## A wide board's Back, as shares of the safe height: its width, and how far in from the right edge it ends, which is
+## left of the ranking's widest row (a lap time with its split).
+const WIDE_BACK_WIDE := 0.17
+const WIDE_BACK_IN := 0.4
 
 signal again_pressed
 signal back_pressed
@@ -71,7 +75,17 @@ func lay_out(safe: Rect2) -> void:
 	_arrange()
 
 
-## Keeps the ranking under `taken`; an empty rectangle frees the corner again.
+## Where a touch host's Back stands. A wide board's loop reaches nearly to the right edge, under the ranking, so there
+## is no room for Back over the rows: it stands beside them, over the step in the loop's top side.
+static func back_rect(safe: Rect2, track: RallyTrack) -> Rect2:
+	var rect := RaceHud.corner_rect(safe)
+	if Frame.wide_board(track):
+		rect.size.x = safe.size.y * WIDE_BACK_WIDE
+		rect.position.x = safe.end.x - safe.size.y * WIDE_BACK_IN - rect.size.x
+	return rect
+
+
+## Keeps the ranking under `taken` where that is in its half; an empty rectangle frees the corner again.
 func keep_clear(taken: Rect2) -> void:
 	_taken = taken
 	_lay_out_ranking()
@@ -149,7 +163,8 @@ func _find_loop() -> void:
 
 
 func _lay_out_ranking() -> void:
-	var taken_px := _taken.end.y if _taken.has_area() else 0.0
+	var beside := _taken.end.x <= _safe.end.x - _safe.size.y * WIDE_BACK_IN + 0.5
+	var taken_px := _taken.end.y if _taken.has_area() and not beside else 0.0
 	ranking.lay_out(_safe, taken_px, call_chip.size.y)
 
 

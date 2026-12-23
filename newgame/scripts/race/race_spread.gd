@@ -17,6 +17,11 @@ const KEPT := 0.9
 const ROUNDS := 40
 ## Tells apart heads at the very same point: each leans its own way by this much, in head widths.
 const LEAN := 0.0001
+## Pictures that stand the wrong way round (one car has driven through another on a straight) go round each other, not
+## through: at most this far round in one picture, in radians, so that they stay apart on the way.
+const SWING_MOST_RAD := PI / 16.0
+## Pictures further apart than this many times APART are not bunched and are left alone.
+const SWING_NEAR := 1.5
 
 ## How many rounds of pushing the last offsets() ran.
 var rounds_run := 0
@@ -42,6 +47,7 @@ func offsets(heads: Dictionary[String, Vector2], max_step: float,
 		at.append((heads[ids[i]] + _offsets.get(ids[i], Vector2.ZERO) * KEPT) * squash + lean)
 		var free: Rect2 = room.get(ids[i], Rect2(-MOST, -MOST, 2.0 * MOST, 2.0 * MOST))
 		within.append(Rect2((heads[ids[i]] + free.position) * squash, free.size * squash))
+	_swing(at, ids, heads, max_step)
 	_push(at, within)
 	var out: Dictionary[String, Vector2] = {}
 	for i in ids.size():
@@ -53,6 +59,21 @@ func offsets(heads: Dictionary[String, Vector2], max_step: float,
 		out[ids[i]] = now if now.length() >= NONE else Vector2.ZERO
 	_offsets = out
 	return out
+
+
+# Turns each bunched pair whose pictures stand the wrong way round about its middle, toward the way the cars stand.
+func _swing(at: Array[Vector2], ids: Array[String], heads: Dictionary[String, Vector2], max_step: float) -> void:
+	for i in at.size():
+		for j in range(i + 1, at.size()):
+			var between := at[j] - at[i]
+			var truly := (heads[ids[j]] - heads[ids[i]]) * Vector2(1.0, 1.0 / TALL)
+			if between.length() >= APART * SWING_NEAR or between.dot(truly) >= 0.0:
+				continue
+			var round_rad := minf(max_step / maxf(between.length() / 2.0, APART / 2.0), SWING_MOST_RAD)
+			var half := between.rotated(round_rad if between.cross(truly) >= 0.0 else -round_rad) / 2.0
+			var middle := (at[i] + at[j]) / 2.0
+			at[i] = middle - half
+			at[j] = middle + half
 
 
 # Each round first brings every head back into its room, so that at an edge the others give way instead.

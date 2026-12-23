@@ -7,6 +7,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const Map := preload("res://scripts/race/race_map.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(1920, 1080)]
 ## Heads' middles are at least this share of a head's width apart on the screen.
@@ -45,12 +46,12 @@ func _put(session: RaceSession, id: String, progress: float) -> void:
 	car.heading = atan2(t.y, t.x)
 
 
-# How far the car's picture stands from the rules' place, on the ground. Tile (7, 7) is the world's middle and a tile
-# is 3.2 units.
+# How far the car's picture stands from the rules' place, on the ground.
 func _aside(view: View, session: RaceSession, id: String) -> Vector2:
 	var car: RallyCar = session.sim.cars[id]
 	var at := view.cars[id].position
-	return Vector2(at.x - (car.x - 7.0) * 3.2, at.z - (car.y - 7.0) * 3.2)
+	var has := Map.to_world(session.sim.track, car.x, car.y)
+	return Vector2(at.x - has.x, at.z - has.z)
 
 
 # The distance between two heads' middles on the screen, in widths of the first head.
@@ -160,8 +161,11 @@ func test_no_part_of_a_bunched_car_creeps_over_many_pictures() -> void:
 
 # One car drives through another, 3 tiles a second faster: the pictures give way bit by bit and come back.
 func test_a_car_passing_another_moves_the_pictures_smoothly_and_keeps_both_heads_in_sight() -> void:
-	for spot: float in [0.0, 7.0, 14.0, 21.0, 27.0]:
+	# The spots are shares of a lap, picked on loop_a's 36 tiles. Held to the tiles on a longer loop, the last one runs
+	# s1 over a ramp's lip without a jump, which drops the car in one picture and which the rules never do.
+	for lap_36th: float in [0.0, 7.0, 14.0, 21.0, 27.0]:
 		var session := _session(2)
+		var spot := lap_36th * session.sim.track.length() / 36.0
 		var view := await _view(session, SCREENS[0])
 		_put(session, "s0", spot)
 		_put(session, "s1", spot - 4.0)

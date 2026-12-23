@@ -293,7 +293,9 @@ func _check_corner(area: Rect2, at: String) -> void:
 	check(back.size.x >= 48.0 and back.size.y >= 48.0, "big enough to hit, %s %s" % [back, at])
 	check(area.encloses(back), "inside the safe area, %s %s" % [back, at])
 	check(back.get_center().x > area.get_center().x and back.get_center().y < area.get_center().y, "top right " + at)
-	check(area.end.x - back.end.x <= area.size.y * 0.05, "at the right, %s %s" % [back, at])
+	# The default track is loop_b, which leaves no room for Back over the ranking: it stands beside it, ending 0.4 of the
+	# height in from the right.
+	check(absf(area.end.x - back.end.x - area.size.y * 0.4) <= 1.0, "beside the ranking, %s %s" % [back, at])
 	var hud := host.rally.hud
 	var parts: Array[Control] = [hud.count_chip, hud.call_chip]
 	parts.append_array(hud.ranking.parts())

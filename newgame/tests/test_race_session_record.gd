@@ -11,6 +11,8 @@ const RallyCar := preload("res://scripts/rally/rally_car.gd")
 # "you"), and were not worked out by hand. They must not move when the session changes.
 func test_one_player_races_the_same_race_as_before_the_list_of_players() -> void:
 	var options := Options.new()
+	# The recording is of loop_a.
+	options.track_id = "loop_a"
 	options.laps = 2
 	options.car_speed = 3.0
 	var session := RaceSession.new(options, 21)

@@ -52,9 +52,9 @@ func _run(session: RaceSession, hold := -1) -> Story:
 	return story
 
 
-func test_the_race_is_loop_a_with_ramps_no_hazards_and_the_player_on_the_last_place_of_the_grid() -> void:
+func test_the_race_is_loop_b_with_ramps_no_hazards_and_the_lone_player_in_front() -> void:
 	var session := RaceSession.new(Options.new(), 1)
-	eq(session.sim.track.id, "loop_a", "track")
+	eq(session.sim.track.id, "loop_b", "track")
 	eq(session.sim.settings.ramps, true, "ramps")
 	eq(session.sim.settings.hazards, false, "hazards")
 	eq(session.sim.settings.countdown, true, "countdown")
@@ -62,7 +62,8 @@ func test_the_race_is_loop_a_with_ramps_no_hazards_and_the_player_on_the_last_pl
 	eq(session.sim.cars.keys(), ["cpu1", "cpu2", "cpu3", "you"] as Array[String], "grid order")
 	eq(session.drivers.keys(), ["cpu1", "cpu2", "cpu3"] as Array[String], "computer drivers")
 	eq(session.lap(), 1, "lap at the start")
-	eq(session.place(), 4, "place at the start")
+	# One car a row on loop_b, players before computer cars (race_start.gd), so the only player has row 0.
+	eq(session.place(), 1, "place at the start")
 	eq(session.bolts(), 0, "bolts at the start")
 	eq(session.race_over(), false, "over at the start")
 	eq(session.jumps(), {"cpu1": 0, "cpu2": 0, "cpu3": 0, "you": 0} as Dictionary[String, int], "jumps")
@@ -241,6 +242,6 @@ func test_the_start_line_names_every_setting() -> void:
 	options.help = SteeringHelp.Help.OFF
 	options.laps = 3
 	eq(RaceSession.new(options, 11).start_line(),
-			"race: track loop_a, seed 11, laps 3, ramps on, hazards off, countdown on, car speed 2.00, "
+			"race: track loop_b, seed 11, laps 3, ramps on, hazards off, countdown on, car speed 2.00, "
 			+ "car size 1.00, jump length 1.50, driver strength 0.25, steering help off, drift normal, "
 			+ "timer scale 1.00", "start line")

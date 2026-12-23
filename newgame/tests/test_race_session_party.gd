@@ -40,8 +40,10 @@ func _steps(session: RaceSession, count: int) -> void:
 		session.run_for(STEP_S)
 
 
-func test_one_player_gets_the_last_place_behind_three_computer_cars() -> void:
-	var session := RaceSession.new(Options.new(), 1, _players(["s2"]))
+func test_one_player_gets_the_last_place_behind_three_computer_cars_on_loop_a() -> void:
+	var options := Options.new()
+	options.track_id = "loop_a"
+	var session := RaceSession.new(options, 1, _players(["s2"]))
 	eq(session.sim.cars.keys(), ["cpu1", "cpu2", "cpu3", "s2"] as Array[String], "grid")
 	eq(session.drivers.keys(), ["cpu1", "cpu2", "cpu3"] as Array[String], "computer cars")
 	eq(session.place(), 4, "the player's place")
@@ -122,9 +124,13 @@ func test_an_away_player_is_ignored_and_steers_again_when_back() -> void:
 
 # A lone player who is away from the start leaves four computer-driven cars, with computer cars on grid places 1 to 3.
 # Several players who are all away must drive just the same, whatever strength the settings ask of computer cars.
+# Both races are loop_a's, where the start follows the seats whoever is a player.
 func test_an_away_car_drives_as_a_computer_car_of_half_strength_on_that_grid_place() -> void:
-	var alone := RaceSession.new(_short_race(), 5)
+	var usual := _short_race()
+	usual.track_id = "loop_a"
+	var alone := RaceSession.new(usual, 5)
 	var strong := _short_race()
+	strong.track_id = "loop_a"
 	strong.driver_strength = 1.0
 	var party := RaceSession.new(strong, 5, _players(["a", "b", "c", "d"]))
 	alone.set_away(RaceSession.PLAYER_ID, true)

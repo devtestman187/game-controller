@@ -23,8 +23,8 @@ const CarTimes := preload("res://scripts/rally/rally_car_times.gd")
 
 ## The player of a race that is not told who plays.
 const PLAYER_ID := "you"
-## The cars of that race in seat order, which is the grid of loop_a, front to back. A lone player starts last there, so
-## the other cars are ahead in view and every pass is a gain.
+## The cars of that race in seat order. On loop_a that is also the grid, front to back, so a lone player starts last
+## there; the wide loop gives every car a row of its own, players first (race_start.gd).
 const GRID: Array[String] = ["cpu1", "cpu2", "cpu3", PLAYER_ID]
 ## The track's cars; players past this get none.
 const MAX_PLAYERS := 4

@@ -89,8 +89,9 @@ static func key(m: Models.Mesher) -> void:
 ## A drop of water, one unit across: painted, not lit, with a darker edge, so that a stream of them runs together.
 ## It is white, with its edge as a shade: each drop's own color paints it.
 static func drop(m: Models.Mesher) -> void:
-	var sides := 12
-	var rings := 8
+	# 100 triangles: the phone's whole world, all drops counted, stays under its 60000 (120 drops are 12000).
+	var sides := 10
+	var rings := 6
 	var shade := Color(DROP_EDGE.r / DROP_MIDDLE.r, DROP_EDGE.g / DROP_MIDDLE.g, DROP_EDGE.b / DROP_MIDDLE.b)
 	for r in rings:
 		for s in sides:

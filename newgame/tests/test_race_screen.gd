@@ -158,14 +158,14 @@ func test_the_countdown_goes_3_2_1_go_and_leaves() -> void:
 	unmount()
 
 
-func test_a_real_race_starts_at_3_in_last_place() -> void:
+func test_a_real_race_starts_at_3_in_first_place() -> void:
 	var race := RaceSession.new(_options(5), 1)
 	var hud := Hud.new()
 	await mount(hud, SCREENS[0])
 	hud.refresh(race, Steer.Kind.NONE, 0.0)
-	# The player starts at the back of 4; the countdown is 3 s.
+	# loop_b starts one car a row, players before computer cars, so a lone player is in front; the countdown is 3 s.
 	eq(hud.count_chip.label.text, "3", "countdown")
-	eq(hud.place_chip.label.text, "4th of 4", "place")
+	eq(hud.place_chip.label.text, "1st of 4", "place")
 	eq(hud.lap_chip.label.text, "Lap 1 of 5", "lap")
 	eq(hud.bolts_chip.label.text, "Bolts: 0", "bolts")
 	check(not hud.call_chip.visible, "no last call")
@@ -195,8 +195,10 @@ func test_an_arrow_is_lit_while_its_side_is_held() -> void:
 	unmount()
 
 
-func test_the_map_has_a_dot_for_every_car_where_it_is() -> void:
-	var race := FakeRace.new(_options(3), 1)
+func test_the_map_of_loop_a_has_a_dot_for_every_car_where_it_is() -> void:
+	var options := _options(3)
+	options.track_id = "loop_a"
+	var race := FakeRace.new(options, 1)
 	# The board is 14 tiles wide, so these are at (1/2, 1/4), (1/4, 1/2), (3/4, 1/2) and (1/2, 3/4) of the map.
 	var places: Dictionary[String, Vector2] = {"you": Vector2(7, 3.5), "cpu1": Vector2(3.5, 7),
 		"cpu2": Vector2(10.5, 7), "cpu3": Vector2(7, 10.5)}

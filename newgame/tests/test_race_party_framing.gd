@@ -7,6 +7,7 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const Map := preload("res://scripts/race/race_map.gd")
 
 const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(956, 440)]
 ## The loop is at least this share of the screen's height.
@@ -14,6 +15,10 @@ const LOOP_SHARE := 0.78
 ## The free room under the loop, as shares of the height.
 const BELOW_LEAST := 0.02
 const BELOW_MOST := 0.03
+## loop_b is framed by its curb (0.15 tiles past the road), with 0.055 of the height free under it, as approved.
+const WIDE_CURB := 0.15
+const WIDE_BELOW_LEAST := 0.05
+const WIDE_BELOW_MOST := 0.06
 ## At least this share of the height stays free above every car.
 const ABOVE := 0.015
 ## Half a road, in tiles: as far from the middle as the rules let a car's middle get.
@@ -73,11 +78,11 @@ func _fault(view: View, id: String, size: Vector2i) -> String:
 	return ""
 
 
-# Tile (7, 7) is the world's middle and a tile is 3.2 units.
 func _aside(view: View, session: RaceSession, id: String) -> float:
 	var car: RallyCar = session.sim.cars[id]
 	var at := view.cars[id].position
-	return Vector2(at.x - (car.x - 7.0) * 3.2, at.z - (car.y - 7.0) * 3.2).length()
+	var has := Map.to_world(session.sim.track, car.x, car.y)
+	return Vector2(at.x - has.x, at.z - has.z).length()
 
 
 func test_the_loop_is_large_and_stands_just_over_the_lower_edge() -> void:
@@ -87,17 +92,21 @@ func test_the_loop_is_large_and_stands_just_over_the_lower_edge() -> void:
 		var track := session.sim.track
 		var top := INF
 		var bottom := -INF
+		var wide := track.id == "loop_b"
+		var edge := EDGE + (WIDE_CURB if wide else 0.0)
+		var least := WIDE_BELOW_LEAST if wide else BELOW_LEAST
+		var most := WIDE_BELOW_MOST if wide else BELOW_MOST
 		for i in 400:
-			for side: float in [-EDGE, EDGE]:
+			for side: float in [-edge, edge]:
 				var p := track.point_beside(track.length() * i / 400.0, side)
-				var y := view.camera.unproject_position(Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)).y
+				var y := view.camera.unproject_position(Map.to_world(track, p.x, p.y)).y
 				top = minf(top, y)
 				bottom = maxf(bottom, y)
 		var share := (bottom - top) / size.y
 		var below := (size.y - bottom) / size.y
 		check(share >= LOOP_SHARE, "%s: the loop is %.3f of the height, want %.2f" % [size, share, LOOP_SHARE])
-		check(below >= BELOW_LEAST and below <= BELOW_MOST, "%s: %.3f free under the loop, want %.2f to %.2f" % [size,
-			below, BELOW_LEAST, BELOW_MOST])
+		check(below >= least and below <= most, "%s: %.3f free under the loop, want %.2f to %.2f" % [size, below, least,
+			most])
 		unmount()
 
 

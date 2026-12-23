@@ -23,10 +23,18 @@ const MOST_TRIANGLES := 21564
 const MOST_PARTS := 31
 
 
+## Every test here is about loop_a's ramps and the look's costs there, so the world and the races are loop_a's.
 func _world(size := Vector2i(956, 440)) -> RaceWorld:
 	var world := RaceWorld.new()
 	await mount(world, size)
+	world.update(_session(1))
 	return world
+
+
+func _session(race_seed: int) -> RaceSession:
+	var options := Options.new()
+	options.track_id = "loop_a"
+	return RaceSession.new(options, race_seed)
 
 
 func _track() -> RallyTrack:
@@ -106,7 +114,7 @@ func test_no_wall_stands_on_the_half_where_the_rules_lift_no_car() -> void:
 
 func test_the_wheels_follow_the_slope_up_to_the_lip() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var session := _session(1)
 	var lip := _at(32.8, 0.0, 0.0)
 	# The left straight runs toward -z, so a point is LONG - (z - lip.z) units up the ramp. The car's middle stands
 	# before the ramp with only its front wheels on it, at the foot, half way and close to the lip.
@@ -132,7 +140,7 @@ func _show_at(world: RaceWorld, session: RaceSession, after_s: float, progress: 
 
 func test_a_car_that_comes_onto_a_ramp_from_its_side_rises_over_150_ms() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var session := _session(1)
 	# Beside ramp 1, then across the middle of the road onto it, 0.2 tiles short of the lip: the slope there is 1.26.
 	eq(_show_at(world, session, 0.0, 32.6, 0.05), 0.0, "beside the ramp")
 	var at_once := _show_at(world, session, 1.0 / 60.0, 32.6, -0.05)
@@ -148,7 +156,7 @@ func test_a_car_that_comes_onto_a_ramp_from_its_side_rises_over_150_ms() -> void
 
 func test_a_car_that_drives_up_a_ramp_from_its_foot_is_on_the_slope_at_once() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var session := _session(1)
 	_show_at(world, session, 0.0, 31.4, -0.5)
 	# Steps of 0.2 tiles in 1/60 s are faster than any car. 1.26 is the slope 0.2 tiles short of the lip.
 	var high := 0.0
@@ -159,18 +167,18 @@ func test_a_car_that_drives_up_a_ramp_from_its_foot_is_on_the_slope_at_once() ->
 
 func test_a_new_race_on_the_same_world_starts_without_an_old_ease() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var session := _session(1)
 	session.sim.time_s = 5.0
 	_show_at(world, session, 0.0, 32.6, 0.05)
 	_show_at(world, session, 1.0 / 60.0, 32.6, -0.05)
-	var next := RaceSession.new(Options.new(), 2)
+	var next := _session(2)
 	var high := _show_at(world, next, 0.0, 32.6, -0.5)
 	check(absf(high - 1.26) < 0.05, "a new race %.2f high" % high)
 
 
 func test_a_cars_shadow_lies_on_the_slope_and_not_under_it() -> void:
 	var world := await _world()
-	var session := RaceSession.new(Options.new(), 1)
+	var session := _session(1)
 	_put(session, 32.6, -0.5)
 	world.update(session)
 	# 0.2 tiles short of the lip: 1.6 * (1 - 0.2 / 0.9375) = 1.26, and the shadow floats 0.11 over what it lies on.
@@ -195,7 +203,7 @@ func test_the_pointer_stays_by_the_head_and_in_the_picture_on_the_road_and_in_th
 	for screen in SCREENS:
 		var world := await _world(screen)
 		for moment: Vector2 in [Vector2(0.6, 0.0), Vector2(32.5, 0.0), Vector2(33.2, 1.0)]:
-			var session := RaceSession.new(Options.new(), 1)
+			var session := _session(1)
 			var car := _put(session, moment.x, -0.5)
 			if moment.y > 0.0:
 				car.take_off(1.0, 0.5)
@@ -218,7 +226,7 @@ func test_the_pointer_stands_upright_when_the_car_tips() -> void:
 	var world := await _world()
 	# On the slope, and just after takeoff, the car's nose is up.
 	for flown: float in [0.0, 0.1]:
-		var session := RaceSession.new(Options.new(), 1)
+		var session := _session(1)
 		var car := _put(session, 32.5, -0.5)
 		if flown > 0.0:
 			car.take_off(1.0, flown)

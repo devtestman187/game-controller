@@ -11,14 +11,25 @@ const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 const SIZE := Vector2i(956, 440)
 
 
+## A world showing loop_a, whose numbers most tests here are worked out from.
 func _world(car_scale := 1.0) -> RaceWorld:
 	var world := RaceWorld.new(car_scale)
+	await mount(world, SIZE)
+	world.update(_session())
+	return world
+
+
+# The world as it is built, showing the game's track.
+func _game_world() -> RaceWorld:
+	var world := RaceWorld.new()
 	await mount(world, SIZE)
 	return world
 
 
 func _session() -> RaceSession:
-	return RaceSession.new(Options.new(), 1)
+	var options := Options.new()
+	options.track_id = "loop_a"
+	return RaceSession.new(options, 1)
 
 
 func _track() -> RallyTrack:
@@ -183,7 +194,7 @@ func test_the_rabbit_waits_while_warned_crosses_while_active_and_is_away_otherwi
 		check(absf(track.nearest_progress(x, y) - 33.28) < 0.3, "rabbit at its crossing at %.1f" % time)
 
 
-func test_the_town_and_the_trees_stand_off_the_road() -> void:
+func test_the_town_and_the_trees_stand_off_the_road_of_loop_a() -> void:
 	var world := await _world()
 	var spots := world.scenery_spots()
 	check(spots.size() >= 40, "only %d things stand in the town" % spots.size())
@@ -216,7 +227,7 @@ func _node_triangles(node: Node) -> int:
 
 
 func test_everything_together_is_under_the_triangle_limit() -> void:
-	var total := _node_triangles(await _world())
+	var total := _node_triangles(await _game_world())
 	check(total <= 60000, "%d triangles" % total)
 	check(total >= 5000, "only %d triangles" % total)
 

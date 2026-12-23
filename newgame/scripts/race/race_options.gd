@@ -17,7 +17,7 @@ const CAR_SIZE_MAX := 1.0
 ## Where the computer drivers start: half strength.
 const DRIVER_STRENGTH_DEFAULT := 0.5
 ## The track on screen: the camera, the town and the small map are made for it.
-const DEFAULT_TRACK_ID := "loop_a"
+const DEFAULT_TRACK_ID := "loop_b"
 
 var car_speed := CAR_SPEED_DEFAULT
 var car_size := CAR_SIZE_MAX

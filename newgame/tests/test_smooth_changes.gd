@@ -120,11 +120,12 @@ func test_the_big_screen_draws_its_cars_between_two_steps() -> void:
 		one.x += 0.2
 		two.x += 0.2)
 	view.update(STEP_S / 2.0)
-	# Half of 0.2 tiles on, at 3.2 units a tile from the middle at tile 7: (3.1 - 7) * 3.2 and (11.1 - 7) * 3.2.
+	# Half of 0.2 tiles on, at 3.2 units a tile from the middle of loop_b's board at tile 9: (3.1 - 9) * 3.2 and
+	# (11.1 - 9) * 3.2.
 	var first := view.cars["s0"].position.x
 	var second := view.cars["s1"].position.x
-	check(absf(first + 12.48) < CLOSE, "s0 drawn at x %.4f, want -12.48" % first)
-	check(absf(second - 13.12) < CLOSE, "s1 drawn at x %.4f, want 13.12" % second)
+	check(absf(first + 18.88) < CLOSE, "s0 drawn at x %.4f, want -18.88" % first)
+	check(absf(second - 6.72) < CLOSE, "s1 drawn at x %.4f, want 6.72" % second)
 
 
 func test_a_car_taken_over_and_given_back_is_drawn_without_a_leap() -> void:

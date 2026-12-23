@@ -1,6 +1,6 @@
-## Where the flat parts of the big screen's party race stand: the ranking's column of rows at the top right, under the
-## touch host's Back where there is one, and the count alone in the middle of the loop. Nothing lies on the road or on a
-## car.
+## Where the flat parts of the big screen's party race stand: the ranking's column of rows at the top right, a touch
+## host's Back beside it (the wide loop leaves no room for it over the rows), and the count alone in the middle of the
+## loop. Nothing lies on the road or on a car.
 extends "res://tests/case.gd"
 
 const View := preload("res://scripts/race/race_party_view.gd")
@@ -10,6 +10,8 @@ const RaceSession := preload("res://scripts/race/race_session.gd")
 const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
+const Map := preload("res://scripts/race/race_map.gd")
+const RallyTrack := preload("res://scripts/rally/rally_track.gd")
 
 ## Screen and safe area: whole screens, and a notch or rounded corner on one side only, left or right.
 const CASES: Array[Array] = [
@@ -59,7 +61,7 @@ func _page(session: RaceSession, screen: Vector2i, safe: Rect2, touch := true) -
 	view.show_session(session)
 	hud.lay_out(safe)
 	if touch:
-		hud.keep_clear(RaceHud.corner_rect(safe))
+		hud.keep_clear(Hud.back_rect(safe, session.sim.track))
 	hud.refresh(session, 0.0)
 	return [view, hud]
 
@@ -72,14 +74,13 @@ func _until(session: RaceSession, done: Callable) -> void:
 	check(false, "the race never got there")
 
 
-# Tile (7, 7) is the world's middle and a tile is 3.2 units.
 func _road(view: View, session: RaceSession) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var track := session.sim.track
 	for i in 400:
 		for side: float in [-HALF, -0.5, 0.0, 0.5, HALF]:
 			var p := track.point_beside(track.length() * i / 400.0, side)
-			out.append(view.camera.unproject_position(Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)))
+			out.append(view.camera.unproject_position(Map.to_world(track, p.x, p.y)))
 	return out
 
 
@@ -89,7 +90,7 @@ func _middle_line(view: View, session: RaceSession) -> PackedVector2Array:
 	var track := session.sim.track
 	for i in 200:
 		var p := track.point_at(track.length() * i / 200.0)
-		out.append(view.camera.unproject_position(Vector3((p.x - 7.0) * 3.2, 0.0, (p.y - 7.0) * 3.2)))
+		out.append(view.camera.unproject_position(Map.to_world(track, p.x, p.y)))
 	return out
 
 
@@ -113,7 +114,7 @@ func _cars_anywhere(view: View, session: RaceSession) -> Array[Rect2]:
 	for id: String in view.cars:
 		out.append(_car_box(view, id))
 	var track := session.sim.track
-	for step in 36:
+	for step in ceili(track.length()):
 		for side: float in [-HALF, HALF]:
 			var p := track.point_beside(step, side)
 			var t := track.tangent_at(step)
@@ -142,6 +143,11 @@ func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) ->
 	var parts := _shown(hud)
 	if parts.size() < 2:
 		faults.append("only %d parts shown" % parts.size())
+	var back := Hud.back_rect(safe, RallyTrack.by_id(RaceSession.TRACK_ID))
+	var under := road.filter(func(p: Vector2) -> bool: return back.has_point(p)).size()
+	var met := cars.filter(func(c: Rect2) -> bool: return back.intersects(c)).size()
+	if under > 0 or met > 0 or not safe.encloses(back):
+		faults.append("Back %s covers %d road points and meets %d cars in %s" % [back, under, met, safe])
 	for part in parts:
 		var box := part.get_global_rect()
 		var on := road.filter(func(p: Vector2) -> bool: return box.has_point(p)).size()
@@ -150,7 +156,7 @@ func _faults(hud: Hud, safe: Rect2, road: Array[Vector2], cars: Array[Rect2]) ->
 		var hit := cars.filter(func(c: Rect2) -> bool: return box.intersects(c)).size()
 		if hit > 0:
 			faults.append("%s %s meets %d cars" % [part.name, box, hit])
-		if box.intersects(RaceHud.corner_rect(safe)):
+		if box.intersects(back):
 			faults.append("%s %s is where Back stands" % [part.name, box])
 		if not safe.grow(0.5).encloses(box):
 			faults.append("%s %s leaves the safe area" % [part.name, box])
@@ -235,7 +241,7 @@ func _fit_faults(hud: Hud, screen: Vector2i, safe: Rect2) -> Array[String]:
 		var box := part.get_global_rect()
 		if part != hud.count_chip and not inner.encloses(box):
 			faults.append("%s %s is in the margin" % [part.name, box])
-		if box.intersects(RaceHud.corner_rect(safe)):
+		if box.intersects(Hud.back_rect(safe, RallyTrack.by_id(RaceSession.TRACK_ID))):
 			faults.append("%s %s is where Back stands" % [part.name, box])
 		for other in parts:
 			if other != part and box.intersects(other.get_global_rect()):
