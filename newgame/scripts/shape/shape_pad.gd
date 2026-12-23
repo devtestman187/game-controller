@@ -20,6 +20,8 @@ const RING_CORNERS := 40
 ## A floating stick nobody touches is shown faintly, as on today's phone, to say where a thumb may go. A fixed one
 ## is the place to touch, so it is drawn in full.
 const IDLE_ALPHA := 0.45
+## A stick drawn over the board or the tray is see-through, so the outlines and the player show through it.
+const OVER_BOARD_ALPHA := 0.35
 
 var touch := Touch.new()
 var keys := Keys.new()
@@ -29,6 +31,9 @@ var turn_cw := ShapeButton.new()
 
 ## Where the stick is drawn while nobody touches it.
 var idle_at := Vector2.ZERO
+## The board and the tray from the layout, for the see-through check.
+var board := Rect2()
+var tray := Rect2()
 ## A TV has no finger for the stick, so none is drawn; Grab and Turn stay, as they say what the remote does.
 var tv := false
 
@@ -40,7 +45,25 @@ func stick_shown() -> bool:
 
 ## How strongly the stick is drawn now.
 func stick_alpha() -> float:
+	if _over_board_or_tray():
+		return OVER_BOARD_ALPHA
 	return 1.0 if touch.stick_held() or not touch.floating else IDLE_ALPHA
+
+
+## Where the stick is drawn: its middle, while a finger holds it.
+func _middle() -> Vector2:
+	return touch.stick_center if touch.stick_held() else idle_at
+
+
+## Whether the ring as drawn overlaps the board or the tray.
+func _over_board_or_tray() -> bool:
+	var at := _middle()
+	return _circle_hits(at, touch.stick_radius_px, board) or _circle_hits(at, touch.stick_radius_px, tray)
+
+
+## A circle overlaps a rectangle when the rectangle's point nearest the circle's middle is nearer than the radius.
+static func _circle_hits(at: Vector2, radius: float, rect: Rect2) -> bool:
+	return at.distance_to(at.clamp(rect.position, rect.end)) < radius
 
 
 func _init() -> void:
@@ -61,6 +84,8 @@ func place(layout: Layout) -> void:
 	turn_ccw.place(layout.turn_ccw)
 	turn_cw.place(layout.turn_cw)
 	idle_at = layout.stick_rest
+	board = layout.board
+	tray = layout.tray
 	_show_down()
 
 
@@ -122,8 +147,7 @@ func _show_down() -> void:
 func _draw() -> void:
 	if not stick_shown():
 		return
-	var held := touch.stick_held()
-	var at := touch.stick_center if held else idle_at
+	var at := _middle()
 	var radius := touch.stick_radius_px
 	var alpha := stick_alpha()
 	draw_circle(at, radius, Color(Style.CARD, alpha))

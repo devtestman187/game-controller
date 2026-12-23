@@ -221,3 +221,60 @@ func test_a_finger_that_began_on_grab_never_becomes_the_stick() -> void:
 	_touch(0, AT, false)
 	eq(scene.pad.touch.stick_held(), false, "not handed to the Grab finger")
 	_push(Vector2.ZERO, "no push")
+
+
+func _alpha(want: float, what: String) -> void:
+	check(absf(scene.pad.stick_alpha() - want) < 0.001, "%s: got %s, want %s" % [what, scene.pad.stick_alpha(), want])
+
+
+## A held stick whose middle lies on the board is drawn see-through, at 0.35 (spec: over the board).
+func test_a_held_stick_over_the_board_is_see_through() -> void:
+	await _start("")
+	var middle := scene.fit.layout.board.get_center()
+	_touch(0, middle, true)
+	eq(scene.pad.touch.stick_held(), true, "held")
+	_alpha(0.35, "over the board")
+	_touch(0, middle, false)
+
+
+## The board's top left corner is at x = 120.9 (the header's 844 x 390 layout). With the ring's middle on the board's
+## top edge, the nearest point is that corner, so the ring overlaps while its middle is less than R = 50.388 from it,
+## that is from 120.9 - 50.388 = 70.512 on. A middle at 70.4 is 50.5 away (1.0); at 70.6 it is 50.3 away (0.35).
+## A pulled ring's middle is R behind the finger, so the finger is at 120.788 and at 120.988.
+func test_a_pulled_stick_turns_see_through_at_the_board_edge() -> void:
+	await _start("")
+	var board := scene.fit.layout.board
+	check(absf(board.position.x - 120.9) < 0.01, "board edge: got %s" % board.position.x)
+	var top := board.position.y
+	_touch(0, Vector2(20, top), true)
+	_alpha(1.0, "far off in the column")
+	_drag(0, Vector2(120.788, top))
+	_near(scene.pad.touch.stick_center, Vector2(70.4, top), "just short")
+	_alpha(1.0, "just short of the edge")
+	_drag(0, Vector2(120.988, top))
+	_near(scene.pad.touch.stick_center, Vector2(70.6, top), "just past")
+	_alpha(0.35, "just past the edge")
+	_drag(0, Vector2(20, top))
+	_alpha(1.0, "backed out of it")
+	_touch(0, Vector2(20, top), false)
+
+
+## The tray takes no landing, so the thumb pulls the ring there: its middle is R behind the finger, inside the tray.
+func test_a_pulled_stick_over_the_tray_is_see_through() -> void:
+	await _start("")
+	_touch(0, Vector2(20, scene.fit.layout.board.position.y), true)
+	_drag(0, scene.fit.layout.tray.get_center())
+	_alpha(0.35, "pulled onto the tray")
+	_touch(0, scene.fit.layout.tray.get_center(), false)
+
+
+## At rest the ring is in the column, off the board and the tray, so it keeps today's alpha: 0.45 for a floating
+## stick nobody touches, 1.0 for a fixed one, at stick sizes 1.0 and 2.0.
+func test_a_resting_stick_keeps_its_alpha_at_sizes_one_and_two() -> void:
+	for pair: Array in [["", 0.45], [FIXED, 1.0], ['{"stick_size": 2}', 0.45],
+			['{"floating_stick": false, "stick_size": 2}', 1.0]]:
+		var saved: String = pair[0]
+		var want: float = pair[1]
+		await _start(saved)
+		_alpha(want, "at rest " + saved)
+		unmount()
