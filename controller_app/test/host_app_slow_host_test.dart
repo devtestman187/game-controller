@@ -11,6 +11,7 @@ import 'package:party_host/testing.dart' as party_test;
 import 'package:protocol/protocol.dart';
 
 import 'support/host_app.dart';
+import 'support/pump_app.dart';
 import 'support/test_font.dart';
 
 /// The host's own work runs in the real event loop, outside the test's clock, and a busy PC slows it down. These tests
@@ -172,6 +173,21 @@ void main() {
     final host = await enterHostMode(tester, choice: HostChoice.onDevice, gameList: false);
     expect(host.started, isTrue);
     await tester.runAsync(host.dispose);
+  });
+
+  testWidgets('D: a host ended while it is still starting leaves no timer behind', (tester) async {
+    await pumpHostApp(tester);
+    await tester.tap(find.byKey(const Key('hostGame')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('hostOnDevice')));
+    await settle(tester);
+    final host = hostOf(tester);
+    // The server has its port, and the start still has its address read to come: as far as joinPhone's first wait goes.
+    await until(tester, () => host.service.state.host.port != null, () => 'The host did not start listening');
+    expect(host.started, isFalse, reason: 'the case needs a start that is still running');
+    await disposeHost(tester, host);
+    // The rest of the start runs after the dispose, as it did on a busy machine.
+    await until(tester, () => host.started, () => 'The start did not finish');
   });
 
   testWidgets('B: the floating Pause, delivered 4 s late in real time, still pauses the round', (tester) async {

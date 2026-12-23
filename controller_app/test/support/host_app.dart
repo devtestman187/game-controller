@@ -322,6 +322,16 @@ Future<void> stopHosting(WidgetTester tester, PhoneHost host) async {
   await settle(tester);
 }
 
+/// Ends a test's host: waits for its start to finish, then disposes it. The
+/// start reads the machine's addresses in real time and then sets the timer
+/// that re-reads them; a dispose that runs before that leaves the timer behind,
+/// and the test fails on it. A test that never waited for its host (no
+/// [enterHostMode], which does) ends it with this.
+Future<void> disposeHost(WidgetTester tester, PhoneHost host) async {
+  await until(tester, () => host.started, () => 'The host did not start');
+  await tester.runAsync(host.dispose);
+}
+
 /// The host phone's own player on the join screen's [side] panel, where it
 /// says "(you)" (m12-host-touch rule 5).
 Finder ownPlayerOn(String side) =>

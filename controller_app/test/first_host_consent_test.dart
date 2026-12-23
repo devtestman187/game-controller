@@ -35,7 +35,7 @@ void main() {
       expect(hostContainer(tester).read(party.statsStateProvider).consent, isTrue);
       expect(app.prefs.getBool('statsConsent'), isTrue);
       expect(find.byType(HostScreen), findsOneWidget, reason: 'the answer leaves the host route up');
-      await _disposeHost(tester);
+      await disposeHost(tester, hostOf(tester));
     });
 
     testWidgets('an adult who said yes is not asked again', (tester) async {
@@ -54,7 +54,7 @@ void main() {
       await _tapHostGame(tester, const Key('hostOnPhone'));
       expect(find.byKey(const Key('consentDialog')), findsNothing, reason: 'answered, so hosting starts as before');
       await untilShown(tester, find.byType(HostScreen), 'The host route');
-      await _disposeHost(tester);
+      await disposeHost(tester, hostOf(tester));
     });
 
     testWidgets('an adult who said no hosts once and is asked no more', (tester) async {
@@ -68,7 +68,7 @@ void main() {
       await _tapHostGame(tester, const Key('hostOnPhone'));
       expect(find.byKey(const Key('consentDialog')), findsNothing, reason: 'the answer stands for every host after it');
       await untilShown(tester, find.byType(HostScreen), 'The host route');
-      await _disposeHost(tester);
+      await disposeHost(tester, hostOf(tester));
     });
 
     testWidgets('dismissing the prompt without an answer still hosts, and the next host asks again', (tester) async {
@@ -90,7 +90,7 @@ void main() {
       expect(find.byKey(const Key('consentDialog')), findsOneWidget);
       await tester.tap(find.byKey(const Key('consentNo')));
       await untilShown(tester, find.byType(HostScreen), 'The host route');
-      await _disposeHost(tester);
+      await disposeHost(tester, hostOf(tester));
     });
   });
 }
@@ -102,13 +102,4 @@ Future<void> _tapHostGame(WidgetTester tester, Key way) async {
   await settle(tester);
   await tester.tap(find.byKey(way));
   await settle(tester);
-}
-
-/// Waits for the host under the route to finish starting, then disposes it:
-/// its server binds outside the test's clock, and a test's teardown fails on a
-/// server it left listening.
-Future<void> _disposeHost(WidgetTester tester) async {
-  final host = hostOf(tester);
-  await until(tester, () => host.started, () => 'The host did not start');
-  await tester.runAsync(host.dispose);
 }

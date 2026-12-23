@@ -1,9 +1,8 @@
 controller_app/test/choices_screen_test.dart	runAsync(	1
 controller_app/test/client_keep_awake_test.dart	runAsync(	2
 controller_app/test/diagnostics_test.dart	runAsync(	5
-controller_app/test/first_host_consent_input_test.dart	runAsync(	7
+controller_app/test/first_host_consent_input_test.dart	runAsync(	3
 controller_app/test/first_host_consent_link_test.dart	runAsync(	2
-controller_app/test/first_host_consent_test.dart	runAsync(	1
 controller_app/test/godot_phone_lifecycle_test.dart	runAsync(	10
 controller_app/test/godot_phone_test.dart	runAsync(	10
 controller_app/test/host_app_slow_host_test.dart	DateTime.now(	1
@@ -54,10 +53,10 @@ controller_app/test/settings_stats_row_test.dart	runAsync(	4
 controller_app/test/sky_holds_test.dart	runAsync(	1
 controller_app/test/sound_test.dart	runAsync(	1
 controller_app/test/support/host_app.dart	Stopwatch(	2
-controller_app/test/support/host_app.dart	runAsync(	5
+controller_app/test/support/host_app.dart	runAsync(	6
 controller_app/test/support/ob1b_rig.dart	runAsync(	2
 controller_app/test/support/site_shots.dart	runAsync(	2
-controller_app/test/systest/display_here_test.dart	runAsync(	7
+controller_app/test/systest/display_here_test.dart	runAsync(	6
 controller_app/test/systest/two_host_taps_test.dart	runAsync(	2
 controller_app/test/topbar1_banner_test.dart	runAsync(	2
 controller_app/test/topbar1_corner_test.dart	runAsync(	6
