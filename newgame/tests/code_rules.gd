@@ -26,14 +26,20 @@ static func check_text(path: String, text: String, is_test: bool) -> Array[Strin
 	return faults
 
 
-## Every .gd file under the folder; hidden folders (the engine's cache) are not entered.
+## Whether scripts() enters the folder: hidden folders (the engine's cache) are not entered, and res://build is
+## skipped because git ignores it and throwaway probes live there, never shipped.
+static func walks(folder: String) -> bool:
+	return not folder.get_file().begins_with(".") and folder != "res://build"
+
+
+## Every .gd file under the folder, in the folders walks() allows.
 static func scripts(dir: String) -> Array[String]:
 	var out: Array[String] = []
 	for file in DirAccess.get_files_at(dir):
 		if file.ends_with(".gd"):
 			out.append(dir.path_join(file))
 	for sub in DirAccess.get_directories_at(dir):
-		if not sub.begins_with("."):
+		if walks(dir.path_join(sub)):
 			out.append_array(scripts(dir.path_join(sub)))
 	return out
 
