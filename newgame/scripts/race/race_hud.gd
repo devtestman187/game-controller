@@ -30,7 +30,7 @@ const MAP_SIDE := 0.3
 ## the car in the middle. From this shape on, everything is a share of the safe height alone.
 const WIDE_ASPECT := 16.0 / 9.0
 ## The most of a narrow screen's safe width for the text, the count, the map with the Back over it and an arrow.
-const TEXT_WIDE := 0.031
+const TEXT_WIDE := 0.029
 const COUNT_WIDE := 0.11
 const MAP_WIDE := 0.2
 const ARROW_WIDE := 0.13

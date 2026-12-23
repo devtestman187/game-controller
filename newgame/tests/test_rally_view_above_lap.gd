@@ -12,7 +12,7 @@ const Map := preload("res://scripts/race/race_map.gd")
 
 const FRAME_S := 1.0 / 60.0
 const AHEAD_TILES := 2.5
-const TILTS: Array[float] = [40.0, 50.0, 80.0]
+const TILTS: Array[float] = [45.0, 50.0, 80.0]
 
 
 # A lap of loop_b at this car speed, returning how often each rule broke.

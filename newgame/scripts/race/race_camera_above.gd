@@ -14,7 +14,7 @@ enum View { NEAR, FAR, BEHIND }
 
 ## 90 degrees would be straight down.
 const TILT_START_DEG := 50.0
-const TILT_LEAST_DEG := 40.0
+const TILT_LEAST_DEG := 45.0
 const TILT_MOST_DEG := 80.0
 const FOV_DEG := 30.0
 ## Ground seen from the screen's top edge to its bottom edge, at every tilt.
@@ -32,7 +32,7 @@ const EASE_S := 0.45
 const AHEAD_MOST_DOWN_TILES := 0.8
 ## To a side the look ahead is short, so that the car keeps near the middle of the screen's width and the HUD has both
 ## sides. The screen is wider than high, so the road ahead stays in view without it.
-const AHEAD_MOST_ASIDE_TILES := 0.75
+const AHEAD_MOST_ASIDE_TILES := 0.65
 ## Up the screen (-z) the look ahead pushes the car toward the bottom edge, which is nearer the car the flatter the
 ## tilt: it stops where this much ground, in units at full car size, is left for the wind-up key and the wheels.
 const CAR_REACH_DOWN := 2.5

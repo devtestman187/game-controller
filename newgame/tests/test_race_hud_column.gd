@@ -12,9 +12,9 @@ const SCREENS: Array[Vector2i] = [Vector2i(956, 440), Vector2i(844, 390), Vector
 const NOTCHES: Array[Vector4] = [Vector4(47, 0, 47, 21), Vector4(47, 0, 47, 21), Vector4(0, 0, 0, 0),
 	Vector4(0, 0, 0, 0)]
 ## Font sizes by hand. Text: 0.06 of the safe height (25.14, 22.14, 46.08, 64.8), on the tablet 0.034 of the width
-## 0.031 (31.7): at 0.034 "Last call! 10" still met the car at the start tilt. Count: 0.2 of the height (83.8, 73.8,
+## 0.029 (29.7): at 0.031 "Last call! 10" still met the car at the flattest tilt. Count: 0.2 of the height (83.8, 73.8,
 ## 153.6, 216), on the tablet 0.11 of the width (112.6).
-const TEXT_PX: Array[int] = [25, 22, 32, 65]
+const TEXT_PX: Array[int] = [25, 22, 30, 65]
 const COUNT_PX: Array[int] = [84, 74, 113, 216]
 ## The map's width by hand. Beside the car's band: half the safe width less 0.58 of the safe height (431 - 243.0,
 ## 375 - 214.0, 960 - 626.4); on the tablet 0.2 of the width (204.8).

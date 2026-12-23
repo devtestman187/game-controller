@@ -60,11 +60,11 @@ func _chord(track: RallyTrack, progress: float) -> Vector3:
 	return Vector3(there.x - here.x, 0.0, there.y - here.y) * 3.2
 
 
-# The way ahead as the view takes it: at most 0.75 tiles (2.4 units) to a side, so that the car stays near the middle
+# The way ahead as the view takes it: at most 0.65 tiles (2.08 units) to a side, so that the car stays near the middle
 # and the HUD has the sides, and 0.8 tiles (2.56 units) down the screen, which is +z. Up the screen it is whole.
 func _kept(track: RallyTrack, progress: float) -> Vector3:
 	var chord := _chord(track, progress)
-	return Vector3(clampf(chord.x, -2.4, 2.4), 0.0, minf(chord.z, 2.56))
+	return Vector3(clampf(chord.x, -2.08, 2.08), 0.0, minf(chord.z, 2.56))
 
 
 func test_the_way_ahead_is_cut_short_down_the_screen_and_to_the_sides() -> void:
@@ -97,9 +97,9 @@ func test_the_race_starts_near_at_50_degrees() -> void:
 	eq(scene.world.camera.fov, 30.0, "field of view")
 
 
-func test_the_world_says_which_view_is_on_and_keeps_the_tilt_from_40_to_80() -> void:
+func test_the_world_says_which_view_is_on_and_keeps_the_tilt_from_45_to_80() -> void:
 	var world := await _world(_session())
-	for step: Array in [[FAR, 65.0, 65.0], [NEAR, 20.0, 40.0], [BEHIND, 95.0, 80.0]]:
+	for step: Array in [[FAR, 65.0, 65.0], [NEAR, 40.0, 45.0], [BEHIND, 95.0, 80.0]]:
 		var view: CameraAbove.View = step[0]
 		var tilt: float = step[1]
 		var kept: float = step[2]
@@ -111,7 +111,7 @@ func test_the_world_says_which_view_is_on_and_keeps_the_tilt_from_40_to_80() -> 
 func test_near_sees_7_tiles_and_far_9_of_ground_at_every_tilt() -> void:
 	var world := await _world(_session())
 	for view: Array in [[NEAR, 22.4], [FAR, 28.8]]:
-		for tilt: float in [40.0, 50.0, 65.0, 80.0]:
+		for tilt: float in [45.0, 50.0, 65.0, 80.0]:
 			var which: CameraAbove.View = view[0]
 			var want: float = view[1]
 			world.set_camera_view(which, tilt)
@@ -251,7 +251,7 @@ func test_no_picture_shows_past_the_ground() -> void:
 		if steps % 20 != 0:
 			continue
 		for view: CameraAbove.View in [NEAR, FAR]:
-			for tilt: float in [40.0, 50.0, 80.0]:
+			for tilt: float in [45.0, 50.0, 80.0]:
 				world.set_camera_view(view, tilt)
 				bad.append_array(_off_ground(world.camera))
 	check(steps > 100 and steps < 4000, "lap of %d steps" % steps)

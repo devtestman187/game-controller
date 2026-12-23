@@ -8,7 +8,7 @@ const CameraAbove := preload("res://scripts/race/race_camera_above.gd")
 const RaceMap := preload("res://scripts/race/race_map.gd")
 const RallyVec := preload("res://scripts/rally/rally_vec.gd")
 
-const TILTS: Array[float] = [40.0, 50.0, 80.0]
+const TILTS: Array[float] = [45.0, 50.0, 80.0]
 const SPEEDS: Array[float] = [1.0, 2.0, 5.0]
 ## The count's font is this share of the safe height; on a screen narrower than 16:9 it is also at most this share of
 ## the safe width, so that the column at the left edge stays narrow.

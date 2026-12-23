@@ -7,7 +7,7 @@ const RallyDriver := preload("res://scripts/rally/rally_driver.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 
 const FRAME_S := 1.0 / 60.0
-const TILTS: Array[float] = [40.0, 50.0, 80.0]
+const TILTS: Array[float] = [45.0, 50.0, 80.0]
 ## Every third picture: at the fastest speed a car moves under a third of a tile between two of them.
 const EVERY := 3
 

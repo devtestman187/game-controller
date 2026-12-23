@@ -45,12 +45,12 @@ func test_laps_camera_and_tilt_have_their_words_and_choices() -> void:
 	var got: Array = []
 	for row: SliderRow in rows.slice(5):
 		got.append([row.words, Array(row.values), Array(row.texts)])
-	# 40 to 80 in steps of 5 is (80-40)/5+1 = 9 steps.
+	# 45 to 80 in steps of 5 is (80-45)/5+1 = 8 steps.
 	eq(got, [
 		["Laps", [3.0, 5.0, 7.0, 10.0], ["3", "5", "7", "10"]],
 		["Camera", [0.0, 1.0, 2.0], ["Near", "Far", "Behind"]],
-		["Camera tilt", [40.0, 45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0],
-			["40°", "45°", "50°", "55°", "60°", "65°", "70°", "75°", "80°"]],
+		["Camera tilt", [45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0],
+			["45°", "50°", "55°", "60°", "65°", "70°", "75°", "80°"]],
 	], "words and choices")
 
 
@@ -73,7 +73,7 @@ func test_the_three_choices_are_saved_and_come_back() -> void:
 	eq(_values(Sliders.load_from(file)), [10.0, 2.0, 65.0] as Array[float], "read back")
 
 
-# Laps and camera are picks: only one of them counts. The tilt is a range from 40 to 80.
+# Laps and camera are picks: only one of them counts. The tilt is a range from 45 to 80.
 func test_a_bad_value_means_its_own_start_value_and_the_others_are_kept() -> void:
 	var cases: Array[Array] = [
 		['"laps": 4, "camera_view": 1, "camera_tilt_deg": 65', [5.0, 1.0, 65.0]],
@@ -85,7 +85,8 @@ func test_a_bad_value_means_its_own_start_value_and_the_others_are_kept() -> voi
 		['"laps": 7, "camera_view": 1, "camera_tilt_deg": 85', [7.0, 1.0, 50.0]],
 		['"laps": 7, "camera_view": 1, "camera_tilt_deg": null', [7.0, 1.0, 50.0]],
 		['"camera_view": 2', [5.0, 2.0, 50.0]],
-		['"camera_tilt_deg": 40', [5.0, 0.0, 40.0]],
+		['"camera_tilt_deg": 40', [5.0, 0.0, 50.0]],
+		['"camera_tilt_deg": 45', [5.0, 0.0, 45.0]],
 		['"camera_tilt_deg": 80', [5.0, 0.0, 80.0]],
 	]
 	for case_: Array in cases:
