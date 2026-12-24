@@ -52,6 +52,34 @@ func player_of(connection: int) -> int:
 	return _seats.number_of(connection)
 
 
+## How many players may hold a seat at once; 8 unless set.
+func set_cap(players: int) -> void:
+	_seats.cap = players
+
+
+## Open is a lobby; closed is a party on. See seats.gd for which seats and secrets each keeps.
+func set_closed(closed_to_new: bool) -> void:
+	_seats.set_closed(closed_to_new, _now_ms)
+
+
+func is_closed() -> bool:
+	return _seats.is_closed()
+
+
+## For the save: the players who hold a seat, with number, seat and the secret's hash, never the secret.
+func saved_players() -> Array[Player]:
+	return _seats.saved_players(_now_ms)
+
+
+func numbered() -> int:
+	return _seats.numbered()
+
+
+## Puts a saved party back into a new host, before any phone is heard. False when it cannot be.
+func restore(players: Array[Player], highest_number: int) -> bool:
+	return _seats.restore(players, highest_number, _now_ms)
+
+
 ## `address` is where the connection comes from: the limits on guessing and waiting are one for each.
 func open(connection: int, address: String) -> Array[HostEvent]:
 	var waiting := 0
@@ -173,7 +201,10 @@ func _come_back(connection: int, secret: String) -> Array[HostEvent]:
 	var older := _seats.connection_of(secret)
 	if older != Player.NOWHERE:
 		events = _end(older)
-	events.append_array(_welcome(connection, _seats.come_back(secret, connection, _now_ms), secret))
+	var seat := _seats.come_back(secret, connection, _now_ms)
+	if seat == 0:
+		return _turn_away(connection, Message.FULL)
+	events.append_array(_welcome(connection, seat, secret))
 	return events
 
 

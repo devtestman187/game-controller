@@ -94,20 +94,20 @@ func test_a_secret_already_connected_replaces_the_old_connection() -> void:
 	eq(lines(host.closed(1)), NONE, "the old socket closing later changes nothing")
 
 
-## 6 minutes: a 5-minute phone lock and a minute to spare.
-func test_a_gone_players_seat_waits_6_minutes() -> void:
+## In a lobby a lapsed player's seat is kept 30 s.
+func test_a_gone_players_seat_waits_30_s() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(359999, [])
+	wait_ms(29999, [])
 	eq(join(2), welcomed(2, 2, "02"), "seat 1 still waits")
 
 
-func test_after_6_minutes_a_new_player_gets_the_gone_seat() -> void:
+func test_after_30_s_a_new_player_gets_the_gone_seat() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(360000, [])
+	wait_ms(30000, [])
 	eq(join(2), welcomed(2, 1, "02"), "seat 1 is free")
 
 
@@ -115,7 +115,7 @@ func test_a_player_whose_seat_was_taken_gets_the_lowest_free_one() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(360000, [])
+	wait_ms(30000, [])
 	join(2)
 	eq(rejoin(3, "01".repeat(16)), welcomed(3, 2, "01"), "seat 2")
 

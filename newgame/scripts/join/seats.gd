@@ -1,18 +1,25 @@
-## The 8 seats and the secrets that lead back to them. A gone player's seat waits 6 minutes, so a locked phone or a
-## Wi-Fi drop cannot swap players; after that a new player may have it. The secret is remembered still, and brings its player
-## back to the same seat, or to the lowest free one when that was given away.
+## The 8 seats and the secrets that lead back to them, of which only the SHA-256 is held. In a lobby (joining open) a
+## gone player's seat waits 30 s; while a party is on (joining closed) it waits until the party ends. A lapsed player's
+## secret is remembered still, and brings them back to the same seat, or to the lowest free one when that was given away.
 extends RefCounted
 
 const Codec := preload("res://scripts/join/codec.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
 
-## How long the seat of a silent or gone player is kept: a 5-minute phone lock and a minute to spare.
-const SEAT_KEPT_MS := 360000
+## How long a lobby keeps the seat of a silent or gone player: a short Wi-Fi drop must not swap players, and a player
+## who walked off must not hold up the party.
+const SEAT_KEPT_MS := 30000
 ## As many secrets as seats; past that, the player gone longest is forgotten.
 const REMEMBERED := 8
 
+## How many players may hold a seat at once, 1 to Codec.SEATS.
+var cap := Codec.SEATS:
+	set(players):
+		cap = clampi(players, 1, Codec.SEATS)
+
 var _players: Array[Player] = []
 var _numbered := 0
+var _closed := false
 
 
 ## The number of the player on this connection, or 0.
@@ -33,14 +40,14 @@ func connection_of(secret: String) -> int:
 	return player.connection if player != null else Player.NOWHERE
 
 
-## Seats a new player under this secret. 0 when every seat is taken or waiting.
+## Seats a new player under this secret. 0 when the cap is reached by players here or waiting.
 func take(connection: int, now_ms: int, secret: String) -> int:
 	var player := Player.new()
-	player.secret = secret
+	player.secret_hash = secret.sha256_text()
 	player.connection = connection
-	player.seat = _lowest_free(now_ms, player)
-	if player.seat == 0:
+	if _is_full(now_ms, player):
 		return 0
+	player.seat = _lowest_free(now_ms, player)
 	_numbered += 1
 	player.number = _numbered
 	_players.append(player)
@@ -48,12 +55,15 @@ func take(connection: int, now_ms: int, secret: String) -> int:
 	return player.seat
 
 
-## Puts a known secret's player, who must not be connected, on this connection. A seat is always left: at most 7
-## others are remembered.
+## Puts a known secret's player, who must not be connected, on this connection. A player who lost their seat counts
+## against the cap like a new one: 0, and nothing changes, when it is reached.
 func come_back(secret: String, connection: int, now_ms: int) -> int:
 	var player := _find(secret)
-	if _is_taken(player.seat, now_ms, player):
-		player.seat = _lowest_free(now_ms, player)
+	if not _holds(player, now_ms):
+		if _is_full(now_ms, player):
+			return 0
+		if _is_taken(player.seat, now_ms, player):
+			player.seat = _lowest_free(now_ms, player)
 	player.connection = connection
 	return player.seat
 
@@ -65,21 +75,97 @@ func leave(connection: int, now_ms: int) -> void:
 			player.gone_ms = now_ms
 
 
+func is_closed() -> bool:
+	return _closed
+
+
+## Closing forgets everyone who holds no seat now: the party is the players who do.
+func set_closed(closed: bool, now_ms: int) -> void:
+	if closed:
+		_players = _holders(now_ms)
+	_closed = closed
+
+
+## The players who hold a seat, as copies with only what is saved: number, seat and the secret's hash.
+func saved_players(now_ms: int) -> Array[Player]:
+	var out: Array[Player] = []
+	for player in _holders(now_ms):
+		out.append(_copy(player))
+	return out
+
+
+## The highest player number given so far.
+func numbered() -> int:
+	return _numbered
+
+
+## Puts a saved party back, everyone away and joining closed, so no seat lapses before its phone is heard. False, and
+## nothing changes, when a seat or number cannot be.
+func restore(players: Array[Player], highest_number: int, now_ms: int) -> bool:
+	var seats: Dictionary[int, bool] = {}
+	var numbers: Dictionary[int, bool] = {}
+	for player in players:
+		if player.seat < 1 or player.seat > Codec.SEATS or player.number < 1:
+			return false
+		seats[player.seat] = true
+		numbers[player.number] = true
+	if seats.size() != players.size() or numbers.size() != players.size():
+		return false
+	_players.clear()
+	_numbered = maxi(_numbered, highest_number)
+	for saved in players:
+		var player := _copy(saved)
+		player.gone_ms = now_ms
+		_players.append(player)
+		_numbered = maxi(_numbered, player.number)
+	_closed = true
+	return true
+
+
+func _copy(player: Player) -> Player:
+	var copy := Player.new()
+	copy.secret_hash = player.secret_hash
+	copy.number = player.number
+	copy.seat = player.seat
+	return copy
+
+
 func _find(secret: String) -> Player:
+	var secret_hash := secret.sha256_text()
 	for player in _players:
-		if player.secret == secret:
+		if player.secret_hash == secret_hash:
 			return player
 	return null
 
 
-func _is_taken(seat: int, now_ms: int, asking: Player) -> bool:
+func _holds(player: Player, now_ms: int) -> bool:
+	return _closed or player.connection != Player.NOWHERE or now_ms - player.gone_ms < SEAT_KEPT_MS
+
+
+func _holders(now_ms: int) -> Array[Player]:
+	var out: Array[Player] = []
 	for player in _players:
+		if _holds(player, now_ms):
+			out.append(player)
+	return out
+
+
+func _is_full(now_ms: int, asking: Player) -> bool:
+	var others := 0
+	for player in _holders(now_ms):
+		if player != asking:
+			others += 1
+	return others >= cap
+
+
+func _is_taken(seat: int, now_ms: int, asking: Player) -> bool:
+	for player in _holders(now_ms):
 		if player != asking and player.seat == seat:
-			if player.connection != Player.NOWHERE or now_ms - player.gone_ms < SEAT_KEPT_MS:
-				return true
+			return true
 	return false
 
 
+## Only asked when fewer than the cap hold a seat, so one is free.
 func _lowest_free(now_ms: int, asking: Player) -> int:
 	for seat in range(1, Codec.SEATS + 1):
 		if not _is_taken(seat, now_ms, asking):
