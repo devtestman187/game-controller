@@ -80,8 +80,7 @@ func _on_party(message: Message) -> void:
 	pages.show_told(message)
 	_show("")
 	# Again, for a first message that found the pages not yet up.
-	lobby.refresh()
-	pages.game.refresh()
+	pages.refresh()
 
 
 func _on_race(_message: Message) -> void:
@@ -128,11 +127,16 @@ func racing() -> bool:
 	return pages.racing()
 
 
-## A phone's Back in a game pauses the party instead of leaving. False outside a game.
+## Whether this phone is seated and the party has left its lobby: such a page has no "Back".
+func started() -> bool:
+	return seated() and not lobby.visible
+
+
+## A phone's Back after Start pauses the party, or at its end does nothing, instead of leaving. False before that.
 func pause_asked() -> bool:
-	if not racing():
+	if not started():
 		return false
-	pages.game.ask_pause()
+	pages.ask_pause()
 	return true
 
 

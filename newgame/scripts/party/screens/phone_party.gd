@@ -1,6 +1,6 @@
-## The phone's party pages, one for each phase of the party's last message: the lobby, the small get-ready card and the
-## game's "Pause" over today's race controls. Only the page that shows is refreshed. Leaving the game lets every held
-## finger go.
+## The phone's party pages, one for each phase of the party's last message: the lobby, the small get-ready card, the
+## game's "Pause" over today's race controls, the results, the points between games and the end. Only the page that
+## shows is refreshed. Leaving the game lets every held finger go.
 extends Control
 
 const Message := preload("res://scripts/join/message.gd")
@@ -8,19 +8,26 @@ const PlayerPage := preload("res://scripts/join/player_page.gd")
 const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 const CardPage := preload("res://scripts/party/screens/card_page.gd")
 const PhoneGame := preload("res://scripts/party/screens/phone_game.gd")
+const PhoneScore := preload("res://scripts/party/screens/phone_score.gd")
 
 var lobby := PhoneLobby.new()
 var card := CardPage.new()
 var game := PhoneGame.new()
+var results := PhoneScore.new(PhoneScore.Kind.RESULTS)
+var board := PhoneScore.new(PhoneScore.Kind.BOARD)
+var ended := PhoneScore.new(PhoneScore.Kind.END)
 
 var _player: PlayerPage
 ## What the race page left unsteered before the game, today's Back.
 var _below: Control
+## The last party message's phase and turn: what the page that shows is about.
+var _phase := ""
+var _turn := 0
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for page: Control in [lobby, card, game]:
+	for page: Control in [lobby, card, game, results, board, ended]:
 		page.visible = false
 		add_child(page)
 	# The big screen's card has a finger's Pause; the phone's card has no button.
@@ -33,26 +40,49 @@ func setup(player: PlayerPage) -> void:
 	_player = player
 	lobby.client = player.client
 	game.client = player.client
+	for page: PhoneScore in [results, board, ended]:
+		page.client = player.client
 
 
 func show_told(message: Message) -> void:
-	var phase := message.phase
-	lobby.visible = phase == "lobby"
-	card.visible = phase == "card"
-	game.visible = phase == "game"
+	_phase = message.phase
+	_turn = message.turn
+	lobby.visible = _phase == "lobby"
+	card.visible = _phase == "card"
+	game.visible = _phase == "game"
+	results.visible = _phase == "results"
+	board.visible = _phase == "board"
+	ended.visible = _phase == "end"
 	if card.visible:
 		card.show_game(message.game, message.games)
+	refresh()
+
+
+## The page that shows takes the last party message; the others do nothing.
+func refresh() -> void:
 	lobby.refresh()
 	game.refresh()
+	results.refresh()
+	board.refresh()
+	ended.refresh()
+
+
+## A system Back after Start: asks for pause, except at the end, where there is nothing to pause.
+func ask_pause() -> void:
+	if _phase != "end":
+		_player.client.ask("pause", _turn)
 
 
 ## In this control's own coordinates.
 func lay_out(area: Rect2) -> void:
-	for page: Control in [lobby, card, game]:
+	for page: Control in [lobby, card, game, results, board, ended]:
 		page.size = area.size
 	lobby.lay_out(area)
 	card.lay_out(area)
 	game.lay_out(area)
+	results.lay_out(area)
+	board.lay_out(area)
+	ended.lay_out(area)
 
 
 ## Whether the game page is up, over the race controls.

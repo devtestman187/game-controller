@@ -156,11 +156,10 @@ func _on_driving_changed() -> void:
 		added.emit()
 
 
-## In the lobby Back is in the left corner, and it is in a race; under today's pages it is where the Join scene has it.
-## The words for a phone turned away have their own.
+## In the lobby Back is in the left corner; under today's pages it is where the Join scene has it, and in a race without
+## a party in the right corner. After a party's Start there is none. The words for a phone turned away have their own.
 func _place_back() -> void:
-	# In a game "Pause" has the Back's corner.
-	_back.visible = namer == null and not phone.turned_away() and not phone.racing()
+	_back.visible = namer == null and not phone.turned_away() and not phone.started()
 	if phone.seated():
 		Parts.place(_back, Parts.left_corner_rect(_area), Parts.CORNER_TEXT, _area)
 		# What today's search linked to Back is covered now.
