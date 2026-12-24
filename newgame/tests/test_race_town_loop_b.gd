@@ -272,13 +272,14 @@ func _boxes() -> Array[Array]:
 func test_nothing_stands_between_the_camera_and_a_car() -> void:
 	var boxes := _boxes()
 	check(boxes.size() >= 150, "only %d things and hedge pieces stand" % boxes.size())
-	# The rabbit's sign too, which stands among them while it warns.
-	var post := _sign(0, true)
-	var drawn := PackedVector3Array()
-	for p: Vector3 in post.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-		drawn.append(p)
-	boxes.append([post.transform.affine_inverse(), _box(drawn)])
-	post.free()
+	# The rabbit's sign too, in both its places: the big screen's and the one of the race for one.
+	for alone: bool in [false, true]:
+		var post := _sign(0, alone)
+		var drawn := PackedVector3Array()
+		for p: Vector3 in post.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			drawn.append(p)
+		boxes.append([post.transform.affine_inverse(), _box(drawn)])
+		post.free()
 	var track := _track()
 	var parent := Node3D.new()
 	var rig := RaceCamera.new(parent)
