@@ -1,20 +1,14 @@
 ## The rule of loop_b's edges: for a side and a progress, whether a wall or grass lies there, and how far a car's middle
 ## may pass the road's edge. Sides are -1 (left of the way of travel, outer) and 1 (right, inner). The hedge's run is
-## a wall; the grass is everywhere else. The depths are measured once per track and read between the samples.
+## a wall; the grass is everywhere else. The depths were measured along the road beforehand, are stored
+## (rally_edges_loop_b.gd) and are read between the samples.
 extends RefCounted
 
 const RallyTrack := preload("res://scripts/rally/rally_track.gd")
-const LoopB := preload("res://scripts/rally/rally_track_loop_b.gd")
 const Rules := preload("res://scripts/rally/rally_rules.gd")
+const Stored := preload("res://scripts/rally/rally_edges_loop_b.gd")
 
 enum Kind { WALL, GRASS }
-
-## Distance between the measured places along the road.
-const SAMPLE_TILES := 0.25
-## The step of the search for another road beside this one.
-const FREE_STEP_TILES := 0.05
-## Half the window over which the road's bend is measured.
-const BEND_HALF_TILES := 0.35
 
 static var _made: Dictionary[int, RefCounted] = {}
 
@@ -34,7 +28,7 @@ static func of(track: RallyTrack) -> RefCounted:
 	var key := track.get_instance_id()
 	if not _made.has(key):
 		var edges := new()
-		edges._measure(track)
+		edges._read(track)
 		_made[key] = edges
 	return _made[key]
 
@@ -72,54 +66,10 @@ func depth(side: float, progress: float) -> float:
 	return deep * _taper(minf(along, _open_tiles - along))
 
 
-func _measure(track: RallyTrack) -> void:
+func _read(track: RallyTrack) -> void:
 	_length = track.length()
-	# The grass of the outer side lies from the hedge's end to its start.
-	var run := LoopB.HEDGE_RUN
-	_open_from = _progress(track, Vector2(run.z, run.w))
-	_open_tiles = fposmod(_progress(track, Vector2(run.x, run.y)) - _open_from, _length)
-	var samples := ceili(_length / SAMPLE_TILES)
-	var shallow := _progress(track, LoopB.SHALLOW_BEND)
-	var pool := _progress(track, LoopB.BESIDE_POOL)
-	for i in samples:
-		var progress := _length * i / samples
-		# The bend turns left, so its inside is the outer side; the pool lies on the inner one.
-		_outer.append(minf(_sample(track, -1.0, progress),
-			_cap(progress - shallow, Rules.EDGE_SHALLOW_HALF_TILES, Rules.EDGE_SHALLOW_DEPTH_TILES)))
-		_inner.append(minf(_sample(track, 1.0, progress),
-			_cap(progress - pool, Rules.EDGE_POOL_HALF_TILES, Rules.EDGE_POOL_DEPTH_TILES)))
-
-
-# The deepest the grass may be this far along the road from a capped place's middle: `deep` over `half_tiles` of road
-# to each side, then easing out to the full depth.
-func _cap(away_tiles: float, half_tiles: float, deep: float) -> float:
-	var off := absf(fposmod(away_tiles + _length / 2.0, _length) - _length / 2.0)
-	var out := clampf((off - half_tiles) / Rules.EDGE_SHALLOW_RAMP_TILES, 0.0, 1.0)
-	return lerpf(deep, Rules.EDGE_GRASS_DEPTH_TILES, out)
-
-
-static func _progress(track: RallyTrack, spot: Vector2) -> float:
-	var tile := spot + LoopB.SHIFT
-	return track.nearest_progress(tile.x, tile.y)
-
-
-# The depth here before any taper; a wall's places have one too, for reading between samples.
-func _sample(track: RallyTrack, side: float, progress: float) -> float:
-	var before := track.tangent_at(progress - BEND_HALF_TILES)
-	var after := track.tangent_at(progress + BEND_HALF_TILES)
-	# Positive for a right turn (clockwise on screen), whose inside is the right.
-	var bend := Vector2(before.x, before.y).angle_to(Vector2(after.x, after.y)) / (2.0 * BEND_HALF_TILES)
-	return depth_for(_free(track, side, progress), bend * side / Rules.EDGE_INNER_TURN_RAD_PER_TILE, INF)
-
-
-# The ground from this road's edge straight out to the next road's, searched as far as the full depth needs.
-func _free(track: RallyTrack, side: float, progress: float) -> float:
-	var half := track.road_width / 2.0
-	var enough := Rules.EDGE_GRASS_DEPTH_TILES / Rules.EDGE_GRASS_FREE_SHARE
-	var free := 0.0
-	while free < enough:
-		var at := track.point_beside(progress, side * (half + free + FREE_STEP_TILES))
-		if track.distance_to_centerline(at.x, at.y) <= half:
-			break
-		free += FREE_STEP_TILES
-	return free
+	var open := Stored.numbers(Stored.OPEN)
+	_open_from = open[0]
+	_open_tiles = open[1]
+	_outer = Stored.numbers(Stored.OUTER)
+	_inner = Stored.numbers(Stored.INNER)
