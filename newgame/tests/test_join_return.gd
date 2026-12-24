@@ -6,7 +6,7 @@ extends "res://tests/join_client_case.gd"
 const LOCKED_STEPS := 300
 
 
-## The client alone, with no host stepped, until it gives up: 9 attempts of over 4 s and their waits.
+## The client alone, with no host stepped, until it gives up: tries of over 4 s and their waits, past 30 s.
 func _give_up(player: JoinClient) -> void:
 	for i in 40:
 		player.step(4001)
@@ -38,14 +38,15 @@ func test_resume_starts_over_at_once_with_all_its_tries() -> void:
 	var player := seated()
 	server.close()
 	check(reaches(player, JoinClient.State.RECONNECTING), "notices")
-	# 6 of the 8 tries used.
-	for i in 6:
+	# 21 of the 30 s used: 3 x (3000 + 4001) ms.
+	for i in 3:
 		player.step(3000)
 		player.step(4001)
 	player.pause()
 	player.resume()
 	eq(player.state(), JoinClient.State.CONNECTING, "at once")
-	var waits: Array[int] = [250, 500, 1000, 2000, 3000, 3000, 3000, 3000]
+	# A fresh 30 s: the sixth try breaks 26755 ms after the first, so it still waits for a seventh.
+	var waits: Array[int] = [250, 500, 1000, 2000, 3000, 3000]
 	player.step(1)
 	for attempt in waits.size():
 		# Past the 4 s an attempt may take, then the wait before the next.

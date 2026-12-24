@@ -248,7 +248,7 @@ func _local() -> Array:
 func _on_state(state: JoinClient.State) -> void:
 	if state == JoinClient.State.RECONNECTING:
 		_typed_join.try_the_next_network(port)
-	elif state in [JoinClient.State.NEEDS_CODE, JoinClient.State.PLAYING]:
+	elif state in [JoinClient.State.NEEDS_CODE, JoinClient.State.PLAYING, JoinClient.State.WAITING]:
 		# This address answered: the typed number is settled.
 		_typed_join.targets.clear()
 	if state == JoinClient.State.PLAYING:

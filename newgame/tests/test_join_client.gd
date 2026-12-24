@@ -127,13 +127,14 @@ func test_an_unknown_secret_falls_back_to_asking_for_the_code() -> void:
 	check(reaches(player, JoinClient.State.PLAYING), "seated")
 
 
-## Today's app waits 250, 500, 1000, 2000 and then 3000 ms; 8 tries are the bound here.
+## Today's app waits 250, 500, 1000, 2000 and then 3000 ms; 30 s are the bound. The five tries of 4001 ms and their
+## waits are 26755 ms, so the sixth try starts at 29755 ms and is the last.
 func test_retries_back_off_and_end() -> void:
 	start()
 	var player := seated()
 	server.close()
 	check(reaches(player, JoinClient.State.RECONNECTING), "notices")
-	var waits: Array[int] = [250, 500, 1000, 2000, 3000, 3000, 3000, 3000]
+	var waits: Array[int] = [250, 500, 1000, 2000, 3000, 3000]
 	for attempt in waits.size():
 		player.step(waits[attempt] - 1)
 		eq(player.state(), JoinClient.State.RECONNECTING, "attempt %d waits" % attempt)

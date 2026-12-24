@@ -1,5 +1,5 @@
 ## The player's side of the join connection: joins a host by its code, keeps the line alive, notices a silent or gone
-## host and comes back to the same seat with the secret. Call step() with each frame's time. The host is another
+## host and comes back to the same seat with the secret, and asks again by itself while a party is on. Call step() with each frame's time. The host is another
 ## device, so everything from it goes through the codec. Nothing here is logged: the code, the secret and names pass
 ## through.
 extends Node
@@ -12,9 +12,9 @@ const JoinRetries := preload("res://scripts/join/join_retries.gd")
 const JoinParty := preload("res://scripts/join/join_party.gd")
 const SecretFile := preload("res://scripts/join/secret_file.gd")
 
-enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED }
+enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED, WAITING }
 
-## problem() after the last retry; every other problem is one of the host's Message.REASONS.
+## problem() once a lost host is given up; every other problem is one of the host's Message.REASONS.
 const LOST := "lost"
 const MAX_PORT := 65535
 ## After one of these the host still waits for a code; any other refusal is final.
@@ -143,6 +143,8 @@ func submit_code(code: String) -> bool:
 	if Codec.decode(packet).message == null or _state in [State.IDLE, State.JOINING, State.PLAYING]:
 		return false
 	_claim.type_code(code)
+	if _state == State.WAITING:
+		_hang_up()
 	_problem = ""
 	_retries.reset()
 	if not _line.exists():
@@ -169,11 +171,16 @@ func step(delta_ms: int) -> void:
 	if _stale_time:
 		_stale_time = false
 		delta_ms = 0
-	if _state == State.RECONNECTING:
+	# Counted before the line is read: a loss found on this step starts at 0, and a welcome on it ends the looking.
+	_retries.pass_look(delta_ms)
+	if _state == State.RECONNECTING or (_state == State.WAITING and not _line.exists()):
 		if _retries.pass_time(delta_ms):
 			_open()
-		return
-	_line.step(delta_ms)
+	else:
+		_line.step(delta_ms)
+	# The secret stays, so a later join to this host gets the seat.
+	if _retries.is_given_up():
+		_fail(LOST)
 
 
 ## The app went to the background: a locked phone runs rarely or not at all, so no time counts and no try is used.
@@ -188,7 +195,7 @@ func resume() -> void:
 	_away = false
 	# The first step's time may include the whole time away.
 	_stale_time = was_away
-	var waiting := _state == State.RECONNECTING or (_state == State.FAILED and _problem == LOST)
+	var waiting := _state in [State.RECONNECTING, State.WAITING] or (_state == State.FAILED and _problem == LOST)
 	if waiting or (was_away and _line.exists()):
 		_start_over()
 
@@ -209,6 +216,7 @@ func _start_over() -> void:
 ## Leaves the host. The secret stays, so starting on the same host again gets the same seat.
 func close() -> void:
 	_hang_up()
+	_retries.reset()
 	_claim.code = ""
 	_set_state(State.IDLE)
 
@@ -221,7 +229,13 @@ func _open() -> void:
 	if not _line.open(_claim.url):
 		_drop()
 		return
-	_set_state(State.CONNECTING)
+	_show_try(State.CONNECTING)
+
+
+## While a party is on, the asks go on under WAITING, so a page is not redrawn every 3 s.
+func _show_try(next: State) -> void:
+	if _problem != Message.PARTY_ON:
+		_set_state(next)
 
 
 ## A message read together with the close is lost, so the host names the reason in the close too.
@@ -236,12 +250,13 @@ func _on_open() -> void:
 	if _claim.has_join():
 		_join()
 	else:
+		_retries.reset()
 		_set_state(State.NEEDS_CODE)
 
 
 func _join() -> void:
 	_send(_claim.join())
-	_set_state(State.JOINING)
+	_show_try(State.JOINING)
 
 
 func _receive(packet: PackedByteArray) -> void:
@@ -251,7 +266,7 @@ func _receive(packet: PackedByteArray) -> void:
 		return
 	var message := decoded.message
 	match message.type:
-		Message.WELCOME when _state == State.JOINING:
+		Message.WELCOME when _state in [State.JOINING, State.WAITING]:
 			_welcome(message)
 		Message.STATE when _state == State.PLAYING:
 			if message.seq > _state_seq:
@@ -294,31 +309,54 @@ func _say_hello() -> void:
 
 
 func _refused(reason: String) -> void:
+	if reason == Message.PARTY_ON:
+		_wait_for_the_party()
+		return
 	if not ASK_AGAIN.has(reason):
 		_fail(reason)
 		return
-	_problem = reason
-	_claim.code = ""
+	_retries.reset()
 	if reason == Message.UNKNOWN_SECRET:
 		# The host keeps this connection open for the code.
 		_claim.forget()
+		if _claim.code != "":
+			_send_the_typed_code()
+			return
 	else:
 		_hang_up()
+	_problem = reason
+	_claim.code = ""
 	_set_state(State.NEEDS_CODE)
 
 
-## The connection is lost: try again after a wait, a bounded number of times.
+## The code stays, to be sent again on a new connection.
+func _wait_for_the_party() -> void:
+	_hang_up()
+	_retries.next_ask()
+	_problem = Message.PARTY_ON
+	_set_state(State.WAITING)
+
+
+## The player typed it for this join, so they are not asked again. A host with no place to wait in has closed.
+func _send_the_typed_code() -> void:
+	if _line.is_open():
+		_join()
+		return
+	_hang_up()
+	_open()
+
+
+## The connection is lost: try again after a wait, for as long as step() allows.
 func _drop() -> void:
 	_hang_up()
-	if not _retries.take():
-		_problem = LOST
-		_set_state(State.FAILED)
-		return
+	_problem = ""
+	_retries.next_try()
 	_set_state(State.RECONNECTING)
 
 
 func _fail(reason: String) -> void:
 	_hang_up()
+	_retries.reset()
 	_problem = reason
 	_set_state(State.FAILED)
 

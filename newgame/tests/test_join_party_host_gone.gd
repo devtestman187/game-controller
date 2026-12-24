@@ -1,9 +1,7 @@
 ## The phone's side when the host vanishes in the middle of a race (its Wi-Fi drops or the device sleeps: no goodbye,
 ## nothing answers). What a child sees and what the client says, in order, how long until it gives up, and Back.
-## Measured, host silent: 52700 ms of the game. The client says "Can't find the game. Trying again." and "Looking for
-## the game..." in turn, 8 times each, then "Lost the game."; the screen shows only "Reconnecting..." meanwhile.
-## Measured once by hand on a PC, the host closing with a goodbye and game time run at real time: 48700 ms, the same
-## words and screens (no refusal came back before a try's 4 s were up).
+## Host silent: 34100 ms of the game. The client says "Can't find the game. Trying again." and "Looking for the
+## game..." in turn, then "Lost the game."; the screen shows only "Reconnecting..." meanwhile.
 extends "res://tests/join_player_case.gd"
 
 const FakeFinder := preload("res://scripts/join/fake_finder.gd")
@@ -12,10 +10,10 @@ const Options := preload("res://scripts/race/race_options.gd")
 
 const SEED := 7
 const PICTURE_MS_GAME := 100
-## By hand, in pictures of 100 ms. The host is silent: more than 4000 ms is 4100. Then 8 tries: the waits 250, 500,
-## 1000, 2000 and 3000 x 4 end on whole pictures as 300 + 500 + 1000 + 2000 + 12000 = 15800, and each unanswered try
-## lasts 4100. 4100 + 15800 + 8 x 4100 = 52700 ms.
-const LOST_AFTER_MS := 52700
+## By hand, in pictures of 100 ms. The host is silent: more than 4000 ms is 4100. Then the phone looks for 30000 ms:
+## 4100 + 30000 = 34100 ms. In that time the waits 250, 500, 1000, 2000 and 3000 end on whole pictures, each try lasts
+## 4100, and five tries are over at 300 + 500 + 1000 + 2000 + 3000 + 5 x 4100 = 27300; the sixth wait is cut short.
+const LOST_AFTER_MS := 34100
 const TRYING := "Can't find the game. Trying again."
 const LOOKING := "Looking for the game..."
 
@@ -105,13 +103,13 @@ func _host_vanishes() -> int:
 
 func _retries() -> Array[String]:
 	var out: Array[String] = [""]
-	for i in 8:
+	for i in 5:
 		out.append_array([TRYING, LOOKING])
-	out.append("Lost the game.")
+	out.append_array([TRYING, "Lost the game."])
 	return out
 
 
-func test_a_typed_join_shows_reconnecting_and_then_lost_the_game_after_52_7_s() -> void:
+func test_a_typed_join_shows_reconnecting_and_then_lost_the_game_after_34_1_s() -> void:
 	start()
 	await open_join(server.port(), Vector2i(956, 440))
 	seat_me()
