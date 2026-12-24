@@ -183,7 +183,8 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 	var reached := 1.0
 	# The car's own distance, once: the halvings of a stopped move would search for it again and again.
 	var out := _track.distance_to_centerline(car.x, car.y)
-	if not _allowed(car, car.x + dx, car.y + dy, out):
+	var past := PushEdge.past_limit(_track, out, car.x, car.y)
+	if not _allowed(car, car.x + dx, car.y + dy, out, past):
 		# Every spot the halving asks about lies on this move, so only its few segments need measuring.
 		_track.narrow(car.x, car.y, car.x + dx, car.y + dy)
 		var low := 0.0
@@ -191,7 +192,7 @@ func _move(car: RallyCar, other: RallyCar, dx: float, dy: float) -> void:
 		if not _track.leaves(car.x, car.y, dx, dy, PushEdge.farthest(_track, out)):
 			for i in HALVINGS:
 				var middle := (low + reached) / 2.0
-				if _allowed(car, car.x + dx * middle, car.y + dy * middle, out):
+				if _allowed(car, car.x + dx * middle, car.y + dy * middle, out, past):
 					low = middle
 				else:
 					reached = middle
@@ -205,8 +206,8 @@ func _computer_drives(id: String) -> bool:
 	return _computers.has(id) or _away.get(id, false)
 
 
-func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float) -> bool:
-	if not PushEdge.allows(_track, car_out, to_x, to_y):
+func _allowed(car: RallyCar, to_x: float, to_y: float, car_out: float, past: float) -> bool:
+	if not PushEdge.allows(_track, car_out, past, to_x, to_y):
 		return false
 	return not (_settings.ramps and _enters_ramp(car, to_x, to_y))
 

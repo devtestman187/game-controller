@@ -26,17 +26,33 @@ static func farthest(track: RallyTrack, car_out: float) -> float:
 	return maxf(car_out, road_edge(track))
 
 
-## True when a push may put a car, now `car_out` from the middle, at (to_x, to_y).
-static func allows(track: RallyTrack, car_out: float, to_x: float, to_y: float) -> bool:
+## How far a car on soft ground at (x, y), `car_out` from the middle, is past its own limit; 0 for any other car.
+## Asked once for a move, before `allows`.
+static func past_limit(track: RallyTrack, car_out: float, x: float, y: float) -> float:
+	if not _on_soft_ground(track, car_out):
+		return 0.0
+	return maxf(0.0, car_out - _limit(track, x, y))
+
+
+## True when a push may put a car, now `car_out` from the middle and `past` its limit, at (to_x, to_y).
+static func allows(track: RallyTrack, car_out: float, past: float, to_x: float, to_y: float) -> bool:
 	var out := track.distance_to_centerline(to_x, to_y)
-	# A car already past the margin may always move inward or along.
-	if out <= road_edge(track) or out <= car_out:
+	if out <= road_edge(track):
 		return true
 	if not _on_soft_ground(track, car_out):
-		return false
+		# A car already past the margin may always move inward or along.
+		return out <= car_out
+	# The grass tapers along the road, so the limit is the one where the car would end up, even for a move along it.
+	# A car already past its own limit may still move, as long as it gets no farther out, nor farther past.
+	var limit := _limit(track, to_x, to_y)
+	return out <= minf(limit + past, maxf(car_out, limit))
+
+
+# The farthest from the middle a car's own driving may have it on soft ground at (x, y).
+static func _limit(track: RallyTrack, x: float, y: float) -> float:
 	var edges := RallyEdges.of(track) as RallyEdges
-	var side := signf(track.lateral_offset(to_x, to_y))
-	return out <= track.road_width / 2.0 + edges.depth(side, track.nearest_progress(to_x, to_y))
+	var side := signf(track.lateral_offset(x, y))
+	return track.road_width / 2.0 + edges.depth(side, track.nearest_progress(x, y))
 
 
 ## Takes back the part of a push, made from (was_x, was_y), that the edges do not allow.
@@ -46,13 +62,14 @@ static func hold(track: RallyTrack, car: RallyCar, was_x: float, was_y: float) -
 	if dx == 0.0 and dy == 0.0:
 		return
 	var car_out := track.distance_to_centerline(was_x, was_y)
-	if allows(track, car_out, car.x, car.y):
+	var past := past_limit(track, car_out, was_x, was_y)
+	if allows(track, car_out, past, car.x, car.y):
 		return
 	var low := 0.0
 	var high := 1.0
 	for i in HALVINGS:
 		var middle := (low + high) / 2.0
-		if allows(track, car_out, was_x + dx * middle, was_y + dy * middle):
+		if allows(track, car_out, past, was_x + dx * middle, was_y + dy * middle):
 			low = middle
 		else:
 			high = middle
