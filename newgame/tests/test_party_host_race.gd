@@ -1,0 +1,116 @@
+## The party host's race: made on entering the game, run only there, kept for its places in the results, paused with
+## the party, and its result given to the party once, before the phones are told of the picture.
+extends "res://tests/party_host_case.gd"
+
+const Steer := preload("res://scripts/rally/steer.gd")
+
+
+func test_the_race_is_made_in_the_picture_that_enters_the_game() -> void:
+	open_room(2)
+	check(screen(Asks.What.START), "started")
+	drop(clients[1], 2)
+	eq(hosting.party.phase, Party.Phase.CARD, "on the card")
+	check(hosting.race.session == null, "no race on the card")
+	check(pictures_to(Party.Phase.GAME), "game")
+	check(hosting.race.session != null, "made at once")
+	if hosting.race.session == null:
+		return
+	check(hosting.race.car_of(1) != "", "a car for the phone here")
+	check(hosting.race.car_of(2) != "", "a car for the phone away")
+	eq(hosting.race.session.sim.track.id, "loop_b", "the party's track")
+	# 3 s of countdown, less the one picture of 100 ms it has already run.
+	check(hosting.race.session.countdown_left_s() < 2.95, "it ran in that picture")
+
+
+func test_a_phones_pause_stops_the_race_in_the_picture_it_is_heard() -> void:
+	open_room(1)
+	to_game()
+	if hosting.race.session == null:
+		check(false, "no race")
+		return
+	var left := hosting.race.session.countdown_left_s()
+	say_ask(clients[0], "pause")
+	OS.delay_msec(LINE_MS)
+	tick(RACE_PICTURE_MS)
+	eq(hosting.party.paused, true, "heard")
+	eq(hosting.race.paused, true, "the race too")
+	eq(hosting.race.session.countdown_left_s(), left, "no time passed")
+	check(screen(Asks.What.GO_ON), "go on")
+	picture()
+	eq(hosting.race.paused, false, "going on")
+	check(hosting.race.session.countdown_left_s() < left, "time passes")
+
+
+func test_the_party_gets_the_result_once_and_the_phones_are_told_in_that_picture() -> void:
+	open_room(1)
+	to_game()
+	check(pictures_to(Party.Phase.RESULTS), "results")
+	# The line only: no further picture of the host.
+	OS.delay_msec(LINE_MS)
+	clients[0].poll()
+	eq(told(clients[0]).phase, "results", "told in the same picture")
+	var points := hosting.party.player(1).points
+	for i in PING_EVERY:
+		picture()
+	eq(hosting.party.games_played, 1, "one game")
+	eq(hosting.party.player(1).points, points, "points once")
+
+
+func test_the_race_stays_for_its_places_and_is_gone_on_the_board() -> void:
+	open_room(1)
+	to_game()
+	check(pictures_to(Party.Phase.RESULTS), "results")
+	picture()
+	check(hosting.race.session != null and hosting.race.session.race_over(), "kept, over")
+	check(screen(Asks.What.NEXT), "board")
+	check(hosting.race.session == null, "gone on the board")
+	eq(hosting.race.car_of(1), "", "and its cars")
+
+
+func test_a_skipped_or_ended_game_has_no_race() -> void:
+	open_room(1)
+	to_game()
+	check(screen(Asks.What.SKIP), "skip")
+	check(hosting.race.session == null, "gone after a skip")
+	check(screen(Asks.What.NEXT), "next card")
+	check(pictures_to(Party.Phase.GAME), "game 2")
+	check(hosting.race.session != null, "a new race")
+	check(screen(Asks.What.END), "end")
+	check(hosting.race.session == null, "gone at the end")
+
+
+func test_out_of_the_tree_it_hears_the_server_no_more() -> void:
+	open_room(0)
+	for signal_name: String in ["player_joined", "player_gone", "player_input", "player_named", "player_asked"]:
+		eq(server.get_signal_connection_list(signal_name).filter(_is_the_hosts).size(), 1, signal_name + " heard")
+	tree.root.remove_child(hosting)
+	for signal_name: String in ["player_joined", "player_gone", "player_input", "player_named", "player_asked"]:
+		eq(server.get_signal_connection_list(signal_name).filter(_is_the_hosts).size(), 0, signal_name)
+	tree.root.add_child(hosting)
+
+
+func _name(number: int) -> String:
+	var player := hosting.party.player(number)
+	return "" if player == null else player.name
+
+
+func _is_the_hosts(link: Dictionary) -> bool:
+	var heard: Callable = link["callable"]
+	return heard.get_object() == hosting
+
+
+## The wiring of a phone's steering to its car and of its name to the party.
+func test_a_phones_steering_and_name_reach_the_race_and_the_party() -> void:
+	open_room(1)
+	clients[0].socket.send_text(Codec.encode(Message.hello("Wm9l")))
+	check(until(func() -> bool: return _name(1) == "Zoe"), "named Zoe")
+	to_game()
+	if hosting.race.session == null:
+		check(false, "no race")
+		return
+	clients[0].socket.send_text(Codec.encode(Message.input(1, 1.0, 0.0, 0)))
+	clients[0].poll()
+	OS.delay_msec(LINE_MS)
+	picture()
+	var car := hosting.race.car_of(1)
+	eq(hosting.race.session._held.get(car), Steer.Kind.RIGHT, "steering right")
