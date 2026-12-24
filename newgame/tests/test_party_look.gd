@@ -129,6 +129,10 @@ func test_a_start_that_cannot_be_used_is_pale_and_grey_and_keeps_the_focus() -> 
 	check(not start.disabled, "one is ready")
 	eq(page.get_viewport().gui_get_focus_owner(), start, "the focus did not move")
 	eq(_box(start, "focus").border_color, ORANGE, "orange again")
+	page.host.party_host.party.players[0].here = false
+	page.lobby.refresh()
+	check(start.disabled, "the only player is away")
+	eq(_box(start, "focus").border_color, GREY, "grey focus frame when greyed again")
 
 
 ## By name: [frame width, corner radius] of each framed thing of the lobby and setup at this screen.
