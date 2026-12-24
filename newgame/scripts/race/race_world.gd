@@ -16,6 +16,7 @@ const Poses := preload("res://scripts/race/race_party_poses.gd")
 const DriverMesh := preload("res://scripts/race/race_driver_mesh.gd")
 const SpeedCars := preload("res://scripts/speed_cars.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
+const RallyEdges := preload("res://scripts/rally/rally_edges.gd")
 
 ## The cars and their shadows by car id.
 var cars: Dictionary[String, Node3D] = {}
@@ -54,7 +55,6 @@ func _init(car_scale := 1.0) -> void:
 	cars = _cars.bodies
 	shadows = _cars.shadows
 	wheels = _cars.wheels
-	_dirt = Dirt.new(_kit, self, cars)
 	for id: String in cars:
 		_drivers[id] = cars[id].get_node("Driver") as MeshInstance3D
 	_build_board(RallyTrack.by_id(RaceSession.TRACK_ID))
@@ -100,8 +100,10 @@ func update(session: RaceSession, step_s := 0.0) -> void:
 	_marker_stood = _marker().transform
 	if session != _session:
 		_above.restart()
-		_dirt.clear()
-	_dirt.update(session, step_s)
+		if _dirt != null:
+			_dirt.clear()
+	if _dirt != null:
+		_dirt.update(session, step_s)
 	_pose_drivers(session, step_s)
 	var share := session.draw_share()
 	var time_s := session.blend.time_s(session.sim, share)
@@ -169,6 +171,8 @@ func _build_board(track: RallyTrack) -> void:
 	rabbit = _pieces.rabbit
 	sign_post = _pieces.sign_post
 	_whale = Whale.for_track(_kit, track, _board)
+	# Only a track with soft edges and walls can throw dirt or leaves; another is not made to carry their pools.
+	_dirt = Dirt.new(_kit, _board, cars) if RallyEdges.of(track) != null else null
 
 
 # The speed scene's sun and sky. No sun shadows: they would draw everything twice, and shade is baked or a blob under

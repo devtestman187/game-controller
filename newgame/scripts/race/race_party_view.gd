@@ -74,6 +74,8 @@ var _spread := Spread.new()
 var _poses: Poses
 ## Holds the cars of one race, so that the next race can replace them.
 var _field: Node3D
+## Holds one race's dirt and leaves, apart from the cars: what they throw up is not part of what lies under them.
+var _thrown_up: Node3D
 ## Each car's furthest points and its ground's, each in its own units.
 var _outlines: Dictionary[String, Array] = {}
 ## By car id: how far the car and its driver reach from the car's place, and its ground from the ground's, in units.
@@ -120,8 +122,12 @@ func show_session(session: RaceSession) -> void:
 	if _field != null:
 		remove_child(_field)
 		_field.queue_free()
+		remove_child(_thrown_up)
+		_thrown_up.queue_free()
 	_field = Node3D.new()
 	add_child(_field)
+	_thrown_up = Node3D.new()
+	add_child(_thrown_up)
 	var looks := looks_of(session)
 	_grounds = Grounds.new(_kit, looks, session.players, _field)
 	_cars = Cars.new(_kit, CAR_SCALE, _field, looks, _grounds)
@@ -137,7 +143,7 @@ func show_session(session: RaceSession) -> void:
 	_poses = Poses.new(DriverMesh.new(_kit, looks), session, _drivers)
 	_outline_cars()
 	_effects = Effects.new(_kit, _field, cars, _drivers)
-	_dirt = Dirt.new(_kit, _field, cars)
+	_dirt = Dirt.new(_kit, _thrown_up, cars)
 	_spread.forget()
 	# A new race finds the whale at rest.
 	_move_whale(0.0)

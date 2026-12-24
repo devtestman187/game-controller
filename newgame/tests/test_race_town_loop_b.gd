@@ -311,6 +311,48 @@ func test_the_rabbit_sign_is_whole_on_the_screen_at_both_crossings() -> void:
 	parent.free()
 
 
+# The outline on the screen of what stands of a mesh drawn at `at`, without its shade.
+func _outline(view: View, points: PackedVector3Array, at: Transform3D) -> PackedVector2Array:
+	var seen := PackedVector2Array()
+	for p in points:
+		if p.y > SHADE_TOP:
+			seen.append(view.camera.unproject_position(at * p))
+	return Geometry2D.convex_hull(seen)
+
+
+# The names of the town's things whose outline on the screen overlaps this one.
+func _behind(view: View, outline: PackedVector2Array) -> Array[String]:
+	var out: Array[String] = []
+	var all := Town.places(_track())
+	for node_name: String in all:
+		var many := (view.find_child(node_name, true, false) as MultiMeshInstance3D).multimesh
+		var points: PackedVector3Array = many.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for at: Transform3D in all[node_name]:
+			if not Geometry2D.intersect_polygons(outline, _outline(view, points, at)).is_empty():
+				out.append("%s at %s" % [node_name, _tile(at.origin).snappedf(0.01)])
+	return out
+
+
+# A child of 6 has to see it: as large as on a track without a hedge, with only lawn round it on the TV.
+func test_the_rabbit_sign_is_full_size_and_nothing_of_the_town_is_in_its_outline() -> void:
+	var view := await _view("loop_b")
+	var sim := _session("loop_b").sim
+	var parent := Node3D.new()
+	var pieces := Pieces.new(Kit.new(), _track(), parent)
+	sim.world.rabbit.come_back(-INF)
+	for k in 2:
+		pieces.place(sim, "", sim.world.rabbit.start_of(k) - 0.5 * Rules.RABBIT_WARN_S)
+		var size := pieces.sign_post.transform.basis.get_scale()
+		check(size.is_equal_approx(Vector3.ONE), "crossing %d: the sign is drawn at %s of its size" % [k, size])
+		var points: PackedVector3Array = pieces.sign_post.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var hidden := _behind(view, _outline(view, points, pieces.sign_post.transform))
+		check(hidden.is_empty(), "crossing %d: the sign's outline overlaps %s" % [k, hidden])
+		var tile := _tile(pieces.sign_post.transform.origin)
+		var along := absf(_track().nearest_progress(tile.x, tile.y) - _track().rabbit_progress)
+		check(along <= 1.0, "crossing %d: the sign is %.2f tiles from the crossing" % [k, along])
+	parent.free()
+
+
 func test_the_town_is_the_same_every_time() -> void:
 	var first := _all_things()
 	var second := _all_things()
