@@ -154,7 +154,8 @@ func arrow_rects() -> Array[Rect2]:
 
 ## A finger steers from the half it is on, once it has come down on one.
 func _input(event: InputEvent) -> void:
-	if not (visible and _driving):
+	# A page laid over this one hides what it is in, and then no finger steers.
+	if not (is_visible_in_tree() and _driving):
 		return
 	var touch := event as InputEventScreenTouch
 	var drag := event as InputEventScreenDrag

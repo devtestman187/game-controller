@@ -12,6 +12,7 @@ const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
+const PhoneParty := preload("res://scripts/party/screens/phone_party.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
@@ -25,8 +26,8 @@ const WORDS_TEXT := 0.08
 
 var player := PlayerPage.new()
 ## Where the lobby and the pages after Start go; shown while this phone is seated in a party.
-var pages := Control.new()
-var lobby := PhoneLobby.new()
+var pages := PhoneParty.new()
+var lobby: PhoneLobby = pages.lobby
 
 var _cover := Control.new()
 var _paper := Parts.paper()
@@ -45,12 +46,12 @@ func _ready() -> void:
 	for node: Control in [_paper, pages, _words, _back]:
 		_cover.add_child(node)
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lobby.client = player.client
-	lobby.visible = false
-	pages.add_child(lobby)
+	pages.setup(player)
 	_back.pressed.connect(_leave)
 	player.client.state_changed.connect(_on_state)
 	player.client.party_received.connect(_on_party)
+	# After the player page's own, so the race controls have taken the message.
+	player.client.race_received.connect(_on_race)
 	_show("")
 
 
@@ -59,8 +60,7 @@ func lay_out(area: Rect2) -> void:
 	_paper.size = get_viewport_rect().size
 	pages.position = area.position
 	pages.size = area.size
-	lobby.size = area.size
-	lobby.lay_out(Rect2(Vector2.ZERO, area.size))
+	pages.lay_out(Rect2(Vector2.ZERO, area.size))
 	Parts.place_line(_words, area, WORDS_TOP, int(area.size.y * WORDS_TEXT))
 	Parts.place(_back, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 
@@ -77,9 +77,15 @@ func turned_away() -> bool:
 
 func _on_party(message: Message) -> void:
 	_in_party = true
-	lobby.visible = message.phase == Message.PARTY_PHASES[0]
+	pages.show_told(message)
 	_show("")
+	# Again, for a first message that found the pages not yet up.
 	lobby.refresh()
+	pages.game.refresh()
+
+
+func _on_race(_message: Message) -> void:
+	_show_race()
 
 
 func _on_state(state: JoinClient.State) -> void:
@@ -111,10 +117,29 @@ func _show(words: String) -> void:
 	_back.visible = away
 	pages.visible = up
 	_cover.visible = away or up
-	player.visible = not _cover.visible
+	_show_race()
 	if away:
 		_back.grab_focus()
 	changed.emit()
+
+
+## Whether the party's game is on this phone: today's race controls with "Pause" over them.
+func racing() -> bool:
+	return pages.racing()
+
+
+## A phone's Back in a game pauses the party instead of leaving. False outside a game.
+func pause_asked() -> bool:
+	if not racing():
+		return false
+	pages.game.ask_pause()
+	return true
+
+
+## The player page shows when nothing covers it, and in a game, where the paper gives way to its race controls.
+func _show_race() -> void:
+	player.visible = not _cover.visible or racing()
+	_paper.visible = not (racing() and player.race.visible)
 
 
 ## Closing the client ends the asking; who opened the page takes it away.

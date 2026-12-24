@@ -90,16 +90,17 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED:
-			_let_go()
+			let_go()
 			client.pause()
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
-			_let_go()
+			let_go()
 		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
 			client.resume()
 
 
-## A finger's lift may never reach a phone that left the app, so the car is told now to go straight.
-func _let_go() -> void:
+## A finger's lift may never reach a phone that left the app or a page that was covered, so the car is told now to go
+## straight.
+func let_go() -> void:
 	if race.release():
 		client.send_input(0.0, 0.0, 0)
 

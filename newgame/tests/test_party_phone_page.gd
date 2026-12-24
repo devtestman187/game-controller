@@ -96,6 +96,47 @@ func test_a_party_message_covers_the_play_view() -> void:
 	eq([_words(), _back()], ["", null], "nothing on it yet")
 
 
+func _told(phase: String) -> Message:
+	var told := Message.party()
+	told.phase = phase
+	told.games = 5
+	told.game = 1
+	return told
+
+
+func _racing() -> Message:
+	var message := Message.new()
+	message.type = Message.RACE
+	message.phase = Message.PHASE_RACE
+	message.place = 1
+	message.of = 2
+	message.lap = 1
+	message.laps = 3
+	return message
+
+
+func _touch(finger: int, at: Vector2) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = at
+	event.pressed = true
+	phone.get_viewport().push_input(event)
+
+
+## The party can say its next page before the race says anything: the page alone lets the fingers go.
+func test_a_new_page_lets_a_held_steer_go_by_itself() -> void:
+	await _open()
+	_in_a_party()
+	_say(_told("game"))
+	_say(_racing())
+	_touch(0, Vector2(200, 500))
+	eq(phone.player.race.x(), -1.0, "held")
+	_say(_told("results"))
+	eq(phone.player.race.x(), 0.0, "let go")
+	_touch(1, Vector2(1100, 500))
+	eq(phone.player.race.x(), 0.0, "a covered race page takes no finger")
+
+
 func test_each_refusal_is_said_in_the_plans_words_with_a_back() -> void:
 	for reason: String in TURNED:
 		await _open()

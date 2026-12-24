@@ -1,5 +1,6 @@
-## The big screen's get-ready card before a game: which game of how many, the game with its picture, how to steer,
-## and "Get ready!". The party counts its seconds; the page only shows. Its one button is a finger's "Pause".
+## The get-ready card before a game, on the big screen and small on a phone: which game of how many, the game with its
+## picture, how to steer, and "Get ready!". The party counts its seconds; the page only shows. Its one button is the
+## big screen's finger "Pause".
 extends Control
 
 ## The corner button, or Back.
@@ -91,13 +92,17 @@ func refresh() -> void:
 	if _host == null or covered or not is_visible_in_tree():
 		return
 	var party: Party = _host.party_host.party
-	var number := party.games_played + 1
-	if number == _number and party.length == _length:
+	show_game(party.games_played + 1, party.length)
+
+
+## Which game of how many the card says. The phone's card is told these by the party's message.
+func show_game(number: int, length: int) -> void:
+	if number == _number and length == _length:
 		return
 	_number = number
-	_length = party.length
+	_length = length
 	builds += 1
-	var words := LAST_GAME if number == party.length else GAME_OF % [number, party.length]
+	var words := LAST_GAME if number == length else GAME_OF % [number, length]
 	if _game.text != words:
 		_game.text = words
 		writes += 1

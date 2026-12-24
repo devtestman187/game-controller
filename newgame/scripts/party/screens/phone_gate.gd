@@ -53,7 +53,7 @@ func go_back() -> bool:
 		namer.go_back()
 	elif phone == null:
 		return false
-	elif not phone.player.step_back():
+	elif not phone.pause_asked() and not phone.player.step_back():
 		_leave()
 	return true
 
@@ -159,7 +159,8 @@ func _on_driving_changed() -> void:
 ## In the lobby Back is in the left corner, and it is in a race; under today's pages it is where the Join scene has it.
 ## The words for a phone turned away have their own.
 func _place_back() -> void:
-	_back.visible = namer == null and not phone.turned_away()
+	# In a game "Pause" has the Back's corner.
+	_back.visible = namer == null and not phone.turned_away() and not phone.racing()
 	if phone.seated():
 		Parts.place(_back, Parts.left_corner_rect(_area), Parts.CORNER_TEXT, _area)
 		# What today's search linked to Back is covered now.
