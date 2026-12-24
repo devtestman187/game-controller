@@ -202,6 +202,9 @@ func test_a_click_or_a_tap_presses_the_button_under_it() -> void:
 		check(false, "no buttons")
 		return
 	await _click(page, play.get_global_rect().get_center())
+	# "Play here" leaves the title; Back brings it up again.
+	page.go_back()
+	await settle()
 	await _click(page, join.get_global_rect().get_center())
 	eq(_asked, [&"play", &"join"] as Array[StringName], "asked")
 

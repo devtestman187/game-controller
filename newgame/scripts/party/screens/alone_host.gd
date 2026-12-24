@@ -1,0 +1,79 @@
+## The host of "Play here", for the same pages as hosting: no server listens. It reads this device's fingers, keys,
+## remote and pad as the race alone does, and hands the steer to the party before each step.
+extends "res://scripts/party/screens/host_page.gd"
+
+const PartyAlone := preload("res://scripts/party/party_alone.gd")
+const Party := preload("res://scripts/party/party.gd")
+const RaceInput := preload("res://scripts/race/race_input.gd")
+const NameFile := preload("res://scripts/party/name_file.gd")
+
+## The race's corner button, or null: a press on it is its own and must not steer as well.
+var corner: Button
+var input := RaceInput.new()
+
+
+func _ready() -> void:
+	super()
+	Input.joy_connection_changed.connect(_on_pad_changed)
+
+
+func _exit_tree() -> void:
+	Input.joy_connection_changed.disconnect(_on_pad_changed)
+
+
+func start() -> bool:
+	var alone := PartyAlone.new(server, rng)
+	alone.race_file = race_file
+	alone.save_path = save_path
+	party_host = alone
+	add_child(party_host)
+	return true
+
+
+func open_party() -> void:
+	var alone: PartyAlone = party_host
+	alone.open_alone(NameFile.new().saved_or_pick(rng))
+	set_process(true)
+
+
+func picture(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
+	# Whatever was held is let go outside the race, so that no press crosses into it.
+	if _racing():
+		var alone: PartyAlone = party_host
+		alone.steer(input.steer())
+	else:
+		input.release_all()
+	super(delta_ms, exact_s)
+
+
+# Ahead of the GUI, which would otherwise keep the arrow keys for its focus.
+func _input(event: InputEvent) -> void:
+	if _racing() and not _presses_corner(event):
+		input.take(event, get_viewport().get_visible_rect().size.x)
+
+
+func _notification(what: int) -> void:
+	input.note(what)
+
+
+func _racing() -> bool:
+	if party_host == null:
+		return false
+	var party: Party = party_host.party
+	return party.phase == Party.Phase.GAME and not party.paused
+
+
+# Releases still pass, so that no steer stays held.
+func _presses_corner(event: InputEvent) -> bool:
+	if corner == null or not corner.is_visible_in_tree():
+		return false
+	var touch := event as InputEventScreenTouch
+	var click := event as InputEventMouseButton
+	if touch != null:
+		return touch.pressed and corner.get_global_rect().has_point(touch.position)
+	return click != null and click.pressed and corner.get_global_rect().has_point(click.position)
+
+
+func _on_pad_changed(device: int, connected: bool) -> void:
+	if not connected:
+		input.drop_device(device)

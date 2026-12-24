@@ -32,6 +32,7 @@ const HostingGate := preload("res://scripts/party/screens/hosting_gate.gd")
 const RaceGate := preload("res://scripts/party/screens/race_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
 const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
+const AloneGate := preload("res://scripts/party/screens/alone_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -100,7 +101,9 @@ var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_av
 ## This device joining somebody's party.
 var joining := PhoneGate.new(self)
 var _paper := Parts.paper()
-var _hosting := HostingGate.new(self)
+var _gates: Dictionary[StringName, HostingGate] = {&"host": HostingGate.new(self), &"play": AloneGate.new(self)}
+## The one of the party that is open, or was last.
+var _hosting: HostingGate = _gates[&"host"]
 var _game := RaceGate.new(self)
 var _points := PointsGate.new(self)
 var _pause := PauseGate.new(self)
@@ -160,10 +163,11 @@ func go_back() -> bool:
 
 
 func _connect_gates() -> void:
-	_hosting.race_file = race_file
-	_hosting.added.connect(_layout)
-	_hosting.changed.connect(_follow)
-	_hosting.back_chosen.connect(go_back)
+	for gate: HostingGate in _gates.values():
+		gate.race_file = race_file
+		gate.added.connect(_layout)
+		gate.changed.connect(_follow)
+		gate.back_chosen.connect(go_back)
 	_game.added.connect(_layout)
 	_game.pause.connect(_pause.press)
 	_game.next_chosen.connect(_ask.bind(Asks.What.NEXT))
@@ -178,10 +182,11 @@ func _connect_gates() -> void:
 func _on_asked(choice: StringName) -> void:
 	if host != null or joining.phone != null or joining.namer != null:
 		return
-	title.visible = choice == &"play"
+	title.visible = false
 	if choice == &"join":
 		joining.open()
-	elif choice == &"host":
+	else:
+		_hosting = _gates[choice]
 		_hosting.open(kind == Kind.TV)
 		host.stepped.connect(_follow)
 
@@ -210,10 +215,7 @@ func _follow() -> void:
 	_points.follow_end(host)
 	_game.follow_card(host)
 	var covered := setup != null or card != null or rally != null or board != null or ending != null
-	if lobby.visible == covered:
-		lobby.visible = not covered
-		if not covered:
-			lobby.focus_start()
+	_hosting.stand_behind(covered, rally)
 	_paper.visible = rally == null
 	var behind: Button = null
 	if results_page != null:

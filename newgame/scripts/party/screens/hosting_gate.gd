@@ -16,6 +16,7 @@ const Setup := preload("res://scripts/party/screens/setup_page.gd")
 const More := preload("res://scripts/party/screens/more_page.gd")
 const RaceFile := preload("res://scripts/race/race_file.gd")
 const SetupFile := preload("res://scripts/party/party_setup_file.gd")
+const RallyPage := preload("res://scripts/party/screens/rally_page.gd")
 
 ## Null until open().
 var host: HostPage
@@ -35,12 +36,7 @@ func _init(shell: Control) -> void:
 
 ## Hosts a new party and opens its lobby.
 func open(tv: bool) -> void:
-	host = HostPage.new()
-	host.race_file = race_file
-	_shell.add_child(host)
-	# A saved party is not offered yet, so every party is a new one.
-	if host.start():
-		host.open_party()
+	_open_host(HostPage.new())
 	_open_lobby(tv)
 
 
@@ -55,11 +51,16 @@ func go_back() -> bool:
 	_shell.remove_child(lobby)
 	lobby.queue_free()
 	lobby = null
-	# Out of the tree at once, so the phones are told and the port is free before anything else happens.
-	_shell.remove_child(host)
-	host.queue_free()
-	host = null
+	_close_host()
 	return false
+
+
+## Says whether another page stands where the lobby is; `rally` is the race on the screen, or null.
+func stand_behind(covered: bool, _rally: RallyPage) -> void:
+	if lobby.visible == covered:
+		lobby.visible = not covered
+		if not covered:
+			lobby.focus_start()
 
 
 func close_setup() -> void:
@@ -90,9 +91,29 @@ func _open_lobby(tv: bool) -> void:
 	lobby.show_host(host)
 
 
+func _open_host(page: HostPage) -> void:
+	host = page
+	host.race_file = race_file
+	_shell.add_child(host)
+	# A saved party is not offered yet, so every party is a new one.
+	if host.start():
+		host.open_party()
+
+
+# Out of the tree at once, so the phones are told and the port is free before anything else happens.
+func _close_host() -> void:
+	_shell.remove_child(host)
+	host.queue_free()
+	host = null
+
+
 ## The lobby's Start: how many games, before the party starts.
 func _on_start(_turn: int) -> void:
 	lobby.visible = false
+	_open_setup()
+
+
+func _open_setup() -> void:
 	setup = Setup.new()
 	setup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	setup.back_chosen.connect(_leave_setup)
