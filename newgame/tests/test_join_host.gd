@@ -29,7 +29,7 @@ func test_messages_only_a_host_sends_are_bad() -> void:
 func test_another_version_is_refused_as_such() -> void:
 	start()
 	open(1)
-	eq(say(1, '{"v":4,"t":"join","code":"1234"}'), turned_away(1, "wrong_version"), "v2")
+	eq(say(1, '{"v":4,"t":"join","code":"1234"}'), turned_away(1, "wrong_version"), "v4")
 
 
 func test_a_packet_the_codec_refuses_is_bad() -> void:

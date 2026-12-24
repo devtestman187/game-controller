@@ -20,8 +20,6 @@ func test_a_phones_start_closes_joining_before_the_next_phone_is_heard() -> void
 	say_ask(leader, "start")
 	newcomer.socket.send_text(join_text())
 	newcomer.poll()
-	OS.delay_msec(LINE_MS)
-	tick(TICK_MS)
 	check(got(newcomer, 1), "answered")
 	eq(hosting.party.phase, Party.Phase.CARD, "started")
 	eq(first_answer(newcomer).reason, Message.PARTY_ON, "the newcomer")

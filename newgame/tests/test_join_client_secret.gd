@@ -70,8 +70,9 @@ func test_the_secret_is_sent_only_to_its_own_address() -> void:
 	player.secret_file = file
 	eq(player.start(LOOPBACK, fake.listener.get_local_port()), OK, "started")
 	check(reaches(player, JoinClient.State.NEEDS_CODE), "asks for the code: state %d" % player.state())
-	for i in 50:
-		tick(5)
+	# The person types the code, so that this host hears something from the phone.
+	check(player.submit_code("1234"), "code typed")
+	check(until(func() -> bool: return fake.heard.size() >= 1), "the join arrives")
 	for packet in fake.heard:
 		check(not packet.contains(secret_text()), "secret sent elsewhere")
 

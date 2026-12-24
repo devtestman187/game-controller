@@ -28,13 +28,9 @@ func test_a_phones_pause_stops_the_race_in_the_picture_it_is_heard() -> void:
 	if hosting.race.session == null:
 		check(false, "no race")
 		return
-	var left := hosting.race.session.countdown_left_s()
 	say_ask(clients[0], "pause")
-	OS.delay_msec(LINE_MS)
-	tick(RACE_PICTURE_MS)
-	eq(hosting.party.paused, true, "heard")
-	eq(hosting.race.paused, true, "the race too")
-	eq(hosting.race.session.countdown_left_s(), left, "no time passed")
+	_stops_in_the_picture_that_pauses("the pause heard")
+	var left := hosting.race.session.countdown_left_s()
 	check(screen(Asks.What.GO_ON), "go on")
 	picture()
 	eq(hosting.race.paused, false, "going on")
@@ -60,14 +56,7 @@ func test_the_last_phone_going_pauses_the_race_before_it_moves() -> void:
 		check(false, "no race")
 		return
 	clients[0].socket.close()
-	for i in MAX_TICKS:
-		var left := hosting.race.session.countdown_left_s()
-		tick(TICK_MS)
-		if not hosting.party.player(1).here:
-			check(left > 0.0, "still counting down, so that a move would show")
-			eq([hosting.party.paused, hosting.race.session.countdown_left_s()], [true, left], "paused, not moved")
-			return
-	check(false, "the phone never went")
+	_stops_in_the_picture_that_pauses("the last phone gone")
 
 
 func test_the_party_gets_the_result_once_and_the_phones_are_told_in_that_picture() -> void:
@@ -75,8 +64,11 @@ func test_the_party_gets_the_result_once_and_the_phones_are_told_in_that_picture
 	to_game()
 	check(pictures_to(Party.Phase.RESULTS), "results")
 	# The line only: no further picture of the host.
-	OS.delay_msec(LINE_MS)
-	clients[0].poll()
+	for i in MAX_TICKS:
+		clients[0].poll()
+		if told(clients[0]).phase == "results":
+			break
+		OS.delay_msec(1)
 	eq(told(clients[0]).phase, "results", "told in the same picture")
 	var points := hosting.party.player(1).points
 	for i in PING_EVERY:
@@ -139,7 +131,37 @@ func test_a_phones_steering_and_name_reach_the_race_and_the_party() -> void:
 		return
 	clients[0].socket.send_text(Codec.encode(Message.input(1, 1.0, 0.0, 0)))
 	clients[0].poll()
-	OS.delay_msec(LINE_MS)
-	picture()
 	var car := hosting.race.car_of(1)
-	eq(hosting.race.session._held.get(car), Steer.Kind.RIGHT, "steering right")
+	check(until(func() -> bool: return hosting.race.session._held.get(car) == Steer.Kind.RIGHT), "steering right")
+
+
+## The points are set by hand on each card. The most points start in front; the one computer car is last.
+func test_the_partys_points_decide_who_starts_in_front() -> void:
+	open_room(3)
+	check(screen(Asks.What.START), "started")
+	_starts_in_order([2, 9, 5], ["s2", "s3", "s1"])
+	check(screen(Asks.What.SKIP), "skipped")
+	check(screen(Asks.What.NEXT), "the next card")
+	_starts_in_order([7, 1, 4], ["s1", "s3", "s2"])
+
+
+func _starts_in_order(points: Array[int], want: Array[String]) -> void:
+	for i in points.size():
+		hosting.party.player(i + 1).points = points[i]
+	check(pictures_to(Party.Phase.GAME), "game")
+	if hosting.race.session == null:
+		check(false, "no race")
+		return
+	eq(hosting.race.session.places().slice(0, want.size()), want, "points %s" % [points])
+
+
+## Steps the host until the party is paused, and checks that the race did not move in the picture that paused it.
+func _stops_in_the_picture_that_pauses(what: String) -> void:
+	for i in MAX_TICKS:
+		var left := hosting.race.session.countdown_left_s()
+		tick(TICK_MS)
+		if hosting.party.paused:
+			check(left > 0.0, what + ": still counting down, so that a move would show")
+			eq([hosting.race.paused, hosting.race.session.countdown_left_s()], [true, left], what)
+			return
+	check(false, what + ": never paused")

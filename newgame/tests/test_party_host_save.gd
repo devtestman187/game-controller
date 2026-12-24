@@ -53,14 +53,21 @@ func test_each_games_points_and_a_skip_are_saved() -> void:
 
 func test_nothing_else_writes() -> void:
 	open_room(1)
+	var secret := first_answer(clients[0]).secret
 	check(screen(Asks.What.START), "started")
 	remove_save()
-	check(screen(Asks.What.PAUSE), "paused")
-	check(screen(Asks.What.GO_ON), "goes on")
 	check(pictures_to(Party.Phase.GAME), "game")
-	check(screen(Asks.What.END), "ended")
+	_not_written("entering the game")
+	check(screen(Asks.What.PAUSE), "paused")
+	_not_written("a pause")
+	check(screen(Asks.What.GO_ON), "goes on")
+	_not_written("going on")
+	drop(clients[0], 1)
 	picture()
-	eq(saved(), {}, "not written again")
+	_not_written("a phone gone")
+	arrive(Codec.encode(Message.join_with_secret(secret)))
+	picture()
+	_not_written("the phone back")
 
 
 func test_a_failed_write_is_told_once_by_its_name_and_changes_nothing() -> void:
@@ -215,6 +222,10 @@ func test_a_failed_removal_at_an_early_end_is_told_once() -> void:
 		picture()
 	eq(told_errors, [error_string(error)] as Array[String], "once, the error's name alone")
 	held.close()
+
+
+func _not_written(after: String) -> void:
+	check(not FileAccess.file_exists(SAVE_PATH), "not written on " + after)
 
 
 ## A party of three games with the first two skipped and the third on its card.
