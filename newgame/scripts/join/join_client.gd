@@ -14,7 +14,7 @@ const SecretFile := preload("res://scripts/join/secret_file.gd")
 
 enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED, WAITING }
 
-## problem() once a lost host is given up; every other problem is one of the host's Message.REASONS.
+## problem() once a lost host is given up; every other problem is one of the host's Message.REASONS or BYE_REASONS.
 const LOST := "lost"
 const MAX_PORT := 65535
 ## After one of these the host still waits for a code; any other refusal is final.
@@ -32,9 +32,12 @@ signal party_received(message: Message)
 ## Tests swap this, so none touches the device's own file.
 static var default_secret_file := func() -> SecretFile: return SecretFile.new()
 
-## Where the seat's secret outlives the app.
+## Where the seat's secret outlives the app. Made at first use, not in _init: a client built before the tests swap the
+## maker must not hold the device's own file.
 var secret_file: SecretFile:
 	get:
+		if _claim.file == null:
+			_claim.file = default_secret_file.call()
 		return _claim.file
 	set(value):
 		_claim.file = value
@@ -58,7 +61,6 @@ var _stale_time := false
 
 
 func _init() -> void:
-	_claim.file = default_secret_file.call()
 	_line.opened.connect(_on_open)
 	_line.text_read.connect(_receive)
 	_line.binary_read.connect(_fail.bind(Message.BAD_MESSAGE))
@@ -75,7 +77,7 @@ func seat() -> int:
 	return _seat if _state == State.PLAYING else 0
 
 
-## Why the last join or connection did not work: a Message.REASONS value, LOST, or empty.
+## Why the last join or connection ended: a value of Message.REASONS or BYE_REASONS, LOST, or empty.
 func problem() -> String:
 	return _problem
 
@@ -128,6 +130,8 @@ func redirect(address: String, port: int) -> bool:
 ## What one host said about its party is nothing to another.
 func _point_at(address: String, port: int) -> void:
 	var before := _claim.url
+	# The claim reads the file here, the first use of it.
+	_claim.file = secret_file
 	_claim.point_at(address, port)
 	if _claim.url != before:
 		_party.last = null
@@ -238,10 +242,12 @@ func _show_try(next: State) -> void:
 		_set_state(next)
 
 
-## A message read together with the close is lost, so the host names the reason in the close too.
+## A message read together with the close is lost, so the host names the reason in the close too, a bye's also.
 func _on_closed(reason: String) -> void:
 	if Message.REASONS.has(reason):
 		_refused(reason)
+	elif _state == State.PLAYING and Message.BYE_REASONS.has(reason):
+		_fail(reason)
 	else:
 		_drop()
 
@@ -282,7 +288,9 @@ func _receive(packet: PackedByteArray) -> void:
 			if _state == State.PLAYING:
 				_party.last = message
 				party_received.emit(message)
-		# A bye changes nothing yet: the close that follows it is taken as a lost line.
+		# The host ends the party on purpose, so there is nothing to look for.
+		Message.BYE when _state == State.PLAYING:
+			_fail(message.reason)
 		Message.PING, Message.BYE:
 			pass
 		_:

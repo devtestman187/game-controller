@@ -122,15 +122,17 @@ func send_party(player: int, message: Message) -> bool:
 	return false
 
 
-## Says bye to every seated phone first. `reason` is Message.BYE_CLOSING, or BYE_ENDED when the page ends the party.
-func close(reason := Message.BYE_CLOSING) -> void:
+## A bye is said on purpose only: `reason` is Message.BYE_CLOSING when the host leaves, or BYE_ENDED when the page ends
+## the party, and every seated phone is told first. With none, a phone takes the close for a lost line and looks again.
+func close(reason := "") -> void:
 	if not _listener.is_listening():
 		return
 	_listener.stop()
 	answerer.close()
 	var seated: Array[Link] = []
-	for connection: int in _seats.values():
-		seated.append(_links[connection])
+	if reason != "":
+		for connection: int in _seats.values():
+			seated.append(_links[connection])
 	for link in seated:
 		link.send(Codec.encode(Message.bye(reason)))
 		link.socket.poll()
@@ -149,7 +151,7 @@ func close(reason := Message.BYE_CLOSING) -> void:
 
 
 func _exit_tree() -> void:
-	close()
+	close(Message.BYE_CLOSING)
 
 
 func _accept() -> void:

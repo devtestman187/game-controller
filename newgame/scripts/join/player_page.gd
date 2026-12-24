@@ -348,7 +348,7 @@ func _words(state: JoinClient.State) -> String:
 			match client.problem():
 				Message.FULL:
 					return "The game is full."
-				JoinClient.LOST:
+				JoinClient.LOST, Message.BYE_ENDED, Message.BYE_CLOSING:
 					return "Lost the game."
 				_:
 					return "Can't join this game."

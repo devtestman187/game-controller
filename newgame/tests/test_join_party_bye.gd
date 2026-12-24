@@ -2,6 +2,8 @@
 ## to the seated phones before the host closes.
 extends "res://tests/join_client_case.gd"
 
+const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
+
 const BYE_CLOSING := '{"v":3,"t":"bye","reason":"closing"}'
 const BYE_ENDED := '{"v":3,"t":"bye","reason":"ended"}'
 
@@ -84,12 +86,22 @@ func test_closing_says_bye_to_every_seated_phone() -> void:
 	var first := player()
 	var second := player()
 	var waiting := connect_client()
-	_read_while([first, second, waiting], func() -> void: server.close())
+	_read_while([first, second, waiting], func() -> void: server.close("closing"))
 	check(shut(first) and shut(second) and shut(waiting), "all closed")
 	for client: Client in [first, second]:
 		eq(client.messages.slice(1), [BYE_CLOSING] as Array[String], "bye")
 		eq(client.socket.get_close_reason(), "closing", "and with the close")
 	eq(waiting.messages, [] as Array[String], "a phone without a seat hears nothing")
+
+
+## A bye is said on purpose only: a close with no reason looks to the phone like a lost line.
+func test_a_close_with_no_reason_says_no_bye() -> void:
+	start()
+	var client := player()
+	_read_while([client], func() -> void: server.close())
+	check(shut(client), "closed")
+	eq(client.messages.slice(1), [] as Array[String], "no bye")
+	eq(client.socket.get_close_reason(), "", "nor with the close")
 
 
 func test_the_page_can_say_the_party_ended() -> void:
@@ -110,16 +122,78 @@ func test_leaving_the_tree_says_bye() -> void:
 	eq(client.messages.slice(1), [BYE_CLOSING] as Array[String], "bye")
 
 
-## Today's phone does not show a bye yet: it takes a closing host as before, and looks for it again.
-func test_the_join_client_still_looks_for_a_host_that_said_bye() -> void:
+## A phone seated at the fake host, its secret kept in `file`.
+func _seated_at_fake(file: FakeSecretFile) -> JoinClient:
 	var phone := facing_fake()
+	phone.secret_file = file
 	fake.say(Message.welcome(1, secret_text()))
 	check(reaches(phone, JoinClient.State.PLAYING), "seated")
+	return phone
+
+
+## 60 s of the game: past every wait between tries and the 30 s of looking. The fake takes any new connection.
+func _a_minute_passes() -> void:
+	for i in 40:
+		tick(1500)
+
+
+## The join has ended for `reason`: no new try, also after the app comes back, and the seat's secret is kept.
+func _check_ended(phone: JoinClient, file: FakeSecretFile, reason: String) -> void:
+	var changes: Array[int] = []
+	phone.state_changed.connect(func(state: JoinClient.State) -> void: changes.append(state))
+	_a_minute_passes()
+	phone.pause()
+	phone.resume()
+	_a_minute_passes()
+	eq([phone.state(), phone.problem()], [JoinClient.State.FAILED, reason], "still ended")
+	eq(changes, [] as Array[int], "nothing changed since")
+	eq(fake.accepted, 1, "no new try")
+	eq(file.kept, "ws://127.0.0.1:%d\n%s" % [fake.listener.get_local_port(), secret_text()], "secret kept")
+
+
+## The message alone ends the join; the close that follows it changes nothing.
+func _bye_ends_the_join(reason: String) -> void:
+	var file := FakeSecretFile.new()
+	var phone := _seated_at_fake(file)
+	fake.say(Message.bye(reason))
+	check(reaches(phone, JoinClient.State.FAILED), "ended by the bye: state %d" % phone.state())
+	eq(phone.problem(), reason, "why")
+	fake.socket.close(1000, reason)
+	_check_ended(phone, file, reason)
+
+
+func test_a_bye_that_the_party_ended_ends_the_join() -> void:
+	_bye_ends_the_join("ended")
+
+
+func test_a_bye_that_the_host_is_closing_ends_the_join() -> void:
+	_bye_ends_the_join("closing")
+
+
+## The engine drops a message it reads together with the close, so the close's own words say the bye too.
+func _close_alone_ends_the_join(reason: String) -> void:
+	var file := FakeSecretFile.new()
+	var phone := _seated_at_fake(file)
+	fake.socket.close(1000, reason)
+	check(reaches(phone, JoinClient.State.FAILED), "ended by the close: state %d" % phone.state())
+	eq(phone.problem(), reason, "why")
+	_check_ended(phone, file, reason)
+
+
+func test_a_close_that_says_ended_ends_the_join() -> void:
+	_close_alone_ends_the_join("ended")
+
+
+func test_a_close_that_says_closing_ends_the_join() -> void:
+	_close_alone_ends_the_join("closing")
+
+
+## Only a seated phone is told the party is over: one still joining goes on looking.
+func test_a_bye_before_the_welcome_ends_nothing() -> void:
+	var phone := facing_fake()
 	fake.say(Message.bye("closing"))
 	for i in 40:
 		tick(TICK_MS)
-	eq(phone.problem(), "", "the bye is no bad message")
+	eq([phone.state(), phone.problem()], [JoinClient.State.JOINING, ""], "still joining")
 	fake.socket.close(1000, "closing")
-	check(until(func() -> bool: return phone.state() != JoinClient.State.PLAYING), "noticed the close")
-	eq(phone.problem(), "", "no error of its own")
-	check(phone.state() != JoinClient.State.FAILED, "still trying")
+	check(reaches(phone, JoinClient.State.RECONNECTING), "looks again: state %d" % phone.state())
