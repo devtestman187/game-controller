@@ -1,0 +1,168 @@
+## The party host's save: when it is written and what it holds, a write that fails, and when it is removed.
+extends "res://tests/party_host_case.gd"
+
+## A folder that is never made, so that no file can be written in it.
+const NOWHERE_PATH := "res://build/probe/party_host_no_such_folder/party.json"
+## Host time for one turn of the lapse below: under the server's 4 s of silence.
+const LAPSE_TURN_MS := 3000
+## Turns until a gone phone is past the lobby's 30 s: 11 x 3 s = 33 s.
+const LAPSE_TURNS := 11
+
+
+func test_start_saves_the_party_with_each_phones_secret_hash() -> void:
+	open_room(2)
+	var first := first_answer(clients[0]).secret
+	var second := first_answer(clients[1]).secret
+	eq(saved(), {}, "nothing before the start")
+	check(screen(Asks.What.START), "started")
+	var data := saved()
+	eq(data.get("played"), 0.0, "no game yet")
+	eq(data.get("highest"), 2.0, "the counter")
+	eq(_hashes(data), [first.sha256_text(), second.sha256_text()], "hashes of the secrets")
+
+
+## The party still lists the player, whose 30 s are over on the link: joining must be closed before the save is made.
+func test_a_listed_player_whose_link_lapsed_keeps_the_secret_hash() -> void:
+	open_room(2)
+	var first := first_answer(clients[0]).secret
+	var second := first_answer(clients[1]).secret
+	drop(clients[1], 2)
+	for i in LAPSE_TURNS:
+		clients[0].socket.send_text(Codec.encode(Message.ping(i, false)))
+		clients[0].poll()
+		OS.delay_msec(LINE_MS)
+		server.step(LAPSE_TURN_MS)
+	eq(server.saved_players().size(), 1, "lapsed on the link")
+	check(screen(Asks.What.START), "started")
+	eq(_hashes(saved()), [first.sha256_text(), second.sha256_text()], "both still saved")
+
+
+func test_each_games_points_and_a_skip_are_saved() -> void:
+	open_room(1)
+	to_game()
+	check(pictures_to(Party.Phase.RESULTS), "results")
+	eq(saved().get("played"), 1.0, "one game")
+	var points := hosting.party.player(1).points
+	check(points > 0, "a finisher gets points")
+	eq(_first(saved()).get("points"), float(points), "points")
+	check(screen(Asks.What.NEXT), "board")
+	check(screen(Asks.What.NEXT), "card")
+	check(screen(Asks.What.SKIP), "skipped")
+	eq(saved().get("played"), 2.0, "the skipped game counts")
+
+
+func test_nothing_else_writes() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	remove_save()
+	check(screen(Asks.What.PAUSE), "paused")
+	check(screen(Asks.What.GO_ON), "goes on")
+	check(pictures_to(Party.Phase.GAME), "game")
+	check(screen(Asks.What.END), "ended")
+	picture()
+	eq(saved(), {}, "not written again")
+
+
+func test_a_failed_write_is_told_once_by_its_name_and_changes_nothing() -> void:
+	open_room(1)
+	check(FileAccess.open(NOWHERE_PATH, FileAccess.WRITE) == null, "cannot be written")
+	var expected := error_string(FileAccess.get_open_error())
+	var told_errors: Array[String] = []
+	hosting.save_failed.connect(func(name: String) -> void: told_errors.append(name))
+	hosting.save_path = NOWHERE_PATH
+	check(screen(Asks.What.START), "started")
+	for i in PING_EVERY:
+		picture()
+	eq(told_errors, [expected] as Array[String], "once, the error's name alone")
+	eq(hosting.party.phase, Party.Phase.CARD, "the party goes on")
+	eq(hosting.party.players.size(), 1, "with its player")
+
+
+func test_opening_a_lobby_leaves_a_waiting_save() -> void:
+	_save_a_party()
+	mount_host()
+	hosting.open_party()
+	arrive(join_text())
+	picture()
+	eq(saved().get("turn"), 4.0, "as it was")
+
+
+func test_new_party_removes_both_files() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	check(screen(Asks.What.END), "ended")
+	_write_second_file()
+	check(screen(Asks.What.FRESH), "new party")
+	check(not FileAccess.file_exists(SAVE_PATH), "the first file")
+	check(not FileAccess.file_exists(SAVE_PATH + SavedJson.SECOND_SUFFIX), "the second file")
+
+
+func test_saying_no_to_going_on_removes_both_files() -> void:
+	_save_a_party()
+	_write_second_file()
+	mount_host()
+	check(hosting.has_saved(), "there is one")
+	hosting.forget_saved()
+	check(not hosting.has_saved(), "gone")
+	check(not FileAccess.file_exists(SAVE_PATH), "the first file")
+	check(not FileAccess.file_exists(SAVE_PATH + SavedJson.SECOND_SUFFIX), "the second file")
+
+
+func test_leaving_at_the_end_says_ended_and_removes_the_save() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	check(screen(Asks.What.END), "ended")
+	eq(_leave_and_hear(clients[0]), Message.BYE_ENDED, "bye")
+	check(not FileAccess.file_exists(SAVE_PATH), "removed")
+
+
+func test_leaving_before_the_end_says_closing_and_keeps_the_save() -> void:
+	open_room(1)
+	check(screen(Asks.What.START), "started")
+	eq(_leave_and_hear(clients[0]), Message.BYE_CLOSING, "bye")
+	eq(saved().get("played"), 0.0, "kept")
+
+
+## The host leaves while the phone reads on a thread of its own, as a real phone does: one that only reads afterwards
+## gets the goodbye and the close together, and the engine then drops the message. Returns the reason it heard, or "".
+func _leave_and_hear(client: Client) -> String:
+	var reader := Thread.new()
+	reader.start(func() -> void:
+		for turn in MAX_TICKS:
+			client.poll()
+			OS.delay_msec(TICK_MS))
+	hosting.leave()
+	reader.wait_to_finish()
+	for text in client.messages:
+		var message := Codec.decode(text.to_utf8_buffer()).message
+		if message != null and message.type == Message.BYE:
+			return message.reason
+	return ""
+
+
+## A file another host left: turn 4, written by hand.
+func _save_a_party() -> void:
+	remove_save()
+	eq(SavedJson.write(SAVE_PATH, PartySave.VERSION, {
+		"length": 3, "turn": 4, "kinds": [Result.Game.RALLY], "played": 1, "highest": 1,
+		"players": [{
+			"number": 1, "seat": 1, "name": "Zoe",
+			"parts": {"color": 0, "body": 0, "face": 0, "head_top": 0, "extras": []},
+			"points": 3, "secret_hash": "",
+		}],
+	}), OK, "a save")
+
+
+func _write_second_file() -> void:
+	var file := FileAccess.open(SAVE_PATH + SavedJson.SECOND_SUFFIX, FileAccess.WRITE)
+	file.store_string("{}")
+
+
+func _first(data: Dictionary) -> Dictionary:
+	var players: Array = data.get("players", [])
+	return {} if players.is_empty() else players[0]
+
+
+func _hashes(data: Dictionary) -> Array:
+	var players: Array = data.get("players", [])
+	return players.map(func(player: Dictionary) -> String: return player["secret_hash"])

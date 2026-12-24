@@ -6,7 +6,13 @@ const PartyHost := preload("res://scripts/party/party_host.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const PartySave := preload("res://scripts/party/party_save.gd")
+const SavedJson := preload("res://scripts/party/saved_json.gd")
 
+## The tests' own file, never the game's user://party.json. Under the project, since some build shells cannot create
+## user://; git ignores build/.
+const SAVE_FOLDER := "res://build/probe/party_host_test"
+const SAVE_PATH := SAVE_FOLDER + "/party.json"
 ## The longest picture a race makes up in full.
 const RACE_PICTURE_MS := 100
 ## Phones ping this often, in pictures, so that the host's 4 s of silence never pass.
@@ -22,22 +28,56 @@ var _pictures := 0
 
 ## A new party with `count` phones in its lobby, at seats and numbers 1, 2, 3...
 func open_room(count: int) -> void:
+	remove_save()
+	mount_host()
+	hosting.open_party()
+	for i in count:
+		arrive(join_text())
+
+
+## A started server with a party host on it that saves to the tests' own file, and no party yet.
+func mount_host() -> void:
 	start()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	hosting = PartyHost.new(server, rng)
+	hosting.save_path = SAVE_PATH
 	tree.root.add_child(hosting)
 	hosting.options.laps = 1
 	hosting.options.car_speed = 5.0
-	hosting.open_party()
-	for i in count:
-		arrive(join_text())
+
+
+## The app ends without a word: the host and the server go, the saved file stays.
+func drop_host() -> void:
+	for client in clients:
+		client.socket.close(-1)
+	clients.clear()
+	tree.root.remove_child(hosting)
+	hosting.free()
+	hosting = null
+	server.close()
+	server.free()
+	server = null
+
+
+## Also makes the folder, so that a test can write a file there.
+func remove_save() -> void:
+	DirAccess.make_dir_recursive_absolute(SAVE_FOLDER)
+	for path: String in [SAVE_PATH, SAVE_PATH + SavedJson.SECOND_SUFFIX]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+
+
+## The saved fields; empty when there is no whole save.
+func saved() -> Dictionary:
+	return SavedJson.read(SAVE_PATH, PartySave.VERSION)
 
 
 func unmount() -> void:
 	if hosting != null:
 		tree.root.remove_child(hosting)
 		hosting.free()
+	remove_save()
 	super()
 
 

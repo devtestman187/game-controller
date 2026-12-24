@@ -12,9 +12,19 @@ const Asks := preload("res://scripts/party/party_asks.gd")
 const Phones := preload("res://scripts/party/party_phones.gd")
 const PartyRally := preload("res://scripts/party/party_rally.gd")
 const Result := preload("res://scripts/party/party_result.gd")
+const PartySave := preload("res://scripts/party/party_save.gd")
+const SavedJson := preload("res://scripts/party/saved_json.gd")
+const Names := preload("res://scripts/party/party_names.gd")
+const SeatPlayer := preload("res://scripts/join/seat_player.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
 const CAP := 4
+
+## A write or removal of the save failed. Only the error's name, never anything of a player.
+signal save_failed(error_name: String)
+
+## Where the party is saved (the plan's "Saving").
+var save_path := "user://party.json"
 
 ## Null until a party is opened.
 var party: Party
@@ -28,6 +38,8 @@ var _rng: RandomNumberGenerator
 var _phones: Phones
 var _rally := PartyRally.new()
 var _joining_closed := false
+## Set by the party's save_due, which comes before joining is closed; written afterwards.
+var _save_due := false
 
 
 ## `rng` is the chance for the party, its names and each race.
@@ -72,6 +84,41 @@ func open_party() -> void:
 	_take(Party.new(offered, _rng))
 
 
+## Whether there is a party to go on with.
+func has_saved() -> bool:
+	return _read_saved() != null
+
+
+## Goes on with the saved party, instead of open_party() and before the server's first step. False when there is no
+## whole save or the server refuses its seats: then there is no party and the file stays.
+func go_on_saved() -> bool:
+	var saved := _read_saved()
+	if saved == null:
+		return false
+	_server.set_cap(CAP)
+	if not _server.restore(_seats_of(saved), saved.highest_number):
+		return false
+	# The seats come back with joining closed.
+	_joining_closed = true
+	_take(saved)
+	saved.resume()
+	_follow_party()
+	return true
+
+
+## The person says no to going on; also done for a New party and on leaving at the end.
+func forget_saved() -> void:
+	_report(SavedJson.remove(save_path))
+
+
+## Leaves on purpose: the phones are told why. A party that is over is not kept.
+func leave() -> void:
+	var over := party != null and party.phase == Party.Phase.END
+	if over:
+		forget_saved()
+	_server.close(Message.BYE_ENDED if over else Message.BYE_CLOSING)
+
+
 ## One picture: the phones are heard, the party and then the race move on, a finished race gives its result, and only
 ## then are the phones told.
 func step(delta_ms: int, exact_s := HostRace.AS_WHOLE_MS) -> void:
@@ -92,6 +139,8 @@ func ask(what: Asks.What, turn: int) -> bool:
 
 func _take(next: Party) -> void:
 	party = next
+	_save_due = false
+	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)
 
 
@@ -104,6 +153,47 @@ func _follow_party() -> void:
 	elif party.phase != Party.Phase.RESULTS and race.session != null:
 		race.stop()
 	race.paused = party.paused
+	if _save_due:
+		_write()
+
+
+# Only from _follow_party, so that joining is closed: before that the server leaves out a listed player whose link has
+# lapsed, and with them the secret's hash.
+func _write() -> void:
+	_save_due = false
+	for seated in _server.saved_players():
+		var player := party.player(seated.number)
+		if player != null:
+			player.secret_hash = seated.secret_hash
+	_report(SavedJson.write(save_path, PartySave.VERSION, PartySave.to_data(party)))
+
+
+func _report(error: Error) -> void:
+	if error != OK:
+		save_failed.emit(error_string(error))
+
+
+## The saved party, or null. A name the rules refuse refuses it all.
+func _read_saved() -> Party:
+	var saved := PartySave.from_data(SavedJson.read(save_path, PartySave.VERSION), _rng)
+	if saved == null:
+		return null
+	for player in saved.players:
+		player.name = Names.clean(player.name)
+		if player.name == "":
+			return null
+	return saved
+
+
+func _seats_of(saved: Party) -> Array[SeatPlayer]:
+	var seats: Array[SeatPlayer] = []
+	for player in saved.players:
+		var seat := SeatPlayer.new()
+		seat.number = player.number
+		seat.seat = player.seat
+		seat.secret_hash = player.secret_hash
+		seats.append(seat)
+	return seats
 
 
 # Open in the lobby; else only for the party's own numbers.
@@ -113,7 +203,9 @@ func _follow_joining() -> void:
 		return
 	_joining_closed = closed
 	if not closed:
+		# Back to the lobby from a party: that is New party, so the old one is not to be gone on with.
 		_server.open_joining()
+		forget_saved()
 		return
 	var numbers: Array[int] = []
 	for player in party.players:
@@ -128,6 +220,11 @@ func _give_result() -> void:
 	var result := _rally.read(race.session, party.players)
 	if result != null:
 		party.game_done(result)
+		_follow_party()
+
+
+func _on_save_due() -> void:
+	_save_due = true
 
 
 func _on_joined(seat: int) -> void:
