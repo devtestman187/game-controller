@@ -111,7 +111,7 @@ func raw_status(raw: StreamPeerTCP) -> StreamPeerTCP.Status:
 
 
 func refused(reason: String) -> Array[String]:
-	return ['{"v":2,"t":"refused","reason":"%s"}' % reason]
+	return ['{"v":3,"t":"refused","reason":"%s"}' % reason]
 
 
 func port_is_free(port: int) -> bool:

@@ -45,7 +45,7 @@ func test_a_message_over_the_socket_limit_ends_the_connection() -> void:
 
 func test_an_encoded_object_is_refused() -> void:
 	var player := facing_fake()
-	fake.socket.send_text('{"v":2,"t":"welcome","seat":Object(Node),"secret":"%s"}' % secret_text())
+	fake.socket.send_text('{"v":3,"t":"welcome","seat":Object(Node),"secret":"%s"}' % secret_text())
 	_ends_as_bad(player)
 
 
@@ -78,7 +78,7 @@ func test_states_no_newer_than_the_last_are_dropped() -> void:
 
 func test_another_version_is_reported_as_such() -> void:
 	var player := facing_fake()
-	fake.socket.send_text(Codec.encode(Message.welcome(1, secret_text())).replace('"v":2', '"v":3'))
+	fake.socket.send_text(Codec.encode(Message.welcome(1, secret_text())).replace('"v":3', '"v":4'))
 	check(reaches(player, JoinClient.State.FAILED), "gives up")
 	eq(player.problem(), "wrong_version", "reason")
 
@@ -124,4 +124,4 @@ func test_pings_about_once_a_second() -> void:
 	player.step(999)
 	eq(_fake_hears(), [] as Array[String], "none before 1 s")
 	player.step(1)
-	eq(_fake_hears(), ['{"v":2,"t":"ping","id":2,"reply":false}'] as Array[String], "one at 1 s")
+	eq(_fake_hears(), ['{"v":3,"t":"ping","id":2,"reply":false}'] as Array[String], "one at 1 s")

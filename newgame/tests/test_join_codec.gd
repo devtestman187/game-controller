@@ -23,21 +23,21 @@ func _writes(message: Message, want: String) -> void:
 
 
 func test_join_with_a_code() -> void:
-	var text := '{"v":2,"t":"join","code":"0042"}'
+	var text := '{"v":3,"t":"join","code":"0042"}'
 	_writes(Message.join_with_code("0042"), text)
 	var message := _read(text)
 	eq([message.type, message.code, message.secret], ["join", "0042", ""], "join")
 
 
 func test_join_with_a_secret() -> void:
-	var text := '{"v":2,"t":"join","secret":"%s"}' % SECRET
+	var text := '{"v":3,"t":"join","secret":"%s"}' % SECRET
 	_writes(Message.join_with_secret(SECRET), text)
 	var message := _read(text)
 	eq([message.type, message.code, message.secret], ["join", "", SECRET], "join")
 
 
 func test_welcome() -> void:
-	var text := '{"v":2,"t":"welcome","seat":8,"secret":"%s"}' % SECRET
+	var text := '{"v":3,"t":"welcome","seat":8,"secret":"%s"}' % SECRET
 	_writes(Message.welcome(8, SECRET), text)
 	var message := _read(text)
 	eq([message.type, message.seat, message.secret], ["welcome", 8, SECRET], "welcome")
@@ -46,21 +46,21 @@ func test_welcome() -> void:
 func test_every_refusal_reason() -> void:
 	for reason: String in ["wrong_code", "too_many_attempts", "wrong_version", "full", "unknown_secret",
 			"bad_message"]:
-		var text := '{"v":2,"t":"refused","reason":"%s"}' % reason
+		var text := '{"v":3,"t":"refused","reason":"%s"}' % reason
 		_writes(Message.refused(reason), text)
 		var message := _read(text)
 		eq([message.type, message.reason], ["refused", reason], reason)
 
 
 func test_input() -> void:
-	var text := '{"v":2,"t":"input","seq":5,"x":0.5,"y":-1,"buttons":3}'
+	var text := '{"v":3,"t":"input","seq":5,"x":0.5,"y":-1,"buttons":3}'
 	_writes(Message.input(5, 0.5, -1.0, 3), text)
 	var message := _read(text)
 	eq([message.type, message.seq, message.x, message.y, message.buttons], ["input", 5, 0.5, -1.0, 3], "input")
 
 
 func test_state() -> void:
-	var text := '{"v":2,"t":"state","seq":9,"ack":7}'
+	var text := '{"v":3,"t":"state","seq":9,"ack":7}'
 	_writes(Message.state(9, 7), text)
 	var message := _read(text)
 	eq([message.type, message.seq, message.ack], ["state", 9, 7], "state")
@@ -68,16 +68,16 @@ func test_state() -> void:
 
 func test_ping_and_its_answer() -> void:
 	for answer: bool in [false, true]:
-		var text := '{"v":2,"t":"ping","id":12,"reply":%s}' % str(answer)
+		var text := '{"v":3,"t":"ping","id":12,"reply":%s}' % str(answer)
 		_writes(Message.ping(12, answer), text)
 		var message := _read(text)
 		eq([message.type, message.id, message.reply], ["ping", 12, answer], "ping")
 
 
-func test_the_wire_version_is_two() -> void:
-	eq(Codec.VERSION, 2, "the wire version")
-	var decoded := Codec.decode('{"v":1,"t":"ping","id":1,"reply":false}'.to_utf8_buffer())
-	eq(decoded.bad_field, "v", "version 1 is refused")
+func test_the_wire_version_is_three() -> void:
+	eq(Codec.VERSION, 3, "the wire version")
+	var decoded := Codec.decode('{"v":2,"t":"ping","id":1,"reply":false}'.to_utf8_buffer())
+	eq(decoded.bad_field, "v", "version 2 is refused")
 
 
 ## The field a message is refused for, when the packet is sent as text.
@@ -89,15 +89,15 @@ func _refused_field(text: String) -> String:
 ## picture's name is refused at each one, so a host cannot put words or links on a phone's screen.
 func test_every_text_field_a_host_sends_takes_only_its_fixed_set() -> void:
 	var free := "see http://example.com"
-	eq(_refused_field('{"v":2,"t":"refused","reason":"%s"}' % free), "reason", "reason")
-	eq(_refused_field('{"v":2,"t":"refused","reason":"wrong_code "}'), "reason", "reason with a space")
-	eq(_refused_field('{"v":2,"t":"race","phase":"%s","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}' % free),
+	eq(_refused_field('{"v":3,"t":"refused","reason":"%s"}' % free), "reason", "reason")
+	eq(_refused_field('{"v":3,"t":"refused","reason":"wrong_code "}'), "reason", "reason with a space")
+	eq(_refused_field('{"v":3,"t":"race","phase":"%s","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}' % free),
 			"phase", "phase")
-	eq(_refused_field('{"v":2,"t":"welcome","seat":1,"secret":"%s"}' % free), "secret", "secret")
-	eq(_refused_field('{"v":2,"t":"welcome","seat":1,"secret":"%s"}' % SECRET.to_upper()), "secret",
+	eq(_refused_field('{"v":3,"t":"welcome","seat":1,"secret":"%s"}' % free), "secret", "secret")
+	eq(_refused_field('{"v":3,"t":"welcome","seat":1,"secret":"%s"}' % SECRET.to_upper()), "secret",
 			"secret in capitals")
-	eq(_refused_field('{"v":2,"t":"join","code":"%s"}' % free), "code", "code")
-	eq(_refused_field('{"v":2,"t":"join","code":"12a4"}'), "code", "code with a letter")
+	eq(_refused_field('{"v":3,"t":"join","code":"%s"}' % free), "code", "code")
+	eq(_refused_field('{"v":3,"t":"join","code":"12a4"}'), "code", "code with a letter")
 
 
 func test_whole_numbers_are_written_without_a_point() -> void:

@@ -89,13 +89,13 @@ func lines(events: Array[HostEvent]) -> Array[String]:
 ## The two events of a seat given out; `secret_byte` is the two hex digits the secret repeats.
 func welcomed(connection: int, seat: int, secret_byte: String) -> Array[String]:
 	return [
-		'send %d {"v":2,"t":"welcome","seat":%d,"secret":"%s"}' % [connection, seat, secret_byte.repeat(16)],
+		'send %d {"v":3,"t":"welcome","seat":%d,"secret":"%s"}' % [connection, seat, secret_byte.repeat(16)],
 		"joined %d on %d" % [seat, connection],
 	]
 
 
 func refusal(connection: int, reason: String) -> String:
-	return 'send %d {"v":2,"t":"refused","reason":"%s"}' % [connection, reason]
+	return 'send %d {"v":3,"t":"refused","reason":"%s"}' % [connection, reason]
 
 
 ## Turned away and shut.

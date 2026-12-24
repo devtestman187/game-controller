@@ -10,6 +10,21 @@ const INPUT := "input"
 const STATE := "state"
 const PING := "ping"
 const RACE := "race"
+## The party: a phone says its name and asks for something; the host tells where the party is, and says goodbye.
+const HELLO := "hello"
+const ASK := "ask"
+const PARTY := "party"
+const BYE := "bye"
+
+## What a phone can ask for. It is only a request: who asks comes from the connection.
+const WHATS: Array[String] = ["ready", "unready", "start", "next", "pause", "go_on", "skip", "end", "again", "fresh"]
+const PARTY_PHASES: Array[String] = ["lobby", "card", "game", "results", "board", "end"]
+## The next or present game's kind; empty when there is none.
+const KINDS: Array[String] = ["", "rally", "shape"]
+## Why a host says goodbye on purpose, so a phone does not take it for a lost link.
+const BYE_ENDED := "ended"
+const BYE_CLOSING := "closing"
+const BYE_REASONS: Array[String] = [BYE_ENDED, BYE_CLOSING]
 
 ## The race phases a host can show a phone: waiting for the next race, the countdown, the race, the places.
 const PHASE_WAIT := "wait"
@@ -27,7 +42,10 @@ const UNKNOWN_SECRET := "unknown_secret"
 const BAD_MESSAGE := "bad_message"
 ## This device typed too many wrong codes: its codes are not looked at for a while.
 const WAIT := "wait"
-const REASONS: Array[String] = [WRONG_CODE, TOO_MANY_ATTEMPTS, WRONG_VERSION, FULL, UNKNOWN_SECRET, BAD_MESSAGE, WAIT]
+## A party is on: the phone gets in when a lobby opens.
+const PARTY_ON := "party_on"
+const REASONS: Array[String] = [WRONG_CODE, TOO_MANY_ATTEMPTS, WRONG_VERSION, FULL, UNKNOWN_SECRET, BAD_MESSAGE, WAIT,
+	PARTY_ON]
 
 var type := ""
 ## A join carries one of these two: the host's code the first time, the seat's secret to come back.
@@ -54,11 +72,28 @@ var lap := 0
 var laps := 0
 var bolts := 0
 var color := 0
+## A hello's name, and a party's who (empty for nobody), in the wire form of scripts/party/party_names.gd.
+var name := ""
+var who := ""
+## An ask: what, and the party's turn it was made in. A turn only goes up, and by 1000 on a restored save.
+var what := ""
+var turn := 0
+## A party message. It also uses turn, phase (PARTY_PHASES), place (0 for none yet) and who.
+var paused := false
+## Whether this phone's player leads.
+var lead := false
+## The game number of how many games; 0 before the first.
+var game := 0
+var games := 0
+var kind := ""
+## This player's points, and those of them gained in the last game.
+var points := 0
+var gain := 0
 
 
-static func _of(kind: String) -> Message:
+static func _of(of_type: String) -> Message:
 	var message := Message.new()
-	message.type = kind
+	message.type = of_type
 	return message
 
 
@@ -107,4 +142,28 @@ static func ping(ping_id: int, is_reply: bool) -> Message:
 	var message := _of(PING)
 	message.id = ping_id
 	message.reply = is_reply
+	return message
+
+
+static func hello(wire_name: String) -> Message:
+	var message := _of(HELLO)
+	message.name = wire_name
+	return message
+
+
+static func ask(request: String, in_turn: int) -> Message:
+	var message := _of(ASK)
+	message.what = request
+	message.turn = in_turn
+	return message
+
+
+## The host fills in the fields, as it does for a race message.
+static func party() -> Message:
+	return _of(PARTY)
+
+
+static func bye(why: String) -> Message:
+	var message := _of(BYE)
+	message.reason = why
 	return message

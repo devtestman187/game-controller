@@ -146,7 +146,7 @@ func test_a_phone_without_a_car_is_told_to_wait() -> void:
 	_picture(10)
 	race.start(_short(), SEED)
 	_picture(100)
-	var want := '{"v":2,"t":"race","phase":"wait","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}'
+	var want := '{"v":3,"t":"race","phase":"wait","place":1,"of":1,"lap":0,"laps":1,"bolts":0,"color":0}'
 	eq(sent.filter(func(e: Array) -> bool: return e[1] == 5)[0][2], want, "seat 5")
 
 

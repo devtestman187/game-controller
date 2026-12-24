@@ -1,5 +1,5 @@
 ## Words from the other side that no good partner sends now: a race message before the welcome, a flood of them, and
-## wire version 1 (the version before this one) from a phone or from a host.
+## wire version 1 (an older version) from a phone or from a host.
 extends "res://tests/join_client_case.gd"
 
 ## Far more than the host's 10 a second.
@@ -79,7 +79,7 @@ func test_a_flood_of_race_messages_leaves_the_phone_playing_and_up_to_date() -> 
 
 
 func _version_1(message: Message) -> String:
-	return Codec.encode(message).replace('"v":2', '"v":1')
+	return Codec.encode(message).replace('"v":3', '"v":1')
 
 
 func test_a_version_1_welcome_or_refusal_is_reported_as_another_version() -> void:
@@ -96,7 +96,7 @@ func test_a_version_1_welcome_or_refusal_is_reported_as_another_version() -> voi
 func test_a_version_1_phone_is_refused_and_the_close_says_why() -> void:
 	start()
 	var client := connect_client()
-	client.socket.send_text(join_text().replace('"v":2', '"v":1'))
+	client.socket.send_text(join_text().replace('"v":3', '"v":1'))
 	check(shut(client), "closed")
 	eq(client.messages, refused("wrong_version"), "refusal")
 	eq(client.socket.get_close_reason(), "wrong_version", "reason of the close")

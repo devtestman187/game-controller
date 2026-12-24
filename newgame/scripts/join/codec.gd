@@ -1,13 +1,14 @@
-## Join messages to and from the wire: one flat JSON object a packet, {"v":2,"t":<type>, ...that type's fields}.
+## Join messages to and from the wire: one flat JSON object a packet, {"v":3,"t":<type>, ...that type's fields}.
 ## A packet comes from another device, so everything in it is checked and it only ever becomes numbers, strings
 ## and booleans: the engine's object decoders are never used.
 extends RefCounted
 
 const Message := preload("res://scripts/join/message.gd")
 const Decoded := preload("res://scripts/join/decoded.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 
-const VERSION := 2
-## The longest real message is near 120 bytes; checked before anything is parsed.
+const VERSION := 3
+## The longest real message, a party's, is under 200 bytes; checked before anything is parsed.
 const MAX_BYTES := 256
 const SEATS := 8
 ## 2^31 - 1: a year of 60 messages a second stays under it.
@@ -20,6 +21,11 @@ const RACE_MAX_LAPS := 99
 ## own copy so it does not depend on the rally track's data.
 const RACE_MAX_BOLTS := 594
 const RACE_MAX_COLOR := 3
+## Party limits. Games: the longest party is 7. Points: three digits, far above 7 games with the last one double.
+## Gain: what one game gave, two digits. A turn takes 0 to MAX_COUNT, as it jumps by 1000 on every restored save.
+const PARTY_MAX_GAMES := 7
+const PARTY_MAX_POINTS := 999
+const PARTY_MAX_GAIN := 99
 const CODE_DIGITS := 4
 const SECRET_CHARS := 32
 ## A refused field's name is the sender's own text, so it is cut before it can reach a log.
@@ -40,7 +46,13 @@ const FIELDS: Dictionary[String, Array] = {
 	Message.STATE: ["seq", "ack"],
 	Message.PING: ["id", "reply"],
 	Message.RACE: ["phase", "place", "of", "lap", "laps", "bolts", "color"],
+	Message.HELLO: ["name"],
+	Message.ASK: ["what", "turn"],
+	Message.PARTY: ["turn", "phase", "paused", "lead", "game", "games", "kind", "place", "points", "gain", "who"],
+	Message.BYE: ["reason"],
 }
+## These share field names with other types (phase, place, reason) but not their ranges.
+const PARTY_TYPES: Array[String] = [Message.HELLO, Message.ASK, Message.PARTY, Message.BYE]
 
 
 ## How many messages were made into text, so a test can tell that none is made only to be thrown away.
@@ -82,15 +94,18 @@ static func _read(kind: String, data: Dictionary) -> Decoded:
 	out.message = Message.new()
 	out.message.type = kind
 	for field: String in fields:
-		if not data.has(field) or not _is_valid(field, data[field]):
+		if not data.has(field) or not _is_valid(kind, field, data[field]):
 			return _refuse(field)
 		out.message.set(field, data[field])
 	var late := _out_of_order(kind, out.message)
 	return _refuse(late) if late != "" else out
 
 
-## A race's place is at most its number of cars, and its lap at most its laps. Each is checked against the other field.
+## A race's place is at most its number of cars, its lap at most its laps, and a party's game at most its games.
+## Each is checked against the other field.
 static func _out_of_order(kind: String, message: Message) -> String:
+	if kind == Message.PARTY and message.game > message.games:
+		return "game"
 	if kind != Message.RACE:
 		return ""
 	if message.place > message.of:
@@ -113,7 +128,9 @@ static func is_plain(packet: PackedByteArray) -> bool:
 	return true
 
 
-static func _is_valid(field: String, value: Variant) -> bool:
+static func _is_valid(kind: String, field: String, value: Variant) -> bool:
+	if PARTY_TYPES.has(kind):
+		return _is_valid_party(field, value)
 	match field:
 		"seat":
 			return _is_whole(value, 1, SEATS)
@@ -146,6 +163,46 @@ static func _is_valid(field: String, value: Variant) -> bool:
 		"color":
 			return _is_whole(value, 0, RACE_MAX_COLOR)
 	return false
+
+
+## The fields of hello, ask, party and bye.
+static func _is_valid_party(field: String, value: Variant) -> bool:
+	match field:
+		"name":
+			return _is_name(value)
+		"who":
+			return (typeof(value) == TYPE_STRING and value == "") or _is_name(value)
+		"what":
+			return typeof(value) == TYPE_STRING and Message.WHATS.has(value)
+		"turn":
+			return _is_whole(value, 0, MAX_COUNT)
+		"phase":
+			return typeof(value) == TYPE_STRING and Message.PARTY_PHASES.has(value)
+		"paused", "lead":
+			return typeof(value) == TYPE_BOOL
+		"game":
+			return _is_whole(value, 0, PARTY_MAX_GAMES)
+		"games":
+			return _is_whole(value, 1, PARTY_MAX_GAMES)
+		"kind":
+			return typeof(value) == TYPE_STRING and Message.KINDS.has(value)
+		"place":
+			return _is_whole(value, 0, SEATS)
+		"points":
+			return _is_whole(value, 0, PARTY_MAX_POINTS)
+		"gain":
+			return _is_whole(value, 0, PARTY_MAX_GAIN)
+		"reason":
+			return typeof(value) == TYPE_STRING and Message.BYE_REASONS.has(value)
+	return false
+
+
+## A name in its wire form, checked with every rule of names.
+static func _is_name(value: Variant) -> bool:
+	if typeof(value) != TYPE_STRING:
+		return false
+	var wire: String = value
+	return Names.from_wire(wire) != ""
 
 
 ## Infinity falls outside every range, so it needs no check of its own.
