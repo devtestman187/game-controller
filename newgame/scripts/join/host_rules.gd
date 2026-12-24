@@ -11,6 +11,7 @@ const HostGate := preload("res://scripts/join/host_gate.gd")
 const Seats := preload("res://scripts/join/seats.gd")
 const Player := preload("res://scripts/join/seat_player.gd")
 const Peer := preload("res://scripts/join/host_peer.gd")
+const Names := preload("res://scripts/party/party_names.gd")
 
 ## A connection that sends nothing for longer than this is gone.
 const SILENCE_MS := 4000
@@ -122,11 +123,13 @@ func receive(connection: int, packet: PackedByteArray) -> Array[HostEvent]:
 			return _join(connection, message)
 		Message.INPUT:
 			return _input(connection, peer, message)
+		Message.HELLO, Message.ASK when peer.seat != 0:
+			return [_request(connection, peer.seat, message)]
 		Message.PING:
 			if message.reply:
 				return []
 			return [_send(connection, Message.ping(message.id, true))]
-	# A second join, or a message only a host sends.
+	# A second join, a hello or ask before a seat, or a message only a host sends.
 	return _turn_away(connection, Message.BAD_MESSAGE)
 
 
@@ -182,6 +185,9 @@ func _join(connection: int, message: Message) -> Array[HostEvent]:
 		_gate.wrong(address, _now_ms)
 		return _turn_away(connection, reason)
 	_gate.right(address)
+	# Only after the code is judged: who cannot type it learns nothing of the party.
+	if _seats.is_closed():
+		return _turn_away(connection, Message.PARTY_ON)
 	var bytes: PackedByteArray = _random.call(SECRET_BYTES)
 	var secret := bytes.hex_encode()
 	var seat := _seats.take(connection, _now_ms, secret)
@@ -221,6 +227,18 @@ func _input(connection: int, peer: Peer, message: Message) -> Array[HostEvent]:
 	var event := _event(HostEvent.Kind.INPUT, connection, peer.seat)
 	event.message = message
 	return [event]
+
+
+## A seated phone's hello or ask, handed up unjudged. Who sent it comes from the connection alone.
+func _request(connection: int, seat: int, message: Message) -> HostEvent:
+	var hello := message.type == Message.HELLO
+	var event := _event(HostEvent.Kind.HELLO if hello else HostEvent.Kind.ASK, connection, seat)
+	event.number = _seats.number_of(connection)
+	if hello:
+		event.name = Names.from_wire(message.name)
+	else:
+		event.message = message
+	return event
 
 
 func _turn_away(connection: int, reason: String) -> Array[HostEvent]:

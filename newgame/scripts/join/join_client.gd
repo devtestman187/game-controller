@@ -268,7 +268,8 @@ func _receive(packet: PackedByteArray) -> void:
 			# One that comes before the welcome changes nothing; the host says it again.
 			if _state == State.PLAYING:
 				race_received.emit(message)
-		Message.PING:
+		# A bye changes nothing yet: the close that follows it is taken as a lost line.
+		Message.PING, Message.BYE:
 			pass
 		_:
 			# A message only a player sends, or one nobody asked for.

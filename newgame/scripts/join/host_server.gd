@@ -25,6 +25,9 @@ signal player_joined(seat: int)
 ## The game releases everything the player held.
 signal player_gone(seat: int)
 signal player_input(seat: int, message: Message)
+## A seated phone's hello and ask, by player number: requests only, for the page to judge. A name is never logged.
+signal player_named(player: int, name: String)
+signal player_asked(player: int, what: String, turn: int)
 ## A state was not sent: the phone is too far behind.
 signal state_skipped(seat: int)
 ## A packet from the seat's phone was thrown away for its size.
@@ -111,12 +114,34 @@ func player_of(seat: int) -> int:
 	return _rules.player_of(connection_of(seat)) if _listener.is_listening() else 0
 
 
-func close() -> void:
+## A party message for the player of this number. False when they have no phone here, or it is too far behind.
+func send_party(player: int, message: Message) -> bool:
+	for seat: int in _seats:
+		if player_of(seat) == player:
+			return send_race(seat, message)
+	return false
+
+
+## Says bye to every seated phone first. `reason` is Message.BYE_CLOSING, or BYE_ENDED when the page ends the party.
+func close(reason := Message.BYE_CLOSING) -> void:
 	if not _listener.is_listening():
 		return
 	_listener.stop()
 	answerer.close()
+	var seated: Array[Link] = []
+	for connection: int in _seats.values():
+		seated.append(_links[connection])
+	for link in seated:
+		link.send(Codec.encode(Message.bye(reason)))
+		link.socket.poll()
+	# The engine's client drops a message it reads together with the close (see host_link.gd), and this node may be
+	# leaving the tree with no further step, so the wait is here: once, and only with a phone to tell.
+	if not seated.is_empty():
+		OS.delay_msec(Link.LINGER_MS)
 	_apply(_rules.shut_down())
+	# After the rules' closes, which carry no reason: a phone that loses the message still reads it with the close.
+	for link in seated:
+		link.begin_close(reason)
 	for link: Link in _links.values():
 		link.shut()
 	_links.clear()
@@ -200,3 +225,7 @@ func _apply(events: Array[HostEvent]) -> void:
 				player_gone.emit(event.seat)
 			HostEvent.Kind.INPUT:
 				player_input.emit(event.seat, event.message)
+			HostEvent.Kind.HELLO:
+				player_named.emit(event.number, event.name)
+			HostEvent.Kind.ASK:
+				player_asked.emit(event.number, event.message.what, event.message.turn)
