@@ -1,0 +1,19 @@
+## One player of a party. Data only.
+extends RefCounted
+
+const Look := preload("res://scripts/party/party_look.gd")
+
+## The number that stands for a computer car: real players count from 1 (seat_player.gd).
+const COMPUTER := 0
+
+var number := COMPUTER
+var seat := 0
+var name := ""
+var look := Look.new()
+var points := 0
+## The SHA-256 of the secret the player's phone comes back with, as 64 lowercase hex; empty for a player with no phone.
+var secret_hash := ""
+var here := false
+var ready := false
+## How long the player has been away; means something only while not here.
+var away_ms := 0

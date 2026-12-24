@@ -1,0 +1,192 @@
+## A party as plain data and back. No file access: saved_json.gd does that. A save comes from a file anybody may have
+## changed, so every field is checked by type and range before it is believed, and one bad field refuses it all.
+extends RefCounted
+
+const Party := preload("res://scripts/party/party.gd")
+const Player := preload("res://scripts/party/party_player.gd")
+const Look := preload("res://scripts/party/party_look.gd")
+const Result := preload("res://scripts/party/party_result.gd")
+
+## The version of these fields, for saved_json.gd.
+const VERSION := 1
+## A restored party starts this far past the saved turn, so a request made before the restart is dropped.
+const RESTORED_TURN_STEP := 1000
+## Far more than any party reaches, and still exact as the float JSON reads it as.
+const MAX_TURN := 1000000000
+const MAX_NUMBER := 1000000
+## The readability rules are written for three-digit points.
+const MAX_POINTS := 999
+## The plan's longest name.
+const MAX_NAME_LENGTH := 10
+## A look part is one choice out of a short list.
+const MAX_PART := 255
+const MAX_EXTRAS := 16
+## A SHA-256 as hex.
+const HASH_LENGTH := 64
+const HEX_DIGITS := "0123456789abcdef"
+const FIELDS: Array[String] = ["length", "turn", "kinds", "played", "highest", "players"]
+const PLAYER_FIELDS: Array[String] = ["number", "seat", "name", "parts", "points", "secret_hash"]
+const PART_NAMES: Array[String] = ["color", "body", "face", "head_top"]
+
+
+static func to_data(party: Party) -> Dictionary:
+	var players: Array = []
+	for player in party.players:
+		players.append(_player_data(player))
+	return {
+		"length": party.length, "turn": party.turn, "kinds": party.kinds.duplicate(), "played": party.games_played,
+		"highest": party.highest_number, "players": players,
+	}
+
+
+## The saved party with everybody away, on the board or, with every game played, at the end; null when the data is
+## not wholly believed.
+static func from_data(data: Dictionary, rng: RandomNumberGenerator) -> Party:
+	if not _has_exactly(data, FIELDS):
+		return null
+	var length: Variant = data["length"]
+	if not _is_whole(length, 0, MAX_TURN) or not Party.LENGTHS.has(int(length)):
+		return null
+	var kinds := _kinds(data["kinds"])
+	var bounds_ok := _is_whole(data["turn"], 0, MAX_TURN) and _is_whole(data["played"], 0, int(length)) \
+			and _is_whole(data["highest"], 1, MAX_NUMBER)
+	if kinds.is_empty() or not bounds_ok:
+		return null
+	var players := _players(data["players"], int(data["highest"]))
+	if players.is_empty():
+		return null
+	var party := Party.new(kinds, rng)
+	party.length = int(length)
+	party.turn = int(data["turn"]) + RESTORED_TURN_STEP
+	party.games_played = int(data["played"])
+	party.highest_number = int(data["highest"])
+	party.players = players
+	party.phase = Party.Phase.END if party.games_played >= party.length else Party.Phase.BOARD
+	return party
+
+
+static func _player_data(player: Player) -> Dictionary:
+	var look := player.look
+	return {
+		"number": player.number, "seat": player.seat, "name": player.name,
+		"parts": {
+			"color": look.color, "body": look.body, "face": look.face, "head_top": look.head_top,
+			"extras": look.extras.duplicate(),
+		},
+		"points": player.points, "secret_hash": player.secret_hash,
+	}
+
+
+## The games in the order they take turns; empty when not believed.
+static func _kinds(value: Variant) -> Array[int]:
+	var kinds: Array[int] = []
+	if not value is Array:
+		return kinds
+	var list: Array = value
+	var longest: int = Party.LENGTHS.max()
+	if list.size() > longest:
+		return kinds
+	for kind: Variant in list:
+		if not _is_whole(kind, 0, Result.Game.size() - 1):
+			return [] as Array[int]
+		kinds.append(int(kind))
+	return kinds
+
+
+## Empty when the list or any player in it is not believed, or two share a number or a seat.
+static func _players(value: Variant, highest: int) -> Array[Player]:
+	var none: Array[Player] = []
+	if not value is Array:
+		return none
+	var list: Array = value
+	if list.size() > Party.SEATS:
+		return none
+	var players: Array[Player] = []
+	for entry: Variant in list:
+		var player := _player(entry, highest)
+		if player == null:
+			return none
+		for other in players:
+			if other.number == player.number or other.seat == player.seat:
+				return none
+		players.append(player)
+	return players
+
+
+static func _player(value: Variant, highest: int) -> Player:
+	if not value is Dictionary:
+		return null
+	var data: Dictionary = value
+	if not _has_exactly(data, PLAYER_FIELDS):
+		return null
+	var in_range := _is_whole(data["number"], 1, highest) and _is_whole(data["seat"], 1, Party.SEATS) \
+			and _is_whole(data["points"], 0, MAX_POINTS)
+	if not in_range or not _is_name(data["name"]) or not _is_hash(data["secret_hash"]):
+		return null
+	var look := _look(data["parts"])
+	if look == null:
+		return null
+	var player := Player.new()
+	player.number = int(data["number"])
+	player.seat = int(data["seat"])
+	player.name = data["name"]
+	player.points = int(data["points"])
+	player.secret_hash = data["secret_hash"]
+	player.look = look
+	return player
+
+
+static func _look(value: Variant) -> Look:
+	if not value is Dictionary:
+		return null
+	var data: Dictionary = value
+	if not _has_exactly(data, PART_NAMES + ["extras"]) or not data["extras"] is Array:
+		return null
+	var extras: Array = data["extras"]
+	if extras.size() > MAX_EXTRAS:
+		return null
+	for part: Variant in PART_NAMES.map(func(part_name: String) -> Variant: return data[part_name]) + extras:
+		if not _is_whole(part, 0, MAX_PART):
+			return null
+	var look := Look.new()
+	look.color = int(data["color"])
+	look.body = int(data["body"])
+	look.face = int(data["face"])
+	look.head_top = int(data["head_top"])
+	for extra: Variant in extras:
+		look.extras.append(int(extra))
+	return look
+
+
+static func _has_exactly(data: Dictionary, fields: Array) -> bool:
+	return data.size() == fields.size() and data.has_all(fields)
+
+
+## A number with no fraction from low to high. JSON reads every number as a float.
+static func _is_whole(value: Variant, low: int, high: int) -> bool:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return false
+	var number: float = value
+	return number >= low and number <= high and number == floorf(number)
+
+
+## Which letters a name may use is the name rules' business; here only its type and length.
+static func _is_name(value: Variant) -> bool:
+	if not value is String:
+		return false
+	var text: String = value
+	return text.length() <= MAX_NAME_LENGTH
+
+
+static func _is_hash(value: Variant) -> bool:
+	if not value is String:
+		return false
+	var text: String = value
+	if text.is_empty():
+		return true
+	if text.length() != HASH_LENGTH:
+		return false
+	for character in text:
+		if not HEX_DIGITS.contains(character):
+			return false
+	return true
