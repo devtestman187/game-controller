@@ -214,4 +214,5 @@ static func _mark_kind() -> Pool.Kind:
 	out.alpha = MARK_ALPHA
 	out.goes_from = 0.5
 	out.floor_up = MARK_UP
+	out.stays = true
 	return out

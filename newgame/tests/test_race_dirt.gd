@@ -10,6 +10,8 @@ const RacePlayer := preload("res://scripts/race/race_player.gd")
 const Options := preload("res://scripts/race/race_options.gd")
 const RallyCar := preload("res://scripts/rally/rally_car.gd")
 const Dirt := preload("res://scripts/race/race_dirt.gd")
+const Leaves := preload("res://scripts/race/race_leaves.gd")
+const Pool := preload("res://scripts/race/race_dirt_pool.gd")
 
 const STEP_S := 1.0 / 60.0
 const SIZE := Vector2i(1920, 1080)
@@ -246,3 +248,202 @@ func test_the_race_for_one_has_the_dirt_too_and_a_restart_clears_it() -> void:
 	check(counts.x > 0 and counts.y > 0 and counts.z > 0, "clods, dust, marks: %s" % counts)
 	world.update(RaceSession.new(options, 1))
 	eq(_counts(world._dirt), Vector3i.ZERO, "after a restart")
+
+
+## The pool as it worked before it kept to the live run: every place is visited and worked out in every picture. A copy
+## of that code, so that the picture of today's pool is held against it.
+class OldPool extends RefCounted:
+	var _kind: Pool.Kind
+	var _born := PackedFloat64Array()
+	var _from := PackedVector3Array()
+	var _way := PackedVector3Array()
+	var _shape: Array[Basis] = []
+	var _next := 0
+
+	func _init(kind: Pool.Kind, room: int) -> void:
+		_kind = kind
+		_born.resize(room)
+		_from.resize(room)
+		_way.resize(room)
+		_shape.resize(room)
+		clear()
+
+	func clear() -> void:
+		_born.fill(-INF)
+		_next = 0
+
+	func add(at: Vector3, way: Vector3, shape: Basis, born_s: float) -> void:
+		_born[_next] = born_s
+		_from[_next] = at
+		_way[_next] = way
+		_shape[_next] = shape
+		_next = (_next + 1) % _born.size()
+
+	func rows(now_s: float) -> Array[PackedFloat32Array]:
+		var out: Array[PackedFloat32Array] = []
+		for i in _born.size():
+			var age := now_s - _born[i]
+			if age >= 0.0 and age < _kind.life_s:
+				out.append(_row(i, age))
+		return out
+
+	func _row(i: int, age: float) -> PackedFloat32Array:
+		var share := age / _kind.life_s
+		var left := 1.0 if share <= _kind.goes_from else (1.0 - share) / (1.0 - _kind.goes_from)
+		var size := lerpf(_kind.grow.x, _kind.grow.y, share) * (left if _kind.shrinks else 1.0)
+		var at := _from[i] + _way[i] * age + Vector3.DOWN * (_kind.gravity * age * age / 2.0)
+		at.y = maxf(at.y, _kind.floor_up)
+		var shape := _shape[i]
+		if _kind.flutter_rad_per_s != 0.0:
+			shape = Basis(shape.x.normalized(), _kind.flutter_rad_per_s * age) * shape
+		var out := PackedFloat32Array()
+		out.resize(NUMBERS)
+		for row in 3:
+			out[row * 4] = shape.x[row] * size
+			out[row * 4 + 1] = shape.y[row] * size
+			out[row * 4 + 2] = shape.z[row] * size
+			out[row * 4 + 3] = at[row]
+		out[12] = 1.0
+		out[13] = 1.0
+		out[14] = 1.0
+		out[15] = _kind.alpha * (1.0 if _kind.shrinks else left)
+		return out
+
+
+func _pool(kind: Pool.Kind, room: int) -> Pool:
+	var drawn := MultiMeshInstance3D.new()
+	drawn.multimesh = MultiMesh.new()
+	drawn.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	return Pool.new(drawn, kind, room)
+
+
+# What can be seen: the drawn places that have a size, in the order they are drawn.
+func _seen(many: MultiMeshInstance3D) -> Array[PackedFloat32Array]:
+	var out: Array[PackedFloat32Array] = []
+	var buffer := many.multimesh.buffer
+	var nothing := PackedFloat32Array()
+	nothing.resize(NUMBERS)
+	for i in _out(many):
+		var row := buffer.slice(i * NUMBERS, (i + 1) * NUMBERS)
+		if row != nothing:
+			out.append(row)
+	return out
+
+
+# The same bits and the same draws to both. Times are in steps of 0.05 s: a full ring that is overwritten (to 2 s), a
+# thinner stream (to 5 s), nothing new while all of it ends (to 9 s), then a new race, a pause and a time long after.
+# Returns the first step that differs, or -1.
+func _first_difference(kind: Pool.Kind, marks: bool, most: PackedInt32Array) -> int:
+	var room := 16
+	var now_pool := _pool(kind, room)
+	var old := OldPool.new(kind, room)
+	var wrong := -1
+	for step in 260:
+		if step == 180:
+			now_pool.clear()
+			old.clear()
+		# The new race's clock starts again.
+		var t := (step if step < 180 else step - 180) * 0.05
+		var adding := step < 40 or (step < 100 and step % 4 == 0) or (step >= 180 and step < 200)
+		if adding:
+			# Dirt of several cars in one picture is not born in order; a wheel mark is born at the picture's time.
+			var born := t if marks else t - (step % 3) * 0.03
+			var way := Vector3.ZERO if marks else Vector3(0.3, 2.0, -0.7) * (1.0 + step % 5)
+			var shape := Basis(Vector3.UP, step * 0.7).scaled(Vector3.ONE * (0.3 + 0.01 * step))
+			var at := Vector3(step * 0.1, 0.5, -step * 0.2)
+			now_pool.add(at, way, shape, born)
+			old.add(at, way, shape, born)
+		# A pause: the same time again and again.
+		if step >= 200 and step < 220:
+			t = 1.0
+		if step >= 250:
+			t = 60.0
+		now_pool.draw(t)
+		var want := old.rows(t)
+		most.append(want.size())
+		if _seen(now_pool.many) != want and wrong < 0:
+			wrong = step
+	now_pool.many.free()
+	return wrong
+
+
+func test_the_picture_is_the_one_the_old_working_drew() -> void:
+	var kinds: Array[Pool.Kind] = [Dirt._clod_kind(), Dirt._dust_kind(), Dirt._mark_kind(), Leaves._kind()]
+	for kind in kinds:
+		var seen := PackedInt32Array()
+		var wrong := _first_difference(kind, kind.node_name == "WheelMarks", seen)
+		eq(wrong, -1, "%s: the first step that differs" % kind.node_name)
+		check(seen.count(0) > 0 and Array(seen).max() >= 5,
+			"%s: the schedule showed at most %d" % [kind.node_name, Array(seen).max()])
+
+
+func test_draw_visits_only_the_live_run() -> void:
+	var pool := _pool(Dirt._clod_kind(), 8)
+	for i in 3:
+		pool.add(Vector3(i, 1.0, 0.0), Vector3.ZERO, Basis.IDENTITY, 0.0)
+	pool.draw(0.1)
+	eq(_seen(pool.many).size(), 3, "three out")
+	# A place outside the run is given a living bit behind the pool's back: a draw that looks there shows it.
+	pool._born[6] = 0.1
+	pool.draw(0.15)
+	eq(_seen(pool.many).size(), 3, "a place past the newest is not visited")
+	# A clod lives 0.5 s, so the three are gone and only the new one is out.
+	pool.add(Vector3.ONE, Vector3.ZERO, Basis.IDENTITY, 0.6)
+	pool.draw(0.65)
+	eq(_seen(pool.many).size(), 1, "one out")
+	pool._born[0] = 0.65
+	pool.draw(0.7)
+	eq(_seen(pool.many).size(), 1, "a place before the oldest is not visited")
+	pool.many.free()
+
+
+func test_a_marks_place_and_shape_are_written_once() -> void:
+	var pool := _pool(Dirt._mark_kind(), 8)
+	pool.add(Vector3(2.0, 0.03, 4.0), Vector3.ZERO, Basis.IDENTITY, 0.0)
+	pool.draw(0.0)
+	# The place's x, marked behind the pool's back: working it out again would put 2 there.
+	pool._buffer[3] = 999.0
+	pool.draw(0.5)
+	pool.draw(2.0)
+	eq(pool.many.multimesh.buffer[3], 999.0, "the place after two more pictures")
+	# 2 s of 3 is 2/3 of the life; it fades from 1/2, so 2/3 of the fading is left of the alpha 0.7.
+	check(absf(pool.many.multimesh.buffer[15] - 0.7 * 2.0 / 3.0) < 0.001,
+		"alpha %s" % pool.many.multimesh.buffer[15])
+	pool.many.free()
+
+
+func test_a_mark_is_uploaded_only_while_it_fades() -> void:
+	var pool := _pool(Dirt._mark_kind(), 8)
+	pool.add(Vector3(2.0, 0.03, 4.0), Vector3.ZERO, Basis.IDENTITY, 0.0)
+	pool.draw(0.0)
+	var other := PackedFloat32Array()
+	other.resize(8 * NUMBERS)
+	other.fill(5.0)
+	pool.many.multimesh.buffer = other
+	pool.draw(0.5)
+	pool.draw(1.4)
+	check(pool.many.multimesh.buffer == other, "uploaded before the mark fades at 1.5 s")
+	pool.draw(1.6)
+	check(pool.many.multimesh.buffer != other, "not uploaded while fading")
+	pool.many.free()
+
+
+func test_a_pool_with_nothing_changed_leaves_the_multimesh_alone() -> void:
+	var pool := _pool(Dirt._clod_kind(), 8)
+	# Never used: what is set from outside stays.
+	pool.many.visible = true
+	pool.many.multimesh.visible_instance_count = 3
+	pool.draw(1.0)
+	eq(pool.many.multimesh.visible_instance_count, 3, "an empty pool")
+	check(pool.many.visible, "an empty pool hid its node again")
+	pool.add(Vector3.ONE, Vector3.UP, Basis.IDENTITY, 1.0)
+	pool.draw(1.1)
+	var other := PackedFloat32Array()
+	other.resize(8 * NUMBERS)
+	other.fill(5.0)
+	pool.many.multimesh.buffer = other
+	pool.draw(1.1)
+	check(pool.many.multimesh.buffer == other, "uploaded again at the same time")
+	pool.draw(1.2)
+	check(pool.many.multimesh.buffer != other, "a clod that moved was not uploaded")
+	pool.many.free()
