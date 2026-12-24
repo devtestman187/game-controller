@@ -9,6 +9,8 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const LinkStats := preload("res://scripts/join/link_stats.gd")
 const Message := preload("res://scripts/join/message.gd")
+const SecretFile := preload("res://scripts/join/secret_file.gd")
+const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 
 const LOOPBACK := "127.0.0.1"
 const PLAYERS := 8
@@ -53,6 +55,8 @@ func _initialize() -> void:
 	_deadline_ms = Time.get_ticks_msec() + limit_ms
 	# Ends the run if a script error stops the loop below.
 	create_timer(limit_ms / 1000.0).timeout.connect(quit.bind(1))
+	# No run touches the device's own seat file.
+	JoinClient.default_secret_file = func() -> SecretFile: return FakeSecretFile.new()
 	_run.call_deferred()
 
 

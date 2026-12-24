@@ -1,6 +1,7 @@
 ## The player's side of the join connection: joins a host by its code, keeps the line alive, notices a silent or gone
 ## host and comes back to the same seat with the secret. Call step() with each frame's time. The host is another
-## device, so everything from it goes through the codec. Nothing here is logged: the code and the secret pass through.
+## device, so everything from it goes through the codec. Nothing here is logged: the code, the secret and names pass
+## through.
 extends Node
 
 const Codec := preload("res://scripts/join/codec.gd")
@@ -9,6 +10,8 @@ const Link := preload("res://scripts/join/host_link.gd")
 const JoinSocket := preload("res://scripts/join/join_socket.gd")
 const JoinClaim := preload("res://scripts/join/join_claim.gd")
 const JoinRetries := preload("res://scripts/join/join_retries.gd")
+const JoinParty := preload("res://scripts/join/join_party.gd")
+const SecretFile := preload("res://scripts/join/secret_file.gd")
 
 enum State { IDLE, CONNECTING, NEEDS_CODE, JOINING, PLAYING, RECONNECTING, FAILED }
 
@@ -24,9 +27,22 @@ signal state_changed(state: State)
 signal state_received(seq: int, ack: int)
 ## The host's word on the party race, while seated.
 signal race_received(message: Message)
+## Where the party is, while seated.
+signal party_received(message: Message)
+
+## Tests swap this, so none touches the device's own file.
+static var default_secret_file := func() -> SecretFile: return SecretFile.new()
+
+## Where the seat's secret outlives the app.
+var secret_file: SecretFile:
+	get:
+		return _claim.file
+	set(value):
+		_claim.file = value
 
 var _socket: JoinSocket
 var _claim := JoinClaim.new()
+var _party := JoinParty.new()
 var _retries := JoinRetries.new()
 var _state := State.IDLE
 var _seat := 0
@@ -43,6 +59,10 @@ var _away := false
 var _stale_time := false
 
 
+func _init() -> void:
+	_claim.file = default_secret_file.call()
+
+
 func state() -> State:
 	return _state
 
@@ -57,13 +77,35 @@ func problem() -> String:
 	return _problem
 
 
+## The name said to the host after every welcome, and at once when it changes while seated. None is said before one
+## is set. False for a name the rules refuse, which changes nothing.
+func set_player_name(text: String) -> bool:
+	var before := _party.wire_name
+	if not _party.rename(text):
+		return false
+	if _state == State.PLAYING and _party.wire_name != before:
+		_say_hello()
+	return true
+
+
+## A request in the party's turn, one of Message.WHATS. False when nothing was sent.
+func ask(what: String, turn: int) -> bool:
+	var message := JoinParty.ask(what, turn)
+	return _state == State.PLAYING and message != null and _send(message)
+
+
+## The host's last word on the party, or null.
+func party() -> Message:
+	return _party.last
+
+
 ## `address` is an IP address. Without a code, and without a seat on this host from before, the state becomes
 ## NEEDS_CODE once connected.
 func start(address: String, port: int, code := "") -> Error:
 	if not _is_target(address, port):
 		return ERR_INVALID_PARAMETER
 	close()
-	_claim.point_at(address, port)
+	_point_at(address, port)
 	_claim.code = code
 	_problem = ""
 	_retries.reset()
@@ -76,8 +118,16 @@ func start(address: String, port: int, code := "") -> Error:
 func redirect(address: String, port: int) -> bool:
 	if _state != State.RECONNECTING or not _is_target(address, port):
 		return false
-	_claim.point_at(address, port)
+	_point_at(address, port)
 	return true
+
+
+## What one host said about its party is nothing to another.
+func _point_at(address: String, port: int) -> void:
+	var before := _claim.url
+	_claim.point_at(address, port)
+	if _claim.url != before:
+		_party.last = null
 
 
 static func _is_target(address: String, port: int) -> bool:
@@ -239,6 +289,10 @@ func _receive(packet: PackedByteArray) -> void:
 			# One that comes before the welcome changes nothing; the host says it again.
 			if _state == State.PLAYING:
 				race_received.emit(message)
+		Message.PARTY:
+			if _state == State.PLAYING:
+				_party.last = message
+				party_received.emit(message)
 		# A bye changes nothing yet: the close that follows it is taken as a lost line.
 		Message.PING, Message.BYE:
 			pass
@@ -253,7 +307,16 @@ func _welcome(message: Message) -> void:
 	_problem = ""
 	_retries.reset()
 	_state_seq = 0
+	# The host says where the party is after every welcome.
+	_party.last = null
+	# Ahead of the signal, so an ask made on it reaches a host that knows the name.
+	_say_hello()
 	_set_state(State.PLAYING)
+
+
+func _say_hello() -> void:
+	if _party.wire_name != "":
+		_send(Message.hello(_party.wire_name))
 
 
 func _refused(reason: String) -> void:
@@ -264,7 +327,7 @@ func _refused(reason: String) -> void:
 	_claim.code = ""
 	if reason == Message.UNKNOWN_SECRET:
 		# The host keeps this connection open for the code.
-		_claim.secret = ""
+		_claim.forget()
 	else:
 		_hang_up()
 	_set_state(State.NEEDS_CODE)

@@ -1,0 +1,130 @@
+## The phone's side of the party: it says its name, asks, and keeps the host's last word on the party.
+extends "res://tests/join_client_case.gd"
+
+## "Zoë" is 5A 6F C3 AB in UTF-8; "Max" is 4D 61 78. Their base64, worked out by hand.
+const ZOE_HELLO := '{"v":3,"t":"hello","name":"Wm/Dqw=="}'
+const MAX_HELLO := '{"v":3,"t":"hello","name":"TWF4"}'
+
+
+func _welcomed(player: JoinClient) -> void:
+	fake.say(Message.welcome(1, secret_text()))
+	check(reaches(player, JoinClient.State.PLAYING), "seated")
+
+
+## What the fake host heard, joins and pings aside, after the line has been quiet a moment.
+func _said() -> Array[String]:
+	for i in 40:
+		tick(5)
+	var said: Array[String] = []
+	for packet in fake.heard:
+		if not packet.contains('"t":"join"') and not packet.contains('"t":"ping"'):
+			said.append(packet)
+	return said
+
+
+func _party_at(turn: int) -> Message:
+	var message := Message.party()
+	message.turn = turn
+	message.phase = "lobby"
+	message.games = 5
+	return message
+
+
+func test_hello_follows_every_welcome() -> void:
+	var player := facing_fake()
+	check(player.set_player_name("  Zoë "), "name taken")
+	_welcomed(player)
+	eq(_said(), [ZOE_HELLO] as Array[String], "after the first welcome")
+	fake.socket.close()
+	check(reaches(player, JoinClient.State.RECONNECTING), "notices")
+	check(reaches(player, JoinClient.State.JOINING), "joins again")
+	fake.heard.clear()
+	_welcomed(player)
+	eq(_said(), [ZOE_HELLO] as Array[String], "after the second welcome")
+
+
+func test_no_hello_without_a_name() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	eq(_said(), [] as Array[String], "nothing said")
+
+
+func test_a_name_changed_while_seated_is_said_once() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	check(player.set_player_name("Zoë"), "name taken")
+	check(player.set_player_name("Zoë "), "same name again")
+	check(player.set_player_name("Max"), "new name")
+	eq(_said(), [ZOE_HELLO, MAX_HELLO] as Array[String], "each change once")
+
+
+func test_a_refused_name_changes_nothing() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	check(player.set_player_name("Max"), "name taken")
+	check(not player.set_player_name(""), "empty")
+	check(not player.set_player_name("Maximiliano"), "11 characters")
+	check(not player.set_player_name("Max!"), "a sign")
+	eq(_said(), [MAX_HELLO] as Array[String], "only the good one")
+
+
+func test_asks_while_seated() -> void:
+	var player := facing_fake()
+	check(not player.ask("ready", 7), "not seated yet")
+	_welcomed(player)
+	check(player.ask("ready", 7), "asked")
+	eq(_said(), ['{"v":3,"t":"ask","what":"ready","turn":7}'] as Array[String], "heard")
+
+
+## The host takes an ask it cannot read as a bad message and drops the player, so none is sent.
+func test_an_impossible_ask_is_not_sent() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	check(not player.ask("dance", 1), "unknown what")
+	check(not player.ask("ready", -1), "turn below 0")
+	check(not player.ask("ready", 2147483648), "turn past the limit")
+	eq(_said(), [] as Array[String], "nothing said")
+
+
+func test_the_last_party_message_is_kept_and_signalled() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	var turns: Array[int] = []
+	player.party_received.connect(func(message: Message) -> void: turns.append(message.turn))
+	check(player.party() == null, "none yet")
+	fake.say(_party_at(4))
+	fake.say(_party_at(5))
+	check(until(func() -> bool: return turns.size() >= 2), "both arrive")
+	eq(turns, [4, 5] as Array[int], "signals")
+	eq(player.party().turn if player.party() != null else -1, 5, "the last one")
+	eq(player.state(), JoinClient.State.PLAYING, "still seated")
+
+
+func test_a_party_message_before_the_welcome_changes_nothing() -> void:
+	var player := facing_fake()
+	fake.say(_party_at(4))
+	for i in 40:
+		tick(5)
+	check(player.party() == null, "not kept")
+	eq(player.state(), JoinClient.State.JOINING, "still joining")
+
+
+func test_a_join_to_another_host_shows_no_old_party() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	fake.say(_party_at(4))
+	check(until(func() -> bool: return player.party() != null), "arrives")
+	eq(player.start(LOOPBACK, 1), OK, "another host")
+	check(player.party() == null, "gone at once")
+
+
+## A new host at the same address answers the join: the old party is not its own.
+func test_a_new_welcome_starts_without_a_party() -> void:
+	var player := facing_fake()
+	_welcomed(player)
+	fake.say(_party_at(4))
+	check(until(func() -> bool: return player.party() != null), "arrives")
+	fake.socket.close()
+	check(reaches(player, JoinClient.State.JOINING), "joins again")
+	_welcomed(player)
+	check(player.party() == null, "none until the host says it")

@@ -16,6 +16,9 @@ const FakeRaceFile := preload("res://tests/fake_race_file.gd")
 const Phone := preload("res://tests/measure_party_phone.gd")
 const TimedRace := preload("res://tests/measure_party_race.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
+const JoinClient := preload("res://scripts/join/join_client.gd")
+const SecretFile := preload("res://scripts/join/secret_file.gd")
+const FakeSecretFile := preload("res://tests/fake_secret_file.gd")
 
 const LOOPBACK := "127.0.0.1"
 const SIZE := Vector2i(1920, 1080)
@@ -47,6 +50,7 @@ func _initialize() -> void:
 	NetPage.default_finder = func(_interfaces: Callable) -> Finder: return FakeFinder.new()
 	NetPage.default_interfaces = func() -> Array: return []
 	NetPage.default_last_host = func() -> LastHost: return FakeLastHost.new()
+	JoinClient.default_secret_file = func() -> SecretFile: return FakeSecretFile.new()
 	_run.call_deferred()
 
 
