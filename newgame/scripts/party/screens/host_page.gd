@@ -8,6 +8,7 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 const HostView := preload("res://scripts/join/host_view.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
 const PartyHost := preload("res://scripts/party/party_host.gd")
+const RaceFile := preload("res://scripts/race/race_file.gd")
 ## The server's name for every network the device is on.
 const ALL_INTERFACES := "*"
 
@@ -23,6 +24,8 @@ static var default_save_path := "user://party.json"
 var bind_address := default_bind
 var port := default_port
 var save_path := default_save_path
+## Where the race's choices are kept; null runs races with the defaults.
+var race_file: RaceFile
 ## The chance for the party, its names and its races.
 var rng := RandomNumberGenerator.new()
 var server := HostServer.new()
@@ -52,6 +55,7 @@ func start() -> bool:
 		return false
 	party_host = PartyHost.new(server, rng)
 	party_host.save_path = save_path
+	party_host.race_file = race_file
 	party_host.save_failed.connect(_on_save_failed)
 	add_child(party_host)
 	# Children leave the tree last added first, so this comes while the server still listens: the bye gives the reason

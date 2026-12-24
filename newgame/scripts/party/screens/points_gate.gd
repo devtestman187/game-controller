@@ -52,9 +52,7 @@ func follow_end(host: HostPage) -> void:
 	if shown == (ending != null):
 		return
 	if not shown:
-		_shell.remove_child(ending)
-		ending.queue_free()
-		ending = null
+		close_end()
 		return
 	ending = EndPage.new()
 	ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -63,6 +61,15 @@ func follow_end(host: HostPage) -> void:
 	_shell.add_child(ending)
 	added.emit()
 	ending.show_host(host)
+
+
+## Nothing to do where no end page is up.
+func close_end() -> void:
+	if ending == null:
+		return
+	_shell.remove_child(ending)
+	ending.queue_free()
+	ending = null
 
 
 ## While Pause is over it, the board is not refreshed. The end has no Pause.

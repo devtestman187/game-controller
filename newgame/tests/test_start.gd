@@ -81,6 +81,16 @@ func test_unknown_scene_stays_on_start_page() -> void:
 	eq(page.flags.errors.size(), 1, "logged")
 
 
+## The start page hands every scene its speed results; the party's page has its own results screen, under another name.
+func test_the_speed_results_go_to_the_speed_test_and_not_into_the_partys_results_page() -> void:
+	var page := await _start([])
+	page.open("party")
+	var party_names := page.current.get_property_list().map(func(p: Dictionary) -> String: return p.name)
+	check(not party_names.has("results"), "the party's page takes the speed results for a property of its own")
+	page.open("speed")
+	eq(page.current.get("results"), page.results, "the speed test is handed them")
+
+
 func test_table_has_the_speed_tests_host_and_join_shape_race_and_rally() -> void:
 	var table: Array = Start.SCENES
 	eq(table.size(), 5, "entries")

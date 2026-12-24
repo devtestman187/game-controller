@@ -4,6 +4,8 @@
 extends Control
 
 signal back_chosen
+## One of the race's rows was written to its file.
+signal race_saved
 
 const Style := preload("res://scripts/style.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
@@ -136,6 +138,7 @@ func _take(key: String, index: int) -> void:
 	var options := Sliders.load_from(race_file)
 	_race_rows[key].put(options, index)
 	Sliders.save(options, race_file)
+	race_saved.emit()
 	refresh()
 
 
@@ -157,6 +160,7 @@ func _back_to_normal() -> void:
 	options.help = fresh.help
 	options.car_speed = fresh.car_speed
 	Sliders.save(options, race_file)
+	race_saved.emit()
 	if alone:
 		_report(setup_file.set_puzzles(SetupFile.PUZZLES_START))
 		_report(setup_file.set_puzzle_time_s(SetupFile.PUZZLE_TIME_START_S))

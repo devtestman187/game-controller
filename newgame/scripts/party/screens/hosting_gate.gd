@@ -36,6 +36,7 @@ func _init(shell: Control) -> void:
 ## Hosts a new party and opens its lobby.
 func open(tv: bool) -> void:
 	host = HostPage.new()
+	host.race_file = race_file
 	_shell.add_child(host)
 	# A saved party is not offered yet, so every party is a new one.
 	if host.start():
@@ -127,6 +128,7 @@ func _open_more() -> void:
 	more.setup_file = SetupFile.new()
 	more.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	more.back_chosen.connect(_close_more)
+	more.race_saved.connect(host.party_host.read_choices)
 	_shell.add_child(more)
 	added.emit()
 	more.show_page()

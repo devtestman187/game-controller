@@ -7,6 +7,8 @@ const HostServer := preload("res://scripts/join/host_server.gd")
 const HostRace := preload("res://scripts/join/host_race.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Options := preload("res://scripts/race/race_options.gd")
+const RaceFile := preload("res://scripts/race/race_file.gd")
+const Sliders := preload("res://scripts/race/race_sliders.gd")
 const Party := preload("res://scripts/party/party.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
 const Phones := preload("res://scripts/party/party_phones.gd")
@@ -37,6 +39,8 @@ var party: Party
 var race: HostRace
 ## What the next race is run with; its track is always set to the party's.
 var options := Options.new()
+## Where More keeps the race's choices; set before a party is opened. Null leaves `options` as they are.
+var race_file: RaceFile
 ## What is left of the 3-2-1 that holds the race after going on, for the page; 0 with no count.
 var resume_left_ms := 0
 
@@ -49,6 +53,8 @@ var _joining_closed := false
 var _save_due := false
 ## Whether the party stood at an early end when last followed.
 var _ended_early := false
+## Whether it stood at its end, so that leaving it is the next party.
+var _was_over := false
 
 
 ## `rng` is the chance for the party, its names and each race.
@@ -101,6 +107,17 @@ func set_length(games: int) -> bool:
 		return false
 	_report(setup.set_length(games))
 	return true
+
+
+## Takes More's three rows from the race's file. Called as a party begins and as More saves, never during a party's
+## games, so a change then counts from the next party.
+func read_choices() -> void:
+	if race_file == null:
+		return
+	var saved := Sliders.load_from(race_file)
+	options.laps = saved.laps
+	options.car_speed = saved.car_speed
+	options.help = saved.help
 
 
 ## Whether there is a party to go on with.
@@ -163,6 +180,8 @@ func _take(next: Party) -> void:
 	party = next
 	_save_due = false
 	_ended_early = false
+	_was_over = false
+	read_choices()
 	party.save_due.connect(_on_save_due)
 	_phones = Phones.new(party, _server.send_party)
 
@@ -170,6 +189,7 @@ func _take(next: Party) -> void:
 # Called after whatever may have changed the party, so that joining and the race are never a picture behind it.
 func _follow_party() -> void:
 	_follow_joining()
+	_follow_next_party()
 	if party.phase == Party.Phase.GAME:
 		if race.session == null:
 			_rally.start(race, options, _rng.randi(), party.players)
@@ -181,6 +201,14 @@ func _follow_party() -> void:
 	if _save_due:
 		_write()
 	_follow_early_end()
+
+
+# Play again or New party: the end is left.
+func _follow_next_party() -> void:
+	var over := party.phase == Party.Phase.END
+	if _was_over and not over:
+		read_choices()
+	_was_over = over
 
 
 # After a request: a game that goes on with its cars already driving is held for the count first. A race still in its

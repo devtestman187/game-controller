@@ -417,10 +417,10 @@ func test_the_covered_results_are_not_redrawn_and_are_up_to_date_when_it_closes(
 	if not await _paused_by(Party.SCREEN):
 		return
 	_party().player(1).name = "Mia"
-	eq(await _redraws(page.results), 0, "redraws while covered")
-	eq(_lines(page.results, "Mia"), 0, "held while covered")
+	eq(await _redraws(page.results_page), 0, "redraws while covered")
+	eq(_lines(page.results_page, "Mia"), 0, "held while covered")
 	page.pause.keep.pressed.emit()
-	eq(_lines(page.results, "Mia"), 1, "shown when Pause closes")
+	eq(_lines(page.results_page, "Mia"), 1, "shown when Pause closes")
 
 
 func test_the_covered_board_is_not_redrawn_and_is_up_to_date_when_it_closes() -> void:

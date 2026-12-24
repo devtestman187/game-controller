@@ -62,8 +62,11 @@ var setup: Setup:
 var more: More:
 	get:
 		return _hosting.more
+## What a new shell takes; tests replace it, so none reads the player's choices.
+static var default_race_file: Callable = func() -> RaceFile: return RaceFile.new()
+
 ## Where More keeps the race's choices; set before adding to the tree to replace it (tests).
-var race_file: RaceFile = RaceFile.new()
+var race_file: RaceFile = default_race_file.call()
 ## The race, in place of the pages; null unless one is on the screen.
 var rally: RallyPage:
 	get:
@@ -72,8 +75,9 @@ var rally: RallyPage:
 var card: CardPage:
 	get:
 		return _game.card
-## The results, over the finished race; null unless the party is on them.
-var results: ResultsPage:
+## The results, over the finished race; null unless the party is on them. Not `results`: start.gd hands every scene
+## its speed results under that name.
+var results_page: ResultsPage:
 	get:
 		return _game.results
 ## The points between two games, in place of the lobby; null unless the party is on it.
@@ -146,6 +150,9 @@ func go_back() -> bool:
 		board.pause.emit()
 		return true
 	if not _hosting.go_back():
+		# The end page stands over the lobby and goes with the party.
+		_points.close_end()
+		_paper.visible = true
 		title.visible = true
 		title.main.grab_focus()
 	return true
@@ -198,8 +205,8 @@ func _follow() -> void:
 			lobby.focus_start()
 	_paper.visible = rally == null
 	var behind: Button = null
-	if results != null:
-		behind = results.next
+	if results_page != null:
+		behind = results_page.next
 	elif board != null:
 		behind = board.next
 	_pause.follow(host, behind)

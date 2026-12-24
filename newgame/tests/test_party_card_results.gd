@@ -89,8 +89,8 @@ func _finish(places: Array[int], away: Array[int] = []) -> bool:
 	check(_party().game_done(result), "the game is done")
 	_pictures(1)
 	await settle()
-	check(page.results != null, "a results page is there")
-	if page.results == null:
+	check(page.results_page != null, "a results page is there")
+	if page.results_page == null:
 		return false
 	page.rally.pause.connect(_count_pause)
 	return true
@@ -141,7 +141,7 @@ func _words(on: Control, node_name: String) -> String:
 func _rows(prefix: String) -> Array[String]:
 	var out: Array[String] = []
 	for i in 4:
-		out.append(_words(page.results, prefix + str(i)))
+		out.append(_words(page.results_page, prefix + str(i)))
 	return out
 
 
@@ -208,32 +208,32 @@ func test_the_results_name_the_winner_and_list_places_with_their_gain() -> void:
 		return
 	check(page.rally.is_visible_in_tree(), "over the race")
 	check(not page.lobby.is_visible_in_tree(), "lobby hidden")
-	eq(_words(page.results, "Title"), "Cal wins!", "winner")
+	eq(_words(page.results_page, "Title"), "Cal wins!", "winner")
 	eq(_rows("Name"), ["Cal", "Abe", "Dee", "Bo"] as Array[String], "order")
 	eq(_rows("Place"), ["1", "2", "3", "4"] as Array[String], "places")
 	# The points table: 3, 2, 1, 1.
 	eq(_rows("Gain"), ["+3", "+2", "+1", "+1"] as Array[String], "gains")
-	var writes := page.results.writes
+	var writes := page.results_page.writes
 	_pictures(10)
-	eq(page.results.writes, writes, "nothing written again")
+	eq(page.results_page.writes, writes, "nothing written again")
 
 
 func test_a_computer_winner_gets_no_title_and_its_row_is_a_face() -> void:
 	await _to_game(1)
 	if not await _finish([0, 1, 0, 0]):
 		return
-	eq(_words(page.results, "Title"), "", "no winner line")
+	eq(_words(page.results_page, "Title"), "", "no winner line")
 	eq(_rows("Name"), ["", "Abe", "", ""] as Array[String], "names")
 	eq(_rows("Gain"), ["", "+2", "", ""] as Array[String], "gains")
 	for i in 4:
-		check((page.results.find_child("Face%d" % i, true, false) as TextureRect).texture != null, "face %d" % i)
+		check((page.results_page.find_child("Face%d" % i, true, false) as TextureRect).texture != null, "face %d" % i)
 
 
 func test_who_was_away_has_no_place_and_stands_last() -> void:
 	await _to_game(3)
 	if not await _finish([3, 1, 2], [3]):
 		return
-	eq(_words(page.results, "Title"), "Abe wins!", "the first with a place")
+	eq(_words(page.results_page, "Title"), "Abe wins!", "the first with a place")
 	eq(_rows("Name"), ["Abe", "Bo", "Cal", ""] as Array[String], "order")
 	eq(_rows("Place"), ["1", "2", "", ""] as Array[String], "places")
 	# An away player gets 1 point.
@@ -244,7 +244,7 @@ func test_next_game_has_the_focus_at_the_shared_place_and_goes_on_to_the_board()
 	await _to_game(1)
 	if not await _finish([1, 0, 0, 0]):
 		return
-	var next := page.results.next
+	var next := page.results_page.next
 	eq(next.text, "Next game", "words")
 	var place := Parts.main_rect(SCREENS[1][1])
 	check(next.get_global_rect().is_equal_approx(place), "place: got %s, want %s" % [next.get_global_rect(), place])
@@ -256,7 +256,7 @@ func test_next_game_has_the_focus_at_the_shared_place_and_goes_on_to_the_board()
 	_pictures(1)
 	await _ok()
 	eq(_party().phase, Party.Phase.BOARD, "board")
-	eq(page.results, null, "results gone")
+	eq(page.results_page, null, "results gone")
 	eq(page.rally, null, "race gone")
 	check(page.board != null and not page.lobby.is_visible_in_tree(), "the board in their place")
 
@@ -268,10 +268,10 @@ func test_next_game_asks_with_the_turn_it_shows() -> void:
 	# A pause and going on are two turns the page has not been shown.
 	_party().pause(Party.SCREEN)
 	_party().go_on()
-	await _click(page.results.next.get_global_rect().get_center())
+	await _click(page.results_page.next.get_global_rect().get_center())
 	eq(_party().phase, Party.Phase.RESULTS, "an old turn is refused")
 	_pictures(1)
-	await _click(page.results.next.get_global_rect().get_center())
+	await _click(page.results_page.next.get_global_rect().get_center())
 	eq(_party().phase, Party.Phase.BOARD, "the shown turn is taken")
 
 
@@ -282,7 +282,7 @@ func test_a_press_begun_before_the_results_does_not_press_next_game() -> void:
 	if not await _finish([1, 0, 0, 0]):
 		return
 	await _ok([false])
-	await _click(page.results.next.get_global_rect().get_center(), [false])
+	await _click(page.results_page.next.get_global_rect().get_center(), [false])
 	eq(_party().phase, Party.Phase.RESULTS, "still the results")
 
 
@@ -314,7 +314,7 @@ func test_the_results_read_at_four_screens() -> void:
 					_party().gains[number] = 999
 				_pictures(1)
 				await settle()
-				_check_reads(page.results, screen, "results %s with %d" % [screen[0], players])
+				_check_reads(page.results_page, screen, "results %s with %d" % [screen[0], players])
 				_check_rows_clear("results %s" % screen[0])
 			unmount()
 
@@ -337,12 +337,12 @@ func _check_reads(on: Control, screen: Array, at: String) -> void:
 
 
 func _check_rows_clear(at: String) -> void:
-	var card := (page.results.find_child("ResultCard", true, false) as Control).get_global_rect()
+	var card := (page.results_page.find_child("ResultCard", true, false) as Control).get_global_rect()
 	var pause := page.rally.corner.get_global_rect()
 	check(not card.intersects(pause), "the card leaves Pause in sight: %s, card %s, Pause %s" % [at, card, pause])
 	for i in 4:
 		for part: String in ["Place", "Face", "Name", "Gain"]:
-			var node := page.results.find_child(part + str(i), true, false) as Control
+			var node := page.results_page.find_child(part + str(i), true, false) as Control
 			if node.is_visible_in_tree():
 				var rect := node.get_global_rect()
 				check(not rect.intersects(page.rally.corner.get_global_rect()), "%s clear of Pause: %s" % [node.name, at])
