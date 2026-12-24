@@ -80,7 +80,9 @@ static func _skips(event: InputEvent) -> bool:
 		var mouse := event as InputEventMouseButton
 		return mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT
 	if event is InputEventScreenTouch:
-		return (event as InputEventScreenTouch).pressed
+		# A long press is a finger that was down already, such as the thumb still on the stick.
+		var touch := event as InputEventScreenTouch
+		return touch.pressed and not touch.long_press
 	if event is InputEventJoypadButton:
 		return (event as InputEventJoypadButton).pressed
 	return event.is_action_pressed("ui_accept")

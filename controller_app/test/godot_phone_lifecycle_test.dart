@@ -65,7 +65,7 @@ void main() {
       await tester.pump();
       expect(host.away.value, isFalse);
       expect(host.live, isTrue);
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('phone_host presence, control: not in front, the same hide is away', (tester) async {
@@ -78,7 +78,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await until(tester, () => !host.away.value, () => 'The host did not come back');
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('phone_host stats: no pause on the way out, no resume on the way back', (tester) async {
@@ -97,7 +97,7 @@ void main() {
       await tester.pump();
       expect(stats.resumes, 0);
       expect(stats.pauses, 0);
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('phone_host stats, control: not in front, the background pauses once and the return resumes once', (
@@ -116,7 +116,7 @@ void main() {
       await until(tester, () => !host.away.value, () => 'The host did not come back');
       expect(stats.pauses, 1);
       expect(stats.resumes, 1);
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('host_screen: no sound restart when the app is shown again', (tester) async {
@@ -132,7 +132,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(sounds.restarts, 0, reason: 'the engine kept playing under Godot: nothing to start again');
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('host_screen, control: not in front, showing the app again restarts the sound once', (tester) async {
@@ -147,7 +147,7 @@ void main() {
       await until(tester, () => !host.away.value, () => 'The host did not come back');
       await tester.pump();
       expect(sounds.restarts, 1);
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('controller_screen: the haptics, the pad and the tilt are not paused', (tester) async {
@@ -160,7 +160,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       expect(haptics.paused, isFalse, reason: 'the app is present behind Godot');
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('controller_screen, control: not in front, the haptics pause and come back', (tester) async {
@@ -177,7 +177,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await until(tester, () => !host.away.value, () => 'The host did not come back');
       expect(haptics.paused, isFalse);
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('Godot dies while in front (the feed drops), then a hide of 31 s: the phone is away', (tester) async {
@@ -196,7 +196,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await until(tester, () => !host.away.value, () => 'The host did not come back');
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
 
     testWidgets('the whole trip behind Godot, then a real hide of 31 s: the second one is away', (tester) async {
@@ -221,7 +221,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await until(tester, () => !host.away.value, () => 'The host did not come back');
-      await tester.runAsync(host.dispose);
+      await disposeHost(tester, host);
     });
   });
 }

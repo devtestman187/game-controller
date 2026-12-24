@@ -118,6 +118,8 @@ func test_a_second_finger_takes_the_stick_and_gives_it_back() -> void:
 	_near(scene.pad.read().move, Vector2(-1, 0), "the new one steers")
 	_touch(1, _thumb(), false)
 	eq(scene.pad.touch.stick_held(), true, "the first goes on")
+	_near(scene.pad.read().move, Vector2(1, 0), "the first one's push as before")
+	_near(scene.pad.touch.stick_center, _thumb(), "the first one's ring as before")
 	_touch(0, _thumb(), false)
 	_quiet("after the lifts")
 

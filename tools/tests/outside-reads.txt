@@ -1,0 +1,84 @@
+# What each script of the tools suite (every tools/tests/*-test.sh outside runner-suite.txt, ios-pack-test.sh
+# aside) reads outside tools/. The suite's cache key and selection (tools/affected.sh) are tools/ plus the union of
+# these paths. A missed read is a skip that hides a fault, so when in doubt write * (the whole repo).
+#
+# One row per script: name | paths (git pathspecs, space separated; - none) | reason
+# A script whose set of real-repo files is chosen while it runs (a glob, a git listing, a tree scan, names taken
+# from file contents, a real dart run) gets * before its paths. A script with no row, a * in its row or an empty
+# paths field makes the suite key the whole repo; the paths after a * are what it was seen to read, and
+# affected-test.sh still tries each of them.
+# A script that reads git state no content key holds (the worktree list, the log, tags, branches, config) gets !: its
+# pass is never remembered, nor is the tools suite's, and it counts as the whole repo.
+affected-test.sh | * *pubspec.yaml pubspec.lock packages/toy_look/test/lighting_lints_test.dart | affected.sh with no paths runs git status on the real repo; git ls-files over the paths this table names
+affected-paths-test.sh | * *pubspec.yaml | copies every real pubspec (git ls-files) and lists files for the paths this table names
+agent-cost-test.sh | - | its own fixtures
+board-gate-test.sh | - | its own fixtures
+brief-check-workers-corpus-test.sh | * docs/briefs/m17/remoteshop1a2 docs/briefs/m17/remoteshop1a docs/briefs/m17/cityS1 docs/briefs/m17/hud4c | globs the real briefs (*.md)
+brief-check-workers-real-test.sh | docs/briefs/m17/remoteshop1a2 | three named briefs; brief-check searches a temp root
+check-cache-epoch-test.sh | - | a temp copy
+check-cache-fail-test.sh | - | a temp copy
+check-cache-keys-test.sh | - | a temp copy
+check-cache-missing-test.sh | - | a temp copy
+check-cache-par-test.sh | - | a temp copy
+check-cache-rename-test.sh | - | a temp copy
+check-cache-test.sh | - | a temp copy
+check-cache-tools-reads-test.sh | - | a temp copy
+check-cache-tools-test.sh | - | a temp copy
+check-cache-versions-test.sh | - | a temp copy and a stand-in Flutter SDK
+check-concurrency-test.sh | * packages/game_kit/pubspec.yaml packages/test_game/pubspec.yaml packages/protocol/pubspec.yaml packages/connection/pubspec.yaml packages/metrics/pubspec.yaml | runs the real check.sh, which globs the systest folder
+check-failfast-test.sh | * packages/game_kit/pubspec.yaml packages/test_game/pubspec.yaml packages/protocol/pubspec.yaml packages/connection/pubspec.yaml packages/metrics/pubspec.yaml | runs the real check.sh, which globs the systest folder
+check-par-test.sh | - | a temp copy
+check-pubget-test.sh | - | a temp copy
+check-runner-suite-test.sh | - | a temp copy
+check-scope-test.sh | - | a temp copy
+check-summary-test.sh | * packages/party_host/test/systest packages/protocol/pubspec.yaml | the real check.sh globs the systest tests and the count is asserted
+claude-worker-test.sh | docs/worker-extract.md | the worker's page
+coverage-excerpt-test.sh | packages/game_kit/pubspec.yaml packages/test_game/pubspec.yaml packages/protocol/pubspec.yaml packages/connection/pubspec.yaml packages/metrics/pubspec.yaml | the packages' existence (coverage.sh's fixed list)
+debug-leftovers-test.sh | - | its own fixtures
+emu-night-lock-test.sh | controller_app/integration_test | the integration tests the night runs
+emu-night-test.sh | controller_app/integration_test tv_test_app/integration_test/city_night_emu_test.dart | the integration tests the night runs
+emulator-sh-test.sh | - | stubs
+flash-model-test.sh | docs/worker-extract.md | the worker's page
+flash-prompt-test.sh | docs/worker-extract.md docs/coding-guidelines.md docs/review-rules.md | the prompt's pages
+fmt-check-test.sh | - | a temp copy
+fmt-test.sh | - | a temp copy
+godot-ios-engine-test.sh | - | its own fixtures
+godot-phone-night-test.sh | - | stubs
+godot-tv-night-test.sh | - | stubs
+guard-cases-test.sh | - | the hooks under tools/, fed written-out commands
+guard-release-route-test.sh | ! | the hooks under tools/; reads git's worktree list to find the m17 worktree
+h2h-test.sh | - | stubs
+log-mask-test.sh | - | its own fixtures
+machine-lock-test.sh | - | temp folders
+mine-test.sh | - | a temp copy
+newgame-check-test.sh | .gitattributes newgame | a temp copy; git check-attr on real paths, which newgame/ can change
+newgame-groups-test.sh | .gitattributes | a temp copy with the repo's line ends
+newgame-stamp-test.sh | - | a temp copy
+pre-push-route-test.sh | - | a temp repo
+privacy-scan-test.sh | - | the scan reads only the text piped to it
+probe-deps-test.sh | - | its own fixtures
+proc-guard-test.sh | - | temp folders
+proc-mask-test.sh | - | its own fixtures
+proc-sweep-test.sh | - | its own fixtures
+refusals-read-test.sh | * *pubspec.yaml pubspec.lock | runs real dart
+refusals-test.sh | * *pubspec.yaml pubspec.lock docs/briefs/m17/guards1/fixtures | runs real dart on the brief's fixtures
+replay-identity1-test.sh | * controller_app/test packages/connection/test packages/protocol/test packages/test_game/test packages/toy_look/test | brief-check reads the files the fixture briefs name and greps the repo for their names
+run-wave-refusals-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
+run-wave-refusals2-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
+run-wave-refusals3-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
+run-wave-refusals3b-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
+run-wave-refusals4-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
+run-wave-test.sh | * docs/briefs/templates *pubspec.yaml pubspec.lock *analysis_options.yaml | the review templates; real dart
+selftest-limits-test.sh | - | a temp copy
+selftest-lock-test.sh | - | a temp copy
+selftest-remember-test.sh | - | a temp copy
+selftest-suite-test.sh | - | a temp copy and runner-suite.txt
+selftest-test.sh | - | a temp copy
+sentry-upload-test.sh | - | a fake uploader
+sim-steps-test.sh | - | a temp copy
+sim-test.sh | * packages/party_host/lib/src/city packages/party_host/lib/src/night *pubspec.yaml pubspec.lock *analysis_options.yaml | globs tools/sim and runs real dart, which imports the city rules
+symbols-guard-test.sh | .github/workflows/release.yml .github/workflows/ios-fallback.yml codemagic.yaml | three named build workflows
+sync-agents-test.sh | * .claude/agents .claude/skills | globs the real agent files
+tag-to-version-test.sh | - | its own cases
+test-waits-lint-test.sh | - | its own fixtures
+tv-word-test.sh | * controller_app/lib packages/*/lib | grep -r over the real Dart files

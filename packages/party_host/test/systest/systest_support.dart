@@ -287,11 +287,28 @@ final class Systest {
     }
   }
 
-  /// Settles until [done] holds, or fails after about [limit] of the clock.
-  Future<void> until(bool Function() done, {Duration limit = const Duration(seconds: 10)}) async {
+  /// What each side holds now: the host's players, and every phone's link and latest offer. For a failing wait.
+  String describe() {
+    final players = [for (final p in host.players) '${p.id}${p.away ? ' (away)' : ''}'];
+    final links = [
+      for (final p in phones)
+        '${p.id} ${p.client.snapshot.isConnected ? 'connected' : 'not connected'}, '
+            '${p.offers.length} offers, last round ${p.offers.lastOrNull?.round}',
+    ];
+    return 'host players: ${players.join(', ')}; phones: ${links.join('; ')}';
+  }
+
+  /// Settles until [done] holds, or fails after about [limit] of the clock. The failure says [describe] and [why].
+  Future<void> until(
+    bool Function() done, {
+    Duration limit = const Duration(seconds: 10),
+    String Function()? why,
+  }) async {
     var spent = Duration.zero;
     while (!done()) {
-      if (spent > limit) fail('the state was not reached in $limit');
+      if (spent > limit) {
+        fail('the state was not reached in $limit${why == null ? '' : ' (${why()})'}. ${describe()}');
+      }
       await settle(done: done);
       // A paused settle moves no clock: the pause has its own cap.
       if (_pausedFor == Duration.zero) spent += _settleStep;
@@ -421,7 +438,16 @@ Future<Systest> openSystest(
     heartbeatTimeout: const Duration(minutes: 5),
     capabilities: const [Capability.choices],
   );
-  await tester.runAsync(server.start);
+  // The host's heartbeat timer belongs to the zone that starts it. Started under runAsync it beat in real time beside
+  // the in-process link on the fake clock, and a wait that only pumps could then never get the frames: the phones were
+  // connected and no vote offer reached them. Only a socket needs the real event loop to start.
+  if (webSocket) {
+    await tester.runAsync(server.start);
+  } else {
+    final started = server.start();
+    await tester.pump(); // Runs the start's steps, which wait in the fake zone for a flush.
+    await started;
+  }
   final host = ServerGameHost(server);
   final container = ProviderContainer(
     overrides: [

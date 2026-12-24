@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:connection/connection.dart';
 import 'package:controller/src/host/host_start_sheet.dart';
@@ -11,6 +13,7 @@ import 'package:party_host/testing.dart' as party_test;
 import 'package:protocol/protocol.dart';
 
 import 'support/host_app.dart';
+import 'support/pump_app.dart';
 import 'support/test_font.dart';
 
 /// The host's own work runs in the real event loop, outside the test's clock, and a busy PC slows it down. These tests
@@ -132,6 +135,56 @@ class _SlowInputClient extends ControllerClient {
   }
 }
 
+/// The first session save a test makes, with its file closed [_slowClose] late in real time; [open] counts the session
+/// temp files still open for writing.
+class _SlowSave {
+  int open = 0;
+  int saves = 0;
+
+  /// What [IOOverrides] makes of `File(path)`: only the first session temp file is slow.
+  File file(String path) {
+    final real = Zone.root.run(() => File(path));
+    return path.endsWith('.json.tmp') && saves == 0 ? _SlowCloseFile(real, this) : real;
+  }
+}
+
+const _slowClose = Duration(seconds: 2);
+
+class _SlowCloseFile implements File {
+  _SlowCloseFile(this.real, this.save);
+
+  final File real;
+  final _SlowSave save;
+
+  @override
+  String get path => real.path;
+
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) {
+    final handle = real.openSync(mode: mode)..writeStringSync(contents);
+    save.open++;
+    save.saves++;
+    final done = Completer<File>();
+    Zone.root.createTimer(_slowClose, () {
+      handle.closeSync();
+      save.open--;
+      done.complete(this);
+    });
+    return done.future;
+  }
+
+  @override
+  Future<File> rename(String newPath) => real.rename(newPath);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// The real clock the diagnostics count on.
 final _clock = Stopwatch()..start();
 
@@ -172,6 +225,40 @@ void main() {
     final host = await enterHostMode(tester, choice: HostChoice.onDevice, gameList: false);
     expect(host.started, isTrue);
     await tester.runAsync(host.dispose);
+  });
+
+  testWidgets('D: a host ended while it is still starting leaves no timer behind', (tester) async {
+    await pumpHostApp(tester);
+    await tester.tap(find.byKey(const Key('hostGame')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('hostOnDevice')));
+    await settle(tester);
+    final host = hostOf(tester);
+    // The server has its port, and the start still has its address read to come: as far as joinPhone's first wait goes.
+    await until(tester, () => host.service.state.host.port != null, () => 'The host did not start listening');
+    expect(host.started, isFalse, reason: 'the case needs a start that is still running');
+    await disposeHost(tester, host);
+    // This checks the helper only: PhoneHost.dispose itself does not stop a start that is still running.
+    expect(host.started, isTrue, reason: 'disposeHost lets the start finish before it disposes the host');
+  });
+
+  testWidgets('E: a paused host whose session file closes late is saved before disposeHost returns', (tester) async {
+    final save = _SlowSave();
+    await IOOverrides.runZoned(() async {
+      await pumpHostApp(tester);
+      final host = await enterHostMode(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await disposeHost(tester, host);
+      expect(save.saves, 1, reason: 'the pause made the one save, the slow one');
+      expect(save.open, 0, reason: 'the session file is closed before the temp folder is deleted');
+      expect(host.service.stats.state.saved, 2, reason: 'the paused session and the one after the resume are counted');
+    }, createFile: save.file);
   });
 
   testWidgets('B: the floating Pause, delivered 4 s late in real time, still pauses the round', (tester) async {

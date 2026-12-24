@@ -37,7 +37,7 @@ void main() {
     await _stillAsking(tester, app, 'A phone\'s A is not the adult\'s answer');
 
     await tester.runAsync(phone.dispose);
-    await tester.runAsync(host.dispose);
+    await disposeHost(tester, host);
   });
 
   testWidgets('a joined phone\'s B leaves the first host\'s prompt up', (tester) async {
@@ -51,7 +51,7 @@ void main() {
     await _stillAsking(tester, app, 'A phone\'s B is not the adult\'s answer');
 
     await tester.runAsync(phone.dispose);
-    await tester.runAsync(host.dispose);
+    await disposeHost(tester, host);
   });
 
   testWidgets('the remote\'s OK and Enter leave the first host\'s prompt unanswered', (tester) async {
@@ -67,7 +67,7 @@ void main() {
     await _stillAsking(tester, app, 'Enter is not the adult\'s answer');
     expect(find.byType(party.ShapeRaceScreen), findsNothing, reason: 'no key pressed the picker under the prompt');
 
-    await _disposeHost(tester);
+    await disposeHost(tester, hostOf(tester));
   });
 
   testWidgets('the remote\'s back leaves the first host\'s prompt up', (tester) async {
@@ -77,7 +77,7 @@ void main() {
     await settle(tester);
     await _stillAsking(tester, app, 'A remote\'s back is not the adult\'s answer');
 
-    await _disposeHost(tester);
+    await disposeHost(tester, hostOf(tester));
   });
 
   testWidgets('a thumb on "Don\'t share" answers the prompt, as before', (tester) async {
@@ -90,7 +90,7 @@ void main() {
     expect(app.prefs.getBool('statsConsent'), isFalse);
     expect(find.byType(party.ControllerMenus), findsOneWidget, reason: 'the answer leaves the host route up');
 
-    await _disposeHost(tester);
+    await disposeHost(tester, hostOf(tester));
   });
 
   testWidgets('after the answer, the joined phone\'s A and B work the host\'s menus again', (tester) async {
@@ -123,7 +123,7 @@ void main() {
     await untilShown(tester, find.byKey(const Key('pickShapeRace')), 'The game picker');
 
     await tester.runAsync(phone.dispose);
-    await tester.runAsync(host.dispose);
+    await disposeHost(tester, host);
   });
 }
 
@@ -194,13 +194,4 @@ Future<void> _pressPad(
     () => !host.service.gameHost.gamepad(id).pressed(button),
     () => 'The release never reached the host (${phone.snapshot})',
   );
-}
-
-/// Waits for the host under the route to finish starting, then disposes it:
-/// its server binds outside the test's clock, and a test's teardown fails on a
-/// server it left listening.
-Future<void> _disposeHost(WidgetTester tester) async {
-  final host = hostOf(tester);
-  await until(tester, () => host.started, () => 'The host did not start');
-  await tester.runAsync(host.dispose);
 }

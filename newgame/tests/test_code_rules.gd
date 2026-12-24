@@ -59,6 +59,21 @@ func test_a_test_file_may_have_500_lines_and_no_more() -> void:
 		["t.gd:501 file: 501 lines, limit 500"] as Array[String], "501 lines")
 
 
+func test_walks_skips_hidden_folders_and_the_build_folder_at_the_root() -> void:
+	eq(Rules.walks("res://build"), false, "res://build")
+	eq(Rules.walks("res://.godot"), false, "res://.godot")
+	eq(Rules.walks("res://scripts"), true, "res://scripts")
+	eq(Rules.walks("res://sub/build"), true, "res://sub/build")
+
+
+func test_the_scan_reads_no_probe_under_the_root_build_folder() -> void:
+	var probes: Array[String] = []
+	for path: String in Rules.scripts("res://"):
+		if path.begins_with("res://build/"):
+			probes.append(path)
+	eq(probes, [] as Array[String], "probes under res://build")
+
+
 func test_the_typed_code_warnings_are_errors() -> void:
 	for warning in WARNINGS:
 		# 2 is "error" in the engine's warning levels.

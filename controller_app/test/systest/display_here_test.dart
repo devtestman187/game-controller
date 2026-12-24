@@ -102,6 +102,6 @@ void main() {
 
     expect(find.byKey(const Key('consentDialog')), findsOneWidget, reason: 'the first host asks (B-023)');
     expect(find.byKey(_lobby), findsOneWidget, reason: 'the lobby is behind the prompt');
-    await tester.runAsync(host.dispose);
+    await disposeHost(tester, host);
   });
 }

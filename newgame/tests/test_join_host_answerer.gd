@@ -142,9 +142,21 @@ func test_leaving_the_tree_frees_the_udp_port() -> void:
 	eq(_udp_bind_error(port), OK, "UDP port free")
 
 
+## The system gives a UDP number without looking at TCP, where another program may hold it.
+func test_the_udp_holder_leaves_its_number_free_for_tcp() -> void:
+	var other_program := TCPServer.new()
+	eq(other_program.listen(0, LOOPBACK), OK, "another program's TCP number")
+	var taken := other_program.get_local_port()
+	var holder := udp_holder(taken)
+	_sockets.append(holder)
+	var got := holder.get_local_port()
+	check(got != taken and port_is_free(got), "free for TCP: got %d, another program has %d" % [got, taken])
+	eq(_udp_bind_error(got) == OK, false, "held for UDP")
+	other_program.stop()
+
+
 func test_a_taken_udp_port_does_not_stop_hosting() -> void:
-	var blocker := PacketPeerUDP.new()
-	eq(blocker.bind(0, LOOPBACK), OK, "blocker bound")
+	var blocker := udp_holder()
 	_sockets.append(blocker)
 	server = HostServer.new()
 	eq(server.start(LOOPBACK, blocker.get_local_port()), OK, "host started")

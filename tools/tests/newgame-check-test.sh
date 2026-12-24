@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Tests the newgame check of tools/check.sh (tools/newgame-tests.sh): the new game's Godot tests. A failed run
-# fails the check; with no Godot program the line says "skipped: no Godot program", never PASS; the result cache
-# reruns it for any change under newgame/.
+# fails the check; with no Godot program it fails when newgame/ differs from the last pass (or none is recorded),
+# and otherwise the line says "skipped: no Godot program", never PASS; the result cache reruns it for any change
+# under newgame/.
 #
 #   bash tools/tests/newgame-check-test.sh
 #
 # The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The eight runner-group
 # cases (the loop of failed, silent and zero groups) and the two-at-a-time case are in newgame-groups-test.sh, so each
-# script stays well inside its 120 s limit. This file keeps the other 19 cases, in their original order.
+# script stays well inside its 120 s limit. This file keeps the other cases.
 set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
@@ -18,9 +19,16 @@ skipped() {
     ! grep -qE '^(PASS|CACHED) +newgame' "$out"
 }
 
+# changed: the run failed because nothing shows newgame/ is as it last passed, and said both ways out.
+changed() {
+  [ "$rc" = 1 ] && grep -qE '^FAIL  newgame ' "$out" && ! grep -qE '^(PASS|CACHED|SKIPPED) +newgame' "$out" &&
+    grep -q 'FAIL newgame: newgame/ differs from the last pass (or none is recorded)' "$out" &&
+    grep -q 'FAIL newgame: .*set GODOT, or CHECK_SKIP=newgame' "$out"
+}
+
 run newgame
-if skipped; then r=0; else r=1; fi
-report "GODOT unset: the line and the summary say skipped, no PASS" "$r"
+if changed; then r=0; else r=1; fi
+report "GODOT unset, no pass recorded: FAIL, exit 1" "$r"
 
 GODOT="$tmp/no-such-godot" run newgame
 if [ "$rc" = 1 ] && grep -q 'FAIL newgame: GODOT is set but there is no such program' "$out" &&
@@ -28,14 +36,14 @@ if [ "$rc" = 1 ] && grep -q 'FAIL newgame: GODOT is set but there is no such pro
 report "GODOT naming no file: FAIL, exit 1, and the path is not printed" "$r"
 
 run -j 2 newgame
-if skipped; then r=0; else r=1; fi
+if changed; then r=0; else r=1; fi
 report "no Godot program with -j 2: the same" "$r"
 
 export GODOT="$tmp/godot"
 run newgame
 if [ "$rc" = 0 ] && grep -qE '^PASS  newgame +\(24 tests,' "$out" && ran_all &&
   ! grep -q 'Not run:' "$out"; then r=0; else r=1; fi
-report "a skip is not cached: with Godot it imports, then runs the tests" "$r"
+report "a run without Godot is not cached: with Godot it imports, then runs the tests" "$r"
 
 run newgame
 if [ "$rc" = 0 ] && grep -qE '^CACHED +newgame' "$out" && [ -z "$(calls)" ]; then r=0; else r=1; fi
@@ -58,6 +66,32 @@ echo "change" >> "$repo/docs/guide.md"
 run newgame
 if grep -qE '^CACHED +newgame' "$out"; then r=0; else r=1; fi
 report "an edit outside its inputs stays CACHED" "$r"
+
+# Without Godot a skip is allowed only while newgame/ is as it was at the last pass. GODOT is empty for these runs.
+run --no-cache newgame # a pass with Godot
+GODOT= run --no-cache newgame
+if skipped; then r=0; else r=1; fi
+report "a pass, then no Godot and newgame/ unchanged: SKIPPED, --no-cache too" "$r"
+
+echo "change" >> "$repo/newgame/scripts/a.gd"
+GODOT= run newgame
+if changed; then r=0; else r=1; fi
+report "a pass, then a changed newgame/ file and no Godot: FAIL" "$r"
+
+GODOT= run --no-cache newgame
+if changed; then r=0; else r=1; fi
+report "the same with --no-cache: FAIL" "$r"
+
+STUB_MODE=fail run --no-cache newgame
+GODOT= run --no-cache newgame
+if changed; then r=0; else r=1; fi
+report "a failed run after the change records no pass: still FAIL" "$r"
+
+run --no-cache newgame # a pass with Godot
+echo "new" > "$repo/newgame/scripts/untracked.gd"
+GODOT= run --no-cache newgame
+if changed; then r=0; else r=1; fi
+report "a new untracked newgame/ file counts as a change: FAIL" "$r"
 
 STUB_MODE=fail run --no-cache newgame
 if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(16 passed,' "$out" &&
@@ -116,8 +150,8 @@ if [ "$rc" = 0 ] && [ "$(calls)" = "godot-done godot-done godot-done godot-done 
 report "with -j it runs alone, before the other suites" "$r"
 
 (cd "$repo" && bash tools/affected.sh newgame/scripts/a.gd) > "$out" 2>&1
-if [ "$(tr '\n' ' ' < "$out")" = "newgame tools " ]; then r=0; else r=1; fi
-report "affected.sh: a change under newgame/ runs newgame and the tools suite" "$r"
+if [ "$(tr '\n' ' ' < "$out")" = "newgame iospack " ]; then r=0; else r=1; fi
+report "affected.sh: a change under newgame/ runs newgame and iospack" "$r"
 
 # Godot writes .import files with LF; the repository's own attributes keep them so on a Windows checkout.
 git -C "$src" check-attr eol -- newgame/assets/fonts/fredoka/Fredoka-Variable.ttf.import newgame/a.import > "$out" 2>&1
