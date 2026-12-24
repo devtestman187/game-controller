@@ -16,6 +16,7 @@ const FakeGraphicsFile := preload("res://tests/fake_graphics_file.gd")
 const FakeRaceFile := preload("res://tests/fake_race_file.gd")
 const ShapeScene := preload("res://scripts/shape/shape_scene.gd")
 const Puzzles := preload("res://scripts/party/party_puzzles.gd")
+const CardArt := preload("res://scripts/party/screens/card_art.gd")
 
 const SAVE := "res://build/probe/alone_shape.json"
 const NAME := "res://build/probe/alone_shape_name.json"
@@ -131,6 +132,26 @@ func test_either_game_can_be_first() -> void:
 		firsts[_party().kind()] = true
 		_party().fresh()
 	eq(firsts.size(), 2, "both have been first over 20 seeds")
+
+
+## At 844 by 156: a line of 6.24 leaves a side of 149.76; two sides and the gap of 39 leave 252.74 on the left. The
+## piece set aside is a gap and half a side further, 113.88.
+func test_the_cards_picture_is_a_square_of_four_pieces_one_set_aside() -> void:
+	var art := CardArt.new(CardArt.Art.PIECES)
+	art.size = Vector2(844, 156)
+	var shapes := art.piece_shapes()
+	art.free()
+	eq(shapes.size(), 4, "four pieces")
+	if shapes.size() != 4:
+		return
+	for shape in shapes:
+		eq(shape.size(), 3, "a triangle")
+	if shapes[0].size() != 3 or shapes[3].size() != 3:
+		return
+	check(shapes[0][0].distance_to(Vector2(252.74, 3.12)) < 0.01, "the square's corner: %s" % shapes[0][0])
+	check(shapes[0][1].distance_to(Vector2(402.5, 3.12)) < 0.01, "its other top corner: %s" % shapes[0][1])
+	check(shapes[0][2].distance_to(Vector2(327.62, 78.0)) < 0.01, "its middle: %s" % shapes[0][2])
+	check(shapes[3][0].distance_to(Vector2(516.38, 3.12)) < 0.01, "the piece set aside: %s" % shapes[3][0])
 
 
 func test_the_card_names_shape_race() -> void:
@@ -252,6 +273,7 @@ func test_a_finished_puzzle_shows_its_end_card_then_the_results() -> void:
 	check(page.results_page != null and _shape() != null, "results over the Shape Race")
 	if page.results_page == null:
 		return
+	check(not _shape().ending.visible, "the end card is gone under the results")
 	var title := page.results_page.find_child("Title", true, false) as Label
 	eq(title.text, "Mia wins!", "finished in time")
 	await _press(page.results_page, "Next")
@@ -267,6 +289,7 @@ func test_an_unfinished_puzzle_has_no_winner() -> void:
 	check(page.results_page != null, "results")
 	if page.results_page == null:
 		return
+	check(not _shape().ending.visible, "the time-up card is gone under the results")
 	var title := page.results_page.find_child("Title", true, false) as Label
 	check(not title.is_visible_in_tree() or title.text == "", "nobody wins: '%s'" % title.text)
 	var words: Array[String] = []

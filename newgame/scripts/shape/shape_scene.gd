@@ -205,6 +205,8 @@ func _process(delta: float) -> void:
 	elif flow.screen == Flow.Screen.END and _card_left_s > 0.0:
 		_card_left_s -= delta
 		if _card_left_s <= 0.0:
+			# The results come up over this screen, and the card would lie on them.
+			ending.hide()
 			party_over.emit(game.phase == Round.Phase.FINISHED)
 	elif flow.screen == Flow.Screen.PLAY and not paused:
 		game.step(delta, pad.read(delta))

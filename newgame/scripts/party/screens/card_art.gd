@@ -5,7 +5,8 @@ extends Control
 enum Art { CARS, CONTROLS, PIECES }
 
 ## A square cut in four pieces, as shares of its side; the last one lies beside it, still to be put in.
-const PIECES_CUT: Array[PackedVector2Array] = [
+## Plain arrays: a constant of packed arrays gave the script 24 values for each three points.
+const PIECES_CUT: Array[Array] = [
 	[Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 0.5)],
 	[Vector2(0.0, 0.0), Vector2(0.5, 0.5), Vector2(0.0, 1.0)],
 	[Vector2(0.0, 1.0), Vector2(0.5, 0.5), Vector2(1.0, 1.0)],
@@ -76,18 +77,29 @@ func _draw() -> void:
 	_key(Rect2(at, 0.0, key, high), true, line)
 
 
-func _pieces(line: float) -> void:
+## The puzzle picture's pieces as drawn at this size; none before the card is laid out.
+func piece_shapes() -> Array[PackedVector2Array]:
+	var line := size.y * LINE
 	var side := size.y - line
+	var shapes: Array[PackedVector2Array] = []
 	# Not placed yet: an outline of no length has no direction.
 	if side <= 0.0:
-		return
+		return shapes
 	var left := (size.x - side * 2.0 - size.y * GAP) / 2.0
 	for i in PIECES_CUT.size():
 		# The last piece stands a gap and a half side to the right, over its empty place.
 		var beside := Vector2(side + size.y * GAP - side / 2.0, 0.0) if i == PIECES_CUT.size() - 1 else Vector2.ZERO
 		var corners := PackedVector2Array()
-		for share in PIECES_CUT[i]:
+		for share: Vector2 in PIECES_CUT[i]:
 			corners.append(Vector2(left, line / 2.0) + beside + share * side)
+		shapes.append(corners)
+	return shapes
+
+
+func _pieces(line: float) -> void:
+	var shapes := piece_shapes()
+	for i in shapes.size():
+		var corners := shapes[i]
 		draw_colored_polygon(corners, Kit.COLORS[i])
 		# Edge by edge with a dot on each corner, for round joints.
 		for at in corners.size():
