@@ -8,6 +8,7 @@ const HostEvent := preload("res://scripts/join/host_event.gd")
 const HostRules := preload("res://scripts/join/host_rules.gd")
 const Link := preload("res://scripts/join/host_link.gd")
 const Answerer := preload("res://scripts/join/host_answerer.gd")
+const Player := preload("res://scripts/join/seat_player.gd")
 
 ## The port the game's host listens on, so a player types the address alone. Unprivileged and not in common use.
 const DEFAULT_PORT := 47810
@@ -43,6 +44,7 @@ var _links: Dictionary[int, Link] = {}
 var _seats: Dictionary[int, int] = {}
 ## Never goes back, so a late event cannot reach a newer connection.
 var _next_connection := 0
+var _stepped := false
 
 
 ## `port` 0 takes any free one; port() then tells which. Each start makes a new code.
@@ -52,6 +54,7 @@ func start(bind_address: String, port_wanted: int) -> Error:
 	var error := _listener.listen(port_wanted, bind_address)
 	if error == OK:
 		_rules = HostRules.new(_crypto.generate_random_bytes)
+		_stepped = false
 		# Hosting goes on without it: a phone can still join by typing the address. The answerer keeps the error.
 		answerer.open(bind_address, port())
 	return error
@@ -75,6 +78,38 @@ func pending() -> int:
 	return count
 
 
+## What the party asks of the rules (see host_rules.gd), from set_cap() to restore(). All are harmless before start(),
+## which makes new rules, so nothing set earlier stays.
+func set_cap(players: int) -> void:
+	if _listener.is_listening():
+		_rules.set_cap(players)
+
+
+func close_joining(numbers: Array[int]) -> void:
+	if _listener.is_listening():
+		_rules.close_joining(numbers)
+
+
+func open_joining() -> void:
+	if _listener.is_listening():
+		_rules.open_joining()
+
+
+func saved_players() -> Array[Player]:
+	if not _listener.is_listening():
+		return []
+	return _rules.saved_players()
+
+
+func numbered() -> int:
+	return _rules.numbered() if _listener.is_listening() else 0
+
+
+## Only right after start(), before the first step, so that no phone is heard first. False when it cannot be.
+func restore(players: Array[Player], highest_number: int) -> bool:
+	return _listener.is_listening() and not _stepped and _rules.restore(players, highest_number)
+
+
 ## The seat's connection number, or -1 when nobody is on it.
 func connection_of(seat: int) -> int:
 	return _seats.get(seat, -1)
@@ -83,6 +118,7 @@ func connection_of(seat: int) -> int:
 func step(delta_ms: int) -> void:
 	if not _listener.is_listening():
 		return
+	_stepped = true
 	answerer.step(delta_ms)
 	_accept()
 	for connection: int in _links.keys():

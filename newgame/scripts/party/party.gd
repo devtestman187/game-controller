@@ -50,20 +50,28 @@ func _init(offered: Array[int], rng: RandomNumberGenerator) -> void:
 	_rng = rng
 
 
-## A new player, or null outside the lobby or when the seat cannot be had.
-func join(seat: int) -> Player:
-	if phase != Phase.LOBBY or seat < 1 or seat > SEATS:
+## The phone on this seat of the link, whose number is the player's too: a new player, or the one of that number back.
+## Null outside the lobby, for a number or seat that cannot be, or when somebody who is here has the seat.
+func join(seat: int, number: int) -> Player:
+	if phase != Phase.LOBBY or seat < 1 or seat > SEATS or number < 1:
 		return null
+	var joiner := player(number)
 	# With every seat from 1 to SEATS single, this also keeps the party at SEATS players.
 	for other in players:
-		if other.seat == seat:
+		if other != joiner and other.seat == seat and other.here:
 			return null
-	var joiner := Player.new()
-	highest_number += 1
-	joiner.number = highest_number
+	# The link gives a seat away only once it has let its player go, so the party does too.
+	for i in range(players.size() - 1, -1, -1):
+		if players[i] != joiner and players[i].seat == seat:
+			players.remove_at(i)
+	if joiner == null:
+		joiner = Player.new()
+		joiner.number = number
+		highest_number = maxi(highest_number, number)
+		players.append(joiner)
 	joiner.seat = seat
 	joiner.here = true
-	players.append(joiner)
+	joiner.away_ms = 0
 	return joiner
 
 

@@ -23,7 +23,10 @@ func _closed_party_of(players: int) -> void:
 	start()
 	for connection in range(1, players + 1):
 		join(connection)
-	host.set_closed(true)
+	# A fresh host numbers its players as their connections.
+	var numbers: Array[int] = []
+	numbers.assign(range(1, players + 1))
+	host.close_joining(numbers)
 
 
 func test_while_closed_a_right_code_hears_party_on() -> void:
@@ -35,7 +38,7 @@ func test_a_full_closed_party_says_party_on_not_full() -> void:
 	start()
 	host.set_cap(1)
 	join(1)
-	host.set_closed(true)
+	host.close_joining([1])
 	eq(join(2), turned_away(2, "party_on"), "new phone")
 
 
@@ -49,7 +52,7 @@ func test_while_closed_a_wrong_code_is_still_a_wrong_code() -> void:
 func test_a_phone_turned_away_by_a_party_gets_in_at_the_next_lobby() -> void:
 	_closed_party_of(1)
 	join(2)
-	host.set_closed(false)
+	host.open_joining()
 	# It used no secret up: the second secret is the first one given after the party.
 	eq(join(3), welcomed(3, 2, "02"), "in")
 
@@ -122,7 +125,7 @@ func test_4_players_and_2_waiting_phones_are_all_served_for_ten_minutes() -> voi
 	host.set_cap(PLAYERS)
 	for connection in range(1, PLAYERS + 1):
 		join(connection)
-	host.set_closed(true)
+	host.close_joining([1, 2, 3, 4])
 	var next := PLAYERS + 1
 	var asks := 0
 	var gone: Array[String] = []

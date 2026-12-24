@@ -170,5 +170,8 @@ func test_a_new_player_in_the_next_lobby_gets_a_new_number() -> void:
 	back.set_here(1, true)
 	_ask(back, Party.SCREEN, Asks.What.END)
 	_ask(back, Party.SCREEN, Asks.What.FRESH)
-	var late := back.join(5)
+	# The link gives the numbers; the party keeps the highest one, so that the save does.
+	eq(back.highest_number, 3, "highest after the restore")
+	var late := back.join(5, 4)
 	eq(late.number if late != null else 0, 4, "number")
+	eq(back.highest_number, 4, "highest")

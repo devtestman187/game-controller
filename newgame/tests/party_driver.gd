@@ -196,9 +196,10 @@ func _set_someone(here: bool) -> void:
 
 
 func _join(seat: int) -> Dictionary[String, int]:
-	var free := _party.players.all(func(p: Player) -> bool: return p.seat != seat)
+	# A player who is away gives up the seat to the newcomer; one who is here does not.
+	var free := _party.players.all(func(p: Player) -> bool: return p.seat != seat or not p.here)
 	var fits := _party.phase == Party.Phase.LOBBY and seat >= 1 and seat <= Party.SEATS and free
-	var joiner: Player = _party.join(seat)
+	var joiner: Player = _party.join(seat, _highest + 1)
 	_want("numbers", joiner != null, fits, "join at seat %d taken" % seat)
 	if joiner == null:
 		return {"same": 1, "saves": 0}
@@ -418,7 +419,7 @@ func _check_way_on() -> void:
 	for p in way.players:
 		way.set_here(p.number, true)
 	if way.players.is_empty():
-		way.join(1)
+		way.join(1, way.highest_number + 1)
 	var lead := way.leader()
 	if way.paused:
 		Asks.take(way, lead, Asks.What.GO_ON, way.turn)

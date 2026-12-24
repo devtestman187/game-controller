@@ -58,9 +58,13 @@ func set_cap(players: int) -> void:
 	_seats.cap = players
 
 
-## Open is a lobby; closed is a party on. See seats.gd for which seats and secrets each keeps.
-func set_closed(closed_to_new: bool) -> void:
-	_seats.set_closed(closed_to_new, _now_ms)
+## Open is a lobby; closed is a party on, of the players with these numbers. See seats.gd for what each keeps.
+func close_joining(numbers: Array[int]) -> void:
+	_seats.close_joining(numbers)
+
+
+func open_joining() -> void:
+	_seats.open_joining()
 
 
 func is_closed() -> bool:

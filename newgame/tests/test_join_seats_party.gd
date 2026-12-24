@@ -107,7 +107,7 @@ func test_a_phone_asleep_for_10_minutes_comes_back_when_its_seat_is_free() -> vo
 func test_closed_joining_keeps_a_gone_players_seat_past_30_s() -> void:
 	start()
 	join(1)
-	host.set_closed(true)
+	host.close_joining([1])
 	host.closed(1)
 	wait_ms(3600000, [])
 	eq(_saved(), ["1 1 " + HASH_1] as Array[String], "still held after an hour")
@@ -120,38 +120,51 @@ func test_closing_forgets_a_lapsed_players_secret() -> void:
 	join(2)
 	host.closed(1)
 	wait_ms(30000, [2])
-	host.set_closed(true)
+	host.close_joining([2])
 	eq(rejoin(3, _secret("01")), [refusal(3, "unknown_secret")] as Array[String], "lapsed")
 	eq(_saved(), ["2 2 " + HASH_2] as Array[String], "the party")
 
 
-func test_closing_keeps_a_player_gone_less_than_30_s() -> void:
+## The link's 30 s is over, but the party still has the player, so they stay with their seat.
+func test_closing_keeps_a_listed_player_gone_past_30_s() -> void:
 	start()
 	join(1)
 	host.closed(1)
-	wait_ms(29999, [])
-	host.set_closed(true)
 	wait_ms(30000, [])
-	host.set_closed(true)
+	host.close_joining([1])
+	wait_ms(30000, [])
+	host.close_joining([1])
 	eq(rejoin(2, _secret("01")), welcomed(2, 1, "01"), "kept, also when closed twice")
+
+
+## The party has removed them already: the link's 30 s are not over, yet they are forgotten.
+func test_closing_forgets_an_unlisted_player_gone_less_than_30_s() -> void:
+	start()
+	join(1)
+	join(2)
+	host.closed(1)
+	wait_ms(29999, [2])
+	host.close_joining([2])
+	eq(rejoin(3, _secret("01")), [refusal(3, "unknown_secret")] as Array[String], "forgotten")
+	eq(_saved(), ["2 2 " + HASH_2] as Array[String], "the party")
 
 
 func test_open_again_a_long_gone_players_seat_is_free() -> void:
 	start()
 	join(1)
-	host.set_closed(true)
+	host.close_joining([1])
 	host.closed(1)
 	wait_ms(30000, [])
-	host.set_closed(false)
+	host.open_joining()
 	eq(join(2), welcomed(2, 1, "02"), "seat 1")
 
 
 func test_the_host_says_whether_joining_is_closed() -> void:
 	start()
 	eq(host.is_closed(), false, "at first")
-	host.set_closed(true)
+	host.close_joining([])
 	eq(host.is_closed(), true, "closed")
-	host.set_closed(false)
+	host.open_joining()
 	eq(host.is_closed(), false, "open again")
 
 
@@ -161,7 +174,7 @@ func test_the_number_counter_is_read_out() -> void:
 	_fill(3)
 	host.closed(3)
 	wait_ms(30000, [1, 2])
-	host.set_closed(true)
+	host.close_joining([1, 2])
 	eq(host.numbered(), 3, "numbered")
 
 
@@ -181,7 +194,7 @@ func test_after_putting_back_a_new_player_gets_a_new_number() -> void:
 	start()
 	var party: Array[Player] = [_player(3, 1, HASH_1)]
 	host.restore(party, 7)
-	host.set_closed(false)
+	host.open_joining()
 	join(1)
 	eq(host.player_of(1), 8, "after 7")
 

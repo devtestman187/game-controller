@@ -1,5 +1,5 @@
 ## Base of the party's flow tests: parties made to order, and shortcuts to a phase. Players join at seats 1, 2, 3...
-## and so get the numbers 1, 2, 3...
+## with the numbers 1, 2, 3...
 extends "res://tests/case.gd"
 
 const Party := preload("res://scripts/party/party.gd")
@@ -19,7 +19,7 @@ func _party(count: int, kinds: Array[int] = [RALLY], chance_seed: int = 1) -> Pa
 	rng.seed = chance_seed
 	var party := Party.new(kinds, rng)
 	for i in count:
-		party.join(i + 1)
+		party.join(i + 1, i + 1)
 	return party
 
 

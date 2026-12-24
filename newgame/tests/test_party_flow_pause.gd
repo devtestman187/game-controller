@@ -78,9 +78,9 @@ func test_everybody_away_outside_a_game_does_not_pause() -> void:
 
 func test_the_leader_is_the_first_player_here_in_seat_order() -> void:
 	var party := _party(0)
-	party.join(5)
-	party.join(2)
-	party.join(7)
+	party.join(5, 1)
+	party.join(2, 2)
+	party.join(7, 3)
 	# Numbers 1, 2, 3 sit at seats 5, 2, 7.
 	eq(party.leader(), 2, "seat 2")
 	party.set_here(2, false)

@@ -79,11 +79,14 @@ func is_closed() -> bool:
 	return _closed
 
 
-## Closing forgets everyone who holds no seat now: the party is the players who do.
-func set_closed(closed: bool, now_ms: int) -> void:
-	if closed:
-		_players = _holders(now_ms)
-	_closed = closed
+## Start: the players of these numbers are the party, whatever their 30 s say, and everybody else is forgotten.
+func close_joining(numbers: Array[int]) -> void:
+	_players = _players.filter(func(player: Player) -> bool: return numbers.has(player.number))
+	_closed = true
+
+
+func open_joining() -> void:
+	_closed = false
 
 
 ## The players who hold a seat, as copies with only what is saved: number, seat and the secret's hash.

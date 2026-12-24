@@ -23,30 +23,30 @@ func test_length_is_3_5_or_7_and_set_in_the_lobby_only() -> void:
 	eq(party.length, 5, "length on a card")
 
 
-func test_joining_gives_numbers_that_are_never_reused() -> void:
+func test_a_freed_seat_takes_the_links_next_number() -> void:
 	var party := _party(2)
 	eq(_numbers(party), [1, 2], "numbers")
 	eq(party.highest_number, 2, "highest")
 	party.set_here(2, false)
 	party.step(AWAY_LIMIT_MS)
-	var late := party.join(2)
+	var late := party.join(2, 3)
 	eq(late.number if late != null else 0, 3, "number in the freed seat")
 	eq(party.highest_number, 3, "highest")
 
 
 func test_a_taken_seat_a_seat_outside_1_to_8_and_a_ninth_player_are_refused() -> void:
 	var party := _party(1)
-	eq(party.join(1) == null, true, "taken seat")
-	eq(party.join(0) == null, true, "seat 0")
-	eq(party.join(9) == null, true, "seat 9")
+	eq(party.join(1, 2) == null, true, "taken seat")
+	eq(party.join(0, 2) == null, true, "seat 0")
+	eq(party.join(9, 2) == null, true, "seat 9")
 	var full := _party(8)
 	eq(full.players.size(), 8, "eight")
-	eq(full.join(5) == null, true, "ninth")
+	eq(full.join(5, 9) == null, true, "ninth")
 
 
 func test_joining_is_only_in_the_lobby() -> void:
 	var party := _at_card(1)
-	eq(party.join(2) == null, true, "on a card")
+	eq(party.join(2, 2) == null, true, "on a card")
 	eq(party.players.size(), 1, "players")
 
 
