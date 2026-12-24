@@ -19,7 +19,7 @@ class Head extends TextureRect:
 
 func _init(colors: Array[Color]) -> void:
 	for color in colors:
-		_faces.append(_face(color))
+		_faces.append(face(color))
 	board.name = "Board"
 	board.color = Style.PAPER
 	add_child(board)
@@ -65,7 +65,7 @@ func layout(screen: Vector2, center: Vector2) -> void:
 
 
 ## A round face in the player's color: a ring, two eyes and a smile.
-static func _face(color: Color) -> Texture2D:
+static func face(color: Color) -> Texture2D:
 	var side := 128
 	var image := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
 	var r := side * 0.5

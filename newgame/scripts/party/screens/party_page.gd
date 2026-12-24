@@ -1,0 +1,67 @@
+## The party's shell (a scene of start.gd's contract): the paper and the pages on it. It knows what kind of device this
+## is, and tells which way in was chosen. A hidden page is not refreshed.
+extends Control
+
+signal finished
+signal back_requested
+## &"host", &"join" or &"play".
+signal asked(choice: StringName)
+
+const Flags := preload("res://scripts/flags.gd")
+const SafeArea := preload("res://scripts/safe_area.gd")
+const Device := preload("res://scripts/device.gd")
+const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const Title := preload("res://scripts/party/screens/title_page.gd")
+
+enum Kind { PHONE, BIG, TV }
+
+## The title's main button and the row above it, per kind of device. A TV only hosts.
+const MAIN_WAY: Dictionary[Kind, StringName] = {Kind.PHONE: &"join", Kind.BIG: &"host", Kind.TV: &"host"}
+const OTHER_WAYS: Dictionary[Kind, Array] = {
+	Kind.PHONE: [&"play", &"host"], Kind.BIG: [&"join", &"play"], Kind.TV: []}
+
+var flags: Flags
+## Set before adding to the tree to replace the safe area (safe_area.gd).
+var safe: Variant = null
+## Set before adding to the tree to stand for another device (tests, pictures).
+var kind: Kind = device_kind()
+var title: Title = Title.new()
+
+var _paper := Parts.paper()
+
+
+static func device_kind() -> Kind:
+	if Device.is_tv():
+		return Kind.TV
+	return Kind.PHONE if ShapeDevice.here() else Kind.BIG
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_paper)
+	var others: Array[StringName] = []
+	others.assign(OTHER_WAYS[kind])
+	title.build(MAIN_WAY[kind], others)
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.chosen.connect(asked.emit)
+	title.test_pages.connect(back_requested.emit)
+	title.visibility_changed.connect(_layout)
+	add_child(title)
+	resized.connect(_layout)
+	_layout()
+	title.main.grab_focus()
+	# A TV is the big screen: it goes straight to the lobby, and the title waits behind it.
+	if kind == Kind.TV:
+		asked.emit(&"host")
+
+
+## For start.gd's Back: false, as the title has no step to go back to.
+func go_back() -> bool:
+	return false
+
+
+func _layout() -> void:
+	_paper.size = get_viewport_rect().size
+	if title.visible:
+		title.refresh(SafeArea.of(get_viewport(), safe))

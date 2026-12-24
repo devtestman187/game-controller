@@ -1,5 +1,5 @@
-## The start page, and the shell around every test scene: a scene is added as a child, Back (TV remote, Android,
-## Escape) frees it and shows the page again.
+## The start page ("Test pages" on the party's title), and the shell around every scene: a scene is added as a child,
+## Back (TV remote, Android, Escape) frees it and shows the page again. The app itself opens the party's title over it.
 ## A scene gets `var flags` (flags.gd) and `var safe` set before it enters the tree and has `signal finished`
 ## and `signal back_requested`.
 extends Control
@@ -11,6 +11,9 @@ const Graphics := preload("res://scripts/graphics.gd")
 const SpeedResults := preload("res://scripts/speed_results.gd")
 const ResultsView := preload("res://scripts/results_view.gd")
 const SpeedLog := preload("res://scripts/speed_log.gd")
+const PartyPage := preload("res://scripts/party/screens/party_page.gd")
+## The party's scene. It has no row: the app opens it by itself, or --scene=party.
+const PARTY := {"name": "party", "path": "res://scenes/party.tscn"}
 ## The least height a finger can hit.
 const MIN_TOUCH_PX := SpeedLog.MIN_TOUCH_PX
 ## Rows of buttons, as shares of the safe height: from under the title to above the hint.
@@ -62,6 +65,8 @@ var _back: ColorRect
 var _title: Label
 var _hint: Label
 var _args := PackedStringArray()
+## True once the app opened with the party's title: it is then one step behind the trial page.
+var _title_behind := false
 
 
 func _ready() -> void:
@@ -82,10 +87,20 @@ func _ready() -> void:
 		flags.errors.append("unknown scene ignored: " + flags.scene)
 	for e: String in flags.errors:
 		print("FLAGS ", e)
+	if flags.scene == "":
+		# Deferred: the tree names its main scene around the time the page enters it.
+		_open_title.call_deferred()
+
+
+## Only as the app's main scene: a page that a test or a measuring script mounts stays the trial page.
+func _open_title() -> void:
+	if get_tree().current_scene == self:
+		_title_behind = true
+		open("party")
 
 
 func open(scene_name: String) -> bool:
-	for entry in scenes:
+	for entry: Dictionary in scenes + [PARTY]:
 		if entry.name == scene_name:
 			close()
 			current = (load(entry.path) as PackedScene).instantiate()
@@ -134,13 +149,24 @@ func _open_results() -> void:
 	add_child(current)
 
 
-## Inside the phone app the engine must never quit, so Back on the start page does nothing there. A scene with a
-## go_back() of its own is asked first, and true means it used the press.
+## Back goes one step. A scene with a go_back() of its own is asked first, and true means it used the press. On the
+## party's title it leaves the app.
 func go_back() -> void:
-	if current != null:
-		if not (current.has_method("go_back") and current.call("go_back")):
+	if current == null:
+		if _title_behind:
+			open("party")
+		else:
+			_leave()
+	elif not (current.has_method("go_back") and current.call("go_back")):
+		if current is PartyPage:
+			_leave()
+		else:
 			close()
-	elif not flags.embedded:
+
+
+## Inside the phone app the engine must never quit, so there this does nothing.
+func _leave() -> void:
+	if not flags.embedded:
 		quit_app.call()
 
 
