@@ -50,7 +50,7 @@ chmod +x "$tmp/bin/dart"
 scope_repo() {
   repo="$tmp/scope-$1"
   mkdir -p "$repo/tools" "$repo/packages/a/lib" "$repo/packages/b/lib" "$repo/batch"
-  cp "$src/tools/affected.sh" "$repo/tools/affected.sh"
+  cp "$src/tools/affected.sh" "$src/tools/affected-reads.sh" "$repo/tools/"
   cat > "$repo/tools/check.sh" <<'STUB'
 #!/usr/bin/env bash
 # The stub check.sh: --list prints the suite table in check.sh's shape; a run logs CHECK_SKIP and its arguments.

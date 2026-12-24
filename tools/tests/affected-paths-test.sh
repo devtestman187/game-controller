@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests that every outside path in tools/tests/outside-reads.txt still selects the tools suite on its own. With *
 # rows in the table everything selects tools, so this runs tools/affected.sh in a copy of the repo's check.sh,
-# affected.sh, pubspecs and table, with each * turned into "-" and a stub for every script that has a row.
+# affected.sh, affected-reads.sh, pubspecs and table, with each * turned into "-" and a stub for every script that has a row.
 # (affected-test.sh covers the real table as it stands.)
 #
 #   bash tools/tests/affected-paths-test.sh
@@ -30,7 +30,7 @@ expect() {
 
 stripped="$tmp/stripped"
 mkdir -p "$stripped/tools/tests" || exit 2
-cp "$real/tools/check.sh" "$real/tools/affected.sh" "$stripped/tools/"
+cp "$real/tools/check.sh" "$real/tools/affected.sh" "$real/tools/affected-reads.sh" "$stripped/tools/"
 while IFS= read -r f; do
   mkdir -p "$stripped/$(dirname "$f")" && cp "$real/$f" "$stripped/$f"
 done < <(git -C "$real" ls-files -- '*pubspec.yaml')
