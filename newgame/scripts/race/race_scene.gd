@@ -39,6 +39,8 @@ var tv: Variant = null
 var phase := Phase.CARD
 ## The race on the screen: the one waiting behind the start card, running, or just over.
 var session: RaceSession
+## While on, no time passes for the race; the picture goes on. A new race ends it.
+var paused := false
 var world: RaceWorld
 var input := RaceInput.new()
 var hud := Hud.new()
@@ -143,7 +145,8 @@ func advance(delta_s: float) -> void:
 	if phase != Phase.RACE:
 		return
 	var held := input.steer()
-	session.advance(delta_s, held)
+	if not paused:
+		session.advance(delta_s, held)
 	world.update(session, delta_s)
 	hud.refresh(session, held, delta_s)
 	if session.race_over():
@@ -198,6 +201,7 @@ func _again() -> void:
 
 
 func _prepare() -> void:
+	paused = false
 	session = RaceSession.new(_options, randi())
 	_show_picture()
 

@@ -22,6 +22,8 @@ const AS_WHOLE_MS := -1.0
 
 ## The race that runs or whose places show, for drawing; null when there is none.
 var session: RaceSession
+## While on, no time passes for the race; the phones are still heard and told. A new race and "Back" end it.
+var paused := false
 
 ## Takes (seat: int, message: Message) and returns false when the link took nothing.
 var _send: Callable
@@ -81,6 +83,7 @@ func start(options: Options, race_seed: int) -> bool:
 		return false
 	seated.sort_custom(func(a: Phone, b: Phone) -> bool: return a.seat < b.seat)
 	_clear_cars()
+	paused = false
 	session = RaceSession.new(options, race_seed, _give_cars(seated.slice(0, RaceSession.MAX_PLAYERS)))
 	_untouched = true
 	return true
@@ -89,6 +92,7 @@ func start(options: Options, race_seed: int) -> bool:
 ## "Back": no race, and every phone waits.
 func stop() -> void:
 	_untouched = false
+	paused = false
 	session = null
 	_clear_cars()
 
@@ -107,7 +111,7 @@ func step(delta_ms: int, exact_s := AS_WHOLE_MS) -> void:
 			phone.fresh = false
 			phone.heard_ms = _now_ms
 			phone.away = false
-	if session != null:
+	if session != null and not paused:
 		_hand_inputs()
 		session.run_for(seconds_of(delta_ms, exact_s))
 	for phone: Phone in _phones.values():
