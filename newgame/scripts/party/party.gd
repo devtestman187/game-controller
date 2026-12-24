@@ -187,6 +187,12 @@ func go_on() -> void:
 	turn += 1
 
 
+## For a restored party, once save_due is connected: the raised turn has to be saved, or nothing until the next game
+## would keep a second restart from handing out the same turns again.
+func resume() -> void:
+	save_due.emit()
+
+
 func end_party() -> void:
 	_enter(Phase.END)
 

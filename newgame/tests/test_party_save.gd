@@ -100,6 +100,21 @@ func test_the_turn_jumps_by_1000() -> void:
 		eq(back.turn, 3 + TURN_JUMP, "turn")
 
 
+## The file is written when save_due fires. A restart that writes nothing would give the next restart the same turns.
+func test_a_second_restart_never_hands_out_a_turn_again() -> void:
+	var file: Array[Dictionary] = [Save.to_data(_after_one_game())]
+	var back := _restore(file[0])
+	var write := func() -> void: file[0] = Save.to_data(back)
+	back.save_due.connect(write)
+	back.resume()
+	back.pause(Party.SCREEN)
+	back.go_on()
+	back.save_due.disconnect(write)
+	# Saved at turn 3: restored 1003, paused 1004, on again 1005; the next restart must start above 1005.
+	var again := _restore(file[0])
+	check(again.turn > 1005, "turn after the second restart: got %d, want above 1005" % again.turn)
+
+
 func test_everybody_is_away_unready_and_nothing_is_paused() -> void:
 	var party := _after_one_game()
 	party.set_ready(1, true)
