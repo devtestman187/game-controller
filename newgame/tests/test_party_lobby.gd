@@ -48,7 +48,7 @@ func tick(delta_ms: int) -> void:
 
 ## A lobby with its host and an open party that only steps when a test says so. A port of 0 is free; a held port makes a
 ## host that cannot start.
-func _lobby(screen: Array = SCREENS[1], port := 0) -> Lobby:
+func _lobby(screen: Array = SCREENS[1], port := 0, tv := false) -> Lobby:
 	host = HostPage.new()
 	host.port = port
 	host.save_path = "res://build/probe/party_lobby.json"
@@ -63,6 +63,7 @@ func _lobby(screen: Array = SCREENS[1], port := 0) -> Lobby:
 	paper.size = Vector2(screen[0])
 	page.add_child(paper)
 	lobby = Lobby.new()
+	lobby.tv = tv
 	page.add_child(lobby)
 	_starts.clear()
 	_backs = 0
@@ -358,10 +359,36 @@ func test_start_in_the_shell_starts_the_party() -> void:
 		check(false, "no lobby")
 		return
 	var start := page.lobby.find_child("Start", true, false) as Button
-	check(start.disabled, "a TV with no phone in cannot Start")
+	check(not start.visible, "a TV with no phone in shows no Start")
 	var party: Party = page.host.party_host.party
 	page.host.set_process(false)
 	party.join(1, 1)
 	page.lobby.refresh()
 	start.pressed.emit()
+	await settle()
+	if page.setup == null:
+		check(false, "no setup")
+		return
+	(page.setup.find_child("Start", true, false) as Button).pressed.emit()
 	eq(party.phase, Party.Phase.CARD, "phase")
+
+
+func test_a_tv_lobby_shows_start_only_with_a_phone_in_and_focuses_it_then() -> void:
+	await _lobby(SCREENS[1], 0, true)
+	eq(_disabled(), "(none)", "no Start")
+	eq(_focused(), "(none)", "nothing to press")
+	_seat(1, "Leo")
+	eq(_disabled(), "false", "Start with a phone in")
+	eq(_focused(), "Start", "focus")
+	await _key(KEY_UP)
+	eq(_focused(), "Back", "up to Back")
+	host.party_host.party.set_here(1, false)
+	lobby.refresh()
+	eq(_disabled(), "(none)", "hidden again")
+	await _key(KEY_DOWN)
+	eq(_focused(), "Back", "no way down to a hidden Start")
+	host.party_host.party.set_here(1, true)
+	lobby.refresh()
+	eq(_focused(), "Back", "the focus does not move by itself")
+	await _key(KEY_DOWN)
+	eq(_focused(), "Start", "down to Start")

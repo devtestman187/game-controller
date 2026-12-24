@@ -16,6 +16,8 @@ const Title := preload("res://scripts/party/screens/title_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
 const Lobby := preload("res://scripts/party/screens/lobby_page.gd")
 const Asks := preload("res://scripts/party/party_asks.gd")
+const Setup := preload("res://scripts/party/screens/setup_page.gd")
+const Party := preload("res://scripts/party/party.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -34,6 +36,8 @@ var title: Title = Title.new()
 var host: HostPage
 ## The page on the party being hosted; null on the title.
 var lobby: Lobby
+## The page before a party starts, over the lobby; null unless open.
+var setup: Setup
 
 var _paper := Parts.paper()
 
@@ -68,6 +72,9 @@ func _ready() -> void:
 func go_back() -> bool:
 	if host == null:
 		return false
+	if setup != null:
+		_close_setup()
+		return true
 	remove_child(lobby)
 	lobby.queue_free()
 	lobby = null
@@ -94,6 +101,7 @@ func _on_asked(choice: StringName) -> void:
 
 func _open_lobby() -> void:
 	lobby = Lobby.new()
+	lobby.tv = kind == Kind.TV
 	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.back_chosen.connect(go_back)
 	lobby.start_chosen.connect(_on_start)
@@ -102,9 +110,43 @@ func _open_lobby() -> void:
 	lobby.show_host(host)
 
 
-## No page stands between Start and the party yet.
-func _on_start(turn: int) -> void:
+## The lobby's Start: how many games, before the party starts.
+func _on_start(_turn: int) -> void:
+	lobby.visible = false
+	setup = Setup.new()
+	setup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	setup.back_chosen.connect(_close_setup)
+	setup.length_chosen.connect(_on_length)
+	setup.start_chosen.connect(_on_setup_start)
+	add_child(setup)
+	_layout()
+	setup.show_host(host)
+	host.stepped.connect(_follow_phase)
+
+
+func _on_length(games: int) -> void:
+	host.party_host.set_length(games)
+	setup.refresh()
+
+
+func _on_setup_start(turn: int) -> void:
 	host.party_host.ask(Asks.What.START, turn)
+	_follow_phase()
+
+
+## A party that left the lobby, from here or by a phone, has no use for setup.
+func _follow_phase() -> void:
+	if host.party_host.party.phase != Party.Phase.LOBBY:
+		_close_setup()
+
+
+func _close_setup() -> void:
+	host.stepped.disconnect(_follow_phase)
+	remove_child(setup)
+	setup.queue_free()
+	setup = null
+	lobby.visible = true
+	lobby.focus_start()
 
 
 func _layout() -> void:
@@ -114,3 +156,5 @@ func _layout() -> void:
 		title.refresh(area)
 	if lobby != null:
 		lobby.lay_out(area)
+	if setup != null:
+		setup.lay_out(area)

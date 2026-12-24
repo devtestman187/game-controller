@@ -59,6 +59,12 @@ static func corner_rect(area: Rect2) -> Rect2:
 	return Rect2(Vector2(left, area.position.y + area.size.y * CORNER_TOP), size)
 
 
+## The corner button's place mirrored to the left, for a page that has two.
+static func left_corner_rect(area: Rect2) -> Rect2:
+	var right := corner_rect(area)
+	return Rect2(Vector2(area.position.x + area.size.x * CORNER_SIDE, right.position.y), right.size)
+
+
 ## Where the row of players stands: under the corner button, down to just above the main button.
 static func players_rect(area: Rect2) -> Rect2:
 	var side := area.size.x * PLAYERS_SIDE

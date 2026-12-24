@@ -34,6 +34,8 @@ const WIDE_CODE := "8888"
 const PROBLEM_TOP := 0.4
 const PROBLEM_TEXT := 0.07
 
+## Set before show_host on a TV, where Start is hidden until a phone is in.
+var tv := false
 var refreshes := 0
 ## Changes made to what is on screen.
 var writes: int:
@@ -77,11 +79,17 @@ func show_host(host: HostPage) -> void:
 	var hosting := host.problem() == ""
 	_problem.text = host.problem()
 	_problem.visible = not hosting
-	for node: Control in [_card, _row, _start]:
+	for node: Control in [_card, _row]:
 		node.visible = hosting
+	_start.visible = hosting and not tv
 	_link_focus()
 	refresh()
-	if hosting:
+	focus_start()
+
+
+## Also for coming back to the lobby from a page over it.
+func focus_start() -> void:
+	if _start.visible:
 		_start.grab_focus()
 
 
@@ -113,10 +121,23 @@ func refresh() -> void:
 		return
 	_turn = party.turn
 	_row.show_players(_in_seat_order(party), true)
+	if tv:
+		_show_start(party.anyone_here())
 	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.START)
 	if _start.disabled != off:
 		_start.disabled = off
 		_writes += 1
+
+
+## A TV's Start is there only with a phone in. It takes the focus when nothing has it, else the focus stays put.
+func _show_start(shown: bool) -> void:
+	if _start.visible == shown:
+		return
+	_start.visible = shown
+	_writes += 1
+	_link_focus()
+	if shown and get_viewport().gui_get_focus_owner() == null:
+		_start.grab_focus()
 
 
 func _in_seat_order(party: Party) -> Array[RowPlayer]:

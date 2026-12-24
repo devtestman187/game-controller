@@ -1,0 +1,202 @@
+## "How many games?": three lengths, each with as many dots, the party's one marked; Start, Back at the top left and
+## More at the top right. It shows what the host's party says and changes nothing itself: the shell hears what was
+## pressed. A hidden page is not refreshed, and only what changed is written.
+extends Control
+
+## With the turn that was on screen.
+signal start_chosen(turn: int)
+signal length_chosen(games: int)
+signal back_chosen
+signal more_chosen
+
+const Style := preload("res://scripts/style.gd")
+const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Party := preload("res://scripts/party/party.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
+
+## The cards' names and words, in the order of Party.LENGTHS.
+const CARD_NAMES: Array[String] = ["Short", "Medium", "Long"]
+## Shares of the safe area: the title's text, the cards' top, the gap above Start, a card's width and the gap between.
+const TITLE_TEXT := 0.075
+const CARDS_TOP := 0.2
+const CARDS_ABOVE_MAIN := 0.05
+const CARD_WIDE := 0.27
+const CARD_GAP := 0.04
+const CARD_TEXT := 0.075
+## A card's dots: their height in the card, the largest size as a share of the card's height, the room of the longest
+## row as a share of the card's width, and the gap as a share of a dot.
+const DOTS_AT := 0.76
+const DOT_HIGH := 0.1
+const DOTS_WIDE := 0.8
+const DOT_GAP := 0.6
+## The chosen card: a warm fill and a thick edge, so it is told apart without the color too.
+const CHOSEN_FILL := Color("ffe08a")
+const CHOSEN_EDGE_PX := 7
+
+var refreshes := 0
+## Changes made to what is on screen.
+var writes := 0
+
+var _host: HostPage
+var _turn := 0
+var _length := 0
+var _area := Rect2()
+var _title := Style.label("How many games?", Style.title_font(), 16)
+var _cards: Array[Button] = []
+var _start := Parts.button("Start", "Start")
+var _back := Parts.button("Back", "Back")
+var _more := Parts.button("More", "More")
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.name = "Title"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_title)
+	_back.pressed.connect(back_chosen.emit)
+	add_child(_back)
+	_more.pressed.connect(more_chosen.emit)
+	add_child(_more)
+	for i in CARD_NAMES.size():
+		_add_card(CARD_NAMES[i], Party.LENGTHS[i])
+	_start.pressed.connect(func() -> void: start_chosen.emit(_turn))
+	add_child(_start)
+	visibility_changed.connect(refresh)
+
+
+## Once, in the tree. The card of the party's length has the focus.
+func show_host(host: HostPage) -> void:
+	_host = host
+	host.stepped.connect(refresh)
+	refresh()
+	_link_focus()
+	_chosen().grab_focus()
+
+
+func lay_out(area: Rect2) -> void:
+	if area == _area:
+		return
+	_area = area
+	Parts.place(_back, Parts.left_corner_rect(area), Parts.CORNER_TEXT, area)
+	Parts.place(_more, Parts.corner_rect(area), Parts.CORNER_TEXT, area)
+	Parts.place(_start, Parts.main_rect(area), Parts.MAIN_TEXT, area)
+	_lay_out_title()
+	_lay_out_cards()
+
+
+func refresh() -> void:
+	if _host == null or not is_visible_in_tree():
+		return
+	refreshes += 1
+	var party: Party = _host.party_host.party
+	_turn = party.turn
+	if _length != party.length:
+		_length = party.length
+		for i in _cards.size():
+			_mark(_cards[i], Party.LENGTHS[i] == _length)
+		_link_start()
+		writes += 1
+	var off := not Asks.allowed(party, Party.SCREEN, Asks.What.START)
+	if _start.disabled != off:
+		_start.disabled = off
+		writes += 1
+
+
+func _chosen() -> Button:
+	return _cards[Party.LENGTHS.find(_length)]
+
+
+func _add_card(word: String, games: int) -> void:
+	var card := Parts.button(word, "%s %d" % [word, games])
+	card.pressed.connect(func() -> void: length_chosen.emit(games))
+	for i in games:
+		var dot := Panel.new()
+		dot.name = "Dot%d" % i
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(dot)
+	add_child(card)
+	_cards.append(card)
+
+
+func _mark(card: Button, chosen: bool) -> void:
+	for state: String in ["normal", "hover", "pressed"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = CHOSEN_FILL if chosen else Style.CARD
+		box.border_color = Style.INK
+		box.set_border_width_all(CHOSEN_EDGE_PX if chosen else 2)
+		box.set_corner_radius_all(16)
+		card.add_theme_stylebox_override(state, box)
+
+
+func _lay_out_title() -> void:
+	_title.add_theme_font_size_override("font_size", int(_area.size.y * TITLE_TEXT))
+	Style.fit(_title)
+	var corner := Parts.corner_rect(_area)
+	_title.position = Vector2(_area.get_center().x - _title.size.x / 2.0, corner.get_center().y - _title.size.y / 2.0)
+
+
+func _lay_out_cards() -> void:
+	var top := _area.position.y + _area.size.y * CARDS_TOP
+	var bottom := Parts.main_rect(_area).position.y - _area.size.y * CARDS_ABOVE_MAIN
+	var size := Vector2(_area.size.x * CARD_WIDE, bottom - top)
+	var step := size.x + _area.size.x * CARD_GAP
+	var left := _area.get_center().x - step - size.x / 2.0
+	for i in _cards.size():
+		Parts.place(_cards[i], Rect2(Vector2(left + step * i, top), size), CARD_TEXT, _area)
+		_lay_out_dots(_cards[i], Party.LENGTHS[i])
+
+
+## One row under the words; every card's dots have the size that fits the longest row.
+func _lay_out_dots(card: Button, games: int) -> void:
+	var longest: int = Party.LENGTHS.max()
+	var fits := card.size.x * DOTS_WIDE / (longest + (longest - 1) * DOT_GAP)
+	var dot := floorf(minf(fits, card.size.y * DOT_HIGH))
+	var step := dot * (1.0 + DOT_GAP)
+	var left := (card.size.x - (step * games - dot * DOT_GAP)) / 2.0
+	var box := StyleBoxFlat.new()
+	box.bg_color = Style.INK
+	box.set_corner_radius_all(int(dot / 2.0))
+	for i in games:
+		var panel: Panel = card.get_node("Dot%d" % i)
+		panel.add_theme_stylebox_override("panel", box)
+		panel.position = Vector2(left + step * i, card.size.y * DOTS_AT - dot / 2.0)
+		panel.size = Vector2(dot, dot)
+
+
+## A row of cards between the two corner buttons above and Start below; the ends stop.
+func _link_focus() -> void:
+	for b: Button in _buttons():
+		var own := b.get_path_to(b)
+		b.focus_neighbor_left = own
+		b.focus_neighbor_right = own
+		b.focus_neighbor_top = own
+		b.focus_neighbor_bottom = own
+	_back.focus_neighbor_right = _back.get_path_to(_more)
+	_back.focus_neighbor_bottom = _back.get_path_to(_cards[0])
+	_more.focus_neighbor_left = _more.get_path_to(_back)
+	_more.focus_neighbor_bottom = _more.get_path_to(_cards[-1])
+	for i in _cards.size():
+		var card := _cards[i]
+		card.focus_neighbor_left = card.get_path_to(_cards[maxi(i - 1, 0)])
+		card.focus_neighbor_right = card.get_path_to(_cards[mini(i + 1, _cards.size() - 1)])
+		card.focus_neighbor_top = card.get_path_to(_more if i == _cards.size() - 1 else _back)
+		card.focus_neighbor_bottom = card.get_path_to(_start)
+	var all := _buttons()
+	for i in all.size():
+		all[i].focus_next = all[i].get_path_to(all[(i + 1) % all.size()])
+		all[i].focus_previous = all[i].get_path_to(all[i - 1])
+	_link_start()
+
+
+## Up from Start goes to the marked card.
+func _link_start() -> void:
+	if _start.is_inside_tree() and _length != 0:
+		_start.focus_neighbor_top = _start.get_path_to(_chosen())
+
+
+func _buttons() -> Array[Button]:
+	var out: Array[Button] = [_back, _more]
+	out.append_array(_cards)
+	out.append(_start)
+	return out

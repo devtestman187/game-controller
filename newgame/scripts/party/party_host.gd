@@ -15,6 +15,7 @@ const Result := preload("res://scripts/party/party_result.gd")
 const PartySave := preload("res://scripts/party/party_save.gd")
 const SavedJson := preload("res://scripts/party/saved_json.gd")
 const Names := preload("res://scripts/party/party_names.gd")
+const SetupFile := preload("res://scripts/party/party_setup_file.gd")
 const SeatPlayer := preload("res://scripts/join/seat_player.gd")
 
 ## The plan's "at most 4 players for now": a party's Rally has that many cars.
@@ -27,6 +28,8 @@ signal save_failed(error_name: String)
 
 ## Where the party is saved (the plan's "Saving").
 var save_path := "user://party.json"
+## The host's choices for the next party.
+var setup := SetupFile.new()
 
 ## Null until a party is opened.
 var party: Party
@@ -88,6 +91,16 @@ func open_party() -> void:
 	_joining_closed = false
 	var offered: Array[int] = [Result.Game.RALLY]
 	_take(Party.new(offered, _rng))
+	# So that a Start by a phone plays the last choice too.
+	party.set_length(setup.length())
+
+
+## The big screen's choice of how many games, in the lobby only; kept for the next party.
+func set_length(games: int) -> bool:
+	if not party.set_length(games):
+		return false
+	_report(setup.set_length(games))
+	return true
 
 
 ## Whether there is a party to go on with.
@@ -245,6 +258,8 @@ func _follow_joining() -> void:
 		# Back to the lobby from a party: that is New party, so the old one is not to be gone on with.
 		_server.open_joining()
 		forget_saved()
+		# A party gone on with may have had another length than the last choice.
+		party.set_length(setup.length())
 		return
 	var numbers: Array[int] = []
 	for player in party.players:
