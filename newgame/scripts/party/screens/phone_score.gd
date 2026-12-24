@@ -10,6 +10,8 @@ const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Heads := preload("res://scripts/party/screens/player_heads.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
+const PlayerMark := preload("res://scripts/party/screens/player_mark.gd")
+const RowPlayer := preload("res://scripts/party/screens/row_player.gd")
 
 const LOOK_WORDS := "Look at the big screen"
 const NEXT_WORDS := "Next game"
@@ -40,6 +42,8 @@ var refreshes := 0
 var _kind: Kind
 var _turn := 0
 var _head := TextureRect.new()
+## On the head of a champion, at the end.
+var _crown := PlayerMark.new()
 var _place := Parts.line("Place", "")
 var _gain := Parts.line("Gain", "")
 var _points := Parts.line("Points", "")
@@ -58,9 +62,11 @@ func _init(kind: Kind) -> void:
 	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for node: Control in [_head, _place, _gain, _points, _look, _main, _fresh]:
+	_crown.name = "Crown"
+	_crown.show_mark(RowPlayer.Mark.CROWN)
+	for node: Control in [_head, _crown, _place, _gain, _points, _look, _main, _fresh]:
 		add_child(node)
-	for node: Control in [_place, _gain, _look, _main, _fresh]:
+	for node: Control in [_crown, _place, _gain, _look, _main, _fresh]:
 		node.visible = false
 	_main.pressed.connect(_ask.bind("again" if end else "next"))
 	_fresh.pressed.connect(_ask.bind("fresh"))
@@ -75,6 +81,9 @@ func lay_out(area: Rect2) -> void:
 	var gap := area.size.x * GAP
 	_head.position = Vector2(middle - gap - side, area.position.y + high * HEAD_TOP)
 	_head.size = Vector2(side, side)
+	var crown := PlayerMark.crown_on(Rect2(_head.position, _head.size))
+	_crown.position = crown.position
+	_crown.size = crown.size
 	var column := Rect2(middle + gap, area.position.y, area.size.x * NUMBERS_WIDE, high)
 	Parts.place_line(_place, column, PLACE_TOP, int(high * PLACE_TEXT))
 	Parts.place_line(_gain, column, GAIN_TOP, int(high * SMALL_TEXT))
@@ -100,7 +109,9 @@ func refresh() -> void:
 	_show_numbers(told)
 	_show(_main, told.lead)
 	_show(_fresh, told.lead and _kind == Kind.END)
-	_show(_look, not told.lead and _kind == Kind.RESULTS)
+	_show(_look, not told.lead)
+	# At the end the place is the one in the whole party, and equal points share it.
+	_show(_crown, _kind == Kind.END and told.place == 1)
 
 
 ## A player who was away has no place and may have gained nothing: neither is said then.

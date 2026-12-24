@@ -18,11 +18,7 @@ const PAD := 0.04
 const TOP_PADS := 2.0
 const EDGE := 0.025
 const MARK_WIDE := 0.5
-## The crown as shares of the face's side: its width and height, how far down the head picture its foot lies (the
-## head's top is 0.23 down), and so how far its point stands above the picture.
-const CROWN_WIDE := 1.05
-const CROWN_HIGH := 0.75
-const CROWN_FOOT := 0.26
+## How far a crown's point stands above the head picture, as a share of the picture's side.
 const CROWN_ABOVE := 0.28
 
 var writes := 0
@@ -176,10 +172,9 @@ func _arrange_status() -> void:
 	var top := _name.position.y + _name.size.y
 	var free := Rect2(0, top, size.x, size.y - size.y * PAD - top)
 	if _shows == RowPlayer.Mark.CROWN:
-		var head := _face.size.x
-		_mark.size = Vector2(head * CROWN_WIDE, head * CROWN_HIGH)
-		var foot := _face.position.y + head * CROWN_FOOT
-		_mark.position = Vector2((size.x - _mark.size.x) / 2.0, foot - _mark.size.y * PlayerMark.CROWN[0].y)
+		var crown := PlayerMark.crown_on(Rect2(_face.position, _face.size))
+		_mark.position = crown.position
+		_mark.size = crown.size
 	else:
 		var side := minf(free.size.y, size.x * MARK_WIDE)
 		_mark.size = Vector2(side, side)

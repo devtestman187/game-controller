@@ -259,6 +259,23 @@ func test_a_typed_name_opens_in_the_field_with_done_focused() -> void:
 	eq(names, ["Zoë"] as Array[String], "kept")
 
 
+## A real click on the button, then a picture: the caret stands after the name's last letter.
+func test_type_it_puts_the_caret_after_a_typed_name() -> void:
+	await _open("Zed")
+	_press("Back")
+	var at := _button("TypeIt").get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.pressed = down
+		view.push_input(click)
+	await settle()
+	check(_field() != null, "the field is open")
+	if _field() != null:
+		eq([_field().text, _field().caret_column], ["Zed", 3], "text and caret")
+
+
 func test_opening_again_starts_at_the_grid() -> void:
 	await _open("Tiger")
 	_press("TypeIt")
