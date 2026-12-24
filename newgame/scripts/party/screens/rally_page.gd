@@ -13,6 +13,9 @@ const PartyView := preload("res://scripts/race/race_party_view.gd")
 const Hud := preload("res://scripts/race/race_party_hud.gd")
 const Graphics := preload("res://scripts/graphics.gd")
 
+## The corner button's least width as a share of the safe height: its word with clear space on both sides.
+const PAUSE_WIDE := 0.23
+
 ## Set before show_host: the picture choices, and whether a finger can press this screen. A TV has no finger.
 var graphics: Graphics
 var finger := false
@@ -86,4 +89,9 @@ func _draw_picture() -> void:
 
 func _place_corner() -> void:
 	_picture.place_corner(corner, _area, _host.party_host.race.session, finger)
+	# "Pause" needs more room than a wide board's corner gives: it grows to the left, and the ranking stays clear.
+	var right := corner.position.x + corner.size.x
+	corner.size.x = maxf(corner.size.x, _area.size.y * PAUSE_WIDE)
+	corner.position.x = right - corner.size.x
+	hud.keep_clear(Rect2(corner.position, corner.size) if finger else Rect2())
 	Parts.frame(corner, _area.size.y)

@@ -278,3 +278,19 @@ func test_the_corner_button_reads_and_covers_nothing_at_four_screens() -> void:
 		for chip: Control in [page.rally.hud.count_chip, page.rally.hud.call_chip]:
 			check(not chip.visible or not chip.get_global_rect().intersects(corner), "clear of a chip at " + at)
 		unmount()
+
+
+func test_the_word_sits_inside_the_corner_button_with_space_on_both_sides() -> void:
+	for screen: Array in SCREENS:
+		await _lobby(screen)
+		if not await _to_game():
+			unmount()
+			continue
+		var button := page.rally.corner
+		var px := button.get_theme_font_size("font_size")
+		var word := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var frame := (button.get_theme_stylebox("normal") as StyleBoxFlat).border_width_left
+		# Clear space on each side, inside the frame: at least a quarter of the text size.
+		var need := word + 2.0 * (frame + px / 4.0)
+		check(button.size.x >= need, "at %s: the button is %.1f wide, the word needs %.1f" % [screen[0], button.size.x, need])
+		unmount()
