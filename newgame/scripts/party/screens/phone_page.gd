@@ -4,11 +4,14 @@
 extends Control
 
 signal left
+## What shows has changed: today's page, the words or the party's pages.
+signal changed
 
 const PlayerPage := preload("res://scripts/join/player_page.gd")
 const JoinClient := preload("res://scripts/join/join_client.gd")
 const Message := preload("res://scripts/join/message.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
+const PhoneLobby := preload("res://scripts/party/screens/phone_lobby.gd")
 
 const PARTY_ON_WORDS := "A party is on. Join the next one!"
 const FULL_WORDS := "The party is full."
@@ -23,6 +26,7 @@ const WORDS_TEXT := 0.08
 var player := PlayerPage.new()
 ## Where the lobby and the pages after Start go; shown while this phone is seated in a party.
 var pages := Control.new()
+var lobby := PhoneLobby.new()
 
 var _cover := Control.new()
 var _paper := Parts.paper()
@@ -41,6 +45,9 @@ func _ready() -> void:
 	for node: Control in [_paper, pages, _words, _back]:
 		_cover.add_child(node)
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lobby.client = player.client
+	lobby.visible = false
+	pages.add_child(lobby)
 	_back.pressed.connect(_leave)
 	player.client.state_changed.connect(_on_state)
 	player.client.party_received.connect(_on_party)
@@ -52,13 +59,27 @@ func lay_out(area: Rect2) -> void:
 	_paper.size = get_viewport_rect().size
 	pages.position = area.position
 	pages.size = area.size
+	lobby.size = area.size
+	lobby.lay_out(Rect2(Vector2.ZERO, area.size))
 	Parts.place_line(_words, area, WORDS_TOP, int(area.size.y * WORDS_TEXT))
 	Parts.place(_back, Parts.main_rect(area), Parts.MAIN_TEXT, area)
 
 
-func _on_party(_message: Message) -> void:
+## Whether today's page, or the words, are away and the party's pages are up.
+func seated() -> bool:
+	return pages.visible
+
+
+## Whether the words for why this phone is out are up.
+func turned_away() -> bool:
+	return _words.visible
+
+
+func _on_party(message: Message) -> void:
 	_in_party = true
+	lobby.visible = message.phase == Message.PARTY_PHASES[0]
 	_show("")
+	lobby.refresh()
 
 
 func _on_state(state: JoinClient.State) -> void:
@@ -84,15 +105,16 @@ func _turned_away(state: JoinClient.State) -> String:
 
 func _show(words: String) -> void:
 	var away := words != ""
-	var seated := _in_party and player.client.state() == JoinClient.State.PLAYING
+	var up := _in_party and player.client.state() == JoinClient.State.PLAYING
 	_words.text = words
 	_words.visible = away
 	_back.visible = away
-	pages.visible = seated
-	_cover.visible = away or seated
+	pages.visible = up
+	_cover.visible = away or up
 	player.visible = not _cover.visible
 	if away:
 		_back.grab_focus()
+	changed.emit()
 
 
 ## Closing the client ends the asking; who opened the page takes it away.

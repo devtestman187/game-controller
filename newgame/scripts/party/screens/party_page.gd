@@ -1,6 +1,5 @@
 ## The party's shell (a scene of start.gd's contract): the paper and which page shows on it. It knows what kind of
-## device this is and tells which way in was chosen; hosting_gate, race_gate and pause_gate open their own pages. A
-## hidden page is not refreshed.
+## device this is and tells which way in was chosen; its gates open their own pages. A hidden page is not refreshed.
 extends Control
 
 signal finished
@@ -32,6 +31,7 @@ const PauseGate := preload("res://scripts/party/screens/pause_gate.gd")
 const HostingGate := preload("res://scripts/party/screens/hosting_gate.gd")
 const RaceGate := preload("res://scripts/party/screens/race_gate.gd")
 const PointsGate := preload("res://scripts/party/screens/points_gate.gd")
+const PhoneGate := preload("res://scripts/party/screens/phone_gate.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -97,6 +97,8 @@ var graphics: Graphics
 ## Whether this big screen has a touch screen; a test replaces it.
 var has_touch: Callable = func() -> bool: return DisplayServer.is_touchscreen_available()
 
+## This device joining somebody's party.
+var joining := PhoneGate.new(self)
 var _paper := Parts.paper()
 var _hosting := HostingGate.new(self)
 var _game := RaceGate.new(self)
@@ -134,7 +136,7 @@ func _ready() -> void:
 ## For start.gd's Back: from the lobby to the title. False on the title, which has no step to go back to.
 func go_back() -> bool:
 	if host == null:
-		return false
+		return joining.go_back()
 	# Back in Pause keeps playing. From the card to the board it asks for Pause, as the corner button does; it never
 	# leaves the party from there.
 	if pause != null:
@@ -153,8 +155,7 @@ func go_back() -> bool:
 		# The end page stands over the lobby and goes with the party.
 		_points.close_end()
 		_paper.visible = true
-		title.visible = true
-		title.main.grab_focus()
+		_show_title()
 	return true
 
 
@@ -165,19 +166,29 @@ func _connect_gates() -> void:
 	_hosting.back_chosen.connect(go_back)
 	_game.added.connect(_layout)
 	_game.pause.connect(_pause.press)
-	_game.next_chosen.connect(_on_next)
+	_game.next_chosen.connect(_ask.bind(Asks.What.NEXT))
 	_points.added.connect(_layout)
 	_points.pause.connect(_pause.press)
 	_points.asked.connect(_ask)
 	_pause.asked.connect(_ask)
+	joining.added.connect(_layout)
+	joining.left.connect(_show_title)
 
 
 func _on_asked(choice: StringName) -> void:
-	if choice != &"host" or host != null:
+	if host != null or joining.phone != null or joining.namer != null:
 		return
-	title.visible = false
-	_hosting.open(kind == Kind.TV)
-	host.stepped.connect(_follow)
+	title.visible = choice == &"play"
+	if choice == &"join":
+		joining.open()
+	elif choice == &"host":
+		_hosting.open(kind == Kind.TV)
+		host.stepped.connect(_follow)
+
+
+func _show_title() -> void:
+	title.visible = true
+	title.main.grab_focus()
 
 
 ## Puts the pages of the party's phase on the screen, whoever changed it: the card before a game, the race in it, the
@@ -214,10 +225,6 @@ func _follow() -> void:
 	_points.cover(pause != null)
 
 
-func _on_next(turn: int) -> void:
-	_ask(turn, Asks.What.NEXT)
-
-
 ## A page's button, asked with the turn that page showed.
 func _ask(turn: int, what: Asks.What) -> void:
 	host.party_host.ask(what, turn)
@@ -237,3 +244,4 @@ func _layout() -> void:
 	_game.lay_out(area)
 	_points.lay_out(area)
 	_pause.lay_out(area)
+	joining.lay_out(area)

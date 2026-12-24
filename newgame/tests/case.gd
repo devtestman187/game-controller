@@ -17,6 +17,7 @@ const NetSavedJson := preload("res://scripts/party/saved_json.gd")
 const NetPartyPage := preload("res://scripts/party/screens/party_page.gd")
 const NetRaceFile := preload("res://scripts/race/race_file.gd")
 const NetFakeRaceFile := preload("res://tests/fake_race_file.gd")
+const NetNameFile := preload("res://scripts/party/name_file.gd")
 
 const SIZES: Array[Vector2i] = [Vector2i(844, 390), Vector2i(1280, 800), Vector2i(1920, 1080)]
 
@@ -26,9 +27,11 @@ var failures: Array[String] = []
 var _mounted: Array[Node] = []
 
 
-## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices or
-## saved picture settings: every Join scene, join client and party host gets these, however it is opened.
+## No test sweeps the real network or touches the device's last-host file, seat secret, saved party, party choices,
+## saved name or saved picture settings: every Join scene, join client and party host gets these, however it is opened.
 func _init() -> void:
+	NetNameFile.default_path = "res://build/probe/phone_name.json"
+	NetSavedJson.remove(NetNameFile.default_path)
 	NetSetupFile.default_path = "res://build/probe/hosted_setup.json"
 	# What one test chose must not be the next one's length.
 	NetSavedJson.remove(NetSetupFile.default_path)

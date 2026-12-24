@@ -182,6 +182,8 @@ func test_each_button_asks_for_its_choice() -> void:
 		_asked.clear()
 		b.pressed.emit()
 		eq(_asked, [step[1]] as Array[StringName], "asked by " + step[0])
+		# Join and Host leave the title; Back brings it up again.
+		page.go_back()
 
 
 func test_a_tv_asks_to_host_at_once_and_a_phone_does_not() -> void:
