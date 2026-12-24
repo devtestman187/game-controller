@@ -94,15 +94,21 @@ func show_code(code: String) -> void:
 	_code.text = code
 
 
+## Called in every picture, so only what differs from what is shown is set: a theme override redraws even when it is
+## the same, and so does a count set without its note and then with it.
 func show_seats(taken: Array[int]) -> void:
 	for i in _seats.size():
 		var full := taken.has(i + 1)
-		_seats[i].color = TAKEN_COLOR if full else FREE_COLOR
+		var color := TAKEN_COLOR if full else FREE_COLOR
 		var number := _seats[i].get_child(0) as Label
+		if _seats[i].color == color and number.has_theme_color_override("font_color"):
+			continue
+		_seats[i].color = color
 		number.add_theme_color_override("font_color", Style.PAPER if full else Style.INK)
-	_count.text = "%d of %d players" % [taken.size(), Codec.SEATS]
+	var count := "%d of %d players" % [taken.size(), Codec.SEATS]
 	if _links.any(func(link: Label) -> bool: return link.visible):
-		_count.text += COUNT_NOTE
+		count += COUNT_NOTE
+	_count.text = count
 
 
 ## A seat's numbers appear once there is something to show.

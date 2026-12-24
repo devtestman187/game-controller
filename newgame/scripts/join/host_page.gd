@@ -53,6 +53,8 @@ func _ready() -> void:
 	rally.graphics = graphics
 	rally.timers = timers
 	add_child(rally)
+	# Also when the race screen closes: the page is then right before it is first seen.
+	rally.changed.connect(_refresh)
 	server.player_joined.connect(_on_joined)
 	server.player_gone.connect(_on_gone)
 	server.player_input.connect(_on_input)
@@ -105,8 +107,11 @@ func _exit_tree() -> void:
 	_stats.clear()
 
 
-## The code changes after too many wrong guesses, so it is read each time.
+## The code changes after too many wrong guesses, so it is read each time. Behind the race screen the page is hidden and
+## nothing of it is set: that cost the race time in every picture.
 func _refresh() -> void:
+	if rally.racing():
+		return
 	view.show_code(server.code())
 	view.show_seats(_acks.keys())
 	for seat: int in _stats:
