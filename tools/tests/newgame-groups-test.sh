@@ -1,31 +1,18 @@
 #!/usr/bin/env bash
-# Tests the ten runner groups of the newgame check (tools/newgame-tests.sh, run by tools/check.sh): each group's
-# failure, silence or zero-test answer fails the check, and the groups run two at a time. The shared setup (the stub
-# and the copy) is in newgame-check-lib.sh. The other newgame cases are in newgame-check-test.sh.
+# Tests the runner groups of the newgame check (tools/newgame-tests.sh, run by tools/check.sh): each group's failure,
+# silence or zero-test answer fails the check, and the groups run two at a time. This file has the two join groups,
+# rally, shape and the two-at-a-time case; the other six groups are in newgame-groups2-test.sh, so each script stays
+# well inside its 120 s limit. The shared setup (the stub, the copy, group_cases) is in newgame-check-lib.sh. The
+# other newgame cases are in newgame-check-test.sh.
 #
 #   bash tools/tests/newgame-groups-test.sh
 set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"
 
-export GODOT="$tmp/godot"
-
 # The runner is run ten times (test_join_ in two groups, test_party_ alone, test_rally_, test_shape_, the test_race_
-# party files in two groups, the other test_race_ files in two groups, then every other file); each group must pass,
-# and a failing or silent group fails the check without stopping the other ones.
-for group in join join2 rally shape party party2 partyfiles race race2 rest; do
-  STUB_MODE=fail STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(29 passed,' "$out" && ran_all; then r=0; else r=1; fi
-  report "a failed $group group fails the check and is counted, and every group still runs" "$r"
-
-  STUB_MODE=silent STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(27 passed, ' "$out" && ran_all; then r=0; else r=1; fi
-  report "a $group group with no RESULT line fails the check" "$r"
-
-  STUB_MODE=zero STUB_ON=$group run --no-cache newgame
-  if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(27 passed, ' "$out" && ran_all; then r=0; else r=1; fi
-  report "a $group group that says RESULT: PASS 0 fails the check" "$r"
-done
+# party files in two groups, the other test_race_ files in two groups, then every other file).
+group_cases join join2 rally shape
 
 # The ten groups run two at a time (pairs). The stub sleeps 2 s per run, so each pair starts together and ends before
 # the next pair starts: the log reads import, then start start end end for each of the five pairs.

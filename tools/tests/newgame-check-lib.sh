@@ -1,5 +1,6 @@
-# The shared setup of the newgame check tests (newgame-check-test.sh and newgame-groups-test.sh): sourced, never run on
-# its own. It is not named *-test.sh, so tools/selftest.sh does not run it.
+# The shared setup of the newgame check tests (newgame-check-test.sh, newgame-groups-test.sh, newgame-groups2-test.sh
+# and newgame-stamp-test.sh): sourced, never run on its own. It is not named *-test.sh, so tools/selftest.sh does not
+# run it.
 #
 #   . "$(dirname "$0")/newgame-check-lib.sh"
 #
@@ -10,8 +11,8 @@
 # "tests-other") to STUB_LOG and answers as
 # STUB_MODE says: pass, fail, silent (exit 0, no RESULT line), zero (RESULT: PASS 0) or noimport. STUB_ON=<group>
 # limits the bad answer to one group; the others pass.
-# A caller gets: report, run, calls, ran_all, and the variables tmp, out, repo, rc, fails and cases. The caller runs
-# the RESULT lines itself, at the end of its own file.
+# A caller gets: report, run, calls, ran_all, group_cases, and the variables tmp, out, repo, rc, fails and cases. The
+# caller runs the RESULT lines itself, at the end of its own file.
 set -u
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
@@ -105,4 +106,23 @@ calls() { tr '\n' ' ' < "$STUB_LOG" | sed 's/ $//'; }
 ran_all() {
   [ "$(head -n 1 "$STUB_LOG")" = import ] &&
     [ "$(tail -n +2 "$STUB_LOG" | LC_ALL=C sort | tr '\n' ' ')" = "tests-join tests-join2 tests-party tests-party2 tests-partyfiles tests-race tests-race2 tests-rally tests-rest tests-shape " ]
+}
+# group_cases <group>...: for each runner group, a failing, a silent and a zero-test answer fails the check without
+# stopping the other groups. The ten groups are shared out between newgame-groups-test.sh and newgame-groups2-test.sh.
+group_cases() {
+  local group r
+  export GODOT="$tmp/godot"
+  for group in "$@"; do
+    STUB_MODE=fail STUB_ON=$group run --no-cache newgame
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(29 passed,' "$out" && ran_all; then r=0; else r=1; fi
+    report "a failed $group group fails the check and is counted, and every group still runs" "$r"
+
+    STUB_MODE=silent STUB_ON=$group run --no-cache newgame
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(27 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    report "a $group group with no RESULT line fails the check" "$r"
+
+    STUB_MODE=zero STUB_ON=$group run --no-cache newgame
+    if [ "$rc" = 1 ] && grep -qE '^FAIL  newgame +\(27 passed, ' "$out" && ran_all; then r=0; else r=1; fi
+    report "a $group group that says RESULT: PASS 0 fails the check" "$r"
+  done
 }

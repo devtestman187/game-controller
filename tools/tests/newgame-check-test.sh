@@ -7,8 +7,8 @@
 #   bash tools/tests/newgame-check-test.sh
 #
 # The shared setup (the temp copy, the Godot stub, run and report) is in newgame-check-lib.sh. The ten runner-group
-# cases (the loop of failed, silent and zero groups) and the two-at-a-time case are in newgame-groups-test.sh, so each
-# script stays well inside its 120 s limit. This file keeps the other cases.
+# cases (failed, silent and zero groups) and the two-at-a-time case are in newgame-groups-test.sh and
+# newgame-groups2-test.sh, so each script stays well inside its 120 s limit. This file keeps the other cases.
 set -u
 
 . "$(dirname "$0")/newgame-check-lib.sh"

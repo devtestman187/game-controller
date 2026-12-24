@@ -53,6 +53,7 @@ machine-lock-test.sh | - | temp folders
 mine-test.sh | - | a temp copy
 newgame-check-test.sh | .gitattributes newgame | a temp copy; git check-attr on real paths, which newgame/ can change
 newgame-groups-test.sh | .gitattributes | a temp copy with the repo's line ends
+newgame-groups2-test.sh | .gitattributes | a temp copy with the repo's line ends
 newgame-stamp-test.sh | - | a temp copy
 pre-push-route-test.sh | - | a temp repo
 privacy-scan-test.sh | - | the scan reads only the text piped to it
