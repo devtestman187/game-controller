@@ -1,5 +1,5 @@
-## The versioned JSON file: written aside and renamed, read with the second file as a fallback, quiet about damage (the
-## runner fails a test on any engine error).
+## The versioned JSON file: written aside and renamed, read from the second file first with the first as a fallback,
+## quiet about damage (the runner fails a test on any engine error).
 extends "res://tests/case.gd"
 
 const SavedJson := preload("res://scripts/party/saved_json.gd")
@@ -86,10 +86,28 @@ func test_the_second_file_is_read_when_the_first_is_broken() -> void:
 	_clean()
 
 
-func test_a_whole_first_file_wins_over_the_second() -> void:
+## Changed when the order changed: a whole second file is the newer save, since a good write renames it away.
+func test_a_whole_second_file_wins_over_the_first() -> void:
 	_clean()
 	_put_text(PATH, '{"version":2,"a":"Fox"}')
 	_put_text(SECOND, '{"version":2,"a":"Moon"}')
+	eq(_read(), {"a": "Moon"}, "read")
+	_clean()
+
+
+## The state left when a rename over the first file failed: the first file is the old save, the second the new one.
+func test_when_a_rename_failed_the_newest_save_is_read() -> void:
+	_clean()
+	eq(SavedJson.write(PATH, 2, {"a": "Fox"}), OK, "first save written")
+	_put_text(SECOND, '{"version":2,"a":"Moon"}')
+	eq(_read(), {"a": "Moon"}, "read")
+	_clean()
+
+
+func test_the_first_file_is_read_when_the_second_is_broken() -> void:
+	_clean()
+	_put_text(PATH, '{"version":2,"a":"Fox"}')
+	_put_text(SECOND, '{"version":2,"a":"Mo')
 	eq(_read(), {"a": "Fox"}, "read")
 	_clean()
 

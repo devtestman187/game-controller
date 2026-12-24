@@ -37,8 +37,10 @@ static func write(path: String, version: int, data: Dictionary) -> Error:
 
 
 ## What was written, without the version. Empty when neither file holds a whole save of this version.
+## The second file is tried first: a whole one is always the newer save, since a good write renames it away. The first
+## file is the fallback for a second file that is missing or broken.
 static func read(path: String, version: int) -> Dictionary:
-	for candidate: String in [path, path + SECOND_SUFFIX]:
+	for candidate: String in [path + SECOND_SUFFIX, path]:
 		var held := _read_one(candidate)
 		var found: Variant = held.get(VERSION_KEY)
 		if typeof(found) == TYPE_FLOAT and found == float(version):
