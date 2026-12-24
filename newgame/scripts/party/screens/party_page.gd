@@ -14,6 +14,8 @@ const ShapeDevice := preload("res://scripts/shape/shape_device.gd")
 const Parts := preload("res://scripts/party/screens/party_parts.gd")
 const Title := preload("res://scripts/party/screens/title_page.gd")
 const HostPage := preload("res://scripts/party/screens/host_page.gd")
+const Lobby := preload("res://scripts/party/screens/lobby_page.gd")
+const Asks := preload("res://scripts/party/party_asks.gd")
 
 enum Kind { PHONE, BIG, TV }
 
@@ -30,6 +32,8 @@ var kind: Kind = device_kind()
 var title: Title = Title.new()
 ## The party being hosted; null on the title.
 var host: HostPage
+## The page on the party being hosted; null on the title.
+var lobby: Lobby
 
 var _paper := Parts.paper()
 
@@ -64,6 +68,9 @@ func _ready() -> void:
 func go_back() -> bool:
 	if host == null:
 		return false
+	remove_child(lobby)
+	lobby.queue_free()
+	lobby = null
 	# Out of the tree at once, so the phones are told and the port is free before anything else happens.
 	remove_child(host)
 	host.queue_free()
@@ -82,9 +89,28 @@ func _on_asked(choice: StringName) -> void:
 	# A saved party is not offered yet, so every party is a new one.
 	if host.start():
 		host.open_party()
+	_open_lobby()
+
+
+func _open_lobby() -> void:
+	lobby = Lobby.new()
+	lobby.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lobby.back_chosen.connect(go_back)
+	lobby.start_chosen.connect(_on_start)
+	add_child(lobby)
+	_layout()
+	lobby.show_host(host)
+
+
+## No page stands between Start and the party yet.
+func _on_start(turn: int) -> void:
+	host.party_host.ask(Asks.What.START, turn)
 
 
 func _layout() -> void:
 	_paper.size = get_viewport_rect().size
+	var area := SafeArea.of(get_viewport(), safe)
 	if title.visible:
-		title.refresh(SafeArea.of(get_viewport(), safe))
+		title.refresh(area)
+	if lobby != null:
+		lobby.lay_out(area)
