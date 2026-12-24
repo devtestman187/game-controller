@@ -54,6 +54,13 @@ var phone: Variant = null
 var tv: Variant = null
 ## The scene's own time, for what moves on the screen.
 var time_s := 0.0
+## While on, no time passes for the round or its count and no press counts; the picture stays. A new round, and
+## leaving, end it.
+var paused := false:
+	set(on):
+		paused = on
+		pad.touch.paused = on
+		pad.keys.paused = on
 ## The round on the screen, or null before the first pick.
 var game: Round
 ## That round's frames and zoom, fitted once when it is dealt.
@@ -116,6 +123,7 @@ func _exit_tree() -> void:
 
 
 func choose() -> void:
+	paused = false
 	flow.choose()
 	_show_screen()
 	celebration.join()
@@ -164,7 +172,7 @@ func _process(delta: float) -> void:
 	time_s += delta
 	# Before the ending's own step, so that a skip at its end starts from this picture.
 	celebration.step(delta)
-	if flow.screen == Flow.Screen.COUNT:
+	if flow.screen == Flow.Screen.COUNT and not paused:
 		if flow.step(delta):
 			_show_screen()
 		else:
@@ -172,7 +180,7 @@ func _process(delta: float) -> void:
 			show_state()
 	elif flow.screen == Flow.Screen.ENDING:
 		finale.step(delta)
-	elif flow.screen == Flow.Screen.PLAY:
+	elif flow.screen == Flow.Screen.PLAY and not paused:
 		game.step(delta, pad.read(delta))
 		show_state()
 		if game.phase != Round.Phase.PLAYING:
@@ -189,6 +197,7 @@ func show_state() -> void:
 
 
 func _deal(puzzle: Puzzle) -> void:
+	paused = false
 	var size := get_viewport().get_visible_rect().size
 	# A copy, so that a slider moved later counts from the next puzzle on.
 	var values := Tuning.from_text(tuning.to_text())

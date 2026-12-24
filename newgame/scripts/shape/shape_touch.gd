@@ -27,6 +27,9 @@ var stick_center: Vector2 = Vector2.ZERO
 ## The stick's push: a direction with a length up to 1.
 var stick_value: Vector2 = Vector2.ZERO
 var stick_radius_px: float = 0.0
+## While the round is paused no press counts: a Grab pressed then is not taken, even if it is held past the pause.
+## The stick is followed as ever, so that a thumb resting on it goes on steering afterwards.
+var paused := false
 
 var _layout: Layout
 var _fingers: Dictionary[int, Role] = {}
@@ -122,7 +125,7 @@ func _press(finger: int, at: Vector2) -> void:
 	_release(finger)
 	var role := _role_at(at)
 	# A button is one finger's; the stick takes any number.
-	if role == Role.NONE or (role != Role.STICK and is_down(role)):
+	if role == Role.NONE or (role != Role.STICK and is_down(role)) or (paused and role == Role.GRAB):
 		return
 	_fingers[finger] = role
 	if role == Role.GRAB:

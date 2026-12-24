@@ -35,6 +35,9 @@ var _waiting: bool = false
 var _waited_s: float = 0.0
 ## A grab or drop no step has seen yet.
 var _tapped: bool = false
+## While the round is paused no press counts: OK neither grabs nor drops, whether pressed or let go then. An OK held
+## all through it goes on as it was, and held arrows and turn buttons act again once it is over.
+var paused := false
 
 
 func take(event: InputEvent) -> void:
@@ -130,6 +133,8 @@ func _set_down(source: Vector2i, role: Role, down: bool) -> void:
 
 ## With empty hands OK grabs at once; on a piece in hand it waits, to tell a drop from a turn.
 func _ok_pressed() -> void:
+	if paused:
+		return
 	if _holding:
 		_waiting = true
 		_waited_s = 0.0
@@ -138,6 +143,6 @@ func _ok_pressed() -> void:
 
 
 func _ok_released() -> void:
-	if _waiting and _waited_s < HOLD_TO_TURN_S:
+	if _waiting and _waited_s < HOLD_TO_TURN_S and not paused:
 		_tapped = true
 	_waiting = false
